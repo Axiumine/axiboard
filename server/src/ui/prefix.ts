@@ -3,22 +3,53 @@
 // The prefix key: the one key a session's terminal does not get, and the key after it is for the shell.
 import type { KeyEvent } from '@opentui/core';
 import { useRenderer } from '@opentui/react';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { holderOf, keyOf, sameAs, SHORTCUTS, type Shortcuts } from './commands';
-import { keyName } from './hooks';
+import { keyName, useShell } from './hooks';
 import { keyLabel } from './key-store';
 import type { Command } from './palette-model';
-import { preference, usePreference } from './preferences';
+import { preference, PreferencesContext, usePreference } from './preferences';
 
 export const DEFAULT_PREFIX = 'ctrl+]';
+
+/** What the programs of a terminal need a key for: as the prefix it would never reach them. */
+const NEEDED: ReadonlyMap<string, string> = new Map([
+  ['ctrl+c', 'the programs in a terminal need it to be interrupted'],
+  ['ctrl+d', 'the programs in a terminal need it to end their input'],
+  ['ctrl+z', 'the programs in a terminal need it to be suspended'],
+  ['ctrl+s', 'a terminal needs it to hold its output'],
+  ['ctrl+q', 'a terminal needs it to let its output go on'],
+  // A terminal with no extended keys sends these as Escape and as Backspace.
+  ['ctrl+3', 'most terminals cannot tell it from escape'],
+  ['ctrl+8', 'most terminals cannot tell it from backspace'],
+]);
+
+/** Why a key cannot be the prefix, in words, or null where nothing speaks against it. */
+export function prefixRefusal(key: string): string | null {
+  const needed = NEEDED.get(key);
+  return needed === undefined ? sameAs(key) : `${keyLabel(key)} cannot be the prefix: ${needed}`;
+}
 
 /** What a text names as a prefix, as the keys are read (keyName): a key held with ctrl or alt; null for any other. */
 export function asPrefix(text: string): string | null {
   const key = text.trim().toLowerCase();
-  return /^(ctrl|alt)\+\S$/.test(key) && sameAs(key) === null ? key : null;
+  return /^(ctrl|alt)\+\S$/.test(key) && prefixRefusal(key) === null ? key : null;
 }
 
 export const PREFIX = preference<string>('prefix', DEFAULT_PREFIX, (stored) => (typeof stored === 'string' ? (asPrefix(stored) ?? undefined) : undefined));
+
+/** A prefix kept that cannot be one, as one saved before it was refused: the default is used, and that is said once. */
+export function useRefusedPrefix(): void {
+  const { dialogs } = useShell();
+  const preferences = useContext(PreferencesContext);
+  useEffect(() => {
+    const kept = preferences.kept.get()[PREFIX.key];
+    if (typeof kept !== 'string' || asPrefix(kept) !== null) return;
+    const why = prefixRefusal(kept.trim().toLowerCase()) ?? `${kept} cannot be the prefix`;
+    dialogs.notice(`${why}. The prefix is ${keyLabel(DEFAULT_PREFIX)} again.`, 'error');
+    preferences.set(PREFIX, DEFAULT_PREFIX);
+  }, [dialogs, preferences]);
+}
 
 /** How a command is run from anywhere, a session's terminal too: its keys after the prefix, else the palette's. */
 export function useKeysOf(id: string): string {

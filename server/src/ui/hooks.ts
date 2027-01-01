@@ -116,14 +116,16 @@ export const UnsavedContext = createContext<Unsaved>(createUnsaved());
 /**
  * Says what a view holds that is not saved ('the note', 'your edits of main.ts'), or null. While it says something,
  * opening another view, going back and quitting ask first. Answers how to say at once that it is saved, for a view that
- * saves and leaves in one go.
+ * saves and leaves in one go. With `goesOn`, what is named goes on with no view: only quitting asks then.
  */
-export function useUnsaved(what: string | null): () => void {
+export function useUnsaved(what: string | null, goesOn = false): () => void {
   const { holders } = useContext(UnsavedContext);
   const latest = useRef(what);
   latest.current = what;
+  const stays = useRef(goesOn);
+  stays.current = goesOn;
   useEffect(() => {
-    const read = (): string | null => latest.current;
+    const read = (away?: boolean): string | null => (away && stays.current ? null : latest.current);
     holders.add(read);
     return () => {
       holders.delete(read);

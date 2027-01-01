@@ -77,7 +77,7 @@ export async function chooseTemplate({ dialogs, form, update }: Editing, templat
 }
 
 export async function askIcon(editing: Editing): Promise<void> {
-  const label = 'The path of a PNG, JPG or SVG image on this computer. Empty shows the initials.';
+  const label = 'The path of a PNG, JPEG, GIF or WebP image on this computer, at most 1024 × 1024 pixels and 1 MB. Empty shows the initials.';
   await askText(editing, { title: 'Icon from a file', label, initial: editing.form.icon }, (icon) => {
     const problem = icon ? pictureProblem(icon) : '';
     if (problem) editing.dialogs.notice(problem, 'error');

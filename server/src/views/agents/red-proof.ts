@@ -7,7 +7,7 @@ import type { RedProofPlan, RedProofResult } from '@axiboard/shared/remote/dto-a
 import { useEffect, useRef, useState } from 'react';
 import { accepted, attempt } from '../../ui/attempt';
 import { useShell } from '../../ui/hooks';
-import { plainText } from '../../ui/plain-text';
+import { editableText } from '../../ui/plain-text';
 
 export type Step = { readonly at: 'idle' } | { readonly at: 'reading' } | { readonly at: 'ask'; readonly plan: RedProofPlan; readonly command: string } | { readonly at: 'running' } | { readonly at: 'done'; readonly result: RedProofResult };
 
@@ -19,7 +19,7 @@ const HIDDEN = 'This command holds characters that cannot be shown here: run the
 
 /** What cannot be shown whole is not run: the yes must be to what is read. */
 function askedOf(plan: RedProofPlan): Step {
-  const commands = plan.commands.filter((one) => plainText(one) === one);
+  const commands = plan.commands.filter((one) => editableText(one) === one);
   if (!commands.length) throw new Error(HIDDEN);
   return { at: 'ask', plan: { ...plan, commands }, command: String(commands[0]) };
 }

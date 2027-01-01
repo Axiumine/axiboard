@@ -161,3 +161,13 @@ test('a command goes back to its first keys, and all of them after a yes, but th
   assert.equal(link.callsOf('reset-shortcuts').length, 1);
   assert.deepEqual(kept(), { 'agent-action:a': 'r' });
 });
+
+test('a first key another command got meanwhile is asked back, and kept by it on a no', async () => {
+  const { deps, dialogs, preferences, kept } = setup([false, true]);
+  preferences.set(SHORTCUTS, { 'new-project': 'shift+k' });
+  await resetKeys(deps, row('stop'), {});
+  assert.deepEqual(kept(), { 'new-project': 'shift+k' });
+  await resetKeys(deps, row('stop'), {});
+  assert.deepEqual(kept(), { 'new-project': null });
+  assert.match(JSON.stringify(dialogs.asked), /ctrl\+\] shift\+k is the shortcut of “New project”/);
+});

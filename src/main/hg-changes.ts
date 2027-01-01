@@ -173,7 +173,8 @@ async function appendLines(file: string, wanted: readonly string[]): Promise<str
   const lines = [...new Set(wanted)].filter((line) => !present.has(line));
   if (lines.length) {
     const lead = text && !text.endsWith('\n') ? '\n' : '';
-    await fs.promises.writeFile(file, `${text}${lead}${lines.join('\n')}\n`);
+    // Added to, never written again: what the file holds stays byte for byte, UTF-8 or not.
+    await fs.promises.appendFile(file, `${lead}${lines.join('\n')}\n`);
   }
   return lines;
 }

@@ -9,6 +9,7 @@ import { RIGHT_BUTTON } from '../../ui/mouse';
 import { plainText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
 import { useSyntaxStyle } from '../../ui/syntax';
+import '../../ui/text-keys';
 import { useTheme } from '../../ui/theme';
 import { withBox } from './editor-doc';
 import { useHighlight } from './use-highlight';

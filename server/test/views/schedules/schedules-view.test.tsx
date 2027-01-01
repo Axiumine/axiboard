@@ -49,7 +49,7 @@ const editOutside = viewOf(VIEWS, 'schedules.edit');
 test('the keys of a task run, pause, delete and edit it', async () => {
   const link = fake();
   const screen = await renderView(project, { projectId: 'p1' }, link, { width: 120 });
-  await screen.press('r', 'return', 'down');
+  // The cursor starts on the first task, past its project's name.
   await screen.press('r');
   assert.equal(notice(screen), 'Started “Morning triage”');
   await screen.press('p');
@@ -73,7 +73,7 @@ test('the keys of a task run, pause, delete and edit it', async () => {
 
 test('all the tasks: a new one asks where', async () => {
   const screen = await renderView(all, {}, fake(), { width: 120 });
-  await screen.press('down', 'e');
+  await screen.press('e');
   assert.deepEqual(screen.place(), { viewId: 'schedules.edit', target: { focusOn: { id: 's1' } } });
   await screen.press('n');
   await answer(screen, null);

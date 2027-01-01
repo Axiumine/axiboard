@@ -42,7 +42,7 @@ export interface PickedLines {
   lines: unknown;
 }
 
-/** Stage (side 'unstaged') or unstage (side 'staged') the picked lines of a file's diff. */
+/** Stage (side 'unstaged'), unstage ('staged') or discard ('discard', this computer's interfaces alone) the picked lines of a file's diff. */
 export async function stageProjectGitLines(projectId: string, folderPath: string, { filePath, side, diffId, lines }: PickedLines) {
   const folder = requireGitFolder(projectId, folderPath);
   try {

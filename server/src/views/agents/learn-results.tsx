@@ -8,6 +8,7 @@ import type { AgentLearnChange, AgentLearnChoice, AgentLearnProposal, AgentLearn
 import { useState, type ReactNode } from 'react';
 import { useKeys, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, List, Message, plainText, Scroll, useTheme, type Field, type FormValues } from '../../ui/kit';
+import { editableText } from '../../ui/plain-text';
 import { attempt, useBusy } from '../attempt';
 import { useEdits } from '../sessions/options-form';
 import { ask } from './data';
@@ -31,7 +32,7 @@ export function Proposals({ result, focused, open }: Readonly<{ result: Result<'
 }
 
 function skillFields(values: FormValues, { name, description, body }: Result<'skill'>['draft']): Field[] {
-  const text = (id: string, was: string): string => String(values[id] ?? plainText(was));
+  const text = (id: string, was: string): string => String(values[id] ?? editableText(was));
   return [
     { kind: 'text', id: 'name', label: 'Name', value: text('name', name) },
     { kind: 'text', id: 'description', label: 'When to use it', value: text('description', description) },

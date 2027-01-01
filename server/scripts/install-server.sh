@@ -147,6 +147,26 @@ prune() {
   done
 }
 
+# Takes away the folders an install that was killed left behind: those whose installer is gone, and those of more than
+# a day ago. A folder is .new-<the installer's process>-XXXXXX; one of an older installer names no process, and goes
+# by its age alone, unless `sweep_staging all` takes it with the program.
+sweep_staging() {
+  for dir in "$base"/.new-*; do
+    if [ ! -d "$dir" ] || [ -L "$dir" ]; then continue; fi
+    owner=${dir##*/.new-}
+    case $owner in
+      [0-9]*-*) owner=${owner%%-*} ;;
+      *) owner= ;;
+    esac
+    if { [ -n "$owner" ] && ! kill -0 "$owner" 2>/dev/null; } ||
+      { [ -z "$owner" ] && [ "${1:-}" = all ]; } ||
+      [ -n "$(find "$dir" -maxdepth 0 -mmin +1440)" ]; then
+      # One that cannot be removed, as that of an install run with sudo, stops no other install.
+      rm -rf -- "${dir:?}" || say "Left behind, remove it by hand: $dir" >&2
+    fi
+  done
+}
+
 # install_archive ARCHIVE ARCH
 install_archive() {
   folder=${1##*/}
@@ -159,7 +179,8 @@ install_archive() {
   version=${version%-linux-*}
   check_version "$version"
   mkdir -p "$base"
-  staging=$(mktemp -d "$base/.new-XXXXXX")
+  sweep_staging
+  staging=$(mktemp -d "$base/.new-$$-XXXXXX")
   tar -xzf "$1" -C "$staging"
   new=$staging/$folder
   [ -x "$new/bin/axiboard-server" ] || fail "$1 is not an Axiboard Server archive"
@@ -198,6 +219,7 @@ uninstall() {
   for dir in "$base"/.download-*; do
     if [ -d "$dir" ]; then rm -rf -- "${dir:?}"; fi
   done
+  sweep_staging all
   rm -f -- "$base/current" "$base/previous" "$base/current.new" "$base/previous.new"
   rmdir -- "$base" 2>/dev/null || true
   say "Axiboard Server is removed."

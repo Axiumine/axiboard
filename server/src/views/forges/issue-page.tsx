@@ -9,6 +9,7 @@ import { LabelChips } from '../../ui/chips';
 import { useCopy } from '../../ui/clipboard';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Message, plainText, State } from '../../ui/kit';
+import { editableText } from '../../ui/plain-text';
 import { VIEW_IDS } from '../links';
 import { Conversation, type Entry } from './conversation';
 import { menu, type MenuEntry } from './dialogs';
@@ -20,6 +21,7 @@ import { useLinked, type LinkedSessions } from './linked';
 import { Overlaid, useOver, type Over } from './over';
 import type { PictureRef } from './pictures';
 import { usePictures } from './picture-view';
+import { ofRepo, useRepoDialogs, useRepoName } from './repo-name';
 import { startOn } from './start-session';
 import { joined, oneLine, plural, when } from './text';
 import { Under, useWriter } from './writer';
@@ -78,12 +80,13 @@ function useRelated({ context, issue }: Doing) {
 
 function useDeeds(doing: Doing) {
   const { context, issue, over, linked, reveal } = doing;
-  const { link, dialogs, navigation } = useShell();
+  const { link, navigation } = useShell();
+  const { dialogs } = context;
   const copy = useCopy();
   const show = usePictures(over);
   const related = useRelated(doing);
   const comment = (): void => void commentOn(context, issue);
-  const quote = ({ body, quoteNote }: IssueMessage): void => void commentOn(context, issue, quoteText(plainText(body)), quoteNote);
+  const quote = ({ body, quoteNote }: IssueMessage): void => void commentOn(context, issue, quoteText(editableText(body)), quoteNote);
   const edit = (change: (body: string) => Record<string, unknown>, what: string, body: string): void => void editText(context, what, body, change);
   const { start } = issue;
   const begin = (): void => {
@@ -109,12 +112,13 @@ function useDeeds(doing: Doing) {
 
 type Deeds = ReturnType<typeof useDeeds>;
 
-/** Closing or reopening it, alone or with a comment first. */
+/** Closing or reopening it, alone or with a comment first: what is then asked names its number. */
 function stateEntries({ context, issue }: Doing): MenuEntry[] {
-  const { states, comment } = issue;
-  const alone = states.map((change) => ({ title: `${change.title}: ${change.confirm}`, run: () => changeIssueState(context, change) }));
+  const { states, comment, page } = issue;
+  const numbered = (change: (typeof states)[number]) => ({ ...change, title: `${change.title} #${page.number}` });
+  const alone = states.map((change) => ({ title: `${change.title}: ${change.confirm}`, run: () => changeIssueState(context, numbered(change)) }));
   if (!comment) return alone;
-  return [...alone, ...states.map((change) => ({ title: `Comment, then ${change.title.toLowerCase()}: ${change.confirm}`, run: () => commentAnd(context, comment, change) }))];
+  return [...alone, ...states.map((change) => ({ title: `Comment, then ${change.title.toLowerCase()}: ${change.confirm}`, run: () => commentAnd(context, comment, numbered(change)) }))];
 }
 
 /** The title and the description, where the account may change them. */
@@ -143,12 +147,13 @@ function issueMenu(doing: Doing, deeds: Deeds): Promise<void> {
   ]);
 }
 
-function Head({ issue, sessions }: Readonly<{ issue: IssueRead; sessions: string }>): ReactNode {
+function Head({ issue, sessions, folder }: Readonly<{ issue: IssueRead; sessions: string; folder: string }>): ReactNode {
   const { page } = issue;
+  const name = useRepoName()(folder);
   const lines = [...page.facts, ...issue.facts, sessions ? `${sessions} worked on this: v` : ''].filter(Boolean);
   return (
     <>
-      <Message text={plainText(`#${page.number} ${page.title}`)} tone="text" />
+      <Message text={ofRepo(name, plainText(`#${page.number} ${page.title}`))} tone="text" />
       <Message text={plainText(joined(page.open ? 'Open' : 'Closed', page.confidential && 'confidential', `${page.byline} opened ${when(page.createdAt)}${page.marks}`))} />
       {page.labels.length ? (
         <box flexShrink={0}>
@@ -188,7 +193,7 @@ function Shown({ focused, more, ...given }: ShownProps): ReactNode {
   ]);
   return (
     <>
-      <Head issue={issue} sessions={linked.badge(issue.start)} />
+      <Head issue={issue} sessions={linked.badge(issue.start)} folder={doing.context.ref.folder} />
       <Conversation entries={entriesOf(issue, revealed)} focused={focused} onOpen={entry} />
     </>
   );
@@ -204,7 +209,8 @@ export interface IssuePageProps {
 }
 
 export function IssuePageView({ service, repo, number, focused, onBack }: IssuePageProps): ReactNode {
-  const { link, dialogs } = useShell();
+  const { link } = useShell();
+  const dialogs = useRepoDialogs()(repo.folder);
   const pages = useRef(1);
   const issue = useLoaded(`issue ${service.name} ${repo.folder} ${number}`, (from) => service.read(from, repo, number, pages.current));
   const change = useChange(issue.reload);

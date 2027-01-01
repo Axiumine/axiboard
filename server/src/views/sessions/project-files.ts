@@ -12,22 +12,26 @@ import { act } from '../../ui/act';
 import { change, type Deps } from './session-actions';
 import { pickFolder } from './folder-picker';
 
-const PICTURE = /\.(png|jpe?g|svg)$/i;
-export const MOST_PICTURE_BYTES = 5 * 1024 * 1024;
+const PICTURE = /\.(png|jpe?g|gif|webp)$/i;
+/** A server draws nothing: the file is kept as it is (src/main/project-icons.ts), so it is small or it is not taken. */
+export const MOST_PICTURE_BYTES = 1024 * 1024;
 
 /** What is wrong with a path given for a picture, by its name alone; '' for none. */
-export const pictureProblem = (path: string): string => (PICTURE.test(path) ? '' : 'Choose a PNG, JPG or SVG image.');
+export function pictureProblem(path: string): string {
+  if (/\.svg$/i.test(path)) return 'An SVG picture has to be drawn, which a server cannot do: choose a PNG, JPEG, GIF or WebP image.';
+  return PICTURE.test(path) ? '' : 'Choose a PNG, JPEG, GIF or WebP image.';
+}
 
-/** The picture of a file as the project's icon; the computer resizes and crops it. */
+/** The picture of a file as the project's icon, kept as it is. */
 export async function importIcon(link: Deps['link'], projectId: string, path: string): Promise<void> {
   const file = expandHome(path);
   const { size } = await stat(file);
-  if (!size || size > MOST_PICTURE_BYTES) throw new Error(size ? 'The picture is too large' : 'The file is empty');
+  if (!size || size > MOST_PICTURE_BYTES) throw new Error(size ? 'The picture is larger than 1 MB, the most a server keeps' : 'The file is empty');
   await act(link, 'import-project-icon', projectId, basename(file), (await readFile(file)).toString('base64'));
 }
 
 export async function chooseIcon(deps: Deps, project: Project): Promise<void> {
-  const path = (await deps.dialogs.prompt({ title: 'Icon from a file', label: 'The path of a PNG, JPG or SVG image on this computer' }))?.trim();
+  const path = (await deps.dialogs.prompt({ title: 'Icon from a file', label: 'The path of a PNG, JPEG, GIF or WebP image on this computer, at most 1024 × 1024 pixels and 1 MB' }))?.trim();
   if (!path) return;
   const problem = pictureProblem(path);
   if (problem) {

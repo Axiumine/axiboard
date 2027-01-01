@@ -98,6 +98,7 @@ export interface GraphServiceInitContext {
   repoWatchDebounceMs?: number;
   repoWatchIdleSweepMs?: number;
   repoWatchStatusDebounceMs?: number;
+  repoWatchStatusBeatMs?: number;
   repoWatchIdleMaxMs?: number;
 }
 

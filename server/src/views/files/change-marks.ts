@@ -19,6 +19,12 @@ export type Mark = 'added' | 'changed' | 'removed';
 
 const startOf = (line: number, count: number): number => (count ? line - 1 : line);
 
+/**
+ * What `text` can be measured from. A staged copy in another encoding, read as UTF-8, has marks for its bytes: taking a
+ * change back would write them into the file, so the text is then measured from itself.
+ */
+export const measurable = (base: string, text: string): string => (base.includes('\uFFFD') && !text.includes('\uFFFD') ? text : base);
+
 /** The changes from `base` to `text`; null when there are too many to tell. */
 export function changesBetween(base: string, text: string): Change[] | null {
   const lines = lineDiff(base, text, 0);

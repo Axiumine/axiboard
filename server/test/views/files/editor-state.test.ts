@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { homedir } from 'node:os';
 import { test, type TestContext } from 'node:test';
-import { createKeeper, listDrafts, readDraft, type Draft, type Held } from '../../../src/views/files/editor-drafts';
+import { createKeeper, listDrafts, readDraft, type Draft, type Heard, type Held } from '../../../src/views/files/editor-drafts';
 import { openDocument } from '../../../src/views/files/document';
 import { loadFile } from '../../../src/views/files/editor-open';
 import { changeTabs, EDITOR_TABS, lastUsed, pinTab, placedTab, refOf, rekeyEditorTabs, scopeOfTarget, showTab, tabOf, withoutTabs, type Tab } from '../../../src/views/files/editor-tabs';
@@ -95,7 +95,8 @@ function keeping(t: TestContext, stored: Draft | null = null) {
     if (broken) throw new Error('no text');
     return { ...held };
   };
-  const keeper = createKeeper({ link, path: '/w/a', read, failed: (why) => failures.push(why), stored });
+  const clashes: (Heard | null)[] = [];
+  const keeper = createKeeper({ link, path: '/w/a', read, failed: (why) => failures.push(why), stored, clashed: (theirs) => clashes.push(theirs) });
   const write = (content: string): void => {
     Object.assign(held, { content, dirty: content !== held.base });
     keeper.note();
@@ -108,7 +109,13 @@ function keeping(t: TestContext, stored: Draft | null = null) {
   const break_ = (): void => {
     broken = true;
   };
-  return { link, held, keeper, write, tick, failures, break_, settle };
+  /** What the editor does with a change the keeper answers: it puts it in its text. */
+  const hear = (change: object): Heard | null => {
+    const heard = keeper.heard({ filePath: '/w/a', ...change });
+    if (heard) Object.assign(held, { content: heard.content, dirty: heard.dirty });
+    return heard;
+  };
+  return { link, held, keeper, write, tick, failures, break_, settle, hear, clashes };
 }
 
 test('what is typed is written a moment after, and at the latest after two seconds of typing', async (t) => {
@@ -119,7 +126,7 @@ test('what is typed is written a moment after, and at the latest after two secon
   await tick(200);
   assert.equal(link.callsOf('draft-set').length, 0);
   await tick(200);
-  assert.deepEqual(link.callsOf('draft-set'), [['/w/a', { content: 'onexy', base: 'one' }]]);
+  assert.deepEqual(link.callsOf('draft-set'), [['/w/a', { content: 'onexy', base: 'one', over: 'one' }]]);
   for (let n = 0; n < 12; n += 1) {
     write(`typing${n}`);
     await tick(200);
@@ -137,7 +144,7 @@ test('a text that is the file’s again drops its draft, and the same text is no
   assert.equal(link.callsOf('draft-set').length, 1);
   write('two');
   await tick();
-  assert.deepEqual(link.callsOf('draft-remove'), [['/w/a', { content: 'two' }]]);
+  assert.deepEqual(link.callsOf('draft-remove'), [['/w/a', { content: 'two', over: 'onex' }]]);
   keeper.flush();
   assert.equal(link.callsOf('draft-remove').length, 1);
   assert.ok(failures.every((why) => why === null));
@@ -177,17 +184,101 @@ test('a draft that cannot be written is said, and tried again', async (t) => {
 });
 
 test('what another window did to the draft is taken, and its own writes are not', async (t) => {
-  const { link, keeper, write, tick } = keeping(t);
+  const { link, keeper, write, tick, hear, clashes } = keeping(t);
   write('x');
   await tick();
   assert.equal(keeper.heard({ filePath: '/w/a', state: 'dirty', content: 'x', base: 'one' }), null);
   assert.equal(keeper.heard({ filePath: '/w/b', state: 'dirty', content: 'y' }), null);
   assert.equal(keeper.heard({ filePath: '/w/a', state: 'dirty' }), null);
   assert.equal(keeper.heard(null), null);
-  assert.deepEqual(keeper.heard({ filePath: '/w/a', state: 'dirty', content: 'theirs' }), { content: 'theirs', dirty: true });
-  assert.deepEqual(keeper.heard({ filePath: '/w/a', state: 'dirty', content: 'more', base: 'one' }), { content: 'more', dirty: true });
-  assert.deepEqual(keeper.heard({ filePath: '/w/a', state: 'clean', content: 'saved' }), { content: 'saved', dirty: false });
+  assert.deepEqual(hear({ state: 'dirty', content: 'theirs', over: 'x' }), { content: 'theirs', dirty: true });
+  assert.deepEqual(hear({ state: 'dirty', content: 'more', base: 'one' }), { content: 'more', dirty: true });
+  assert.deepEqual(hear({ state: 'clean', content: 'saved' }), { content: 'saved', dirty: false });
   assert.equal(link.callsOf('draft-set').length, 1);
+  assert.deepEqual(clashes.filter(Boolean), []);
+});
+
+test('another window’s text is held while something typed here waits, and nothing is written over it', async (t) => {
+  const { link, keeper, write, tick, hear, clashes } = keeping(t);
+  write('mine');
+  // Typed and not written yet.
+  assert.equal(hear({ state: 'dirty', content: 'theirs', over: 'one' }), null);
+  assert.deepEqual(clashes, [{ content: 'theirs', dirty: true }]);
+  write('mine more');
+  await tick();
+  keeper.flush();
+  assert.equal(link.callsOf('draft-set').length, 0);
+  assert.equal(hear({ state: 'dirty', content: 'theirs more' }), null);
+  assert.equal(keeper.answer('mine'), null);
+  assert.deepEqual(link.callsOf('draft-set'), [['/w/a', { content: 'mine more', base: 'one', over: 'theirs more' }]]);
+  assert.equal(clashes.at(-1), null);
+  assert.equal(keeper.answer('mine'), null);
+});
+
+test('the other window’s text can be taken, and one that says the same ends the question', async (t) => {
+  const { link, held, keeper, write, tick, hear, clashes } = keeping(t);
+  write('mine');
+  hear({ state: 'dirty', content: 'theirs' });
+  assert.deepEqual(keeper.answer('theirs'), { content: 'theirs', dirty: true });
+  Object.assign(held, { content: 'theirs' });
+  keeper.flush();
+  await tick();
+  assert.deepEqual(link.callsOf('draft-set'), [['/w/a', { content: 'theirs', base: 'one', over: 'theirs' }]]);
+  write('again');
+  hear({ state: 'dirty', content: 'else' });
+  assert.deepEqual(hear({ state: 'dirty', content: 'again' }), { content: 'again', dirty: true });
+  assert.equal(clashes.at(-1), null);
+});
+
+test('a change made with no sight of what was written here is held too, and so is one that crosses a write', async (t) => {
+  const { link, keeper, write, tick, settle, hear, clashes } = keeping(t);
+  write('mine');
+  await tick();
+  // Written on the file's text: the other window had not seen 'mine'.
+  assert.equal(hear({ state: 'dirty', content: 'theirs', over: 'one' }), null);
+  assert.deepEqual(clashes.at(-1), { content: 'theirs', dirty: true });
+  keeper.answer('mine');
+  await settle();
+  // A write the engine has not answered yet.
+  const answered = Promise.withResolvers<unknown>();
+  link.answer('draft-set', () => answered.promise);
+  write('mine again');
+  keeper.flush();
+  assert.equal(hear({ state: 'dirty', content: 'crossing', over: 'mine again' }), null);
+  assert.deepEqual(clashes.at(-1), { content: 'crossing', dirty: true });
+});
+
+test('a save over there leaves the text typed here, and its copy is written again', async (t) => {
+  const { link, keeper, write, tick, hear, clashes } = keeping(t);
+  write('mine');
+  assert.equal(hear({ state: 'clean', content: 'theirs saved' }), null);
+  assert.deepEqual(link.callsOf('draft-set'), [['/w/a', { content: 'mine', base: 'one', over: 'one' }]]);
+  await tick();
+  // The same while a question waits: the question goes.
+  write('mine more');
+  hear({ state: 'dirty', content: 'theirs' });
+  assert.equal(hear({ state: 'clean', content: 'theirs saved' }), null);
+  assert.equal(clashes.at(-1), null);
+  assert.equal(link.callsOf('draft-set').length, 2);
+  assert.equal(keeper.answer('theirs'), null);
+});
+
+test('edits let go while a question waits leave the other window’s copy', (t) => {
+  const { link, keeper, write, hear, clashes } = keeping(t);
+  write('mine');
+  hear({ state: 'dirty', content: 'theirs' });
+  keeper.discard();
+  assert.equal(clashes.at(-1), null);
+  assert.equal(link.callsOf('draft-remove').length, 0);
+});
+
+test('a copy that could not be written is held against what another window writes', async (t) => {
+  const { link, write, tick, hear, clashes } = keeping(t);
+  link.answer('draft-set', { ok: false, error: 'disk full' });
+  write('mine');
+  await tick();
+  assert.equal(hear({ state: 'dirty', content: 'theirs', over: 'one' }), null);
+  assert.deepEqual(clashes.at(-1), { content: 'theirs', dirty: true });
 });
 
 const gone = { ok: false, code: 'ENOENT' };

@@ -28,6 +28,8 @@ export function cursorOf(area: TextareaRenderable | null): CursorAt {
 
 interface StatusProps {
   readonly at: Store<CursorAt>;
+  /** The unsaved text is in no copy now: a crash would lose it. */
+  readonly unkept: boolean;
   /** How many cursors write at once; 0 with one alone. */
   readonly cursors: number;
   readonly indent: IndentationSetting;
@@ -45,9 +47,9 @@ function place({ line, column, selected }: CursorAt, cursors: number): string {
   return selected ? `${at} (${selected} selected)` : at;
 }
 
-export function EditorStatus({ at, cursors, indent, eol, hasBom, language, wrap, vim }: StatusProps): ReactNode {
+export function EditorStatus({ at, unkept, cursors, indent, eol, hasBom, language, wrap, vim }: StatusProps): ReactNode {
   const theme = useTheme();
-  const parts = [vim === null ? '' : `-- ${vim.toUpperCase()} --`, place(useStore(at), cursors), indent.insertSpaces ? `Spaces: ${indent.size}` : `Tab Size: ${indent.size}`, eol === '\r\n' ? 'CRLF' : 'LF', hasBom ? 'UTF-8 with BOM' : 'UTF-8', language, wrap ? 'Wrap' : ''];
+  const parts = [unkept ? 'NO COPY KEPT' : '', vim === null ? '' : `-- ${vim.toUpperCase()} --`, place(useStore(at), cursors), indent.insertSpaces ? `Spaces: ${indent.size}` : `Tab Size: ${indent.size}`, eol === '\r\n' ? 'CRLF' : 'LF', hasBom ? 'UTF-8 with BOM' : 'UTF-8', language, wrap ? 'Wrap' : ''];
   return (
     <box height={1} flexShrink={0} paddingLeft={1} overflow="hidden" backgroundColor={theme.surface}>
       <text wrapMode="none" truncate fg={theme.muted}>

@@ -17,6 +17,17 @@ export async function attempt(dialogs: Dialogs, title: string, run: () => Promis
   }
 }
 
+/** How many lines of a long failure a notice says. */
+const NOTICE_LINES = 4;
+
+/** The last lines of what went wrong, which say why: a hook may print thousands before them. */
+export const lastLines = (text: string): string =>
+  text
+    .split('\n')
+    .filter((line) => line.trim())
+    .slice(-NOTICE_LINES)
+    .join('\n');
+
 /** The error an answer of the engine carries, as an exception. */
 export function refused<T>(answer: T, otherwise = 'That did not work'): T {
   if (answer && typeof answer === 'object') {

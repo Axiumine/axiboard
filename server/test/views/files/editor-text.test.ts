@@ -259,6 +259,10 @@ test('every cursor writes, erases and moves', () => {
     moveAll(many, 'end').ranges.map((range) => range.from),
     [2, 5],
   );
+  // Home goes to the first character that is not a space, and from there to the start of the line, as in one cursor.
+  const indented = { text: '  ab', ranges: [{ from: 4, to: 4 }] };
+  assert.deepEqual(moveAll(indented, 'home').ranges, [{ from: 2, to: 2 }]);
+  assert.deepEqual(moveAll(moveAll(indented, 'home'), 'home').ranges, [{ from: 0, to: 0 }]);
   const selected = { text: 'abcd', ranges: [{ from: 1, to: 3 }] };
   assert.deepEqual([moveAll(selected, 'left').ranges[0]?.from, moveAll(selected, 'right').ranges[0]?.from], [1, 3]);
   assert.deepEqual(

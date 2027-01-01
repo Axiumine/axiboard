@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import type { ReactNode } from 'react';
 import { useStore } from '../../../src/ui/store';
+import { unsavedOf } from '../../../src/ui/unsaved';
 import { VIEWS } from '../../../src/views/projects/index';
 import { addFolder, changeFolder, createProblem, createSpec, EMPTY, folderLine, previewLines } from '../../../src/views/projects/new-model';
 import { findInside } from '../../../src/views/projects/new-reads';
@@ -125,7 +126,10 @@ async function choose(screen: Shown, icon: string): Promise<void> {
   await screen.answer(null);
   await openRow(screen, 'Icon');
   await screen.answer('a.txt');
-  assert.equal(screen.noticed(), 'Choose a PNG, JPG or SVG image.');
+  assert.equal(screen.noticed(), 'Choose a PNG, JPEG, GIF or WebP image.');
+  await openRow(screen, 'Icon');
+  await screen.answer('a.SVG');
+  assert.equal(screen.noticed(), 'An SVG picture has to be drawn, which a server cannot do: choose a PNG, JPEG, GIF or WebP image.');
   await openRow(screen, 'Icon');
   await screen.answer(null);
   await openRow(screen, 'Icon');
@@ -265,6 +269,9 @@ test('while a folder is searched and while the project is made, it says so and d
     await screen.press('ctrl+s', 'ctrl+s');
     assert.ok((await screen.frame()).includes(doing), doing);
     assert.equal(screen.link.callsOf('create-project').length, 1);
+    // Quitting would cut it short, so that still asks; leaving does not.
+    assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['the new project, still being made']);
+    assert.deepEqual(unsavedOf(screen.hosts.unsaved, true), []);
     await screen.destroy();
   }
 });
@@ -308,8 +315,11 @@ test('a form left while its project is made takes the user nowhere once it is', 
     await screen.press('home', 'return');
     await answerTop(screen, 'Late');
     await screen.press('ctrl+s');
+    // Leaving loses nothing while it is being made: no question, and it says what goes on.
     await screen.run(() => hosts.navigation.navigation.open('sessions.projects', {}));
-    await answerTop(screen, true);
+    assert.equal(hosts.dialogs.asked.get().length, 0);
+    assert.equal(hosts.dialogs.notice.get()?.text, 'The new project is still being made: it goes on. It will be in Projects, its folder under srv/Axiboard.');
+    assert.deepEqual(unsavedOf(hosts.unsaved), []);
     await screen.run(async () => {
       made({ project: { id: 'n3' }, errors });
       await wait(20);

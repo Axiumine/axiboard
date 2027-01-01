@@ -69,7 +69,7 @@ const box = (id: string, title: string, on: boolean, run: () => void): FieldRow 
 
 /** The rows of the branches, the title and the description. */
 function useTextRows({ context, templates, draft, update }: Asked): FieldRow[] {
-  const { dialogs } = useShell();
+  const { dialogs } = context;
   const source = async (): Promise<void> => {
     const name = await pickBranch(context, 'Source branch');
     if (name !== null) update({ source: name, ...(draft.title.trim() ? {} : { title: titleFromBranch(name) }) });

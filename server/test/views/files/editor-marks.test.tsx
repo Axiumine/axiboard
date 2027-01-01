@@ -92,6 +92,13 @@ test('a computer that does not give the staged copy leaves the text as opened, a
   assert.ok(!fresh.hints().some((hint) => hint.label === 'next change'));
 });
 
+test('a staged copy that was not UTF-8 is not measured from: taking a change back would write its marks', async (t) => {
+  const screen = await open(t, 'caf\u00e9\n', 'caf\uFFFD\n');
+  await screen.press('alt+z');
+  assert.equal(notice(screen), 'The cursor is on no change');
+  assert.doesNotMatch(await marked(screen), /\uFFFD/);
+});
+
 test('with no textarea there is nothing to go to or take back', async (t) => {
   const area: RefObject<TextareaRenderable | null> = { current: null };
   let run: () => void = () => {};

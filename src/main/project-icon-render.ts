@@ -11,6 +11,7 @@
 const { iconSourceKind } = require('../common/project-icon') as { iconSourceKind: (name: unknown) => string | null };
 import { page } from './app-paths';
 import { messageOf } from '../common/unknown-values';
+import { runsInServer } from './data-lock';
 
 // Far more than any picture takes; past it the file is one that never ends drawing.
 const RENDER_TIMEOUT_MS = 20_000;
@@ -36,6 +37,8 @@ export type IconRenderResult = { png?: string; error?: string };
 export function createIconRenderer({ BrowserWindow, timeoutMs = RENDER_TIMEOUT_MS }: IconRendererOptions) {
   // The name comes from a window or a phone: what it is made of is not certain.
   return async function renderIcon(name: unknown, base64: string): Promise<IconRenderResult> {
+    // A server has no window to draw in: the file goes on as it is, and setProjectIcon says whether it can be kept.
+    if (runsInServer()) return { png: base64 };
     if (!iconSourceKind(name)) return { error: 'Choose a PNG, JPG or SVG image.' };
     if (typeof base64 !== 'string' || !base64) return { error: 'The file is empty' };
     let win: IconWindow | null = null;

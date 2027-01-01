@@ -15,6 +15,7 @@ import { saveAsTrial } from '../agents/save-as-trial';
 import { say } from '../factory/job-screen';
 import { startResolving, type Conflicted } from '../forges/conflict-state';
 import type { MenuEntry } from '../forges/dialogs';
+import { useRepoDialogs } from '../forges/repo-name';
 import { overlapLine, useOverlap } from '../forges/overlap';
 import type { MessageContext } from './message-actions';
 
@@ -58,8 +59,7 @@ function useFactoryJob({ head, ref }: MessageContext): FactoryJobDto | undefined
   return state?.enabled && isFullState(state) ? jobOfPr(state.jobs, { repoPath: ref.folder, pr: head }) : undefined;
 }
 
-function useFactoryExtra(context: MessageContext): Extra {
-  const shell = useShell();
+function useFactoryExtra(context: MessageContext, shell: Shell): Extra {
   const job = useFactoryJob(context);
   if (!job) return { entries: [] };
   const { projectId } = context.ref;
@@ -82,8 +82,10 @@ function trialOf({ head, ref }: MessageContext, shell: Shell): Extra {
 }
 
 export function usePullExtras(context: MessageContext, places: ExtraPlaces): readonly Extra[] {
-  const shell = useShell();
-  const factory = useFactoryExtra(context);
+  // What is asked from here names the repository, where there are several.
+  const dialogs = useRepoDialogs()(context.ref.folder);
+  const shell = { ...useShell(), dialogs };
+  const factory = useFactoryExtra(context, shell);
   const overlap = useOverlapExtra(context, places);
   return [conflictsOf(context, places, shell), factory, overlap, trialOf(context, shell)];
 }

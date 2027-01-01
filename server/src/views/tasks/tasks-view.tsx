@@ -78,7 +78,7 @@ function Tasks({ folders, target, focused, reload }: Readonly<TasksProps>): Reac
   // The keys are those of the row the cursor is on.
   const ofCurrent = items.flatMap((item) => (item === current && 'task' in item ? taskKeys(item, actions) : []));
   useKeys(focused, [...ofCurrent, ...stopAll(folders, actions), { key: 'shift+r', run: reload }]);
-  return <List items={items} keyOf={(item) => item.key} row={taskRow} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={actions.open} focused={focused} filterable />;
+  return <List items={items} keyOf={(item) => item.key} row={taskRow} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={actions.open} focused={focused} skips={(item) => !('task' in item)} filterable />;
 }
 
 export function TasksView({ target, focused }: ViewProps): ReactNode {

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The palette's rows of the views, the desktop's names where they have one, and from a session's chat to its terminal
 // and back.
+import type { Project } from '@axiboard/shared/remote/dto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { App, createAppHosts } from '../../src/ui/app';
@@ -22,6 +23,21 @@ test('a view of the Git tab has the desktop’s name, and one an offered command
   assert.deepEqual(rows([]), ['Git/Git: History', 'Project/Plan', 'Axiboard/Stats']);
   // "New agent" goes to a view and asks something of it: the view keeps its row.
   assert.deepEqual(rows(['project-plan', 'tab-stats']), ['Git/Git: History']);
+});
+
+test('a row of a project says which one', () => {
+  const views = [view('git.graph', 'History', 'project'), view('factory.factory', 'Factory', 'project'), view('usage.main', 'Stats', 'app')];
+  const project: Project = { id: 'p', name: 'gamma', root: '/work/gamma', status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], schedules: [], sessions: [] };
+  const actions = [
+    { id: 'new-track', label: 'New track…', group: 'Project', run: () => undefined },
+    { id: 'zoom', label: 'Zoom', group: 'Shell', run: () => undefined },
+  ];
+  const named = (projects: readonly Project[]) =>
+    commandsOf({ views, target: { projectId: 'p' }, data: { projects, folders: [] }, open: () => undefined, actions })
+      .filter((command) => !command.id.startsWith('project:'))
+      .map((command) => `${command.group}/${command.label}`);
+  assert.deepEqual(named([project]), ['Git · gamma/Git: History', 'Project · gamma/Factory', 'Axiboard/Stats', 'Project · gamma/New track…', 'Shell/Zoom']);
+  assert.deepEqual(named([]), ['Git/Git: History', 'Project/Factory', 'Axiboard/Stats', 'Project/New track…', 'Shell/Zoom']);
 });
 
 test('the command and its key switch a session between its chat and its terminal', async () => {

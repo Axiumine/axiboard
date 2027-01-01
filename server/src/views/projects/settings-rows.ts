@@ -41,7 +41,7 @@ const heading = (title: string): SettingsRow => ({ key: `heading:${title}`, titl
 const note = (title: string): SettingsRow => ({ ...heading(title), note: true });
 
 function iconRow({ project }: SettingsData, deps: Deps): SettingsRow {
-  const row = { key: 'icon', title: 'Icon', detail: project.icon ? 'A picture' : `Initials ${iconText(project)}`, help: 'A PNG, JPG or SVG in place of the initials, cropped to a square.' };
+  const row = { key: 'icon', title: 'Icon', detail: project.icon ? 'A picture' : `Initials ${iconText(project)}`, help: 'A PNG, JPEG, GIF or WebP in place of the initials, at most 1024 × 1024 pixels and 1 MB.' };
   if (!deps.link.has('import-project-icon')) return row;
   const run = async (): Promise<void> => {
     const remove = project.icon && deps.link.has('remove-project-icon') ? [{ id: 'remove', title: 'Remove', detail: 'Show the initials again' }] : [];
@@ -143,7 +143,7 @@ function dataRows({ project, space }: SettingsData, deps: Deps): SettingsRow[] {
   if (space === null) return [];
   // The form is open at once, as the desktop's button opens its dialog.
   const old = (): void => deps.navigation.open('database.project-data', { projectId: project.id, focusOn: { delete: 'old' } });
-  return [heading('Data'), { key: 'space', title: 'Space', detail: space }, { key: 'old', title: 'Delete old data…', help: OLD_DATA_HELP, run: old }];
+  return [heading('Data'), { key: 'space', title: 'Space', ...space }, { key: 'old', title: 'Delete old data…', help: OLD_DATA_HELP, run: old }];
 }
 
 function serverRows({ project }: SettingsData, deps: Deps): SettingsRow[] {

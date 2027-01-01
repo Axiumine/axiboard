@@ -145,7 +145,7 @@ test('an icon from a file, the plan exported and git initialized', async () => {
   for (let at = 0; at < 6; at += 1) await chooseIcon(deps, project);
   assert.deepEqual(deps.link.callsOf('import-project-icon'), [['p1', 'icon.png', Buffer.from('png').toString('base64')]]);
   assert.ok(deps.dialogs.notices.includes('The file is empty'));
-  assert.ok(deps.dialogs.notices.includes('The picture is too large'));
+  assert.ok(deps.dialogs.notices.includes('The picture is larger than 1 MB, the most a server keeps'));
   const save = fakeDeps({ 'list-folders': { path: folder, parent: null, folders: [] }, 'get-project-plan': plan }, ['here', 'here', null]);
   await exportPlan(save, project);
   assert.match(await readFile(join(folder, 'plan-tracker.md'), 'utf8'), /## \[ \] Phase\n- \[ \] item/);

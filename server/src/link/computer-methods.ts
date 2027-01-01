@@ -188,6 +188,8 @@ export const COMPUTER = {
   'get-shortcuts': true,
   'set-shortcut': true,
   'reset-shortcuts': true,
+  // A hunk discarded: the engine takes it out of the working file as bytes ('discard'), which a phone's list refuses.
+  'stage-project-git-lines': true,
 } as const satisfies Channels;
 
 export type ComputerMethod = keyof typeof COMPUTER;

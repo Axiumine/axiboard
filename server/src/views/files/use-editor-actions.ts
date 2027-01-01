@@ -10,7 +10,7 @@ import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { keyLabel } from '../../ui/key-store';
 import { edit, editorCommands, type EditorCommand } from './editor-commands';
-import { selectedIn } from './editor-doc';
+import { selectedIn, withBox } from './editor-doc';
 import { insert } from './editor-lines';
 import type { Cursors } from './use-cursors';
 import type { Editing } from './use-editor';
@@ -40,6 +40,14 @@ const VIM_KEYS: ReadonlySet<string> = new Set(['ctrl+r', 'ctrl+d']);
 /** The find bar's own while it is open (find-bar.tsx). */
 const FIND_KEYS: ReadonlySet<string> = new Set(['alt+c', 'alt+w', 'alt+r', 'alt+p', 'alt+a']);
 
+/** The desktop's Undo and Redo: a text area takes these keys by itself too (ui/text-keys.ts). */
+function historyCommands(area: RefObject<TextareaRenderable | null>): EditorCommand[] {
+  return [
+    { id: 'undo', title: 'Undo', keys: ['ctrl+z'], run: () => withBox(area.current, (box) => box.undo()) },
+    { id: 'redo', title: 'Redo', keys: ['ctrl+y', 'ctrl+shift+z'], run: () => withBox(area.current, (box) => box.redo()) },
+  ];
+}
+
 function useClipboardCommands(area: RefObject<TextareaRenderable | null>): EditorCommand[] {
   const copy = useCopy();
   const take = (cut: boolean): void => {
@@ -58,7 +66,15 @@ function useAll(on: ActionsOn): EditorCommand[] {
   const { dialogs } = useShell();
   const { editing } = on;
   const text = editorCommands({ area: () => on.area.current, dialogs, settings: on.settings, cursors: on.cursors, eol: editing.eol, setEol: editing.setEol, jumping: on.jumping });
-  return [{ id: 'save', title: 'Save', keys: ['ctrl+s'], run: () => void editing.save() }, { id: 'reload', title: 'Reload from disk', keys: ['ctrl+l'], run: () => void editing.reload() }, { id: 'find', title: 'Find and Replace', keys: ['ctrl+f'], run: on.find }, ...useClipboardCommands(on.area), ...text, ...on.more];
+  return [
+    { id: 'save', title: 'Save', keys: ['ctrl+s'], run: () => void editing.save() },
+    { id: 'reload', title: 'Reload from disk', keys: ['ctrl+l'], run: () => void editing.reload() },
+    { id: 'find', title: 'Find and Replace', keys: ['ctrl+f'], run: on.find },
+    ...historyCommands(on.area),
+    ...useClipboardCommands(on.area),
+    ...text,
+    ...on.more,
+  ];
 }
 
 const detailOf = (command: EditorCommand): string => (command.keys ?? []).map(keyLabel).join(' ');
@@ -72,7 +88,7 @@ const LABELS: Readonly<Record<string, string>> = { save: 'save', find: 'find', r
 function atHand({ busy, editing, more }: ActionsOn, command: EditorCommand): boolean {
   if (!busy || command.id === 'save' || command.id === 'reload') return true;
   // The comparison has a find of its own.
-  if (command.id === 'find') return !editing.disk.comparing;
+  if (command.id === 'find') return !editing.disk.comparing && !editing.kept.comparing;
   return more.includes(command);
 }
 

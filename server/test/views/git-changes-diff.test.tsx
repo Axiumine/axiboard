@@ -92,6 +92,16 @@ test('find and the keys of the changes work in edit mode', async () => {
   assert.equal(opened.link.callsOf('save-project-git-edit-file').length, 1);
 });
 
+test('a staged copy that was not UTF-8 gives the edit no change to take back', async () => {
+  const opened = await view({ 'read-project-git-edit-file': { ...EDIT, content: 'one\nTWO\nthree\n', base: 'one\ntw\uFFFD\nthree\n' } });
+  await toDiff(opened);
+  await keys(opened, 'e');
+  await marked(opened);
+  await keys(opened, 'ctrl+n');
+  assert.match(await opened.see(), /No changes/);
+  await opened.destroy();
+});
+
 test('an overwrite that is declined leaves the edits, and an edit that is still read closes', async () => {
   const declined = await view({ 'save-project-git-edit-file': { ok: false, code: 'CHANGED', error: 'changed' } });
   await toDiff(declined);

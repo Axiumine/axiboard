@@ -8,15 +8,22 @@ import type { AppHosts } from './app-types';
 import { messageOf } from './hooks';
 import { unsavedOf } from './unsaved';
 
-/** The new version, in place; null when the person keeps what is unsaved, or when it could not be put there. */
-export async function askedToRestart({ version, install, stay }: RestartAsk, { dialogs, unsaved }: AppHosts): Promise<Restart | null> {
-  const lost = unsavedOf(unsaved);
-  const asked = { title: `Restart into Axiboard Server ${version}?`, text: `Not saved: ${lost.join(', ')}. It is lost if you restart.`, yes: 'Restart', danger: true, allows: true };
-  if (lost.length > 0 && !(await dialogs.dialogs.confirm(asked))) {
-    stay();
+/** The questions of a restart that was asked for, by what stands in its way; none for one that may go on. */
+function questionsOf({ version, unchecked }: RestartAsk, lost: readonly string[]) {
+  const asked = (title: string, text: string, yes: string) => ({ title, text, yes, danger: true, allows: true });
+  const questions = lost.length > 0 ? [asked(`Restart into Axiboard Server ${version}?`, `Not saved: ${lost.join(', ')}. It is lost if you restart.`, 'Restart')] : [];
+  if (unchecked !== undefined) questions.push(asked(`Install ${version} without the provenance check?`, unchecked, 'Install'));
+  return questions;
+}
+
+/** The new version, in place; null when the person says no to a question, or when it could not be put there. */
+export async function askedToRestart(ask: RestartAsk, { dialogs, unsaved }: AppHosts): Promise<Restart | null> {
+  for (const question of questionsOf(ask, unsavedOf(unsaved))) {
+    if (await dialogs.dialogs.confirm(question)) continue;
+    ask.stay();
     return null;
   }
-  return install();
+  return ask.install();
 }
 
 /** What of the process becomes the new program. */

@@ -5,6 +5,7 @@
 import type { TextareaRenderable } from '@opentui/core';
 import { detectEol } from '@axiboard/shared/editor-text';
 import { useRef, useState, type RefObject } from 'react';
+import type { Dialogs } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
 import { withLf } from '../../ui/line-endings';
 import { plainText } from '../../ui/plain-text';
@@ -87,6 +88,26 @@ function useWritten(opening: Opening) {
   return { start, saved, latest, eol, dirty, note, held, endings, isDirty };
 }
 
+interface Reloading {
+  readonly file: FileRef;
+  readonly kept: Kept;
+  readonly disk: Disk;
+  readonly dialogs: Dialogs;
+  readonly isDirty: () => boolean;
+}
+
+/** Reads the file again, once what waits is answered: another window's text, a change on disk, or the edits here. */
+async function reloaded({ file, kept, disk, dialogs, isDirty }: Reloading): Promise<void> {
+  if (kept.clash) {
+    await kept.ask();
+    return;
+  }
+  // Changed on disk under the edits: which stays is asked.
+  if (disk.changed) return disk.ask(disk.changed);
+  if (isDirty() && !(await dialogs.confirm({ title: 'Reload the file?', text: `Your changes to ${plainText(refName(file))} are lost.`, yes: 'Reload', danger: true }))) return;
+  await disk.read();
+}
+
 export function useEditor(opening: Opening, saveAs?: (content: string, discard: () => void) => Promise<boolean>): Editing {
   const { file } = opening;
   const { link, dialogs } = useShell();
@@ -102,13 +123,8 @@ export function useEditor(opening: Opening, saveAs?: (content: string, discard: 
     kept.keeper.note();
   };
   const disk = useDisk(file, { area, written: { saved: written.saved, note: changed, took: (content) => written.endings(detectEol(content)) }, conflict: written.start.conflict });
-  reread.current = disk.read;
-  const reload = async (): Promise<void> => {
-    // Changed on disk under the edits: which stays is asked.
-    if (disk.changed) return disk.ask(disk.changed);
-    if (written.isDirty() && !(await dialogs.confirm({ title: 'Reload the file?', text: `Your changes to ${plainText(refName(file))} are lost.`, yes: 'Reload', danger: true }))) return;
-    await disk.read();
-  };
+  reread.current = () => disk.read(true);
+  const reload = (): Promise<void> => reloaded({ file, kept, disk, dialogs, isDirty: written.isDirty });
   const store = async (content: string): Promise<boolean> => {
     const outcome = await saveDraft({ link, dialogs }, file, { ...written.saved.current, content });
     if (outcome.kind === 'reload') await disk.read();
@@ -124,6 +140,8 @@ export function useEditor(opening: Opening, saveAs?: (content: string, discard: 
   };
   const content = (): string => withEol(text(), written.eol.current);
   const save = async (): Promise<boolean> => {
+    // A save over a text of another window that waits would drop it unread: which of the two stays comes first.
+    if (kept.clash && !(await kept.ask())) return false;
     if (saveAs) return saveAs(content(), kept.keeper.discard);
     setSaving(true);
     const done = await store(content());

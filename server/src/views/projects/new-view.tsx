@@ -4,6 +4,7 @@
 // "p" shows the other.
 import { fieldsOf } from '@axiboard/shared/quota-bars';
 import { isList } from '@axiboard/shared/is-record';
+import { shortProjectPath } from '@axiboard/shared/session-rows';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { accepted } from '../../ui/attempt';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
@@ -52,28 +53,36 @@ function Preview({ lines, focused }: Readonly<{ lines: readonly string[]; focuse
   );
 }
 
-/** Says that the form is kept no more, and whether it is still on screen. */
-function useDone(what: string | null): () => boolean {
-  const saved = useUnsaved(what);
+/**
+ * Says that the form is kept no more, and whether it is still on screen. While the project is made it is not lost by
+ * leaving: `left` is told then, and only quitting asks.
+ */
+function useDone(written: boolean, making: boolean, left: () => void): () => boolean {
+  const what = making ? 'the new project, still being made' : 'the new project';
+  const saved = useUnsaved(written ? what : null, making);
   const here = useRef(true);
+  const now = useRef({ making, left, made: false });
+  now.current = { ...now.current, making, left };
   useEffect(() => {
     here.current = true;
     return () => {
       here.current = false;
+      if (now.current.making && !now.current.made) now.current.left();
     };
   }, []);
   return () => {
+    now.current.made = true;
     saved();
     return here.current;
   };
 }
 
-/** The form, what it makes, and Create. */
-function useNewProject() {
+/** The form, what it makes, and Create. `root` is the computer's projects folder. */
+function useNewProject(root: string) {
   const { link, dialogs, navigation } = useShell();
   const [form, setForm] = useState(EMPTY);
-  const done = useDone(form === EMPTY ? null : 'the new project');
   const { busy, run } = useBusy();
+  const done = useDone(form !== EMPTY, busy, () => dialogs.notice(`The new project is still being made: it goes on. It will be in Projects, its folder under ${shortProjectPath(root)}.`));
   const create = async (): Promise<void> => {
     const problem = createProblem(form);
     if (problem) dialogs.notice(problem, 'error');
@@ -84,9 +93,9 @@ function useNewProject() {
 }
 
 export function NewProjectView({ focused }: ViewProps): ReactNode {
-  const { editing, busy, create } = useNewProject();
-  const templates = useTemplates();
   const root = useRoot();
+  const { editing, busy, create } = useNewProject(root);
+  const templates = useTemplates();
   const [side, setSide] = useState<'left' | 'right'>('left');
   const [selected, setSelected] = useState<string | null>(null);
   const rows = newRows(editing, { ...templates, busy, create });

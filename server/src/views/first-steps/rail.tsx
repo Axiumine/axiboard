@@ -11,9 +11,11 @@ interface RailProps {
   readonly place: Place;
   readonly states: Readonly<Record<StepId, StepState>>;
   readonly go: (id: StepId) => void;
+  /** On a short window the step shown is the only one listed: the page keeps the rows. */
+  readonly short: boolean;
 }
 
-export function Rail({ place, states, go }: RailProps): ReactNode {
+export function Rail({ place, states, go, short }: RailProps): ReactNode {
   const theme = useTheme();
   return (
     <box flexDirection="column" flexShrink={0}>
@@ -22,16 +24,18 @@ export function Rail({ place, states, go }: RailProps): ReactNode {
           <b>Set up Axiboard</b>
         </text>
       </box>
-      {STEPS.map(({ id, name }, at) => (
-        <box key={id} height={1} flexShrink={0} flexDirection="row" paddingLeft={1} overflow="hidden" onMouseDown={() => go(id)}>
-          <text flexShrink={0} wrapMode="none" fg={id === place.now ? theme.accent : theme.text}>
-            {`${id === place.now ? '›' : ' '} ${markOf(id, states[id], place)} ${at + 1} ${name.padEnd(NAME)}`}
-          </text>
-          <text flexShrink={1} wrapMode="none" truncate fg={theme.muted}>
-            {states[id].line}
-          </text>
-        </box>
-      ))}
+      {STEPS.map(({ id, name }, at) =>
+        short && id !== place.now ? null : (
+          <box key={id} height={1} flexShrink={0} flexDirection="row" paddingLeft={1} overflow="hidden" onMouseDown={() => go(id)}>
+            <text flexShrink={0} wrapMode="none" fg={id === place.now ? theme.accent : theme.text}>
+              {`${id === place.now ? '›' : ' '} ${markOf(id, states[id], place)} ${at + 1} ${name.padEnd(NAME)}`}
+            </text>
+            <text flexShrink={1} wrapMode="none" truncate fg={theme.muted}>
+              {states[id].line}
+            </text>
+          </box>
+        ),
+      )}
     </box>
   );
 }

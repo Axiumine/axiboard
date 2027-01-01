@@ -241,3 +241,167 @@ test('an empty plan offers a first phase, and a failed read says so', async () =
   assert.match(await failed.frame(), /No answer for get-project-plan/);
   await failed.destroy();
 });
+
+/** The plan once `gone` was deleted by another: a phase, an item of it, or a todo. */
+const without = (gone: string): ProjectPlan => ({
+  ...data,
+  todos: data.todos.filter((todo) => todo.id !== gone),
+  plan: { ...data.plan, phases: data.plan.phases.filter((one) => one.id !== gone).map((one) => ({ ...one, items: one.items.filter((item) => item.id !== gone) })) },
+});
+
+/** The first change is refused, as when what it goes to was deleted under the dialog; the plan is then without it. */
+function deleted(gone: string): ReturnType<typeof link> {
+  let tries = 0;
+  const fake = link();
+  fake.answer('apply-plan-ops', () => {
+    tries += 1;
+    if (tries > 1) return { ok: true };
+    fake.answer('get-project-plan', without(gone));
+    return { error: `"id": ${gone} is deleted.` };
+  });
+  return fake;
+}
+
+type Drawn = Awaited<ReturnType<typeof renderView>>;
+const topOf = (screen: Drawn) => screen.hosts.dialogs.asked.get()[0];
+const titleOfTop = (screen: Drawn): string => String(topOf(screen)?.title);
+const askedOfTop = (screen: Drawn): string[] => {
+  const top = topOf(screen);
+  return top?.kind === 'prompt' ? [top.title, top.label, top.initial] : [];
+};
+const offeredIds = (screen: Drawn): string[] => {
+  const top = topOf(screen);
+  return top?.kind === 'pick' ? top.choices.map((choice) => choice.id) : [];
+};
+const reply = (screen: Drawn, value: string | null): Promise<void> =>
+  screen.run(() => {
+    const top = topOf(screen);
+    if (top && top.kind !== 'confirm') top.answer(value);
+  });
+
+test('a new item whose phase was deleted meanwhile comes back, to go to another phase', async () => {
+  const fake = deleted('p1');
+  const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake, { width: 100, height: 30 });
+  await screen.press('a');
+  await screen.type('Fourth');
+  await screen.press('return');
+  assert.deepEqual(askedOfTop(screen), ['New item', 'The phase “Set up” was deleted meanwhile. Your text is here.', 'Fourth']);
+  assert.doesNotMatch(await screen.frame(), /is deleted\./);
+  await reply(screen, 'Fourth');
+  assert.equal(titleOfTop(screen), 'Add it to which phase?');
+  // The archived phase takes no new work.
+  assert.deepEqual(offeredIds(screen), ['p2', 'p4', '']);
+  await reply(screen, 'p2');
+  assert.deepEqual(changes(fake).at(-1), { op: 'add_item', phase: 'p2', text: 'Fourth' });
+  assert.equal(topOf(screen), undefined);
+  await screen.destroy();
+});
+
+test('the text can go to a new phase, and stays until the user lets it go', async () => {
+  const fake = deleted('p1');
+  const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake);
+  await screen.press('a');
+  await screen.type('Fourth');
+  await screen.press('return');
+  await reply(screen, 'Fourth');
+  await reply(screen, '');
+  assert.equal(titleOfTop(screen), 'New phase');
+  // Left, it is back to the choice.
+  await reply(screen, null);
+  assert.equal(titleOfTop(screen), 'Add it to which phase?');
+  await reply(screen, '');
+  await reply(screen, 'Fresh');
+  assert.deepEqual(fake.callsOf('apply-plan-ops').at(-1)?.[1], [
+    { op: 'add_phase', text: 'Fresh', ref: 'new' },
+    { op: 'add_item', phase: 'new', text: 'Fourth' },
+  ]);
+  await screen.destroy();
+});
+
+test('an edit of what was deleted meanwhile is offered as a new entry of its kind', async () => {
+  for (const [keys, gone, title, words] of [
+    [['down'], 'p1a', 'New item', 'The item “Set up first” was deleted meanwhile. Your text is here.'],
+    [[], 'p1', 'New phase', 'The phase “Set up” was deleted meanwhile. Your text is here.'],
+  ] as const) {
+    const fake = deleted(gone);
+    const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake);
+    if (keys.length) await screen.press(...keys);
+    await screen.press('e');
+    await screen.type(' now');
+    await screen.press('return');
+    assert.deepEqual(askedOfTop(screen).slice(0, 2), [title, words]);
+    await reply(screen, null);
+    assert.equal(changes(fake).length, 1);
+    await screen.destroy();
+  }
+});
+
+test('a todo deleted under its edit is added again, and an item left at the choice of phase goes nowhere', async () => {
+  const todo = deleted('t1');
+  const todos = await renderView(view('plan.todos'), { projectId: 'w' }, todo);
+  await todos.press('e');
+  await todos.type(' now');
+  await todos.press('return');
+  assert.equal(titleOfTop(todos), 'New todo');
+  await reply(todos, 'Write docs now');
+  assert.deepEqual(changes(todo).at(-1), { op: 'add_todo', text: 'Write docs now' });
+  await todos.destroy();
+  const item = deleted('p1');
+  const screen = await renderView(view('plan.plan'), { projectId: 'w' }, item);
+  await screen.press('a');
+  await screen.type('Fourth');
+  await screen.press('return');
+  await reply(screen, 'Fourth');
+  await reply(screen, null);
+  assert.equal(changes(item).length, 1);
+  await screen.destroy();
+});
+
+test('a text refused for another reason, or of a plan that cannot be read, is said and not asked again', async () => {
+  for (const read of [data, { ...data, error: 'The move failed' }, () => Promise.reject(new Error('gone'))]) {
+    const fake = link();
+    fake.answer('apply-plan-ops', () => {
+      fake.answer('get-project-plan', read);
+      return { error: 'The text is too long' };
+    });
+    const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake);
+    await screen.press('a');
+    await screen.type('Fourth');
+    await screen.press('return');
+    assert.equal(topOf(screen), undefined);
+    assert.equal(screen.hosts.dialogs.notice.get()?.text, 'The text is too long');
+    await screen.destroy();
+  }
+});
+
+test('an engine that does not answer a new text is said, for an item and for a todo', async () => {
+  for (const id of ['plan.plan', 'plan.todos']) {
+    const fake = link({
+      'apply-plan-ops': () => {
+        throw new Error('No engine');
+      },
+    });
+    const screen = await renderView(view(id), { projectId: 'w' }, fake);
+    await screen.press('a');
+    await screen.type('Fourth');
+    await screen.press('return');
+    assert.equal(screen.hosts.dialogs.notice.get()?.text, 'No engine');
+    assert.equal(topOf(screen), undefined);
+    await screen.destroy();
+  }
+});
+
+test('a new phase with the text in it that is refused is said', async () => {
+  const fake = deleted('p1');
+  const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake);
+  await screen.press('a');
+  await screen.type('Fourth');
+  await screen.press('return');
+  await reply(screen, 'Fourth');
+  await reply(screen, '');
+  fake.answer('apply-plan-ops', { error: 'The plan is full' });
+  await reply(screen, 'Fresh');
+  assert.equal(topOf(screen), undefined);
+  assert.equal(screen.hosts.dialogs.notice.get()?.text, 'The plan is full');
+  await screen.destroy();
+});

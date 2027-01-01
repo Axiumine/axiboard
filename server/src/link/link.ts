@@ -87,6 +87,8 @@ export interface Restart {
 /** A restart into a new version that was asked for, here or on a paired device. */
 export interface RestartAsk {
   readonly version: string;
+  /** What is asked before it is installed, when its build provenance could not be checked. */
+  readonly unchecked?: string;
   /** Puts it in place; null when it could not, which the update's state says. */
   readonly install: () => Promise<Restart | null>;
   /** Not now: it stays ready. */

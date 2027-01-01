@@ -19,6 +19,8 @@ interface SyncEvent {
 interface Draft {
   content?: unknown;
   base?: unknown;
+  /** The text of the others it was written on, which Axiboard Server says: its windows tell one that did not see theirs. */
+  over?: unknown;
 }
 
 export interface DraftsDeps {
@@ -44,18 +46,20 @@ export function register(ipcMain: IpcMainLike, get: () => DraftsDeps): void {
     event.returnValue = get().drafts.get(filePath);
   });
 
+  const overOf = (given: { over?: unknown } | null | undefined): object => (given?.over === undefined ? {} : { over: given.over });
+
   ipcMain.on('draft-set', (event: SyncEvent, filePath: unknown, draft: Draft) => {
     const { drafts, log } = get();
     const result = drafts.set(filePath, draft);
-    if (result.ok) tellOtherWindows(event.sender, { filePath, state: 'dirty', content: draft.content, base: draft.base });
+    if (result.ok) tellOtherWindows(event.sender, { filePath, state: 'dirty', content: draft.content, base: draft.base, ...overOf(draft) });
     else log.warn(`[drafts] could not keep unsaved changes: ${result.error}`);
     event.returnValue = result;
   });
 
   // `change.content` is the text the file has now: saved, or the edits dropped.
-  ipcMain.on('draft-remove', (event: SyncEvent, filePath: unknown, change: { content?: unknown } | null | undefined) => {
+  ipcMain.on('draft-remove', (event: SyncEvent, filePath: unknown, change: { content?: unknown; over?: unknown } | null | undefined) => {
     get().drafts.remove(filePath);
-    tellOtherWindows(event.sender, { filePath, state: 'clean', content: change?.content });
+    tellOtherWindows(event.sender, { filePath, state: 'clean', content: change?.content, ...overOf(change) });
     event.returnValue = true;
   });
 

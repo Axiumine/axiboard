@@ -151,3 +151,25 @@ test('a box a dialog covered never comes back with the window that asked since',
   await screen.press('y');
   assert.deepEqual([ran.at(-1), answers], ['y', []]);
 });
+
+test('with the palette open it stands at the foot of the screen, off what is typed and the palette', async (context) => {
+  // Views enough for a palette that is as tall as it can be.
+  const more = Array.from({ length: 16 }, (_, at): ViewDefinition => ({ id: `extra.${at}`, title: `Extra ${at}`, scope: 'app', component: Page }));
+  const views: ViewDefinition[] = [{ id: 'overview.all', title: 'Overview', scope: 'app', component: Page }, ...more];
+  const app = createAppHosts(views);
+  const screen = await draw(<App link={createDemoLink()} views={views} hosts={app} quit={() => undefined} />, { width: 80, height: 24 });
+  context.after(() => screen.destroy());
+  await screen.run(() => {
+    askInto(app.windows)({ code: 'K7QF', answer: () => undefined });
+  });
+  await screen.press('ctrl+]', 'space');
+  await screen.type('zoom');
+  assert.match(await screen.frame(), /Go to or run[\s\S]*zoom[\s\S]*A window asks to come in[\s\S]*Its code: K7QF/);
+  // The last row the list shows is where a page down lands: Enter must not run a row that is covered.
+  for (let typed = 0; typed < 4; typed += 1) await screen.press('backspace');
+  await screen.press('pagedown');
+  const lines = (await screen.frame()).split('\n');
+  // The cursor of the palette, which starts at column 16: the side bar's is left of it.
+  const cursor = lines.findIndex((line) => line.slice(16, 24).includes('› '));
+  assert.ok(cursor >= 0 && cursor < lines.findIndex((line) => line.includes('A window asks to come in')), lines.join('\n'));
+});

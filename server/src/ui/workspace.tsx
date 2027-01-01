@@ -18,7 +18,7 @@ import { MainArea } from './main-area';
 import { Palette } from './palette';
 import { commandsOf, offeredRows, type Command } from './palette-model';
 import { preference, usePreference } from './preferences';
-import { PREFIX, runAfterPrefix, usePrefix, type AfterPrefix } from './prefix';
+import { PREFIX, runAfterPrefix, usePrefix, useRefusedPrefix, type AfterPrefix } from './prefix';
 import { useSessionSteps } from './session-steps';
 import { Sidebar } from './sidebar';
 import { NARROW_COLUMNS, useSidebarSize, type SidebarSize } from './sidebar-size';
@@ -171,6 +171,7 @@ function usePaletteChoice(setPalette: (open: boolean) => void): { recent: readon
 /** The keys of the shell while a view may have them: after the prefix, and the desktop's own, which need none. */
 function useShellKeys(prefixKey: string, enabled: boolean, after: AfterPrefix): boolean {
   const desktop = useDesktopShortcuts();
+  useRefusedPrefix();
   return usePrefix(prefixKey, enabled, {
     run: (key) => runAfterPrefix(key, prefixKey, after),
     alone: (key) => {

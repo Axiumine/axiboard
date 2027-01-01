@@ -113,7 +113,7 @@ function bootSessionSpawner({ pty, sessionBegan, state }: SessionPtyHost) {
 }
 
 function bootTerminalEngine(host: SessionPtyHost, { adoptHcSessions, recordedIds }: ReturnType<typeof bootHcAdopt>) {
-  const { getSetting, log, cleanPtyEnv, sessionBegan, state, locateHc, createHcEngine, hcSessionName } = host;
+  const { getSetting, log, cleanPtyEnv, sessionBegan, state, locateHc, createHcEngine, hcSessionName, activeSessions, notifyRendererProjectsChanged } = host;
 
   /**
    * Start herdr-core unless it is turned off or missing, then pick up the
@@ -153,6 +153,8 @@ function bootTerminalEngine(host: SessionPtyHost, { adoptHcSessions, recordedIds
     try {
       await adoptHcSessions();
       state.keptSessionIds = recordedIds(engine.mayBeRunning());
+      // A list of sessions read meanwhile has only those picked up by then: it is read again.
+      if (activeSessions.size) notifyRendererProjectsChanged();
     } catch (err) {
       log.error('[hc] could not list kept sessions', err);
     }

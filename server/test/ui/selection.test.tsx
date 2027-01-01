@@ -49,4 +49,6 @@ test('every text area and input of the program selects that way', () => {
     );
   assert.ok(fields.length >= 5);
   for (const { name, element } of fields) assert.ok(element.includes('selectionOccupancy="boundary"'), name);
+  // The same files take the program's own elements, which have the keys of Home, End and undo (ui/text-keys.ts).
+  for (const { name } of fields) assert.match(readFileSync(`${SOURCES}${name}`, 'utf8'), /\/text-keys';/, name);
 });

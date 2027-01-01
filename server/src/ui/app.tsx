@@ -64,7 +64,7 @@ export function App(props: AppProps): ReactNode {
   return (
     <ShellProvider link={link} dialogs={hosts.dialogs.dialogs} navigation={hosts.navigation.navigation} keys={hosts.keys} unsaved={hosts.unsaved} stores={hosts} keysFree={!asked && !palette} theme={theme}>
       <Workspace {...props} views={views} hosts={hosts} onTheme={setTheme} palette={palette} setPalette={setPalette} asked={asked} />
-      <WindowAskLayer asks={hosts.windows} waiting={hosts.waiting} dialogs={hosts.dialogs} />
+      <WindowAskLayer asks={hosts.windows} waiting={hosts.waiting} dialogs={hosts.dialogs} palette={palette} />
       <AnswerLayer waiting={hosts.waiting} dialogs={hosts.dialogs} />
       <DialogLayer host={hosts.dialogs} />
     </ShellProvider>

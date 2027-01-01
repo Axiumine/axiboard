@@ -259,9 +259,45 @@ test('a draft that cannot be kept is said, and then leaving asks', async () => {
   await screen.type('X');
   await pause(screen, 700);
   assert.equal(notice(screen), 'Axiboard could not keep a copy of your unsaved changes (disk full). Save the file.');
+  // The tab, the line over the text and the status line go on saying it.
+  assert.match(await screen.frame(), /● a\.txt \(no copy\)[\s\S]*● Not saved, no copy kept[\s\S]*NO COPY KEPT/);
   await screen.run(() => screen.hosts.navigation.navigation.open('files.tree', project));
   assert.equal(titleOfDialog(screen), 'Leave without saving?');
   await answer(screen, false);
+  link.answer('draft-set', { ok: true });
+  await screen.type('Y');
+  await pause(screen, 700);
+  assert.doesNotMatch(await screen.frame(), /no copy|NO COPY/);
+});
+
+test('another window’s change while something typed here waits is held until the user says which stays', async () => {
+  const link = engine();
+  const screen = await open(link, at('a.txt'));
+  // Written on the file's text: the other window saw nothing typed here, written or not.
+  const heard = (content: string): Promise<void> => screen.run(() => link.emit('draft-changed', { filePath: '/w/a.txt', state: 'dirty', content, base: 'the a.txt', over: 'the a.txt' }));
+  await screen.type('X');
+  await heard('theirs');
+  assert.match(await screen.frame(), /● a\.txt \(no copy\)[\s\S]*Changed in another window\. ctrl\+l[\s\S]*Xthe a\.txt[\s\S]*NO COPY KEPT/);
+  await screen.press('ctrl+l');
+  assert.equal(titleOfDialog(screen), 'This file changed in another window');
+  await answer(screen, 'compare');
+  assert.match(await screen.frame(), /theirs/);
+  await screen.press('escape');
+  assert.doesNotMatch(await screen.frame(), /theirs/);
+  // A save asks first, and with no answer nothing is saved.
+  await screen.press('ctrl+s');
+  await answer(screen, null);
+  assert.equal(link.callsOf('save-project-file').length, 0);
+  await screen.press('ctrl+s');
+  await answer(screen, 'mine');
+  assert.equal(link.callsOf('save-project-file')[0]?.[2], 'Xthe a.txt');
+  assert.doesNotMatch(await screen.frame(), /Changed in another window/);
+  await screen.type('Y');
+  await heard('brought over');
+  await screen.press('ctrl+l');
+  await answer(screen, 'theirs');
+  assert.match(await screen.frame(), /brought over/);
+  assert.doesNotMatch(await screen.frame(), /Changed in another window|XYthe/);
 });
 
 test('a line asked again of a file already open is gone to again', async () => {
@@ -410,4 +446,15 @@ test('tabs of files outside the projects come to the front as they were opened',
   assert.deepEqual(shown(), { filePath: '/n/a.md' });
   await screen.press('ctrl+pagedown');
   assert.deepEqual(shown(), { filePath: '/n/u.md', untitled: '1' });
+});
+
+test('what is typed while a file saved in another window is read again is not written over', async () => {
+  const link = engine();
+  const screen = await open(link, at('a.txt'));
+  const held = Promise.withResolvers<unknown>();
+  link.answer('read-project-file', () => held.promise);
+  await screen.run(() => link.emit('draft-changed', { filePath: '/w/a.txt', state: 'clean', content: 'the a.txt' }));
+  await screen.type('z');
+  await screen.run(() => held.resolve(text('the a.txt')));
+  assert.match(await screen.frame(), /Changed on disk[\s\S]*zthe a\.txt/);
 });

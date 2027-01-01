@@ -51,7 +51,7 @@ function inTab(tabs: EditorTabs, tab: Tab, commands: readonly EditorCommand[], r
     register,
     commands,
     jumping: tabs.jumping,
-    said: (dirty) => tabs.dirty.say(tab.path, dirty),
+    said: (dirty, unkept) => tabs.dirty.say(tab.path, dirty, unkept),
     ...(tab.untitled ? { saveAs: (content: string, discard: () => void) => saveUntitled(tabs, tab, { content, discard }) } : {}),
   };
 }
@@ -85,7 +85,10 @@ function useVisited(active: string | undefined): ReadonlySet<string> {
 
 function titlesOf(tabs: EditorTabs): { id: string; title: string }[] {
   const labels = editorTabLabels(tabs.tabs.map((tab) => ({ filePath: tab.path })));
-  return tabs.tabs.map((tab, at) => ({ id: tab.path, title: `${tabs.dirty.isDirty(tab) ? '● ' : ''}${tab.pinned ? '★ ' : ''}${String(labels[at])}` }));
+  return tabs.tabs.map((tab, at) => {
+    const marks = `${tabs.dirty.isDirty(tab) ? '● ' : ''}${tab.pinned ? '★ ' : ''}`;
+    return { id: tab.path, title: `${marks}${String(labels[at])}${tabs.dirty.isUnkept(tab) ? ' (no copy)' : ''}` };
+  });
 }
 
 /** The tabs' keys while no editor takes them, as for a picture or with no file open. */

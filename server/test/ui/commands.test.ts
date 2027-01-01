@@ -7,8 +7,8 @@ import { createCommandRegistry } from '../../src/ui/command-registry';
 import { asKey, COMMANDS, holderOf, keyOf, prefixHints, SHORTCUTS, titleOf, withShortcut } from '../../src/ui/commands';
 import { choicesFor, offeredRows, type Command } from '../../src/ui/palette-model';
 import { createPreferences } from '../../src/ui/preferences';
-import { runAfterPrefix } from '../../src/ui/prefix';
-import { askShortcut } from '../../src/ui/shortcuts-dialog';
+import { DEFAULT_PREFIX, PREFIX, runAfterPrefix } from '../../src/ui/prefix';
+import { askPrefix, askShortcut } from '../../src/ui/shortcuts-dialog';
 import { fakeDialogs } from '../views/support/fakes';
 
 test('each command has its own id, and each first key is one that can be pressed and is no other command’s', () => {
@@ -144,4 +144,12 @@ test('with nothing typed the palette lists what was used last and the commands, 
   assert.deepEqual(ids('>zoom'), ['zoom']);
   assert.deepEqual(ids('>!'), ['session:s']);
   assert.deepEqual(ids('>! day'), ['session:s']);
+});
+
+test('a key the terminal needs is refused as the prefix, in words, and the prefix stays', async () => {
+  const preferences = createPreferences(null);
+  const dialogs = fakeDialogs('Ctrl+D');
+  await askPrefix(dialogs, preferences);
+  assert.deepEqual(dialogs.notices, ['ctrl+d cannot be the prefix: the programs in a terminal need it to end their input']);
+  assert.equal(preferences.get(PREFIX), DEFAULT_PREFIX);
 });

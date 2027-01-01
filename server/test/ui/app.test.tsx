@@ -399,3 +399,23 @@ test('the status bar says the version that runs, where the engine says one', asy
     await shell.destroy();
   }
 });
+
+test('a prefix saved before it was refused gives way to ctrl+], and that is said', async () => {
+  const hosts = createAppHosts(VIEWS);
+  hosts.preferences.kept.set(() => ({ prefix: 'ctrl+c' }));
+  const screen = await draw(<App link={createDemoLink()} views={VIEWS} hosts={hosts} quit={() => undefined} />, { width: 120, height: 30 });
+  await screen.settle();
+  assert.equal(hosts.dialogs.notice.get()?.text, 'ctrl+c cannot be the prefix: the programs in a terminal need it to be interrupted. The prefix is ctrl+] again.');
+  assert.equal(hosts.preferences.kept.get()['prefix'], 'ctrl+]');
+  await screen.destroy();
+});
+
+test('a kept prefix that is no key at all gives way too', async () => {
+  const hosts = createAppHosts(VIEWS);
+  hosts.preferences.kept.set(() => ({ prefix: 'a' }));
+  const screen = await draw(<App link={createDemoLink()} views={VIEWS} hosts={hosts} quit={() => undefined} />, { width: 120, height: 30 });
+  await screen.settle();
+  assert.equal(hosts.dialogs.notice.get()?.text, 'a cannot be the prefix. The prefix is ctrl+] again.');
+  assert.equal(hosts.preferences.get(PREFIX), 'ctrl+]');
+  await screen.destroy();
+});

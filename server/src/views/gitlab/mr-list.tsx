@@ -24,7 +24,9 @@ const MARKS: Record<MrKind, { mark: string; tone: Tone }> = { open: { mark: '●
 const rowOf = (mr: MergeRequestRow): ListRow => ({
   ...MARKS[mrKind(mr)],
   title: `!${mr.iid} ${plainText(mr.title)}`,
-  detail: joined(plainText(mr.author.name || mr.author.username), plainText(`${mr.sourceBranch} → ${mr.targetBranch}`), when(mr.updatedAt ?? mr.createdAt), mr.pipeline && `pipeline ${statusWords(mr.pipeline.status).toLowerCase()}`, ...mrBadges(mr).map((badge) => badge.text)),
+  detail: joined(plainText(mr.author.name || mr.author.username), plainText(`${mr.sourceBranch} → ${mr.targetBranch}`), when(mr.updatedAt ?? mr.createdAt)),
+  // The pipeline and what it waits for are read whole at any width: the labels and the branches give way to them.
+  state: joined(mr.pipeline && `pipeline ${statusWords(mr.pipeline.status).toLowerCase()}`, ...mrBadges(mr).map((badge) => badge.text)),
 });
 
 async function readPage(link: Link, ref: RepoRef, filters: Filters, page: number): Promise<Listing> {

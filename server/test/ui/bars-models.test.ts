@@ -11,7 +11,7 @@ import { sameAs } from '../../src/ui/commands';
 import { fitParts, lineWidth } from '../../src/ui/fit-parts';
 import { fitStatus, wrapHints, type Hint } from '../../src/ui/key-store';
 import type { LiveSessions } from '../../src/ui/live-sessions';
-import { asPrefix } from '../../src/ui/prefix';
+import { asPrefix, prefixRefusal } from '../../src/ui/prefix';
 import { steppedTo, openRows } from '../../src/ui/session-steps';
 import { contextMark, createOrder, marksOf, PLAIN_VIEW, type SidebarView } from '../../src/ui/sidebar-marks';
 import { sidebarRows } from '../../src/ui/sidebar-model';
@@ -219,4 +219,14 @@ test('the version that runs is the first to go where the line is short, and lead
     parts.map(({ text, keep, opens }) => [text, keep, opens]),
     [['v4.5.6', 5, 'settings.settings']],
   );
+});
+
+test('a key the programs of a terminal need is no prefix, with the reason', () => {
+  for (const key of ['ctrl+c', 'ctrl+d', 'ctrl+z', 'ctrl+s', 'ctrl+q', 'ctrl+3', 'ctrl+8', 'ctrl+m', 'ctrl+j', 'ctrl+i', 'ctrl+h', 'ctrl+[']) {
+    assert.equal(asPrefix(key), null, key);
+    assert.match(String(prefixRefusal(key)), /ctrl\+/, key);
+  }
+  assert.equal(prefixRefusal('ctrl+c'), 'ctrl+c cannot be the prefix: the programs in a terminal need it to be interrupted');
+  assert.equal(prefixRefusal('ctrl+m'), 'Most terminals cannot tell ctrl+m from enter');
+  assert.deepEqual([prefixRefusal('ctrl+a'), asPrefix('Ctrl+A'), asPrefix('alt+c')], [null, 'ctrl+a', 'alt+c']);
 });

@@ -173,7 +173,7 @@ test('stopped from elsewhere, an action of several runs runs no more, and one wi
     ...ACTS,
     run: (actionId) => {
       ran.push(actionId);
-      return Promise.resolve('git-graph: "pushBranch" was cancelled');
+      return Promise.resolve('The push was cancelled. What was already sent may have arrived. main on origin is at 1234567 now.');
     },
   };
   const dialog: ActionDialog = {

@@ -130,18 +130,18 @@ test('the keys of the screens open them, escape goes back', async () => {
     assert.ok((await view.frame()).includes(words), words);
     await view.press('escape');
   }
-  // What waits for an answer opens on the box it is written in.
-  await view.press('down', 'return');
+  // What waits for an answer is where the cursor starts, and opens on the box it is written in.
+  await view.press('return');
   assert.ok((await view.frame()).includes('Your answer · Asking job'));
   await view.press('escape', 'escape');
-  await view.press('home', 'return');
-  assert.ok((await view.frame()).includes('Needs you'));
+  await view.press('home');
+  assert.match(await view.frame(), /Needs you[\s\S]*› ! Asking job/);
   await view.destroy();
 });
 
 test('a job opened from its column shows its page, with no box over it', async () => {
   const view = await open(state({ jobs: [job({ id: 'only', title: 'Only job', stage: 'build' })] }));
-  await view.press('down', 'return');
+  await view.press('return');
   const frame = await view.frame();
   assert.ok(frame.includes('Only job') && frame.includes('Stage'));
   await view.destroy();

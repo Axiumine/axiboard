@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPOSITORY, REPOSITORY_URL } from '../../../src/common/repository';
-import { fieldsOf, messageOf } from '../../../src/common/unknown-values';
+import { codeOf, fieldsOf, messageOf } from '../../../src/common/unknown-values';
 import { findBinary } from '../../../src/main/find-binary';
 import { locateCli } from '../../../src/main/locate-cli';
 import { installKind, installerOf } from './updates';
@@ -44,16 +44,18 @@ interface Ran {
   readonly code: number;
   /** What it wrote, on both its outputs. */
   readonly text: string;
+  /** Stopped because it took too long. */
+  readonly late?: boolean;
 }
 
 export type Run = (file: string, args: readonly string[], env: NodeJS.ProcessEnv) => Promise<Ran>;
 
 const RUN_MS = 10 * 60_000;
 
-export const runProgram: Run = (file, args, env) =>
+export const runProgram = (file: string, args: readonly string[], env: NodeJS.ProcessEnv, within = RUN_MS): Promise<Ran> =>
   new Promise((resolve) => {
-    execFile(file, [...args], { env, timeout: RUN_MS, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
-      resolve({ code: error ? 1 : 0, text: `${stdout}\n${stderr}` });
+    execFile(file, [...args], { env, timeout: within, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
+      resolve({ code: error ? 1 : 0, text: `${stdout}\n${stderr}`, late: error?.killed === true });
     });
   });
 
@@ -65,20 +67,56 @@ export function ghOf(env: NodeJS.ProcessEnv, root: string): string | null {
 
 const linesOf = (text: string): string[] => text.split('\n').flatMap((line) => (line.trim() === '' ? [] : [line.trim()]));
 
-const unchecked = (why: string): string => `Build provenance not checked: ${why}.`;
+/** What is said of the build provenance of a download; with `ask`, the install takes a yes of its own. */
+interface Provenance {
+  readonly said: string;
+  readonly ask?: string;
+}
+
+const unchecked = (why: string): Provenance => ({ said: `Build provenance not checked: ${why}.` });
+
+const NOT_SIGNED_IN = 'gh is not signed in (gh auth login)';
+const TOO_OLD = 'this gh is too old to verify it';
+/** What gh writes when GitHub takes its token no more. */
+const REFUSED_LOGIN = /HTTP 401|Bad credentials|gh auth login/i;
+/** What it writes when it got no answer to judge by: the network, or a service that is down or full. */
+const NO_ANSWER = ['error connecting to ', 'dial tcp', 'read tcp', 'write tcp', 'i/o timeout', 'TLS handshake', 'deadline exceeded', 'connection reset', 'connection refused', 'connection lost', 'no such host', 'network is unreachable', '": EOF', 'unexpected EOF', 'rate limit', 'HTTP 429', 'HTTP 5'];
 
 /** Where the releases are: gh is asked there, whatever host it is set to. */
 const HOST = new URL(REPOSITORY_URL).host;
 
+/**
+ * gh's environment for a question about github.com. With GH_HOST set, gh 2.108 answers that it is logged in with no token
+ * at all, so it is left out; and a token given with another host is that host's.
+ */
+function forGithub(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const elsewhere = (env['GH_HOST'] || HOST) !== HOST;
+  const theirs = new Set(elsewhere ? ['GH_HOST', 'GH_TOKEN', 'GITHUB_TOKEN'] : ['GH_HOST']);
+  const kept = Object.fromEntries(Object.entries(env).filter(([name]) => !theirs.has(name)));
+  return { ...kept, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NO_COLOR: '1' };
+}
+
+/** What `gh attestation verify` came to; throws when it says no. */
+function verdict({ code, text, late }: Ran): Provenance {
+  if (code === 0) return { said: 'Build provenance verified with gh attestation.' };
+  if (text.includes('unknown command')) return unchecked(TOO_OLD);
+  if (REFUSED_LOGIN.test(text)) return unchecked(NOT_SIGNED_IN);
+  // One stopped for taking too long has judged nothing, as one with no answer.
+  if (late || NO_ANSWER.some((sign) => text.includes(sign))) {
+    const ask = "gh could not reach GitHub to check the build provenance of this download. Its SHA-256 is the release's. Install it all the same?";
+    return { ...unchecked('gh could not reach GitHub'), ask };
+  }
+  throw new Error(`Not installed, gh could not verify its build provenance: ${linesOf(text).at(-1) ?? 'it said nothing'}`);
+}
+
 /** What gh says of the build provenance of the file; throws when it is there to say it and does not confirm it. */
-export async function provenance(file: string, gh: string | null, { run, env }: { run: Run; env: NodeJS.ProcessEnv }): Promise<string> {
+export async function provenance(file: string, gh: string | null, { run, env }: { run: Run; env: NodeJS.ProcessEnv }): Promise<Provenance> {
   if (gh === null) return unchecked('gh is not installed');
-  const quiet = { ...env, GH_HOST: HOST, GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NO_COLOR: '1' };
-  if ((await run(gh, ['auth', 'status', '--hostname', HOST], quiet)).code !== 0) return unchecked('gh is not signed in (gh auth login)');
-  const said = await run(gh, ['attestation', 'verify', file, '--repo', `${REPOSITORY.owner}/${REPOSITORY.name}`], quiet);
-  if (said.code === 0) return 'Build provenance verified with gh attestation.';
-  if (said.text.includes('unknown command')) return unchecked('this gh is too old to verify it');
-  throw new Error(`Not installed, gh could not verify its build provenance: ${linesOf(said.text).at(-1) ?? 'it said nothing'}`);
+  const own = forGithub(env);
+  // The token it would use, read on this computer: `gh auth status` asks GitHub, and a network that fails is no sign-out.
+  const login = await run(gh, ['auth', 'token', '--hostname', HOST], own);
+  if (login.code !== 0) return unchecked(login.text.includes('unknown command') ? TOO_OLD : NOT_SIGNED_IN);
+  return verdict(await run(gh, ['attestation', 'verify', file, '--repo', `${REPOSITORY.owner}/${REPOSITORY.name}`], { ...own, GH_HOST: HOST }));
 }
 
 /** How long a server may say nothing before a download is given up. */
@@ -155,18 +193,48 @@ async function save(url: string, file: string, net: Net, progress: (percent: num
 function downloadError(error: unknown): Error {
   const { code, cause } = fieldsOf(error);
   if (code === 'ENOSPC' || code === 'EDQUOT') return new Error('There is no room for the download: nothing was changed.');
+  // The answer broke off on its way: fetch says no more than "terminated".
+  if (messageOf(error) === 'terminated') return new Error('The download was cut short: nothing was changed.');
   const reason = fieldsOf(cause)['code'];
-  return new Error(typeof reason === 'string' ? `${messageOf(error)} ${reason}` : messageOf(error));
+  if (typeof reason !== 'string') return new Error(messageOf(error));
+  // The codes of Node's own fetch are nothing the updater knows.
+  return new Error(reason.startsWith('UND_ERR') ? 'GitHub did not answer.' : `${messageOf(error)} ${reason}`);
 }
 
 /** Takes away the folder of a downloaded file. */
 export const discard = (file: string): void => fs.rmSync(path.dirname(file), { recursive: true, force: true });
 
-/** Takes away what downloads of more than a day ago left behind, as a program that was killed does. */
+/** The folder install-server.sh unpacks in: `.new-<its process>-XXXXXX`, with no process from an older installer. */
+const STAGING = '.new-';
+const STAGED_BY = /^\.new-(\d+)-/;
+
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // There, and another user's.
+    return codeOf(error) === 'EPERM';
+  }
+}
+
+/** Whether a folder of the install is left behind: its installer is gone, or it is of more than a day ago. */
+function isLeft(name: string, folder: string): boolean {
+  if (!name.startsWith(STAGING) && !name.startsWith(PREFIX)) return false;
+  const pid = STAGED_BY.exec(name)?.[1];
+  if (pid !== undefined && !isRunning(Number(pid))) return true;
+  return Date.now() - fs.lstatSync(folder).mtimeMs > DAY_MS;
+}
+
+/** Takes away what a program or an installer that was killed left behind. */
 function sweep(base: string): void {
-  for (const name of fs.readdirSync(base).filter((one) => one.startsWith(PREFIX))) {
+  for (const name of fs.readdirSync(base)) {
     const folder = path.join(base, name);
-    if (Date.now() - fs.statSync(folder).mtimeMs > DAY_MS) fs.rmSync(folder, { recursive: true, force: true });
+    try {
+      if (isLeft(name, folder)) fs.rmSync(folder, { recursive: true, force: true });
+    } catch {
+      // Another user's (an install run with sudo), or gone meanwhile: the download does not depend on it.
+    }
   }
 }
 

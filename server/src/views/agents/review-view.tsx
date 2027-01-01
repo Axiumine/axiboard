@@ -11,6 +11,7 @@ import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { accepted, attempt } from '../../ui/attempt';
 import { useKeys, useLoaded, useShell, type Loaded } from '../../ui/hooks';
 import { Message, plainText, Scroll, State, useTheme } from '../../ui/kit';
+import { editableText } from '../../ui/plain-text';
 import { sessionOf } from '../../ui/target';
 import { useBusy } from '../attempt';
 import { CliProblem } from '../sessions/cli-check';
@@ -141,7 +142,7 @@ function useTrialKeys(reviews: readonly AgentReview[]): KeyBinding[] {
     const choices = failed.map(({ id, commit, at }) => ({ id, title: `${commit.slice(0, 8)} · ${new Date(at).toLocaleString()}` }));
     const picked = choices.length > 1 ? await shell.dialogs.pick({ title: 'Which verdict?', choices }) : choices.map(({ id }) => id).join('');
     for (const { projectId, folder, commit, branch, summary } of failed.filter(({ id }) => id === picked)) {
-      await saveAsTrial(shell, { projectId, folder, head: commit, title: plainText(trialTitleOf({ summary, branch })) });
+      await saveAsTrial(shell, { projectId, folder, head: commit, title: editableText(trialTitleOf({ summary, branch })) });
     }
   };
   return failed.length ? [{ key: 't', label: 'save as a trial', run: () => void save() }] : [];

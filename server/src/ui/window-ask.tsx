@@ -29,15 +29,28 @@ export const askInto =
     return () => asks.set(() => null);
   };
 
-function Notice({ code, onPress }: Readonly<{ code: string; onPress: () => void }>): ReactNode {
+/**
+ * `low`: with the palette open, two lines with no frame at the foot of the screen. The palette leaves them free at
+ * 80×24, so they cover neither what is typed nor the row that Enter would run.
+ */
+function Notice({ code, low, onPress }: Readonly<{ code: string; low: boolean; onPress: () => void }>): ReactNode {
   const theme = useTheme();
   const screen = useTerminalDimensions();
   const keys = useKeysOf(COMMAND);
+  const how = <text fg={theme.accent}>{`${keys} (or a click) to answer`}</text>;
+  if (low) {
+    return (
+      <box position="absolute" left={0} bottom={0} width="100%" zIndex={95} backgroundColor={theme.raised} flexDirection="column" alignItems="center" onMouseDown={onPress}>
+        <text fg={theme.warning}>{`A window asks to come in. Its code: ${code}`}</text>
+        {how}
+      </box>
+    );
+  }
   return (
     <box position="absolute" left={0} top={2} width="100%" zIndex={95} alignItems="center">
       <box width={Math.min(WIDTH, screen.width)} border borderStyle="rounded" borderColor={theme.warning} backgroundColor={theme.raised} title=" A window asks to come in " titleColor={theme.text} flexDirection="column" paddingLeft={1} paddingRight={1} onMouseDown={onPress}>
         <text fg={theme.text}>{`Its code: ${code}`}</text>
-        <text fg={theme.accent}>{`${keys} (or a click) to answer`}</text>
+        {how}
       </box>
     </box>
   );
@@ -97,14 +110,16 @@ interface LayerProps {
   readonly asks: Store<WindowAsk | null>;
   readonly waiting: Waiting;
   readonly dialogs: DialogHost;
+  /** The palette is open. */
+  readonly palette: boolean;
 }
 
-export function WindowAskLayer({ asks, waiting, dialogs }: LayerProps): ReactNode {
+export function WindowAskLayer({ asks, waiting, dialogs, palette }: LayerProps): ReactNode {
   const ask = useStore(asks);
   const boxed = useStore(waiting.box) !== null;
   const asked = useStore(dialogs.asked).length > 0;
   const open = (shown: WindowAsk) => (): void => waiting.box.set(() => (close) => <AskBox asks={asks} ask={shown} close={close} />);
   useCommands(ask ? [{ id: COMMAND, label: 'Answer the window that asks to come in', group: 'Axiboard', run: open(ask) }] : []);
   // A box or a dialog that is open is answered first.
-  return ask && !boxed && !asked ? <Notice code={ask.code} onPress={open(ask)} /> : null;
+  return ask && !boxed && !asked ? <Notice code={ask.code} low={palette} onPress={open(ask)} /> : null;
 }

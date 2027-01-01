@@ -59,7 +59,7 @@ function engine(answers: Answers = {}, { devices = [] as unknown[], clients = []
   return link;
 }
 
-async function open(t: TestContext, link: FakeLink): Promise<Rendered & { readonly rang: Alert[] }> {
+async function open(t: TestContext, link: FakeLink, size = { width: 100, height: 40 }): Promise<Rendered & { readonly rang: Alert[] }> {
   const definition = VIEWS[0];
   assert.ok(definition);
   const View = definition.component;
@@ -67,7 +67,7 @@ async function open(t: TestContext, link: FakeLink): Promise<Rendered & { readon
   const hosts = createHosts(link, 'sessions.start', {});
   hosts.navigation.navigation.open(definition.id, {});
   const node = <HostContext.Provider value={{ dataDir: '', ring: (alert) => rang.push(alert) }}>{createElement(View, { target: {}, focused: true })}</HostContext.Provider>;
-  const screen = await renderInShell(node, hosts, { width: 100, height: 40 });
+  const screen = await renderInShell(node, hosts, size);
   t.after(screen.destroy);
   return { ...screen, rang };
 }
@@ -91,6 +91,16 @@ test('the agents: which are there, and the command that gets one', async (t) => 
   await screen.press('r');
   assert.equal(link.callsOf('check-installation-part').length, 6);
   assert.ok(labels(screen).includes('continue'));
+});
+
+test('a short window lists the step shown alone, and leaves out what does not fit instead of drawing it over', async (t) => {
+  const screen = await open(t, engine(), { width: 60, height: 12 });
+  const frame = await screen.frame();
+  assert.match(frame, /1 Agents[^\n]*\n Agents on this computer[^\n]*\n Axiboard runs the coding agents installed here\. One is/);
+  assert.doesNotMatch(frame, /2 Notifications|You find these steps/);
+  await screen.press('tab');
+  assert.match(await screen.frame(), /2 Notifications/);
+  assert.doesNotMatch(await screen.frame(), /1 Agents/);
 });
 
 test('with no agent that works each one needs attention', async (t) => {

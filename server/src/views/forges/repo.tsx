@@ -13,6 +13,7 @@ import type { GitHubRemote } from '@axiboard/shared/remote/dto-review';
 import type { ViewTarget } from '../../ui/contract';
 import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { pickMany } from './dialogs';
+import { SeveralRepos } from './repo-name';
 import { useKeptRemotes, useShownFolders, type Service } from './repo-choice';
 import { Message, State } from '../../ui/kit';
 import { useEvery } from './hooks';
@@ -216,18 +217,20 @@ function Chosen({ target, focused, service, folders, several, kept, children }: 
   // What was picked here starts the lists over; a choice made elsewhere reads them again where they are.
   const mounted = [...shown, picks].join('\n');
   return (
-    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      {named ? <Message text={named} /> : null}
-      <box key={mounted} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-        {service === 'gitlab' ? (
-          <GitlabStatus repo={ref} focused={focused}>
-            {drawn}
-          </GitlabStatus>
-        ) : (
-          drawn
-        )}
+    <SeveralRepos.Provider value={folders.length > 1}>
+      <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+        {named ? <Message text={named} /> : null}
+        <box key={mounted} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+          {service === 'gitlab' ? (
+            <GitlabStatus repo={ref} focused={focused}>
+              {drawn}
+            </GitlabStatus>
+          ) : (
+            drawn
+          )}
+        </box>
       </box>
-    </box>
+    </SeveralRepos.Provider>
   );
 }
 

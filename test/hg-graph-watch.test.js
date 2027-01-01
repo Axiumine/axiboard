@@ -34,6 +34,8 @@ function setup(extra = {}) {
     repoWatchPollMs: 20,
     repoWatchDebounceMs: 10,
     repoWatchStatusDebounceMs: 10,
+    // Linux's slow beat, out of the way of the tests that count statuses.
+    repoWatchStatusBeatMs: 600_000,
     repoWatchIdleSweepMs: 60_000,
     repoWatchIdleMaxMs: 600_000,
     ...extra,
@@ -344,4 +346,24 @@ test('who asks for a watch for a while has it that long, unless somebody asked f
     await graph.ensureRepoWatch(dir, 3000);
     assert.equal(polls.length, starts, `at ${time}`);
   }
+});
+
+test('on Linux, with no watch of the tree, an edit is found on the slow beat, one status at a time', { skip }, async () => {
+  const { events } = setup({ repoWatchPollMs: 60_000, repoWatchStatusBeatMs: 15 });
+  setPlatform('linux');
+  const made = fakeTreeWatch();
+  const dir = repoWithCommit();
+  const calls = statusCalls();
+  await watched(dir, calls);
+  assert.equal(made.length, 0, 'no watch of the tree');
+  write(dir, 'a', 'edited\n');
+  await waitUntil(() => events.length > 0);
+  assert.deepEqual(events, [[CHANNEL, dir, { workingTree: true }]]);
+  assert.ok(calls.started - calls.finished <= 1, 'never two at once');
+  graph.stopAllRepoWatches();
+  // A beat under way ends and asks for no other one.
+  await waitUntil(() => calls.started === calls.finished);
+  const after = calls.started;
+  await quiet(100);
+  assert.equal(calls.started, after);
 });

@@ -74,7 +74,15 @@ export function BoardScreen(props: BoardProps): ReactNode {
       <box flexDirection="column" flexShrink={1} overflow="hidden" paddingLeft={1}>
         <StyledLines lines={[...runLines(state), ...reportLines(state)]} />
       </box>
-      <List items={items} keyOf={(item: BoardItem) => item.key} row={(item: BoardItem) => ({ title: item.title, detail: item.detail, mark: item.mark, tone: item.tone })} focused={focused} onOpen={(item: BoardItem) => (item.jobId ? onJob(item.jobId, item.asks === true) : undefined)} empty={emptyJobsText(true)} />
+      <List
+        items={items}
+        keyOf={(item: BoardItem) => item.key}
+        row={(item: BoardItem) => ({ title: item.title, detail: item.detail, mark: item.mark, tone: item.tone })}
+        focused={focused}
+        skips={(item: BoardItem) => item.heading === true}
+        onOpen={(item: BoardItem) => (item.jobId ? onJob(item.jobId, item.asks === true) : undefined)}
+        empty={emptyJobsText(true)}
+      />
     </box>
   );
 }

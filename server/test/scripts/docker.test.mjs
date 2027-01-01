@@ -36,6 +36,11 @@ test('tmux gives your terminal the title of the program, with its number of sess
   assert.match(read('tmux.conf'), /^set -g set-titles-string '#T'$/m);
 });
 
+test('a web address stays a link through tmux: the program sends it, and tmux passes it on', () => {
+  assert.match(read('tmux.conf'), /^set-environment -g FORCE_HYPERLINK 1$/m);
+  assert.match(read('tmux.conf'), /^set -as terminal-features ",\*:hyperlinks"$/m);
+});
+
 test('after a program that was killed, the terminal is given back before Enter is waited for', (context) => {
   const bin = mkdtempSync(path.join(os.tmpdir(), 'axiboard-run-'));
   context.after(() => rmSync(bin, { recursive: true, force: true }));

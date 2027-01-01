@@ -49,12 +49,23 @@ const GIT: ReadonlyMap<string, string> = new Map([
   ['gitlab.pipelines', 'Git: GitLab Pipelines'],
 ]);
 
+/** The group of a row that acts on the project in front: it says which. */
+function groupIn(group: string, { target, data }: CommandSources): string {
+  const project = data.projects.find((one) => one.id === target.projectId);
+  return project ? `${group} · ${project.name}` : group;
+}
+
 /** The row of a view that is on none of the offered commands (place-commands.ts). */
-function viewRow(view: ViewDefinition, { target, open }: CommandSources): Command {
+function viewRow(view: ViewDefinition, sources: CommandSources): Command {
+  const { target, open } = sources;
   const git = GIT.get(view.id);
   const named = git ? { label: git, group: 'Git' } : { label: view.title, group: GROUPS[view.scope] };
-  return { id: `view:${view.id}`, ...named, run: () => open(view.id, view.scope === 'app' ? {} : plainTarget(target)) };
+  const group = view.scope === 'project' ? groupIn(named.group, sources) : named.group;
+  return { id: `view:${view.id}`, label: named.label, group, run: () => open(view.id, view.scope === 'app' ? {} : plainTarget(target)) };
 }
+
+/** The offered commands of a project, as "New track…", say which one too. */
+const actionRows = (sources: CommandSources): Command[] => sources.actions.map((command) => (command.group === GROUPS.project ? { ...command, group: groupIn(command.group, sources) } : command));
 
 function viewCommands(sources: CommandSources): Command[] {
   const { views, target, actions } = sources;
@@ -80,7 +91,7 @@ function placeCommands({ data, open }: CommandSources): Command[] {
   return [...projects.map((project) => ({ id: `project:${project.id}`, label: project.name, group: 'Go to project', jump: 'project' as const, run: () => open(undefined, { projectId: project.id, folder: project.root }) })), ...sessionsOf(data).map(sessionCommand)];
 }
 
-export const commandsOf = (sources: CommandSources): Command[] => [...viewCommands(sources), ...sources.actions, ...placeCommands(sources)];
+export const commandsOf = (sources: CommandSources): Command[] => [...viewCommands(sources), ...actionRows(sources), ...placeCommands(sources)];
 
 /** The offered commands as the palette lists them: each with its key after the prefix, and without the palette itself. */
 export function offeredRows(offered: readonly Command[], shortcuts: Shortcuts, prefixKey: string): Command[] {

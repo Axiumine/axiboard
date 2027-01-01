@@ -54,7 +54,7 @@ export interface SectionCursor {
   readonly items: readonly Item[];
   /** The key of the chosen item. */
   readonly key: string | null;
-  /** The row the cursor is on; null on a title. */
+  /** The row the cursor is on; null while it is on none. */
   readonly row: Row | null;
   readonly sectionId: string;
   readonly select: (item: Item) => void;
@@ -88,7 +88,8 @@ export function SectionList({ cursor, focused, onOpen }: SectionListProps): Reac
   const more = cursor.row ? longDetail(cursor.row) : '';
   return (
     <>
-      <List items={cursor.items} keyOf={(item) => item.key} row={(item) => item} focused={focused} selected={cursor.key} onSelect={cursor.select} onOpen={open} />
+      {/* A title and a sentence are nothing to be on: Enter would do nothing there. */}
+      <List items={cursor.items} keyOf={(item) => item.key} row={(item) => item} focused={focused} skips={(item) => item.row === null} selected={cursor.key} onSelect={cursor.select} onOpen={open} />
       {more ? wrap(plainText(more)).map((line, i) => <Message key={i} text={line} />) : null}
     </>
   );

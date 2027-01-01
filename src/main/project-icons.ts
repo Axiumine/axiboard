@@ -5,30 +5,59 @@
 // (src/common/project-icon.ts); here it is checked, written, read and removed. The
 // version is the hash of the picture, kept in projects.icon: a new picture is a
 // new file name and a new version, so no window and no phone shows an old one.
+// Axiboard Server has no window to draw with: it keeps a small PNG, JPEG, GIF or
+// WebP as it is, under the same name, and what reads it sniffs the real type.
 
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { pictureHeader } from './project-icon-header';
 // common/project-icon is a classic script for the pages and a CommonJS module for main: required.
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- a script with no export statement, so an import of it has no names
 const { PROJECT_ICON_SIZE } = require('../common/project-icon') as { PROJECT_ICON_SIZE: number };
 
 // A 256 × 256 PNG is at most about 260 KB; anything far past that is not one.
 const MAX_ICON_BYTES = 1024 * 1024;
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+// The widest and the tallest picture that is kept as it is.
+const KEPT_SIDE = 1024;
+const KEPT = `a PNG, JPEG, GIF or WebP picture of at most ${KEPT_SIDE} × ${KEPT_SIDE} pixels and 1 MB`;
 const VERSION_RE = /^[0-9a-f]{16}$/;
 
 /** The bytes of a base64 PNG of the icon's size, or { error }. */
 export function decodeIcon(base64: unknown): { bytes: Buffer } | { error: string } {
   if (typeof base64 !== 'string' || base64.length > Math.ceil(MAX_ICON_BYTES / 3) * 4) return { error: 'The icon is not a valid image' };
   const bytes = Buffer.from(base64, 'base64');
-  // Signature, then the IHDR chunk: its width and height are at bytes 16 and 20.
-  const isPng = bytes.length > 24 && bytes.subarray(0, 8).equals(PNG_SIGNATURE) && bytes.toString('latin1', 12, 16) === 'IHDR';
-  if (!isPng || bytes.readUInt32BE(16) !== PROJECT_ICON_SIZE || bytes.readUInt32BE(20) !== PROJECT_ICON_SIZE) {
+  const header = pictureHeader(bytes);
+  if (header?.type !== 'png' || header.width !== PROJECT_ICON_SIZE || header.height !== PROJECT_ICON_SIZE) {
     return { error: `The icon must be a ${PROJECT_ICON_SIZE} × ${PROJECT_ICON_SIZE} PNG` };
   }
   return { bytes };
 }
+
+/** What is wrong with a file a server would keep as it is; null for nothing. */
+function keptProblem(bytes: Buffer): string | null {
+  if (bytes.length > MAX_ICON_BYTES) return `The picture is larger than 1 MB. Axiboard Server keeps it as it is, so use ${KEPT}.`;
+  const header = pictureHeader(bytes);
+  if (!header?.width || !header.height) {
+    // An SVG is text that begins with a tag.
+    const svg = bytes.subarray(0, 256).toString('utf8').trimStart().startsWith('<');
+    return svg ? `An SVG picture has to be drawn, which Axiboard Server cannot do. Use ${KEPT}.` : `Could not read this image. Use ${KEPT}.`;
+  }
+  const { width, height } = header;
+  if (width <= KEPT_SIDE && height <= KEPT_SIDE) return null;
+  return `The picture is ${width} × ${height} pixels. Axiboard Server cannot draw it smaller, so use ${KEPT}.`;
+}
+
+/** The bytes of a base64 picture that a server keeps as it is, or { error }. */
+export function decodeKeptIcon(base64: unknown): { bytes: Buffer } | { error: string } {
+  if (typeof base64 !== 'string' || !base64) return { error: 'The file is empty' };
+  const bytes = Buffer.from(base64, 'base64');
+  const error = keptProblem(bytes);
+  return error === null ? { bytes } : { error };
+}
+
+/** The picture as a data: URL, of the type its bytes say. */
+export const iconDataUrl = (bytes: Buffer): string => `data:image/${pictureHeader(bytes)?.type ?? 'png'};base64,${bytes.toString('base64')}`;
 
 const iconName = (projectId: string, version: string) => `${projectId}-${version}.png`;
 

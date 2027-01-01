@@ -113,7 +113,7 @@ function Window(drawn: Drawn): ReactNode {
       <Message text={`Goes into ${panel.title} · ${cliLabel(panel.cli)} · ${panel.folder}: the session this was opened for.`} />
       <Message text={titleOf(panel)} tone="accent" />
       <box flexDirection="row" flexShrink={0}>
-        <TextField key={after ? 'improved' : 'source'} value={panel.improved ?? panel.source} onChange={write} focused={panel.at === 0 && !panel.run} multiline placeholder="The prompt" />
+        <TextField key={after ? 'improved' : 'source'} value={panel.improved ?? panel.source} onChange={write} focused={panel.at === 0 && !panel.run} multiline atStart={after} placeholder="The prompt" />
       </box>
       {after ? <After panel={panel} focused={panel.at === 1} /> : <Before panel={panel} />}
       {panel.error ? <Message text={panel.error} tone="danger" /> : null}

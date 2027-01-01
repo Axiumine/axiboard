@@ -7,7 +7,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { present } from '../../../../src/common/present';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useMayLeave, useShell, useTyping, useUnsaved } from '../../ui/hooks';
-import { Message, plainText, useTheme } from '../../ui/kit';
+import { Message, useTheme } from '../../ui/kit';
+import { editableText } from '../../ui/plain-text';
+import { showText } from '../../ui/text-keys';
 
 /** A text not saved, and the saved one it was begun on. */
 export interface Typed {
@@ -40,7 +42,7 @@ const STALE = 'The saved instructions changed after you began: Save replaces the
 
 /** What is typed, over the saved text it was begun on. */
 function useText(initial: string, left: Typed | null) {
-  const saved = plainText(initial);
+  const saved = editableText(initial);
   const [base, setBase] = useState(left ? left.base : saved);
   const [text, setText] = useState(left ? left.text : saved);
   // Nothing typed yet: what was saved elsewhere meanwhile is what is edited.
@@ -76,7 +78,7 @@ export function Editor({ title, initial, focused, save, close, tryFirst, draft }
   useEffect(() => {
     if (followed.current === base) return;
     followed.current = base;
-    present(area.current, 'the text area').setText(base);
+    showText(present(area.current, 'the text area'), base);
   }, [base]);
   const mayLeave = useMayLeave();
   useTyping(live);

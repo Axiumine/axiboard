@@ -4,7 +4,7 @@
 // params (git-actions.ts), and git's dispatcher (git-graph-service.ts): one action per repository at a time,
 // with a time limit and a cancel. An id that is not in the table never starts a process.
 
-import { messageOf } from '../common/unknown-values';
+import { fieldsOf, messageOf } from '../common/unknown-values';
 import type { Params } from './hg-actions-args';
 import type { HgAction } from './hg-actions-repo';
 import { BRANCH_ACTIONS } from './hg-actions-branches';
@@ -58,8 +58,13 @@ function timeoutOf(actionId: string): number {
 
 /** The words of a failure, without the password of a remote's address. */
 function failureOf(err: unknown, running: Running): string {
-  if (running.timedOut) return `git-graph: "${running.actionId}" timed out`;
-  if (running.cancelled) return `git-graph: "${running.actionId}" was cancelled`;
+  // A push of the branch, or one that another action was making (a tag's).
+  const push = running.actionId === 'pushBranch' || fieldsOf(err)['ofPush'] === true;
+  const what = push ? 'The push' : `git-graph: "${running.actionId}"`;
+  // Stopping hg does not take back what a push sent.
+  const sent = push ? '. What was already sent may have arrived: look at the remote before pushing again.' : '';
+  if (running.timedOut) return `${what} timed out${sent}`;
+  if (running.cancelled) return `${what} was cancelled${sent}`;
   return messageOf(err).replace(/(\/\/[^/@\s:]+):[^/\s]+@/g, '$1:***@');
 }
 

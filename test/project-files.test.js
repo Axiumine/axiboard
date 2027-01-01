@@ -117,6 +117,18 @@ test('PPTX files are selectable in the file browser with bounded binary reads', 
   assert.throws(() => readProjectFile(root, 'slides.PPTX'), /too large/);
 });
 
+test('a presentation is read where the app has no page to draw it, as in Axiboard Server', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-pptx-nopage-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(root, 'slides.pptx'), 'deck');
+  const exists = fs.existsSync;
+  t.mock.method(fs, 'existsSync', (file) => (String(file).endsWith('pptx-preview.html') ? false : exists(file)));
+  const read = readProjectFile(root, 'slides.pptx');
+  assert.equal(read.previewType, 'pptx');
+  assert.equal(read.previewUrl, undefined);
+  assert.equal(Buffer.from(read.base64, 'base64').toString(), 'deck');
+});
+
 test('unavailable preview errors are distinct from missing files and directories', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-external-file-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

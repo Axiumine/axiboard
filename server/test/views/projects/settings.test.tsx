@@ -76,7 +76,7 @@ test('the name, the icon, the folder and where sessions start', async () => {
   await screen.answer(null);
   await openRow(screen, 'Icon');
   assert.deepEqual(screen.offered(), ['choose', 'remove']);
-  assert.match(await screen.frame(), /A PNG, JPG or SVG in place of the initials/);
+  assert.match(await screen.frame(), /A PNG, JPEG, GIF or WebP in place of the initials, at most 1024 × 1024 pixels and 1 MB\./);
   await screen.answer('choose');
   assert.match(screen.asked(), /Icon from a file/);
   await screen.answer(null);
@@ -288,6 +288,16 @@ test('the Data group is there while the room is counted, and says why it could n
   const failed = await open({}, { 'get-project-data': { error: 'locked' } });
   assert.match(await failed.frame(), /Space\s+locked[\s\S]*Delete old data…/);
   await failed.destroy();
+});
+
+test('at 80 columns the Data row keeps its number, and the whole sentence stands under the list', async () => {
+  const screen = await show(VIEWS, { projectId: 'p1' }, answers(), { width: 80, height: 24 });
+  await screen.press('end', 'up', 'up', 'up', 'up');
+  const frame = await screen.frame();
+  assert.match(frame, /Space\s+About 2 KB of the database(?!:)/);
+  assert.match(frame, /of the database:\s+the\s+activity/);
+  assert.match(frame, /sessions\s+are\s+not\s+counted\./);
+  await screen.destroy();
 });
 
 test('asked for the Activity rows, the cursor goes to the first of them, and only the first time', async () => {

@@ -22,7 +22,8 @@ const saved = (link: ReturnType<typeof createFakeLink>): unknown[] => link.calls
 test('a switch saves at once, a list after a pick', async () => {
   const screen = await show();
   assert.match(await screen.frame(), /\{\{prompt}} the prompt/);
-  await screen.press('return');
+  // The cursor starts on the first setting, past the title and what is said under it.
+  assert.match(await screen.frame(), /› +Prompt improver:/);
   await select(screen, 'Prompt improver:');
   await screen.press('return');
   await select(screen, 'Context');

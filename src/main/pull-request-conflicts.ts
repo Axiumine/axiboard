@@ -14,7 +14,7 @@ import { remoteList } from './git-reads';
 import { targetFor as gitlabTarget } from './gitlab/mr-target';
 import { conflictBlocks, parseMergeTree, type MergedTree } from './pull-conflict-parse';
 import * as pr from './pull-requests';
-import type { ConflictCommits, ConflictFile, ConflictsAnswer } from '../common/pull-conflicts';
+import type { ConflictBlock, ConflictCommits, ConflictFile, ConflictsAnswer } from '../common/pull-conflicts';
 import { fieldsIn, messageOf } from '../common/unknown-values';
 
 /** The most files whose conflicts are read. */
@@ -125,6 +125,16 @@ export function byHand({ merged }: Merge, path: string): boolean {
   return about.length > 0 && about.every((message) => BY_HAND.has(message.kind) && message.paths.length === 1);
 }
 
+/**
+ * Why no text can be typed over the conflicts of a file, or '': typed text would not give its bytes back. A carriage
+ * return inside a line is a line break to every text box.
+ */
+function noTyping(bytes: Buffer, blocks: readonly ConflictBlock[]): string {
+  if (!isUtf8(bytes)) return 'This file is not UTF-8 text: take a side of each conflict, as no text can be typed over its lines.';
+  const loneReturn = blocks.some(({ ours, theirs }) => [...ours, ...theirs].some((line) => line.includes('\r')));
+  return loneReturn ? 'A line of this file holds a carriage return, which a text box would turn into a new line: take a side of each conflict.' : '';
+}
+
 /** The merged file in the tree of the merge, or why it is not shown. */
 async function contentOf(dir: string, { merged, commits, branch }: Merge, path: string): Promise<ConflictFile> {
   const words = merged.messages.filter((message) => message.paths.includes(path)).map((message) => message.words.replaceAll(commits.base, branch).replaceAll(commits.head, 'this branch'));
@@ -141,7 +151,8 @@ async function contentOf(dir: string, { merged, commits, branch }: Merge, path: 
   if (bytes.includes(0)) return { ...file, note: 'binary' };
   const { blocks, cut } = conflictBlocks(bytes.toString('utf8'), commits.base, commits.head);
   if (!blocks.length && !cut) return { ...file, note: 'no-text' };
-  return { ...file, blocks, cut, editable: isUtf8(bytes) };
+  const why = noTyping(bytes, blocks);
+  return { ...file, messages: why ? [...words, why] : words, blocks, cut, editable: !why };
 }
 
 /** A conflicting file, with how it can be resolved by hand when it can. */

@@ -8,6 +8,7 @@ import type { AgentLearnChoice, AgentLearnRequest, AgentLearnResult } from '@axi
 import { useState, type ReactNode } from 'react';
 import { useKeys, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, Message, plainText, type Field, type FormValues } from '../../ui/kit';
+import { editableText } from '../../ui/plain-text';
 import { attempt } from '../../ui/attempt';
 import { useEdits } from '../sessions/options-form';
 import { ask } from './data';
@@ -38,8 +39,8 @@ const textOf = (values: FormValues, id: string, was: string): string => String(v
 
 function identity(values: FormValues, { name, role }: { name: string; role: string }): Field[] {
   return [
-    { kind: 'text', id: 'name', label: 'Name', value: textOf(values, 'name', plainText(name)), help: `At most ${AGENT_NAME_MAX} characters` },
-    { kind: 'text', id: 'role', label: 'Role', value: textOf(values, 'role', plainText(role)) },
+    { kind: 'text', id: 'name', label: 'Name', value: textOf(values, 'name', editableText(name)), help: `At most ${AGENT_NAME_MAX} characters` },
+    { kind: 'text', id: 'role', label: 'Role', value: textOf(values, 'role', editableText(role)) },
   ];
 }
 
@@ -58,7 +59,7 @@ export function AnswersForm({ questions, description, focused, onAsk }: Readonly
 export function DraftForm({ result, focused, open }: Readonly<DraftProps & { result: Result<'draft'> }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const { values, keep, saved } = useAnswerEdits();
-  const fields: Field[] = [...identity(values, result), { kind: 'text', id: 'instructions', label: 'Instructions', value: textOf(values, 'instructions', plainText(result.instructions)), multiline: true }];
+  const fields: Field[] = [...identity(values, result), { kind: 'text', id: 'instructions', label: 'Instructions', value: textOf(values, 'instructions', editableText(result.instructions)), multiline: true }];
   const create = async (filled: FormValues): Promise<void> => {
     const name = String(filled['name']).trim();
     if (!name) {

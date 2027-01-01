@@ -141,6 +141,18 @@ test('a broken download, a file gh refuses and an installer that fails leave the
   assert.equal(asks.length, 1);
 });
 
+test('a download gh could not check for the network is ready, and the restart says so and carries a question', async (t) => {
+  const offline: UpdaterParts['run'] = (file, args, env) => (file === '/made/up/gh' ? Promise.resolve({ code: args[0] === 'auth' ? 0 : 1, text: 'error connecting to api.github.com' }) : runProgram(file, args, env));
+  const { updater, last, asks, end } = await updaterOf(t, { run: offline, gh: () => '/made/up/gh' });
+  await updater.checkForUpdates();
+  await updater.downloadUpdate();
+  assert.equal(last()[0], 'update-downloaded');
+  assert.match(JSON.stringify(last()[1]), /Build provenance not checked: gh could not reach GitHub\./);
+  updater.quitAndInstall();
+  assert.match(asked(asks).unchecked ?? '', /Install it all the same\?$/);
+  end();
+});
+
 test('a copy that moved away meanwhile is not installed over', async (t) => {
   let uid = 1000;
   const { updater, errorOf, asks, folders } = await updaterOf(t, { uid: () => uid });

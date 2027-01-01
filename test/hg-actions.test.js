@@ -2,8 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const srcPaths = require('../testing/paths');
 const w = require('../testing/hg-actions-world');
+const { waitUntil } = require('../testing/wait-until');
 
 const skip = !w.haveHg && 'hg is not installed';
 
@@ -36,6 +39,27 @@ test('one action per repository at a time; a cancel and a time limit end it', { 
     const result = await w.runHgAction(dir, id, { commit, message: 'm' }, { timeoutMs: 0 });
     assert.deepEqual(result, { error: `git-graph: "${id}" timed out` });
   }
+});
+
+test('a push that is stopped says that what was sent may have arrived', { skip }, async () => {
+  const dir = w.repo();
+  const words = 'What was already sent may have arrived: look at the remote before pushing again.';
+  const cancelled = w.runHgAction(dir, 'pushBranch', { branch: 'default' });
+  w.cancelHgAction(dir);
+  assert.deepEqual(await cancelled, { error: `The push was cancelled. ${words}` });
+  assert.deepEqual(await w.runHgAction(dir, 'pushBranch', { branch: 'default' }, { timeoutMs: 0 }), { error: `The push timed out. ${words}` });
+});
+
+test('a push another action was making says it too', { skip: skip || (process.platform === 'win32' && 'the hook is a shell line') }, async () => {
+  const server = w.repo();
+  const dir = w.clone(server);
+  await w.ok(dir, 'addTag', { name: 'v1', commit: w.node(dir), message: 'v1' });
+  const marker = path.join(server, '.hg', 'pushing');
+  w.write(server, '.hg/hgrc', `[hooks]\nprechangegroup = touch '${marker}'; sleep 5\n`);
+  const answer = w.runHgAction(dir, 'pushTag', { tagName: 'v1' });
+  assert.ok(await waitUntil(() => fs.existsSync(marker)), 'the push began');
+  w.cancelHgAction(dir);
+  assert.deepEqual(await answer, { error: 'The push was cancelled. What was already sent may have arrived: look at the remote before pushing again.' });
 });
 
 test('page values are refused with the messages of git', { skip }, async () => {

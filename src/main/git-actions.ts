@@ -19,8 +19,9 @@
 // Timeouts and cancellation are the service layer's job (git-graph-
 // service.js owns the per-repo concurrency guard, the timer, and the
 // AbortController), not this file's: `ctx.signal` arrives already wired to
-// both, and every child process this file spawns forwards it so an abort
-// actually kills whatever's running rather than abandoning the promise.
+// both, and every child process this file spawns ends with it, so an abort
+// actually kills whatever's running rather than abandoning the promise: the
+// network actions and the commit with all they started (git-stop.ts).
 // `ctx.onProgress` is only meaningful for the six network actions
 // (fetchRemote, fetchAllRemotes, fetchIntoLocalBranch, pullBranch,
 // pullCurrentBranch, pushBranch), which alone run via spawn with a streamed stderr instead of
@@ -38,6 +39,7 @@ import cp from 'child_process'; // not destructured: tests stub cp.execFile/cp.s
 
 import { maybe } from '../common/maybe';
 import { heardLines } from './heard-lines';
+import { startStoppable } from './git-stop';
 import { gitCtx, useRunners } from './git-actions-run';
 import type { ActionContext, ActionDefinition, GitCommandOptions, GitSpawnOptions } from './git-actions-run';
 import { branchActions } from './git-actions-branches';
@@ -109,8 +111,7 @@ function spawnGit(args: string[], { cwd, signal, onProgress }: GitSpawnOptions =
       }
     };
     // What spawn throws rejects the promise, as whatever else this throws.
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
-    const child = cp.spawn('git', args, { cwd, signal, env: { ...process.env, ...GIT_ENV } });
+    const { child, unstop } = startStoppable({ args, cwd, env: GIT_ENV, signal });
     let stdoutBuf = '';
     let stderrTail = '';
     let lineBuf = '';
@@ -133,6 +134,7 @@ function spawnGit(args: string[], { cwd, signal, onProgress }: GitSpawnOptions =
     child.on('error', (err) => settle(() => reject(err)));
     child.on('close', (code) =>
       settle(() => {
+        unstop();
         if (code === 0) {
           resolve(stdoutBuf);
           return;
@@ -176,12 +178,8 @@ const COMMIT_DRAIN_MS = 1000;
  */
 function commitFromStdin(message: string, { cwd, signal, onProgress }: GitSpawnOptions = {}): Promise<void> {
   return new Promise<void>((resolve, reject) => {
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
-    const child = cp.spawn('git', ['commit', '-F', '-'], {
-      cwd,
-      signal,
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_MESSAGES: 'C' },
-    });
+    // Its hooks end with it.
+    const { child, unstop } = startStoppable({ args: ['commit', '-F', '-'], cwd, env: { GIT_TERMINAL_PROMPT: '0', LC_MESSAGES: 'C' }, signal });
     let stdout = '';
     let stderr = '';
     let settled = false;
@@ -190,6 +188,7 @@ function commitFromStdin(message: string, { cwd, signal, onProgress }: GitSpawnO
     const settle = (fn: () => void): void => {
       if (settled) return;
       settled = true;
+      unstop();
       clearTimeout(drain);
       maybe(child.stdout)?.destroy();
       maybe(child.stderr)?.destroy();

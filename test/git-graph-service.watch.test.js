@@ -236,3 +236,37 @@ test('who asks for a watch for a while has it that long, unless somebody asked f
   await service.ensureRepoWatch(repo);
   assert.equal(await isKeptAt(1_600_000), true, 'one that is looked at in the Git tab stays as before');
 });
+
+test('on Linux, with no watch of the tree, an edit is found on a slow beat, one status at a time, until the watch stops', { skip }, async () => {
+  setPlatform('linux');
+  let running = 0;
+  let most = 0;
+  let reads = 0;
+  const runRaw = async (...args) => {
+    running += 1;
+    most = Math.max(most, running);
+    try {
+      return await realGit.runRaw(...args);
+    } finally {
+      running -= 1;
+      reads += 1;
+    }
+  };
+  const { events } = setup({ repoWatchPollMs: 60_000, repoWatchStatusBeatMs: 15, git: { ...realGit, runRaw } });
+  const watches = mock.method(fs, 'watch', () => {
+    throw new Error('the tree is not watched on Linux');
+  });
+  const repo = makeRepo();
+  await service.ensureRepoWatch(repo);
+  assert.ok(await waitUntil(() => reads > 0, { timeout: 5000, interval: 5 }), 'the baseline status');
+  fs.writeFileSync(path.join(repo, 'draft.txt'), 'draft\n');
+  const tree = () => events.filter((e) => e.args[1]?.workingTree);
+  assert.ok(await waitUntil(() => tree().length > 0, { timeout: 5000, interval: 5 }), 'the edit was found');
+  assert.deepEqual(tree()[0].args, [repo, { workingTree: true }]);
+  assert.deepEqual([watches.mock.callCount(), most], [0, 1]);
+  service.stopRepoWatch(repo);
+  assert.ok(await waitUntil(() => running === 0, { timeout: 5000, interval: 5 }));
+  const after = reads;
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal(reads, after, 'a stopped watch reads no more');
+});

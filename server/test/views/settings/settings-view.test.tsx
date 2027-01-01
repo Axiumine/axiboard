@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { VIEWS } from '../../../src/views/settings/index';
 import { createFakeLink, type Answers, type FakeLink, type FakeLinkOptions } from '../../support/fake-link';
+import { pressKey } from '../../support/keys';
 import { renderView, type Rendered } from '../../support/render-view';
 import { infoWith } from './fixtures';
 
@@ -92,6 +93,16 @@ test('escape leaves the search', async (t) => {
   await shows(screen, 'Theme', 'Notifications');
 });
 
+test('the setting under the cursor after the search is left takes Enter at once', async (t) => {
+  const screen = await open(t, engine());
+  await screen.press('/');
+  await screen.type('when a session finishes');
+  await screen.press('escape');
+  // With no time gone by, as somebody quick presses it.
+  await screen.run(() => pressKey(screen.setup.mockInput, 'return'));
+  await shows(screen, 'Type to filter');
+});
+
 test('Application leads to the licences, and copies what it shows', async (t) => {
   const screen = await open(t, engine());
   await screen.click('Source code');
@@ -131,4 +142,18 @@ test('the cursor starts on the first setting, also when the settings answer late
   await shows(screen, 'Loading…');
   await screen.run(release);
   assert.match(await screen.frame(), /› Theme/);
+});
+
+test('the cursor stays on the buttons of the updates as one makes way for the next', async (t) => {
+  const link = engine();
+  const screen = await open(t, link);
+  await screen.click('Check for Updates');
+  const heard = async (state: object): Promise<void> => {
+    link.answer('updater-state', state);
+    await screen.run(() => link.emit('updater-event'));
+  };
+  await heard({ mode: 'auto', phase: 'checking' });
+  assert.doesNotMatch(await screen.frame(), /› Source code/);
+  await heard({ mode: 'auto', phase: 'available', version: '2.0.0' });
+  assert.match(await screen.frame(), /› Download/);
 });

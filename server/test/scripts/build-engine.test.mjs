@@ -22,7 +22,11 @@ const { start } = require(process.argv[2]);
   const projects = await engine.link.request('get-projects');
   const launched = await engine.link.request('launch-session', { mode: 'new', projectPath: process.env.HOME, runtime: 'terminal' });
   await engine.link.request('attach-terminal', launched.sessionId);
+  const deck = require('node:path').join(process.env.HOME, 'deck.pptx');
+  require('node:fs').writeFileSync(deck, 'deck');
+  const read = await engine.link.computer('read-file-for-panel', deck);
   const out = {
+    deck: { ok: read.ok, previewType: read.previewType, previewUrl: read.previewUrl ?? null, base64: read.base64 },
     version: engine.version,
     projects,
     remote: (await engine.link.computer('remote-access-status')).running,
@@ -50,7 +54,10 @@ test('the built engine starts, runs a session and stops, with nothing on the scr
   const env = { PATH: '/usr/bin:/bin', HOME: home, SHELL: '/bin/sh', AXIBOARD_DATA_DIR: path.join(made, 'data'), AXIBOARD_HC: '/nonexistent', NODE_PATH: path.join(SERVER, 'node_modules') };
   const run = spawnSync(process.execPath, [probe, path.join(dist, 'out', 'main', 'engine.js')], { env, encoding: 'utf8', timeout: 90_000 });
   assert.equal(run.stderr, '');
-  assert.deepEqual(JSON.parse(run.stdout), { version: JSON.parse(fs.readFileSync(path.join(SERVER, 'package.json'), 'utf8')).version, projects: [], remote: false, reset: true });
+  // The package holds no page that draws a presentation: one is read all the same, as the terminal takes it.
+  assert.equal(fs.existsSync(path.join(dist, 'out', 'renderer', 'pptx-preview.html')), false);
+  const presentation = { ok: true, previewType: 'pptx', previewUrl: null, base64: Buffer.from('deck').toString('base64') };
+  assert.deepEqual(JSON.parse(run.stdout), { deck: presentation, version: JSON.parse(fs.readFileSync(path.join(SERVER, 'package.json'), 'utf8')).version, projects: [], remote: false, reset: true });
   assert.deepEqual(fs.readdirSync(path.join(made, 'data', 'running')), []);
 
   // A database that does not open reaches whoever started the engine, with what the desktop app would say.

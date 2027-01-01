@@ -110,9 +110,23 @@ export async function removeKeys(deps: KeysDeps, row: CommandRow, changes: Short
 
 const without = (preferences: Preferences, gone: (id: string) => boolean): void => preferences.set(SHORTCUTS, Object.fromEntries(Object.entries(preferences.get(SHORTCUTS)).filter(([id]) => !gone(id))));
 
+/** The key after the prefix goes back to the first one; where another command got that one meanwhile, that is asked. */
+async function resetAfterPrefix({ dialogs, preferences }: KeysDeps, row: CommandRow): Promise<void> {
+  const own = (id: string): boolean => id === row.key;
+  const first = keyOf(row.key, {});
+  const holder = first === null ? null : holderOf(first, Object.fromEntries(Object.entries(preferences.get(SHORTCUTS)).filter(([id]) => !own(id))));
+  if (first === null || holder === null || holder === row.key) {
+    without(preferences, own);
+    return;
+  }
+  if (!(await askUseHere(dialogs, `${keyLabel(preferences.get(PREFIX))} ${keyLabel(first)} is the shortcut of “${titleOf(holder)}”.`))) return;
+  without(preferences, own);
+  preferences.set(SHORTCUTS, { ...preferences.get(SHORTCUTS), [holder]: null });
+}
+
 /** Both keys of a command go back to the ones it started with, or to none. */
 export async function resetKeys(deps: KeysDeps, row: CommandRow, changes: ShortcutChanges): Promise<void> {
-  without(deps.preferences, (id) => id === row.key);
+  await resetAfterPrefix(deps, row);
   const { desktop } = row;
   if (desktop && keysFor(desktop, changes, false) !== firstKeys(desktop, false)) await save(deps, { id: desktop, keys: firstKeys(desktop, false), take: false });
 }

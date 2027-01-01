@@ -7,6 +7,7 @@ import { decodePasteBytes, type TextareaOptions, type TextareaRenderable } from 
 import { usePaste } from '@opentui/react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useShell, useTyping } from '../../ui/hooks';
+import '../../ui/text-keys';
 import { useTheme } from '../../ui/theme';
 import { useWidth } from '../../ui/use-width';
 import { AttachmentStrip } from './chat-attachments';

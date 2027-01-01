@@ -64,8 +64,9 @@ type Tasks = ReturnType<typeof createTaskManager>;
 
 // Task processes deliberately live outside activeSessions. A server can be
 // stopped, restarted, or reattached without changing an AI session lifecycle.
-function createTasks({ ipcMain, dbModule, log, emit, cleanPtyEnv, resolveShell, effectiveSettings, projects }: ProcessUsageWiringDeps): Tasks {
+function createTasks({ ipcMain, dbModule, log, emit, cleanPtyEnv, resolveShell, effectiveSettings, projects }: ProcessUsageWiringDeps, processMonitor: Monitor): Tasks {
   const taskManager = createTaskManager({
+    killTree: processMonitor.killTree,
     baseEnv: cleanPtyEnv,
     getShellProfile: (projectPath) => resolveShell(effectiveSettings(projectPath).shellProfile),
     // A project worktree inherits its source repo's tasks.json.
@@ -175,8 +176,8 @@ function createProjectUsage({ ipcMain, dbModule, log, cbmClient, knowledge, regi
 
 export function createProcessUsage(deps: ProcessUsageWiringDeps) {
   const { ipcMain, isProcessOwner, mainWindow, ownedSession } = deps;
-  const taskManager = createTasks(deps);
   const processMonitor = createProcessMonitor();
+  const taskManager = createTasks(deps, processMonitor);
   const readDisks = createDiskReader(deps, processMonitor);
   const measureProcessUsage = createUsageMeasure(deps, processMonitor, taskManager, readDisks);
   const diskUsage = createProjectUsage(deps, readDisks);

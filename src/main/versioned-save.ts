@@ -6,6 +6,7 @@ import { isUtf8 } from 'node:buffer';
 import fs from 'fs';
 import { writeFileThrough } from './atomic-write';
 import { sha1Hex } from './project-files';
+import { NOT_UTF8 } from './text-bytes';
 
 export interface SaveFailure {
   ok: false;
@@ -31,7 +32,7 @@ export function saveText(resolved: string, content: string, expectedVersion?: st
   if (!stat.isFile()) return { ok: false, error: 'This is not a file' };
   const current = fs.readFileSync(resolved);
   if (expectedVersion !== undefined && sha1Hex(current) !== expectedVersion) return changedAnswer(current);
-  if (!isUtf8(current)) return { ok: false, error: 'This file is not UTF-8 text: saving it here would damage it' };
+  if (!isUtf8(current)) return { ok: false, error: NOT_UTF8 };
   // Whole or not at all: a full disk leaves the old text. A file with other names (hard links) is written where it is, so they all stay it.
   if (stat.nlink > 1) fs.writeFileSync(resolved, content, 'utf8');
   else writeFileThrough(resolved, content);

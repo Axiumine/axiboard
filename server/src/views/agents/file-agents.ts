@@ -5,7 +5,7 @@
 import { useCommands } from '../../ui/command-registry';
 import type { KeyBinding, Navigation, ViewTarget } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
-import { plainText } from '../../ui/plain-text';
+import { editableText } from '../../ui/plain-text';
 
 /** The key of "Who changed it" in a list of files, for the file at `filePath`; '' for a row that is no file. */
 export function whoKeys(navigation: Pick<Navigation, 'open'>, filePath: string): KeyBinding {
@@ -17,7 +17,7 @@ export function whoKeys(navigation: Pick<Navigation, 'open'>, filePath: string):
 
 /** "Ask an agent" about a text of `about`: a session, or a project's file. */
 function askAbout(navigation: Pick<Navigation, 'open'>, { sessionId, projectId }: ViewTarget, selected: string): void {
-  const text = plainText(selected);
+  const text = editableText(selected);
   const from: Record<string, string> = sessionId ? { from: sessionId } : {};
   navigation.open('agents.ask', { ...(projectId ? { projectId } : {}), focusOn: { ...from, ...(text.trim() ? { text } : {}) } });
 }

@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { useKeys, useShell } from '../../ui/hooks';
 import type { ListRow } from '../../ui/list';
 import { useLinked } from '../forges/linked';
+import { useRepoDialogs } from '../forges/repo-name';
 import { startOn, type StartItem } from '../forges/start-session';
 import { joined } from '../forges/text';
 
@@ -35,7 +36,8 @@ interface Asked {
 }
 
 export function useMrSessions({ repo, focused, project, requests }: Asked): MrSessions {
-  const { link, dialogs, navigation } = useShell();
+  const { link, navigation } = useShell();
+  const dialogs = useRepoDialogs()(repo.folder);
   const linked = useLinked(repo.projectId);
   const [iid, setIid] = useState<number>();
   const under = requests.find((mr) => mr.iid === iid) ?? requests[0];

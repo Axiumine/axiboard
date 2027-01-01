@@ -101,6 +101,18 @@ test('the prompt in the terminal is read, rewritten, and replaces what the box h
   await screen.destroy();
 });
 
+test('a long rewrite opens at its first line, to be read before it replaces the prompt', async () => {
+  const text = Array.from({ length: 40 }, (_, at) => `line ${at + 1}`).join('\n');
+  const screen = await open({ 'improve-prompt': { ok: true, text, engine: 'codex', ms: 10 } });
+  await screen.click('Add the tide table');
+  await screen.improve();
+  await screen.press('ctrl+s');
+  const frame = await screen.frame();
+  assert.match(frame, /line 1 [\s\S]*line 8 [\s\S]*Original prompt/);
+  assert.doesNotMatch(frame, /line 40/);
+  await screen.destroy();
+});
+
 test('the context is chosen for one run, and the buttons are walked with tab and the arrows', async () => {
   const screen = await open();
   await screen.click('Add the tide table');
@@ -115,8 +127,9 @@ test('the context is chosen for one run, and the buttons are walked with tab and
   assert.equal(screen.link.callsOf('improve-prompt').length, 2);
   await screen.press('tab', 'tab', 'tab', 'tab', 'return');
   assert.match(await screen.frame(), /clipboard|cannot copy/);
-  // Corrected in its field, the rewrite is typed as it is then.
+  // Corrected in its field, the rewrite is typed as it is then. It opens at its start: End goes after the word.
   await screen.press('tab', 'tab', 'tab');
+  await screen.press('end');
   await screen.type('!');
   await screen.press('tab', 'tab', 'tab', 'tab', 'tab', 'return');
   assert.deepEqual(screen.typed(), ['Better prompt!']);

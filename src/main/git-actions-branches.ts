@@ -8,6 +8,7 @@ import { messageOf } from '../common/unknown-values';
 import { args, execGit, failureOf, gitCtx, shown } from './git-actions-run';
 import type { ActionContext, ActionDefinition } from './git-actions-run';
 import { assertSafePositionalArg, assertValidNewRefName, currentBranch, fullyQualifyBranch, fullyQualifyRemoteBranch, fullyQualifyTag } from './git-actions-refs';
+import { stoppablePush, stoppedPush, stoppedRemoval } from './git-push-stopped';
 
 type Params<P> = P | null | undefined;
 
@@ -28,9 +29,10 @@ export const branchActions: Record<string, ActionDefinition> = {
       const argv = type === 'annotated' ? ['tag', '-a', name, '-m', shown(message), commit] : ['tag', '--no-sign', name, commit];
       await execGit(argv, gitCtx(dir, ctx));
       const pushedTo: string[] = [];
-      for (const remote of pushToRemotes || []) {
+      const targets = pushToRemotes || [];
+      for (const [at, remote] of targets.entries()) {
         assertSafePositionalArg(remote, 'remote');
-        await execGit(['push', remote, fullyQualifyTag(name)], gitCtx(dir, ctx));
+        await stoppablePush(['push', remote, fullyQualifyTag(name)], gitCtx(dir, ctx), () => stoppedPush(dir, name, { targets, at, kind: 'tag' }));
         pushedTo.push(remote);
       }
       return { name, pushedTo };
@@ -121,13 +123,14 @@ export const branchActions: Record<string, ActionDefinition> = {
         throw err;
       }
       const deletedOnRemotes: string[] = [];
-      for (const remote of deleteOnRemotes || []) {
+      const targets = deleteOnRemotes || [];
+      for (const [at, remote] of targets.entries()) {
         assertSafePositionalArg(remote, 'remote');
         // Fully-qualified, exactly like deleteTag's own remote-delete call below:
         // a bare short name is ambiguous when the remote also has a tag with the
         // same name ("dst refspec ... matches more than one"), which is a
         // realistic collision for a release branch/tag pair.
-        await execGit(['push', remote, '--delete', fullyQualifyBranch(name)], gitCtx(dir, ctx));
+        await stoppablePush(['push', remote, '--delete', fullyQualifyBranch(name)], gitCtx(dir, ctx), () => stoppedRemoval({ targets, at }));
         deletedOnRemotes.push(remote);
       }
       return { name, deletedOnRemotes };
@@ -148,7 +151,7 @@ export const branchActions: Record<string, ActionDefinition> = {
         // non-existent ref" warning), while the short form still fails with
         // "remote ref does not exist" — and the stale-tracking-ref recovery
         // below depends on getting that real failure to know it needs to run.
-        await execGit(['push', remote, '--delete', shortName], gitCtx(dir, ctx));
+        await stoppablePush(['push', remote, '--delete', shortName], gitCtx(dir, ctx), () => stoppedRemoval({ targets: [remote], at: 0 }));
         return { remote, shortName, staleTrackingRefRemoved: false };
       } catch (err) {
         if (!REMOTE_REF_GONE_RE.test(messageOf(err))) throw err;
@@ -158,11 +161,10 @@ export const branchActions: Record<string, ActionDefinition> = {
       }
     },
   },
-  // Not one of the five spawn-based network actions (deliberately just
-  // fetch/fetch-all/fetch-into-local/pull/push-branch) — pushTag runs via
-  // execGit like everything else outside that list, and has
-  // no per-branch resolution tier to mirror (git has none for tags): it
-  // defaults to 'origin' when the caller doesn't pick a remote, full stop.
+  // Not one of the network actions (no progress line), though its push can be
+  // stopped like theirs (git-push-stopped.ts). There is no per-branch
+  // resolution tier to mirror (git has none for tags): it defaults to 'origin'
+  // when the caller doesn't pick a remote, full stop.
   pushTag: {
     async run(dir: string, params: Params<{ tagName: string; remotes?: string[] }>, ctx?: ActionContext | null) {
       const { tagName, remotes } = args(params);
@@ -175,9 +177,9 @@ export const branchActions: Record<string, ActionDefinition> = {
         targets = [origin ? origin.name : present(allRemotes[0], 'remote').name];
       }
       const pushed: string[] = [];
-      for (const remote of targets) {
+      for (const [at, remote] of targets.entries()) {
         assertSafePositionalArg(remote, 'remote');
-        await execGit(['push', remote, fullyQualifyTag(tagName)], gitCtx(dir, ctx));
+        await stoppablePush(['push', remote, fullyQualifyTag(tagName)], gitCtx(dir, ctx), () => stoppedPush(dir, tagName, { targets, at, kind: 'tag' }));
         pushed.push(remote);
       }
       return { tagName, pushed };
@@ -190,9 +192,10 @@ export const branchActions: Record<string, ActionDefinition> = {
       if (!(await git.tagExists(dir, name))) throw new Error(`Tag '${name}' does not exist`);
       await execGit(['tag', '-d', name], gitCtx(dir, ctx));
       const deletedOnRemotes: string[] = [];
-      for (const remote of deleteOnRemotes || []) {
+      const targets = deleteOnRemotes || [];
+      for (const [at, remote] of targets.entries()) {
         assertSafePositionalArg(remote, 'remote');
-        await execGit(['push', remote, '--delete', fullyQualifyTag(name)], gitCtx(dir, ctx));
+        await stoppablePush(['push', remote, '--delete', fullyQualifyTag(name)], gitCtx(dir, ctx), () => stoppedRemoval({ targets, at }));
         deletedOnRemotes.push(remote);
       }
       return { name, deletedOnRemotes };

@@ -119,6 +119,7 @@ export function ProjectsView({ focused }: ViewProps): ReactNode {
         keyOf={(row) => row.key}
         row={(row) => (row.kind === 'found' ? listRow({ kind: 'earlier', key: row.key, session: row.session }, search.facts, now) : projectRow(row))}
         focused={listFocused}
+        skips={(row) => row.kind === 'group'}
         onSelect={(row) => setSelected(row.key)}
         onOpen={actions.enter}
         filterable

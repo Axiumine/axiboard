@@ -9,6 +9,7 @@ import { useState, type ReactNode } from 'react';
 import type { Choice } from '../../ui/contract';
 import { useLoaded, useMayLeave, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, Message, plainText, type Field, type FormValues } from '../../ui/kit';
+import { editableText } from '../../ui/plain-text';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { useBusy } from '../attempt';
 import { request } from './data';
@@ -27,7 +28,7 @@ function scopes(start: MemoryFields, projects: readonly Project[], repositories:
 
 function fieldsOfForm(start: MemoryFields, choices: readonly Choice[]): Field[] {
   return [
-    { kind: 'text', id: 'text', label: 'Memory', value: plainText(start.text), multiline: true, help: `One thing to remember, up to ${AGENT_MEMORY_TEXT_MAX} characters` },
+    { kind: 'text', id: 'text', label: 'Memory', value: editableText(start.text), multiline: true, help: `One thing to remember, up to ${AGENT_MEMORY_TEXT_MAX} characters` },
     { kind: 'text', id: 'cites', label: 'Files and symbols it cites', value: start.evidence.join(', '), placeholder: MEMORY_WORDS.cites },
     { kind: 'choice', id: 'kind', label: 'Kind', value: start.kind, choices: MEMORY_KINDS.map((id) => ({ id, title: id })) },
     { kind: 'choice', id: 'scope', label: 'Scope', value: scopeId(start), choices },

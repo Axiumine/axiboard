@@ -6,10 +6,12 @@
 // back whole. Positions are LSP's: line and UTF-16 character, which is how
 // JavaScript strings count.
 
+import { isUtf8 } from 'buffer';
 import fs from 'fs';
 import { fieldsIn, present } from '../../common/unknown-values';
 import { ownWrite } from '../agent-setup/own-writes';
 import { applyTextEdits, type TextEdit } from '../../../shared/src/text-edits';
+import { NOT_UTF8 } from '../text-bytes';
 
 export { applyTextEdits };
 export type { TextEdit };
@@ -43,6 +45,13 @@ export function textsOf(fileEdits: FileEdits | null | undefined): Map<string, st
   return texts;
 }
 
+/** The text of a file to edit: not one that is not UTF-8, whose other bytes the write would change. */
+function textToEdit(file: string): string {
+  const bytes = fs.readFileSync(file);
+  if (!isUtf8(bytes)) throw new Error(NOT_UTF8);
+  return bytes.toString('utf8');
+}
+
 /** Whether the file reads otherwise than it was held to; never when it was held to nothing. */
 const isOther = (asRead: ReadonlyMap<string, string> | undefined, file: string, text: string): boolean => !!asRead && asRead.get(file) !== text;
 
@@ -50,7 +59,7 @@ const isOther = (asRead: ReadonlyMap<string, string> | undefined, file: string, 
  * Write `fileEdits` ({ [path]: TextEdit[] }) to disk. Every file must be inside
  * a project folder (`folderOf`), or nothing is written. Returns { ok, files } or { error }.
  */
-export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folderOf, asRead, readFile = (f) => fs.readFileSync(f, 'utf8'), writeFile = (f, t) => fs.writeFileSync(f, t, 'utf8') }: WriteOptions): WriteResult {
+export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folderOf, asRead, readFile = textToEdit, writeFile = (f, t) => fs.writeFileSync(f, t, 'utf8') }: WriteOptions): WriteResult {
   const files = Object.keys(fileEdits || {});
   const outside = files.filter((f) => !folderOf(f));
   if (outside.length) return { error: `Not in a project: ${outside.join(', ')}` };

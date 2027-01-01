@@ -6,7 +6,7 @@ import { getTreeSitterClient } from '@opentui/core';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import type { ViewTarget } from '../../../src/ui/contract';
-import { whoKeys } from '../../../src/views/agents/file-agents';
+import { useAskSelection, whoKeys } from '../../../src/views/agents/file-agents';
 import { VIEWS as FILES } from '../../../src/views/files/index';
 import { SessionTerminal } from '../../../src/views/terminal/session-terminal';
 import { createFakeLink } from '../../support/fake-link';
@@ -147,5 +147,18 @@ test('the palette asks about the text selected in a terminal', async () => {
   const y = rows.findIndex((one) => one.includes('last NEEDLE'));
   await screen.run(() => screen.setup.mockMouse.drag(5, y, 10, y));
   assert.match((await ask())?.['text'] ?? '', /NEED/);
+  await screen.destroy();
+});
+
+test('what is asked about keeps the joiners of its emoji', async () => {
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  function Probe(): null {
+    useAskSelection(true, 's', () => family);
+    return null;
+  }
+  const hosts = createHosts(createFakeLink({}), 'terminal.live', { sessionId: 's' });
+  const screen = await renderInShell(<Probe />, hosts, { width: 40, height: 8 });
+  await screen.run(() => at(hosts.stores.commands.offered.get().flat(), 0).run());
+  assert.equal(screen.place().target.focusOn?.['text'], family);
   await screen.destroy();
 });

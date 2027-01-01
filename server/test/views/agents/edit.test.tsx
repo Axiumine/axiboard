@@ -277,3 +277,13 @@ test('the settings say that the CLI picked cannot start', async () => {
   await screen.press('right');
   assert.match(await screen.frame(), /Codex: Not found\./);
 });
+
+test('the joiners of an emoji in the instructions stay in what is saved', async () => {
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  const { screen, link } = await section('2', { 'get-agent-profile': agent({ instructions: `For ${family}` }) });
+  await screen.press('e');
+  await screen.type('!');
+  await screen.press('ctrl+s');
+  const [, draft] = at(link.callsOf('update-agent-profile'), 0);
+  assert.equal(fieldsOf(draft)['instructions'], `!For ${family}`);
+});

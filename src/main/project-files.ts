@@ -246,11 +246,20 @@ function unavailable(filePath: string, stat: fs.Stats): Error & { code?: string 
   return error;
 }
 
+/**
+ * The page that draws a presentation, in a window. Axiboard Server carries none: its terminal reads the slides' text from
+ * the bytes, so the read goes on with no address.
+ */
+function presentationPageUrl(): string | null {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: the app's paths are asked for only to show a presentation
+  const page = (require('./app-paths') as typeof import('./app-paths')).page('pptx-preview.html');
+  return fs.existsSync(page) ? createPreviewAssetUrl(page) : null;
+}
+
 /** The address a preview loads by itself: an HTML file's own, or that of the page that draws a presentation. */
 function previewUrlOf(filePath: string, type: PreviewType, projectRoot: string): string | null {
   if (type === 'html') return createPreviewAssetUrl(filePath, projectRoot);
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: the app's paths are asked for only to show a presentation
-  return type === 'pptx' ? createPreviewAssetUrl((require('./app-paths') as typeof import('./app-paths')).page('pptx-preview.html')) : null;
+  return type === 'pptx' ? presentationPageUrl() : null;
 }
 
 function mediaType(filePath: string, type: 'image' | 'pdf' | 'pptx'): string | undefined {

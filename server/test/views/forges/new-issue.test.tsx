@@ -121,6 +121,20 @@ test('a template is chosen first, a blank issue too, and ctrl+x starts over', as
   assert.match(await screen.frame(), /Required/);
 });
 
+test('what was written is thrown away by ctrl+x only after a yes', async (t) => {
+  const { service } = fakeService({ templates: () => Promise.resolve({ templates: TEMPLATES, create }) });
+  const screen = await show(t, service);
+  await screen.press('return', 'return');
+  await screen.type('of the door');
+  await screen.press('return');
+  await screen.press('ctrl+x');
+  assert.match(await screen.frame(), /Start over\?[\s\S]*The title and the description you wrote are thrown away\./);
+  await screen.press('n');
+  assert.match(await screen.frame(), /Bug: of the door/);
+  await screen.press('ctrl+x', 'y');
+  assert.match(await screen.frame(), /Choose a template/);
+});
+
 test('an issue already written goes on with no question', async (t) => {
   const { service } = fakeService({ templates: () => Promise.resolve({ templates: TEMPLATES, create }) });
   const screen = await show(t, service);
@@ -169,4 +183,16 @@ test('no control character of a template reaches the form', async (t) => {
   await screen.press('return');
   await screen.press('ctrl+s');
   assert.deepEqual(edits, [{ kind: 'create', title: 'Bug: x', body: 'one\ntwo', labels: [], assignees: [], milestone: '', confidential: false }]);
+});
+
+test('the joiners of an emoji in a template stay in the issue, and it still counts as untouched', async (t) => {
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  const { service, edits } = fakeService({ templates: () => Promise.resolve({ templates: [{ name: 'Bug', title: family, about: '', body: family }], create }) });
+  const screen = await show(t, service);
+  await screen.press('return');
+  await screen.press('ctrl+x');
+  assert.match(await screen.frame(), /Choose a template/);
+  await screen.press('return');
+  await screen.press('ctrl+s');
+  assert.deepEqual(edits, [{ kind: 'create', title: family, body: family, labels: [], assignees: [], milestone: '', confidential: false }]);
 });

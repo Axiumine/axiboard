@@ -103,3 +103,15 @@ test('with the keyboard elsewhere, no key is recorded', async () => {
   assert.deepEqual(screen.hosts.stores.preferences.get(SHORTCUTS), {});
   await screen.destroy();
 });
+
+test('after enter the filter is left as it is, and the letters act on the command again', async () => {
+  const screen = await show();
+  await screen.press('/');
+  await screen.type('for where');
+  await screen.press('return');
+  await screen.reply(null);
+  await screen.press('x');
+  assert.deepEqual(screen.kept(), { new: null });
+  assert.match(await screen.frame(), /\/ for where[\s\S]*› +New, for where you are/);
+  await screen.destroy();
+});

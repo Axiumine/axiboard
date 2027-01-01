@@ -20,6 +20,7 @@ import { changeRows, fileAway, listRowOf, repoName, type ChangeRow } from './cha
 import { useChangesState, type ChangesStore, type Panel } from './changes-state';
 import { useRepositories } from './repos';
 import { RunningLine } from './running-line';
+import { useSlowLook } from './slow-look';
 import { useRunner, type Runner } from './runner';
 import { fetchAll, pull, push, type Sync } from './sync';
 import { attempt } from './failure';
@@ -65,7 +66,8 @@ function useAsks({ ops, runner, slot, state, row, projectId, several }: Asked): 
 function useChanges(projectId: string, { folder, focusOn }: ViewProps['target'], versions: Versions) {
   const { link, dialogs } = useShell();
   const state = useChangesState();
-  const { info, repos } = useRepositories(versions, folder);
+  const { info, repos, read } = useRepositories(versions, folder);
+  useSlowLook(info, read);
   const rows = useMemo(() => changeRows(repos, { tree: state.tree, collapsed: state.collapsed, vcs: versions.vcs }), [repos, state.tree, state.collapsed, versions.vcs]);
   const row = rows.find((one) => one.key === state.selected) ?? rows[0];
   const runner = useRunner(versions.id, info.reload, row?.repo.path);

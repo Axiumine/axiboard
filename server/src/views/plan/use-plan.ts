@@ -8,6 +8,7 @@ import { ask as askComputer } from '../agents/data';
 import { attempt } from '../attempt';
 import { idOf, moveChange, startOf, textOf, doneOf, type PlanPart, type PlanRow } from './model';
 import { deletedKey, notesOf, setDeleted } from './notes';
+import { sendText, type Lost, type PlanWriting } from './send-text';
 
 export interface PlanActions {
   readonly toggle: (row: PlanRow) => void;
@@ -57,12 +58,41 @@ function useRemove(projectId: string, part: PlanPart, apply: Apply) {
   };
 }
 
+/** The plan as a dialog's text reaches it (send-text.ts); the plan is read again after each change. */
+function useWriting(projectId: string, plan: Loaded<ProjectPlan>): PlanWriting {
+  const { link, dialogs } = useShell();
+  const send = async (changes: PlanChange[]): Promise<string | null> => {
+    try {
+      const answer = await link.request('apply-plan-ops', projectId, changes);
+      return answer.error || null;
+    } catch (error) {
+      return messageOf(error);
+    } finally {
+      plan.reload();
+    }
+  };
+  const read = async (): Promise<ProjectPlan | null> => {
+    const data = await link.request('get-project-plan', projectId).catch(() => null);
+    return data && !data.error ? data : null;
+  };
+  return { dialogs, send, read };
+}
+
+/** A text asked for: the dialog it is asked in, the change made of it, and what it was for, which may be deleted meanwhile. */
+interface Asked {
+  readonly title: string;
+  readonly initial?: string;
+  readonly change: (text: string) => PlanChange;
+  readonly kind: Lost['kind'];
+  /** The words for what the text goes to, when that is an entry there is. */
+  readonly gone?: string;
+}
+
 /** Asks for a text and makes a change of it; nothing for an empty one. */
-function useAsk(apply: Apply) {
-  const { dialogs } = useShell();
-  return async (title: string, initial: string, change: (text: string) => PlanChange): Promise<void> => {
-    const text = (await dialogs.prompt({ title, initial }))?.trim();
-    if (text && text !== initial) await apply(change(text));
+function askFor(writing: PlanWriting) {
+  return async ({ title, initial = '', change, kind, gone = '' }: Asked): Promise<void> => {
+    const text = (await writing.dialogs.prompt({ title, initial }))?.trim();
+    if (text && text !== initial) await sendText(writing, [change(text)], { kind, gone, text });
   };
 }
 
@@ -108,11 +138,27 @@ function useLessons(projectId: string): PlanActions['lessonsOf'] {
   };
 }
 
+/** "a" adds beside the row the cursor is on, "e" rewrites it. */
+function textsOf(part: PlanPart, writing: PlanWriting) {
+  const ask = askFor(writing);
+  const addPhase = (): void => void ask({ title: 'New phase', kind: 'phase', change: (text) => ({ op: 'add_phase', text }) });
+  const add = (row: PlanRow | undefined): void => {
+    const phase = row && row.kind !== 'todo' ? row.phase : undefined;
+    if (part === 'todos') void ask({ title: 'New todo', kind: 'todo', change: (text) => ({ op: 'add_todo', text }) });
+    else if (phase?.id) {
+      const { id, title } = phase;
+      void ask({ title: 'New item', kind: 'item', gone: `The phase “${title}”`, change: (text) => ({ op: 'add_item', phase: id, text }) });
+    } else addPhase();
+  };
+  const edit = (row: PlanRow, id: string): Promise<void> => ask({ title: 'Edit', initial: textOf(row), kind: row.kind, gone: `The ${row.kind} “${textOf(row)}”`, change: (text) => ({ op: 'set_text', id, text }) });
+  return { addPhase, add, edit };
+}
+
 function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectPlan>, apply: Apply): PlanActions {
   const { dialogs } = useShell();
   const starting = useStart(projectId, plan);
   const lessonsOf = useLessons(projectId);
-  const ask = useAsk(apply);
+  const texts = textsOf(part, useWriting(projectId, plan));
   const remove = useRemove(projectId, part, apply);
   /** Runs `act` on a row the computer keeps an id for. */
   const byId = (row: PlanRow, act: (id: string) => unknown): void => {
@@ -120,17 +166,11 @@ function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectP
     if (id) act(id);
     else dialogs.notice('This plan is still in files: the computer could not move it to its database.', 'error');
   };
-  const addPhase = (): void => void ask('New phase', '', (text) => ({ op: 'add_phase', text }));
   return {
-    addPhase,
+    addPhase: texts.addPhase,
     toggle: (row) => byId(row, (id) => apply({ op: 'set_done', id, done: !doneOf(row) })),
-    edit: (row) => byId(row, (id) => ask('Edit', textOf(row), (text) => ({ op: 'set_text', id, text }))),
-    add: (row) => {
-      const phase = row && row.kind !== 'todo' ? row.phase.id : undefined;
-      if (part === 'todos') void ask('New todo', '', (text) => ({ op: 'add_todo', text }));
-      else if (phase) void ask('New item', '', (text) => ({ op: 'add_item', phase, text }));
-      else addPhase();
-    },
+    edit: (row) => byId(row, (id) => texts.edit(row, id)),
+    add: texts.add,
     remove: (row) => byId(row, (id) => remove(row, id)),
     archive: (row) => byId(row, (id) => apply({ op: row.phase.archivedAt ? 'unarchive' : 'archive', id })),
     move: (row, step) => {

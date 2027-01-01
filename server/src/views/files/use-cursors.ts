@@ -73,6 +73,8 @@ export function useCursors(area: RefObject<TextareaRenderable | null>, live: boo
       keep(NONE);
       return true;
     }
+    // Ctrl+Home and Ctrl+End leave for an end of the file, with one cursor.
+    if (key.ctrl && (key.name === 'home' || key.name === 'end')) keep(NONE);
     // A command's key: the cursors stay for it.
     if (key.ctrl || key.meta) return false;
     const next = textIn(area.current) === now.current.text ? changed(now.current, key) : null;

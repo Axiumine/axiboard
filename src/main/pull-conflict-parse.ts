@@ -130,6 +130,29 @@ function chosenLines(lines: readonly string[], region: Region, choice: BlockChoi
 }
 
 /**
+ * The sides whose own end the resolved file takes: git ends a side's last line before its marker, so when a conflict
+ * reaches the end of the merged file, what that side ended with is not in it. None when no conflict does, and for a
+ * text that was typed away or typed with an end of its own; both for a typed text, which is neither's.
+ */
+export function sidesAtEnd(text: string, ours: string, theirs: string, choices: readonly BlockChoice[]): ('ours' | 'theirs')[] {
+  const lines = text.split('\n');
+  const region = regionsOf(lines, ours, theirs).at(-1);
+  if (!region || lines.slice(region.end + 1).join('\n') !== '') return [];
+  const choice = choices.at(-1);
+  if (typeof choice === 'object') return choice.text === '' || choice.text.endsWith('\n') ? [] : ['ours', 'theirs'];
+  if (choice === 'both') return [theirsOf(lines, region).length ? 'theirs' : 'ours'];
+  return choice === 'ours' ? ['ours'] : ['theirs'];
+}
+
+/** `resolved` without the last line's end when none of `sides` (the files of the sides, latin1) ends with one. */
+export function asItEnded(resolved: string, sides: readonly string[]): string {
+  if (!sides.length || !resolved.endsWith('\n') || sides.some((side) => side === '' || side.endsWith('\n'))) return resolved;
+  const cut = resolved.slice(0, -1);
+  // In a file with CRLF git put a whole CRLF before its marker.
+  return cut.endsWith('\r') && !sides.some((side) => side.endsWith('\r')) ? cut.slice(0, -1) : cut;
+}
+
+/**
  * A merged file (its bytes read as latin1) with each conflict replaced by its choice; null when the choices are not one
  * for each conflict.
  */

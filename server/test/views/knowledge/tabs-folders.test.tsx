@@ -17,7 +17,8 @@ const inner = status({ folders: [folder({ inner: [{ name: 'deep', path: '/work/d
 test('coverage: attach a repository left out, delete a graph inside, see the ignore rules', async () => {
   const screen = await showTab('coverage', covered, inner);
   assert.match(await screen.frame(), /Repositories inside/);
-  await screen.press('d', 'return');
+  // The cursor starts on the first row there is something to do with, past the titles and their sentences.
+  assert.match(await screen.frame(), /› +deep/);
   await select(screen, 'deep');
   await screen.press('return', 'd', 'n', 'd', 'y');
   assert.deepEqual(screen.link.callsOf('knowledge-delete-inner-graph'), [['p1', '/work/demo', 'deep']]);
@@ -77,7 +78,7 @@ const done = { 'set-knowledge-settings': {}, 'knowledge-index': {}, 'knowledge-i
 
 test('the settings: a switch saves, a list is picked from', async () => {
   const screen = await showTab('settings', done, folders);
-  await screen.press('return');
+  assert.match(await screen.frame(), /› +Use the code graph/);
   await select(screen, 'Use the code graph');
   await screen.press('return');
   await select(screen, 'How much to read');

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -85,6 +85,36 @@ test('there is no way back from the first, and a damaged archive installs nothin
   assert.match(install('--version', '../x').stderr, /not a version/);
 });
 
+test('the next install takes the folders a killed one left, and no folder of an install that runs', (t) => {
+  const { base, installed } = setUp(t);
+  installed('1.0.0');
+  // A process that is over by now, and one that runs: this one.
+  const gone = spawnSync(process.execPath, ['--version']).pid;
+  const names = [`.new-${gone}-aB1234`, `.new-${process.pid}-cD5678`, '.new-1TKanU', '.new-9TKold'];
+  for (const name of names) mkdirSync(join(base, name));
+  const before = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+  utimesSync(join(base, '.new-9TKold'), before, before);
+  installed('1.1.0');
+  assert.deepEqual(
+    names.map((name) => existsSync(join(base, name))),
+    [false, true, true, false],
+  );
+});
+
+test('a folder that cannot be removed, as that of an install run with sudo, stops no install', (t) => {
+  const { home, from, base, installed, sh } = setUp(t);
+  installed('1.0.0');
+  const held = join(base, `.new-${spawnSync(process.execPath, ['--version']).pid}-held12`);
+  mkdirSync(held);
+  // An rm that may not remove that one folder, whoever runs the tests.
+  const programs = temp(t);
+  writeFileSync(join(programs, 'rm'), '#!/bin/sh\ncase "$*" in *-held12) exit 1 ;; esac\nexec /bin/rm "$@"\n', { mode: 0o755 });
+  const run = sh({ ...process.env, HOME: home, PATH: `${programs}:${process.env.PATH}` }, ['--from', archive(from, '1.1.0')]);
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stderr, /Left behind, remove it by hand: .*-held12/);
+  assert.equal(existsSync(held), true);
+});
+
 test('the removal takes the versions, their links and the command, and nothing of the data', (t) => {
   const { home, base, installed, sh } = setUp(t);
   for (const version of ['1.0.0', '1.1.0', '1.2.0']) installed(version);
@@ -92,6 +122,8 @@ test('the removal takes the versions, their links and the command, and nothing o
   writeFileSync(join(home, '.axiboard', 'axiboard.db'), 'data');
   // As an update that was cut short leaves them.
   mkdirSync(join(base, '.download-cut'));
+  mkdirSync(join(base, '.new-1TKanU'));
+  mkdirSync(join(base, `.new-${spawnSync(process.execPath, ['--version']).pid}-aB1234`));
   writeFileSync(join(base, 'current.new'), '');
   // Of this test's home alone, whatever data folder the computer's variables name.
   const removal = sh({ HOME: home, PATH: '/usr/bin:/bin' }, ['--uninstall']);

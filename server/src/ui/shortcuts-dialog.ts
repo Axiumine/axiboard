@@ -6,7 +6,7 @@ import { asKey, keyOf, sameAs, SHORTCUTS, titleOf, withShortcut } from './comman
 import type { Dialogs } from './contract';
 import { keyLabel } from './key-store';
 import type { Preferences } from './preferences';
-import { asPrefix, PREFIX } from './prefix';
+import { asPrefix, PREFIX, prefixRefusal } from './prefix';
 
 export interface ShortcutAsked {
   readonly id: string;
@@ -46,7 +46,7 @@ export async function askPrefix(dialogs: Dialogs, preferences: Preferences): Pro
   if (!typed) return;
   const key = asPrefix(typed);
   if (key === null) {
-    dialogs.notice(sameAs(typed.toLowerCase()) ?? `${typed} cannot be the prefix`, 'error');
+    dialogs.notice(prefixRefusal(typed.toLowerCase()) ?? `${typed} cannot be the prefix`, 'error');
     return;
   }
   preferences.set(PREFIX, key);

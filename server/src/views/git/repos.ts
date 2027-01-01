@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The repositories of a project: their branch, changes and latest commits, read again when one changes on disk.
+// The repositories of a project: their branch, changes and latest commits, read again when one changes on disk (the
+// views on screen look by themselves too: slow-look.ts).
 import type { GitInfo, Repository } from '@axiboard/shared/remote/dto-git';
 import { useEffect, useMemo, useRef } from 'react';
+import type { Link } from '../../link/link';
 import { useEngineEvent, useLoaded, type Loaded } from '../../ui/hooks';
 import type { Versions } from './vcs';
 
@@ -31,22 +33,21 @@ export function useFolderChanges(folders: readonly string[], run: () => void): v
 
 export interface Repositories {
   readonly info: Loaded<GitInfo>;
+  /** What `info` was read with, for a view that looks again by itself. */
+  readonly read: (link: Link) => Promise<GitInfo>;
   /** Those of `only` alone when it is one of them, else every one. */
   readonly repos: readonly Repository[];
 }
 
 export function useRepositories(versions: Versions, only?: string): Repositories {
   const { id, ready } = versions;
-  const info = useLoaded(
-    `git-info:${id}:${ready}`,
-    async (link) => {
-      if (!ready) return { repositories: [] };
-      const answer = await link.request('get-project-git-info', id);
-      if (answer.error) throw new Error(answer.error);
-      return answer;
-    },
-    ['projects-changed'],
-  );
+  const read = async (link: Link): Promise<GitInfo> => {
+    if (!ready) return { repositories: [] };
+    const answer = await link.request('get-project-git-info', id);
+    if (answer.error) throw new Error(answer.error);
+    return answer;
+  };
+  const info = useLoaded(`git-info:${id}:${ready}`, read, ['projects-changed']);
   const all = info.data?.repositories;
   const repos = useMemo(() => {
     const list = all ?? [];
@@ -57,5 +58,5 @@ export function useRepositories(versions: Versions, only?: string): Repositories
     repos.map((repo) => repo.path),
     info.reload,
   );
-  return { info, repos };
+  return { info, repos, read };
 }

@@ -64,7 +64,8 @@ test('a short question goes to the dialog, as before', async (t) => {
 });
 
 test('what is written is kept through escape, previewed, started over and sent', async (t) => {
-  const shown = await show(t);
+  // "Start over" is asked twice: no, then yes.
+  const shown = await show(t, [false, true]);
   const first = await ask(shown, 'Start', 'To ann');
   const frame = await shown.screen.frame();
   assert.match(frame, /Comment/);
@@ -80,7 +81,13 @@ test('what is written is kept through escape, previewed, started over and sent',
   const again = await ask(shown, 'Start', 'To ann');
   assert.match(await shown.screen.frame(), /Start \*\*more\*\*/);
   await shown.screen.press('ctrl+r');
+  assert.equal(shown.h.asked.at(-1)?.title, 'Start over?');
+  assert.match(await shown.screen.frame(), /Start \*\*more\*\*/);
+  await shown.screen.press('ctrl+r');
   assert.doesNotMatch(await shown.screen.frame(), /more/);
+  // With nothing written there is nothing to ask.
+  await shown.screen.press('ctrl+r');
+  assert.equal(shown.h.asked.length, 2);
   await shown.screen.press('ctrl+s');
   assert.deepEqual(again, ['Start']);
 });

@@ -12,9 +12,23 @@ function plainLine(line: string): string {
   return written.slice(written.lastIndexOf('\r') + 1).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, ''); // eslint-disable-line no-control-regex -- control characters are what it removes
 }
 
-/** Also: a carriage return writes over its line, and no other control character is left but the tab and the new line. */
-export function plainText(text: string): string {
+/**
+ * What goes into a field to be changed, and back from it: a carriage return writes over its line, and no other control
+ * character is left but the tab and the new line.
+ */
+export function editableText(text: string): string {
   return text.split('\n').map(plainLine).join('\n');
+}
+
+/**
+ * The joiner of an emoji made of several, as a family. OpenTUI counts its parts one by one where tmux draws them as one:
+ * the row breaks and old characters stay. Without it they are drawn apart, and both count the same.
+ */
+const JOINER = /\u200D(?=\p{Extended_Pictographic})/gu;
+
+/** Text as it is drawn. */
+export function plainText(text: string): string {
+  return editableText(text).replace(JOINER, '');
 }
 
 /** The text of a file or of a diff as it is drawn: there a carriage return writes over nothing, it goes. */

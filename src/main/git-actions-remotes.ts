@@ -5,6 +5,7 @@
 import { args, execGit, gitCtx, gitSpawnCtx, shown, spawnGit } from './git-actions-run';
 import type { ActionContext, ActionDefinition } from './git-actions-run';
 import { assertSafePositionalArg, assertValidNewRefName, currentBranch, fullyQualifyBranch, REMOTE_URL_RE, resolveDefaultPushRemote } from './git-actions-refs';
+import { stoppablePush, stoppedPush } from './git-push-stopped';
 
 type Params<P> = P | null | undefined;
 type ForceMode = 'none' | 'lease' | 'force';
@@ -35,14 +36,14 @@ export const remoteActions: Record<string, ActionDefinition> = {
       assertSafePositionalArg(branch, 'branch');
       const targets = Array.isArray(remotes) && remotes.length ? remotes : [await resolveDefaultPushRemote(dir, branch, ctx)];
       const pushed: string[] = [];
-      for (const remote of targets) {
+      for (const [at, remote] of targets.entries()) {
         assertSafePositionalArg(remote, 'remote');
         const argv = ['push'];
         if (setUpstream) argv.push('--set-upstream');
         if (force === 'lease') argv.push('--force-with-lease');
         else if (force === 'force') argv.push('--force');
         argv.push(remote, fullyQualifyBranch(branch));
-        await spawnGit(argv, gitSpawnCtx(dir, ctx));
+        await stoppablePush(argv, gitSpawnCtx(dir, ctx), () => stoppedPush(dir, branch, { targets, at }));
         pushed.push(remote);
       }
       return { branch, pushed };

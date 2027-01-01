@@ -77,7 +77,9 @@ const lsp = (appOn: boolean) => ({ 'get-language-servers': appOn, 'lsp-project-s
 
 test('language servers: on and off, the other languages, the command that installs one', async () => {
   const screen = await show('knowledge.language-servers', { projectId: 'p1' }, lsp(true));
-  await screen.press('return', 'c');
+  // The cursor starts on the first server, past the title: an installed one has no command to copy.
+  assert.match(await screen.frame(), /› +TypeScript: On/);
+  await screen.press('c');
   await select(screen, 'TypeScript: On');
   await screen.press('return', 'o');
   await select(screen, 'Go: Off');

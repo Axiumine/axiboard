@@ -24,6 +24,8 @@ export interface TaskManagerOptions {
   getShellProfile: (projectPath: string) => Pick<ShellProfile, 'path' | 'args'>;
   resolveWorktreeParent?: (projectPath: string) => string | null | undefined;
   envFiles?: (projectPath: string) => string[];
+  /** SIGKILLs a process and all it started, for a task that does not stop (task-controls.ts). */
+  killTree?: ((rootPid: number) => Promise<unknown>) | undefined;
 }
 
 interface RunningProcess {
@@ -84,7 +86,7 @@ export function createTaskManager(options: TaskManagerOptions) {
   const ends = createRunEnds(store);
   const spawnLeaf = createSpawner(sources, store, ends);
   const startTask = createLauncher({ ...sources, spawnLeaf }, store, ends);
-  const { stopTask, restartTask, stopAllTasks, sendInput, resize } = createControls({ logger: sources.logger, startTask }, store, ends);
+  const { stopTask, restartTask, stopAllTasks, sendInput, resize } = createControls({ logger: sources.logger, startTask, killTree: options.killTree }, store, ends);
   const { listTasks, listTasksForProjects, closeWatches } = createListing(sources, store);
 
   const getRun = (projectPath: string, label: string): SerializedRun | null => store.serializeRun(store.runs.get(taskKey(projectPath, label)), true);

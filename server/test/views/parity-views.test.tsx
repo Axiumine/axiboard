@@ -68,7 +68,8 @@ test('shift and an arrow send the new order of pinned sessions and starred proje
   await sessions.press('down', 'shift+up');
   await sessions.destroy();
   const projects = await renderView(view('sessions.projects'), {}, link, { width: 100, height: 30 });
-  await projects.press('down', 'shift+down');
+  // It starts on the first starred project, past the group's name.
+  await projects.press('shift+down');
   await projects.press('down', 'shift+up');
   assert.deepEqual(link.callsOf('set-starred-order')[0], [['p2', 'p1']]);
   await projects.destroy();

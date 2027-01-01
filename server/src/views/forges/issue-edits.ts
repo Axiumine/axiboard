@@ -6,7 +6,7 @@ import { titleProblem } from '@axiboard/shared/pulls-detail-model';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
-import { plainText } from '../../ui/plain-text';
+import { editableText, plainText } from '../../ui/plain-text';
 import { pickMany, written } from './dialogs';
 import type { Change } from './hooks';
 import type { IssueAction, IssueRead, IssueService, IssueSide, Option } from './issue-service';
@@ -49,7 +49,7 @@ export async function commentAnd(context: IssueContext, comment: (body: string) 
 export async function editText(context: IssueContext, what: string, body: string, change: (body: string) => Record<string, unknown>): Promise<void> {
   if (!context.change.ready()) return;
   // Others may have written it: no control character of theirs reaches the field.
-  const shown = plainText(body);
+  const shown = editableText(body);
   const next = await context.dialogs.prompt({ title: `Edit ${what}`, initial: shown, multiline: true });
   if (next !== null && next !== shown) await send(context, change(next), 'Saved.');
 }

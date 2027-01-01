@@ -64,6 +64,18 @@ test('what is unsaved is named and asked about, and kept on a no', async () => {
   assert.deepEqual(yes.done, ['install']);
 });
 
+test('a download whose provenance could not be checked takes a yes of its own', async () => {
+  const no = asked();
+  const kept = windowWith(null, false);
+  assert.equal(await askedToRestart({ ...no.ask, unchecked: 'gh could not reach GitHub.' }, kept.hosts), null);
+  assert.deepEqual([no.done, kept.titles, kept.allows], [['stay'], ['Install 2.0.0 without the provenance check? gh could not reach GitHub.'], [true]]);
+
+  const yes = asked();
+  const both = windowWith('the note', true);
+  assert.equal(await askedToRestart({ ...yes.ask, unchecked: 'gh could not reach GitHub.' }, both.hosts), restart);
+  assert.deepEqual([yes.done, both.titles.length], [['install'], 2]);
+});
+
 /** A process that keeps what is written and what it was asked to become. */
 function processWith(execve?: Replaceable['execve']) {
   const out: string[] = [];

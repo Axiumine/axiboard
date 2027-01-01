@@ -33,7 +33,8 @@ export async function network(ctx: HgCtx, args: readonly string[]): Promise<void
       .split(/\r\n|\r|\n/)
       .filter(Boolean)
       .slice(-ERROR_LINES);
-    throw new Error(lines.join('\n').replace(/^abort: /gm, ''), { cause: err });
+    // `ofPush`: a push that is stopped has to say that what it sent may have arrived.
+    throw Object.assign(new Error(lines.join('\n').replace(/^abort: /gm, ''), { cause: err }), { ofPush: args[0] === 'push' });
   }
 }
 

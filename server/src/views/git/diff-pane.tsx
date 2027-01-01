@@ -7,12 +7,14 @@ import { isFolderEntry } from '@axiboard/shared/git-tree';
 import type { Change, SideDiff } from '@axiboard/shared/remote/dto-git';
 import { splitVcsId } from '@axiboard/shared/vcs-id';
 import type { ReactNode } from 'react';
+import type { Link } from '../../link/link';
 import { DiffView, type DiffViewProps } from '../../ui/diff-view';
 import { useLoaded, type Loaded } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
 import { Message, State } from '../../ui/state';
 import { useDiffFileKeys } from '../files/diff-keys';
 import { useFolderChanges } from './repos';
+import { useSlowLook } from './slow-look';
 
 /** Which file: its repository, its path and which side of it ('staged', 'unstaged', or none for a file in conflict). */
 export interface FileAsked {
@@ -23,12 +25,14 @@ export interface FileAsked {
 }
 
 export function useSideDiff({ id, folder, path, side }: FileAsked): Loaded<SideDiff> {
-  const loaded = useLoaded(`git-diff:${id}\n${folder}\n${path}\n${side}`, async (link) => {
+  const read = async (link: Link): Promise<SideDiff> => {
     const answer = await link.request('get-project-git-diff', id, folder, path, side);
     if (answer.error) throw new Error(answer.error);
     return answer;
-  });
+  };
+  const loaded = useLoaded(`git-diff:${id}\n${folder}\n${path}\n${side}`, read);
   useFolderChanges([folder], loaded.reload);
+  useSlowLook(loaded, read);
   return loaded;
 }
 

@@ -198,3 +198,26 @@ test('the apps outside Axiboard reach the tunnels and the remote access of main'
   assert.equal(typeof call('tunnels').routes, 'function');
   assert.equal(typeof call('remoteAccess').enabled, 'boolean');
 });
+
+test('once the sessions herdr-core kept running are picked up, the windows read the lists again', async () => {
+  let release = () => {};
+  const gate = new Promise((resolve) => {
+    release = () => resolve(undefined);
+  });
+  const pty = { record: null, detach: true, kill() {}, onData() {}, onExit() {}, write() {}, resize() {} };
+  const ctx = await h.bootMain({
+    before: (c) => {
+      db().setSetting('global', {});
+      c.fakes.hc.found = { path: '/opt/hc', version: '1.2.3', source: 'installed' };
+      c.fakes.hc.gate = gate;
+      c.fakes.hc.records = [{ cwd: '/work/a', labels: { sid: 'kept-1', kind: 'terminal', projectPath: '/work/a' } }];
+      c.fakes.hc.engine.adopt = async () => pty;
+    },
+  });
+  await ctx.flush();
+  const told = () => ctx.windows.flatMap((w) => w.webContents.sent).filter(([channel]) => channel === 'projects-changed').length;
+  const before = told();
+  release();
+  await ctx.until(() => told() > before, 'the lists to be read again');
+  assert.equal(ctx.first('init', 'session-cache').args[0].activeSessions.has('kept-1'), true);
+});

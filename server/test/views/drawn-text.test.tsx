@@ -9,7 +9,7 @@ import { CodeText } from '../../src/ui/code-text';
 import { DiffView } from '../../src/ui/diff-view';
 import { LogText } from '../../src/ui/log-text';
 import { MarkdownText } from '../../src/ui/markdown-text';
-import { plainText, sourceText } from '../../src/ui/plain-text';
+import { editableText, plainText, sourceText } from '../../src/ui/plain-text';
 import { Detail } from '../../src/views/agents/detail';
 import { PlainDetail } from '../../src/views/agents/read-page';
 import { AllDiffs, type DiffFile } from '../../src/views/forges/all-diffs';
@@ -41,6 +41,15 @@ test('a sequence takes out no line but its own, whatever reads the text', () => 
   assert.match(plainText(TEXT), /second run\(\)/);
   assert.equal(plainText('a\u001b]8;;http://x.example.test\nhidden\u001b\\b').split('\n').length, 2);
   assert.equal(sourceText('one\r\ntwo()\r three\u001b[31m!\u001b[0m'), 'one\ntwo() three!');
+});
+
+test('a joined emoji is drawn as its parts, and goes back to the computer joined', () => {
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  assert.equal(plainText(`a ${family} title`), 'a \u{1F468}\u{1F469}\u{1F467} title');
+  assert.equal(sourceText(family), '\u{1F468}\u{1F469}\u{1F467}');
+  assert.equal(editableText(`a ${family}\u0007 title`), `a ${family} title`);
+  // A joiner that joins letters, as some scripts have it, stays.
+  assert.equal(plainText('\u0915\u094D\u200D\u0937'), '\u0915\u094D\u200D\u0937');
 });
 
 test('a diff shows every line of the file', async (t) => {

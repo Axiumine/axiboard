@@ -166,11 +166,11 @@ test('the menu of the page offers what the account may do', async (t) => {
   await screen.press('escape');
 
   await choose(screen, 'Close issue: As completed');
-  assert.match(await screen.frame(), /It is closed\./);
+  assert.match(await screen.frame(), /Close issue #7[\s\S]*It is closed\./);
   await screen.press('n');
 
   await choose(screen, 'Comment, then close issue');
-  assert.match(await screen.frame(), /Close issue with a comment/);
+  assert.match(await screen.frame(), /Close issue #7 with a comment/);
   await screen.type('Done');
   await screen.press('ctrl+s');
   assert.deepEqual(edits.slice(-2), [{ kind: 'comment', body: 'Done' }, { kind: 'close' }]);

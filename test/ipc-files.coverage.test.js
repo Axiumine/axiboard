@@ -96,6 +96,7 @@ function filesWorld(over = {}) {
       realpathSync: (file) => file,
       statSync: () => ({ isFile: () => over.isFile ?? true }),
       existsSync: (file) => (over.exists ?? (() => true))(file),
+      readFileSync: () => Buffer.from('was'),
       writeFileSync: (...args) => calls.push(['write', args]),
     },
     execFile: (file, args, callback) => {
@@ -367,6 +368,7 @@ test('saving a panel file writes an existing file; a missing one only with creat
     deps: {
       fs: {
         existsSync: () => true,
+        readFileSync: () => Buffer.from('was'),
         writeFileSync: () => {
           throw new Error('read-only');
         },

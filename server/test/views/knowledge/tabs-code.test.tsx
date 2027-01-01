@@ -46,6 +46,15 @@ test('search by name and meaning, filtered by kind, name and file, then the same
   await screen.destroy();
 });
 
+test('a search leaves the cursor on the first result, not on the count over it', async () => {
+  const screen = await showTab('search', { 'knowledge-query': tools({ search_graph: FOUND }) });
+  await written(screen, '/', 'load');
+  assert.match(await screen.frame(), /1 found[\s\S]*› +load/);
+  await screen.press('return');
+  assert.equal(screen.place().viewId, 'knowledge.symbol');
+  await screen.destroy();
+});
+
 test('More asks for the next page, and what was found is there when the view is drawn again', async () => {
   const pages = (args: { offset?: number }) => (args.offset ? { ...FOUND, rows: [['a.save', 'Function', 'src/a.ts', 12]] } : { ...FOUND, has_more: true, next_offset: 30 });
   const screen = await showTab('search', { 'knowledge-query': tools({ search_graph: pages }) });

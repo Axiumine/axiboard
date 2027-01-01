@@ -60,8 +60,8 @@ function changing(on: CommandsOn): (id: string, title: string, run: (doc: Doc) =
 function lineCommands(on: CommandsOn): EditorCommand[] {
   const change = changing(on);
   return [
-    // A terminal without the keys of kitty sends ctrl+/ as ctrl+_.
-    command('comment', 'Toggle Line Comment', () => comment(on, false), 'alt+/', 'ctrl+/', 'ctrl+_'),
+    // A terminal without the keys of kitty sends ctrl+/ as ctrl+_, as it sends ctrl+-: that byte undoes (ui/text-keys.ts).
+    command('comment', 'Toggle Line Comment', () => comment(on, false), 'alt+/', 'ctrl+/'),
     command('block-comment', 'Toggle Block Comment', () => comment(on, true), 'alt+shift+a', 'alt+shift+A'),
     change('move-up', 'Move Line Up', (doc) => moveLines(doc, -1), 'alt+up'),
     change('move-down', 'Move Line Down', (doc) => moveLines(doc, 1), 'alt+down'),

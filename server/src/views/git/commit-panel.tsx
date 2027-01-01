@@ -2,14 +2,16 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The message of a commit of what is staged in one repository. What is written is kept per repository while the
 // program runs; the computer can suggest a message. While the commit runs, what its hooks print is shown, and esc stops
-// git and the hooks, as on the desktop. A commit started before the view was left, or in another window, is waited for
-// here as one of this panel's own.
+// git and the hooks, as on the desktop. What a commit that did not go through said stays in the panel, and the notice
+// says its last lines. A commit started before the view was left, or in another window, is waited for here as one of
+// this panel's own.
 import { canCommitWith, clearCommitDraft, commitDoneText, commitDraft, commitErrorText, commitOutcome, expectedBranch, setCommitDraft } from '@axiboard/shared/git-commit';
 import type { Repository } from '@axiboard/shared/remote/dto-git';
 import { isStaged } from '@axiboard/shared/git-staging';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { changesOf, repoName } from './changes-rows';
-import { CommitLines, useCommitOutput } from './commit-output';
+import { CommitFailure, CommitLines, useCommitOutput } from './commit-output';
+import { lastLines } from './failure';
 import { useGitRunning } from './git-running';
 import type { GitRunning } from '../../link/link';
 import type { KeyBinding } from '../../ui/contract';
@@ -43,12 +45,21 @@ function useMessage({ id, repo }: CommitPanelProps) {
   return { ...message, write, replace };
 }
 
-/** The commit of this repository that runs for any window; one that goes through closes a panel that did not send it. */
-function useRunningHere({ id, repo, onDone }: CommitPanelProps, own: string | null): GitRunning | undefined {
+/**
+ * The commit of this repository that runs for any window; one that goes through closes a panel that did not send it,
+ * and of one the panel waited for that does not, what it said stays here.
+ */
+function useRunningHere({ id, repo, onDone }: CommitPanelProps, own: string | null, failed: (why: string) => void): GitRunning | undefined {
+  const waited = useRef(false);
   const running = useGitRunning(id, (ended) => {
-    if (own === null && ended.folder === repo.path && ended.actionId === 'commitStaged' && !ended.error) onDone(true);
+    if (own !== null || ended.folder !== repo.path || ended.actionId !== 'commitStaged') return;
+    if (!ended.error) onDone(true);
+    else if (waited.current) failed(plainText(commitErrorText(ended.error)));
+    waited.current = false;
   });
-  return running?.find((run) => run.folder === repo.path && run.actionId === 'commitStaged');
+  const here = running?.find((run) => run.folder === repo.path && run.actionId === 'commitStaged');
+  if (here) waited.current = true;
+  return here;
 }
 
 function useCommit(props: CommitPanelProps) {
@@ -57,7 +68,8 @@ function useCommit(props: CommitPanelProps) {
   const message = useMessage(props);
   const output = useCommitOutput(repo.path);
   const [own, setBusy] = useState<'Committing…' | 'Writing…' | null>(null);
-  const running = useRunningHere(props, own);
+  const [failure, setFailure] = useState('');
+  const running = useRunningHere(props, own, setFailure);
   const busy = own ?? (running ? 'Committing…' : null);
   const run = async (doing: 'Committing…' | 'Writing…', call: () => Promise<void>): Promise<void> => {
     if (busy) return;
@@ -79,15 +91,20 @@ function useCommit(props: CommitPanelProps) {
     run('Committing…', async () => {
       if (!canCommitWith(message.text)) return;
       output.clear();
+      setFailure('');
       const outcome = commitOutcome(await link.request('commit-project-git-staged', id, repo.path, message.text.trim(), expectedBranch(repo)));
-      // Git and its hooks may colour what they print.
-      if (!outcome.ok) throw new Error(plainText(commitErrorText(outcome.error)));
+      if (!outcome.ok) {
+        // Git and its hooks may colour what they print.
+        const why = plainText(commitErrorText(outcome.error));
+        setFailure(why);
+        throw new Error(lastLines(why));
+      }
       clearCommitDraft(id, repo.path);
       dialogs.notice(commitDoneText({ hash: outcome.hash, branch: repo.detached ? undefined : repo.branch }, message.text));
       onDone(true);
     });
   const cancel = (): void => void link.request('cancel-git-graph-action', id, repo.path, 'commitStaged').catch((error: unknown) => dialogs.notice(messageOf(error), 'error'));
-  return { message, busy, suggest, commit, cancel, lines: running ? running.lines.map(plainText) : output.lines };
+  return { message, busy, failure, suggest, commit, cancel, lines: running ? running.lines.map(plainText) : output.lines };
 }
 
 /** While git and its hooks run, esc stops them; else it leaves the panel. */
@@ -101,12 +118,17 @@ function leaveKeys({ busy, cancel }: ReturnType<typeof useCommit>, leave: () => 
   return [{ key: 'escape', label: 'cancel', run: leave }];
 }
 
+/** What is about to be committed, and where. */
+function stagedText(repo: Repository): string {
+  const staged = changesOf(repo).filter(isStaged).length;
+  return `${staged} staged ${staged === 1 ? 'file' : 'files'} on ${repo.detached ? 'a detached HEAD' : (repo.branch ?? 'HEAD')} of ${repoName(repo)}`;
+}
+
 export function CommitPanel(props: CommitPanelProps): ReactNode {
   const { repo, focused, onDone } = props;
   const theme = useTheme();
   const { link } = useShell();
   const commit = useCommit(props);
-  const staged = changesOf(repo).filter(isStaged).length;
   const write = link.has('get-project-git-commit-message') ? [{ key: 'ctrl+g', label: 'write message', run: () => void commit.suggest() }] : [];
   useKeys(focused, [{ key: 'ctrl+s', label: 'commit', run: () => void commit.commit() }, ...write, ...leaveKeys(commit, () => onDone(false))]);
   return (
@@ -114,13 +136,13 @@ export function CommitPanel(props: CommitPanelProps): ReactNode {
       <text fg={theme.accent}>
         <b>Commit</b>
       </text>
-      <text fg={theme.muted}>{`${staged} staged ${staged === 1 ? 'file' : 'files'} on ${repo.detached ? 'a detached HEAD' : (repo.branch ?? 'HEAD')} of ${repoName(repo)}`}</text>
+      <text fg={theme.muted}>{stagedText(repo)}</text>
       {repo.detached ? <Message text={DETACHED} tone="warning" /> : null}
       <box flexDirection="row" flexShrink={0}>
         <TextField key={commit.message.version} value={commit.message.text} onChange={commit.message.write} focused={focused && !commit.busy} multiline placeholder="Message" />
       </box>
       {commit.busy ? <Message text={commit.busy} /> : null}
-      <CommitLines lines={commit.lines} />
+      {commit.failure && !commit.busy ? <CommitFailure text={commit.failure} focused={focused} /> : <CommitLines lines={commit.lines} />}
       <text fg={theme.muted}>{commit.busy === 'Committing…' ? 'esc stops git and its hooks' : 'ctrl+s commits · ctrl+g writes a message · esc leaves'}</text>
     </box>
   );

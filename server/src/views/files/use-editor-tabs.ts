@@ -86,15 +86,18 @@ function useAsked(target: ViewTarget, change: (next: (tabs: readonly Tab[]) => r
 /** Which tabs have unsaved text: an editor on screen says it, and the drafts say it of the others. */
 function useDirty() {
   const drafts = useLoaded('editorDrafts', listDrafts, ['draft-changed']);
-  const [said] = useState(() => new Map<string, boolean>());
+  const [said] = useState(() => new Map<string, { dirty: boolean; unkept: boolean }>());
   const [, draw] = useState(0);
   const kept = new Set(drafts.data?.map((draft) => draft.filePath));
-  const say = (path: string, dirty: boolean): void => {
-    if (said.get(path) === dirty) return;
-    said.set(path, dirty);
-    draw((was) => was + 1);
+  const say = (path: string, dirty: boolean, unkept: boolean): void => {
+    const was = said.get(path);
+    if (was?.dirty === dirty && was.unkept === unkept) return;
+    said.set(path, { dirty, unkept });
+    draw((count) => count + 1);
   };
-  return { isDirty: (tab: Tab): boolean => said.get(tab.path) ?? kept.has(tab.path), say, forget: (path: string) => said.delete(path) };
+  const isDirty = (tab: Tab): boolean => said.get(tab.path)?.dirty ?? kept.has(tab.path);
+  const isUnkept = ({ path }: Tab): boolean => said.get(path)?.dirty === true && said.get(path)?.unkept === true;
+  return { isDirty, isUnkept, say, forget: (path: string) => said.delete(path) };
 }
 
 type Stored = ReturnType<typeof useStored>;

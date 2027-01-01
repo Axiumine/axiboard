@@ -10,6 +10,7 @@ import { useState, type ReactNode } from 'react';
 import type { Dialogs, KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell, useUnsaved } from '../../ui/hooks';
 import { List, Message, plainText, State } from '../../ui/kit';
+import { editableText } from '../../ui/plain-text';
 import { accepted, attempt } from '../../ui/attempt';
 import type { Link } from '../../link/link';
 import { ask } from './data';
@@ -56,12 +57,12 @@ const MOST = { name: SQUAD_NAME_MAX, purpose: SQUAD_PURPOSE_MAX, how: SQUAD_HOW_
 
 async function write({ dialogs, draft, change }: Editing, field: 'name' | 'purpose' | 'how'): Promise<void> {
   const titles = { name: SQUADS_WORDS.name, purpose: SQUADS_WORDS.purpose, how: SQUADS_WORDS.how };
-  const typed = await dialogs.prompt({ title: titles[field], initial: plainText(draft[field]), multiline: field === 'how' });
+  const typed = await dialogs.prompt({ title: titles[field], initial: editableText(draft[field]), multiline: field === 'how' });
   if (typed !== null) change({ ...draft, [field]: typed.slice(0, MOST[field]) });
 }
 
 async function writePart({ dialogs, draft, change }: Editing, { at, member }: Extract<EditorRow, { kind: 'member' }>): Promise<void> {
-  const typed = await dialogs.prompt({ title: `${SQUADS_WORDS.part}: ${plainText(member.name)}`, initial: plainText(member.part) });
+  const typed = await dialogs.prompt({ title: `${SQUADS_WORDS.part}: ${plainText(member.name)}`, initial: editableText(member.part) });
   if (typed !== null) change(withPart(draft, at, typed.slice(0, SQUAD_PART_MAX)));
 }
 

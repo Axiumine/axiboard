@@ -184,3 +184,34 @@ test('a commit offers every difference too', async (t) => {
   await screen.press('right', 'return', 'a');
   assert.match(await screen.frame(), /▾ a\.ts/);
 });
+
+test('with several repositories the list, the page and its questions name the repository', async (t) => {
+  const engine = link();
+  engine.answer(
+    'get-project-forges',
+    forgesAnswer([
+      { path: '/work/widgets', github: true },
+      { path: '/work/gadgets', github: true },
+    ]),
+  );
+  const screen = await renderView(VIEW, { projectId: 'p1', folder: '/work/gadgets' }, engine, SIZE);
+  t.after(screen.destroy);
+  const asked = (): string => screen.hosts.dialogs.asked.get()[0]?.title ?? '';
+  await screen.press('.');
+  assert.equal(asked(), 'gadgets · Pull request #1');
+  await screen.press('escape', 'return');
+  assert.match(await screen.frame(), /gadgets · #1 Teach the thing/);
+  const choose = (title: string): Promise<void> =>
+    screen.run(() => {
+      const one = screen.hosts.dialogs.asked.get()[0];
+      if (one?.kind === 'pick') one.answer(one.choices.find((choice) => choice.title === title)?.id ?? null);
+    });
+  await screen.press('.');
+  await choose('Close pull request…');
+  assert.equal(asked(), 'gadgets · Close pull request');
+  await screen.press('n', '.');
+  await choose('Edit title');
+  assert.equal(asked(), 'gadgets · Edit title');
+  await screen.press('escape', 'c');
+  assert.match(await screen.frame(), /gadgets · Comment on #1/);
+});

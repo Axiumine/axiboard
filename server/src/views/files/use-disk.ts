@@ -39,8 +39,11 @@ export interface Disk {
   /** The file as it is now, while the text here has edits it does not. */
   readonly changed: Text | null;
   readonly comparing: boolean;
-  /** Reads the file again: what is typed here is lost. */
-  readonly read: () => Promise<void>;
+  /**
+   * Reads the file again: what is typed here is lost, but for what is typed while it is read with `keepTyped`, as after
+   * another window saved: that stays, and the file is held as one that changed under edits.
+   */
+  readonly read: (keepTyped?: boolean) => Promise<void>;
   /** Asks what to do with a file that changed under edits. */
   readonly ask: (changed: Text) => Promise<void>;
   /** What was kept aside is answered, as by a save. */
@@ -105,9 +108,12 @@ export function useDisk(file: FileRef, editor: Editor): Disk {
     put(editor, now);
     forget();
   };
-  const read = async (): Promise<void> => {
+  const read = async (keepTyped = false): Promise<void> => {
+    const shown = area.current?.plainText;
     const now = await readAsked(file, shell);
-    if (now) take(now);
+    if (!now) return;
+    if (keepTyped && area.current?.plainText !== shown) setChanged(now);
+    else take(now);
   };
   const follow = async (): Promise<void> => {
     // One that is gone has nothing to show: the computer tells when it is back.

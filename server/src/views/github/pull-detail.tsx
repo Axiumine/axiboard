@@ -14,6 +14,7 @@ import { createStore } from '../../ui/store';
 import type { Marks, Viewed } from '../forges/all-diffs';
 import type { MenuEntry } from '../forges/dialogs';
 import { withRemote } from '../forges/repo';
+import { ofRepo, useRepoName } from '../forges/repo-name';
 import { answered, joined } from '../forges/text';
 import { Under, useWriter } from '../forges/writer';
 import type { MessageContext } from './message-actions';
@@ -116,11 +117,12 @@ function Page(props: PageProps): ReactNode {
   // While a message is read, left and right scroll it and leave the tabs alone.
   const [reading, setReading] = useState(false);
   const { head } = context;
+  const name = useRepoName()(context.ref.folder);
   const extras = usePullExtras(context, links);
   usePageKeys({ ...props, focused: focused && !covered }, extras);
   return (
     <>
-      <Message text={`#${head.number} ${plainText(head.title)}`} tone="text" />
+      <Message text={ofRepo(name, `#${head.number} ${plainText(head.title)}`)} tone="text" />
       <Message text={joined(prStatus(head), head.author, `${head.head} → ${head.base}`)} />
       {extras.flatMap(({ line }) => (line ? [<Message key={line.text} text={line.text} tone={line.tone} />] : []))}
       <Tabs tabs={DETAIL_TABS.map(({ key, label }) => ({ id: key, title: label }))} active={tab} onChange={(id) => DETAIL_TABS.filter((one) => one.key === id).forEach((one) => setTab(one.key))} focused={focused && !reading && !covered} />

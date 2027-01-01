@@ -197,7 +197,7 @@ test('a comparison that fails says why', async () => {
 test('the most called functions open their page', async () => {
   const hubs = { columns: ['qn', 'name', 'file', 'calls'], rows: [['a.load', 'load', 'src/a.ts', 9]] };
   const screen = await showTab('hubs', { 'knowledge-query': tools({ query_graph: hubs }) });
-  await screen.press('return');
+  assert.match(await screen.frame(), /› +load/);
   await select(screen, 'load');
   await screen.press('return');
   assert.equal(screen.place().target.focusOn?.name, 'a.load');

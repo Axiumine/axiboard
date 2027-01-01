@@ -11,7 +11,7 @@ import os from 'os';
 import path from 'path';
 
 import { run, runRaw } from './git-exec';
-import { resolveText } from './pull-conflict-parse';
+import { asItEnded, resolveText, sidesAtEnd } from './pull-conflict-parse';
 import { pushTarget, type PushTarget } from './pull-conflict-push';
 import { byHand, entryOf, failureOf, mergeOf, requestOf, MAX_FILE_BYTES, MAX_FILES, type Merge } from './pull-request-conflicts';
 import { present } from '../common/present';
@@ -49,6 +49,21 @@ function choicesOf(value: unknown): Map<string, FileChoice> | null {
   return choices;
 }
 
+/** A side's own file, a byte a character; '' when that side has none. */
+async function sideText(dir: string, commit: string, file: string): Promise<string> {
+  const entry = await entryOf(dir, commit, file);
+  return entry ? runRaw(['cat-file', 'blob', entry.sha], dir, { encoding: 'latin1', maxBuffer: 64 * MAX_FILE_BYTES }) : '';
+}
+
+/** The conflicts of a merged file resolved by their choices, ending as the side that was taken ends. */
+async function resolvedText(dir: string, { commits, merged }: Merge, file: string, choices: readonly BlockChoice[]): Promise<string> {
+  const text = await runRaw(['cat-file', 'blob', `${merged.tree}:${file}`], dir, { encoding: 'latin1' });
+  const resolved = resolveText(text, commits.base, commits.head, choices);
+  if (resolved === null) throw new Error(`The choices do not match the conflicts of ${file}.`);
+  const sides = sidesAtEnd(text, commits.base, commits.head, choices);
+  return asItEnded(resolved, await Promise.all(sides.map((side) => sideText(dir, side === 'ours' ? commits.base : commits.head, file))));
+}
+
 /** The line of `update-index --index-info` that writes the chosen file, or takes it away. */
 async function recordOf(dir: string, merge: Merge, choice: FileChoice): Promise<string> {
   const { commits, merged } = merge;
@@ -58,9 +73,7 @@ async function recordOf(dir: string, merge: Merge, choice: FileChoice): Promise<
     const entry = await entryOf(dir, choice.side === 'ours' ? commits.base : commits.head, file);
     return entry ? `${entry.mode} ${entry.sha}\t${file}` : `0 ${'0'.repeat(commits.head.length)}\t${file}`;
   }
-  const text = await runRaw(['cat-file', 'blob', `${merged.tree}:${file}`], dir, { encoding: 'latin1' });
-  const resolved = resolveText(text, commits.base, commits.head, choice.blocks);
-  if (resolved === null) throw new Error(`The choices do not match the conflicts of ${file}.`);
+  const resolved = await resolvedText(dir, merge, file, choice.blocks);
   const sha = await run(['hash-object', '-w', '--stdin'], dir, { input: Buffer.from(resolved, 'latin1') });
   const { mode } = present(await entryOf(dir, merged.tree, file), file);
   return `${mode} ${sha}\t${file}`;

@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the hooks of a commit print while it runs: the last lines, which say what a commit that hangs waits for.
+// What the hooks of a commit print: while it runs the last lines, which say what a commit that hangs waits for; of one
+// that did not go through, all that git and they said, to be scrolled with the page keys.
+import type { ScrollBoxRenderable } from '@opentui/core';
 import { isRecord } from '@axiboard/shared/is-record';
 import { textOf } from '@axiboard/shared/text-of';
-import { useState, type ReactNode } from 'react';
-import { useEngineEvent } from '../../ui/hooks';
+import { useRef, useState, type ReactNode } from 'react';
+import { useEngineEvent, useKeys } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
+import { Scroll } from '../../ui/scroll';
 import { useTheme } from '../../ui/theme';
 
 /** As many as fit under the message. */
@@ -37,6 +40,23 @@ export function CommitLines({ lines }: Readonly<{ lines: readonly string[] }>): 
           {line}
         </text>
       ))}
+    </box>
+  );
+}
+
+export function CommitFailure({ text, focused }: Readonly<{ text: string; focused: boolean }>): ReactNode {
+  const theme = useTheme();
+  const box = useRef<ScrollBoxRenderable>(null);
+  const page = (by: number) => (): void => box.current?.scrollBy(by, 'viewport');
+  useKeys(focused, [
+    { key: 'pageup', label: 'scroll', run: page(-0.9) },
+    { key: 'pagedown', label: 'scroll', run: page(0.9) },
+  ]);
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={3}>
+      <Scroll box={box} focused={false} wrap>
+        <text fg={theme.danger}>{text}</text>
+      </Scroll>
     </box>
   );
 }

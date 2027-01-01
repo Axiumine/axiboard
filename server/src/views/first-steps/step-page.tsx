@@ -7,7 +7,8 @@ import { Message, useTheme } from '../../ui/kit';
 export function StepPage({ title, text, children }: Readonly<{ title: string; text: string; children: ReactNode }>): ReactNode {
   const theme = useTheme();
   return (
-    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+    // What does not fit a short window is left out, never drawn over what stands under the step.
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} overflow="hidden">
       <box paddingLeft={1} flexShrink={0}>
         <text fg={theme.accent}>
           <b>{title}</b>

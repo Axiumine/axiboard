@@ -21,6 +21,11 @@ export interface PickerProps {
 /** The word of a CLI that is chosen although a session of it would not start. */
 const MISSING = 'not installed or not working';
 
+/** A choice stands for itself alone: when it goes, no other takes the cursor, as one that stops or deletes could. */
+const idOf = (choice: Choice): string => choice.id;
+/** What it acts on, as the session of "Stop": it may change while the choice stays. */
+const actsOn = (choice: Choice): string => choice.detail ?? '';
+
 /** What a row of such a CLI takes beside its detail: the dialog's frame, the cursor's mark, its title and a space. */
 const beside = ({ title }: Choice): number => 4 + 2 + columnsOf(title) + 1;
 
@@ -58,7 +63,7 @@ export function Picker({ title, choicesFor, initial, answer }: PickerProps): Rea
       <box flexDirection="row" flexShrink={0}>
         <TextField value={query} onChange={write} focused placeholder="Type to filter" />
       </box>
-      <List items={choices} keyOf={(choice) => choice.id} row={rowOf(missing, dialogWidth(screen.width, least))} focused selected={selected} onSelect={(choice) => setSelected(choice.id)} onOpen={open} openOnClick empty="Nothing matches" />
+      <List items={choices} keyOf={idOf} kindOf={idOf} meansOf={actsOn} row={rowOf(missing, dialogWidth(screen.width, least))} focused selected={selected} onSelect={(choice) => setSelected(choice.id)} onOpen={open} openOnClick empty="Nothing matches" />
     </DialogBox>
   );
 }

@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { PullList } from '../../../src/views/github/pulls-list';
 import { harness, repoOf, type Harnessed } from '../../support/forges';
-import type { Rendered } from '../../support/render-view';
-import { aPull, aRepo, mount } from './pull-fixtures';
+import { renderInShell, type Rendered } from '../../support/render-view';
+import { aPull, aRepo, hostsFor, mount } from './pull-fixtures';
 
 const DONE = '\u0000done';
 
@@ -104,4 +104,12 @@ test('a first read that fails is read again with r', async (t) => {
   h.link.answer('get-pull-requests', OPEN);
   await screen.press('r');
   assert.match(await screen.frame(), /#1 Add a thing/);
+});
+
+test('at 80 columns what a request waits for is read whole, and the branches give way', async (t) => {
+  const waiting = aPull({ number: 7, title: 'Conflicting change to the greeting', mergeable: 'CONFLICTING', checks: 'FAILURE', head: 'feature/a-very-long-branch-name-of-somebody', base: 'main' });
+  const h = harness({ 'get-pull-requests': { ...OPEN, items: [waiting] } }, []);
+  const screen = await renderInShell(<PullList repo={repoOf()} focused onOpen={() => undefined} onNew={() => undefined} />, hostsFor(h), { width: 80, height: 24 });
+  t.after(screen.destroy);
+  assert.match(await screen.frame(), /#7 Conflicting change to the greeting.*Conflicts · Checks failed/);
 });

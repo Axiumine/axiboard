@@ -10,6 +10,7 @@ import { useState, type ReactNode } from 'react';
 import type { Choice, Dialogs, Navigation } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message, plainText, State, type ListRow } from '../../ui/kit';
+import { editableText } from '../../ui/plain-text';
 import { accepted, attempt } from '../../ui/attempt';
 import type { Link } from '../../link/link';
 import { ask, useAgents } from './data';
@@ -59,9 +60,9 @@ async function instructionsOf(link: Link, { key }: ListedAgent): Promise<string>
 }
 
 async function rename(deps: Deps, one: ListedAgent): Promise<void> {
-  const name = (await deps.dialogs.prompt({ title: SQUADS_WORDS.name, initial: plainText(one.name) }))?.trim();
+  const name = (await deps.dialogs.prompt({ title: SQUADS_WORDS.name, initial: editableText(one.name) }))?.trim();
   if (!name) return;
-  const role = await deps.dialogs.prompt({ title: SQUADS_WORDS.purpose, initial: plainText(one.role) });
+  const role = await deps.dialogs.prompt({ title: SQUADS_WORDS.purpose, initial: editableText(one.role) });
   if (role !== null) await save(deps, one, () => ({ name, role }));
 }
 

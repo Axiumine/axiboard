@@ -11,6 +11,7 @@ import { Conversation } from '../forges/conversation';
 import { Overlaid, useOver, type Over } from '../forges/over';
 import { joined, plural } from '../forges/text';
 import { Under, useWriter } from '../forges/writer';
+import { ofRepo, useRepoName } from '../forges/repo-name';
 import { useGitlabContext } from './gitlab-data';
 import { commentMr, entryMenu, mrMenu, type MrContext } from './mr-actions';
 import { mrEntries } from './mr-entries';
@@ -56,9 +57,10 @@ function factsOf({ head, approvals }: MrContext, open: number): string[] {
 
 function Header({ context }: Readonly<{ context: MrContext }>): ReactNode {
   const { head } = context;
+  const name = useRepoName()(context.ref.folder);
   return (
     <>
-      <Message text={plainText(`!${head.iid} ${head.title}`)} tone="text" />
+      <Message text={ofRepo(name, plainText(`!${head.iid} ${head.title}`))} tone="text" />
       <Message text={joined(mrKind(head), head.author.name, `${head.sourceBranch} → ${head.targetBranch}`)} />
       {head.labels.length ? (
         <box flexShrink={0}>

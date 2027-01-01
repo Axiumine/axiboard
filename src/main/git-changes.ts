@@ -104,6 +104,18 @@ function nothingToDiscard(left: number): Error {
   return new Error(left ? `There are no changes to discard here. ${changeActions.leftNote(left)}` : 'There are no changes to discard here');
 }
 
+/**
+ * Whether the change is inside a submodule (changed or new files in it, or another commit checked out): restoring its
+ * path in this repository does nothing to it. An untracked repository is not one: it goes to the Trash.
+ */
+const isSubmodule = (top: string, { path: rel, status, worktreeStatus }: PorcelainChange): boolean => status !== 'untracked' && 'Mm?'.includes(worktreeStatus) && fs.existsSync(path.join(top, ...rel.split('/'), '.git'));
+
+/** What is said of the submodules a discard left as they are. */
+function submodulesNote(submodules: string[]): string {
+  const named = submodules.map((rel) => `"${rel}"`).join(', ');
+  return `A discard here does not change a submodule, and ${named} was left as it is: discard inside it, in its own list of changes, or check out in it the commit this repository records.`;
+}
+
 async function trashFiles(top: string, untracked: string[], trash: ((abs: string) => unknown) | undefined) {
   const failed: { path: string; error: string }[] = [];
   let trashed = 0;
@@ -127,18 +139,21 @@ async function trashFiles(top: string, untracked: string[], trash: ((abs: string
  * (shell.trashItem in main) and the folders it leaves empty go too. What is
  * staged stays staged; conflicts are left alone. A new folder the list shows
  * as one entry (too many new files to name them) may hold files Git ignores:
- * it is left as it is, and `left` names it.
+ * it is left as it is, and `left` names it. A submodule is left as it is too:
+ * the rest is discarded, and then the call says so, as an error.
  */
 export async function discardFiles(dir: string, paths: string[] | null, { trash }: { trash?: (abs: string) => unknown } = {}): Promise<{ restored: number; trashed: number; failed: { path: string; error: string }[]; left: string[] }> {
   const { top } = await stagingTarget(dir);
   const { targets, left } = await discardPicks(top, paths);
   if (!targets.length) throw nothingToDiscard(left.size);
-  const tracked = targets.filter((change) => change.status !== 'untracked').map((change) => change.path);
+  const submodules = targets.filter((change) => isSubmodule(top, change)).map((change) => change.path);
+  const tracked = targets.filter((change) => change.status !== 'untracked' && !submodules.includes(change.path)).map((change) => change.path);
   const untracked = targets.filter((change) => change.status === 'untracked').map((change) => change.path);
   if (untracked.length && typeof trash !== 'function') throw new Error('Untracked files cannot be moved to the Trash here');
   if (tracked.length) {
     await runWithInput(['--literal-pathspecs', 'restore', '--worktree', '--pathspec-from-file=-', '--pathspec-file-nul'], top, tracked.join('\0'));
   }
   const { trashed, failed } = await trashFiles(top, untracked, trash);
+  if (submodules.length) throw new Error(submodulesNote(submodules));
   return { restored: tracked.length, trashed, failed, left: [...left] };
 }

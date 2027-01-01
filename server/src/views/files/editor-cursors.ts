@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Several cursors and selections that write at once, as the desktop editor has them: the occurrences of a word, the ends
 // of the selected lines, the line above or below. The textarea has one cursor, so these are kept here.
+import { edgeOf } from '../../ui/text-cursor';
 import { offsetOf, positionOf, selectedSpan, wordAt } from './editor-lines';
 import type { Doc } from './editor-doc';
 
@@ -102,12 +103,10 @@ export function eraseAll(many: Many, direction: 1 | -1): Many {
 
 /** Every cursor a step left or right, or to its line's start or end; a selection becomes a cursor at that side. */
 export function moveAll({ text, ranges }: Many, to: 'left' | 'right' | 'home' | 'end'): Many {
-  const lines = text.split('\n');
   const target = ({ from, to: end }: Range): number => {
     if (to === 'left') return from === end ? Math.max(0, from - 1) : from;
     if (to === 'right') return from === end ? Math.min(text.length, end + 1) : end;
-    const { line } = positionOf(text, end);
-    return offsetOf(lines, line, to === 'home' ? 0 : text.length);
+    return edgeOf(text, end, { end: to === 'end', whole: false, smart: true });
   };
   return {
     text,

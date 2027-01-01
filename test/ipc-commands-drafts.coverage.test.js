@@ -158,6 +158,17 @@ test('removing a draft tells the other windows the text the file has now, whatev
   ]);
 });
 
+test('what a draft was written or let go on goes to the other windows with the change', () => {
+  const other = window({ id: 2 });
+  const { ipc } = draftsWorld({ windows: [other] });
+  ipc.listeners.get('draft-set')({ sender: { id: 1 } }, '/a.txt', { content: 'new', base: 'old', over: 'theirs' });
+  ipc.listeners.get('draft-remove')({ sender: { id: 1 } }, '/a.txt', { content: 'saved', over: 'new' });
+  assert.deepEqual(other.sent, [
+    ['draft-changed', { filePath: '/a.txt', state: 'dirty', content: 'new', base: 'old', over: 'theirs' }],
+    ['draft-changed', { filePath: '/a.txt', state: 'clean', content: 'saved', over: 'new' }],
+  ]);
+});
+
 test('list-drafts answers what the store lists', () => {
   const { ipc } = draftsWorld();
   assert.deepEqual(ipc.invoke('list-drafts'), ['a', 'b']);

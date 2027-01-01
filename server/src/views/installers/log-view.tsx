@@ -13,7 +13,7 @@ import { useEvery } from '../../ui/every';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { useHost } from '../../ui/host';
 import { Message, State, useCopy } from '../../ui/kit';
-import { plainText } from '../../ui/plain-text';
+import { editableText } from '../../ui/plain-text';
 import { expandHome } from '../activity/history';
 import { LogView, useFolds } from '../forges/log-view';
 import { lastLines, readTail, type LogTail } from './log-tail';
@@ -38,7 +38,7 @@ function Lines({ tail, file, focused }: Readonly<{ tail: LogTail; file: string; 
   const copy = useCopy();
   const folding = useFolds();
   useKeys(focused, [
-    { key: 'y', label: 'copy the last lines', run: () => copy(plainText(lastLines(tail.rows).join('\n'))) },
+    { key: 'y', label: 'copy the last lines', run: () => copy(editableText(lastLines(tail.rows).join('\n'))) },
     { key: 's', label: 'save a copy', run: () => void saveCopy(dialogs, file) },
     { key: 'p', label: 'copy the path', run: () => copy(file) },
   ]);

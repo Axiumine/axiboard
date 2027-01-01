@@ -169,3 +169,12 @@ test('the review says that its CLI cannot start', async () => {
   const { screen } = await view({ 'check-installation-part': { id: 'codex', label: 'Codex', state: 'fix', text: 'Not found.' } });
   assert.match(await screen.frame(), /Codex: Not found\./);
 });
+
+test('the title of that trial keeps the joiners of its emoji', async () => {
+  const family = '\u{1F468}\u200D\u{1F469}\u200D\u{1F467}';
+  const verdicts = [verdict({ summary: `Mind ${family}` })];
+  const { screen, link } = await view({ 'get-agent-reviews': verdicts, 'draft-agent-trial': { title: 'x' } });
+  await screen.press('t');
+  await answer(screen, 'a1');
+  assert.deepEqual(link.callsOf('draft-agent-trial'), [[{ projectId: 'p1', folder: '/work/fernwood', head: 'b'.repeat(40), title: `Mind ${family}` }]]);
+});

@@ -31,6 +31,8 @@ interface Ready {
   readonly version: string;
   readonly file: string | null;
   readonly details: string;
+  /** What is asked before it is installed, when its build provenance could not be checked for the network. */
+  readonly unchecked?: string;
 }
 
 export class ServerUpdater extends EventEmitter {
@@ -100,7 +102,8 @@ export class ServerUpdater extends EventEmitter {
   quitAndInstall(): void {
     const { ready } = this;
     if (!ready) return;
-    const asked: RestartAsk = { version: ready.version, install: () => this.install(ready), stay: () => this.announce(ready) };
+    const unchecked = ready.unchecked === undefined ? {} : { unchecked: ready.unchecked };
+    const asked: RestartAsk = { version: ready.version, ...unchecked, install: () => this.install(ready), stay: () => this.announce(ready) };
     this.emit('restart-asked', asked);
   }
 
@@ -131,8 +134,8 @@ export class ServerUpdater extends EventEmitter {
     const net = { fetch: this.parts.fetch, stallMs: STALL_MS };
     const file = await downloadRelease({ version, arch: this.parts.arch, base: place.base }, net, (percent) => this.emit('download-progress', { percent }));
     try {
-      const checked = await provenance(file, this.parts.gh(this.parts.env, place.root), this.parts);
-      return { version, file, details: `Download checked: its SHA-256 is the release's. ${checked}\n\n${back}` };
+      const { said, ask } = await provenance(file, this.parts.gh(this.parts.env, place.root), this.parts);
+      return { version, file, details: `Download checked: its SHA-256 is the release's. ${said}\n\n${back}`, ...(ask === undefined ? {} : { unchecked: ask }) };
     } catch (error) {
       discard(file);
       throw error;

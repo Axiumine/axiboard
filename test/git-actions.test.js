@@ -320,7 +320,8 @@ test("every git the actions start answers in English, whatever the user's langua
   };
   try {
     await inLocale('it_IT.UTF-8', async () => {
-      await run('deleteRemoteBranch', '/repo', { remote: 'origin', shortName: 'topic' }); // execFile
+      await run('deleteTag', '/repo', { name: 'v1' }); // execFile
+      await run('deleteRemoteBranch', '/repo', { remote: 'origin', shortName: 'topic' }); // spawn
       await run('fetchRemote', '/repo', { remote: 'origin' }).catch(() => {}); // spawn
     });
   } finally {

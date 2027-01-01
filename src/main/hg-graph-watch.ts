@@ -11,12 +11,12 @@ import { hgRootOf, hgStatus } from './hg-status';
 import { messageOf } from '../common/unknown-values';
 import type { GraphLogger, GraphServiceInitContext } from './git-graph-service';
 import { present } from '../common/present';
-import { statusOnce } from './status-once';
+import { beatStatus, statusOnce } from './status-once';
 
-type WatchContext = Pick<GraphServiceInitContext, 'send' | 'log' | 'repoWatchPollMs' | 'repoWatchDebounceMs' | 'repoWatchIdleSweepMs' | 'repoWatchStatusDebounceMs' | 'repoWatchIdleMaxMs'>;
+type WatchContext = Pick<GraphServiceInitContext, 'send' | 'log' | 'repoWatchPollMs' | 'repoWatchDebounceMs' | 'repoWatchIdleSweepMs' | 'repoWatchStatusDebounceMs' | 'repoWatchStatusBeatMs' | 'repoWatchIdleMaxMs'>;
 
 const CHANNEL = 'git-graph-repo-changed';
-const times = { poll: 1500, debounce: 300, sweep: 5 * 60_000, status: 700, idle: 15 * 60_000 };
+const times = { poll: 1500, debounce: 300, sweep: 5 * 60_000, status: 700, beat: 5000, idle: 15 * 60_000 };
 let send: NonNullable<WatchContext['send']> = () => {};
 let log: GraphLogger = console;
 
@@ -28,6 +28,7 @@ function configureWatch(ctx: WatchContext): void {
   times.debounce = ctx.repoWatchDebounceMs ?? times.debounce;
   times.sweep = ctx.repoWatchIdleSweepMs ?? times.sweep;
   times.status = ctx.repoWatchStatusDebounceMs ?? times.status;
+  times.beat = ctx.repoWatchStatusBeatMs ?? times.beat;
   times.idle = ctx.repoWatchIdleMaxMs ?? times.idle;
 }
 
@@ -44,6 +45,8 @@ interface WatchState {
   until: number;
   statusSignature: string | null;
   statusTimer: NodeJS.Timeout | undefined;
+  /** The slow look of a working tree that is not watched (status-once.ts). */
+  beatTimer: NodeJS.Timeout | undefined;
   statusRunning: boolean;
   statusAsked: number;
   treeWatcher: fs.FSWatcher | null;
@@ -140,9 +143,12 @@ function pollOnce(folderPath: string): void {
   }
 }
 
-/** An edit touches no file of .hg: where the system watches a tree (macOS, Windows), it asks for the status. */
+/** An edit touches no file of .hg: where the system watches a tree (macOS, Windows) it asks for the status, else it is read on a slow beat. */
 function watchWorkingTree(dir: string, state: WatchState): void {
-  if (process.platform !== 'darwin' && process.platform !== 'win32') return;
+  if (process.platform !== 'darwin' && process.platform !== 'win32') {
+    beatStatus(watches, dir, checkWorkingTree, times.beat);
+    return;
+  }
   try {
     const watcher = fs.watch(dir, { recursive: true, persistent: false }, (_event, filename) => {
       const name = String(filename);
@@ -165,6 +171,7 @@ function stopRepoWatch(dir: string): void {
   clearInterval(state.timer);
   clearTimeout(state.debounceTimer);
   clearTimeout(state.statusTimer);
+  clearTimeout(state.beatTimer);
   state.treeWatcher?.close();
   watches.delete(dir);
 }
@@ -190,6 +197,7 @@ function startRepoWatch(dir: string, root: string): void {
     until: 0,
     statusSignature: null,
     statusTimer: undefined,
+    beatTimer: undefined,
     statusRunning: false,
     statusAsked: 0,
     treeWatcher: null,

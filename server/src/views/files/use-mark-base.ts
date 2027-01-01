@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { useShell } from '../../ui/hooks';
 import { withLf } from '../../ui/line-endings';
 import { isRecord } from '../../ui/record';
+import { measurable } from './change-marks';
 import { refPath, type FileRef } from './document';
 import type { Text } from './use-disk';
 
@@ -22,7 +23,7 @@ export function useMarkBase({ file, focused }: { readonly file: FileRef; readonl
       if (!left) setStaged(withLf(base));
     };
     link.computer('get-file-change-base', filePath).then(
-      (answer) => take(isRecord(answer) && typeof answer['base'] === 'string' ? answer['base'] : asOpened),
+      (answer) => take(isRecord(answer) && typeof answer['base'] === 'string' ? measurable(answer['base'], asOpened) : asOpened),
       // No staged copy to be had: the text as opened.
       () => take(asOpened),
     );

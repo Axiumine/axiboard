@@ -26,6 +26,8 @@ export interface ListRow {
   readonly swatch?: string | undefined;
   /** Labels, in their colours, between the title and the detail. */
   readonly labels?: readonly ColouredLabel[] | undefined;
+  /** Words at the end of the row that are never cut, as a request's 'Conflicts': the rest gives way to them. */
+  readonly state?: string | undefined;
 }
 
 export interface ListProps<T> extends Omit<CursorOptions<T>, 'textOf'> {
@@ -56,6 +58,12 @@ const LABELS = { flexShrink: 1, maxWidth: '30%', overflow: 'hidden' } as const;
 const OWN = { flexShrink: 0, maxWidth: '50%' } as const;
 const REST = { flexGrow: 1, flexShrink: 1, flexBasis: 0 } as const;
 
+/**
+ * In a row with labels or a state the title keeps its room: where not all fits, the labels give way first, then the
+ * detail, then the title. The state never does.
+ */
+const KEPT = { title: { flexShrink: 1 }, detail: { flexGrow: 1, flexShrink: 100 }, labels: { ...LABELS, flexShrink: 10_000 } } as const;
+
 /** What a terminal draws two columns wide, and the marks it gives none. */
 const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Emoji_Presentation}\u3000-\u303f\uff01-\uff60\uffe0-\uffe6]/gu;
 const MARKS = /\p{M}/gu;
@@ -63,31 +71,46 @@ const MARKS = /\p{M}/gu;
 /** The columns a text takes on screen: which of two is the shorter is told by these, not by its characters. */
 export const columnsOf = (text: string): number => Array.from(text.replace(MARKS, '')).length + (text.match(WIDE)?.length ?? 0);
 
-/** The title and the detail: each takes what the other leaves, and where both do not fit each has half. */
+/** How the title and the detail share a row: each takes what the other leaves, and where both do not fit each has half. */
+function boxesOf({ title, detail = '', labels, state }: ListRow) {
+  if (labels?.length || state) return KEPT;
+  const shortTitle = detail !== '' && columnsOf(title) <= columnsOf(detail);
+  return shortTitle ? { title: OWN, detail: REST, labels: LABELS } : { title: REST, detail: OWN, labels: LABELS };
+}
+
+function StateWords({ state, after }: Readonly<{ state: string; after: boolean }>): ReactNode {
+  const theme = useTheme();
+  return (
+    <text flexShrink={0} wrapMode="none" fg={theme.muted}>
+      {after ? ` · ${state}` : ` ${state}`}
+    </text>
+  );
+}
+
 function Words({ row, color }: Readonly<{ row: ListRow; color: string }>): ReactNode {
   const theme = useTheme();
-  const { title, detail = '' } = row;
-  const shortTitle = detail !== '' && columnsOf(title) <= columnsOf(detail);
-  const [titleBox, detailBox] = shortTitle ? [OWN, REST] : [REST, OWN];
+  const { title, detail = '', state } = row;
+  const boxes = boxesOf(row);
   return (
     <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row" overflow="hidden">
-      <box {...titleBox} overflow="hidden">
+      <box {...boxes.title} overflow="hidden">
         <text wrapMode="none" fg={color}>
           {title}
         </text>
       </box>
       {row.labels?.length ? (
-        <box {...LABELS}>
+        <box {...boxes.labels}>
           <LabelChips labels={row.labels} />
         </box>
       ) : null}
       {detail ? (
-        <box {...detailBox} flexDirection="row" justifyContent="flex-end" overflow="hidden" paddingLeft={1}>
+        <box {...boxes.detail} flexDirection="row" justifyContent="flex-end" overflow="hidden" paddingLeft={1}>
           <text flexShrink={1} wrapMode="none" truncate fg={theme.muted}>
             {detail}
           </text>
         </box>
       ) : null}
+      {state ? <StateWords state={state} after={detail !== ''} /> : null}
     </box>
   );
 }
@@ -114,8 +137,8 @@ function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }
 export function List<T>(props: ListProps<T>): ReactNode {
   const { row, empty, openOnClick, onMenu, keyOf, focused } = props;
   const shownText = (item: T): string => {
-    const { title, detail } = row(item);
-    return `${title} ${detail ?? ''}`;
+    const { title, detail, state } = row(item);
+    return [title, detail, state].filter(Boolean).join(' ');
   };
   const cursor = useCursor({ ...props, textOf: props.textOf ?? shownText });
   return (

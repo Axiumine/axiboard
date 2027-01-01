@@ -6,6 +6,7 @@ import { TRIAL_EXPECTATIONS_MAX, TRIAL_MINUTES_DEFAULT, type TrialCaseDraft, typ
 import { CHECK_KINDS, TRIAL_WORDS, checkKindOf } from '@axiboard/shared/agents-away-trials';
 import type { Choice } from '../../ui/contract';
 import { plainText, type Field, type FormValues } from '../../ui/kit';
+import { editableText } from '../../ui/plain-text';
 
 export interface TrialSources {
   readonly projects: readonly Choice[];
@@ -31,7 +32,7 @@ function slots(start: TrialCaseDraft, values: FormValues): number[] {
   return all.slice(0, last + 2);
 }
 
-const text = (id: string, label: string, value: string, placeholder = ''): Field => ({ kind: 'text', id, label, value: plainText(value), placeholder });
+const text = (id: string, label: string, value: string, placeholder = ''): Field => ({ kind: 'text', id, label, value: editableText(value), placeholder });
 
 /** What the saved line holds, when it is of the kind the form shows. */
 function commandFields(at: number, saved: TrialExpectation | undefined): Field[] {
@@ -71,7 +72,7 @@ export function trialFields(start: TrialCaseDraft, values: FormValues, { project
   const project = projectOfForm(start, values);
   return [
     text('name', TRIAL_WORDS.name, start.name),
-    { kind: 'text', id: 'request', label: TRIAL_WORDS.request, value: plainText(start.request), multiline: true, placeholder: TRIAL_WORDS.requestPlaceholder },
+    { kind: 'text', id: 'request', label: TRIAL_WORDS.request, value: editableText(start.request), multiline: true, placeholder: TRIAL_WORDS.requestPlaceholder },
     { kind: 'choice', id: 'project', label: TRIAL_WORDS.project, value: start.projectId, choices: [{ id: '', title: TRIAL_WORDS.pickProject }, ...projects] },
     folderField(start, project, folders),
     text('commit', TRIAL_WORDS.commit, start.commit),

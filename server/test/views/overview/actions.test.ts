@@ -325,7 +325,19 @@ test('what cannot be restarted is left alone, and a failure is told', async () =
   assert.match(over.shell.noticed[0] ?? '', /not running/);
   assert.equal(over.shell.link.callsOf('stop-session').length, 0);
   const failed = await restart({ ...restartAnswers({ exited: false }), 'launch-session': { error: 'No CLI' } });
-  assert.match(failed.shell.noticed[0] ?? '', /did not start again: No CLI/);
+  assert.match(failed.shell.noticed[0] ?? '', /did not start again: No CLI\. Open it to try again\./);
+});
+
+test('a session that left the lists is not one to open again, and the reason ends once', async () => {
+  const saved = 'This session has no saved conversation to go on from. Start a new session.';
+  const answers = restartAnswers({ exited: false });
+  // Read again after the failure, the lists no longer have it, or cannot be read.
+  for (const after of [() => [], () => Promise.reject(new Error('gone'))]) {
+    let reads = 0;
+    const listed = answers['get-projects'];
+    const { shell } = await restart({ ...answers, 'get-projects': () => (reads++ ? after() : listed), 'launch-session': { error: saved } });
+    assert.equal(shell.noticed[0], `The session stopped, and did not start again: ${saved}`);
+  }
 });
 
 test('one that does not stop is not resumed', async () => {

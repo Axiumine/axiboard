@@ -9,6 +9,7 @@ import { decodePasteBytes, type InputRenderable, type TextareaRenderable } from 
 import { useKeyboard, usePaste } from '@opentui/react';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useShell, useTyping } from './hooks';
+import { showText } from './text-keys';
 import { useTheme } from './theme';
 
 export interface TextFieldProps {
@@ -20,6 +21,8 @@ export interface TextFieldProps {
   readonly placeholder?: string | undefined;
   /** For a field of many lines: it takes the height of its place, not only that of its lines. */
   readonly grow?: boolean | undefined;
+  /** For a field of many lines: it opens at its first line, as a text to read before it is used. */
+  readonly atStart?: boolean | undefined;
   /** For a field of one line: with each new number, what is written is selected, so that typing replaces it. */
   readonly selected?: number | undefined;
 }
@@ -77,11 +80,12 @@ function ManyLines(props: TextFieldProps): ReactNode {
   const first = useRef(value);
   // A view that changes the text, as one that puts in it what it read, is shown.
   useEffect(() => {
-    if (area.current && area.current.plainText !== value) area.current.setText(value);
+    if (area.current && area.current.plainText !== value) showText(area.current, value);
   }, [value]);
-  // The cursor starts after what is there, as in a field of one line.
+  // The cursor starts after what is there, as in a field of one line; with atStart, before it.
+  const atEnd = useRef(!props.atStart);
   useEffect(() => {
-    area.current?.gotoBufferEnd();
+    if (atEnd.current) area.current?.gotoBufferEnd();
   }, []);
   return (
     <textarea

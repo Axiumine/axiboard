@@ -6,6 +6,7 @@ import { isRecord } from '@axiboard/shared/is-record';
 import type { GitEnded, GitRunning } from '../../link/link';
 import { useEngineEvent, useLoaded } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
+import { lastLines } from './failure';
 
 const LABELS: ReadonlyMap<string, string> = new Map([
   ['commitStaged', 'Commit'],
@@ -29,7 +30,7 @@ function labelOfAction(actionId: string): string {
 export const namedRun = ({ actionId, folder }: Pick<GitRunning, 'actionId' | 'folder'>): string => plainText(`${labelOfAction(actionId)} in ${folder.slice(folder.lastIndexOf('/') + 1)}`);
 
 /** How one ended, for a window that did not start it. */
-export const endedText = (ended: GitEnded): string => `${namedRun(ended)}: ${ended.error ? plainText(ended.error) : 'done'}`;
+export const endedText = (ended: GitEnded): string => `${namedRun(ended)}: ${ended.error ? lastLines(plainText(ended.error)) : 'done'}`;
 
 const isEnded = (value: unknown): value is GitEnded => isRecord(value) && typeof value['id'] === 'string' && typeof value['folder'] === 'string' && typeof value['actionId'] === 'string' && typeof value['error'] === 'string' && typeof value['mine'] === 'boolean';
 

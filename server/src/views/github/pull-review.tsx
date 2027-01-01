@@ -7,6 +7,7 @@ import { useDrafts } from '../../ui/drafts';
 import { useKeys, useUnsaved } from '../../ui/hooks';
 import { Form, MarkdownText, Message } from '../../ui/kit';
 import { useStillHere } from '../forges/hooks';
+import { ofRepo, useRepoName } from '../forges/repo-name';
 import type { MessageContext } from './message-actions';
 import { reviewEvents, submitReview } from './pull-edits';
 
@@ -34,6 +35,7 @@ function useReview({ ref, head }: MessageContext) {
 
 export function PullReview({ context, focused, onDone }: Readonly<{ context: MessageContext; focused: boolean; onDone: () => void }>): ReactNode {
   const { head } = context;
+  const name = useRepoName()(context.ref.folder);
   const review = useReview(context);
   const stillHere = useStillHere();
   const [preview, setPreview] = useState(false);
@@ -53,7 +55,7 @@ export function PullReview({ context, focused, onDone }: Readonly<{ context: Mes
   };
   return (
     <>
-      <Message text={`Review #${head.number}`} tone="text" />
+      <Message text={ofRepo(name, `Review #${head.number}`)} tone="text" />
       {head.mine ? <Message text="GitHub does not let you approve or request changes on your own pull request." /> : null}
       {preview ? (
         <MarkdownText content={review.body || '*Nothing to preview.*'} focused={focused} />

@@ -44,7 +44,7 @@ function useSend({ dialog, acts, onClose, onCancel }: ActionPanelProps) {
     if (stopped.current) return STOPPED;
     const why = await acts.run(actionId, params);
     // Stopped by the line of a view that came back: nothing more of this one runs either.
-    if (why.endsWith('was cancelled')) stopped.current = true;
+    if (why.includes('was cancelled')) stopped.current = true;
     return why;
   };
   const send = async (values: FormValues): Promise<void> => {

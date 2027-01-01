@@ -12,6 +12,7 @@ import { useKeys, useLoaded, useShell, useTyping, useUnsaved } from '../../ui/ho
 import { asRead, withLf } from '../../ui/line-endings';
 import { plainText } from '../../ui/plain-text';
 import { Message, State } from '../../ui/state';
+import { measurable } from '../files/change-marks';
 import { CodeArea, MarkNotes } from '../files/code-area';
 import { FindBar } from '../files/find-bar';
 import { useFind } from '../files/use-find';
@@ -98,7 +99,7 @@ function Editor({ file, props }: Readonly<{ file: EditFile; props: EditPanelProp
   const { keysFree } = useShell();
   const area = useRef<TextareaRenderable>(null);
   const edits = useEdits(area, file, props);
-  const marks = useChangeMarks(area, withLf(file.base));
+  const marks = useChangeMarks(area, measurable(withLf(file.base), file.content));
   const find = useFind(area);
   const [finding, setFinding] = useState(false);
   const leave = useLeave(edits.dirty, props);

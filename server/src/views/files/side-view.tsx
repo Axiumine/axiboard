@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// "Open to the Side": two editors beside each other. F6 or ctrl+y changes the one with the keyboard; Escape in the
-// right one closes it, in the left one leaves both, each after asking for what is not saved.
+// "Open to the Side": two editors beside each other. F6 changes the one with the keyboard; Escape in the right one
+// closes it, in the left one leaves both, each after asking for what is not saved.
 import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { ShellContext, UnsavedContext, useKeys, useShell } from '../../ui/hooks';
@@ -48,10 +48,7 @@ function Beside({ target, asked, focused }: Readonly<{ target: ViewTarget; asked
     setClosed(true);
     setSide('left');
   };
-  useKeys(
-    focused && !closed,
-    ['f6', 'ctrl+y'].map((key) => ({ key, label: 'other side', run: other })),
-  );
+  useKeys(focused && !closed, [{ key: 'f6', label: 'other side', run: other }]);
   return (
     <Split
       alone={closed}

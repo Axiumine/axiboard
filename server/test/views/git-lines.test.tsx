@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Staging by line and by hunk: ranges with Shift and the mouse, the menu of a line, and discarding a hunk.
-import { parseUnifiedDiff } from '@axiboard/shared/git-diff-model';
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import { withoutHunk } from '../../src/views/git/hunk-discard';
 import { LinesPane } from '../../src/views/git/lines-pane';
 import { createFakeLink, type Answers, type FakeLink } from '../support/fake-link';
 import { createHosts, renderInShell, type Rendered } from '../support/render-view';
-import { DIFF_ID, VERSION } from './git-fixtures';
+import { DIFF_ID } from './git-fixtures';
 import { answer, notice, titleOfDialog } from './screen';
 
 const HEAD = 'diff --git a/src/b.ts b/src/b.ts\n--- a/src/b.ts\n+++ b/src/b.ts\n';
 const DIFF = `${HEAD}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n@@ -10,2 +10,3 @@\n ten\n+new\n eleven\n`;
-const CONTENT = `${['one', 'TWO', 'three', 'l4', 'l5', 'l6', 'l7', 'l8', 'l9', 'ten', 'new', 'eleven'].join('\n')}\n`;
 
 interface Opened extends Rendered {
   readonly link: FakeLink;
@@ -25,8 +22,6 @@ async function open(t: TestContext, extra: Answers = {}, side: 'staged' | 'unsta
   const link = createFakeLink({
     'get-project-git-diff': { ok: true, diff: DIFF, diffId: DIFF_ID },
     'stage-project-git-lines': { ok: true },
-    'read-project-git-edit-file': { ok: true, content: CONTENT, base: CONTENT, version: VERSION },
-    'save-project-git-edit-file': { ok: true, version: '2'.repeat(40) },
     ...extra,
   });
   const done: boolean[] = [];
@@ -39,6 +34,13 @@ async function open(t: TestContext, extra: Answers = {}, side: 'staged' | 'unsta
   t.after(() => screen.destroy());
   await screen.settle();
   return { ...screen, link, done, changed: () => changes };
+}
+
+/** What discarding the hunk under the cursor says. */
+async function discarded(opened: Opened): Promise<string> {
+  await opened.press('d');
+  await answer(opened, true);
+  return notice(opened) ?? '';
 }
 
 /** The lines sent by the last call. */
@@ -133,38 +135,30 @@ test('the menu of a line stages it, its hunk or what is picked, and clears the p
   assert.equal(opened.link.callsOf('stage-project-git-lines').length, 2);
 });
 
-test('discarding a hunk asks, reads again, and writes the staged lines back', async (t) => {
+test('discarding a hunk asks, then has git take its lines out of the working file', async (t) => {
   const opened = await open(t);
   await opened.press(...toRemoved, 'd');
   assert.equal(titleOfDialog(opened), 'Discard this hunk of “b.ts”?');
   await answer(opened, false);
-  assert.equal(opened.link.callsOf('save-project-git-edit-file').length, 0);
+  assert.equal(opened.link.callsOf('stage-project-git-lines').length, 0);
   await opened.press('d');
   await answer(opened, true);
-  assert.deepEqual(opened.link.callsOf('save-project-git-edit-file')[0]?.slice(2), ['src/b.ts', CONTENT.replace('TWO', 'two'), VERSION]);
+  assert.deepEqual(opened.link.callsOf('stage-project-git-lines')[0], ['p', '/work/app', 'src/b.ts', 'discard', DIFF_ID, [5, 6]]);
   assert.equal(opened.changed(), 1);
   await opened.press('.');
   await answer(opened, 'discard');
   await answer(opened, true);
-  assert.equal(opened.link.callsOf('save-project-git-edit-file').length, 2);
+  assert.equal(opened.link.callsOf('stage-project-git-lines').length, 2);
+  // The file is not read and written back here.
+  assert.equal(opened.link.callsOf('save-project-git-edit-file').length, 0);
 });
 
-test('a hunk is not discarded when the diff or the file changed meanwhile, and a refusal is said', async (t) => {
-  const opened = await open(t);
+test('a hunk git does not take out is said', async (t) => {
+  const opened = await open(t, { 'stage-project-git-lines': { ok: false, code: 'STALE', error: 'The file changed since its diff was shown. Look at it again and pick the lines again.' } });
   await opened.press(...toRemoved);
-  const discard = async (): Promise<string> => {
-    await opened.press('d');
-    await answer(opened, true);
-    return notice(opened) ?? '';
-  };
-  opened.link.answer('get-project-git-diff', { ok: true, diff: DIFF, diffId: 'e'.repeat(40) });
-  assert.match(await discard(), /Could not discard: The file changed/);
-  opened.link.answer('get-project-git-diff', { ok: true, diff: DIFF, diffId: DIFF_ID });
-  opened.link.answer('read-project-git-edit-file', { ok: true, content: 'other\n', version: VERSION });
-  assert.match(await discard(), /The file changed/);
-  opened.link.answer('read-project-git-edit-file', { ok: true, content: CONTENT, version: VERSION });
-  opened.link.answer('save-project-git-edit-file', { ok: false, error: 'read only' });
-  assert.match(await discard(), /read only/);
+  assert.match(await discarded(opened), /Could not discard: The file changed/);
+  opened.link.answer('stage-project-git-lines', { ok: false, error: 'patch does not apply' });
+  assert.match(await discarded(opened), /Could not discard: patch does not apply/);
   assert.equal(opened.changed(), 0);
 });
 
@@ -208,42 +202,12 @@ test('a long diff scrolls with the wheel', async (t) => {
   assert.match(await opened.frame(), /diff --git/);
 });
 
-const hunkOf = (body: string) => {
-  const [hunk] = parseUnifiedDiff(`${HEAD}${body}`).hunks;
-  assert.ok(hunk);
-  return hunk;
-};
-
-test('taking a hunk back keeps the line endings and the last newline of each side', () => {
-  const edit = hunkOf('@@ -1,2 +1,2 @@\n a\n-b\n+B\n');
-  assert.equal(withoutHunk('a\nB\n', edit), 'a\nb\n');
-  assert.equal(withoutHunk('a\r\nB\r\n', edit), 'a\r\nb\r\n');
-  assert.equal(withoutHunk('a\nX\n', edit), null);
-  assert.equal(withoutHunk('a\n', edit), null);
-  assert.equal(withoutHunk('a\nB\nc\nd\n', edit), 'a\nb\nc\nd\n');
-  assert.equal(withoutHunk('a\nB\nc', edit), 'a\nb\nc');
-  assert.equal(withoutHunk('y\n', hunkOf('@@ -1 +1 @@\n-x\n\\ No newline at end of file\n+y\n')), 'x');
-  assert.equal(withoutHunk('y', hunkOf('@@ -1 +1 @@\n-x\n+y\n\\ No newline at end of file\n')), 'x\n');
-  assert.equal(withoutHunk('A\nb', hunkOf('@@ -1,2 +1,2 @@\n-a\n+A\n b\n\\ No newline at end of file\n')), 'a\nb');
-  assert.equal(withoutHunk('y\r\n', hunkOf('@@ -1 +1 @@\n-x\n\\ No newline at end of file\n+y\n')), 'x');
-  assert.equal(withoutHunk('', hunkOf('@@ -1,2 +0,0 @@\n-a\n-b\n')), 'a\nb\n');
-  assert.equal(withoutHunk('', hunkOf('@@ -0,0 +0,0 @@\n')), '');
-});
-
-test('a hunk of a file that is not UTF-8 is not discarded: the save would change its other bytes', async (t) => {
-  const opened = await open(t, { 'read-project-git-edit-file': { ok: true, content: CONTENT.replace('l4', 'l\uFFFD'), version: VERSION } });
-  await opened.press(...toRemoved, 'd');
-  await answer(opened, true);
-  assert.match(notice(opened) ?? '', /not UTF-8 text/);
-  assert.equal(opened.link.callsOf('save-project-git-edit-file').length, 0);
-});
-
 test('with its only hunk discarded the pane is left', async (t) => {
   const single = `${HEAD}@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n`;
   const opened = await open(t, { 'get-project-git-diff': { ok: true, diff: single, diffId: DIFF_ID } });
   await opened.press(...toRemoved, 'd');
   await answer(opened, true);
-  assert.equal(opened.link.callsOf('save-project-git-edit-file').length, 1);
+  assert.equal(opened.link.callsOf('stage-project-git-lines').length, 1);
   assert.deepEqual([opened.done, opened.changed()], [[true], 0]);
 });
 
@@ -273,8 +237,4 @@ test('a range started in a diff that was read again since picks nothing of the o
   // The cursor stayed on the row the range had reached: it starts a new one there.
   await opened.press('shift+down');
   assert.match(await opened.frame(), /\[ \] -two[\s\S]*\[x\] \+TWO/);
-});
-
-test('a hunk whose staged lines end in LF gets them back so, though the file has CRLF now', () => {
-  assert.equal(withoutHunk('a\r\nB\r\n', hunkOf('@@ -1,2 +1,2 @@\n-a\n-b\n+a\r\n+B\r\n')), 'a\nb\n');
 });

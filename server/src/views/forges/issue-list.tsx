@@ -14,6 +14,7 @@ import { useLinked, type LinkedSessions } from './linked';
 import { appended, useGrown, type GrownList, type Paging } from './more';
 import { useReread } from './pages';
 import { useRemotes, type Repo } from './repo';
+import { useRepoDialogs } from './repo-name';
 import { startOn } from './start-session';
 import { joined, plural, when } from './text';
 
@@ -76,8 +77,9 @@ function useListKeys({ repo, focused, listing, onNew }: Keys): void {
 }
 
 /** What is done with the row the cursor is on. */
-function useRowActions(projectId: string, linked: LinkedSessions) {
-  const { link, dialogs, navigation } = useShell();
+function useRowActions({ projectId, folder }: RepoRef, linked: LinkedSessions) {
+  const { link, navigation } = useShell();
+  const dialogs = useRepoDialogs()(folder);
   const copy = useCopy();
   const start = (issue: ListedIssue): void => {
     if (issue.start) void startOn({ link, dialogs, navigation, projectId }, issue.start);
@@ -93,14 +95,14 @@ function useRowActions(projectId: string, linked: LinkedSessions) {
 
 interface RowsProps {
   readonly items: readonly ListedIssue[];
-  readonly projectId: string;
+  readonly repo: RepoRef;
   readonly focused: boolean;
   readonly onOpen: (number: number) => void;
 }
 
-function Rows({ items, projectId, focused, onOpen }: RowsProps): ReactNode {
-  const linked = useLinked(projectId);
-  const actions = useRowActions(projectId, linked);
+function Rows({ items, repo, focused, onOpen }: RowsProps): ReactNode {
+  const linked = useLinked(repo.projectId);
+  const actions = useRowActions(repo, linked);
   const [selected, setSelected] = useState<number>();
   const under = items.find((issue) => issue.number === selected) ?? items[0];
   useKeys(
@@ -139,7 +141,7 @@ export function IssueList({ service, repo, focused, onTop, onOpen, onNew }: Issu
         {(data) => (
           <>
             {data.counts ? <Message text={data.counts} /> : null}
-            <Rows items={data.items} projectId={repo.ref.projectId} focused={focused} onOpen={onOpen} />
+            <Rows items={data.items} repo={repo.ref} focused={focused} onOpen={onOpen} />
           </>
         )}
       </State>

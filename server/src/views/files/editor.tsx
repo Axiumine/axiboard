@@ -56,15 +56,22 @@ export interface InTab {
   readonly jumping: () => void;
   /** For a file with no name yet: saving asks where. */
   readonly saveAs?: ((content: string, discard: () => void) => Promise<boolean>) | undefined;
-  /** Whether the text differs from the file's. */
-  readonly said: (dirty: boolean) => void;
+  /** Whether the text differs from the file's, and whether its copy is not kept. */
+  readonly said: (dirty: boolean, unkept: boolean) => void;
 }
 
 type EditorProps = Readonly<{ file: FileRef; opened: Text; draft: Draft | null; focused: boolean; about: ViewTarget; tab?: InTab | undefined } & Place>;
 
-function stateText({ saving, dirty }: Editing): string {
-  if (saving) return 'Saving…';
-  return dirty ? '● Not saved' : '';
+/** A comparison, with the disk or with the other window, stands in the place of the text. */
+const comparingOf = ({ disk, kept }: Editing): boolean => disk.comparing || kept.comparing;
+
+/** Whether the unsaved text is in no copy now: it could not be written, or another window's change waits. */
+const unkeptOf = ({ kept }: Editing): boolean => kept.failed !== null || kept.clash !== null;
+
+function stateText(editing: Editing): string {
+  if (editing.saving) return 'Saving…';
+  if (!editing.dirty) return '';
+  return unkeptOf(editing) ? '● Not saved, no copy kept' : '● Not saved';
 }
 
 /** One line, however long the path is: what is not saved is said before it. */
@@ -110,6 +117,18 @@ function OnDisk({ disk, path, mine, focused }: Readonly<{ disk: Disk; path: stri
 
 const shownPath = (file: FileRef): string => ('filePath' in file ? file.filePath : file.path);
 
+/** That another window changed the text while something typed here waited, and the two compared once that is asked. */
+function OtherWindow({ kept, path, mine, focused }: Readonly<{ kept: Editing['kept']; path: string; mine: () => string; focused: boolean }>): ReactNode {
+  const { clash, comparing, back } = kept;
+  if (!clash) return null;
+  return (
+    <>
+      <Message text="Changed in another window. ctrl+l: keep yours, take it or compare." tone="warning" />
+      {comparing ? <Compare path={path} disk={withLf(clash.content)} mine={mine()} focused={focused} back={back} /> : null}
+    </>
+  );
+}
+
 /** The tabs learn how to ask this editor about its text, for as long as it is there, and whether it is saved. */
 function useHandle(tab: InTab | undefined, editing: Editing, at: Store<CursorAt>): void {
   const latest = useRef(editing);
@@ -132,13 +151,14 @@ function useHandle(tab: InTab | undefined, editing: Editing, at: Store<CursorAt>
     [register, at],
   );
   const said = tab?.said;
-  useEffect(() => said?.(editing.dirty), [said, editing.dirty]);
+  const unkept = unkeptOf(editing);
+  useEffect(() => said?.(editing.dirty, unkept), [said, editing.dirty, unkept]);
 }
 
 /** What is said of the text above it: saved or not, and its path. A view with no tabs asks before it is left unsaved. */
 function useSaid(file: FileRef, editing: Editing, tab: InTab | undefined): string {
   // With tabs the text is kept while it is away: only one that could not be kept is asked about.
-  const asks = editing.dirty && (!tab || editing.kept.failed !== null);
+  const asks = editing.dirty && (!tab || unkeptOf(editing));
   useUnsaved(asks ? `your edits of ${plainText(refName(file))}` : null);
   return [stateText(editing), shownPath(file)].filter(Boolean).join('  ');
 }
@@ -168,7 +188,7 @@ function usePreviewed({ file, about, focused, opened, editing }: Previewed): Ret
   return usePreview({
     file,
     about,
-    focused: focused && !editing.disk.comparing,
+    focused: focused && !comparingOf(editing),
     fresh: opened.missing === true && opened.content === '',
     text: () => area.current?.plainText ?? editing.initial,
     jump: (to, col) => withBox(area.current, (box) => box.setCursor(to - 1, col - 1)),
@@ -183,7 +203,7 @@ function useAround({ file, about, focused, opened, editing }: Previewed, preview
   const agents = useFileAgents(focused, { path: refPath(file), about, selected: () => String(area.current?.getSelectedText()) });
   const marks = useChangeMarks(area, useMarkBase({ file, focused }, opened, editing.lastSave));
   // Where the text is out of sight, no key of its marks changes it.
-  return { marks, keys: [...agents, ...preview.keys, ...(editing.disk.comparing || preview.on ? [] : marks.keys)] };
+  return { marks, keys: [...agents, ...preview.keys, ...(comparingOf(editing) || preview.on ? [] : marks.keys)] };
 }
 
 /** The text, its marks and its status line, with all that acts on them. */
@@ -196,7 +216,7 @@ export function Editor({ file, opened, draft, focused, line, column, about, tab 
   const find = useFind(area);
   const [finding, setFinding] = useState(false);
   // The comparison stands in the place of the text, and has its keys and a find of its own.
-  const compared = editing.disk.comparing;
+  const compared = comparingOf(editing);
   const previewed = { file, about, focused, opened, editing };
   const preview = usePreviewed(previewed);
   const hidden = compared || preview.on;
@@ -215,6 +235,7 @@ export function Editor({ file, opened, draft, focused, line, column, about, tab 
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Title text={title} dirty={editing.dirty} />
+      <OtherWindow kept={editing.kept} path={refPath(file)} mine={editing.text} focused={focused} />
       <OnDisk disk={editing.disk} path={refPath(file)} mine={editing.text} focused={focused} />
       {finding ? <FindBar find={find} focused={focused} close={() => setFinding(false)} /> : null}
       {preview.node}
@@ -225,7 +246,7 @@ export function Editor({ file, opened, draft, focused, line, column, about, tab 
         </CodeFrame>
         <MarkNotes marks={marks} />
         <CodeStatus code={code} />
-        <EditorStatus at={at} cursors={cursors.count} indent={settings.indent} eol={editing.eol} hasBom={opened.content.startsWith('\uFEFF')} language={settings.language} wrap={settings.wrap} vim={vim.mode} />
+        <EditorStatus at={at} unkept={editing.dirty && unkeptOf(editing)} cursors={cursors.count} indent={settings.indent} eol={editing.eol} hasBom={opened.content.startsWith('\uFEFF')} language={settings.language} wrap={settings.wrap} vim={vim.mode} />
       </box>
     </box>
   );

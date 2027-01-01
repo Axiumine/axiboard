@@ -32,7 +32,7 @@ test('the overview lists the folders and the architecture of the one shown', asy
 
 test('a symbol of the overview opens its page', async () => {
   const screen = await showTab('overview', answers);
-  await screen.press('return');
+  assert.match(await screen.frame(), /› +demo/);
   await select(screen, 'load');
   await screen.press('return');
   assert.deepEqual(screen.place(), { viewId: 'knowledge.symbol', target: { projectId: 'p1', folder: '/work/demo', focusOn: { name: 'a.load' } } });

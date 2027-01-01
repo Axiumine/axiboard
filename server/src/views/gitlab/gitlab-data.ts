@@ -10,6 +10,7 @@ import { useCopy } from '../../ui/clipboard';
 import { useShell } from '../../ui/hooks';
 import { useChange, type Change } from '../forges/hooks';
 import { withRemote } from '../forges/repo';
+import { useRepoDialogs } from '../forges/repo-name';
 
 export interface GitlabContext {
   readonly link: Link;
@@ -20,7 +21,8 @@ export interface GitlabContext {
 }
 
 export function useGitlabContext(ref: RepoRef, after: () => void): GitlabContext {
-  const { link, dialogs } = useShell();
+  const { link } = useShell();
+  const dialogs = useRepoDialogs()(ref.folder);
   const copy = useCopy();
   return { link, dialogs, copy, change: useChange(after), ref };
 }

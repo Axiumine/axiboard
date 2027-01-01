@@ -3,7 +3,8 @@
 // Changing and removing a project (projects.ts): its fields, its place in the Starred section, its picture.
 
 import fs from 'fs';
-import { decodeIcon, findIcon, removeIcons, writeIcon } from './project-icons';
+import { decodeIcon, decodeKeptIcon, findIcon, iconDataUrl, removeIcons, writeIcon } from './project-icons';
+import { runsInServer } from './data-lock';
 import { askBeforeDelete } from './project-hooks';
 import { isList, messageOf as errMessage } from '../common/unknown-values';
 import { state } from './projects-state';
@@ -160,15 +161,15 @@ export function setStarredOrder(ids: unknown) {
 
 /**
  * The project's picture: a base64 PNG the window made (src/common/project-icon.ts),
- * or null to show the initials again. Like a star, it is not work on the
- * project: the modified time stays.
+ * on a server a small picture as it is, or null to show the initials again. Like a
+ * star, it is not work on the project: the modified time stays.
  */
 export function setProjectIcon(id: string, png: unknown) {
   const row = state.db.getProject(id);
   if (!row) return { error: 'Project not found' };
   let version: string | null = null;
   if (png !== null) {
-    const decoded = decodeIcon(png);
+    const decoded = runsInServer() ? decodeKeptIcon(png) : decodeIcon(png);
     if ('error' in decoded) return { error: decoded.error };
     try {
       version = writeIcon(projectIconsDir(), id, decoded.bytes);
@@ -192,7 +193,7 @@ export function projectIcon(id: string) {
   if (!row) return { error: 'Project not found' };
   const file = findIcon(projectIconsDir(), id, row.icon);
   if (!file) return { ok: true, icon: null, dataUrl: null };
-  return { ok: true, icon: row.icon, dataUrl: `data:image/png;base64,${fs.readFileSync(file).toString('base64')}` };
+  return { ok: true, icon: row.icon, dataUrl: iconDataUrl(fs.readFileSync(file)) };
 }
 
 function removeAllIcons(id: string): void {

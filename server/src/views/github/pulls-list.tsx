@@ -11,6 +11,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message, plainText, State, type ListRow, type Tone } from '../../ui/kit';
 import { useRemotes, type Repo } from '../forges/repo';
+import { useRepoDialogs } from '../forges/repo-name';
 import { folderName, joined, when } from '../forges/text';
 import { pullMenu, type PullContext } from './pull-actions';
 import { usePullContext } from './pull-context';
@@ -39,17 +40,16 @@ interface Named {
 /** `named` is there when several repositories show together. */
 function rowOf({ pr, where }: Row, named: Named | null): ListRow {
   const found = where ? prSearchWhereText(where) : '';
-  const words = badges(pr).map((badge) => badge.text);
   const detail = joined(
     pr.author,
     plainText(`${pr.head} → ${pr.base}`),
     whenText(pr, (iso) => when(iso)),
-    ...words,
     found && `found in ${found}`,
   );
   const title = `#${pr.number} ${plainText(pr.title)}`;
   const repository = named ? { title: `${named.name} ${title}`, swatch: named.color } : { title };
-  return { ...MARKS[prStatus(pr)], ...repository, detail };
+  // What it waits for is read whole at any width: the branches give way to it.
+  return { ...MARKS[prStatus(pr)], ...repository, detail, state: joined(...badges(pr).map((badge) => badge.text)) };
 }
 
 export interface PullListProps {
@@ -161,7 +161,8 @@ function useListKeys({ props, narrowing, listed, selected }: ListKeys): void {
     listed.pages.again();
   };
   const base = usePullContext(props.repo.ref, undefined, readAgain);
-  const contextOf = (row: Pick<Row, 'folder' | 'repo'>): PullContext => ({ ...base, ref: pinnedOf(props, row.folder), repo: row.repo });
+  const repoDialogs = useRepoDialogs();
+  const contextOf = (row: Pick<Row, 'folder' | 'repo'>): PullContext => ({ ...base, dialogs: repoDialogs(row.folder), ref: pinnedOf(props, row.folder), repo: row.repo });
   const first = { folder: props.repo.ref.folder, repo: reposOf(props.lists).get(props.repo.ref.folder) };
   const create = (): void => {
     // Of several repositories the first one shown gets it: it is said which.

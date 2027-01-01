@@ -23,7 +23,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { workingTreeStatus } from './git-graph-uncommitted';
 import { fieldsOf, messageOf } from '../common/unknown-values';
-import { statusOnce } from './status-once';
+import { beatStatus, statusOnce } from './status-once';
 import { cancelRunning } from './cancel-running';
 import { getGitGraphRepoConfig } from './git-graph-config';
 import { getGitGraphGlobalPreferences } from './git-graph-preferences';
@@ -45,6 +45,8 @@ let REPO_WATCH_IDLE_SWEEP_MS = 5 * 60 * 1000;
 // How long the working tree has to settle after a file event before its
 // status is read again (see watchWorkingTree).
 let REPO_WATCH_STATUS_DEBOUNCE_MS = 700;
+// Where the working tree is not watched (Linux), how long between two reads of its status.
+let REPO_WATCH_STATUS_BEAT_MS = 5000;
 let REPO_WATCH_IDLE_MAX_MS = 15 * 60 * 1000;
 
 let gitActionsOverride: GraphGitActions | null | undefined;
@@ -71,6 +73,7 @@ function setTimings(ctx: GraphServiceInitContext): void {
   if (ctx.repoWatchDebounceMs) REPO_WATCH_DEBOUNCE_MS = ctx.repoWatchDebounceMs;
   if (ctx.repoWatchIdleSweepMs) REPO_WATCH_IDLE_SWEEP_MS = ctx.repoWatchIdleSweepMs;
   if (ctx.repoWatchStatusDebounceMs) REPO_WATCH_STATUS_DEBOUNCE_MS = ctx.repoWatchStatusDebounceMs;
+  if (ctx.repoWatchStatusBeatMs) REPO_WATCH_STATUS_BEAT_MS = ctx.repoWatchStatusBeatMs;
   if (ctx.repoWatchIdleMaxMs) REPO_WATCH_IDLE_MAX_MS = ctx.repoWatchIdleMaxMs;
 }
 
@@ -144,10 +147,16 @@ function timeoutOf(actionId: string): number {
   return NETWORK_ACTION_IDS.has(actionId) ? NETWORK_ACTION_TIMEOUT_MS : DEFAULT_ACTION_TIMEOUT_MS;
 }
 
+/** What an action that was stopped says: a push adds where that left the remote (git-push-stopped.ts). */
+function stoppedAnswer(err: unknown, actionId: string, how: 'timed out' | 'was cancelled'): { error: string } {
+  const after: unknown = fieldsOf(err)['afterStop'];
+  return { error: typeof after === 'string' ? `The push ${how}. ${after}` : `git-graph: "${actionId}" ${how}` };
+}
+
 /** What an action that failed is answered with: that it took too long, was cancelled, or what it said. */
 function failureAnswer(err: unknown, { actionId, timedOut, cancelled }: InFlightRecord): { error: string } {
-  if (timedOut) return { error: `git-graph: "${actionId}" timed out` };
-  if (cancelled) return { error: `git-graph: "${actionId}" was cancelled` };
+  if (timedOut) return stoppedAnswer(err, actionId, 'timed out');
+  if (cancelled) return stoppedAnswer(err, actionId, 'was cancelled');
   return { error: fieldsOf(err).message ? messageOf(err) : String(err) };
 }
 
@@ -203,6 +212,7 @@ interface WatchState {
   until: number;
   statusSignature: string | null;
   statusTimer: NodeJS.Timeout | undefined;
+  beatTimer: NodeJS.Timeout | undefined;
   statusRunning: boolean;
   statusAsked: number;
   treeWatcher: fs.FSWatcher | null;
@@ -255,9 +265,13 @@ function computeFingerprint(commonDir: string, gitDir: string = commonDir): stri
 // ref change. A recursive watch of the working tree (FSEvents on macOS,
 // native on Windows) wakes a status check instead; only a change in what
 // `git status` reports reaches the window, so builds and editors saving
-// the same files over and over cost one status read each.
+// the same files over and over cost one status read each. Linux has no such
+// watch that is safe on a large tree: there the status is read on a slow beat.
 function watchWorkingTree(dir: string, state: WatchState): void {
-  if (process.platform !== 'darwin' && process.platform !== 'win32') return;
+  if (process.platform !== 'darwin' && process.platform !== 'win32') {
+    beatStatus(watches, dir, checkWorkingTree, REPO_WATCH_STATUS_BEAT_MS);
+    return;
+  }
   try {
     const watcher = fs.watch(dir, { recursive: true, persistent: false }, (_event, filename) => {
       const name = filename || '';
@@ -365,7 +379,7 @@ async function startRepoWatch(dir: string): Promise<void> {
   };
   if (!gitDir || real(gitDir) === real(commonDir)) gitDir = commonDir;
   const timer = setInterval(() => pollOnce(dir), REPO_WATCH_POLL_MS);
-  const state: WatchState = { commonDir, gitDir, fingerprint: null, primed: false, timer, debounceTimer: undefined, until: 0, statusSignature: null, statusTimer: undefined, statusRunning: false, statusAsked: 0, treeWatcher: null };
+  const state: WatchState = { commonDir, gitDir, fingerprint: null, primed: false, timer, debounceTimer: undefined, until: 0, statusSignature: null, statusTimer: undefined, beatTimer: undefined, statusRunning: false, statusAsked: 0, treeWatcher: null };
   if (typeof state.timer.unref === 'function') state.timer.unref();
   watches.set(dir, state);
   pollOnce(dir); // establish the baseline fingerprint without firing a spurious change
@@ -384,6 +398,7 @@ export function stopRepoWatch(dir: string): void {
   clearInterval(state.timer);
   clearTimeout(state.debounceTimer);
   clearTimeout(state.statusTimer);
+  clearTimeout(state.beatTimer);
   if (state.treeWatcher) {
     try {
       state.treeWatcher.close();

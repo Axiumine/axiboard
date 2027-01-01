@@ -87,7 +87,9 @@ test('comments go by the language, which can be chosen', async () => {
   const screen = await open('let a;', { path: 'a.js' });
   await screen.press('alt+/');
   assert.equal(await screen.saved(), '// let a;');
-  await screen.press('ctrl+/');
+  // A terminal with extended keys tells ctrl+/ apart.
+  await screen.press('\x1b[27;5;47~');
+  assert.equal(await screen.saved(), 'let a;');
   await screen.press('alt+shift+a');
   assert.equal(await screen.saved(), '/* let a; */');
   await screen.menu('block-comment');
@@ -100,6 +102,40 @@ test('comments go by the language, which can be chosen', async () => {
   assert.equal(notice(screen), 'Diff has no comment for this');
   await screen.menu('language', null);
   assert.match(await screen.frame(), /Diff/);
+});
+
+test('Home, End, undo and redo are the desktop’s, by their keys and in the menu', async () => {
+  const screen = await open('one\n  two\nthree');
+  await screen.press('down', 'end');
+  await screen.type('!');
+  await screen.press('home');
+  await screen.type('>');
+  assert.equal(await screen.saved(), 'one\n  >two!\nthree');
+  await screen.press('ctrl+z');
+  assert.equal(await screen.saved(), 'one\n  two!\nthree');
+  await screen.press('ctrl+y');
+  assert.equal(await screen.saved(), 'one\n  >two!\nthree');
+  await screen.menu('undo');
+  await screen.menu('undo');
+  assert.equal(await screen.saved(), 'one\n  two\nthree');
+  await screen.menu('redo');
+  assert.equal(await screen.saved(), 'one\n  two!\nthree');
+  // The byte a terminal with no extended keys sends for Ctrl+- and Ctrl+/: it undoes, and comments nothing.
+  await screen.press('ctrl+-');
+  assert.equal(await screen.saved(), 'one\n  two\nthree');
+  await screen.press('ctrl+end');
+  await screen.type('.');
+  await screen.press('ctrl+home');
+  await screen.type('<');
+  assert.equal(await screen.saved(), '<one\n  two\nthree.');
+});
+
+test('Ctrl+Home leaves several cursors for one at the start of the file', async () => {
+  const screen = await open('aa\naa');
+  await screen.press('ctrl+d', 'ctrl+d');
+  await screen.press('ctrl+home');
+  await screen.type('x');
+  assert.equal(await screen.saved(), 'xaa\naa');
 });
 
 test('Tab indents the line, Shift+Tab takes it back, Enter keeps the indentation', async () => {

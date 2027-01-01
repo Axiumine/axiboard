@@ -24,6 +24,7 @@ import { useHistoryPicks } from './history-picks';
 import { RefFilter } from './ref-filter';
 import { refsLabel, type Listing } from './ref-rows';
 import { useRepositories } from './repos';
+import { useSlowLook } from './slow-look';
 import { RunningLine } from './running-line';
 import { useRunner, type Runner } from './runner';
 import { useShown, type Shown } from './shown';
@@ -152,11 +153,17 @@ export function GraphView({ target, focused }: ViewProps): ReactNode {
   const projectId = projectOf(target);
   const { dialogs, navigation } = useShell();
   const versions = useVcs(projectId);
-  const { info, repos } = useRepositories(versions, target.folder);
+  const { info, repos, read } = useRepositories(versions, target.folder);
   const shown = useShown(projectId, repos, target.folder);
   // By the id the calls carry: Mercurial's tags are not Git's.
   const picks = useRefPicks(versions.id);
   const history = useHistory(versions, shown.folders, { heads: headsOf(repos), tagsOf: picks.tagsOf });
+  // A change on disk moves the uncommitted changes of the History too.
+  const reloadBoth = (): void => {
+    info.reload();
+    history.read.reload();
+  };
+  useSlowLook({ data: info.data, error: info.error, reload: reloadBoth }, read);
   const { listing, picking, picksOf } = useHistoryPicks(versions.id, picks, history);
   useTrust(versions, history.configs, history.read.reload);
   useClearCommand();

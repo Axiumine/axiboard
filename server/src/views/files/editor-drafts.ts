@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The text not saved yet, kept by the engine in <data>/drafts as the desktop keeps it (src/main/file-drafts.ts): written
 // a moment after the typing stops, dropped once the file has the same text, and followed when another window changes it.
+// Another window's change is taken only while nothing of this one waits: else it is held, nothing is written over it,
+// and the user says which of the two stays.
 import { DRAFT_DELAY_MS, DRAFT_MAX_WAIT_MS } from '@axiboard/shared/editor-text';
 import { isList, isRecord } from '@axiboard/shared/is-record';
 import type { Link } from '../../link/link';
 import { messageOf } from '../../ui/hooks';
+import { withLf } from '../../ui/line-endings';
 
 export interface Draft {
   /** The unsaved text, with the file's own line endings. */
@@ -58,6 +61,8 @@ interface KeeperDeps {
   readonly failed: (why: string | null) => void;
   /** The draft of the file that is there already. */
   readonly stored: Draft | null;
+  /** Another window's change that waits for the user to say which stays; null once none does. */
+  readonly clashed: (theirs: Heard | null) => void;
 }
 
 /** What another window did to the draft: the text the file or the draft has now, and whether it is unsaved. */
@@ -73,8 +78,10 @@ export interface Keeper {
   readonly flush: () => void;
   /** The user lets the edits go: the draft goes, and is not written again until something more is typed. */
   readonly discard: () => void;
-  /** A 'draft-changed' of the engine: null for another file's, or for one this keeper made. */
+  /** A 'draft-changed' of the engine: null for another file's, for one this keeper made, and for one not to take now. */
   readonly heard: (change: unknown) => Heard | null;
+  /** Which of the two stays after a clash; answers the other window's change, to be taken, when it is theirs. */
+  readonly answer: (keep: 'mine' | 'theirs') => Heard | null;
 }
 
 /** The most echoes of its own writes a keeper remembers. */
@@ -91,67 +98,173 @@ interface State {
   timer: ReturnType<typeof setTimeout> | undefined;
   /** When the waiting write must happen, at the latest; 0 with none. */
   due: number;
+  /** Writes the engine has not answered yet. */
+  flying: number;
+  /** The text the other windows have of this one, as last written or heard; null before either. */
+  shared: string | null;
+  /** What this window wrote last, while it is unsaved and no other window's change was taken since. */
+  mine: string | null;
+  clash: Heard | null;
 }
 
 function told(state: State, content: string): void {
   state.sent = [...state.sent, content].slice(-MOST_SENT);
 }
 
+/** `over` says which text of the others a write or a removal was made on: they can tell one that did not see theirs. */
 function drop({ link, path }: KeeperDeps, state: State, content: string): void {
   if (!state.stored) return;
+  const sent = { content, over: state.shared };
   state.stored = false;
   state.known = null;
+  state.shared = content;
   told(state, content);
   // A draft that cannot be removed stays listed.
-  link.computer('draft-remove', path, { content }).catch(() => undefined);
+  link.computer('draft-remove', path, sent).catch(() => undefined);
 }
 
 function write({ link, path, failed }: KeeperDeps, state: State, { content, base }: Draft): void {
+  const before = { shared: state.shared, mine: state.mine };
+  const sent = { content, base, over: state.shared ?? base };
   state.stored = true;
   state.known = { content, base };
+  state.shared = content;
+  state.mine = content;
   told(state, content);
+  state.flying += 1;
   const refused = (why: string): void => {
     state.known = null;
+    // What was not written is with nobody else.
+    if (state.shared === content) Object.assign(state, before);
     failed(why);
   };
-  link.computer('draft-set', path, { content, base }).then(
+  link.computer('draft-set', path, sent).then(
     (answer) => {
+      state.flying -= 1;
       if (isRecord(answer) && answer['ok'] === true) failed(null);
       else refused(isRecord(answer) ? String(answer['error']) : 'unknown error');
     },
-    (error: unknown) => refused(messageOf(error)),
+    (error: unknown) => {
+      state.flying -= 1;
+      refused(messageOf(error));
+    },
   );
 }
 
 function flush(deps: KeeperDeps, state: State): void {
   clearTimeout(state.timer);
   state.due = 0;
-  if (state.gone) return;
+  // While a clash waits, nothing is written over the other window's text.
+  if (state.gone || state.clash) return;
   const held = deps.read();
   if (!held.dirty) {
+    state.mine = null;
     drop(deps, state, held.base);
     deps.failed(null);
   } else if (held.content !== state.known?.content || held.base !== state.known.base) write(deps, state, held);
 }
 
+const same = (one: string, other: string): boolean => withLf(one) === withLf(other);
+
+/** Whether something of this window waits: a write on its way, or typing the others do not have. */
+function waits(state: State, held: Held): boolean {
+  if (state.flying > 0) return true;
+  if (!held.dirty && !state.stored) return false;
+  return state.shared === null ? held.dirty : !same(held.content, state.shared);
+}
+
+/** Whether the other window's change was made with no sight of what this one wrote last. */
+const unseen = ({ mine }: State, over: unknown): boolean => mine !== null && over !== undefined && !(typeof over === 'string' && same(over, mine));
+
+function settle(deps: KeeperDeps, state: State, clash: Heard | null): void {
+  state.clash = clash;
+  deps.clashed(clash);
+}
+
+interface Change {
+  readonly theirs: Heard;
+  readonly base: unknown;
+  /** The text it was made on. */
+  readonly over: unknown;
+}
+
+function follow(deps: KeeperDeps, state: State, theirs: Heard): Heard {
+  state.shared = theirs.content;
+  state.mine = null;
+  settle(deps, state, null);
+  return theirs;
+}
+
+/**
+ * Nothing of this window goes: an unsaved text is held until the user says which stays. One saved, or let go, over
+ * there leaves the text here, whose copy is written again: a file that changed is asked about as any change on disk
+ * (use-disk.ts).
+ */
+function hold(deps: KeeperDeps, state: State, theirs: Heard): null {
+  if (theirs.dirty) {
+    settle(deps, state, theirs);
+    return null;
+  }
+  state.known = null;
+  settle(deps, state, null);
+  flush(deps, state);
+  return null;
+}
+
+/** Takes a change of the other window, or holds it: what is to be put in the text. */
+function meet(deps: KeeperDeps, state: State, { theirs, base, over }: Change): Heard | null {
+  const held = deps.read();
+  const busy = !same(held.content, theirs.content) && (state.clash !== null || waits(state, held) || unseen(state, over));
+  clearTimeout(state.timer);
+  state.due = 0;
+  state.stored = theirs.dirty;
+  state.known = theirs.dirty ? { content: theirs.content, base: typeof base === 'string' ? base : '' } : null;
+  return busy ? hold(deps, state, theirs) : follow(deps, state, theirs);
+}
+
 function heard(deps: KeeperDeps, state: State, change: unknown): Heard | null {
-  const { filePath, state: kind, content, base } = isRecord(change) ? change : {};
+  const { filePath, state: kind, content, base, over } = isRecord(change) ? change : {};
   if (filePath !== deps.path || typeof content !== 'string') return null;
   const own = state.sent.indexOf(content);
   if (own >= 0) {
     state.sent = state.sent.toSpliced(own, 1);
     return null;
   }
+  return meet(deps, state, { theirs: { content, dirty: kind === 'dirty' }, base, over });
+}
+
+/** Either way the text that stays is written, so that every window has it. */
+function answer(deps: KeeperDeps, state: State, keep: 'mine' | 'theirs'): Heard | null {
+  const theirs = state.clash;
+  if (!theirs) return null;
+  settle(deps, state, null);
+  state.shared = theirs.content;
+  state.mine = null;
+  state.stored = true;
+  state.known = null;
+  if (keep === 'theirs') return theirs;
+  flush(deps, state);
+  return null;
+}
+
+/** The edits are let go. A text of the other window that waits is theirs: its draft stays. */
+function discard(deps: KeeperDeps, state: State): void {
   clearTimeout(state.timer);
   state.due = 0;
-  const dirty = kind === 'dirty';
-  state.stored = dirty;
-  state.known = dirty ? { content, base: typeof base === 'string' ? base : '' } : null;
-  return { content, dirty };
+  state.gone = true;
+  if (state.clash) {
+    state.stored = false;
+    settle(deps, state, null);
+  }
+  drop(deps, state, deps.read().base);
+}
+
+function stateOf(stored: Draft | null): State {
+  return { known: stored, stored: stored !== null, gone: false, sent: [], timer: undefined, due: 0, flying: 0, shared: stored?.content ?? null, mine: null, clash: null };
 }
 
 export function createKeeper(deps: KeeperDeps): Keeper {
-  const state: State = { known: deps.stored, stored: deps.stored !== null, gone: false, sent: [], timer: undefined, due: 0 };
+  const state = stateOf(deps.stored);
   const now = (): void => flush(deps, state);
   const later = (): void => {
     try {
@@ -168,12 +281,8 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       state.timer = setTimeout(later, Math.max(0, Math.min(DRAFT_DELAY_MS, state.due - Date.now())));
     },
     flush: now,
-    discard: () => {
-      clearTimeout(state.timer);
-      state.due = 0;
-      state.gone = true;
-      drop(deps, state, deps.read().base);
-    },
+    discard: () => discard(deps, state),
     heard: (change) => heard(deps, state, change),
+    answer: (keep) => answer(deps, state, keep),
   };
 }

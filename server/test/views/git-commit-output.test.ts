@@ -64,3 +64,22 @@ test('a detached HEAD is warned of, and the commit says it is on no branch', asy
   assert.match(await opened.see(), /HEAD is detached: this commit will be on no branch/);
   await opened.destroy();
 });
+
+test('what a commit that did not go through said stays in the panel, to be scrolled; the notice says its last lines', async () => {
+  const said = Array.from({ length: 60 }, (_, at) => `hook line ${at + 1}.`).join('\n');
+  let fail: ((value: unknown) => void) | undefined;
+  const opened = await committing({ 'commit-project-git-staged': () => new Promise((resolve) => (fail = resolve)) });
+  await opened.run(() => fail?.({ error: `\u001b[31m${said}\u001b[0m\n\nerror: the hook failed.\n` }));
+  await opened.see();
+  assert.equal(opened.hosts.dialogs.notice.get()?.text, 'hook line 58.\nhook line 59.\nhook line 60.\nerror: the hook failed.');
+  // The first key takes the notice away; the panel keeps all of it, from its start.
+  const first = await keys(opened, 'pageup');
+  assert.match(first, /hook line 1\./);
+  assert.doesNotMatch(first, /error: the hook failed\./);
+  for (let page = 0; page < 12; page += 1) await opened.press('pagedown');
+  assert.match(await opened.see(), /error: the hook failed\./);
+  // The next commit starts with none of it.
+  await keys(opened, 'ctrl+s');
+  assert.doesNotMatch(await opened.see(), /error: the hook failed\./);
+  await opened.destroy();
+});

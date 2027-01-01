@@ -10,6 +10,7 @@ import { useDrafts } from '../../ui/drafts';
 import { useHoldsEscape, useKeys } from '../../ui/hooks';
 import { MarkdownText, Message, plainText, TextField } from '../../ui/kit';
 import type { Change } from './hooks';
+import { ofRepo, useRepoName } from './repo-name';
 
 interface Writing {
   /** Under what its draft is kept. */
@@ -30,7 +31,7 @@ function hashOf(text: string): string {
   return hash.toString(36);
 }
 
-function WriteBox({ writing, focused }: Readonly<{ writing: Writing; focused: boolean }>): ReactNode {
+function WriteBox({ writing, focused, dialogs }: Readonly<{ writing: Writing; focused: boolean; dialogs: Dialogs }>): ReactNode {
   const drafts = useDrafts();
   const [text, setText] = useState(() => drafts.read(writing.key) || writing.initial);
   const [preview, setPreview] = useState(false);
@@ -38,12 +39,17 @@ function WriteBox({ writing, focused }: Readonly<{ writing: Writing; focused: bo
     setText(next);
     drafts.keep(writing.key, next === writing.initial ? '' : next);
   };
+  // What was written is thrown away only after a yes; with nothing written there is nothing to ask.
+  const startOver = async (): Promise<void> => {
+    const asked = { title: 'Start over?', text: `What you wrote in “${writing.title}” is thrown away.`, yes: 'Start over', danger: true };
+    if (text === writing.initial || (await dialogs.confirm(asked))) write(writing.initial);
+  };
   // The page under it keeps its escape to itself while this is there.
   useHoldsEscape(focused);
   useKeys(focused, [
     { key: 'ctrl+s', label: writing.holds ? 'done' : 'send', run: () => writing.answer(text) },
     { key: 'ctrl+p', label: preview ? 'write' : 'preview', run: () => setPreview((was) => !was) },
-    { key: 'ctrl+r', label: 'start over', run: () => write(writing.initial) },
+    { key: 'ctrl+r', label: 'start over', run: () => void startOver() },
     { key: 'escape', label: 'keep the draft', run: () => writing.answer(null) },
   ]);
   return (
@@ -65,6 +71,8 @@ function WriteBox({ writing, focused }: Readonly<{ writing: Writing; focused: bo
 export interface Writes {
   readonly dialogs: Dialogs;
   readonly change: Change;
+  /** The repository written to, which the box names where the project has several. */
+  readonly ref?: { readonly folder: string };
 }
 
 export interface Writer<C> {
@@ -78,11 +86,13 @@ export interface Writer<C> {
 /** `scope` names the request: a draft of one is not offered to another. `holds`: see the top of the file. */
 export function useWriter<C extends Writes>(context: C, scope: string, focused: boolean, holds = false): Writer<C> {
   const drafts = useDrafts();
+  const nameOf = useRepoName();
   const [writing, setWriting] = useState<Writing | null>(null);
   const toSend = useRef<string | null>(null);
   const prompt: Dialogs['prompt'] = (asked) => {
     if (!asked.multiline) return context.dialogs.prompt(asked);
-    const { title, label = '', initial = '' } = asked;
+    const { label = '', initial = '' } = asked;
+    const title = ofRepo(nameOf(context.ref?.folder ?? ''), asked.title);
     const asWas = `${label}\n${initial}`;
     const key = `forge-text:${scope}:${title}:${hashOf(asWas)}`;
     return new Promise((resolve) => {
@@ -104,7 +114,7 @@ export function useWriter<C extends Writes>(context: C, scope: string, focused: 
     return ok;
   };
   const written: C = { ...context, dialogs: { ...context.dialogs, prompt }, change: { ...context.change, send } };
-  return { context: written, writing: writing !== null, box: writing ? <WriteBox key={writing.key} writing={writing} focused={focused} /> : null };
+  return { context: written, writing: writing !== null, box: writing ? <WriteBox key={writing.key} writing={writing} focused={focused} dialogs={context.dialogs} /> : null };
 }
 
 /** The page under a writer, or under what else stands in its place: kept as it was, out of sight. */

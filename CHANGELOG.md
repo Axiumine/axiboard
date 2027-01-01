@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server's Settings have the desktop's pages in its order, with their search: Editor (Vim Mode, Usages, Language Servers), Claude Code's accounts, **While you are away**, Agents & Squads and the pages beside them.
 - In Axiboard Server **Accent Color** applies to the Axiboard theme, dark and light.
 - In Axiboard Server the switches **Show agent questions as cards** and **Syntax highlighting** work in the Chat.
-- Axiboard Server installed by `install-server.sh` downloads a new version and restarts into it from inside, after checking its SHA-256 (and its build provenance, where `gh` can) and asking; **Settings › Application › Updates** has Check for Updates and the release notes.
+- Axiboard Server installed by `install-server.sh` downloads a new version and restarts into it from inside, after checking its SHA-256 (and its build provenance, where `gh` can, asking again when GitHub could not be reached) and asking; **Settings › Application › Updates** has Check for Updates and the release notes.
 - Axiboard Server guides the first start: the agents installed and how to get one, notifications to try, a phone to pair and a first project, each to skip. **Settings › Application › Set up Axiboard** opens the steps again.
 - Axiboard Server has **Quit and Stop All Sessions** in the command palette.
 - Axiboard Server shows its log from the check of the installation (`l`) and from the command palette: followed and searched, its last lines copied, a copy saved to send.
@@ -181,6 +181,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server shows a repository's chosen remote, also when it was chosen on the desktop app or a phone.
 - Axiboard Server offers Rebase on a merge request when GitLab asks for it, and not while one runs.
 - Axiboard Server draws titles, names, comments, logs and differences from GitHub and GitLab without their control characters.
+- In Axiboard Server a project keeps its picture, from a file or from a phone: a PNG, JPEG, GIF or WebP of at most 1024 × 1024 pixels and 1 MB. An SVG is not taken, and the program says why.
+- In Axiboard Server, leaving New project while it is made no longer says that it is lost, and a text typed for a phase, an item or a todo that was deleted meanwhile is offered again.
+- In Axiboard Server, lists of pull and merge requests keep **Conflicts** and the checks whole at 80 columns; with several repositories their pages and questions name the repository; **start over** asks when something was written.
+- In Axiboard Server, a restart that fails says why in one sentence, and offers to open the session only while it is listed.
+- `install-server.sh` takes away what an install that was killed left behind, and web addresses are links through the `tmux` of the Docker image.
+- A file that is not UTF-8 (latin-1, Windows-1252) is no longer damaged: staging, unstaging and discarding lines keep its bytes (a discard changes those lines alone, also where Git converts line ends), the editors refuse to save over it and say why, and the app's own changes (ignore lists, the brief, hgrc) leave every other byte as it was.
+- Cancelling a push (of a branch or a tag, or a deletion on a remote), a fetch or a commit stops all that Git started with it (ssh, git-receive-pack, the hooks), and a push that was cancelled or ran out of time says that what it sent may have arrived, and where it left the remote.
+- On Linux the History and the Uncommitted Changes follow the edits of the working tree, as on macOS and Windows; Axiboard Server's Changes also looks again every few seconds and when the terminal comes to the front.
+- Discarding the changes of a submodule says that it leaves the submodule as it is, instead of doing nothing.
+- Solving a pull request's conflicts no longer adds a final newline neither side had, and where a line holds a carriage return a side is taken instead of a typed text, which would have split it.
+- Axiboard Server keeps what a failed commit's hooks printed in the commit panel, to scroll with the page keys, and the notice says its last lines.
+- In Axiboard Server's command palette, and in its Settings, the highlight no longer moves to another command when its row goes, as **Stop** of a session that ended: it could land on **Quit and Stop All Sessions…**. Lists no longer open on a heading where `enter` does nothing, and `enter` after a list's filter leaves the filter's writing, so that the letters act on the row.
+- Axiboard Server refuses `ctrl+c`, `ctrl+d`, `ctrl+z`, `ctrl+s` and `ctrl+q` as the prefix key; resetting a command whose first key another one has got asks; an improved prompt opens at its first line; the palette's rows of a project name it; and the question of a second window no longer covers what is typed in the palette.
+- A task that ignores **Stop** says so after five seconds, and **Stop** again kills it with all it started.
+- After a restart, the lists and the counts of sessions include every session herdr-core kept running, also when they were read while it was still being picked up.
 
 ## [2.1.5] - 2027-01-01
 

@@ -57,7 +57,9 @@ function Tasks({ items, actions, focused }: Readonly<{ items: ScheduleItem[]; ac
   const setSelected = (row: string): void => keep(() => row);
   const current = items.find((item) => item.key === selected) ?? items[0];
   useKeys(focused, itemKeys(current && 'schedule' in current ? current.schedule : undefined, actions));
-  return <List items={items} keyOf={(item) => item.key} row={(item) => scheduleRow(item)} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={(item) => 'schedule' in item && actions.choose(item.schedule)} focused={focused} empty="No scheduled tasks." filterable />;
+  return (
+    <List items={items} keyOf={(item) => item.key} row={(item) => scheduleRow(item)} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={(item) => 'schedule' in item && actions.choose(item.schedule)} focused={focused} skips={(item) => !('schedule' in item)} empty="No scheduled tasks." filterable />
+  );
 }
 
 function Body({ data, projectId, focused, reload }: Readonly<{ data: Schedules; projectId: string | undefined; focused: boolean; reload: () => void }>): ReactNode {

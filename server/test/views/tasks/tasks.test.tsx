@@ -110,8 +110,8 @@ test('a command names the run on screen, and says why it did not work unless the
 test('the list runs, stops and restarts tasks and opens their output', async () => {
   const link = fake();
   const screen = await renderView(list, { projectId: 'p1' }, link, { width: 120 });
-  // A folder's own row opens nothing.
-  await screen.press('return', 'r', 'x', 'shift+x', 'down', 'r', 'x', 'return');
+  // The cursor starts on the first task, never on the name of its folder.
+  await screen.press('shift+x', 'r', 'x', 'return');
   assert.deepEqual(screen.place(), { viewId: 'tasks.log', target: { projectId: 'p1', folder: root, focusOn: { label: 'build' } } });
   await screen.press('down', 'r', 'x', 'down', 'return');
   assert.deepEqual(link.callsOf('start-task'), [[root, 'lint']]);
@@ -129,7 +129,7 @@ test('a folder of no project lists its tasks and opens their output', async () =
   const link = fake();
   link.answer('list-project-tasks', { tasks: [{ label: 'build', run }], error: null, hasTaskFile: true });
   const screen = await renderView(viewOf(VIEWS, 'tasks.folder'), { folder: '/work/free' }, link, { width: 120 });
-  await screen.press('down', 'return');
+  await screen.press('return');
   assert.deepEqual(screen.place(), { viewId: 'tasks.folder-log', target: { folder: '/work/free', focusOn: { label: 'build' } } });
   await screen.destroy();
 });

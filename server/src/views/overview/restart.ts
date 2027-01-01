@@ -8,11 +8,21 @@ import { hasEnded, STEP_MS } from '../../ui/has-ended';
 import { messageOf, type Shell } from '../../ui/hooks';
 import { readSessions } from '../installers/session';
 
-async function resume({ link }: Shell, sessionId: string): Promise<void> {
+/** Why it did not start, and what to do about it: one with nothing saved has left the lists, so it cannot be opened. */
+async function notStarted({ link }: Shell, sessionId: string, error: unknown): Promise<string> {
+  const why = messageOf(error).replace(/\.$/, '');
+  const listed = await readSessions(link).then(
+    (rows) => rows.some((row) => row.sessionId === sessionId),
+    () => false,
+  );
+  return `The session stopped, and did not start again: ${why}.${listed ? ' Open it to try again.' : ''}`;
+}
+
+async function resume(shell: Shell, sessionId: string): Promise<void> {
   try {
-    await act(link, 'launch-session', { mode: 'resume', sessionId });
+    await act(shell.link, 'launch-session', { mode: 'resume', sessionId });
   } catch (error) {
-    throw new Error(`The session stopped, and did not start again: ${messageOf(error)}. Open it to try again.`, { cause: error });
+    throw new Error(await notStarted(shell, sessionId, error), { cause: error });
   }
 }
 

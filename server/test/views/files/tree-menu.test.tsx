@@ -384,7 +384,9 @@ test('two editors side by side: F6 changes the one typed in, and Escape closes t
   await screen.press('f6');
   await screen.type('L');
   assert.match(await screen.frame(), /Lone/);
-  await screen.press('ctrl+y', 'escape');
+  // Ctrl+Y redoes in the text: it changes no side.
+  await screen.press('ctrl+y');
+  await screen.press('f6', 'escape');
   assert.equal(titleOfDialog(screen), 'Leave without saving?');
   await answer(screen, true);
   assert.doesNotMatch(await screen.frame(), /Rtwo/);

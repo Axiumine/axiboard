@@ -10,9 +10,11 @@ import { attempt } from '../../ui/attempt';
 import { useDraft } from '../../ui/drafts';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message, plainText, State, type ListRow } from '../../ui/kit';
+import { editableText } from '../../ui/plain-text';
 import { useChange, useStillHere, type Changed } from './hooks';
 import { chooseOptions, type IssueContext } from './issue-edits';
 import type { ChoiceKind, IssueService, IssueTemplates, Option } from './issue-service';
+import { useRepoDialogs } from './repo-name';
 import { oneLine } from './text';
 import { Under, useWriter } from './writer';
 
@@ -146,11 +148,15 @@ function Written({ context: given, templates, focused, onMade }: Readonly<{ cont
   };
   // A template is a file of the repository: no control character of it reaches a field.
   const start = ({ title, body }: Template): void => {
-    draft.setTitle(plainText(title));
-    draft.setBody(plainText(body));
+    draft.setTitle(editableText(title));
+    draft.setBody(editableText(body));
     setStarted(true);
   };
-  const startOver = (): void => {
+  // A template as it came, or nothing at all, goes at once; what was written goes after a yes.
+  const startOver = async (): Promise<void> => {
+    const untouched = [...templates.templates, BLANK].some((one) => editableText(one.title) === draft.title && editableText(one.body) === draft.body);
+    const asked = { title: 'Start over?', text: 'The title and the description you wrote are thrown away.', yes: 'Start over', danger: true };
+    if (!untouched && !(await context.dialogs.confirm(asked))) return;
     draft.clear();
     setStarted(false);
   };
@@ -167,7 +173,7 @@ function Written({ context: given, templates, focused, onMade }: Readonly<{ cont
             <List items={[...templates.templates, BLANK]} keyOf={(one) => one.name} row={(one) => ({ title: plainText(one.name), detail: plainText(one.about) })} focused={live} onOpen={start} />
           </>
         ) : (
-          <Fields context={context} draft={draft} templates={templates} focused={live} onMade={onMade} describe={() => void describe()} startOver={startOver} />
+          <Fields context={context} draft={draft} templates={templates} focused={live} onMade={onMade} describe={() => void describe()} startOver={() => void startOver()} />
         )}
       </Under>
     </>
@@ -175,7 +181,8 @@ function Written({ context: given, templates, focused, onMade }: Readonly<{ cont
 }
 
 export function NewIssue({ service, repo, focused, onMade }: Props): ReactNode {
-  const { link, dialogs } = useShell();
+  const { link } = useShell();
+  const dialogs = useRepoDialogs()(repo.folder);
   const change = useChange();
   const context: IssueContext = { link, dialogs, change, ref: repo, service };
   const here = useStillHere();

@@ -6,6 +6,7 @@ import { useRef, type ReactNode } from 'react';
 import { useShell } from './hooks';
 import { RIGHT_BUTTON } from './mouse';
 import { Message } from './state';
+import './text-keys';
 import { useTheme } from './theme';
 import type { Cursor } from './use-cursor';
 
@@ -41,6 +42,7 @@ function Row<T>({ item, at, rows }: Readonly<{ item: T; at: number; rows: RowsPr
       cursor.click(at, openOnClick);
       return;
     }
+    cursor.keep();
     cursor.to(at);
     onMenu(item);
   };

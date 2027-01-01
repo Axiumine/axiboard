@@ -13,6 +13,7 @@ import { useStore } from '../../ui/store';
 import { askOf, keptOf, redraw, requestOf, startResolving, type Conflicted, type Kept } from './conflict-state';
 import { ConflictText, type ConflictRow } from './conflict-text';
 import { menu } from './dialogs';
+import { ofRepo, useRepoDialogs, useRepoName } from './repo-name';
 import { useChange } from './hooks';
 
 /** One row for each conflict to choose for, and one for each file that has none. */
@@ -33,6 +34,8 @@ function listRow({ key, file, blocks }: ConflictRow, base: string, drafts: Reado
 interface Choosing {
   readonly row: ConflictRow;
   readonly base: string;
+  /** The repository the request is of. */
+  readonly folder: string;
   /** What is chosen already. */
   readonly chosen: BlockChoice | undefined;
   readonly choose: (choice: BlockChoice) => void;
@@ -45,8 +48,8 @@ interface Offered {
 }
 
 /** What can be chosen for a row, with the key of each. */
-function useChoices({ row, base, chosen, choose }: Choosing): Offered[] {
-  const { dialogs } = useShell();
+function useChoices({ row, base, folder, chosen, choose }: Choosing): Offered[] {
+  const dialogs = useRepoDialogs()(folder);
   const { file, blocks } = row;
   if (!file.resolve) return [];
   if (file.resolve === 'sides') {
@@ -87,7 +90,8 @@ interface ListingProps {
 
 /** Commits the merge with the choices made and pushes it, after a yes. */
 function useCommit({ asked, found, kept, changed }: ListingProps) {
-  const { link, dialogs } = useShell();
+  const { link } = useShell();
+  const dialogs = useRepoDialogs()(asked.ref.folder);
   const change = useChange();
   return async (): Promise<void> => {
     const files = choicesOf(found.files, kept.drafts);
@@ -132,12 +136,12 @@ interface PickedProps extends ListingProps {
 
 /** The conflict under the cursor: its text, and the keys that choose for it. Enter offers the choices as a menu. */
 function Picked({ asked, kept, focused, changed, row, reading }: PickedProps): ReactNode {
-  const { dialogs } = useShell();
+  const dialogs = useRepoDialogs()(asked.ref.folder);
   const choose = (choice: BlockChoice): void => {
     kept.drafts.set(row.key, choice);
     changed();
   };
-  const offered = useChoices({ row, base: asked.base, chosen: kept.drafts.get(row.key), choose });
+  const offered = useChoices({ row, base: asked.base, folder: asked.ref.folder, chosen: kept.drafts.get(row.key), choose });
   const choosing = offered.length ? [{ key: 'return', label: 'choose', run: () => void menu(dialogs, plainText(row.file.path), offered) }] : [];
   useKeys(focused, [...keysOf(offered), ...(reading ? [] : choosing)]);
   return <ConflictText key={row.key} row={row} base={asked.base} focused={focused && reading} />;
@@ -199,9 +203,10 @@ export function ConflictsPage({ asked, focused }: Readonly<{ asked: Conflicted; 
     { key: 's', label: 'resolve with an agent', run: () => startResolving(shell, asked) },
   ]);
   const sign = asked.forge === 'github' ? '#' : '!';
+  const name = useRepoName()(asked.ref.folder);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Message text={`Conflicts of ${sign}${asked.number} · ${plainText(asked.branch)} into ${plainText(asked.base)}`} tone="text" />
+      <Message text={ofRepo(name, `Conflicts of ${sign}${asked.number} · ${plainText(asked.branch)} into ${plainText(asked.base)}`)} tone="text" />
       {read.loading ? <Message text={READING_WORDS} /> : null}
       {read.error ? <Message text={plainText(`Error: ${read.error}`)} tone="danger" /> : null}
       {found ? <Answered asked={asked} found={found} kept={kept} focused={focused} changed={changed} /> : null}

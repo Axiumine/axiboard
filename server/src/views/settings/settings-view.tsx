@@ -76,17 +76,25 @@ function emptyText({ query, loading }: SettingsPage): string {
   return loading ? 'Loading…' : 'Nothing here';
 }
 
+/**
+ * The buttons of the updates stand in for each other, as "Check for Updates" makes way for "Download": the cursor stays
+ * with them. Any other row that goes leaves it to one like it.
+ */
+const kindOfRow = (row: SettingRow): string => (row.action ? 'update' : `${row.section}/${row.kind}`);
+
 export function SettingsView({ target, focused }: ViewProps): ReactNode {
   const page = useSettingsPage(target);
   const { open, note } = useOpenRow(page);
   useKeys(focused, searchKeys(page));
   const searching = page.query !== null;
   const row = page.rows.find((one) => one.id === page.selected);
+  // What the search finds are other rows than a tab's: coming back from it is no slide of them.
+  const rowsOf = searching ? 'search' : page.tab;
   const listRow = (one: SettingRow): ListRow => ({ title: one.title, detail: searching ? `${one.value} · ${whereOf(one)}` : one.value });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} minHeight={1}>
       <Head page={page} focused={focused} />
-      <List items={page.rows} keyOf={(one) => one.id} row={listRow} focused={focused} selected={page.selected} onSelect={(one) => page.setSelected(one.id)} onOpen={searching ? page.goTo : open} empty={emptyText(page)} />
+      <List items={page.rows} keyOf={(one) => one.id} row={listRow} focused={focused} kindOf={searching ? undefined : kindOfRow} of={rowsOf} selected={page.selected} onSelect={(one) => page.setSelected(one.id)} onOpen={searching ? page.goTo : open} empty={emptyText(page)} />
       {row ? <Details where={whereOf(row)} help={row.help} note={note?.id === row.id ? note.note : undefined} /> : null}
     </box>
   );

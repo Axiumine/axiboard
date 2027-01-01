@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "Set up Axiboard": the steps of the first start, each one to skip, and nothing starts without a key. The agents, the
 // phone's access and the settings are followed for as long as the steps are open, whichever is shown.
+import { useTerminalDimensions } from '@opentui/react';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
@@ -18,6 +19,8 @@ import { ProjectStep } from './project-step';
 import { Rail } from './rail';
 
 const AGAIN = 'You find these steps again in Settings › Application.';
+/** A terminal with fewer rows than these has no room for the whole rail and that line. */
+const SHORT_ROWS = 20;
 
 /** The check of the installation, for the agents alone. */
 function useAgents(): { now: InstallationNow; check: () => void } {
@@ -69,6 +72,7 @@ export function FirstStepsView({ focused }: ViewProps): ReactNode {
   const { link, navigation } = useShell();
   const { place, go } = usePlace();
   const { agents, phone, settings, states } = useSteps();
+  const short = useTerminalDimensions().height < SHORT_ROWS;
   const close = (): void => {
     link.computer('end-first-steps').catch(() => undefined);
     navigation.close();
@@ -85,9 +89,9 @@ export function FirstStepsView({ focused }: ViewProps): ReactNode {
   };
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      {pairing ? null : <Rail place={place} states={states} go={go} />}
+      {pairing ? null : <Rail place={place} states={states} go={go} short={short} />}
       {pages[place.now]()}
-      {pairing ? null : <Message text={AGAIN} />}
+      {pairing || short ? null : <Message text={AGAIN} />}
     </box>
   );
 }

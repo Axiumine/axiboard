@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The plans' IPC handlers (app.ts): listed, read and saved, from the plans folder of each Claude account.
 
+import { isUtf8 } from 'node:buffer';
 import type * as PlansSourceModule from '../plans-source';
 import { messageIn } from '../../common/unknown-values';
 import { sha1Hex } from '../project-files';
+import { NOT_UTF8 } from '../text-bytes';
 import { saveText } from '../versioned-save';
 import type { AppDeps } from './app-types';
 import type { IpcMainLike, Saved } from './handler-types';
@@ -90,7 +92,9 @@ function savePlan(ctx: AppDeps, filePath: string, content: string, options: { ex
       return { ok: false, error: 'path outside plans directory' };
     }
     const held = options?.expectedVersion;
-    if (typeof held === 'string' && fs.existsSync(resolved)) return saveText(resolved, content, held);
+    const there = fs.existsSync(resolved);
+    if (typeof held === 'string' && there) return saveText(resolved, content, held);
+    if (there && !isUtf8(fs.readFileSync(resolved))) return { ok: false, error: NOT_UTF8 };
     fs.writeFileSync(resolved, content, 'utf8');
     return { ok: true };
   } catch (err) {

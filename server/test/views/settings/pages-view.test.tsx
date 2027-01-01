@@ -7,7 +7,7 @@ import { test, type TestContext } from 'node:test';
 import type { ViewTarget } from '../../../src/ui/contract';
 import { VIEWS as ACCESS } from '../../../src/views/access/index';
 import { VIEWS } from '../../../src/views/settings/index';
-import { createFakeLink, type Answers, type FakeLink } from '../../support/fake-link';
+import { createFakeLink, type Answers, type FakeLink, type FakeLinkOptions } from '../../support/fake-link';
 import { renderView, type Rendered } from '../../support/render-view';
 import { infoWith } from './fixtures';
 
@@ -17,9 +17,9 @@ const apps = ACCESS.find(({ id }) => id === 'access.apps') ?? assert.fail('acces
 const night = { reserveDay: 80, reserveNight: 0, nightFrom: '22:00', nightTo: '07:00', unread: 'start', morningAt: '' };
 
 /** An engine that keeps the settings, the Editor's preferences one by one as the computer does. */
-function engine(answers: Answers = {}): FakeLink {
+function engine(answers: Answers = {}, options: FakeLinkOptions = {}): FakeLink {
   let info = infoWith();
-  return createFakeLink({
+  const known: Answers = {
     'get-global-settings': () => info,
     'set-global-settings': (patch: { editorPrefs?: Record<string, boolean> }) => {
       info = infoWith({ ...info.values, ...patch, editorPrefs: { ...info.values.editorPrefs, ...patch.editorPrefs } });
@@ -32,7 +32,8 @@ function engine(answers: Answers = {}): FakeLink {
     'save-unattended-settings': night,
     'get-claude-accounts': { accounts: [{ id: 'default', dir: '~/.claude', label: '~/.claude', signedIn: true }], current: 'default', pending: false },
     ...answers,
-  });
+  };
+  return createFakeLink(known, options);
 }
 
 async function open(t: TestContext, link: FakeLink, target: ViewTarget = {}): Promise<Rendered> {
@@ -51,8 +52,8 @@ test('another view opens a tab, and a row of it', async (t) => {
   await shows(screen, '› Projects Folder');
 });
 
-test('until the updates answer there is the version alone, with nothing said of it', async (t) => {
-  const screen = await open(t, engine({ 'updater-state': () => new Promise(() => undefined) }), { focusOn: { tab: 'application', row: 'version' } });
+test('an engine that says nothing of updates has the version alone, with nothing to explain', async (t) => {
+  const screen = await open(t, engine({}, { missing: ['updater-state'] }), { focusOn: { tab: 'application', row: 'version' } });
   await shows(screen, '› Version', 'v1.0.0');
 });
 

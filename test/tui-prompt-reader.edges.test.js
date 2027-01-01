@@ -64,6 +64,8 @@ test('OpenCode: the placeholder text in the text colour, with no grey row to tel
 
 test('a reader that fails on a row it cannot read finds no box', () => {
   assert.deepEqual(T.readTuiPrompt([{}], 'claude', { cols: 100 }), NOT_FOUND);
+  // A row the screen has none of, over the row that closes OpenCode's box.
+  assert.deepEqual(T.readTuiPrompt([undefined, plain(`  ╹${'▀'.repeat(20)}`)], 'opencode', { cols: 100 }), NOT_FOUND);
 });
 
 test('keys for no text', () => {

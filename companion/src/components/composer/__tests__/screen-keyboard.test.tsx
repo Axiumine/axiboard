@@ -27,6 +27,7 @@ jest.mock('@/components/files/CodeEditor', () => ({ CodeEditor: () => null }));
 jest.mock('@/components/files/DocumentView', () => ({ DocumentView: () => null }));
 jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
+jest.mock('@/components/files/FileMenu', () => ({ FileMenu: () => null }));
 jest.mock('@/components/files/FontSizeButtons', () => ({ FontSizeButtons: () => null }));
 jest.mock('@/components/files/ImagePreview', () => ({ ImagePreview: () => null }));
 jest.mock('@/components/files/MarkdownPreview', () => ({ MarkdownPreview: () => null }));

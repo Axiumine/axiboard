@@ -38,6 +38,15 @@ export function useSwipeHold(isHeld: boolean): void {
 }
 
 /**
+ * A tab's body, which stays mounted while hidden: what holds the swipe in it does so only while it is the one in sight
+ * (a picture left zoomed in Files must not stop the swipe on the other tabs).
+ */
+export function SwipePane({ isShown, children }: { isShown: boolean; children: ReactNode }) {
+  const hold = useContext(HoldSwipe);
+  return <HoldSwipe.Provider value={isShown ? hold : null}>{children}</HoldSwipe.Provider>;
+}
+
+/**
  * The project page's tabs, swiped through: a sideways swipe goes to the next
  * tab (to the left) or the one before (to the right), as the bar shows them,
  * and the tab that comes in slides in from that side.

@@ -26,6 +26,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On the phone, a scheduled task you save, pause or delete shows at once in the list and in its calendar; pull the list down to read it again.
 - On the phone, the Git tab reads the changes again when you come back to it, and Commit in its dialog works at the first tap while the keyboard is open.
 - Turning the phone keeps Chat or Terminal as it was, and a terminal enlarged from its card stays enlarged.
+- On the phone, a command or a message is no longer typed twice when the computer was slow to answer: Send asks before it types again, and only presses Enter when the computer says late that it has the text. Send stays busy while one is on its way, and a slow computer is told in plain words.
+- On the phone, turning it keeps the terminal's text size, and with the phone on its side a long command scrolls in two lines instead of covering the terminal and the buttons.
+- On a phone held on its side and on a tablet, the Session Overview is no longer drawn under the status bar, and New session no longer covers the sort menu of Projects.
+- On Android, the icons of the status bar can be seen after a change of theme, a dark app starts with a dark navigation bar, and a change of the font size leaves you on the page you were on.
+- On the phone, **Run now** of a scheduled task says that it started.
+- On the phone, the name of an open file can be read on every width: the buttons that do not fit are in a “…” menu.
+- On the phone, the Git tab, the full-screen changes, the worktrees and the open differences are read again when you come back to the app, and the last row of the full-screen pages can be scrolled above the navigation bar.
+- In a wide window, a picture left zoomed in Files no longer stops the swipe between the project's other tabs.
 - The chat's full-screen picture zooms around your fingers and is no longer dragged out of sight, and a double tap (a double click on a computer) zooms in where you tapped and back.
 - The Schedules page of Axiboard Mobile and Axiboard Remote shows a scheduled task that changes on the computer while the page is open.
 - In a window of its own, a project's Worktrees and Pull Requests and a repository's changes are read again when they are shown.

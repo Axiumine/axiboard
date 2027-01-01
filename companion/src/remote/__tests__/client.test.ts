@@ -3,7 +3,7 @@
 import { expect, jest, test } from '@jest/globals';
 import nacl from 'tweetnacl';
 
-import { ConnectionError, connectToDesktop, pairWithDesktop, RejectedError, RemoteClient, TimeoutError, type ConnectionStatus, type DesktopLink } from '../client';
+import { ConnectionError, connectToDesktop, pairWithDesktop, RejectedError, RemoteClient, TimeoutError, UnansweredError, type ConnectionStatus, type DesktopLink } from '../client';
 import { FakeDesktop } from '../testing/fake-desktop';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
@@ -106,7 +106,7 @@ test('a slow reply times out', async () => {
   try {
     const quick = client.request('get-usage');
     jest.advanceTimersByTime(1);
-    await expect(quick).rejects.toThrow('get-usage took too long');
+    await expect(quick).rejects.toThrow('The computer took too long to answer.');
     // Told apart from a connection that is gone: the computer may still be at it.
     await expect(quick).rejects.toBeInstanceOf(TimeoutError);
     // A call known to be slow (a push) can wait longer.
@@ -124,7 +124,7 @@ test('a slow reply times out', async () => {
     await jest.advanceTimersByTimeAsync(5);
     expect(settled).toBe(false);
     jest.advanceTimersByTime(25);
-    await expect(slow).rejects.toThrow('get-usage took too long');
+    await expect(slow).rejects.toThrow('The computer took too long to answer.');
   } finally {
     jest.useRealTimers();
   }
@@ -198,9 +198,62 @@ test.each(ends)('what was asked of a connection that is %s ends as lost, not as 
   end(desktop, client);
   const error = await lost;
   expect(String(error)).toContain('The connection was lost');
+  // It had left: the computer may have done it.
+  expect(error).toBeInstanceOf(UnansweredError);
   expect(error).toBeInstanceOf(ConnectionError);
   expect(error).not.toBeInstanceOf(TimeoutError);
   client.stop();
+});
+
+/** A client whose computer holds its frames back until `wake`, as a stalled one does, and whose calls give up at once. */
+async function stalled(desktop: FakeDesktop) {
+  const device = await pairedPhone(desktop);
+  const client = new RemoteClient({ link: linkTo(desktop), device, socketFactory: desktop.factory, connectTimeoutMs: CONNECT_TIMEOUT_MS, requestTimeoutMs: 1 });
+  await client.start();
+  const receive = desktop.receive.bind(desktop);
+  const held: Parameters<FakeDesktop['receive']>[] = [];
+  desktop.receive = (...frame) => void held.push(frame);
+  const wake = () => {
+    desktop.receive = receive;
+    for (const frame of held.splice(0)) receive(...frame);
+  };
+  return { client, wake };
+}
+
+const lateness = (client: RemoteClient) =>
+  client.request('get-usage').then(
+    () => null,
+    (error: unknown) => (error as TimeoutError).late ?? null,
+  );
+
+test('the answer that comes after the time of a call says what became of it', async () => {
+  const desktop = new FakeDesktop();
+  desktop.methods['get-usage'] = () => 7;
+  desktop.methods['get-stats'] = () => {
+    throw new Error('stats-cache.json is missing');
+  };
+  const { client, wake } = await stalled(desktop);
+  const done = await lateness(client);
+  const refused = await client.request('get-stats').then(
+    () => null,
+    (error: unknown) => (error as TimeoutError).late,
+  );
+  wake();
+  await expect(done).resolves.toBe(7);
+  await expect(refused).rejects.toThrow('stats-cache.json is missing');
+  client.stop();
+});
+
+test('an answer that can no longer come leaves it unknown', async () => {
+  const desktop = new FakeDesktop();
+  const { client } = await stalled(desktop);
+  const late = await client.request('get-usage').catch((error: unknown) => (error as TimeoutError).late);
+  client.stop();
+  await expect(late).rejects.toBeInstanceOf(UnansweredError);
+  // What never left is not in doubt.
+  const never = await client.request('get-usage').catch((error: unknown) => error);
+  expect(never).toBeInstanceOf(ConnectionError);
+  expect(never).not.toBeInstanceOf(UnansweredError);
 });
 
 test('a connection given up on is replaced, and the old one is not heard any more', async () => {

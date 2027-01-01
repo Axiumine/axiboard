@@ -37,6 +37,8 @@ jest.mock('@/components/files/DocumentView', () => {
   return { DocumentView: ({ kind }: { kind: string }) => <Text>{`draws a ${kind}`}</Text> };
 });
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
+// The "more" menu of a narrow header has a test of its own, and brings the sheet's keyboard module.
+jest.mock('@/components/files/FileMenu', () => ({ FileMenu: () => null }));
 jest.mock('@/components/files/FontSizeButtons', () => ({ FontSizeButtons: () => null }));
 jest.mock('@/components/files/ImagePreview', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');

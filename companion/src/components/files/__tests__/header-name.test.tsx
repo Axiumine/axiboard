@@ -29,6 +29,8 @@ jest.mock('@/components/files/code/CodePanels', () => ({ CodePanels: () => null 
 jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));
 jest.mock('@/components/files/DocumentView', () => ({ DocumentView: () => null }));
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
+// The "more" menu of a narrow header has a test of its own, and brings the sheet's keyboard module.
+jest.mock('@/components/files/FileMenu', () => ({ FileMenu: () => null }));
 jest.mock('@/components/files/FontSizeButtons', () => ({ FontSizeButtons: () => null }));
 jest.mock('@/components/files/ImagePreview', () => ({ ImagePreview: () => null }));
 jest.mock('@/components/files/ShareButton', () => ({ ShareButton: () => null }));

@@ -5,7 +5,8 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { createRoot } from 'test-renderer';
 import { Alert } from 'react-native';
 
-import { getDraft } from '@/sessions/drafts';
+import { TimeoutError } from '@/remote/client';
+import { getDraft, sendDraft, setDraftText } from '@/sessions/drafts';
 import { TerminalComposer } from '../TerminalComposer';
 import { useAttachments, type Attachments } from '../useAttachments';
 
@@ -18,6 +19,8 @@ const mockStarted: string[] = [];
 // What the terminal composers' Send typed, and in which session.
 let mockSent: [string, string][] = [];
 let mockLost = false;
+// What a call fails with, once.
+let mockError: Error | null = null;
 // What the Commands panel was given to type with.
 let mockWrite: (data: string) => unknown = () => {};
 
@@ -40,6 +43,9 @@ jest.mock('@/store/connection', () => ({
   request: async (_method: string, typed: [string, string]) => {
     if (mockLost) throw new Error('The connection was lost');
     mockSent.push(typed);
+    const error = mockError;
+    mockError = null;
+    if (error) throw error;
   },
 }));
 jest.mock('@/shell/touch', () => ({ useTouchKeys: () => false }));
@@ -58,7 +64,7 @@ jest.mock('../TerminalKeys', () => ({ TerminalKeys: () => null }));
 jest.mock('../ComposerField', () => {
   const { TextInput } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    ComposerField: ({ value, onChangeText, onSend }: { value: string; onChangeText: (t: string) => void; onSend: () => void }) => <TextInput value={value} onChangeText={onChangeText} onSubmitEditing={onSend} />,
+    ComposerField: ({ value, onChangeText, onSend, placeholder }: { value: string; onChangeText: (t: string) => void; onSend: () => void; placeholder: string }) => <TextInput value={value} placeholder={placeholder} onChangeText={onChangeText} onSubmitEditing={onSend} />,
   };
 });
 jest.mock('../SendButton', () => {
@@ -204,6 +210,36 @@ describe('Send in the terminal composer', () => {
     await enter();
     expect(sent()[0]).toBe('look /up/a');
     expect(getDraft(id).attachments).toEqual([]);
+  });
+
+  it('is shut while a message of the chat is on its way, which has the same attachments', async () => {
+    const { shut, enter, sent } = await composer();
+    expect(shut()).toBe(false);
+    setDraftText(id, 'hello');
+    await act(async () => void sendDraft(id, () => new Promise(() => {})));
+    expect(shut()).toBe(true);
+    await enter();
+    expect(sent()).toEqual([]);
+  });
+
+  it('presses Enter alone, once the computer says late that it has the text', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    let answer!: () => void;
+    const late = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    mockError = new TimeoutError('The computer took too long to answer.', late);
+    const { field, sent, shut, enter } = await composer();
+    await enter();
+    expect(field().value).toBe('look');
+    await act(async () => answer());
+    expect(field().value).toBe('');
+    expect(field().placeholder).toBe('Typed, not run: Send runs it');
+    expect(shut()).toBe(false);
+    await enter();
+    expect(sent()).toEqual(['look', '\r']);
+    expect(shut()).toBe(true);
+    alert.mockRestore();
   });
 
   it('keeps what was not sent, says so, and shows it again after the composer left the page', async () => {

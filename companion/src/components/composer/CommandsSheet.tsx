@@ -12,6 +12,7 @@ import { InstallersPanel } from '@/components/composer/InstallersPanel';
 import { ModalKeyboard } from '@/components/ModalKeyboard';
 import { useWindowInsets } from '@/layout/bottomInset';
 import type { SessionState } from '@/sessions/model';
+import { tellNotTyped } from '@/sessions/type-in';
 import { withAgentEntries } from '@axiboard/shared/agent-mentions';
 import { badgesOf, canRun, cliLabel, insertionFor, needsConfirm, searchCommands, stateNotice, tabsFor, usageText, type CatalogTab, type CommandBadge, type CommandDoc } from '@axiboard/shared/command-catalog-model';
 import { colors, spacing } from '@/theme';
@@ -114,7 +115,7 @@ export function CommandsPanel({
       if (!stays) onClose?.();
       runCommand(write, text)
         .then(() => onRan?.(entry))
-        .catch((err: any) => Alert.alert('Could not run it', err?.message || String(err)));
+        .catch((err: unknown) => tellNotTyped('Could not run it', err));
     };
     const question = needsConfirm(entry);
     if (question) {
@@ -217,7 +218,7 @@ export function CommandsPanel({
             target === 'agent' && canRun({ kind: 'custom' } as CommandDoc, { target, state }).ok
               ? (prompt) => {
                   if (!stays) onClose?.();
-                  runCommand(write, prompt).catch((err: any) => Alert.alert('Could not run it', err?.message || String(err)));
+                  runCommand(write, prompt).catch((err: unknown) => tellNotTyped('Could not run it', err));
                 }
               : null
           }

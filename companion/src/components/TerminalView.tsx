@@ -23,11 +23,11 @@ import { onDesktopEvent, request, useConnection } from '@/store/connection';
 import { useAppActive } from '@/terminal/app-active';
 import { attachTerminal, detachTerminal } from '@/terminal/attachments';
 import { onTerminalCommand } from '@/terminal/commands';
-import { useFitAfterTurn } from '@/terminal/fit-turn';
+import { useFitAfterTurn, useTextSize } from '@/terminal/fit-turn';
 import { createFitWatch } from '@/terminal/fit-watch';
 import { cardFontSize } from '@/sessions/overview-layout';
 import { typeIn } from '@/sessions/type-in';
-import { DEFAULT_FONT_SIZE, FIT_BY_DEFAULT, MAX_FONT_SIZE, MIN_FONT_SIZE, fitRows, sizeLabel } from '@/terminal/defaults';
+import { DEFAULT_FONT_SIZE, FIT_BY_DEFAULT, fitRows, sizeLabel } from '@/terminal/defaults';
 import { TERMINAL_HTML } from '@/terminal/terminal-html.generated';
 import { chrome, colorScheme, colors, fixed, spacing } from '@/theme';
 import { ON_COMPUTER } from '@/shell/words';
@@ -53,7 +53,7 @@ const FIND_COLORS = terminalLook ? { match: paint(fixed.terminalMatch, 'backgrou
  * is off on every visit and undone when the screen closes, the chat comes in
  * front, the app goes to the background (not for a photo or file picker: app-active.ts)
  * or the connection drops. It also goes off when the computer takes its size back.
- * A turn of the phone keeps it (terminal/fit-turn.ts).
+ * A turn of the phone keeps it, and the text's size (terminal/fit-turn.ts).
  *
  * In a low window (a phone on its side) the toolbar and the note are behind a
  * button in the terminal's corner (LowTools), and the terminal has the room.
@@ -122,7 +122,6 @@ export function TerminalView({
   const keyboardOpen = useKeyboardState((state) => state.isVisible);
   const compact = keyboardOpen && layout !== 'expanded';
   const [fitToPhone, setFitToPhone] = useState(FIT_BY_DEFAULT);
-  const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE);
   const [size, setSize] = useState({ cols: 0, rows: 0, width: 0 });
   const [viewWidth, setViewWidth] = useState(0);
   const [error, setError] = useState('');
@@ -155,6 +154,8 @@ export function TerminalView({
     if (ready.current) webRef.current?.injectJavaScript(`${js};true;`);
     else pending.current.push(js);
   }, []);
+
+  const [fontSize, stepFontSize] = useTextSize(sessionId, run, card);
 
   const send = useCallback((data: string) => {
     void typeIn(idRef.current, data);
@@ -372,9 +373,7 @@ export function TerminalView({
   };
 
   const changeFont = (delta: number) => {
-    const next = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, fontSize + delta));
-    setFontSize(next);
-    run(`ax.fontSize(${next})`);
+    stepFontSize(delta);
     if (fitRef.current) run('ax.measure()');
   };
 

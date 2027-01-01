@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePullRefresh } from '@/components/PullRefresh';
 import { baseName } from '@/files/computer-path';
@@ -24,6 +25,7 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
 export default function FilesScreen() {
   const { root, path = '', title } = useLocalSearchParams<{ root: string; path?: string; title?: string }>();
   const online = useConnection((s) => s.status.state === 'online');
+  const insets = useSafeAreaInsets();
   const listing = useQuery({
     queryKey: ['directory', root, path],
     queryFn: () => request('list-project-directory', [root, path]),
@@ -44,6 +46,7 @@ export default function FilesScreen() {
         data={listing.data?.entries || []}
         keyExtractor={(entry) => entry.relativePath}
         refreshControl={pull}
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
         renderItem={({ item }) => {
           const dim = item.type !== 'directory' && !item.viewable;
           return (

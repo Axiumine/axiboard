@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { contrastRatio, parseColor, type RegionColors } from '@axiboard/shared/app-themes';
+import { contrastRatio, getAppTheme, parseColor, regionColors, type RegionColors } from '@axiboard/shared/app-themes';
 
 // The regions VS Code paints on their own, as the app uses them: the headers, the
 // tab bar (VS Code's activity bar), a page's tabs, the lists, the inputs, the
@@ -156,4 +156,10 @@ export function chromeOf(regions: RegionColors | null, colors: BaseColors): Chro
 /** The status bar's icons, over the header's background. */
 export function statusBarStyleOf(background: string): 'light' | 'dark' {
   return contrastRatio('#ffffff', background) >= contrastRatio('#000000', background) ? 'light' : 'dark';
+}
+
+/** The same for the theme `id`, shown or not yet: over its title bar, or over the app's own dark header. */
+export function statusBarStyleOfTheme(id: string): 'light' | 'dark' {
+  const regions = regionColors(getAppTheme(id));
+  return regions ? statusBarStyleOf(regions.titlebar.background) : 'light';
 }

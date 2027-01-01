@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { scheduleAgentName } from '@/agents/schedules';
+import { sayStarted } from '@/components/project/actions';
 import { InfoRow, Section, SectionLink } from '@/components/project/Section';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { ScheduleCalendar } from '@/components/schedules/ScheduleCalendar';
@@ -40,9 +41,10 @@ export default function SchedulesScreen() {
 
   const edit = (s: Schedule) => router.push({ pathname: '/schedule', params: s.projectId ? { projectId: s.projectId, id: s.id } : { id: s.id } });
   const add = (id: string) => router.push({ pathname: '/schedule', params: { projectId: id } });
-  const run = async (method: 'run-schedule' | 'update-schedule' | 'delete-schedule', params: unknown[]) => {
+  const run = async (method: 'run-schedule' | 'update-schedule' | 'delete-schedule', params: unknown[], done?: () => void) => {
     try {
       await act(method, params);
+      done?.();
       useConnection.getState().refreshLive();
     } catch (err: any) {
       Alert.alert('That did not work', err.message);
@@ -71,7 +73,7 @@ export default function SchedulesScreen() {
 
   const actions: SheetOption[] = chosen
     ? [
-        { label: 'Run now', onPress: () => run('run-schedule', [chosen.id]) },
+        { label: 'Run now', onPress: () => run('run-schedule', [chosen.id], () => sayStarted(chosen.name)) },
         { label: 'Edit…', onPress: () => edit(chosen) },
         { label: chosen.enabled ? 'Pause' : 'Resume', onPress: () => run('update-schedule', [chosen.id, { enabled: !chosen.enabled }]) },
         {

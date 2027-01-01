@@ -11,7 +11,7 @@ import type { Rename } from '@/components/project/actions';
 import { ProjectActions } from '@/components/project/ProjectActions';
 import { ProjectBar } from '@/components/project/ProjectBar';
 import { ProjectTabBar } from '@/components/project/ProjectTabBar';
-import { SwipeTabs } from '@/components/project/SwipeTabs';
+import { SwipePane, SwipeTabs } from '@/components/project/SwipeTabs';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
 import { GitTab, HgTab } from '@/components/project/tabs/GitTab';
 import { ActivityTab } from '@/components/project/tabs/ActivityTab';
@@ -236,7 +236,7 @@ export default function ProjectScreen() {
             .filter(({ key }) => key === tab || visited.includes(key))
             .map(({ key }) => (
               <View key={key} style={[styles.pane, key !== tab && styles.hidden]}>
-                {bodies[key]}
+                <SwipePane isShown={key === tab}>{bodies[key]}</SwipePane>
               </View>
             ))}
         </SwipeTabs>

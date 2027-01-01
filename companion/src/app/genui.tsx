@@ -9,6 +9,7 @@ import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } fro
 
 import { useGenUi } from '@/genui/store';
 import { act } from '@/projects/queries';
+import { tellNotTyped } from '@/sessions/type-in';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { terminalSend } from '@axiboard/shared/attachment-paste';
@@ -65,7 +66,7 @@ export default function GenUiScreen() {
         }
         sendLine(shown.sessionId, message.text)
           .then(() => Alert.alert('Sent', 'The answer was sent to the session.'))
-          .catch((err: any) => Alert.alert('Could not send', err?.message || String(err)));
+          .catch((err: unknown) => tellNotTyped('Could not send', err));
       } else if (message.type === 'open' && typeof message.url === 'string' && /^https?:\/\//i.test(message.url)) {
         Alert.alert('Open this link?', message.url, [
           { text: 'Cancel', style: 'cancel' },

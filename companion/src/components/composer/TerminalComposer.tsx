@@ -7,7 +7,7 @@ import { isLowWindow, useWindowHeight } from '@/layout/size';
 import { uploadHint } from '@/sessions/attachments';
 import { getDraft, lineOf, setDraftText, useDraft } from '@/sessions/drafts';
 import type { Session, SessionState } from '@/sessions/model';
-import { typeLine } from '@/sessions/type-in';
+import { doubtHint, sendOrAsk, typeLine } from '@/sessions/type-in';
 import { appendToLine, applyToDraft } from '@axiboard/shared/command-catalog-model';
 import { useTouchKeys } from '@/shell/touch';
 import { request, useCapability, useConnection } from '@/store/connection';
@@ -29,7 +29,8 @@ import { useAttachments } from './useAttachments';
  * The terminal's bottom block: the key bar, the attachments, then a field
  * whose Send types the text, pastes the attachments' paths on the computer
  * and presses Enter; what does not get to the computer stays in the field, and
- * the user is told. While a modifier of the bar is lit, the next character
+ * the user is told. After a Send with no answer, the next one asks before it
+ * types (sendOrAsk). While a modifier of the bar is lit, the next character
  * typed in the field goes straight to the terminal with it (Ctrl and c is
  * Ctrl+C) instead of into the field. "/" beside Attach lists the CLI's
  * commands: a pick fills the field (at the end of a shell's line); in a CLI's
@@ -55,6 +56,8 @@ export function TerminalComposer({
   // Kept with the drafts: the composer leaves the page while the computer is away.
   const line = lineOf(sessionId);
   const { text, sending } = useDraft(line);
+  // The chat's own draft: what may wait at the prompt, and a message of the chat on its way.
+  const { doubt, sending: chatSending } = useDraft(sessionId);
   const setText = (next: string) => setDraftText(line, next);
   const [held, setHeld] = useState<Modifiers>({});
   // A computer's keyboard has them all.
@@ -69,7 +72,9 @@ export function TerminalComposer({
   const paths = canAttach ? attachments.paths : [];
   // Only what is shown holds Send back.
   const uploading = canAttach && attachments.uploading;
-  const canSend = !sending && (!!text || paths.length > 0) && !uploading && !(canAttach && attachments.failed);
+  // A write in doubt can be run with nothing in the field.
+  const busy = !!sending || !!chatSending || !!doubt?.pressing;
+  const canSend = !busy && (!!text || paths.length > 0 || !!doubt) && !uploading && !(canAttach && attachments.failed);
   const commands = useCommandsPanel({
     sessionId,
     session,
@@ -81,8 +86,9 @@ export function TerminalComposer({
 
   const improve = useImproveButton({ sessionId, session, text, getText: () => getDraft(line).text, setText });
 
+  const empty = () => !getDraft(line).text && !(canAttach && getDraft(sessionId).attachments.length);
   const submit = () => {
-    if (canSend) void typeLine(sessionId, canAttach);
+    if (canSend) sendOrAsk(sessionId, empty, () => void typeLine(sessionId, canAttach));
   };
 
   // A modifier lit in a bar that is gone would change the next letter with no word.
@@ -113,8 +119,8 @@ export function TerminalComposer({
         {commands.button}
         {improve}
         {touchKeys && low ? <KeysButton shown={keysOpen} onPress={toggleKeys} /> : null}
-        <ComposerField value={text} onChangeText={onChangeText} placeholder={placeholder} minHeight={48} onSend={submit} />
-        <SendButton onPress={submit} disabled={!canSend} busy={sending || uploading} />
+        <ComposerField value={text} onChangeText={onChangeText} placeholder={doubtHint(doubt) ?? placeholder} minHeight={48} onSend={submit} />
+        <SendButton onPress={submit} disabled={!canSend} busy={busy || uploading} />
       </View>
     </View>
   );

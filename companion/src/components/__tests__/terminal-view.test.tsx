@@ -296,3 +296,16 @@ describe('the terminal in a low window', () => {
     expect(fitSwitch(renderer)).toBeDefined();
   });
 });
+
+describe('the text size', () => {
+  it('outlives a turn of the phone, and is in the page before it measures for Fit', async () => {
+    const renderer = await show({ sessionId: 's-size' });
+    expect(await pressLabel(renderer, 'Larger text, size 12')).toBe(true);
+    expect(await pressText(renderer, 'Fit to phone')).toBe(true);
+    await close(renderer);
+    await show({ sessionId: 's-size' });
+    const size = mockInjected.indexOf('ax.fontSize(13);true;');
+    expect(size).toBeGreaterThanOrEqual(0);
+    expect(mockInjected.indexOf('ax.measure();true;')).toBeGreaterThan(size);
+  });
+});

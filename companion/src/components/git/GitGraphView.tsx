@@ -608,6 +608,8 @@ export function GitGraphView({
           }}
           // With a row open the heights differ: the list measures them itself.
           getItemLayout={open ? undefined : (_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
+          // On its own page the last row scrolls clear of the navigation bar; the compare bar, when there, does it.
+          contentContainerStyle={embedded || ticked.size >= 2 ? undefined : { paddingBottom: insets.bottom }}
           initialNumToRender={25}
           windowSize={11}
           refreshControl={pullToRefresh}

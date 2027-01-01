@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { reloadAppAsync } from 'expo';
+import { StatusBar } from 'expo-status-bar';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
 
@@ -8,6 +9,7 @@ import { useDownload } from '@/files/download';
 import { usePullDraft } from '@/pulls/queries';
 import { useDrafts } from '@/sessions/drafts';
 import { appliedLook } from './active';
+import { statusBarStyleOfTheme } from './chrome';
 import { atStart, followStep, mayRestart, type Activity } from './follow';
 import { useReloadHolds } from './holds';
 import { lookKey, type Look } from './look';
@@ -36,7 +38,7 @@ export function setPlace(routes: readonly string[], path: string) {
 }
 
 export function activityNow(): Activity {
-  const drafts = Object.values(useDrafts.getState().bySession).some((draft) => !!draft.text.trim() || draft.attachments.length > 0) || Object.values(usePullDraft.getState().drafts).some((text) => !!text.trim());
+  const drafts = Object.values(useDrafts.getState().bySession).some((draft) => !!draft.text.trim() || draft.attachments.length > 0 || !!draft.doubt) || Object.values(usePullDraft.getState().drafts).some((text) => !!text.trim());
   return {
     routes: place.routes,
     active: AppState.currentState === 'active',
@@ -71,8 +73,12 @@ export function restartInto(look: Look): boolean {
   if (atStart(place.routes) && place.routes[0] === '(tabs)') next.returnTo = place.path;
   if (!writeSaved(next)) return false;
   restarting = true;
+  // Android keeps the status bar's icons over the restart, and did not take what the new run asked:
+  // they are set to the new theme's while this run still can.
+  StatusBar.setStyle(statusBarStyleOfTheme(look.theme));
   reloadAppAsync('The app theme changed').catch(() => {
     restarting = false;
+    StatusBar.setStyle(statusBarStyleOfTheme(appliedLook.theme));
   });
   return true;
 }

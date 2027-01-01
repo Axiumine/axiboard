@@ -7,12 +7,22 @@ import { IsFocusedContext } from 'expo-router/build/react-navigation/core/useIsF
 import { createRoot } from 'test-renderer';
 
 import { useGitInfo } from '@/git/info-query';
+import { ScreenShown } from '@/layout/shown';
 import { computer } from '@/overview/testing/fake-connection';
 import { queryClient } from '@/remote/query';
 import { GitGraphView } from '../GitGraphView';
 
 // The Git Graph as a view of the Git tab, which keeps it mounted behind the others.
 
+const mockFront = new Set<(front: boolean) => void>();
+jest.mock('@/notifications/front', () => ({
+  onFront: (listener: (front: boolean) => void) => {
+    mockFront.add(listener);
+    return () => {
+      mockFront.delete(listener);
+    };
+  },
+}));
 jest.mock('@/store/connection', () => jest.requireActual('@/overview/testing/fake-connection'));
 jest.mock('expo-router', () => ({
   router: { push: () => {} },
@@ -37,13 +47,15 @@ function Changes() {
 }
 
 let root: ReturnType<typeof createRoot>;
-const draw = async (active: boolean, focused = true) => {
+const draw = async (active: boolean, focused = true, onScreen: boolean | null = null) => {
   await act(async () => {
     root.render(
       <QueryClientProvider client={queryClient}>
         <IsFocusedContext.Provider value={focused}>
-          <Changes />
-          <GitGraphView projectId="p" folders={['/work/shop']} embedded active={active} />
+          <ScreenShown.Provider value={onScreen}>
+            <Changes />
+            <GitGraphView projectId="p" folders={['/work/shop']} embedded active={active} />
+          </ScreenShown.Provider>
         </IsFocusedContext.Provider>
       </QueryClientProvider>,
     );
@@ -53,6 +65,15 @@ const draw = async (active: boolean, focused = true) => {
   });
 };
 const reads = () => ['get-project-git-graph', 'get-project-git-info'].map((method) => computer.callsOf(method).length);
+/** The app leaves the front and comes back. */
+const comeBack = async () => {
+  await act(async () => {
+    for (const front of [false, true]) for (const listener of [...mockFront]) listener(front);
+  });
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+};
 
 beforeEach(() => {
   computer.reset();
@@ -90,6 +111,21 @@ describe('the Git Graph of the Git tab', () => {
     await draw(true, false);
     expect(reads()).toEqual([1, 1]);
     await draw(true);
+    expect(reads()).toEqual([2, 2]);
+  });
+
+  it('reads again when the app comes back to the front, once, and not while out of view', async () => {
+    await draw(true);
+    await comeBack();
+    expect(reads()).toEqual([2, 2]);
+    await draw(false);
+    await comeBack();
+    expect(reads()).toEqual([2, 2]);
+  });
+
+  it("reads again on a Duo's left screen, in sight without the focus", async () => {
+    await draw(true, false, true);
+    await comeBack();
     expect(reads()).toEqual([2, 2]);
   });
 

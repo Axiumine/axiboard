@@ -7,6 +7,7 @@ import { createElement, useState, type ComponentType, type ReactNode } from 'rea
 import { present } from '../../../../src/common/present';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useMayLeave, useShell } from '../../ui/hooks';
+import { Prepared, usePrepared } from '../../ui/prepared';
 import { Message, State, Tabs } from '../../ui/kit';
 import { ActionsTab } from './actions-tab';
 import { ask, CHANGES, useAgents } from './data';
@@ -79,7 +80,9 @@ function Page({ agent, row, focused, reload, tab }: Readonly<TabProps & { tab: s
   const { link, dialogs, navigation } = useShell();
   const deps: AgentDeps = { link, dialogs, navigation, reload };
   const { section, go } = useSection(focused, tab);
-  const approval: KeyBinding[] = agent.approved ? [] : [{ key: 'y', label: 'approve', run: () => void approveAgent(deps, agent.id) }];
+  // Its sessions may start once approved: "y" and then Enter, for the agent as it is on screen.
+  const approving = usePrepared(JSON.stringify(agent), focused);
+  const approval: KeyBinding[] = agent.approved ? [] : [{ key: 'y', label: 'approve', run: () => approving.prepare('Approve this agent?', () => void approveAgent(deps, agent.id)) }];
   const starts: KeyBinding[] = mayStartSessions(agent) ? [{ key: 's', label: 'new session', run: () => newSessionWith(deps, agent.id) }] : [];
   useKeys(focused, [...starts, { key: 'o', label: 'more', run: () => void menu(deps, agent) }, ...approval]);
   const Section = present(
@@ -89,6 +92,7 @@ function Page({ agent, row, focused, reload, tab }: Readonly<TabProps & { tab: s
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Header agent={agent} row={row} />
+      <Prepared yes={approving} />
       <Tabs tabs={SECTIONS} active={section} onChange={go} />
       {createElement(Section, { agent, row, focused, reload })}
     </box>

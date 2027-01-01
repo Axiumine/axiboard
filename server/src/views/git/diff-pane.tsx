@@ -3,7 +3,7 @@
 // The diff of one changed file, of what is staged or of what is not.
 import type { SideDiff } from '@axiboard/shared/remote/dto-git';
 import type { ReactNode } from 'react';
-import { DiffView } from '../../ui/diff-view';
+import { DiffView, type DiffViewProps } from '../../ui/diff-view';
 import { useLoaded, type Loaded } from '../../ui/hooks';
 import { Message, State } from '../../ui/state';
 import { useFolderChanges } from './repos';
@@ -29,16 +29,18 @@ export function useSideDiff({ id, folder, path, side }: FileAsked): Loaded<SideD
 export interface DiffPaneProps {
   readonly file: FileAsked;
   readonly focused: boolean;
+  /** `f` and `shift+f`: to the diff of the next or previous file of the list. */
+  readonly onFile: DiffViewProps['onFile'];
 }
 
-export function DiffPane({ file, focused }: DiffPaneProps): ReactNode {
+export function DiffPane({ file, focused, onFile }: DiffPaneProps): ReactNode {
   const loaded = useSideDiff(file);
   return (
     <State of={loaded}>
       {(data) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           {data.truncated ? <Message text="This diff is cut short" tone="warning" /> : null}
-          <DiffView diff={data.diff ?? ''} path={file.path} focused={focused} />
+          <DiffView diff={data.diff ?? ''} path={file.path} focused={focused} onFile={onFile} />
         </box>
       )}
     </State>

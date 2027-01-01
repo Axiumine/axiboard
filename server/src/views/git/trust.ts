@@ -38,7 +38,7 @@ async function askTrust(asking: Asking): Promise<boolean> {
   const summary = await summaryOf(asking);
   if (!summary) return false;
   const text = [`${folder} defines custom Git Graph settings, committed at its root. Apply them?`, ...trustLines(summary)].join('\n');
-  const trust = await dialogs.confirm({ title: 'Repository-Defined Settings', text, yes: 'Trust and Apply' });
+  const trust = await dialogs.confirm({ title: 'Repository-Defined Settings', text, yes: 'Trust and Apply', allows: true });
   return attempt(dialogs, 'Repository settings', async () => refused(await link.request('trust-git-graph-repo-config', id, folder, trust)));
 }
 

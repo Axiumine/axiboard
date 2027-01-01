@@ -36,7 +36,7 @@ test('a queue waiting for a yes says so, and lands the commits it showed', async
   for (const part of parts) assert.match(frame, part);
   await screen.press('a');
   assert.match(await screen.frame(), /Approve and land on main/);
-  await screen.press('n', 'a', 'y');
+  await screen.press('n', 'a', 'y', 'return');
   await screen.press('space', 'f');
   assert.deepEqual(acts(), [{ op: 'approve', entryIds: ['q1', 'v1'] }, { op: 'pause' }, { op: 'auto-fixer', on: true }]);
 });

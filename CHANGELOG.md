@@ -48,6 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server resumes, resumes with options and forks from under the Chat of a stopped session, and forks a running one.
 - Axiboard Server has **Commands** in the menu of every session, also of one that is in no project.
 - In Axiboard Server a session that ended before it saved a message is started again as it was.
+- In Axiboard Server `?`, or a click on the `…` of the last line, lists every key of the view and runs the one you choose.
 - Axiboard Server's **Send** picks files by walking folders, and a message from another device is read whole, copied and its files saved.
 
 ### Changed
@@ -59,13 +60,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enter on a notification in Axiboard Server marks it read and opens what it is about: a stopped session's last messages, or an agent's page.
 - Axiboard Server's side bar splits the sessions of no project by folder.
 - Axiboard Server's review of a project's agent setup shows the lines of `local.sh`, as the desktop app does.
+- In Axiboard Server one letter never allows anything: `y`, or the key of another answer that runs something or lets something in, says what it is for, `Enter` gives it and any other key goes back.
 
 ### Fixed
 
 - Axiboard Server no longer types into a session that asks something or does not run: a message, a command or an install prompt is held, and its text is kept.
+- In Axiboard Server, what you type while a session started from the Session Overview is on its way no longer reaches the card that was in front, and **Needs you** keeps the need you chose when its list changes.
 - Approving a plan from Axiboard Server's Chat is typed only while that plan still waits.
 - With **Later** turned off, Axiboard Server no longer offers it for a session.
 - With **Agent's Words in the Phones' Alerts** off, Axiboard Server still shows the command of a permission, with Allow and Deny: that setting binds the phones alone.
+- With **IDE Emulation** on, a Claude session started, resumed or forked in Axiboard Server, or run there with **Run now**, now shows its proposed changes there, beside the terminal and in **Changes to review**.
+- A card of Axiboard Server's Session Overview gives its program back the size it had, when the card goes.
+- **Move to project** now moves a session that has no message yet.
+- A notification is no longer lost, with a "database is locked" error, while the sessions are being indexed.
+- In the Docker image of Axiboard Server, your terminal now gets the window title with the number of sessions that wait, and the notification. After the program was killed, Enter closes its screen again.
 
 ## [2.1.0] - 2027-01-01
 

@@ -21,18 +21,20 @@ import { liveFromStates } from '@axiboard/shared/session-rows';
 import { useFocus, useRenderer } from '@opentui/react';
 import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { noteTyped } from '../../ui/agent-shows';
-import { messageOf, useEngineEvent, useKeys, useShell } from '../../ui/hooks';
+import { useProgramCopy } from '../../ui/clipboard';
+import { useEngineEvent, useShell } from '../../ui/hooks';
 import { PreferencesContext } from '../../ui/preferences';
 import { Message } from '../../ui/state';
 import { TerminalBox, type TerminalHandle } from '../../ui/terminal-box';
 import { useTheme } from '../../ui/theme';
 import { useWidth } from '../../ui/use-width';
 import { createAttachment, LEAST, passive, tooSmall, type AttachState, type Attachment } from './attachment';
+import { useEnding } from './ending';
 import { useHolds } from './holder';
 import { useKeptOutput } from './last-output';
 import { noteLaunch } from './launch-memory';
 import { createOutputMarks, type OutputMarks } from './output-marks';
-import { resumeSession } from '../sessions/start-again';
+import { terminalHasKeys } from '../session-overview/holding';
 import { useSeen } from './seen';
 import { useTerminalTools } from './terminal-tools';
 import { useSidePanel } from './use-side-panel';
@@ -47,6 +49,8 @@ export interface SessionTerminalProps {
   readonly onPress: () => void;
   /** It was resumed, and the computer gave it this new id. */
   readonly onResumed: (sessionId: string) => void;
+  /** It is a card: the program is as small as it while it shows, and gets its size back after. */
+  readonly card?: boolean | undefined;
 }
 
 const WAITING: AttachState = { phase: 'waiting', error: null, foreign: false };
@@ -80,7 +84,7 @@ function handleOf(marks: OutputMarks, screen: RefObject<TerminalHandle | null>, 
 }
 
 /** Attaches the session's terminal for as long as the box shows it; `marks` reads what is written to it. */
-function useAttachment(sessionId: string, marks: OutputMarks, front: boolean): Live {
+function useAttachment(sessionId: string, marks: OutputMarks, { front, card }: Pick<SessionTerminalProps, 'front' | 'card'>): Live {
   const { link } = useShell();
   const screen = useRef<TerminalHandle>(null);
   const attachment = useRef<Attachment | null>(null);
@@ -94,12 +98,12 @@ function useAttachment(sessionId: string, marks: OutputMarks, front: boolean): L
     if (!drawn.current) handleOf(marks, screen, drawn).replay(output);
   });
   useEffect(() => {
-    const made = createAttachment({ link, sessionId, screen: handleOf(marks, screen, drawn), onState: setState });
+    const made = createAttachment({ link, sessionId, screen: handleOf(marks, screen, drawn), onState: setState, card });
     attachment.current = made;
     setState(WAITING);
     if (size.current) made.resize(size.current.cols, size.current.rows);
     return () => made.detach();
-  }, [link, sessionId, round, marks]);
+  }, [link, sessionId, round, marks, card]);
   // Back at this window, only the box in front takes its size back: the others would take it from a phone unasked.
   useFocus(() => {
     if (front) attachment.current?.reclaim();
@@ -119,8 +123,8 @@ function useAttachment(sessionId: string, marks: OutputMarks, front: boolean): L
   return { state, screen, attachment, small, again: () => setRound((was) => was + 1), resize };
 }
 
-function Notice({ state }: Readonly<{ state: AttachState }>): ReactNode {
-  if (state.phase === 'ended') return <Message text="This session is not running. Press r to resume it." tone="warning" />;
+function Notice({ state, ended }: Readonly<{ state: AttachState; ended: string }>): ReactNode {
+  if (state.phase === 'ended') return <Message text={ended} tone="warning" />;
   if (state.phase === 'failed') return <Message text={`Error: ${state.error} · press r to resume the session`} tone="danger" />;
   if (state.error) return <Message text={`Not sent: ${state.error}`} tone="danger" />;
   if (state.foreign) return <Message text="Sized for another device: type to take it back." tone="info" />;
@@ -129,19 +133,6 @@ function Notice({ state }: Readonly<{ state: AttachState }>): ReactNode {
 
 /** The session a launch answers, when it says one. */
 export const launchedId = (answer: unknown): string | undefined => (typeof answer === 'object' && answer !== null && 'sessionId' in answer && typeof answer.sessionId === 'string' ? answer.sessionId : undefined);
-
-/** r resumes a session that ended, in the box that has the keyboard. */
-function useResume({ sessionId, focused, onResumed }: SessionTerminalProps, over: boolean, again: () => void): void {
-  const { link, dialogs } = useShell();
-  const preferences = useContext(PreferencesContext);
-  const resume = async (): Promise<void> => {
-    // One started here that never saved a message is started again, and comes back under a new id.
-    const resumed = await resumeSession(link, preferences, { sessionId });
-    if (resumed !== sessionId) onResumed(resumed);
-    else again();
-  };
-  useKeys(focused && over, [{ key: 'r', label: 'resume', run: () => void resume().catch((error: unknown) => dialogs.notice(messageOf(error), 'error')) }]);
-}
 
 /** A session resumed from elsewhere (its menu, another client) is attached anew: only the states tell of it. */
 function useRunsAgain(sessionId: string, ended: boolean, again: () => void): void {
@@ -178,8 +169,22 @@ function TooSmall(): ReactNode {
 /** The embedded terminal drawn in a box. */
 const terminalIn = (box: BoxRenderable | null): EmbeddedTerminalRenderable | null => box?.getChildren().find((child) => child instanceof EmbeddedTerminalRenderable) ?? null;
 
+/** What a box reads of the program's output. What the program copies goes to the clipboard, as on the desktop. */
+function useMarks(): OutputMarks {
+  const copy = useProgramCopy();
+  const [marks] = useState(() => createOutputMarks(copy));
+  return marks;
+}
+
 /** Reports of the window's focus are not the user typing: closing the find bar sends one. */
 const typing = (data: string): boolean => !passive(data) && data !== '\x1b[I';
+
+/** Says that the terminal has the keyboard: what was held for a session just started is typed into it. */
+function useTakesKeys(sessionId: string, takes: boolean): boolean {
+  const { link, keysFree } = useShell();
+  useEffect(() => (takes && keysFree ? terminalHasKeys(link, sessionId) : undefined), [link, sessionId, takes, keysFree]);
+  return takes;
+}
 
 /** The panel beside the terminal. */
 interface Beside {
@@ -197,9 +202,9 @@ function Held(props: SessionTerminalProps & Beside): ReactNode {
   const renderer = useRenderer();
   // Each box hears the window's focus: a grid of them is no leak.
   useState(() => renderer.setMaxListeners(Number.POSITIVE_INFINITY));
-  const [marks] = useState(createOutputMarks);
+  const marks = useMarks();
   const frame = useRef<BoxRenderable>(null);
-  const { state, screen, attachment, small, again, resize } = useAttachment(sessionId, marks, front);
+  const { state, screen, attachment, small, again, resize } = useAttachment(sessionId, marks, props);
   const tools = useTerminalTools({ sessionId, front, focused, terminal: () => terminalIn(frame.current), marks, onCommand: takeBack });
   // Heard also when the program takes the mouse, and nothing around the terminal hears the press.
   const pressed = (): void => {
@@ -218,20 +223,21 @@ function Held(props: SessionTerminalProps & Beside): ReactNode {
     }
     attachment.current?.input(data, typed);
   };
-  useResume({ ...props, focused }, over, again);
+  const ended = useEnding({ ...props, focused }, state.phase, again);
   useRunsAgain(sessionId, state.phase === 'ended', again);
+  const takes = useTakesKeys(sessionId, focused && !over && !small && !tools.holdsKeys);
   return (
     <>
       <box ref={frame} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} onMouseDown={tools.press} onMouseUp={tools.press}>
-        <TerminalBox handle={screen} focused={focused && !over && !small && !tools.holdsKeys} onInput={(data, source) => input(data, source === 'input')} onResize={resize} onPress={pressed} />
+        <TerminalBox handle={screen} focused={takes} onInput={(data, source) => input(data, source === 'input')} onResize={resize} onPress={pressed} />
       </box>
       {over ? (
         // A line of its own: what the program wrote last may be why it ended.
-        <Notice state={state} />
+        <Notice state={state} ended={ended} />
       ) : (
         // Over the terminal: a line of its own would change its size, and take the size back from another device.
         <box position="absolute" top={0} right={0} zIndex={10} backgroundColor={theme.raised}>
-          <Notice state={state} />
+          <Notice state={state} ended={ended} />
         </box>
       )}
       {small ? <TooSmall /> : tools.bar}

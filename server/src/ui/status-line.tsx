@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The last line: the keys that work now, and after the prefix what each next key does.
+// The last line: the keys that work now, and after the prefix what each next key does. Where they do not all fit, '…'
+// opens the whole list (key-list.ts).
 import { useTerminalDimensions } from '@opentui/react';
 import type { ReactNode } from 'react';
 import { fitStatus, hintsOf, keyLabel, type Hint, type KeyStore } from './key-store';
@@ -18,9 +19,34 @@ export interface StatusLineProps {
   /** Where the keyboard is. */
   readonly area: string;
   readonly update: Update | null;
+  /** A click on the '…' of the keys there is no room for. */
+  readonly onMore?: (() => void) | undefined;
 }
 
-export function StatusLine({ keys, prefixKey, after, area, update }: StatusLineProps): ReactNode {
+/** The keys that fit, and '…' for the rest. */
+function Keys({ shown, onMore }: Readonly<{ shown: readonly Hint[]; onMore: (() => void) | undefined }>): ReactNode {
+  const theme = useTheme();
+  const cut = shown.at(-1)?.keys === '…';
+  return (
+    <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row" overflow="hidden">
+      <text flexShrink={1} wrapMode="none" truncate fg={theme.muted}>
+        {(cut ? shown.slice(0, -1) : shown).map((hint) => (
+          <span key={hint.label}>
+            {'  '}
+            <span fg={theme.text}>{hint.keys}</span> {hint.label}
+          </span>
+        ))}
+      </text>
+      {cut ? (
+        <box flexShrink={0} onMouseDown={onMore}>
+          <text fg={theme.text}>{'  …'}</text>
+        </box>
+      ) : null}
+    </box>
+  );
+}
+
+export function StatusLine({ keys, prefixKey, after, area, update, onMore }: StatusLineProps): ReactNode {
   const theme = useTheme();
   const hints = hintsOf(useStore(keys.shown));
   const { width } = useTerminalDimensions();
@@ -36,16 +62,7 @@ export function StatusLine({ keys, prefixKey, after, area, update }: StatusLineP
       <text flexShrink={0} fg={theme.selectedText} bg={theme.selected}>
         {where}
       </text>
-      <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden">
-        <text wrapMode="none" truncate fg={theme.muted}>
-          {shown.map((hint) => (
-            <span key={hint.label}>
-              {'  '}
-              <span fg={theme.text}>{hint.keys}</span> {hint.label}
-            </span>
-          ))}
-        </text>
-      </box>
+      <Keys shown={shown} onMore={onMore} />
       {chips.map(([id, chip]) => (
         <box key={id} flexShrink={0} onMouseDown={chip.press}>
           <text fg={theme.warning}>{` ${chip.text} `}</text>

@@ -3,6 +3,7 @@
 // The lists, tables, tabs and the other parts a view is made of, drawn on OpenTUI's test renderer.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { assertInOrder } from '../support/in-order';
 import { useState, type ReactNode } from 'react';
 import { List, type ListRow } from '../../src/ui/list';
 import { Split } from '../../src/ui/split';
@@ -156,6 +157,31 @@ test('the selection follows its item when the list changes, and a view may keep 
   await screen.press('/');
   await screen.type('extra');
   assert.doesNotMatch(await screen.frame(), /Nothing matches/);
+  await screen.destroy();
+});
+
+test('a row gives its detail the room its title leaves, and its title the room the detail leaves', async () => {
+  const rows: readonly ListRow[] = [
+    { title: 'Short', detail: 'd'.repeat(44) },
+    { title: 't'.repeat(44), detail: 'brief' },
+    { title: 'T'.repeat(80), detail: 'D'.repeat(90) },
+  ];
+  const screen = await draw(<List items={rows} keyOf={(row) => row.title} row={(row) => row} focused />);
+  const [short = '', long = '', both = ''] = (await screen.frame()).split('\n');
+  assert.match(short, /Short +d{44}/);
+  assert.match(long, /t{44} +brief/);
+  // Neither fits: each has half of the row.
+  assertInOrder(both, 'T'.repeat(29), 'D'.repeat(8));
+  assert.match(both, /\.\.\./);
+  await screen.destroy();
+});
+
+test('a title of wide characters is measured by the columns it takes, not by how many they are', async () => {
+  // 20 characters over 40 columns, beside 25 over 25: both fit in the row.
+  const rows: readonly ListRow[] = [{ title: '漢'.repeat(20), detail: 'd'.repeat(25) }];
+  const screen = await draw(<List items={rows} keyOf={(row) => row.title} row={(row) => row} focused />, { width: 80, height: 4 });
+  const [line = ''] = (await screen.frame()).split('\n');
+  assert.ok(line.replaceAll(' ', '').includes(`${'漢'.repeat(20)}${'d'.repeat(25)}`), line);
   await screen.destroy();
 });
 

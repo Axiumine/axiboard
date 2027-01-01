@@ -31,6 +31,9 @@ test('an agent not approved says so, offers no session, and y approves it', asyn
   await screen.press('s', 'return');
   assert.equal(screen.place().viewId, 'agents.page');
   await screen.press('y');
+  assert.match(await screen.frame(), /Approve this agent\? Enter allows it, any other key goes back/);
+  assert.deepEqual(link.callsOf('approve-agent-profile'), []);
+  await screen.press('return');
   assert.deepEqual(link.callsOf('approve-agent-profile'), [['a1']]);
 });
 

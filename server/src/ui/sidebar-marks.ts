@@ -8,6 +8,7 @@ import type { GroupMode } from '@axiboard/shared/drawer-groups';
 import type { ContextUsage } from '@axiboard/shared/remote/dto';
 import { launchChip, launcherOf, type launchIndex } from '@axiboard/shared/session-launches';
 import { mainPullRequest, pullRequestShort, type SessionPullRequest } from '@axiboard/shared/session-next-step';
+import type { SessionOrigin } from '@axiboard/shared/session-origin';
 import type { Session } from '@axiboard/shared/session-rows';
 import { starTintColor } from '@axiboard/shared/star-tints';
 import type { Tone } from './tone';
@@ -21,7 +22,7 @@ export interface RowMarks {
   /** The colour of the pin's star, for a pinned session. */
   readonly pin?: string | undefined;
   /**
-   * ◇ agent, ◷ scheduled task, ↳ started by a session, an app or a phone, ↪ continues another one, "⇢ 2" started two;
+   * ◇ agent, ◷ scheduled task, ↳ started by a session, an app, a phone or the voice, ↪ continues another one, "⇢ 2" started two;
    * then its pull request ("#7") and ⇆ for a file another running session changed too.
    */
   readonly flags?: string | undefined;
@@ -84,11 +85,14 @@ export function contextMark(usage: ContextUsage): ContextMark {
   return { text: `${share}%`, tone: WARNINGS[contextLevel(share)] ?? 'muted' };
 }
 
+/** Where this interface is: a session the user started here is marked no more than one of the desktop's window. */
+export const HERE: SessionOrigin = 'terminal';
+
 /** The desktop's launch chip in a mark: who started it, else what it continues, else how many it started. */
 function startedMark(session: Session, { launches, continued }: MarkFacts): string {
   const started = !!launcherOf(session, launches) || !!session.launchedFrom;
   if (!started && continued) return '↪';
-  const chip = launchChip(session, launches) ?? '';
+  const chip = launchChip(session, launches, HERE) ?? '';
   return chip.startsWith('↳') ? '↳' : chip;
 }
 

@@ -95,7 +95,7 @@ async function lastWord({ dialogs, change }: ActionsContext, environments: strin
   const comment = await dialogs.prompt({ title: 'Leave a comment (empty sends none)', multiline: true });
   if (comment === null) return null;
   const yes = state === 'approved' ? 'Approve and deploy' : 'Reject';
-  return (await dialogs.confirm({ title: `${yes}?`, text: environments, yes, danger: true })) ? comment.trim() : null;
+  return (await dialogs.confirm({ title: `${yes}?`, text: environments, yes, danger: true, allows: state === 'approved' })) ? comment.trim() : null;
 }
 
 /** Approve and deploy, or reject, the environments the account may review. */

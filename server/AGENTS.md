@@ -32,7 +32,7 @@ The build writes `dist/`, laid out as the desktop app is, so that `src/main/app-
 - Keys go through `useKeys`, never through `useKeyboard` in a view. `ctrl+]` is the shell's prefix: no view takes it. Everything works with the keyboard alone; the mouse is a help.
 - What cannot be undone asks first, with `dialogs.confirm({ danger: true })`, in the words the phone app uses.
 - Colours come from the theme (`src/ui/theme.ts`, from `shared/src/app-themes`), never written in a view. A state is never told by colour alone.
-- Nothing writes to stdout or stderr while the interface is up: the screen is OpenTUI's. The log is a file. The one exception is the bell of an alert (`ui/alerts.ts`).
+- Nothing writes to stdout or stderr while the interface is up: the screen is OpenTUI's. The log is a file. The one exception is an alert (`ui/alerts.ts`): its bell and, inside tmux, its notification.
 - Never `process.exit()` with the renderer alive: `renderer.destroy()` first.
 - OpenTUI is pinned to an exact version. Its documentation is https://opentui.com/docs/ and `node_modules/@opentui/*/*.d.ts`; older guides that say "Bun only" are wrong for this version.
 - Relative imports, `import type` for types, no enums or namespaces, as in the root. Shared modules: `@axiboard/shared/<module>`.

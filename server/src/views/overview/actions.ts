@@ -22,6 +22,8 @@ export interface ActionContext extends OpenContext {
 /** Where an action comes from: the question to ask before it, and what its widget reads. */
 export interface Origin {
   readonly button?: RowButton | undefined;
+  /** What the line asks: a permission allowed from a list of buttons is read once more first. */
+  readonly asks?: string | undefined;
   readonly sources: readonly SourceName[];
 }
 
@@ -129,7 +131,7 @@ const handle = <K extends keyof ActionMap>(op: K, action: ActionMap[K], { contex
 async function isWanted({ shell }: ActionContext, button: RowButton | undefined): Promise<boolean> {
   if (!button?.confirm) return true;
   const [title = '', ...rest] = button.confirm.split('\n');
-  return shell.dialogs.confirm({ title, text: rest.join('\n').trim() || title, yes: button.label, danger: true });
+  return shell.dialogs.confirm({ title, text: rest.join('\n').trim() || title, yes: button.label, danger: true, allows: button.action.op === 'answer-confirmation' || button.action.op === 'answer-permission' });
 }
 
 async function perform(context: ActionContext, action: Action, origin: Origin): Promise<void> {
@@ -143,9 +145,12 @@ export async function runAction(context: ActionContext, action: Action, origin: 
   await attempt(context.shell.dialogs, () => perform(context, action, origin));
 }
 
+/** The list of buttons hides the line: what a permission is for is shown again before its yes. */
+const withQuestion = (button: RowButton, asks: string | undefined): RowButton => (button.action.op === 'answer-permission' && button.action.yes ? { ...button, confirm: ['Allow this?', asks].join('\n') } : button);
+
 /** The buttons of a line: the only one is pressed, more are picked from. */
 export async function pressButtons(context: ActionContext, buttons: readonly RowButton[], origin: Origin): Promise<void> {
   const picked = buttons.length === 1 ? buttons[0]?.label : await context.shell.dialogs.pick({ title: 'Which one?', choices: buttons.map((one) => ({ id: one.label, title: one.label })) });
   const button = buttons.find((one) => one.label === picked);
-  if (button) await runAction(context, button.action, { ...origin, button });
+  if (button) await runAction(context, button.action, { ...origin, button: withQuestion(button, origin.asks) });
 }

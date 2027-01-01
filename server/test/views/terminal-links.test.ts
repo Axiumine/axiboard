@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { isList } from '@axiboard/shared/is-record';
 import { linksIn, trimmed } from '../../src/views/terminal/link-model';
 import { contextOf, targetsOf } from '../../src/views/terminal/link-targets';
-import { createOutputMarks } from '../../src/views/terminal/output-marks';
+import { createOutputMarks, MOST_COPIED } from '../../src/views/terminal/output-marks';
 import type { Line } from '../../src/views/terminal/scrollback';
 import { createFakeLink } from '../support/fake-link';
 
@@ -122,4 +122,31 @@ test('more files than one call takes are asked in pieces', async () => {
     link.callsOf('resolve-terminal-files').map(([asked]) => (isList(asked) ? asked.length : 0)),
     [32, 8],
   );
+});
+
+const encoded = (text: string): string => Buffer.from(text).toString('base64');
+
+test('a copy is taken however it is cut, and only as it is written', () => {
+  const copied: string[] = [];
+  const marks = createOutputMarks((text) => copied.push(text));
+  const long = 'tide '.repeat(3000);
+  const copy = `a \u001b]52;c;${encoded(long)}\u001b\\ b`;
+  // Cut inside its start, in the middle, and between the two characters of its end.
+  for (const piece of [copy.slice(0, 4), copy.slice(4, 5000), copy.slice(5000, 9000), copy.slice(9000, -3), copy.slice(-3, -2), copy.slice(-2)]) marks.write(piece);
+  assert.deepEqual(copied, [long]);
+  // What was written before is not copied again.
+  marks.replay(`\u001b]52;c;${encoded('old')}\u0007`);
+  assert.deepEqual(copied, [long]);
+});
+
+test('a question, what is not base64 and what is too long are no copy', () => {
+  const copied: string[] = [];
+  const marks = createOutputMarks((text) => copied.push(text));
+  marks.write('\u001b]52;c;?\u0007\u001b]52;c;\u0007\u001b]52;c;@@@\u0007');
+  marks.write(`\u001b]52;${'A'.repeat(MOST_COPIED + 1)}\u0007`);
+  // One that never ends is let go, and what follows is read again.
+  marks.write(`\u001b]52;c;${'A'.repeat(MOST_COPIED)}`);
+  marks.write('AAAA');
+  marks.write(`\u001b]52;c;${encoded('next')}\u0007`);
+  assert.deepEqual(copied, ['next']);
 });

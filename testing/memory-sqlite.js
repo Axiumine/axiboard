@@ -12,26 +12,30 @@ const { DatabaseSync } = require('node:sqlite');
  */
 const standsIn = (/** @type {unknown} */ value) => !!value && typeof value === 'object' && 'exec' in value && 'prepare' in value && 'transaction' in value;
 
-function memoryDatabase() {
-  const db = new DatabaseSync(':memory:', { allowUnknownNamedParameters: true });
+/** `fn` as a transaction that begins with `begin`; one inside another is a savepoint, as better-sqlite3 has it. */
+function transactionOf(/** @type {DatabaseSync} */ db, /** @type {string} */ begin, /** @type {(...args: unknown[]) => unknown} */ fn) {
+  return (/** @type {unknown[]} */ ...args) => {
+    const [start, commit, undo] = db.isTransaction ? ['SAVEPOINT inner_one', 'RELEASE inner_one', 'ROLLBACK TO inner_one; RELEASE inner_one'] : [begin, 'COMMIT', 'ROLLBACK'];
+    db.exec(start);
+    try {
+      const result = fn(...args);
+      db.exec(commit);
+      return result;
+    } catch (err) {
+      db.exec(undo);
+      throw err;
+    }
+  };
+}
+
+/** In memory; a `file` is for a test that opens a second connection to it. */
+function memoryDatabase(file = ':memory:') {
+  const db = new DatabaseSync(file, { allowUnknownNamedParameters: true });
   const memory = {
+    close: () => db.close(),
     exec: (/** @type {string} */ sql) => db.exec(sql),
     prepare: (/** @type {string} */ sql) => db.prepare(sql),
-    transaction:
-      (/** @type {(...args: unknown[]) => unknown} */ fn) =>
-      (/** @type {unknown[]} */ ...args) => {
-        // One inside another is a savepoint, as better-sqlite3 has it.
-        const [begin, commit, undo] = db.isTransaction ? ['SAVEPOINT inner_one', 'RELEASE inner_one', 'ROLLBACK TO inner_one; RELEASE inner_one'] : ['BEGIN', 'COMMIT', 'ROLLBACK'];
-        db.exec(begin);
-        try {
-          const result = fn(...args);
-          db.exec(commit);
-          return result;
-        } catch (err) {
-          db.exec(undo);
-          throw err;
-        }
-      },
+    transaction: (/** @type {(...args: unknown[]) => unknown} */ fn) => Object.assign(transactionOf(db, 'BEGIN', fn), { immediate: transactionOf(db, 'BEGIN IMMEDIATE', fn) }),
   };
   if (!standsIn(memory)) throw new TypeError('the stand-in lacks a part of the database');
   return memory;

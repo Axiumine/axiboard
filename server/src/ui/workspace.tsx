@@ -12,6 +12,7 @@ import { UnsavedContext, useKeys } from './hooks';
 import { useLiveSessions, type LiveSessions } from './live-sessions';
 import { completeTarget } from './complete-target';
 import { useEscapeBack } from './escape-back';
+import { useKeyList } from './key-list';
 import { MainArea } from './main-area';
 import { Palette } from './palette';
 import { commandsOf, offeredRows, type Command } from './palette-model';
@@ -165,7 +166,8 @@ export function Workspace(props: WorkspaceProps): ReactNode {
     side.resort();
     data.reload();
   };
-  const shell = useShellActions({ places, quit: props.quit, openPalette: () => setPalette(true), reload, update });
+  const listKeys = useKeyList(hosts.keys, !asked && !palette);
+  const shell = useShellActions({ places, quit: props.quit, openPalette: () => setPalette(true), listKeys, reload, update });
   const list = useCommandList(shell.commands);
   // After the shell's own: the palette lists them in this order.
   const size = useSidebarSize(shell);
@@ -187,7 +189,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
       <Panes data={data} places={places} shell={shell} side={side} size={size} />
       <Fronts views={views} target={places.target} data={data} />
       <StatusBar data={data} front={places.target.sessionId} hidden={shell.zoomed} onOpen={(viewId) => places.open(viewId, {})} />
-      <StatusLine keys={hosts.keys} prefixKey={prefixKey} after={waiting ? prefixHints(list.ids, list.shortcuts) : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} update={update} />
+      <StatusLine keys={hosts.keys} onMore={listKeys} prefixKey={prefixKey} after={waiting ? prefixHints(list.ids, list.shortcuts) : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} update={update} />
       {palette ? <Palette commands={commandsOf({ views, target: places.target, data, open: places.open, actions: [...offeredRows(list.commands, list.shortcuts, prefixKey), ...agentCommands] })} recent={recent} onDone={done} /> : null}
     </box>
   );

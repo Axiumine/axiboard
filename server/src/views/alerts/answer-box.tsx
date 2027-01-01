@@ -30,16 +30,16 @@ function useGive(id: string, close: () => void): (yes: boolean) => void {
   };
 }
 
-function answerKeys(may: boolean, give: (yes: boolean) => void): KeyBinding[] {
+function answerKeys({ may, prepared }: ReturnType<typeof useAllowing>, give: (yes: boolean) => void): KeyBinding[] {
   const no: KeyBinding = { key: 'n', label: "don't allow", run: () => give(false) };
-  return may ? [no, { key: 'y', label: 'allow', run: () => give(true) }] : [no];
+  return may ? [no, { key: 'y', label: 'allow', run: () => prepared.prepare('Allow it?', () => give(true)) }] : [no];
 }
 
 export function AnswerBox({ close }: Readonly<{ close: () => void }>): ReactNode {
   const screen = useTerminalDimensions();
   const [at, setAt] = useState(0);
   const { loaded, list, question, id } = useQuestions(at);
-  const allowing = useAllowing(id);
+  const allowing = useAllowing(id, true);
   // Answered elsewhere, or out of time: there is nothing left to answer.
   const empty = loaded.data?.length === 0;
   useEffect(() => {
@@ -48,7 +48,7 @@ export function AnswerBox({ close }: Readonly<{ close: () => void }>): ReactNode
   const give = useGive(id, close);
   const keys: KeyBinding[] = [{ key: 'escape', label: 'later', run: close }];
   if (list.length > 1) keys.push({ key: 'tab', label: 'next question', run: () => setAt(at + 1) });
-  if (question) keys.push(...answerKeys(allowing.may, give));
+  if (question) keys.push(...answerKeys(allowing, give));
   useKeys(true, keys);
   const count = list.length > 1 ? ` (1 of ${list.length})` : '';
   return (

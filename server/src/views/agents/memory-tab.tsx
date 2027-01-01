@@ -7,6 +7,7 @@ import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message, State } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
+import { usePrepared, type Yes } from '../../ui/prepared';
 import { ask, CHANGES } from './data';
 import { Detail } from './detail';
 import { addMemory, decideMemory, editMemory, pinMemory, removeMemory } from './memory-actions';
@@ -25,11 +26,12 @@ function entryKeys(deps: Deps, entry: AgentMemory, read: () => void): KeyBinding
   ];
 }
 
-function decideKeys(deps: Deps, entry: AgentMemory, close: () => void): KeyBinding[] {
+function decideKeys(deps: Deps, entry: AgentMemory, { close, prepared }: { close: () => void; prepared: Yes }): KeyBinding[] {
   if (entry.state !== 'proposed') return [];
   const decide = (accept: boolean) => (): void => void decideMemory(deps, entry, accept).then(close);
   return [
-    { key: 'a', label: 'accept', run: decide(true) },
+    // It is given to sessions: "a" and then Enter.
+    { key: 'a', label: 'accept', run: () => prepared.prepare('Accept this memory?', decide(true)) },
     { key: 'r', label: 'reject', run: decide(false) },
   ];
 }
@@ -48,10 +50,11 @@ function Entries({ memory, deps, agentId, focused }: Readonly<{ memory: Memory; 
   const entries = proposalsFirst(memory.entries);
   const current = entries.find((one) => one.id === selected) ?? entries[0];
   const read = entries.find((one) => one.id === reading);
+  const prepared = usePrepared(read ? `${read.id}\n${read.text}` : '', focused && read !== undefined);
   const add: KeyBinding = { key: 'n', label: 'new', run: () => void addMemory(deps, agentId, projects) };
   useKeys(focused && !read, [add, ...(current ? entryKeys(deps, current, () => setReading(current.id)) : [])]);
   const close = (): void => setReading(null);
-  if (read) return <Detail title={read.state === 'proposed' ? 'Proposed: not used until you accept it' : 'Memory'} text={memoryText(read, entries)} focused={focused} close={close} keys={decideKeys(deps, read, close)} />;
+  if (read) return <Detail title={read.state === 'proposed' ? 'Proposed: not used until you accept it' : 'Memory'} text={memoryText(read, entries)} focused={focused} close={close} keys={decideKeys(deps, read, { close, prepared })} prepared={prepared} />;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`${memory.used} of ${memory.budget} characters are given to a new session`} />

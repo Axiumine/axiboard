@@ -47,7 +47,7 @@ function useQueueKeys({ projectId, state, queue, focused, dashboard }: Asked): v
   const { dialogs, link } = useShell();
   const approve = async (): Promise<void> => {
     const pending = pendingOf(state.items);
-    if (await dialogs.confirm({ title: `Approve and land on ${state.target ?? ''}`, text: approvalText(pending), yes: 'Approve', danger: true })) await queue.act({ op: 'approve', entryIds: pending.map((item) => item.id) }, 'Approved.');
+    if (await dialogs.confirm({ title: `Approve and land on ${state.target ?? ''}`, text: approvalText(pending), yes: 'Approve', danger: true, allows: true })) await queue.act({ op: 'approve', entryIds: pending.map((item) => item.id) }, 'Approved.');
   };
   const turnOff = async (): Promise<void> => {
     if (!(await dialogs.confirm({ title: 'Turn off', text: turnOffQuestion(state), yes: 'Turn off', danger: true }))) return;

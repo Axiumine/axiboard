@@ -35,6 +35,7 @@ const NAMES = [
   { id: 'narrower-sidebar', title: 'Narrower side bar', where: 'everywhere', key: '-', hint: 'side width' },
   { id: 'wider-sidebar', title: 'Wider side bar', where: 'everywhere', key: '=', hint: 'side width' },
   { id: 'shortcuts', title: 'Keys and shortcuts…', where: 'everywhere', key: 'h', hint: 'keys' },
+  { id: 'view-keys', title: 'Keys of this view…', where: 'everywhere', key: '?', hint: 'view keys' },
   { id: 'reload', title: 'Read projects and sessions again', where: 'everywhere' },
   { id: 'answer-question', title: "Answer Axiboard's question", where: 'everywhere', key: '.', hint: 'answer' },
   { id: 'answer-window', title: 'Answer the window that asks to come in', where: 'everywhere', key: ';', hint: 'window' },

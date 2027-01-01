@@ -3,7 +3,7 @@
 // The files open beside each terminal, kept over a restart, as the desktop's panel keeps its tabs.
 import { isList, isRecord } from '@axiboard/shared/is-record';
 import { useContext, useEffect } from 'react';
-import { sessionShows, showsOf, type Shows } from '../../ui/agent-shows';
+import { NONE, sessionShows, showsOf, type Shows } from '../../ui/agent-shows';
 import { useShell } from '../../ui/hooks';
 import { preference, PreferencesContext } from '../../ui/preferences';
 
@@ -29,7 +29,7 @@ export const PANEL_TABS = preference<Tabbed>('panel.tabs', {}, (stored) => (isRe
 
 /** What is shown by now wins over what was kept. */
 function restored(shows: Shows, kept: Tabbed): Shows {
-  const opened = Object.entries(kept).map(([id, { files, active, closed }]) => [id, { files: files.map((filePath) => ({ filePath })), active, asked: null, closed }] as const);
+  const opened = Object.entries(kept).map(([id, { files, active, closed }]) => [id, { ...NONE, files: files.map((filePath) => ({ filePath })), active, closed }] as const);
   return { ...shows, sessions: { ...Object.fromEntries(opened), ...shows.sessions } };
 }
 

@@ -8,6 +8,7 @@ import { useState, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { State } from '../../ui/kit';
+import type { Yes } from '../../ui/prepared';
 import { ask, CHANGES } from './data';
 import { Detail } from './detail';
 import { asWritten, filesOf, skillText } from './skills-model';
@@ -30,9 +31,11 @@ export interface ReadSkillProps {
   readonly focused: boolean;
   readonly close: () => void;
   readonly keys: readonly KeyBinding[];
+  /** The accept that waits for Enter. */
+  readonly prepared: Yes;
 }
 
-export function ReadSkill({ skill, focused, close, keys }: ReadSkillProps): ReactNode {
+export function ReadSkill({ skill, focused, close, keys, prepared }: ReadSkillProps): ReactNode {
   const { dialogs } = useShell();
   const [file, setFile] = useState<string | null>(null);
   const files = filesOf(skill);
@@ -42,5 +45,5 @@ export function ReadSkill({ skill, focused, close, keys }: ReadSkillProps): Reac
   };
   if (file !== null) return <SkillFile skill={skill} path={file} focused={focused} close={() => setFile(null)} />;
   const own: KeyBinding[] = files.length ? [{ key: 'f', label: 'files', run: () => void pick() }] : [];
-  return <Detail title={skill.proposal ? 'Proposed: not used until you accept it' : skill.name} text={skillText(skill)} focused={focused} close={close} keys={[...keys, ...own]} />;
+  return <Detail title={skill.proposal ? 'Proposed: not used until you accept it' : skill.name} text={skillText(skill)} focused={focused} close={close} keys={[...keys, ...own]} prepared={prepared} />;
 }

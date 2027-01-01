@@ -14,6 +14,7 @@ import { askSplit } from '../terminal/pane-split';
 import type { SplitDirection } from '../../ui/pane-commands';
 import { docking, splitInDock, undocking } from './dock';
 import { askPage, resorts } from './filters';
+import { cardChosen } from './holding';
 import { redraw, resort, resumedOnPage, startedOnPage, type PageState } from './memory';
 import { runningCards, type Card, type Shown } from './model';
 import { foundBy } from './search';
@@ -25,7 +26,11 @@ export interface PageContext {
   readonly overview: Overview;
 }
 
-const put = ({ overview }: PageContext, part: Partial<PageState>): void => overview.page.state.set((was) => ({ ...was, ...part }));
+function put({ overview, shell }: PageContext, part: Partial<PageState>): void {
+  // One put in front by hand: keys held for a new session are not for it.
+  if (typeof part.front === 'string') cardChosen(shell.link, part.front);
+  overview.page.state.set((was) => ({ ...was, ...part }));
+}
 
 export const select = (context: PageContext, key: string): void => put(context, { front: key });
 

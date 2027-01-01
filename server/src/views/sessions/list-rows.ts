@@ -14,6 +14,7 @@ import { starTintColor } from '@axiboard/shared/star-tints';
 import { formatBytes } from '@axiboard/shared/usage-chart';
 import { fitParts, type Part } from '../../ui/fit-parts';
 import type { ListRow, Tone } from '../../ui/kit';
+import { HERE } from '../../ui/sidebar-marks';
 import { STATE_MARKS } from '../../ui/sidebar-model';
 import type { ListFacts, SessionRowItem } from './list-model';
 
@@ -26,7 +27,7 @@ const said = (id: string, keep: number, text: string): Part => ({ id, keep, text
 function chipOf(session: Session, { launches, extras }: ListFacts): string {
   const started = !!launcherOf(session, launches) || !!session.launchedFrom;
   if (!started && extras?.continued.has(session.sessionId)) return 'Continued';
-  return launchChip(session, launches) ?? '';
+  return launchChip(session, launches, HERE) ?? '';
 }
 
 /** The marks after the name: agent, quiet, pull request, set aside, who started it, archived, scheduled. */

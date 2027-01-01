@@ -9,7 +9,7 @@ const { createSessionLauncher } = require(srcPaths.file('remote-launch'));
 const { postCreatePrefix } = require(srcPaths.file('worktree-setup'));
 
 /** A launcher over a recorded openTerminal and a small session cache. */
-function setup({ active = new Map(), openResult = { ok: true } } = {}) {
+function setup({ active = new Map(), openResult = { ok: true }, settings = { permissionMode: 'acceptEdits', model: 'opus', mcpEmulation: true, unrelated: 'x' } } = {}) {
   const opened = [];
   const launched = [];
   const launcher = createSessionLauncher({
@@ -17,7 +17,7 @@ function setup({ active = new Map(), openResult = { ok: true } } = {}) {
       opened.push(args);
       return openResult;
     },
-    effectiveSettings: () => ({ permissionMode: 'acceptEdits', model: 'opus', mcpEmulation: true, unrelated: 'x' }),
+    effectiveSettings: () => settings,
     sessionConfig,
     getCachedSession: (id) =>
       ({
@@ -47,6 +47,30 @@ test('a new session gets a fresh id, the folder defaults and its project', async
   assert.equal(options.mcpEmulation, false, 'no IDE diff waiting on the desktop');
   assert.equal(options.unattended, true, 'no question about trusting folders waiting on the desktop');
   assert.deepEqual(launched, [result.sessionId]);
+});
+
+test("a session started at Axiboard Server's interface gets the IDE as the settings say; a phone's and an agent's never", async () => {
+  const starts = [
+    { mode: 'new', projectPath: '/p/app' },
+    { mode: 'resume', sessionId: 'claude-1' },
+    { mode: 'fork', sessionId: 'claude-1' },
+  ];
+  // What the client says of it in its options does not count.
+  starts.push({ mode: 'new', projectPath: '/p/app', options: { mcpEmulation: false, unattended: false } });
+  const emulated = async (settings, trusted) => {
+    const { launcher, opened } = setup({ settings });
+    for (const spec of starts) await launcher.launch(spec, trusted);
+    assert.ok(
+      opened.every((call) => call[3].unattended === true),
+      "Claude's own question about the folders, whoever starts it",
+    );
+    return opened.map((call) => call[3].mcpEmulation);
+  };
+  assert.deepEqual(await emulated({ mcpEmulation: true }, { origin: 'terminal' }), [true, true, true, true]);
+  assert.deepEqual(await emulated({ mcpEmulation: false }, { origin: 'terminal' }), [false, false, false, false]);
+  assert.deepEqual(await emulated(null, { origin: 'terminal' }), [false, false, false, false]);
+  assert.deepEqual(await emulated({ mcpEmulation: true }, { origin: 'phone' }), [false, false, false, false]);
+  assert.deepEqual(await emulated({ mcpEmulation: true }, { launch: { launchedBy: 'another' } }), [false, false, false, false]);
 });
 
 test('where the user starts a session from is said by the main process alone, and only of a new one', async () => {
@@ -144,6 +168,27 @@ test('running a schedule now starts it as the window does, with its own options'
   assert.equal(options.permissionMode, 'acceptEdits');
   assert.deepEqual([options.initialPrompt, options.scheduleId, options.projectId, options.trackId], ['Check the build', 'nightly', 'proj', 't1']);
   assert.deepEqual(await launcher.runSchedule('missing'), { error: 'Schedule not found' });
+});
+
+test("Run now at Axiboard Server's interface gets the IDE as the window's does: a task's own no stands", async () => {
+  const opened = [];
+  const launcher = createSessionLauncher({
+    openTerminal: async (...args) => {
+      opened.push(args);
+      return { ok: true };
+    },
+    effectiveSettings: () => ({ mcpEmulation: true }),
+    sessionConfig,
+    getCachedSession: () => null,
+    activeSessions: new Map(),
+    resolveScheduleLaunch: (id) => ({ schedule: { id, sessionConfig: id === 'imported' ? { claude: { mcpEmulation: false } } : {} }, target: { projectPath: '/p/app' } }),
+  });
+  await launcher.runSchedule('imported', { origin: 'terminal' });
+  await launcher.runSchedule('nightly', { origin: 'terminal' });
+  assert.deepEqual(
+    opened.map((call) => call[3].mcpEmulation),
+    [false, true],
+  );
 });
 
 test('a trusted caller sets the launch, a phone cannot', async () => {

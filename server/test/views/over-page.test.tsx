@@ -91,6 +91,9 @@ test('a question comes by itself, takes no key, and is answered in its box after
   assert.match(await screen.frame(), /Stop it\?/);
   await screen.run(() => wait(1100));
   await screen.press('y');
+  assert.match(await screen.frame(), /Allow it\? Enter allows it, any other key goes back/);
+  assert.equal(link.callsOf('answer-confirmation').length, 0);
+  await screen.press('return');
   assert.deepEqual(link.callsOf('answer-confirmation'), [['c2', true]]);
   assert.equal(hosts.stores.waiting.box.get(), null);
   await command('answer-question');

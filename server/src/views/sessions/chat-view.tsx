@@ -9,6 +9,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useCopy } from '../../ui/clipboard';
 import { useShell } from '../../ui/hooks';
+import { Prepared, usePrepared } from '../../ui/prepared';
 import { Scroll } from '../../ui/scroll';
 import { Message } from '../../ui/state';
 import { sessionOf } from '../../ui/target';
@@ -41,6 +42,19 @@ interface Asking {
   readonly focused: boolean;
 }
 
+/** Whether the message box is written; `typing` says it at once, to the keys that come before the box is drawn. */
+function useWriting(writable: boolean) {
+  const [wanted, setWanted] = useState(false);
+  const writing = wanted && writable;
+  const typing = useRef(false);
+  typing.current = writing;
+  const write = (): void => {
+    typing.current = writable;
+    setWanted(true);
+  };
+  return { writing, typing, write, stopWriting: () => setWanted(false) };
+}
+
 /** All the chat holds while it is on screen, whatever stands over it. */
 function useChat({ sessionId, focused }: Asking) {
   const { link, dialogs, navigation } = useShell();
@@ -57,18 +71,23 @@ function useChat({ sessionId, focused }: Asking) {
   const selection = useSelection(blocks, box);
   const { call, look } = useAsked(sessionId, session.waits);
   const [over, show] = useState<Over | null>(null);
-  const [wanted, setWanted] = useState(false);
   const front = focused && !over;
-  const writing = wanted && session.writable;
+  const { writing, typing, write, stopWriting } = useWriting(session.writable);
   // The requests as they were written: their list has each on one line.
   const sent = reading.items.flatMap((item) => ((item.kind === 'user' || item.kind === 'command') && isPrompt(item) && item.text ? [item.text] : []));
   // Read when it is typed: the same object all along, which says what the session is by then.
   const into = useRef({ current: sessionId, cli: session.cli }).current;
   Object.assign(into, { current: sessionId, cli: session.cli });
-  const composer = useComposer({ sessionId, into, session: session.kind, folders: session.folders, sent, working: session.busy, suggesting: session.suggestions, attaching: session.attachments, focused: front, writing, stopWriting: () => setWanted(false) });
+  const composer = useComposer({ sessionId, into, session: session.kind, folders: session.folders, sent, working: session.busy, suggesting: session.suggestions, attaching: session.attachments, focused: front, writing, stopWriting });
   const tools: BlockTools = { link, dialogs, navigation, sessionId, copy, show, unfold: choices.unfold, opened: choices.opened };
-  const write = (): void => setWanted(true);
-  return { sessionId, reading, session, choices, now, rows, blocks, prompts, box, selection, call, look, over, show, writing, write, composer, tools };
+  // The plan that waits for a yes: a permission asked meanwhile comes first.
+  const plan = usePrepared(`${sessionId}\n${openPrompt(rows)?.id ?? ''}`, front && !writing && call === null);
+  const approve = (give: () => void): void => {
+    // The plan is the last thing said: in sight while Enter is waited for.
+    box.current?.scrollTo(box.current.scrollHeight);
+    plan.prepare('Approve the plan above?', give);
+  };
+  return { sessionId, reading, session, choices, now, rows, blocks, prompts, box, selection, call, look, over, show, writing, typing, write, composer, tools, plan, approve };
 }
 
 /** The keys while the conversation is read: not while the box is written, nor under what stands over it. */
@@ -86,6 +105,7 @@ function useReadKeys(chat: ReturnType<typeof useChat>, focused: boolean): void {
     asked: chat.call !== null,
     draft: composer.text,
     write: chat.write,
+    approve: chat.approve,
     attach: composer.attach,
     stop: composer.stop,
     choices,
@@ -117,7 +137,9 @@ export function ChatView({ target, focused, below }: ViewProps & { readonly belo
         ))}
       </Scroll>
       <StateStrip state={session.live} cli={session.cli} waits={session.waits} shown={call !== null || openPrompt(chat.rows) !== null} writing={writing} now={chat.now} stop={() => void composer.stop()} />
-      {call ? <PermissionAsk key={call.callId} sessionId={sessionId} call={call} focused={focused} look={chat.look} /> : null}
+      {call ? <PermissionAsk key={call.callId} sessionId={sessionId} call={call} focused={focused} typing={chat.typing} look={chat.look} /> : null}
+      <Prepared yes={chat.plan} />
+      {writing && session.waits ? <Message text={`${session.cli} is asking: what you write is kept, and can be sent once that is answered.`} tone="warning" /> : null}
       {session.writable ? <ComposerBox composer={composer} cli={session.cli} focused={focused} writing={writing} attachments={session.attachments} onPress={chat.write} /> : null}
       {below}
     </box>

@@ -119,9 +119,11 @@ class InstallerStore implements InstallerStoreLike {
 
   /** Adds entries already checked against the list (common/installers/list-file.ts). */
   addAll(entries: readonly InstallerFields[]): void {
-    this.#db.transaction(() => {
-      for (const fields of entries) this.#write(this.#newId(), fields, this.list());
-    })();
+    this.#db
+      .transaction(() => {
+        for (const fields of entries) this.#write(this.#newId(), fields, this.list());
+      })
+      .immediate(); // it reads before it writes
   }
 
   /** Deletes an entry and what is known of its last run. One of the app's leaves a row that says so. */

@@ -89,8 +89,21 @@ export function startedOnPage(preferences: Preferences, scope: string, sessionId
   resumedOnPage(preferences, scope, sessionId);
 }
 
+/** Its card did not come: the front goes back to a card there is. */
+export function awaitNoLonger(preferences: Preferences, sessionId: string): void {
+  for (const page of pagesOf(preferences).values()) if (page.places.pending.delete(sessionId)) redraw(page);
+}
+
+/** The squad started from a page of cards stays on it, its lead in front. */
+export function squadStarted(preferences: Preferences, scope: string, sessions: readonly string[]): void {
+  // The last one said is the one in front.
+  for (const sessionId of sessions.toReversed()) startedOnPage(preferences, scope, sessionId);
+}
+
 /** The sessions being restarted (the session's menu): their end is not for good. */
 const restarting = new Set<string>();
+
+export const isRestarting = (sessionId: string): boolean => restarting.has(sessionId);
 
 /** Marks a session as being restarted, until the answered function is called. */
 export function markRestarting(sessionId: string): () => void {
@@ -130,6 +143,15 @@ export const shownSession = (preferences: Preferences): string | undefined => sh
 const onScreen = new WeakMap<Preferences, string>();
 
 export const pageOnScreen = (preferences: Preferences): string | undefined => onScreen.get(preferences);
+
+/** Whether the keyboard of the page on screen is on the side bar. */
+const aside = new WeakMap<Preferences, boolean>();
+
+export const pageIsAside = (preferences: Preferences): boolean => aside.get(preferences) === true;
+
+export const putAside = (preferences: Preferences, is: boolean): void => {
+  aside.set(preferences, is);
+};
 
 export function showPage(preferences: Preferences, scope: string | null): void {
   if (scope === null) onScreen.delete(preferences);

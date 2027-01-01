@@ -71,6 +71,8 @@ export interface AttachmentParts {
   readonly sessionId: string;
   readonly screen: TerminalHandle;
   readonly onState: (state: AttachState) => void;
+  /** A card shows it small: the program gets the size it had back when the card goes. */
+  readonly card?: boolean | undefined;
 }
 
 interface Attached extends AttachmentParts {
@@ -105,7 +107,9 @@ const refused = (at: Attached) => (error: unknown) => {
 
 function fit(at: Attached): void {
   change(at, { foreign: false });
-  at.link.request('fit-terminal', at.sessionId, at.size.cols, at.size.rows).catch(failed(at));
+  const { cols, rows } = at.size;
+  const asked = at.card ? at.link.request('fit-terminal', at.sessionId, cols, rows, true) : at.link.request('fit-terminal', at.sessionId, cols, rows);
+  asked.catch(failed(at));
 }
 
 function attach(at: Attached): void {

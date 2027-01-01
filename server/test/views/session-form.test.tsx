@@ -5,6 +5,7 @@
 import type { AgentAction } from '@axiboard/shared/agent-knowledge';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { assertInOrder } from '../support/in-order';
 import { fieldsOf } from '../../../src/common/unknown-values';
 import { VIEWS } from '../../src/views/sessions/index';
 import { placesOf } from '../../src/views/sessions/new-model';
@@ -204,4 +205,34 @@ test('with no agents on the engine there is no Agent field, and the instructions
   await screen.run(() => wait(30));
   assert.equal(launched(link, 'continue-session')['instructions'], 'i and test');
   assert.ok(!('agentProfileId' in fieldsOf(launched(link, 'continue-session')['options'])));
+});
+
+test('the form says that the CLI picked cannot start, and how to install it', async () => {
+  const rows: Record<string, unknown> = {
+    claude: { id: 'claude', label: 'Claude Code', state: 'fix', text: 'Not found. Install it.', command: 'get-claude' },
+    codex: { id: 'codex', label: 'Codex', state: 'fix', text: 'It does not start.' },
+    opencode: { id: 'opencode', label: 'OpenCode', state: 'ok', text: 'Sessions can start with it.' },
+  };
+  const link = engine({ 'check-installation-part': (id: string) => rows[id] ?? {} });
+  const claude = await open('sessions.new', { focusOn: { runtime: 'claude' } }, link);
+  assert.match(await claude.frame(), /Claude Code: Not found\. Install it\./);
+  assert.match(await claude.frame(), /To install it: get-claude[\s\S]*See Settings › Application › Installation\./);
+  const codex = await open('sessions.new', { focusOn: { runtime: 'codex' } }, link);
+  assertInOrder(await codex.frame(), 'Codex: It does not start.', 'See Settings');
+  assert.doesNotMatch(await codex.frame(), /To install it/);
+  const fine = await open('sessions.new', { focusOn: { runtime: 'opencode' } }, link);
+  assert.doesNotMatch(await fine.frame(), /See Settings/);
+});
+
+test('with no answer about the CLI, or no check at all, the form says nothing of it', async () => {
+  const silent = engine({ 'check-installation-part': {} });
+  const first = await open('sessions.new', { focusOn: { runtime: 'claude' } }, silent);
+  assert.doesNotMatch(await first.frame(), /See Settings/);
+  const shell = await open('sessions.new', { focusOn: { runtime: 'terminal' } }, silent);
+  assert.doesNotMatch(await shell.frame(), /See Settings/);
+  assert.equal(silent.callsOf('check-installation-part').length, 1);
+  const old = createFakeLink(answers, { computer, missing: ['check-installation-part'] });
+  const third = await open('sessions.new', { focusOn: { runtime: 'claude' } }, old);
+  assert.doesNotMatch(await third.frame(), /See Settings/);
+  assert.equal(old.callsOf('check-installation-part').length, 0);
 });

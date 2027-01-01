@@ -275,6 +275,9 @@ test('the New session form of a split puts the session beside; of a page, goes b
   assert.deepEqual([navigation.closed(), dockedIds(preferences.get(prefsOf('all')).dock), pageMemory(preferences, 'all').state.get().front], [1, ['s1', 's3'], 's3']);
   back.open('sessions.list', {});
   assert.equal(navigation.opened.length, 2);
+  // One there was no room for beside the others is shown alone.
+  afterStart(navigation, preferences, { focusOn: { beside: 's2', side: 'maximized' } }).open('terminal.live', { sessionId: 's4' });
+  assert.deepEqual(navigation.opened.at(-1), { viewId: 'terminal.live', target: { sessionId: 's4', focusOn: { split: 'maximize' } } });
 });
 
 const CLIS = [

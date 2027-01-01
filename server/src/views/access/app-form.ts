@@ -20,6 +20,7 @@ async function askContent(dialogs: Dialogs, spec: ClientSpec): Promise<ClientSpe
     text: 'The messages, the actions of the agents with their results, the notifications and the logs of the tasks. They may hold code and secrets. Without it, the app sees only names and states.',
     yes: 'Let it read',
     danger: true,
+    allows: true,
   });
   return { ...spec, readsContent };
 }

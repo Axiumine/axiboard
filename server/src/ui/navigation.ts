@@ -45,6 +45,18 @@ export function closePlace(places: Places): Places {
   return top ? { top, under: places.under.slice(0, -1) } : places;
 }
 
+/** The views that are a session itself. */
+const SESSION_VIEWS: ReadonlySet<string> = new Set(['terminal.live', 'sessions.chat']);
+
+/** Takes the views of a session that is gone out of the history; with none left under them, the start page. */
+function forgetSession({ top, under }: Places, sessionId: string): Places {
+  const stays = ({ viewId, target }: Place): boolean => target.sessionId !== sessionId || !SESSION_VIEWS.has(viewId);
+  const kept = under.filter(stays);
+  if (stays(top)) return kept.length === under.length ? { top, under } : { top, under: kept };
+  const before = kept.at(-1) ?? { viewId: 'sessions.start', target: {} };
+  return { top: before, under: kept.slice(0, -1) };
+}
+
 /** A session that got its real id, or a new one by a fork, keeps its places. */
 export function renameSession(places: Places, from: string, to: string): Places {
   const renamed = (place: Place): Place => (place.target.sessionId === from ? { ...place, drawnAs: keyOf(place), target: { ...place.target, sessionId: to } } : place);
@@ -60,10 +72,11 @@ export interface NavigationHost {
   readonly places: Store<Places>;
 }
 
-/** A new session asked for from a page of cards comes back to it once it has started, as on the desktop. */
+/** A new session or squad asked for from a page of cards comes back to it once it has started, as on the desktop. */
 function fromCards(top: Place, place: Place): Place {
   const { focusOn } = place.target;
-  if (place.viewId !== 'sessions.new' || !top.viewId.startsWith('session-overview.') || focusOn?.['stay'] !== undefined) return place;
+  const form = place.viewId === 'sessions.new' || place.viewId === 'sessions.squad';
+  if (!form || !top.viewId.startsWith('session-overview.') || focusOn?.['stay'] !== undefined) return place;
   const stay = top.viewId === 'session-overview.cards' ? String(top.target.projectId) : 'all';
   return { ...place, target: { ...place.target, focusOn: { ...focusOn, stay } } };
 }
@@ -85,6 +98,7 @@ export function createNavigationHost(first: Place, guard: (go: () => void) => vo
     navigation: {
       open: (viewId, target) => open({ viewId, target, fromView: true }),
       close: () => move(closePlace),
+      forget: (sessionId) => move((was) => forgetSession(was, sessionId)),
       // The view stays, so nothing of it is left and nothing is asked.
       follow: (target) => places.set(({ top, under }) => ({ top: { ...top, drawnAs: keyOf(top), target }, under })),
     },

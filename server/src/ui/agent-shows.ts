@@ -30,6 +30,8 @@ export interface SessionShows {
   readonly asked: Asked | null;
   /** The user closed the panel: it stays so until something new comes. */
   readonly closed: boolean;
+  /** Files asked for while the terminal was in use: they wait until the user stops typing, or asks. */
+  readonly held: readonly ShownFile[];
 }
 
 export interface Shows {
@@ -37,7 +39,7 @@ export interface Shows {
   readonly sessions: Readonly<Record<string, SessionShows | undefined>>;
 }
 
-export const NONE: SessionShows = { files: [], active: null, asked: null, closed: false };
+export const NONE: SessionShows = { files: [], active: null, asked: null, closed: false, held: [] };
 
 const stores = new WeakMap<Link, Store<Shows>>();
 const typed = new WeakMap<Link, Map<string, number>>();
@@ -72,6 +74,16 @@ export function showFile(link: Link, sessionId: string, file: ShownFile): void {
     const files = there ? was.files.map(again) : [...was.files, file];
     return { ...was, files, active: file.filePath, closed: false };
   });
+}
+
+export const holdFile = (link: Link, sessionId: string, file: ShownFile): void => change(link, sessionId, (was) => ({ ...was, held: [...was.held.filter((one) => one.filePath !== file.filePath), file] }));
+
+export const dropHeld = (link: Link, sessionId: string): void => change(link, sessionId, (was) => (was.held.length ? { ...was, held: [] } : was));
+
+/** The files that waited get their tabs. */
+export function showHeld(link: Link, sessionId: string): void {
+  for (const file of sessionShows(showsOf(link).get(), sessionId).held) showFile(link, sessionId, file);
+  dropHeld(link, sessionId);
 }
 
 export const selectFile = (link: Link, sessionId: string, filePath: string): void => change(link, sessionId, (was) => ({ ...was, active: filePath }));
@@ -120,4 +132,7 @@ export function noteTyped(link: Link, sessionId: string, now = Date.now()): void
 /** So long after the last key the terminal is still in use: nothing takes the keyboard from it. */
 export const IN_USE_MS = 10_000;
 
-export const inUse = (link: Link, sessionId: string, now = Date.now()): boolean => now - (typed.get(link)?.get(sessionId) ?? Number.NEGATIVE_INFINITY) < IN_USE_MS;
+/** How long the terminal is still in use; 0 or less when it is not. */
+export const inUseFor = (link: Link, sessionId: string, now = Date.now()): number => (typed.get(link)?.get(sessionId) ?? Number.NEGATIVE_INFINITY) + IN_USE_MS - now;
+
+export const inUse = (link: Link, sessionId: string, now = Date.now()): boolean => inUseFor(link, sessionId, now) > 0;

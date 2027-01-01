@@ -12,6 +12,8 @@ interface IoSession {
   realSessionId?: string;
   remoteFit?: unknown;
   desktopSize?: { cols: number; rows: number };
+  /** A card of Axiboard Server has it small: who, and the size to give back when the card goes. */
+  underCard?: { client: unknown; size: { cols: number; rows: number } };
   isPlainTerminal?: boolean;
   /** No window has sized it since it was started or picked up (terminal-size.ts). */
   firstResize?: boolean;
@@ -50,8 +52,25 @@ export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerm
     terminalFanout.resized(session, cols, rows);
   }
 
+  /**
+   * The size Axiboard Server's own interface gives a program: it is what the window is there, so a phone gives that size
+   * back. A `card` is a look in passing: what the program had before it is kept, for when the card lets go.
+   */
+  function fitAsWindow(session: S, client: unknown, size: { cols: number; rows: number }, card: boolean): void {
+    const { cols, rows } = session.pty;
+    const before = session.underCard?.size ?? session.desktopSize ?? (cols && rows ? { cols, rows } : undefined);
+    delete session.underCard;
+    if (card && before) session.underCard = { client, size: before };
+    session.desktopSize = size;
+  }
+
   /** Give a PTY the window's size back, if this phone had fitted it to its screen. */
   function releaseRemoteFit(session: S, client: unknown): { cols: number; rows: number } | null {
+    // A card goes: the size from before it is the window's again, also for a phone that has the terminal now.
+    if (session.underCard?.client === client) {
+      session.desktopSize = session.underCard.size;
+      delete session.underCard;
+    }
     if (session.remoteFit !== client) return null;
     session.remoteFit = null;
     const { cols, rows } = session.desktopSize || { cols: 120, rows: 30 };
@@ -59,7 +78,7 @@ export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerm
     return { cols, rows };
   }
 
-  return { liveSession, resizeForRemote, releaseRemoteFit };
+  return { liveSession, resizeForRemote, fitAsWindow, releaseRemoteFit };
 }
 
 /**

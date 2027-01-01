@@ -85,6 +85,18 @@ test('a session the user started from the phone or by voice says so, unless it s
   assert.equal(launchGroupOf(newer, byId).key, 'none');
 });
 
+test('a session the user started where it is read is marked as one of the computer, and one from elsewhere is not', () => {
+  const here = { sessionId: 'here', projectPath: APP, summary: 'Fix it', launchedBy: null, origin: 'terminal' };
+  assert.equal(launchChip(here, byId), '↳ terminal');
+  assert.equal(launchChip(here, byId, 'terminal'), null);
+  assert.deepEqual(launchGroupOf(here, byId, 'terminal'), { key: 'none', label: 'Not started by a session', last: true });
+  assert.equal(launchChip({ ...here, origin: 'phone' }, byId, 'terminal'), '↳ phone');
+  assert.equal(launchGroupOf({ ...here, origin: 'voice' }, byId, 'terminal').key, 'user:voice');
+  // Who started others is told the same wherever it is read.
+  assert.equal(launchChip({ ...session('p'), origin: 'terminal' }, byId, 'terminal'), '⇢ 2');
+  assert.equal(launchChip(session('c1'), byId, 'terminal'), '↳ Fix parser · tester');
+});
+
 test('the group under "Launched by"', () => {
   assert.deepEqual(launchGroupOf(session('p'), byId), { key: 'p', label: 'Fix parser and the sessions it started' });
   assert.deepEqual(launchGroupOf(session('c2'), byId), { key: 'p', label: 'Fix parser and the sessions it started' });

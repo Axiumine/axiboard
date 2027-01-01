@@ -42,6 +42,41 @@ export function PinStar({ color }: Readonly<{ color: string | undefined }>): Rea
   ) : null;
 }
 
+/** The shorter of the two has its own width, half at most; the longer takes what is left. */
+const OWN = { flexShrink: 0, maxWidth: '50%' } as const;
+const REST = { flexGrow: 1, flexShrink: 1, flexBasis: 0 } as const;
+
+/** What a terminal draws two columns wide, and the marks it gives none. */
+const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Emoji_Presentation}\u3000-\u303f\uff01-\uff60\uffe0-\uffe6]/gu;
+const MARKS = /\p{M}/gu;
+
+/** The columns a text takes on screen: which of two is the shorter is told by these, not by its characters. */
+const columnsOf = (text: string): number => Array.from(text.replace(MARKS, '')).length + (text.match(WIDE)?.length ?? 0);
+
+/** The title and the detail: each takes what the other leaves, and where both do not fit each has half. */
+function Words({ row, color }: Readonly<{ row: ListRow; color: string }>): ReactNode {
+  const theme = useTheme();
+  const { title, detail = '' } = row;
+  const shortTitle = detail !== '' && columnsOf(title) <= columnsOf(detail);
+  const [titleBox, detailBox] = shortTitle ? [OWN, REST] : [REST, OWN];
+  return (
+    <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row" overflow="hidden">
+      <box {...titleBox} overflow="hidden">
+        <text wrapMode="none" fg={color}>
+          {title}
+        </text>
+      </box>
+      {detail ? (
+        <box {...detailBox} flexDirection="row" justifyContent="flex-end" overflow="hidden" paddingLeft={1}>
+          <text flexShrink={1} wrapMode="none" truncate fg={theme.muted}>
+            {detail}
+          </text>
+        </box>
+      ) : null}
+    </box>
+  );
+}
+
 function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }>): ReactNode {
   const theme = useTheme();
   const plain = selected ? theme.selectedText : theme.text;
@@ -50,18 +85,7 @@ function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }
       {row.indent ? <box width={row.indent} flexShrink={0} /> : null}
       {row.mark ? <text flexShrink={0} fg={colorOf(theme, row.tone)}>{`${row.mark} `}</text> : null}
       <PinStar color={row.pin} />
-      <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden">
-        <text wrapMode="none" fg={row.mark || !row.tone ? plain : colorOf(theme, row.tone)}>
-          {row.title}
-        </text>
-      </box>
-      {row.detail ? (
-        <box flexShrink={1} maxWidth="45%" overflow="hidden" paddingLeft={1}>
-          <text wrapMode="none" truncate fg={theme.muted}>
-            {row.detail}
-          </text>
-        </box>
-      ) : null}
+      <Words row={row} color={row.mark || !row.tone ? plain : colorOf(theme, row.tone)} />
     </>
   );
 }

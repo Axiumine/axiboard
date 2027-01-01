@@ -7,8 +7,8 @@ import type { SearchOptions } from '@axiboard/shared/text-search';
 import { useRef, useState } from 'react';
 import { preference, usePreference } from '../../ui/preferences';
 import type { TerminalScreen } from '../../ui/terminal-screen';
-import { countText, findIn, nearest, NOTHING, stepped, type Found, type Spot } from './find-model';
-import { markSpan, readLines, reveal } from './scrollback';
+import { countText, findIn, nearest, NOTHING, stepped, type Found, type Match, type Spot } from './find-model';
+import { markSpan, placeOf, readLines, reveal, topOf } from './scrollback';
 
 /** As the desktop keeps: what was searched, the latest last. */
 const HISTORY = preference<string[]>('find.history', [], (stored) => (isList(stored) ? stored.filter((one) => typeof one === 'string') : undefined));
@@ -19,6 +19,8 @@ export interface TerminalFind {
   readonly count: string;
   /** Why the query cannot be searched. */
   readonly error: string | null;
+  /** The marked match is on the first row of the screen, where the bar stands. */
+  readonly atTop: boolean;
   readonly change: (options: Partial<SearchOptions>) => void;
   readonly step: (direction: 1 | -1) => void;
   /** Earlier (-1) and later (1) searches, into the field. */
@@ -33,9 +35,13 @@ interface Marked {
   at: number;
   /** Where the marked match starts: rows and characters stay while the program writes under it. */
   spot: Spot | null;
+  atTop: boolean;
 }
 
-const NONE: Marked = { found: NOTHING, at: -1, spot: null };
+const NONE: Marked = { found: NOTHING, at: -1, spot: null, atTop: false };
+
+/** Whether some of a match is drawn on the first row. */
+const onFirstRow = (screen: TerminalScreen, match: Match): boolean => match.row <= topOf(screen) && placeOf(match.line, match.end - 1).row >= topOf(screen);
 
 /** Searches the history and marks the match that `pick` takes; `show` scrolls to it. */
 function search(screen: TerminalScreen, options: SearchOptions, how: { pick: (found: Found) => number; show: boolean }): Marked {
@@ -44,10 +50,10 @@ function search(screen: TerminalScreen, options: SearchOptions, how: { pick: (fo
   const found = findIn(readLines(screen), options);
   const at = how.pick(found);
   const match = found.matches[at];
-  if (!match) return { found, at: -1, spot: null };
+  if (!match) return { found, at: -1, spot: null, atTop: false };
   if (how.show) reveal(screen, match.row);
   markSpan(screen, match.line, match);
-  return { found, at, spot: match };
+  return { found, at, spot: match, atTop: onFirstRow(screen, match) };
 }
 
 /** What Up and Down write in the field: the history, then the empty field past its newest. */
@@ -79,6 +85,7 @@ export function useTerminalFind(screen: () => TerminalScreen | null): TerminalFi
     options,
     count: countText(options.query, marked.found, marked.at),
     error: marked.found.error,
+    atTop: marked.atTop,
     change: (given) => {
       latest.current.at = -1;
       change(given);

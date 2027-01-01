@@ -19,7 +19,13 @@ const turn = (): Promise<void> =>
     setImmediate(resolve);
   });
 
-function setup(answers: Answers = {}, { hears = true } = {}) {
+interface Surroundings {
+  readonly hears?: boolean;
+  readonly shows?: boolean;
+  readonly env?: NodeJS.ProcessEnv;
+}
+
+function setup(answers: Answers = {}, { hears = true, shows = true, env = {} }: Surroundings = {}) {
   const link = createFakeLink(answers);
   const listeners = new Set<(alert: Alert) => void>();
   const onAlert = (listener: (alert: Alert) => void): (() => void) => {
@@ -34,7 +40,8 @@ function setup(answers: Answers = {}, { hears = true } = {}) {
   const written: string[] = [];
   let gone = false;
   const terminal = {
-    triggerNotification: (message: string, title: string) => said.push([title, message]),
+    // False, as OpenTUI answers where it knows no way to show it.
+    triggerNotification: (message: string, title: string) => said.push([title, message]) > 0 && shows,
     setTerminalTitle: (title: string) => {
       // As OpenTUI does once its terminal is lost.
       if (gone) throw new Error('NativeSession is closing or disposed');
@@ -44,7 +51,7 @@ function setup(answers: Answers = {}, { hears = true } = {}) {
   const lose = (): void => {
     gone = true;
   };
-  const stop = tellAlerts(engine, terminal, { write: (text) => written.push(text) });
+  const stop = tellAlerts(engine, terminal, { write: (text) => written.push(text) }, env);
   const raise = (alert: Alert): void => {
     for (const listener of listeners) listener(alert);
   };
@@ -59,6 +66,31 @@ test('each notification is asked of the terminal on one plain line, with the bel
   await turn();
   stop();
   assert.equal(listeners.size, 0);
+});
+
+test('inside tmux, where no way to show it is known, it goes wrapped for tmux to pass on', () => {
+  const alert = { title: 'Fix the \u001b[31mlogin\u001b[0m', body: 'Finished' };
+  const bell = '\u0007';
+  const wrapped = '\u001bPtmux;\u001b\u001b]9;Fix the login: Finished\u0007\u001b\\';
+  const inTmux = { TMUX: '/tmp/tmux-1000/axiboard,7,0' };
+  const cases = [
+    { shows: false, env: inTmux, written: [wrapped, bell] },
+    { shows: true, env: inTmux, written: [bell] },
+    { shows: false, env: {}, written: [bell] },
+  ];
+  for (const { shows, env, written } of cases) {
+    const told = setup({}, { shows, env });
+    told.raise(alert);
+    assert.deepEqual(told.written, written);
+    told.stop();
+  }
+});
+
+test('words that begin with a digit are not read as a command of OSC 9', () => {
+  const told = setup({}, { shows: false, env: { TMUX: '/tmp/tmux-1000/axiboard,7,0' } });
+  told.raise({ title: '4;1;50', body: 'Finished' });
+  assert.equal(told.written[0], '\u001bPtmux;\u001b\u001b]9; 4;1;50: Finished\u0007\u001b\\');
+  told.stop();
 });
 
 test('the title says how many sessions wait, each once, as the marks change', async () => {

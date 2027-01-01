@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The keys of the chat while it is read, and what is chosen about how it reads. While the message box is written they are
-// its text; while a permission is asked, y, n and the brackets are the question's.
+// its text; while a permission is asked, y, n and the brackets are the question's. "y" alone approves no plan: Enter does.
 import type { ChatRow } from '@axiboard/shared/chat/chat-groups';
 import { earlierChoices, earlierLabel } from '@axiboard/shared/earlier-messages';
 import { useContext, useState } from 'react';
@@ -47,6 +47,8 @@ export interface ChatKeys {
   readonly asked: boolean;
   readonly draft: string;
   readonly write: () => void;
+  /** Prepares the yes of the plan: `give` is what Enter does. */
+  readonly approve: (give: () => void) => void;
   readonly attach: () => unknown;
   readonly stop: () => unknown;
   readonly choices: ReturnType<typeof useReadingChoices>;
@@ -59,13 +61,13 @@ export interface ChatKeys {
 }
 
 /** The keys that answer what the CLI's prompt shows. */
-function useAnswerKeys({ sessionId, rows }: ChatKeys): KeyBinding[] {
+function useAnswerKeys({ sessionId, rows, approve }: ChatKeys): KeyBinding[] {
   const { link, dialogs } = useShell();
   const open = openPrompt(rows);
   if (!open) return [];
   if (open.kind === 'question') return [{ key: 'q', label: 'answer', run: () => void answerQuestions(link, dialogs, sessionId, open) }];
   return [
-    { key: 'y', label: 'approve plan', run: () => void approvePlan(link, dialogs, sessionId, open.id) },
+    { key: 'y', label: 'approve plan', run: () => approve(() => void approvePlan(link, dialogs, sessionId, open.id)) },
     { key: 'c', label: 'change plan', run: () => void changePlan(link, dialogs, sessionId, open.id) },
   ];
 }

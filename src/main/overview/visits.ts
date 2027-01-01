@@ -187,10 +187,12 @@ export class SessionMarks {
       this.#db.prepare<[string, string]>('UPDATE OR REPLACE session_marks SET sessionId = ? WHERE sessionId = ?').run(newId, oldId);
       return true;
     }
-    this.#db.transaction(() => {
-      this.answered(oldId);
-      this.#ask(newId, row.askedAt, row.askedKind);
-    })();
+    this.#db
+      .transaction(() => {
+        this.answered(oldId);
+        this.#ask(newId, row.askedAt, row.askedKind);
+      })
+      .immediate(); // it reads before it writes
     return true;
   }
 

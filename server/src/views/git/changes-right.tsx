@@ -5,6 +5,7 @@
 import type { ReactNode } from 'react';
 import type { Repository } from '@axiboard/shared/remote/dto-git';
 import type { Vcs } from '@axiboard/shared/vcs-id';
+import type { DiffViewProps } from '../../ui/diff-view';
 import { CommitPanel } from './commit-panel';
 import { DiffPane } from './diff-pane';
 import { EditPanel } from './edit-panel';
@@ -20,11 +21,13 @@ export interface RightProps {
   readonly row: ChangeRow | undefined;
   readonly state: ChangesStore;
   readonly focused: boolean;
+  /** To another file of the list, from the diff. */
+  readonly onFile: DiffViewProps['onFile'];
   /** Something changed the working tree. */
   readonly changed: () => void;
 }
 
-export function ChangesRight({ id, vcs, repos, row, state, focused, changed }: RightProps): ReactNode {
+export function ChangesRight({ id, vcs, repos, row, state, focused, onFile, changed }: RightProps): ReactNode {
   const { panel } = state;
   const done = (did: boolean): void => {
     state.back();
@@ -41,5 +44,5 @@ export function ChangesRight({ id, vcs, repos, row, state, focused, changed }: R
   const asked = { id, folder: file.folder, path: file.change.path };
   if (panel.kind === 'edit') return <EditPanel key={`${id}\n${asked.folder}\n${asked.path}`} id={id} folder={file.folder} change={file.change} vcs={vcs} focused={focused} onDone={done} />;
   if (panel.kind === 'lines' && file.side) return <LinesPane file={{ ...asked, side: file.side }} focused={focused} onDone={done} />;
-  return <DiffPane key={`${file.folder}\n${file.change.path}\n${file.side}`} file={{ ...asked, side: file.side }} focused={focused} />;
+  return <DiffPane key={`${file.folder}\n${file.change.path}\n${file.side}`} file={{ ...asked, side: file.side }} focused={focused} onFile={onFile} />;
 }

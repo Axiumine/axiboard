@@ -84,9 +84,9 @@ export class AgentStore {
     this.#db.prepare<[string | null, string]>('UPDATE agent_profiles SET textsFrom = ? WHERE id = ?').run(catalogId, id);
   }
 
-  /** All that `run` writes, or nothing. */
+  /** All that `run` writes, or nothing. It may read first, so it takes its turn to write before. */
   atOnce<T>(run: () => T): T {
-    return this.#db.transaction(run)();
+    return this.#db.transaction(run).immediate();
   }
 
   /** A new profile, with its first revision. */

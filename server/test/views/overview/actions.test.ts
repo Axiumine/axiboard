@@ -204,6 +204,22 @@ test('what cannot be done is told, not thrown', async () => {
   assert.match(gone.shell.noticed[0] ?? '', /job is no longer there/);
 });
 
+test('a permission allowed from the list of buttons says what it allows first; a no does not ask', async () => {
+  const answer = (yes: boolean) => ({ label: yes ? 'Allow' : 'Deny', action: { op: 'answer-permission' as const, sessionId: 's1', callId: 'c1', yes } });
+  const buttons = [answer(false), answer(true)];
+  const origin = { asks: 'Bash: make clean', sources: [] };
+  const left = setup(['Allow', false]);
+  await pressButtons(left.context, buttons, origin);
+  assert.match(JSON.stringify(left.shell.asked), /Allow this\?.*make clean/);
+  assert.equal(left.shell.link.calls.length, 0);
+  const given = setup(['Allow', true]);
+  await pressButtons(given.context, buttons, origin);
+  assert.deepEqual(given.shell.link.callsOf('answer-permission'), [['s1', 'c1', true]]);
+  const denied = setup(['Deny']);
+  await pressButtons(denied.context, buttons, origin);
+  assert.deepEqual(denied.shell.link.callsOf('answer-permission'), [['s1', 'c1', false]]);
+});
+
 test('the only button of a line is pressed, more are picked from', async () => {
   const buttons = [
     { label: 'Yes', action: { op: 'answer-confirmation' as const, id: 'c', yes: true } },

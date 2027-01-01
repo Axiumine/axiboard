@@ -65,6 +65,9 @@ test('accepting a proposal sends the words that were read; rejecting does too', 
   await screen.press('return');
   assert.match(await screen.frame(), /Proposed: not used until you accept it/);
   await screen.press('a');
+  assert.match(await screen.frame(), /Accept this skill\? Enter allows it/);
+  assert.deepEqual(link.callsOf('decide-agent-skill'), []);
+  await screen.press('return');
   await screen.press('return', 'r');
   assert.deepEqual(link.callsOf('decide-agent-skill'), [
     ['k2', true, proposal],

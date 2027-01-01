@@ -55,6 +55,9 @@ test('a proposal is read before it is accepted or rejected', async () => {
   await screen.press('escape');
   assert.equal(link.callsOf('decide-agent-memory').length, 0);
   await screen.press('return', 'a');
+  assert.match(await screen.frame(), /Accept this memory\? Enter allows it/);
+  assert.equal(link.callsOf('decide-agent-memory').length, 0);
+  await screen.press('return');
   await screen.press('return', 'r');
   assert.deepEqual(link.callsOf('decide-agent-memory'), [
     ['m2', true],
@@ -64,7 +67,7 @@ test('a proposal is read before it is accepted or rejected', async () => {
 
 test('a refusal of the computer is said and the proposal is no longer on screen as decided', async () => {
   const { screen } = await tab([change, old], { 'decide-agent-memory': { error: 'The budget is full' } });
-  await screen.press('return', 'a');
+  await screen.press('return', 'a', 'return');
   assert.equal(notice(screen), 'The budget is full');
 });
 

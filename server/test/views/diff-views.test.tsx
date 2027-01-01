@@ -75,9 +75,9 @@ test('the changes to review: f goes to the next one that waits', async () => {
   const named = screen.hints().map((hint) => hint.label);
   assert.ok(named.includes('accept') && named.indexOf('accept') < named.indexOf('find'), named.join(', '));
   await screen.run(() => new Promise((resolve) => setTimeout(resolve, 1100)));
-  await screen.press('f', 'a');
+  await screen.press('f', 'a', 'return');
   assert.equal(link.callsOf('mcp-diff-response').at(-1)?.[1], 'd2');
-  await screen.press('shift+f', 'a');
+  await screen.press('shift+f', 'a', 'return');
   assert.equal(link.callsOf('mcp-diff-response').at(-1)?.[1], 'd1');
   await screen.destroy();
 });

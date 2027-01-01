@@ -292,9 +292,12 @@ test('a folder is attached and remembered unless it fails, and a spec of nothing
   assert.deepEqual(await bare.ipc.invoke('attach-project-folder', 'p1', undefined), { error: 'no folder', spec: {} });
 });
 
-test('a session is placed in a project and a track, and a raw terminal keeps its own descriptor in step', async () => {
-  const terminal = { isPlainTerminal: true, projectId: 'old', trackId: 'old' };
-  const agent = { projectId: 'old', trackId: 'old' };
+test('a session is placed in a project and a track, and the live one and the labels kept of it follow', async () => {
+  const labels = [];
+  const pty = { relabel: (given) => labels.push(given) };
+  const terminal = { isPlainTerminal: true, projectId: 'old', trackId: 'old', pty };
+  // A CLI that has said nothing yet is listed where the live session says; this one runs with no herdr-core.
+  const agent = { projectId: 'old', trackId: 'old', pty: {} };
   const w = world({
     activeSessions: new Map([
       ['term', terminal],
@@ -305,8 +308,12 @@ test('a session is placed in a project and a track, and a raw terminal keeps its
   assert.deepEqual([terminal.projectId, terminal.trackId], ['p1', 't1']);
   await w.ipc.invoke('set-session-assignment', 'term', '', 't1');
   assert.deepEqual([terminal.projectId, terminal.trackId], [null, null], 'no project: no track either');
+  assert.deepEqual(labels, [
+    { projectId: 'p1', trackId: 't1' },
+    { projectId: '', trackId: '' },
+  ]);
   await w.ipc.invoke('set-session-assignment', 'agent', 'p1', 't1');
-  assert.deepEqual([agent.projectId, agent.trackId], ['old', 'old'], 'only raw terminals are kept in step');
+  assert.deepEqual([agent.projectId, agent.trackId], ['p1', 't1']);
   await w.ipc.invoke('set-session-assignment', 'none', undefined, undefined);
   assert.deepEqual(w.called('assignSession').at(-1), ['assignSession', 'none', null, null]);
   assert.deepEqual(await w.ipc.invoke('set-session-assignment', 'bad', 'p1', 't1'), { error: 'unknown session' });

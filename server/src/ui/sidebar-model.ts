@@ -31,6 +31,10 @@ export interface SidebarRow extends RowMarks {
   readonly viewId?: string | undefined;
   /** The heading of a group: the cursor passes over it. */
   readonly heading?: boolean | undefined;
+  /** The second line of the row over it: a heading too, but a click on it leads where that one does. */
+  readonly below?: boolean | undefined;
+  /** What the '/' filter reads in place of the row's own words: the two lines of a row have the same, and stay together. */
+  readonly search?: string | undefined;
   /** What left and right fold: a project's id, 'others', a folder's key. */
   readonly fold?: string | undefined;
   readonly folded?: boolean | undefined;

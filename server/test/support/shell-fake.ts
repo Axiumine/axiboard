@@ -10,7 +10,7 @@ export interface FakeShell extends Shell {
   readonly link: FakeLink;
   readonly opened: { viewId: string; target: ViewTarget }[];
   readonly noticed: string[];
-  readonly asked: { title: string; choices?: readonly Choice[] }[];
+  readonly asked: { title: string; text?: string; choices?: readonly Choice[] }[];
 }
 
 /** The dialogs answer with what is next in `replies`; with nothing left, as when the user leaves them. */
@@ -23,8 +23,8 @@ export function fakeShell(answers: Answers = {}, replies: unknown[] = []): FakeS
     return typeof next === 'string' ? next : null;
   };
   const dialogs: Dialogs = {
-    confirm: ({ title }) => {
-      asked.push({ title });
+    confirm: ({ title, text: words }) => {
+      asked.push({ title, text: words });
       return Promise.resolve(replies.shift() === true);
     },
     prompt: ({ title }) => {

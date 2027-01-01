@@ -12,6 +12,7 @@ import type { KeyBinding, ViewTarget } from './contract';
 import { useEvery } from './every';
 import { useKeys, useShell } from './hooks';
 import type { LiveSessions } from './live-sessions';
+import { RIGHT_BUTTON } from './mouse';
 import { usePreference } from './preferences';
 import { Rows } from './rows';
 import type { SidebarView } from './sidebar-marks';
@@ -95,7 +96,7 @@ function useRowKeys(cursor: Cursor<SidebarRow>, { focused, onMenu, fold, move, g
   useKeys(focused, keys);
 }
 
-const textOf = (row: SidebarRow): string => (row.heading ? '' : [row.title, row.detail, row.branch].join(' '));
+const textOf = (row: SidebarRow): string => row.search ?? (row.heading ? '' : [row.title, row.detail, row.branch].join(' '));
 
 const isHeading = (row: SidebarRow): boolean => row.heading === true;
 
@@ -125,6 +126,15 @@ function useSidebarCursor({ data, focused, current, onOpen, view, onFold, onOlde
   return { cursor, fold, move };
 }
 
+/** The second line of a row: the cursor passes over it, and a click on it leads where the row over it does. */
+function Below({ row, wide, onOpen }: Readonly<{ row: SidebarRow; wide: boolean; onOpen: (row: SidebarRow) => void }>): ReactNode {
+  return (
+    <box flexDirection="row" flexGrow={1} flexShrink={1} flexBasis={0} onMouseDown={(event) => (event.button === RIGHT_BUTTON ? undefined : onOpen(row))}>
+      <SidebarRowText row={row} selected={false} wide={wide} />
+    </box>
+  );
+}
+
 export function Sidebar(props: SidebarProps): ReactNode {
   const { data, focused, onMenu, width, columns } = props;
   const theme = useTheme();
@@ -137,7 +147,7 @@ export function Sidebar(props: SidebarProps): ReactNode {
       {data.error ? <Message text={`Error: ${data.error}`} tone="danger" /> : null}
       {data.loading ? <Message text="Loading…" /> : null}
       <Rows cursor={cursor} focused={focused} keyOf={(row) => row.key} openOnClick onMenu={onMenu}>
-        {(row, isSelected) => <SidebarRowText row={row} selected={isSelected} wide={columns >= WIDE_COLUMNS} />}
+        {(row, isSelected) => (row.below ? <Below row={row} wide={columns >= WIDE_COLUMNS} onOpen={props.onOpen} /> : <SidebarRowText row={row} selected={isSelected} wide={columns >= WIDE_COLUMNS} />)}
       </Rows>
     </box>
   );

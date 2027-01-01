@@ -127,7 +127,7 @@ export function trackStore(db: Database.Database, stmts: Statements) {
   });
 
   function deleteTrack(id: string, { archiveSessions = false }: { archiveSessions?: boolean } = {}): string[] {
-    return deleteTrackTx(id, archiveSessions);
+    return deleteTrackTx.immediate(id, archiveSessions); // immediate: it reads before it writes
   }
 
   return { listTracks, listAllTracks, getTrack, insertTrack, updateTrack, deleteTrack };

@@ -52,6 +52,22 @@ test('the rows say the pull request, the same-file warning, what is continued, t
   assert.equal(marksOf(session('x', { launchedFrom: 'An app' }), { context: undefined, root: undefined, branches: {}, launches: new Map(), continued: true }).flags, '↳');
 });
 
+test('a session started at this terminal is marked and grouped as one of the computer, one from elsewhere is not', () => {
+  const sessions = [session('here', { projectId: 'p', origin: 'terminal' }), session('far', { projectId: 'p', origin: 'phone' })];
+  const rows = sidebarRows(data(sessions), new Set(), [], PLAIN_VIEW);
+  assert.deepEqual(
+    rows.filter((row) => row.key.startsWith('session:')).map((row) => [row.title, row.flags]),
+    [
+      ['here', undefined],
+      ['far', '↳'],
+    ],
+  );
+  assert.deepEqual(
+    titles(sidebarRows(data(sessions), new Set(), [], { ...PLAIN_VIEW, group: 'launcher' })).toSorted((a, b) => a.localeCompare(b)),
+    ['Not started by a session', 'Started from the phone'],
+  );
+});
+
 const many = Array.from({ length: 7 }, (_, at) => session(`n${at}`, { projectId: 'p', modified: new Date(Date.now() - (at + 1) * 1000).toISOString() }));
 const stale = [session('free', { projectPath: '/work/q', modified: ago(30) }), session('kept', { projectPath: '/work/q', modified: ago(30), starred: 1 }), session('aside', { projectPath: '/work/q', modified: ago(30) })];
 

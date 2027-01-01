@@ -93,7 +93,7 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
   lifecycle.parts.restore = giveErrors;
   const renderer = await deps.createRenderer(RENDERER);
   // Before stdout is guarded: the bell of an alert is written past the guard.
-  const stopAlerts = tellAlerts(engine, renderer, deps.proc.stdout);
+  const stopAlerts = tellAlerts(engine, renderer, deps.proc.stdout, deps.proc.env);
   // OpenTUI has its own way to stdout by now: whatever else writes goes to the log.
   const giveOutput = guardOutput([deps.proc.stdout], log);
   const root = createRoot(renderer);

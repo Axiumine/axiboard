@@ -158,6 +158,9 @@ export function useHoldsEscape(active: boolean): void {
 /** Read when Escape is pressed: whether a filter takes it. */
 export const escapeIsHeld = (): boolean => filtersHeld.count > 0;
 
+/** The bindings as the shell keeps them: each runs the latest one given for its key, also when run from the list of keys. */
+const standIns = (latest: { readonly current: readonly KeyBinding[] }): KeyBinding[] => latest.current.map((binding) => ({ ...binding, run: () => latest.current.find((one) => one.key === binding.key)?.run() }));
+
 /** The keys of a view: they work, and show in the status line, only while it is focused and no dialog is open. */
 export function useKeys(focused: boolean, bindings: readonly KeyBinding[]): void {
   const { keysFree, showKeys } = useShell();
@@ -166,7 +169,7 @@ export function useKeys(focused: boolean, bindings: readonly KeyBinding[]): void
   const shown = bindings.map(({ key, label }) => `${key}=${label ?? ''}`).join('\n');
   const latest = useRef(bindings);
   latest.current = bindings;
-  useEffect(() => (live ? showKeys(latest.current) : undefined), [live, shown, showKeys]);
+  useEffect(() => (live ? showKeys(standIns(latest)) : undefined), [live, shown, showKeys]);
   useKeyboard((key) => {
     if (!live || (typing.count > 0 && isTextKey(key))) return;
     const pressed = keyName(key);

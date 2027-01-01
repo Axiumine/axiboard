@@ -82,6 +82,12 @@ export function changeRows(repos: readonly Repository[], layout: Layout): Change
   });
 }
 
+/** The key of the file `direction` files away in the list, around it: where `f` and `shift+f` go from a diff. */
+export function fileAway(rows: readonly ChangeRow[], key: string | undefined, direction: 1 | -1): string | undefined {
+  const files = rows.filter((row) => row.kind === 'file');
+  return files.at((files.findIndex((row) => row.key === key) + direction) % files.length)?.key;
+}
+
 const LETTER_TONES: Readonly<Record<string, Tone>> = { M: 'warning', T: 'warning', A: 'ok', U: 'ok', D: 'danger', R: 'accent', C: 'accent', '!': 'danger' };
 
 function fileListRow(row: Extract<ChangeRow, { kind: 'file' }>): ListRow {

@@ -14,7 +14,7 @@ import type { MenuAsks } from './changes-menu';
 import type { Ops } from './changes-ops';
 import { ChangesRight } from './changes-right';
 import { InitGit } from './init-git';
-import { changeRows, listRowOf, type ChangeRow } from './changes-rows';
+import { changeRows, fileAway, listRowOf, type ChangeRow } from './changes-rows';
 import { useChangesState, type ChangesStore, type Panel } from './changes-state';
 import { useRepositories } from './repos';
 import { RunningLine } from './running-line';
@@ -76,6 +76,10 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
     if (one.kind === 'folder') state.fold(one.key);
     else if (one.kind === 'file') state.set({ side: 'right' });
   };
+  const onFile = (direction: 1 | -1): void => {
+    const next = fileAway(rows, row?.key, direction);
+    if (next) state.set({ selected: next });
+  };
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <RunningLine running={runner.running} />
@@ -96,7 +100,7 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
                 onOpen={open}
               />
             }
-            right={<ChangesRight id={versions.id} vcs={versions.vcs} repos={repos} row={row} state={state} focused={focused && state.side === 'right'} changed={info.reload} />}
+            right={<ChangesRight id={versions.id} vcs={versions.vcs} repos={repos} row={row} state={state} focused={focused && state.side === 'right'} onFile={onFile} changed={info.reload} />}
           />
         )}
       </State>

@@ -70,8 +70,11 @@ export interface Choice {
 }
 
 export interface Dialogs {
-  /** Asks before what cannot be undone: `danger` puts the focus on No. */
-  confirm(asked: { title: string; text: string; yes?: string; danger?: boolean }): Promise<boolean>;
+  /**
+   * Asks before what cannot be undone: `danger` puts the focus on No. `allows`: the yes runs something or lets something
+   * in, so it is never one letter.
+   */
+  confirm(asked: { title: string; text: string; yes?: string; danger?: boolean; allows?: boolean }): Promise<boolean>;
   /** One line, or many with `multiline`. null when the user leaves it. */
   prompt(asked: { title: string; label?: string; initial?: string; multiline?: boolean; secret?: boolean }): Promise<string | null>;
   /** One of a list, with a filter. null when the user leaves it. */
@@ -96,4 +99,6 @@ export interface Navigation {
    * its `target` alone.
    */
   follow(target: ViewTarget): void;
+  /** A session that is gone for good leaves the history; its terminal or chat, when on screen, closes. */
+  forget?(sessionId: string): void;
 }

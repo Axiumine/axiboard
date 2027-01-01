@@ -27,7 +27,8 @@ export function launchStore(db: Database.Database, stmts: Statements, rekeySched
 
   function rekeySessionLaunch(fromId: string, toId: string): void {
     if (fromId === toId) return;
-    rekeySessionLaunchTx(fromId, toId);
+    // It reads before it writes, so it takes its turn to write first: else the indexing worker's write would refuse it.
+    rekeySessionLaunchTx.immediate(fromId, toId);
   }
 
   function countLaunchedBy(sessionId: string): number {

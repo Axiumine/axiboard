@@ -4,8 +4,14 @@
 // whole columns and rows, with a line one cell wide between two panes. And how a border moves, by a key or the mouse.
 import { setTileRatio, tileClampRatio, tileIds, tileIsCards, tileIsSplit } from '@axiboard/shared/tile-layout';
 import type { TileNode, TileRect, TileSide, TileSplit } from '@axiboard/shared/tile-layout-types';
+import type { SplitDirection } from './pane-commands';
 
 export type PanePath = readonly ('a' | 'b')[];
+
+export interface Size {
+  readonly width: number;
+  readonly height: number;
+}
 
 export interface Pane {
   readonly session: string;
@@ -76,6 +82,21 @@ function splitsOver(tree: TileNode, session: string, path: PanePath = []): Above
     if (below) return [{ node: tree, path }, ...below];
   }
   return null;
+}
+
+/** The way a split with no way of its own takes (tile-layout): across the one over it, to the right for a pane alone. */
+export const usualSide = (tree: TileNode, session: string): SplitDirection => (splitsOver(tree, session)?.at(-1)?.node.split === 'row' ? 'down' : 'right');
+
+/**
+ * Whether a session's pane of a board of `room`, halved that way with a line between, leaves two panes of `least` or more.
+ * Yes while the board is not measured: there is nothing to refuse.
+ */
+export function splitFits(tree: TileNode, session: string, side: SplitDirection, { room, least }: { room: Size; least: Size }): boolean {
+  const pane = paneRects(tree, { x: 0, y: 0, ...room }).panes.find((one) => one.session === session);
+  if (!pane || !room.width) return true;
+  const { width, height } = pane.rect;
+  const half = (whole: number): number => Math.floor((whole - 1) / 2);
+  return side === 'right' ? half(width) >= least.width && height >= least.height : width >= least.width && half(height) >= least.height;
 }
 
 /** The tree with the border nearest to the pane moved one step towards `side`; the tree as it is when none goes so. */

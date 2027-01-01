@@ -342,6 +342,18 @@ test('a question that is left changes nothing, a refusal is said, and "Filter & 
   assert.equal(screen.hosts.stores.preferences.get(prefsOf('all')).cols, 3);
 });
 
+test('a card, docked too, says that it is one: the program gets its size back when it goes', async () => {
+  const screen = await show({ width: 160, height: 40 });
+  const asCard = (sessionId: string): boolean => {
+    const asked = screen.link.callsOf('fit-terminal').filter(([id]) => id === sessionId);
+    return asked.length > 0 && asked.every((call) => call[3] === true);
+  };
+  assert.deepEqual([asCard('s1'), asCard('s2')], [true, true]);
+  await screen.click('◫');
+  assert.deepEqual(dockOf(screen), ['s1']);
+  assert.equal(asCard('s1'), true);
+});
+
 test('a session resumed from elsewhere is attached again, and only the card in front takes its size back', async () => {
   const screen = await show();
   await screen.run(() => {

@@ -188,6 +188,7 @@ export function reconcileSessionCache(db: Database.Database): void {
 
 /** Caches written by an earlier version that have to be read once more. */
 export function rereadOnce(db: Database.Database): void {
+  // Both are immediate: they read before they write, and the indexing worker comes here too as it starts.
   // Re-read Codex timestamps once after switching from any-record activity to
   // conversation activity. Invalidate both gates without deleting session data.
   db.transaction(() => {
@@ -196,7 +197,7 @@ export function rereadOnce(db: Database.Database): void {
     db.exec("UPDATE session_cache SET fileMtime = NULL WHERE runtime = 'codex'");
     db.exec("DELETE FROM cache_meta WHERE folder LIKE 'codex/%'");
     db.prepare<[string, string]>('INSERT INTO settings (key, value) VALUES (?, ?)').run(key, 'true');
-  })();
+  }).immediate();
 
   // Read once more, from the start, every transcript cached before its message
   // windows existed. Only those rows and their folders lose their gates; their
@@ -208,5 +209,5 @@ export function rereadOnce(db: Database.Database): void {
     db.exec('UPDATE cache_meta SET indexMtimeMs = 0 WHERE folder IN (SELECT folder FROM session_cache WHERE headTexts IS NULL)');
     db.exec('UPDATE session_cache SET fileMtime = NULL WHERE headTexts IS NULL');
     db.prepare<[string, string]>('INSERT INTO settings (key, value) VALUES (?, ?)').run(key, 'true');
-  })();
+  }).immediate();
 }

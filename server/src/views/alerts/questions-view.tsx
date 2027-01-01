@@ -35,7 +35,7 @@ function Questions({ list, asked, focused, reload }: QuestionsProps): ReactNode 
   // The view draws this only while there is a question.
   const question = present(list.find(({ id }) => id === selected) ?? list[0], 'question');
   const { id } = question;
-  const allowing = useAllowing(id);
+  const allowing = useAllowing(id, focused);
   const once = useOneAnswer(id);
   // The details have the arrows, as they can be longer than the screen; tab gives them to the list.
   const [pane, setPane] = useState<'list' | 'details'>('details');
@@ -43,7 +43,16 @@ function Questions({ list, asked, focused, reload }: QuestionsProps): ReactNode 
   const keys: KeyBinding[] = [];
   if (many) keys.push({ key: 'tab', label: 'questions or details', run: () => setPane(pane === 'details' ? 'list' : 'details') });
   keys.push({ key: 'n', label: "don't allow", run: once(() => void answer(id, false)) });
-  if (allowing.may) keys.push({ key: 'y', label: 'allow', run: once(() => void answer(id, true)) });
+  if (allowing.may)
+    keys.push({
+      key: 'y',
+      label: 'allow',
+      run: () =>
+        allowing.prepared.prepare(
+          'Allow it?',
+          once(() => void answer(id, true)),
+        ),
+    });
   useKeys(focused, keys);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>

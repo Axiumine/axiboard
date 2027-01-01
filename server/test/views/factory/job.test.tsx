@@ -52,6 +52,8 @@ test('a question is answered with words, and nothing is sent without them', asyn
 test('a spec is approved or changed', async () => {
   const view = await open('spec');
   await view.press('y');
+  assert.deepEqual(actions(view), []);
+  await view.press('return');
   await view.press('c');
   await view.answer('smaller');
   assert.deepEqual(actions(view), [
@@ -64,6 +66,8 @@ test('a spec is approved or changed', async () => {
 test('a job that failed is tried again, one with a branch says how to merge it', async () => {
   const view = await open('broken');
   await view.press('r');
+  assert.deepEqual(actions(view), []);
+  await view.press('return');
   assert.deepEqual(actions(view), [{ op: 'job', jobId: 'broken', action: { op: 'retry' }, stage: 'needs-human' }]);
   await view.destroy();
   const local = await open('local');

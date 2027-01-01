@@ -206,11 +206,16 @@ test('each opened file has a tab, and closing the last gives the terminal the wh
   assert.match(await screen.frame(), /text of \/w\/a\.ts/);
   await screen.press('escape');
   assert.match(await screen.frame(), /text of \/w\/b\.ts/);
+  // The keyboard is the terminal's again: what is typed goes to the session, never into the other file.
+  await screen.type('j');
+  assert.deepEqual(screen.typed(), ['j']);
+  assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
+  await screen.command('terminal-panel');
   await screen.press('escape');
   assert.doesNotMatch(await screen.frame(), /text of/);
   assert.equal(screen.place().viewId, 'terminal.live');
   await screen.type('k');
-  assert.deepEqual(screen.typed(), ['k']);
+  assert.deepEqual(screen.typed(), ['j', 'k']);
 });
 
 test('open_in_axiboard goes there, and waits to be asked while the terminal is in use', async () => {
@@ -301,11 +306,11 @@ test('a change that slides under the keys as another is answered takes no answer
   const screen = await panel({ waiting: [DIFF, OTHER] });
   await screen.command('terminal-panel');
   await settle(screen);
-  await screen.press('a');
-  await screen.press('a');
+  await screen.press('a', 'return');
+  await screen.press('a', 'return');
   assert.equal(screen.link.callsOf('mcp-diff-response').length, 1);
   await settle(screen);
-  await screen.press('a');
+  await screen.press('a', 'return');
   assert.equal(screen.link.callsOf('mcp-diff-response').length, 2);
 });
 
@@ -368,6 +373,7 @@ test('closing a tab asks about what is typed in that one alone', async () => {
   await screen.press('escape');
   assert.doesNotMatch(await screen.frame(), /Leave without saving\?/);
   assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['your edits of b.ts']);
+  await screen.command('terminal-panel');
   await screen.press('escape');
   assert.match(await screen.frame(), /Leave without saving\?/);
   await screen.press('n');

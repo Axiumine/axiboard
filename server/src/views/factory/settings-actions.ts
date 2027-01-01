@@ -48,7 +48,7 @@ async function toggleProvider({ link, dialogs }: Asked, { projectId, state }: Se
   const button = consentButton(provider, state.settings, state.providers);
   const title = `${words.title} — ${await projectName({ link, dialogs }, projectId)}`;
   const text = button.given ? revokeQuestion(provider) : words.points.map((point) => `• ${point}`).join('\n');
-  if (await dialogs.confirm({ title, text, yes: button.given ? words.revoke : AGREE_LABEL, danger: true })) await send(link, projectId, providerConsentAction(provider, !button.given));
+  if (await dialogs.confirm({ title, text, yes: button.given ? words.revoke : AGREE_LABEL, danger: true, allows: !button.given })) await send(link, projectId, providerConsentAction(provider, !button.given));
 }
 
 function providerItems(asked: Asked, on: SettingsAsked): Menu[] {
@@ -61,7 +61,7 @@ function providerItems(asked: Asked, on: SettingsAsked): Menu[] {
 
 async function offer(asked: Asked, { projectId, state }: SettingsAsked): Promise<void> {
   const change = offerChange(!state.settings.opencodeOffered, state.settings);
-  if (change.confirm && !(await asked.dialogs.confirm({ title: OFFER_OPENCODE.label, text: change.confirm, danger: true }))) return;
+  if (change.confirm && !(await asked.dialogs.confirm({ title: OFFER_OPENCODE.label, text: change.confirm, danger: true, allows: true }))) return;
   await send(asked.link, projectId, change.action);
 }
 

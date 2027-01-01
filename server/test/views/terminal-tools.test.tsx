@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import type { ReactNode } from 'react';
+import { EmbeddedTerminalRenderable, type Renderable } from '@opentui/core';
 import { MouseButtons } from '@opentui/core/testing';
 import { REFRESH_MS } from '../../src/views/terminal/find-line';
 import { createOutputMarks } from '../../src/views/terminal/output-marks';
@@ -325,4 +326,96 @@ test('the buttons of the bar go to the next and the previous match and close it,
   assert.match(await screen.frame(), /1 of 3/);
   await screen.click('✕');
   assert.doesNotMatch(await screen.frame(), /\d of \d/);
+});
+
+test('while the history is on screen, [ and ] scroll a page, and the program gets neither', async () => {
+  const screen = await box();
+  await screen.command('scroll-page-up');
+  const line = async (): Promise<number> => Number(/History · line (\d+)/.exec(await screen.frame())?.[1]);
+  const first = await line();
+  await screen.press('[');
+  assert.ok((await line()) < first);
+  await screen.press(']');
+  assert.equal(await line(), first);
+  assert.deepEqual(screen.sent(), []);
+});
+
+test('the find opens with the last search selected, so that typing replaces it', async () => {
+  const screen = await box();
+  await screen.command('terminal-find');
+  await screen.type('needle');
+  await screen.press('escape');
+  await screen.command('terminal-find');
+  await screen.type('row');
+  assert.match(await screen.frame(), /Find row\s/);
+  // Asked for again with the bar open, it is selected again.
+  await screen.command('terminal-find');
+  await screen.type('docs');
+  assert.match(await screen.frame(), /Find docs\s/);
+});
+
+test('a match on the first row is in sight: the bar stands at the bottom meanwhile', async () => {
+  const screen = await box();
+  const rows = async (): Promise<string[]> => (await screen.frame()).split('\n');
+  const barRow = async (): Promise<number> => (await rows()).findIndex((row) => row.includes(' Find '));
+  await screen.command('terminal-find');
+  assert.equal(await barRow(), 0);
+  await screen.type('first');
+  assert.match((await rows())[0] ?? '', /first needle/);
+  assert.equal(await barRow(), 23);
+  // Scrolled away from the first row, the bar is on top again.
+  await screen.press('pagedown');
+  assert.equal(await barRow(), 0);
+});
+
+const copyOf = (text: string): string => `\u001b]52;c;${Buffer.from(text).toString('base64')}\u0007`;
+
+test('what a program copies goes to the clipboard, and it cannot read it', async (t) => {
+  const screen = await box();
+  const copied: string[] = [];
+  t.mock.method(screen.setup.renderer, 'copyToClipboardOSC52', (text: string) => copied.push(text) > 0);
+  await screen.run(() => screen.link.emit('terminal-data', 's', copyOf('h\u00e9llo'), 1));
+  await screen.run(() => screen.link.emit('terminal-data', 's', '\u001b]52;c;?\u0007', 1));
+  assert.deepEqual(copied, ['h\u00e9llo']);
+  assert.deepEqual(screen.sent(), []);
+});
+
+test('a program that asks for modifyOtherKeys gets its capitals as capitals', async () => {
+  const screen = await box();
+  await screen.run(() => screen.link.emit('terminal-data', 's', '\u001b[>4;2m', 1));
+  await screen.type('Hi!');
+  await screen.press('shift+return');
+  assert.deepEqual(screen.sent(), ['H', 'i', '!', '\u001b[27;2;13~']);
+});
+
+const terminalUnder = (root: Renderable): EmbeddedTerminalRenderable | undefined =>
+  root instanceof EmbeddedTerminalRenderable
+    ? root
+    : root
+        .getChildren()
+        .map((child) => terminalUnder(child))
+        .find(Boolean);
+
+/** What the terminal marks, asked of its native side: OpenTUI tells only of what the mouse selected. */
+function markedIn(screen: Box): string {
+  const terminal = terminalUnder(screen.setup.renderer.root);
+  assert.ok(terminal);
+  const lib: unknown = Reflect.get(terminal, 'lib');
+  const handle: unknown = Reflect.get(terminal, 'handle');
+  assert.ok(typeof lib === 'object' && lib !== null && typeof handle === 'object' && handle !== null);
+  const read: unknown = Reflect.get(lib, 'contextEmbeddedTerminalGetSelectedText');
+  assert.ok(typeof read === 'function');
+  const context: unknown = Reflect.get(handle, 'context');
+  const bytes: unknown = Reflect.apply(read, lib, [context, handle]);
+  assert.ok(bytes instanceof Uint8Array);
+  return new TextDecoder().decode(bytes);
+}
+
+test('the find a word picked with the mouse starts keeps its match marked', async () => {
+  const screen = await box();
+  const rows = (await screen.frame()).split('\n');
+  const y = rows.findIndex((row) => row.includes('last NEEDLE'));
+  await screen.run(() => screen.setup.mockMouse.drag(5, y, 10, y));
+  await screen.command('terminal-find');
+  assert.match(markedIn(screen), /^needl/i);
 });

@@ -10,6 +10,7 @@ import { useKeys } from '../../src/ui/hooks';
 import { askInto } from '../../src/ui/window-ask';
 import { createDemoLink } from '../support/demo-data';
 import { draw } from '../support/harness';
+import { pressKey } from '../support/keys';
 import { wait } from '../views/support/pick';
 
 const ran: string[] = [];
@@ -61,8 +62,9 @@ test('it shows over the page and takes no key: its command opens it, on Refuse',
   await open();
   assert.match(await screen.frame(), OPEN);
   assert.match(await screen.frame(), /with the code K7QF/);
-  // A yes is not taken at once.
+  // A yes is not taken at once, by a key or by a click.
   await screen.press('y');
+  await screen.click('[  Let it in  ]');
   assert.deepEqual(answers, []);
   await screen.press('return');
   assert.deepEqual([answers, ran], [[false], ['y', 'n', 'return']]);
@@ -77,8 +79,9 @@ test('after a moment a yes is taken, by its key, by its button or by moving to i
     await settle();
     await screen.press(...keys);
   };
-  await answered('y');
+  await answered('y', 'return');
   await answered('tab', 'return');
+  // Any other key goes back to Refuse.
   await answered('left', 'right', 'return');
   await answered('n');
   await answered('escape');
@@ -88,6 +91,24 @@ test('after a moment a yes is taken, by its key, by its button or by moving to i
   await screen.click('Its code');
   await screen.click('[› Refuse ‹]');
   assert.deepEqual(answers, [true, true, false, false, false, true, false]);
+});
+
+test('a yes typed with its Enter, or with a paste after it, lets nobody in', async (context) => {
+  const { screen, answers, ask, open, settle } = await shell(context);
+  await ask('K7QF');
+  await open();
+  await settle();
+  await screen.run(() => {
+    pressKey(screen.setup.mockInput, 'y');
+    pressKey(screen.setup.mockInput, 'return');
+  });
+  assert.deepEqual(answers, []);
+  await screen.press('y');
+  assert.match(await screen.frame(), /Let it in\? Enter allows it, any other key goes back/);
+  await screen.paste('yes');
+  assert.deepEqual(answers, []);
+  await screen.press('return');
+  assert.deepEqual(answers, [false]);
 });
 
 test('a question nobody can answer any more goes, its box too', async (context) => {

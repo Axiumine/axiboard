@@ -7,6 +7,7 @@ import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, State } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
+import { usePrepared, type Yes } from '../../ui/prepared';
 import { ask, CHANGES } from './data';
 import { Editor } from './editor';
 import { askWords, changeSkill, decideSkill, importSkill, removeSkill, toggleSkill, type SkillWords } from './skills-actions';
@@ -33,13 +34,19 @@ function skillKeys(deps: Deps, skill: AgentSkill, open: (next: Open) => void): K
   return [read, { key: 'space', label: skill.on ? 'turn off' : 'turn on', run: () => void toggleSkill(deps, skill) }, { key: 'e', label: 'edit', run: () => void edit() }, { key: 'delete', label: 'delete', run: () => void removeSkill(deps, skill) }];
 }
 
-function decideKeys(deps: Deps, skill: AgentSkill, close: () => void): KeyBinding[] {
+function decideKeys(deps: Deps, skill: AgentSkill, { close, prepared }: { close: () => void; prepared: Yes }): KeyBinding[] {
   if (!skill.proposal) return [];
   const decide = (accept: boolean) => (): void => void decideSkill(deps, skill, accept).then(close);
   return [
-    { key: 'a', label: 'accept', run: decide(true) },
+    // It is given to sessions, scripts too: "a" and then Enter.
+    { key: 'a', label: 'accept', run: () => prepared.prepare('Accept this skill?', decide(true)) },
     { key: 'r', label: 'reject', run: decide(false) },
   ];
+}
+
+/** The accept is of the words that were read: another proposal meanwhile is another request. */
+function useAccepting(read: AgentSkill | undefined, focused: boolean): Yes {
+  return usePrepared(read ? JSON.stringify([read.id, read.proposal]) : '', focused && read !== undefined);
 }
 
 function Skills({ skills, deps, agentId, focused }: Readonly<{ skills: readonly AgentSkill[]; deps: Deps; agentId: string; focused: boolean }>): ReactNode {
@@ -48,6 +55,7 @@ function Skills({ skills, deps, agentId, focused }: Readonly<{ skills: readonly 
   const [open, setOpen] = useState<Open>(null);
   const current = skills.find((one) => one.id === selected) ?? skills[0];
   const read = open && 'read' in open ? skills.find((one) => one.id === open.read) : undefined;
+  const prepared = useAccepting(read, focused);
   const write = async (): Promise<void> => {
     const words = await askWords(deps, { name: '', description: '' });
     if (words) setOpen({ write: { ...words, body: '' } });
@@ -63,7 +71,7 @@ function Skills({ skills, deps, agentId, focused }: Readonly<{ skills: readonly 
     const save = (text: string): Promise<boolean> => changeSkill(deps, () => ask(deps.link, 'save-agent-skill', agentId, { ...words, body: text }));
     return <Editor title={words.name} initial={body} focused={focused} save={save} close={close} />;
   }
-  if (read) return <ReadSkill skill={read} focused={focused} close={close} keys={decideKeys(deps, read, close)} />;
+  if (read) return <ReadSkill skill={read} focused={focused} close={close} keys={decideKeys(deps, read, { close, prepared })} prepared={prepared} />;
   return <List items={skills} keyOf={(skill) => skill.id} row={skillRow} focused={focused} onSelect={(skill) => setSelected(skill.id)} filterable empty="No skills. n writes one, i imports one." />;
 }
 

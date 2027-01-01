@@ -131,7 +131,8 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
             const route = state.routes.find((r) => r.name === name);
             const left = both && name === 'projects';
             const visible = shownNames.includes(name);
-            const pane = !visible ? styles.hidden : both && hinge ? { width: left ? hinge.x : width - hinge.x - hinge.width } : styles.fill;
+            // The right pane gives way where the screens have less than the window: Android keeps a side navigation bar out.
+            const pane = !visible ? styles.hidden : both && hinge ? { width: left ? hinge.x : width - hinge.x - hinge.width, flexShrink: left ? 0 : 1 } : styles.fill;
             return (
               <View key={name} style={pane} {...(both ? onTouch(() => focus(name)) : {})}>
                 <TabShown.Provider value={visible && rootShown}>{route ? scene(route.key) : null}</TabShown.Provider>

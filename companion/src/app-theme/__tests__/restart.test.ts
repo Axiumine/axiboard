@@ -9,11 +9,9 @@ import type { SavedTheme } from '../saved';
 
 const mockFile: { saved: SavedTheme; writable: boolean } = { saved: { theme: 'axiboard' }, writable: true };
 const mockReload = jest.fn(async (_reason: string) => {});
-const mockBarStyle = jest.fn((_style: string) => {});
 let mockKeyboard = false;
 
 jest.mock('expo', () => ({ ...jest.requireActual<object>('expo'), reloadAppAsync: (reason: string) => mockReload(reason) }));
-jest.mock('expo-status-bar', () => ({ StatusBar: { setStyle: (style: string) => mockBarStyle(style) } }));
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardController: { isVisible: () => mockKeyboard } }));
 jest.mock('../saved', () => ({
   readSaved: () => ({ ...mockFile.saved }),
@@ -52,7 +50,6 @@ beforeEach(() => {
   mockFile.writable = true;
   mockKeyboard = false;
   mockReload.mockClear();
-  mockBarStyle.mockClear();
   AppState.currentState = 'active';
 });
 
@@ -145,22 +142,4 @@ test('the tab open before the restart is opened again, once', () => {
   restart.restartInto(dracula);
   expect(restart.takeReturnTo()).toBe('/settings');
   expect(restart.takeReturnTo()).toBeNull();
-});
-
-test('the status bar takes the new theme’s icons before the restart, which keeps them', () => {
-  const { restart } = start();
-  restart.restartInto(lookOf('light-modern'));
-  expect(mockBarStyle.mock.calls).toEqual([['dark']]);
-  expect(mockBarStyle.mock.invocationCallOrder[0]).toBeLessThan(mockReload.mock.invocationCallOrder[0]!);
-  mockBarStyle.mockClear();
-  start().restart.restartInto(dracula);
-  expect(mockBarStyle.mock.calls).toEqual([['light']]);
-});
-
-test('a restart that fails gives back the icons of the theme still shown', async () => {
-  mockReload.mockRejectedValueOnce(new Error('no reload'));
-  const { restart } = start();
-  restart.restartInto(lookOf('light-modern'));
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  expect(mockBarStyle.mock.calls).toEqual([['dark'], ['light']]);
 });

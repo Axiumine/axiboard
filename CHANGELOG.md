@@ -29,8 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On the phone, a command or a message is no longer typed twice when the computer was slow to answer: Send asks before it types again, and only presses Enter when the computer says late that it has the text. Send stays busy while one is on its way, and a slow computer is told in plain words.
 - On the phone, turning it keeps the terminal's text size, and with the phone on its side a long command scrolls in two lines instead of covering the terminal and the buttons.
 - On a phone held on its side and on a tablet, the Session Overview is no longer drawn under the status bar, and New session no longer covers the sort menu of Projects.
-- On Android, the icons of the status bar can be seen after a change of theme, a dark app starts with a dark navigation bar, and a change of the font size leaves you on the page you were on.
-- On the phone, **Run now** of a scheduled task says that it started.
+- On Android, the clock and the icons of the status bar keep a colour that can be seen after a change of theme, and the navigation bar, with a dialog open too, follows the app's theme instead of Android's light or dark.
+- On Android, on a phone held on its side, the right edge of the Session Overview is no longer under the navigation bar, the screens keep clear of a camera cut-out, and the strip beside the bar takes the app's colour.
+- On Android, a change of the font size or of the display size leaves you on the page you were on.
+- On the phone, **Run now** of a scheduled task says that it started, and says so when the computer does not have its CLI.
+- In Axiboard Mobile and Axiboard Remote, “The computer took too long to answer” goes away once the terminal works again, and **Run** in the Commands panel asks first when the last command got no answer.
 - On the phone, the name of an open file can be read on every width: the buttons that do not fit are in a “…” menu.
 - On the phone, the Git tab, the full-screen changes, the worktrees and the open differences are read again when you come back to the app, and the last row of the full-screen pages can be scrolled above the navigation bar.
 - In a wide window, a picture left zoomed in Files no longer stops the swipe between the project's other tabs.

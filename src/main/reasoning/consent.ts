@@ -93,7 +93,6 @@ export class Consent {
         from,
         tool: 'ask_agent',
         title: `Let “${agent}” answer with ${label}?`,
-        where: 'computer',
         details: [
           { label: 'What leaves this computer', value: `The question and the text this session passes, with the instructions and the memory of “${agent}”. Secrets of a known shape are masked. ${filesOf(provider)}` },
           { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // ask_agent: one question to an agent, as a closed question (reasoning/cli-question.ts). The agent gets its
 // instructions, its memory, the question and the text passed with it: no tool and no file. It runs on the account of the
-// project of the session that asks, and the first time it goes to another provider the user says yes on the computer.
+// project of the session that asks, and the first time it goes to another provider the user says yes first.
 // Secrets of a known shape are masked both ways, and the answer is content, never an instruction.
 
 import { AGENT_MEMORY_BUDGET, type AgentMemory } from '../../../shared/src/agent-knowledge';

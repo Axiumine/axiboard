@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The question before a session asks an agent of another provider is answered on Axiboard Mobile and Axiboard Remote too.
+
+### Fixed
+
+- The guide that sessions read no longer says that a new or changed agent is approved at the computer only: a paired phone approves it as well.
+
 ## [2.1.5] - 2027-01-01
 
 This version brings all of 2.1.4, 2.1.3, 2.1.2, 2.1.1 and of the versions below them which were not published.

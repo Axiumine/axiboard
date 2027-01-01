@@ -8,7 +8,7 @@ An agent is a role the user set up: instructions, a CLI and model, memory, skill
 - `ask_agent` asks one a question and gets its answer. It has no tool and no file: it sees only what you pass.
 - `agent_brief` gives its text for a subagent of your own CLI, for short work. The subagent keeps your permissions, so an agent with limits of its own is refused.
 - `start_session` with `agent` gives one a task.
-- `update_agent` makes an agent, or changes its name, role or instructions, after the user's yes at the computer to the whole text. It never changes permissions, accounts, tools or CLI. For an agent that has trial cases, new instructions are not applied: they wait on its Instructions tab until the user accepts them.
+- `update_agent` makes an agent, or changes its name, role or instructions, after the user's yes to the whole text, at the computer or on a paired phone. It never changes permissions, accounts, tools or CLI. For an agent that has trial cases, new instructions are not applied: they wait on its Instructions tab until the user accepts them.
 - In an agent's session, `agent_memory` and `agent_skills` read what it knows and can propose changes, which the user accepts or not.
 - The user makes and changes squads, says which agents sessions may call, and exports or imports both as JSON in Settings, Agents & Squads. No tool of yours changes a squad.
 

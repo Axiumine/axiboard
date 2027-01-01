@@ -49,7 +49,7 @@ export function PhoneHeader({ project, onFolders, onNewSession, onSessionActions
         </View>
         <HeaderButton icon="reader-outline" accessibilityLabel="Note" onPress={() => openNote(project.id)} />
         {onNewSession ? <HeaderButton icon="add" accessibilityLabel="New session" onPress={onNewSession} /> : null}
-        <HeaderButton icon="ellipsis-horizontal" accessibilityLabel={onSessionActions ? 'Session actions' : 'Project actions'} onPress={onSessionActions ?? onActions} />
+        <HeaderButton icon="ellipsis-horizontal" accessibilityLabel={onSessionActions ? 'More actions' : 'Project actions'} onPress={onSessionActions ?? onActions} />
       </View>
       <InnerLine style={styles.line} />
     </View>

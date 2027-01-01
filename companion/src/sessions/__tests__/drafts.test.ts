@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
-import { clearDraft, getDraft, lineOf, moveLine, sendDraft, sendLine, setDraftText, updateDraftAttachments, useDrafts, type AttachmentItem } from '../drafts';
+import { clearDraft, getDraft, idNow, lineOf, moveLine, sendDraft, sendLine, setDraftText, updateDraftAttachments, useDrafts, type AttachmentItem } from '../drafts';
 
 const photo = (id: string, state: AttachmentItem['state'], path?: string): AttachmentItem => ({ id, state, path, uri: `file:///cache/${id}.jpg`, name: `${id}.jpg`, mimeType: 'image/jpeg' });
 
@@ -173,5 +173,15 @@ describe('the line of a terminal', () => {
     moveLine('s1', 's9');
     expect(line().text).toBe('');
     expect(getDraft(lineOf('s9')).text).toBe('half a command');
+  });
+
+  it('goes on to the new id with what was still to be sent', () => {
+    expect(idNow('s20')).toBe('s20');
+    moveLine('s20', 's21');
+    moveLine('s21', 's22');
+    expect([idNow('s20'), idNow('s21'), idNow('s22')]).toEqual(['s22', 's22', 's22']);
+    // Back to an id it had: it is the one it has now.
+    moveLine('s22', 's20');
+    expect([idNow('s20'), idNow('s21'), idNow('s22')]).toEqual(['s20', 's20', 's20']);
   });
 });

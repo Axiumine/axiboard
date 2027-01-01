@@ -134,6 +134,29 @@ describe('the picture of a file', () => {
     expect(shown()).toEqual({ translateX: 40, translateY: 0, scale: 3 });
   });
 
+  it('goes on with the one finger left of a pinch begun on the whole picture', async () => {
+    await open();
+    const two = { numberOfPointers: 2, focalX: 200, focalY: 400 };
+    const one = { numberOfPointers: 1, focalX: 300, focalY: 400, scaleChange: 1 };
+    await act(async () => mockGestures.pinch.onActivate(two));
+    await act(async () => mockGestures.pinch.onUpdate({ ...two, scaleChange: 3 }));
+    // The other finger lifts: no jump to the one that stays.
+    await act(async () => mockGestures.pinch.onUpdate(one));
+    expect(shown()).toEqual({ translateX: 0, translateY: 0, scale: 3 });
+    await act(async () => mockGestures.pinch.onUpdate({ ...one, focalX: 340, focalY: 420 }));
+    expect(shown()).toEqual({ translateX: 40, translateY: 20, scale: 3 });
+  });
+
+  it('leaves that finger to the drag where the drag is on', async () => {
+    await open();
+    await pinch(3);
+    const one = { numberOfPointers: 1, focalX: 300, focalY: 400, scaleChange: 1 };
+    await act(async () => mockGestures.pinch.onActivate({ numberOfPointers: 2, focalX: 200, focalY: 400 }));
+    await act(async () => mockGestures.pinch.onUpdate(one));
+    await act(async () => mockGestures.pinch.onUpdate({ ...one, focalX: 340 }));
+    expect(shown()).toEqual({ translateX: 0, translateY: 0, scale: 3 });
+  });
+
   it('goes in where tapped twice, and back', async () => {
     await open();
     expect(mockGestures.doubleTap.numberOfTaps).toBe(2);

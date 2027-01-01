@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View, type AccessibilityActionEvent, type GestureResponderEvent } from 'react-native';
+import { create } from 'zustand';
 
 import { Sheet } from '@/components/Sheet';
 import { isLowWindow, useWindowHeight } from '@/layout/size';
@@ -131,6 +132,21 @@ function OtherKeys({ lit, onPress }: { lit: boolean; onPress: () => void }) {
   );
 }
 
+// How many key bars each session has up in a low window: what only informs over its terminal steps aside.
+const useLowBars = create<Record<string, number>>(() => ({}));
+
+/** Whether the keys of this session take the room of a low window. */
+export const useKeysInLowWindow = (sessionId: string): boolean => useLowBars((bars) => !!bars[sessionId]);
+
+function useCountedWhileLow(sessionId: string, low: boolean): void {
+  useEffect(() => {
+    if (!low) return undefined;
+    const count = (by: number) => useLowBars.setState((bars) => ({ [sessionId]: (bars[sessionId] ?? 0) + by }));
+    count(1);
+    return () => count(-1);
+  }, [sessionId, low]);
+}
+
 /**
  * The keys a phone keyboard lacks, in rows of keys all the same size, as
  * src/terminal/terminal-buttons.yml lays them out. CTRL, ALT, FN and ⌘ stay
@@ -143,6 +159,7 @@ export function TerminalKeys({ sessionId, send, held, onHeldChange }: { sessionI
   const [moreOpen, setMoreOpen] = useState(false);
   const height = useWindowHeight();
   const low = isLowWindow(height) && !ON_COMPUTER;
+  useCountedWhileLow(sessionId, low);
   const [turn, setTurn] = useState(0);
 
   const run = (command: Command) => {

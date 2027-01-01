@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - “Fit to phone” stays on when you turn the phone, and with the phone on its side it no longer makes the computer's terminal only a few rows high.
 - On the phone, a scheduled task you save, pause or delete shows at once in the list and in its calendar; pull the list down to read it again.
 - On the phone, the Git tab reads the changes again when you come back to it, and Commit in its dialog works at the first tap while the keyboard is open.
+- Turning the phone keeps Chat or Terminal as it was, and a terminal enlarged from its card stays enlarged.
+- The chat's full-screen picture zooms around your fingers and is no longer dragged out of sight, and a double tap (a double click on a computer) zooms in where you tapped and back.
+- The Schedules page of Axiboard Mobile and Axiboard Remote shows a scheduled task that changes on the computer while the page is open.
+- In a window of its own, a project's Worktrees and Pull Requests and a repository's changes are read again when they are shown.
 - The key numbers of Overview say “1 open todo”, “1 needs you”, “1 open PR” and “1 check failed”; on the phone, “Nothing needs you” stays inside its card and the name of an open file takes two lines.
 
 ## [3.0.4] - 2027-01-01

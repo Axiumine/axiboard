@@ -52,8 +52,20 @@ export function clearDraft(sessionId: string) {
 /** The key of what is in a session's terminal field, apart from the chat's draft. */
 export const lineOf = (sessionId: string) => `terminal:${sessionId}`;
 
-/** A session that got another id (a fork, Codex's own) keeps what is in its terminal field. */
+// The id a session got in place of another, for what is still on its way to it.
+const movedTo = new Map<string, string>();
+
+/** The id a session has now: the computer drops, with no word, what is written to the one it had before. */
+export function idNow(sessionId: string): string {
+  let now = sessionId;
+  for (let next = movedTo.get(now); next !== undefined; next = movedTo.get(now)) now = next;
+  return now;
+}
+
+/** A session that got another id (a fork, Codex's own) keeps what is in its terminal field, and what is being sent goes on to it. */
 export function moveLine(from: string, to: string) {
+  movedTo.delete(to);
+  if (from !== to) movedTo.set(from, to);
   const { text } = getDraft(lineOf(from));
   if (!text) return;
   setDraftText(lineOf(to), text);

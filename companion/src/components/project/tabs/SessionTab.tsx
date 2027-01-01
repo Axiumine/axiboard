@@ -11,8 +11,7 @@ import { QualityButtons } from '@/components/agents/quality/QualityBar';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { BandActions, BandTitle } from '@/components/project/tabs/SessionBand';
 import { SessionBody } from '@/components/session/SessionBody';
-import { RunsAs } from '@/components/agents/RunsAs';
-import { LaunchedBy } from '@/components/session/SessionHeader';
+import { AboutSession } from '@/components/session/AboutSession';
 import { SessionSwipe } from '@/components/session/SessionSwipe';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
 import { useChatAsked } from '@/agents/composer';
@@ -28,6 +27,7 @@ import { ON_COMPUTER } from '@/shell/words';
 import type { SessionView } from '@/projects/tabs';
 import { sessionSubtitle, sessionTitle, type Session, type SessionState } from '@/sessions/model';
 import { useOpeningView } from '@/sessions/session-view';
+import { useViewOverTurn } from '@/sessions/turn';
 import { useViewing } from '@/sessions/viewing';
 import { onTouch } from '@/shell/touch';
 import { colors, spacing } from '@/theme';
@@ -102,6 +102,8 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
   useEffect(() => {
     if (askedView) setView(askedView);
   }, [askedView, setView]);
+  // After the asked view: what a turn of the phone had on show goes before it.
+  useViewOverTurn(sessionId, view, setView);
 
   // Read while on screen: the computer clears its unread and needs-you marks.
   const focused = useIsFocused();
@@ -130,11 +132,14 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
     },
     [projectId, onSessionChange],
   );
+  // A terminal that ended, or a session the computer knows nothing of, has no actions: as on its own page.
+  const over = data.gone || (data.unsaved && !running);
+  useProjectActionsInstead(over, actionsOpen, onCloseActions, onProjectActions);
   // An archived session is not in the list the sheet reads; its id is enough for the sheet.
   // A computer's band opens the session's menu itself, where the page's header has the project's.
   const [menu, setMenu] = useState(false);
   const findInChat = ON_COMPUTER && view === 'chat' && canFind ? [{ label: finding ? 'Close find' : 'Find in chat', onPress: () => setFinding(!finding) }] : [];
-  const sheetSession: Session | null = actionsOpen || menu ? (session ?? { sessionId: shownId, projectPath: '', archived: 1 }) : null;
+  const sheetSession: Session | null = !over && (actionsOpen || menu) ? (session ?? { sessionId: shownId, projectPath: '', archived: 1 }) : null;
 
   const resume = async () => {
     if (await data.launch('resume')) showView('terminal');
@@ -158,7 +163,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
   return (
     <View style={styles.fill} {...onTouch(touched)}>
       {ON_COMPUTER ? (
-        <SessionsSwitchBar {...bar} trailing={<BandActions session={session} running={running} onAdd={splitMenu.add} onMore={() => setMenu(true)} />}>
+        <SessionsSwitchBar {...bar} trailing={<BandActions session={session} running={running} onAdd={splitMenu.add} onMore={over ? undefined : () => setMenu(true)} />}>
           <BandTitle sessionId={shownId} session={session} state={state} about={subtitle} />
         </SessionsSwitchBar>
       ) : (
@@ -172,8 +177,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
               {onOpenActions ? <BarButton icon="ellipsis-horizontal" label="Session actions" onPress={onOpenActions} /> : null}
             </SessionsSwitchBar>
           </SessionSwipe>
-          <RunsAs session={session} />
-          <LaunchedBy session={session} />
+          <AboutSession session={session} />
         </AsideForKeyboard>
       )}
       <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} banded />
@@ -190,6 +194,21 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
       />
     </View>
   );
+}
+
+/**
+ * The header's ⋯ asked for a menu there is none of: the project's actions open in its place. A menu that was open when
+ * the session ended only closes, so no other one comes up under the finger.
+ */
+function useProjectActionsInstead(over: boolean, actionsOpen: boolean, onCloseActions: () => void, onProjectActions: () => void) {
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    const asked = !wasOpen.current;
+    wasOpen.current = actionsOpen;
+    if (!over || !actionsOpen) return;
+    onCloseActions();
+    if (asked) onProjectActions();
+  }, [over, actionsOpen, onCloseActions, onProjectActions]);
 }
 
 /** A phone's bar: the state, and the title over what the session does. */

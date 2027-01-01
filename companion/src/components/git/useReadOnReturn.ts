@@ -11,7 +11,7 @@ import { useEffect, useRef } from 'react';
  */
 export function useReadOnReturn(projectId: string, foldersKey: string, active: boolean): void {
   const client = useQueryClient();
-  // Not useFocusEffect: it waits for the router, and a window of its own has none.
+  // In view: the screen has the focus, and the tab around shows it.
   const isShown = useIsFocused() && active;
   // The first run is the mount, which reads by itself.
   const isMount = useRef(true);

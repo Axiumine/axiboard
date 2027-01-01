@@ -4,7 +4,7 @@ import { Alert } from 'react-native';
 
 import { ConnectionError } from '@/remote/client';
 import { request } from '@/store/connection';
-import { sendLine, type LineFailure } from './drafts';
+import { idNow, sendLine, type LineFailure } from './drafts';
 
 // What is typed key by key in a session's terminal. The computer may refuse it,
 // as for a session that uses its screen (remote-api.ts): the user is told once,
@@ -40,7 +40,7 @@ const NOT_SENT: Record<LineFailure['at'], { title: string; next: string }> = {
  * unasked, minutes later, is worse than one that is lost.
  */
 export async function typeLine(sessionId: string, attach: boolean): Promise<void> {
-  const failed = await sendLine(sessionId, (data) => request('terminal-input', [sessionId, data]), { attach });
+  const failed = await sendLine(sessionId, (data) => request('terminal-input', [idNow(sessionId), data]), { attach });
   if (!failed) return;
   const { error } = failed;
   const why = error instanceof ConnectionError ? 'The computer cannot be reached.' : error instanceof Error ? error.message : String(error);

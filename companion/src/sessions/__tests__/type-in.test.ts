@@ -4,7 +4,7 @@ import { beforeEach, expect, it, jest } from '@jest/globals';
 import { Alert } from 'react-native';
 
 import { ConnectionError } from '@/remote/client';
-import { getDraft, lineOf, setDraftText, useDrafts } from '../drafts';
+import { getDraft, lineOf, moveLine, setDraftText, useDrafts } from '../drafts';
 import { typeIn, typeLine } from '../type-in';
 
 const mockRequest = jest.fn<(method: string, params: unknown[]) => Promise<unknown>>();
@@ -72,5 +72,18 @@ it('says nothing of a line that got there', async () => {
   expect(mockRequest.mock.calls).toEqual([
     ['terminal-input', ['s7', 'make']],
     ['terminal-input', ['s7', '\r']],
+  ]);
+});
+
+it('sends the Enter of a line to the id the session got after its text', async () => {
+  setDraftText(lineOf('s30'), 'ls');
+  mockRequest.mockImplementationOnce(async () => {
+    moveLine('s30', 's31');
+    return null;
+  });
+  await typeLine('s30', false);
+  expect(mockRequest.mock.calls).toEqual([
+    ['terminal-input', ['s30', 'ls']],
+    ['terminal-input', ['s31', '\r']],
   ]);
 });

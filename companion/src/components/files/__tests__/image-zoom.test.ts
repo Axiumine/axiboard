@@ -23,6 +23,11 @@ describe('a picture that zooms', () => {
     expect(kept({ scale: 2, x: 999, y: 999 }, box, 0)).toEqual({ scale: 2, x: 200, y: 400 });
   });
 
+  it('is fitted inside its margin, and once larger leaves no gap at the edge of the box', () => {
+    // 300 by 300 at scale 1: at 2 it is wider than the box and not as tall.
+    expect(kept({ scale: 2, x: 999, y: 999 }, box, 1, { x: 50, y: 100 })).toEqual({ scale: 2, x: 100, y: 0 });
+  });
+
   it('keeps what is under the fingers under them, and moves with them', () => {
     const from = { x: 50, y: -30 };
     const to = { x: 60, y: -10 };

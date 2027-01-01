@@ -4,7 +4,7 @@
 // it is shown in; points are measured from there too. All are worklets, as the gestures call them on the UI thread: a
 // worklet takes what it calls as it is made, so what is called stands above its caller.
 
-type Point = { x: number; y: number };
+export type Point = { x: number; y: number };
 export type Size = { width: number; height: number };
 export type Zoom = Point & { scale: number };
 
@@ -28,12 +28,14 @@ function inSight(offset: number, shown: number, room: number): number {
 
 /**
  * `zoom`, moved as little as it takes for the picture never to be out of sight. The picture is `ratio` times as wide as
- * tall, and fitted in `box` at scale 1; while its shape is not known (0) it is taken to fill the box.
+ * tall, and fitted at scale 1 in `box` less `margin` on each side; while its shape is not known (0) it is taken to fill
+ * that room.
  */
-export function kept(zoom: Zoom, box: Size, ratio: number): Zoom {
+export function kept(zoom: Zoom, box: Size, ratio: number, margin?: Point): Zoom {
   'worklet';
-  const width = ratio ? Math.min(box.width, box.height * ratio) : box.width;
-  const height = ratio ? width / ratio : box.height;
+  const room = { width: box.width - 2 * (margin?.x ?? 0), height: box.height - 2 * (margin?.y ?? 0) };
+  const width = ratio ? Math.min(room.width, room.height * ratio) : room.width;
+  const height = ratio ? width / ratio : room.height;
   return { scale: zoom.scale, x: inSight(zoom.x, width * zoom.scale, box.width), y: inSight(zoom.y, height * zoom.scale, box.height) };
 }
 

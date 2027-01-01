@@ -29,6 +29,7 @@ import { AreaWidth } from '@/layout/size';
 import { parseSessionView } from '@/projects/tabs';
 import { cliLabel, sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
 import { useOpeningView } from '@/sessions/session-view';
+import { useViewOverTurn } from '@/sessions/turn';
 import { useViewing } from '@/sessions/viewing';
 import { onTouch } from '@/shell/touch';
 import { SessionSwipe } from '@/components/session/SessionSwipe';
@@ -116,6 +117,8 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
 
   // Two sessions, one a side: this one and `beside`, where they fit (a Duo open across both screens, a wide tablet).
   const fitsBeside = useFitsBeside();
+  // Side by side each column keeps its own.
+  useViewOverTurn(fitsBeside && params.beside ? null : params.id, view, showView);
   const openBeside = (beside: string) => navigation.setParams({ split: '1', beside });
   const besideMenu = useBeside(sessionId, openBeside);
 

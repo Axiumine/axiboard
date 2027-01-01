@@ -12,6 +12,7 @@ import type { SheetOption } from '@/components/Sheet';
 import type { SessionView } from '@/projects/tabs';
 import { sessionSubtitle, sessionTitle } from '@/sessions/model';
 import { useOpeningView } from '@/sessions/session-view';
+import { useViewOverTurn } from '@/sessions/turn';
 import { useViewing } from '@/sessions/viewing';
 import { ON_COMPUTER } from '@/shell/words';
 import { onTouch } from '@/shell/touch';
@@ -42,6 +43,7 @@ export function SessionColumn({
   const { sessionId, session, isTerminal, state, running, track, working } = data;
   const { opening, remember } = useOpeningView(id, undefined);
   const { view, showView: setView, terminalOpened } = useSessionView(opening);
+  useViewOverTurn(id, view, setView);
   const [finding, setFinding] = useState(false);
   const [actions, setActions] = useState(false);
   const showView = useCallback(

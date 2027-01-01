@@ -81,7 +81,7 @@ export default function ProjectScreen() {
   const alone = !useHinge() && !ON_COMPUTER;
   const { selectTab, sessionId, hasSessions, mode, showMode } = nav;
   const cards = mode === 'cards';
-  const cardsPage = useCardsPage();
+  const cardsPage = useCardsPage(id);
   const sessionState = useConnection((s) => (sessionId ? rowState(sessionId, s.live[sessionId], s.notices) : 'idle'));
   // Node Knowledge only when the computer offers it (a desktop older than it does not).
   const knowledge = useKnowledgeSupported();

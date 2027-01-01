@@ -157,3 +157,17 @@ test('what waited for the end of a rest goes with the computer it was about', as
   await jest.advanceTimersByTimeAsync(LISTS_REST_MS);
   expect(asked).toEqual({});
 });
+
+test('a change of the projects reads the scheduled tasks and their calendar again, what a session writes does not', async () => {
+  const reads = [0, 0];
+  const onShow = [['schedules'], ['schedule-calendar', 'p']].map((queryKey, i) => new QueryObserver(queryClient, { queryKey, queryFn: async () => ++reads[i] }).subscribe(() => {}));
+  await settle();
+  await changed('sessions');
+  expect(reads).toEqual([1, 1]);
+  await changed('project');
+  expect(reads).toEqual([2, 2]);
+  // An older computer gives no reason.
+  await changed();
+  expect(reads).toEqual([3, 3]);
+  for (const leave of onShow) leave();
+});

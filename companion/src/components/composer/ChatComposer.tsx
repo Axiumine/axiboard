@@ -8,7 +8,7 @@ import { CHAT_COLUMN } from '@/components/ChatView';
 import { cursorMoved, replaceDraft, useDictation } from '@/dictation/dictation';
 import { useDictationReady } from '@/dictation/queries';
 import { uploadHint } from '@/sessions/attachments';
-import { draftReady, getDraft, sendDraft, setDraftText, useDraft } from '@/sessions/drafts';
+import { draftReady, getDraft, idNow, sendDraft, setDraftText, useDraft } from '@/sessions/drafts';
 import type { Session, SessionState } from '@/sessions/model';
 import { withAgentRequests } from '@axiboard/shared/agent-mentions';
 import { applyToDraft } from '@axiboard/shared/command-catalog-model';
@@ -68,7 +68,7 @@ export function ChatComposer({
   const computer = useConnection((s) => s.desktop?.name);
   const [sending, setSending] = useState(false);
 
-  const write = useCallback((data: string) => request('terminal-input', [sessionId, data]), [sessionId]);
+  const write = useCallback((data: string) => request('terminal-input', [idNow(sessionId), data]), [sessionId]);
   const commands = useCommandsPanel({
     sessionId,
     session,

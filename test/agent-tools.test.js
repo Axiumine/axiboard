@@ -138,13 +138,14 @@ test('with one to call, of the user or only of the catalog, the agents’ tools 
     const listed = world.tools.listFor(null, TOOLS);
     assert.ok(namesOf(listed).includes('list_agents') && namesOf(listed).includes('ask_agent'));
     assert.ok('agent' in listed.find((one) => one.name === 'start_session').inputSchema.properties);
-    for (const sessionId of [null, 's']) assert.match(world.tools.instructionFor(sessionId), /Call list_agents when the user asks/);
+    for (const sessionId of [null, 's']) assert.match(world.tools.instructionFor(sessionId), /Asked which agents there are, call list_agents/);
   }
 });
 
-test('a session is told to propose agents and wait when none is named, and the whole text fits what Claude Code keeps of it', () => {
+test('a session is told not to do the work of an agent the user asks for, to propose some and wait when none is named, and the whole text fits what Claude Code keeps of it', () => {
   const said = setup({ ready: READY }).tools.instructionFor('s');
-  assert.match(said, /propose the two or three .* and wait/);
+  assert.match(said, /wants that agent's work and not yours: do not do the task, or read its files, in its place/);
+  assert.match(said, /propose the two or three .* and stop there until they choose/);
   assert.match(said, /Use no agent that neither the user nor your own instructions ask for/);
   assert.ok(`${INSTRUCTIONS}\n${said}`.length <= CLAUDE_KEEPS, 'Claude Code cuts what is over');
 });

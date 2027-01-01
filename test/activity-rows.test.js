@@ -213,6 +213,8 @@ describe('the pages of actions', () => {
     const signal = { kind: 'reread-file', subject: '/work/demo/a.ts' };
     assert.deepStrictEqual(actionSearch({ text: '', errorsOnly: false, signal }), { limit: 50, signal });
     assert.deepStrictEqual(actionSearch({ text: '', errorsOnly: false, signal: null }), { limit: 50 });
+    assert.deepStrictEqual(actionSearch({ text: '', errorsOnly: false, tool: 'Bash' }), { limit: 50, tool: 'Bash' });
+    assert.deepStrictEqual(actionSearch({ text: '', errorsOnly: false, tool: '' }), { limit: 50 });
   });
 });
 describe('a session', () => {

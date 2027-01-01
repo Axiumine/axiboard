@@ -52,6 +52,13 @@ test('a conversation needs no listener of the selection, and says when there is 
   assert.match(await named.frame(), /No comments/);
 });
 
+test("others' words are drawn without their codes", async (t) => {
+  const hostile: readonly Entry[] = [{ key: 'a', row: { title: 'Ti\u001b[31mtle', detail: 'de\u0007tail' }, body: 'Bo\u001b]0;x\u0007dy' }];
+  const screen = await show(t, <Conversation entries={hostile} focused facts={['Fa\u001b[2Jct']} onOpen={() => undefined} />);
+  const frame = await screen.frame();
+  for (const part of [/Title/, /detail/, /Body/, /Fact/]) assert.match(frame, part);
+});
+
 test('only the page on top shows and has the keyboard', async (t) => {
   const seen: { pages?: Pages<string> } = {};
   const live = new Map<string, boolean>();

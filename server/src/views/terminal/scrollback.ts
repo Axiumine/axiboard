@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The history of a terminal as lines of text: a line the terminal wrapped over rows is one line, as the desktop's find
 // and links read it. Rows are counted from the top of the history, and characters of a line from its start.
+import type { CommandId } from '../../ui/commands';
 import type { TerminalScreen } from '../../ui/terminal-screen';
 
 export interface Line {
@@ -19,6 +20,28 @@ export interface Span {
 }
 
 export type Motion = 'line-up' | 'line-down' | 'page-up' | 'page-down' | 'top' | 'bottom';
+
+/** The commands that scroll a terminal's history, and what each does. */
+export const MOTIONS: readonly [CommandId, Motion][] = [
+  ['scroll-line-up', 'line-up'],
+  ['scroll-line-down', 'line-down'],
+  ['scroll-page-up', 'page-up'],
+  ['scroll-page-down', 'page-down'],
+  ['scroll-top', 'top'],
+  ['scroll-bottom', 'bottom'],
+];
+
+/** The keys that scroll it while no program takes them. */
+export const SCROLL_KEYS: readonly { key: string; label: string; motion: Motion }[] = [
+  { key: 'up', label: 'line', motion: 'line-up' },
+  { key: 'down', label: 'line', motion: 'line-down' },
+  { key: 'pageup', label: 'page', motion: 'page-up' },
+  { key: 'pagedown', label: 'page', motion: 'page-down' },
+  { key: '[', label: 'page', motion: 'page-up' },
+  { key: ']', label: 'page', motion: 'page-down' },
+  { key: 'home', label: 'top', motion: 'top' },
+  { key: 'end', label: 'bottom', motion: 'bottom' },
+];
 
 /** How far up a line may start and still be read with the rows on screen, as the desktop reads links. */
 const ABOVE = 16;

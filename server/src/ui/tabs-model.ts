@@ -11,6 +11,9 @@ const isMethod = (name: string): name is RemoteMethod => METHODS.has(name);
 /** A view an engine does not give what it needs is not offered. */
 export const offeredViews = (views: readonly ViewDefinition[], has: (method: RemoteMethod) => boolean): ViewDefinition[] => views.filter(({ needs }) => !needs || (isMethod(needs) && has(needs)));
 
+/** A view's title where the interface is. */
+export const titleAt = (view: ViewDefinition, target: ViewTarget): string => view.titleAt?.(target) ?? view.title;
+
 /** What the interface opens on: the first view about the whole of Axiboard. */
 export const viewsFirst = (views: readonly ViewDefinition[]): string => views.find((view) => view.scope === 'app' && !view.hidden)?.id ?? '';
 

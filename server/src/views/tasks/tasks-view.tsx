@@ -1,63 +1,92 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The tasks of a project: run, stop and restart them, and open the output of one.
+// The tasks of a project, of a worktree or of a folder: run, stop and restart them, and open the output of one.
 import { useEffect, type ReactNode } from 'react';
-import type { KeyBinding, ViewProps } from '../../ui/contract';
+import type { KeyBinding, ViewProps, ViewTarget } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, State } from '../../ui/kit';
 import { createKept } from '../files/kept';
-import { readTasks, runMethod, taskCommand, taskItems, taskRow, type FolderTasks, type TaskItem, type TaskMethod } from './tasks-data';
-import { projectOf } from '../../ui/target';
+import { readTasks, runCall, stopCall, taskCommand, taskItems, taskRow, type FolderTasks, type TaskCall, type TaskItem } from './tasks-data';
+
+type Task = Extract<TaskItem, { readonly task: unknown }>;
 
 interface Actions {
   readonly open: (item: TaskItem) => void;
-  readonly send: (method: TaskMethod, item: TaskItem) => void;
+  readonly send: (call: TaskCall) => void;
 }
 
-function keysOf(item: TaskItem, { send }: Actions): KeyBinding[] {
-  const keys: KeyBinding[] = [{ key: 'shift+x', label: 'stop all', run: () => send('stop-all-tasks', item) }];
-  if (!('task' in item)) return keys;
-  const { task } = item;
+const isRunning = (folder: FolderTasks): boolean => folder.tasks.some((task) => task.run?.running);
+
+function verbOf({ task }: Task): string {
+  if (task.run?.running) return 'restart';
+  return task.run?.state === 'failed' ? 'retry' : 'run';
+}
+
+function taskKeys(item: Task, { send }: Actions): KeyBinding[] {
+  const { task, folder } = item;
+  const at = { folder, label: task.label };
   const run = task.run;
-  if (task.supported !== false) keys.push({ key: 'r', label: run?.running ? 'restart' : 'run', run: () => send(runMethod(run), item) });
-  if (run?.running) keys.push({ key: 'x', label: 'stop', run: () => send('stop-task', item) });
+  const keys: KeyBinding[] = [];
+  if (task.supported !== false) keys.push({ key: 'r', label: verbOf(item), run: () => send(runCall(at, run)) });
+  if (run?.running) keys.push({ key: 'x', label: 'stop', run: () => send(stopCall(at, run)) });
   return keys;
 }
 
-function useActions(projectId: string, reload: () => void): Actions {
+/** "Stop all" is of every folder listed, and there only while something runs, as in the desktop's task menu. */
+function stopAll(folders: readonly FolderTasks[], { send }: Actions): KeyBinding[] {
+  const running = folders.filter(isRunning);
+  const run = (): void => {
+    for (const { folder } of running) send({ method: 'stop-all-tasks', folder });
+  };
+  return running.length ? [{ key: 'shift+x', label: 'stop all', run }] : [];
+}
+
+function useActions(projectId: string | undefined, reload: () => void): Actions {
   const { link, dialogs, navigation } = useShell();
+  const send = (call: TaskCall): void => void taskCommand({ link, dialogs }, call).then(reload);
   return {
-    send: (method, item) => void taskCommand({ link, dialogs }, method, { folder: item.folder, ...('task' in item ? { label: item.task.label } : {}) }).then(reload),
+    send,
     open: (item) => {
       if (!('task' in item)) return;
+      const { folder } = item;
       const { label, run, supported } = item.task;
-      if (run) navigation.open('tasks.log', { projectId, folder: item.folder, focusOn: { label } });
-      else if (supported !== false) void taskCommand({ link, dialogs }, 'start-task', { folder: item.folder, label }).then(reload);
+      const focusOn = { label };
+      if (run && projectId !== undefined) navigation.open('tasks.log', { projectId, folder, focusOn });
+      else if (run) navigation.open('tasks.folder-log', { folder, focusOn });
+      else if (supported !== false) send({ method: 'start-task', folder, label });
     },
   };
 }
 
 const useKeptRow = createKept<string | null>();
 
-function Tasks({ folders, projectId, focused, reload }: Readonly<{ folders: FolderTasks[]; projectId: string; focused: boolean; reload: () => void }>): ReactNode {
-  const [selected, keep] = useKeptRow(projectId, () => null);
+interface TasksProps {
+  readonly folders: FolderTasks[];
+  readonly target: ViewTarget;
+  readonly focused: boolean;
+  readonly reload: () => void;
+}
+
+const keyOfTarget = ({ projectId, folder }: ViewTarget): string => `${projectId ?? ''}\n${folder ?? ''}`;
+
+function Tasks({ folders, target, focused, reload }: Readonly<TasksProps>): ReactNode {
+  const [selected, keep] = useKeptRow(keyOfTarget(target), () => null);
   const setSelected = (row: string): void => keep(() => row);
   const items = taskItems(folders);
   const current = items.find((item) => item.key === selected) ?? items[0];
-  const actions = useActions(projectId, reload);
+  const actions = useActions(target.projectId, reload);
   // The keys are those of the row the cursor is on.
-  const ofCurrent = items.filter((item) => item === current).flatMap((item) => keysOf(item, actions));
-  useKeys(focused, [...ofCurrent, { key: 'shift+r', run: reload }]);
+  const ofCurrent = items.flatMap((item) => (item === current && 'task' in item ? taskKeys(item, actions) : []));
+  useKeys(focused, [...ofCurrent, ...stopAll(folders, actions), { key: 'shift+r', run: reload }]);
   return <List items={items} keyOf={(item) => item.key} row={taskRow} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={actions.open} focused={focused} filterable />;
 }
 
 export function TasksView({ target, focused }: ViewProps): ReactNode {
-  const projectId = projectOf(target);
-  const tasks = useLoaded(projectId, (link) => readTasks(link, projectId), ['task-state-changed', 'projects-changed']);
+  const tasks = useLoaded(keyOfTarget(target), (link) => readTasks(link, target), ['task-state-changed', 'projects-changed']);
   const { reload } = tasks;
   // tasks.json may have changed while the user was elsewhere.
   useEffect(() => {
     if (focused) reload();
   }, [focused, reload]);
-  return <State of={tasks}>{(folders) => <Tasks folders={folders} projectId={projectId} focused={focused} reload={reload} />}</State>;
+  return <State of={tasks}>{(folders) => <Tasks folders={folders} target={target} focused={focused} reload={reload} />}</State>;
 }

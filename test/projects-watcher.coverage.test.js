@@ -138,6 +138,29 @@ test('events of transcripts and top-level folders are debounced into one pass; t
   assert.deepEqual(s.calls.refresh.slice(1), ['-p', '-q', '-gone']);
 });
 
+test('a folder written all the time puts the pass off for two seconds at most', (t) => {
+  t.mock.timers.enable({ apis: ['Date'] });
+  const s = setup();
+  s.start();
+  const write = () => s.watchers[0].listener('change', '-p/a.jsonl');
+  // Every 400 ms, sooner than the half second of quiet.
+  for (let round = 0; round < 5; round += 1) {
+    write();
+    t.mock.timers.tick(400);
+  }
+  assert.equal(s.timers.length, 5);
+  // From here the one that waits is left to run: it is not cleared, and no other is made.
+  write();
+  write();
+  assert.deepEqual([s.timers.length, s.timers[4].cleared], [5, false]);
+  s.timers[4].fn();
+  assert.deepEqual(s.calls.refresh, ['-p']);
+  // The next change starts a wait of its own, put off as before.
+  write();
+  write();
+  assert.deepEqual([s.timers.length, s.timers[5].cleared, s.timers[6].cleared], [7, true, false]);
+});
+
 test('a waiting launch claims the transcripts of the changed folders before they are indexed', () => {
   const s = setup({ pending: true });
   s.start();

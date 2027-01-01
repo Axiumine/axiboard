@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The rows of the installers list, what an entry shows and what can be done with it.
 import { canRun, type CatalogSessionState } from '@axiboard/shared/command-catalog-model';
-import { categoriesOf, filterInstallers, isInstalled, isInstalling, runDetail, runWords } from '@axiboard/shared/installers-text';
+import { categoriesOf, isInstalled, isInstalling, runDetail, runWords } from '@axiboard/shared/installers-text';
 import type { DeviceInstaller, DeviceInstallerRun } from '@axiboard/shared/remote/dto-installers';
+import { adoptCategory } from '../../../../src/common/installers/model';
 import type { Choice } from '../../ui/contract';
 import type { ListRow } from '../../ui/list';
 import type { InstallSession } from './data';
@@ -17,7 +18,7 @@ export interface InstallerTarget extends InstallSession {
   readonly state: CatalogSessionState;
 }
 
-export type InstallerActionId = 'insert' | 'run' | 'background' | 'cancel' | 'delete';
+export type InstallerActionId = 'insert' | 'run' | 'copy' | 'background' | 'cancel' | 'delete';
 
 export interface InstallerAction {
   readonly id: InstallerActionId;
@@ -27,10 +28,33 @@ export interface InstallerAction {
   readonly danger?: boolean;
 }
 
-export const categoryChoices = (installers: readonly DeviceInstaller[]): Choice[] => [{ id: '', title: 'All' }, ...categoriesOf(installers).map((category) => ({ id: category, title: category }))];
+/** The tab of a list narrowed to several categories. */
+export const SEVERAL = '*';
 
-/** The entries of a category, '' for all of them. */
-export const categoryEntries = (installers: readonly DeviceInstaller[], category: string): DeviceInstaller[] => filterInstallers(installers, '', category);
+/** The categories the list is narrowed to, of those there still are; null is all of them, as on the desktop. */
+export function narrowedTo(installers: readonly DeviceInstaller[], chosen: readonly string[] | null): string[] | null {
+  const there = categoriesOf(installers).filter((category) => chosen?.includes(category));
+  return there.length > 0 ? there : null;
+}
+
+export function categoryChoices(installers: readonly DeviceInstaller[], narrowed: readonly string[] | null): Choice[] {
+  const several = narrowed && narrowed.length > 1 ? [{ id: SEVERAL, title: `${narrowed.length} categories` }] : [];
+  return [{ id: '', title: 'All' }, ...several, ...categoriesOf(installers).map((category) => ({ id: category, title: category }))];
+}
+
+/** The category a new entry starts with: the one the list is narrowed to, when it is one. */
+export const startCategory = (narrowed: readonly string[] | null): string => (narrowed?.length === 1 ? narrowed.join('') : '');
+
+/** What the list is narrowed to once an entry is saved, so that it shows: null when it shows already. */
+export function widenedTo(installers: readonly DeviceInstaller[], narrowed: readonly string[] | null, saved: string): string[] | null {
+  if (!narrowed) return null;
+  // The computer keeps the spelling of a category that is there already.
+  const category = adoptCategory(saved.replace(/\s+/g, ' ').trim(), installers);
+  return narrowed.includes(category) ? null : [...narrowed, category];
+}
+
+/** The entries of the categories, null for all of them. */
+export const categoryEntries = (installers: readonly DeviceInstaller[], narrowed: readonly string[] | null): DeviceInstaller[] => installers.filter((entry) => narrowed?.includes(entry.category) ?? true);
 
 /** How an entry reads in the list: the filter looks in all of it. */
 export function installerRow(entry: DeviceInstaller, run: DeviceInstallerRun | undefined): ListRow {
@@ -55,9 +79,9 @@ function backgroundAction(run: DeviceInstallerRun | undefined): InstallerAction 
   return { id: 'background', label: isInstalled(run) ? 'Update in background' : 'Run in background' };
 }
 
-/** The ways to type the prompt in the session: none in a plain terminal. */
+/** The ways to type the prompt in the session; a plain terminal has it copied, as on the desktop. */
 function typedActions(target: InstallerTarget): InstallerAction[] {
-  if (target.isTerminal) return [];
+  if (target.isTerminal) return [{ id: 'copy', label: 'Copy prompt' }];
   const insert: InstallerAction = { id: 'insert', label: 'Insert' };
   if (target.isRunning) return [insert, runAction(target)];
   return [

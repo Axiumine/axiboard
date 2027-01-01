@@ -72,17 +72,19 @@ test('sessions are docked beside the cards, split there, taken out, and keep the
   assert.deepEqual(dockedIds(preferences.get(prefsOf('p1')).dock), []);
 });
 
-test('the sessions of a page are those read and those it holds; a project has its own', () => {
+test('the sessions of a page are those read and those it holds; a project has those filed in it and those of its folder', () => {
+  const projects = [{ id: 'p', name: 'P', root: '/r/p' }];
   const held = new Map([
     ['gone', session('gone', { projectId: 'p' })],
     ['a', session('a')],
   ]);
-  const ids = (projectId: string | null) => pageSessions([session('a'), session('b', { projectId: 'p' })], held, projectId).map((one) => one.sessionId);
+  const read = [session('a'), session('b', { projectId: 'p' }), session('c', { projectPath: '/r/p/app' })];
+  const ids = (projectId: string | null) => pageSessions(read, held, projectId, projects).map((one) => one.sessionId);
   assert.deepEqual(
     [ids(null), ids('p')],
     [
-      ['a', 'b', 'gone'],
-      ['b', 'gone'],
+      ['a', 'b', 'c', 'gone'],
+      ['b', 'c', 'gone'],
     ],
   );
 });
@@ -310,6 +312,15 @@ test('add to split offers the open sessions of the project, or all for a session
       ['s2', 's3'],
       ['s2', 's3'],
     ],
+  );
+});
+
+test('add to split offers those that only their folder puts in the project too', () => {
+  const folders = [{ folder: '-work-app', projectPath: FOLDER, sessions: [session('s2'), session('s3', { projectPath: '/elsewhere' })] }];
+  const projects = [{ id: 'p', name: 'App', root: FOLDER }];
+  assert.deepEqual(
+    addChoices(STATES, folders, { shown: ['s1'], projectId: 'p', projects }).map(({ id }) => id),
+    ['s2'],
   );
 });
 

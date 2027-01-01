@@ -10,7 +10,7 @@ import { DEFAULT_FILE_VIEW, fileRows, type FileView } from '@axiboard/shared/pul
 import { needsTextDiff, noPatchText, fileLetter } from '@axiboard/shared/pulls-list-model';
 import type { FileDiffAnswer, PullRequestFile } from '@axiboard/shared/remote/dto-review';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
-import { DiffView, List, Message, State, type ListRow, type Tone } from '../../ui/kit';
+import { DiffView, List, Message, plainText, State, type ListRow, type Tone } from '../../ui/kit';
 import { createStore, useStore } from '../../ui/store';
 import { withRemote } from '../forges/repo';
 import { answered, plural } from '../forges/text';
@@ -18,18 +18,29 @@ import { answered, plural } from '../forges/text';
 /** Where a file's text is read from when GitHub gave no patch: the pull request, or one of its commits. */
 export type DiffOf = { readonly number: number } | { readonly sha: string };
 
-const gitDiff = (file: PullRequestFile, patch: string): string => `--- a/${file.oldPath ?? file.path}\n+++ b/${file.path}\n${patch}`;
+// A file's lines and names are others' words: plain text alone reaches the screen.
+const gitDiff = (file: PullRequestFile, patch: string): string => plainText(`--- a/${file.oldPath ?? file.path}\n+++ b/${file.path}\n${patch}`);
 
-function Read({ file, repo, of, focused }: Readonly<{ file: PullRequestFile; repo: RepoRef; of: DiffOf; focused: boolean }>): ReactNode {
+interface OneFileProps {
+  readonly file: PullRequestFile;
+  readonly repo: RepoRef;
+  readonly of: DiffOf;
+  readonly focused: boolean;
+  /** `f` and `shift+f` go to the next and previous file of the list. */
+  readonly onFile?: ((direction: 1 | -1) => void) | undefined;
+}
+
+function Read({ file, repo, of, focused, onFile }: OneFileProps): ReactNode {
   const read = useLoaded<FileDiffAnswer>(`diff ${file.path}`, async (link) => answered(await link.request('get-pull-request-file-diff', repo.projectId, repo.folder, withRemote(repo, { ...of, path: file.path, oldPath: file.oldPath, status: file.status })), 'The file could not be read.'));
-  return <State of={read}>{(answer) => (answer.patch ? <DiffView diff={gitDiff(file, answer.patch)} path={file.path} focused={focused} /> : <Message text={noPatchText(file, answer)} />)}</State>;
+  return <State of={read}>{(answer) => (answer.patch ? <DiffView diff={gitDiff(file, answer.patch)} path={file.path} focused={focused} onFile={onFile} /> : <Message text={noPatchText(file, answer)} />)}</State>;
 }
 
 /** One file's diff. */
-export function FileDiff({ file, repo, of, focused }: Readonly<{ file: PullRequestFile; repo: RepoRef; of: DiffOf; focused: boolean }>): ReactNode {
+export function FileDiff(props: Readonly<OneFileProps>): ReactNode {
+  const { file, focused, onFile } = props;
   const { link } = useShell();
-  if (file.patch) return <DiffView diff={gitDiff(file, file.patch)} path={file.path} focused={focused} />;
-  if (needsTextDiff(file) && link.has('get-pull-request-file-diff')) return <Read file={file} repo={repo} of={of} focused={focused} />;
+  if (file.patch) return <DiffView diff={gitDiff(file, file.patch)} path={file.path} focused={focused} onFile={onFile} />;
+  if (needsTextDiff(file) && link.has('get-pull-request-file-diff')) return <Read {...props} />;
   return <Message text={noPatchText(file)} />;
 }
 
@@ -42,6 +53,10 @@ export interface FilesProps {
   readonly onViewed?: ((file: PullRequestFile, viewed: boolean) => void) | undefined;
   /** GitHub gave only part of the files. */
   readonly truncated?: boolean | undefined;
+  /** `a` opens every diff on one page. */
+  readonly onAll?: (() => void) | undefined;
+  /** The files a search of the list found. */
+  readonly hits?: ((path: string) => boolean) | undefined;
 }
 
 const VIEWED = { VIEWED: 'viewed', DISMISSED: 'viewed, changed since' };
@@ -61,12 +76,13 @@ function nameOf({ name, item }: Extract<Row, { kind: 'file' }>, view: FileView):
   return item.oldPath && item.oldPath !== item.path ? `${item.oldPath} → ${shown}` : shown;
 }
 
-function rowOf(row: Row, view: FileView, viewed: FilesProps['viewed']): ListRow {
+function rowOf(row: Row, view: FileView, { viewed, hits }: Pick<FilesProps, 'viewed' | 'hits'>): ListRow {
   const indent = row.depth * 2;
-  if (row.kind === 'folder') return { mark: row.collapsed ? '▸' : '▾', title: row.name, detail: plural(row.count, 'file'), indent };
+  if (row.kind === 'folder') return { mark: row.collapsed ? '▸' : '▾', title: plainText(row.name), detail: plural(row.count, 'file'), indent };
   const { item } = row;
   const state = viewed?.[item.path];
-  return { mark: fileLetter(item), tone: TONES[item.status], title: nameOf(row, view), detail: [`+${item.insertions} -${item.deletions}`, state ? VIEWED[state] : ''].filter(Boolean).join(' · '), indent };
+  const found = hits?.(item.path) ? '» found by the search' : '';
+  return { mark: fileLetter(item), tone: TONES[item.status], title: plainText(nameOf(row, view)), detail: [`+${item.insertions} -${item.deletions}`, state ? VIEWED[state] : '', found].filter(Boolean).join(' · '), indent };
 }
 
 /** "3 files · +10 -2 · 1/3 viewed" */
@@ -102,9 +118,10 @@ function useRows(files: readonly PullRequestFile[]) {
   return { view, rows, toggle, expandAll, collapseAll, turn };
 }
 
-function useFileKeys({ focused, viewed = {}, onViewed }: FilesProps, tree: ReturnType<typeof useRows>, row: Row | undefined): void {
+function useFileKeys({ focused, viewed = {}, onViewed, onAll }: FilesProps, tree: ReturnType<typeof useRows>, row: Row | undefined): void {
   const file = row?.kind === 'file' ? row.item : null;
   useKeys(focused, [
+    ...(onAll ? [{ key: 'a', label: 'all differences', run: onAll }] : []),
     ...(onViewed && file ? [{ key: 'space', label: 'viewed', run: () => onViewed(file, viewed[file.path] !== 'VIEWED') }] : []),
     { key: 't', label: tree.view === 'tree' ? 'as list' : 'as tree', run: tree.turn },
     ...(tree.view === 'tree'
@@ -129,7 +146,7 @@ export function Files(props: FilesProps): ReactNode {
     <>
       <Message text={summaryOf(files, viewed)} />
       {truncated ? <Message text="GitHub lists the first 3000 files." tone="warning" /> : null}
-      <List items={tree.rows} keyOf={keyOf} textOf={textOf} row={(row) => rowOf(row, tree.view, viewed)} focused={focused} onSelect={(row) => setSelected(keyOf(row))} onOpen={open} filterable empty="No files changed." />
+      <List items={tree.rows} keyOf={keyOf} textOf={textOf} row={(row) => rowOf(row, tree.view, props)} focused={focused} onSelect={(row) => setSelected(keyOf(row))} onOpen={open} filterable empty="No files changed." />
     </>
   );
 }

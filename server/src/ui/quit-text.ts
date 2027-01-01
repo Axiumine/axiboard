@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What quitting stops, said before it is done. A session kept by herdr-core goes on; one that runs inside this program
-// (the engine setting, or herdr-core that did not start) is stopped with it.
+// (the engine setting, or herdr-core that did not start) is stopped with it. Work handed over for tonight that still
+// waits starts only while the program runs.
+import { countOf, whenText } from '@axiboard/shared/agents-away-unattended';
 import type { Link } from '../link/link';
 
 const AWAY = 'Schedules, notifications and phone access stop.';
@@ -20,10 +22,20 @@ async function sessionsText(link: Link): Promise<string> {
   return stopped(isList(active) ? active.length : 0);
 }
 
+/** What waits in the queue of the night, and from when; '' when nothing does. */
+async function nightText(link: Link): Promise<string> {
+  const { night } = await link.request('get-unattended-state');
+  const waiting = night.filter((item) => item.status === 'queued');
+  if (!waiting.length) return '';
+  const from = whenText(Math.min(...waiting.map((item) => item.startAt)));
+  if (waiting.length === 1) return ` 1 item handed over waits to start, from ${from}: it will not while Axiboard Server is closed.`;
+  return ` ${countOf(waiting.length, 'item')} handed over wait to start, the first from ${from}: they will not while Axiboard Server is closed.`;
+}
+
 /** When the engine does not say, nothing is promised. */
 export async function quitText(link: Link): Promise<string> {
   // A second window takes nothing with it.
   if (link.second) return 'This window closes. Axiboard Server goes on in the first one.';
-  const sessions = await sessionsText(link).catch(() => 'Running sessions may be stopped.');
-  return `${sessions} ${AWAY}`;
+  const [sessions, night] = await Promise.all([sessionsText(link).catch(() => 'Running sessions may be stopped.'), nightText(link).catch(() => '')]);
+  return `${sessions} ${AWAY}${night}`;
 }

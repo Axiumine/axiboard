@@ -4,6 +4,7 @@
 // is made.
 import type { SaveNote } from '@axiboard/shared/settings-fields';
 import { useMemo, type ReactNode } from 'react';
+import { useAskedOnce } from '../../ui/asked';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message, Tabs, TextField, useCopy, useTheme, type ListRow } from '../../ui/kit';
@@ -74,8 +75,10 @@ function emptyText({ query, loading }: SettingsPage): string {
   return loading ? 'Loading…' : 'Nothing here';
 }
 
-export function SettingsView({ focused }: ViewProps): ReactNode {
+export function SettingsView({ target, focused }: ViewProps): ReactNode {
   const page = useSettingsPage();
+  // A page of Settings asked for by its name, as the palette does.
+  useAskedOnce(target.focusOn, 'tab', true, (tab) => showTab(page, tab));
   const { open, note } = useOpenRow(page);
   useKeys(focused, searchKeys(page));
   const searching = page.query !== null;

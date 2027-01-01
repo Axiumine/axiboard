@@ -43,25 +43,25 @@ const NAMES = [
   { id: 'limit-reached', title: 'Limit reached, and what waits…', where: 'session', key: 'l', hint: 'limit' },
   { id: 'got-it', title: 'Got it: back from Later', where: 'session', key: ',', hint: 'got it' },
   { id: 'prefix', title: 'Change the prefix key', where: 'everywhere' },
-  { id: 'new', title: 'New session like this one', where: 'session', key: 'd', hint: 'new like this' },
+  { id: 'new', title: 'New, for where you are', where: 'everywhere', key: 'd', hint: 'new' },
   { id: 'resume', title: 'Resume session', where: 'session' },
   { id: 'resume-options', title: 'Resume session with options', where: 'session' },
-  { id: 'fork', title: 'Fork session', where: 'session' },
-  { id: 'rename', title: 'Rename session', where: 'session' },
-  { id: 'star', title: 'Pin or unpin session', where: 'session' },
+  { id: 'fork', title: 'Fork session', where: 'session', key: 'shift+f', hint: 'fork' },
+  { id: 'rename', title: 'Rename session', where: 'session', key: 'shift+r', hint: 'rename' },
+  { id: 'star', title: 'Pin or unpin session', where: 'session', key: 'shift+p', hint: 'pin' },
   { id: 'move', title: 'Move session to project', where: 'session' },
-  { id: 'unread', title: 'Mark session as read or unread', where: 'session' },
+  { id: 'unread', title: 'Mark session as read or unread', where: 'session', key: 'shift+u', hint: 'unread' },
   { id: 'later', title: 'Set session aside until later', where: 'session' },
   { id: 'bring-back', title: 'Bring the session back from Later', where: 'session' },
-  { id: 'commands', title: 'Commands of the session', where: 'session' },
+  { id: 'commands', title: 'Commands of the session', where: 'session', key: 'shift+c', hint: 'commands' },
   { id: 'continue', title: 'Continue session in another', where: 'session' },
-  { id: 'ask-agent', title: 'Ask an agent', where: 'session' },
+  { id: 'ask-agent', title: 'Ask an agent', where: 'session', key: 'shift+q', hint: 'ask' },
   { id: 'changes', title: 'Changes the session made', where: 'session' },
   { id: 'link-pull-request', title: 'Link pull request', where: 'session' },
   { id: 'attach', title: 'Attach a file to the session', where: 'session' },
   { id: 'restart', title: 'Restart session', where: 'session' },
-  { id: 'stop', title: 'Stop session', where: 'session' },
-  { id: 'archive', title: 'Archive or unarchive session', where: 'session' },
+  { id: 'stop', title: 'Stop session', where: 'session', key: 'shift+k', hint: 'stop' },
+  { id: 'archive', title: 'Archive or unarchive session', where: 'session', key: 'shift+a', hint: 'archive' },
   { id: 'split-right', title: 'Split right', where: 'session', key: 'v', hint: 'split' },
   { id: 'split-down', title: 'Split down', where: 'session', key: 's', hint: 'split' },
   { id: 'add-to-split', title: 'Add to split…', where: 'session', key: 'a', hint: 'add to split' },
@@ -93,6 +93,39 @@ const NAMES = [
   { id: 'cards-view', title: 'Filter & view of the cards…', where: 'everywhere', key: 'w', hint: 'view' },
   { id: 'cards-previous-page', title: 'Previous page of the cards', where: 'everywhere', key: 'pageup', hint: 'page' },
   { id: 'cards-next-page', title: 'Next page of the cards', where: 'everywhere', key: 'pagedown', hint: 'page' },
+  // The desktop's other commands, by its ids and its words (shared/src/agents-actions-commands.ts).
+  { id: 'improve-prompt', title: 'Improve prompt', where: 'session', key: 'shift+b', hint: 'improve' },
+  { id: 'new-menu', title: 'New menu', where: 'everywhere', key: 'shift+n', hint: 'new menu' },
+  { id: 'new-terminal', title: 'New terminal', where: 'everywhere', key: 'shift+t', hint: 'new terminal' },
+  { id: 'messages', title: 'View messages', where: 'session', key: 'shift+m', hint: 'messages' },
+  { id: 'chat-terminal', title: 'Switch Chat and Terminal', where: 'session', key: 'shift+h', hint: 'chat' },
+  { id: 'notifications', title: 'Notifications', where: 'everywhere', key: 'shift+w', hint: 'notifications' },
+  { id: 'task-manager', title: 'Task Manager', where: 'everywhere', key: 'shift+x', hint: 'tasks' },
+  { id: 'settings', title: 'Settings', where: 'everywhere', key: 'shift+s', hint: 'settings' },
+  { id: 'project-overview', title: 'Project Overview', where: 'everywhere', key: 'shift+o', hint: 'project tab' },
+  { id: 'project-sessions', title: 'Project Sessions', where: 'everywhere', key: 'shift+l', hint: 'project tab' },
+  { id: 'project-plan', title: 'Project Plan', where: 'everywhere', key: 'shift+i', hint: 'project tab' },
+  { id: 'project-todos', title: 'Project Todos', where: 'everywhere', key: 'shift+d', hint: 'project tab' },
+  { id: 'project-files', title: 'Project Files', where: 'everywhere', key: 'shift+e', hint: 'project tab' },
+  { id: 'project-git', title: 'Project Git', where: 'everywhere', key: 'shift+g', hint: 'project tab' },
+  { id: 'new-project', title: 'New project', where: 'everywhere' },
+  { id: 'new-claude-session', title: 'New Claude session', where: 'everywhere' },
+  { id: 'new-codex-session', title: 'New Codex session', where: 'everywhere' },
+  { id: 'new-opencode-session', title: 'New OpenCode session', where: 'everywhere' },
+  { id: 'previous-prompt', title: 'Previous prompt', where: 'session' },
+  { id: 'next-prompt', title: 'Next prompt', where: 'session' },
+  { id: 'new-track', title: 'New track', where: 'everywhere' },
+  { id: 'new-schedule', title: 'New scheduled task', where: 'everywhere' },
+  { id: 'new-squad', title: 'New squad', where: 'everywhere' },
+  { id: 'project-note', title: 'Project note', where: 'everywhere' },
+  { id: 'tab-sessions', title: 'Go to All sessions', where: 'everywhere' },
+  { id: 'tab-projects', title: 'Go to Projects', where: 'everywhere' },
+  { id: 'tab-agents', title: 'Go to Agents', where: 'everywhere' },
+  { id: 'new-agent', title: 'New agent', where: 'everywhere' },
+  { id: 'tab-plans', title: 'Go to Plans', where: 'everywhere' },
+  { id: 'tab-files', title: 'Go to Files', where: 'everywhere' },
+  { id: 'tab-stats', title: 'Go to Stats', where: 'everywhere' },
+  { id: 'search', title: 'Search the sidebar', where: 'everywhere' },
 ] as const satisfies readonly CommandName[];
 
 export type CommandId = (typeof NAMES)[number]['id'];
@@ -181,12 +214,15 @@ export function asKey(text: string): string | null {
   return known ? [...held, name].join('+') : null;
 }
 
+/** A letter with shift reads as the capital it types, so that the many keys after the prefix fit. */
+const hintLabel = (key: string): string => (/^shift\+[a-z]$/.test(key) ? key.slice(-1).toUpperCase() : keyLabel(key));
+
 /** What the status line says after the prefix: the offered commands that have a key, in the order of the list. */
 export function prefixHints(offered: ReadonlySet<string>, changes: Shortcuts): Hint[] {
   const byLabel = new Map<string, string[]>();
   for (const { id, title, hint = title } of COMMANDS) {
     const key = offered.has(id) ? keyOf(id, changes) : null;
-    if (key !== null) byLabel.set(hint, [...(byLabel.get(hint) ?? []), keyLabel(key)]);
+    if (key !== null) byLabel.set(hint, [...(byLabel.get(hint) ?? []), hintLabel(key)]);
   }
   const hints = [...byLabel].map(([label, keys]) => ({ keys: keys.join('/'), label }));
   // The digits are no command: they go by the tabs' places.

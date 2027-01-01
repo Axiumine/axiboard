@@ -13,6 +13,7 @@ import { PreferencesContext } from '../../ui/preferences';
 import { attempt, useBusy } from '../attempt';
 import { starting } from '../session-overview/holding';
 import { squadStarted } from '../session-overview/memory';
+import { CliProblem } from './cli-check';
 import { launchedId } from '../terminal/session-terminal';
 import { useEdits } from './options-form';
 import { projectOf } from '../../ui/target';
@@ -60,6 +61,9 @@ function fieldsOf(sources: Sources, project: Project | undefined, values: FormVa
   ];
 }
 
+/** The CLIs the members of the preset start with, each once. */
+const clisOf = (fields: readonly Field[]): string[] => [...new Set(fields.flatMap((field) => (field.kind === 'choice' && field.id.startsWith('cli:') ? [field.value] : [])))];
+
 /** Starts the squad; what did not start is said, and what started keeps running. */
 function useStart(projectId: string, stay: string | undefined) {
   const { link, dialogs, navigation } = useShell();
@@ -100,13 +104,19 @@ export function SquadView({ target, focused }: ViewProps): ReactNode {
   const asked: FormValues = preset ? { preset } : {};
   return (
     <State of={loaded}>
-      {(sources) => (
-        <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-          <Message text={project ? `New squad — ${project.name}` : 'New squad'} tone="accent" />
-          {busy.busy ? <Message text="Starting…" tone="info" /> : null}
-          <Form fields={fieldsOf(sources, project, { ...asked, ...values })} focused={focused} onChange={keep} onSubmit={(filled) => void busy.run(() => start(sources, filled))} onCancel={() => navigation.close()} submitLabel="Start squad" />
-        </box>
-      )}
+      {(sources) => {
+        const fields = fieldsOf(sources, project, { ...asked, ...values });
+        return (
+          <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+            <Message text={project ? `New squad — ${project.name}` : 'New squad'} tone="accent" />
+            {busy.busy ? <Message text="Starting…" tone="info" /> : null}
+            {clisOf(fields).map((cli) => (
+              <CliProblem key={cli} runtime={cli} />
+            ))}
+            <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void busy.run(() => start(sources, filled))} onCancel={() => navigation.close()} submitLabel="Start squad" />
+          </box>
+        );
+      }}
     </State>
   );
 }

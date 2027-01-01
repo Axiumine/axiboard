@@ -4,7 +4,7 @@
 // what can be done with it; tab gives the keyboard to its text.
 import { useEffect, useState, type ReactNode } from 'react';
 import { useKeys } from '../../ui/hooks';
-import { List, MarkdownText, Message, type ListRow } from '../../ui/kit';
+import { List, MarkdownText, Message, plainText, type ListRow } from '../../ui/kit';
 
 export interface Entry {
   readonly key: string;
@@ -26,6 +26,9 @@ export interface ConversationProps<E extends Entry> {
   readonly empty?: string | undefined;
 }
 
+/** An entry's row is made of others' words: drawn as text alone. */
+const plainRow = ({ title, detail, ...row }: ListRow): ListRow => ({ ...row, title: plainText(title), ...(detail ? { detail: plainText(detail) } : {}) });
+
 export function Conversation<E extends Entry>({ entries, focused, facts = [], onOpen, onSelect, onReading, empty = 'Nothing here yet' }: ConversationProps<E>): ReactNode {
   const [reading, setReading] = useState(false);
   useEffect(() => {
@@ -42,13 +45,13 @@ export function Conversation<E extends Entry>({ entries, focused, facts = [], on
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {facts.map((fact) => (
-        <Message key={fact} text={fact} />
+        <Message key={fact} text={plainText(fact)} />
       ))}
       <box flexDirection="column" flexGrow={2} flexShrink={1} flexBasis={0} minHeight={3}>
-        <List items={entries} keyOf={(one) => one.key} row={(one) => one.row} focused={focused && !reading} onSelect={select} onOpen={onOpen} empty={empty} />
+        <List items={entries} keyOf={(one) => one.key} row={(one) => plainRow(one.row)} focused={focused && !reading} onSelect={select} onOpen={onOpen} empty={empty} />
       </box>
       <box flexDirection="column" flexGrow={3} flexShrink={1} flexBasis={0} minHeight={3} border={['top']}>
-        {entry ? <MarkdownText key={entry.key} content={entry.body} focused={focused && reading} /> : null}
+        {entry ? <MarkdownText key={entry.key} content={plainText(entry.body)} focused={focused && reading} /> : null}
       </box>
     </box>
   );

@@ -6,6 +6,7 @@ import { PinStar } from './list';
 import type { SidebarRow } from './sidebar-model';
 import { useTheme } from './theme';
 import { colorOf } from './tone';
+import { useWidth } from './use-width';
 
 /** From this many columns a row says the branch beside who runs it; under it, the branch alone. */
 export const WIDE_COLUMNS = 44;
@@ -47,17 +48,26 @@ function Facts({ row, wide }: Readonly<{ row: SidebarRow; wide: boolean }>): Rea
   );
 }
 
+/** A second line: its title, with `more` after it where both fit; what does not fit ends in "…". */
+function secondLine({ title, more }: SidebarRow, room: number): string {
+  const both = more ? `${title} · ${more}` : title;
+  if (Array.from(both).length <= room) return both;
+  const letters = Array.from(title);
+  return letters.length <= room ? title : `${letters.slice(0, room - 1).join('')}…`;
+}
+
 export function SidebarRowText({ row, selected, wide }: Readonly<{ row: SidebarRow; selected: boolean; wide: boolean }>): ReactNode {
   const theme = useTheme();
   const plain = selected ? theme.selectedText : theme.text;
+  const { ref, width, measure } = useWidth(Number.POSITIVE_INFINITY);
   return (
     <>
       {row.indent ? <box width={row.indent} flexShrink={0} /> : null}
       {row.mark ? <text flexShrink={0} fg={colorOf(theme, row.tone)}>{`${row.mark} `}</text> : null}
       <PinStar color={row.pin} />
-      <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden">
+      <box ref={ref} onSizeChange={measure} flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden">
         <text wrapMode="none" fg={row.mark || !row.tone ? plain : colorOf(theme, row.tone)}>
-          {row.title}
+          {row.below ? secondLine(row, width) : row.title}
         </text>
       </box>
       <Facts row={row} wide={wide} />

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { References } from '../../../src/views/activity/references';
 import { createFakeLink } from '../../support/fake-link';
 import { createHosts, renderInShell } from '../../support/render-view';
-import { answer, titleOfDialog } from '../screen';
+import { answer, notice, titleOfDialog } from '../screen';
 
 const FOUND = [
   { where: 'CLAUDE.md', profileId: null, tab: null, text: 'scripts/old.sh' },
@@ -27,8 +27,13 @@ test('it says how many, and one of an agent opens its section', async () => {
   await answer(screen, null);
   assert.equal(screen.place().viewId, 'activity.main');
   await screen.press('f');
+  const [asked] = screen.hosts.dialogs.asked.get();
+  // The file that cites it is there: nothing says it is not.
+  assert.doesNotMatch(await screen.frame(), /unavailable/);
+  assert.deepEqual(asked?.kind === 'pick' ? asked.choices.map((choice) => choice.disabled) : [], [undefined, undefined]);
   await answer(screen, '0');
   assert.equal(screen.place().viewId, 'activity.main');
+  assert.equal(notice(screen), 'CLAUDE.md cites it: change it there.');
   await screen.press('f');
   await answer(screen, '1');
   assert.deepEqual(screen.place(), { viewId: 'agents.page', target: { focusOn: { id: 'a1', tab: 'memory' } } });

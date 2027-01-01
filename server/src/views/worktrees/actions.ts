@@ -52,6 +52,7 @@ function worktreeHandlers(acting: Acting, row: Extract<Row, { kind: 'worktree' }
   const { wt, repo } = row;
   return {
     'new-session': () => newSession(acting, wt.path),
+    tasks: () => acting.navigation.open('tasks.list', { projectId: acting.projectId, folder: wt.path }),
     changes: () => state.set({ panel: { kind: 'changes', path: wt.path } }),
     copy: () => copy(wt.path),
     git: () => show(acting, row, 'git.changes'),

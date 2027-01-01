@@ -18,7 +18,8 @@ import { renderView } from '../support/screens';
 import { action, row } from './fixtures';
 
 const agents = [row(), row({ id: 'a2', name: 'Coder', cli: 'codex' }), row({ id: 'a3', name: 'Waiting', approved: false }), row({ id: 'a4', name: 'Old', status: 'archived' })];
-const data = (existing?: Partial<Schedule>, list = agents): EditorData => ({ agents: list, existing: existing ? { ...SCHEDULE, ...existing } : undefined, project: PROJECT, cwd: undefined, harnesses: [] });
+const PLAIN = { project: PROJECT, cwd: undefined, harnesses: [], first: {}, conditionsOff: false, templates: true };
+const data = (existing?: Partial<Schedule>, list = agents): EditorData => ({ ...PLAIN, agents: list, existing: existing ? { ...SCHEDULE, ...existing } : undefined });
 
 test('a task says which agent runs it, that it was removed, or that there is a note on it', () => {
   assert.equal(agentText(SCHEDULE), null);
@@ -31,7 +32,7 @@ test('the field is there when there is an agent to pick or the task has one, els
   const none = data(undefined, []);
   assert.deepEqual(agentField(none, {}), []);
   assert.equal(agentToSave(none, {}), undefined);
-  assert.equal(agentToSave({ existing: undefined, project: PROJECT, cwd: undefined, harnesses: [] }, {}), undefined);
+  assert.equal(agentToSave({ ...PLAIN, existing: undefined }, {}), undefined);
   const gone = data({ agentProfileId: 'zz', agentName: null }, []);
   const [field] = agentField(gone, {});
   assert.deepEqual(field?.kind === 'choice' && field.choices.map((one) => one.title), ['No agent', 'Deleted agent']);

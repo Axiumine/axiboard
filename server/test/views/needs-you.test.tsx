@@ -82,7 +82,7 @@ test('the buttons, the words, the place and the side bar rows of a need', () => 
   // Who waits, then under it what it asks, which leads to the same place and takes no cursor.
   const [, who, asks] = blockRows([{ ...need('attention:s1:', 'web'), project: 'Web', row: row('permission:s1:c', { text: 'Fix the login of the shop', detail: 'Which one?' }) }]);
   assert.deepEqual([who?.title, who?.detail, who?.heading], ['Fix the login of the shop', undefined, undefined]);
-  assert.deepEqual([asks?.title, asks?.heading, asks?.below, asks?.target, asks?.viewId], ['Web · Which one?', true, true, who?.target, who?.viewId]);
+  assert.deepEqual([asks?.title, asks?.more, asks?.heading, asks?.below, asks?.target, asks?.viewId], ['Which one?', 'Web', true, true, who?.target, who?.viewId]);
   assert.deepEqual([who?.search, asks?.search], ['Fix the login of the shop Web · Which one?', 'Fix the login of the shop Web · Which one?']);
   assert.deepEqual(
     blockRows([]).map(({ title, detail }) => [title, detail]),

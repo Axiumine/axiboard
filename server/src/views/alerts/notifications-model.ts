@@ -22,9 +22,12 @@ function lookOf({ kind, box }: UserNotification): { mark: string; tone: 'warning
   return { mark, tone: box === 'unread' ? 'accent' : 'muted' };
 }
 
+/** What is said with no session, as the report of the night or the quota reserve, is the program's: the engine names "A session" there. */
+const fromWhere = (item: UserNotification): UserNotification => (item.kind === 'agent' && !item.sessionId ? { ...item, session: 'Axiboard Server' } : item);
+
 export function notificationRow(item: UserNotification, now = Date.now()): ListRow {
   const count = countText(item.count);
-  const about = [aboutText(item) || filesText(item.files ?? []), relativeTime(new Date(item.lastAt).toISOString(), now), count && `×${count}`].filter(Boolean).join(' · ');
+  const about = [aboutText(fromWhere(item)) || filesText(item.files ?? []), relativeTime(new Date(item.lastAt).toISOString(), now), count && `×${count}`].filter(Boolean).join(' · ');
   return { title: item.title, detail: about, ...lookOf(item) };
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The settings of a project's factory, saved as the desktop saves them: only what was changed.
+import { KEY_TEXT, savedText } from '@axiboard/shared/factory-provider-text';
 import { providersView } from '@axiboard/shared/factory-providers-view';
 import type { FullState } from '@axiboard/shared/factory-run-view';
 import { currentForm, saveNotes, savePatch, savedForm, saveResultOf } from '@axiboard/shared/factory-settings-form';
@@ -20,11 +21,12 @@ export interface SettingsProps {
   readonly onBack: () => void;
 }
 
-/** What Codex and OpenCode are here, and the quota the computer reads of them. */
+/** What Codex and OpenCode are here, the quota the computer reads of them, and whether the OpenRouter key is saved. */
 function ProviderLines({ state }: { state: FullState }): ReactNode {
   const view = providersView(state.settings, state.providers, state.providerQuota);
   const named = [['Codex', view.codex] as const, ...(view.opencode ? [['OpenCode', view.opencode] as const] : [])];
   const lines = named.map(([name, one]) => `${name}: ${[one.line, one.quota].filter(Boolean).join(' · ')}`);
+  if (view.offered && view.keySaved) lines.push(`${KEY_TEXT.label}: ${savedText(null, view.keyUnreadable)}`);
   return lines.map((line) => <Message key={line} text={line} />);
 }
 
@@ -57,7 +59,7 @@ export function SettingsScreen(props: SettingsProps): ReactNode {
   const changed = (values: FormValues, id: string): void => {
     for (const [field, value] of Object.entries(values)) if (field === id) change(id, value);
   };
-  useKeys(focused, [{ key: 'ctrl+o', label: 'more', run: () => void attempt(shell.dialogs, () => settingsMenu(shell, { projectId, state, providers: form.draft.providers, onModel })) }]);
+  useKeys(focused, [{ key: 'ctrl+o', label: 'more', run: () => void attempt(shell.dialogs, () => settingsMenu(shell, { projectId, state, providers: form.draft.providers, models: form.draft.providerModels, onModel })) }]);
   return (
     <box flexDirection="column" flexGrow={1}>
       <ProviderLines state={state} />

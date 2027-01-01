@@ -46,6 +46,7 @@ const NO_AGENTS = {
   'draft-set': { ok: true },
   'draft-remove': true,
   'list-drafts': [],
+  'get-chosen-remotes': [],
 };
 
 const isAnswer = (value: unknown): value is (...given: readonly unknown[]) => unknown => typeof value === 'function';

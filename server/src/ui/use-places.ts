@@ -9,6 +9,7 @@ import { chatDraft, chatFiles } from './drafts';
 import { renameSession, type NavigationHost, type Place } from './navigation';
 import { layoutsIn } from './pane-layouts';
 import { rekeyEditorTabs } from '../views/files/editor-tabs';
+import { rekeyPrompt } from './prompt-box';
 import { rekeyPages } from '../views/session-overview/memory';
 import { rekeyOutput } from '../views/terminal/last-output';
 import { rekeyLaunch } from '../views/terminal/launch-memory';
@@ -86,6 +87,7 @@ export function useSessionRename({ navigation, preferences, drafts }: Pick<AppHo
     navigation.places.set((was) => renameSession(was, from, to));
     layoutsIn(preferences).rekey(from, to);
     rekeyShows(link, from, to);
+    rekeyPrompt(link, from, to);
     rekeyLaunch(preferences, from, to);
     rekeyPages(preferences, from, to);
     rekeyEditorTabs(preferences, from, to);

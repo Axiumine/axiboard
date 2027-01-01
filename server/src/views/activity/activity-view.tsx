@@ -13,13 +13,14 @@ import { changeSetting } from './changes';
 import { PERIOD_TEXT } from './model';
 import { OverviewTab } from './overview-tab';
 import { References } from './references';
-import { SearchTab } from './search-tab';
+import { SearchTab, type Found } from './search-tab';
 import { SessionsTab } from './sessions-tab';
 import { projectOf } from '../../ui/target';
 
 const KINDS: readonly SignalKind[] = ['repeated-command', 'failing-tool', 'retried', 'throwaway-script', 'reread-file', 'large-output'];
 const NEXT_PERIOD: Readonly<Record<ActivityPeriod, ActivityPeriod>> = { '7': '30', '30': 'all', all: '7' };
 const TABS = ACTIVITY_VIEWS.map(({ key, label }) => ({ id: key, title: label }));
+const NOTHING: Found = { text: '', tool: '' };
 
 function signalAsked(asked: Readonly<Record<string, string>>): PickedSignal | null {
   const kind = KINDS.find((one) => one === asked['kind']);
@@ -39,6 +40,7 @@ function useWhere(target: ViewTarget) {
   const [period, setPeriod] = useState<ActivityPeriod>(parsePeriod(asked['period']));
   const [session, setSession] = useState<string | null>(asked['session'] ?? null);
   const [picked, setPicked] = useState<PickedSignal | null>(signal);
+  const [found, setFound] = useState<Found>(NOTHING);
   const open = (sessionId: string | null): void => {
     setSession(sessionId);
     if (sessionId) setPart('sessions');
@@ -47,7 +49,12 @@ function useWhere(target: ViewTarget) {
     setPicked(next);
     setPart('search');
   };
-  return { part, setPart, period, setPeriod, session, open, signal: picked, pick };
+  // A row of the overview starts a search of its own, as on the desktop.
+  const find = (next: Partial<Found>): void => {
+    setFound({ ...NOTHING, ...next });
+    pick(null);
+  };
+  return { part, setPart, period, setPeriod, session, open, signal: picked, pick, found, setFound, find };
 }
 
 type Where = ReturnType<typeof useWhere>;
@@ -62,8 +69,8 @@ interface PartProps {
 
 function Shown({ projectId, overview, where, focused, reload }: PartProps): ReactNode {
   if (where.part === 'sessions') return <SessionsTab projectId={projectId} overview={overview} focused={focused} openId={where.session} onOpen={where.open} />;
-  if (where.part === 'search') return <SearchTab projectId={projectId} period={where.period} focused={focused} signal={where.signal} onSignal={where.pick} onSession={where.open} />;
-  return <OverviewTab projectId={projectId} period={where.period} overview={overview} focused={focused} onSignal={where.pick} reload={reload} />;
+  if (where.part === 'search') return <SearchTab projectId={projectId} tools={overview.tools} found={where.found} onFound={where.setFound} period={where.period} focused={focused} signal={where.signal} onSignal={where.pick} onSession={where.open} />;
+  return <OverviewTab projectId={projectId} overview={overview} focused={focused} onSignal={where.pick} onFind={where.find} onSession={where.open} reload={reload} />;
 }
 
 /** The overview of the period, or what stands in its place while it is not there. */

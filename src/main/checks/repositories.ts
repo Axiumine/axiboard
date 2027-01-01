@@ -31,13 +31,15 @@ export function repositoriesOf(folder: string, project: ProjectFolders | null, r
 
 export type ProjectDb = Pick<DbModule, 'getCachedSessionInfo' | 'getMeta' | 'getProject' | 'listProjects' | 'listProjectFolders'>;
 
-/** The project a session is in: what was saved of it, else the one that has its folder. */
-export function projectIdOfSession(db: ProjectDb, sessionId: string): string | null {
-  const saved = db.getMeta(sessionId)?.projectId;
-  if (saved) return saved;
-  const folder = db.getCachedSessionInfo(sessionId)?.projectPath;
+/** The project that has `folder`, as its own or an attached one. */
+export function projectIdOfFolder(db: ProjectDb, folder: string | null | undefined): string | null {
   const has = ({ id, root }: { id: string; root: string }): boolean => root === folder || db.listProjectFolders(id).some((one) => one.path === folder);
   return (folder && db.listProjects().find(has)?.id) || null;
+}
+
+/** The project a session is in: what was saved of it, else the one that has its folder. */
+export function projectIdOfSession(db: ProjectDb, sessionId: string): string | null {
+  return db.getMeta(sessionId)?.projectId || projectIdOfFolder(db, db.getCachedSessionInfo(sessionId)?.projectPath);
 }
 
 export function foldersOfProject(db: ProjectDb, projectId: string | null): ProjectFolders | null {

@@ -9,7 +9,7 @@ import { RunPage, type ReadRun, type RunPagePlaces } from '../../../src/views/gi
 import { createFakeLink, type Answers, type FakeLinkOptions } from '../../support/fake-link';
 import { REF } from '../../support/forges';
 import type { Rendered } from '../../support/render-view';
-import { asked, choose, confirm, isAsking, mount, notices, pickId, shows, tempFolder, titles, until, write } from './drive';
+import { asked, choose, confirm, hides, isAsking, mount, notices, pickId, shows, tempFolder, titles, until, write } from './drive';
 import { deployment, download, job, run, runAnswer, workflowsAnswer, type ReadRunAnswer } from './fixtures';
 
 const FILE = download('run.zip');
@@ -88,6 +88,56 @@ test('the summary, the jobs and the review of what waits', async (t) => {
   assert.equal(link.callsOf('get-actions-run').length, 2);
 });
 
+const MATRIX = runAnswer({
+  run: run({ status: 'in_progress', conclusion: null }),
+  jobs: [job({ name: 'lint' }), job({ id: 41, name: 'test (a)' }), job({ id: 42, name: 'test (b)', status: 'in_progress', conclusion: null, completedAt: null }), job({ id: 43, name: 'deploy-prod / push' }), job({ id: 44, name: 'stray' })],
+  workflow: {
+    jobs: [
+      { key: 'lint', name: 'lint', needs: [], matrix: false, uses: null },
+      { key: 'test', name: 'test', needs: ['lint'], matrix: true, uses: null },
+      { key: 'deploy', name: 'deploy-prod', needs: ['test'], matrix: false, uses: './deploy.yml' },
+      { key: 'later', name: 'later', needs: ['deploy'], matrix: false, uses: null },
+      { key: 'none', name: 'none', needs: ['deploy'], matrix: true, uses: null },
+    ],
+    error: 'it has anchors',
+    dynamic: false,
+  },
+  rate: { limit: 5000, remaining: 7, resetAt: null },
+});
+
+test('the graph goes stage by stage, a matrix and a reusable workflow as boxes that open on their jobs', async (t) => {
+  const { screen, went } = await page(t, answers(MATRIX));
+  const said = notices(t, screen);
+  await shows(screen, 'Stage 1', 'Stage 2', 'Stage 4', 'Other jobs', '▸ Matrix: test', '1 of 2 jobs completed', 'needs lint', '▸ deploy-prod', 'later', 'Not started', 'stray', 'The graph follows the jobs GitHub lists: it has anchors', '7 requests left');
+  // The heading is passed over: the first job, then the matrix, which opens.
+  await screen.press('return', 'down', 'return');
+  await shows(screen, '▾ Matrix: test', 'test (a)', 'test (b)');
+  await screen.press('down', 'return', 'up', 'return');
+  await hides(screen, 'test (a)');
+  assert.deepEqual(went, [
+    ['job', 31],
+    ['job', 41],
+  ]);
+  await screen.press('down', 'down', 'return');
+  assert.equal(said.at(-1), 'This job has not started yet.');
+  // A matrix with no job yet has nothing to unfold.
+  await screen.press('down', 'return');
+  assert.equal(said.length, 2);
+  await hides(screen, '▾ Matrix: none');
+});
+
+test('the usage gives the run time of each job and their sum', async (t) => {
+  const waiting = job({ id: 32, name: 'queued', status: 'queued', conclusion: null, startedAt: null, completedAt: null });
+  const { screen, went } = await page(t, answers(runAnswer({ jobs: [job(), waiting] })));
+  await screen.press('left');
+  await shows(screen, 'build', '45s', 'queued', '–', 'Total', "this is each job's run time");
+  await screen.press('return', 'end', 'return');
+  assert.deepEqual(went, [
+    ['job', 31],
+    ['job', 32],
+  ]);
+});
+
 test('the annotations say where they are', async (t) => {
   const { screen } = await page(t);
   await screen.press('right');
@@ -154,12 +204,17 @@ test('a run with one attempt, nothing waiting and no log to download', async (t)
 });
 
 test('a run with nothing in it says so', async (t) => {
-  const { screen } = await page(t, answers(runAnswer({ jobs: [] }), { 'get-actions-workflows': { ok: false } }));
+  const { screen, went } = await page(t, answers(runAnswer({ jobs: [] }), { 'get-actions-workflows': { ok: false } }));
   await shows(screen, 'No jobs yet.');
   await screen.press('right');
   await shows(screen, 'No annotations.');
   await screen.press('right');
   await shows(screen, 'No artifacts.');
+  await screen.press('right');
+  await shows(screen, 'No jobs yet.', "this is each job's run time");
+  await hides(screen, 'Total');
+  await screen.press('return');
+  assert.deepEqual(went, []);
   await screen.press('.');
   assert.equal(titles(screen).includes('Delete workflow run'), false);
 });

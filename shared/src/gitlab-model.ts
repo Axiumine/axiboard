@@ -229,6 +229,97 @@ type FileStatus = 'added' | 'deleted' | 'renamed' | 'modified';
 
 const FILE_MARKS: Record<FileStatus, string> = { added: 'A', deleted: 'D', renamed: 'R', modified: 'M' };
 
+// --- Where a merge request stands ---
+
+type StatusKind = 'ok' | 'wait' | 'fail';
+type StatusRow = { kind: StatusKind; text: string };
+
+type PipelineKind = StatusKind | 'none';
+
+const PIPELINES = new Map<string, [kind: PipelineKind, words: string]>([
+  ['success', ['ok', 'passed']],
+  ['failed', ['fail', 'failed']],
+  ['running', ['wait', 'running']],
+  ['pending', ['wait', 'pending']],
+  ['created', ['wait', 'pending']],
+  ['preparing', ['wait', 'pending']],
+  ['waiting_for_resource', ['wait', 'pending']],
+  ['scheduled', ['wait', 'scheduled']],
+  ['canceled', ['none', 'canceled']],
+  ['canceling', ['none', 'canceling']],
+  ['skipped', ['none', 'skipped']],
+  ['manual', ['wait', 'waiting for a manual job']],
+]);
+
+/** What a merge request's pipeline is: its kind (for the mark or the colour) and its words. */
+function mrPipelineWords(status: string): { kind: PipelineKind; words: string } {
+  const known = PIPELINES.get(status);
+  return known ? { kind: known[0], words: known[1] } : { kind: 'none', words: status.replace(/_/g, ' ') };
+}
+
+/** What is read of a merge request's head to say where it stands. */
+type StandingHead = Pick<MergeRequestHead, 'state' | 'blockingDiscussionsResolved' | 'divergedCommits' | 'rebaseInProgress' | 'mergeError'> & {
+  mergeability: Pick<MergeRequestHead['mergeability'], 'tone' | 'text'>;
+  pipeline: { status: string } | null;
+};
+type StandingApprovals = { approved: boolean; required: number; left: number; approvedBy: readonly { username: string }[] };
+
+const MERGE_KINDS: Record<string, StatusKind> = { ok: 'ok', blocked: 'fail', wait: 'wait', none: 'wait' };
+const counted = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+function approvalRows(approvals: StandingApprovals | null): StatusRow[] {
+  const rows: StatusRow[] = [];
+  if (approvals?.approvedBy.length) rows.push({ kind: 'ok', text: `Approved by ${approvals.approvedBy.map((person) => person.username).join(', ')}` });
+  if (approvals && !approvals.approved && approvals.left > 0) rows.push({ kind: 'wait', text: `${counted(approvals.left, 'approval')} left of ${approvals.required}` });
+  return rows;
+}
+
+/** What is known of the branch of an open merge request: its threads, its distance from the target, a rebase, an error. */
+function branchRows(head: StandingHead): StatusRow[] {
+  const rows: StatusRow[] = [];
+  if (head.state === 'opened' && !head.blockingDiscussionsResolved) rows.push({ kind: 'wait', text: 'Some threads are not resolved' });
+  if (head.state === 'opened' && head.divergedCommits > 0) rows.push({ kind: 'wait', text: `The target branch is ${counted(head.divergedCommits, 'commit')} ahead` });
+  if (head.rebaseInProgress) rows.push({ kind: 'wait', text: 'The branch is being rebased' });
+  if (head.mergeError) rows.push({ kind: 'fail', text: head.mergeError });
+  return rows;
+}
+
+/** The lines of what is known: the merge status, the pipeline, the approvals, the threads, the branch. */
+function mrStatusRows(head: StandingHead, approvals: StandingApprovals | null): StatusRow[] {
+  const { mergeability, pipeline } = head;
+  const rows: StatusRow[] = [];
+  if (head.state === 'opened' && mergeability.text) rows.push({ kind: MERGE_KINDS[mergeability.tone] ?? 'wait', text: mergeability.text });
+  if (pipeline) {
+    const { kind, words } = mrPipelineWords(pipeline.status);
+    rows.push({ kind: kind === 'none' ? 'wait' : kind, text: `Pipeline ${words}` });
+  }
+  return [...rows, ...approvalRows(approvals), ...branchRows(head)];
+}
+
+/** After a merge: who merged it; after a close: who closed it. */
+function mrEndLine({ state, mergedBy, closedBy }: { state: string; mergedBy: { username: string } | null; closedBy: { username: string } | null }): string {
+  const merged = state === 'merged';
+  const who = merged ? mergedBy : closedBy;
+  return `${merged ? 'Merged' : 'Closed'}${who ? ' by ' + who.username : ''}.`;
+}
+
+// --- A new merge request ---
+
+/** A first title for a merge request from the name of its branch: `feat/add-widgets` is "Add widgets". */
+function titleFromBranch(branch: string): string {
+  const last = branch.slice(branch.lastIndexOf('/') + 1);
+  const words = last.replace(/[-_]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '';
+}
+
+/** What is wrong with a draft, in words, or null. */
+function newMrRefusal(draft: { source: string; target: string; title: string }): string | null {
+  if (!draft.source) return 'Choose the branch the merge request comes from.';
+  if (!draft.target) return 'Choose the branch it goes into.';
+  if (draft.source === draft.target) return 'The source and the target branch must differ.';
+  return draft.title.trim() ? null : 'Give the merge request a title.';
+}
+
 export {
   type GitlabRef,
   type GitlabView,
@@ -260,4 +351,10 @@ export {
   positionText,
   type FileStatus,
   FILE_MARKS,
+  type PipelineKind,
+  mrPipelineWords,
+  mrStatusRows,
+  mrEndLine,
+  titleFromBranch,
+  newMrRefusal,
 };

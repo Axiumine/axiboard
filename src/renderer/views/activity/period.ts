@@ -17,16 +17,4 @@ export function sinceOf(period: Period, now: Date = new Date()): string | undefi
   return days === null ? undefined : new Date(now.getTime() - days * DAY_MS).toISOString();
 }
 
-/** The local midnight of a day typed as YYYY-MM-DD, `plus` days on, as an ISO time; undefined when it is not a day. */
-function midnight(day: string, plus: number): string | undefined {
-  const date = new Date(`${day}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return undefined;
-  date.setDate(date.getDate() + plus);
-  return date.toISOString();
-}
-
-/** The start of a day: the local midnight before it. */
-export const dayStart = (day: string): string | undefined => midnight(day, 0);
-
-/** The end of a day: the next local midnight, which a search leaves out. */
-export const dayEnd = (day: string): string | undefined => midnight(day, 1);
+export { dayEnd, dayStart } from '../../../../shared/src/history-request';

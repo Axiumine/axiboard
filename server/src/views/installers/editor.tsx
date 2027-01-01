@@ -14,21 +14,23 @@ export interface EditorProps {
   readonly entry: DeviceInstaller | null;
   readonly installers: readonly DeviceInstaller[];
   readonly focused: boolean;
-  /** Saved or left. */
-  readonly onDone: () => void;
+  /** The category a new entry starts with: the only one the list shows, or none. */
+  readonly category: string;
+  /** Saved, with the category written, or left. */
+  readonly onDone: (saved?: string) => void;
 }
 
-function fieldsOf(entry: DeviceInstaller | null, installers: readonly DeviceInstaller[]): Field[] {
+function fieldsOf({ entry, installers, category }: Pick<EditorProps, 'entry' | 'installers' | 'category'>): Field[] {
   return [
     { kind: 'text', id: 'url', label: 'Link', value: entry?.url ?? '' },
     { kind: 'text', id: 'description', label: 'Description', value: entry?.description ?? '', multiline: true },
-    { kind: 'text', id: 'category', label: 'Category', value: entry?.category ?? '', help: categoriesOf(installers).join(', ') },
+    { kind: 'text', id: 'category', label: 'Category', value: entry?.category ?? category, help: categoriesOf(installers).join(', ') },
   ];
 }
 
-export function Editor({ entry, installers, focused, onDone }: EditorProps): ReactNode {
+export function Editor({ entry, installers, category, focused, onDone }: EditorProps): ReactNode {
   const { link, dialogs } = useShell();
-  const fields = fieldsOf(entry, installers);
+  const fields = fieldsOf({ entry, installers, category });
   const [changed, setChanged] = useState(false);
   // Leaving the form, the view or the program asks first while something typed is not saved.
   const saved = useUnsaved(changed ? 'your changes to an installer' : null);
@@ -36,9 +38,10 @@ export function Editor({ entry, installers, focused, onDone }: EditorProps): Rea
   const note = (values: FormValues): void => setChanged(fields.some((field) => values[field.id] !== field.value));
   const submit = (values: FormValues): void =>
     guarded(dialogs, 'Not saved', async () => {
-      await saveInstaller(link, entry?.id ?? null, inputOf(values));
+      const input = inputOf(values);
+      await saveInstaller(link, entry?.id ?? null, input);
       saved();
-      onDone();
+      onDone(input.category);
     });
   return (
     <box flexDirection="column" flexGrow={1}>

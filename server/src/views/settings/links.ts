@@ -12,6 +12,7 @@ export const linkRows = (): SettingRow[] => [
   link('knowledge.program', 'Node Knowledge', 'The codebase-memory-mcp program and its settings.'),
   link('prompt-improver.settings', 'Prompt Improver', 'The button that rewrites the prompt you are writing.'),
   link('agents.settings', 'Agents & Squads', 'Which agents sessions can call, the squads, and the JSON files of both.'),
+  link('shortcuts.settings', 'Shortcuts', 'The keys of every command, and the prefix key.'),
 ];
 
 /** The desktop's "While you are away" of the CLIs tab. */

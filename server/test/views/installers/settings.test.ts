@@ -10,11 +10,12 @@ const data: DeviceInstallers = { installers: [], runs: {}, settings: { confirm: 
 test('a row per setting with its value, one set elsewhere too', () => {
   assert.deepEqual(
     settingRows(data).map(({ detail }) => detail),
-    ['On', 'For me, in every project', "The session's CLI", '45 min', undefined, '0 of your own'],
+    ['On', 'For me, in every project', "The session's CLI", '45 min', 'The default one', undefined, '0 of your own'],
   );
   const changed = { ...data, settings: { ...data.settings, confirm: false }, changedDefaults: 1 };
   assert.equal(settingRows(changed)[0]?.detail, 'Off');
   assert.equal(settingRows(changed).at(-1)?.id, RESTORE_ID);
+  assert.equal(settingRows({ ...data, settings: { ...data.settings, template: 'Get {{url}}' } })[4]?.detail, 'Yours');
 });
 
 test('what each pick offers', () => {

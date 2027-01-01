@@ -456,3 +456,13 @@ test('a box that another pane takes the front from gives up the keys of the pane
     ['k'],
   );
 });
+
+test('the line about a change clears its whole row of what the program wrote there', async () => {
+  const output = `prompt>${' '.repeat(45)}session 5cb2`;
+  const waiting: unknown[] = [];
+  const screen = await panel({ width: 80, waiting, link: fake(waiting, {}, output) });
+  assert.match(await screen.frame(), /session 5cb2/);
+  await screen.propose();
+  assert.match(await screen.frame(), /± 1 proposed change/);
+  assert.doesNotMatch(await screen.frame(), /session 5cb2/);
+});

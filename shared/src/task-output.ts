@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A task's output and state as text, for a screen that draws no terminal of its own: the phone app and Axiboard Server.
+// A task's output and state as text: the words of the desktop's task menu, and the output of a screen that draws no
+// terminal of its own, as the phone app.
 
 import type { TaskRun } from './remote/dto-actions';
 
@@ -42,4 +43,19 @@ function runStateLabel(run: Pick<TaskRun, 'running' | 'stopRequested' | 'signal'
   return run.state || 'not running';
 }
 
-export { plainOutput, runStateLabel };
+/** The state column of a task, as the desktop's task menu and log header say it. */
+function taskStateText(run: Readonly<{ state?: string | undefined; exitCode?: number | null | undefined }> | null | undefined): string {
+  if (!run) return '';
+  if (run.state === 'running') return 'Running';
+  if (run.state === 'failed') return run.exitCode == null ? 'Failed' : `Failed (${run.exitCode})`;
+  if (run.state === 'exited') return run.exitCode == null ? 'Finished' : `Exited ${run.exitCode}`;
+  if (run.state === 'stopped') return 'Stopped';
+  return '';
+}
+
+/** Under a failed task's name: why it failed. */
+function failedTaskText(run: Readonly<{ error?: string | null | undefined; exitCode?: number | null | undefined }> | null | undefined): string {
+  return run?.error || (run?.exitCode != null ? `Task exited with code ${run.exitCode}.` : 'Task failed.');
+}
+
+export { failedTaskText, plainOutput, runStateLabel, taskStateText };

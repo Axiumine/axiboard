@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Worktrees: every worktree of the project's repositories with the sessions running in each; new, remove (one or
 // several, the merged ones), move, lock, prune, repair, attach, settings.
-import { summaryText } from '@axiboard/shared/worktree-list';
+import { findWorktree, summaryText } from '@axiboard/shared/worktree-list';
 import type { WorktreeListing } from '@axiboard/shared/remote/dto-git';
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { useCopy } from '../../ui/clipboard';
+import { useAskedOnce } from '../../ui/asked';
 import type { ViewProps } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
 import { List } from '../../ui/list';
@@ -68,8 +69,22 @@ function useBody({ listing, worktrees, versions, state, projectId, focused }: Bo
   return { ops, rows, keys };
 }
 
-function Listing(props: Body): ReactNode {
-  const { listing, worktrees, versions, state, projectId, focused } = props;
+/**
+ * "New worktree…" of the palette, on the repository chosen there. It is named by its folder, which may be one of the
+ * repository's worktrees.
+ */
+function useAskedCreate(focusOn: ViewProps['target']['focusOn'], { listing, state }: Pick<Body, 'listing' | 'state'>): void {
+  const { dialogs } = useShell();
+  useAskedOnce(focusOn, 'create', true, (path) => {
+    const repo = listing.repositories.find((one) => one.mainPath === path) ?? findWorktree(listing.repositories, path)?.repo;
+    if (repo) state.set({ panel: { kind: 'create', repo: repo.mainPath } });
+    else dialogs.notice('That repository is not in this project any more', 'error');
+  });
+}
+
+function Listing(props: Body & { readonly focusOn: ViewProps['target']['focusOn'] }): ReactNode {
+  const { listing, worktrees, versions, state, projectId, focused, focusOn } = props;
+  useAskedCreate(focusOn, props);
   const { ops, rows, keys } = useBody(props);
   useListKeys(keys);
   const listed = state.panel.kind === 'list';
@@ -105,7 +120,7 @@ export function WorktreesView({ target, focused }: ViewProps): ReactNode {
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <StatusLine status={state.status} />
-      {projectId ? <State of={worktrees.listing}>{(listing) => <Listing listing={listing} worktrees={worktrees} versions={versions} state={state} projectId={projectId} focused={focused} />}</State> : <Message text="Choose a project." />}
+      {projectId ? <State of={worktrees.listing}>{(listing) => <Listing listing={listing} worktrees={worktrees} versions={versions} state={state} projectId={projectId} focused={focused} focusOn={target.focusOn} />}</State> : <Message text="Choose a project." />}
     </box>
   );
 }

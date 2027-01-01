@@ -94,10 +94,19 @@ function flushChanges(get: GetDeps, pendingFolders: Set<string>): void {
   }
 }
 
-/** The listener of one root's watcher: what changed is gathered, and flushed half a second after the last change. */
+/** A pass waits for this long with no change, and no longer than the second while changes keep coming. */
+const QUIET_MS = 500;
+const LONGEST_MS = 2000;
+
+/**
+ * The listener of one root's watcher: what changed is gathered, and flushed half a second after the last change. A
+ * session that writes all the time cannot put it off for ever: a new session of the same root is not in the lists, and
+ * what it asks is not known, until it is indexed.
+ */
 function gatherChanges(get: GetDeps, keyOf: (name: string) => string): (eventType: string, filename: string | null) => void {
   const pendingFolders = new Set<string>();
   let debounceTimer: NodeJS.Timeout | null = null;
+  let since = 0;
   const flush = (): void => {
     debounceTimer = null;
     flushChanges(get, pendingFolders);
@@ -108,10 +117,14 @@ function gatherChanges(get: GetDeps, keyOf: (name: string) => string): (eventTyp
     const folder = changedFolder(filename, path.sep);
     if (folder === null) return;
     pendingFolders.add(keyOf(folder));
-    if (debounceTimer) clearTimeout(debounceTimer);
+    if (debounceTimer) {
+      // Put off long enough: the pass that waits is left to run.
+      if (Date.now() - since >= LONGEST_MS) return;
+      clearTimeout(debounceTimer);
+    } else since = Date.now();
     debounceTimer = setTimeout(() => {
       attempt(console, 'projects-watch', 'the pass over the changed folders', flush);
-    }, 500);
+    }, QUIET_MS);
   };
 }
 

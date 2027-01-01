@@ -3,6 +3,7 @@
 // What the chat knows of its session: whether it runs, works or waits, its CLI and folders, and the Chat's switches of
 // Settings, Features.
 import type { Project, Session } from '@axiboard/shared/remote/dto';
+import { projectOf } from '@axiboard/shared/session-places';
 import { cliLabel } from '@axiboard/shared/session-rows';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import { useLoaded } from '../../ui/hooks';
@@ -18,7 +19,8 @@ function useFeatures(): (key: string) => boolean {
 
 /** The session's folder first, then its project's. One of an attached folder is in both lists: each folder once. */
 function foldersOf(session: Session | undefined, projects: readonly Project[]): string[] {
-  const project = projects.find((one) => one.id === session?.projectId);
+  const owner = session && projectOf(session, projects);
+  const project = projects.find((one) => one.id === owner?.id);
   const attached = project ? [project.root, ...project.folders.map((folder) => folder.path)] : [];
   return [...new Set([session?.projectPath, ...attached])].filter((folder): folder is string => !!folder);
 }

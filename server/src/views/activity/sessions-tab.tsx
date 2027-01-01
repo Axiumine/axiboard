@@ -6,6 +6,7 @@ import type { ActivityOverview, ActivitySession } from '@axiboard/shared/activit
 import { useState, type ReactNode } from 'react';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List } from '../../ui/list';
+import { plainText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
 import { VIEW_IDS } from '../links';
 import { ActionList } from './actions-list';
@@ -26,7 +27,7 @@ interface TimelineProps {
 /** The session in one line: its title, what it did and what it cost. */
 function headline(row: ReturnType<typeof sessionRow> | null): string {
   if (!row) return 'This session is not in the period.';
-  return [`${row.title} — ${row.detail}`, row.cost].filter(Boolean).join(' · ');
+  return plainText([`${row.title} — ${row.detail}`, row.cost].filter(Boolean).join(' · '));
 }
 
 function Timeline({ projectId, sessionId, session, hasCost, focused, onBack }: TimelineProps): ReactNode {
@@ -46,7 +47,7 @@ function Timeline({ projectId, sessionId, session, hasCost, focused, onBack }: T
   return (
     <box flexDirection="column" flexGrow={1}>
       <Message text={headline(row)} tone="accent" />
-      <ActionList from={from} focused={focused} empty={agent ? 'No action matches.' : nothing} onReading={setReading} />
+      <ActionList projectId={projectId} from={from} focused={focused} empty={agent ? 'No action matches.' : nothing} onReading={setReading} />
       <Message text={NOTE} />
     </box>
   );
@@ -73,7 +74,7 @@ export function SessionsTab({ projectId, overview, focused, openId, onOpen }: Se
         keyOf={(session) => session.sessionId}
         row={(session) => {
           const { title, detail, cost } = sessionRow(session, hasCost);
-          return { title, detail: cost ? `${detail} · ${cost}` : detail };
+          return { title: plainText(title), detail: cost ? `${detail} · ${cost}` : detail };
         }}
         focused={focused}
         onOpen={(session) => onOpen(session.sessionId)}

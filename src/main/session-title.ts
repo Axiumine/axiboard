@@ -23,3 +23,6 @@ export function sessionTitle({ client, meta, row, live }: TitleSources): string 
     .trim()
     .slice(0, 80);
 }
+
+/** What a question of Axiboard's calls the session that asks: its name in the lists, which say "New session" while it has none. */
+export const askerName = (sources: TitleSources): string => sessionTitle(sources) || 'New session';

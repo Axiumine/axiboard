@@ -19,6 +19,7 @@ import { Consultations, type Consultation } from '../agents/consult';
 import type { AgentStartCheck } from '../agents/preflight';
 import type { AgentProfiles } from '../agents/service';
 import type { DbModule } from '../main-types';
+import { quoted } from '../manage/confirm-text';
 import type { Confirmations } from '../manage/confirmations';
 import type { Asker } from '../merge-queue/session-bridge';
 import { CliQuestions, type CliQuestionDeps } from '../reasoning/cli-question';
@@ -27,6 +28,7 @@ import type { SessionControl } from '../session-control';
 import { refuse } from '../session-control-messages';
 import type { SessionAgents } from '../session-starts';
 import { holdScheduleLimit } from '../schedules/agent-limit';
+import { askerName } from '../session-title';
 import { runThroughShell } from '../shell-run';
 import type { Tool } from '../tool-schema';
 
@@ -49,11 +51,19 @@ export interface AgentToolsWiringDeps extends Pick<SessionAgentsDeps, 'agents' |
   /** The CLI of a session that runs, by its current id. */
   runtimeOf: (sessionId: string) => string | null | undefined;
   confirmations: () => Pick<Confirmations, 'request'>;
+  /** The title a running session's CLI shows in its terminal. */
+  cliTitleOf?: (sessionId: string) => string | null | undefined;
   isCliEnabled: (cli: string) => boolean;
   emit: (channel: string, ...args: unknown[]) => void;
   /** Whether there is a window on the computer to ask the user in. */
   log: { error(...args: unknown[]): void };
 }
+
+/** The name the lists show a session by, as every question of Axiboard's says who asks. */
+const askerOf =
+  ({ db, cliTitleOf }: Pick<AgentToolsWiringDeps, 'db' | 'cliTitleOf'>) =>
+  (id: string): string =>
+    askerName({ meta: db.getMeta(id), row: db.getCachedSessionInfo(id), live: { _cliTitle: cliTitleOf?.(id) ?? null } });
 
 function speakerOf({ agents, db }: Pick<SessionAgentsDeps, 'agents' | 'db'>, sessionId: string): Speaker {
   const link = agents.store.links.linkOf(sessionId);
@@ -144,7 +154,8 @@ function consultationsOf(deps: AgentToolsWiringDeps): Consultations {
     changed: (allowed) => emit('voice-thinkers-changed', allowed),
   });
   const mayGoOut = ({ profile, callerId }: Consultation, signal: AbortSignal): Promise<boolean> => {
-    const from = db.getMeta(callerId)?.name || db.getMeta(callerId)?.squadName || 'A session';
+    // The name may come from the session's terminal: quoted, so that none of it is read as Axiboard's own words.
+    const from = quoted(askerOf(deps)(callerId));
     return consent.mayAskAgent({ sessionId: callerId, from, agent: profile.name, provider: profile.cli, label: providerLabel(profile.cli), model: profile.model }, signal);
   };
   return new Consultations({
@@ -181,11 +192,12 @@ export function holdTaskLimit({ agents, db }: Pick<AgentToolsWiringDeps, 'agents
 }
 
 /** update_agent, with what it asks the user and reads of the session that calls. */
-function updatesOf({ agents, db, confirmations }: AgentToolsWiringDeps, control: Pick<SessionControl, 'checkCaller'>): AgentUpdates {
+function updatesOf(deps: AgentToolsWiringDeps, control: Pick<SessionControl, 'checkCaller'>): AgentUpdates {
+  const { agents, db, confirmations } = deps;
   return new AgentUpdates({
     agents: () => agents,
     confirmations,
-    nameOf: (id) => db.getMeta(id)?.name || db.getMeta(id)?.squadName || 'A session',
+    nameOf: askerOf(deps),
     agentOf: (id) => agents.store.links.linkOf(id)?.profileId ?? null,
     limitOf: (id) => toolLimitOf(id, limitsOf({ agents, db })),
     gone(id) {

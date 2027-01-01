@@ -75,5 +75,17 @@ function canBeChecked({ error, lines = [] }: ScheduleCheckAnswer): boolean {
   return !error && !lines.some((line) => /could not check/i.test(line));
 }
 
+/**
+ * What is said beside the template chosen: what it asks of the agent, and why it adds no condition. `own`: the prompt is
+ * no longer the template's; `off`: conditions are switched off; `plain`: it adds none.
+ */
+function templateNote({ off, checking, plain, own }: { off: boolean | null; checking: boolean; plain: boolean; own: boolean }): string {
+  const asks = own ? 'The prompt is not the template’s as written: check what it asks the agent to do. The session settings below decide what it may do.' : 'It asks the agent to change nothing. This is an instruction, not a block: the session settings below decide what it may do.';
+  if (checking) return `${asks} Checking what can be watched here…`;
+  if (!plain) return asks;
+  const why = off ? 'Conditions are off in Settings › Features' : 'GitHub or GitLab cannot be checked here';
+  return `${asks} ${why}, so the template adds no condition.`;
+}
+
 export type { Template, TemplateFill };
-export { BLANK, FIRST, TEMPLATES, withoutCondition, canBeChecked };
+export { BLANK, FIRST, TEMPLATES, withoutCondition, canBeChecked, templateNote };

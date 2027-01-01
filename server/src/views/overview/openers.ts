@@ -76,7 +76,7 @@ export const OPENERS: Openers = {
   'open-issue': ({ repoPath, number, service }, context) => go(context, service === 'gitlab' ? VIEW_IDS.gitlabIssues : VIEW_IDS.issues, { folder: repoPath, focusOn: { number: String(number) } }),
   'open-run': ({ repoPath, runId, service }, context) => (service === 'gitlab' ? go(context, VIEW_IDS.pipelines, { folder: repoPath, focusOn: { pipeline: String(runId) } }) : go(context, VIEW_IDS.actions, { folder: repoPath, focusOn: { run: String(runId) } })),
   'open-deployments': ({ repoPath }, context) => go(context, VIEW_IDS.actions, { folder: repoPath, focusOn: { page: 'deployments' } }),
-  'open-job': ({ jobId }, context) => go(context, VIEW_IDS.factory, { focusOn: { jobId } }),
+  'open-job': ({ jobId, at }, context) => go(context, VIEW_IDS.factory, { focusOn: at ? { jobId, at } : { jobId } }),
   'open-signal': ({ kind, subject }, context) => go(context, VIEW_IDS.activity, { focusOn: { kind, subject } }),
   'open-symbol': ({ folder, name }, context) => go(context, VIEW_IDS.symbol, { folder, focusOn: { name } }),
   'open-schedule': ({ id }, context) => go(context, VIEW_IDS.editSchedule, { focusOn: { id } }),

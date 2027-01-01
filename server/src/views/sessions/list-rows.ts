@@ -66,7 +66,8 @@ function extraParts(session: Session, facts: ListFacts): Part[] {
   const bytes = facts.extras?.memory.get(session.sessionId);
   const branch = facts.extras?.branches[session.projectPath];
   const messages = facts.extras?.messages ? (session.messageCount ?? 0) : 0;
-  return [said('conflict', 8, conflictText(session, facts)), said('memory', 2, bytes ? formatBytes(bytes) : ''), said('branch', 3, branch ? `⎇ ${branch}` : ''), said('messages', 2, messages ? `${messages} msgs` : ''), said('project', 5, ownerOf(session, facts))];
+  const counted = messages === 1 ? '1 msg' : `${messages} msgs`;
+  return [said('conflict', 8, conflictText(session, facts)), said('memory', 2, bytes ? formatBytes(bytes) : ''), said('branch', 3, branch ? `⎇ ${branch}` : ''), said('messages', 2, messages ? counted : ''), said('project', 5, ownerOf(session, facts))];
 }
 
 /** "Claude · harbor-app · working 44s" */

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Which files the links of a terminal lead to: the computer resolves them, from the session's folder, its project's
 // and the attached ones, as for the desktop's terminal. What leads to no file is no link.
+import { projectOf } from '@axiboard/shared/session-places';
 import type { FileTarget } from '@axiboard/shared/terminal-links';
 import type { Link } from '../../link/link';
 import type { LinkHit } from './link-model';
@@ -25,7 +26,8 @@ const AT_ONCE = 32;
 export async function contextOf(link: Link, sessionId: string, folder: string | null): Promise<LinkContext> {
   const [listed, tree] = await Promise.all([link.request('get-projects', false), link.request('get-project-tree', false)]);
   const session = listed.flatMap((one) => one.sessions).find((one) => one.sessionId === sessionId);
-  const project = tree.projects.find((one) => one.id === session?.projectId);
+  const owner = session && projectOf(session, tree.projects);
+  const project = tree.projects.find((one) => one.id === owner?.id);
   return { cwd: folder ?? session?.projectPath ?? null, projectRoot: project?.root ?? null, folders: (project?.folders ?? []).map((one) => one.path) };
 }
 

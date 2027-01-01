@@ -109,7 +109,7 @@ const two = [row(), row({ id: 'a2', name: 'Second', cli: 'codex' })];
 const target = { projectId: 'p1', focusOn: { title: 'Add the tide table', prompt: 'Add it' } };
 
 async function start(agents = two, repositories = ['/work/fernwood', '/work/fernwood/api'], at: ViewTarget = target, answers: Record<string, unknown> = {}) {
-  const link = engine({ 'get-agent-profiles': agents }, { 'get-agent-duel-repositories': repositories, 'start-agent-duel': { sessionId: 'n1' }, ...answers });
+  const link = engine({ 'get-agent-profiles': agents }, { 'get-agent-duel-repositories': repositories, 'start-agent-duel': { sessionId: 'n1' }, 'get-effective-settings': {}, ...answers });
   const screen = await open('agents.duel-start', at, link);
   return { link, screen };
 }
@@ -151,6 +151,36 @@ test('while both are starting, the form does not ask again', async () => {
   await screen.press('ctrl+s');
   assert.equal(screen.hosts.dialogs.asked.get().length, 0);
   assert.equal(link.callsOf('start-agent-duel').length, 1);
+});
+
+const askedText = (screen: Awaited<ReturnType<typeof start>>['screen']): string => {
+  const [dialog] = screen.hosts.dialogs.asked.get();
+  return dialog?.kind === 'confirm' ? dialog.text : '';
+};
+
+test('the yes says what each agent may do without asking, its own permissions over those of the folder', async () => {
+  const plain = await start(two, ['/work/fernwood']);
+  await plain.screen.press('ctrl+s');
+  assert.match(askedText(plain.screen), /Reviewer may: Default\. A question of permission waits for you\.\nSecond may: Sandbox .+, approval .+\./);
+  assert.deepEqual(plain.link.callsOf('get-effective-settings'), [['/work/fernwood']]);
+  const careful = [row({ permissions: { permissionMode: 'plan' } }), row({ id: 'a2', name: 'Second', cli: 'codex' })];
+  const skipping = await start(careful, ['/work/fernwood'], target, { 'get-effective-settings': { dangerouslySkipPermissions: true } });
+  await skipping.screen.press('ctrl+s');
+  assert.match(askedText(skipping.screen), /Reviewer may: Plan Mode\. .*\nSecond may: Bypass approvals and sandbox: no sandbox and nothing is asked\./);
+});
+
+test('without the settings of the folder nothing is asked, and a second ctrl+s while they are read does nothing', async () => {
+  const failed = await start(two, ['/work/fernwood'], target, {
+    'get-effective-settings': () => {
+      throw new Error('No settings.');
+    },
+  });
+  await failed.screen.press('ctrl+s');
+  assert.equal(notice(failed.screen), 'No settings.');
+  assert.equal(failed.screen.hosts.dialogs.asked.get().length, 0);
+  const slow = await start(two, ['/work/fernwood'], target, { 'get-effective-settings': () => new Promise(() => undefined) });
+  await slow.screen.press('ctrl+s', 'ctrl+s');
+  assert.equal(slow.link.callsOf('get-effective-settings').length, 1);
 });
 
 test('with one agent, or no repository, it says what is needed', async () => {

@@ -47,26 +47,42 @@ export function runAfterPrefix(key: string, prefixKey: string, { commands, short
   commands.find((command) => command.id === id)?.run();
 }
 
+interface Heard {
+  /** The key after the prefix. */
+  readonly run: (pressed: string) => void;
+  /** A key that is a command's on its own, with no prefix: true when it ran one, and nothing else gets it. */
+  readonly alone: (pressed: string) => boolean;
+}
+
+/** Takes a key from everything behind: no view and no terminal gets it. */
+function keep(event: KeyEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 /**
  * Hears the prefix before anything else does, and then the next key, which no view or terminal gets.
  * Answers whether it waits for that key.
  */
-export function usePrefix(prefixKey: string, enabled: boolean, run: (pressed: string) => void): boolean {
+export function usePrefix(prefixKey: string, enabled: boolean, heard: Heard): boolean {
   const renderer = useRenderer();
   const [waiting, setWaiting] = useState(false);
-  const latest = useRef({ prefixKey, enabled, run, waiting: false });
-  latest.current = { ...latest.current, prefixKey, enabled, run };
+  const latest = useRef({ prefixKey, enabled, heard, waiting: false });
+  latest.current = { ...latest.current, prefixKey, enabled, heard };
   useEffect(() => {
     const take = (event: KeyEvent): void => {
       const now = latest.current;
       const pressed = keyName(event);
-      if (!now.enabled || (!now.waiting && pressed !== now.prefixKey)) return;
-      event.preventDefault();
-      event.stopPropagation();
+      if (!now.enabled) return;
+      if (!now.waiting && pressed !== now.prefixKey) {
+        if (now.heard.alone(pressed)) keep(event);
+        return;
+      }
+      keep(event);
       const after = now.waiting;
       now.waiting = !after;
       setWaiting(!after);
-      if (after) now.run(pressed);
+      if (after) now.heard.run(pressed);
     };
     renderer.keyInput.prependListener('keypress', take);
     return () => {

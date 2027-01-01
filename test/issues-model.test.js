@@ -194,3 +194,21 @@ test('the states of the list, and how long a notice stays', () => {
   );
   assert.equal(NOTICE_MS, 6000);
 });
+
+const shared = require('../shared/src/issues-model.ts');
+
+test('the choices of an issue page, the emoji of an award and the words of a locked conversation', () => {
+  assert.equal(shared.ISSUE_REACTIONS.length, 8);
+  assert.equal(shared.GITLAB_REACTIONS.length, 8);
+  assert.equal(shared.emojiOf('thumbsup'), '👍');
+  assert.equal(shared.emojiOf('party'), ':party:');
+  assert.equal(shared.lockedWords({ lockReason: null }), 'This conversation is locked: only collaborators can comment.');
+  assert.equal(shared.lockedWords({ lockReason: 'spam' }), 'This conversation is locked as spam: only collaborators can comment.');
+  assert.equal(shared.wholeUploads('![a](/uploads/x.png)', { host: 'h.example.test', path: 'g/p' }), '![a](https://h.example.test/g/p/uploads/x.png)');
+  assert.deepEqual(
+    shared.ISSUE_LOCK_REASONS.map(([reason]) => reason),
+    ['OFF_TOPIC', 'RESOLVED', 'SPAM', 'TOO_HEATED', null],
+  );
+  assert.equal(shared.ISSUE_HIDE_REASONS[0][0], 'SPAM');
+  assert.equal(shared.ISSUE_ROLES.MEMBER, 'Member');
+});

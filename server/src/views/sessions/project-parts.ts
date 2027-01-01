@@ -57,7 +57,9 @@ export async function tracksMenu(deps: Deps, project: Project): Promise<void> {
   const picked = await deps.dialogs.pick({ title: 'Tracks', choices: project.tracks.map((track) => ({ id: track.id, title: track.name, ...(track.status === 'done' ? { detail: 'done' } : {}) })) });
   const track = project.tracks.find((one) => one.id === picked);
   if (!track) return;
-  const actions = [
+  const actions: readonly { id: string; title: string; run: () => unknown }[] = [
+    // As in the desktop's menu of a track: its task starts sessions on it.
+    ...(deps.link.has('list-schedules') ? [{ id: 'new-schedule', title: 'New scheduled task…', run: () => deps.navigation.open('schedules.edit-project', { projectId: project.id, focusOn: { track: track.id } }) }] : []),
     { id: 'rename', title: 'Rename…', run: () => renameTrack(deps, track) },
     { id: 'done', title: track.status === 'done' ? 'Reopen' : 'Mark as done', run: () => toggleTrack(deps, project, track) },
     { id: 'cwd', title: 'Sessions start in…', run: () => chooseTrackCwd(deps, project, track) },

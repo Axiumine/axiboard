@@ -104,3 +104,9 @@ test('a schedule-time namespace without a default export is read as the API itse
     require.cache[timingFile] = saved.timing;
   }
 });
+
+test('when the next run is due, in the words of schedule-time', () => {
+  const now = new Date(2026, 11, 14, 8, 0).getTime();
+  assert.equal(T.describeNextRun(now + 30_000, now), 'in a minute');
+  assert.equal(T.describeNextRun(now + 12 * 60_000, now), 'in 12 min');
+});

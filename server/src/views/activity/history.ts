@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// "Download the history": which parts, and where the file is written.
-import { sinceOf, type ActivityPeriod } from '@axiboard/shared/activity-rows';
+// "Download the history": which parts, for which period, as the desktop's dialog asks, and where the file is written.
 import { HISTORY_SECTIONS, historyUnavailable } from '@axiboard/shared/activity-text';
-import type { ActivitySettings } from '@axiboard/shared/activity-types';
+import type { ActivitySettings, HistorySection } from '@axiboard/shared/activity-types';
+import { dayStart, HISTORY_PERIODS, rangeReversed, requestOf, type HistoryChoice } from '@axiboard/shared/history-request';
 import { writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { accepted } from '../../ui/attempt';
+import type { Choice, Dialogs } from '../../ui/contract';
 import type { Shell } from '../../ui/hooks';
 import type { Link } from '../../link/link';
+import { pickMany } from '../forges/dialogs';
 
 /** The whole of a file the engine wrote, piece by piece; it is thrown away there after. */
 async function readWhole(link: Link, download: string, size: number): Promise<Buffer> {
@@ -34,23 +36,70 @@ export const expandHome = (file: string): string => (file === '~' || file.starts
 export interface HistoryAsked {
   readonly projectId: string;
   readonly settings: ActivitySettings;
-  readonly period: ActivityPeriod;
 }
 
-/** The parts the settings allow, one of them left out or all of them taken. */
-async function pickSections({ dialogs }: Pick<Shell, 'dialogs'>, settings: ActivitySettings) {
-  const open = HISTORY_SECTIONS.filter((one) => historyUnavailable(one.id, settings) === null);
-  const choices = [{ id: 'all', title: 'All the parts' }, ...open.map((one) => ({ id: one.id, title: one.label, detail: one.hint }))];
-  const picked = await dialogs.pick({ title: 'Download the history: which part?', choices });
-  if (picked === null) return null;
-  return picked === 'all' ? open.map((one) => one.id) : open.filter((one) => one.id === picked).map((one) => one.id);
+/** The parts to write, every one the settings allow ticked at first; null when left. */
+async function pickSections(dialogs: Dialogs, settings: ActivitySettings): Promise<ReadonlySet<HistorySection> | null> {
+  const choices = HISTORY_SECTIONS.map(({ id, label, hint }): Choice => {
+    const why = historyUnavailable(id, settings);
+    return why === null ? { id, title: label, detail: hint } : { id, title: label, detail: why, disabled: true };
+  });
+  const open = choices.filter((choice) => !choice.disabled).map((choice) => choice.id);
+  const chosen = await pickMany(dialogs, 'Download the history: what to write', choices, open);
+  return chosen && new Set(HISTORY_SECTIONS.map((one) => one.id).filter((id) => chosen.has(id)));
 }
 
-export async function downloadHistory({ link, dialogs }: Pick<Shell, 'link' | 'dialogs'>, { projectId, settings, period }: HistoryAsked): Promise<void> {
-  const sections = await pickSections({ dialogs }, settings);
-  if (!sections) return;
-  const since = sinceOf(period, Date.now());
-  const made = accepted(await link.request('prepare-history-download', projectId, { sections, ...(since ? { since } : {}) }), 'The history was not written.');
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A day the calendar has: 31 February would be read as a day of March. */
+const isDay = (day: string): boolean => DAY.test(day) && dayStart(day) !== undefined && new Date(`${day}T00:00:00Z`).toISOString().startsWith(day);
+
+/** A day of the range, '' for an open end; null when left, or when it is no day. */
+async function askDay(dialogs: Dialogs, title: string): Promise<string | null> {
+  const typed = await dialogs.prompt({ title, label: 'A day as YYYY-MM-DD, or nothing' });
+  if (typed === null) return null;
+  const day = typed.trim();
+  if (day === '' || isDay(day)) return day;
+  dialogs.notice('Write a day as YYYY-MM-DD.', 'error');
+  return null;
+}
+
+/** "From … to", the two days; null when one was left, or they are the wrong way round. */
+async function askRange(dialogs: Dialogs): Promise<Pick<HistoryChoice, 'from' | 'to'> | null> {
+  const from = await askDay(dialogs, 'From');
+  if (from === null) return null;
+  const to = await askDay(dialogs, 'To');
+  if (to === null) return null;
+  if (!rangeReversed(from, to)) return { from, to };
+  dialogs.notice('The first day is after the last.', 'error');
+  return null;
+}
+
+async function pickPeriod(dialogs: Dialogs): Promise<Omit<HistoryChoice, 'ticked'> | null> {
+  const picked = await dialogs.pick({ title: 'Download the history: which period?', choices: HISTORY_PERIODS.map(({ period, label }) => ({ id: period, title: label })), initial: 'all' });
+  const period = HISTORY_PERIODS.find((one) => one.period === picked)?.period;
+  if (period === undefined) return null;
+  if (period !== 'range') return { period, from: '', to: '' };
+  const days = await askRange(dialogs);
+  return days && { period, ...days };
+}
+
+/** What the engine is asked to write, or null when the user leaves a question. */
+async function askRequest(dialogs: Dialogs, settings: ActivitySettings) {
+  const ticked = await pickSections(dialogs, settings);
+  if (!ticked) return null;
+  if (ticked.size === 0) {
+    dialogs.notice('Tick at least one part of the history.', 'error');
+    return null;
+  }
+  const when = await pickPeriod(dialogs);
+  return when && requestOf({ ticked, ...when }, settings);
+}
+
+export async function downloadHistory({ link, dialogs }: Pick<Shell, 'link' | 'dialogs'>, { projectId, settings }: HistoryAsked): Promise<void> {
+  const request = await askRequest(dialogs, settings);
+  if (!request) return;
+  const made = accepted(await link.request('prepare-history-download', projectId, request), 'The history was not written.');
   const asked = await dialogs.prompt({ title: 'Save the history to', initial: path.join('~', made.name) });
   if (!asked?.trim()) {
     void link.request('discard-download', made.download).catch(() => {});

@@ -139,9 +139,7 @@ export const PR_FILE_VIEW_KEY = 'pullRequests.fileView';
 export const PR_STALE_MS = 60_000;
 
 // Pull requests whose texts one request reads, and how many requests at once.
-export const PR_TEXTS_BATCH = 20;
-
-export const PR_TEXTS_PARALLEL = 2;
+export { PR_TEXTS_BATCH, PR_TEXTS_PARALLEL } from '../../../../shared/src/pulls-search-model';
 
 // Diffs of files GitHub gave no patch for (prReadTextDiff) read at once, the others waiting.
 export const PR_TEXT_DIFFS_PARALLEL = 3;

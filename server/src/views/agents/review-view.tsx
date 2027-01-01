@@ -13,6 +13,7 @@ import { useKeys, useLoaded, useShell, type Loaded } from '../../ui/hooks';
 import { Message, plainText, Scroll, State, useTheme } from '../../ui/kit';
 import { sessionOf } from '../../ui/target';
 import { useBusy } from '../attempt';
+import { CliProblem } from '../sessions/cli-check';
 import { reviewsAsked, useTurnEnd } from './branch-data';
 import { useAgents } from './data';
 import { mayStartSessions } from './model';
@@ -31,11 +32,13 @@ const placeOf = ({ file, line }: AgentReviewFinding): string => (line === null ?
 function Verdict({ review }: Readonly<{ review: AgentReview }>): ReactNode {
   const theme = useTheme();
   const { verdict, profileName, commit, dirty, at, stale, summary, findings } = review;
+  // The words of a verdict passed over say who passed it over: the user, who is its name too.
+  const by = verdict === 'override' ? '' : ` ${plainText(profileName)}`;
   return (
     <box flexDirection="column" flexShrink={0} paddingTop={1}>
       <text fg={theme.text}>
         <b>{VERDICT_TEXT[verdict]}</b>
-        {` ${plainText(profileName)} · ${commit.slice(0, 8)}${dirty ? ' and uncommitted changes' : ''} · ${new Date(at).toLocaleString()}`}
+        {`${by} · ${commit.slice(0, 8)}${dirty ? ' and uncommitted changes' : ''} · ${new Date(at).toLocaleString()}`}
       </text>
       {stale ? <text fg={theme.warning}>Outdated: the branch changed since this verdict.</text> : null}
       {summary ? <text fg={theme.text}>{plainText(summary)}</text> : null}
@@ -158,6 +161,7 @@ function Review({ sessionId, agents, focused }: Readonly<{ sessionId: string; ag
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`Ask a review · Reviewer: ${review.agent.name}`} tone="accent" />
       <Sent preview={review.preview} />
+      {sent ? <CliProblem runtime={sent.cli} /> : null}
       {acts.busy ? <Message text="Reviewing…" tone="info" /> : null}
       <Scroll focused={focused} wrap>
         <box flexDirection="column" flexShrink={0} paddingLeft={1}>

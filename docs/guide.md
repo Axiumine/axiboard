@@ -1724,7 +1724,7 @@ docker run -d --name axiboard --stop-timeout 30 -v axiboard:/home/axiboard ghcr.
 
 ### It runs only while it is open
 
-Closing the program, or losing the SSH connection, stops the schedules, the notifications and the access from your phone. The sessions go on in herdr-core, and the next start finds them. To keep all of it on, run it inside `tmux` (`tmux new -s axiboard axiboard-server`; leave with `ctrl+b d`, come back with `tmux attach -t axiboard`) or in Docker. There is no systemd unit: a program drawn in a terminal has none there.
+Closing the program, or losing the SSH connection, stops the schedules, the notifications and the access from your phone. The sessions go on in herdr-core, and the next start finds them. Work handed over for tonight does not start either: the question of quitting says how many items wait, and from when. To keep all of it on, run it inside `tmux` (`tmux new -s axiboard axiboard-server`; leave with `ctrl+b d`, come back with `tmux attach -t axiboard`) or in Docker. There is no systemd unit: a program drawn in a terminal has none there.
 
 If the network goes without the SSH connection closing, `sshd` keeps the program running until it notices, and the next start says which process holds the data folder. `kill <process id>` stops it in order, and its sessions are picked up. To have `sshd` notice by itself, set `ClientAliveInterval` in its configuration.
 
@@ -1740,13 +1740,15 @@ It needs the same user, data folder (`AXIBOARD_DATA_DIR`) and version as the fir
 
 ### Keys
 
-A terminal of a session gets every key but `ctrl+]`. The key after it is for the program, and after `ctrl+]` the bottom of the screen lists which there are: `space` opens the command palette (`ctrl+]` twice does too), `f` goes to the side bar and back, `n`, `p` and `1`-`9` change tab, `z` zooms, `b` goes back, `?` lists the keys of the view, `q` quits and `esc` cancels.
+A terminal of a session gets every key but `ctrl+]`. The key after it is for the program, and after `ctrl+]` the bottom of the screen lists which there are: `space` opens the command palette (`ctrl+]` twice does too), `f` goes to the side bar and back, `n`, `p` and `1`-`9` change tab, `z` zooms, `b` goes back, `?` lists the keys of the view, `q` quits and `esc` cancels. The palette runs the desktop's commands: new sessions (**Start a session…** asks the CLI and then the model), Git on a repository of the project in front, each project tab and page, each page of Settings, the theme, compacting the database and updates. It lists what you used last first, and projects and sessions once you type; `>!` lists the open sessions alone.
 
 The last line shows the keys that work where you are. Where they do not all fit, it ends in `…`: a click on it, or `?` outside a text field and a terminal, lists every one of them, and runs the one you choose. From a terminal it is `ctrl+]` then `?`.
 
-`k` and `j` go to the previous and next open session, in the side bar's order. `d` starts a new session like the one in front, with its CLI, model and permissions, in its folder, project and track.
+`k` and `j` go to the previous and next open session, in the side bar's order. `d` is **New, for where you are**: in a session, a new one like it, with its CLI, model and permissions, in its folder, project and track; with no session in front, the project's usual session, or a new project.
 
-`m` opens the actions of the session in front (a right click on a session does too). `h` lists every command with its key, and changes the key of the one you choose; the change is kept. A few keys cannot be used, as most terminals send them as another one (`ctrl+i` is `tab`, `ctrl+m` is `enter`).
+A capital letter after `ctrl+]` is one of the everyday commands: `K` stop, `R` rename, `F` fork, `P` pin, `A` archive, `U` read or unread, `C` commands, `Q` ask an agent, `B` improve the prompt, `M` view messages, `H` from the Chat to the terminal and back, `N` the New menu, `T` new terminal, `W` notifications, `X` Task Manager, `S` Settings, and `O`, `L`, `I`, `D`, `E`, `G` for the project's Overview, Sessions, Plan, Todos, Files and Git.
+
+`m` opens the actions of the session in front (a right click on a session does too). `h` opens **Settings › Shortcuts**, with every command and its keys. There `c` records the key pressed after `ctrl+]`, kept on this terminal; `o` records a key on its own, which is the desktop's shortcut and holds in the desktop app of the same data folder too; `x` removes a key, `r` resets a command and `shift+r` all of them, and the first row changes the prefix. A key on its own runs here, inside a session too, where the terminal sends it: most send no `ctrl+shift`. A few keys cannot be used, as most terminals send them as another one (`ctrl+i` is `tab`, `ctrl+m` is `enter`).
 
 `v` and `s` split: right of the session in front or under it, with a session like it (its CLI, model and permissions), another CLI with the folder's defaults, a plain terminal, or one set up in the New session form. `a` adds an open session of the project to the split. The tabs and the actions are those of the pane in front. In a split, `ctrl` with an arrow goes to the pane that way, `alt` with an arrow moves the border (the mouse drags it), `e` makes the sizes even, `o` shows the pane in front alone and back, and `x` takes it out of the split: its session goes on. A plain terminal that ends leaves its split by itself. A split is kept across restarts. **Split…** in a session's menu does the same. Some terminals keep `ctrl` or `alt` with an arrow for themselves: give those commands other keys with `h`. A pane too small for a terminal (20 columns, 5 rows) is not made: the program offers the other direction where it fits, or the new pane alone on screen.
 
@@ -1756,7 +1758,7 @@ A message you write in the Chat and do not send is kept until you send it, acros
 
 ### Saying yes
 
-A letter alone never allows anything, so that one typed for something else runs nothing. Where an answer lets something run or in (a permission, a question of Axiboard's, a plan, a proposed change, memory or skill, an agent, a factory spec or retry, a second window), `y` or its key only prepares it: the screen says what it allows, and `enter` gives it. Any other key goes back and does nothing else, and so does a paste, an `enter` typed with the letter in one go, or a request that changes or goes. A dialog whose yes runs something or lets something in (a command on the computer, a repository's settings, a merge queue's approval) starts on **No** and works the same way. A no stays one key. In the Chat, while the session asks, what you write is kept as a draft and sent once that is answered.
+A letter alone never allows anything, so that one typed for something else runs nothing. Where an answer lets something run or in (a permission, a question of Axiboard's, a plan, a proposed change, memory or skill, an agent, a factory spec or retry, a second window), `y` or its key only prepares it: the screen says what it allows, and `enter` gives it. Any other key goes back and does nothing else, and so does a paste, a press of the mouse, an `enter` typed with the letter in one go, or a request that changes or goes. The letter counts only by itself: within a second of another character typed it is not taken, and the screen says why. An `enter` that comes right after the words, before they could be read, gives nothing either: the yes stays, and `enter` is pressed again. A dialog or a preview whose text does not fit scrolls (arrows, page keys, wheel) and says that there is more below; a yes that runs something or lets something in is taken only once the end was on screen. A dialog whose yes runs something or lets something in (a command on the computer, a repository's settings, a merge queue's approval) starts on **No** and works the same way. A no stays one key. In the Chat, while the session asks, what you write is kept as a draft and sent once that is answered.
 
 In **Needs you** the cursor stays on the need you chose while the list changes, and goes to its neighbour only once it is gone.
 
@@ -1764,22 +1766,24 @@ In **Needs you** the cursor stays on the need you chose while the list changes, 
 
 A line over a session's terminal and Chat has its agent, name, CLI, context used (with a warning near its end), project, branch and state. `⋯`, or a right click on the line, opens its actions. The status bar, over the line of the keys, has the sessions, folders and projects, the memory and the disk (a click opens the Task Manager), the limits of Claude and Codex with their reset (a click opens Stats) and what the program is doing. On a narrow screen what matters least goes first.
 
+**Improve prompt** (`ctrl+]` then `shift+b`) reads what is typed in the CLI's box from the terminal on screen, and opens a window over the page: correct the text, choose the context for this run, and press **Improve** (`ctrl+s`). The original stands under the rewrite, with **Try again**, **Copy**, **Insert** and **Replace in terminal** (`ctrl+s` again). Nothing is sent, and Replace is held where the desktop holds it. With no terminal on screen, write or paste the prompt in the window.
+
 The side bar marks each session with its state, pin, agent, schedule, who started it, context used and, outside the project's folder, branch. `.` or a right click opens the menu of a session or a project; left and right fold a project. `ctrl+]` then `t` hides or shows the side bar, and `-` and `=` make it narrower or wider (the mouse drags its line). Below 100 columns it shows only while it has the keyboard.
 
 ### Lists of sessions
 
 The program opens where you left it. With no place to come back to, it opens on **Start**: the latest sessions, each with what it waits for, and a new session or project (`n`, `p`).
 
-**Sessions**, a project's sessions and the side bar list sessions as the desktop app does. The closed sessions of one conversation stand as one row, whose earlier ones right and left show and hide. Old closed ones wait behind "+ N older", as **Max Visible Sessions** and **Session Max Age** say.
+**Sessions**, a project's sessions and the side bar list sessions as the desktop app does. A session started in a project's folder belongs to that project in all of them. The closed sessions of one conversation stand as one row, whose earlier ones right and left show and hide. Old closed ones wait behind "+ N older", as **Max Visible Sessions** and **Session Max Age** say.
 
 - `v` opens **Filter & view**: the grouping and the order, and filters by state, pin, period, CLIs, agents and places, several at once. The filters that hide sessions stand over the list: a click takes one off, `shift+v` takes them all off. They are kept across restarts. Rows stay where they are until `s` sorts them again.
-- `f` searches while you type: titles and folder names at once, the messages when you pause. `tab` chooses where it looks, `enter` keeps the search, `esc` ends it. With a search on, `x` leaves a row out, `r` brings back what was left out and `shift+x` stops the running sessions it shows. The Projects list puts the matching sessions under each project.
+- `f` searches while you type: titles and folder names at once, the messages when you pause. `tab` chooses where it looks, `enter` keeps the search, `esc` ends it. A search opens the folded groups. With a search on, `x` leaves a row out, `r` brings back what was left out and `shift+x` stops the running sessions it shows. The Projects list puts the matching sessions under each project.
 - `.` or a right click opens the menu of a session, or the actions of a folder's or a project's group: a new session, tasks, scheduled tasks, folder settings, archive all, add a folder to the list, hide it. `shift` with up or down moves a pinned session of a project.
-- In the side bar, `v` chooses how the sessions of a project are grouped: by time, track, state, next step or who launched them.
+- In the side bar, `v` chooses how the sessions of a project are grouped: by time, track, state, next step or who launched them. `/` filters its rows, those folded away or behind "+ N older" too: each match shows under its project or folder.
 
 ### Starting and going on
 
-**New session** offers the projects, their tracks and attached folders, and the recent folders; for another folder, its path is written or walked to with `ctrl+o`. The actions of an agent write the first message. The form says when the CLI you picked is not installed, with the command that installs it. **Continue in…** takes a CLI, and an agent or none. Under the Chat of a stopped session, `r` resumes it (taking it out of the archive first), `o` resumes it with options and `shift+f` forks it. A session started here that ended before it saved a message is started again as it was. **Later…** in a session's menu sets it aside, and then **Bring back now** and **Change when it comes back…** are there. **Commands**, in the same menu, is the catalog of the session's CLI.
+**New session** offers the projects, their tracks and attached folders, and the recent folders; for another folder, its path is written or walked to with `ctrl+o`. The actions of an agent write the first message. The form says when the CLI you picked is not installed, with the command that installs it, and so do **Continue in…**, **New squad…**, a scheduled task, an agent's settings and a review. **Continue in…** takes a CLI, and an agent or none. Under the Chat of a stopped session, `r` resumes it (taking it out of the archive first), `o` resumes it with options and `shift+f` forks it. A session started here that ended before it saved a message is started again as it was. **Later…** in a session's menu sets it aside, and then **Bring back now** and **Change when it comes back…** are there. **Commands**, in the same menu, is the catalog of the session's CLI: `e` opens the file of a skill or command of yours. Under the Chat `/` opens it too, and **Insert** then writes in the message box.
 
 ### In a session's terminal
 
@@ -1788,7 +1792,7 @@ The program opens where you left it. With no place to come back to, it opens on 
 - **Links**: `ctrl+]` then `u` lists the files, web addresses and shown interfaces on screen, and a click opens one. A file opens at its line. A web address is copied, as a server has no browser. A shown interface opens on a screen of its own.
 - **Beside the terminal**: a change the agent proposes (with IDE emulation), or else the files it opened. `ctrl+]` then `i` gives it the keyboard: on a change the keys of [Changes to review](#changes-to-review), on files `ctrl+pageup` and `ctrl+pagedown` change file, and `esc` closes the one in front; `esc` goes back to the terminal. It stands beside the terminal from 100 columns, where the mouse drags its line; under that, a line says there is something and the same key shows it over the terminal. The opened files and the width are kept across restarts. [IDE emulation](#ide-emulation-and-file-preview-claude-only) holds for the sessions you start, resume or fork here, **Run now** of a scheduled task too; one started from a phone, by an agent or by a task that comes due asks in its terminal instead.
 - **A file on screen** follows what is written to it, the cursor where it was. With edits of yours it says it changed on disk, and `ctrl+l` offers to reload it, keep yours or compare the two.
-- **A session that died** keeps what it wrote last, with why it ended, on its card and its terminal, until the program closes. A plain terminal that ends closes, as on the desktop, and so does a session you end before it saved a message.
+- **A session that died** keeps what it wrote last, with why it ended, on its card and its terminal, until the program closes. One that died before it saved a message stays in the lists too; if it was started here, `r` in its terminal starts it again. A plain terminal that ends closes, as on the desktop, and so does a session you end before it saved a message.
 - **What a program copies** (OSC 52) goes to the [clipboard](#copying) of your terminal, as in the desktop's terminal; a program cannot read the clipboard.
 - **What the agent asks to show** (`open_in_axiboard`) opens at once, unless you have just typed in the terminal: then a line says so, and `ctrl+]` then `i` goes there. A file it asks for also opens by itself once you stop typing.
 - **Browse files**, a tab of the session, is the tree of its own folder: `y` copies a path (`shift+y` the relative one), `r` renames, `delete` moves to the Trash (in a project's folders) and `.` opens the menu, with **Open With…**. Its files open in [the editor](#files-and-editor).
@@ -1812,11 +1816,27 @@ A question of Axiboard's comes up in a corner over any page, and takes no key: `
 
 ### Notifications and Send
 
-`enter` on a notification marks it read and goes to what it is about: the terminal of a session that runs, the last messages of a stopped one, the page of an agent, a proposed change or the setup of a project. What a device sent opens with its text whole: `c` copies it and `s` saves its files. In the list, `s` opens **Send**: a text and files to all your other devices or to some of them, the files picked with `ctrl+o` or written one path a line.
+`enter` on a notification marks it read and goes to what it is about: the terminal of a session that runs, the last messages of a stopped one, the page of an agent, a proposed change or the setup of a project. What a device sent opens with its text whole: `c` copies it and `s` saves its files. The keys of one notification are `m` (read), `u` (unread), `a` (archive) and `x` (delete); with `shift` they do the same to all of the box. In the list, `s` opens **Send**: a text and files to all your other devices or to some of them, the files picked with `ctrl+o` or written one path a line.
+
+### Tasks
+
+**Tasks**, a tab of a project, runs the `.vscode/tasks.json` of each of its folders; the menu of a worktree or of a folder, in a project or not, opens its own. `r` runs or restarts a task, `x` stops it, `shift+x` stops all that run, and `enter` opens its output. The output is a terminal, with its colours and its size: while the task runs every key goes to it, `ctrl+c` and the arrows too, and **Stop** and **Restart** are buttons and commands of the palette. Once it has ended, `r` runs it again, the scroll keys read what it wrote and `esc` goes back.
+
+### The software factory and scheduled tasks
+
+The **Factory** tab counts the jobs that wait for you. A job that asks, opened from what waits, has its answer box open; a spec that waits is shown (`s` hides it). In a box `ctrl+s` sends and `esc` keeps the draft. `p` opens the pull request of a job and `l` copies its address. In the queue `/` filters by title. In the settings `ctrl+o` has the rest, OpenRouter's models among it, all of them or the free ones.
+
+**Scheduled tasks** say when each runs next, and why one does not start; `s` shows the starts that were skipped and `p` turns one off or on. In the editor `ctrl+p` is **Start from**, `ctrl+t` tests a check and `ctrl+x` deletes the task. In the calendar `t` goes back to today.
+
+### Activity, Stats and Installers
+
+- **Activity**: `l` lists the largest outputs, `t` and `c` search the actions of a tool or of a command, and `b` filters the search by tool. On an action `y` copies what it was aimed at and `s` shows it in its conversation. `shift+v` schedules the review of the harness each week, and `h` downloads the history, by parts and for a period or from a day to another.
+- **Stats**: the map of the year, tokens and messages of the last 30 days, the totals with the streaks and the tokens of each model, then the limits with the plan, credits and resets, and the accounts.
+- **Installers**: `f` shows several categories at once, `p` copies the prompt for a plain terminal, and **Install prompt** in the settings (`s`) is edited or reset there.
 
 ### Changes to review
 
-A change an agent proposes to a file waits for your answer: `a` accepts it, `r` rejects it, `e` edits the proposed text and accepts it, `c` takes some of its changes and leaves the others, and `s` saves an edited text to the file without answering (a later `a` sends that text). A key is taken a moment after the change came on screen. The first answer wins, here, on a phone or in a window.
+A change an agent proposes to a file waits for your answer: `a` accepts it, `r` rejects it, `e` edits the proposed text and accepts it, `c` takes some of its changes and leaves the others, and `s` saves an edited text to the file without answering (a later `a` sends that text); when the file changed since the change was proposed, it asks first, and also when it cannot compare them (a file over 2 MB, or an `.svg`). A key is taken a moment after the change came on screen. The first answer wins, here, on a phone or in a window.
 
 ### Git
 
@@ -1896,11 +1916,35 @@ An agent's page has the same eight sections, changed with `[`, `]` or a digit. `
 
 Where it differs from the desktop app:
 
+- Before it starts a session of an agent, the yes says what it may do without asking: **Try with two agents…** for each of the two, **Ask** where it may change files, and **Hand over tonight**.
 - A folder or a file to export to or import from is picked by walking the computer's folders, or its path is written. A JSON file of squads or agents can have up to 8 MB.
 - What goes into a session's prompt (an answer, a request to ask an agent, the findings of a branch) is typed into its terminal, also when its Chat is on screen. It is not sent.
 - The key of an action is pressed after `ctrl+]`: `b` on the **Actions** section gives it one, kept on this terminal.
 - Differences are shown line by line. The two tries stand side by side from 120 columns, else one at a time.
 - An agent is marked by its colour; its icon is not drawn.
+
+### GitHub and GitLab
+
+The tabs **Pull requests**, **Issues** and **Actions**, and **Merge requests**, **GitLab issues** and **Pipelines**, do what the desktop's views do, with the `gh` and `glab` of the computer and their login. In a project with several repositories `p` picks one (pull requests show several together), and `o` picks the remote, which the desktop app and the phones then use too. `r` reads again and `m` loads more.
+
+- **Lists**: `/` searches and `.` has the actions of the row. Pull requests: `f` picks the states, `a` the people, and `y` copies a prompt about those shown. The search reads titles, descriptions, comments and the names of changed files, and takes patterns such as `*.sql`. Merge requests: `f` filters and sorts, `x` clears. Issues: `f` filters and sorts. `n` is a new one.
+- **Start on it**: `s` on an issue or a merge request starts a session on it (a GitHub issue can also go to the factory, or to two agents), and `v` opens the sessions that worked on it.
+- **A request's page**: `.` has the actions, `c` comments, `enter` on a message has what can be done with it, and `w` lists the other requests that change the same files. A pull request has `v` for a review and `u` to update the branch. In **Files changed** (**Changes** on GitLab) `a` shows every difference on one page: `enter` folds a file, `f` and `shift+f` go to the next and previous one, `space` marks it viewed (pull requests), and `a` again puts them in one text, where `/` finds.
+- **Conflicts**: `x` shows them. For each one `t` takes the target's lines, `b` the branch's, `a` both and `e` a text you write; `tab` reads it. `c` commits and pushes, after a yes (`y`, then `enter`). `s` asks an agent instead.
+- **Issues**: on an issue `.` has close and reopen, the sidebar, lock, pin or due date and confidential, and delete; `enter` on a message copies its link, quotes, edits, hides, reacts or deletes.
+- **Pictures**: `i` shows the pictures of the texts one at a time, `[` and `]` for the others. They are read only then.
+- **Writing**: a comment, a reply or a description is written in place of the page: `ctrl+s` sends (in a new issue or merge request it keeps the text), `ctrl+p` previews, `ctrl+r` starts over, and `esc` keeps the draft for next time.
+- **Job logs**: `/` or `ctrl+f` searches, `enter` or `space` folds a group or a step, `e` unfolds all, `c` folds all, `t` shows the times, the left and right arrows go sideways, and `f` follows a GitLab job that runs.
+- **Actions**: `w` picks a workflow, `f` filters the runs, `d` runs a workflow and `m` is Management: pending jobs, caches, deployments, runners. A run has **Jobs** by stage, **Annotations**, **Artifacts** and **Usage**.
+- **Pipelines**: `f` filters, `n` runs one and `shift+m` is Manage. On a pipeline, **Variables** hides the values until `v`. In the CI file `b` picks a branch or tag and `v` shows the merged YAML.
+
+Where it differs from the desktop app:
+
+- A web page (a lockfile, attestations, metrics) is not opened: its address is copied.
+- Pictures are shown on a page of their own, not inside the text. They are read with no sign-in, so a private upload of GitLab may not show.
+- The jobs of a run are listed by stage with what each needs: no lines are drawn between them.
+- The session started to resolve the conflicts of a GitHub pull request is not filed under the pull request.
+- A list reads again by itself only while it has the keyboard.
 
 ### Access from a phone
 

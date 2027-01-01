@@ -217,6 +217,18 @@ test('a question and a plan are answered from the chat', async () => {
   await second.destroy();
 });
 
+test('a click between y and Enter takes the yes of a plan back', async () => {
+  const plan = entry('assistant', [{ type: 'tool_use', id: 'p1', name: 'ExitPlanMode', input: { plan: '# P' } }]);
+  const planned = engine({ 'read-session-tail': { entries: [plan], cursor: 1 } });
+  const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, planned, { width: 100, height: 40 });
+  await screen.press('y');
+  await screen.click('Approve the plan above?');
+  assert.doesNotMatch(await screen.frame(), /Enter allows it/);
+  await screen.press('return');
+  assert.equal(planned.callsOf('terminal-input').length, 0);
+  await screen.destroy();
+});
+
 test('a session that is not running offers to resume; errors and resets are shown', async () => {
   const link = engine({ 'get-session-states': [], 'read-session-tail': { error: 'Session not found in cache' } });
   const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link);

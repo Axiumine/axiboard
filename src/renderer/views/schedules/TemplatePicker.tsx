@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement, RefObject } from 'react';
 import { present } from '../../../common/present';
 import type { Run } from './ScheduleCondition';
-import { BLANK, canBeChecked, TEMPLATES, withoutCondition } from './templates';
+import { BLANK, canBeChecked, templateNote, TEMPLATES, withoutCondition } from './templates';
 import type { TemplateFill } from './templates';
 
 /** The fields of the dialog a template fills. */
@@ -129,15 +129,6 @@ export function useTemplates(offered: boolean, fields: Fields, run: Run, place: 
 
 type Templates = ReturnType<typeof useTemplates>;
 
-/** What is said beside the chosen template. */
-function note({ off, checking, plain, own }: Templates): string {
-  const asks = own ? 'The prompt is not the template’s as written: check what it asks the agent to do. The session settings below decide what it may do.' : 'It asks the agent to change nothing. This is an instruction, not a block: the session settings below decide what it may do.';
-  if (checking) return `${asks} Checking what can be watched here…`;
-  if (!plain) return asks;
-  const why = off ? 'Conditions are off in Settings › Features' : 'GitHub or GitLab cannot be checked here';
-  return `${asks} ${why}, so the template adds no condition.`;
-}
-
 /**
  * The dialog's title, with "Start from" beside it where it is offered. No div here: the first
  * one of the dialog is the first field, which the stylesheet rounds (:first-of-type).
@@ -169,7 +160,7 @@ export function TemplateHead({ templates, title }: Readonly<{ templates: Templat
       </header>
       {templates.picked && (
         <p className="settings-description sd-template-note" id="sd-template-note" role="status">
-          {note(templates)}
+          {templateNote(templates)}
         </p>
       )}
     </>

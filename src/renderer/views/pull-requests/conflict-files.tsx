@@ -5,16 +5,11 @@
 import type { ReactElement } from 'react';
 import type { ConflictBlock, ConflictFile, Conflicts } from '../../../common/pull-conflicts';
 import { BlockChoices, SideChoices, type Hand } from './conflict-choices';
+import { CUT_WORDS, moreFilesWords, noConflictWords, NOT_HERE_WORDS, NOTE_WORDS } from '../../../../shared/src/pull-conflicts-model';
 import { blockKey } from './conflict-model';
 
 // Files are drawn open when they are few enough to scroll through.
 const OPEN_FILES = 10;
-
-const NOTES: Record<NonNullable<ConflictFile['note']>, string> = {
-  binary: 'A binary file: there are no lines to show.',
-  'too-large': 'The file is too large to show here.',
-  'no-text': 'No lines to show for this conflict.',
-};
 
 function Lines({ lines, side }: Readonly<{ lines: string[]; side?: string }>): ReactElement[] {
   const tone = side ? ` pr-conflict-${side}` : '';
@@ -53,7 +48,7 @@ type FileProps = Readonly<{ file: ConflictFile; base: string; open: boolean; han
 /** What of a file is chosen as a whole when resolving by hand, or why nothing can be. */
 function WholeFile({ file, base, hand }: Readonly<{ file: ConflictFile; base: string; hand: Hand }>): ReactElement | null {
   if (file.resolve === 'sides') return <SideChoices file={file} base={base} hand={hand} />;
-  return file.resolve ? null : <div className="pr-muted">This conflict cannot be resolved here: use an agent.</div>;
+  return file.resolve ? null : <div className="pr-muted">{NOT_HERE_WORDS}</div>;
 }
 
 function File({ file, base, open, hand }: FileProps): ReactElement {
@@ -65,14 +60,14 @@ function File({ file, base, open, hand }: FileProps): ReactElement {
           {message}
         </div>
       ))}
-      {file.note ? <div className="pr-muted">{NOTES[file.note]}</div> : null}
+      {file.note ? <div className="pr-muted">{NOTE_WORDS[file.note]}</div> : null}
       {file.blocks.map((block, at) => (
         <div key={block.line}>
           <Block block={block} base={base} />
           {hand && file.resolve === 'blocks' ? <BlockChoices id={blockKey(file.path, at)} block={block} base={base} editable={file.editable === true} hand={hand} /> : null}
         </div>
       ))}
-      {file.cut ? <div className="pr-muted">Not every conflict of this file is shown.</div> : null}
+      {file.cut ? <div className="pr-muted">{CUT_WORDS}</div> : null}
       {hand ? <WholeFile file={file} base={base} hand={hand} /> : null}
     </details>
   );
@@ -80,13 +75,13 @@ function File({ file, base, open, hand }: FileProps): ReactElement {
 
 export function ConflictFiles({ found, base, hand }: Readonly<{ found: Conflicts; base: string; hand: Hand | null }>): ReactElement {
   const { files, more } = found;
-  if (!files.length) return <div className="pr-muted">{`Git merges this branch into ${base} with no conflict.`}</div>;
+  if (!files.length) return <div className="pr-muted">{noConflictWords(base)}</div>;
   return (
     <>
       {files.map((file) => (
         <File key={file.path} file={file} base={base} open={files.length <= OPEN_FILES} hand={hand} />
       ))}
-      {more ? <div className="pr-muted">{`Conflicting files not shown: ${more}.`}</div> : null}
+      {more ? <div className="pr-muted">{moreFilesWords(more)}</div> : null}
     </>
   );
 }

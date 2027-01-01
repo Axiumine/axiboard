@@ -15,12 +15,13 @@ import { seenOf } from '../agents/quality/report';
 import type { ReviewedSession } from '../agents/quality/reviews';
 import { QualityStore } from '../agents/quality/store';
 import type { AgentProfiles } from '../agents/service';
-import { foldersOfProject, projectIdOfSession, repositoriesOf, repositoryRootOf, type ProjectDb } from '../checks/repositories';
+import { foldersOfProject, projectIdOfFolder, projectIdOfSession, repositoriesOf, repositoryRootOf, type ProjectDb } from '../checks/repositories';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { DbModule } from '../main-types';
 import type { FixerHost } from '../merge-queue/fixers';
 import { CliQuestions } from '../reasoning/cli-question';
 import { newWorktree, startingPrompt } from '../session-control-worktree';
+import type { SessionState } from '../session-states';
 import { runThroughShell } from '../shell-run';
 import { messagesOf } from '../turn-text';
 import type { TranscriptReads } from '../transcript-reads';
@@ -43,6 +44,8 @@ export interface AgentQualityWiringDeps {
   agents: AgentProfiles;
   /** What starts a session in a new worktree, as a fixer is started. */
   host: FixerHost;
+  /** What runs: it says the CLI and the project of a session whose conversation is not read yet. */
+  states: () => SessionState[];
   transcripts: Pick<TranscriptReads, 'lastMessages'>;
   planTools: () => { read(projectId: string): { error: string } | { phases: OpenPhase[] } };
   consult: ConsultHost;
@@ -59,12 +62,19 @@ async function messagesOfSession({ db, transcripts }: AgentQualityWiringDeps, se
 
 const lastAnswerOf = async (deps: AgentQualityWiringDeps, sessionId: string): Promise<string> => (await messagesOfSession(deps, sessionId, RECENT)).findLast((message) => message.role === 'assistant')?.text ?? '';
 
+/** Where a session works: the folder of what runs, else the one of its conversation. */
+const folderOfSession = (deps: AgentQualityWiringDeps, sessionId: string): string | null | undefined => deps.host.running().find((one) => one.sessionId === sessionId)?.folder ?? deps.db.getCachedSessionInfo(sessionId)?.projectPath;
+
+/** A session just started has nothing read of it yet: what runs says the CLI and the project until it has. */
 function sessionOf(deps: AgentQualityWiringDeps, sessionId: string): ReviewedSession | null {
   const row = deps.db.getCachedSessionInfo(sessionId);
-  const folder = deps.host.running().find((one) => one.sessionId === sessionId)?.folder ?? row?.projectPath;
-  const projectId = projectIdOfSession(deps.db, sessionId);
-  if (!row || !projectId || !folder) return null;
-  return { projectId, folder, cli: row.runtime, repositories: repositoriesOf(folder, foldersOfProject(deps.db, projectId)) };
+  const live = deps.states().find((one) => one.sessionId === sessionId);
+  const folder = folderOfSession(deps, sessionId);
+  const cli = row?.runtime ?? live?.runtime;
+  // Started with no project named, in a folder of one: it is of that project, as the lists say.
+  const projectId = projectIdOfSession(deps.db, sessionId) ?? live?.projectId ?? projectIdOfFolder(deps.db, folder);
+  if (!cli || !projectId || !folder) return null;
+  return { projectId, folder, cli, repositories: repositoriesOf(folder, foldersOfProject(deps.db, projectId)) };
 }
 
 /** The phases that are open, with what is left of each. */

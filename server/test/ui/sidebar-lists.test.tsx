@@ -8,7 +8,7 @@ import type { Folder } from '@axiboard/shared/session-rows';
 import { App, createAppHosts } from '../../src/ui/app';
 import type { LiveSessions } from '../../src/ui/live-sessions';
 import { marksOf, PLAIN_VIEW, type SidebarView } from '../../src/ui/sidebar-marks';
-import { sidebarRows, type SidebarRow } from '../../src/ui/sidebar-model';
+import { foundRows, sidebarRows, type SidebarRow } from '../../src/ui/sidebar-model';
 import { FOLDED, SIDE_GROUP } from '../../src/ui/sidebar-view';
 import { VIEWS as SESSIONS } from '../../src/views/sessions/index';
 import { draw } from '../support/harness';
@@ -124,9 +124,9 @@ function engine(): FakeLink {
   return link;
 }
 
-async function open(link: FakeLink) {
+async function open(link: FakeLink, width = 140) {
   const hosts = createAppHosts(SESSIONS);
-  const screen = await draw(<App link={link} views={SESSIONS} hosts={hosts} quit={() => undefined} />, { width: 140, height: 30 });
+  const screen = await draw(<App link={link} views={SESSIONS} hosts={hosts} quit={() => undefined} />, { width, height: 30 });
   const title = (): string | undefined => hosts.dialogs.asked.get()[0]?.title;
   /** A yes, or the id picked; null leaves the dialog. */
   const reply = (value: string | boolean | null): Promise<void> =>
@@ -193,4 +193,41 @@ test('an engine with no schedules and no pull requests shows the rows without th
   assert.match(frame, /work\/loose/);
   assert.doesNotMatch(frame, /◷/);
   await shell.destroy();
+});
+
+test('the filter looks in what is folded or older, and shows each match under its own heads', async () => {
+  // Narrow: the side bar alone is on screen.
+  const shell = await open(engine(), 90);
+  await shell.click('work/loose');
+  await shell.click('Other sessions');
+  assert.doesNotMatch(await shell.frame(), /Loose end|Old one/);
+  await shell.press('/');
+  await shell.type('old');
+  const older = await shell.frame();
+  assert.match(older, /harbor-app[\s\S]*Old one/);
+  assert.doesNotMatch(older, /\d older|First pin|work\/loose/);
+  await shell.press('escape');
+  await shell.press('/');
+  await shell.type('Loose');
+  assert.match(await shell.frame(), /Other sessions[\s\S]*work\/loose[\s\S]*Loose end/);
+  await shell.destroy();
+});
+
+test('a session of no project of its own stands with the project whose folder holds it, and one message is one msg', () => {
+  const held = [session('deep', { projectPath: '/work/p/sub', messageCount: 1 }), session('away', { projectPath: '/work/q' })];
+  const rows = sidebarRows(data(held), new Set(), [], { ...PLAIN_VIEW, messages: true });
+  const keys = rows.map((row) => row.key);
+  assert.ok(keys.indexOf('session:deep') < keys.indexOf('others'));
+  assert.ok(keys.indexOf('session:away') > keys.indexOf('others'));
+  assert.equal(rows.find((row) => row.key === 'session:deep')?.messages, '1 msg');
+});
+
+test('a match set aside stands under "Later", not under the group before it', () => {
+  const sessions = [session('open', { projectId: 'p' }), session('aside', { projectId: 'p' }), session('loose', { projectPath: '/work/q' }), session('put', { projectPath: '/work/q' })];
+  const rows = sidebarRows(data(sessions), new Set(), [], { ...PLAIN_VIEW, group: 'state', later: new Set(['aside', 'put']), all: true });
+  const matches = new Set(rows.filter((row) => row.key === 'session:aside' || row.key === 'session:put'));
+  assert.deepEqual(
+    foundRows(rows, matches).map((row) => row.key),
+    ['project:p', 'later:project:p', 'session:aside', 'others', 'later:others', 'session:put'],
+  );
 });

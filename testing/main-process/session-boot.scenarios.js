@@ -93,12 +93,12 @@ test('Ask is given the copy of a conversation, or why there is none', async () =
   assert.match(require('node:fs').readFileSync(path, 'utf8'), /Hi/);
 });
 
-test('Ask and the checks see the state of the sessions that are open', async () => {
+test('Ask, the checks and the reviews see the state of the sessions that are open', async () => {
   const { ctx, given } = await boot();
   const open = ctx.first('init', 'session-cache').args[0].activeSessions;
-  assert.deepEqual([given.ask.states(), given.checks.states()], [[], []]);
+  assert.deepEqual([given.ask.states(), given.checks.states(), given.quality.states()], [[], [], []]);
   open.set('s1', { isPlainTerminal: false, exited: false, _cliBusy: true, projectPath: h.ROOT });
-  for (const { states } of [given.ask, given.checks])
+  for (const { states } of [given.ask, given.checks, given.quality])
     assert.deepEqual(
       states().map((/** @type {{ sessionId: string }} */ state) => state.sessionId),
       ['s1'],

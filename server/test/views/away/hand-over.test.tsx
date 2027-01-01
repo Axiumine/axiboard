@@ -8,6 +8,7 @@ import { isRecord } from '@axiboard/shared/is-record';
 import type { WorktreeSettings } from '@axiboard/shared/remote/dto-git';
 import { postCreateOf, previewText, type Plan } from '../../../src/views/away/hand-over-text';
 import { VIEWS } from '../../../src/views/away/index';
+import { pressKey } from '../../support/keys';
 import { engine, project, row, store, type Computer } from '../agents/fixtures';
 import { answer, notice, pause, titleOfDialog } from '../screen';
 import { viewIn } from '../support/pick';
@@ -89,6 +90,26 @@ test('the preview starts on No, and the yes sends what was read', async () => {
   assert.deepEqual(link.callsOf('hand-over-tonight').length, 1);
   assert.equal(notice(screen), 'Handed over: 1.');
   assert.deepEqual(sent(link), { projectId: 'p1', repository: '/work/fernwood', profileId: 'a1', parallel: 2, entryIds: ['t1'], startAt: 0, until: 0 });
+});
+
+test('tab or an arrow sent with its Enter in one go hands nothing over', async () => {
+  const { screen, link } = await view();
+  await screen.press('ctrl+s');
+  await pause(screen, 300);
+  for (const first of ['tab', 'left']) {
+    await screen.run(() => {
+      pressKey(screen.setup.mockInput, first);
+      pressKey(screen.setup.mockInput, 'return');
+    });
+    assert.match(await screen.frame(), /\[› No ‹]/);
+  }
+  assert.equal(link.callsOf('hand-over-tonight').length, 0);
+  // Apart, the first says what Enter allows.
+  await screen.press('tab');
+  assert.match(await screen.frame(), /Hand over\? Enter allows it, any other key goes back/);
+  assert.equal(link.callsOf('hand-over-tonight').length, 0);
+  await screen.press('return');
+  assert.equal(link.callsOf('hand-over-tonight').length, 1);
 });
 
 test('what changes behind the preview is not what the yes sends', async () => {

@@ -3,7 +3,8 @@
 // The values of the schedule form, the fields they give, and what a template puts in them.
 import type { Schedule } from '@axiboard/shared/remote/dto';
 import { dateText, scheduleFields, scheduleSummary, type ScheduleFields, type ScheduleForm } from '@axiboard/shared/schedule-form';
-import { withoutCondition, type Template } from '@axiboard/shared/schedule-templates';
+import { describeTiming, type Timing } from '../../../../src/common/schedule-timing';
+import type { TemplateFill } from '@axiboard/shared/schedule-templates';
 import type { Choice } from '../../ui/contract';
 import type { Field, FormValues } from '../../ui/kit';
 import { conditionFields, initialCondition } from './condition';
@@ -53,23 +54,35 @@ export function initialValues(existing: Schedule | undefined): FormValues {
   };
 }
 
-/** Where conditions cannot be set, a template that waits for news runs once a day. */
-export function templateValues(values: FormValues, template: Template, canTest: boolean): FormValues {
-  const made = canTest ? template : withoutCondition(template);
-  const { condition } = made;
-  return {
-    ...values,
-    name: made.name,
-    prompt: made.prompt,
-    every: made.every,
-    time: made.time,
-    minute: made.minute,
-    conditional: made.changed ? 'changed' : 'always',
-    commits: condition.commits,
-    checks: condition.checks,
-    pulls: condition.pulls,
-    command: condition.command ?? '',
+/** What a template's condition puts in the fields. */
+const waitOf = ({ changed, condition }: TemplateFill): Record<string, string | boolean> => ({
+  conditional: changed ? 'changed' : 'always',
+  commits: condition.commits,
+  checks: condition.checks,
+  pulls: condition.pulls,
+  command: condition.command ?? '',
+});
+
+/** "9:00" and "09:00" are the same time. */
+const sameTime = (written: string | boolean | undefined, filled: string): boolean => String(written).padStart(5, '0') === filled;
+
+/** The time fields go together: one of them changed by hand keeps them all. */
+function timingOfFill(values: FormValues, next: TemplateFill, before: TemplateFill): Record<string, string> {
+  const untouched = values.every === before.every && sameTime(values.time, before.time) && values.minute === before.minute;
+  return untouched ? { every: next.every, time: next.time, minute: next.minute } : {};
+}
+
+/**
+ * What a template fills: only what is empty or still as the fill before left it, never over what the user wrote, as on
+ * the desktop.
+ */
+export function templateValues(values: FormValues, next: TemplateFill, before: TemplateFill): FormValues {
+  const kept = (id: 'name' | 'prompt'): string => {
+    const written = String(values[id]);
+    return !written.trim() || written === before[id] ? next[id] : written;
   };
+  const untouched = Object.entries(waitOf(before)).every(([key, value]) => values[key] === value);
+  return { ...values, name: kept('name'), prompt: kept('prompt'), ...timingOfFill(values, next, before), ...(untouched ? waitOf(next) : {}) };
 }
 
 export interface FieldContext {
@@ -82,6 +95,8 @@ export interface FieldContext {
   readonly agent?: readonly Field[];
   /** The session settings' fields. */
   readonly session: readonly Field[];
+  /** Conditions are switched off in Settings › Features: none is offered. */
+  readonly conditionsOff: boolean;
 }
 
 const text = (values: FormValues, id: string): string => String(values[id]);
@@ -95,37 +110,45 @@ function timeFields(values: FormValues): Field[] {
   return every === 'week' ? [time, { kind: 'choice', id: 'weekday', label: 'Day', value: text(values, 'weekday'), choices: DAYS }] : [time];
 }
 
+/** The timing the fields say now, or null while they say none. A cron set on the computer is the task's own. */
+export function timingOf(existing: Schedule | undefined, values: FormValues): Timing | null {
+  if (values.every === 'cron') return existing ?? null;
+  // The timing alone is asked for: a name and a prompt stand in for those not written yet.
+  const { fields } = scheduleInput(undefined, { ...values, name: 'x', prompt: 'x' }, true);
+  return fields ?? null;
+}
+
+/** The choice of when, with the timing in words under it. */
 function runsField(values: FormValues, existing: Schedule | undefined): Field {
   const choices = existing?.every === 'cron' ? [...EVERY, { id: 'cron', title: 'Cron' }] : EVERY;
-  const help = text(values, 'every') === 'cron' && existing ? `${scheduleSummary(existing)}, set on the computer. Pick another timing to replace it.` : undefined;
+  const help = text(values, 'every') === 'cron' && existing ? `${scheduleSummary(existing)}, set on the computer. Pick another timing to replace it.` : describeTiming(timingOf(existing, values));
   return { kind: 'choice', id: 'every', label: 'Runs', value: text(values, 'every'), choices, help };
 }
 
 function placeFields(values: FormValues, { places, clis }: FieldContext): Field[] {
-  const where: Field[] = places.length ? [{ kind: 'choice', id: 'trackId', label: 'Where', value: text(values, 'trackId'), choices: places }] : [];
+  const help = "Sessions it starts land here and run where the track's sessions start";
+  const where: Field[] = places.length ? [{ kind: 'choice', id: 'trackId', label: 'Track', value: text(values, 'trackId'), choices: places, help }] : [];
   return [...where, { kind: 'choice', id: 'cli', label: 'CLI', value: text(values, 'cli'), choices: clis }];
 }
 
+const PROMPT_HELP = 'Sent as the first message of each session it starts. It runs without any history, so say everything.';
+const FILE_HELP = 'Imported from a schedule file. The file stays the source of truth; this prompt only points at it.';
+
 export function draftFields(values: FormValues, context: FieldContext): Field[] {
-  const { existing, canTest, session } = context;
-  const waits = canTest && values.every !== 'once' ? conditionFields(values, existing?.conditionsOff) : [];
+  const { existing, canTest, session, conditionsOff } = context;
+  const waits = canTest && !conditionsOff && values.every !== 'once' ? conditionFields(values) : [];
+  const help = existing?.sourceFile ? FILE_HELP : PROMPT_HELP;
   return [
-    { kind: 'text', id: 'name', label: 'Name', value: text(values, 'name'), placeholder: 'Nightly check' },
-    { kind: 'text', id: 'prompt', label: 'Prompt', value: text(values, 'prompt'), multiline: true, placeholder: 'What the session should do' },
+    { kind: 'text', id: 'name', label: 'Name', value: text(values, 'name'), placeholder: 'e.g. Morning digest' },
+    { kind: 'text', id: 'prompt', label: 'Prompt', value: text(values, 'prompt'), multiline: true, placeholder: 'What the session should do', help },
     runsField(values, existing),
     ...timeFields(values),
     ...waits,
     ...(context.agent ?? []),
     ...placeFields(values, context),
     ...session,
-    { kind: 'switch', id: 'catchUp', label: 'Catch up on missed runs', value: values.catchUp === true },
-    {
-      kind: 'switch',
-      id: 'enabled',
-      label: 'On',
-      value: values.enabled === true,
-      help: 'Runs on the computer while Axiboard is open. If it was due while it was closed and catches up, it runs once at the next launch.',
-    },
+    { kind: 'switch', id: 'enabled', label: 'On', value: values.enabled === true, help: 'Off keeps it here without firing' },
+    { kind: 'switch', id: 'catchUp', label: 'Catch up on missed runs', value: values.catchUp === true, help: 'If it was due while Axiboard was closed, run once at the next launch' },
   ];
 }
 

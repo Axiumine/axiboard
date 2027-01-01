@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The month of the scheduled tasks that are on: which days have runs, and what a run says.
 import type { ScheduleCalendarDay } from '@axiboard/shared/remote/dto';
+import { firstWeekdayOf } from '@axiboard/shared/first-weekday';
+import { plainText } from '../../ui/plain-text';
 
-// Monday, as the desktop takes it when the system does not say.
-export const FIRST_DAY = 1;
+/** As the desktop takes it from its locale, here the computer's; Monday in the C locale, which says nothing of a week. */
+export const firstDayOf = (locale: string): number => (locale.endsWith('-posix') ? 1 : firstWeekdayOf(locale));
 
 export interface Month {
   readonly year: number;
@@ -26,6 +28,9 @@ export const dayNames = (days: readonly ScheduleCalendarDay[]): string[] => days
 /** "12 •2": the day, and how many runs it has. */
 export const dayText = ({ day, runs }: ScheduleCalendarDay): string => (runs.length ? `${day} •${runs.length}` : String(day));
 
+/** "Tuesday, December 15": the day whose runs are listed. */
+export const dayTitle = (day: ScheduleCalendarDay): string => new Date(day.start).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+
 /** The day chosen, else today, else the first of the month. */
 export function chosenDay(days: readonly ScheduleCalendarDay[], chosen: string | null): ScheduleCalendarDay | undefined {
   return days.find((day) => day.key === chosen) ?? days.find((day) => day.today) ?? days.find((day) => day.inMonth);
@@ -40,7 +45,8 @@ export function moveDay(days: readonly ScheduleCalendarDay[], chosen: string | n
 
 export function runText(run: ScheduleCalendarDay['runs'][number]): string {
   const time = run.allDay ? run.text : new Date(run.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  return `${time} · ${run.name} · ${run.state}`;
+  // A session may have written the name.
+  return `${time} · ${plainText(run.name)} · ${run.state}`;
 }
 
 export function skippedText(skipped: number): string {

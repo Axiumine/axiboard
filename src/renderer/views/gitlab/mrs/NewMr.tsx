@@ -13,6 +13,9 @@ import type { MrsController } from './controller';
 import { previewer, webOf } from './markdown';
 import { createMr, applyTemplate } from './mr-controller';
 import { titleFromBranch } from './model';
+import { newMrRefusal } from '../../../../../shared/src/gitlab-model';
+
+export { newMrRefusal as refusal } from '../../../../../shared/src/gitlab-model';
 import type { MrsData, NewMrDraft } from './model';
 import { pickBranch, pickLabels, pickMilestone, pickPeople } from './pickers';
 import { People } from './Sidebar';
@@ -167,14 +170,6 @@ function DraftSidebar({ ctl, draft }: Readonly<ViewProps>): ReactElement {
   );
 }
 
-/** What is wrong with the draft, in words, or null. */
-export function refusal(draft: NewMrDraft): string | null {
-  if (!draft.source) return 'Choose the branch the merge request comes from.';
-  if (!draft.target) return 'Choose the branch it goes into.';
-  if (draft.source === draft.target) return 'The source and the target branch must differ.';
-  return draft.title.trim() ? null : 'Give the merge request a title.';
-}
-
 function Form({ ctl, draft, templates }: Readonly<ViewProps & { templates: NonNullable<NewMrDraft['templates']> }>): ReactElement {
   return (
     <div className="pr-conv">
@@ -208,7 +203,7 @@ function Form({ ctl, draft, templates }: Readonly<ViewProps & { templates: NonNu
           onCancel={() => ctl.go({ kind: 'list' })}
           onAction={async (_act, text, ui) => {
             draft.description = text;
-            const refused = refusal(draft);
+            const refused = newMrRefusal(draft);
             if (refused) {
               ui.setError(refused);
               return;

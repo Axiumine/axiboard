@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A terminal inside the interface, with OpenTUI's embedded terminal: what a program wrote goes in, what the user types
 // and what the terminal answers come out.
-import { EmbeddedTerminalRenderable, type EmbeddedTerminalDataSource, type KeyEvent } from '@opentui/core';
+import { EmbeddedTerminalRenderable, type BoxRenderable, type EmbeddedTerminalDataSource, type KeyEvent } from '@opentui/core';
 import { extend } from '@opentui/react';
 import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from 'react';
 import { useShell } from './hooks';
@@ -32,6 +32,9 @@ declare module '@opentui/react' {
     'embedded-terminal': typeof EmbeddedTerminalRenderable;
   }
 }
+
+/** The embedded terminal drawn in a box. */
+export const terminalIn = (box: BoxRenderable | null): EmbeddedTerminalRenderable | null => box?.getChildren().find((child) => child instanceof EmbeddedTerminalRenderable) ?? null;
 
 /** The history a terminal keeps, in bytes, as OpenTUI counts it. */
 export const SCROLLBACK_BYTES = 8 * 1024 * 1024;

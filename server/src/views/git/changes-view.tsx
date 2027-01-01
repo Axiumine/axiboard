@@ -9,6 +9,7 @@ import { useMayLeave, useShell } from '../../ui/hooks';
 import { List } from '../../ui/list';
 import { Split } from '../../ui/split';
 import { State } from '../../ui/state';
+import { useAskedGit } from './asked';
 import { useFocusOn } from './changes-focus';
 import { useChangesKeys } from './changes-keys';
 import type { MenuAsks } from './changes-menu';
@@ -61,10 +62,10 @@ function useAsks({ ops, runner, slot, state, row, projectId, several }: Asked): 
   };
 }
 
-function useChanges(projectId: string, only: string | undefined, versions: Versions) {
+function useChanges(projectId: string, { folder, focusOn }: ViewProps['target'], versions: Versions) {
   const { link, dialogs } = useShell();
   const state = useChangesState();
-  const { info, repos } = useRepositories(versions, only);
+  const { info, repos } = useRepositories(versions, folder);
   const rows = useMemo(() => changeRows(repos, { tree: state.tree, collapsed: state.collapsed, vcs: versions.vcs }), [repos, state.tree, state.collapsed, versions.vcs]);
   const row = rows.find((one) => one.key === state.selected) ?? rows[0];
   const runner = useRunner(versions.id, info.reload);
@@ -72,6 +73,8 @@ function useChanges(projectId: string, only: string | undefined, versions: Versi
   const slot = useActionSlot(runner.cancel);
   const several = repos.filter((repo) => repo.git).length > 1;
   const asks = useAsks({ ops, runner, slot, state, row, projectId, several });
+  // What the palette asked to be done on this repository.
+  useAskedGit(focusOn, { versions, repos, runner, slot, commit: asks.commit });
   return { dialogs, state, info, repos, rows, row, runner, slot, asks };
 }
 
@@ -81,7 +84,7 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
   const read = useVcs(projectId);
   // The other system reads its own repositories: an editor open on this one would go with them.
   const versions: Versions = { ...read, toggle: () => mayLeave(read.toggle) };
-  const changes = useChanges(projectId, target.folder, versions);
+  const changes = useChanges(projectId, target, versions);
   const { state, info, repos, rows, row, runner, slot, asks, dialogs } = changes;
   // A dialog over the view takes the keyboard from the list and from what is beside it.
   const live = focused && !slot.open;

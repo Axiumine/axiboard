@@ -81,7 +81,7 @@ export function useBoxKeys(box: NotificationBox, state: Box, selected: UserNotif
   const { one, all } = actionsFor(box);
   const keys: KeyBinding[] = [];
   if (selected) keys.push(...one.map((action) => ({ key: keyOfAction(action, false), label: action.label.toLowerCase(), run: () => void moves.one(action, selected) })));
-  if (state.items.length) keys.push(...all.map((action) => ({ key: keyOfAction(action, true), run: () => void moves.all(action) })));
+  if (state.items.length) keys.push(...all.map((action) => ({ key: keyOfAction(action, true), label: action.label.toLowerCase(), run: () => void moves.all(action) })));
   if (state.more) keys.push({ key: 'o', label: 'older', run: () => void state.readOlder() });
   return keys;
 }

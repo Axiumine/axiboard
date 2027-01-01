@@ -14,6 +14,7 @@ import { sessionOf } from '../../ui/target';
 import { ask } from '../agents/data';
 import { mayStartSessions } from '../agents/model';
 import { attempt, useBusy } from '../attempt';
+import { CliProblem } from './cli-check';
 import { useCodexModels } from './codex-models';
 import { agentOptions, givenWith, mayStart } from './new-agent';
 import { editedOptions, formFields, optionsOf, optionsProblem, scoped, unscoped, useEdits } from './options-form';
@@ -148,6 +149,7 @@ function HandoffForm({ sessionId, sources, focused, first }: Readonly<{ sessionI
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`Continue session — ${plan.title}`} tone="accent" />
       {starting.busy ? <Message text="Starting…" tone="info" /> : null}
+      <CliProblem runtime={form.runtime} />
       {warnings(plan, form.runtime).map((text) => (
         <Message key={text} text={text} />
       ))}

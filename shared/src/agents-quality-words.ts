@@ -16,10 +16,16 @@ function firstReviewer<A extends { name: string }>(agents: readonly A[]): A | un
   return agents.find((agent) => /review/i.test(agent.name)) ?? agents[0];
 }
 
+const counted = (count: number, one: string): string => {
+  const word = count === 1 ? one : `${one}s`;
+  return `${count} ${word}`;
+};
+
 /** What a review sends and to whom, said before the button. */
 function reviewSentText({ files, chars, cut, masked, provider, sameCli }: Pick<AgentReviewPreview, 'files' | 'chars' | 'cut' | 'masked' | 'provider' | 'sameCli'>): string {
   const same = sameCli ? ' This is the CLI that did the work: not an independent model.' : '';
-  return `The request, the plan and the diff of ${files} files (${Math.ceil(chars / 1000)}k characters${cut ? ', cut' : ''}, ${masked} secrets masked) go to ${provider}. It has no tool and no file, so it changes nothing.${same}`;
+  const size = `${Math.ceil(chars / 1000)}k characters${cut ? ', cut' : ''}, ${counted(masked, 'secret')} masked`;
+  return `The request, the plan and the diff of ${counted(files, 'file')} (${size}) go to ${provider}. It has no tool and no file, so it changes nothing.${same}`;
 }
 
 /** What was found wrong can be a case of a trial: its name. */

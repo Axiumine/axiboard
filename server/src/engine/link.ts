@@ -28,8 +28,8 @@ const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-upd
 /** What a second window does not hear: open_in_axiboard moves the first window alone, as it moves the desktop's main one. */
 const FIRST_WINDOW_ONLY: ReadonlySet<string> = new Set<ComputerEvent>(['open-in-app', 'place-folder-asked']);
 
-/** Those main.ts sends to the page of its window alone: read_axiboard asks what the user has in front. */
-const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-asked', 'language-servers-changed', 'draft-changed']);
+/** Those main.ts sends to the page of its window alone: read_axiboard asks what the user has in front, and the keyboard shortcuts say when they change. */
+const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-asked', 'language-servers-changed', 'draft-changed', 'shortcuts-changed']);
 
 /** As for a phone: 'projects-changed' comes several times a minute for each running session. */
 const PROJECTS_CHANGED_MS = 1000;

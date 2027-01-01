@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the command catalog asks of the engine (commands, skills, MCP servers of a session's CLI), and what a pick types.
 import { withAgentEntries, type MentionAgent } from '@axiboard/shared/agent-mentions';
-import type { CatalogUsage } from '@axiboard/shared/command-catalog-use';
 import type { CommandCatalog } from '@axiboard/shared/command-catalog-model';
+import type { SkillUsageMap } from '../../../../src/common/ipc/commands-api';
 import type { Link } from '../../link/link';
 import { sendInto, typedLine, typeInto, type Into, type Typist } from '../../ui/session-input';
 import { sleep, type Wait } from '../installers/data';
@@ -38,9 +38,9 @@ export async function readPalette(link: Link, asked: CatalogAsk): Promise<Comman
   return catalog && withAgentEntries(catalog, agents);
 }
 
-/** The use of the user's own skills and commands; null when the engine keeps none. */
-export function readUsage(link: Link, sessionId: string, cli: string): Promise<CatalogUsage | null> {
-  return link.has('get-skill-usage') ? link.request('get-skill-usage', sessionId, cli) : Promise.resolve(null);
+/** The use of the user's own skills and commands, with their files; null when the engine keeps none. */
+export function readUsage(link: Link, sessionId: string, cli: string): Promise<SkillUsageMap | null> {
+  return link.has('get-skill-usage') ? link.computer('get-skill-usage', sessionId, cli) : Promise.resolve(null);
 }
 
 /** Puts a command in the session's input, without Enter. False when the session holds it. */

@@ -29,6 +29,8 @@ export interface FrontProps {
   readonly target: ViewTarget;
   /** What the shell has read of the projects and the sessions. */
   readonly data: LiveSessions;
+  /** The view on screen, as a front is told; a header is not. */
+  readonly viewId?: string | undefined;
 }
 
 export interface ViewDefinition {
@@ -36,6 +38,8 @@ export interface ViewDefinition {
   readonly id: string;
   /** Sentence case, as in the phone app. */
   readonly title: string;
+  /** Its title where it is something else, as the new session's form that resumes one. */
+  readonly titleAt?: (target: ViewTarget) => string;
   readonly scope: ViewScope;
   readonly component: ComponentType<ViewProps>;
   /** The remote method without which the view is not offered. */
@@ -75,8 +79,8 @@ export interface Dialogs {
    * in, so it is never one letter.
    */
   confirm(asked: { title: string; text: string; yes?: string; danger?: boolean; allows?: boolean }): Promise<boolean>;
-  /** One line, or many with `multiline`. null when the user leaves it. */
-  prompt(asked: { title: string; label?: string; initial?: string; multiline?: boolean; secret?: boolean }): Promise<string | null>;
+  /** One line, or many with `multiline`. null when the user leaves it. `saves`: the key saves a file and sends nothing. */
+  prompt(asked: { title: string; label?: string; initial?: string; multiline?: boolean; secret?: boolean; saves?: boolean }): Promise<string | null>;
   /** One of a list, with a filter. null when the user leaves it. */
   pick(asked: {
     title: string;

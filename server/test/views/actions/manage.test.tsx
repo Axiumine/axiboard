@@ -6,10 +6,12 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { ReactNode } from 'react';
 import { isRecord } from '../../../src/ui/record';
-import { Caches, Deployments, Runners, WorkflowFile } from '../../../src/views/github/actions-manage';
+import { Caches } from '../../../src/views/github/actions-caches';
+import { Deployments } from '../../../src/views/github/actions-deployments';
+import { Runners, WorkflowFile } from '../../../src/views/github/actions-manage';
 import { createFakeLink, type Answers, type FakeLink } from '../../support/fake-link';
 import { REF } from '../../support/forges';
-import { asked, choose, confirm, copies, hides, isAsking, mount, pickId, shows, titles, write } from './drive';
+import { asked, choose, confirm, copies, hides, isAsking, mount, notices, pickId, shows, titles, write } from './drive';
 import { repoInfo, SITE } from './fixtures';
 
 const DONE_EDIT = { ok: true, kind: 'x', message: 'Done' };
@@ -33,7 +35,7 @@ const cachesOf = (total: number, usage: { count: number; size: number } | null) 
 test('the caches are sorted, paged, read again and deleted', async (t) => {
   const { screen, link } = await page(t, <Caches repo={REF} focused />, { 'get-actions-caches': cachesOf(150, { count: 2, size: 2048 }) });
   const last = () => link.callsOf('get-actions-caches').at(-1)?.[2];
-  await shows(screen, 'Caches (enter deletes one)', '2 caches, 2 KB', 'npm-linux', 'cargo', 'used');
+  await shows(screen, 'Caches (enter deletes one)', 'Newest/largest first', '2 caches · 2 KB in all · Page 1 of 2', 'npm-linux', 'cargo', 'main', 'used');
   await screen.press('s');
   assert.equal(asked(screen, 'pick').initial, 'last_accessed_at');
   await choose(screen, 'Size');
@@ -48,9 +50,36 @@ test('the caches are sorted, paged, read again and deleted', async (t) => {
   await screen.press('r');
   assert.equal(link.callsOf('get-actions-caches').length, read + 1);
   await screen.press('return');
-  assert.equal(asked(screen, 'confirm').text, 'npm-linux');
+  assert.equal(asked(screen, 'confirm').text, 'npm-linux\n\nThe next run that needs it builds it again.');
   await confirm(screen);
   assert.deepEqual(link.callsOf('edit-actions')[0]?.[2], { kind: 'delete-cache', cacheId: 1 });
+});
+
+test('the caches are filtered by the start of their key and by branch, and sorted either way', async (t) => {
+  const { screen, link } = await page(t, <Caches repo={REF} focused />, { 'get-actions-caches': cachesOf(1, null) });
+  const last = () => link.callsOf('get-actions-caches').at(-1)?.[2];
+  await screen.press('d');
+  assert.deepEqual(last(), { sort: 'last_accessed_at', direction: 'asc', page: 1 });
+  await shows(screen, 'Oldest/smallest first');
+  await screen.press('d', 'f');
+  await write(screen, ' npm ');
+  assert.deepEqual(last(), { sort: 'last_accessed_at', direction: 'desc', page: 1, key: 'npm' });
+  await screen.press('b');
+  await write(screen, 'main');
+  assert.deepEqual(last(), { sort: 'last_accessed_at', direction: 'desc', page: 1, key: 'npm', ref: 'refs/heads/main' });
+  await shows(screen, 'Key: npm · Branch: main · Newest/largest first');
+  await screen.press('f');
+  await write(screen, null);
+  await screen.press('b');
+  await write(screen, '');
+  assert.deepEqual(last(), { sort: 'last_accessed_at', direction: 'desc', page: 1, key: 'npm' });
+});
+
+test('a filter that finds no cache says so', async (t) => {
+  const { screen } = await page(t, <Caches repo={REF} focused />, { 'get-actions-caches': { ok: true, caches: [], total: 0, page: 1, perPage: 100, usage: null } });
+  await screen.press('b');
+  await write(screen, 'dev');
+  await shows(screen, 'No caches match.');
 });
 
 test('the caches are counted when GitHub says no usage, and none is said', async (t) => {
@@ -138,13 +167,19 @@ const DEPLOYMENTS = {
 
 test('a deployment opens its run or gives its address, one environment at a time', async (t) => {
   const runs: number[] = [];
-  const { screen, link } = await page(t, <Deployments repo={REF} focused onRun={(runId) => runs.push(runId)} />, { 'get-actions-deployments': DEPLOYMENTS });
+  const { screen, link } = await page(t, <Deployments repo={REF} focused onRun={(runId) => runs.push(runId)} onJob={() => undefined} />, { 'get-actions-deployments': DEPLOYMENTS });
   const copied = copies(t, screen);
   const last = () => link.callsOf('get-actions-deployments').at(-1)?.[2];
-  await shows(screen, 'Deployments · All environments', 'production main', 'Inactive', 'Older deployments are on GitHub.');
-  await screen.press('return', 'down', 'return', 'down', 'return');
+  await shows(screen, 'Deployments · All environments · 3 deployments', 'Active deployments', 'Deployment history', 'production main', 'Inactive', 'm loads older deployments.');
+  assert.deepEqual(last(), { maxAge: 60_000 });
+  await screen.press('return', 'down', 'return');
+  assert.deepEqual(titles(screen), ['View logs', 'Open: copy the address']);
+  await choose(screen, 'View logs');
+  await screen.press('down', 'return');
+  await choose(screen, 'Open: copy the address');
+  await screen.press('down', 'return');
   assert.deepEqual(runs, [11]);
-  assert.deepEqual(copied, [`${SITE}/live`, `${SITE}/log`]);
+  assert.deepEqual(copied, [`${SITE}/live`, `${SITE}/live`, `${SITE}/log`]);
   await screen.press('e');
   assert.deepEqual(titles(screen), ['All environments', 'production', 'staging']);
   await choose(screen, 'production');
@@ -160,16 +195,65 @@ test('a deployment opens its run or gives its address, one environment at a time
   assert.equal(link.callsOf('get-actions-deployments').length, read + 1);
 });
 
+test('older deployments are loaded, each once, kept while the first are read again, and dropped by r', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const older = { ...DEPLOYMENTS, deployments: [deployed({ id: 3 }), deployed({ id: 4, ref: 'older' })], hasNextPage: false };
+  const answer = (_project: unknown, _folder: unknown, params: unknown) => (isRecord(params) && params['after'] ? older : { ...DEPLOYMENTS, endCursor: 'next' });
+  const { screen, link } = await page(t, <Deployments repo={REF} focused onRun={() => undefined} onJob={() => undefined} />, { 'get-actions-deployments': answer });
+  await screen.press('m');
+  await shows(screen, 'production older');
+  await hides(screen, 'm loads older deployments.');
+  assert.deepEqual(link.callsOf('get-actions-deployments').at(-1)?.[2], { after: 'next' });
+  await screen.run(() => t.mock.timers.tick(30_000));
+  await shows(screen, 'production older');
+  assert.equal(link.callsOf('get-actions-deployments').length, 3);
+  await screen.press('r');
+  await hides(screen, 'production older');
+});
+
+test('an active deployment with no address opens its run, or gives its log', async (t) => {
+  const runs: number[] = [];
+  const environments = [
+    { id: 1, name: 'production', active: deployed({ environmentUrl: '', actions: { runId: 12, jobId: null } }) },
+    { id: 2, name: 'staging', active: deployed({ id: 5, ref: '', environmentUrl: '' }) },
+  ];
+  const { screen } = await page(t, <Deployments repo={REF} focused onRun={(runId) => runs.push(runId)} onJob={() => undefined} />, { 'get-actions-deployments': { ...DEPLOYMENTS, environments, deployments: [] } });
+  const copied = copies(t, screen);
+  await shows(screen, 'abcdef1');
+  await screen.press('return', 'down', 'return');
+  assert.deepEqual(runs, [12]);
+  assert.deepEqual(copied, [`${SITE}/log`]);
+});
+
+test('a deployment made by a job opens that job; one with nothing but its address copies it', async (t) => {
+  const jobs: number[] = [];
+  const deployments = [deployed({ id: 7, actions: { runId: 11, jobId: 31 }, environmentUrl: '' }), deployed({ id: 6, logUrl: '' })];
+  const { screen } = await page(t, <Deployments repo={REF} focused onRun={() => undefined} onJob={(jobId) => jobs.push(jobId)} />, { 'get-actions-deployments': { ...DEPLOYMENTS, environments: [], deployments } });
+  const copied = copies(t, screen);
+  await shows(screen, 'Deployment history');
+  await screen.press('return', 'down', 'return');
+  assert.deepEqual(jobs, [31]);
+  assert.deepEqual(copied, [`${SITE}/live`]);
+});
+
 test('before the deployments are read there is no environment to name', async (t) => {
-  const { screen } = await page(t, <Deployments repo={REF} focused onRun={() => undefined} />, { 'get-actions-deployments': () => new Promise(() => undefined) });
+  const { screen } = await page(t, <Deployments repo={REF} focused onRun={() => undefined} onJob={() => undefined} />, { 'get-actions-deployments': () => new Promise(() => undefined) });
   await screen.press('e');
   assert.deepEqual(titles(screen), ['All environments']);
 });
 
-test('the last page of deployments says nothing of older ones', async (t) => {
-  const { screen } = await page(t, <Deployments repo={REF} focused onRun={() => undefined} />, { 'get-actions-deployments': { ...DEPLOYMENTS, deployments: [], hasNextPage: false } });
+test('with no deployment anywhere none is said', async (t) => {
+  const { screen } = await page(t, <Deployments repo={REF} focused onRun={() => undefined} onJob={() => undefined} />, { 'get-actions-deployments': { ...DEPLOYMENTS, environments: [], deployments: [], hasNextPage: false } });
   await shows(screen, 'No deployments.');
-  await hides(screen, 'Older deployments');
+  await hides(screen, 'older deployments');
+});
+
+test('older deployments that cannot be read are said', async (t) => {
+  const answer = (_project: unknown, _folder: unknown, params: unknown) => (isRecord(params) && params['after'] ? { ok: false, error: 'No more' } : { ...DEPLOYMENTS, endCursor: 'next' });
+  const { screen } = await page(t, <Deployments repo={REF} focused onRun={() => undefined} onJob={() => undefined} />, { 'get-actions-deployments': answer });
+  const said = notices(t, screen);
+  await screen.press('m');
+  assert.equal(said.at(-1), 'No more');
 });
 
 const FILE_PATH = '.github/workflows/ci.yml';

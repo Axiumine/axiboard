@@ -65,7 +65,8 @@ async function action(screen: Rendered, at: number): Promise<void> {
 test('a job shows what it did and its log, sections marked', async (t) => {
   const { screen } = await show(t, FULL);
   const frame = await screen.frame();
-  for (const part of [/test › unit/, /Passed · main · 1m 5s · fast runner · script_failure · linux, docker/, /abc123 · Fix the thing · Ann/, /Artifacts: artifacts\.zip/, /Only the end of the log is shown\./, /▸ Set up/, /hello/]) assert.match(frame, part);
+  for (const part of [/test › unit/, /Passed · main · 1m 5s · fast runner · linux, docker/, /abc123 · Fix the thing · Ann/, /Artifacts: artifacts\.zip/, /Only the end of the log is shown\. Download the log for all of it\./, /▾ Set up/, /hello/]) assert.match(frame, part);
+  assert.doesNotMatch(frame, /The job script failed/);
 });
 
 test('a finished job can be run again, after a yes', async (t) => {
@@ -96,10 +97,10 @@ test('the log and the artifacts are asked to be saved, and a failure is said', a
 test('artifacts are deleted and a job erased only after a yes, and its link is copied', async (t) => {
   const { screen, sent } = await show(t, FULL);
   await action(screen, 3);
-  assert.match(await screen.frame(), /artifacts are deleted on GitLab/);
+  assert.match(await screen.frame(), /Delete the artifacts of unit\? They cannot be recovered\./);
   await screen.press('n');
   await action(screen, 4);
-  assert.match(await screen.frame(), /log and artifacts are erased/);
+  assert.match(await screen.frame(), /This removes the log and the artifacts of the job\./);
   await screen.press('n');
   assert.deepEqual(sent(), []);
   await action(screen, 3);
@@ -112,6 +113,12 @@ test('artifacts are deleted and a job erased only after a yes, and its link is c
   ]);
   await action(screen, 5);
   assert.match(await screen.frame(), /Sent to the clipboard|cannot copy/);
+});
+
+test('a job with an archive alone offers to delete it', async (t) => {
+  const { screen } = await show(t, job({ hasArchive: true }));
+  await screen.press('.');
+  assert.match(await screen.frame(), /Delete artifacts…/);
 });
 
 test('a running job can be cancelled, and says it has no output yet', async (t) => {
@@ -132,7 +139,7 @@ test('a manual job is started, and with no downloads there are none to offer', a
   const { screen, sent } = await show(t, job({ status: 'manual' }), { options: { missing: ['prepare-gitlab-download'] } });
   await screen.press('.');
   const menu = await screen.frame();
-  assert.doesNotMatch(menu, /Download|Erase job/);
+  assert.doesNotMatch(menu, /Download the job|Erase job/);
   await screen.press('return', 'y');
   assert.deepEqual(sent(), [{ kind: 'play-job', jobId: 31 }]);
 });
@@ -193,4 +200,31 @@ test('a running job that does not have the keyboard is not read again by itself'
   t.mock.timers.tick(60_000);
   await screen.frame();
   assert.equal(link.callsOf('get-gitlab-job').length, 1);
+});
+
+test('a failed job says why, and its log folds at its sections and is searched', async (t) => {
+  const log = { ok: true, text: 'section_start:1:setup[collapsed=true]\r\u001b[0KSet up\n\u001b[31mbroken pipe\u001b[0m\nsection_end:2:setup\rafter', truncated: false };
+  const { screen } = await show(t, job({ status: 'failed', failureReason: 'script_failure' }), { log });
+  const folded = await screen.frame();
+  assert.match(folded, /The job script failed\./);
+  assert.match(folded, /▸ Set up/);
+  assert.doesNotMatch(folded, /broken pipe/);
+  await screen.press('/');
+  await screen.type('broken');
+  assert.match(await screen.frame(), /1 of 1/);
+  assert.match(await screen.frame(), /broken pipe/);
+  await screen.press('escape', 'e');
+  assert.match(await screen.frame(), /broken pipe/);
+});
+
+test('the log of a running job is followed until the cursor is moved up', async (t) => {
+  const { screen } = await show(t, job({ status: 'running' }), { log: { ok: true, text: 'one\ntwo\nthree', truncated: false } });
+  assert.match(await screen.frame(), /Following the end/);
+  assert.match(await screen.frame(), /› 3 {2}three/);
+  await screen.press('up');
+  assert.doesNotMatch(await screen.frame(), /Following the end/);
+  await screen.press('f');
+  assert.match(await screen.frame(), /Following the end/);
+  await screen.press('f');
+  assert.doesNotMatch(await screen.frame(), /Following the end/);
 });

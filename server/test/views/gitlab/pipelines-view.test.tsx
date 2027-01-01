@@ -44,8 +44,8 @@ test('the list shows each pipeline and opens it, down to a job', async (t) => {
   const frame = await screen.frame();
   assert.match(frame, /Pipelines/);
   assert.match(frame, /#41 main/);
-  assert.match(frame, /Running · main · push · Ann/);
-  assert.match(frame, /Failed · dev · push/);
+  assert.match(frame, /Running · main · Push · started by Ann/);
+  assert.match(frame, /Failed · dev · Push/);
   await screen.press('return');
   assert.match(await screen.frame(), /test › unit/);
   await screen.press('return');
@@ -77,7 +77,7 @@ test('shift+m opens the Manage pages and the CI file', async (t) => {
   }
   await screen.press('shift+m');
   await choose(screen, 4);
-  assert.match(await screen.frame(), /\.gitlab-ci\.yml · main/);
+  assert.match(await screen.frame(), /\.gitlab-ci\.yml · at main/);
   await screen.press('escape');
   assert.match(await screen.frame(), /#41 main/);
 });
@@ -139,4 +139,90 @@ test('a job run again takes the place of the old one, and escape goes back to th
   const frame = await screen.frame();
   assert.match(frame, /test › unit/);
   assert.doesNotMatch(frame, /test › lint/);
+});
+
+const lastRead = (link: FakeLink): unknown => link.callsOf('get-gitlab-pipelines').at(-1)?.[2];
+
+test('the list is filtered by status, source, branch or tag and user, and cleared', async (t) => {
+  const link = linkFor((_project: unknown, _folder: unknown, params: unknown) => (field(params, 'username') ? list([]) : list([FIRST])));
+  const screen = await show(t, link);
+  await screen.press('f');
+  await choose(screen, 0);
+  await choose(screen, 3);
+  assert.deepEqual(lastRead(link), { page: 1, status: 'success' });
+  assert.match(await screen.frame(), /Pipelines · status: Passed/);
+  await screen.press('f');
+  await choose(screen, 1);
+  await choose(screen, 1);
+  assert.deepEqual(lastRead(link), { page: 1, status: 'success', source: 'push' });
+  await screen.press('f');
+  await choose(screen, 2);
+  await screen.type(' dev ');
+  await screen.press('return', 'f');
+  await choose(screen, 3);
+  await screen.type('ann');
+  await screen.press('return');
+  assert.deepEqual(lastRead(link), { page: 1, status: 'success', source: 'push', ref: 'dev', username: 'ann' });
+  const frame = await screen.frame();
+  assert.match(frame, /source: Push · branch or tag: dev · user: ann/);
+  assert.match(frame, /No pipeline matches these filters\./);
+  // Nothing is chosen: no menu opens.
+  await screen.press('.');
+  assert.equal(screen.hosts.dialogs.asked.get().length, 0);
+  await screen.press('f');
+  await choose(screen, 4);
+  assert.deepEqual(lastRead(link), { page: 1 });
+});
+
+test('a filter that is left changes nothing', async (t) => {
+  const link = linkFor();
+  const screen = await show(t, link);
+  await screen.press('f');
+  await choose(screen, 0);
+  await screen.press('escape', 'f');
+  await choose(screen, 2);
+  await screen.press('escape');
+  assert.equal(link.callsOf('get-gitlab-pipelines').length, 1);
+});
+
+test('the list is read again every 30 seconds while it has the keyboard, one page however many are loaded', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const link = linkFor((_project: unknown, _folder: unknown, params: unknown) => (field(params, 'page') === 1 ? list([FIRST], 2) : list([SECOND, FIRST])));
+  const screen = await show(t, link);
+  await screen.press('m');
+  await screen.run(() => t.mock.timers.tick(30_000));
+  assert.deepEqual(
+    link.callsOf('get-gitlab-pipelines').map((call) => field(call[2], 'page')),
+    [1, 2, 1],
+  );
+  // The one that is on both pages shows once.
+  assert.equal((await screen.frame()).split('#41 main').length, 2);
+});
+
+test('a page that cannot be read is said', async (t) => {
+  const link = linkFor((_project: unknown, _folder: unknown, params: unknown) => (field(params, 'page') === 1 ? list([FIRST], 2) : { ok: false, error: 'Too many requests' }));
+  const screen = await show(t, link);
+  await screen.press('m');
+  assert.match(await screen.frame(), /Too many requests/);
+});
+
+test('a pipeline says how long it took, and its menu opens it or its merge request', async (t) => {
+  const rows = [pipeline({ id: 5, duration: 65, mrIid: 3 }), pipeline({ id: 6, status: 'running', duration: 65, startedAt: '2026-01-02T10:00:00Z', finishedAt: '2026-01-02T10:00:09Z' }), pipeline({ id: 7, status: 'running', startedAt: new Date().toISOString() })];
+  const link = linkFor(list(rows));
+  const screen = await show(t, link);
+  const frame = await screen.frame();
+  for (const part of [/!3 · Push · abc12300 · 1m 5s/, /· 9s/, /#7 main/]) assert.match(frame, part);
+  await screen.press('.');
+  await choose(screen, 0);
+  assert.match(await screen.frame(), /test › unit/);
+  await screen.press('escape', '.');
+  await choose(screen, 1);
+  assert.equal(screen.place().viewId, 'gitlab.mrs');
+});
+
+test('a pipeline that never started says so, and a right click opens its menu', async (t) => {
+  const screen = await show(t, linkFor(list([pipeline({ id: 8 })])));
+  assert.match(await screen.frame(), /not started/);
+  await screen.rightClick('#8 main');
+  assert.match(await screen.frame(), /Open/);
 });

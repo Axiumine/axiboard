@@ -3,11 +3,13 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
+import { isRecord } from '@axiboard/shared/is-record';
 import type { ViewTarget } from '../../../src/ui/contract';
+import { chatDraft } from '../../../src/ui/drafts';
 import { VIEWS } from '../../../src/views/installers/index';
 import { createFakeLink, type Answers, type FakeLink } from '../../support/fake-link';
 import { renderView, type Rendered } from '../../support/render-view';
-import { DATA, SESSION_ANSWERS } from './fixtures';
+import { BETA, DATA, SESSION_ANSWERS } from './fixtures';
 
 const [LIST] = VIEWS;
 const OK = { ok: true };
@@ -25,7 +27,7 @@ const linkWith = (over: Answers = {}): FakeLink => createFakeLink({ ...ANSWERS, 
 test('the list, the entry under the cursor and the session', async (t) => {
   const view = await open(t, linkWith());
   const frame = await view.frame();
-  for (const text of ['Session: live · Codex', 'All', 'Agents', 'Alpha', 'Beta', 'Does things.', 'only in the desktop app']) assert.ok(frame.includes(text), text);
+  for (const text of ['Session: live · Codex', 'All', 'Agents', 'Alpha', 'Beta', 'Does things.']) assert.ok(frame.includes(text), text);
   await view.press('down');
   assert.ok((await view.frame()).includes('Does others.'));
   await view.press('right');
@@ -145,4 +147,72 @@ test('what is typed in the form of an installer is not lost unasked', async (t) 
   await view.press('escape', 'y');
   assert.ok((await view.frame()).includes('Alpha'));
   assert.deepEqual(link.callsOf('save-installer'), []);
+});
+
+test('"f" ticks several categories, which stay as one tab', async (t) => {
+  const view = await open(t, linkWith());
+  await view.press('f', 'down', 'return', 'up', 'return');
+  assert.ok(!(await view.frame()).includes('Alpha'));
+  await view.press('f', 'down', 'down', 'return', 'up', 'up', 'return');
+  assert.match(await view.frame(), /2 categories[\s\S]*Alpha[\s\S]*Beta/);
+  await view.press('f', 'escape');
+  assert.match(await view.frame(), /2 categories/);
+  // A click on the tab of the several changes nothing; left of it is All.
+  await view.click('2 categories');
+  assert.match(await view.frame(), /2 categories/);
+  await view.press('left');
+  assert.doesNotMatch(await view.frame(), /2 categories/);
+  await view.press('right');
+  assert.ok(!(await view.frame()).includes('Alpha'));
+  await view.press('f', 'down', 'return', 'up', 'return');
+  assert.ok((await view.frame()).includes('Alpha'));
+});
+
+test('with one category shown, a new entry starts in it, and one saved elsewhere comes into sight', async (t) => {
+  let saved = '';
+  const gamma = (): unknown => ({ ...DATA, installers: [...DATA.installers, { ...BETA, id: 'c', name: 'Gamma', category: saved }] });
+  const computer = {
+    'save-installer': (_id: unknown, fields: unknown) => {
+      saved = String(isRecord(fields) ? fields['category'] : '');
+      return OK;
+    },
+  };
+  const link = createFakeLink(ANSWERS, { computer });
+  const view = await open(t, link);
+  await view.press('f', 'down', 'return', 'up', 'return');
+  await view.press('a');
+  await view.type('https://example.org/c');
+  await view.press('tab');
+  await view.type('New.');
+  await view.press('tab');
+  await view.type('X');
+  link.answer('get-installers', gamma);
+  await view.press('ctrl+s');
+  // The field started with the category shown; what was typed made it another.
+  assert.match(saved, /Agents/);
+  assert.notEqual(saved, 'Agents');
+  assert.match(await view.frame(), /2 categories[\s\S]*Beta[\s\S]*Gamma/);
+});
+
+test('a plain terminal has the prompt copied', async (t) => {
+  const link = linkWith();
+  const view = await open(t, link, { sessionId: 'shell' });
+  await view.press('p');
+  assert.equal(link.callsOf('get-installer-prompt').length, 1);
+  assert.match(await view.frame(), /Sent to the clipboard|cannot copy/);
+});
+
+test('from the Chat, Insert writes the prompt in the message box of that session only', async (t) => {
+  const link = linkWith();
+  const view = await open(t, link, { sessionId: 'live', focusOn: { from: 'chat' } });
+  await view.press('i');
+  assert.equal(view.hosts.stores.drafts.read(chatDraft('live')), 'go');
+  assert.equal(view.place().viewId, 'sessions.chat');
+  assert.deepEqual(link.callsOf('terminal-input'), []);
+  const other = await open(t, link, { sessionId: 'idle', focusOn: { from: 'chat' } });
+  await other.press('o');
+  await other.type('live');
+  await other.press('return', 'i');
+  assert.equal(other.hosts.stores.drafts.read(chatDraft('live')), '');
+  assert.equal(link.callsOf('terminal-input').length, 1);
 });

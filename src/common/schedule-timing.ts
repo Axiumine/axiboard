@@ -38,6 +38,7 @@ interface RepeatingTimes {
   missedRun(schedule: Schedule, nowMs: number): boolean;
   describeTiming(schedule: Schedule): string;
   presetFromCron(cron: unknown): { every: string; atHour?: number | null; atMinute?: number | null; weekday?: number | null } | null | undefined;
+  describeNextRun(dueMs: number, nowMs: number): string;
 }
 
 const MINUTE_MS = 60 * 1000;
@@ -66,6 +67,9 @@ const minuteOf = (iso: string | null | undefined): number => Math.floor(Date.par
 const ran = (schedule: Timing, at: number): boolean => Date.parse(schedule.lastRunAt || '') >= at;
 
 const isOnce = (schedule: Schedule): schedule is Timing => schedule?.every === 'once';
+
+/** When a run is due, in words: "in 12 min", "tomorrow 9:00 AM", "Sep 20, 9:00 AM". */
+export const describeNextRun: RepeatingTimes['describeNextRun'] = (dueMs, nowMs) => repeating().describeNextRun(dueMs, nowMs);
 
 /** The preset an imported cron expression is, when it is one. */
 export const presetFromCron: RepeatingTimes['presetFromCron'] = (cron) => repeating().presetFromCron(cron);

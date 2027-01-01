@@ -6,7 +6,8 @@ import { launchIndex } from '@axiboard/shared/session-launches';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { diffsFrom } from '@axiboard/shared/ide-diffs';
 import { useMemo } from 'react';
-import { useLoaded } from '../../ui/hooks';
+import { useLoaded, useShell } from '../../ui/hooks';
+import { useDead, withDead } from '../../ui/dead-sessions';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { useNow } from '../attempt';
 import type { ListFacts } from './list-model';
@@ -17,7 +18,9 @@ const once = (sessions: readonly Session[]): Session[] => [...new Map(sessions.m
 function useSessions(archived: boolean) {
   const store = useLiveSessions();
   const all = useLoaded(`all-sessions:${archived}`, (link) => (archived ? link.request('get-projects', true) : Promise.resolve(null)), ['projects-changed']);
-  const folders = all.data ?? store.folders;
+  const { link } = useShell();
+  const dead = useDead(link);
+  const folders = useMemo(() => (all.data ? withDead(all.data, dead) : store.folders), [all.data, dead, store.folders]);
   const sessions = useMemo(() => once(folders.flatMap((folder) => folder.sessions)), [folders]);
   return { store, folders, sessions };
 }

@@ -5,16 +5,14 @@
 // for, and checks it again before a key is typed. A deny is one key; an allow is "y" and then Enter (ui/prepared.tsx).
 import { askTitle } from '@axiboard/shared/overview/need-words';
 import type { PermissionCall } from '@axiboard/shared/permission-call';
-import type { ScrollBoxRenderable } from '@opentui/core';
 import { useTerminalDimensions } from '@opentui/react';
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
-import { useReadToEnd, useSettled } from '../../ui/guards';
+import { useSettled } from '../../ui/guards';
 import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
-import { Scroll, useTheme } from '../../ui/kit';
+import { useTheme } from '../../ui/kit';
 import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
-
-import { useWidth } from '../../ui/use-width';
+import { ReadText, useReading } from '../../ui/read-text';
 import { useEvery } from '../attempt';
 
 /** The buttons sleep this long after a request appears: a key already on its way must not answer it. */
@@ -55,26 +53,6 @@ function useAnswer({ sessionId, call, look }: Readonly<{ sessionId: string; call
   return { sent, error, answer };
 }
 
-/** The rows the text takes, cut where a line is full. */
-const rowsOf = (text: string, width: number): number => text.split('\n').reduce((rows, line) => rows + Math.max(1, Math.ceil(line.length / width)), 0);
-
-function Call({ text, box }: Readonly<{ text: string; box: RefObject<ScrollBoxRenderable | null> }>): ReactNode {
-  const theme = useTheme();
-  const screen = useTerminalDimensions();
-  const { ref, width, measure } = useWidth(40);
-  // A third of the screen at most: the conversation stays in sight over it.
-  const height = Math.min(rowsOf(text, Math.max(1, width)), Math.max(3, Math.floor(screen.height / 3)));
-  return (
-    <box ref={ref} height={height} flexShrink={0} flexDirection="column" onSizeChange={measure}>
-      <Scroll focused={false} box={box} wrap>
-        <text flexShrink={0} wrapMode="char" fg={theme.text}>
-          {text}
-        </text>
-      </Scroll>
-    </box>
-  );
-}
-
 interface Keys {
   readonly may: { readonly no: boolean; readonly yes: boolean };
   readonly answer: (yes: boolean) => Promise<void>;
@@ -110,19 +88,21 @@ interface AskProps {
 /** One request. It is a new one for each call (its key), so its wait starts again. */
 export function PermissionAsk({ sessionId, call, focused, typing, look }: AskProps): ReactNode {
   const theme = useTheme();
-  const box = useRef<ScrollBoxRenderable>(null);
+  const screen = useTerminalDimensions();
   const { sent, error, answer } = useAnswer({ sessionId, call, look });
   const settled = useSettled(call.callId, GUARD_MS);
-  const read = useReadToEnd(box, call.callId);
+  const reading = useReading(call.callId);
+  const { read } = reading;
   const may = settled && !sent;
-  const page = (to: number) => (): void => box.current?.scrollBy(to, 'viewport');
+  const page = (to: number) => (): void => reading.box.current?.scrollBy(to, 'viewport');
   const prepared = usePrepared(`${sessionId}\n${call.callId}\n${call.text}`, focused && !typing.current);
   useKeys(focused, [...answerKeys({ may: { no: may, yes: may && read }, answer, prepared, typing }), { key: '[', run: page(-0.9) }, { key: ']', run: page(0.9) }]);
   const hintColor = may ? theme.ok : theme.muted;
   return (
     <box flexDirection="column" flexShrink={0} border borderStyle="rounded" borderColor={theme.warning} title={` ${askTitle(call.tool)} `} titleColor={theme.text} paddingLeft={1} paddingRight={1}>
-      {/* The computer gives a call only when all of it can be shown as it is. */}
-      <Call text={call.text} box={box} />
+      {/* The computer gives a call only when all of it can be shown as it is. A third of the screen at most: the
+          conversation stays in sight over it. */}
+      <ReadText text={call.text} reading={reading} focused={false} rows={Math.max(3, Math.floor(screen.height / 3))} anywhere quiet />
       {error ? <text fg={theme.danger}>{error}</text> : null}
       {prepared.asks === null ? <text fg={hintColor}>{hintOf({ read, may, typing: typing.current })}</text> : <Prepared yes={prepared} />}
     </box>

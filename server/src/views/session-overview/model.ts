@@ -4,6 +4,7 @@
 // session, and its groups as the rows and cards the page draws.
 import type { Session } from '@axiboard/shared/remote/dto';
 import { buildOverviewGroups, type OverviewCard, type OverviewContext, type OverviewGroup, type OverviewResult } from '@axiboard/shared/session-overview';
+import { projectOf, type PlaceProject } from '@axiboard/shared/session-places';
 import { filtersActive, includesClosed, type SessionView } from '@axiboard/shared/session-view-model';
 import { contextOf, isRunning, type ListFacts } from '../sessions/list-model';
 
@@ -48,10 +49,10 @@ export interface PageAsked {
 }
 
 /** The sessions of the page: every one read, and those held that the lists no longer have; a project's page, its own. */
-export function pageSessions(read: readonly Session[], held: ReadonlyMap<string, Session>, projectId: string | null): Session[] {
+export function pageSessions(read: readonly Session[], held: ReadonlyMap<string, Session>, projectId: string | null, projects: readonly PlaceProject[]): Session[] {
   const known = new Set(read.map((session) => session.sessionId));
   const all = [...read, ...[...held.values()].filter((session) => !known.has(session.sessionId))];
-  return projectId ? all.filter((session) => session.projectId === projectId) : all;
+  return projectId ? all.filter((session) => projectOf(session, projects)?.id === projectId) : all;
 }
 
 function contextOfPage(asked: PageAsked): OverviewContext<Session> {

@@ -219,6 +219,9 @@ test('what was written and chosen stays through a question that is left and a te
   await open(screen, 8);
   await answer(screen, null);
   assert.match(await screen.frame(), /v1/);
+  await open(screen, 8);
+  await answer(screen, '0');
+  assert.match(await screen.frame(), /No milestone/);
   await open(screen, 1);
   await answer(screen, '');
   await answer(screen, 'feat/add-widgets');

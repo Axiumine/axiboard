@@ -7,7 +7,8 @@ const PREFIX = 'client:';
 
 const clientIdOf = (id: string): string => `${PREFIX}${id}`;
 
-const isClientId = (id: unknown): id is string => typeof id === 'string' && id.startsWith(PREFIX);
+// A template type: after `id is string`, a string that is no app's would read as `never`.
+const isClientId = (id: unknown): id is `${typeof PREFIX}${string}` => typeof id === 'string' && id.startsWith(PREFIX);
 
 /** The app's own id, from the one it has where a session's id goes. */
 const idOfClient = (clientId: string): string => clientId.slice(PREFIX.length);

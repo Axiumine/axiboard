@@ -21,7 +21,7 @@ import { projectMenuOf } from '../../src/views/sessions/project-menu';
 import { tracksMenu } from '../../src/views/sessions/project-parts';
 import { rename } from '../../src/views/sessions/session-actions';
 import { menuOf, type MenuFacts } from '../../src/views/sessions/session-menu';
-import { askView, forgetViews, viewOf } from '../../src/views/sessions/view-choices';
+import { DEFAULT_CHOICES, listPreference } from '../../src/views/sessions/list-choices';
 import { createFakeLink } from '../support/fake-link';
 import { fakeDeps, fakeDialogs } from './support/fakes';
 import { at, viewIn, wait } from './support/pick';
@@ -191,13 +191,6 @@ test('a squad with no preset offered starts with no members named', async () => 
   await screen.destroy();
 });
 
-test('a view saved with a grouping that is not offered here shows what it is', async () => {
-  forgetViews();
-  const dialogs = fakeDialogs();
-  await askView(dialogs, { ...viewOf('edge'), group: { by: 'project' } }, true);
-  assert.equal(dialogs.asked.length, 1);
-});
-
 const track = { id: 't1', name: 'API', status: 'active' as const, cwd: null, cli: null, sessions: [] };
 
 test('projects: an empty branch name, a worktree without one, schedules alone, a star and a default folder', async () => {
@@ -233,14 +226,15 @@ test('sessions: a title from the summary, an older engine, an archived one', asy
 });
 
 test('a list on an engine without previews or the choice of messages', async () => {
-  forgetViews();
   const sessions = [{ sessionId: 'z', projectPath: '/w', name: 'Zed' }];
   const link = createFakeLink({ ...store, 'get-projects': [{ folder: 'f', projectPath: '/w', sessions }], 'search-session-ids': ['z'] }, { missing: ['get-session-previews', 'search-sessions', 'get-sessions-later', 'get-session-pull-requests', 'list-pending-diffs', 'get-changed-sessions'] });
   const screen = await renderView(view('sessions.list'), {}, link, { width: 120 });
+  await screen.run(() => screen.hosts.stores.preferences.set(listPreference(false), { ...DEFAULT_CHOICES, where: 'first' }));
   await screen.press('down', 'f');
-  await screen.type('q');
+  await screen.type('qqq');
+  await screen.run(() => new Promise((done) => setTimeout(done, 500)));
   await screen.press('return');
-  assert.deepEqual(link.callsOf('search-session-ids'), [['q', ['z']]]);
+  assert.deepEqual(link.callsOf('search-session-ids'), [['qqq', ['z']]]);
   await screen.destroy();
 });
 

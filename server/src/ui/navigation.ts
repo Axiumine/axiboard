@@ -60,6 +60,14 @@ export interface NavigationHost {
   readonly places: Store<Places>;
 }
 
+/** A new session asked for from a page of cards comes back to it once it has started, as on the desktop. */
+function fromCards(top: Place, place: Place): Place {
+  const { focusOn } = place.target;
+  if (place.viewId !== 'sessions.new' || !top.viewId.startsWith('session-overview.') || focusOn?.['stay'] !== undefined) return place;
+  const stay = top.viewId === 'session-overview.cards' ? String(top.target.projectId) : 'all';
+  return { ...place, target: { ...place.target, focusOn: { ...focusOn, stay } } };
+}
+
 /** `guard` runs a move that takes the view off the screen, at once or after asking (unsaved.ts). */
 export function createNavigationHost(first: Place, guard: (go: () => void) => void = (go) => go()): NavigationHost {
   const places = createStore<Places>({ top: first, under: [] });
@@ -70,7 +78,7 @@ export function createNavigationHost(first: Place, guard: (go: () => void) => vo
     if (made === now || samePlace(made.top, now.top)) places.set(() => made);
     else guard(() => places.set(next));
   };
-  const open = (place: Place): void => move((was) => openPlace(was, place));
+  const open = (place: Place): void => move((was) => openPlace(was, fromCards(was.top, place)));
   return {
     places,
     jump: (viewId, target) => open({ viewId, target }),

@@ -7,7 +7,7 @@ import type { LiveState, Project, ProjectPlan } from '@axiboard/shared/remote/dt
 import type { Notices } from '@axiboard/shared/session-rows';
 import { snoozeWakeDescription } from '@axiboard/shared/snooze';
 import type { ListRow } from '../../ui/kit';
-import { markOf } from './list-model';
+import { markOf } from './list-rows';
 
 export type ProjectRowItem = { readonly kind: 'group'; readonly key: string; readonly label: string } | { readonly kind: 'project'; readonly key: string; readonly project: Project };
 

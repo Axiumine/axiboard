@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Offers what can be done at a limit (limit.ts): in the status line, in the palette and on its key after the prefix.
+// Offers what can be done at a limit (limit.ts): in the status line, in the session's header, in the palette and on its
+// key after the prefix.
 import type { Session } from '@axiboard/shared/remote/dto';
 import { present } from '../../../../src/common/present';
 import { useCommands } from '../../ui/command-registry';
@@ -63,5 +64,8 @@ export function useLimit(session: Session | undefined): void {
   const own: Command[] = choices.filter(({ id }) => waitOf(id) === null).map(({ id, title }) => ({ id: `limit:${id}`, label: title, group: 'Session', run: () => void choose(id) }));
   useCommands(choices.length ? [{ id: 'limit-reached', label: 'Limit reached, and what waits…', group: 'Session', run: () => void pick() }, ...own] : []);
   // With nothing to choose, as at a limit with no known reset and no other CLI, the bars of the status bar say it.
-  useChip('limit', choices.length ? chipText(offer, waits.length) : null, () => void pick());
+  const text = choices.length ? chipText(offer, waits.length) : null;
+  // The offer of the session in front, which its header says too; else how many others wait.
+  useChip('limit', offer ? text : null, () => void pick());
+  useChip('waits', offer ? null : text, () => void pick());
 }

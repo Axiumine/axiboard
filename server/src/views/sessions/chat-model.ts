@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A conversation as blocks of text, from the rows the shared model makes of a transcript (chat-groups).
-import type { ChatRow, ToolItem } from '@axiboard/shared/chat/chat-groups';
+import { toolKind, type ChatRow, type ToolItem } from '@axiboard/shared/chat/chat-groups';
 import { planOf } from '@axiboard/shared/chat/file-refs';
+import { genUiOf, type GenUiRef } from '@axiboard/shared/chat/genui';
 import { questionsOf, replyOf, type Question, type Reply } from '@axiboard/shared/chat/questions';
 import { commandOf, diffLines } from '@axiboard/shared/chat/tool-details';
-import type { ChatItem } from '@axiboard/shared/chat/transcript';
+import type { ChatImage, ChatItem } from '@axiboard/shared/chat/transcript';
 import { present } from '../../../../src/common/present';
 import type { Tone } from '../../ui/kit';
 
@@ -15,6 +16,14 @@ export interface Block {
   readonly text: string;
   /** Drawn as Markdown. */
   readonly markdown?: boolean;
+  /** Its lines that begin with + or - are a change. */
+  readonly changes?: boolean;
+  /** What it was made of; a time has none, and nothing can be done with it. */
+  readonly items?: readonly ChatItem[];
+  /** Its pictures, as far as they are shown. */
+  readonly images?: readonly ChatImage[] | undefined;
+  /** The interface the agent showed. */
+  readonly ui?: GenUiRef;
 }
 
 const MOST_LINES = 40;
@@ -40,7 +49,14 @@ function toolLine(tool: ToolItem): string {
   return `${stateOf(tool)} ${tool.name} ${tool.summary}${count}`;
 }
 
-const toolBlock = (tool: ToolItem, expanded: boolean): Block => ({ key: tool.id, tone: tool.error ? 'danger' : 'muted', text: [toolLine(tool), ...(expanded ? toolDetails(tool) : [])].join('\n') });
+const imagesNote = (count: number): string => `[${count} ${count === 1 ? 'image' : 'images'}]`;
+
+function toolBlock(tool: ToolItem, expanded: boolean): Block {
+  const note = tool.images ? [`    ${imagesNote(tool.images.length)}`] : [];
+  const lines = [toolLine(tool), ...(expanded ? toolDetails(tool) : []), ...note];
+  const kind = toolKind(tool.name);
+  return { key: tool.id, tone: tool.error ? 'danger' : 'muted', text: lines.join('\n'), changes: expanded && (kind === 'edit' || kind === 'write'), images: expanded ? tool.images : undefined };
+}
 
 /** One option, ticked when it was chosen. */
 function optionLine({ label, description }: Question['options'][number], index: number, chosen: boolean): string {
@@ -74,18 +90,22 @@ function planBlock(key: string, plan: { title: string; text: string }, open: boo
   return { key, tone: open ? 'warning' : 'text', text: `${plan.title}\n\n${plan.text}${ask}`, markdown: true };
 }
 
+/** A show_ui call: its title, and why when it failed. The interface itself is drawn from `ui`. */
+function uiBlock(key: string, ui: GenUiRef): Block {
+  const failed = ui.error === null ? [] : [ui.error];
+  return { key, tone: ui.error === null ? 'info' : 'danger', text: [`◇ Interactive UI: ${ui.title}`, ...failed].join('\n'), ui };
+}
+
 function cardBlock(item: ToolItem, open: boolean, expanded: boolean): Block {
+  const ui = genUiOf(item);
+  if (ui) return uiBlock(item.id, ui);
   const plan = planOf(item);
   if (plan) return planBlock(item.id, plan, open);
   const questions = questionsOf(item);
   return questions ? questionBlock(item, questions, open) : toolBlock(item, expanded);
 }
 
-function userText(text: string, images: number): string {
-  if (!images) return `› ${text}`;
-  const word = images === 1 ? 'image' : 'images';
-  return `› ${text}\n  [${images} ${word}]`;
-}
+const userText = (text: string, images: number): string => (images ? `› ${text}\n  ${imagesNote(images)}` : `› ${text}`);
 
 type Quiet = Extract<ChatItem, { kind: 'command' | 'compact' | 'notice' | 'thinking' }>;
 
@@ -98,21 +118,41 @@ function quietBlock(item: Quiet, expanded: boolean): Block {
   return block([expanded ? `∴ ${item.text}` : '∴ thinking']);
 }
 
-function itemBlock(item: ChatItem, open: boolean, expanded: boolean): Block {
-  if (item.kind === 'user') return { key: item.id, tone: 'accent', text: userText(item.text, item.images?.length ?? 0) };
-  if (item.kind === 'assistant') return { key: item.id, tone: 'text', text: item.text, markdown: true };
+function plainBlock(item: ChatItem, open: boolean, expanded: boolean): Block {
+  if (item.kind === 'user') return { key: item.id, tone: 'accent', text: userText(item.text, item.images?.length ?? 0), images: item.images };
+  if (item.kind === 'assistant') return { key: item.id, tone: 'text', text: item.text, markdown: true, images: item.images };
   if (item.kind === 'tool') return cardBlock(item, open, expanded);
   return quietBlock(item, expanded);
 }
 
-function rowBlocks(row: ChatRow, expanded: boolean): Block[] {
-  if (row.kind === 'time') return [{ key: row.id, tone: 'muted', text: `— ${row.label} —` }];
-  if (row.kind === 'item') return [itemBlock(row.item, !!row.open, expanded)];
-  if (!expanded) return [{ key: row.id, tone: 'muted', text: `▸ ${row.summary}${row.running ? '…' : ''}` }];
-  return row.items.map((item) => itemBlock(item, false, expanded));
+/** What is unfolded: everything, or the rows opened one by one. */
+interface Unfolded {
+  readonly all: boolean;
+  readonly opened: ReadonlySet<string>;
 }
 
-export const blocksOf = (rows: readonly ChatRow[], expanded: boolean): Block[] => rows.flatMap((row) => rowBlocks(row, expanded));
+function itemBlock(item: ChatItem, open: boolean, { all, opened }: Unfolded): Block {
+  return { ...plainBlock(item, open, all || opened.has(item.id)), items: [item] };
+}
+
+/** A run of tools is one line; opened, the line stays over its steps, so that they can be folded again. */
+function groupBlocks(row: Extract<ChatRow, { kind: 'tools' }>, unfolded: Unfolded): Block[] {
+  const steps = (): Block[] => row.items.map((item) => itemBlock(item, false, unfolded));
+  if (unfolded.all) return steps();
+  const open = unfolded.opened.has(row.id);
+  const line = `${open ? '▾' : '▸'} ${row.summary}${row.running ? '…' : ''}`;
+  const head: Block = { key: row.id, tone: 'muted', text: line, items: row.items };
+  return open ? [head, ...steps()] : [head];
+}
+
+function rowBlocks(row: ChatRow, unfolded: Unfolded): Block[] {
+  if (row.kind === 'time') return [{ key: row.id, tone: 'muted', text: `— ${row.label} —` }];
+  return row.kind === 'item' ? [itemBlock(row.item, !!row.open, unfolded)] : groupBlocks(row, unfolded);
+}
+
+const NONE: ReadonlySet<string> = new Set();
+
+export const blocksOf = (rows: readonly ChatRow[], expanded: boolean, opened: ReadonlySet<string> = NONE): Block[] => rows.flatMap((row) => rowBlocks(row, { all: expanded, opened }));
 
 export function findBlocks(blocks: readonly Block[], query: string): Block[] {
   const wanted = query.toLowerCase();

@@ -14,10 +14,9 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
   // Sessions on screen
   2: [],
   // Lists and chat
-  3: ['search', 'get-sidebar-counts', 'add-project', 'remove-project', 'get-squad-story', 'get-handoffs', 'handoffs-changed', 'get-gen-ui', 'save-pasted-attachment', 'open-notification'],
+  3: [],
   // Agents
   4: [
-    'get-session-agents',
     'get-agent-catalog',
     'get-catalog-agent',
     'get-catalog-skill',
@@ -30,7 +29,6 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
     'cancel-red-proof',
     'get-file-sessions',
     'get-agent-experience',
-    'get-file-conflicts',
     'get-agent-repositories',
     'check-agent-memory',
     'verify-agent-memory',
@@ -122,9 +120,6 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
     'draft-remove',
     'list-drafts',
     'draft-changed',
-    'watch-file',
-    'unwatch-file',
-    'file-changed',
     'resolve-document-link',
     'save-untitled-file',
     'open-file-externally',

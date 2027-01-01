@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Plan } from '@axiboard/shared/plans-list-model';
 import type { Project, Session } from '@axiboard/shared/remote/dto';
+import { defaults } from '@axiboard/shared/session-view-model';
 import { VIEWS as PLAN } from '../../src/views/plan/index';
 import { VIEWS as SESSIONS } from '../../src/views/sessions/index';
 import type { ViewDefinition } from '../../src/ui/contract';
@@ -15,7 +16,6 @@ import { movedPinned, sessionList, type ListFacts } from '../../src/views/sessio
 import { askFolders } from '../../src/views/sessions/new-folders';
 import { movedStarred, type ProjectRowItem } from '../../src/views/sessions/projects-model';
 import { restart } from '../../src/views/sessions/restart';
-import { forgetViews, viewOf } from '../../src/views/sessions/view-choices';
 import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 import { fakeDeps } from './support/fakes';
@@ -26,7 +26,7 @@ const pinned = [session('a', { starred: 1, pinRank: 1 }), session('b', { starred
 const facts: ListFacts = { projects: [], live: {}, notices: { ready: new Set(), attention: new Set() }, reviewing: new Set(), launches: new Map(), later: {}, pullRequests: {} };
 
 test('in a project the pinned sessions come first, in their order, and move among themselves', () => {
-  const all = { ...viewOf('order'), includeClosed: true };
+  const all = { ...defaults(), includeClosed: true };
   const list = sessionList(pinned, all, facts, { inProject: true, searchIds: null, now: Date.now() });
   assert.deepEqual(
     list.rows.map((row) => row.key),
@@ -58,7 +58,6 @@ test('a starred project moves among the starred ones only', () => {
 const store = { 'get-session-states': [], 'get-session-notices': {}, 'get-confirmations': [] };
 
 test('shift and an arrow send the new order of pinned sessions and starred projects', async () => {
-  forgetViews();
   const link = createFakeLink({
     ...store,
     'get-project-tree': { projects: [project('p1', { starred: true, starRank: 0 }), project('p2', { starred: true, starRank: 1 })] },

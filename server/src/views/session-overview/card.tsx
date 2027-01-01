@@ -7,11 +7,13 @@ import { relativeTime } from '@axiboard/shared/session-rows';
 import type { ReactNode } from 'react';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import { useLoaded } from '../../ui/hooks';
+import { PinStar } from '../../ui/list';
 import { clicked, pressed } from '../../ui/mouse';
 import { useTheme } from '../../ui/theme';
 import { colorOf } from '../../ui/tone';
 import { useEvery } from '../attempt';
-import { listRow, type ListFacts } from '../sessions/list-model';
+import type { ListFacts } from '../sessions/list-model';
+import { listRow, rowDetail } from '../sessions/list-rows';
 import { SessionTerminal } from '../terminal/session-terminal';
 import type { Card, Shown } from './model';
 
@@ -39,7 +41,7 @@ export interface TitleProps {
 /** What follows the name: its group, the context it holds, and what the Sessions list says of it. */
 function detailOf({ card, facts, now, group }: TitleProps): string {
   const context = facts.live[card.id]?.context;
-  return [group, context ? contextShort(context) : '', listRow({ kind: 'session', key: card.id, card }, facts, now).detail].filter(Boolean).join(' · ');
+  return [group, context ? contextShort(context) : '', rowDetail(card.session, facts, { now })].filter(Boolean).join(' · ');
 }
 
 function CardTitle(props: TitleProps): ReactNode {
@@ -51,6 +53,7 @@ function CardTitle(props: TitleProps): ReactNode {
   return (
     <box height={1} flexShrink={0} flexDirection="row" backgroundColor={selected ? theme.selected : theme.surface} onMouseDown={pressed(onPress, onMenu)}>
       <text flexShrink={0} fg={colorOf(theme, row.tone)}>{`${selected ? '▸' : ' '}${row.mark} `}</text>
+      <PinStar color={row.pin} />
       <box flexShrink={1} overflow="hidden">
         <text wrapMode="none" truncate fg={color}>
           {row.title}
@@ -179,18 +182,25 @@ export interface HeadingProps {
   readonly onFold: () => void;
   /** A new session in the group's folder or project; none for other groups. */
   readonly onNew?: (() => void) | undefined;
+  /** The actions of the folder or project, on its button and on a right click; none for other groups. */
+  readonly onMenu?: (() => void) | undefined;
 }
 
-export function Heading({ group, y, onFold, onNew }: HeadingProps): ReactNode {
+export function Heading({ group, y, onFold, onNew, onMenu }: HeadingProps): ReactNode {
   const theme = useTheme();
   return (
     <box position="absolute" left={0} top={y} width="100%" height={1} flexDirection="row" backgroundColor={theme.surface}>
-      <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden" onMouseDown={onFold}>
+      <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden" onMouseDown={onMenu ? pressed(onFold, onMenu) : onFold}>
         <text wrapMode="none" truncate fg={theme.accent}>{`▾ ${group.label} (${group.count})`}</text>
       </box>
       {onNew ? (
         <text flexShrink={0} fg={theme.accent} onMouseDown={clicked(onNew)}>
           {' + '}
+        </text>
+      ) : null}
+      {onMenu ? (
+        <text flexShrink={0} fg={theme.accent} onMouseDown={clicked(onMenu)}>
+          {'⋯ '}
         </text>
       ) : null}
     </box>

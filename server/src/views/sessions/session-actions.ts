@@ -2,14 +2,16 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What can be done with one session, with the words the phone app uses.
 import type { RemoteMethod, Params } from '@axiboard/shared/remote/contract';
+import { busyNote, listLines, runningWorkLines, type RunningWork } from '@axiboard/shared/project-questions';
 import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle, cleanDisplayName } from '@axiboard/shared/session-rows';
-import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { Choice, Dialogs, Navigation } from '../../ui/contract';
 import { act } from '../../ui/act';
 import type { Preferences } from '../../ui/preferences';
 import type { Link } from '../../link/link';
 import { attempt } from '../attempt';
+import { optionsProblem } from './options-form';
+import { launch, rememberStart, resumeSession } from './start-again';
 
 export interface Deps {
   readonly link: Link;
@@ -18,6 +20,8 @@ export interface Deps {
   readonly reload: () => void;
   /** Where what the sessions were started with is remembered (views/terminal/launch-memory.ts). */
   readonly preferences?: Preferences | undefined;
+  /** Puts a text on the clipboard (ui/clipboard.ts). */
+  readonly copy?: ((text: string) => unknown) | undefined;
 }
 
 /** A call that changes something: what the computer refuses is said, and the lists are read again. */
@@ -27,17 +31,41 @@ export async function change<M extends RemoteMethod>(deps: Deps, method: M, ...p
   return done;
 }
 
+function show(deps: Deps, sessionId: string): void {
+  deps.reload();
+  deps.navigation.open('terminal.live', { sessionId });
+}
+
 export async function start(deps: Deps, spec: object, failed: string): Promise<void> {
   await attempt(deps.dialogs, async () => {
-    const result = await deps.link.request('launch-session', spec);
-    const { sessionId, error } = fieldsOf(result);
-    if (typeof sessionId !== 'string') throw new Error(typeof error === 'string' && error ? error : failed);
-    deps.reload();
-    deps.navigation.open('terminal.live', { sessionId });
+    const sessionId = await launch(deps.link, spec, failed);
+    rememberStart(deps.preferences, sessionId, spec);
+    show(deps, sessionId);
   });
 }
 
-export const resume = (deps: Deps, session: Session): Promise<void> => start(deps, { mode: 'resume', sessionId: session.sessionId }, 'Could not start the session');
+/** Whether it is in the archive. A caller that knows the id alone gives no folder: the lists are read for it. */
+async function isArchived(link: Link, session: Session): Promise<boolean> {
+  if (session.projectPath) return !!session.archived;
+  const folders = await link.request('get-projects', true).catch(() => []);
+  return folders.some(({ sessions }) => sessions.some((one) => one.sessionId === session.sessionId && !!one.archived));
+}
+
+/**
+ * With `options`, those of "Resume with options", checked as the desktop's form checks them. Out of the archive first, as
+ * the button says: the engine resumes no archived session.
+ */
+export async function resume(deps: Deps, session: Session, options?: Record<string, unknown>): Promise<void> {
+  const { sessionId } = session;
+  const refused = options ? optionsProblem(session.runtime || 'claude', options) : '';
+  if (refused) {
+    deps.dialogs.notice(refused, 'error');
+    return;
+  }
+  if ((await isArchived(deps.link, session)) && !(await change(deps, 'archive-session', sessionId, 0))) return;
+  await attempt(deps.dialogs, async () => show(deps, await resumeSession(deps.link, deps.preferences, { sessionId, options })));
+}
+
 export const fork = (deps: Deps, session: Session): Promise<void> => start(deps, { mode: 'fork', sessionId: session.sessionId }, 'Could not fork the session');
 
 export async function rename(deps: Deps, session: Session): Promise<void> {
@@ -86,4 +114,46 @@ export async function move(deps: Deps, session: Session, projects: readonly Proj
 export async function linkPull(deps: Deps, session: Session): Promise<void> {
   const url = (await deps.dialogs.prompt({ title: 'Link a pull request', label: 'Address on GitHub. The pull requests that the CLI makes are linked by themselves.' }))?.trim();
   if (url) await change(deps, 'link-pull-request', session.sessionId, url);
+}
+
+/** The page the way a session opens from a list: its terminal, or its chat once it ended; a plain terminal is started. */
+export function openSession(deps: Deps, session: Session, running: (sessionId: string) => boolean): void {
+  if (running(session.sessionId)) deps.navigation.open('terminal.live', { sessionId: session.sessionId });
+  else if (session.type === 'terminal') void resume(deps, session);
+  else deps.navigation.open('sessions.chat', { sessionId: session.sessionId });
+}
+
+/** "New session, as usual": the first CLI that is on, with the folder's own settings, as the desktop's "New" there. */
+export async function startUsual(deps: Deps, where: { readonly projectPath: string; readonly projectId?: string }): Promise<void> {
+  await attempt(deps.dialogs, async () => {
+    const harnesses = await deps.link.request('get-harnesses');
+    const runtime = harnesses.find((one) => one.enabled)?.id ?? 'claude';
+    await start(deps, { mode: 'new', ...where, runtime }, 'Could not start the session');
+  });
+}
+
+/** One question before every running session a search shows is stopped. */
+export function askStopFound(dialogs: Dialogs, sessions: RunningWork['sessions'], query: string): Promise<boolean> {
+  const running = { sessions, tasks: [] };
+  const title = `Stop ${sessions.length} running session${sessions.length === 1 ? '' : 's'} matching "${query}"?`;
+  const text = [busyNote(running), listLines(runningWorkLines(running))].filter(Boolean).join('\n');
+  return dialogs.confirm({ title, text, yes: 'Stop', danger: true });
+}
+
+export async function stopFound(deps: Deps, sessions: RunningWork['sessions'], query: string): Promise<void> {
+  if (!(await askStopFound(deps.dialogs, sessions, query))) return;
+  // One that cannot be stopped is said, and the others are stopped all the same.
+  for (const { sessionId } of sessions) await attempt(deps.dialogs, () => act(deps.link, 'stop-session', sessionId));
+  deps.reload();
+}
+
+/** Archives those that are not archived yet, a running one stopped first. A plain terminal has nothing to archive. */
+export async function archiveEach(deps: Deps, sessions: readonly Session[], running: (sessionId: string) => boolean): Promise<void> {
+  await attempt(deps.dialogs, async () => {
+    for (const { sessionId } of sessions.filter((one) => !one.archived && one.type !== 'terminal')) {
+      if (running(sessionId)) await act(deps.link, 'stop-session', sessionId);
+      await act(deps.link, 'archive-session', sessionId, 1);
+    }
+  });
+  deps.reload();
 }

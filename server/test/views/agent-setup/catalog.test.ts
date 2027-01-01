@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { insertCommand, readCatalog, readCatalogClis, readUsage, runEntry } from '../../../src/views/agent-setup/catalog';
 import { createFakeLink } from '../../support/fake-link';
+import { fakeDialogs } from '../support/fakes';
 
 test('the CLIs with a catalog, none from an engine without the method', async () => {
   assert.deepEqual(await readCatalogClis(createFakeLink({ 'get-command-catalog-clis': ['claude'] })), ['claude']);
@@ -29,11 +30,13 @@ test('the use of the skills, when the engine keeps it', async () => {
 });
 
 test('Insert types the command, Run sends it too', async () => {
-  const link = createFakeLink({ 'terminal-input': null });
-  await insertCommand(link, 's', '/compact ');
+  const link = createFakeLink({ 'get-session-states': [{ sessionId: 's' }], 'terminal-input': null });
+  const typist = { link, dialogs: fakeDialogs() };
+  const into = { current: 's' };
+  assert.equal(await insertCommand(typist, into, '/compact '), true);
   const waits: number[] = [];
-  await runEntry(link, 's', '/compact ', (ms) => Promise.resolve(waits.push(ms)));
-  await runEntry(link, 's', '/clear ');
+  await runEntry(typist, into, '/compact ', (ms) => Promise.resolve(waits.push(ms)));
+  await runEntry(typist, into, '/clear ');
   assert.deepEqual(
     link.callsOf('terminal-input').map((params) => params[1]),
     ['/compact ', '/compact', '\r', '/clear', '\r'],

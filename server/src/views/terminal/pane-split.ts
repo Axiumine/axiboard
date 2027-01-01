@@ -14,6 +14,7 @@ import type { Shell } from '../../ui/hooks';
 import type { SplitDirection } from '../../ui/pane-commands';
 import type { Preferences } from '../../ui/preferences';
 import { sessionsOf } from '../../ui/sidebar-model';
+import { rememberStart } from '../sessions/start-again';
 import { launchOf } from './launch-memory';
 import { launchedId } from './session-terminal';
 
@@ -104,7 +105,10 @@ export async function askSplit(shell: Shell, preferences: Preferences, asked: Sp
     configure(shell, preferences, chosen.slice('configure:'.length), { source, asked });
     return null;
   }
-  const sessionId = launchedId(await act(shell.link, 'launch-session', specOf(chosen, preferences, { source, asked })));
+  const spec = specOf(chosen, preferences, { source, asked });
+  const sessionId = launchedId(await act(shell.link, 'launch-session', spec));
+  // One that never saves a message is started again by this.
+  if (sessionId) rememberStart(preferences, sessionId, spec);
   const { projectId } = source.place;
   return sessionId ? { sessionId, ...(projectId ? { projectId } : {}), ...(source.projectPath ? { folder: source.projectPath } : {}) } : null;
 }

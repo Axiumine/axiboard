@@ -17,6 +17,8 @@ export interface ListRow {
   readonly tone?: Tone | undefined;
   /** Spaces before the row, for a tree. */
   readonly indent?: number | undefined;
+  /** The colour of a pinned session's star, before the title. */
+  readonly pin?: string | undefined;
 }
 
 export interface ListProps<T> extends Omit<CursorOptions<T>, 'textOf'> {
@@ -31,6 +33,15 @@ export interface ListProps<T> extends Omit<CursorOptions<T>, 'textOf'> {
   readonly textOf?: ((item: T) => string) | undefined;
 }
 
+/** The star of a pinned session, in its own colour; nothing for another. */
+export function PinStar({ color }: Readonly<{ color: string | undefined }>): ReactNode {
+  return color ? (
+    <text flexShrink={0} fg={color}>
+      {'★ '}
+    </text>
+  ) : null;
+}
+
 function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }>): ReactNode {
   const theme = useTheme();
   const plain = selected ? theme.selectedText : theme.text;
@@ -38,6 +49,7 @@ function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }
     <>
       {row.indent ? <box width={row.indent} flexShrink={0} /> : null}
       {row.mark ? <text flexShrink={0} fg={colorOf(theme, row.tone)}>{`${row.mark} `}</text> : null}
+      <PinStar color={row.pin} />
       <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden">
         <text wrapMode="none" fg={row.mark || !row.tone ? plain : colorOf(theme, row.tone)}>
           {row.title}

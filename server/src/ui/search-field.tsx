@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The search box over a list or a page: what is written filters at once. Enter keeps the search and gives the keys back,
+// Escape ends it, Tab chooses where it looks.
+import type { ReactNode } from 'react';
+import { useHoldsEscape, useKeys } from './hooks';
+import { TextField } from './text-field';
+import { useTheme } from './theme';
+
+export interface SearchFieldProps {
+  readonly query: string;
+  /** Where it looks, in words. */
+  readonly where: string;
+  readonly focused: boolean;
+  readonly onType: (query: string) => void;
+  readonly onKeep: () => void;
+  readonly onEnd: () => void;
+  readonly onWhere: () => void;
+}
+
+export function SearchField({ query, where, focused, onType, onKeep, onEnd, onWhere }: SearchFieldProps): ReactNode {
+  const theme = useTheme();
+  useHoldsEscape(focused);
+  useKeys(focused, [
+    { key: 'return', label: 'keep', run: onKeep },
+    { key: 'escape', label: 'end search', run: onEnd },
+    { key: 'tab', label: 'search in', run: onWhere },
+  ]);
+  return (
+    <box height={1} flexShrink={0} flexDirection="row" paddingLeft={1}>
+      <text flexShrink={0} fg={theme.accent}>
+        {'Search '}
+      </text>
+      <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row">
+        <TextField value={query} onChange={onType} focused={focused} placeholder="Search sessions..." />
+      </box>
+      <text flexShrink={1} wrapMode="none" truncate fg={theme.muted}>{` · ${where}`}</text>
+    </box>
+  );
+}

@@ -6,12 +6,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ServerApp } from '../electron/app';
 import type { Engine } from '../link/link';
+import { SESSION_MARK, windowSocket } from '../link/window-wire';
 import type { Desktop, EngineLog, LocalClientParts } from './desktop.cjs';
 import { createLink } from './link';
 import { logFileOf, ownFolder } from './log-file';
 import { keepNotices } from './notices';
 import { logToFile } from './quiet';
 import { startDueSchedules } from './schedules';
+import { createAsker } from './window-door';
+import { serveWindows } from './window-server';
 
 export interface BootDeps {
   desktop: Desktop;
@@ -101,6 +104,9 @@ async function loadMain(deps: BootDeps, proc: NodeJS.Process, log: EngineLog, lo
   return client;
 }
 
+/** Where the one that has the folder serves second windows, says how to have one. */
+const heldBy = (held: string, dataDir: string): string => (fs.existsSync(windowSocket(dataDir)) ? `${held}\nFor a second window on that Axiboard Server: axiboard-server --attach` : held);
+
 /** Engine.stop(): the desktop app's quit, without ending the process. */
 function stopper(app: ServerApp, close: () => void): () => Promise<void> {
   let stopped: Promise<void> | null = null;
@@ -118,7 +124,7 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   const { desktop, app, process: proc = process } = deps;
   // Before anything opens the database.
   const held = desktop.holdDataFolder('server');
-  if (held) throw new Error(held);
+  if (held) throw new Error(heldBy(held, desktop.dataFolder()));
   const dataDir = desktop.dataFolder();
   const own = ownFolder(dataDir);
   const logFile = logFileOf(dataDir);
@@ -126,12 +132,22 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   logToFile(log, logFile, proc);
   describe(deps, proc, own);
   nameLocale(proc.env);
+  // Every session inherits it (main.ts reads the environment as it loads): no second window is opened from inside one.
+  proc.env[SESSION_MARK] = '1';
   followSignals(app, proc, log);
   const client = await loadMain(deps, proc, log, logFile);
   const { addSink, getHandler, forPhones } = desktop;
-  const { link, close } = createLink({ ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing });
+  const parts = { ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing };
+  const { link, close } = createLink(parts);
   startDueSchedules({ addSink, launcher: client.launcher, log });
   keepNotices({ addSink, publish: (notices) => getHandler('session-notices')?.fn({}, notices), file: path.join(own, 'notices.json'), log });
-  log.info(`[server] Axiboard Server ${app.getVersion()} is up, data folder ${dataDir}`);
-  return { link, version: app.getVersion(), dataDir, stop: stopper(app, close), onAlert: deps.onAlert };
+  const version = app.getVersion();
+  const asker = createAsker();
+  const stopWindows = serveWindows({ dataDir, version, open: (buffered) => createLink({ ...parts, buffered }), onAlert: deps.onAlert, log, asker: asker.current });
+  log.info(`[server] Axiboard Server ${version} is up, data folder ${dataDir}`);
+  const end = (): void => {
+    stopWindows();
+    close();
+  };
+  return { link, version, dataDir, stop: stopper(app, end), onAlert: deps.onAlert, onWindowAsk: asker.listen };
 }

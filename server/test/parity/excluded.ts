@@ -6,11 +6,12 @@
 const SIDEBAR = 'the side bar in a window of its own: a terminal has one screen';
 const WINDOWS = 'opens a second window of the app, or brings one forward: a terminal has one screen, and shows the same in a view';
 const RELAY = 'one window of the app passes something on to another: a terminal has one screen';
-const SESSION_WINDOW = 'a session in a window of its own: a terminal has one screen, where zoom and split panes serve';
+const SESSION_WINDOW = 'a session in a window of its own: a second window is the whole program (axiboard-server --attach), and zoom and split panes serve';
 const IMPROVER = 'the window of the prompt improver: its view here types into the session itself';
 const ASKS_ITSELF = 'the window asks before it closes or drops what is not saved: the interface asks in its own words (ui/unsaved.ts)';
 const ON_TOP = "keeping a window above the others is the window manager's, not a program's in a terminal";
 const ZOOM = "the size of the text is the terminal's own";
+const FIGURES = "the numbers on the window's strip of icons: there is no strip here; the side bar and the status line count what runs and what was not read, and Plans and Opened files list what the others count";
 const VISIBILITY = 'whether the window is on screen: the terminal says its focus instead (views/terminal/seen.ts)';
 const FRONT = 'what the window has in front: the terminal says what it shows with set-viewing';
 const FIT = 'the interface does it with attach-terminal, fit-terminal, unfit-terminal, detach-terminal and launch-session';
@@ -32,6 +33,7 @@ const MENU = "the window's menu asks its page to show the licences: Settings ope
 const FILE_MANAGER = 'shows a file or a folder in the file manager: a server has none, and Files opens it';
 const SHARE = "the system's share sheet: a terminal has none";
 const CLIPBOARD = 'the terminal copies with OSC 52 (ui/clipboard.ts)';
+const PASTED = 'a pasted picture is saved with save-session-attachment, the same store: bytes do not go through the link';
 const PAGE_ERROR = 'an error of a web page of the window';
 const SCREEN = 'a server has no screen of the person to look at, to draw on or to move a mouse on';
 const CLAUDE_FOLDER = 'opens a dialog for a folder: the folder is typed, and added with add-claude-folder';
@@ -47,7 +49,7 @@ const GITLAB_SAVE = 'opens a save dialog: prepare-gitlab-download gives the file
 const ACTIONS_SAVE = 'opens a save dialog: prepare-actions-log and prepare-actions-artifact give the file, saved at a typed path';
 const HISTORY_SAVE = 'opens a save dialog: prepare-history-download gives the history, written at a typed path';
 const SENT_SAVE = 'opens a save dialog: a file sent here is read with read-sent-file-chunk and saved in a typed folder';
-const SEND_FILES = 'the window picks and measures the files to send with a dialog: Send reads the paths typed';
+const SEND_FILES = 'the window picks and measures the files to send with a dialog: Send walks the folders or reads the paths typed, and measures them itself';
 const PICTURE_HTML = 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it';
 const EXPORT_AGENT = 'opens a save dialog: save-agent-export-to takes a typed path';
 const IMPORT_AGENT = 'opens a file dialog: read-agent-import takes a typed path';
@@ -113,6 +115,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-window-on-top': ON_TOP,
   'set-window-on-top': ON_TOP,
   'zoom-page': ZOOM,
+  'get-sidebar-counts': FIGURES,
   'window-visibility': VISIBILITY,
   'front-session': FRONT,
   'open-terminal': FIT,
@@ -138,6 +141,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'open-web-window': WEB,
   'license-documents-open': WEB,
   'get-gen-ui-page': WEB,
+  'save-pasted-attachment': PASTED,
   'show-licenses': MENU,
   'open-path': FILE_MANAGER,
   'reveal-file': FILE_MANAGER,

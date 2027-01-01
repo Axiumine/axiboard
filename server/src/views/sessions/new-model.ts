@@ -14,7 +14,7 @@ export interface Place {
   readonly trackId?: string;
 }
 
-/** The folder the user types. */
+/** The folder the user types, or walks to. */
 export const OTHER_PLACE = 'other';
 
 const MOST_FOLDERS = 40;
@@ -25,11 +25,16 @@ function projectPlaces(projects: readonly Project[]): Place[] {
     .flatMap((project) => {
       const projectPath = project.defaultCwd || project.root;
       const tracks = project.tracks.filter((track) => track.status !== 'done');
-      return [{ key: `p:${project.id}`, label: project.name, hint: 'project', projectPath, projectId: project.id }, ...tracks.map((track) => ({ key: `t:${track.id}`, label: `${project.name} › ${track.name}`, hint: 'track', projectPath: track.cwd || projectPath, projectId: project.id, trackId: track.id }))];
+      const attached = project.folders.filter(({ path }) => path !== projectPath);
+      return [
+        { key: `p:${project.id}`, label: project.name, hint: 'project', projectPath, projectId: project.id },
+        ...tracks.map((track) => ({ key: `t:${track.id}`, label: `${project.name} › ${track.name}`, hint: 'track', projectPath: track.cwd || projectPath, projectId: project.id, trackId: track.id })),
+        ...attached.map(({ path }) => ({ key: `a:${project.id}:${path}`, label: `${project.name} › ${shortProjectPath(path)}`, hint: 'attached folder', projectPath: path, projectId: project.id })),
+      ];
     });
 }
 
-/** Where a session can start: project tracks and projects (as the desktop picks their folder), then recent folders. */
+/** Where a session can start: projects, their tracks and attached folders, then recent folders. */
 export function placesOf(projects: readonly Project[], folders: readonly Folder[], target: ViewTarget = {}): Place[] {
   const places = projectPlaces(projects);
   const seen = new Set(places.map((place) => place.projectPath));

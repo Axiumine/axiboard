@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One row of the side bar: its state, its pin, its name, then the marks, the context used and who runs it or where.
 import type { ReactNode } from 'react';
+import { PinStar } from './list';
 import type { SidebarRow } from './sidebar-model';
 import { useTheme } from './theme';
 import { colorOf } from './tone';
@@ -16,12 +17,15 @@ function placeOf({ branch, detail = '', context, bare }: SidebarRow, wide: boole
   return wide && detail ? `${named} ${detail}` : named;
 }
 
+/** Where the row is wide, its messages are counted too. */
+const saidOf = (row: SidebarRow, wide: boolean): string => [placeOf(row, wide), wide ? row.messages : undefined].filter(Boolean).join(' · ');
+
 /** The agent's mark is not said twice where the row names the agent. */
 const flagsOf = ({ flags = '' }: SidebarRow, place: string): string => (place.includes('◇ ') ? flags.replace('◇', '') : flags);
 
 function Facts({ row, wide }: Readonly<{ row: SidebarRow; wide: boolean }>): ReactNode {
   const theme = useTheme();
-  const place = placeOf(row, wide);
+  const place = saidOf(row, wide);
   const flags = flagsOf(row, place);
   const { context } = row;
   const said = [
@@ -50,11 +54,7 @@ export function SidebarRowText({ row, selected, wide }: Readonly<{ row: SidebarR
     <>
       {row.indent ? <box width={row.indent} flexShrink={0} /> : null}
       {row.mark ? <text flexShrink={0} fg={colorOf(theme, row.tone)}>{`${row.mark} `}</text> : null}
-      {row.pin ? (
-        <text flexShrink={0} fg={row.pin}>
-          {'★ '}
-        </text>
-      ) : null}
+      <PinStar color={row.pin} />
       <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden">
         <text wrapMode="none" fg={row.mark || !row.tone ? plain : colorOf(theme, row.tone)}>
           {row.title}

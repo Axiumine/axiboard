@@ -20,7 +20,6 @@ import { isList } from '@axiboard/shared/is-record';
 import { liveFromStates } from '@axiboard/shared/session-rows';
 import { useFocus, useRenderer } from '@opentui/react';
 import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { act } from '../../ui/act';
 import { noteTyped } from '../../ui/agent-shows';
 import { messageOf, useEngineEvent, useKeys, useShell } from '../../ui/hooks';
 import { PreferencesContext } from '../../ui/preferences';
@@ -30,8 +29,10 @@ import { useTheme } from '../../ui/theme';
 import { useWidth } from '../../ui/use-width';
 import { createAttachment, LEAST, passive, tooSmall, type AttachState, type Attachment } from './attachment';
 import { useHolds } from './holder';
+import { useKeptOutput } from './last-output';
 import { noteLaunch } from './launch-memory';
 import { createOutputMarks, type OutputMarks } from './output-marks';
+import { resumeSession } from '../sessions/start-again';
 import { useSeen } from './seen';
 import { useTerminalTools } from './terminal-tools';
 import { useSidePanel } from './use-side-panel';
@@ -62,6 +63,22 @@ interface Live {
   readonly resize: (cols: number, rows: number) => void;
 }
 
+/** What is written to a box goes to the marks of its links too, and says that something is drawn. */
+function handleOf(marks: OutputMarks, screen: RefObject<TerminalHandle | null>, drawn: RefObject<boolean>): TerminalHandle {
+  return {
+    write: (data) => {
+      drawn.current = true;
+      marks.write(data);
+      screen.current?.write(data);
+    },
+    replay: (data) => {
+      drawn.current = true;
+      marks.replay(data);
+      screen.current?.replay(data);
+    },
+  };
+}
+
 /** Attaches the session's terminal for as long as the box shows it; `marks` reads what is written to it. */
 function useAttachment(sessionId: string, marks: OutputMarks, front: boolean): Live {
   const { link } = useShell();
@@ -71,18 +88,13 @@ function useAttachment(sessionId: string, marks: OutputMarks, front: boolean): L
   const [state, setState] = useState<AttachState>(WAITING);
   const [small, setSmall] = useState(false);
   const [round, setRound] = useState(0);
+  const drawn = useRef(false);
+  // One that ended while it was on no screen: what it wrote last, as the desktop keeps its terminal.
+  useKeptOutput(sessionId, state.phase === 'ended', (output) => {
+    if (!drawn.current) handleOf(marks, screen, drawn).replay(output);
+  });
   useEffect(() => {
-    const onScreen: TerminalHandle = {
-      write: (data) => {
-        marks.write(data);
-        screen.current?.write(data);
-      },
-      replay: (data) => {
-        marks.replay(data);
-        screen.current?.replay(data);
-      },
-    };
-    const made = createAttachment({ link, sessionId, screen: onScreen, onState: setState });
+    const made = createAttachment({ link, sessionId, screen: handleOf(marks, screen, drawn), onState: setState });
     attachment.current = made;
     setState(WAITING);
     if (size.current) made.resize(size.current.cols, size.current.rows);
@@ -121,9 +133,11 @@ export const launchedId = (answer: unknown): string | undefined => (typeof answe
 /** r resumes a session that ended, in the box that has the keyboard. */
 function useResume({ sessionId, focused, onResumed }: SessionTerminalProps, over: boolean, again: () => void): void {
   const { link, dialogs } = useShell();
+  const preferences = useContext(PreferencesContext);
   const resume = async (): Promise<void> => {
-    const resumed = launchedId(await act(link, 'launch-session', { mode: 'resume', sessionId }));
-    if (resumed && resumed !== sessionId) onResumed(resumed);
+    // One started here that never saved a message is started again, and comes back under a new id.
+    const resumed = await resumeSession(link, preferences, { sessionId });
+    if (resumed !== sessionId) onResumed(resumed);
     else again();
   };
   useKeys(focused && over, [{ key: 'r', label: 'resume', run: () => void resume().catch((error: unknown) => dialogs.notice(messageOf(error), 'error')) }]);

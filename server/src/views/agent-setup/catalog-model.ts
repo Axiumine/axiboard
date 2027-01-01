@@ -104,12 +104,11 @@ export function commandActions(entry: CommandDoc, { catalog: { target }, state }
   return [first, ok ? run : { ...run, disabled: reason }];
 }
 
-/** What is asked before an action: a command that ends or replaces something, or text that would answer a question. */
-export function commandQuestion(entry: CommandDoc, action: CommandAction['id'], state: CatalogSessionState): CommandQuestion | null {
-  if (action === 'run') {
-    const title = needsConfirm(entry);
-    return title ? { title, text: '', yes: 'Run', danger: true } : null;
-  }
-  if (action !== 'insert' || state !== 'attention') return null;
-  return { title: 'Insert anyway?', text: String(stateNotice(entry, state)), yes: 'Insert', danger: true };
+/**
+ * What is asked before an action: a command that ends or replaces something. What would answer a question of the session
+ * is held by the typing itself (ui/session-input.ts).
+ */
+export function commandQuestion(entry: CommandDoc, action: CommandAction['id']): CommandQuestion | null {
+  const title = action === 'run' ? needsConfirm(entry) : null;
+  return title ? { title, text: '', yes: 'Run', danger: true } : null;
 }

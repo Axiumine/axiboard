@@ -4,6 +4,7 @@
 // the buttons on each change.
 import { lineDiff } from '@axiboard/shared/git-line-diff';
 import type { PendingDiff } from '@axiboard/shared/ide-diffs';
+import type { Link } from '../../link/link';
 
 export interface Chunk {
   /** Where it starts in the old file, from 0, and how many of its lines it takes. */
@@ -45,4 +46,11 @@ export function composed({ oldContent, newContent }: PendingDiff, chunks: readon
   const text = parts.flat().join('\n');
   const ends = (toEnd ? newContent : oldContent).endsWith('\n');
   return text && ends ? `${text}\n` : text;
+}
+
+/** Answers with the text to take: as proposed is an accept, another an accept with it, none a reject. */
+export function answerDiff(link: Link, { sessionId, diffId, newContent }: PendingDiff, text: string | null): Promise<{ ok: boolean }> {
+  if (text === null) return link.request('mcp-diff-response', sessionId, diffId, 'reject');
+  if (text === newContent) return link.request('mcp-diff-response', sessionId, diffId, 'accept');
+  return link.request('mcp-diff-accept-edited', sessionId, diffId, text);
 }

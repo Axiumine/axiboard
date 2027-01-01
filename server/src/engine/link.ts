@@ -9,6 +9,7 @@ import { BrowserWindow } from '../electron/window';
 import { COMPUTER, type ComputerMethod, type ComputerParams, type ComputerResult } from '../link/computer-methods';
 import type { ComputerEvent, Link, LinkEvent } from '../link/link';
 import type { Desktop, LocalClientParts } from './desktop.cjs';
+import { createLastOutput } from './last-output';
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */
 const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-installers', 'import-installers']);
@@ -18,9 +19,13 @@ const BATCH_MS = 5;
 
 /**
  * The events only the computer hears that the interface shows: what the app says it is doing; a file an agent's IDE tool
- * or open_in_axiboard opened, shown beside the session's terminal; a session or a project's tab open_in_axiboard asks for.
+ * or open_in_axiboard opened, shown beside the session's terminal; a session or a project's tab open_in_axiboard asks for;
+ * a file on screen that was written to; a session that continues another one.
  */
-const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app']);
+const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app', 'file-changed', 'handoffs-changed']);
+
+/** What a second window does not hear: open_in_axiboard moves the first window alone, as it moves the desktop's main one. */
+const FIRST_WINDOW_ONLY: ReadonlySet<string> = new Set<ComputerEvent>(['open-in-app', 'place-folder-asked']);
 
 /** Those main.ts sends to the page of its window alone: read_axiboard asks what the user has in front. */
 const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-asked']);
@@ -32,10 +37,20 @@ export interface LinkParts extends Pick<LocalClientParts, 'api' | 'onClientClose
   log: { error: (...data: unknown[]) => void };
   /** Answers the next dialog for a file (electron/dialog.ts). */
   choosing: <T>(file: string, run: () => T) => T;
+  /** Of a second window (engine/window-server.ts): the bytes that wait to be read by it. */
+  buffered?: () => number;
+}
+
+/** The same calls by name, as they come over a socket: what they take and give is the caller's to say. */
+export interface RawCalls {
+  request: (method: string, params: unknown[]) => Promise<unknown>;
+  computer: (method: string, params: unknown[]) => Promise<unknown>;
+  methods: () => string[];
 }
 
 export interface LocalLink {
   link: Link;
+  raw: RawCalls;
   /** Lets go of the terminals and stops hearing the engine. */
   close: () => void;
 }
@@ -101,14 +116,15 @@ function listeners(log: LinkParts['log']) {
 }
 
 /** The computer, as the engine sees one client of it: terminal output comes to `send`. */
-function computerClient(name: string, emit: Emit) {
+function computerClient(name: string, emit: Emit, bufferedAmount: () => number) {
   return {
     device: { id: DESKTOP, name, publicKey: '', pairedAt: 0, lastSeenAt: null, takesSent: true },
     batchMs: BATCH_MS,
     send: (message: { event: string; args: unknown[] }) => {
       emit(message.event, message.args);
     },
-    bufferedAmount: () => 0,
+    // What is far behind is dropped and read anew (terminal-fanout.ts); the first window has nothing between.
+    bufferedAmount,
   };
 }
 
@@ -134,30 +150,40 @@ function callHandler({ getHandler, choosing }: LinkParts, method: string, params
   return choosing(file, () => handler.fn({}));
 }
 
-function calls(parts: LinkParts, client: unknown): Pick<Link, 'request' | 'computer' | 'has'> {
+function rawCalls(parts: LinkParts, client: unknown): RawCalls {
   const { api } = parts;
+  return {
+    request: async (method, params) => {
+      const answer = await api.call(method, params, client);
+      if ('error' in answer) throw new Error(answer.error);
+      return answer.result;
+    },
+    computer: async (method, params) => await callHandler(parts, method, params),
+    methods: () => api.capabilities(),
+  };
+}
+
+function calls(raw: RawCalls): Pick<Link, 'request' | 'computer' | 'has'> {
   let methods: Set<string> | null = null;
   return {
     request: async <M extends RemoteMethod>(method: M, ...params: Params<M>): Promise<Result<M>> => {
-      const answer = await api.call(method, overTheWire(params), client);
-      if ('error' in answer) throw new Error(answer.error);
-      return overTheWire<Result<M>>(answer.result);
+      return overTheWire<Result<M>>(await raw.request(method, overTheWire<unknown[]>(params)));
     },
     computer: async <M extends ComputerMethod>(method: M, ...params: ComputerParams<M>): Promise<ComputerResult<M>> => {
-      return overTheWire<ComputerResult<M>>(await callHandler(parts, method, overTheWire<unknown[]>(params)));
+      return overTheWire<ComputerResult<M>>(await raw.computer(method, overTheWire<unknown[]>(params)));
     },
     has: (method) => {
-      methods ??= new Set(api.capabilities());
+      methods ??= new Set(raw.methods());
       return methods.has(method);
     },
   };
 }
 
 /** Hears what main.ts sends to its window's page, which here is the stand-in's (electron/window.ts). */
-function hearPages(emit: Emit): () => void {
+function hearPages(emit: Emit, isHeard: (channel: string) => boolean): () => void {
   const pages = BrowserWindow.getAllWindows().map((window) => window.webContents);
   const heard = (channel: string, args: unknown[]): void => {
-    if (PAGE_EVENTS.has(channel)) emit(channel, overTheWire<unknown[]>(args));
+    if (PAGE_EVENTS.has(channel) && isHeard(channel)) emit(channel, overTheWire<unknown[]>(args));
   };
   for (const page of pages) page.on('sent', heard);
   return () => {
@@ -166,25 +192,29 @@ function hearPages(emit: Emit): () => void {
 }
 
 export function createLink(parts: LinkParts): LocalLink {
-  const { api, addSink, forPhones, onClientClosed, desktopName, log } = parts;
+  const { api, addSink, forPhones, onClientClosed, desktopName, log, buffered } = parts;
   const { emit, add } = listeners(log);
-  const client = computerClient(desktopName, emit);
+  const client = computerClient(desktopName, emit, buffered ?? (() => 0));
   const projects = projectsChanged(emit);
+  const isHeard = (channel: string): boolean => !buffered || !FIRST_WINDOW_ONLY.has(channel);
+  const lastOutput = createLastOutput((sessionId, output) => emit('session-last-output', [sessionId, output]));
   const removeSink = addSink((channel, args) => {
+    lastOutput(channel, args);
     if (COMPUTER_EVENTS.has(channel)) {
-      emit(channel, overTheWire<unknown[]>(args));
+      if (isHeard(channel)) emit(channel, overTheWire<unknown[]>(args));
       return;
     }
     if (!api.forwardsEvent(channel)) return;
     if (channel === 'projects-changed') projects.push(args[0]);
     else emit(channel, overTheWire<unknown[]>(forPhones(channel, args)));
   });
-  const stopPages = hearPages(emit);
+  const stopPages = hearPages(emit, isHeard);
   const close = (): void => {
     removeSink();
     stopPages();
     projects.stop();
     onClientClosed(client);
   };
-  return { link: { ...calls(parts, client), onEvent: add }, close };
+  const raw = rawCalls(parts, client);
+  return { link: { ...calls(raw), onEvent: add }, raw, close };
 }

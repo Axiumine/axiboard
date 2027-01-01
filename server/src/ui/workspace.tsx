@@ -95,6 +95,7 @@ function SideColumn({ data, places, shell, side, size, narrow }: Body & { readon
           columns={width}
           view={side.view}
           onFold={side.fold}
+          onOlder={side.older}
           onOpen={(row) => {
             places.open(row.viewId, row.target);
             shell.setArea('main');

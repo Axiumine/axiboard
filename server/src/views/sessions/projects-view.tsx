@@ -1,17 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Projects list: Enter opens a project's sessions, "." its menu, "n" makes a new one.
+// The Projects list: Enter opens a project's sessions, "." its menu, "n" makes a new one, "f" searches them and their
+// sessions.
 import type { Project, ProjectPlan } from '@axiboard/shared/remote/dto';
 import { useState, type ReactNode } from 'react';
+import { useOpenMenu } from '../../ui/command-registry';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
+import { SearchField } from '../../ui/search-field';
 import { useNow } from '../attempt';
+import { isRunning } from './list-model';
+import { listRow } from './list-rows';
 import { newProject } from './new-project';
 import { openProjectMenu } from './project-menu';
 import { movedStarred, projectListRow, projectRows, type ProjectFacts, type ProjectRowItem } from './projects-model';
-import { change, type Deps } from './session-actions';
+import { useProjectsSearch, type ProjectsSearch, type SearchedRow } from './projects-search';
+import { change, openSession, type Deps } from './session-actions';
 
 /** The plan and todos of every project that is not done, for the numbers on its row. */
 function usePlans(projects: readonly Project[]): ProjectFacts['plans'] {
@@ -44,28 +50,61 @@ function orderKeys(deps: Deps, rows: readonly ProjectRowItem[], id: string): Key
   });
 }
 
-function emptyText(loading: boolean): string {
-  return loading ? 'Loading…' : 'No projects yet: press n to make one';
+function emptyText(loading: boolean, searching: boolean): string {
+  if (loading) return 'Loading…';
+  return searching ? 'Nothing found' : 'No projects yet: press n to make one';
+}
+
+interface RowActions {
+  readonly enter: (row: SearchedRow) => void;
+  readonly menu: (row: SearchedRow) => void;
+}
+
+function useRowActions({ deps, open }: ReturnType<typeof useMenu>, search: ProjectsSearch): RowActions {
+  const openMenu = useOpenMenu();
+  return {
+    enter: (row) => {
+      if (row.kind === 'project') deps.navigation.open('sessions.project', { projectId: row.project.id });
+      else if (row.kind === 'found') openSession(deps, row.session, (id) => isRunning(search.facts, id));
+    },
+    menu: (row) => {
+      if (row.kind === 'project') void open(row.project);
+      else if (row.kind === 'found') openMenu({ sessionId: row.session.sessionId });
+    },
+  };
 }
 
 export function ProjectsView({ focused }: ViewProps): ReactNode {
-  const { deps, store, open } = useMenu();
+  const project = useMenu();
+  const { deps, store } = project;
   const plans = usePlans(store.projects);
+  const search = useProjectsSearch(store.projects, deps);
+  const actions = useRowActions(project, search);
   const now = useNow();
   const facts: ProjectFacts = { live: store.live, notices: store.notices, plans, now };
-  const rows = projectRows(store.projects, facts);
-  const [selected, setSelected] = useState<ProjectRowItem | null>(null);
-  const current = rows.find((row) => row.key === selected?.key);
-  const keys: KeyBinding[] = [{ key: 'n', label: 'new project', run: () => void newProject(deps) }];
-  if (current?.kind === 'project') keys.push({ key: '.', label: 'menu', run: () => void open(current.project) }, ...orderKeys(deps, rows, current.project.id));
-  useKeys(focused, keys);
-  const enter = (row: ProjectRowItem): void => {
-    if (row.kind === 'project') deps.navigation.open('sessions.project', { projectId: row.project.id });
-  };
+  const listed = projectRows(store.projects, facts);
+  const rows = search.rows ?? listed;
+  const [selected, setSelected] = useState<string | null>(null);
+  const current = rows.find((row) => row.key === selected);
+  const listFocused = focused && !search.search.typing;
+  const keys: KeyBinding[] = [{ key: 'n', label: 'new project', run: () => void newProject(deps) }, { key: 'f', label: 'search', run: search.search.open }, ...search.keys(current)];
+  if (current && current.kind !== 'group') keys.push({ key: '.', label: 'menu', run: () => actions.menu(current) });
+  if (current?.kind === 'project' && !search.rows) keys.push(...orderKeys(deps, listed, current.project.id));
+  useKeys(listFocused, keys);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      {search.search.typing ? <SearchField query={search.search.text} where={search.where} focused={focused} onType={search.search.type} onKeep={search.search.keep} onEnd={search.search.end} onWhere={search.chooseWhere} /> : null}
       {store.error ? <Message text={`Error: ${store.error}`} tone="danger" /> : null}
-      <List items={rows} keyOf={(row) => row.key} row={(row) => projectListRow(row, facts)} focused={focused} onSelect={setSelected} onOpen={enter} filterable empty={emptyText(store.loading)} />
+      <List
+        items={rows}
+        keyOf={(row) => row.key}
+        row={(row) => (row.kind === 'found' ? listRow({ kind: 'earlier', key: row.key, session: row.session }, search.facts, now) : projectListRow(row, facts))}
+        focused={listFocused}
+        onSelect={(row) => setSelected(row.key)}
+        onOpen={actions.enter}
+        filterable
+        empty={emptyText(store.loading, !!search.rows)}
+      />
     </box>
   );
 }

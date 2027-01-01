@@ -21,6 +21,8 @@ export interface HeaderFacts {
   readonly project: string | undefined;
   readonly branch: string | undefined;
   readonly context: ContextUsage | undefined;
+  /** What is offered at the limit of its CLI, once that is reached. */
+  readonly limit?: string | undefined;
 }
 
 /** The name is cut to this before anything else goes, then takes what room is left. */
@@ -46,6 +48,8 @@ function contextParts(usage: ContextUsage | undefined): Part[] {
 
 const optional = (id: string, text: string | undefined, keep: number): Part[] => (text ? [{ id, text, short: cut(text, SHORT_ROOM), keep, tone: 'muted' }] : []);
 
+const limitParts = (limit: string | undefined): Part[] => (limit ? [{ id: 'limit', text: `! ${limit}`, short: '! limit', keep: 96, tone: 'warning' }] : []);
+
 function partsOf(facts: HeaderFacts): Part[] {
   const { mark, tone, words, agent, name, cli, project, branch, context } = facts;
   return [
@@ -55,6 +59,7 @@ function partsOf(facts: HeaderFacts): Part[] {
     ...contextParts(context),
     ...optional('project', project, 40),
     ...optional('branch', branch ? `⎇ ${branch}` : undefined, 35),
+    ...limitParts(facts.limit),
     { id: 'state', text: `${mark} ${words}`, short: mark, keep: 95, tone },
   ];
 }

@@ -34,10 +34,14 @@ async function menu(screen: Overview, title: string, id: string): Promise<void> 
   await answer(screen, id);
 }
 
-async function search(screen: Overview, query: string): Promise<void> {
+/** Writes the query over the one the field has, and keeps it. */
+async function search(screen: Overview, query: string, was = ''): Promise<void> {
   await screen.command('cards-search');
-  await answer(screen, query);
-  if (query) await answer(screen, 'titles');
+  if (query !== was) {
+    for (let at = 0; at < was.length; at += 1) await screen.press('backspace');
+    if (query) await screen.type(query);
+  }
+  await screen.press('return');
 }
 
 /** Used a minute ago: it stands after the two open sessions of the demo. */
@@ -133,13 +137,13 @@ test('the menu of a card asks to restart it, leaves it out of a search that keep
   await answer(screen, false);
   assert.deepEqual(screen.link.callsOf('stop-session'), []);
   await screen.command('cards-search');
-  await answer(screen, null);
+  await screen.press('escape');
   await search(screen, 'the');
   await menu(screen, 'Add the tide table', 'leave-out');
   assert.match(await screen.frame(), /Search "the": 1 result .*\[Restore 1 left out\]/);
-  await search(screen, 'the');
+  await search(screen, 'the', 'the');
   assert.match(await screen.frame(), /\[Restore 1 left out\]/);
-  await search(screen, '');
+  await search(screen, '', 'the');
   assert.doesNotMatch(await screen.frame(), /Restore|Search "/);
   await exit(screen, 's2', 1);
   await menu(screen, 'Fix the map zoom', 'dismiss');

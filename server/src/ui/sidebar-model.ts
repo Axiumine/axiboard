@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The rows of the side bar: Axiboard itself, what waits for the user, each project with its sessions.
+// The rows of the side bar: Axiboard itself, what waits for the user, each project with its sessions in their groups, and
+// the sessions of no project under their folders.
+import { unreadText } from '@axiboard/shared/notifications-model';
 import { compareByRank } from '@axiboard/shared/pinned-order';
+import { truncateRenderItems } from '@axiboard/shared/session-cards-order';
 import { launchIndex } from '@axiboard/shared/session-launches';
-import { cliLabel, rowState, sessionTitle, type RowState, type Session } from '@axiboard/shared/session-rows';
+import { cliLabel, rowState, sessionTitle, shortProjectPath, type RowState, type Session } from '@axiboard/shared/session-rows';
 import { quietShort } from '@axiboard/shared/session-quiet-text';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { ViewTarget } from './contract';
 import type { LiveSessions } from './live-sessions';
+import { modifiedOf, rowGroups, type GroupFacts } from './sidebar-groups';
 import { marksOf, PLAIN_VIEW, type RowMarks, type SidebarView } from './sidebar-marks';
 import type { Tone } from './tone';
 
@@ -17,12 +21,25 @@ export interface SidebarRow extends RowMarks {
   readonly detail?: string | undefined;
   /** The detail only names the CLI: the first to go where a row is narrow. */
   readonly bare?: boolean | undefined;
+  /** "12 msgs", said where a row is wide. */
+  readonly messages?: string | undefined;
   readonly mark?: string | undefined;
   readonly tone?: Tone | undefined;
   readonly indent: number;
   readonly target: ViewTarget;
   /** The view it opens, when it is not the one of its scope. */
   readonly viewId?: string | undefined;
+  /** The heading of a group: the cursor passes over it. */
+  readonly heading?: boolean | undefined;
+  /** What left and right fold: a project's id, 'others', a folder's key. */
+  readonly fold?: string | undefined;
+  readonly folded?: boolean | undefined;
+  /** Enter folds it, or shows what is older, instead of going somewhere. */
+  readonly enter?: 'fold' | 'older' | undefined;
+  /** The head whose older sessions "+ N older" shows. */
+  readonly head?: string | undefined;
+  /** One of the pinned of its project, which shift and an arrow move. */
+  readonly pinned?: boolean | undefined;
 }
 
 /**
@@ -38,11 +55,6 @@ export const STATE_MARKS: Readonly<Record<RowState, { mark: string; tone: Tone; 
   idle: { mark: '·', tone: 'muted', words: '' },
 };
 
-/** The sessions of a project shown beside those at work or waiting. */
-export const RECENT_SESSIONS = 5;
-
-const modifiedOf = (session: Session): number => Date.parse(session.modified ?? session.created ?? '') || 0;
-
 export const stateOfSession = (session: Session, data: Pick<LiveSessions, 'live' | 'notices'>): RowState => rowState(session.sessionId, data.live[session.sessionId], data.notices);
 
 /** A session whose program runs. */
@@ -53,18 +65,6 @@ export function isOpen(data: Pick<LiveSessions, 'live'>, sessionId: string): boo
 
 /** Rows that must stay listed: the cursor's and the one of the place on screen. */
 export type Kept = ReadonlySet<string>;
-
-/**
- * The sessions the side bar shows of a group: those open or unread, then the last ones used, then any that must stay:
- * a row under the cursor must not leave as the others are ordered anew, or the cursor, and Enter, would be on another.
- */
-export function shownSessions(sessions: readonly Session[], data: Pick<LiveSessions, 'live' | 'notices'>, kept: Kept = new Set()): Session[] {
-  const newest = [...sessions].sort((a, b) => modifiedOf(b) - modifiedOf(a));
-  const open = newest.filter((session) => stateOfSession(session, data) !== 'idle');
-  const rest = newest.filter((session) => !open.includes(session)).slice(0, Math.max(0, RECENT_SESSIONS - open.length));
-  const shown = [...open, ...rest];
-  return [...shown, ...newest.filter((session) => kept.has(`session:${session.sessionId}`) && !shown.includes(session))];
-}
 
 /** That it went quiet, as on the desktop's row; else who runs it. */
 function detailOf(session: Session, data: LiveSessions): string {
@@ -84,69 +84,173 @@ interface Facts {
   readonly launches: ReturnType<typeof launchIndex>;
 }
 
-function sessionRow(session: Session, { data, view, project, launches }: Facts): SidebarRow {
-  const state = STATE_MARKS[stateOfSession(session, data)];
+/** What the rows under a head go by. */
+interface Head {
+  /** The key of the head's row. */
+  readonly key: string;
+  /** What left and right fold from a row under it. */
+  readonly fold: string;
+  readonly target: ViewTarget;
+}
+
+/** The marks beside the name, from what is known of the session. */
+function rowMarks(session: Session, { data, view, project, launches }: Facts): RowMarks {
+  const id = session.sessionId;
   // The context is of a program that runs: an ended one has none to show.
-  const context = isOpen(data, session.sessionId) ? data.live[session.sessionId]?.context : undefined;
+  const context = isOpen(data, id) ? data.live[id]?.context : undefined;
+  return marksOf(session, { context, root: project?.root, branches: view.branches, launches, pulls: view.pulls[id] ?? [], conflicted: !!view.conflicts[id]?.length, continued: view.continued.has(id) });
+}
+
+function sessionRow(session: Session, head: Head, facts: Facts): SidebarRow {
+  const { data, view, project } = facts;
+  const id = session.sessionId;
+  const state = STATE_MARKS[stateOfSession(session, data)];
+  const messages = view.messages && session.messageCount ? `${session.messageCount} msgs` : undefined;
   return {
-    key: `session:${session.sessionId}`,
+    key: `session:${id}`,
     title: sessionTitle(session),
     detail: detailOf(session, data),
-    bare: !session.agentName && !data.live[session.sessionId]?.quiet,
+    bare: !session.agentName && !data.live[id]?.quiet,
+    messages,
     mark: state.mark,
     tone: state.tone,
     indent: 2,
-    ...marksOf(session, { context, root: project?.root, branches: view.branches, launches }),
-    target: { sessionId: session.sessionId, folder: session.projectPath, ...(project ? { projectId: project.id } : {}) },
+    fold: head.fold,
+    ...rowMarks(session, facts),
+    target: { sessionId: id, folder: session.projectPath, ...(project ? { projectId: project.id } : {}) },
   };
 }
+
+const DAY_MS = 86_400_000;
+
+/** The latest used first; those with no date, which are new, stay as they came, first. */
+const newestFirst = (sessions: readonly Session[], now = Date.now()): Session[] => sessions.toSorted((a, b) => modifiedOf(b, now) - modifiedOf(a, now));
 
 const byPinRank = compareByRank(
   (session: Session) => session.pinRank,
-  (a, b) => modifiedOf(b) - modifiedOf(a),
+  (a, b) => modifiedOf(b, 0) - modifiedOf(a, 0),
 );
 
-/** The rows under a head: the pinned ones, then those at work and the last used, then those set aside until later. */
-function groupRows(sessions: readonly Session[], head: SidebarRow, facts: Facts): SidebarRow[] {
-  const { data, kept, view } = facts;
-  const aside = sessions.filter((session) => view.later.has(session.sessionId));
-  const rest = sessions.filter((session) => !view.later.has(session.sessionId));
-  const pinned = rest.filter((session) => session.starred).sort(byPinRank);
-  const others = view.order(
-    shownSessions(
-      rest.filter((session) => !session.starred),
-      data,
-      kept,
-    ),
-  );
-  const row = (session: Session): SidebarRow => sessionRow(session, facts);
-  const rows = [...pinned, ...others].map(row);
-  if (!aside.length) return rows;
-  const later: SidebarRow = { key: `later:${head.key}`, title: `Later (${aside.length})`, tone: 'muted', indent: 2, target: head.target };
-  return [...rows, later, ...view.order(aside).map(row)];
+/**
+ * Those open or unread always show, the others fill "Max Visible Sessions" and must be newer than "Session Max Age"; the
+ * rest wait behind "+ N older". Where nothing is that new, the latest ones show all the same, as many as the setting
+ * says: never every one. The one the cursor is on shows beside them: what the others show does not change as it moves.
+ */
+function cut(sessions: readonly Session[], { data, kept, view }: Facts): { shown: Session[]; older: Session[] } {
+  const now = Date.now();
+  const items = newestFirst(sessions, now).map((session) => ({ sortTime: modifiedOf(session, now), pinned: false, running: stateOfSession(session, data) !== 'idle', element: { id: session.sessionId }, session }));
+  const since = now - view.limits.maxAgeDays * DAY_MS;
+  const recent = items.some((item) => item.running || item.sortTime >= since);
+  const limits = recent ? view.limits : { ...view.limits, maxAgeDays: Number.POSITIVE_INFINITY };
+  const { visible, older } = truncateRenderItems(items, { showAll: false, now, ...limits });
+  const stays = ({ element }: { element: { id: string } }): boolean => kept.has(`session:${element.id}`);
+  return { shown: [...visible, ...older.filter(stays)].map((item) => item.session), older: older.filter((item) => !stays(item)).map((item) => item.session) };
 }
 
-/** "1 waiting ▶2": how many wait for the user, and how many run. */
-function countsOf(sessions: readonly Session[], data: LiveSessions): { waiting: number; text: string | undefined } {
+const heading = (head: Head, key: string, title: string): SidebarRow => ({ key: `head:${head.key}:${key}`, title, tone: 'muted', indent: 1, heading: true, fold: head.fold, target: head.target });
+
+const groupFacts = ({ data, view, project, launches }: Facts): GroupFacts => ({ stateOf: (session) => stateOfSession(session, data), isOpen: (session) => isOpen(data, session.sessionId), pulls: view.pulls, launches, tracks: project?.tracks ?? [] });
+
+/**
+ * The rows of some sessions: under their groups' headings in a project, plain under a folder. `part` tells the headings
+ * of the older ones from those over them, which have the same groups.
+ */
+function grouped(sessions: readonly Session[], head: Head, facts: Facts, part = ''): SidebarRow[] {
+  const row = (session: Session): SidebarRow => sessionRow(session, head, facts);
+  if (!facts.project) return sessions.map(row);
+  return rowGroups(sessions, facts.view.group, groupFacts(facts)).flatMap((group) => [heading(head, `${part}${group.key}`, group.title), ...group.sessions.map(row)]);
+}
+
+/** "+ N older", and once pressed the older ones under it. */
+function olderRows(older: readonly Session[], head: Head, facts: Facts): SidebarRow[] {
+  if (!older.length) return [];
+  const open = facts.view.older.has(head.key);
+  const ids = older.filter((session) => !session.archived).map((session) => session.sessionId);
+  const title = open ? '- hide older' : `+ ${older.length} older`;
+  const row: SidebarRow = { key: `older:${head.key}`, title, tone: 'muted', indent: 2, fold: head.fold, enter: 'older', head: head.key, target: { ...head.target, focusOn: { older: ids.join('\n') } } };
+  return open ? [row, ...grouped(older, head, facts, 'older:')] : [row];
+}
+
+/** A project's pinned sessions come first, under their own heading. */
+function pinnedRows(pinned: readonly Session[], head: Head, facts: Facts): SidebarRow[] {
+  const rows = pinned.map((session): SidebarRow => ({ ...sessionRow(session, head, facts), pinned: true }));
+  return facts.project && rows.length ? [heading(head, 'pinned', 'Pinned'), ...rows] : rows;
+}
+
+/** Those set aside until later, after the others. */
+function laterRows(aside: readonly Session[], head: Head, facts: Facts): SidebarRow[] {
+  if (!aside.length) return [];
+  const later: SidebarRow = { key: `later:${head.key}`, title: `Later (${aside.length})`, tone: 'muted', indent: 2, fold: head.fold, target: head.target };
+  return [later, ...facts.view.order(aside).map((session) => sessionRow(session, head, facts))];
+}
+
+/** The rows under a head: the pinned ones, then the others in their groups, "+ N older", and those set aside. */
+function groupRows(sessions: readonly Session[], head: Head, facts: Facts): SidebarRow[] {
+  const { view } = facts;
+  const aside = sessions.filter((session) => view.later.has(session.sessionId));
+  const rest = sessions.filter((session) => !view.later.has(session.sessionId));
+  const pinned = rest.filter((session) => session.starred).toSorted(byPinRank);
+  const { shown, older } = cut(
+    rest.filter((session) => !session.starred),
+    facts,
+  );
+  return [...pinnedRows(pinned, head, facts), ...grouped(view.order(shown), head, facts), ...olderRows(view.order(older), head, facts), ...laterRows(aside, head, facts)];
+}
+
+/** "1 waiting ▶2 ◷1": how many wait for the user, how many run, and the scheduled tasks. */
+function countsOf(sessions: readonly Session[], data: LiveSessions, schedules: number): { waiting: number; text: string | undefined } {
   const waiting = sessions.filter((session) => stateOfSession(session, data) === 'attention').length;
   const running = sessions.filter((session) => isOpen(data, session.sessionId)).length;
-  const text = [waiting ? `${waiting} waiting` : '', running ? `▶${running}` : ''].filter(Boolean).join(' ');
+  const text = [waiting ? `${waiting} waiting` : '', running ? `▶${running}` : '', schedules ? `◷${schedules}` : ''].filter(Boolean).join(' ');
   return { waiting, text: text || undefined };
 }
 
+const foldMark = (folded: boolean): string => (folded ? '▹' : '▸');
+
 function projectRows(project: Project, sessions: readonly Session[], facts: Facts): SidebarRow[] {
-  const { waiting, text } = countsOf(sessions, facts.data);
+  const { waiting, text } = countsOf(sessions, facts.data, project.schedules.filter((schedule) => schedule.enabled).length);
   const folded = facts.view.folded.has(project.id);
-  const head: SidebarRow = {
-    key: `project:${project.id}`,
-    title: project.name,
-    detail: text,
-    mark: folded ? '▹' : '▸',
-    tone: waiting ? 'warning' : 'accent',
-    indent: 0,
-    target: { projectId: project.id, folder: project.root },
-  };
-  return folded ? [head] : [head, ...groupRows(sessions, head, facts)];
+  const target = { projectId: project.id, folder: project.root };
+  const head: SidebarRow = { key: `project:${project.id}`, title: project.name, detail: text, mark: foldMark(folded), tone: waiting ? 'warning' : 'accent', indent: 0, fold: project.id, folded, target };
+  return folded ? [head] : [head, ...groupRows(sessions, { key: head.key, fold: project.id, target }, facts)];
+}
+
+/** A folder is folded when the user folded it, or, until opened, when nothing runs in it and it was not used lately. */
+function isFolderFolded(key: string, sessions: readonly Session[], { data, view }: Facts): boolean {
+  if (view.folded.has(key)) return true;
+  if (view.folded.has(`+${key}`)) return false;
+  const since = Date.now() - view.limits.maxAgeDays * DAY_MS;
+  return !sessions.some((session) => isOpen(data, session.sessionId) || modifiedOf(session) >= since);
+}
+
+/** The sessions of no project in one folder, those set aside apart, under its name. */
+function folderRows(path: string, sessions: readonly Session[], facts: Facts): SidebarRow[] {
+  const key = `folder:${path}`;
+  const { waiting, text } = countsOf(sessions, facts.data, facts.view.schedules.get(path) ?? 0);
+  const folded = isFolderFolded(key, sessions, facts);
+  const target = { folder: path };
+  const head: SidebarRow = { key, title: shortProjectPath(path), detail: text, mark: foldMark(folded), tone: waiting ? 'warning' : 'muted', indent: 1, fold: key, folded, enter: 'fold', target };
+  return folded ? [head] : [head, ...groupRows(sessions, { key, fold: key, target }, facts)];
+}
+
+/** "Other sessions": their folders, the latest used first, and those set aside after them all. */
+function otherRows(sessions: readonly Session[], facts: Facts): SidebarRow[] {
+  if (!sessions.length) return [];
+  const folded = facts.view.folded.has('others');
+  const head: SidebarRow = { key: 'others', title: 'Other sessions', mark: foldMark(folded), tone: 'muted', indent: 0, fold: 'others', folded, enter: 'fold', target: {} };
+  if (folded) return [head];
+  const newest = newestFirst(sessions);
+  const listed = newest.filter((session) => !facts.view.later.has(session.sessionId));
+  const folders = [...new Set(listed.map((session) => session.projectPath))];
+  const rows = folders.flatMap((path) =>
+    folderRows(
+      path,
+      listed.filter((session) => session.projectPath === path),
+      facts,
+    ),
+  );
+  const aside = newest.filter((session) => facts.view.later.has(session.sessionId));
+  return [head, ...rows, ...laterRows(aside, { key: head.key, fold: 'others', target: {} }, facts)];
 }
 
 /** Every session once, though get-projects may list it under two folders. */
@@ -165,7 +269,7 @@ function headRows(data: LiveSessions, { view, block }: { view: SidebarView; bloc
   if (!block.length && data.confirmations.length) {
     rows.push({ key: 'confirmations', title: 'Questions to answer', detail: String(data.confirmations.length), mark: '!', tone: 'warning', indent: 0, target: {}, viewId: 'alerts.questions' });
   }
-  if (view.unread) rows.push({ key: 'notifications', title: 'Notifications', detail: `${view.unread} unread`, mark: '◆', tone: 'info', indent: 0, target: {}, viewId: 'alerts.notifications' });
+  if (view.unread) rows.push({ key: 'notifications', title: 'Notifications', detail: `${unreadText(view.unread)} unread`, mark: '◆', tone: 'info', indent: 0, target: {}, viewId: 'alerts.notifications' });
   return rows;
 }
 
@@ -179,10 +283,8 @@ export function sidebarRows(data: LiveSessions, kept: Kept = new Set(), block: r
     const own = sessions.filter((session) => session.projectId === project.id);
     rows.push(...projectRows(project, own, { ...facts, project }));
   }
-  const head: SidebarRow = { key: 'others', title: 'Other sessions', mark: '▸', tone: 'muted', indent: 0, target: {} };
   const others = sessions.filter((session) => !session.projectId || !known.has(session.projectId));
-  const under = groupRows(others, head, { ...facts, project: undefined });
-  return under.length ? [...rows, head, ...under] : rows;
+  return [...rows, ...otherRows(others, { ...facts, project: undefined })];
 }
 
 /** The row of the place on screen. */

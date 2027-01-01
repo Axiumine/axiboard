@@ -20,6 +20,8 @@ export interface CursorOptions<T> {
   /** Enter, or a click on the selected item. */
   readonly onOpen?: ((item: T) => void) | undefined;
   readonly filterable?: boolean | undefined;
+  /** A row the cursor passes over, as a heading. */
+  readonly skips?: ((item: T) => boolean) | undefined;
 }
 
 export interface Cursor<T> {
@@ -45,11 +47,25 @@ interface Held {
   readonly key: string | null;
 }
 
+const nothing = (): boolean => false;
+
+/** The row at `at`, or the next one the cursor may be on going `step`, else the nearest the other way. */
+function landing<T>(shown: readonly T[], at: number, step: number, skips: (item: T) => boolean): number {
+  const free = (index: number): boolean => {
+    const item = shown[index];
+    return item !== undefined && !skips(item);
+  };
+  for (const way of [step, -step]) {
+    for (let index = at; index >= 0 && index < shown.length; index += way) if (free(index)) return index;
+  }
+  return at;
+}
+
 /** Where the cursor is: on the selected key, else on the item it held, else where it was. */
-function findCursor<T>(shown: readonly T[], keyOf: (item: T) => string, { selected, held }: { selected: string | null | undefined; held: Held }): Held {
+function findCursor<T>(shown: readonly T[], keyOf: (item: T) => string, { selected, held, skips }: { selected: string | null | undefined; held: Held; skips: (item: T) => boolean }): Held {
   const at = (key: string | null | undefined): number => (key === null || key === undefined ? -1 : shown.findIndex((item) => keyOf(item) === key));
   const found = [at(selected), at(held.key)].find((index) => index >= 0);
-  const index = found ?? within(held.index, shown.length);
+  const index = landing(shown, found ?? within(held.index, shown.length), 1, skips);
   const item = shown[index];
   return { index, key: item === undefined ? held.key : keyOf(item) };
 }
@@ -102,16 +118,25 @@ function useFilterClaims({ focused, filtering, filter }: { focused: boolean; fil
   useHoldsEscape(focused && (filtering || filter !== ''));
 }
 
+/** The filter over the items: what it leaves, its text, and whether it is being written. */
+function useFilter<T>(items: readonly T[], textOf: (item: T) => string) {
+  const [filter, setFilter] = useState('');
+  const [filtering, setFiltering] = useState(false);
+  const toFilter = (on: boolean): void => {
+    setFiltering(on);
+    if (!on) setFilter('');
+  };
+  return { shown: filterItems(items, filter, textOf), filter, setFilter, filtering, toFilter };
+}
+
 export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
-  const { items, keyOf, textOf, focused, onSelect, onOpen, filterable } = options;
+  const { items, keyOf, textOf, focused, onSelect, onOpen, filterable, skips = nothing } = options;
   const held = useRef<Held>({ index: 0, key: null });
   // A move is kept in the ref above: the state only draws the list again.
   const [, setMoved] = useState<Held>(held.current);
-  const [filter, setFilter] = useState('');
-  const [filtering, setFiltering] = useState(false);
+  const { shown, filter, setFilter, filtering, toFilter } = useFilter(items, textOf);
   const [height, setHeight] = useState(100);
-  const shown = filterItems(items, filter, textOf);
-  held.current = findCursor(shown, keyOf, { selected: options.selected, held: held.current });
+  held.current = findCursor(shown, keyOf, { selected: options.selected, held: held.current, skips });
   const { index } = held.current;
   const top = useScroll(index, height, shown.length);
   const item = shown[index];
@@ -119,16 +144,13 @@ export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
   const said = useSelection(item, itemKey, onSelect);
   useFilterClaims({ focused, filtering, filter });
   const to = (next: number): void => {
-    const found = shown[within(next, shown.length)];
+    const at = landing(shown, within(next, shown.length), next < index ? -1 : 1, skips);
+    const found = shown[at];
     if (found === undefined) return;
-    held.current = { index: within(next, shown.length), key: keyOf(found) };
+    held.current = { index: at, key: keyOf(found) };
     setMoved(held.current);
     // A view that keeps the selection itself hears the move, and answers with `selected`.
     if (options.selected !== undefined && keyOf(found) !== itemKey) said(found, keyOf(found));
-  };
-  const toFilter = (on: boolean): void => {
-    setFiltering(on);
-    if (!on) setFilter('');
   };
   const cursor: Cursor<T> = {
     shown,
@@ -139,9 +161,11 @@ export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
     to,
     move: (by) => to(index + by),
     click: (at, open) => {
-      to(at);
       const found = shown[at];
-      if (found !== undefined && (open || at === index)) onOpen?.(found);
+      // A heading takes no cursor, and opens nothing.
+      if (found === undefined || skips(found)) return;
+      to(at);
+      if (open || at === index) onOpen?.(found);
     },
     filter,
     setFilter,

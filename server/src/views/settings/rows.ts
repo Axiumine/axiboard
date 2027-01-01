@@ -11,8 +11,8 @@ import { sectionsOf, type CatalogTab, type SettingsTabKey } from './sections';
 /** Where the shared words speak of the window: a terminal tells of no click (ui/alerts.ts). */
 const HELP_HERE: Readonly<Record<string, string>> = {
   desktopNotifications: 'Ask your terminal for a notification, and ring its bell, when you are not looking at the session.',
-  visibleSessionCount: 'In the Session Overview and the Cards, show up to this many closed sessions of a group before "+ N older".',
-  sessionMaxAgeDays: 'In the Session Overview and the Cards, closed sessions older than this are behind "+ N older".',
+  visibleSessionCount: 'In the side bar, the Sessions list, the Session Overview and the Cards, show up to this many closed sessions of a group before "+ N older".',
+  sessionMaxAgeDays: 'In the side bar, the Sessions list, the Session Overview and the Cards, closed sessions older than this are behind "+ N older".',
   notificationsNumber: 'Show the unread notifications, and how many, in the side bar.',
 };
 

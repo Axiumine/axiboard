@@ -2,11 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The state of the "improve a prompt" view and its keys: the text, the step of the run, and writing it into the session.
 import { useRef, useState } from 'react';
-import { paste } from '@axiboard/shared/chat/answer-keys';
 import { canUndo } from '@axiboard/shared/prompt-improver-button';
 import type { ImproveStep } from '@axiboard/shared/prompt-improver-button';
 import type { PromptImproverSettings } from '@axiboard/shared/prompt-improver-model';
-import { act } from '../../ui/act';
+import { insertText } from '../../ui/session-input';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { useRun } from '../knowledge/use-actions';
@@ -51,10 +50,10 @@ export function useRunView({ sessionId, runtime, settings, focused }: Asked): Ru
   const [writing, setWriting] = useState(true);
   const run = useRun();
   const start = (): void => run(() => improve({ link, dialogs, sessionId, runtime, settings, now: field.now, step: setStep, replace: field.replace }));
+  // A session that asks something holds the text: it stays in the field.
   const send = (): void =>
     run(async () => {
-      await act(link, 'terminal-input', sessionId, paste(field.now()));
-      dialogs.notice('Written into the session. Nothing is sent.');
+      if (await insertText({ link, dialogs }, { current: sessionId }, field.now())) dialogs.notice('Written into the session. Nothing is sent.');
     });
   const stop = (): void => run(() => cancelImprovement(link, sessionId));
   // A key is bound only while it does something: unbound, the text field keeps it (ctrl+z undoes the typing).

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The attachment of one session's terminal, without what draws it: it fits the program to the size of the screen, attaches,
 // writes what comes and sends what is typed, and takes the size back when another device lets it go.
+import { exitLineOf } from '../../link/exit-line';
 import type { Link, LinkEvent } from '../../link/link';
 import { messageOf } from '../../ui/hooks';
 import type { TerminalHandle } from '../../ui/terminal-box';
@@ -118,6 +119,13 @@ function sized(at: Attached, cols: unknown, rows: unknown): void {
   else change(at, { foreign: true });
 }
 
+/** Under what a session that died wrote last, why it ended, as the desktop's terminal writes it. */
+function exited(at: Attached, how: readonly unknown[]): void {
+  const line = exitLineOf(how);
+  if (line !== null) at.screen.write(line);
+  change(at, { phase: 'ended' });
+}
+
 function heard(at: Attached, { event, args }: LinkEvent): void {
   const [sessionId, first, second] = args;
   if (sessionId !== at.sessionId) return;
@@ -125,7 +133,7 @@ function heard(at: Attached, { event, args }: LinkEvent): void {
   else if (event === 'terminal-reset' && typeof first === 'string') at.screen.replay(first);
   else if (event === 'terminal-overflow') attach(at);
   else if (event === 'terminal-size') sized(at, first, second);
-  else if (event === 'process-exited') change(at, { phase: 'ended' });
+  else if (event === 'process-exited') exited(at, args.slice(1));
 }
 
 /** The first size comes only when the screen is laid out: the program is attached then. */

@@ -14,6 +14,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { usePanes, type Panes } from './pane-state';
 import type { PaneControls } from '../../ui/pane-commands';
 import { plainTarget } from '../../ui/tabs-model';
+import { PaneNote } from '../alerts/resume-card';
 import { SessionTerminal } from './session-terminal';
 
 interface TitleProps {
@@ -81,6 +82,8 @@ export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
       <>
         {panes.count > 1 ? <PaneTitle name={titleOfPane(panes, session)} front={front} onPress={toFront} onMenu={() => openMenu({ sessionId: session })} onMaximize={() => panes.maximize(session)} onClose={() => panes.close(session)} /> : null}
         <SessionTerminal sessionId={session} front={front} focused={focused && front} onPress={toFront} onResumed={(to) => panes.resumed(session, to)} />
+        {/* The note of the session in front floats over the page (alerts/over-page.tsx). */}
+        {front ? null : <PaneNote sessionId={session} onPress={toFront} />}
       </>
     );
   };

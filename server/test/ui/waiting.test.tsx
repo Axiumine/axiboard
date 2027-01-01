@@ -42,7 +42,7 @@ const BLOCK = [{ key: 'needs', title: 'Needs you', detail: '1', indent: 0, targe
 test('the block stands first in the side bar, and in place of the row of the questions', () => {
   assert.deepEqual(
     sidebarRows(data, new Set(), BLOCK).map(({ key }) => key),
-    ['app', 'needs', 'others', 'session:s1'],
+    ['app', 'needs', 'others', 'folder:/w', 'session:s1'],
   );
   assert.equal(sidebarRows(data).find(({ key }) => key === 'session:s1')?.detail, 'quiet 5m');
   assert.equal(rowOfTarget({ focusOn: { need: 'web:Queue:e1' } }), 'need:web:Queue:e1');
@@ -66,7 +66,7 @@ test('a block is there for as long as who publishes it, and the side bar draws i
     const screen = await renderInShell(
       <>
         <Publisher />
-        <Sidebar data={data} focused={false} current={{}} onOpen={() => undefined} onMenu={() => undefined} width={32} columns={32} view={PLAIN_VIEW} onFold={() => undefined} />
+        <Sidebar data={data} focused={false} current={{}} onOpen={() => undefined} onMenu={() => undefined} width={32} columns={32} view={PLAIN_VIEW} onFold={() => undefined} onOlder={() => undefined} />
       </>,
       shell,
     );

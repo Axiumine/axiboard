@@ -29,7 +29,8 @@ export interface Asked {
 
 /** `waits`: the session waits for the user, and alone then is it asked what for. */
 export function useAsked(sessionId: string, waits: boolean): Asked {
-  const loaded = useLoaded(`asked:${sessionId}:${waits}`, (link) => (waits && link.has('get-asked-permission') ? link.request('get-asked-permission', sessionId) : Promise.resolve(null)));
+  // As the window reads it: the phones' setting on the agents' words binds the phones alone.
+  const loaded = useLoaded(`asked:${sessionId}:${waits}`, (link) => (waits && link.has('get-asked-permission') ? link.computer('get-asked-permission', sessionId) : Promise.resolve(null)));
   useEvery(LOOK_MS, () => {
     if (waits) loaded.reload();
   });

@@ -10,7 +10,8 @@ import { completeTarget } from '../../src/ui/complete-target';
 import type { ViewDefinition } from '../../src/ui/contract';
 import type { LiveSessions } from '../../src/ui/live-sessions';
 import { choicesFor, commandsOf } from '../../src/ui/palette-model';
-import { listedProjects, RECENT_SESSIONS, rowOfTarget, sessionsOf, shownSessions, sidebarRows } from '../../src/ui/sidebar-model';
+import { PLAIN_VIEW, type SidebarView } from '../../src/ui/sidebar-marks';
+import { listedProjects, rowOfTarget, sessionsOf, sidebarRows } from '../../src/ui/sidebar-model';
 import { viewFor } from '../../src/ui/use-places';
 import { createFakeLink } from '../support/fake-link';
 
@@ -37,36 +38,33 @@ test('the side bar lists the active projects, the starred first, and each sessio
   assert.equal(sessionsOf(twice).length, 1);
 });
 
-test('it shows what is at work or unread, then the last used', () => {
-  const old = Array.from({ length: RECENT_SESSIONS + 3 }, (_, at) => session(`r${at}`, { modified: `2026-01-0${at + 1}T00:00:00Z` }));
-  const working = session('work', { created: '2025-01-01T00:00:00Z' });
-  const bare = session('bare');
-  const shown = shownSessions([...old, working, bare], { live: { work: { busy: true, attention: false, exited: false, starting: false } }, notices: { ready: new Set(), attention: new Set() } });
-  assert.equal(shown.length, RECENT_SESSIONS);
-  assert.deepEqual([shown[0]?.sessionId, shown[1]?.sessionId], ['work', 'r7']);
+const ago = (days: number): string => new Date(Date.now() - days * 86_400_000).toISOString();
+const keysOf = (rows: readonly { key: string }[]): string[] => rows.map((row) => row.key);
+
+test('what runs or is unread shows, then the last used, and the old ones wait behind "+ N older"', () => {
+  const used = Array.from({ length: 5 }, (_, at) => session(`r${at}`, { projectId: 'p', modified: new Date(Date.now() - (at + 1) * 1000).toISOString() }));
+  const byState: SidebarView = { ...PLAIN_VIEW, group: 'state' };
+  const working = session('work', { projectId: 'p', modified: ago(40) });
+  const old = session('old', { projectId: 'p', modified: ago(40) });
+  const live = { work: { busy: true, attention: false, exited: false, starting: false } };
+  const keys = keysOf(sidebarRows(data([project('p')], [...used, working, old], { live }), new Set(), [], byState));
+  assert.deepEqual(keys, ['app', 'project:p', 'head:project:p:running', 'session:work', 'head:project:p:idle', 'session:r0', 'session:r1', 'session:r2', 'session:r3', 'session:r4', 'older:project:p']);
 });
 
-test('a session under the cursor stays listed when others are used after it', () => {
-  const used = (count: number): Session[] => Array.from({ length: count }, (_, at) => session(`n${at}`, { projectId: 'p', modified: `2026-02-0${at + 1}T00:00:00Z` }));
-  const mine = session('mine', { projectId: 'p', modified: '2026-01-01T00:00:00Z' });
-  const keys = (kept?: ReadonlySet<string>): string[] => sidebarRows(data([project('p')], [mine, ...used(RECENT_SESSIONS)]), kept).map((row) => row.key);
-  assert.ok(!keys().includes('session:mine'));
-  assert.equal(keys(new Set(['session:mine'])).at(-1), 'session:mine');
-  assert.equal(keys(new Set(['session:n0'])).filter((key) => key === 'session:n0').length, 1);
+test('a session under the cursor stays listed though it is old', () => {
+  const recent = session('new', { projectId: 'p', modified: ago(0) });
+  const mine = session('mine', { projectId: 'p', modified: ago(40) });
+  const keys = (kept?: ReadonlySet<string>): string[] => keysOf(sidebarRows(data([project('p')], [recent, mine]), kept));
+  assert.ok(!keys().includes('session:mine') && keys().includes('older:project:p'));
+  assert.ok(keys(new Set(['session:mine'])).includes('session:mine'));
 });
 
-test('the rows: Axiboard, the questions, the projects with their sessions, then the others', () => {
+test('the rows: Axiboard, the questions, the projects with their sessions, then the others by folder', () => {
   const rows = sidebarRows(data([project('p')], [session('in', { projectId: 'p', runtime: 'codex' }), session('lost', { projectId: 'gone' }), session('free')], { confirmations: [{ id: 'c', sessionId: 'in', from: 'x', tool: 't', title: 'q', details: [], askedAt: 0, expiresAt: 0 }] }));
-  assert.deepEqual(
-    rows.map((row) => row.key),
-    ['app', 'confirmations', 'project:p', 'session:in', 'others', 'session:lost', 'session:free'],
-  );
+  assert.deepEqual(keysOf(rows), ['app', 'confirmations', 'project:p', 'head:project:p:today', 'session:in', 'others', 'folder:/work/p', 'session:lost', 'session:free']);
   assert.equal(rows[2]?.detail, undefined);
-  assert.deepEqual(rows[5]?.target, { sessionId: 'lost', folder: '/work/p' });
-  assert.deepEqual(
-    sidebarRows(data([], [])).map((row) => row.key),
-    ['app'],
-  );
+  assert.deepEqual(rows[7]?.target, { sessionId: 'lost', folder: '/work/p' });
+  assert.deepEqual(keysOf(sidebarRows(data([], []))), ['app']);
   assert.deepEqual([rowOfTarget({ sessionId: 's', projectId: 'p' }), rowOfTarget({ projectId: 'p' }), rowOfTarget({})], ['session:s', 'project:p', 'app']);
 });
 

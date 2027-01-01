@@ -55,9 +55,9 @@ test('what can be done with an entry', () => {
 });
 
 test('what is asked first', () => {
-  assert.equal(commandQuestion(clear, 'run', 'idle')?.title, 'Run /clear? It replaces the conversation on screen.');
-  assert.equal(commandQuestion(mine, 'run', 'idle'), null);
-  assert.equal(commandQuestion(mine, 'insert', 'attention')?.yes, 'Insert');
-  assert.equal(commandQuestion(mine, 'insert', 'idle'), null);
-  assert.equal(commandQuestion(flag, 'copy', 'attention'), null);
+  assert.equal(commandQuestion(clear, 'run')?.title, 'Run /clear? It replaces the conversation on screen.');
+  assert.equal(commandQuestion(mine, 'run'), null);
+  // What would answer a question of the session is held by the typing itself, not asked here.
+  assert.equal(commandQuestion(mine, 'insert'), null);
+  assert.equal(commandQuestion(flag, 'copy'), null);
 });

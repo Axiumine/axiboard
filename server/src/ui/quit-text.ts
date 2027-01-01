@@ -22,6 +22,8 @@ async function sessionsText(link: Link): Promise<string> {
 
 /** When the engine does not say, nothing is promised. */
 export async function quitText(link: Link): Promise<string> {
+  // A second window takes nothing with it.
+  if (link.second) return 'This window closes. Axiboard Server goes on in the first one.';
   const sessions = await sessionsText(link).catch(() => 'Running sessions may be stopped.');
   return `${sessions} ${AWAY}`;
 }

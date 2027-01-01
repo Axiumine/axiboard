@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What opening a link of a terminal does: a file opens in the Files view at its line; a web address goes to the
-// clipboard of the user's own terminal, as there is no browser here; a shown interface leads to the chat.
+// clipboard of the user's own terminal, as there is no browser here; a shown interface opens on a screen of its own.
+import { genUiIdIn } from '@axiboard/shared/chat/genui';
 import { formatTarget, type FileTarget } from '@axiboard/shared/terminal-links';
 import { useCopy } from '../../ui/clipboard';
 import { useShell } from '../../ui/hooks';
@@ -25,7 +26,7 @@ export function useOpenLink(sessionId: string): (shown: ShownLink) => Promise<vo
   };
   return async ({ hit, files }) => {
     if (hit.kind === 'web') copy(hit.uri);
-    if (hit.kind === 'interface') navigation.open('sessions.chat', { sessionId });
+    if (hit.kind === 'interface') navigation.open('sessions.interface', { sessionId, focusOn: { id: String(genUiIdIn(hit.uri)) } });
     if (hit.kind !== 'file') return;
     const file = await chosen(files);
     if (file) openFile(file);

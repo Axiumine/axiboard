@@ -6,12 +6,15 @@
 import type { Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle } from '@axiboard/shared/session-rows';
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCopy } from '../../ui/clipboard';
 import { useCommands } from '../../ui/command-registry';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { PaneBoard } from '../../ui/pane-board';
 import { PreferencesContext } from '../../ui/preferences';
+import { SearchField } from '../../ui/search-field';
+import { useHandoffs } from '../../ui/session-marks';
 import { Message } from '../../ui/state';
 import { isRunning } from '../sessions/list-model';
 import { askEarlier, change, dismiss, dock, endSearch, expand, filterAndView, fold, maximize, newSession, restore, resume, select, stop, stopResults, undock, type PageContext } from './actions';
@@ -20,13 +23,15 @@ import { ClosedCard, FoldedRow, Heading, LiveCard, OlderCard, type Button, type 
 import { dockedIds } from './dock';
 import { DockPane } from './dock-pane';
 import { chipsOf } from './filters';
-import { PageHeader, SearchLine } from './header';
+import { PageHeader, SearchLine, type Action } from './header';
 import { NOTHING_PLACED, type Arranged, type Cell, type Heading as Headed } from './layout';
-import { pageMemory, rekeyPages, resort, resumedOnPage, showSession } from './memory';
-import { openCardMenu } from './menu';
+import { pageMemory, rekeyPages, resort, resumedOnPage, showPage, showSession } from './memory';
+import { groupMenuOf, openCardMenu } from './menu';
 import { emptyText, isGrouped, type Card } from './model';
 import { pageCommands, pageKeys, turn, type Front, type Page } from './page-keys';
+import { WHERE_NAMES } from './prefs';
 import { useOverview, type Asked, type Overview } from './use-overview';
+import { useTypedSearch, type TypedSearch } from './use-typed-search';
 
 /** What the cursor can be on: every card and row, then the docked sessions. */
 const keysOf = ({ groups, dock: tree }: Overview): string[] => [...groups.flatMap((group) => group.items.map((item) => item.key)), ...dockedIds(tree)];
@@ -123,9 +128,9 @@ function cardOf(drawing: Drawing, { item, width }: Cell): ReactNode {
   return item.kind === 'older' ? <OlderCard group={group} selected={selected} onPress={() => expand(context, group)} /> : <FoldedRow group={group} selected={selected} onPress={() => fold(context, group)} />;
 }
 
-function headingOf(context: PageContext, { group, y }: Headed): ReactNode {
+function headingOf({ context, groupMenu }: Page, { group, y }: Headed): ReactNode {
   const startsHere = group.kind === 'folder' || group.kind === 'project';
-  return <Heading key={group.key} group={group} y={y} onFold={() => fold(context, group)} onNew={startsHere ? () => newSession(context, group) : undefined} />;
+  return <Heading key={group.key} group={group} y={y} onFold={() => fold(context, group)} onNew={startsHere ? () => newSession(context, group) : undefined} onMenu={groupMenu(group)} />;
 }
 
 /** The layouts that go across have no headings: a card says its group. */
@@ -147,7 +152,7 @@ function Cards({ drawing, drawn, onPaged }: Boarded): ReactNode {
   const { prefs, view, model, groups, state, data, page } = context.overview;
   const empty = data.loading ? 'Loading…' : emptyText(view, !!state.search);
   const grid = { mode: prefs.mode, cols: prefs.cols, rows: prefs.rows, grouped: isGrouped(view, model.groups) };
-  return <Board groups={groups} grid={grid} front={front.key} maximized={state.maximized} places={page.places} drawn={drawn} onPaged={onPaged} empty={empty} card={(cell) => cardOf(drawing, cell)} heading={(heading) => headingOf(context, heading)} />;
+  return <Board groups={groups} grid={grid} front={front.key} maximized={state.maximized} places={page.places} drawn={drawn} onPaged={onPaged} empty={empty} card={(cell) => cardOf(drawing, cell)} heading={(heading) => headingOf(drawing.page, heading)} />;
 }
 
 function dockPane({ page, focused }: Drawing, sessionId: string): ReactNode {
@@ -175,7 +180,17 @@ function Body({ drawing, drawn, onPaged }: Boarded): ReactNode {
   return <PaneBoard tree={tree} front={pane} maximized={false} pane={(id) => dockPane(drawing, id)} cards={cards} onResize={(next) => save({ ...prefs, dock: next })} />;
 }
 
-function Head({ page, paged }: Readonly<{ page: Page; paged: { page: number; pages: number } }>): ReactNode {
+/** The search field while it is written, else the line of what the search found. */
+function Searching({ page, search, focused, actions }: Readonly<{ page: Page; search: TypedSearch; focused: boolean; actions: readonly Action[] }>): ReactNode {
+  const { overview } = page.context;
+  const { state, model, prefs } = overview;
+  if (search.typed !== null) {
+    return <SearchField query={search.typed} where={WHERE_NAMES[prefs.where]} focused={focused} onType={search.type} onKeep={search.keep} onEnd={search.end} onWhere={search.where} />;
+  }
+  return state.search ? <SearchLine query={state.search.query} results={model.total} actions={actions} /> : null;
+}
+
+function Head({ page, paged, search, focused }: Readonly<{ page: Page; paged: { page: number; pages: number }; search: TypedSearch; focused: boolean }>): ReactNode {
   const { context } = page;
   const { overview } = context;
   const { model, view, names, prefs, dock: tree, data, state, projectId } = overview;
@@ -191,21 +206,36 @@ function Head({ page, paged }: Readonly<{ page: Page; paged: { page: number; pag
   return (
     <>
       <PageHeader title={projectId === null} total={model.total + docked.length} running={model.running + dockedRunning} chips={chips} page={paged.page} pages={paged.pages} onPage={(step) => turn(page, step)} actions={actions} />
-      {state.search ? <SearchLine query={state.search.query} results={model.total} actions={results} /> : null}
+      <Searching page={page} search={search} focused={focused} actions={results} />
       {data.error ? <Message text={`Error: ${data.error}`} tone="danger" /> : null}
     </>
   );
 }
 
-/** What the card menu reads beyond the page: the projects to move to, and who made changes with Axiboard's tools. */
-function useMenu(context: PageContext): (sessionId: string) => void {
+/**
+ * The menus of the page: a card's, with what it reads beyond the page (the projects to move to, who made changes with
+ * Axiboard's tools, who continues whom), and a group's.
+ */
+function useMenus(context: PageContext): Pick<Page, 'menu' | 'groupMenu'> {
   const { projects } = useLiveSessions();
+  const handoffs = useHandoffs();
+  const copy = useCopy();
   const changed = useLoaded('changed-sessions', (engine) => (engine.has('get-changed-sessions') ? engine.request('get-changed-sessions') : Promise.resolve([])), ['session-changes-changed']);
-  return (sessionId) => {
+  const menu = (sessionId: string): void => {
     const session = context.overview.sessions.find((one) => one.sessionId === sessionId);
     select(context, sessionId);
-    if (session) void openCardMenu(context, session, { projects, changed: changed.data ?? [] });
+    if (session) void openCardMenu(context, session, { projects, changed: changed.data ?? [], handoffs, copy });
   };
+  return { menu, groupMenu: (group) => groupMenuOf(context, group, copy) };
+}
+
+/** While this page is on screen, what is started from the palette or the keys stays on it. */
+function useOnScreen({ scope }: Asked): void {
+  const preferences = useContext(PreferencesContext);
+  useEffect(() => {
+    showPage(preferences, scope);
+    return () => showPage(preferences, null);
+  }, [preferences, scope]);
 }
 
 /** Opened about a session, as from its tabs: its card is the one in front. */
@@ -226,15 +256,19 @@ function OverviewPage(props: ViewProps & Asked): ReactNode {
   const [paged, setPaged] = useState({ page: 0, pages: 1 });
   const onPaged = useCallback((page: number, pages: number): void => setPaged({ page, pages }), []);
   const front = frontOf(overview);
-  const menu = useMenu(context);
-  const page: Page = { context, front, drawn, menu };
+  const menus = useMenus(context);
+  const search = useTypedSearch(context);
+  const page: Page = { context, front, drawn, ...menus, search: search.open };
   useFront(overview, front, { target, focused });
+  useOnScreen({ scope, projectId });
   useCommands(pageCommands(page));
-  useKeys(focused && !front.live, pageKeys(page));
-  const drawing: Drawing = { page, focused, groupOf: groupNames(overview) };
+  // While the search is written the field has the keys: no card and no key of the page takes them.
+  const cardsFocused = focused && search.typed === null;
+  useKeys(cardsFocused && !front.live, pageKeys(page));
+  const drawing: Drawing = { page, focused: cardsFocused, groupOf: groupNames(overview) };
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Head page={page} paged={paged} />
+      <Head page={page} paged={paged} search={search} focused={focused} />
       <Body drawing={drawing} drawn={drawn} onPaged={onPaged} />
     </box>
   );

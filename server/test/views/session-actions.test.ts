@@ -5,12 +5,13 @@ import { fieldsOf, isList } from '../../../src/common/unknown-values';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Project, Session } from '@axiboard/shared/remote/dto';
+import { defaults } from '@axiboard/shared/session-view-model';
 import { newLikeThis } from '../../src/views/sessions/like-this';
 import { archive, change, fork, linkPull, move, rename, resume, stop } from '../../src/views/sessions/session-actions';
 import { menuOf, openMenu, type MenuFacts } from '../../src/views/sessions/session-menu';
 import { setAside, timeOf } from '../../src/views/sessions/set-aside';
-import { askView, forgetViews, keepView, settingsOf, viewOf } from '../../src/views/sessions/view-choices';
-import { fakeDeps, fakeDialogs } from './support/fakes';
+import { settingsOf } from '../../src/views/sessions/view-choices';
+import { fakeDeps } from './support/fakes';
 
 const session: Session = { sessionId: 's1', projectPath: '/code/app', name: 'Fix', aiTitle: 'AI title', projectId: 'p1' };
 const project = (id: string, extra: Partial<Project> = {}): Project => ({ id, name: id, root: `/r/${id}`, status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], schedules: [], sessions: [], ...extra });
@@ -111,8 +112,15 @@ test('later: a preset, a typed time, bringing it back, and leaving', async () =>
   const typed = fakeDeps({ 'set-session-later': { ok: true } }, ['other', '2026-12-24 09:30', '']);
   await setAside(typed, session, { running: false, before: { until: '2026-12-22T10:00:00.000Z', note: 'n' }, now });
   assert.equal(typed.link.callsOf('set-session-later').length, 1);
-  const back = fakeDeps({ 'set-session-later': { ok: true } }, ['back']);
-  await setAside(back, session, { running: false, before: { until: '2026-12-22T10:00:00.000Z', note: '' }, now });
+  // It opens on tomorrow morning, as the desktop's window does.
+  const first = fakeDeps({}, ['other', null]);
+  await setAside(first, session, { running: false, now });
+  assert.equal(first.dialogs.asked[0]?.asked['initial'], new Date('2026-12-21T09:00:00').toISOString());
+  assert.equal(first.dialogs.asked[1]?.asked['initial'], '2026-12-21 09:00');
+  const back = fakeDeps({ 'set-session-later': { ok: true } });
+  await menuOf(back, session, { ...facts, later: { until: '2026-12-22T10:00:00.000Z', note: '' } })
+    .find((item) => item.id === 'bring-back')
+    ?.run();
   assert.deepEqual(back.link.callsOf('set-session-later'), [['s1', null]]);
   for (const script of [[null], ['other', null], ['other', '2020-01-01 10:00'], ['other', 'soon'], ['2026-12-21T09:00:00.000Z', null]]) {
     const left = fakeDeps({}, script);
@@ -129,9 +137,17 @@ const facts: MenuFacts = { running: false, unread: false, projects, later: undef
 
 test('the menu offers what the session can do, running or not', () => {
   const ids = (extra: Partial<MenuFacts>, one: Session = session, missing: never[] = []) => menuOf(fakeDeps({}, [], { missing }), one, { ...facts, ...extra }).map((item) => item.id);
-  assert.deepEqual(ids({}), ['chat', 'resume', 'resume-options', 'fork', 'split', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'ask-agent', 'changes', `open:${pull.url}`, 'link-pull-request', `unlink:${pull.url}`, 'new', 'new-here', 'archive']);
-  assert.deepEqual(ids({ running: true, changed: false, pulls: [] }), ['terminal', 'chat', 'split', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'ask-agent', 'link-pull-request', 'attach', 'restart', 'stop', 'new', 'new-here', 'archive']);
-  assert.deepEqual(ids({}, { ...session, type: 'terminal', projectId: null }), ['resume', 'split', 'rename', 'star', 'new', 'new-here']);
+  assert.deepEqual(ids({}), ['chat', 'resume', 'resume-options', 'fork', 'split', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'ask-agent', 'changes', `open:${pull.url}`, 'link-pull-request', `unlink:${pull.url}`, 'commands', 'new', 'new-here', 'archive']);
+  assert.deepEqual(ids({ running: true, changed: false, pulls: [] }), ['terminal', 'chat', 'fork', 'split', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'ask-agent', 'link-pull-request', 'commands', 'attach', 'restart', 'stop', 'new', 'new-here', 'archive']);
+  assert.deepEqual(ids({}, { ...session, type: 'terminal', projectId: null }), ['resume', 'split', 'rename', 'star', 'commands', 'new', 'new-here']);
+  // Set aside, it is brought back or its time changed; with Later turned off, or archived, neither.
+  const aside = { later: { until: '2099-01-01T09:00:00.000Z', note: '' } };
+  assert.deepEqual(
+    ids(aside).filter((id) => id === 'bring-back' || id === 'later'),
+    ['bring-back', 'later'],
+  );
+  assert.ok(!ids({ ...aside, laterOff: true }).includes('later'));
+  assert.ok(!ids(aside, { ...session, archived: 1 }).includes('bring-back'));
   // An archived session has no new split, and keeps the one it is in to leave.
   assert.ok(!ids({}, { ...session, type: 'terminal', archived: 1 }).includes('split'));
   assert.ok(ids({ inSplit: true }, { ...session, type: 'terminal', archived: 1 }).includes('split'));
@@ -163,6 +179,8 @@ test('each item of the menu does its thing', async () => {
   await run('move');
   await run('later');
   assert.equal((await run('continue')).navigation.opened[0]?.viewId, 'sessions.handoff');
+  assert.deepEqual((await run('commands')).navigation.opened[0], { viewId: 'agent-setup.catalog', target: { sessionId: 's1', projectId: 'p1' } });
+  assert.deepEqual((await run('commands', {}, { ...session, projectId: null })).navigation.opened[0], { viewId: 'sessions.commands', target: { sessionId: 's1' } });
   assert.deepEqual((await run('ask-agent')).navigation.opened[0], { viewId: 'agents.ask', target: { focusOn: { from: 's1' } } });
   assert.equal((await run('changes')).navigation.opened[0]?.viewId, 'sessions.changes');
   assert.deepEqual((await run(`open:${pull.url}`)).dialogs.notices, [pull.url]);
@@ -185,10 +203,8 @@ test('the menu is asked, and the chosen item runs', async () => {
   assert.equal(deps.dialogs.asked[0]?.title, 'Fix');
 });
 
-test('the choices of "Filter & view" are kept for each scope', () => {
-  forgetViews();
-  assert.equal(viewOf('all').includeClosed, true);
-  const view = viewOf('all');
+test('the settings of "Filter & view" that the cards and the list share', () => {
+  const view = { ...defaults(), includeClosed: true };
   const all = settingsOf(view, false);
   assert.deepEqual(
     all.map((setting) => setting.title),
@@ -214,18 +230,6 @@ test('the choices of "Filter & view" are kept for each scope', () => {
   for (const title of ['Group by', 'Sort by', 'Order', 'Status', 'Pinned', 'Period', 'CLI']) set(title, 'nonsense');
   assert.equal(next.group.by, 'none');
   assert.deepEqual(next.filters.clis, []);
-  keepView('all', next);
-  assert.equal(viewOf('all'), next);
-  forgetViews();
-});
-
-test('the view is asked in two steps, and leaving either keeps it', async () => {
-  const view = viewOf('x');
-  assert.equal(await askView(fakeDialogs(), view, true), null);
-  assert.equal(await askView(fakeDialogs('Status'), view, true), null);
-  assert.equal((await askView(fakeDialogs('Status', 'running'), view, true))?.filters.status, 'running');
-  const odd = { ...view, filters: { ...view.filters, clis: ['claude' as const] } };
-  assert.equal(await askView(fakeDialogs(), odd, false), null);
 });
 
 test('"new session like this one" is filed where its session is now: a project and a track, or neither', async () => {

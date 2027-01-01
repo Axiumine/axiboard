@@ -326,7 +326,7 @@ test('a press in the terminal of a program that takes the mouse takes the keyboa
   assert.match(await screen.frame(), /Find in terminal|Find r/);
 });
 
-test('single changes are chosen only once the change has waited a moment, of the file asked for', async () => {
+test('single changes are chosen only once the change has waited a moment, of the file on screen', async () => {
   const waiting: unknown[] = [DIFF];
   const screen = await panel({ waiting });
   await screen.command('terminal-panel');
@@ -337,14 +337,13 @@ test('single changes are chosen only once the change has waited a moment, of the
   assert.doesNotMatch(await screen.frame(), /to accept/);
   await settle(screen);
   await screen.press('c');
-  assert.match(await screen.frame(), /Choose changes of which file\?/);
+  assert.match(await screen.frame(), /Changes of a\.ts to accept/);
   await screen.press('escape');
   assert.doesNotMatch(await screen.frame(), /to accept/);
-  await screen.press('c');
-  await screen.press('down', 'return');
+  // The other file, chosen in the list.
+  await screen.press('tab', 'down', 'tab', 'c');
   assert.match(await screen.frame(), /Changes of b\.ts to accept/);
   await screen.press('escape');
-  assert.doesNotMatch(await screen.frame(), /to accept/);
   assert.deepEqual(screen.link.callsOf('mcp-diff-response'), []);
 });
 

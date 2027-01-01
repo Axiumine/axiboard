@@ -13,6 +13,7 @@ const review: SetupReview = {
     {
       path: '.mcp.json',
       status: 'changed',
+      absolute: '/work/demo/.mcp.json',
       reordered: true,
       lines: [
         { sign: '+', text: 'a', line: 1 },
@@ -28,11 +29,7 @@ test('the changes, or why there are none', async () => {
   assert.equal(await readReview(link, 'p1'), review);
   assert.deepEqual(link.callsOf('get-agent-setup-changes'), [['p1']]);
   await assert.rejects(readReview(createFakeLink({ 'get-agent-setup-changes': { ok: false, error: 'No such project.' } }), 'p1'), { message: 'No such project.' });
-  await assert.rejects(readReview(createFakeLink({ 'get-agent-setup-changes': { ok: false } }), 'p1'), { message: 'That did not work' });
-});
-
-test('an answer that is not the changes is no review', async () => {
-  await assert.rejects(readReview(createFakeLink({ 'get-agent-setup-changes': {} }), 'p1'), { message: 'The setup could not be read.' });
+  await assert.rejects(readReview(createFakeLink({ 'get-agent-setup-changes': { ok: false, error: '' } }), 'p1'), { message: 'The setup could not be read.' });
 });
 
 test('the yes, a setup that changed again and a refusal', async () => {

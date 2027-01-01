@@ -4,21 +4,26 @@
 import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
 import type { ClaudeAccount, Folder, Project } from '@axiboard/shared/remote/dto';
 import type { Harness } from '@axiboard/shared/remote/dto-files';
-import { sessionTitle, type Session } from '@axiboard/shared/session-rows';
-import { useContext, type ReactNode } from 'react';
+import { sessionTitle, shortProjectPath, type Session } from '@axiboard/shared/session-rows';
+import { isAbsolute } from 'node:path';
+import { useContext, useState, type ReactNode } from 'react';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
-import { useLoaded, useShell } from '../../ui/hooks';
+import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { PreferencesContext } from '../../ui/preferences';
 import { ask } from '../agents/data';
 import { useBusy } from '../attempt';
 import { afterStart, askedOptions } from '../terminal/after-start';
+import { useCodexModels } from './codex-models';
+import { pickFolder } from './folder-picker';
+import { useFirstMessage, type Writing } from './new-actions';
 import { agentOptions, givenWith, mayStart, useAgentChoice, useStartNotes } from './new-agent';
 import { firstPlace, newSpec, OTHER_PLACE, placeChoices, placesOf, type Place } from './new-model';
-import { optionFields, optionsOf, scoped, unscoped, useEdits } from './options-form';
-import { start, type Deps } from './session-actions';
+import { editedOptions, formFields, optionsOf, optionsProblem, scoped, unscoped, useEdits } from './options-form';
+import { resume, start, type Deps } from './session-actions';
+import { useSession } from './session-front';
 
 interface Sources {
   readonly clis: readonly Harness[];
@@ -56,14 +61,34 @@ function useGiven(projectPath: string, target: ViewTarget): Record<string, unkno
   return { ...useDefaults(projectPath), ...askedOptions(target), ...(account ? { claudeConfigDir: account } : {}) };
 }
 
-function placeFields(sources: Sources, target: ViewTarget, values: FormValues): { fields: Field[]; place: Place; places: Place[] } {
+/** "Another folder": the path written, or walked to. A walk gives the field a new id, so that it shows what was found. */
+function useTypedFolder(values: FormValues) {
+  const [walked, setWalked] = useState({ at: 0, path: '' });
+  const id = `folder:${walked.at}`;
+  const typed = values[id];
+  const take = (path: string): void => setWalked((was) => ({ at: was.at + 1, path }));
+  return { id, path: typeof typed === 'string' ? typed : walked.path, take };
+}
+
+type Typed = ReturnType<typeof useTypedFolder>;
+
+function useBrowseKey(active: boolean, folder: Typed): void {
+  const { link, dialogs } = useShell();
+  const browse = async (): Promise<void> => {
+    const picked = await pickFolder(link, dialogs, isAbsolute(folder.path) ? folder.path : undefined);
+    if (picked !== null) folder.take(picked);
+  };
+  useKeys(active, [{ key: 'ctrl+o', label: 'browse folders', run: () => void browse() }]);
+}
+
+function placeFields(sources: Sources, target: ViewTarget, { values, folder }: { values: FormValues; folder: Typed }): { fields: Field[]; place: Place } {
   const places = placesOf(sources.projects, sources.folders, target);
   const key = textOf(values, 'place') || firstPlace(places, target);
   // A place that is gone from the lists, or another folder, is the one typed.
-  const place = places.find((one) => one.key === key) ?? { key: OTHER_PLACE, label: '', hint: '', projectPath: textOf(values, 'folder').trim() };
+  const place = places.find((one) => one.key === key) ?? { key: OTHER_PLACE, label: '', hint: '', projectPath: folder.path.trim() };
   const fields: Field[] = [{ kind: 'choice', id: 'place', label: 'Where', value: key, choices: placeChoices(places) }];
-  if (key === OTHER_PLACE) fields.push({ kind: 'text', id: 'folder', label: 'Folder', value: textOf(values, 'folder'), placeholder: '/path/to/folder' });
-  return { fields, place, places };
+  if (key === OTHER_PLACE) fields.push({ kind: 'text', id: folder.id, label: 'Folder', value: folder.path, placeholder: '/path/to/folder', help: 'ctrl+o walks the folders' });
+  return { fields, place };
 }
 
 /** An agent is not a plain terminal, and keeps its own CLI until the user picks another. */
@@ -76,57 +101,86 @@ function cliField(sources: Sources, runtime: string, agent: AgentProfileRow | un
 /** The CLI picked for this agent, or for none; else the agent's own, else the first one. */
 const runtimeOf = (sources: Sources, values: FormValues, agent: AgentProfileRow | undefined): string => textOf(values, agent ? `runtime:${agent.id}` : 'runtime') || (agent?.cli ?? sources.clis[0]?.id ?? 'terminal');
 
-const promptOf = (values: FormValues, { focusOn }: ViewTarget): string => (typeof values['prompt'] === 'string' ? values['prompt'] : (focusOn?.['prompt'] ?? ''));
+/** What was written for the action picked, else what it writes, else what the view was opened with. */
+function promptOf(values: FormValues, { focusOn }: ViewTarget, { id, written }: Writing): string {
+  const typed = values[id];
+  if (typeof typed === 'string') return typed;
+  return written ?? focusOn?.['prompt'] ?? '';
+}
+
+function messageFields(writing: Writing, prompt: string): Field[] {
+  const message: Field = { kind: 'text', id: writing.id, label: 'First message (optional)', value: prompt, multiline: true, placeholder: 'What should it work on?' };
+  return writing.field ? [writing.field, message] : [message];
+}
 
 /** What the form holds: where, which agent, with which CLI, and that CLI's options. */
 function useNewForm(target: ViewTarget, sources: Sources) {
   // Another view may ask for a CLI and a Claude account: Usage does, to sign an account in.
   const { values, keep } = useEdits(askedFor(target));
-  const { fields: where, place } = placeFields(sources, target, values);
+  const folder = useTypedFolder(values);
+  const { fields: where, place } = placeFields(sources, target, { values, folder });
   const { field: agentField, agent, problem } = useAgentChoice(sources.agents, { values, focusOn: target.focusOn }, place);
+  const agentId = agent?.id ?? '';
   const runtime = runtimeOf(sources, values, agent);
   const given = givenWith(useGiven(place.projectPath, target), agent, runtime);
-  const shape = { accounts: sources.accounts };
+  const shape = { accounts: sources.accounts, codex: useCodexModels() };
   // The options are of this CLI in this folder, for this agent: another has its own.
-  const scope = `${runtime}:${textOf(values, 'place')}:${agent?.id ?? ''}`;
-  const prompt = promptOf(values, target);
+  const scope = `${runtime}:${textOf(values, 'place')}:${agentId}`;
+  const writing = useFirstMessage({ agentId, picked: textOf(values, `action:${agentId}`), place, projects: sources.projects });
+  const prompt = promptOf(values, target, writing);
   const fields: Field[] = [...where, ...(agentField ? [agentField] : []), cliField(sources, runtime, agent)];
-  if (runtime !== 'terminal') {
-    fields.push({ kind: 'text', id: 'prompt', label: 'First message (optional)', value: prompt, multiline: true, placeholder: 'What should it work on?' });
-    fields.push(...scoped(scope, optionFields(runtime, { ...given, ...unscoped(scope, values) }, shape)));
-  }
+  if (runtime !== 'terminal') fields.push(...messageFields(writing, prompt), ...scoped(scope, formFields(runtime, { given, own: unscoped(scope, values), shape })));
   /** The options to launch with: of an agent, only it and what the user changed. */
   const optionsFor = (filled: FormValues): Record<string, unknown> => {
     const options = optionsOf(runtime, unscoped(scope, filled), given, shape);
-    return agent ? agentOptions(agent.id, options, unscoped(scope, values)) : options;
+    return agent ? agentOptions(agent.id, options, editedOptions(runtime, { given, own: unscoped(scope, values), codex: shape.codex })) : options;
   };
-  return { fields, keep, place, runtime, agent, problem, prompt, optionsFor, account: unscoped(scope, values)['claudeConfigDir'] };
+  return { fields, keep, folder, place, runtime, agent, problem, prompt, optionsFor, account: unscoped(scope, values)['claudeConfigDir'] };
 }
 
-function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: Sources }>): ReactNode {
+type NewSession = ReturnType<typeof useNewForm>;
+
+/** Why it does not start; '' when it does. */
+function refusalOf({ problem, place, runtime }: NewSession, options: Record<string, unknown>): string {
+  if (problem) return problem;
+  return place.projectPath ? optionsProblem(runtime, options) : 'Choose a folder';
+}
+
+/** As the desktop's dialog heads it. */
+function headingOf({ agent, runtime, place }: NewSession, clis: readonly Harness[]): string {
+  const cli = clis.find((one) => one.id === runtime)?.label ?? 'Terminal';
+  return [agent ? 'New session' : `New ${cli} Session`, shortProjectPath(place.projectPath)].filter(Boolean).join(' — ');
+}
+
+function useSubmit(target: ViewTarget, form: NewSession): (filled: FormValues) => Promise<void> {
   const { link, dialogs, navigation } = useShell();
   const preferences = useContext(PreferencesContext);
-  const starting = useBusy();
-  const form = useNewForm(target, sources);
-  const { place, runtime, agent, prompt } = form;
-  const notes = useStartNotes(agent, place, runtime);
-  const submit = async (filled: FormValues): Promise<void> => {
-    if (form.problem) {
-      dialogs.notice(form.problem, 'error');
-      return;
-    }
-    if (!place.projectPath) {
-      dialogs.notice('Choose a folder', 'error');
+  return async (filled) => {
+    const { place, runtime, agent, prompt } = form;
+    const options = form.optionsFor(filled);
+    const refused = refusalOf(form, options);
+    if (refused) {
+      dialogs.notice(refused, 'error');
       return;
     }
     if (agent && !(await mayStart({ link, dialogs }, { agent, place, runtime, account: form.account }))) return;
     const file = target.focusOn?.['planFile'];
     const planItem = file ? { file, itemText: target.focusOn['planText'] ?? '' } : undefined;
-    const deps: Deps = { link, dialogs, navigation: afterStart(navigation, preferences, target), reload: () => undefined };
-    await start(deps, newSpec({ place, runtime, options: form.optionsFor(filled), prompt, planItem }), 'Could not start the session');
+    const deps: Deps = { link, dialogs, navigation: afterStart(navigation, preferences, target), reload: () => undefined, preferences };
+    await start(deps, newSpec({ place, runtime, options, prompt, planItem }), 'Could not start the session');
   };
+}
+
+function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: Sources }>): ReactNode {
+  const { navigation } = useShell();
+  const starting = useBusy();
+  const form = useNewForm(target, sources);
+  const notes = useStartNotes(form.agent, form.place, form.runtime);
+  const submit = useSubmit(target, form);
+  useBrowseKey(focused && form.place.key === OTHER_PLACE, form.folder);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      <Message text={headingOf(form, sources.clis)} tone="accent" />
       {starting.busy ? <Message text="Starting…" tone="info" /> : null}
       {form.problem ? <Message text={form.problem} tone="danger" /> : null}
       {notes.text ? <Message text={notes.text} tone={notes.stopped ? 'danger' : 'muted'} /> : null}
@@ -143,16 +197,18 @@ function ResumeForm({ target, focused, session, accounts }: Readonly<ViewProps &
   const { values, keep } = useEdits();
   const runtime = session.runtime || 'claude';
   const defaults = useDefaults(session.projectPath);
-  const shape = { resume: true, accounts };
+  const shape = { resume: true, accounts, codex: useCodexModels() };
   const submit = async (filled: FormValues): Promise<void> => {
-    const deps: Deps = { link, dialogs, navigation: afterStart(navigation, preferences, target), reload: () => undefined };
-    await start(deps, { mode: 'resume', sessionId: session.sessionId, options: optionsOf(runtime, filled, defaults, shape) }, 'Could not start the session');
+    const options = optionsOf(runtime, filled, defaults, shape);
+    const deps: Deps = { link, dialogs, navigation: afterStart(navigation, preferences, target), reload: () => undefined, preferences };
+    await resume(deps, session, options);
   };
+  const fields = formFields(runtime, { given: defaults, own: values, shape });
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`Resume with options: ${sessionTitle(session)}`} />
       {starting.busy ? <Message text="Starting…" tone="info" /> : null}
-      <Form fields={optionFields(runtime, { ...defaults, ...values }, shape)} focused={focused} onChange={keep} onSubmit={(filled) => void starting.run(() => submit(filled))} onCancel={() => navigation.close()} submitLabel="Resume" />
+      <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void starting.run(() => submit(filled))} onCancel={() => navigation.close()} submitLabel={session.archived ? 'Unarchive & resume' : 'Resume'} />
     </box>
   );
 }
@@ -160,12 +216,13 @@ function ResumeForm({ target, focused, session, accounts }: Readonly<ViewProps &
 export function NewSessionView(props: ViewProps): ReactNode {
   const loaded = useSources();
   const store = useLiveSessions();
-  const resumed = props.target.focusOn?.['resume'];
-  const session = store.folders.flatMap((folder) => folder.sessions).find((one) => one.sessionId === resumed);
+  const resumed = props.target.focusOn?.['resume'] ?? '';
+  // An archived one is in no list the shell reads.
+  const { session, reading } = useSession(store, resumed);
   return (
     <State of={loaded}>
       {(sources) => {
-        if (store.loading) return <Message text="Loading…" />;
+        if (store.loading || reading) return <Message text="Loading…" />;
         if (!resumed) return <NewForm {...props} sources={{ ...sources, projects: store.projects, folders: store.folders }} />;
         return session ? <ResumeForm {...props} session={session} accounts={sources.accounts} /> : <Message text="That session is no longer there" />;
       }}

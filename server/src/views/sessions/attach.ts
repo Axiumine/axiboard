@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A file for a session: saved with the session's attachments, and its path pasted in the CLI's prompt, as the phone app
-// does with what it attaches.
+// A file for a session from its menu: saved with the session's attachments, and its path pasted in the CLI's prompt, as the
+// phone app does with what it attaches. The chat keeps its files with the message instead (chat-files.ts).
 import { attachmentName, MAX_ATTACHMENT_BYTES, pasteText, TOO_LARGE } from '@axiboard/shared/attachment-paste';
 import { readFile, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 import type { Dialogs } from '../../ui/contract';
 import { act } from '../../ui/act';
 import type { Link } from '../../link/link';
+import { typeInto } from '../../ui/session-input';
 import { attempt } from '../attempt';
 
 export async function attachFile(link: Link, dialogs: Dialogs, sessionId: string): Promise<void> {
@@ -20,7 +21,7 @@ export async function attachFile(link: Link, dialogs: Dialogs, sessionId: string
     const data = (await readFile(path)).toString('base64');
     const saved = await act(link, 'save-session-attachment', sessionId, attachmentName(basename(path)), data);
     if (!saved.path) throw new Error('The computer did not save the file');
-    await link.request('terminal-input', sessionId, pasteText([saved.path]));
-    dialogs.notice(`Attached ${basename(path)}: its path is in the prompt`);
+    const pasted = pasteText([saved.path]);
+    if (await typeInto({ link, dialogs }, { current: sessionId }, (write) => write(pasted))) dialogs.notice(`Attached ${basename(path)}: its path is in the prompt`);
   });
 }

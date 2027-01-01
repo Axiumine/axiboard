@@ -78,7 +78,7 @@ test('the options of a CLI are fields of a form, and come back as options', () =
   const set = optionFields('claude', { permissionMode: 'plan', worktree: true, model: 'opus' });
   assert.deepEqual(set.find((field) => field.id === 'permissionMode')?.value, 'plan');
   const options = optionsOf('claude', { permissionMode: '', effort: 'high', worktree: true, other: 'x' }, { model: 'sonnet', permissionMode: 'auto' }, {});
-  assert.deepEqual(options, { permissionMode: null, effort: 'high', worktree: true, model: 'sonnet' });
+  assert.deepEqual(options, { permissionMode: null, dangerouslySkipPermissions: false, effort: 'high', worktree: true, model: 'sonnet' });
   assert.deepEqual(optionsOf('claude', { worktree: true, model: 'x' }, {}, { resume: true }), { model: 'x' });
   assert.deepEqual(optionsOf('claude', { worktree: true }, {}, { without: ['worktree'] }), {});
 });

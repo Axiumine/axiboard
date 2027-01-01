@@ -33,6 +33,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server, `open_in_axiboard` takes you to the session or the project tab an agent asks to show.
 - Axiboard Server has **Browse files** on every session: the tree of its own folder, to open, copy paths, rename and move to the Trash.
 - Axiboard Server's Settings have **Max Visible Sessions**, **Session Max Age** and **Number of Unread Notifications**.
+- `axiboard-server --attach` opens a second window on the Axiboard Server that runs, as over a second SSH login: the same sessions, with a place and a size of its own. The first window asks you first, with a code both show; a terminal inside one of Axiboard's sessions is refused.
+- In Axiboard Server's **Changes to review**, single changes are taken or left, and an edited text is saved without answering.
+- Axiboard Server's opened files follow what is written to them on disk, and those beside a terminal come back after a restart.
+- A session that died keeps its last output in Axiboard Server, on its card and its terminal.
+- Axiboard Server's Sessions list filters by several CLIs, agents and places at once, shows the closed sessions of one conversation as one row, and searches while you type.
+- Axiboard Server's side bar groups sessions by time, track, state, next step or who launched them, with "+ N older".
+- Axiboard Server has the actions of a folder and of a project where sessions are listed: new session, tasks, schedules, folder settings, archive all, add a folder and hide.
+- Axiboard Server opens on the place you left, or on a start page with your latest sessions.
+- In Axiboard Server a session's menu opens the session it continues or that launched it, those it launched and the squad's messages, and copies its ID.
+- Axiboard Server's Chat has a message box with completion of commands, agents and files, Improve, attachments and pictures.
+- Axiboard Server's Chat has actions on messages, previous and next prompt, and the interfaces agents show, to use.
+- Axiboard Server's **Continue in…** takes an agent or none, and **New session** has an agent's actions and the attached folders.
+- Axiboard Server resumes, resumes with options and forks from under the Chat of a stopped session, and forks a running one.
+- Axiboard Server has **Commands** in the menu of every session, also of one that is in no project.
+- In Axiboard Server a session that ended before it saved a message is started again as it was.
+- Axiboard Server's **Send** picks files by walking folders, and a message from another device is read whole, copied and its files saved.
 
 ### Changed
 
@@ -40,10 +56,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server, a key that most terminals cannot tell from another one can no longer be a shortcut or the prefix.
 - In Axiboard Server, archiving a running session says that it stopped it.
 - Axiboard Server's Files draws pictures of up to 32 MB.
+- Enter on a notification in Axiboard Server marks it read and opens what it is about: a stopped session's last messages, or an agent's page.
+- Axiboard Server's side bar splits the sessions of no project by folder.
+- Axiboard Server's review of a project's agent setup shows the lines of `local.sh`, as the desktop app does.
 
 ### Fixed
 
-- Axiboard Server's Chat no longer types a message into a session that asks something in its terminal: the message stays as a draft.
+- Axiboard Server no longer types into a session that asks something or does not run: a message, a command or an install prompt is held, and its text is kept.
+- Approving a plan from Axiboard Server's Chat is typed only while that plan still waits.
+- With **Later** turned off, Axiboard Server no longer offers it for a session.
+- With **Agent's Words in the Phones' Alerts** off, Axiboard Server still shows the command of a permission, with Allow and Deny: that setting binds the phones alone.
 
 ## [2.1.0] - 2027-01-01
 

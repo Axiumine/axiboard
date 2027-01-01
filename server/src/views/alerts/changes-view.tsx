@@ -1,17 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A change a session started with IDE emulation wants to make to a file: accept it, as it is or with its text edited, or
-// reject it. The first answer wins, here, on a phone or in a window.
+// A change a session started with IDE emulation wants to make to a file: accept it, as it is or with its text edited,
+// take some of its changes alone, reject it, or save a text to the file and answer later. The first answer wins, here,
+// on a phone or in a window. The one view of a change: the panel beside a terminal draws it too (side-panel.tsx).
 import { lineDiff } from '@axiboard/shared/git-line-diff';
 import { diffsFrom, type PendingDiff } from '@axiboard/shared/ide-diffs';
 import { useState, type ReactNode } from 'react';
+import type { Link } from '../../link/link';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
-import { useKeys, useLoaded, useShell } from '../../ui/hooks';
+import { useSettled } from '../../ui/guards';
+import { escapeIsHeld, useKeys, useLoaded, useShell, type Shell } from '../../ui/hooks';
 import { DiffView, List, Message, State, type DiffViewProps, type ListRow } from '../../ui/kit';
+import { asRead } from '../../ui/line-endings';
 import { attempt } from '../attempt';
+import { createKept } from '../files/kept';
+import { ChunkPicker } from '../terminal/chunk-picker';
+import { answerDiff } from '../terminal/chunks';
 
-/** The two versions of the file as the diff the viewer draws; empty when they are the same or too far apart. */
-export function unifiedDiff({ oldFilePath, oldContent, newContent }: PendingDiff): string {
+/** The two versions of a file as the diff the viewer draws; empty when they are the same or too far apart. */
+export function unifiedDiff({ oldFilePath, oldContent, newContent }: Pick<PendingDiff, 'oldFilePath' | 'oldContent' | 'newContent'>): string {
   const lines = lineDiff(oldContent, newContent).filter((line) => line.kind !== 'meta');
   if (!lines.length) return '';
   return [`--- a/${oldFilePath}`, `+++ b/${oldFilePath}`, ...lines.map((line) => line.text)].join('\n') + '\n';
@@ -19,26 +26,72 @@ export function unifiedDiff({ oldFilePath, oldContent, newContent }: PendingDiff
 
 const diffRow = (diff: PendingDiff): ListRow => ({ title: diff.oldFilePath, detail: diff.tabName, mark: '±', tone: 'warning' });
 
-function useAnswer(reload: () => void) {
-  const { link, dialogs } = useShell();
-  const done = async (ask: () => Promise<{ ok: boolean }>): Promise<void> => {
+const pendingOf = async (link: Link): Promise<PendingDiff[]> => Object.values(diffsFrom(await link.request('list-pending-diffs')));
+
+const ANSWERED = 'Someone answered this change first.';
+
+/** What was saved to the file of a change that still waits, by its id: an accept sends it, as the window's does. */
+const useEdited = createKept<Readonly<Record<string, string>>>();
+
+interface Answering {
+  /** What an accept sends: what is proposed, or what was made of it. */
+  readonly textOf: (diff: PendingDiff) => string;
+  readonly accept: (diff: PendingDiff) => Promise<void>;
+  readonly reject: (diff: PendingDiff) => Promise<void>;
+  readonly edit: (diff: PendingDiff) => Promise<void>;
+  readonly save: (diff: PendingDiff) => Promise<void>;
+}
+
+/** Saves the text to the file of a change that still waits; says so, or why not. */
+async function saveOnly({ link, dialogs }: Pick<Shell, 'link' | 'dialogs'>, diff: PendingDiff, text: string): Promise<boolean> {
+  // Answered while the text was written, as rejected on a phone: it must not reach the file.
+  if (!(await pendingOf(link)).some(({ diffId }) => diffId === diff.diffId)) {
+    dialogs.notice(ANSWERED);
+    return false;
+  }
+  const saved = await link.computer('save-file-for-panel', diff.oldFilePath, text);
+  if (saved?.ok !== true) {
+    dialogs.notice(saved?.error ?? 'Could not save the file.', 'error');
+    return false;
+  }
+  dialogs.notice('Saved!');
+  return true;
+}
+
+function useAnswer(reload: () => void): Answering {
+  const shell = useShell();
+  const { link, dialogs } = shell;
+  const [edited, setEdited] = useEdited('edited', () => ({}));
+  const textOf = (diff: PendingDiff): string => edited[diff.diffId] ?? diff.newContent;
+  const done = async (diff: PendingDiff, text: string | null): Promise<void> => {
     await attempt(dialogs, async () => {
-      if (!(await ask()).ok) dialogs.notice('Someone answered this change first.');
+      if (!(await answerDiff(link, diff, text)).ok) dialogs.notice(ANSWERED);
     });
     reload();
   };
+  // The field gives lines that end in LF alone: a file with CRLF keeps its own.
+  const asked = async (diff: PendingDiff, title: string): Promise<string | null> => {
+    const text = await dialogs.prompt({ title, initial: textOf(diff), multiline: true });
+    return text === null ? null : asRead(text, textOf(diff));
+  };
   return {
-    accept: (diff: PendingDiff) => done(() => link.request('mcp-diff-response', diff.sessionId, diff.diffId, 'accept')),
-    reject: (diff: PendingDiff) => done(() => link.request('mcp-diff-response', diff.sessionId, diff.diffId, 'reject')),
-    edit: async (diff: PendingDiff): Promise<void> => {
-      const text = await dialogs.prompt({ title: 'Edit the proposed file', initial: diff.newContent, multiline: true });
+    textOf,
+    accept: (diff) => done(diff, textOf(diff)),
+    reject: (diff) => done(diff, null),
+    edit: async (diff) => {
+      const text = await asked(diff, 'Edit the proposed file, and accept it');
+      if (text !== null) await done(diff, text);
+    },
+    save: async (diff) => {
+      const text = await asked(diff, 'Save to the file, without answering');
       if (text === null) return;
-      await done(() => (text === diff.newContent ? link.request('mcp-diff-response', diff.sessionId, diff.diffId, 'accept') : link.request('mcp-diff-accept-edited', diff.sessionId, diff.diffId, text)));
+      await attempt(dialogs, async () => {
+        if (await saveOnly(shell, diff, text)) setEdited((was) => ({ ...was, [diff.diffId]: text }));
+      });
+      reload();
     },
   };
 }
-
-type Pane = 'list' | 'diff';
 
 function Change({ diff, focused, onFile }: Readonly<{ diff: PendingDiff; focused: boolean; onFile: DiffViewProps['onFile'] }>): ReactNode {
   const unified = unifiedDiff(diff);
@@ -57,40 +110,103 @@ function AnswerKeys({ focused, bindings }: Readonly<{ focused: boolean; bindings
 
 /** The waiting changes, the one asked for or the first one selected. */
 function usePending(target: ViewProps['target']) {
-  const loaded = useLoaded('diffs', async (link) => Object.values(diffsFrom(await link.request('list-pending-diffs'))), ['mcp-open-diff', 'mcp-diff-resolved', 'mcp-close-tab', 'mcp-close-all-diffs', 'process-exited', 'session-detected', 'session-forked']);
+  const loaded = useLoaded('diffs', pendingOf, ['mcp-open-diff', 'mcp-diff-resolved', 'mcp-close-tab', 'mcp-close-all-diffs', 'process-exited', 'session-detected', 'session-forked']);
   const [selected, setSelected] = useState<string | null>(target.focusOn?.['diffId'] ?? null);
   const diffs = (loaded.data ?? []).filter((diff) => !target.sessionId || diff.sessionId === target.sessionId);
   return { loaded, diffs, diff: diffs.find(({ diffId }) => diffId === selected) ?? diffs[0], select: setSelected };
 }
 
-export function ChangesView({ target, focused }: ViewProps): ReactNode {
-  const { loaded, diffs, diff, select } = usePending(target);
-  const answer = useAnswer(loaded.reload);
-  const [pane, setPane] = useState<Pane>('diff');
-  const keys: KeyBinding[] = [];
-  if (diff) {
-    keys.push({ key: 'a', label: 'accept', run: () => void answer.accept(diff) });
-    keys.push({ key: 'r', label: 'reject', run: () => void answer.reject(diff) });
-    keys.push({ key: 'e', label: 'edit', run: () => void answer.edit(diff) });
-    if (diffs.length > 1) keys.push({ key: 'tab', label: 'files or diff', run: () => setPane(pane === 'diff' ? 'list' : 'diff') });
-  }
+interface Acting {
+  readonly diff: PendingDiff;
+  readonly answer: Answering;
+  readonly choose: () => void;
+  /** A key takes it now. */
+  readonly settled: boolean;
+}
+
+/** What may be done to the change on screen: nothing for a moment after it came or slid under the keys. */
+function answerKeys({ diff, answer, choose, settled }: Acting): KeyBinding[] {
+  const once = (run: () => unknown) => (): void => {
+    if (settled) run();
+  };
+  return [
+    { key: 'a', label: 'accept', run: once(() => void answer.accept(diff)) },
+    { key: 'r', label: 'reject', run: once(() => void answer.reject(diff)) },
+    { key: 'e', label: 'edit', run: once(() => void answer.edit(diff)) },
+    { key: 'c', label: 'choose changes', run: once(choose) },
+    { key: 's', label: 'save only', run: once(() => void answer.save(diff)) },
+  ];
+}
+
+/** Escape leaves the panel for its terminal; while the find of the diff is open, it is the find's own. */
+function useLeave(focused: boolean, leave: (() => void) | undefined): void {
+  const back = (go: () => void): KeyBinding => ({
+    key: 'escape',
+    label: 'terminal',
+    run: () => {
+      if (!escapeIsHeld()) go();
+    },
+  });
+  useKeys(focused, leave ? [back(leave)] : []);
+}
+
+interface ShownProps {
+  readonly diffs: readonly PendingDiff[];
+  readonly diff: PendingDiff;
+  /** What an accept sends now. */
+  readonly text: string;
+  readonly focused: boolean;
+  /** The list of the files has the arrows, not the diff. */
+  readonly listed: boolean;
+  readonly select: (diffId: string) => void;
+}
+
+/** The files that wait, and the change of the one chosen. */
+function Shown({ diffs, diff, text, focused, listed, select }: ShownProps): ReactNode {
+  const many = diffs.length > 1;
   // `f` in the diff goes to the next change that waits.
   const step = (direction: 1 | -1): void => {
-    const at = diffs.findIndex((one) => one === diff);
-    const next = diffs.at((at + direction) % diffs.length);
+    const next = diffs.at((diffs.indexOf(diff) + direction) % diffs.length);
     if (next) select(next.diffId);
   };
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      <box flexDirection="column" height={Math.min(diffs.length, 5)} flexShrink={0}>
+        <List items={diffs} keyOf={(one) => one.diffId} row={diffRow} focused={focused && listed} selected={diff.diffId} onSelect={(one) => select(one.diffId)} />
+      </box>
+      {text === diff.newContent ? null : <Message text="Saved with your edits: a sends them." />}
+      <Change key={diff.diffId} diff={{ ...diff, newContent: text }} focused={focused && !listed} onFile={many ? step : undefined} />
+    </box>
+  );
+}
+
+interface ChangesProps extends ViewProps {
+  /** In the panel beside a terminal: gives the keyboard back to it. */
+  readonly leave?: (() => void) | undefined;
+}
+
+export function ChangesView({ target, focused, leave }: ChangesProps): ReactNode {
+  const { loaded, diffs, diff, select } = usePending(target);
+  const answer = useAnswer(loaded.reload);
+  const [pane, setPane] = useState<'list' | 'diff'>('diff');
+  const [choosing, setChoosing] = useState<string | null>(null);
+  // A change that just came, or slid under the keys as another was answered, takes no answer for a moment.
+  const settled = useSettled(diffs.map(({ diffId }) => diffId).join('\n'));
+  const chosen = diffs.find(({ diffId }) => diffId === choosing);
+  useLeave(focused && !chosen, leave);
+  const keys: KeyBinding[] = diff ? answerKeys({ diff, answer, choose: () => setChoosing(diff.diffId), settled }) : [];
+  const many = diffs.length > 1;
+  if (many) keys.push({ key: 'tab', label: 'files or diff', run: () => setPane(pane === 'diff' ? 'list' : 'diff') });
+  if (chosen) return <ChunkPicker key={chosen.diffId} diff={chosen} text={answer.textOf(chosen)} focused={focused} close={() => setChoosing(null)} />;
+  const listed = many && pane === 'list';
   return (
     <State of={loaded}>
       {() =>
         diff ? (
-          <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+          <>
             <AnswerKeys focused={focused} bindings={keys} />
-            <box flexDirection="column" height={Math.min(diffs.length, 5)} flexShrink={0}>
-              <List items={diffs} keyOf={(one) => one.diffId} row={diffRow} focused={focused && pane === 'list'} selected={diff.diffId} onSelect={(one) => select(one.diffId)} />
-            </box>
-            <Change key={diff.diffId} diff={diff} focused={focused && (pane === 'diff' || diffs.length < 2)} onFile={diffs.length > 1 ? step : undefined} />
-          </box>
+            <Shown diffs={diffs} diff={diff} text={answer.textOf(diff)} focused={focused} listed={listed} select={select} />
+          </>
         ) : (
           <Message text="No change waits for your answer." />
         )

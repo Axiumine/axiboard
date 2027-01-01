@@ -1,32 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Which changes of a proposed diff to accept: each is kept or dropped, and Enter answers with the ones kept. A click
-// only selects: nothing is answered by the mouse.
+// only selects: nothing is answered by the mouse. The view of a change (views/alerts/changes-view.tsx) draws it.
 import type { PendingDiff } from '@axiboard/shared/ide-diffs';
 import { basename } from 'node:path';
 import { useMemo, useState, type ReactNode } from 'react';
-import type { Link } from '../../link/link';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { List, type ListRow } from '../../ui/list';
 import { Message } from '../../ui/state';
 import { useTheme } from '../../ui/theme';
-import { chunksOf, composed, type Chunk } from './chunks';
+import { answerDiff, chunksOf, composed, type Chunk } from './chunks';
 
 /** Lines of one side of the change under the cursor. */
 const SHOWN = 6;
 
 interface Choice {
-  readonly diff: PendingDiff;
+  /** With the text the changes are chosen of as its new side. */
+  readonly shown: PendingDiff;
   readonly chunks: readonly Chunk[];
   readonly dropped: ReadonlySet<number>;
 }
 
-/** All kept is an accept, none a reject, some the file with those alone. */
-function send(link: Link, { diff, chunks, dropped }: Choice): Promise<{ ok: boolean }> {
-  const { sessionId, diffId } = diff;
-  if (dropped.size === chunks.length) return link.request('mcp-diff-response', sessionId, diffId, 'reject');
-  if (!dropped.size) return link.request('mcp-diff-response', sessionId, diffId, 'accept');
-  return link.request('mcp-diff-accept-edited', sessionId, diffId, composed(diff, chunks, dropped));
+/** All kept is that text, none nothing, some the file with those alone. */
+function textOf({ shown, chunks, dropped }: Choice): string | null {
+  if (dropped.size === chunks.length) return null;
+  return dropped.size ? composed(shown, chunks, dropped) : shown.newContent;
 }
 
 const rowOf =
@@ -64,14 +62,17 @@ function Preview({ chunk }: Readonly<{ chunk: Chunk | undefined }>): ReactNode {
 
 interface ChunkPickerProps {
   readonly diff: PendingDiff;
+  /** What is proposed, or what the user made of it. */
+  readonly text: string;
   readonly focused: boolean;
   readonly close: () => void;
 }
 
-export function ChunkPicker({ diff, focused, close }: ChunkPickerProps): ReactNode {
+export function ChunkPicker({ diff, text, focused, close }: ChunkPickerProps): ReactNode {
   const { link, dialogs } = useShell();
   const theme = useTheme();
-  const chunks = useMemo(() => chunksOf(diff), [diff]);
+  const shown = useMemo(() => ({ ...diff, newContent: text }), [diff, text]);
+  const chunks = useMemo(() => chunksOf(shown), [shown]);
   const [dropped, setDropped] = useState<ReadonlySet<number>>(new Set());
   const [at, setAt] = useState(0);
   const toggle = (): void =>
@@ -82,7 +83,7 @@ export function ChunkPicker({ diff, focused, close }: ChunkPickerProps): ReactNo
     });
   const answer = async (): Promise<void> => {
     try {
-      if (!(await send(link, { diff, chunks, dropped })).ok) dialogs.notice('Someone answered this change first.');
+      if (!(await answerDiff(link, diff, textOf({ shown, chunks, dropped }))).ok) dialogs.notice('Someone answered this change first.');
     } catch (error) {
       dialogs.notice(messageOf(error), 'error');
     }

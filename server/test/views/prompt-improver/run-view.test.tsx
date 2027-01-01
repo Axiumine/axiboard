@@ -15,7 +15,7 @@ const tree = (type = 'session') => ({ projects: [{ id: 'p1', sessions: [{ sessio
 type Answers = Parameters<typeof createFakeLink>[0];
 
 async function show(answers: Answers = {}, settings: object = {}) {
-  const link = createFakeLink({ 'get-prompt-improver-settings': info(settings), 'get-project-tree': tree(), 'terminal-input': {}, 'cancel-prompt-improvement': {}, ...answers });
+  const link = createFakeLink({ 'get-prompt-improver-settings': info(settings), 'get-project-tree': tree(), 'get-session-states': [{ sessionId: 's1' }], 'terminal-input': {}, 'cancel-prompt-improvement': {}, ...answers });
   return { ...(await renderView(view, { sessionId: 's1' }, link, { width: 100, height: 30 })), link };
 }
 

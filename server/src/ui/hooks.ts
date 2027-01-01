@@ -3,7 +3,6 @@
 // The hooks every view uses: the engine, the dialogs and the navigation come from the shell through one context.
 import { useKeyboard } from '@opentui/react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { Link, LinkEvent } from '../link/link';
 import type { Dialogs, KeyBinding, Navigation } from './contract';
 import { createUnsaved, leaving, type Unsaved } from './unsaved';
@@ -48,7 +47,7 @@ export interface Loaded<T> {
  * Reads something of the engine, and reads it again when `key` changes or when one of the events comes.
  * `read` is the latest one given; an answer that comes after a newer question is dropped.
  */
-export function useLoaded<T>(key: string, read: (link: Link) => Promise<T>, events: readonly DesktopEvent[] = []): Loaded<T> {
+export function useLoaded<T>(key: string, read: (link: Link) => Promise<T>, events: readonly LinkEvent['event'][] = []): Loaded<T> {
   const { link } = useShell();
   const [state, setState] = useState<Omit<Loaded<T>, 'reload'> & { key: string }>({ key, data: undefined, error: null, loading: true });
   const latest = useRef(read);

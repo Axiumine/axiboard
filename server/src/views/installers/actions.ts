@@ -52,12 +52,12 @@ async function inBackground({ link, dialogs }: Tools, { entry, data }: EntryJob,
   if (await dialogs.confirm({ ...backgroundQuestion(entry, data, chosen.cli), danger: true })) await runInBackground(link, entry.id, chosen);
 }
 
-/** Insert and Run type in the session, whose terminal then shows. */
+/** Insert and Run type in the session, whose terminal then shows; nothing moves when the session holds what was typed. */
 async function inTerminal({ link, dialogs, navigation }: Tools, id: 'insert' | 'run', { entry, wait }: EntryJob, chosen: SessionRow): Promise<void> {
-  if (id === 'insert') await insertPrompt(link, entry.id, chosen);
-  else if (await dialogs.confirm({ ...runHereQuestion(entry, chosen.cli), danger: true })) await runPrompt(link, entry.id, chosen, wait);
-  else return;
-  openTerminal(navigation, chosen);
+  const typist = { link, dialogs };
+  if (id === 'run' && !(await dialogs.confirm({ ...runHereQuestion(entry, chosen.cli), danger: true }))) return;
+  const typed = id === 'insert' ? await insertPrompt(typist, entry.id, chosen) : await runPrompt(typist, entry.id, chosen, wait);
+  if (typed) openTerminal(navigation, chosen);
 }
 
 /** Insert, Run and Run in background: they need a session that can take them. */

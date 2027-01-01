@@ -29,6 +29,8 @@ test('the command line runs, helps, says its version, and says what it does not 
   assert.deepEqual(parseArgs(['--help']), { kind: 'help' });
   assert.deepEqual(parseArgs(['-v']), { kind: 'version' });
   assert.deepEqual(parseArgs(['--version']), { kind: 'version' });
+  assert.deepEqual(parseArgs(['--attach']), { kind: 'attach' });
+  assert.deepEqual(parseArgs(['--attach', 'now']), { kind: 'wrong', argument: 'now' });
   assert.deepEqual(parseArgs(['serve']), { kind: 'wrong', argument: 'serve' });
   assert.deepEqual(parseArgs(['--help', 'me']), { kind: 'wrong', argument: 'me' });
   assert.deepEqual(parseArgs(['-h', '-v']), { kind: 'wrong', argument: '-h' });

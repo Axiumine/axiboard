@@ -3,19 +3,24 @@
 // Starts the program: the command line, the engine, the screen, and the way out.
 import type { CliRenderer, CliRendererConfig } from '@opentui/core';
 import { createRoot } from '@opentui/react';
+import os from 'node:os';
 import path from 'node:path';
 import type { WatchOptions } from '../engine/updates';
 import type { Engine } from '../link/link';
+import { inSession } from '../link/window-wire';
 import { tellAlerts } from './alerts';
 import { App, createAppHosts } from './app';
 import type { AppHosts } from './app-types';
-import { parseArgs, terminalProblem, USAGE } from './cli';
+import { INSIDE_SESSION, parseArgs, sayYes, terminalProblem, USAGE, type Asked } from './cli';
 import type { ViewDefinition } from './contract';
 import { messageOf } from './hooks';
+import { firstPlace, keepLastPlace } from './last-place';
 import { createLifecycle, type Lifecycle, type ProcessLike } from './lifecycle';
 import { guardOutput, openLog, type Output } from './output-guard';
+import { createPreferences } from './preferences';
 import { createShellStores, flushStores } from './shell-stores';
 import { offeredViews } from './tabs-model';
+import { askInto } from './window-ask';
 
 export interface Program extends ProcessLike, Output {
   readonly argv: readonly string[];
@@ -30,6 +35,8 @@ export interface RunDeps {
   readonly proc: Program;
   readonly version: string;
   readonly startEngine: () => Promise<Engine>;
+  /** The engine of a second window: that of the Axiboard Server that runs on the data folder, once it lets it in. */
+  readonly attach: (dataDir: string, version: string, asked: (code: string) => void) => Promise<Engine>;
   readonly createRenderer: (config: CliRendererConfig) => Promise<CliRenderer>;
   readonly views: readonly ViewDefinition[];
   /** Looks for newer versions (engine/updates.ts); answers how to stop. */
@@ -51,13 +58,12 @@ export const RENDERER: CliRendererConfig = {
 };
 
 /** Answers the exit code when there is nothing to start, after saying why. */
-function answered({ proc, version }: RunDeps): number | null {
-  const asked = parseArgs(proc.argv.slice(2));
+function answered({ proc, version }: RunDeps, asked: Asked): number | null {
   if (asked.kind === 'wrong') {
     proc.stderr.write(`Unknown argument: ${asked.argument}\n\n${USAGE}`);
     return 2;
   }
-  if (asked.kind !== 'run') {
+  if (asked.kind === 'help' || asked.kind === 'version') {
     proc.stdout.write(asked.kind === 'help' ? USAGE : `${version}\n`);
     return 0;
   }
@@ -92,10 +98,14 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
   const giveOutput = guardOutput([deps.proc.stdout], log);
   const root = createRoot(renderer);
   const views = offeredViews(deps.views, (method) => engine.link.has(method));
-  const stores = createShellStores(path.join(engine.dataDir, 'server'));
-  const hosts = createAppHosts(views, stores);
+  const stores = createShellStores(path.join(engine.dataDir, 'server'), engine.link.second);
+  // A second window does not open where the first is: it would take the size of that session from under it.
+  const hosts = createAppHosts(views, stores, firstPlace(views, engine.link.second ? createPreferences(null) : stores.preferences));
+  keepLastPlace(hosts.navigation, views, stores.preferences);
   const stopUpdates = followUpdates(deps, engine, hosts);
+  const stopAsks = engine.onWindowAsk?.(askInto(hosts.windows));
   lifecycle.parts.restore = async () => {
+    stopAsks?.();
     stopUpdates();
     stopAlerts();
     // Unmounting first lets the views go of what they hold, as the terminals they are attached to.
@@ -126,9 +136,40 @@ const earlyWarnings = (): Promise<void> =>
     setImmediate(resolve);
   });
 
+/** A second window ends with the first, and says it once the terminal is given back. */
+function followFirst(engine: Engine, lifecycle: Lifecycle, proc: Program): void {
+  let ended = false;
+  lifecycle.parts.stop = async () => {
+    await engine.stop();
+    if (ended) proc.stderr.write('The first window of Axiboard Server ended: this one closed.\n');
+  };
+  engine.onEnd?.(() => {
+    ended = true;
+    void lifecycle.shutdown(0);
+  });
+}
+
+/** The data folder, as db.ts names it: a second window has no engine to ask. */
+function dataDirOf(env: NodeJS.ProcessEnv): string {
+  const named = env['AXIBOARD_DATA_DIR'];
+  return named ? path.resolve(named) : path.join(os.homedir(), '.axiboard');
+}
+
+/** A second window has no engine, so it does here what the engine does for the first. */
+function attached({ proc, attach, version }: RunDeps): Promise<Engine> {
+  if (inSession(proc.env)) return Promise.reject(new Error(INSIDE_SESSION));
+  // Left alone, Node answers it by opening its inspector to every program of the computer.
+  proc.on('SIGUSR1', () => undefined);
+  return attach(dataDirOf(proc.env), version, (code) => {
+    eraseLine(proc);
+    proc.stdout.write(sayYes(code));
+  });
+}
+
 export async function run(deps: RunDeps): Promise<void> {
   const { proc } = deps;
-  const code = answered(deps);
+  const asked = parseArgs(proc.argv.slice(2));
+  const code = answered(deps, asked);
   if (code !== null) {
     proc.exit(code);
     return;
@@ -142,8 +183,8 @@ export async function run(deps: RunDeps): Promise<void> {
   lifecycle.parts.restore = () => eraseLine(proc);
   try {
     await earlyWarnings();
-    const engine = await deps.startEngine();
-    lifecycle.parts.stop = () => engine.stop();
+    const engine = await (asked.kind === 'attach' ? attached(deps) : deps.startEngine());
+    followFirst(engine, lifecycle, proc);
     eraseLine(proc);
     const hosts = await draw(deps, engine, lifecycle);
     lifecycle.parts.report = (error) => {

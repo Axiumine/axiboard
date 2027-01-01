@@ -5,11 +5,16 @@
 import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle } from '@axiboard/shared/session-rows';
 import type { Navigation } from '../../ui/contract';
+import type { Handoffs } from '../../../../src/common/ipc/handoff-answers';
 import { isRunning } from '../sessions/list-model';
+import { kinOf } from '../sessions/session-kin';
+import { groupActions } from '../sessions/place-menu';
 import { menuOf, type MenuFacts, type MenuItem } from '../sessions/session-menu';
+import type { Deps } from '../sessions/session-actions';
 import { dismiss, dock, leaveOut, maximize, open, splitCard, undock, type PageContext } from './actions';
 import { dockedIds } from './dock';
-import { resumedOnPage, startedOnPage } from './memory';
+import type { Shown } from './model';
+import { stayingOn } from './staying';
 
 /** What of a session's menu the page has entries of its own for. */
 const REPLACED: ReadonlySet<string> = new Set(['terminal', 'split']);
@@ -18,11 +23,16 @@ export interface CardFacts {
   readonly projects: readonly Project[];
   /** The sessions that made changes with Axiboard's tools. */
   readonly changed: readonly string[];
+  /** The sessions that continue another one. */
+  readonly handoffs: Handoffs;
+  readonly copy: (text: string) => unknown;
 }
 
-function menuFacts({ overview }: PageContext, sessionId: string, { projects, changed }: CardFacts): MenuFacts {
+function menuFacts({ overview }: PageContext, session: Session, { projects, changed, handoffs }: CardFacts): MenuFacts {
   const { facts } = overview.data;
-  return { running: isRunning(facts, sessionId), unread: facts.notices.ready.has(sessionId), later: facts.later[sessionId], pulls: facts.pullRequests[sessionId] ?? [], projects, changed: changed.includes(sessionId) };
+  const sessionId = session.sessionId;
+  const kin = kinOf(session, { launches: facts.launches, handoffs, running: (id) => isRunning(facts, id) });
+  return { running: isRunning(facts, sessionId), unread: facts.notices.ready.has(sessionId), later: facts.later[sessionId], laterOff: !!facts.laterOff, pulls: facts.pullRequests[sessionId] ?? [], projects, changed: changed.includes(sessionId), kin };
 }
 
 function splitItems(context: PageContext, id: string, running: boolean): MenuItem[] {
@@ -53,19 +63,8 @@ function searchItems(context: PageContext, ids: readonly string[]): MenuItem[] {
 /** What the menu starts stays on the page, as on the desktop: a resume, a fork, a restart, a new session. */
 function staying({ shell, overview }: PageContext): Navigation {
   const { preferences, scope, sessions } = overview;
-  const known = new Set(sessions.map((session) => session.sessionId));
-  const open: Navigation['open'] = (viewId, target) => {
-    const { sessionId, focusOn } = target;
-    // A "Split…" asks the terminal view for the split: that one goes there.
-    if (viewId === 'terminal.live' && sessionId && !focusOn) {
-      const stays = known.has(sessionId) ? resumedOnPage : startedOnPage;
-      stays(preferences, scope, sessionId);
-      return;
-    }
-    // The New session form comes back to the page once it has started.
-    shell.navigation.open(viewId, viewId === 'sessions.new' ? { ...target, focusOn: { ...focusOn, stay: scope } } : target);
-  };
-  return { ...shell.navigation, open };
+  // Looked up when something is started alone: the menu of each heading is made at every draw.
+  return stayingOn(shell.navigation, { preferences, scope: () => scope, knows: (id) => sessions.some((session) => session.sessionId === id) });
 }
 
 /** The ids a card stands for: its session, and the earlier ones of its conversation. */
@@ -74,11 +73,22 @@ export function standsFor({ overview }: PageContext, sessionId: string): string[
   return [sessionId, ...(card?.earlierIds ?? [])];
 }
 
+function depsOf(context: PageContext, copy: CardFacts['copy']): Deps {
+  const { shell, overview } = context;
+  return { link: shell.link, dialogs: shell.dialogs, navigation: staying(context), reload: overview.data.reload, preferences: overview.preferences, copy };
+}
+
+/** The desktop's actions of a folder's or a project's group; undefined for a group of another kind. */
+export function groupMenuOf(context: PageContext, group: Shown, copy: CardFacts['copy']): (() => void) | undefined {
+  const { sessions, data } = context.overview;
+  const actions = groupActions(depsOf(context, copy), group, { sessions, projects: data.projects, live: data.facts.live });
+  return actions && (() => void actions());
+}
+
 export function cardItems(context: PageContext, session: Session, extra: CardFacts): MenuItem[] {
   const id = session.sessionId;
-  const facts = menuFacts(context, id, extra);
-  const { shell, overview } = context;
-  const deps = { link: shell.link, dialogs: shell.dialogs, navigation: staying(context), reload: overview.data.reload, preferences: overview.preferences };
+  const facts = menuFacts(context, session, extra);
+  const deps = depsOf(context, extra.copy);
   const own = menuOf(deps, session, facts).filter((item) => !REPLACED.has(item.id));
   return [...pageItems(context, session, facts.running), ...own, ...searchItems(context, standsFor(context, id))];
 }

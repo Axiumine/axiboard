@@ -8,7 +8,7 @@ import { groupTools } from '@axiboard/shared/chat/chat-groups';
 import type { ChatItem } from '@axiboard/shared/chat/transcript';
 import { VIEWS } from '../../src/views/sessions/index';
 import type { ViewDefinition } from '../../src/ui/contract';
-import { answerQuestions, approvePlan, askAnswer, changePlan, messageKeys, pause, writeMessage } from '../../src/views/sessions/chat-answers';
+import { answerQuestions, approvePlan, askAnswer, changePlan } from '../../src/views/sessions/chat-answers';
 import { blocksOf, findBlocks, openPrompt, toolDetails } from '../../src/views/sessions/chat-model';
 import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
@@ -101,10 +101,6 @@ const entry = (type: string, content: unknown, extra: object = {}) => ({ type, t
 /** A transcript whose prompt shows this tool call. */
 const waiting = (id: string, name: string, input: unknown) => ({ entries: [entry('assistant', [{ type: 'tool_use', id, name, input }])], cursor: 1 });
 
-test('a message is pasted and sent, without control characters', () => {
-  assert.deepEqual(messageKeys('a\u0001b\nc'), ['\u001b[200~ab\nc\u001b[201~', '\r']);
-});
-
 test('one answer is picked, written, or ticked from many', async () => {
   assert.deepEqual(await askAnswer(fakeDialogs('1'), question), { chosen: [1], written: '' });
   assert.equal(await askAnswer(fakeDialogs(), question), null);
@@ -116,50 +112,32 @@ test('one answer is picked, written, or ticked from many', async () => {
 });
 
 test('answers and plans are typed in the terminal', async () => {
-  const link = createFakeLink({ 'terminal-input': null, 'get-session-states': [], 'read-session-tail': waiting('q1', 'AskUserQuestion', asked) });
+  const link = createFakeLink({ 'terminal-input': null, 'get-asked-permission': null, 'read-session-tail': waiting('q1', 'AskUserQuestion', asked) });
   const prompt = { id: 'q1', questions: [question] };
   await answerQuestions(link, fakeDialogs('0'), 's1', prompt);
   await answerQuestions(link, fakeDialogs(), 's1', prompt);
-  await approvePlan(link, fakeDialogs(), 's1');
+  assert.equal(link.callsOf('terminal-input').length, 1);
   link.answer('read-session-tail', waiting('p1', 'ExitPlanMode', { plan: '# P' }));
+  await approvePlan(link, fakeDialogs(), 's1', 'p1');
   await changePlan(link, fakeDialogs('more tests'), 's1', 'p1');
   await changePlan(link, fakeDialogs('  '), 's1', 'p1');
-  const sent: string[] = [];
-  const s1 = { current: 's1' };
-  await writeMessage(link, fakeDialogs('hi'), s1, () => sent.push('hi'));
-  await writeMessage(link, fakeDialogs(), s1, () => sent.push('nothing'));
-  assert.ok(link.callsOf('terminal-input').length >= 5);
-  const refused = createFakeLink({ 'get-session-states': [], 'terminal-input': () => Promise.reject(new Error('not allowed')) });
-  const dialogs = fakeDialogs('hi');
-  await writeMessage(refused, dialogs, s1, () => sent.push('refused'));
+  // The number of the plan's first choice, then Up, the text and Enter.
+  assert.equal(link.callsOf('terminal-input').length, 5);
+  const refused = createFakeLink({ 'get-asked-permission': null, 'read-session-tail': waiting('p1', 'ExitPlanMode', { plan: '# P' }), 'terminal-input': () => Promise.reject(new Error('not allowed')) });
+  const dialogs = fakeDialogs();
+  await approvePlan(refused, dialogs, 's1', 'p1');
   assert.deepEqual(dialogs.notices, ['not allowed']);
-  // The draft is dropped only once it is typed.
-  assert.deepEqual(sent, ['hi']);
-  assert.equal(dialogs.asked[0]?.asked['draft'], 'chat:s1');
-  // A session that got another id while the message was written is typed to under that one.
-  const at = { current: 's1' };
-  const renaming = () => {
-    at.current = 's9';
-    return Promise.resolve('hi');
-  };
-  await writeMessage(link, { ...fakeDialogs(), prompt: renaming }, at, () => undefined);
-  assert.equal(link.callsOf('terminal-input').at(-1)?.[0], 's9');
-  await pause(1);
 });
 
-test('a message is sent when the states say nothing that can be read', async () => {
-  const link = createFakeLink({ 'get-session-states': null, 'terminal-input': null });
-  const sent: string[] = [];
-  await writeMessage(link, fakeDialogs('hi'), { current: 's1' }, () => sent.push('hi'));
-  assert.deepEqual(sent, ['hi']);
-});
-
-test('nothing is typed into a prompt that moved on while the dialog was open', async () => {
+test('nothing is typed into a prompt that moved on while the dialog was open, nor over a permission', async () => {
   const link = createFakeLink({ 'terminal-input': null, 'read-session-tail': waiting('other', 'ExitPlanMode', { plan: '# Q' }) });
   const dialogs = fakeDialogs('0');
   await answerQuestions(link, dialogs, 's1', { id: 'q1', questions: [question] });
   assert.equal(link.callsOf('terminal-input').length, 0);
   assert.deepEqual(dialogs.notices, ['That no longer waits for an answer: nothing was typed.']);
+  const asking = createFakeLink({ 'terminal-input': null, 'get-asked-permission': { callId: 'c', tool: 'Bash', text: 'ls' }, 'read-session-tail': waiting('p1', 'ExitPlanMode', { plan: '# P' }) });
+  await approvePlan(asking, dialogs, 's1', 'p1');
+  assert.equal(asking.callsOf('terminal-input').length, 0);
   // An older computer is asked for the entries.
   const old = createFakeLink({ 'terminal-input': null, 'read-session-entries': {} }, { missing: ['read-session-tail'] });
   await changePlan(old, fakeDialogs('x'), 's1', 'p1');
@@ -177,6 +155,7 @@ function engine(answers: Record<string, unknown> = {}) {
     'get-session-states': [{ sessionId: 's1' }],
     'get-session-notices': {},
     'get-confirmations': [],
+    'get-asked-permission': null,
     'terminal-input': null,
     'launch-session': { sessionId: 's1' },
     ...answers,

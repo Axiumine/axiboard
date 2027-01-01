@@ -4,7 +4,7 @@
 // the "+ N older" cut, and the model of its cards. A draw writes the places the cards took, for the next one to keep.
 import type { Session } from '@axiboard/shared/remote/dto';
 import { overviewPlaces, type OverviewResult } from '@axiboard/shared/session-overview';
-import { folderOf, projectOf } from '@axiboard/shared/session-places';
+import { folderOf } from '@axiboard/shared/session-places';
 import { scopeView, type SessionView } from '@axiboard/shared/session-view-model';
 import { parseTileDock } from '@axiboard/shared/tile-layout';
 import type { TileNode } from '@axiboard/shared/tile-layout-types';
@@ -14,7 +14,7 @@ import { PreferencesContext, usePreference, type Preferences } from '../../ui/pr
 import { useStore } from '../../ui/store';
 import { isRunning } from '../sessions/list-model';
 import { useList } from '../sessions/use-list';
-import { agentChoices } from '../sessions/view-choices';
+import { namesOf } from '../sessions/list-filter';
 import { dockedIds } from './dock';
 import type { Names } from './filters';
 import { pageMemory, type Page, type PageState } from './memory';
@@ -30,13 +30,6 @@ function useLimits(): Limits {
 }
 
 type Data = ReturnType<typeof useList>;
-
-function namesOf(sessions: readonly Session[], { facts }: Data): Names {
-  const folders = new Map(sessions.map((session) => folderOf(session, facts.projects)).map(({ key, label }) => [key, label]));
-  const projects = new Map(sessions.flatMap((session) => projectOf(session, facts.projects) ?? []).map(({ id, name }) => [id, name]));
-  const byName = (entries: ReadonlyMap<string, string>): [string, string][] => [...entries].sort((a, b) => a[1].localeCompare(b[1]));
-  return { projects: byName(projects), folders: byName(folders), agents: agentChoices(sessions) };
-}
 
 export interface Asked {
   /** 'all', or the id of the project whose Cards these are. */
@@ -109,5 +102,5 @@ export function useOverview({ scope, projectId }: Asked): Overview {
   });
   remember({ page, data, model }, docked);
   const groups = shownGroups(model.groups, view, prefs.collapsed);
-  return { scope, projectId, preferences, prefs, save, page, state, data, sessions, view, names: namesOf(sessions, data), model, groups, dock };
+  return { scope, projectId, preferences, prefs, save, page, state, data, sessions, view, names: namesOf(sessions, data.facts.projects), model, groups, dock };
 }

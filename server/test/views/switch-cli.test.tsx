@@ -48,7 +48,7 @@ async function switching(viewId: string, from: string, to: string): Promise<Reco
   const link = createFakeLink(answers);
   const resumed = viewId === 'sessions.handoff';
   const screen = await renderView(viewIn(VIEWS, viewId), resumed ? { sessionId: 's' } : {}, link, SIZE);
-  const label = resumed ? 'Agent' : 'With';
+  const label = resumed ? 'CLI' : 'With';
   const count = resumed ? CLIS.length : CLIS.length + 1;
   await choose(screen, label, CLIS.indexOf(from));
   const bypass = BYPASS[from];

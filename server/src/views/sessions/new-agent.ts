@@ -70,13 +70,15 @@ const runtimeCli = (runtime: string, agent: AgentProfileRow): AgentProfileRow['c
 
 /** What launch-session is told: the agent, and only the options the user changed. */
 export function agentOptions(agentId: string, options: Readonly<Record<string, unknown>>, edited: FormValues): Record<string, unknown> {
-  const changed = Object.fromEntries(Object.entries(options).filter(([key]) => Object.hasOwn(edited, key)));
+  // A permission picked is the mode and the skip flag together.
+  const picked = Object.hasOwn(edited, 'permissionMode') ? { ...edited, dangerouslySkipPermissions: true } : edited;
+  const changed = Object.fromEntries(Object.entries(options).filter(([key]) => Object.hasOwn(picked, key)));
   return { agentProfileId: agentId, ...changed, ...(Object.keys(changed).length ? { agentOverrides: changed } : {}) };
 }
 
 interface Start {
   readonly agent: AgentProfileRow;
-  readonly place: Place;
+  readonly place: Pick<Place, 'projectId' | 'projectPath'>;
   readonly runtime: string;
   readonly account?: unknown;
   /** It is asked to change nothing (Ask an agent). */

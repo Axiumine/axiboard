@@ -1,86 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Sessions list: of every project, or of one. Enter opens a session, "." or a right click its menu.
-import type { SessionView } from '@axiboard/shared/session-view-model';
-import type { Session } from '@axiboard/shared/remote/dto';
-import { useContext, useState, type ReactNode } from 'react';
+// The Sessions list, as the desktop's: of every project, or of one. Enter opens a session, "." or a right click its menu,
+// "v" Filter & view, "f" the search; the filters that hide sessions are chips over the list that take each one off.
+import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message } from '../../ui/kit';
-import { useLiveSessions } from '../../ui/live-sessions';
-import { useLayouts } from '../../ui/pane-layouts';
-import { PreferencesContext } from '../../ui/preferences';
-import { isRunning, listRow, movedPinned, sessionList, type SessionList, type SessionRowItem } from './list-model';
-import { openMenu, type MenuFacts } from './session-menu';
-import { change, resume, type Deps } from './session-actions';
-import { useList } from './use-list';
-import { agentChoices, askView, keepView, viewOf } from './view-choices';
-
-type Data = ReturnType<typeof useList>;
-
-/** The choices of this list, asked for with "v" and kept for this run. */
-function useView(scope: string, inProject: boolean) {
-  const { dialogs } = useShell();
-  const [view, setView] = useState<SessionView>(() => viewOf(scope));
-  const ask = async (agents: ReturnType<typeof agentChoices>): Promise<void> => {
-    const next = await askView(dialogs, view, inProject, agents);
-    if (!next) return;
-    keepView(scope, next);
-    setView(next);
-  };
-  return { view, ask };
-}
-
-/** What the menu of a session needs to know of it. */
-function factsOf(data: Data, session: Session, extra: Pick<MenuFacts, 'projects' | 'changed' | 'inSplit'>): MenuFacts {
-  const id = session.sessionId;
-  return { running: isRunning(data.facts, id), unread: data.facts.notices.ready.has(id), later: data.facts.later[id], pulls: data.facts.pullRequests[id] ?? [], ...extra };
-}
-
-function useActions(data: Data) {
-  const { link, dialogs, navigation } = useShell();
-  const { projects } = useLiveSessions();
-  const layouts = useLayouts();
-  const changed = useLoaded('changed-sessions', (engine) => (engine.has('get-changed-sessions') ? engine.request('get-changed-sessions') : Promise.resolve([])), ['session-changes-changed']);
-  const deps: Deps = { link, dialogs, navigation, reload: data.reload, preferences: useContext(PreferencesContext) };
-  return {
-    open: (session: Session): void => {
-      if (isRunning(data.facts, session.sessionId)) navigation.open('terminal.live', { sessionId: session.sessionId });
-      else if (session.type !== 'terminal') navigation.open('sessions.chat', { sessionId: session.sessionId });
-      else void resume(deps, session);
-    },
-    menu: (session: Session): void => void openMenu(deps, session, factsOf(data, session, { projects, changed: !!changed.data?.includes(session.sessionId), inSplit: !!layouts.layoutOf(session.sessionId) })),
-    order: (ids: string[]): void => void change(deps, 'set-pinned-order', ids),
-  };
-}
-
-function keysOf(data: Data, view: () => Promise<void>, start: () => void): KeyBinding[] {
-  const keys: KeyBinding[] = [
-    { key: 'n', label: 'new', run: start },
-    { key: 'v', label: 'view', run: () => void view() },
-    { key: 'f', label: 'search messages', run: () => void data.askSearch() },
-  ];
-  if (data.search) keys.push({ key: 'escape', label: 'end search', run: data.clearSearch });
-  return keys;
-}
-
-/** Shift and an arrow move a pinned session among the pinned ones of its project. */
-function orderKeys(rows: SessionList['rows'], id: string, order: (ids: string[]) => void): KeyBinding[] {
-  const up = movedPinned(rows, id, -1);
-  const down = movedPinned(rows, id, 1);
-  return [...(up ? [{ key: 'shift+up', label: 'move', run: () => order(up) }] : []), ...(down ? [{ key: 'shift+down', label: 'move', run: () => order(down) }] : [])];
-}
-
-function summary(list: SessionList, data: Data): string {
-  const counted = `${list.total} session${list.total === 1 ? '' : 's'} · ${list.running} running`;
-  return data.search ? `${counted} · with "${data.search.query}" in their messages` : counted;
-}
-
-function emptyText(data: Data): string {
-  if (data.loading) return 'Loading…';
-  return data.search ? 'No session has it in its messages' : 'No sessions';
-}
+import { clicked } from '../../ui/mouse';
+import { SearchField } from '../../ui/search-field';
+import { useTheme } from '../../ui/theme';
+import { useWidth } from '../../ui/use-width';
+import { askWhere } from '../session-overview/search';
+import { WHERE_NAMES } from '../session-overview/prefs';
+import { useListActions, type ListActions } from './list-actions';
+import { useAsked } from './list-asked';
+import { askList, chipsOfList, resetFilters, type ListChip } from './list-filter';
+import { isRunning, type SessionRowItem } from './list-model';
+import { listRow } from './list-rows';
+import { useListPage, type ListPage } from './use-list-page';
 
 /** The last message of the closed session selected, as the desktop's closed cards show it. */
 function usePreview(sessionId: string | null): string {
@@ -92,67 +31,119 @@ function usePreview(sessionId: string | null): string {
   return loaded.data ?? '';
 }
 
-/** The rows the last message takes at most: more of them would push the list out of sight. */
+/** The rows the last message, and the facts, take at most: more of them would push the list out of sight. */
 const PREVIEW_ROWS = 3;
+const FACT_ROWS = 2;
 
-/** The start of a message: its blank lines are left out, and what does not fit in the rows is cut. */
-function Preview({ text }: Readonly<{ text: string }>): ReactNode {
+/** The start of a text: its blank lines are left out, and what does not fit in the rows is cut. */
+function Cut({ text, rows }: Readonly<{ text: string; rows: number }>): ReactNode {
   const written = text
     .split('\n')
     .filter((line) => line.trim())
     .join('\n');
   return (
-    <box flexShrink={0} maxHeight={PREVIEW_ROWS} overflow="hidden">
+    <box flexShrink={0} maxHeight={rows} overflow="hidden">
       <Message text={written} />
     </box>
   );
 }
 
-/** The session the cursor is on: its keys, and its last message when it is closed. */
-function useSelected(list: SessionList, data: Data, { inProject, actions }: { inProject: boolean; actions: ReturnType<typeof useActions> }) {
-  const [selected, setSelected] = useState<SessionRowItem | null>(null);
-  const current = list.rows.find((row) => row.key === selected?.key);
-  const session = current?.kind === 'session' ? current.card : null;
-  const keys: KeyBinding[] = session ? [{ key: '.', label: 'menu', run: () => actions.menu(session.session) }] : [];
-  if (session && inProject) keys.push(...orderKeys(list.rows, session.id, actions.order));
-  const preview = usePreview(session && !isRunning(data.facts, session.id) ? session.id : null);
-  return { keys, preview, select: setSelected };
+/** The session of a row, when the row is one's. */
+const sessionIdOf = (row: SessionRowItem | undefined): string | null => {
+  if (row?.kind === 'session') return row.card.id;
+  return row?.kind === 'earlier' ? row.session.sessionId : null;
+};
+
+/** Under the list, what the row of the cursor has no room for, and the last message of a closed session. */
+function Selected({ page, row, room }: Readonly<{ page: ListPage; row: SessionRowItem | undefined; room: number }>): ReactNode {
+  const id = sessionIdOf(row);
+  const preview = usePreview(id !== null && !isRunning(page.facts, id) ? id : null);
+  const all = row && id !== null ? listRow(row, page.facts, page.data.now).detail : undefined;
+  const cut = row && id !== null && listRow(row, page.facts, page.data.now, room).detail !== all;
+  return (
+    <>
+      {cut ? <Cut text={String(all)} rows={FACT_ROWS} /> : null}
+      {preview ? <Cut text={preview} rows={PREVIEW_ROWS} /> : null}
+    </>
+  );
+}
+
+function summary({ list, search, choices }: ListPage): string {
+  const counted = `${list.total} session${list.total === 1 ? '' : 's'} · ${list.running} running`;
+  if (!search.query) return counted;
+  const found = `${counted} · with "${search.query}" in their ${choices.where === 'titles' ? 'titles' : 'messages'}`;
+  return search.leftOut.size ? `${found} · ${search.leftOut.size} left out` : found;
+}
+
+function emptyText({ data, search }: ListPage): string {
+  if (data.loading) return 'Loading…';
+  return search.query ? 'No session matches the search' : 'No sessions';
+}
+
+/** The filters that hide sessions: a click takes one off. */
+function Chips({ chips, off }: Readonly<{ chips: readonly ListChip[]; off: (chip: ListChip) => void }>): ReactNode {
+  const theme = useTheme();
+  if (!chips.length) return null;
+  return (
+    <box height={1} flexShrink={0} flexDirection="row" overflow="hidden">
+      {chips.map((chip) => (
+        <text key={chip.label} flexShrink={0} fg={theme.accent} onMouseDown={clicked(() => off(chip))}>
+          {`[${chip.label} ×] `}
+        </text>
+      ))}
+    </box>
+  );
+}
+
+function useAsks(page: ListPage) {
+  const { dialogs } = useShell();
+  const { choices, setChoices, names, inProject } = page;
+  const view = async (): Promise<void> => {
+    const next = await askList(dialogs, choices, { names, inProject });
+    if (next) setChoices(next);
+  };
+  const where = async (): Promise<void> => {
+    const asked = await askWhere(dialogs, choices);
+    if (asked) setChoices({ ...choices, ...asked });
+  };
+  return { view: () => void view(), where: () => void where() };
+}
+
+interface Keyed {
+  readonly page: ListPage;
+  readonly actions: ListActions;
+  readonly view: () => void;
+  readonly start: () => void;
+}
+
+function keysOf({ page, actions, view, start }: Keyed, row: SessionRowItem | undefined): KeyBinding[] {
+  const reset = chipsOfList(page.choices, page.names).length ? [{ key: 'shift+v', label: 'reset filters', run: () => page.setChoices(resetFilters(page.choices)) }] : [];
+  return [{ key: 'n', label: 'new', run: start }, { key: 'v', label: 'view', run: view }, { key: 'f', label: 'search', run: page.search.open }, { key: 's', label: 're-sort', run: page.resort }, ...reset, ...actions.keys(row)];
 }
 
 export function SessionsView({ target, focused }: ViewProps): ReactNode {
-  const scope = target.projectId ?? 'all';
-  const inProject = !!target.projectId;
   const { navigation } = useShell();
-  const { view, ask } = useView(scope, inProject);
-  const data = useList(view.showArchived);
-  const actions = useActions(data);
-  const sessions = inProject ? data.sessions.filter((session) => session.projectId === target.projectId) : data.sessions;
-  const list = sessionList(sessions, view, data.facts, { inProject, searchIds: data.search?.ids ?? null, now: data.now });
-  const selected = useSelected(list, data, { inProject, actions });
-  useKeys(focused, [
-    ...keysOf(
-      data,
-      () => ask(agentChoices(data.sessions)),
-      () => navigation.open('sessions.new', inProject ? { projectId: scope } : {}),
-    ),
-    ...selected.keys,
-  ]);
+  const page = useListPage(target.projectId);
+  useAsked(target.focusOn, page);
+  const actions = useListActions(page);
+  const asks = useAsks(page);
+  const [selected, setSelected] = useState<string | null>(null);
+  const { ref, width, measure } = useWidth();
+  // A row gives its facts less than half of it (ui/list.tsx).
+  const room = Math.max(0, Math.floor(width * 0.45) - 1);
+  const { list, search, facts, data } = page;
+  const row = list.rows.find((one) => one.key === selected);
+  const listFocused = focused && !search.typing;
+  const start = (): void => navigation.open('sessions.new', target.projectId ? { projectId: target.projectId } : {});
+  useKeys(listFocused, keysOf({ page, actions, view: asks.view, start }, row));
   return (
-    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Message text={summary(list, data)} />
+    <box ref={ref} onSizeChange={measure} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      {search.typing ? <SearchField query={search.text} where={WHERE_NAMES[page.choices.where]} focused={focused} onType={search.type} onKeep={search.keep} onEnd={search.end} onWhere={asks.where} /> : null}
+      <Message text={summary(page)} />
+      <Chips chips={chipsOfList(page.choices, page.names)} off={(chip) => page.setChoices(chip.off)} />
       {data.error ? <Message text={`Error: ${data.error}`} tone="danger" /> : null}
-      <List
-        items={list.rows}
-        keyOf={(row) => row.key}
-        row={(row) => listRow(row, data.facts, data.now)}
-        focused={focused}
-        onSelect={selected.select}
-        onOpen={(row) => row.kind === 'session' && actions.open(row.card.session)}
-        onMenu={(row) => row.kind === 'session' && actions.menu(row.card.session)}
-        filterable
-        empty={emptyText(data)}
-      />
-      {selected.preview ? <Preview text={selected.preview} /> : null}
+      <List items={list.rows} keyOf={(one) => one.key} row={(one) => listRow(one, facts, data.now, room)} focused={listFocused} onSelect={(one) => setSelected(one.key)} onOpen={actions.open} onMenu={actions.menu} filterable empty={emptyText(page)} />
+      <Selected page={page} row={row} room={room} />
     </box>
   );
 }

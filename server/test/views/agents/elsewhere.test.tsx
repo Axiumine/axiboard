@@ -5,12 +5,13 @@ import { sessionTitle, type Session } from '@axiboard/shared/session-rows';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ProjectPlan } from '@axiboard/shared/remote/dto';
+import { defaults } from '@axiboard/shared/session-view-model';
 import { AGENT_COMPUTER } from '../../../src/link/agent-methods';
 import { sidebarRows } from '../../../src/ui/sidebar-model';
 import type { LiveSessions } from '../../../src/ui/live-sessions';
 import { VIEWS as PLAN } from '../../../src/views/plan/index';
 import { VIEWS as SESSIONS } from '../../../src/views/sessions/index';
-import { agentChoices, forgetViews, settingsOf, viewOf } from '../../../src/views/sessions/view-choices';
+import { agentChoices, settingsOf } from '../../../src/views/sessions/view-choices';
 import { createFakeLink } from '../../support/fake-link';
 import { answer, notice, titleOfDialog } from '../screen';
 import { at, shifted, viewIn, wait } from '../support/pick';
@@ -30,7 +31,6 @@ test('a session of an agent says whose it is in the side bar', () => {
 });
 
 test('the list of sessions can be filtered by agent, and the filter can be taken off when its sessions are gone', () => {
-  forgetViews();
   const sessions = [run, { agentId: 'a2' }, { agentId: 'a0', agentName: 'Coder' }, {}];
   const agents = agentChoices(sessions);
   assert.deepEqual(agents, [
@@ -38,7 +38,7 @@ test('the list of sessions can be filtered by agent, and the filter can be taken
     { id: 'a0', title: 'Coder' },
     { id: 'a1', title: 'Reviewer' },
   ]);
-  const view = viewOf('all');
+  const view = defaults();
   assert.ok(!settingsOf(view, false).some((setting) => setting.title === 'Agent'));
   const setting = settingsOf(view, false, agents).find((one) => one.title === 'Agent');
   assert.equal(setting?.now, '');
@@ -51,7 +51,6 @@ test('the list of sessions can be filtered by agent, and the filter can be taken
 });
 
 test('“Filter & view” of the sessions offers the agents that ran one, and the rows are marked', async () => {
-  forgetViews();
   const link = createFakeLink(store([], [{ folder: 'f', projectPath: '/w', sessions: [run, { sessionId: 's2', projectPath: '/w', name: 'Plain' }] }]), { missing: ['search-sessions', 'get-session-previews', 'get-sessions-later', 'get-session-pull-requests', 'list-pending-diffs', 'get-changed-sessions'] });
   const screen = await renderView(viewIn(SESSIONS, 'sessions.list'), {}, link, { width: 140, height: 40 });
   assert.match(await screen.frame(), /◇ Reviewer/);
@@ -59,6 +58,7 @@ test('“Filter & view” of the sessions offers the agents that ran one, and th
   assert.equal(titleOfDialog(screen), 'Filter & view');
   await answer(screen, 'Agent');
   await answer(screen, 'a1');
+  await answer(screen, 'done');
   const frame = await screen.frame();
   assert.match(frame, /Chatty/);
   assert.ok(!frame.includes('Plain'));

@@ -11,7 +11,6 @@ import { SESSION_EVENTS, pickSession, readSessions, type SessionRow } from '../i
 import { readCatalog, readCatalogClis } from './catalog';
 import { emptyCatalog } from './catalog-model';
 import { CatalogPage } from './catalog-page';
-import { projectOf } from '../../ui/target';
 
 /** The CLI whose catalog a plain terminal shows: the one picked, else the first; null for an agent's session. */
 function useShellCli({ isTerminal }: SessionRow): { cli: string | null; keys: KeyBinding[] } {
@@ -45,7 +44,7 @@ function OfSession({ session, focused, changeSession }: OfSessionProps): ReactNo
   return <State of={catalog}>{(data) => (data ? <CatalogPage catalog={data} session={session} focused={focused} keys={own} /> : <Message text={emptyCatalog(null)} />)}</State>;
 }
 
-function OfProject({ rows, wanted, focused }: { readonly rows: readonly SessionRow[]; readonly wanted: string | undefined; readonly focused: boolean }): ReactNode {
+function OfProject({ rows, wanted, focused, empty }: { readonly rows: readonly SessionRow[]; readonly wanted: string | undefined; readonly focused: boolean; readonly empty: string }): ReactNode {
   const { dialogs } = useShell();
   const [asked, setAsked] = useState(wanted);
   const [shown, setShown] = useState<string>();
@@ -56,13 +55,15 @@ function OfProject({ rows, wanted, focused }: { readonly rows: readonly SessionR
     const picked = await pickSession(dialogs, rows);
     if (picked) setAsked(picked.sessionId);
   };
-  if (!session) return <Message text="No sessions in this project." />;
+  if (!session) return <Message text={empty} />;
   return <OfSession key={session.sessionId} session={session} focused={focused} changeSession={() => guarded(dialogs, 'Not changed', change)} />;
 }
 
+/** A session of no project has its own catalog alone ('sessions.commands'): there is no project to pick another from. */
 export function CatalogView({ target, focused }: ViewProps): ReactNode {
-  const { sessionId } = target;
-  const projectId = projectOf(target);
-  const sessions = useLoaded(`catalog-sessions:${projectId}`, async (link) => (await readSessions(link)).filter((row) => row.projectId === projectId), SESSION_EVENTS);
-  return <State of={sessions}>{(rows) => <OfProject rows={rows} wanted={sessionId} focused={focused} />}</State>;
+  const { sessionId, projectId = '' } = target;
+  const isOwn = (row: SessionRow): boolean => (projectId ? row.projectId === projectId : row.sessionId === sessionId);
+  const sessions = useLoaded(`catalog-sessions:${projectId || sessionId}`, async (link) => (await readSessions(link)).filter(isOwn), SESSION_EVENTS);
+  const empty = projectId ? 'No sessions in this project.' : 'Its commands show once the session has saved a message.';
+  return <State of={sessions}>{(rows) => <OfProject rows={rows} wanted={sessionId} focused={focused} empty={empty} />}</State>;
 }

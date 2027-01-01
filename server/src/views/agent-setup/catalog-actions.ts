@@ -27,11 +27,13 @@ async function typeIn({ link, dialogs, navigation }: Tools, action: CommandActio
     dialogs.notice(why, 'error');
     return;
   }
-  const question = commandQuestion(entry, action.id, session.state);
+  const question = commandQuestion(entry, action.id);
   if (question && !(await dialogs.confirm(question))) return;
-  if (action.id === 'run') await runEntry(link, session.sessionId, action.text, wait);
-  else await insertCommand(link, session.sessionId, action.text);
-  openTerminal(navigation, session);
+  const typist = { link, dialogs };
+  const into = { current: session.sessionId, cli: session.label };
+  // A session that asks something holds the command: the reason is said, and the page stays.
+  const typed = action.id === 'run' ? await runEntry(typist, into, action.text, wait) : await insertCommand(typist, into, action.text);
+  if (typed) openTerminal(navigation, session);
 }
 
 /** `action` is undefined for an entry that is only read, such as a shortcut. */

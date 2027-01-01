@@ -47,9 +47,12 @@ async function menu(deps: AgentDeps, agent: AgentProfile): Promise<void> {
   if (picked === 'delete' && (await deleteAgent(deps, agent))) deps.navigation.open('agents.list', {});
 }
 
-/** The section on screen and the keys that change it; leaving one that holds what is not saved asks first. */
-function useSection(focused: boolean) {
-  const [section, setSection] = useState('overview');
+/**
+ * The section on screen and the keys that change it; leaving one that holds what is not saved asks first. It opens on the
+ * one a notification asked for.
+ */
+function useSection(focused: boolean, asked: string | undefined) {
+  const [section, setSection] = useState(() => SECTIONS.find((one) => one.id === asked)?.id ?? 'overview');
   const mayLeave = useMayLeave();
   const go = (id: string | undefined): void => {
     if (id && id !== section) mayLeave(() => setSection(id));
@@ -72,10 +75,10 @@ function Header({ agent, row }: Readonly<{ agent: AgentProfile; row: AgentProfil
   );
 }
 
-function Page({ agent, row, focused, reload }: Readonly<TabProps>): ReactNode {
+function Page({ agent, row, focused, reload, tab }: Readonly<TabProps & { tab: string | undefined }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const deps: AgentDeps = { link, dialogs, navigation, reload };
-  const { section, go } = useSection(focused);
+  const { section, go } = useSection(focused, tab);
   const approval: KeyBinding[] = agent.approved ? [] : [{ key: 'y', label: 'approve', run: () => void approveAgent(deps, agent.id) }];
   const starts: KeyBinding[] = mayStartSessions(agent) ? [{ key: 's', label: 'new session', run: () => newSessionWith(deps, agent.id) }] : [];
   useKeys(focused, [...starts, { key: 'o', label: 'more', run: () => void menu(deps, agent) }, ...approval]);
@@ -92,17 +95,17 @@ function Page({ agent, row, focused, reload }: Readonly<TabProps>): ReactNode {
   );
 }
 
-function Loaded({ id, focused }: Readonly<{ id: string; focused: boolean }>): ReactNode {
+function Loaded({ id, focused, tab }: Readonly<{ id: string; focused: boolean; tab: string | undefined }>): ReactNode {
   const agents = useAgents();
   const profile = useLoaded(`agent:${id}`, (link) => ask(link, 'get-agent-profile', id), CHANGES);
   const reload = (): void => {
     profile.reload();
     agents.reload();
   };
-  return <State of={profile}>{(agent) => (agent ? <Page agent={agent} row={agents.data?.find((one) => one.id === id)} focused={focused} reload={reload} /> : <Message text="That agent is no longer there" />)}</State>;
+  return <State of={profile}>{(agent) => (agent ? <Page agent={agent} row={agents.data?.find((one) => one.id === id)} focused={focused} reload={reload} tab={tab} /> : <Message text="That agent is no longer there" />)}</State>;
 }
 
 export function AgentView({ target, focused }: ViewProps): ReactNode {
   const id = target.focusOn?.['id'] ?? '';
-  return <Loaded key={id} id={id} focused={focused} />;
+  return <Loaded key={id} id={id} focused={focused} tab={target.focusOn?.['tab']} />;
 }

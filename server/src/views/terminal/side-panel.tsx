@@ -1,19 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The panel beside a session's terminal, as the desktop's: the change Claude proposes, to accept or reject, whole or
-// change by change, in the place of the files until it is answered; else the files it opened, a tab each. It has the
-// keyboard only when the user gives it: by its command or a click.
-import type { PendingDiff } from '@axiboard/shared/ide-diffs';
+// The panel beside a session's terminal, as the desktop's: the change Claude proposes, in the view of Changes to review,
+// in the place of the files until it is answered; else the files it opened, a tab each. It has the keyboard only when
+// the user gives it: by its command or a click.
 import { basename } from 'node:path';
 import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { closeFile, diffsOf, selectFile, sessionShows, useShows, type ShownFile } from '../../ui/agent-shows';
-import { useSettled } from '../../ui/guards';
-import { escapeIsHeld, ShellContext, UnsavedContext, useKeys, useShell } from '../../ui/hooks';
+import { closeFile, selectFile, sessionShows, useShows, type ShownFile } from '../../ui/agent-shows';
+import { ShellContext, UnsavedContext, useKeys, useShell } from '../../ui/hooks';
 import { Tabs } from '../../ui/tabs';
 import { createUnsaved, leaving, unsavedOf, type Unsaved } from '../../ui/unsaved';
 import { ChangesView } from '../alerts/changes-view';
 import { EditorView } from '../files/editor-view';
-import { ChunkPicker } from './chunk-picker';
 import { placeFocus } from './open-link';
 
 /** What the panel has in front: the change that waits, or the files. */
@@ -88,53 +85,14 @@ function Files({ sessionId, focused, visible }: Readonly<{ sessionId: string; fo
   );
 }
 
-/** The change whose single changes are being chosen; with several that wait, it is asked which. */
-function useChoosing(diffs: readonly PendingDiff[]) {
-  const { dialogs } = useShell();
-  const [chosen, setChosen] = useState<string | null>(null);
-  const start = async (): Promise<void> => {
-    const [first] = diffs;
-    if (diffs.length === 1 && first) setChosen(first.diffId);
-    else setChosen(await dialogs.pick({ title: 'Choose changes of which file?', choices: diffs.map((diff) => ({ id: diff.diffId, title: diff.oldFilePath, detail: diff.tabName })) }));
-  };
-  return { diff: diffs.find((diff) => diff.diffId === chosen), start, stop: () => setChosen(null) };
-}
-
-function Changes({ sessionId, focused, leave }: PanelProps): ReactNode {
+export function SidePanel({ show, sessionId, focused, leave }: PanelProps & { readonly show: PanelContent }): ReactNode {
   const { link } = useShell();
-  const diffs = diffsOf(useShows(link), sessionId);
-  // A change that just came, or slid under the keys as another was answered, takes no answer for a moment.
-  const settled = useSettled(diffs.map((diff) => diff.diffId).join('\n'));
-  const choosing = useChoosing(diffs);
+  const hasFiles = sessionShows(useShows(link), sessionId).files.length > 0;
   const target = useMemo(() => ({ sessionId }), [sessionId]);
-  useKeys(focused && !choosing.diff, [
-    {
-      key: 'escape',
-      label: 'terminal',
-      // While the find of the diff is open, Escape is its own.
-      run: () => {
-        if (!escapeIsHeld()) leave();
-      },
-    },
-    {
-      key: 'c',
-      label: 'choose changes',
-      run: () => {
-        if (settled) void choosing.start();
-      },
-    },
-  ]);
-  if (choosing.diff) return <ChunkPicker key={choosing.diff.diffId} diff={choosing.diff} focused={focused} close={choosing.stop} />;
-  return <ChangesView target={target} focused={focused && settled} />;
-}
-
-export function SidePanel({ show, ...props }: PanelProps & { readonly show: PanelContent }): ReactNode {
-  const { link } = useShell();
-  const hasFiles = sessionShows(useShows(link), props.sessionId).files.length > 0;
   return (
     <>
-      {hasFiles ? <Files sessionId={props.sessionId} focused={props.focused && show === 'files'} visible={show === 'files'} /> : null}
-      {show === 'changes' ? <Changes {...props} /> : null}
+      {hasFiles ? <Files sessionId={sessionId} focused={focused && show === 'files'} visible={show === 'files'} /> : null}
+      {show === 'changes' ? <ChangesView target={target} focused={focused} leave={leave} /> : null}
     </>
   );
 }

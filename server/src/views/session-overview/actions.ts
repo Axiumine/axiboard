@@ -2,21 +2,21 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Session Overview does: with a card's session (open, resume, stop, maximize, dock, its menu) and with the page
 // (filters, search, collapse, new session, "Stop N running"). The names and words are the desktop's.
-import { busyNote, listLines, runningWorkLines } from '@axiboard/shared/project-questions';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle } from '@axiboard/shared/session-rows';
 import { attempt } from '../../ui/attempt';
 import { act } from '../../ui/act';
 import type { Shell } from '../../ui/hooks';
+import { askStopFound } from '../sessions/session-actions';
+import { resumeSession } from '../sessions/start-again';
 import { forgetEnded } from '../terminal/launch-memory';
 import { askSplit } from '../terminal/pane-split';
-import { launchedId } from '../terminal/session-terminal';
 import type { SplitDirection } from '../../ui/pane-commands';
 import { docking, splitInDock, undocking } from './dock';
 import { askPage, resorts } from './filters';
 import { redraw, resort, resumedOnPage, startedOnPage, type PageState } from './memory';
 import { runningCards, type Card, type Shown } from './model';
-import { askSearch, foundBy } from './search';
+import { foundBy } from './search';
 import type { PagePrefs } from './prefs';
 import type { Overview } from './use-overview';
 
@@ -41,8 +41,8 @@ export function open({ shell, overview }: PageContext, session: Session): void {
 export async function resume(context: PageContext, sessionId: string): Promise<void> {
   const { shell, overview } = context;
   await attempt(shell.dialogs, async () => {
-    const resumed = launchedId(await act(shell.link, 'launch-session', { mode: 'resume', sessionId }));
-    if (resumed) resumedOnPage(overview.preferences, overview.scope, resumed);
+    const resumed = await resumeSession(shell.link, overview.preferences, { sessionId });
+    resumedOnPage(overview.preferences, overview.scope, resumed);
     overview.data.reload();
   });
 }
@@ -113,29 +113,28 @@ export async function filterAndView(context: PageContext): Promise<void> {
 
 /** A new or ended search draws the page anew, in the sort's order; only the same query keeps what was left out. */
 function searched(context: PageContext, search: PageState['search']): void {
-  const same = search !== null && search.query === context.overview.state.search?.query;
+  const same = search !== null && search.query === context.overview.page.state.get().search?.query;
   put(context, { search, ...(same ? {} : { leftOut: new Set<string>() }) });
   resort(context.overview.page);
 }
 
-export async function search(context: PageContext): Promise<void> {
+export const endSearch = (context: PageContext): void => searched(context, null);
+
+/** Runs the search written; an empty one ends the search there was. An answer that is no longer `wanted` is dropped. */
+export async function runSearch(context: PageContext, query: string, wanted: () => boolean = () => true): Promise<void> {
   const { shell, overview } = context;
-  const asked = await askSearch(shell.dialogs, overview.prefs, overview.state.search);
-  if (asked === undefined) return;
-  if (asked === null) {
-    searched(context, null);
+  if (!query) {
+    if (overview.page.state.get().search) endSearch(context);
     return;
   }
-  const { query, where, messages } = asked;
-  overview.save({ ...overview.prefs, where, messages });
+  const { where, messages } = overview.prefs;
   await attempt(shell.dialogs, async () => {
     // Every session, the archived ones too: the page may not hold them yet.
     const all = (await shell.link.request('get-projects', true)).flatMap((folder) => folder.sessions);
-    searched(context, { query, ids: await foundBy(shell.link, query, { sessions: all, projects: overview.data.facts.projects, where, messages }) });
+    const ids = await foundBy(shell.link, query, { sessions: all, projects: overview.data.facts.projects, where, messages });
+    if (wanted()) searched(context, { query, ids });
   });
 }
-
-export const endSearch = (context: PageContext): void => searched(context, null);
 
 export const leaveOut = (context: PageContext, ids: readonly string[]): void => put(context, { leftOut: new Set([...context.overview.state.leftOut, ...ids]) });
 
@@ -145,11 +144,8 @@ export const restore = (context: PageContext): void => put(context, { leftOut: n
 export async function stopResults(context: PageContext): Promise<void> {
   const { shell, overview } = context;
   const sessions = runningCards(overview.model.groups).map((card) => ({ sessionId: card.id, title: sessionTitle(card.session), busy: !!overview.data.facts.live[card.id]?.busy }));
-  const running = { sessions, tasks: [] };
   // Offered during a search alone.
-  const title = `Stop ${sessions.length} running session${sessions.length === 1 ? '' : 's'} matching "${String(overview.state.search?.query)}"?`;
-  const text = [busyNote(running), listLines(runningWorkLines(running))].filter(Boolean).join('\n');
-  if (!(await shell.dialogs.confirm({ title, text, yes: 'Stop', danger: true }))) return;
+  if (!(await askStopFound(shell.dialogs, sessions, String(overview.state.search?.query)))) return;
   for (const { sessionId } of sessions) {
     // One that cannot be stopped is said, and the others are stopped all the same.
     if (await attempt(shell.dialogs, () => act(shell.link, 'stop-session', sessionId))) overview.page.places.held.delete(sessionId);

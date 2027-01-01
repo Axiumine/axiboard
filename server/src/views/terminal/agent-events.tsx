@@ -12,7 +12,9 @@ import type { FrontProps, ViewTarget } from '../../ui/contract';
 import { useEngineEvent, useShell } from '../../ui/hooks';
 import { isRecord } from '../../ui/record';
 import { sessionsOf } from '../../ui/sidebar-model';
+import { keepOutput } from './last-output';
 import { useGonePanes } from './pane-state';
+import { useKeptTabs } from './panel-tabs';
 
 /** The tabs open_in_axiboard names, and the views that are them here. */
 const TABS: Readonly<Record<string, { viewId: string; title: string }>> = {
@@ -61,6 +63,7 @@ function useKnownDiffs(): void {
 export function TerminalFront({ target, data }: FrontProps): null {
   const { link, navigation } = useShell();
   useKnownDiffs();
+  useKeptTabs();
   useGonePanes(target, data);
   const opened = ([sessionId, file]: readonly unknown[]): void => {
     if (typeof sessionId !== 'string' || !isRecord(file) || typeof file['filePath'] !== 'string') return;
@@ -75,6 +78,9 @@ export function TerminalFront({ target, data }: FrontProps): null {
     if (from && inUse(link, from)) ask(link, from, asked);
     else navigation.open(asked.viewId, asked.target);
   };
+  const ended = ([sessionId, output]: readonly unknown[]): void => {
+    if (typeof sessionId === 'string') keepOutput(link, sessionId, typeof output === 'string' ? output : null);
+  };
   const answerPlace = (id: unknown): void => {
     if (typeof id !== 'number') return;
     // Unanswered, the computer takes it that nothing is in front.
@@ -84,6 +90,7 @@ export function TerminalFront({ target, data }: FrontProps): null {
     if (event === 'mcp-open-file') opened(args);
     else if (event === 'open-in-app') goTo(args[0]);
     else if (event === 'place-folder-asked') answerPlace(args[0]);
+    else if (event === 'session-last-output') ended(args);
     else diffEvent(link, event, args);
   });
   return null;

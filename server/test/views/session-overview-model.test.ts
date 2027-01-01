@@ -14,7 +14,7 @@ import { arrange, neighbor, type Grid } from '../../src/views/session-overview/l
 import { markRestarting, pageMemory, rekeyPages, releaseEnded, resort, showSession, shownSession, startedOnPage } from '../../src/views/session-overview/memory';
 import { emptyText, isGrouped, pageSessions, type Item, type Shown } from '../../src/views/session-overview/model';
 import { DEFAULT_PAGE, pagePrefs, prefsOf, type PagePrefs } from '../../src/views/session-overview/prefs';
-import { askSearch, foundBy } from '../../src/views/session-overview/search';
+import { askWhere, foundBy } from '../../src/views/session-overview/search';
 import { addChoices, askAdd, askSplit, splitChoices } from '../../src/views/terminal/pane-split';
 import { afterStart, askedOptions } from '../../src/views/terminal/after-start';
 import { forgetEnded, launchOf, noteLaunch, rekeyLaunch, rememberLaunch } from '../../src/views/terminal/launch-memory';
@@ -221,17 +221,14 @@ test('a new filter, sort, grouping or more sessions put the cards in order again
   assert.equal(resorts({ ...view, includeClosed: true }, view), false);
 });
 
-test('the search is asked: what, where, and how many messages', async () => {
-  const asked = async (...script: unknown[]) => askSearch(fakeDialogs(...script), DEFAULT_PAGE, null);
+test('where the search looks is asked, and how many of the first or the last messages', async () => {
+  const asked = async (...script: unknown[]) => askWhere(fakeDialogs(...script), DEFAULT_PAGE);
   assert.equal(await asked(null), undefined);
-  assert.equal(await asked('  '), null);
-  assert.equal(await asked('tide', null), undefined);
-  assert.deepEqual(await asked('tide', 'titles'), { query: 'tide', where: 'titles', messages: 1 });
-  assert.deepEqual(await asked('tide', 'all'), { query: 'tide', where: 'all', messages: 1 });
-  assert.deepEqual(await asked('tide', 'first', '4'), { query: 'tide', where: 'first', messages: 4 });
-  assert.deepEqual(await asked('tide', 'last', 'x'), { query: 'tide', where: 'last', messages: 1 });
-  assert.equal(await asked('tide', 'last', null), undefined);
-  assert.deepEqual(await askSearch(fakeDialogs('map', 'titles'), DEFAULT_PAGE, { query: 'old', ids: new Set() }), { query: 'map', where: 'titles', messages: 1 });
+  assert.deepEqual(await asked('titles'), { where: 'titles', messages: 1 });
+  assert.deepEqual(await asked('all'), { where: 'all', messages: 1 });
+  assert.deepEqual(await asked('first', '4'), { where: 'first', messages: 4 });
+  assert.deepEqual(await asked('last', 'x'), { where: 'last', messages: 1 });
+  assert.equal(await asked('last', null), undefined);
 });
 
 test('the search finds by title and folder, and by the messages from three characters', async () => {

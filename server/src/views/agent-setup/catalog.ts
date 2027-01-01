@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the command catalog asks of the engine (commands, skills, MCP servers of a session's CLI), and what a pick types.
-import { runCommand, type CatalogUsage } from '@axiboard/shared/command-catalog-use';
+import type { CatalogUsage } from '@axiboard/shared/command-catalog-use';
 import type { CommandCatalog } from '@axiboard/shared/command-catalog-model';
 import type { Link } from '../../link/link';
+import { sendInto, typedLine, typeInto, type Into, type Typist } from '../../ui/session-input';
 import { sleep, type Wait } from '../installers/data';
 
 export interface CatalogAsk {
@@ -29,11 +30,7 @@ export function readUsage(link: Link, sessionId: string, cli: string): Promise<C
   return link.has('get-skill-usage') ? link.request('get-skill-usage', sessionId, cli) : Promise.resolve(null);
 }
 
-/** Puts a command in the session's input, without Enter. */
-export async function insertCommand(link: Link, sessionId: string, text: string): Promise<void> {
-  await link.request('terminal-input', sessionId, text);
-}
+/** Puts a command in the session's input, without Enter. False when the session holds it. */
+export const insertCommand = (typist: Typist, into: Into, text: string): Promise<boolean> => typeInto(typist, into, (write) => write(text));
 
-export function runEntry(link: Link, sessionId: string, text: string, wait: Wait = sleep): Promise<void> {
-  return runCommand((data) => link.request('terminal-input', sessionId, data), text, wait);
-}
+export const runEntry = (typist: Typist, into: Into, text: string, wait: Wait = sleep): Promise<boolean> => sendInto(typist, into, typedLine(text), wait);

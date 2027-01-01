@@ -1,19 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The menu of one project, as the phone app's.
-import type { LiveState, Project } from '@axiboard/shared/remote/dto';
+import { projectSessions } from '@axiboard/shared/project-groups';
+import type { LiveState, Project, Session } from '@axiboard/shared/remote/dto';
+import { sessionTitle } from '@axiboard/shared/session-rows';
 import { projectSnoozed } from '@axiboard/shared/snooze';
 import { chooseAccount, chooseBranch, chooseCwd, removeIcon, removeProject, renameProject, snooze, toggleStar, wake } from './project-actions';
 import { chooseIcon, exportPlan, initGit } from './project-files';
 import { stopAll, toggleDone } from './project-flows';
 import { attachFolder, foldersMenu, newTrack, tracksMenu } from './project-parts';
 import type { MenuItem } from './session-menu';
-import type { Deps } from './session-actions';
+import { newLikeThis } from './like-this';
+import { startUsual, type Deps } from './session-actions';
 
 export interface ProjectMenuFacts {
   readonly live: Readonly<Record<string, LiveState>>;
   readonly git: boolean;
   readonly now: number;
+}
+
+/** The session of the project used last, which "New session like this one" goes by. */
+function latestOf(project: Project): Session | undefined {
+  const time = (session: Session): number => Date.parse(session.modified ?? session.created ?? '') || 0;
+  return projectSessions(project).toSorted((a, b) => time(b) - time(a))[0];
+}
+
+/** The desktop's "New" in a project, its usual session, and one like the last. */
+function newItems(deps: Deps, project: Project): MenuItem[] {
+  const last = latestOf(project);
+  const usual = (): Promise<void> => startUsual(deps, { projectPath: project.defaultCwd ?? project.root, projectId: project.id });
+  return [{ id: 'new-usual', title: 'New session, as usual', run: usual }, ...(last ? [{ id: 'new-like', title: `New session like “${sessionTitle(last)}”`, run: () => newLikeThis(deps, last) }] : [])];
 }
 
 function openItems(deps: Deps, project: Project): MenuItem[] {
@@ -23,6 +39,7 @@ function openItems(deps: Deps, project: Project): MenuItem[] {
     { id: 'plan', title: 'Plan', run: () => deps.navigation.open('plan.plan', at) },
     { id: 'todos', title: 'Todos', run: () => deps.navigation.open('plan.todos', at) },
     { id: 'new-session', title: 'New session…', run: () => deps.navigation.open('sessions.new', at) },
+    ...newItems(deps, project),
     ...(deps.link.has('start-squad') ? [{ id: 'squad', title: 'New squad…', run: () => deps.navigation.open('sessions.squad', at) }] : []),
     { id: 'note', title: 'Note', run: () => deps.navigation.open('sessions.note', at) },
     ...(deps.link.has('save-project-brief') ? [{ id: 'brief', title: 'Brief (CLAUDE.md)', run: () => deps.navigation.open('sessions.brief', at) }] : []),

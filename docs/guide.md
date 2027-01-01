@@ -1728,6 +1728,16 @@ Closing the program, or losing the SSH connection, stops the schedules, the noti
 
 If the network goes without the SSH connection closing, `sshd` keeps the program running until it notices, and the next start says which process holds the data folder. `kill <process id>` stops it in order, and its sessions are picked up. To have `sshd` notice by itself, set `ClientAliveInterval` in its configuration.
 
+### A second window
+
+`axiboard-server --attach` opens another window on the Axiboard Server that runs, as over a second SSH login or in a new `tmux` window (in Docker: `docker exec -it axiboard axiboard-server --attach`). It is the same program with the same sessions: nothing is started twice. Each window has its own place, its own panes on screen and its own size, and a session has the size of the window that showed it or typed in it last: the other says so, and typing there takes the size back. What you look at in either window is not alerted, and both are told of the rest.
+
+**The first window asks you before it lets the new one in.** The new one shows a short code and waits; the first one shows a question with the same code over whatever page it is on. It takes no key, so nothing typed into a terminal answers it: `ctrl+]` then `;`, or a click, opens it, where **Refuse** is the default and **Let it in** is taken after a moment. If nobody is looking at the first window, go to it (`tmux attach`). The question goes after a minute, one window asks at a time, and after one that was not let in the next waits half a minute. A window you let in stays until it or the first one closes, and asks again when it comes back.
+
+This stops a program that only reaches the socket, an agent's shell included, from opening a window by itself and answering its own questions, and a terminal inside one of Axiboard's sessions is refused at once. It is no barrier against your own user: a program of yours can still read and change the data folder (and so stand between the two windows), type into the `tmux` the first window runs in, or attach to herdr-core, which keeps the sessions.
+
+It needs the same user, data folder (`AXIBOARD_DATA_DIR`) and version as the first, which it talks to over a socket in the data folder that only your user can open (never a port of the network). It closes when the first one ends; quitting it leaves the first one running. It opens on the start page, with the shortcuts and the choices of the first, and keeps none of what you change in it, nor a message you did not send. What `open_in_axiboard` asks to show opens in the first window.
+
 ### Keys
 
 A terminal of a session gets every key but `ctrl+]`. The key after it is for the program, and after `ctrl+]` the bottom of the screen lists which there are: `space` opens the command palette (`ctrl+]` twice does too), `f` goes to the side bar and back, `n`, `p` and `1`-`9` change tab, `z` zooms, `b` goes back, `q` quits and `esc` cancels.
@@ -1748,24 +1758,60 @@ A line over a session's terminal and Chat has its agent, name, CLI, context used
 
 The side bar marks each session with its state, pin, agent, schedule, who started it, context used and, outside the project's folder, branch. `.` or a right click opens the menu of a session or a project; left and right fold a project. `ctrl+]` then `t` hides or shows the side bar, and `-` and `=` make it narrower or wider (the mouse drags its line). Below 100 columns it shows only while it has the keyboard.
 
+### Lists of sessions
+
+The program opens where you left it. With no place to come back to, it opens on **Start**: the latest sessions, each with what it waits for, and a new session or project (`n`, `p`).
+
+**Sessions**, a project's sessions and the side bar list sessions as the desktop app does. The closed sessions of one conversation stand as one row, whose earlier ones right and left show and hide. Old closed ones wait behind "+ N older", as **Max Visible Sessions** and **Session Max Age** say.
+
+- `v` opens **Filter & view**: the grouping and the order, and filters by state, pin, period, CLIs, agents and places, several at once. The filters that hide sessions stand over the list: a click takes one off, `shift+v` takes them all off. They are kept across restarts. Rows stay where they are until `s` sorts them again.
+- `f` searches while you type: titles and folder names at once, the messages when you pause. `tab` chooses where it looks, `enter` keeps the search, `esc` ends it. With a search on, `x` leaves a row out, `r` brings back what was left out and `shift+x` stops the running sessions it shows. The Projects list puts the matching sessions under each project.
+- `.` or a right click opens the menu of a session, or the actions of a folder's or a project's group: a new session, tasks, scheduled tasks, folder settings, archive all, add a folder to the list, hide it. `shift` with up or down moves a pinned session of a project.
+- In the side bar, `v` chooses how the sessions of a project are grouped: by time, track, state, next step or who launched them.
+
+### Starting and going on
+
+**New session** offers the projects, their tracks and attached folders, and the recent folders; for another folder, its path is written or walked to with `ctrl+o`. The actions of an agent write the first message. **Continue in…** takes a CLI, and an agent or none. Under the Chat of a stopped session, `r` resumes it (taking it out of the archive first), `o` resumes it with options and `shift+f` forks it. A session started here that ended before it saved a message is started again as it was. **Later…** in a session's menu sets it aside, and then **Bring back now** and **Change when it comes back…** are there. **Commands**, in the same menu, is the catalog of the session's CLI.
+
 ### In a session's terminal
 
 - **Find**: `ctrl+]` then `/`. `enter` or `f3` goes to the next match, `ctrl+r` or `shift+f3` to the previous one, up and down recall earlier searches, and `alt+c`, `alt+w` and `alt+r` switch Match Case, Whole Word and Regex.
 - **Scroll**: `ctrl+]` then up or down (a line), `[` or `]` (a page), `home` or `end`. While the history is on screen those keys scroll without `ctrl+]`, `/` finds and `esc` goes back; any other key goes to the program.
-- **Links**: `ctrl+]` then `u` lists the files, web addresses and shown interfaces on screen, and a click opens one. A file opens at its line. A web address is copied, as a server has no browser.
-- **Beside the terminal**: a change the agent proposes (with IDE emulation), or else the files it opened. `ctrl+]` then `i` gives it the keyboard: `a` accepts, `r` rejects, `e` edits, `c` chooses single changes, `ctrl+pageup` and `ctrl+pagedown` change file, `esc` goes back to the terminal. It stands beside the terminal from 100 columns, where the mouse drags its line; under that, a line says there is something and the same key shows it over the terminal.
+- **Links**: `ctrl+]` then `u` lists the files, web addresses and shown interfaces on screen, and a click opens one. A file opens at its line. A web address is copied, as a server has no browser. A shown interface opens on a screen of its own.
+- **Beside the terminal**: a change the agent proposes (with IDE emulation), or else the files it opened. `ctrl+]` then `i` gives it the keyboard: on a change the keys of [Changes to review](#changes-to-review), on files `ctrl+pageup` and `ctrl+pagedown` change file; `esc` goes back to the terminal. It stands beside the terminal from 100 columns, where the mouse drags its line; under that, a line says there is something and the same key shows it over the terminal. The opened files and the width are kept across restarts.
+- **A file on screen** follows what is written to it, the cursor where it was. With edits of yours it says it changed on disk, and `ctrl+l` offers to reload it, keep yours or compare the two.
+- **A session that died** keeps what it wrote last, with why it ended, on its card and its terminal, until the program closes.
 - **What the agent asks to show** (`open_in_axiboard`) opens at once, unless you have just typed in the terminal: then a line says so, and `ctrl+]` then `i` goes there.
 - **Browse files**, a tab of the session, is the tree of its own folder: `y` copies a path (`shift+y` the relative one), `r` renames and `delete` moves to the Trash (in a project's folders).
 
+### The Chat
+
+A session that runs has a message box under its Chat. `i` or `enter` writes in it. In the box, `enter` or `ctrl+s` sends, `shift+enter`, `alt+enter` or `ctrl+j` makes a new line, and `esc` leaves. A `tmux` without extended keys sends `shift+enter` as `enter`: use `alt+enter` there. Up and down bring back what you sent before. `/` (or `$` for a skill of Codex) completes a command, `@` an agent or a file. `ctrl+r` has the CLI improve the message, and `ctrl+z` puts yours back.
+
+- **Attachments**: `u` (`ctrl+o` in the box) picks a file of the session's folders or takes a path. A file dropped on the terminal, or a picture pasted as its bytes, goes with the message too. `ctrl+g` takes one off.
+- **Messages**: `[` and `]` select one, and `m` or a right click has its actions: copy it or a code block, open the files it names, see a change, read a plan, view pictures, ask an agent about it. `,` and `.` go to your previous and next prompt, `shift+p` lists them. `d` shows the details of the tools, `f` finds.
+- **While the CLI works**, `x` (`ctrl+x` in the box) stops it. `t` goes to the terminal.
+- **Shown interfaces** (`show_ui`) are previewed in the conversation and open on their own screen, from `m` or from their link in the terminal: the arrows move, `enter` presses, `s` shows the source.
+
+The program types nothing for you (a message, Stop, a command, an install prompt, the answer of an interface) into a session that asks something or does not run, and says why; the text is kept. When only its mark says that it waits, it asks first.
+
 ### What waits for you
 
-**Needs you**, on top of the side bar and counted on the status line, lists what waits in every project: permissions, questions, plans, proposed changes, and what the factory, the merge queue, pull requests and the agents' setup ask. In its view `y` allows, `n` denies, `b` has the other buttons, `enter` opens it, `tab` moves to the whole of what it asks and `x` dismisses an agent's question. A yes is taken a moment after the list moves, and once the end of a long command was on screen. The Chat shows a permission under the conversation, answered with `y` and `n`; `[` and `]` scroll it. A message is not sent while the session asks something in its terminal: it stays as a draft.
+**Needs you**, on top of the side bar and counted on the status line, lists what waits in every project: permissions, questions, plans, proposed changes, and what the factory, the merge queue, pull requests and the agents' setup ask. In its view `y` allows, `n` denies, `b` has the other buttons, `enter` opens it, `tab` moves to the whole of what it asks and `x` dismisses an agent's question. A yes is taken a moment after the list moves, and once the end of a long command was on screen. The Chat shows a permission under the conversation, answered with `y` and `n`; `[` and `]` scroll it.
 
-A question of Axiboard's comes up in a corner over any page, and takes no key: `ctrl+]` then `.` (or a click) opens it. At a limit of Claude or Codex, `ctrl+]` then `l` offers to continue at the reset time or in another CLI, and to stop a session that waits to go on. A session back from **Later** says what you noted, until `ctrl+]` then `,`. One that works and has gone quiet says so on the side bar and over its Chat.
+A question of Axiboard's comes up in a corner over any page, and takes no key: `ctrl+]` then `.` (or a click) opens it. At a limit of Claude or Codex, `ctrl+]` then `l` (or a click on the limit in the session's header or the status line) offers to continue at the reset time or in another CLI, and to stop a session that waits to go on. A session back from **Later** says what you noted, until `ctrl+]` then `,`; in a split, each pane says its own. The commands, questions and words of the agents are shown as the desktop's window shows them: the setting for the phones' alerts binds the phones alone. One that works and has gone quiet says so on the side bar and over its Chat.
+
+### Notifications and Send
+
+`enter` on a notification marks it read and goes to what it is about: the terminal of a session that runs, the last messages of a stopped one, the page of an agent, a proposed change or the setup of a project. What a device sent opens with its text whole: `c` copies it and `s` saves its files. In the list, `s` opens **Send**: a text and files to all your other devices or to some of them, the files picked with `ctrl+o` or written one path a line.
+
+### Changes to review
+
+A change an agent proposes to a file waits for your answer: `a` accepts it, `r` rejects it, `e` edits the proposed text and accepts it, `c` takes some of its changes and leaves the others, and `s` saves an edited text to the file without answering (a later `a` sends that text). A key is taken a moment after the change came on screen. The first answer wins, here, on a phone or in a window.
 
 ### Session Overview
 
-**Session Overview** (`ctrl+]` then `g`, or its tab) shows every open session as a card with its live terminal, and **Cards**, a tab of a project, those of that project. The card in front takes the keys and is the session of the menu and of the tabs; `ctrl` with an arrow goes to the card that way, `o` fills the page with it and back, `pageup` and `pagedown` turn the pages, `c` starts a session and `w` opens **Filter & view**: which sessions, closed ones too, the sort, the groups, and the layout with its columns and rows. On a closed card, a group or an empty page the plain keys work too (`enter`, `.`, `n`, `v`, `f` to search, `s` to re-sort). A session can be docked beside the cards (**Split** on a card, or `a` for the card in front). A session you end, and a plain terminal that ends, leaves its card; one that dies keeps it, with what it said, until you take it off. Only the cards on screen are attached to their sessions.
+**Session Overview** (`ctrl+]` then `g`, or its tab) shows every open session as a card with its live terminal, and **Cards**, a tab of a project, those of that project. The card in front takes the keys and is the session of the menu and of the tabs; `ctrl` with an arrow goes to the card that way, `o` fills the page with it and back, `pageup` and `pagedown` turn the pages, `c` starts a session and `w` opens **Filter & view**: which sessions, closed ones too, the sort, the groups, and the layout with its columns and rows. On a closed card, a group or an empty page the plain keys work too (`enter`, `.`, `n`, `v`, `f` to search, `s` to re-sort). A session can be docked beside the cards (**Split** on a card, or `a` for the card in front). A session you end, and a plain terminal that ends, leaves its card; one that dies keeps it, with what it said, until you take it off. The search filters the cards while you type, as in the lists. The `⋯` of a group's heading, or `.` on a folded group or its "+ N older", has the actions of its folder or project. Only the cards on screen are attached to their sessions.
 
 ### Alerts
 

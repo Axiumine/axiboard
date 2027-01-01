@@ -9,6 +9,8 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { ServerApp } from '../../src/electron/app.ts';
 import { boot } from '../../src/engine/boot.ts';
+import { attachWindow } from '../../src/link/window-client.ts';
+import { SESSION_MARK, windowSocket } from '../../src/link/window-wire.ts';
 
 function setup(t, { held = null, load = () => undefined, offers = true, failed = false, env = {} } = {}) {
   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-boot-'));
@@ -97,6 +99,33 @@ test('the signals quit in order, and the one that opens the inspector does nothi
   await boot(deps);
   for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP', 'SIGUSR1']) proc.emit(signal);
   assert.equal(quits, 3);
+});
+
+test('a second window attaches once the interface says yes, and calls the engine until it stops', async (t) => {
+  const { deps, dataDir, proc } = setup(t);
+  const engine = await boot(deps);
+  // Every session inherits the mark that keeps a second window out of it.
+  assert.equal(proc.env[SESSION_MARK], '1');
+  await assert.rejects(
+    attachWindow(dataDir, '1.2.3', () => assert.fail('no code')),
+    /not ready to ask you yet/,
+  );
+  const stopAsking = engine.onWindowAsk((ask) => {
+    queueMicrotask(() => ask.answer(true));
+    return () => undefined;
+  });
+  const second = await attachWindow(dataDir, '1.2.3', () => undefined);
+  stopAsking();
+  assert.deepEqual([await second.link.request('get-projects', true), second.link.second], [null, true]);
+  await engine.stop();
+  await second.stop();
+});
+
+test('where the server that has the folder serves windows, it says how to have one', async (t) => {
+  const { deps, dataDir } = setup(t, { held: 'Axiboard Server (process 2) is using it' });
+  fs.mkdirSync(path.dirname(windowSocket(dataDir)), { recursive: true });
+  fs.writeFileSync(windowSocket(dataDir), '');
+  await assert.rejects(boot(deps), /process 2[\s\S]*axiboard-server --attach/);
 });
 
 test('a data folder another program has starts nothing', async (t) => {

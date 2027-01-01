@@ -37,7 +37,7 @@ test('the launcher starts the carried Node, and the folder says how it was insta
   const env = { ...process.env };
   delete env.AXIBOARD_SERVER_INSTALL;
   const said = execFileSync(link, ['--x'], { env, encoding: 'utf8' });
-  assert.equal(said, `deb --experimental-ffi --disable-warning=ExperimentalWarning ${root}/app/dist/out/tui/index.mjs --x\n`);
+  assert.equal(said, `deb --disable-sigusr1 --experimental-ffi --disable-warning=ExperimentalWarning ${root}/app/dist/out/tui/index.mjs --x\n`);
   assert.match(execFileSync(link, [], { env: { ...env, AXIBOARD_SERVER_INSTALL: 'docker' }, encoding: 'utf8' }), /^docker /);
 });
 

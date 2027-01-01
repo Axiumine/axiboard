@@ -137,6 +137,7 @@ test('the program rings the bell past the guard of its output', async (context) 
     proc,
     version: '1.2.3',
     startEngine: () => Promise.resolve(engine),
+    attach: () => assert.fail('no first window'),
     createRenderer: async (config) => {
       screen.setup = await createTestRenderer({ ...config, width: 80, height: 24 });
       await screen.setup.renderer.setupTerminal();

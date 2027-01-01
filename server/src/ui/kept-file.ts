@@ -42,14 +42,14 @@ function writeRecord(file: string, record: Kept): boolean {
   }
 }
 
-/** With no file it is kept in memory alone, as in a test. */
-export function createKeptFile(file: string | null, pause = SAVE_MS): KeptFile {
+/** With no file it is kept in memory alone, as in a test; without `writes`, the file is read and left as it is. */
+export function createKeptFile(file: string | null, pause = SAVE_MS, writes = true): KeptFile {
   const store = createStore<Kept>(file === null ? {} : readRecord(file));
   let timer: ReturnType<typeof setTimeout> | undefined;
   let waiting = false;
   const flush = (): void => {
     clearTimeout(timer);
-    if (waiting && file !== null) waiting = !writeRecord(file, store.get());
+    if (waiting && writes && file !== null) waiting = !writeRecord(file, store.get());
   };
   store.subscribe(() => {
     waiting = true;

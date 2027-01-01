@@ -38,7 +38,10 @@ test('a file goes up a piece at a time, and a refused one is forgotten', async (
   const forgetful = createFakeLink({ 'upload-sent-file-chunk': { ok: true } });
   await assert.rejects(uploadFile(forgetful, file), /did not take/);
   await assert.rejects(uploadFile(forgetful, { ...file, size: file.size + SENT_PIECE_BYTES * 2 }), /changed while/);
-  await assert.rejects(localFile(folder), /not a file/);
+  assert.match((await localFile(folder)).problem, /is a folder: send its files/);
+  assert.match((await localFile(join(folder, 'none'))).problem, /none cannot be read/);
+  assert.match((await localFile('big')).problem, /not a whole path/);
+  assert.equal(file.problem, '');
   await rm(folder, { recursive: true, force: true });
 });
 
@@ -79,7 +82,7 @@ test('a text and a file are sent to the devices chosen', async () => {
   await screen.type('Look');
   await screen.press('tab');
   await screen.type(join(folder, 'n.txt'));
-  await screen.press('tab', 'space', 'ctrl+s');
+  await screen.press('ctrl+s');
   await screen.run(() => new Promise((resolve) => setTimeout(resolve, 100)));
   assert.deepEqual(link.callsOf('send-notification'), [[{ to: 'all', text: 'Look', files: ['f1'] }]]);
   assert.match(await screen.frame(), /Sent to 1 device/);
@@ -93,7 +96,7 @@ test('a text and a file are sent to the devices chosen', async () => {
   await screen.press('escape');
   await screen.destroy();
   const alone = await renderView(view('alerts.send'), {}, createFakeLink({ 'get-send-targets': [] }), { width: 100, height: 30 });
-  assert.match(await alone.frame(), /No other device/);
+  assert.match(await alone.frame(), /No device is paired yet/);
   await alone.destroy();
   await rm(folder, { recursive: true, force: true });
 });
@@ -135,7 +138,7 @@ test('the files of a notification are saved in a folder', async () => {
 
 test('a file is attached to a session and its path pasted', async () => {
   const folder = await folderWith({ 'shot.png': 'png', empty: '', huge: Buffer.alloc(8 * 1024 * 1024 + 1) });
-  const link = createFakeLink({ 'save-session-attachment': { ok: true, path: '/data/shot.png' }, 'terminal-input': null });
+  const link = createFakeLink({ 'save-session-attachment': { ok: true, path: '/data/shot.png' }, 'get-session-states': [{ sessionId: 's1' }], 'terminal-input': null });
   for (const path of [null, join(folder, 'empty'), join(folder, 'huge')]) await attachFile(link, fakeDialogs(path), 's1');
   assert.equal(link.calls.length, 0);
   const dialogs = fakeDialogs(join(folder, 'shot.png'));
@@ -156,7 +159,7 @@ test('what is written to send counts as not saved until it went', async () => {
   assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);
   await screen.type('Look');
   assert.deepEqual(unsavedOf(screen.hosts.unsaved), ['what you wrote to send']);
-  await screen.press('tab', 'tab', 'space', 'ctrl+s');
+  await screen.press('ctrl+s');
   await screen.run(() => new Promise((resolve) => setTimeout(resolve, 100)));
   assert.equal(link.callsOf('send-notification').length, 1);
   assert.deepEqual(unsavedOf(screen.hosts.unsaved), []);

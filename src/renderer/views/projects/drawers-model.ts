@@ -5,6 +5,7 @@
 // drawer is open, the plan and todo counts, the sessions that belong to no project, the groupings
 // (time, track, state, next step, launcher) with their Pinned group and the sessions set aside until later, and the sessions split in one page as one
 // group (split-groups.ts). No DOM here.
+import { GROUP_MODES, TIME_GROUPS, startOfDay, timeBand, type TimeBand } from '../../../../shared/src/drawer-groups';
 import { compareByRank } from '../../../../shared/src/pinned-order';
 import { parsePlan, parseTodos } from '../../../../shared/src/plan-parser';
 import { NEXT_STEPS, nextStepOf } from '../../../../shared/src/session-next-step';
@@ -22,13 +23,8 @@ import type { PProject, PSession, PTrack } from './types';
 export const NO_PROJECT: SessionRowProject = { id: null, tracks: [], sessions: [] };
 
 export const PANE_GROUP_LIMIT = 8;
-export const GROUP_MODES: ReadonlyArray<readonly [string, string]> = [
-  ['time', 'Time'],
-  ['track', 'Track'],
-  ['state', 'State'],
-  ['next', 'Next step'],
-  ['launcher', 'Launched by'],
-];
+// The groupings and the bands of "Time" are shared with Axiboard Server.
+export { GROUP_MODES, startOfDay };
 
 /** What the roll-up dot of a session says, as the next step reads it: a subagent at work is work. */
 const DOING: Partial<Record<string, 'attention' | 'working'>> = { attention: 'attention', running: 'working', subagent: 'working' };
@@ -155,21 +151,9 @@ export const paneGroupMode: (project?: PProject | null) => string = () => {
   return GROUP_MODES.some(([m]) => m === mode) ? mode : 'time';
 };
 
-export function startOfDay(date: number | Date): number {
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
-}
-
 /** Time buckets: what is live now, then today, yesterday, this week, this month, older. */
-export function timeBucket(session: PSession, now: number): 'today' | 'yesterday' | 'week' | 'month' | 'older' {
-  const t = E.sessionEventTime(session);
-  const today = startOfDay(now);
-  if (t >= today) return 'today';
-  if (t >= today - 86400000) return 'yesterday';
-  if (t >= today - 6 * 86400000) return 'week';
-  if (t >= today - 29 * 86400000) return 'month';
-  return 'older';
+export function timeBucket(session: PSession, now: number): TimeBand {
+  return timeBand(E.sessionEventTime(session), now);
 }
 
 /** A session of a list before its groups: every grouping has the newest event first. */
@@ -225,16 +209,9 @@ function nextStepGroups(all: PSession[]): SessionGroup[] {
 
 function timeGroups(all: PSession[]): SessionGroup[] {
   const now = Date.now();
-  const buckets: Record<'today' | 'yesterday' | 'week' | 'month' | 'older', PSession[]> = { today: [], yesterday: [], week: [], month: [], older: [] };
-  for (const s of all) if (!E.sessionState(s)) buckets[timeBucket(s, now)].push(s);
-  return [
-    { key: 'now', title: 'Now', sessions: all.filter((s) => E.sessionState(s)), unlimited: true },
-    { key: 'today', title: 'Today', sessions: buckets.today },
-    { key: 'yesterday', title: 'Yesterday', sessions: buckets.yesterday },
-    { key: 'week', title: 'Earlier this week', sessions: buckets.week },
-    { key: 'month', title: 'Earlier this month', sessions: buckets.month },
-    { key: 'older', title: 'Older', sessions: buckets.older },
-  ];
+  const bands: Record<'now' | TimeBand, PSession[]> = { now: [], today: [], yesterday: [], week: [], month: [], older: [] };
+  for (const s of all) bands[E.sessionState(s) ? 'now' : timeBucket(s, now)].push(s);
+  return TIME_GROUPS.map(([key, title]) => ({ key, title, sessions: bands[key], ...(key === 'now' && { unlimited: true }) }));
 }
 
 function groupsOfMode(project: PProject, mode: string): SessionGroup[] {

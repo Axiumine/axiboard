@@ -50,7 +50,7 @@ test('a new file had nothing before: all of it is proposed, or none', () => {
 async function picker(diff = DIFF) {
   const link = createFakeLink({ 'mcp-diff-response': { ok: true }, 'mcp-diff-accept-edited': { ok: true } });
   const closed: string[] = [];
-  const screen = await renderInShell(<ChunkPicker diff={diff} focused close={() => closed.push('closed')} />, createHosts(link, 'terminal.live', { sessionId: 's' }), { width: 80, height: 24 });
+  const screen = await renderInShell(<ChunkPicker diff={diff} text={diff.newContent} focused close={() => closed.push('closed')} />, createHosts(link, 'terminal.live', { sessionId: 's' }), { width: 80, height: 24 });
   shown.add(screen);
   return { ...screen, link, closed };
 }

@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { BrowserWindow } from '../../src/electron/window.ts';
 import { createLink } from '../../src/engine/link.ts';
 
-function setup({ results = {}, handlers = {}, synchronous = [] } = {}) {
+function setup({ results = {}, handlers = {}, synchronous = [], buffered } = {}) {
   const seen = { calls: [], closed: [], errors: [], sinks: new Set(), chosen: [] };
   const parts = {
     api: {
@@ -31,14 +31,15 @@ function setup({ results = {}, handlers = {}, synchronous = [] } = {}) {
       seen.chosen.push(file);
       return run();
     },
+    ...(buffered ? { buffered } : {}),
   };
-  const { link, close } = createLink(parts);
+  const { link, raw, close } = createLink(parts);
   const events = [];
   const stop = link.onEvent((event) => events.push(event));
   const emit = (channel, ...args) => {
     for (const sink of seen.sinks) sink(channel, args);
   };
-  return { link, close, seen, events, emit, stop };
+  return { link, raw, close, seen, events, emit, stop };
 }
 
 test('a call goes as over the wire, and an error of the engine rejects', async () => {
@@ -171,4 +172,34 @@ test('a synchronous channel of the window answers through the event of the call'
   assert.deepEqual(await link.computer('remote-access-status', 'draft'), { kept: 'draft' });
   // A message that nothing answers: what JSON cannot say is gone.
   assert.equal(await link.computer('remote-access-cancel-pairing'), undefined);
+});
+
+test('a session that died hands over its output before its end is told, and a file written to is told', () => {
+  const { events, emit } = setup();
+  emit('terminal-data', 's', 'last words');
+  emit('process-exited', 's', 1, undefined, false);
+  emit('file-changed', '/w/a.ts');
+  const heard = events.filter((event) => event.event !== 'terminal-data');
+  assert.deepEqual(
+    heard.map((event) => event.event),
+    ['session-last-output', 'process-exited', 'file-changed'],
+  );
+  assert.equal(heard[0].args[0], 's');
+  assert.match(heard[0].args[1], /^last words[\s\S]*session exited \(code 1\)/);
+});
+
+test('a second window is not moved by open_in_axiboard, and says what waits to be read by it', async () => {
+  const window = new BrowserWindow();
+  const { events, emit, seen, link, raw } = setup({ buffered: () => 42, results: { 'attach-terminal': { result: null } } });
+  emit('open-in-app', { kind: 'session', sessionId: 's' });
+  window.webContents.send('place-folder-asked', 1);
+  emit('mcp-open-file', 's', { filePath: '/w/a.ts' });
+  assert.deepEqual(
+    events.map((event) => event.event),
+    ['mcp-open-file'],
+  );
+  await link.request('attach-terminal', 's');
+  assert.equal(seen.client.bufferedAmount(), 42);
+  assert.deepEqual(raw.methods(), ['get-projects']);
+  window.destroy();
 });

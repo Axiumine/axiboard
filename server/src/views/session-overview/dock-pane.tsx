@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A session docked beside the cards: the line of a pane of a split over its live terminal.
 import type { ReactNode } from 'react';
+import { PaneNote } from '../alerts/resume-card';
 import { PaneTitle } from '../terminal/live-terminal';
 import { SessionTerminal } from '../terminal/session-terminal';
 
@@ -22,6 +23,7 @@ export function DockPane({ sessionId, name, front, focused, onPress, onMenu, onM
     <>
       <PaneTitle name={name} front={front} onPress={onPress} onMenu={onMenu} onMaximize={onMaximize} onClose={onRemove} />
       <SessionTerminal sessionId={sessionId} front={front} focused={focused} onPress={onPress} onResumed={onResumed} />
+      {front ? null : <PaneNote sessionId={sessionId} onPress={onPress} />}
     </>
   );
 }

@@ -30,9 +30,9 @@ export interface Preferences {
   readonly set: <T>(of: Preference<T>, value: T) => void;
 }
 
-/** With no file they are kept in memory alone. */
-export function createPreferences(file: string | null, pause?: number): Preferences {
-  const kept = createKeptFile(file, pause);
+/** With no file they are kept in memory alone; without `writes`, a change stays in memory. */
+export function createPreferences(file: string | null, pause?: number, writes?: boolean): Preferences {
+  const kept = createKeptFile(file, pause, writes);
   return {
     kept,
     get: ({ key, fallback, read }) => {

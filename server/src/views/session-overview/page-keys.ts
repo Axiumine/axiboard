@@ -6,12 +6,12 @@
 import { tileNeighbor } from '@axiboard/shared/tile-layout';
 import type { KeyBinding } from '../../ui/contract';
 import type { Command } from '../../ui/palette-model';
-import { change, dismiss, dock, endSearch, expand, filterAndView, fold, leaveOut, maximize, newSession, open, restore, resume, search, select, splitCard, stopResults, undock, type PageContext } from './actions';
+import { change, dismiss, dock, endSearch, expand, filterAndView, fold, leaveOut, maximize, newSession, open, restore, resume, select, splitCard, stopResults, undock, type PageContext } from './actions';
 import { dockedIds } from './dock';
 import { neighbor, type Arranged, type Side } from './layout';
 import { resort } from './memory';
 import { standsFor } from './menu';
-import { isGrouped, type Item } from './model';
+import { isGrouped, type Item, type Shown } from './model';
 
 /** What the cursor is on, and how it is seen. */
 export interface Front {
@@ -30,6 +30,10 @@ export interface Page {
   /** Where the last draw put everything. */
   readonly drawn: { readonly current: Arranged };
   readonly menu: (sessionId: string) => void;
+  /** The actions of a folder's or a project's group; undefined for a group of another kind. */
+  readonly groupMenu: (group: Shown) => (() => void) | undefined;
+  /** Opens the search field. */
+  readonly search: () => void;
 }
 
 const itemsOf = ({ context }: Page): Item[] => context.overview.groups.flatMap((group) => group.items);
@@ -77,10 +81,15 @@ function activate(page: Page): void {
   else if (sessionId && !live) void resume(page.context, sessionId);
 }
 
+/** The group of what is in front, of a card too; none for a docked session. */
+function frontGroup({ context, front }: Page): Shown | undefined {
+  const { item } = front;
+  return item?.kind === 'card' ? context.overview.groups.find((group) => group.items.includes(item)) : item?.group;
+}
+
 function foldFront(page: Page): void {
-  const { item } = page.front;
-  const { groups, view, model } = page.context.overview;
-  const group = item?.kind === 'card' ? groups.find((one) => one.items.includes(item)) : item?.group;
+  const { view, model } = page.context.overview;
+  const group = frontGroup(page);
   // With no headings there is nothing to fold.
   if (group && isGrouped(view, model.groups)) fold(page.context, group);
 }
@@ -98,8 +107,11 @@ function openFront(page: Page): void {
   if (session) open(page.context, session);
 }
 
+/** A card's menu; on "+ N older" or a folded group, the group's. */
 function menuFront(page: Page): void {
-  if (page.front.sessionId) page.menu(page.front.sessionId);
+  const { sessionId, item } = page.front;
+  if (sessionId) page.menu(sessionId);
+  else if (item?.kind === 'older' || item?.kind === 'folded') page.groupMenu(item.group)?.();
 }
 
 /** Escape ends Maximize, then the search; with neither it is the shell's. */
@@ -127,7 +139,7 @@ export function pageKeys(page: Page): KeyBinding[] {
     { key: '.', label: 'menu', run: () => menuFront(page) },
     { key: 'n', label: 'new', run: () => newSession(context) },
     { key: 'v', label: 'view', run: () => void filterAndView(context) },
-    { key: 'f', label: 'search', run: () => void search(context) },
+    { key: 'f', label: 'search', run: page.search },
     { key: 's', label: 're-sort', run: () => resort(context.overview.page) },
     { key: 'c', label: 'collapse', run: () => foldFront(page) },
     { key: 'x', run: () => takeOff(page) },
@@ -179,6 +191,12 @@ function filterCommand({ context }: Page): Command[] {
   return [command('cards-closed', closed ? 'Leave closed sessions out of the cards' : 'Include closed sessions in the cards', () => change(context, { ...context.overview.prefs, view: { ...context.overview.prefs.view, includeClosed: !closed } }))];
 }
 
+function groupCommands(page: Page): Command[] {
+  const group = frontGroup(page);
+  const run = group && page.groupMenu(group);
+  return run ? [command('cards-group-menu', "Actions of the group's folder or project…", run)] : [];
+}
+
 export function pageCommands(page: Page): Command[] {
   const { context } = page;
   const toward = SIDES.map(([side]) => command(`focus-pane-${side}`, `Go to the card ${side}`, () => move(page, side)));
@@ -190,9 +208,10 @@ export function pageCommands(page: Page): Command[] {
     command('cards-next-page', 'Next page of the cards', () => turn(page, 1)),
     command('cards-new', 'New session from the cards…', () => newSession(context)),
     command('cards-view', 'Filter & view of the cards…', () => void filterAndView(context)),
-    command('cards-search', 'Search the cards…', () => void search(context)),
+    command('cards-search', 'Search the cards…', page.search),
     command('cards-resort', 'Re-sort the cards', () => resort(context.overview.page)),
     command('cards-fold', 'Collapse or expand the group', () => foldFront(page)),
+    ...groupCommands(page),
     ...filterCommand(page),
     ...searchCommands(page),
     ...sessionCommands(page),

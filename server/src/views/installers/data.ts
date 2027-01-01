@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the installers views ask of the engine: the list, what changes it, and the install prompt typed into a session.
-import { paste } from '@axiboard/shared/chat/answer-keys';
-import { runCommand } from '@axiboard/shared/command-catalog-use';
 import { sessionInstallCli } from '@axiboard/shared/installers-text';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { DeviceInstallers, DeviceInstallerSettings } from '@axiboard/shared/remote/dto-installers';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
+import { insertText, sendInto, typedLine, type Typist } from '../../ui/session-input';
 
 export type Wait = (ms: number) => Promise<unknown>;
 
-/** The session an install runs in, and its CLI. */
+/** The session an install runs in, and its CLI: its id, and its name when it is known. */
 export interface InstallSession {
   readonly sessionId: string;
   readonly cli: string;
+  readonly label?: string;
 }
 
 /** The events after which the list is read again. */
@@ -53,14 +53,14 @@ async function installPrompt(link: Link, id: string, cli: string): Promise<strin
   return answer.prompt;
 }
 
-/** Puts the install prompt in the session's input, as one paste, without Enter. */
-export async function insertPrompt(link: Link, id: string, { sessionId, cli }: InstallSession): Promise<void> {
-  const prompt = await installPrompt(link, id, cli);
-  await link.request('terminal-input', sessionId, paste(prompt));
+/** Puts the install prompt in the session's input, as one paste, without Enter. False when the session holds it. */
+export async function insertPrompt(typist: Typist, id: string, { sessionId, cli, label }: InstallSession): Promise<boolean> {
+  const prompt = await installPrompt(typist.link, id, cli);
+  return insertText(typist, { current: sessionId, cli: label }, prompt);
 }
 
-/** Types the install prompt in the session and sends it. */
-export async function runPrompt(link: Link, id: string, { sessionId, cli }: InstallSession, wait: Wait = sleep): Promise<void> {
-  const prompt = await installPrompt(link, id, cli);
-  await runCommand((data) => link.request('terminal-input', sessionId, data), prompt, wait);
+/** Types the install prompt in the session and sends it. False when the session holds it. */
+export async function runPrompt(typist: Typist, id: string, { sessionId, cli, label }: InstallSession, wait: Wait = sleep): Promise<boolean> {
+  const prompt = await installPrompt(typist.link, id, cli);
+  return sendInto(typist, { current: sessionId, cli: label }, typedLine(prompt), wait);
 }

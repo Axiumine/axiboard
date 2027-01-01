@@ -72,6 +72,8 @@ export function createDrafts(file: string | null, pause?: number): Drafts {
 
 /** The key of the draft of a session's message: it goes with the session when it gets another id (use-places.ts). */
 export const chatDraft = (sessionId: string): string => `chat:${sessionId}`;
+/** The key of the files that go with that message, as a JSON list of their paths: it moves as the draft does. */
+export const chatFiles = (sessionId: string): string => `chat-files:${sessionId}`;
 
 export const DraftsContext = createContext<Drafts>(createDrafts(null));
 

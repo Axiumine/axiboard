@@ -24,7 +24,7 @@ test('what a server does not have, and what another area shows, is left out', ()
   for (const key of ['agentsSeeScreen', 'axiboardUsesScreen', 'languageServers', 'uiFont', 'codeFont', 'navBackDepth', 'accentColor', 'editorPrefs.vim']) assert.equal(isLeftOut(field(key)), true, key);
   assert.equal(isLeftOut(field('workSessionsModel')), false);
   // The side bar and the cards of the terminal read these, so the terminal sets them.
-  for (const key of ['visibleSessionCount', 'sessionMaxAgeDays', 'notificationsNumber']) assert.equal(isLeftOut(field(key)), false, key);
+  for (const key of ['visibleSessionCount', 'sessionMaxAgeDays', 'sidebarMessageCount', 'notificationsNumber']) assert.equal(isLeftOut(field(key)), false, key);
   // The terminal alerts as the desktop app does, so its switch for the alerts is there, said for a terminal.
   assert.match(catalogRows('notifications', infoWith()).find((one) => one.id === 'desktopNotifications')?.help ?? '', /your terminal/);
   const agents = sectionsOf('agents', infoWith()).flatMap((section) => section.fields.map((one) => one.key));

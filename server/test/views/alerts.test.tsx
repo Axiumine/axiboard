@@ -93,6 +93,10 @@ test('a change is accepted, rejected or edited', async () => {
   const link = createFakeLink({ 'list-pending-diffs': [diff, { ...diff, diffId: 'd2', oldFilePath: 'src/b.ts' }], 'mcp-diff-response': { ok: true }, 'mcp-diff-accept-edited': { ok: false } });
   const screen = await renderView(view('alerts.changes'), { focusOn: { diffId: 'd1' } }, link, { width: 100, height: 40 });
   assert.match(await screen.frame(), /three/);
+  // A change that just came takes no answer for a moment.
+  await screen.press('a');
+  assert.equal(link.callsOf('mcp-diff-response').length, 0);
+  await screen.run(() => wait(1100));
   await screen.press('a');
   await screen.press('r');
   assert.deepEqual(link.callsOf('mcp-diff-response'), [
@@ -143,28 +147,40 @@ test('a notification reads with what it is about, and leads to it', () => {
     ),
     'Sent to you\nFiles: a.txt, b (gone)',
   );
-  assert.equal(notificationPlace(note(1, { diffId: 'd' }))?.view, 'alerts.changes');
-  assert.equal(notificationPlace(note(1, { setup: 'w' }))?.view, 'agent-setup.review');
-  assert.equal(notificationPlace(note(1))?.view, 'terminal.live');
-  assert.equal(notificationPlace(note(1, { sessionId: '' })), null);
+  assert.equal(notificationPlace(note(1, { diffId: 'd' }), true)?.view, 'alerts.changes');
+  assert.equal(notificationPlace(note(1, { setup: 'w' }), true)?.view, 'agent-setup.review');
+  assert.equal(notificationPlace(note(1), true)?.view, 'terminal.live');
+  // A session that does not run shows its last messages.
+  assert.equal(notificationPlace(note(1), false)?.view, 'sessions.chat');
+  assert.equal(notificationPlace(note(1, { sessionId: '' }), false), null);
+  assert.equal(notificationPlace(note(1, { sessionId: 'client:app' }), false)?.view, 'alerts.questions');
+  assert.deepEqual(notificationPlace(note(1, { sessionId: '', agent: 'a1/memory' }), false), { view: 'agents.page', target: { focusOn: { id: 'a1', tab: 'memory' } } });
+  assert.equal(notificationPlace(note(1, { sessionId: '', agent: 'unattended/brief' }), false), null);
+  assert.match(notificationRow(note(1, { session: 'Note 1', project: null, files: [{ id: 'f', name: 'a.txt', size: 1 }] })).detail ?? '', /a\.txt/);
+  assert.doesNotMatch(notificationRow(note(1, { session: 'Note 1', project: null })).detail ?? '', /Note/);
   assert.equal(keyOfAction({ to: 'deleted', label: 'Delete' }, false), 'x');
   assert.equal(keyOfAction({ to: 'read', label: 'Mark all as read' }, true), 'shift+m');
 });
 
 const counts = { unread: 2, read: 1, archived: 1 };
+const pages = (box: unknown, after: unknown) => {
+  if (box !== 'unread') return { items: [note(5, { box: box === 'read' ? 'read' : 'archived', sessionId: '' })], counts, more: false };
+  if (!after) return { items: [note(1), note(2, { diffId: 'd' })], counts, more: true };
+  const next = Number(fieldsOf(after)['id']) + 1;
+  return { items: [note(next)], counts, more: next < 4 };
+};
 const notifications = () =>
-  createFakeLink({
-    'get-notifications': (box: unknown, after: unknown) => {
-      if (box !== 'unread') return { items: [note(5, { box: box === 'read' ? 'read' : 'archived', sessionId: '' })], counts, more: false };
-      if (!after) return { items: [note(1), note(2, { diffId: 'd' })], counts, more: true };
-      const next = Number(fieldsOf(after)['id']) + 1;
-      return { items: [note(next)], counts, more: next < 4 };
+  createFakeLink(
+    {
+      'get-notifications': pages,
+      'get-session-states': [{ sessionId: 's1' }],
+      'move-notifications': { counts },
+      'delete-notifications': { counts },
+      'move-all-notifications': { counts },
+      'delete-all-notifications': { counts },
     },
-    'move-notifications': { counts },
-    'delete-notifications': { counts },
-    'move-all-notifications': { counts },
-    'delete-all-notifications': { counts },
-  });
+    { computer: { 'open-notification': { opened: true } } },
+  );
 
 test('the boxes: move one, move all, read older and delete with a question', async () => {
   const link = notifications();
@@ -174,6 +190,8 @@ test('the boxes: move one, move all, read older and delete with a question', asy
   assert.deepEqual(link.callsOf('move-notifications'), [[[1], 'read']]);
   await shifted(screen, 'a');
   assert.equal(link.callsOf('move-all-notifications')[0]?.[1], 'archived');
+  // With what was sent to this computer, which its boxes list too.
+  assert.equal(link.callsOf('move-all-notifications')[0]?.at(-1), true);
   await screen.press('o');
   assert.match(await screen.frame(), /Note 3/);
   await screen.press('o');
@@ -187,6 +205,7 @@ test('the boxes: move one, move all, read older and delete with a question', asy
   await shifted(screen, 'x');
   await screen.press('y');
   assert.equal(link.callsOf('delete-all-notifications').length, 1);
+  assert.equal(link.callsOf('delete-all-notifications')[0]?.at(-1), true);
   await screen.press('right');
   assert.match(await screen.frame(), /Note 5/);
   await screen.press('return');

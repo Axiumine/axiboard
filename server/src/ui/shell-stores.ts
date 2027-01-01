@@ -15,10 +15,13 @@ export interface ShellStores {
   readonly waiting: Waiting;
 }
 
-/** `folder` is <data>/server; with none, all of it is in memory, as in a test. */
-export function createShellStores(folder: string | null): ShellStores {
+/**
+ * `folder` is <data>/server; with none, all of it is in memory, as in a test. A second window starts with the preferences
+ * of the first and writes neither them nor a draft: the two would write over each other.
+ */
+export function createShellStores(folder: string | null, second = false): ShellStores {
   const file = (name: string): string | null => (folder === null ? null : path.join(folder, name));
-  return { preferences: createPreferences(file('interface.json')), drafts: createDrafts(file('drafts.json')), commands: createCommandRegistry(), waiting: createWaiting() };
+  return { preferences: createPreferences(file('interface.json'), undefined, !second), drafts: createDrafts(second ? null : file('drafts.json')), commands: createCommandRegistry(), waiting: createWaiting() };
 }
 
 /** What was just written is on disk: as the program ends. */

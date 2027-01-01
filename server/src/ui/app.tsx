@@ -4,31 +4,35 @@
 import { useSelectionHandler, useRenderer } from '@opentui/react';
 import { useState, type ReactNode } from 'react';
 import type { UpdateNotice } from '../engine/updates';
+import type { WindowAsk } from '../link/window-wire';
 import { AnswerLayer } from './answer-layer';
 import type { AppHosts, AppProps } from './app-types';
 import type { ViewDefinition } from './contract';
 import { DialogLayer } from './dialog-layer';
 import { createDialogHost } from './dialog-store';
 import { createKeyStore } from './key-store';
-import { createNavigationHost } from './navigation';
+import { createNavigationHost, type Place } from './navigation';
 import { ShellProvider } from './shell-provider';
 import { createShellStores, type ShellStores } from './shell-stores';
 import { createStore, useStore } from './store';
 import { offeredViews, viewsFirst } from './tabs-model';
 import { themeOf, type Theme } from './theme';
 import { createUnsaved, leaving } from './unsaved';
+import { WindowAskLayer } from './window-ask';
 import { Workspace } from './workspace';
 
-export function createAppHosts(views: readonly ViewDefinition[], stores: ShellStores = createShellStores(null)): AppHosts {
+/** `first` is where the interface opens: the program gives the place it was left on (last-place.ts). */
+export function createAppHosts(views: readonly ViewDefinition[], stores: ShellStores = createShellStores(null), first: Place = { viewId: viewsFirst(views), target: {} }): AppHosts {
   const dialogs = createDialogHost();
   const unsaved = createUnsaved();
   return {
     ...stores,
     dialogs,
     unsaved,
-    navigation: createNavigationHost({ viewId: viewsFirst(views), target: {} }, (go) => leaving(unsaved, dialogs.dialogs, go)),
+    navigation: createNavigationHost(first, (go) => leaving(unsaved, dialogs.dialogs, go)),
     keys: createKeyStore(),
     update: createStore<UpdateNotice | null>(null),
+    windows: createStore<WindowAsk | null>(null),
   };
 }
 
@@ -62,6 +66,7 @@ export function App(props: AppProps): ReactNode {
   return (
     <ShellProvider link={link} dialogs={hosts.dialogs.dialogs} navigation={hosts.navigation.navigation} keys={hosts.keys} unsaved={hosts.unsaved} stores={hosts} keysFree={!asked && !palette} theme={theme}>
       <Workspace {...props} views={views} hosts={hosts} onTheme={setTheme} palette={palette} setPalette={setPalette} asked={asked} />
+      <WindowAskLayer asks={hosts.windows} waiting={hosts.waiting} dialogs={hosts.dialogs} />
       <AnswerLayer waiting={hosts.waiting} dialogs={hosts.dialogs} />
       <DialogLayer host={hosts.dialogs} />
     </ShellProvider>

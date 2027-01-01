@@ -6,6 +6,7 @@
 import type { SidebarFolder, SidebarSession } from './types';
 import { textOr } from '../../../common/unknown-values';
 import { titleMatches } from '../../../../shared/src/session-overview';
+import { projectSearchResults, runningAmong } from '../../../../shared/src/session-search';
 
 /** Whether the title a session row shows, or the name of its agent, contains the query (shared with the Session Overview). */
 export function sessionTitleMatches(session: SidebarSession | null | undefined, query: unknown): boolean {
@@ -39,59 +40,8 @@ export function filterFoldersForSearch<F extends SidebarFolder>(folders: F[], { 
   return out;
 }
 
-/** What the Projects tab's search reads of a project. */
-export interface SearchProject {
-  id: string;
-  name?: string | null;
-}
-
-/**
- * The Projects tab's results: each project the search found, with the
- * sessions to list under it. Those are the ones that match and, when the
- * project's own name matches, the ones running in it. Projects and sessions
- * left out of this search are gone. A project whose sessions were all left
- * out still shows, as it was found.
- */
-export function projectSearchResults<P extends SearchProject, S extends { sessionId: string }>(
-  projects: P[],
-  {
-    query,
-    matchIds,
-    excludedProjects = new Set<string>(),
-    excludedSessions = new Set<string>(),
-    sessionsOf,
-    isRunning,
-  }: {
-    query: unknown;
-    matchIds: Set<string>;
-    excludedProjects?: Set<string>;
-    excludedSessions?: Set<string>;
-    sessionsOf: (project: P) => S[];
-    isRunning: (id: string) => boolean;
-  },
-): { project: P; sessions: S[] }[] {
-  const q = textOr(query).trim().toLowerCase();
-  const results: { project: P; sessions: S[] }[] = [];
-  for (const project of projects) {
-    if (excludedProjects.has(project.id)) continue;
-    const nameMatched = !!q && textOr(project.name).toLowerCase().includes(q);
-    const all = sessionsOf(project);
-    if (!nameMatched && !all.some((s) => matchIds.has(s.sessionId))) continue;
-    const sessions = all.filter((s) => !excludedSessions.has(s.sessionId) && (matchIds.has(s.sessionId) || (nameMatched && isRunning(s.sessionId))));
-    results.push({ project, sessions });
-  }
-  return results;
-}
-
-/** The running sessions among those shown, once each: what "Stop" ends. */
-export function runningAmong<S extends { sessionId: string }>(sessions: S[], isRunning: (id: string) => boolean): S[] {
-  const seen = new Set<string>();
-  return sessions.filter((s) => {
-    if (seen.has(s.sessionId) || !isRunning(s.sessionId)) return false;
-    seen.add(s.sessionId);
-    return true;
-  });
-}
+// The Projects tab's results and what "Stop" ends: shared with the phone app and Axiboard Server.
+export { projectSearchResults, runningAmong };
 
 /** The sessions shown, once each, in order. */
 export function uniqueSessions<S extends { sessionId: string }>(sessions: S[]): S[] {

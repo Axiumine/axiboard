@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a session's row of the side bar says beside its name, as the desktop's row does: the pin in its colour, the agent,
-// the schedule and who started it, the context used and the branch. And the order the rows keep.
+// the schedule and who started it, its pull request and the same-file warning, the context used and the branch. And what
+// the side bar knows beyond the projects and their sessions.
 import { contextLevel, contextShare, contextTokens } from '@axiboard/shared/context-usage-text';
+import type { GroupMode } from '@axiboard/shared/drawer-groups';
 import type { ContextUsage } from '@axiboard/shared/remote/dto';
-import { launchChip, type launchIndex } from '@axiboard/shared/session-launches';
+import { launchChip, launcherOf, type launchIndex } from '@axiboard/shared/session-launches';
+import { mainPullRequest, pullRequestShort, type SessionPullRequest } from '@axiboard/shared/session-next-step';
 import type { Session } from '@axiboard/shared/session-rows';
 import { starTintColor } from '@axiboard/shared/star-tints';
 import type { Tone } from './tone';
@@ -17,7 +20,10 @@ interface ContextMark {
 export interface RowMarks {
   /** The colour of the pin's star, for a pinned session. */
   readonly pin?: string | undefined;
-  /** ◇ agent, ◷ scheduled task, ↳ started by a session, an app or a phone; "⇢ 2" for one that started two. */
+  /**
+   * ◇ agent, ◷ scheduled task, ↳ started by a session, an app or a phone, ↪ continues another one, "⇢ 2" started two;
+   * then its pull request ("#7") and ⇆ for a file another running session changed too.
+   */
   readonly flags?: string | undefined;
   readonly context?: ContextMark | undefined;
   /** For a session that works in another folder than its project's root. */
@@ -36,9 +42,38 @@ export interface SidebarView {
   readonly branches: Readonly<Record<string, string>>;
   /** Keeps the rows of a group where they were: a session that writes does not move. */
   readonly order: (sessions: readonly Session[]) => Session[];
+  /** How the sessions of a project are grouped. */
+  readonly group: GroupMode;
+  /** "Max Visible Sessions" and "Session Max Age (days)". */
+  readonly limits: { readonly visibleCount: number; readonly maxAgeDays: number };
+  /** The heads whose older sessions show. */
+  readonly older: ReadonlySet<string>;
+  readonly pulls: Readonly<Partial<Record<string, readonly SessionPullRequest[]>>>;
+  /** The files each session changed that another running one changed too. */
+  readonly conflicts: Readonly<Partial<Record<string, readonly unknown[]>>>;
+  /** The sessions that continue another one. */
+  readonly continued: ReadonlySet<string>;
+  /** The scheduled tasks of each folder of no project. */
+  readonly schedules: ReadonlyMap<string, number>;
+  /** "Message Count in Sidebar". */
+  readonly messages: boolean;
 }
 
-export const PLAIN_VIEW: SidebarView = { later: new Set(), folded: new Set(), unread: 0, branches: {}, order: (sessions) => [...sessions] };
+export const PLAIN_VIEW: SidebarView = {
+  later: new Set(),
+  folded: new Set(),
+  unread: 0,
+  branches: {},
+  order: (sessions) => [...sessions],
+  group: 'time',
+  limits: { visibleCount: 5, maxAgeDays: 3 },
+  older: new Set(),
+  pulls: {},
+  conflicts: {},
+  continued: new Set(),
+  schedules: new Map(),
+  messages: false,
+};
 
 const WARNINGS: Readonly<Record<string, Tone>> = { warn: 'warning', full: 'danger' };
 
@@ -49,14 +84,18 @@ export function contextMark(usage: ContextUsage): ContextMark {
   return { text: `${share}%`, tone: WARNINGS[contextLevel(share)] ?? 'muted' };
 }
 
-/** The desktop's launch chip in a mark: who started it, else how many it started. */
-function startedMark(session: Session, launches: MarkFacts['launches']): string {
+/** The desktop's launch chip in a mark: who started it, else what it continues, else how many it started. */
+function startedMark(session: Session, { launches, continued }: MarkFacts): string {
+  const started = !!launcherOf(session, launches) || !!session.launchedFrom;
+  if (!started && continued) return '↪';
   const chip = launchChip(session, launches) ?? '';
   return chip.startsWith('↳') ? '↳' : chip;
 }
 
-function flagsOf(session: Session, launches: MarkFacts['launches']): string | undefined {
-  const marks = [session.agentName ? '◇' : '', session.scheduleId ? '◷' : '', startedMark(session, launches)].join('');
+function flagsOf(session: Session, facts: MarkFacts): string | undefined {
+  const own = [session.agentName ? '◇' : '', session.scheduleId ? '◷' : '', startedMark(session, facts)].join('');
+  const { pulls = [], conflicted } = facts;
+  const marks = [own, mainPullRequest(pulls) ? pullRequestShort(pulls) : '', conflicted ? '⇆' : ''].filter(Boolean).join(' ');
   return marks || undefined;
 }
 
@@ -67,12 +106,17 @@ interface MarkFacts {
   readonly branches: SidebarView['branches'];
   /** Every listed session by its id: who started whom. */
   readonly launches: ReturnType<typeof launchIndex>;
+  readonly pulls?: readonly SessionPullRequest[];
+  /** Another running session changed a file it changed. */
+  readonly conflicted?: boolean;
+  readonly continued?: boolean;
 }
 
-export function marksOf(session: Session, { context, root, branches, launches }: MarkFacts): RowMarks {
+export function marksOf(session: Session, facts: MarkFacts): RowMarks {
+  const { context, root, branches } = facts;
   return {
     pin: session.starred ? starTintColor(session.starTint, session.sessionId) : undefined,
-    flags: flagsOf(session, launches),
+    flags: flagsOf(session, facts),
     context: context ? contextMark(context) : undefined,
     branch: root !== undefined && session.projectPath !== root ? branches[session.projectPath] || undefined : undefined,
   };

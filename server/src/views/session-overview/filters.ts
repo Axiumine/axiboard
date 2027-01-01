@@ -22,12 +22,12 @@ export interface PageSetting {
   readonly set: (prefs: PagePrefs, id: string) => PagePrefs;
 }
 
-const placeValue = (place: Place | null): string => {
+export const placeValue = (place: Place | null): string => {
   if (!place) return 'all';
   return place.kind === 'folder' ? `folder:${place.path}` : `project:${place.id}`;
 };
 
-function placeFrom(value: string): Place | null {
+export function placeFrom(value: string): Place | null {
   if (value.startsWith('folder:')) return { kind: 'folder', path: value.slice('folder:'.length) };
   return value.startsWith('project:') ? { kind: 'project', id: value.slice('project:'.length) } : null;
 }
@@ -36,7 +36,7 @@ const filtered = (prefs: PagePrefs, part: Partial<SessionFilters>): PagePrefs =>
 
 const labelIn = (list: readonly (readonly [string, string])[], value: string): string => list.find(([id]) => id === value)?.[1] ?? value;
 
-function placeName(place: Place, { projects, folders }: Names): string {
+export function placeName(place: Place, { projects, folders }: Names): string {
   if (place.kind === 'folder') return labelIn(folders, place.path);
   return projects.find(([id]) => id === place.id)?.[1] ?? 'Project';
 }

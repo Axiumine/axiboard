@@ -5,10 +5,11 @@ import { useRef } from 'react';
 import { rekeyShows } from './agent-shows';
 import type { ViewDefinition, ViewTarget } from './contract';
 import type { AppHosts } from './app-types';
-import { chatDraft } from './drafts';
+import { chatDraft, chatFiles } from './drafts';
 import { renameSession, type NavigationHost, type Place } from './navigation';
 import { layoutsIn } from './pane-layouts';
 import { rekeyPages } from '../views/session-overview/memory';
+import { rekeyOutput } from '../views/terminal/last-output';
 import { rekeyLaunch } from '../views/terminal/launch-memory';
 import { useStore } from './store';
 import { fits, plainTarget, scopeOf, tabsFor } from './tabs-model';
@@ -86,6 +87,8 @@ export function useSessionRename({ navigation, preferences, drafts }: Pick<AppHo
     rekeyShows(link, from, to);
     rekeyLaunch(preferences, from, to);
     rekeyPages(preferences, from, to);
+    rekeyOutput(link, from, to);
     drafts.move(chatDraft(from), chatDraft(to));
+    drafts.move(chatFiles(from), chatFiles(to));
   });
 }

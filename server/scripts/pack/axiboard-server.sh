@@ -8,4 +8,5 @@ AXIBOARD_SERVER_ROOT=$root
 # How it was installed, which says how a new version is installed: the Docker image says so in its environment.
 AXIBOARD_SERVER_INSTALL=${AXIBOARD_SERVER_INSTALL:-$(cat "$root/install-kind")}
 export AXIBOARD_SERVER_ROOT AXIBOARD_SERVER_INSTALL
-exec "$root/node/bin/node" --experimental-ffi --disable-warning=ExperimentalWarning "$root/app/dist/out/tui/index.mjs" "$@"
+# No signal opens the debugger, not even in the moment before the program runs: through it another program could say yes.
+exec "$root/node/bin/node" --disable-sigusr1 --experimental-ffi --disable-warning=ExperimentalWarning "$root/app/dist/out/tui/index.mjs" "$@"

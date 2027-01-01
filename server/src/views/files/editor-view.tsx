@@ -8,6 +8,7 @@ import { useKeys, useLoaded, useMayLeave, useShell } from '../../ui/hooks';
 import { Message, Picture, State } from '../../ui/kit';
 import { openDocument, refKey, refName, refPath, type FileRef, type OpenedDocument } from './document';
 import { Editor } from './editor';
+import { useWatched } from './use-watch';
 
 export function fileOf(target: ViewTarget): FileRef | null {
   const { filePath, path, panel } = target.focusOn ?? {};
@@ -29,9 +30,11 @@ function Words({ file, refused, reason }: Readonly<{ file: FileRef; refused: Ref
   );
 }
 
-function Refused({ file, refused, focused }: Readonly<{ file: FileRef; refused: RefusedFile; focused: boolean }>): ReactNode {
+function Refused({ file, refused, focused, reload }: Readonly<{ file: FileRef; refused: RefusedFile; focused: boolean; reload: () => void }>): ReactNode {
   const { navigation } = useShell();
   useKeys(focused, [{ key: 'escape', label: 'back', run: () => navigation.close() }]);
+  // A picture written to again is drawn again; a text is the editor's to follow.
+  useWatched(refPath(file), reload);
   const words = (reason: string): ReactNode => <Words file={file} refused={refused} reason={reason} />;
   if (refused.picture === undefined) return words(refused.reason);
   return (
@@ -44,7 +47,10 @@ function Refused({ file, refused, focused }: Readonly<{ file: FileRef; refused: 
 function Opened({ file, target, focused }: Readonly<{ file: FileRef; target: ViewTarget; focused: boolean }>): ReactNode {
   const create = target.focusOn?.create === '1';
   const opened = useLoaded(refKey(file), (link) => openDocument(link, file, { create }));
-  return <State of={opened}>{(document) => (document.kind === 'refused' ? <Refused file={file} refused={document} focused={focused} /> : <Editor file={file} opened={document} focused={focused} line={Number(target.focusOn?.line) || 0} column={Number(target.focusOn?.['column']) || 0} />)}</State>;
+  const { navigation } = useShell();
+  // A file that could not be read still closes by Escape, as its tab of the panel does.
+  useKeys(focused && !opened.data && opened.error !== null, [{ key: 'escape', label: 'close', run: () => navigation.close() }]);
+  return <State of={opened}>{(document) => (document.kind === 'refused' ? <Refused file={file} refused={document} focused={focused} reload={opened.reload} /> : <Editor file={file} opened={document} focused={focused} line={Number(target.focusOn?.line) || 0} column={Number(target.focusOn?.['column']) || 0} />)}</State>;
 }
 
 /** The file on screen. Another one opened in this same place takes it over once nothing would be lost. */

@@ -20,6 +20,9 @@ export const SEARCH_WHERE: [SearchWhere, string][] = [
   ['last', 'Also the last messages'],
 ];
 
+/** Each place to search, in words. */
+export const WHERE_NAMES = Object.fromEntries(SEARCH_WHERE) as Readonly<Record<SearchWhere, string>>;
+
 export interface PagePrefs {
   readonly view: SessionView;
   readonly mode: OverviewLayoutMode;

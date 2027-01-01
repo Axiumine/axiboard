@@ -8,7 +8,6 @@ import { OVERVIEW_LIMITS, titleMatches } from '@axiboard/shared/session-overview
 import { folderOf, type PlaceProject } from '@axiboard/shared/session-places';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
-import type { PageSearch } from './memory';
 import { clamped, SEARCH_WHERE, type PagePrefs, type SearchWhere } from './prefs';
 
 const LEAST_QUERY = 3;
@@ -40,29 +39,15 @@ export async function foundBy(link: Link, query: string, searched: SearchedIn): 
   return ids;
 }
 
-/** What the search asks, and the choices of it to keep; null to end the search. */
-export interface Asked {
-  readonly query: string;
-  readonly where: SearchWhere;
-  readonly messages: number;
-}
+/** Where the search looks, and how many of the first, or last, messages. */
+export type Where = Pick<PagePrefs, 'where' | 'messages'>;
 
 /** Where to search, and how many messages for the first or the last ones; undefined when the user leaves it. */
-async function askWhere(dialogs: Dialogs, prefs: PagePrefs): Promise<Pick<Asked, 'where' | 'messages'> | undefined> {
+export async function askWhere(dialogs: Dialogs, prefs: Where): Promise<Where | undefined> {
   const chosen = await dialogs.pick({ title: 'Search in', choices: SEARCH_WHERE.map(([id, title]) => ({ id, title })), initial: prefs.where });
   const where = SEARCH_WHERE.find(([id]) => id === chosen)?.[0];
   if (!where) return undefined;
   if (where === 'titles' || where === 'all') return { where, messages: prefs.messages };
   const many = await dialogs.prompt({ title: `How many of the ${where} messages`, initial: String(prefs.messages) });
   return many === null ? undefined : { where, messages: clamped(Number.parseInt(many, 10), OVERVIEW_LIMITS.n, prefs.messages) };
-}
-
-/** Asks what to search and where; undefined when the user leaves it as it is. */
-export async function askSearch(dialogs: Dialogs, prefs: PagePrefs, now: PageSearch | null): Promise<Asked | null | undefined> {
-  const written = await dialogs.prompt({ title: 'Search sessions', label: 'Empty to end the search', initial: now?.query ?? '' });
-  if (written === null) return undefined;
-  const query = written.trim();
-  if (!query) return null;
-  const searched = await askWhere(dialogs, prefs);
-  return searched && { query, ...searched };
 }

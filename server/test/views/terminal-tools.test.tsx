@@ -184,7 +184,7 @@ test('the links in sight are listed and opened with the keyboard', async () => {
   assert.doesNotMatch(await screen.frame(), /Links on screen/);
 });
 
-test('a name that fits several files asks which one, and a shown interface leads to the chat', async () => {
+test('a name that fits several files asks which one, and a shown interface opens on its screen', async () => {
   const link = fake('see src/app.ts and axiboard-ui://AbCdE12345 ', [
     {
       choices: [
@@ -206,7 +206,7 @@ test('a name that fits several files asks which one, and a shown interface leads
   assert.deepEqual(screen.place().target.focusOn, { filePath: '/w/b/app.ts', panel: '1', line: '1', column: '2' });
   await screen.command('terminal-links');
   await screen.press('down', 'return');
-  assert.equal(screen.place().viewId, 'sessions.chat');
+  assert.deepEqual(screen.place(), { viewId: 'sessions.interface', target: { sessionId: 's', focusOn: { id: 'AbCdE12345' } } });
 });
 
 test('a click opens the link under the pointer, a selection or another button does not', async () => {

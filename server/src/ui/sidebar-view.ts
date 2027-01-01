@@ -1,19 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the side bar shows beyond the projects and their sessions: what is set aside, what is folded, the notifications not
-// read, the branches, and the order its rows keep.
+// What the side bar shows beyond the projects and their sessions: how they are grouped, what is set aside, folded or held
+// back, the notifications not read, the branches, the marks of the rows, and the order its rows keep.
+import { GROUP_MODES, type GroupMode } from '@axiboard/shared/drawer-groups';
 import { isList } from '@axiboard/shared/is-record';
+import { fieldsOf } from '@axiboard/shared/quota-bars';
 import { useState } from 'react';
 import type { Link } from '../link/link';
 import { useBranches } from './branches';
 import { useLoaded } from './hooks';
 import type { LiveSessions } from './live-sessions';
 import { preference, usePreference } from './preferences';
+import { useFileConflicts, useHandoffs, useListSettings } from './session-marks';
 import { createOrder, type SidebarView } from './sidebar-marks';
 import { sessionsOf } from './sidebar-model';
 
-/** The projects whose sessions are folded away. */
+/** What is folded away: the ids of projects, 'others' and folders; "+folder:…" for a folder opened by hand. */
 export const FOLDED = preference<readonly string[]>('sidebar.folded', [], (stored) => (isList(stored) ? stored.filter((id): id is string => typeof id === 'string') : undefined));
+
+/** How the sessions of a project are grouped, as the desktop's choice beside its search. */
+export const SIDE_GROUP = preference<GroupMode>('sidebar.group', 'time', (stored) => GROUP_MODES.find(([mode]) => mode === stored)?.[0]);
 
 async function readLater(link: Link): Promise<string[]> {
   if (!link.has('get-sessions-later')) return [];
@@ -30,8 +36,22 @@ async function numberShown(link: Link): Promise<boolean> {
 
 async function readUnread(link: Link): Promise<number> {
   if (!link.has('get-notifications') || !(await numberShown(link))) return 0;
-  const page = await link.request('get-notifications', 'unread', null);
+  // The computer's own count, as the window's: what another device sent it is in it.
+  const page = await link.computer('get-notifications', 'unread');
   return page.counts.unread;
+}
+
+const readPulls = async (link: Link): Promise<SidebarView['pulls']> => (link.has('get-session-pull-requests') ? (await link.request('get-session-pull-requests')).bySession : {});
+
+/** How many scheduled tasks each folder of no project has on: the clock on its row. */
+async function readSchedules(link: Link): Promise<ReadonlyMap<string, number>> {
+  const counts = new Map<string, number>();
+  if (!link.has('list-schedules')) return counts;
+  for (const schedule of [await link.request('list-schedules')].flat()) {
+    const { enabled, projectId, cwd } = fieldsOf(schedule);
+    if (enabled === true && !projectId && typeof cwd === 'string') counts.set(cwd, (counts.get(cwd) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /** The folders of the sessions of projects that are not their project's root: a worktree or an attached folder. */
@@ -45,22 +65,45 @@ function otherFolders(data: LiveSessions): string[] {
 
 export interface SideView {
   readonly view: SidebarView;
-  /** Folds a project's sessions away, or shows them again. */
-  readonly fold: (projectId: string, folded: boolean) => void;
+  /** Folds a project, "Other sessions" or a folder away, or shows it again. */
+  readonly fold: (key: string, folded: boolean) => void;
+  /** Shows the older sessions under a head, or hides them again. */
+  readonly older: (head: string) => void;
   /** Forgets the places the rows had: they are ordered anew. */
   readonly resort: () => void;
+}
+
+/** The marks of the rows: pull requests, the same-file warning, what continues what, and the clocks of the folders. */
+function useMarks(): Pick<SidebarView, 'pulls' | 'conflicts' | 'continued' | 'schedules'> {
+  const pulls = useLoaded('side-pulls', readPulls, ['session-pull-requests-changed']);
+  const schedules = useLoaded('side-schedules', readSchedules, ['projects-changed']);
+  const conflicts = useFileConflicts();
+  const handoffs = useHandoffs();
+  return { pulls: pulls.data ?? {}, conflicts, continued: new Set(Object.keys(handoffs)), schedules: schedules.data ?? new Map<string, number>() };
+}
+
+function useFolding(): Pick<SideView, 'fold'> & { folded: ReadonlySet<string> } {
+  const [folded, setFolded] = usePreference(FOLDED);
+  const fold = (key: string, on: boolean): void => {
+    const others = folded.filter((id) => id !== key && id !== `+${key}`);
+    // A folder folds by itself when it is stale: that it was opened is kept too.
+    const opened = key.startsWith('folder:') ? [...others, `+${key}`] : others;
+    setFolded(on ? [...others, key] : opened);
+  };
+  return { folded: new Set(folded), fold };
 }
 
 export function useSidebarView(data: LiveSessions): SideView {
   const later = useLoaded('side-later', readLater, ['sessions-later-changed']);
   const unread = useLoaded('side-unread', readUnread, ['notifications-changed', 'global-settings-changed']);
   const branches = useBranches(otherFolders(data));
-  const [folded, setFolded] = usePreference(FOLDED);
+  const { folded, fold } = useFolding();
+  const [group] = usePreference(SIDE_GROUP);
+  const settings = useListSettings();
+  const marks = useMarks();
   const [order, setOrder] = useState(() => createOrder());
-  const view: SidebarView = { later: new Set(later.data), folded: new Set(folded), unread: unread.data ?? 0, branches, order };
-  const fold = (projectId: string, on: boolean): void => {
-    const others = folded.filter((id) => id !== projectId);
-    setFolded(on ? [...others, projectId] : others);
-  };
-  return { view, fold, resort: () => setOrder(() => createOrder()) };
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
+  const view: SidebarView = { later: new Set(later.data), folded, unread: unread.data ?? 0, branches, order, group, limits: { visibleCount: settings.visibleCount, maxAgeDays: settings.maxAgeDays }, older: opened, messages: settings.messages, ...marks };
+  const older = (head: string): void => setOpened((was) => new Set(was.has(head) ? [...was].filter((other) => other !== head) : [...was, head]));
+  return { view, fold, older, resort: () => setOrder(() => createOrder()) };
 }

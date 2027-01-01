@@ -57,6 +57,8 @@ export const COMPUTER = {
   // What a new session was started with, until it has its transcript: a split "like this session" repeats it.
   'get-session-launch': true,
   'forget-session-launch': true,
+  // A project's agent setup with the lines of local.sh, which a device does not get.
+  'get-agent-setup-changes': true,
   // The viewer beside a terminal reads and saves any file of this computer, as the desktop's does: a link of a terminal,
   // a file an agent opened, a session's own folder.
   'read-file-for-panel': true,
@@ -67,7 +69,25 @@ export const COMPUTER = {
   // in a dialog that nobody here would see.
   'manage-project-entry': true,
   'resolve-terminal-files': true,
+  // An interface an agent showed, by the id in its axiboard-ui:// link, as the desktop's window of one reads it.
+  'get-gen-ui': true,
   'answer-place-folder': true,
+  // The lists of sessions: who continues whom, a squad's messages, and "Add Folder" and "Hide Folder".
+  'get-handoffs': true,
+  'get-squad-story': true,
+  'add-project': true,
+  'remove-project': true,
+  // Read as the window reads them, so that a setting for the phones ("Agent's Words in the Phones' Alerts") binds the
+  // phones alone: the command of a permission, the open questions, the Overview's sources and the notifications.
+  'get-asked-permission': true,
+  'get-open-questions': true,
+  'read-overview-source': true,
+  'get-notifications': true,
+  // A file on screen follows what is written to it (the event 'file-changed').
+  'watch-file': true,
+  'unwatch-file': true,
+  // A notification clicked: read, and whether what it is about is still there. No window of the terminal's is opened.
+  'open-notification': true,
 } as const satisfies Channels;
 
 export type ComputerMethod = keyof typeof COMPUTER;

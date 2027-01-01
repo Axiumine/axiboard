@@ -175,11 +175,11 @@ test('the side bar puts the pinned first and what is set aside last, counts what
   const rows = sidebarRows(data, new Set(), [], view);
   assert.deepEqual(
     rows.map(({ key }) => key),
-    ['app', 'notifications', 'project:p', 'session:pin', 'session:old', 'later:project:p', 'session:aside', 'others', 'session:free'],
+    ['app', 'notifications', 'project:p', 'head:project:p:pinned', 'session:pin', 'head:project:p:now', 'session:old', 'later:project:p', 'session:aside', 'others', 'folder:/work/p', 'session:free'],
   );
   assert.deepEqual([rows[0]?.detail, rows[1]?.detail, rows[2]?.detail], ['3 running', '3 unread', '▶2']);
-  const folded = sidebarRows(data, new Set(), [], { ...view, folded: new Set(['p']) });
-  assert.deepEqual([folded[2]?.mark, folded[3]?.key], ['▹', 'others']);
+  const folded = sidebarRows(data, new Set(), [], { ...view, folded: new Set(['p', 'others']) });
+  assert.deepEqual([folded[2]?.mark, folded[3]?.key, folded.length], ['▹', 'others', 4]);
 });
 
 test('a row says the context of a session that runs, and of no ended one', () => {

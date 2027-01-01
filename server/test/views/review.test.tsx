@@ -9,7 +9,7 @@ import { VIEWS as ACCESS } from '../../src/views/access/index';
 import { VIEWS as ALERTS } from '../../src/views/alerts/index';
 import { VIEWS as SESSIONS } from '../../src/views/sessions/index';
 import { setAside } from '../../src/views/sessions/set-aside';
-import { forgetViews } from '../../src/views/sessions/view-choices';
+import { DEFAULT_CHOICES, listPreference } from '../../src/views/sessions/list-choices';
 import { createFakeLink, type Answers } from '../support/fake-link';
 import { V1, V2 } from './fixtures';
 import { fakeDeps } from './support/fakes';
@@ -80,14 +80,15 @@ test('a second ctrl+s while the computer is still starting starts nothing more',
 });
 
 test('the first search of the messages reads the archived sessions too', async () => {
-  forgetViews();
   const open = { sessionId: 'open', projectPath: '/w', name: 'Open' };
   const old = { sessionId: 'old', projectPath: '/w', name: 'Old', archived: 1 };
   const answers = { ...store, 'get-projects': (archived: unknown) => [{ folder: 'f', projectPath: '/w', sessions: archived ? [open, old] : [open] }], 'search-session-ids': ['old'] };
   const link = createFakeLink(answers, { missing: ['search-sessions', 'get-session-previews', 'get-sessions-later', 'get-session-pull-requests', 'list-pending-diffs', 'get-changed-sessions'] });
   const screen = await renderView(view('sessions.list'), {}, link, { width: 120 });
+  await screen.run(() => screen.hosts.stores.preferences.set(listPreference(false), { ...DEFAULT_CHOICES, where: 'last' }));
   await screen.press('f');
   await screen.type('word');
+  await screen.run(() => new Promise((done) => setTimeout(done, 500)));
   await screen.press('return');
   assert.deepEqual(link.callsOf('search-session-ids'), [['word', ['open', 'old']]]);
   await screen.destroy();

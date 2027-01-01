@@ -95,6 +95,12 @@ test('an agent that is gone says so; one that cannot be read says why', async ()
   assert.match(await nowhere.frame(), /no longer there/);
 });
 
+test('it opens on the section a notification asks for', async () => {
+  const link = engine(computer({ 'get-agent-memory': { entries: [], used: 0, budget: 6000 } }));
+  const screen = await open('agents.page', { focusOn: { id: 'a1', tab: 'memory' } }, link);
+  assert.match(await screen.frame(), /No memories/);
+});
+
 test('[ and ] and the digits change section, around both ends', async () => {
   const { screen } = await page({ 'get-agent-revisions': [], 'get-agent-memory': { entries: [], used: 0, budget: 6000 }, 'get-agent-skills': [], 'get-agent-tool-sets': [] });
   await screen.press('2');

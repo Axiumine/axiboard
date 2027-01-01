@@ -13,7 +13,7 @@ import { createFakeLink, type FakeLink } from '../../support/fake-link';
 import { ALPHA, DATA, row } from './fixtures';
 
 const OK = { ok: true };
-const ANSWERS = { 'get-installer-prompt': { prompt: 'go' }, 'terminal-input': null, 'run-installer': OK, 'cancel-installer': OK, 'delete-installer': OK, 'restore-default-installers': OK, 'set-installer-settings': OK };
+const ANSWERS = { 'get-installer-prompt': { prompt: 'go' }, 'get-session-states': [{ sessionId: 'live' }], 'terminal-input': null, 'run-installer': OK, 'cancel-installer': OK, 'delete-installer': OK, 'restore-default-installers': OK, 'set-installer-settings': OK };
 
 interface Asked {
   readonly confirm?: boolean[];
@@ -41,7 +41,8 @@ function tools(link: FakeLink, asked: Asked = {}) {
 }
 
 const job = (session: SessionRow | null, data: DeviceInstallers = DATA): EntryJob => ({ entry: ALPHA, data, session: () => Promise.resolve(session), wait: () => Promise.resolve() });
-const methods = (link: FakeLink): string[] => link.calls.map(({ method }) => method);
+// The states are read before each typing, to hold what a question of the session would take.
+const methods = (link: FakeLink): string[] => link.calls.map(({ method }) => method).filter((method) => method !== 'get-session-states');
 
 test('Insert and Run type in the session and show its terminal; Background does not', async () => {
   const link = createFakeLink(ANSWERS);
@@ -75,6 +76,17 @@ test('a session that cannot take it says why', async () => {
   perform(made, 'run', job(row({ isRunning: false })));
   await settled();
   assert.deepEqual(notices, ['A plain terminal takes no prompt.', 'The session is not running.']);
+});
+
+test('a session that asks something holds what is typed, and its terminal is not shown', async () => {
+  const link = createFakeLink({ ...ANSWERS, 'get-session-states': [{ sessionId: 'live', attention: true }], 'get-confirmations': [], 'get-asked-permission': { callId: 'c', tool: 'Bash', text: 'ls' }, 'read-session-tail': {} });
+  const { made, notices, places } = tools(link);
+  perform(made, 'insert', job(row()));
+  await settled();
+  await settled();
+  assert.deepEqual(link.callsOf('terminal-input'), []);
+  assert.match(notices.join(), /Not sent: Claude is asking/);
+  assert.deepEqual(places, []);
 });
 
 test('cancel and delete, and what the computer refuses', async () => {

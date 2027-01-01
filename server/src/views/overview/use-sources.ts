@@ -14,7 +14,8 @@ export function storesOf(link: Link): SourceStores {
   const made = STORES.get(link);
   if (made) return made;
   const stores = new SourceStores({
-    ask: (projectId, name, force) => link.request('read-overview-source', projectId, name, { force }),
+    // As the window reads them: a phone's answer has no word of an agent where the user keeps them off the phones.
+    ask: (projectId, name, force) => link.computer('read-overview-source', projectId, name, { force }),
     isInSight: () => true,
     textIn: messageOf,
   });

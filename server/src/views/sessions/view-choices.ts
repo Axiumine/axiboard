@@ -1,24 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// "Filter & view" of the Sessions list, as the desktop's: what to group and sort by, and what to leave out. The choices
-// are the shared model's, kept for as long as the program runs, one set for each scope.
-import { CLIS, CLI_LABELS, defaults, groupChoices, PERIODS, PIN_FILTERS, sortChoices, STATUS_FILTERS, type Cli, type SessionView } from '@axiboard/shared/session-view-model';
-import type { Choice, Dialogs } from '../../ui/contract';
-
-const kept = new Map<string, SessionView>();
-
-/** The view of a scope: closed sessions show, unlike the desktop's sidebar, since this list is the only one there is. */
-export function viewOf(scope: string): SessionView {
-  return kept.get(scope) ?? { ...defaults(), includeClosed: true };
-}
-
-export function keepView(scope: string, view: SessionView): void {
-  kept.set(scope, view);
-}
-
-export function forgetViews(): void {
-  kept.clear();
-}
+// The settings of "Filter & view" that the Sessions list and the Session Overview share: what to group and sort by, and
+// what to leave out, as the shared model knows them.
+import { CLIS, CLI_LABELS, groupChoices, PERIODS, PIN_FILTERS, sortChoices, STATUS_FILTERS, type Cli, type SessionView } from '@axiboard/shared/session-view-model';
+import type { Choice } from '../../ui/contract';
 
 const choicesOf = (list: readonly (readonly [string, string])[]): Choice[] => list.map(([id, title]) => ({ id, title }));
 
@@ -93,14 +78,3 @@ function showSettings(view: SessionView): Setting[] {
 }
 
 export const settingsOf = (view: SessionView, inProject: boolean, agents: readonly Choice[] = []): Setting[] => [...sortSettings(view, inProject), ...filterSettings(view, agents), ...showSettings(view)];
-
-/** Asks which setting, then which value; null when the user leaves it. */
-export async function askView(dialogs: Dialogs, view: SessionView, inProject: boolean, agents: readonly Choice[] = []): Promise<SessionView | null> {
-  const settings = settingsOf(view, inProject, agents);
-  const current = (setting: Setting): string => setting.choices.find((choice) => choice.id === setting.now)?.title ?? setting.now;
-  const picked = await dialogs.pick({ title: 'Filter & view', choices: settings.map((setting) => ({ id: setting.title, title: `${setting.title}: ${current(setting)}` })) });
-  const setting = settings.find((one) => one.title === picked);
-  if (!setting) return null;
-  const value = await dialogs.pick({ title: setting.title, choices: setting.choices, initial: setting.now });
-  return value === null ? null : setting.set(view, value);
-}

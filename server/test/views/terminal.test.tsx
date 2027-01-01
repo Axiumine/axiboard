@@ -245,7 +245,7 @@ test('an ended session is resumed with r, on the same id or on the new one', asy
   const link = greeting({
     'launch-session': (spec: unknown) => {
       resumes.push(spec);
-      return resumes.length === 1 ? { ok: true } : { sessionId: 'next' };
+      return resumes.length === 1 ? { sessionId: 's' } : { sessionId: 'next' };
     },
     'set-viewing': () => {
       throw new Error('not heard');

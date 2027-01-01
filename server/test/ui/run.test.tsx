@@ -9,6 +9,7 @@ import path from 'node:path';
 import { test, type TestContext } from 'node:test';
 import type { WatchOptions } from '../../src/engine/updates';
 import type { Engine } from '../../src/link/link';
+import type { AskListener } from '../../src/link/window-wire';
 import { RENDERER, run, type Program, type RunDeps } from '../../src/ui/run';
 import { VIEWS } from '../../src/views/terminal/index';
 import { createDemoLink } from '../support/demo-data';
@@ -40,7 +41,7 @@ function program(argv: string[] = [], env: Record<string, string> = { TERM: 'xte
   return { proc, out, errors, exits, send: (event: string, ...args: unknown[]) => listeners.get(event)?.(...args) };
 }
 
-const unused: Omit<RunDeps, 'proc'> = { version: '1.2.3', startEngine: () => assert.fail('no engine'), createRenderer: () => assert.fail('no screen'), views: VIEWS, watchUpdates: () => () => undefined };
+const unused: Omit<RunDeps, 'proc'> = { version: '1.2.3', startEngine: () => assert.fail('no engine'), attach: () => assert.fail('no first window'), createRenderer: () => assert.fail('no screen'), views: VIEWS, watchUpdates: () => () => undefined };
 
 test('help, the version, a wrong argument and a terminal that cannot show it start nothing', async () => {
   const help = program(['--help']);
@@ -122,7 +123,7 @@ test('a screen that cannot be drawn says why on the terminal', async (context) =
   assert.deepEqual(exits, [1]);
 });
 
-async function started(context: TestContext) {
+async function started(context: TestContext, more: Partial<Engine> = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-run-'));
   context.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const made = program();
@@ -136,6 +137,7 @@ async function started(context: TestContext) {
       stopped.push(1);
       return Promise.resolve();
     },
+    ...more,
   };
   const screen: { setup?: TestRendererSetup } = {};
   const watch: { options?: WatchOptions; stopped: number } = { stopped: 0 };
@@ -200,6 +202,24 @@ test('it draws the shell, keeps other writers off the screen, and gives the scre
   assert.deepEqual([shell.exits, shell.stopped, shell.setup.renderer.isDestroyed], [[0], [1], true]);
   shell.proc.stdout.write('after');
   assert.equal(shell.out.at(-1), 'after');
+});
+
+test('a second window that asks is shown over the page, until the program ends', async (context) => {
+  const asks: { listener?: AskListener; stopped: number } = { stopped: 0 };
+  const shell = await started(context, {
+    onWindowAsk: (listener) => {
+      asks.listener = listener;
+      return () => {
+        asks.stopped += 1;
+      };
+    },
+  });
+  await shell.until(() => shell.setup.captureCharFrame().includes('harbor-app'));
+  asks.listener?.({ code: 'K7QF', answer: () => assert.fail('nobody answered') });
+  await shell.until(() => shell.setup.captureCharFrame().includes('Its code: K7QF'));
+  shell.send('SIGTERM');
+  await shell.until(() => shell.exits.length > 0);
+  assert.equal(asks.stopped, 1);
 });
 
 test('a newer version is told, with the command that installs it, which can be copied', async (context) => {

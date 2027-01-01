@@ -3,6 +3,7 @@
 // What the interface is started with.
 import type { UpdateNotice } from '../engine/updates';
 import type { Link } from '../link/link';
+import type { WindowAsk } from '../link/window-wire';
 import type { ViewDefinition } from './contract';
 import type { DialogHost } from './dialog-store';
 import type { KeyStore } from './key-store';
@@ -19,6 +20,8 @@ export interface AppHosts extends ShellStores {
   readonly update: Store<UpdateNotice | null>;
   /** What the views hold that is not saved. */
   readonly unsaved: Unsaved;
+  /** The second window that asks to be let in (window-ask.tsx). */
+  readonly windows: Store<WindowAsk | null>;
 }
 
 export interface AppProps {

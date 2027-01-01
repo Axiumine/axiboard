@@ -4,9 +4,10 @@
 import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { ComputerMethod, ComputerParams, ComputerResult } from './computer-methods';
+import type { AskListener } from './window-wire';
 
 /** An event only the computer hears (an `on` member of window.api): the engine's link forwards those it lists. */
-export type ComputerEvent = 'status-update' | 'mcp-open-file' | 'open-in-app' | 'place-folder-asked';
+export type ComputerEvent = 'status-update' | 'mcp-open-file' | 'open-in-app' | 'place-folder-asked' | 'file-changed' | 'session-last-output' | 'handoffs-changed';
 
 /** An event of the engine, as a phone gets it or as the computer does: its name and its arguments. */
 export interface LinkEvent {
@@ -23,6 +24,8 @@ export interface Link {
   onEvent(listener: (event: LinkEvent) => void): () => void;
   /** Whether this engine has the method. */
   has(method: RemoteMethod): boolean;
+  /** Of a second window (window-client.ts): the engine is the first one's, and quitting closes this window alone. */
+  readonly second?: boolean;
 }
 
 /** What a system notification of the app says: a session needs the person or has finished, or an agent tells something. */
@@ -41,6 +44,13 @@ export interface Engine {
    * them to the terminal. Answers how to stop. A made-up engine, as the demo's, has none.
    */
   readonly onAlert?: (listener: (alert: Alert) => void) => () => void;
+  /**
+   * Hears a second window that asks to be let in (--attach), which only the person's yes does: the first window's engine
+   * alone has it. Answers how to stop.
+   */
+  readonly onWindowAsk?: (listener: AskListener) => () => void;
+  /** Hears that the first window ended: a second one then ends too. */
+  readonly onEnd?: (listener: () => void) => void;
   /** Stops in order, as the desktop app does when it quits: herdr-core keeps the sessions. Resolves when the database is closed. */
   stop(): Promise<void>;
 }

@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the file in the editor is on disk after it was written to, as the desktop's viewer follows it: taken in place,
+// the cursor where it was; with edits here, kept aside until the user says which stays.
+import type { TextareaRenderable } from '@opentui/core';
+import { useState, type RefObject } from 'react';
+import { messageOf, useShell, type Shell } from '../../ui/hooks';
+import { withLf } from '../../ui/line-endings';
+import { openDocument, refPath, type FileRef, type OpenedDocument } from './document';
+import { useWatched } from './use-watch';
+
+export type Text = Extract<OpenedDocument, { kind: 'text' }>;
+
+export interface Saved {
+  content: string;
+  version: string;
+  missing: boolean;
+}
+
+interface Written {
+  /** What the file has, as last read or saved. */
+  readonly saved: RefObject<Saved>;
+  /** Says whether the text differs from it. */
+  readonly note: (text: string) => void;
+}
+
+interface Editor {
+  readonly area: RefObject<TextareaRenderable | null>;
+  readonly written: Written;
+}
+
+export interface Disk {
+  /** The file as it is now, while the text here has edits it does not. */
+  readonly changed: Text | null;
+  readonly comparing: boolean;
+  /** Reads the file again: what is typed here is lost. */
+  readonly read: () => Promise<void>;
+  /** Asks what to do with a file that changed under edits. */
+  readonly ask: (changed: Text) => Promise<void>;
+  /** What was kept aside is answered, as by a save. */
+  readonly forget: () => void;
+  /** From the comparison to the text. */
+  readonly back: () => void;
+}
+
+const savedAs = ({ content, version }: Text): Saved => ({ content, version, missing: false });
+
+const CHOICES = [
+  { id: 'reload', title: 'Reload it', detail: 'Your edits are lost' },
+  { id: 'keep', title: 'Keep mine', detail: 'A save writes over the new file' },
+  { id: 'compare', title: 'Compare' },
+];
+
+/** Puts what was read in the textarea, the cursor where it was. */
+function put({ area, written }: Editor, now: Text): void {
+  const box = area.current;
+  // Closed while it was read.
+  if (!box) return;
+  written.saved.current = savedAs(now);
+  const shown = withLf(now.content);
+  if (box.plainText !== shown) {
+    const { row, col } = box.logicalCursor;
+    box.setText(now.content);
+    box.setCursor(row, col);
+  }
+  written.note(shown);
+}
+
+/** The edits stay, and start from the file as it is now: a save writes over it. */
+function keep({ area, written }: Editor, now: Text): void {
+  written.saved.current = savedAs(now);
+  written.note(String(area.current?.plainText));
+}
+
+/** The file as it is now, or null after saying why it cannot be read or edited. */
+async function readAsked(file: FileRef, { link, dialogs }: Pick<Shell, 'link' | 'dialogs'>): Promise<Text | null> {
+  try {
+    const now = await openDocument(link, file);
+    if (now.kind === 'text') return now;
+    dialogs.notice(now.reason, 'error');
+  } catch (error) {
+    dialogs.notice(messageOf(error), 'error');
+  }
+  return null;
+}
+
+export function useDisk(file: FileRef, editor: Editor): Disk {
+  const { area, written } = editor;
+  const shell = useShell();
+  const { link, dialogs } = shell;
+  const [changed, setChanged] = useState<Text | null>(null);
+  const [comparing, setComparing] = useState(false);
+  const forget = (): void => {
+    setChanged(null);
+    setComparing(false);
+  };
+  const take = (now: Text): void => {
+    put(editor, now);
+    forget();
+  };
+  const read = async (): Promise<void> => {
+    const now = await readAsked(file, shell);
+    if (now) take(now);
+  };
+  const follow = async (): Promise<void> => {
+    // One that is gone has nothing to show: the computer tells when it is back.
+    const now = await openDocument(link, file).catch(() => null);
+    if (now?.kind !== 'text') return;
+    const known = written.saved.current.content;
+    if (now.content === known) {
+      forget();
+      return;
+    }
+    const mine = String(area.current?.plainText);
+    if (mine !== withLf(known) && mine !== withLf(now.content)) setChanged(now);
+    else take(now);
+  };
+  useWatched(refPath(file), () => void follow());
+  const ask = async (now: Text): Promise<void> => {
+    const picked = await dialogs.pick({ title: 'This file changed on disk', choices: CHOICES });
+    if (picked === 'reload') take(now);
+    else if (picked === 'compare') setComparing(true);
+    else if (picked === 'keep') {
+      keep(editor, now);
+      forget();
+    }
+  };
+  return { changed, comparing, read, ask, forget, back: () => setComparing(false) };
+}

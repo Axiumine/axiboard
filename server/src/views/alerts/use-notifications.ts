@@ -21,7 +21,7 @@ function useOlder(box: NotificationBox) {
   const shown = older?.box === box ? older : null;
   const read = async (last: UserNotification): Promise<void> => {
     await attempt(dialogs, async () => {
-      const page = await link.request('get-notifications', box, { lastAt: last.lastAt, id: last.id });
+      const page = await link.computer('get-notifications', box, { lastAt: last.lastAt, id: last.id });
       setOlder({ box, items: [...(shown?.items ?? []), ...page.items], more: page.more });
     });
   };
@@ -30,7 +30,8 @@ function useOlder(box: NotificationBox) {
 
 /** The newest page, read again when something changes, with the older ones after it. */
 export function useBox(box: NotificationBox) {
-  const newest = useLoaded(`notifications:${box}`, (engine) => engine.request('get-notifications', box, null), ['notifications-changed']);
+  // Read as the window reads them: a phone's list says no more of the agents' words than the phones may have.
+  const newest = useLoaded(`notifications:${box}`, (engine) => engine.computer('get-notifications', box), ['notifications-changed']);
   const older = useOlder(box);
   const first = newest.data?.items ?? [];
   const known = new Set(first.map((item) => item.id));
@@ -55,14 +56,15 @@ function useMoves(box: NotificationBox, state: Box) {
     await attempt(dialogs, ask);
     state.reload();
   };
+  // The last `true`: what was sent to this computer is in its boxes too, and goes with the rest.
   const moveAll = async (action: NotificationAction, upTo: number): Promise<void> => {
     if (action.to === 'deleted') {
       const count = Number(state.newest.data?.counts[box]);
       if (!(await dialogs.confirm({ title: 'Are you sure?', text: deleteAllQuestion(box, count), yes: action.label, danger: true }))) return;
-      return done(() => link.request('delete-all-notifications', box, upTo));
+      return done(() => link.request('delete-all-notifications', box, upTo, true));
     }
     const to = action.to;
-    await done(() => link.request('move-all-notifications', box, to, upTo));
+    await done(() => link.request('move-all-notifications', box, to, upTo, true));
   };
   return {
     one: (action: NotificationAction, item: UserNotification) => done(() => (action.to === 'deleted' ? link.request('delete-notifications', [item.id]) : link.request('move-notifications', [item.id], action.to))),

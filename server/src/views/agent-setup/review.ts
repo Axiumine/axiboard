@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The review of a project's agent setup: what changed since it was last reviewed, the lines it shows, and the yes.
 import { LEFT_OUT_NOTE, NOTHING_CHANGED, SECRET_NOTE, leavesOut, setupFileNotes, setupLineText } from '@axiboard/shared/agent-setup-text';
-import type { DeviceAgentSetupChanges, DeviceAgentSetupFile } from '@axiboard/shared/remote/dto-agent-setup';
+import type { AgentSetupChanges, AgentSetupFile } from '../../../../src/common/ipc/agent-setup-api';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
 
-export type SetupReview = Extract<DeviceAgentSetupChanges, { ok: true }>;
+export type SetupReview = Extract<AgentSetupChanges, { ok: true }>;
 
 export type ReviewTone = 'heading' | 'note' | 'warning' | 'added' | 'removed' | 'changed';
 
@@ -19,11 +19,12 @@ export interface ReviewLine {
 
 type Line = Omit<ReviewLine, 'id'>;
 
-const TONES: Readonly<Record<DeviceAgentSetupFile['lines'][number]['sign'], ReviewTone>> = { '+': 'added', '-': 'removed', '~': 'changed' };
+const TONES: Readonly<Record<AgentSetupFile['lines'][number]['sign'], ReviewTone>> = { '+': 'added', '-': 'removed', '~': 'changed' };
 
+/** As the window reads it, with the lines of local.sh: who sits here sits at this computer. */
 export async function readReview(link: Link, projectId: string): Promise<SetupReview> {
-  const answer = await act(link, 'get-agent-setup-changes', projectId);
-  if (!answer.ok) throw new Error('The setup could not be read.');
+  const answer = await link.computer('get-agent-setup-changes', projectId);
+  if (!answer.ok) throw new Error(answer.error || 'The setup could not be read.');
   return answer;
 }
 
@@ -38,7 +39,7 @@ export async function acceptReview(link: Link, projectId: string, hash: string):
   return 'reviewed';
 }
 
-function fileLines(file: DeviceAgentSetupFile): Line[] {
+function fileLines(file: AgentSetupFile): Line[] {
   return [{ tone: 'heading', text: `${file.path} ${file.status}` }, ...setupFileNotes(file).map((text): Line => ({ tone: 'note', text })), ...file.lines.map((line): Line => ({ tone: TONES[line.sign], text: setupLineText(line) }))];
 }
 

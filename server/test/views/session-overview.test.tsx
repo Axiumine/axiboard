@@ -10,6 +10,7 @@ import { pageMemory, showSession } from '../../src/views/session-overview/memory
 import { DEFAULT_PAGE, prefsOf } from '../../src/views/session-overview/prefs';
 import { assertInOrder } from '../support/in-order';
 import { createHosts, renderInShell } from '../support/render-view';
+import { titleOfDialog } from './screen';
 import { all, cards, closeScreens, engine, show, toClose, withClosed } from './support/overview';
 
 afterEach(closeScreens);
@@ -97,7 +98,7 @@ test('the keys of a page that holds no live card move, open the views and search
   await screen.press('escape');
   await screen.press('f');
   await screen.type('Markdown');
-  await screen.press('return');
+  assert.match(await screen.frame(), /Search .*Markdown.* · Titles and folders only/);
   await screen.press('return');
   const found = await screen.frame();
   assert.match(found, /Search "Markdown": 1 result/);
@@ -117,7 +118,17 @@ test('a search keeps what runs to stop, after one question', async () => {
   const screen = await show();
   await screen.command('cards-search');
   await screen.type('tide');
-  await screen.press('return');
+  // The cards follow what is written once the writing pauses.
+  await screen.run(() => new Promise((done) => setTimeout(done, 500)));
+  await screen.press('tab');
+  assert.equal(screen.hosts.dialogs.asked.get()[0]?.title, 'Search in');
+  await screen.press('escape');
+  await screen.press('tab');
+  await screen.run(() => {
+    const [asked] = screen.hosts.dialogs.asked.get();
+    assert.ok(asked?.kind === 'pick');
+    asked.answer('titles');
+  });
   await screen.press('return');
   assert.match(await screen.frame(), /\[Stop 1 running\]/);
   await screen.command('cards-stop-found');
@@ -151,6 +162,26 @@ test('groups have headings, collapse, and hold the older closed cards back', asy
   const at = lines.findIndex((line) => line.includes('▾ '));
   await screen.run(() => screen.setup.mockMouse.click(lines[at]?.lastIndexOf('+') ?? 0, at));
   assert.equal(screen.place().target.folder, '/work/field-notes');
+});
+
+test("a folder's heading has the desktop's group actions: its button, a right click, a command and its folded row", async () => {
+  const screen = await show({ height: 60, prefs: { view: { ...DEFAULT_PAGE.view, group: { by: 'folder' } } } });
+  const asked = async (): Promise<void> => {
+    assert.equal(titleOfDialog(screen), 'work/harbor-app');
+    await screen.press('escape');
+    assert.equal(titleOfDialog(screen), undefined);
+  };
+  await screen.click('⋯');
+  await asked();
+  await screen.rightClick('▾ harbor-app');
+  await asked();
+  await screen.command('cards-group-menu');
+  await asked();
+  await screen.command('cards-fold');
+  await screen.press('.');
+  await asked();
+  await screen.change({ view: { ...DEFAULT_PAGE.view, group: { by: 'cli' } } });
+  assert.ok(!screen.offered().includes('cards-group-menu'));
 });
 
 test('a fitted grid has pages, turned by the commands and the header', async () => {

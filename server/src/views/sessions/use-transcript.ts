@@ -8,7 +8,7 @@ import { messageOf, useEngineEvent, useShell } from '../../ui/hooks';
 import type { Link } from '../../link/link';
 
 /** A first look at a conversation: its last entries. */
-export const FIRST_ENTRIES = 500;
+const FIRST_ENTRIES = 500;
 
 export interface Reading {
   readonly items: readonly ChatItem[];

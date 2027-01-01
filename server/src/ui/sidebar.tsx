@@ -1,17 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The side bar: enter or a click opens what a row names, "." or a right click its menu, left and right fold a project.
+// The side bar: enter or a click opens what a row names, "." or a right click its menu, left and right fold what it is
+// under, shift and an arrow move a pinned session, "v" chooses how the sessions are grouped.
+import { GROUP_MODES } from '@axiboard/shared/drawer-groups';
+import { moveId } from '@axiboard/shared/pinned-order';
 import { useEffect, useState, type ReactNode } from 'react';
+import { act } from './act';
+import { attempt } from './attempt';
+import { useCommands } from './command-registry';
+import type { KeyBinding, ViewTarget } from './contract';
 import { useEvery } from './every';
-import { useKeys } from './hooks';
+import { useKeys, useShell } from './hooks';
 import type { LiveSessions } from './live-sessions';
+import { usePreference } from './preferences';
 import { Rows } from './rows';
 import type { SidebarView } from './sidebar-marks';
 import { rowOfTarget, sidebarRows, type SidebarRow } from './sidebar-model';
 import { SidebarRowText, WIDE_COLUMNS } from './sidebar-row';
+import { SIDE_GROUP } from './sidebar-view';
 import { Message } from './state';
 import { useTheme } from './theme';
-import type { KeyBinding, ViewTarget } from './contract';
 import { useCursor, type Cursor } from './use-cursor';
 import { useBlockRows } from './waiting';
 
@@ -26,9 +34,11 @@ export interface SidebarProps {
   readonly width: number | '100%';
   /** The columns it has: a row says more where there is room. */
   readonly columns: number;
-  /** What is set aside, folded and not read, the branches and the order (sidebar-view.ts). */
+  /** What is set aside, folded and not read, the marks and the order (sidebar-view.ts). */
   readonly view: SidebarView;
-  readonly onFold: (projectId: string, folded: boolean) => void;
+  readonly onFold: (key: string, folded: boolean) => void;
+  /** "+ N older" under a head was pressed. */
+  readonly onOlder: (head: string) => void;
 }
 
 /** How often the rows are drawn again, so that "quiet 5m" stays true. */
@@ -39,33 +49,89 @@ function useEveryMinute(): void {
   useEvery(MINUTE_MS, () => setTick((was) => was + 1));
 }
 
-/** "." opens the menu of the row, left and right fold and unfold its project. */
-function useRowKeys(cursor: Cursor<SidebarRow>, { focused, onMenu, fold }: { focused: boolean; onMenu: (row: SidebarRow) => void; fold: (projectId: string, folded: boolean) => void }): void {
+/** "Group sessions by", on "v" and in the palette. */
+function useGrouping(): () => void {
+  const { dialogs } = useShell();
+  const [group, setGroup] = usePreference(SIDE_GROUP);
+  const ask = async (): Promise<void> => {
+    const picked = await dialogs.pick({ title: 'Group sessions by', choices: GROUP_MODES.map(([id, title]) => ({ id, title })), initial: group });
+    const mode = GROUP_MODES.find(([id]) => id === picked)?.[0];
+    if (mode) setGroup(mode);
+  };
+  const run = (): void => void ask();
+  useCommands([{ id: 'sidebar-group', label: "Group the side bar's sessions by…", group: 'Shell', run }]);
+  return run;
+}
+
+/** Shift and an arrow move a pinned session among the pinned ones of its project. */
+function pinKeys(rows: readonly SidebarRow[], row: SidebarRow | undefined, move: (ids: string[]) => void): KeyBinding[] {
+  if (!row?.pinned) return [];
+  const id = String(row.target.sessionId);
+  const ids = rows.flatMap((one) => (one.pinned && one.fold === row.fold ? [String(one.target.sessionId)] : []));
+  return ([-1, 1] as const).flatMap((step): KeyBinding[] => {
+    const to = ids.indexOf(id) + step;
+    return to < 0 || to >= ids.length ? [] : [{ key: step < 0 ? 'shift+up' : 'shift+down', label: 'move', run: () => move([...moveId(ids, id, to)]) }];
+  });
+}
+
+/** A row with a menu names a session, a project, a folder or older sessions. */
+const hasMenu = ({ target, enter }: SidebarRow): boolean => enter === 'older' || !!(target.sessionId ?? target.projectId ?? target.folder);
+
+interface RowKeys {
+  readonly focused: boolean;
+  readonly onMenu: (row: SidebarRow) => void;
+  readonly fold: (key: string, folded: boolean) => void;
+  readonly move: (ids: string[]) => void;
+  readonly group: () => void;
+}
+
+function useRowKeys(cursor: Cursor<SidebarRow>, { focused, onMenu, fold, move, group }: RowKeys): void {
   const row = cursor.shown[cursor.index];
-  const project = row?.target.projectId;
-  const keys: KeyBinding[] = [];
-  if (row && (project ?? row.target.sessionId)) keys.push({ key: '.', label: 'menu', run: () => onMenu(row) });
-  if (project) keys.push({ key: 'left', label: 'fold', run: () => fold(project, true) }, { key: 'right', label: 'fold', run: () => fold(project, false) });
+  const keys: KeyBinding[] = [{ key: 'v', label: 'group', run: group }];
+  if (row && hasMenu(row)) keys.push({ key: '.', label: 'menu', run: () => onMenu(row) });
+  const key = row?.fold;
+  if (key) keys.push({ key: 'left', label: 'fold', run: () => fold(key, true) }, { key: 'right', label: 'fold', run: () => fold(key, false) });
+  keys.push(...pinKeys(cursor.shown, row, move));
   useKeys(focused, keys);
 }
 
-const textOf = (row: SidebarRow): string => [row.title, row.detail, row.branch].join(' ');
+const textOf = (row: SidebarRow): string => (row.heading ? '' : [row.title, row.detail, row.branch].join(' '));
 
-export function Sidebar({ data, focused, current, onOpen, onMenu, width, columns, view, onFold }: SidebarProps): ReactNode {
-  const theme = useTheme();
+const isHeading = (row: SidebarRow): boolean => row.heading === true;
+
+/** The row of the head that a fold key is of. */
+const headKey = (fold: string): string => (fold === 'others' || fold.startsWith('folder:') ? fold : `project:${fold}`);
+
+/** Where the cursor is, and what Enter, folding and moving a pin do. */
+function useSidebarCursor({ data, focused, current, onOpen, view, onFold, onOlder }: SidebarProps) {
+  const { link, dialogs } = useShell();
   const block = useBlockRows();
-  useEveryMinute();
   const place = rowOfTarget(current);
   const [selected, setSelected] = useState(place);
   useEffect(() => setSelected(place), [place]);
   const rows = sidebarRows(data, new Set([selected, place]), block, view);
-  const cursor = useCursor({ items: rows, keyOf: (row) => row.key, textOf, focused, selected, onSelect: (row) => setSelected(row.key), onOpen, filterable: true });
-  const fold = (projectId: string, folded: boolean): void => {
-    // The row under the cursor may be folded away: the cursor goes to its project's.
-    setSelected(`project:${projectId}`);
-    onFold(projectId, folded);
+  const fold = (key: string, folded: boolean): void => {
+    // The row under the cursor may be folded away: the cursor goes to its head.
+    setSelected(headKey(key));
+    onFold(key, folded);
   };
-  useRowKeys(cursor, { focused, onMenu, fold });
+  const open = (row: SidebarRow): void => {
+    if (row.enter === 'older') onOlder(String(row.head));
+    else if (row.enter === 'fold') fold(String(row.fold), !row.folded);
+    else onOpen(row);
+  };
+  const cursor = useCursor({ items: rows, keyOf: (row) => row.key, textOf, skips: isHeading, focused, selected, onSelect: (row) => setSelected(row.key), onOpen: open, filterable: true });
+  const move = (ids: string[]): void => void attempt(dialogs, () => act(link, 'set-pinned-order', ids)).then(data.reload);
+  return { cursor, fold, move };
+}
+
+export function Sidebar(props: SidebarProps): ReactNode {
+  const { data, focused, onMenu, width, columns } = props;
+  const theme = useTheme();
+  useEveryMinute();
+  const { cursor, fold, move } = useSidebarCursor(props);
+  const group = useGrouping();
+  useRowKeys(cursor, { focused, onMenu, fold, move, group });
   return (
     <box width={width} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} backgroundColor={theme.surface}>
       {data.error ? <Message text={`Error: ${data.error}`} tone="danger" /> : null}

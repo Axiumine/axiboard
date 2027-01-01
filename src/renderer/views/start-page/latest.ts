@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The sessions the start page offers, and what each of them waits for.
+import { latestFirst, startAction, startSays, type StartAction, type StartState } from '../../../../shared/src/start-page';
 import { textOr } from '../../../common/unknown-values';
 import { sessionEventTime } from '../../app/shell/activity';
 import { type AppSession, app, attentionSessions, responseReadySessions, sessionBusyState, sessionSubagentState } from '../../app/shell/state';
@@ -8,36 +9,23 @@ import { cleanDisplayName, formatDate } from '../../ui/utils';
 import { projectHelpers } from '../projects/helpers-island';
 import { isSessionRunning } from '../sidebar/sessions/model';
 
-export type LatestAction = 'Answer' | 'Read' | 'Open' | 'Resume';
+export type LatestAction = StartAction;
 
 export interface Latest {
   session: AppSession;
   title: string;
   project: string;
-  state: 'attention' | 'ready' | 'busy' | 'open' | 'closed';
+  state: StartState;
   says: string;
   action: LatestAction;
 }
 
-/** How many are offered. */
-const SHOWN = 4;
-
-function stateOf(id: string): Latest['state'] {
+function stateOf(id: string): StartState {
   if (attentionSessions.has(id)) return 'attention';
   if (responseReadySessions.has(id)) return 'ready';
   if (sessionBusyState.get(id) || sessionSubagentState.get(id)) return 'busy';
   return isSessionRunning(id) ? 'open' : 'closed';
 }
-
-const WORDS: Record<Latest['state'], (when: string) => string> = {
-  attention: () => 'waits for your answer',
-  ready: (when) => `finished ${when}`,
-  busy: () => 'working',
-  open: (when) => `open, ${when}`,
-  closed: (when) => `closed, ${when}`,
-};
-
-const ACTIONS: Record<Latest['state'], LatestAction> = { attention: 'Answer', ready: 'Read', busy: 'Open', open: 'Open', closed: 'Resume' };
 
 function projectName(session: AppSession): string {
   const found = projectHelpers().projectForSession(session);
@@ -46,14 +34,13 @@ function projectName(session: AppSession): string {
 
 function latestOf(session: AppSession): Latest {
   const state = stateOf(session.sessionId);
-  // A terminal that ended has nothing to resume: it is opened again.
-  const action = state === 'closed' && session.type === 'terminal' ? 'Open' : ACTIONS[state];
+  const action = startAction(state, session.type === 'terminal');
   return {
     session,
     title: cleanDisplayName(session.name || session.aiTitle || session.summary) ?? '',
     project: projectName(session),
     state,
-    says: WORDS[state](formatDate(new Date(sessionEventTime(session)))),
+    says: startSays(state, formatDate(new Date(sessionEventTime(session)))),
     action,
   };
 }
@@ -62,9 +49,6 @@ function latestOf(session: AppSession): Latest {
 export function latestSessions(): Latest[] {
   const all = new Map<string, AppSession>();
   for (const folder of app.cachedAllProjects) for (const session of folder.sessions) if (!session.archived) all.set(session.sessionId, session);
-  const asks = (session: AppSession): number => (attentionSessions.has(session.sessionId) ? 1 : 0);
-  return [...all.values()]
-    .sort((a, b) => asks(b) - asks(a) || sessionEventTime(b) - sessionEventTime(a))
-    .slice(0, SHOWN)
-    .map(latestOf);
+  const asks = (session: AppSession): boolean => attentionSessions.has(session.sessionId);
+  return latestFirst([...all.values()], asks, sessionEventTime).map(latestOf);
 }

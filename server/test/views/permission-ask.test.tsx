@@ -3,10 +3,8 @@
 // The permission asked under the chat, and what the chat says of a session that waits or went quiet.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { writeMessage } from '../../src/views/sessions/chat-answers';
 import { VIEWS } from '../../src/views/sessions/index';
 import { createFakeLink, type Answers } from '../support/fake-link';
-import { fakeDialogs } from './support/fakes';
 import { viewIn, wait } from './support/pick';
 import { renderView } from './support/screens';
 
@@ -36,12 +34,17 @@ test('the command is read whole, and n and y answer it only after a moment', asy
   assert.match(frame, /npm test/);
   assert.match(frame, /wait a moment|scrolls to the end/);
   assert.doesNotMatch(frame, /press t to answer/);
-  // Nothing else is typed into the prompt: a message would answer it.
-  await screen.press('i');
-  assert.match(await screen.frame(), /Not sent: Claude is asking something in the terminal/);
-  assert.equal(link.callsOf('terminal-input').length, 0);
   await screen.press('y', 'n');
   assert.equal(link.callsOf('answer-permission').length, 0);
+  // A message is written, and nothing of it is typed into the prompt: it would answer it.
+  await screen.press('i');
+  await screen.type('yes please');
+  await screen.press('ctrl+s');
+  await screen.run(() => wait(100));
+  assert.match(await screen.frame(), /Not sent: Claude is asking something in the terminal/);
+  assert.match(await screen.frame(), /yes please/);
+  assert.equal(link.callsOf('terminal-input').length, 0);
+  await screen.press('escape');
   await screen.run(() => wait(750));
   await screen.press('y');
   assert.deepEqual(link.callsOf('answer-permission'), [['s1', 'call1', true]]);
@@ -100,30 +103,13 @@ test('a session that does not wait is not asked, and one gone quiet says so', as
   await screen.destroy();
 });
 
-test('a message is not typed into a prompt that came while it was written', async () => {
-  const asking = { 'get-session-states': [{ sessionId: 's1', attention: true }], 'get-confirmations': [], 'terminal-input': null };
-  const link = createFakeLink(asking);
-  const dialogs = fakeDialogs('yes please');
-  let sent = false;
-  await writeMessage(link, dialogs, { current: 's1', cli: 'Codex' }, () => (sent = true));
-  assert.deepEqual([link.callsOf('terminal-input').length, sent], [0, false]);
-  assert.deepEqual(dialogs.notices, ['Not sent: Codex is asking something in the terminal. Answer it there first.']);
-  // A question of Axiboard's own marks the session too, and nothing of it is answered by what is typed.
-  const ours = createFakeLink({ ...asking, 'get-confirmations': [{ id: 'c1', sessionId: 's1' }] });
-  await writeMessage(ours, fakeDialogs('hi'), { current: 's1' }, () => (sent = true));
-  assert.equal(sent, true);
-  const older = createFakeLink(asking, { missing: ['get-confirmations'] });
-  const told = fakeDialogs('hi');
-  await writeMessage(older, told, { current: 's1' }, () => undefined);
-  assert.deepEqual([older.callsOf('terminal-input').length, told.notices.length], [0, 1]);
-});
-
-test('while the session waits for an answer nothing is attached, whatever it asks', async () => {
+test('while the session waits for an answer a file is attached to the message, and nothing is typed', async () => {
   const link = createFakeLink(session({ attention: true }, { 'get-asked-permission': null }));
   const screen = await draw(link);
   await screen.press('u');
-  assert.match(await screen.frame(), /Not sent: Claude is asking something in the terminal/);
-  assert.equal(link.callsOf('save-session-attachment').length, 0);
+  assert.match(await screen.frame(), /Attach a file/);
+  await screen.press('escape');
+  assert.equal(link.callsOf('terminal-input').length, 0);
   await screen.destroy();
 });
 

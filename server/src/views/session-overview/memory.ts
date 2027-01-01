@@ -126,6 +126,16 @@ export function releaseEnded(preferences: Preferences, sessionId: string, exit: 
 
 export const shownSession = (preferences: Preferences): string | undefined => shown.get(preferences);
 
+/** The scope of the page of cards on screen. */
+const onScreen = new WeakMap<Preferences, string>();
+
+export const pageOnScreen = (preferences: Preferences): string | undefined => onScreen.get(preferences);
+
+export function showPage(preferences: Preferences, scope: string | null): void {
+  if (scope === null) onScreen.delete(preferences);
+  else onScreen.set(preferences, scope);
+}
+
 export function showSession(preferences: Preferences, sessionId: string | null): void {
   if (sessionId) shown.set(preferences, sessionId);
   else shown.delete(preferences);

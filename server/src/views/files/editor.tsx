@@ -2,16 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A file as text to read and edit.
 import { useEffect, useState, type ReactNode } from 'react';
-import { useKeys, useShell, useTyping } from '../../ui/hooks';
-import { useTheme } from '../../ui/kit';
+import { escapeIsHeld, useKeys, useShell, useTyping } from '../../ui/hooks';
+import { DiffView, Message, useTheme } from '../../ui/kit';
+import { withLf } from '../../ui/line-endings';
 import { useSyntaxStyle } from '../../ui/syntax';
-import { refPath, type FileRef, type OpenedDocument } from './document';
+import { unifiedDiff } from '../alerts/changes-view';
+import { refPath, type FileRef } from './document';
 import { FindBar } from './find-bar';
+import type { Disk, Text } from './use-disk';
 import { useEditor, type Editing } from './use-editor';
 import { useFind } from './use-find';
 import { useHighlight } from './use-highlight';
-
-type Text = Extract<OpenedDocument, { kind: 'text' }>;
 
 interface Place {
   /** From 1; 0 for none. */
@@ -65,19 +66,58 @@ function Title({ text, dirty }: Readonly<{ text: string; dirty: boolean }>): Rea
   );
 }
 
+/** The file on disk and the text here, as one diff; Escape goes back to the text. */
+function Compare({ path, disk, mine, focused, back }: Readonly<{ path: string; disk: string; mine: string; focused: boolean; back: () => void }>): ReactNode {
+  useKeys(focused, [
+    {
+      key: 'escape',
+      label: 'back to the text',
+      // While the find of the diff is open, Escape is its own.
+      run: () => {
+        if (!escapeIsHeld()) back();
+      },
+    },
+  ]);
+  const diff = unifiedDiff({ oldFilePath: path, oldContent: disk, newContent: mine });
+  return diff ? <DiffView diff={diff} path={path} focused={focused} /> : <Message text="Too many changes to show here." />;
+}
+
+/** That the file changed on disk under the edits, and the two compared once that is asked for. */
+function OnDisk({ disk, path, mine, focused }: Readonly<{ disk: Disk; path: string; mine: () => string; focused: boolean }>): ReactNode {
+  const { changed, comparing, back } = disk;
+  if (!changed) return null;
+  return (
+    <>
+      <Message text="Changed on disk. ctrl+l: reload it, keep yours or compare." tone="warning" />
+      {/* The text of the field has LF alone: a file with CRLF would differ on every line. */}
+      {comparing ? <Compare path={path} disk={withLf(changed.content)} mine={mine()} focused={focused} back={back} /> : null}
+    </>
+  );
+}
+
+const shownPath = (file: FileRef): string => ('filePath' in file ? file.filePath : file.path);
+
 export function Editor({ file, opened, focused, line, column }: Readonly<{ file: FileRef; opened: Text; focused: boolean } & Place>): ReactNode {
   const { keysFree } = useShell();
   const editing = useEditor(file, opened);
   const find = useFind(editing.area);
   const [finding, setFinding] = useState(false);
-  const live = focused && keysFree && !finding;
+  // The comparison stands in the place of the text, and has its keys.
+  const compared = editing.disk.comparing;
+  const live = focused && keysFree && !finding && !compared;
   useTyping(live);
-  useKeys(focused, [{ key: 'ctrl+s', label: 'save', run: () => void editing.save() }, { key: 'ctrl+f', label: 'find', run: () => setFinding(true) }, { key: 'ctrl+l', label: 'reload', run: () => void editing.reload() }, ...(finding ? [] : [{ key: 'escape', label: 'close', run: editing.close }])]);
+  // The comparison has a find of its own.
+  const textFind = compared ? [] : [{ key: 'ctrl+f', label: 'find', run: () => setFinding(true) }];
+  useKeys(focused, [{ key: 'ctrl+s', label: 'save', run: () => void editing.save() }, ...textFind, { key: 'ctrl+l', label: 'reload', run: () => void editing.reload() }, ...(finding || compared ? [] : [{ key: 'escape', label: 'close', run: editing.close }])]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Title text={[stateText(editing), 'filePath' in file ? file.filePath : file.path].filter(Boolean).join('  ')} dirty={editing.dirty} />
+      <Title text={[stateText(editing), shownPath(file)].filter(Boolean).join('  ')} dirty={editing.dirty} />
+      <OnDisk disk={editing.disk} path={refPath(file)} mine={editing.text} focused={focused} />
       {finding ? <FindBar find={find} focused={focused} close={() => setFinding(false)} /> : null}
-      <TextArea editing={editing} opened={opened} path={refPath(file)} live={live} line={line} column={column} />
+      {/* The text stays drawn, out of sight, with what is typed in it. */}
+      <box visible={!compared} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+        <TextArea editing={editing} opened={opened} path={refPath(file)} live={live} line={line} column={column} />
+      </box>
     </box>
   );
 }

@@ -89,7 +89,7 @@ function EditForm({ data, focused }: Readonly<{ data: EditorData; focused: boole
       <Message text={titleOf(data)} tone="accent" />
       {over ? <Message text={over} tone="info" /> : null}
       {read.error ? <Message text={read.error} tone="warning" /> : null}
-      <CliProblem runtime={place.cli} />
+      <CliProblem runtime={place.cli ?? ''} />
       {check.checked ? <Message text={check.checked} tone="info" /> : null}
       <Form key={draft.version} fields={fields} focused={focused} onChange={draft.change} onSubmit={(values) => void save(values)} onCancel={() => navigation.close()} submitLabel="Save" />
     </box>

@@ -32,7 +32,7 @@ export function repositoriesOf(folder: string, project: ProjectFolders | null, r
 export type ProjectDb = Pick<DbModule, 'getCachedSessionInfo' | 'getMeta' | 'getProject' | 'listProjects' | 'listProjectFolders'>;
 
 /** The project that has `folder`, as its own or an attached one. */
-export function projectIdOfFolder(db: ProjectDb, folder: string | undefined): string | null {
+export function projectIdOfFolder(db: ProjectDb, folder: string | null | undefined): string | null {
   const has = ({ id, root }: { id: string; root: string }): boolean => root === folder || db.listProjectFolders(id).some((one) => one.path === folder);
   return (folder && db.listProjects().find(has)?.id) || null;
 }

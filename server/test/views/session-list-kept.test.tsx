@@ -27,6 +27,9 @@ test('the order is taken once the running sessions are known, so that they are o
     });
   const link = listEngine([session('a', 'Alpha', { modified: ago(60) }), session('b', 'Beta', { modified: ago(120) })], { 'get-session-states': states });
   const screen = await renderView(view('sessions.list'), {}, link, { width: 140, height: 30 });
+  // By recent activity a running one that does nothing has no better place: only "running first" puts it on top.
+  await screen.run(() => screen.hosts.stores.preferences.set(listPreference(false), { ...DEFAULT_CHOICES, view: { ...DEFAULT_CHOICES.view, sort: { by: 'priority', dir: 'desc' } } }));
+  assert.match(await screen.frame(), /Alpha[\s\S]*Beta/);
   await screen.run(() => {
     for (const known of asked) known([{ sessionId: 'b' }]);
   });
@@ -37,7 +40,8 @@ test('the order is taken once the running sessions are known, so that they are o
 test('a search opens the folded groups; what is folded while it is on is of that search alone', async () => {
   const screen = await renderView(view('sessions.list'), {}, listEngine(), { width: 140, height: 30 });
   await screen.run(() => screen.hosts.stores.preferences.set(listPreference(false), { ...DEFAULT_CHOICES, view: { ...DEFAULT_CHOICES.view, group: { by: 'project' } } }));
-  await screen.press('left');
+  // The cursor stayed on its session: home takes it to the head of the group.
+  await screen.press('home', 'left');
   assert.doesNotMatch(await screen.frame(), /Alpha/);
   await screen.press('f');
   await screen.type('Alp');

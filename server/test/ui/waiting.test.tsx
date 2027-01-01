@@ -108,12 +108,16 @@ test('a need has two lines of the side bar, and a left click on the second leads
   assert.deepEqual(opened, ['need:x']);
   await screen.click('wants to run');
   assert.deepEqual(opened, ['need:x', 'need-asks:x']);
-  // The filter finds a need by its name or by what it asks, and shows both its lines.
+  // The filter finds a need by its name or by what it asks, and shows both its lines under their heading.
   await screen.press('/');
   await screen.type('wants');
-  assert.match(await screen.frame(), /! A session with a long name of its own[^\n]*\n\s+Web · wants to run/);
+  const found = await screen.frame();
+  assert.match(found, /! A session with a long name of its own[^\n]*\n\s+Web · wants to run/);
+  assert.match(found, /Who wants you[^\n]*\n[^\n]*! A session/);
   // A heading alone is never what is looked for.
-  assert.doesNotMatch(await screen.frame(), /Who wants you/);
+  await screen.press('escape', '/');
+  await screen.type('who');
+  assert.doesNotMatch(await screen.frame(), /Who wants you|A session/);
   await screen.destroy();
 });
 

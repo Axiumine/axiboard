@@ -121,6 +121,7 @@ test('a command longer than the screen is read to its end before it can run', as
   const { screen, link } = await view({ 'prepare-red-proof': { ...plan, commands: [long] }, 'run-red-proof': { outcome: 'cannot-check', reason: 'x', output: '' } });
   await screen.press('t');
   await read(screen);
+  assert.match(await screen.frame(), /There is more below: scroll to the end\./);
   assert.ok(!offers(screen, 'other command'));
   await screen.press('right', 'return');
   assert.match(notice(screen) ?? '', /Read to the end first/);

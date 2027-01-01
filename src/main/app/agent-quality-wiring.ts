@@ -63,7 +63,7 @@ async function messagesOfSession({ db, transcripts }: AgentQualityWiringDeps, se
 const lastAnswerOf = async (deps: AgentQualityWiringDeps, sessionId: string): Promise<string> => (await messagesOfSession(deps, sessionId, RECENT)).findLast((message) => message.role === 'assistant')?.text ?? '';
 
 /** Where a session works: the folder of what runs, else the one of its conversation. */
-const folderOfSession = (deps: AgentQualityWiringDeps, sessionId: string): string | undefined => deps.host.running().find((one) => one.sessionId === sessionId)?.folder ?? deps.db.getCachedSessionInfo(sessionId)?.projectPath;
+const folderOfSession = (deps: AgentQualityWiringDeps, sessionId: string): string | null | undefined => deps.host.running().find((one) => one.sessionId === sessionId)?.folder ?? deps.db.getCachedSessionInfo(sessionId)?.projectPath;
 
 /** A session just started has nothing read of it yet: what runs says the CLI and the project until it has. */
 function sessionOf(deps: AgentQualityWiringDeps, sessionId: string): ReviewedSession | null {

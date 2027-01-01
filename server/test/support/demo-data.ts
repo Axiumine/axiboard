@@ -12,8 +12,8 @@ const HARBOR = { projectId: 'harbor', root: '/work/harbor-app' };
 const NOTES = { projectId: 'notes', root: '/work/field-notes' };
 
 const PROJECTS = [
-  { id: 'harbor', name: 'harbor-app', root: '/work/harbor-app', status: 'active', starred: true, folders: [] },
-  { id: 'notes', name: 'field-notes', root: '/work/field-notes', status: 'active', folders: [] },
+  { id: 'harbor', name: 'harbor-app', root: '/work/harbor-app', status: 'active', starred: true, folders: [], tracks: [], schedules: [], sessions: [] },
+  { id: 'notes', name: 'field-notes', root: '/work/field-notes', status: 'active', folders: [], tracks: [], schedules: [], sessions: [] },
 ];
 
 const FOLDERS = [

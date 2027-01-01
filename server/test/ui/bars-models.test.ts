@@ -86,12 +86,12 @@ test('the status bar says the desktop figures, each limit with its reset', () =>
   const line = statusParts(figures)
     .map(({ text }) => text)
     .join(' · ');
-  assertInOrder(line, ['2/3 sessions', '1 folder', '2 projects', 'Claude (Work) 5h', '85% !', '↻ 7pm', 'Week', '62%', 'Claude (Home) n/a', 'Indexing']);
+  assertInOrder(line, '2/3 sessions', '1 folder', '2 projects', 'Claude (Work) 5h', '85% !', '↻ 7pm', 'Week', '62%', 'Claude (Home) n/a', 'Indexing');
   assert.ok(!line.includes('CEST'));
   const narrow = fitParts(statusParts(figures), 60)
     .map(({ text }) => text)
     .join(' · ');
-  assertInOrder(narrow, ['5h 85%', 'Indexing the sessions']);
+  assertInOrder(narrow, '5h 85%', 'Indexing the sessions');
   assert.ok(!narrow.includes('folder'));
   assert.deepEqual(statusParts({ ...figures, counts: null, quotas: [], unread: '', activity: '' }), []);
 });
@@ -117,11 +117,11 @@ test("the header says the session's facts in the desktop's order, and cuts the l
       .map(({ text }) => text)
       .join(' · ');
   // The desktop's order: the agent, the name, the CLI and the context; the state at the end.
-  assertInOrder(said(140), ['◇ Reviewer', facts.name, 'Claude', '142k 55% ', 'harbor-app', '⎇ feat/tides', '● working']);
+  assertInOrder(said(140), '◇ Reviewer', facts.name, 'Claude', '142k 55% ', 'harbor-app', '⎇ feat/tides', '● working');
   const narrow = said(76);
   assert.ok(Array.from(narrow).length <= 76, narrow);
   // The bar stays where the count of tokens goes.
-  assertInOrder(narrow, ['Add the tide', '55% ███', '●']);
+  assertInOrder(narrow, 'Add the tide', '55% ███', '●');
   assert.ok(!narrow.includes('feat/tides') && !narrow.includes('142k') && !narrow.includes('working'), narrow);
   // A long branch is cut before anything goes.
   const cutShort = said(76, { ...facts, agent: undefined, name: 'Short', branch: 'feature/a-very-long-branch-name' });

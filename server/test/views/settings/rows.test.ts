@@ -9,7 +9,7 @@ import { SETTINGS_TABS, isLeftOut, sectionsOf } from '../../../src/views/setting
 import { linkRows } from '../../../src/views/settings/links';
 import { infoWith } from './fixtures';
 
-const fields = (['application', 'agents', 'features', 'editor'] as const).flatMap((tab) => fieldsFor(tab).flatMap((section) => section.fields));
+const fields = (['application', 'notifications', 'agents', 'features', 'editor'] as const).flatMap((tab) => fieldsFor(tab).flatMap((section) => section.fields));
 const field = (key: string) => fields.find((one) => one.key === key) ?? assert.fail(key);
 const row = (tab: 'application' | 'agents', id: string, info = infoWith()) => catalogRows(tab, info).find((one) => one.id === id) ?? assert.fail(id);
 

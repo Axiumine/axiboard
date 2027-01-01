@@ -147,6 +147,13 @@ test('answers and plans are typed in the terminal', async () => {
   await pause(1);
 });
 
+test('a message is sent when the states say nothing that can be read', async () => {
+  const link = createFakeLink({ 'get-session-states': null, 'terminal-input': null });
+  const sent: string[] = [];
+  await writeMessage(link, fakeDialogs('hi'), { current: 's1' }, () => sent.push('hi'));
+  assert.deepEqual(sent, ['hi']);
+});
+
 test('nothing is typed into a prompt that moved on while the dialog was open', async () => {
   const link = createFakeLink({ 'terminal-input': null, 'read-session-tail': waiting('other', 'ExitPlanMode', { plan: '# Q' }) });
   const dialogs = fakeDialogs('0');

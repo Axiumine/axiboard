@@ -233,7 +233,7 @@ test('closing a pane that is not in front leaves the keys in the pane they were 
 
 test('a session that gets its own id while the other one is chosen is still split', async () => {
   const screen = await show();
-  await screen.command('split-right');
+  await screen.command('add-to-split');
   await screen.run(() => screen.link.emit('session-detected', 's1', 's7'));
   await screen.type('Map');
   await screen.press('return');
@@ -461,8 +461,11 @@ test('what the menu of a session asks of the split is done once', async () => {
 });
 
 test('a running session no list holds can be added too, and its pane is named for what it is', async () => {
-  const screen = await show({ link: fake({ 'get-session-states': [{ sessionId: 's1' }, { sessionId: 'ghost' }] }) });
+  // Just started, its state already says its project; another project's is not offered.
+  const states = [{ sessionId: 's1' }, { sessionId: 'ghost', projectId: 'p' }, { sessionId: 'stray', projectId: 'q' }];
+  const screen = await show({ link: fake({ 'get-session-states': states }) });
   await screen.command('add-to-split');
+  assert.doesNotMatch(await screen.frame(), /stray/);
   await screen.press('escape');
   assert.doesNotMatch(await screen.frame(), /✕/);
   await screen.command('add-to-split');

@@ -17,7 +17,7 @@ export interface BoardProps {
   readonly maximized: string | null;
   readonly places: PagePlaces;
   /** Where the last draw put everything, for the keys. */
-  readonly drawn: RefObject<Arranged | null>;
+  readonly drawn: RefObject<Arranged>;
   readonly onPaged: (page: number, pages: number) => void;
   /** What to say when there is no card. */
   readonly empty: string;

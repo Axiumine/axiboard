@@ -3,7 +3,7 @@
 // What a split starts, as the desktop's Split menus list it: a session like this one, another CLI with the folder's
 // defaults, a plain terminal in a folder of the project, or a CLI set up in the New session form. And which open
 // session of the list "Add to split" puts beside.
-import { isList } from '@axiboard/shared/is-record';
+import { isList, isRecord } from '@axiboard/shared/is-record';
 import type { Harness } from '@axiboard/shared/remote/dto-files';
 import type { Project } from '@axiboard/shared/remote/dto';
 import { cliLabel, liveFromStates, sessionTitle, type Folder, type Session } from '@axiboard/shared/session-rows';
@@ -111,9 +111,12 @@ export async function askSplit(shell: Shell, preferences: Preferences, asked: Sp
 
 /** The open sessions that are not on screen: those of the project, or all of them for a session of none. */
 export function addChoices(states: unknown, folders: readonly Folder[], { shown, projectId }: { shown: readonly string[]; projectId: string | undefined }): Choice[] {
+  const rows = isList(states) ? states : [];
   const known = new Map(sessionsOf({ folders }).map((session) => [session.sessionId, session]));
-  const running = Object.entries(liveFromStates(isList(states) ? states : [])).filter(([id, state]) => !state.exited && !shown.includes(id));
-  const ofProject = running.filter(([id]) => !projectId || known.get(id)?.projectId === projectId);
+  // One just started is in no list yet: its state says its project.
+  const said = new Map(rows.filter(isRecord).map((row) => [row['sessionId'], row['projectId']]));
+  const running = Object.entries(liveFromStates(rows)).filter(([id, state]) => !state.exited && !shown.includes(id));
+  const ofProject = running.filter(([id]) => !projectId || (known.get(id)?.projectId ?? said.get(id)) === projectId);
   return ofProject.map(([id]) => {
     const session = known.get(id);
     return session ? { id, title: sessionTitle(session), detail: cliLabel(session) } : { id, title: id };

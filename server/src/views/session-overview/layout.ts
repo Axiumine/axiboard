@@ -58,7 +58,8 @@ export interface At {
   readonly offset: number;
 }
 
-const EMPTY: Arranged = { cells: [], headings: [], page: 0, pages: 1, offset: 0, matrix: [], next: null, previous: null, back: null };
+/** Nothing on screen: before the first draw, and with no card or no room. */
+export const NOTHING_PLACED: Arranged = { cells: [], headings: [], page: 0, pages: 1, offset: 0, matrix: [], next: null, previous: null, back: null };
 
 /** As many as asked that leave each at least `least` of the room, and one at least. */
 const fit = (asked: number, room: number, { least, gap }: { least: number; gap: number }): number => Math.max(1, Math.min(asked, Math.floor((room + gap) / (least + gap))));
@@ -163,7 +164,7 @@ function downwards(groups: readonly Shown[], grid: Grid, { size, at }: { size: S
   const cols = grid.mode === 'rows' ? 1 : fit(grid.cols, size.width, { least: CARD_LEAST.width, gap: 1 });
   const rows = fit(grid.rows, size.height, { least: CARD_LEAST.height, gap: 0 });
   const lines = groups.flatMap((group) => chunks(group.items, group.folded ? 1 : cols).map((items) => ({ group, items })));
-  if (!lines.length) return EMPTY;
+  if (!lines.length) return NOTHING_PLACED;
   const cardWidth = Math.floor((size.width - (cols - 1)) / cols);
   const pagedGrid = grid.mode === 'grid-fit';
   const room = { ...size, rows, grouped: grid.grouped, fill: pagedGrid && grid.grouped };
@@ -171,8 +172,11 @@ function downwards(groups: readonly Shown[], grid: Grid, { size, at }: { size: S
   return { ...made, matrix: lines.map((line) => line.items) };
 }
 
-/** The first item of a column, of the nearest there is. */
-const topOf = (columns: readonly (readonly Item[])[], at: number): string | null => columns[clamp(at, 0, columns.length - 1)]?.[0]?.key ?? null;
+/** The first item of a column, of the nearest there is. There is a column, and none is empty. */
+function topOf(columns: readonly (readonly Item[])[], at: number): string {
+  const tops = columns.flatMap((column) => column.slice(0, 1).map((item) => item.key));
+  return String(tops[clamp(at, 0, tops.length - 1)]);
+}
 
 /** The layouts that go across: columns of cards, with no headings. */
 function sideways(groups: readonly Shown[], grid: Grid, { size, at }: { size: Size; at: At }): Arranged {
@@ -182,7 +186,7 @@ function sideways(groups: readonly Shown[], grid: Grid, { size, at }: { size: Si
     groups.flatMap((group) => group.items),
     rows,
   );
-  if (!columns.length) return EMPTY;
+  if (!columns.length) return NOTHING_PLACED;
   const wanted = columns.findIndex((column) => column.some((item) => item.key === at.front));
   const near = wanted < 0 ? at.offset : clamp(at.offset, wanted - cols + 1, wanted);
   const from = clamp(near, 0, Math.max(0, columns.length - cols));
@@ -196,7 +200,7 @@ function sideways(groups: readonly Shown[], grid: Grid, { size, at }: { size: Si
 
 /** Nothing is placed in a room not measured yet. */
 export function arrange(groups: readonly Shown[], grid: Grid, { size, at }: { size: Size; at: At }): Arranged {
-  if (size.width <= 0 || size.height <= 0) return EMPTY;
+  if (size.width <= 0 || size.height <= 0) return NOTHING_PLACED;
   const across = grid.mode === 'grid-across' || grid.mode === 'columns';
   return (across ? sideways : downwards)(groups, grid, { size, at });
 }

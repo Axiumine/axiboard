@@ -199,10 +199,10 @@ describe('cards keep their places', () => {
     const all = must(places.get(key));
     expect(all).toEqual(expect.arrayContaining(['live', 'c1', 'c2', 'old']));
     expect(all.indexOf('c2')).toBe(all.indexOf('c1') + 1);
-    expect(overviewPlaces([{ key: 'g', label: 'g', kind: 'other', cards: [], older: [] }]).get('g')).toEqual([]);
+    expect(overviewPlaces([{ key: 'g', cards: [], older: [] }]).get('g')).toEqual([]);
     // A card from before earlier sessions were listed has no list of them.
     const bare = partly<OverviewCard>({ id: 'bare' });
-    expect(overviewPlaces([{ key: 'g', label: 'g', kind: 'other', cards: [bare], older: [] }]).get('g')).toEqual(['bare']);
+    expect(overviewPlaces([{ key: 'g', cards: [bare], older: [] }]).get('g')).toEqual(['bare']);
   });
 });
 

@@ -42,6 +42,11 @@ test('the newline at the end is that of the file the last line comes from', () =
   assert.deepEqual(chunksOf(diffOf('same\n', 'same\n')), []);
 });
 
+test('a new file had nothing before: all of it is proposed, or none', () => {
+  assert.equal(taken('', 'a\nb\n'), 'a\nb\n');
+  assert.equal(taken('', 'a\nb\n', 0), '');
+});
+
 async function picker(diff = DIFF) {
   const link = createFakeLink({ 'mcp-diff-response': { ok: true }, 'mcp-diff-accept-edited': { ok: true } });
   const closed: string[] = [];

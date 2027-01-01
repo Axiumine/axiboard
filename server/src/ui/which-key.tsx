@@ -15,7 +15,7 @@ export function WhichKey({ label, hints }: Readonly<{ label: string; hints: read
   return (
     <box position="absolute" left={0} bottom={0} width="100%" zIndex={50} flexDirection="column" backgroundColor={theme.surface}>
       {lines.map((line, at) => (
-        <box key={line[0]?.label} height={1} flexShrink={0} flexDirection="row">
+        <box key={line.map((hint) => hint.label).join()} height={1} flexShrink={0} flexDirection="row">
           <text flexShrink={0} fg={theme.selectedText} bg={at ? theme.surface : theme.selected}>
             {at ? blank : label}
           </text>

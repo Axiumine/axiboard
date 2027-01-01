@@ -68,7 +68,7 @@ export async function stop(context: PageContext, session: Session): Promise<void
 /** The closed sessions the card stands for too: one of them is resumed. */
 export async function askEarlier(context: PageContext, card: Card): Promise<void> {
   const { shell, overview } = context;
-  const earlier = card.earlierIds.flatMap((id) => overview.sessions.find((session) => session.sessionId === id) ?? []);
+  const earlier = card.earlierIds.flatMap((id) => overview.sessions.filter((session) => session.sessionId === id));
   const chosen = await shell.dialogs.pick({ title: 'Resume an earlier session', choices: earlier.map((session) => ({ id: session.sessionId, title: sessionTitle(session) })) });
   if (chosen !== null) await resume(context, chosen);
 }
@@ -157,7 +157,10 @@ export async function stopResults(context: PageContext): Promise<void> {
   overview.data.reload();
 }
 
-const modelGroup = ({ overview }: PageContext, { key }: Shown) => overview.model.groups.find((one) => one.key === key);
+/** Puts the cursor on the first card of a group, or on the first of those it held back. */
+function goToFirst(context: PageContext, { key }: Shown, part: 'cards' | 'older'): void {
+  for (const group of context.overview.model.groups.filter((one) => one.key === key)) for (const card of group[part].slice(0, 1)) put(context, { front: card.id });
+}
 
 /** Collapses or expands a group. The cursor goes into the folded row with its card, and back out to the first card. */
 export function fold(context: PageContext, group: Shown): void {
@@ -168,14 +171,14 @@ export function fold(context: PageContext, group: Shown): void {
   const row = `folded:${group.key}`;
   const { front } = overview.page.state.get();
   if (folds && group.items.some((item) => item.key === front)) select(context, row);
-  if (!folds && front === row) put(context, { front: modelGroup(context, group)?.cards[0]?.id ?? null });
+  if (!folds && front === row) goToFirst(context, group, 'cards');
 }
 
 /** "+ N older": the group shows every closed card until the program ends. A cursor on it goes to the first of them. */
 export function expand(context: PageContext, group: Shown): void {
   const { expanded, front } = context.overview.page.state.get();
-  const onIt = front === `older:${group.key}`;
-  put(context, { expanded: new Set([...expanded, group.key]), ...(onIt ? { front: modelGroup(context, group)?.older[0]?.id ?? null } : {}) });
+  put(context, { expanded: new Set([...expanded, group.key]) });
+  if (front === `older:${group.key}`) goToFirst(context, group, 'older');
 }
 
 /** A new session from the page: in the folder or project of a group when its heading asked. The page comes back. */

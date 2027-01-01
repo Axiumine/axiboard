@@ -29,7 +29,7 @@ const hosts = () => createHosts(createFakeLink({}), 'alerts.needs', {});
 const data: LiveSessions = {
   projects: [],
   folders: [{ folder: 'f', projectPath: '/w', sessions: [{ sessionId: 's1', projectPath: '/w', name: 'Fix login' }] }],
-  live: { s1: { busy: true, quiet: { workingSince: Date.now() - 3_600_000, since: Date.now() - 300_000 } } } as LiveSessions['live'],
+  live: { s1: { busy: true, attention: false, exited: false, starting: false, quiet: { workingSince: Date.now() - 3_600_000, since: Date.now() - 300_000 } } },
   notices: { ready: new Set(), attention: new Set() },
   confirmations: [{ id: 'c', sessionId: 's1', from: 'x', tool: 't', title: 'q', details: [], askedAt: 0, expiresAt: 0 }],
   loading: false,

@@ -29,9 +29,13 @@ const FOLDERS = [
   { folder: '-work-harbor-tree', projectPath: TREE, sessions: [session('s4', 'Tide branch', { projectPath: TREE })] },
 ];
 const ACCOUNT = (id: string, label: string) => ({ id, label, dir: `/home/demo/${id}`, signedIn: true });
+// A project as the engine gives it, with its lists: its menu reads them.
+const project = (id: string, name: string) => ({ id, name, root: `/work/${name}`, status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], schedules: [], sessions: [] });
+const PROJECTS = [{ ...project('harbor', 'harbor-app'), starred: true }, project('notes', 'field-notes')];
 
 function engine(): FakeLink {
   const link = createDemoLink();
+  link.answer('get-project-tree', { projects: PROJECTS });
   link.answer('get-projects', FOLDERS);
   link.answer('get-session-states', [{ sessionId: 's1', busy: true, context: { tokens: 142_000, window: 258_000 } }, { sessionId: 's2' }]);
   link.answer('get-process-usage', { totalMemBytes: 36 * GB, usedMemBytes: 20 * GB, owners: [], disks: [{ name: 'main', totalBytes: 100 * GB, freeBytes: 50 * GB }], platform: 'linux' });
@@ -49,9 +53,9 @@ function engine(): FakeLink {
   return link;
 }
 
-async function open(link: FakeLink, width = 140, height = 30) {
-  const hosts = createAppHosts(VIEWS);
-  const screen = await draw(<App link={link} views={VIEWS} hosts={hosts} quit={() => undefined} />, { width, height });
+async function open(link: FakeLink, width = 140, height = 30, views = VIEWS) {
+  const hosts = createAppHosts(views);
+  const screen = await draw(<App link={link} views={views} hosts={hosts} quit={() => undefined} />, { width, height });
   const front = (): string | undefined => hosts.navigation.places.get().top.target.sessionId;
   const lineWith = async (text: string): Promise<string> => (await screen.frame()).split('\n').find((line) => line.includes(text)) ?? '';
   // The session's header without the side bar beside it.
@@ -61,7 +65,7 @@ async function open(link: FakeLink, width = 140, height = 30) {
 
 test('the status bar counts the sessions and shows memory, disk and each limit with its reset', async () => {
   const shell = await open(engine());
-  assertInOrder(await shell.lineWith('Claude 5h'), ['2/4 sessions', '2 folders', '2 projects', 'RAM', '36 GB', 'Disk 50 / 100 GB', 'Claude 5h', '42%', '↻ 7pm', 'Codex 5h', '10%']);
+  assertInOrder(await shell.lineWith('Claude 5h'), '2/4 sessions', '2 folders', '2 projects', 'RAM', '36 GB', 'Disk 50 / 100 GB', 'Claude 5h', '42%', '↻ 7pm', 'Codex 5h', '10%');
   await shell.click('Claude 5h');
   assert.match(await shell.frame(), /\[usage\.main]/);
   await shell.click('RAM ');
@@ -93,7 +97,8 @@ test('with more accounts the limits are of the one of the session in front, and 
   link.answer('get-usage', (account: unknown) => (account === 'b' ? { _error: true } : { limits: [{ kind: 'session', percent: 42 }] }));
   const shell = await open(link);
   assert.match(await shell.frame(), /Claude \(Work\) 5h/);
-  await shell.click('Fix the map zoom');
+  // The agent's name takes its part of the row: the title is cut.
+  await shell.click('Fix the map zo');
   assert.match(await shell.frame(), /Claude \(Home\) n\/a/);
   await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 't1' }));
   assert.doesNotMatch(await shell.frame(), /Claude \(/);
@@ -115,12 +120,13 @@ test('an engine that lacks what the bars and the side bar read shows what it has
   });
   const without = async (missing: readonly RemoteMethod[]) => open({ ...full, has: (method) => !missing.includes(method) });
   const accountless = await without(['get-claude-accounts', 'get-process-usage', 'get-codex-usage']);
-  assertInOrder(await accountless.lineWith('Claude 5h'), ['2/4 sessions', 'Claude 5h', '42%']);
+  assertInOrder(await accountless.lineWith('Claude 5h'), '2/4 sessions', 'Claude 5h', '42%');
   assert.doesNotMatch(await accountless.frame(), /RAM|Codex 5h|⎇/);
   await accountless.destroy();
   const old = await without(['get-usage', 'get-folder-git-status', 'get-sessions-later', 'get-notifications', 'get-project-vcs']);
   assert.doesNotMatch(await old.frame(), /Claude 5h|Notifications|⎇/);
-  await old.rightClick('field-notes');
+  // The side bar's row, not the one of the Projects list.
+  await old.rightClick('▸ field-notes');
   assert.equal(old.hosts.dialogs.asked.get()[0]?.title, 'field-notes');
   await old.destroy();
 });
@@ -129,7 +135,7 @@ test("the header says the session's state, name, CLI, project, branch and contex
   const link = engine();
   const shell = await open(link);
   await shell.click('Add the tide table');
-  assertInOrder(await shell.header(), ['Add the tide table', 'Claude', '142k 55%', 'harbor-app', '⎇ main', '● working', '⋯']);
+  assertInOrder(await shell.header(), 'Add the tide table', 'Claude', '142k 55%', 'harbor-app', '⎇ main', '● working', '⋯');
   await shell.run(() => link.emit('session-context', 's1', { tokens: 95, window: 100 }));
   assert.match(await shell.header(), /95 95%/);
   await shell.click('⋯');
@@ -143,7 +149,7 @@ test("the header says the session's state, name, CLI, project, branch and contex
   await shell.press('escape');
   // It ends while it is on the screen.
   await shell.run(() => link.emit('process-exited', 's1', 0));
-  assertInOrder(await shell.header(), ['Add the tide table', '· stopped', '⋯']);
+  assertInOrder(await shell.header(), 'Add the tide table', '· stopped', '⋯');
   await shell.run(() => shell.hosts.navigation.navigation.open('sessions.chat', { sessionId: 't1' }));
   assert.doesNotMatch(await shell.header(), /Claude|Terminal/);
   await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 'unknown' }));
@@ -310,5 +316,41 @@ test('a prefix or a shortcut that a terminal sends as another key is refused', a
   await shell.type('ctrl+h');
   await shell.press('return');
   assert.match(await shell.frame(), /cannot tell ctrl\+h from backspace/);
+  await shell.destroy();
+});
+
+test('the limits are read again every five minutes', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const link = engine();
+  const shell = await open(link);
+  const reads = (): number[] => [link.callsOf('get-claude-accounts').length, link.callsOf('get-usage').length, link.callsOf('get-codex-usage').length];
+  const before = reads();
+  await shell.run(() => t.mock.timers.tick(5 * 60_000));
+  assert.ok(
+    reads().every((count, at) => count > (before[at] ?? 0)),
+    `${before.join()} then ${reads().join()}`,
+  );
+  await shell.destroy();
+});
+
+test('a session of no project is listed apart, and no branch is asked for its folder', async () => {
+  const link = engine();
+  const loose = { sessionId: 's9', name: 'Loose end', projectPath: '/work/loose', runtime: 'claude' };
+  link.answer('get-projects', [...FOLDERS, { folder: '-work-loose', projectPath: '/work/loose', sessions: [loose] }]);
+  const shell = await open(link);
+  assert.match(await shell.frame(), /Other sessions[\s\S]*Loose end/);
+  assert.deepEqual([...new Set(link.callsOf('get-folder-git-status').map(([folder]) => folder))], [TREE]);
+  await shell.destroy();
+});
+
+test('on the Session Overview the next and previous keys are its own: the shell steps through nothing', async () => {
+  const shell = await open(engine(), 140, 30, [...VIEWS, stub('session-overview.all')]);
+  await shell.run(() => shell.hosts.navigation.navigation.open('session-overview.all', {}));
+  await shell.press('ctrl+]');
+  const frame = await shell.frame();
+  assert.match(frame, /esc cancel/);
+  assert.doesNotMatch(frame, /other session/);
+  await shell.press('j');
+  assert.deepEqual([shell.front(), shell.hosts.navigation.places.get().top.viewId], [undefined, 'session-overview.all']);
   await shell.destroy();
 });

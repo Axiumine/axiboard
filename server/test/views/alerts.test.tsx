@@ -34,6 +34,17 @@ test('a question is answered yes only after a moment, and no at once', async () 
   await screen.destroy();
 });
 
+test('the line under a question says when its yes is taken', async () => {
+  const link = createFakeLink({ 'get-confirmations': [confirmation], 'answer-confirmation': { ok: true } });
+  const screen = await renderView(view('alerts.questions'), {}, link, { height: 30 });
+  // Its end is seen before it has stood there long enough.
+  await screen.run(() => wait(200));
+  assert.match(await screen.frame(), /y allow \(wait a moment\) · n do not allow/);
+  await screen.run(() => wait(1000));
+  assert.match(await screen.frame(), /y allow · n do not allow/);
+  await screen.destroy();
+});
+
 test('a second press does not answer the question that slid up', async () => {
   const link = createFakeLink({ 'get-confirmations': [confirmation], 'answer-confirmation': { ok: true } });
   const screen = await renderView(view('alerts.questions'), {}, link, { height: 30 });

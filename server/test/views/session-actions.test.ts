@@ -5,6 +5,7 @@ import { fieldsOf, isList } from '../../../src/common/unknown-values';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Project, Session } from '@axiboard/shared/remote/dto';
+import { newLikeThis } from '../../src/views/sessions/like-this';
 import { archive, change, fork, linkPull, move, rename, resume, stop } from '../../src/views/sessions/session-actions';
 import { menuOf, openMenu, type MenuFacts } from '../../src/views/sessions/session-menu';
 import { setAside, timeOf } from '../../src/views/sessions/set-aside';
@@ -225,4 +226,12 @@ test('the view is asked in two steps, and leaving either keeps it', async () => 
   assert.equal((await askView(fakeDialogs('Status', 'running'), view, true))?.filters.status, 'running');
   const odd = { ...view, filters: { ...view.filters, clis: ['claude' as const] } };
   assert.equal(await askView(fakeDialogs(), odd, false), null);
+});
+
+test('"new session like this one" is filed where its session is now: a project and a track, or neither', async () => {
+  const deps = fakeDeps({ 'launch-session': { sessionId: 'n1' } });
+  const plain = { projectPath: '/code/app', type: 'terminal' };
+  await newLikeThis(deps, { ...plain, sessionId: 't1', name: 'Filed', projectId: 'p1', trackId: 'k1' });
+  await newLikeThis(deps, { ...plain, sessionId: 't2', name: 'Loose' });
+  assert.deepEqual(deps.link.callsOf('launch-session'), [[{ mode: 'new', projectPath: '/code/app', projectId: 'p1', trackId: 'k1', runtime: 'terminal' }], [{ mode: 'new', projectPath: '/code/app', runtime: 'terminal' }]]);
 });

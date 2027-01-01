@@ -3,4 +3,3 @@
 // The folders a project's terminals open in, for New session (menus-items.ts) and a session's Split
 // (views/split/session-split.ts): shared with the terminal version.
 export { terminalFolders } from '../../../../shared/src/terminal-folders';
-export type { TerminalFolder } from '../../../../shared/src/terminal-folders';

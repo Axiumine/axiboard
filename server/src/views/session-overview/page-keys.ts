@@ -28,7 +28,7 @@ export interface Page {
   readonly context: PageContext;
   readonly front: Front;
   /** Where the last draw put everything. */
-  readonly drawn: { readonly current: Arranged | null };
+  readonly drawn: { readonly current: Arranged };
   readonly menu: (sessionId: string) => void;
 }
 
@@ -47,7 +47,7 @@ function move(page: Page, side: Side): void {
   if (filled(page)) return;
   const { key } = page.front;
   const pane = tileNeighbor(page.context.overview.dock, UNIT, String(key), side);
-  const card = page.drawn.current ? neighbor(page.drawn.current, key, side) : null;
+  const card = neighbor(page.drawn.current, key, side);
   const beside = side === 'left' || side === 'up' ? docked(page)[0] : undefined;
   const to = pane ?? card ?? beside;
   if (to !== undefined) select(page.context, to);
@@ -55,7 +55,7 @@ function move(page: Page, side: Side): void {
 
 export function turn(page: Page, step: -1 | 1): void {
   if (filled(page)) return;
-  const key = step > 0 ? page.drawn.current?.next : page.drawn.current?.previous;
+  const key = step > 0 ? page.drawn.current.next : page.drawn.current.previous;
   if (key) select(page.context, key);
 }
 
@@ -104,9 +104,9 @@ function menuFront(page: Page): void {
 
 /** Escape ends Maximize, then the search; with neither it is the shell's. */
 function escapeKeys({ context }: Page): KeyBinding[] {
-  const { state } = context.overview;
-  if (state.maximized) return [{ key: 'escape', label: 'restore', run: () => maximize(context, state.maximized ?? '') }];
-  return state.search ? [{ key: 'escape', label: 'end search', run: () => endSearch(context) }] : [];
+  const { maximized, search: searching } = context.overview.state;
+  if (maximized) return [{ key: 'escape', label: 'restore', run: () => maximize(context, maximized) }];
+  return searching ? [{ key: 'escape', label: 'end search', run: () => endSearch(context) }] : [];
 }
 
 const SIDES: readonly [Side, string][] = [

@@ -202,7 +202,8 @@ function truncateCards<T extends Cut>(items: T[], options: { showAll: boolean; v
 function cutGroup<S extends Slugged>(group: OverviewGroup<S>, ctx: OverviewContext<S>, { showAll, sort, order }: Cutting): void {
   // A session just started has no place yet, whatever an earlier render gave it.
   const ids = ctx.previousOrder?.get(group.key);
-  const previousIds = ids && ctx.newIds?.size ? ids.filter((id) => !ctx.newIds?.has(id)) : ids;
+  const started = ctx.newIds;
+  const previousIds = ids && started?.size ? ids.filter((id) => !started.has(id)) : ids;
   const ordered = order(group.cards, { sort, resort: ctx.resort === true, previousIds: previousIds ?? null });
   const closed = ordered.filter((card) => !card.live);
   const hasOpen = closed.length < ordered.length;

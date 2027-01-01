@@ -19,7 +19,7 @@ afterEach(() => {
 async function terminal(text: string) {
   const setup = await createTestRenderer({ width: 20, height: 6 });
   open.push(() => setup.renderer.destroy());
-  const made = new EmbeddedTerminalRenderable(setup.renderer, { width: 20, height: 6, maxScrollback: 1 << 20 });
+  const made = new EmbeddedTerminalRenderable(setup.renderer.root.ctx, { width: 20, height: 6, maxScrollback: 1 << 20 });
   setup.renderer.root.add(made);
   await setup.renderOnce();
   made.write(text);

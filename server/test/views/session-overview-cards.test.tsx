@@ -119,6 +119,10 @@ test('what the menu of a card starts stays on the page, and a resumed session ke
   await ofClosed('resume-options');
   assert.deepEqual(screen.place().target.focusOn, { resume: 's3', stay: 'all' });
   await back();
+  // The session's own entry for its chat goes there as it is.
+  await ofClosed('chat');
+  assert.deepEqual(screen.place(), { viewId: 'sessions.chat', target: { sessionId: 's3' } });
+  await back();
   await ofClosed('open');
   assert.equal(screen.place().viewId, 'sessions.chat');
 });
@@ -277,6 +281,9 @@ test('a closed card says what it has of its session, and reads its last message 
     const asked = link.callsOf('get-session-previews').length;
     await screen.run(() => mock.timers.tick(60_000));
     assert.equal(link.callsOf('get-session-previews').length, asked);
+    // One with no date is older than any: its card is drawn once it is asked for.
+    await screen.click('+ 1 older');
+    assert.match(await screen.frame(), /No date/);
   } finally {
     mock.timers.reset();
   }

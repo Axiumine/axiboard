@@ -5,8 +5,9 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { createElement } from 'react';
+import { dockedIds } from '../../src/views/session-overview/dock';
 import { pageMemory, showSession } from '../../src/views/session-overview/memory';
-import { DEFAULT_PAGE } from '../../src/views/session-overview/prefs';
+import { DEFAULT_PAGE, prefsOf } from '../../src/views/session-overview/prefs';
 import { assertInOrder } from '../support/in-order';
 import { createHosts, renderInShell } from '../support/render-view';
 import { all, cards, closeScreens, engine, show, toClose, withClosed } from './support/overview';
@@ -231,11 +232,54 @@ test('the Cards of a project hold its sessions, and open on the session they wer
   assert.equal(screen.place().target.projectId, 'harbor');
 });
 
-test('a session that gets another id keeps its card in front', async () => {
+test('a session that gets another id keeps its card in front, and filling the page', async () => {
   const screen = await show();
+  await screen.command('maximize-pane');
   await screen.run(() => screen.link.emit('session-forked', 's1', 's9'));
   assert.equal(screen.place().target.sessionId, 's9');
-  assert.equal(pageMemory(screen.hosts.stores.preferences, 'all').state.get().front, 's9');
+  const state = pageMemory(screen.hosts.stores.preferences, 'all').state.get();
+  assert.deepEqual([state.front, state.maximized], ['s9', 's9']);
+  assert.doesNotMatch(await screen.frame(), /Fix the map zoom/);
+});
+
+test('the buttons of a docked pane fill the page with it and take it out, and its line is dragged', async () => {
+  const screen = await show({ width: 120 });
+  await screen.click('◫');
+  const dock = () => screen.hosts.stores.preferences.get(prefsOf('all')).dock;
+  const before = dock();
+  const lines = (await screen.frame()).split('\n');
+  const row = lines.findIndex((line) => line.includes('│'));
+  const column = lines[row]?.indexOf('│') ?? 0;
+  await screen.run(() => screen.setup.mockMouse.drag(column, row, column + 10, row));
+  assert.notDeepEqual(dock(), before);
+  // The two buttons of a pane's title; those of a card stand one column apart.
+  await screen.click(' ⤢  ✕');
+  assert.doesNotMatch(await screen.frame(), /Fix the map zoom/);
+  await screen.click(' ⤢  ✕');
+  assert.match(await screen.frame(), /Fix the map zoom/);
+  await screen.click('✕');
+  assert.deepEqual(dockedIds(dock()), []);
+});
+
+test('a collapsed group the cursor is not on is a plain line, and a click opens it', async () => {
+  const screen = await show({ height: 40, target: { sessionId: 's1' }, prefs: { view: { ...DEFAULT_PAGE.view, includeClosed: true, group: { by: 'folder' } }, collapsed: ['/work/field-notes'] } });
+  assert.match(await screen.frame(), /▸ .*field-notes \(\d\)/);
+  assert.equal(screen.place().target.sessionId, 's1');
+  await screen.click('field-notes (');
+  assert.match(await screen.frame(), /Export to Markdown/);
+});
+
+test('collapse does nothing from a docked pane, and opens a collapsed group from its line', async () => {
+  const screen = await show({ width: 120, height: 40, prefs: { view: { ...DEFAULT_PAGE.view, group: { by: 'cli' } } } });
+  const collapsed = () => screen.hosts.stores.preferences.get(prefsOf('all')).collapsed;
+  await screen.click('◫');
+  await screen.command('cards-fold');
+  assert.deepEqual(collapsed(), []);
+  await screen.command('focus-pane-right');
+  await screen.command('cards-fold');
+  assert.equal(collapsed().length, 1);
+  await screen.command('cards-fold');
+  assert.deepEqual(collapsed(), []);
 });
 
 test('at 80 columns two cards stand side by side, and a very small screen shows one', async () => {

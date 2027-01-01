@@ -4,9 +4,11 @@
 // the notification centre.
 import type { EveryNeed } from '@axiboard/shared/overview/everywhere';
 import type { Row } from '@axiboard/shared/overview/types';
+import type { Project } from '@axiboard/shared/remote/dto';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ViewDefinition } from '../../src/ui/contract';
+import type { LiveSessions } from '../../src/ui/live-sessions';
 import { useBlockRows, useChips } from '../../src/ui/waiting';
 import { VIEWS } from '../../src/views/alerts/index';
 import { answersOf, blockRows, bodyOf, LISTED, needKey, placeOf, questionOf } from '../../src/views/alerts/model';
@@ -37,10 +39,8 @@ const queue = { enabled: true, unsupported: null, repository: 'web', landing: 'p
 
 const VALUES: Record<string, unknown> = { factory: { jobs: [] }, queue, mine: { parts: [] }, setup: { folders: [{ path: '/w', name: 'web', files: 2 }] } };
 
-const PROJECTS = [
-  { id: 'web', name: 'Web', root: '/w' },
-  { id: 'old', name: 'Old', root: '/o', status: 'done' },
-];
+const project = (id: string, name: string, root: string, status: Project['status'] = 'active'): Project => ({ id, name, root, status, snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], schedules: [], sessions: [] });
+const PROJECTS = [project('web', 'Web', '/w'), project('old', 'Old', '/o', 'done')];
 
 function answers(waiting: unknown = ready({ items: WAITS }), more: Answers = {}): Answers {
   return {
@@ -108,6 +108,15 @@ test('a permission is read whole, and allowed only once the list has been still'
   assert.deepEqual([screen.place().viewId, screen.place().target.sessionId], ['terminal.live', 's1']);
   await screen.press('tab', 'return');
   assert.equal(screen.place().viewId, 'terminal.live');
+});
+
+test('a permission of a session in no project is answered too', async () => {
+  const waiting = { items: [{ ...WAITS[0], projectId: null }] };
+  const link = createFakeLink(answers(ready(waiting), { 'read-overview-source': (_project: unknown, name: unknown) => ready(name === 'waiting' ? waiting : { jobs: [], items: [], parts: [], folders: [], target: 'main' }) }));
+  const screen = await open(link);
+  await screen.press('n');
+  assert.deepEqual(link.callsOf('answer-permission'), [['s1', 'call1', false]]);
+  await screen.destroy();
 });
 
 test("a question of Axiboard's asks once more before its yes, with all of it", async () => {
@@ -212,7 +221,7 @@ function Probe() {
   );
 }
 
-const live = (loading: boolean) => ({ projects: PROJECTS, folders: [], live: {}, notices: { ready: new Set<string>(), attention: new Set<string>() }, confirmations: [], loading, error: null, reload: () => undefined });
+const live = (loading: boolean): LiveSessions => ({ projects: PROJECTS, folders: [], live: {}, notices: { ready: new Set<string>(), attention: new Set<string>() }, confirmations: [], loading, error: null, reload: () => undefined });
 
 test('the block and the count of what waits, whatever view is on screen', async () => {
   const link = createFakeLink(answers());

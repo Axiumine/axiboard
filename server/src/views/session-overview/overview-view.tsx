@@ -21,7 +21,7 @@ import { dockedIds } from './dock';
 import { DockPane } from './dock-pane';
 import { chipsOf } from './filters';
 import { PageHeader, SearchLine } from './header';
-import type { Arranged, Cell, Heading as Headed } from './layout';
+import { NOTHING_PLACED, type Arranged, type Cell, type Heading as Headed } from './layout';
 import { pageMemory, rekeyPages, resort, resumedOnPage, showSession } from './memory';
 import { openCardMenu } from './menu';
 import { emptyText, isGrouped, type Card } from './model';
@@ -138,7 +138,7 @@ function groupNames({ prefs, view, model, groups }: Overview): (card: Card) => s
 
 interface Boarded {
   readonly drawing: Drawing;
-  readonly drawn: { current: Arranged | null };
+  readonly drawn: { current: Arranged };
   readonly onPaged: (page: number, pages: number) => void;
 }
 
@@ -222,7 +222,7 @@ function OverviewPage(props: ViewProps & Asked): ReactNode {
   useOpenedOn({ scope, projectId }, target);
   const overview = useOverview({ scope, projectId });
   const context: PageContext = { shell, overview };
-  const drawn = useRef<Arranged | null>(null);
+  const drawn = useRef<Arranged>(NOTHING_PLACED);
   const [paged, setPaged] = useState({ page: 0, pages: 1 });
   const onPaged = useCallback((page: number, pages: number): void => setPaged({ page, pages }), []);
   const front = frontOf(overview);

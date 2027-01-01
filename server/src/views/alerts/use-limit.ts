@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Offers what can be done at a limit (limit.ts): in the status line, in the palette and on its key after the prefix.
 import type { Session } from '@axiboard/shared/remote/dto';
+import { present } from '../../../../src/common/present';
 import { useCommands } from '../../ui/command-registry';
 import { useLoaded, useShell } from '../../ui/hooks';
 import type { Command } from '../../ui/palette-model';
@@ -40,7 +41,7 @@ function useChoose(sessionId: string, offer: Offer | null, reload: () => void) {
   return async (choice: string): Promise<void> => {
     const wait = waitOf(choice);
     if (wait !== null) await change(() => link.request('cancel-session-wait', wait));
-    else if (choice === 'other') navigation.open('sessions.handoff', { sessionId, focusOn: { runtime: offer?.other ?? '' } });
+    else if (choice === 'other') navigation.open('sessions.handoff', { sessionId, focusOn: { runtime: present(offer?.other, 'the CLI to go on in') } });
     else if (offer?.waitId) {
       const { waitId } = offer;
       await change(() => link.request('cancel-session-wait', waitId));

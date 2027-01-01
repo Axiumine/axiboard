@@ -17,8 +17,13 @@ const VIEWS = [...TERMINAL, ...SESSIONS];
 
 const later = { until: '2099-01-01T09:00:00Z', note: '' };
 
+// A project as the engine gives it, with its lists: its menu reads them.
+const project = (id: string, name: string) => ({ id, name, root: `/work/${name}`, status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], schedules: [], sessions: [] });
+const PROJECTS = [{ ...project('harbor', 'harbor-app'), starred: true }, project('notes', 'field-notes')];
+
 function engine(): FakeLink {
   const link = createDemoLink();
+  link.answer('get-project-tree', { projects: PROJECTS });
   link.answer('get-sessions-later', { isOn: true, bySession: { s2: later } });
   link.answer('get-session-pull-requests', { bySession: {} });
   link.answer('get-changed-sessions', ['s1']);

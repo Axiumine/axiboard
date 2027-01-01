@@ -11,6 +11,7 @@ import type { FrontProps, ViewTarget } from '../../ui/contract';
 import type { LiveSessions } from '../../ui/live-sessions';
 import { RIGHT_BUTTON } from '../../ui/mouse';
 import { STATE_MARKS } from '../../ui/sidebar-model';
+import { sessionOf } from '../../ui/target';
 import { useTheme } from '../../ui/theme';
 import { colorOf } from '../../ui/tone';
 import { useWidth } from '../../ui/use-width';
@@ -33,7 +34,7 @@ function ownFacts(session: Session | undefined): Pick<HeaderFacts, 'agent' | 'na
 }
 
 function factsOf({ data, session, target, branch }: Read): HeaderFacts {
-  const id = target.sessionId ?? '';
+  const id = sessionOf(target);
   const live = data.live[id];
   const { mark, tone, words } = STATE_MARKS[rowState(id, live, data.notices)];
   const projectId = session?.projectId ?? target.projectId;
@@ -52,7 +53,7 @@ export function SessionHeader({ target, data }: FrontProps): ReactNode {
   const theme = useTheme();
   const commands = useOfferedCommands();
   const { ref, width, measure } = useWidth();
-  const { session } = useSession(data, target.sessionId ?? '');
+  const { session } = useSession(data, sessionOf(target));
   const folder = session?.projectPath ?? target.folder ?? '';
   const branch = useBranches([folder])[folder] || undefined;
   const parts = headerParts(factsOf({ data, session, target, branch }), width - MENU.length - 1);

@@ -22,6 +22,7 @@ import { useSessionSteps } from './session-steps';
 import { Sidebar } from './sidebar';
 import { NARROW_COLUMNS, useSidebarSize, type SidebarSize } from './sidebar-size';
 import { useSidebarView, type SideView } from './sidebar-view';
+import { titleAt } from './tabs-model';
 import { StatusBar } from './status-bar';
 import { StatusLine } from './status-line';
 import { useTheme, type Theme } from './theme';
@@ -142,6 +143,9 @@ function useCommandList(own: readonly Command[]) {
   return { commands, shortcuts, ids: new Set(commands.map(({ id }) => id)) };
 }
 
+/** The name of the view on screen, for the status line. */
+const areaOf = ({ view, target }: Places): string => (view ? titleAt(view, target) : 'view');
+
 /** What the palette ran last comes first in it. */
 function usePaletteChoice(setPalette: (open: boolean) => void): { recent: readonly string[]; done: (command: Command | null) => void } {
   const [recent, setRecent] = useState<readonly string[]>([]);
@@ -190,7 +194,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
       <Panes data={data} places={places} shell={shell} side={side} size={size} />
       <Fronts views={views} target={places.target} data={data} />
       <StatusBar data={data} front={places.target.sessionId} hidden={shell.zoomed} onOpen={(viewId) => places.open(viewId, {})} />
-      <StatusLine keys={hosts.keys} onMore={listKeys} prefixKey={prefixKey} after={waiting ? prefixHints(list.ids, list.shortcuts) : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} update={update} />
+      <StatusLine keys={hosts.keys} onMore={listKeys} prefixKey={prefixKey} after={waiting ? prefixHints(list.ids, list.shortcuts) : null} area={shell.area === 'sidebar' ? 'side bar' : areaOf(places)} update={update} />
       {palette ? <Palette commands={commandsOf({ views, target: places.target, data, open: places.open, actions: [...offeredRows(list.commands, list.shortcuts, prefixKey), ...offeredRows(agentCommands, list.shortcuts, prefixKey)] })} recent={recent} onDone={done} /> : null}
     </box>
   );

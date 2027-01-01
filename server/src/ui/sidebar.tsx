@@ -10,13 +10,14 @@ import { attempt } from './attempt';
 import { useCommands } from './command-registry';
 import type { KeyBinding, ViewTarget } from './contract';
 import { useEvery } from './every';
+import { filterItems } from './cursor';
 import { useKeys, useShell } from './hooks';
 import type { LiveSessions } from './live-sessions';
 import { RIGHT_BUTTON } from './mouse';
 import { usePreference } from './preferences';
 import { Rows } from './rows';
 import type { SidebarView } from './sidebar-marks';
-import { rowOfTarget, sidebarRows, type SidebarRow } from './sidebar-model';
+import { foundRows, rowOfTarget, sidebarRows, type SidebarRow } from './sidebar-model';
 import { SidebarRowText, WIDE_COLUMNS } from './sidebar-row';
 import { SIDE_GROUP } from './sidebar-view';
 import { Message } from './state';
@@ -110,7 +111,13 @@ function useSidebarCursor({ data, focused, current, onOpen, view, onFold, onOlde
   const place = rowOfTarget(current);
   const [selected, setSelected] = useState(place);
   useEffect(() => setSelected(place), [place]);
-  const rows = sidebarRows(data, new Set([selected, place]), block, view);
+  const kept = new Set([selected, place]);
+  const rows = sidebarRows(data, kept, block, view);
+  // The filter looks in what is folded or older too, as the desktop's search does; the order memory is not told of it.
+  const narrow = (query: string): SidebarRow[] => {
+    const every = sidebarRows(data, kept, block, { ...view, all: true, order: (sessions) => [...sessions] });
+    return foundRows(every, new Set(filterItems(every, query, textOf)));
+  };
   const fold = (key: string, folded: boolean): void => {
     // The row under the cursor may be folded away: the cursor goes to its head.
     setSelected(headKey(key));
@@ -121,7 +128,7 @@ function useSidebarCursor({ data, focused, current, onOpen, view, onFold, onOlde
     else if (row.enter === 'fold') fold(String(row.fold), !row.folded);
     else onOpen(row);
   };
-  const cursor = useCursor({ items: rows, keyOf: (row) => row.key, textOf, skips: isHeading, focused, selected, onSelect: (row) => setSelected(row.key), onOpen: open, filterable: true });
+  const cursor = useCursor({ items: rows, keyOf: (row) => row.key, textOf, narrow, skips: isHeading, focused, selected, onSelect: (row) => setSelected(row.key), onOpen: open, filterable: true });
   const move = (ids: string[]): void => void attempt(dialogs, () => act(link, 'set-pinned-order', ids)).then(data.reload);
   return { cursor, fold, move };
 }

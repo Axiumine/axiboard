@@ -36,15 +36,15 @@ export function useOneAnswer(key: string): (answer: () => void) => () => void {
   };
 }
 
+/** Whether the end of what the box scrolls is on screen. Before it is laid out it has no height, and shows nothing. */
+export const atEnd = (box: ScrollBoxRenderable | null): boolean => box !== null && box.viewport.height > 0 && box.scrollTop + box.viewport.height >= box.scrollHeight;
+
 /** True once the end of what `box` scrolls was on screen. `key` names what it shows. */
 export function useReadToEnd(box: RefObject<ScrollBoxRenderable | null>, key: string): boolean {
   const [read, setRead] = useState<string | null>(null);
   useEffect(() => {
     const look = (): void => {
-      const at = box.current;
-      // Before it is laid out it has no height, and nothing of it was seen.
-      if (!at || at.viewport.height === 0) return;
-      if (at.scrollTop + at.viewport.height >= at.scrollHeight) setRead(key);
+      if (atEnd(box.current)) setRead(key);
     };
     const timer = setInterval(look, LOOK_MS);
     return () => clearInterval(timer);

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A project's note: note.md in its folder, made on first use. A save carries the version read, so a change made
-// elsewhere meanwhile is not written over.
+// A project's note, note.md in its folder, made on first use, and its brief. A save carries the version read, so a change
+// made elsewhere meanwhile is not written over.
 import type { ProjectFile } from '@axiboard/shared/remote/dto-files';
 import { useState, type ReactNode } from 'react';
 import { fieldsOf } from '../../../../src/common/unknown-values';
@@ -26,13 +26,12 @@ async function readNote(link: Link, projectId: string, root: string): Promise<Pr
 interface Draft {
   readonly root: string;
   readonly text: string;
-  readonly version: string | undefined;
 }
 
 /** A change made elsewhere meanwhile: which of the two stays is the user's to say. The first choice drops neither. */
-function askWhich(dialogs: Dialogs): Promise<string | null> {
+function askWhich(dialogs: Dialogs, what: string): Promise<string | null> {
   return dialogs.pick({
-    title: 'The note changed on the computer',
+    title: `The ${what} changed on the computer`,
     choices: [
       { id: 'stay', title: 'Keep editing' },
       { id: 'theirs', title: 'Take the computer’s', detail: 'Drops what you typed here' },
@@ -41,18 +40,27 @@ function askWhich(dialogs: Dialogs): Promise<string | null> {
   });
 }
 
-/** Writes note.md over the version that was read. Says whether the view must read it again. */
-async function saveNote(shell: { link: Link; dialogs: Dialogs }, { root, text, version }: Draft): Promise<boolean> {
-  const answer = fieldsOf(await shell.link.request('save-project-file', root, NOTE_FILE, text, ...(version ? ([version] as const) : ([] as const))));
+interface Saving {
+  readonly what: 'note' | 'brief';
+  /** Writes over the file only while it has `version`; over whatever it has with none. */
+  readonly write: (version: string | undefined) => Promise<unknown>;
+}
+
+/** Writes over the version that was read. Says whether the view must read it again. */
+async function saveOver(dialogs: Dialogs, saving: Saving, version: string | undefined): Promise<boolean> {
+  const answer = fieldsOf(await saving.write(version));
   if (answer['ok']) {
-    shell.dialogs.notice('Saved');
+    dialogs.notice('Saved');
     return true;
   }
   if (answer['code'] !== 'CHANGED') throw new Error(String(answer['error']));
-  const picked = await askWhich(shell.dialogs);
-  if (picked === 'mine') return saveNote(shell, { root, text, version: String(answer['version']) });
+  const picked = await askWhich(dialogs, saving.what);
+  if (picked === 'mine') return saveOver(dialogs, saving, String(answer['version']));
   return picked === 'theirs';
 }
+
+/** note.md, as a phone saves it. */
+const noteSaving = (link: Link, { root, text }: Draft): Saving => ({ what: 'note', write: (version) => link.request('save-project-file', root, NOTE_FILE, text, ...(version ? ([version] as const) : ([] as const))) });
 
 /** The text on screen, held until it is saved: leaving with it asks first. */
 function useDraft(file: ProjectFile, what: string) {
@@ -66,7 +74,7 @@ function NoteForm({ root, file, focused, reload }: Readonly<{ root: string; file
   const { text, setText } = useDraft(file, 'the note');
   const save = (): Promise<boolean> =>
     attempt(dialogs, async () => {
-      if (await saveNote({ link, dialogs }, { root, text, version: file.version })) reload();
+      if (await saveOver(dialogs, noteSaving(link, { root, text }), file.version)) reload();
     });
   return <Form fields={[{ kind: 'text', id: 'note', label: 'Note (note.md)', value: file.content ?? '', multiline: true }]} focused={focused} onChange={(values) => setText(String(values['note']))} onSubmit={() => void save()} onCancel={() => navigation.close()} />;
 }
@@ -81,14 +89,15 @@ export function NoteView({ target, focused }: ViewProps): ReactNode {
 
 export const BRIEF_FILE = 'CLAUDE.md';
 
+/** The brief, as the window saves it: a phone's save carries no version. */
+const briefSaving = (link: Link, projectId: string, text: string): Saving => ({ what: 'brief', write: (version) => link.computer('save-project-brief', projectId, text, version ? { file: BRIEF_FILE, version } : {}) });
+
 function BriefForm({ projectId, file, focused, reload }: Readonly<{ projectId: string; file: ProjectFile; focused: boolean; reload: () => void }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const { text, setText } = useDraft(file, 'the brief');
   const save = (): Promise<boolean> =>
     attempt(dialogs, async () => {
-      await act(link, 'save-project-brief', projectId, text);
-      dialogs.notice('Saved');
-      reload();
+      if (await saveOver(dialogs, briefSaving(link, projectId, text), file.version)) reload();
     });
   return <Form fields={[{ kind: 'text', id: 'brief', label: 'Brief (CLAUDE.md and AGENTS.md)', value: file.content ?? '', multiline: true }]} focused={focused} onChange={(values) => setText(String(values['brief']))} onSubmit={() => void save()} onCancel={() => navigation.close()} />;
 }

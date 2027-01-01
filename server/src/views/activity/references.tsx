@@ -28,10 +28,13 @@ export function References({ projectId, focused }: Readonly<{ projectId: string;
   const found = useReferences(projectId);
   const title = `${times(found.length, 'reference')} no longer valid`;
   const show = async (): Promise<void> => {
-    const choices = found.map((one, at) => ({ id: String(at), title: plainText(one.text), detail: plainText(one.where), disabled: one.profileId === null }));
+    // None is shown as unavailable: what is gone is what the file cites, not the file.
+    const choices = found.map((one, at) => ({ id: String(at), title: plainText(one.text), detail: plainText(one.where) }));
     const picked = await dialogs.pick({ title: `${title}. ${INVALID_REFERENCES_HINT}`, choices });
     const chosen = found.find((_, at) => String(at) === picked);
-    if (chosen?.profileId) navigation.open('agents.page', { focusOn: { id: chosen.profileId, tab: String(chosen.tab) } });
+    if (!chosen) return;
+    if (chosen.profileId) navigation.open('agents.page', { focusOn: { id: chosen.profileId, tab: String(chosen.tab) } });
+    else dialogs.notice(`${plainText(chosen.where)} cites it: change it there.`);
   };
   useKeys(focused, found.length ? [{ key: 'f', label: 'broken references', run: () => void show() }] : []);
   return found.length ? <Message text={`${title}: press f`} tone="warning" /> : null;

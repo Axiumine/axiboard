@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the command palette offers: the views of where the interface is, the projects, the sessions and the actions.
 import { matchCommands, recentFirst } from '@axiboard/shared/palette-match';
-import { sessionTitle } from '@axiboard/shared/session-rows';
+import { projectOf } from '@axiboard/shared/session-places';
+import { sessionTitle, type Session } from '@axiboard/shared/session-rows';
 import { keyOf, type Shortcuts } from './commands';
 import type { Choice, ViewDefinition, ViewTarget } from './contract';
 import { keyLabel } from './key-store';
@@ -36,16 +37,16 @@ function viewCommands({ views, target, open }: CommandSources): Command[] {
 
 function placeCommands({ data, open }: CommandSources): Command[] {
   const projects = listedProjects(data.projects);
-  const names = new Map(data.projects.map((project) => [project.id, project.name]));
-  return [
-    ...projects.map((project) => ({ id: `project:${project.id}`, label: project.name, group: 'Go to project', run: () => open(undefined, { projectId: project.id, folder: project.root }) })),
-    ...sessionsOf(data).map((session) => ({
+  const sessionCommand = (session: Session): Command => {
+    const owner = projectOf(session, data.projects);
+    return {
       id: `session:${session.sessionId}`,
       label: sessionTitle(session),
-      group: `Go to session · ${names.get(session.projectId ?? '') ?? 'no project'}`,
-      run: () => open(undefined, { sessionId: session.sessionId, folder: session.projectPath, ...(session.projectId ? { projectId: session.projectId } : {}) }),
-    })),
-  ];
+      group: `Go to session · ${owner?.name ?? 'no project'}`,
+      run: () => open(undefined, { sessionId: session.sessionId, folder: session.projectPath, ...(owner ? { projectId: owner.id } : {}) }),
+    };
+  };
+  return [...projects.map((project) => ({ id: `project:${project.id}`, label: project.name, group: 'Go to project', run: () => open(undefined, { projectId: project.id, folder: project.root }) })), ...sessionsOf(data).map(sessionCommand)];
 }
 
 export const commandsOf = (sources: CommandSources): Command[] => [...viewCommands(sources), ...sources.actions, ...placeCommands(sources)];

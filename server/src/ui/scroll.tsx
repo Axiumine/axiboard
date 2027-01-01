@@ -4,6 +4,7 @@
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useKeys } from './hooks';
+import { SidewaysContext, useSideways } from './sideways';
 
 export interface ScrollProps {
   /** With the keyboard, the arrows, the page keys, j, k, g and G scroll; left and right for the long lines. */
@@ -20,18 +21,19 @@ export interface ScrollProps {
 export function Scroll({ focused, follow = false, wrap = false, box: given, children }: ScrollProps): ReactNode {
   const own = useRef<ScrollBoxRenderable>(null);
   const box = given ?? own;
+  const sideways = useSideways(box, wrap);
   // The arrows reach the long lines: a bar for it would take a row of the text, drawn even with nothing to scroll.
   useEffect(() => {
     if (box.current) box.current.horizontalScrollBar.visible = false;
   }, [box]);
   const by = (amount: number, unit?: 'viewport'): void => box.current?.scrollBy(amount, unit);
   const across = (amount: number): void => box.current?.scrollBy({ x: amount, y: 0 });
-  const sideways = [
+  const acrossKeys = [
     { key: 'left', label: 'sideways', run: () => across(-8) },
     { key: 'right', label: 'sideways', run: () => across(8) },
   ];
   useKeys(focused, [
-    ...(wrap ? [] : sideways),
+    ...(wrap ? [] : acrossKeys),
     { key: 'up', label: 'scroll', run: () => by(-1) },
     { key: 'down', label: 'scroll', run: () => by(1) },
     { key: 'k', run: () => by(-1) },
@@ -46,7 +48,7 @@ export function Scroll({ focused, follow = false, wrap = false, box: given, chil
   const sticky = follow ? { stickyScroll: true, stickyStart: 'bottom' as const } : {};
   return (
     <scrollbox ref={box} scrollX={!wrap} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} {...sticky}>
-      {children}
+      <SidewaysContext.Provider value={sideways}>{children}</SidewaysContext.Provider>
     </scrollbox>
   );
 }

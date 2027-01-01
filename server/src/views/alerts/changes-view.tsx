@@ -5,9 +5,8 @@
 // on a phone or in a window. The one view of a change: the panel beside a terminal draws it too (side-panel.tsx).
 // An accept is "a" and then Enter (ui/prepared.tsx).
 import { lineDiff } from '@axiboard/shared/git-line-diff';
-import { diffsFrom, type PendingDiff } from '@axiboard/shared/ide-diffs';
+import type { PendingDiff } from '@axiboard/shared/ide-diffs';
 import { useState, type ReactNode } from 'react';
-import type { Link } from '../../link/link';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useSettled } from '../../ui/guards';
 import { escapeIsHeld, useKeys, useLoaded, useShell, type Shell } from '../../ui/hooks';
@@ -18,6 +17,7 @@ import { attempt } from '../attempt';
 import { createKept } from '../files/kept';
 import { ChunkPicker } from '../terminal/chunk-picker';
 import { answerDiff } from '../terminal/chunks';
+import { ANSWERED, pendingOf, saveOnly } from './save-only';
 
 /** The two versions of a file as the diff the viewer draws; empty when they are the same or too far apart. */
 export function unifiedDiff({ oldFilePath, oldContent, newContent }: Pick<PendingDiff, 'oldFilePath' | 'oldContent' | 'newContent'>): string {
@@ -27,10 +27,6 @@ export function unifiedDiff({ oldFilePath, oldContent, newContent }: Pick<Pendin
 }
 
 const diffRow = (diff: PendingDiff): ListRow => ({ title: diff.oldFilePath, detail: diff.tabName, mark: '±', tone: 'warning' });
-
-const pendingOf = async (link: Link): Promise<PendingDiff[]> => Object.values(diffsFrom(await link.request('list-pending-diffs')));
-
-const ANSWERED = 'Someone answered this change first.';
 
 /** What was saved to the file of a change that still waits, by its id: an accept sends it, as the window's does. */
 const useEdited = createKept<Readonly<Record<string, string>>>();
@@ -44,20 +40,17 @@ interface Answering {
   readonly save: (diff: PendingDiff) => Promise<void>;
 }
 
-/** Saves the text to the file of a change that still waits; says so, or why not. */
-async function saveOnly({ link, dialogs }: Pick<Shell, 'link' | 'dialogs'>, diff: PendingDiff, text: string): Promise<boolean> {
-  // Answered while the text was written, as rejected on a phone: it must not reach the file.
-  if (!(await pendingOf(link)).some(({ diffId }) => diffId === diff.diffId)) {
-    dialogs.notice(ANSWERED);
-    return false;
-  }
-  const saved = await link.computer('save-file-for-panel', diff.oldFilePath, text);
-  if (saved?.ok !== true) {
-    dialogs.notice(saved?.error ?? 'Could not save the file.', 'error');
-    return false;
-  }
-  dialogs.notice('Saved!');
-  return true;
+/** One try of "save only"; true when the user goes on writing. A saved text is said, and kept for the accept. */
+async function trySave(shell: Pick<Shell, 'link' | 'dialogs'>, diff: PendingDiff, { text, base, keep }: { text: string; base: string; keep: () => void }): Promise<boolean> {
+  let again = false;
+  await attempt(shell.dialogs, async () => {
+    const outcome = await saveOnly(shell, diff, { text, base });
+    again = outcome === 'keep';
+    if (outcome !== 'saved') return;
+    keep();
+    shell.dialogs.notice('Saved!');
+  });
+  return again;
 }
 
 function useAnswer(reload: () => void): Answering {
@@ -72,26 +65,26 @@ function useAnswer(reload: () => void): Answering {
     reload();
   };
   // The field gives lines that end in LF alone: a file with CRLF keeps its own.
-  const asked = async (diff: PendingDiff, title: string): Promise<string | null> => {
-    const text = await dialogs.prompt({ title, initial: textOf(diff), multiline: true });
+  const asked = async (diff: PendingDiff, asking: { title: string; initial?: string; saves?: boolean }): Promise<string | null> => {
+    const text = await dialogs.prompt({ initial: textOf(diff), ...asking, multiline: true });
     return text === null ? null : asRead(text, textOf(diff));
+  };
+  const save = async (diff: PendingDiff, initial: string): Promise<void> => {
+    const text = await asked(diff, { title: 'Save to the file, without answering', initial, saves: true });
+    if (text === null) return;
+    const keep = (): void => setEdited((was) => ({ ...was, [diff.diffId]: text }));
+    if (await trySave(shell, diff, { text, base: edited[diff.diffId] ?? diff.oldContent, keep })) await save(diff, text);
+    else reload();
   };
   return {
     textOf,
     accept: (diff) => done(diff, textOf(diff)),
     reject: (diff) => done(diff, null),
     edit: async (diff) => {
-      const text = await asked(diff, 'Edit the proposed file, and accept it');
+      const text = await asked(diff, { title: 'Edit the proposed file, and accept it' });
       if (text !== null) await done(diff, text);
     },
-    save: async (diff) => {
-      const text = await asked(diff, 'Save to the file, without answering');
-      if (text === null) return;
-      await attempt(dialogs, async () => {
-        if (await saveOnly(shell, diff, text)) setEdited((was) => ({ ...was, [diff.diffId]: text }));
-      });
-      reload();
-    },
+    save: (diff) => save(diff, textOf(diff)),
   };
 }
 

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A view may be opened with less than the contract promises ('a session view has its session, a view works in a
 // folder'): one view names a project alone, another a session alone. The shell knows the rest.
+import { projectOf } from '@axiboard/shared/session-places';
 import type { ViewTarget } from './contract';
 import type { LiveSessions } from './live-sessions';
 import { sessionsOf } from './sidebar-model';
@@ -12,7 +13,7 @@ type Known = Pick<LiveSessions, 'projects' | 'folders'>;
 function ofSession(target: ViewTarget, data: Known): ViewTarget {
   const session = sessionsOf(data).find((one) => one.sessionId === target.sessionId);
   if (!session) return target;
-  const projectId = target.projectId ?? session.projectId;
+  const projectId = target.projectId ?? projectOf(session, data.projects)?.id;
   return { ...target, ...(projectId ? { projectId } : {}), folder: target.folder ?? session.projectPath };
 }
 

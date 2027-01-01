@@ -159,3 +159,13 @@ test('with no agent that can review, it says where to make one', async () => {
   const { screen } = await view({}, { 'get-agent-profiles': [row({ approved: false })] });
   assert.match(await screen.frame(), /No agent can review yet/);
 });
+
+test('a commit the user passed over says "by you" once', async () => {
+  const { screen } = await view({ 'get-agent-reviews': [verdict({ verdict: 'override', profileName: 'You', stale: false, summary: '', findings: [] })] });
+  assert.match(await screen.frame(), /passed over by you · bbbbbbbb/);
+});
+
+test('the review says that its CLI cannot start', async () => {
+  const { screen } = await view({ 'check-installation-part': { id: 'codex', label: 'Codex', state: 'fix', text: 'Not found.' } });
+  assert.match(await screen.frame(), /Codex: Not found\./);
+});

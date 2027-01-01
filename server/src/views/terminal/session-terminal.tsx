@@ -236,7 +236,7 @@ function Held(props: SessionTerminalProps & Beside): ReactNode {
         <Notice state={state} ended={ended} />
       ) : (
         // Over the terminal: a line of its own would change its size, and take the size back from another device.
-        <box position="absolute" top={0} right={0} zIndex={10} backgroundColor={theme.raised}>
+        <box position="absolute" top={0} right={0} zIndex={16} backgroundColor={theme.raised}>
           <Notice state={state} ended={ended} />
         </box>
       )}

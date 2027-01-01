@@ -110,8 +110,9 @@ function trialsOf(host: SessionHost, agents: ReturnType<typeof createAgents>): v
 
 /** Reviews, landing rules, two-agent tries and resume notes (app/agent-quality-wiring.ts). */
 function qualityOf(host: SessionHost, agents: ReturnType<typeof createAgents>, fixerHost: SessionControlWiring['fixerHost']): void {
-  const { ipcMain, dbModule, projects, transcripts, addSink, log, contextOf, newOpencodeId, hideSession, disabledHarnessIds } = host;
+  const { ipcMain, dbModule, projects, transcripts, addSink, log, contextOf, newOpencodeId, hideSession, disabledHarnessIds, activeSessions, sessionStates } = host;
   wireAgentQuality({
+    states: () => sessionStates(activeSessions),
     ...{ ipcMain, db: dbModule, agents, transcripts, addSink, log, host: fixerHost, planTools: () => projects.planTools() },
     consult: { contextOf, newOpencodeId, hideSession, tmpDir: app.getPath('temp') },
     isCliEnabled: (cli) => !disabledHarnessIds().has(cli),

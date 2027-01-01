@@ -13,6 +13,7 @@ import type { AskListener } from '../../src/link/window-wire';
 import { RENDERER, run, type Program, type RunDeps } from '../../src/ui/run';
 import { VIEWS } from '../../src/views/terminal/index';
 import { createDemoLink } from '../support/demo-data';
+import { APART_MS, pass } from '../support/harness';
 import { pressKey } from '../support/keys';
 
 function program(argv: string[] = [], env: Record<string, string> = { TERM: 'xterm' }) {
@@ -175,6 +176,7 @@ async function started(context: TestContext, more: Partial<Engine> = {}) {
   };
   const press = async (...keys: string[]): Promise<void> => {
     for (const key of keys) {
+      pass(APART_MS);
       pressKey(setup.mockInput, key);
       for (let round = 0; round < 5; round += 1) await until(() => true);
     }

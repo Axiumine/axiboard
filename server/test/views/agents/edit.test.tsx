@@ -269,3 +269,11 @@ test('the weekly limit is shown, and saved only when it was written', async () =
   assert.equal(notice(bad.screen), 'That is not a number of tokens.');
   assert.equal(bad.link.callsOf('update-agent-profile').length, 0);
 });
+
+test('the settings say that the CLI picked cannot start', async () => {
+  const check = (id: unknown): unknown => (id === 'codex' ? { id, label: 'Codex', state: 'fix', text: 'Not found.' } : { id, state: 'ok' });
+  const { screen } = await section('8', {}, { 'check-installation-part': check });
+  assert.doesNotMatch(await screen.frame(), /Not found/);
+  await screen.press('right');
+  assert.match(await screen.frame(), /Codex: Not found\./);
+});

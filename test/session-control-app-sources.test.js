@@ -226,3 +226,8 @@ test("the tasks of a folder, the end of a stuck one, the questions and the marks
   const { createAgentPrompts } = require(paths.file('src/main/schedules/agent-prompts'));
   assert.equal(createAgentPrompts(database).isAgentWritten('s', 'Do it.'), true);
 });
+
+test('a running session is called by the title its CLI shows, until its transcript gives a name', () => {
+  const { app } = sourcesOver({}, { activeSessions: new Map([['s1', { _cliTitle: 'Fix the cart' }]]) });
+  assert.deepEqual([app.cliTitleOf('s1'), app.cliTitleOf('gone')], ['Fix the cart', undefined]);
+});

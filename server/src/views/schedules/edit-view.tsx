@@ -6,6 +6,7 @@ import { TEMPLATES } from '@axiboard/shared/schedule-templates';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, type FormValues } from '../../ui/kit';
+import { CliProblem } from '../sessions/cli-check';
 import { useActionPrompts } from './action-prompts';
 import { agentCli, agentField, agentToSave } from './agent';
 import { draftFields } from './draft';
@@ -88,6 +89,7 @@ function EditForm({ data, focused }: Readonly<{ data: EditorData; focused: boole
       <Message text={titleOf(data)} tone="accent" />
       {over ? <Message text={over} tone="info" /> : null}
       {read.error ? <Message text={read.error} tone="warning" /> : null}
+      <CliProblem runtime={place.cli} />
       {check.checked ? <Message text={check.checked} tone="info" /> : null}
       <Form key={draft.version} fields={fields} focused={focused} onChange={draft.change} onSubmit={(values) => void save(values)} onCancel={() => navigation.close()} submitLabel="Save" />
     </box>

@@ -144,3 +144,49 @@ test('a right click on a session of the Sessions list opens its menu', async () 
   assert.equal(screen.hosts.dialogs.asked.get()[0]?.title, 'Export to Markdown');
   await screen.destroy();
 });
+
+test('the palette makes a project, a track in the project in front and a scheduled task', async () => {
+  const link = engine();
+  link.answer('create-track', null);
+  const shell = await open(link);
+  const palette = async (name: string): Promise<void> => {
+    await shell.press('ctrl+]', 'space');
+    await shell.type(name);
+    await shell.press('return');
+  };
+  const asked = (): string | undefined => shell.hosts.dialogs.asked.get()[0]?.title;
+  const reply = (value: string | null): Promise<void> =>
+    shell.run(() => {
+      const [dialog] = shell.hosts.dialogs.asked.get();
+      if (dialog?.kind === 'pick' || dialog?.kind === 'prompt') dialog.answer(value);
+    });
+  await palette('New project');
+  assert.equal(asked(), 'New project');
+  await reply(null);
+  // No project in front: the task asks where, and may be left.
+  await palette('New scheduled task');
+  assert.equal(asked(), 'New scheduled task in');
+  await reply(null);
+  await palette('New scheduled task');
+  await reply('');
+  await reply('/work/loose');
+  const outside = shell.hosts.navigation.places.get().top;
+  assert.deepEqual([outside.viewId, outside.target.focusOn], ['schedules.edit', { cwd: '/work/loose' }]);
+  await shell.run(() => shell.hosts.navigation.navigation.open('sessions.project', { projectId: 'notes' }));
+  await palette('New track');
+  await reply('API');
+  assert.deepEqual(link.callsOf('create-track'), [['notes', { name: 'API' }]]);
+  await palette('New scheduled task');
+  const { viewId, target } = shell.hosts.navigation.places.get().top;
+  assert.deepEqual([viewId, target.projectId], ['schedules.edit-project', 'notes']);
+  await shell.destroy();
+});
+
+test('the form that resumes a session with options is named so, not "New session"', async () => {
+  const shell = await open(engine());
+  await shell.run(() => shell.hosts.navigation.navigation.open('sessions.new', { focusOn: { resume: 's1' } }));
+  await shell.press('tab');
+  assert.match(await shell.frame(), /^ Resume /m);
+  assert.doesNotMatch(await shell.frame(), /^ New session /m);
+  await shell.destroy();
+});

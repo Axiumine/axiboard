@@ -199,3 +199,23 @@ test('the changes of a session are shown and undone after a yes', async () => {
   assert.match(await empty.frame(), /Nothing to show/);
   await empty.destroy();
 });
+
+test('a squad and a continuation say that a CLI picked cannot start', async () => {
+  const check = (id: unknown): unknown => (id === 'codex' ? { id, label: 'Codex', state: 'fix', text: 'Not found.', command: 'get-codex' } : { id, state: 'ok' });
+  const link = createFakeLink({ ...store, 'get-squad-presets': squads, 'get-harnesses': [], 'check-installation-part': check });
+  const squad = await renderView(view('sessions.squad'), { projectId: 'p1' }, link, { width: 120, height: 50 });
+  assert.match(await squad.frame(), /Codex: Not found\.[\s\S]*To install it: get-codex/);
+  // Each CLI of the squad is asked about once.
+  assert.deepEqual(link.callsOf('check-installation-part'), [['claude'], ['codex']]);
+  await squad.destroy();
+  const agents = [
+    { id: 'claude', label: 'Claude', enabled: true },
+    { id: 'codex', label: 'Codex', enabled: true },
+  ];
+  const next = createFakeLink({ 'plan-continuation': continuation, 'get-harnesses': agents, 'get-effective-settings': null, 'check-installation-part': check });
+  const handoff = await renderView(view('sessions.handoff'), { sessionId: 's1' }, next, { width: 120, height: 60 });
+  assert.doesNotMatch(await handoff.frame(), /Not found/);
+  await handoff.press('right');
+  assert.match(await handoff.frame(), /Codex: Not found\./);
+  await handoff.destroy();
+});

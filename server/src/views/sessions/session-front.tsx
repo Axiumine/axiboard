@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What is offered of the session in front, whatever view shows it: its actions in the palette and on their keys after
 // the prefix, its menu on ctrl+] m, and the menus of a right click on a session, a project or a folder in the side bar.
-// It draws nothing.
+// The palette also has what makes a project, a track or a scheduled task (make-commands.ts). It draws nothing.
 import type { Session } from '@axiboard/shared/remote/dto';
 import { launchIndex } from '@axiboard/shared/session-launches';
 import { sessionTitle } from '@axiboard/shared/session-rows';
@@ -28,6 +28,7 @@ import { stayingOn } from '../session-overview/staying';
 import { archiveOlder, openPlaceMenu } from './place-menu';
 import { openProjectMenu } from './project-menu';
 import { isRunning } from './list-model';
+import { makeCommands } from './make-commands';
 import { kinOf } from './session-kin';
 import type { Deps } from './session-actions';
 import { menuOf, openMenu, type MenuFacts } from './session-menu';
@@ -143,7 +144,8 @@ export function SessionFront({ target, data }: FrontProps): null {
   const read = marks.data ?? (marks.error ? NO_MARKS : undefined);
   const layouts = useLayouts();
   const agentic = useAgentFacts(session);
-  useCommands(session && read ? commandsFor(deps, session, factsOf(data, session, { marks: read, layouts, handoffs, agentic })) : []);
+  const ofSession = session && read ? commandsFor(deps, session, factsOf(data, session, { marks: read, layouts, handoffs, agentic })) : [];
+  useCommands([...ofSession, ...makeCommands(deps, data.projects, target.projectId)]);
   useContextMenu((at) => rowMenu(deps, data, at, { layouts, handoffs }));
   return null;
 }

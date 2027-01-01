@@ -151,3 +151,13 @@ test('the session that came up stays when the list is read again in another orde
   // Gone, another takes its place.
   assert.ok((await readAgain(listed('idle'))).includes('Session: idle'));
 });
+
+test('a session that only its folder puts in the project is shown, and listed with it', async (t) => {
+  const one = (sessionId: string, projectId?: string) => ({ sessionId, projectPath: '/srv/demo/app', name: sessionId, ...(projectId ? { projectId } : {}) });
+  const answers = (...sessions: Folder['sessions']): Answers => ({ ...ANSWERS, 'get-projects': [{ folder: 'app', projectPath: '/srv/demo/app', sessions }], 'get-session-states': [], 'get-project-tree': { projects: [{ id: 'p1', name: 'Demo', root: '/srv/demo' }] } });
+  // Asked for by name: never another of the project in its place.
+  const asked = await open(t, createFakeLink(answers(one('filed', 'p1'), one('byFolder'))), { projectId: 'p1', sessionId: 'byFolder' });
+  assert.ok((await asked.frame()).includes('Session: byFolder'));
+  const alone = await open(t, createFakeLink(answers(one('byFolder'))));
+  assert.ok((await alone.frame()).includes('Session: byFolder'));
+});

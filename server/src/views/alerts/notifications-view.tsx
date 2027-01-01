@@ -9,7 +9,7 @@ import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message, State, Tabs } from '../../ui/kit';
 import { attempt, useNow } from '../attempt';
-import { notificationRow, notificationText } from './notifications-model';
+import { keyOfAction, notificationRow, notificationText } from './notifications-model';
 import { SentNote } from './sent-note';
 import { useBox, useBoxKeys } from './use-notifications';
 import { useDownload } from './use-download';
@@ -18,7 +18,8 @@ import { questionRow, questionText, useOpenQuestions, useQuestionKeys } from './
 
 function Legend({ box }: Readonly<{ box: NotificationBox }>): ReactNode {
   const { one, all } = actionsFor(box);
-  const words = [...one.map((action) => action.label), ...all.map((action) => `${action.label} (shift)`)];
+  const said = (actions: typeof one, whole: boolean): string[] => actions.map((action) => `${action.label} (${keyOfAction(action, whole)})`);
+  const words = [...said(one, false), ...said(all, true)];
   return <Message text={words.join(' · ')} />;
 }
 

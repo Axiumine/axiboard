@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createDialogHost, NOTICE_MS } from '../../src/ui/dialog-store';
 import { createFakeLink } from '../support/fake-link';
+import { APART_MS, pass } from '../support/harness';
 import { pressKey } from '../support/keys';
 import { createHosts, renderInShell, type Rendered } from '../support/render-view';
+import { wait } from '../views/support/pick';
 
 async function open(): Promise<Rendered> {
   return renderInShell(<text>behind</text>, createHosts(createFakeLink(), 'x.y', {}), { width: 80, height: 24 });
@@ -72,6 +74,7 @@ test('a yes that runs something is never one letter: "y" moves to it, Enter give
   assert.equal(await state.answer, true);
   // The Enter typed with the letter gives nothing.
   await ask();
+  pass(APART_MS);
   await screen.run(() => {
     pressKey(screen.setup.mockInput, 'y');
     pressKey(screen.setup.mockInput, 'return');
@@ -225,4 +228,73 @@ test('closing answers no to whatever waits', async () => {
   host.close();
   assert.deepEqual([await yes, await text, await one], [false, null, null]);
   assert.deepEqual(host.asked.get(), []);
+});
+
+const SCRIPT = Array.from({ length: 40 }, (_, at) => `echo part-${at + 1}`).join('\n');
+const notice = (screen: Rendered): string => screen.hosts.dialogs.notice.get()?.text ?? '';
+
+test('a long text of a dialog that allows scrolls, says that there is more, and is allowed only at its end', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  const state: { answer?: Promise<boolean> } = {};
+  await screen.run(() => {
+    state.answer = dialogs.confirm({ title: 'Allow this?', text: SCRIPT, yes: 'Allow', danger: true, allows: true });
+  });
+  const first = await screen.frame();
+  assert.match(first, /echo part-1\b/);
+  assert.doesNotMatch(first, /echo part-40/);
+  assert.match(first, /There is more below: scroll to the end\./);
+  // Neither by its button nor by its key.
+  await screen.click('[  Allow  ]');
+  assert.match(notice(screen), /Read to the end first/);
+  await screen.press('y');
+  assert.match(notice(screen), /Read to the end first/);
+  assert.doesNotMatch(await screen.frame(), /Enter allows it/);
+  await screen.press('down', 'pagedown', 'j');
+  assert.doesNotMatch(await screen.frame(), /echo part-1\b/);
+  await screen.press('end');
+  // Seen to its end: nothing more is said to be below.
+  await screen.run(() => wait(200));
+  const last = await screen.frame();
+  assert.match(last, /echo part-40/);
+  assert.doesNotMatch(last, /There is more below/);
+  await screen.press('y', 'return');
+  assert.equal(await state.answer, true);
+  await screen.destroy();
+});
+
+test('one long word breaks anywhere, and the wheel scrolls to the end of a text', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  const ask = (text: string): Promise<void> =>
+    screen.run(() => {
+      void dialogs.confirm({ title: 'Delete', text, yes: 'Delete', danger: true });
+    });
+  await ask(`rm ${'x'.repeat(100)}END`);
+  assert.match(await screen.frame(), /END/);
+  await screen.press('n');
+  await ask(SCRIPT);
+  for (let turn = 0; turn < 40; turn += 1) await screen.run(() => screen.setup.mockMouse.scroll(40, 10, 'down'));
+  assert.match(await screen.frame(), /echo part-40/);
+  // A yes that only deletes does not wait for the end.
+  await screen.press('y');
+  assert.doesNotMatch(await screen.frame(), /echo part-40/);
+  await screen.destroy();
+});
+
+test('a "y" typed after another letter answers no dialog', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  const state: { answer?: Promise<boolean> } = {};
+  await screen.run(() => {
+    state.answer = dialogs.confirm({ title: 'Delete', text: 'Gone for good.', yes: 'Delete', danger: true });
+  });
+  pass(APART_MS);
+  await screen.run(() => pressKey(screen.setup.mockInput, 'd'));
+  await screen.run(() => pressKey(screen.setup.mockInput, 'y'));
+  assert.match(notice(screen), /not taken/);
+  assert.match(await screen.frame(), /Gone for good/);
+  await screen.press('y');
+  assert.equal(await state.answer, true);
+  await screen.destroy();
 });

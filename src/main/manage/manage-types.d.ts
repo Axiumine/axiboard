@@ -69,6 +69,8 @@ export interface ManageSources {
   killTask: (pid: number) => void;
   /** The questions to the user. */
   confirmations: () => Confirmations;
+  /** The title a running session's CLI shows in its terminal: its name until the transcript gives one. */
+  cliTitleOf?: (sessionId: string) => string | null | undefined;
   /** A session wrote the prompt of this scheduled task. */
   markAgentPrompt: (scheduleId: string, prompt: string) => void;
   /** A scheduled task that a limited session made, changed or turned on keeps that session's limit. */

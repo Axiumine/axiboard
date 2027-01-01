@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEWS } from '../../src/views/sessions/index';
 import { createFakeLink, type Answers } from '../support/fake-link';
+import { APART_MS, pass } from '../support/harness';
 import { pressKey } from '../support/keys';
 import { viewIn, wait } from './support/pick';
 import { renderView } from './support/screens';
@@ -71,6 +72,7 @@ test('a letter typed for something else allows nothing: every key but Enter goes
   assert.equal(link.callsOf('answer-permission').length, 0);
   await screen.press('escape');
   // A fast line, with its Enter before anything was drawn.
+  pass(APART_MS);
   await screen.run(() => {
     pressKey(screen.setup.mockInput, 'y');
     pressKey(screen.setup.mockInput, 'return');
@@ -80,6 +82,18 @@ test('a letter typed for something else allows nothing: every key but Enter goes
   await screen.press('y');
   await screen.paste('return');
   assert.doesNotMatch(await screen.frame(), /Enter allows it/);
+  assert.equal(link.callsOf('answer-permission').length, 0);
+  await screen.destroy();
+});
+
+test('a word ending in y and its Enter allow nothing when the box was not opened', async () => {
+  const link = createFakeLink(session({ attention: true }));
+  const screen = await draw(link);
+  await screen.run(() => wait(750));
+  pass(APART_MS);
+  for (const key of ['w', 'h', 'y']) await screen.run(() => pressKey(screen.setup.mockInput, key));
+  assert.doesNotMatch(await screen.frame(), /Enter allows it/);
+  await screen.press('return');
   assert.equal(link.callsOf('answer-permission').length, 0);
   await screen.destroy();
 });

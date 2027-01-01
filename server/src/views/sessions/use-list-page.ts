@@ -3,7 +3,7 @@
 // What the Sessions list draws from: its choices, the search, the facts of its rows, what is shown or folded, and the
 // places its rows keep until a re-sort.
 import type { Session } from '@axiboard/shared/remote/dto';
-import type { PlaceProject } from '@axiboard/shared/session-places';
+import { projectOf, type PlaceProject } from '@axiboard/shared/session-places';
 import { sessionMemory } from '@axiboard/shared/usage-chart';
 import { useRef, useState } from 'react';
 import type { Link } from '../../link/link';
@@ -81,6 +81,23 @@ export interface ListPage {
 
 const NOTHING: ReadonlySet<string> = new Set();
 
+/**
+ * The groups folded away. A search opens them all, as the desktop's does, so that no match is out of sight; what is
+ * folded while it is on is of that search alone.
+ */
+function useFolds(query: string, choices: ListChoices, setChoices: ListPage['setChoices']): { collapsed: readonly string[]; fold: ListPage['fold'] } {
+  const [during, setDuring] = useState<{ query: string; keys: readonly string[] }>({ query: '', keys: [] });
+  const ofSearch = during.query === query ? during.keys : [];
+  const collapsed = query ? ofSearch : choices.collapsed;
+  const fold = (group: string, folded: boolean): void => {
+    const others = collapsed.filter((key) => key !== group);
+    const keys = folded ? [...others, group] : others;
+    if (query) setDuring({ query, keys });
+    else setChoices({ ...choices, collapsed: keys });
+  };
+  return { collapsed, fold };
+}
+
 function useOpened(): Pick<ListPage, 'open' | 'toggle'> {
   const [open, setOpen] = useState(NOTHING);
   const toggle = (key: string, shown = !open.has(key)): void => {
@@ -94,21 +111,19 @@ export function useListPage(projectId: string | undefined): ListPage {
   const [choices, setChoices] = usePreference(listPreference(inProject));
   const search = useSearchText();
   const data = useList(choices.view.showArchived || search.searching);
-  const sessions = inProject ? data.sessions.filter((session) => session.projectId === projectId) : data.sessions;
+  // Filed in the project, or in its folder, as the engine and the tree have them.
+  const sessions = inProject ? data.sessions.filter((session) => projectOf(session, data.facts.projects)?.id === projectId) : data.sessions;
   const searchIds = useHits(search.query, choices, { sessions, projects: data.facts.projects });
   const settings = useListSettings();
   const facts: ListFacts = { ...data.facts, extras: useRowExtras(sessions, { projects: data.facts.projects, messages: settings.messages, owners: !inProject }) };
   const { open, toggle } = useOpened();
-  const { view, byTrack, agents, places, collapsed } = choices;
+  const { view, byTrack, agents, places } = choices;
+  const { collapsed, fold } = useFolds(search.query, choices, setChoices);
   const kept = usePlaces(JSON.stringify([view, byTrack, agents, places, search.query]));
   const tracks = new Map(data.projects.flatMap((project) => project.tracks.map((track) => [track.id, track.name] as const)));
   const asked = { inProject, searchIds, now: data.now, limits: settings, agents, places, leftOut: search.leftOut, open, collapsed };
   const list = sessionList(sessions, view, facts, { ...asked, ...(byTrack ? { tracks } : {}), ...kept.stored });
   // Nothing read yet, or nothing listed, is no place to keep.
   if (!data.loading && list.total) kept.keep(list.places);
-  const fold = (group: string, folded: boolean): void => {
-    const others = collapsed.filter((key) => key !== group);
-    setChoices({ ...choices, collapsed: folded ? [...others, group] : others });
-  };
   return { inProject, choices, setChoices, search, data, sessions, facts, list, open, toggle, fold, resort: kept.resort, names: namesOf(sessions, data.facts.projects) };
 }

@@ -181,3 +181,10 @@ test('the editor of a one-time task that ran says so, and when', async () => {
   assert.match(await screen.frame(), /Done: this one-time task ran on 2020-01-01 09:01\./);
   await screen.destroy();
 });
+
+test('the editor says that the CLI of a task cannot start', async () => {
+  const link = fake({ 'list-schedules': [{ ...SCHEDULE, cli: 'claude' }], 'check-installation-part': { id: 'claude', label: 'Claude Code', state: 'fix', text: 'Not found.' } });
+  const screen = await renderView(edit, { projectId: 'p1', focusOn: { id: 's1' } }, link, { width: 120, height: 60 });
+  assert.match(await screen.frame(), /Claude Code: Not found\./);
+  await screen.destroy();
+});

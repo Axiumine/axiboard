@@ -63,6 +63,8 @@ export const COMPUTER = {
   // a file an agent opened, a session's own folder.
   'read-file-for-panel': true,
   'save-file-for-panel': true,
+  // A project's brief with the version that was read, so a change made since is not written over: a phone sends none.
+  'save-project-brief': true,
   /** Any folder: a phone's method of the same name takes a project's folders alone. */
   'list-project-directory': true,
   // Rename of a session's file browser, in any folder too. Its Trash stays the phone's method: the window's handler asks

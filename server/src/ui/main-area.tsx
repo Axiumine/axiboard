@@ -7,6 +7,7 @@ import type { LiveSessions } from './live-sessions';
 import { keyOf, type Place } from './navigation';
 import { Message } from './state';
 import { Tabs } from './tabs';
+import { titleAt } from './tabs-model';
 import { ViewBoundary } from './view-boundary';
 
 export interface MainAreaProps {
@@ -31,7 +32,7 @@ export function MainArea({ tabs, place, target, view, data, focused, zoomed, hid
   const Header = view?.header;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} visible={!hidden}>
-      {zoomed || !tabs.length ? null : <Tabs tabs={tabs} active={place.viewId} onChange={onTab} />}
+      {zoomed || !tabs.length ? null : <Tabs tabs={tabs.map((tab) => ({ id: tab.id, title: titleAt(tab, target) }))} active={place.viewId} onChange={onTab} />}
       {Header ? createElement(Header, { target, data }) : null}
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} onMouseDown={onFocus}>
         {View ? (

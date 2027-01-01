@@ -83,7 +83,7 @@ export function useOverview({ scope, projectId }: Asked): Overview {
   const data = useList(prefs.view.showArchived || !!state.search);
   const limits = useLimits();
   const { held } = page.places;
-  const sessions = pageSessions(data.sessions, held, projectId);
+  const sessions = pageSessions(data.sessions, held, projectId, data.facts.projects);
   const inProject = projectId !== null;
   const folderKeys = inProject ? new Set(sessions.map((session) => folderOf(session, data.facts.projects).key)) : null;
   const view = scopeView(prefs.view, { inProject, folderKeys });

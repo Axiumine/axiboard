@@ -286,25 +286,36 @@ test('ask_agent runs a closed question for the caller, with a yes kept apart for
   assert.equal(app.world.questions.length, 0, 'the same provider as the caller');
   app.world.live.get('lead').runtime = 'codex';
   await app.use('ask_agent', { agent: 'critic', question: 'Again?' });
-  assert.deepEqual([app.world.questions[0].title, app.world.questions[0].from], ['Let “Critic” answer with Claude Code?', 'Parser work']);
+  assert.deepEqual([app.world.questions[0].title, app.world.questions[0].from], ['Let “Critic” answer with Claude Code?', '"Parser work"']);
   assert.deepEqual(app.settings.get('agentThinkersAllowed'), ['claude']);
   assert.equal(app.events.at(-1)[0], 'voice-thinkers-changed');
 });
 
-test('who asks is named by its squad name or "A session", and a session with no known CLI is Claude', async () => {
+test('who asks is named as the lists name it, and a session with no known CLI is Claude', async () => {
   const app = setup();
   app.world.reply = () => false;
   app.add({ name: 'Critic', cli: 'codex' });
   app.world.live.get('lead').runtime = 'shell';
   app.world.cached.get('lead').runtime = undefined;
   assert.match(await app.no('ask_agent', { agent: 'critic', question: 'q' }), /did not allow/);
-  delete app.world.rows.get('lead').squadName;
+  delete app.world.cached.get('lead').aiTitle;
   app.world.live.get('lead').runtime = undefined;
   await app.no('ask_agent', { agent: 'critic', question: 'q' });
   assert.deepEqual(
     app.world.questions.map(({ from }) => from),
-    ['lead', 'A session'],
+    ['"Title of lead"', '"New session"'],
   );
+});
+
+test('a session with nothing read of it yet is named by the title its terminal shows', async () => {
+  const app = setup();
+  app.world.reply = () => false;
+  app.add({ name: 'Critic', cli: 'codex' });
+  delete app.world.cached.get('lead').aiTitle;
+  // A terminal's title is what the session wrote: nothing in it is left unseen.
+  Object.assign(app.world.live.get('lead'), { _cliTitle: 'Fix the \u202ecart' });
+  await app.no('ask_agent', { agent: 'critic', question: 'q' });
+  assert.equal(app.world.questions[0].from, '"Fix the \\u{202e}cart"');
 });
 
 test('update_agent is asked through the app, limited as the session is, and refused once the session has closed', async () => {
@@ -314,7 +325,7 @@ test('update_agent is asked through the app, limited as the session is, and refu
   const made = await app.use('update_agent', { name: 'Helper' });
   const helper = app.agents.store.list().find(({ slug }) => slug === made.agent);
   assert.deepEqual(helper.toolGroups, ['read', 'projects']);
-  assert.equal(app.world.questions[0].from, '"lead"');
+  assert.equal(app.world.questions[0].from, '"Title of lead"');
   await app.use('update_agent', { agent: 'scout', role: 'mine' });
   assert.equal(app.world.questions.at(-1).title, 'Change the agent "Scout", the agent of this session');
   app.world.reply = () => {

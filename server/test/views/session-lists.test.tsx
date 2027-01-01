@@ -311,3 +311,33 @@ test('a widget is followed once: coming back keeps what was chosen since, and a 
   assert.doesNotMatch(await again.frame(), /Working \(1\)/);
   await again.destroy();
 });
+
+test('a file two sessions changed is marked when the edits are indexed or a turn ends, what comes together read once', async (t) => {
+  const link = listEngine([session('a', 'Alpha', { projectId: 'p1' })]);
+  const screen = await renderView(viewIn(VIEWS, 'sessions.project'), { projectId: 'p1' }, link, { width: 140, height: 30 });
+  assert.doesNotMatch(await screen.frame(), /also changed by/);
+  const by = (name: string): unknown => ({ a: [{ file: 'orders.ts', path: '/code/web/orders.ts', by: name, how: 'changed' }] });
+  const reads = (): number => link.callsOf('get-file-conflicts').length;
+  const first = reads();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  link.answer('get-file-conflicts', by('Refactor'));
+  // A burst, as many sessions make it: one read, a moment after the first.
+  await screen.run(() => {
+    link.emit('activity-changed', null);
+    link.emit('cli-busy-state', 'a', false);
+    link.emit('cli-busy-state', 'b', false);
+  });
+  await screen.run(() => t.mock.timers.tick(1999));
+  assert.equal(reads(), first);
+  await screen.run(() => t.mock.timers.tick(1));
+  assert.equal(reads(), first + 1);
+  assert.match(await screen.frame(), /orders\.ts also changed by Refactor/);
+  link.answer('get-file-conflicts', by('Review'));
+  await screen.run(() => link.emit('cli-busy-state', 'a', true));
+  await screen.run(() => t.mock.timers.tick(2000));
+  assert.equal(reads(), first + 1);
+  await screen.run(() => link.emit('cli-busy-state', 'b', false));
+  await screen.run(() => t.mock.timers.tick(2000));
+  assert.match(await screen.frame(), /orders\.ts also changed by Review/);
+  await screen.destroy();
+});

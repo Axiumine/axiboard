@@ -14,8 +14,9 @@ export function PromptDialog({ asked }: Readonly<{ asked: Prompt }>): ReactNode 
   const theme = useTheme();
   const [value, setValue] = useState(asked.initial);
   const send = (): void => asked.answer(value);
+  const verb = asked.saves ? 'save' : 'send';
   useKeys(true, [
-    { key: asked.multiline ? 'ctrl+s' : 'return', label: 'send', run: send },
+    { key: asked.multiline ? 'ctrl+s' : 'return', label: verb, run: send },
     { key: 'escape', label: 'cancel', run: () => asked.answer(null) },
   ]);
   return (
@@ -24,7 +25,7 @@ export function PromptDialog({ asked }: Readonly<{ asked: Prompt }>): ReactNode 
       <box flexDirection="row" flexShrink={0}>
         <TextField value={value} onChange={setValue} focused secret={asked.secret} multiline={asked.multiline} />
       </box>
-      <text fg={theme.muted}>{asked.multiline ? 'ctrl+s sends · esc cancels' : 'enter sends · esc cancels'}</text>
+      <text fg={theme.muted}>{`${asked.multiline ? 'ctrl+s' : 'enter'} ${verb}s · esc cancels`}</text>
     </DialogBox>
   );
 }

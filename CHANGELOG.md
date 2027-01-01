@@ -81,6 +81,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A question of Axiboard's names the session that asks as the lists do, also before its first message, instead of by its id or as "A session".
+- A new session shows in the lists, with what it asks, within seconds also while other sessions write all the time.
+- In Axiboard Server, a word ending in `y` followed by `enter`, a `tab` sent with its `enter`, or a click before `enter` allows nothing, and a long question is read to its end before it can be allowed.
 - Axiboard Server no longer types into a session that asks something or does not run: a message, a command or an install prompt is held, and its text is kept.
 - In Axiboard Server, what you type while a session started from the Session Overview is on its way no longer reaches the card that was in front, and **Needs you** keeps the need you chose when its list changes.
 - Approving a plan from Axiboard Server's Chat is typed only while that plan still waits.
@@ -89,6 +92,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With **IDE Emulation** on, a Claude session started, resumed or forked in Axiboard Server, or run there with **Run now**, now shows its proposed changes there, beside the terminal and in **Changes to review**.
 - A card of Axiboard Server's Session Overview gives its program back the size it had, when the card goes.
 - **Move to project** now moves a session that has no message yet.
+- **Ask a review** works on a session just started, before its first message is read, instead of saying it is not in a project.
+- In Axiboard Server, the words of a Markdown document and of the Chat wrap at the window's width beside a long line of code or a wide table, which alone go sideways.
 - A notification is no longer lost, with a "database is locked" error, while the sessions are being indexed.
 - In the Docker image of Axiboard Server, your terminal now gets the window title with the number of sessions that wait, and the notification. After the program was killed, Enter closes its screen again.
 

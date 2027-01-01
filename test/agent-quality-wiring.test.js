@@ -36,7 +36,7 @@ function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: 
   const memories = new Map();
   const transcripts = new Map([['s1', [said('user', 'Please add it.'), said('assistant', 'Added. Shall I go on?')]]]);
   const seen = { archived: [], changed: 0, launched: [], carried: [], errors: [], asked: [], counts: [], used: [], reset: false };
-  const state = { running: [], launch: null, carry: async () => {}, plan: { error: 'none' } };
+  const state = { running: [], states: [], launch: null, carry: async () => {}, plan: { error: 'none' } };
   let sink;
   const { ipcMain, invoke } = fakeIpc();
   wireAgentQuality({
@@ -67,6 +67,7 @@ function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: 
         },
       },
     },
+    states: () => state.states,
     transcripts: { lastMessages: async (row, count, fold) => (seen.counts.push(count), fold(transcripts.get(row.sessionId) ?? [], count)) },
     planTools: () => ({ read: () => state.plan }),
     consult: {},
@@ -126,6 +127,25 @@ test('a session started in the project folder is reviewed in the attached reposi
   w.transcripts.clear();
   await w.invoke('ask-agent-review', { sessionId: 's1', profileId: 'a' });
   assert.match(answer.last.user, /## What was asked\nNot known\.\n\n## The plan\nThere is none\./);
+});
+
+test('a session just started is reviewed before anything is read of its conversation', async (t) => {
+  const w = app();
+  answer(t);
+  write(w.lib.root, { 'lib.txt': 'changed\n' });
+  w.state.running = [{ sessionId: 'fresh', folder: w.lib.root }];
+  w.state.states = [{ sessionId: 'fresh', runtime: 'claude', projectId: 'p1' }];
+  const review = await w.invoke('ask-agent-review', { sessionId: 'fresh', profileId: 'a' });
+  assert.deepEqual([review.verdict, review.folder, review.projectId], ['pass', w.lib.root, 'p1']);
+  assert.match(answer.last.user, /## What was asked\nNot known\./);
+  // Another CLI than the one that does the work judges it, as for any session.
+  assert.equal((await w.invoke('preview-agent-review', { sessionId: 'fresh', profileId: 'a' })).sameCli, false);
+  // Started with no project named, it is of the project that has its folder.
+  w.state.states = [{ sessionId: 'fresh', runtime: 'claude', projectId: null }];
+  assert.equal((await w.invoke('preview-agent-review', { sessionId: 'fresh', profileId: 'a' })).folder, w.lib.root);
+  // A terminal has no CLI, so nothing of it is judged.
+  w.state.states = [{ sessionId: 'fresh', runtime: null, projectId: 'p1' }];
+  assert.match((await w.invoke('preview-agent-review', { sessionId: 'fresh', profileId: 'a' })).error, /not in a project/);
 });
 
 test('a session nobody knows, or in no project, has nothing to review', async () => {

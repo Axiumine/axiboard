@@ -2,14 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What is read before work is handed over: what will run and where, with which permissions, what is run before it, what
 // holds it and what it may not do.
-import { agentLaunchOptions, type AgentCli, type AgentProfileRow } from '@axiboard/shared/agent-profile';
+import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
 import { AWAY_WORDS, whenText } from '@axiboard/shared/agents-away-unattended';
 import type { AgentPreflight } from '@axiboard/shared/remote/dto-agents-profiles';
 import type { HandOverChoice } from '@axiboard/shared/remote/dto-agents-unattended';
 import type { WorktreeSettings } from '@axiboard/shared/remote/dto-git';
-import { CODEX_APPROVAL_POLICIES, CODEX_SANDBOX_MODES, PERMISSION_MODES } from '@axiboard/shared/session-config';
 import { textOf } from '@axiboard/shared/text-of';
 import { runsWith } from '../agents/model';
+import { optionsOf, permissionWords } from '../agents/permission-words';
 import { line } from './model';
 
 export interface Plan {
@@ -33,36 +33,6 @@ export function postCreateOf(settings: WorktreeSettings | null, cli: string): st
   return settings.postCreateCmd;
 }
 
-/** The folder's settings with the agent's over them, as the computer puts them for a start of the user's. */
-function optionsOf({ agent, folder }: Plan): Record<string, unknown> {
-  const own = agentLaunchOptions(agent, agent.cli);
-  const asks = ['permissionMode', 'codexSandbox', 'codexApproval', 'dangerouslySkipPermissions'].some((key) => key in own);
-  // A bypass of the folder's would cancel what the agent asks for.
-  return { ...folder, ...(asks ? { dangerouslySkipPermissions: false } : {}), ...own };
-}
-
-/** The words of a choice; unset is the first, whose value is '' or null. */
-const labelOf = (choices: readonly { value: string | null; label: string }[], value: unknown): string => choices.find((one) => (one.value ?? '') === textOf(value ?? ''))?.label ?? textOf(value);
-
-const BYPASS: Readonly<Record<AgentCli, string>> = {
-  claude: 'Skip all permission prompts: every tool call is accepted, with nobody watching.',
-  codex: 'Bypass approvals and sandbox: no sandbox and nothing is asked, with nobody watching.',
-  opencode: 'Auto-approve permissions: nothing is asked, with nobody watching.',
-};
-
-function permissions(plan: Plan): string {
-  const { cli } = plan.agent;
-  const options = optionsOf(plan);
-  if (options['dangerouslySkipPermissions'] === true || (cli === 'claude' && options['permissionMode'] === 'bypassPermissions')) return BYPASS[cli];
-  if (cli === 'claude') {
-    const mode = options['permissionMode'];
-    const unasked = mode === 'dontAsk' ? 'What is not allowed is refused, with no question.' : 'A question of permission waits for you.';
-    return `${labelOf(PERMISSION_MODES, mode)}. ${unasked}`;
-  }
-  if (cli === 'codex') return `Sandbox ${labelOf(CODEX_SANDBOX_MODES, options['codexSandbox'])}, approval ${labelOf(CODEX_APPROVAL_POLICIES, options['codexApproval'])}.`;
-  return 'As OpenCode’s own configuration says.';
-}
-
 const EXTRAS: readonly (readonly [string, string])[] = [
   ['preLaunchCmd', 'Runs before the CLI'],
   ['customArgs', 'Custom arguments'],
@@ -72,7 +42,7 @@ const EXTRAS: readonly (readonly [string, string])[] = [
 
 /** What else of the folder's settings runs or opens something. */
 function extras(plan: Plan): string[] {
-  const options = optionsOf(plan);
+  const options = optionsOf(plan.agent, plan.folder);
   const first = plan.postCreate ? [`Runs first in each new worktree: ${plan.postCreate}`] : [];
   return [...first, ...EXTRAS.flatMap(([key, label]) => (options[key] ? [`${label}: ${textOf(options[key])}`] : []))];
 }
@@ -99,7 +69,7 @@ export function previewText(plan: Plan): string {
     `Project: ${line(project)}`,
     `Repository: ${line(repository)}, each in a new worktree and a branch night/…`,
     `Agent: ${line(agent.name)} · ${line(runsWith(agent))}`,
-    `Permissions: ${permissions(plan)}`,
+    `Permissions: ${permissionWords(agent, plan.folder, ', with nobody watching')}`,
     ...extras(plan).map(line),
     ...checks(plan).map(line),
     '',

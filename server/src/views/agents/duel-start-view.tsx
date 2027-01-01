@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "Try with two agents": the same line of the plan or the todos to two of them, each in a worktree of its own, after a
-// yes to what that costs.
+// yes to what that costs and to what each may do without asking.
 import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
 import { DUEL_COST_NOTE, DUEL_NEEDS_REPOSITORY, secondOfDuel, TWO_AGENTS_NEEDED } from '@axiboard/shared/agents-quality-words';
 import type { AgentDuelRequest } from '@axiboard/shared/remote/dto-agents-review';
 import type { ReactNode } from 'react';
 import { present } from '../../../../src/common/present';
+import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { accepted, attempt } from '../../ui/attempt';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
@@ -17,6 +18,7 @@ import { useEdits } from '../sessions/options-form';
 import { useAgents } from './data';
 import { textOf } from './ask-form';
 import { mayStartSessions } from './model';
+import { permissionWords } from './permission-words';
 
 /** The most of a title the computer takes (src/main/agents/quality/duel.ts). */
 const TITLE_MAX = 120;
@@ -32,19 +34,23 @@ interface Starting {
 
 type Busy = ReturnType<typeof useBusy>;
 
+type Asked = AgentDuelRequest & { folder: string };
+
 /** Starts both after a yes; busy from then on, as nothing starts before it. */
-function useStart(agents: readonly AgentProfileRow[], starting: Busy): (asked: AgentDuelRequest & { folder: string }) => Promise<void> {
+function useStart(agents: readonly AgentProfileRow[], starting: Busy): (asked: Asked) => Promise<void> {
   const { link, dialogs, navigation } = useShell();
-  return async (asked) => {
-    const [first, second] = asked.profileIds;
-    const nameOf = (id: string): string =>
-      plainText(
-        agents
-          .filter((one) => one.id === id)
-          .map((one) => one.name)
-          .join(''),
-      );
-    const text = `${plainText(asked.title)}\n\n${nameOf(first)} and ${nameOf(second)}, in ${plainText(asked.folder)}.\n\n${DUEL_COST_NOTE}`;
+  // The folder's settings are read first: a second ctrl+s asks nothing more meanwhile.
+  const asking = useBusy();
+  const ask = async (asked: Asked): Promise<void> => {
+    let folder: Record<string, unknown> = {};
+    const read = await attempt(dialogs, async () => {
+      folder = fieldsOf(await link.request('get-effective-settings', asked.folder));
+    });
+    if (!read) return;
+    const chosen = asked.profileIds.flatMap((id) => agents.filter((one) => one.id === id));
+    const names = chosen.map((one) => plainText(one.name)).join(' and ');
+    const may = chosen.map((one) => `${plainText(one.name)} may: ${permissionWords(one, folder)}`).join('\n');
+    const text = `${plainText(asked.title)}\n\n${names}, in ${plainText(asked.folder)}.\n\n${may}\n\n${DUEL_COST_NOTE}`;
     if (!(await dialogs.confirm({ title: 'Try with two agents', text, yes: 'Start both', allows: true }))) return;
     await starting.run(async () => {
       if (!(await attempt(dialogs, async () => accepted(await link.request('start-agent-duel', asked))))) return;
@@ -52,6 +58,7 @@ function useStart(agents: readonly AgentProfileRow[], starting: Busy): (asked: A
       navigation.close();
     });
   };
+  return (asked) => asking.run(() => ask(asked));
 }
 
 function DuelForm({ target, agents, repositories, focused }: Readonly<Starting>): ReactNode {

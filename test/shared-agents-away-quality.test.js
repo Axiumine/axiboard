@@ -131,6 +131,7 @@ test('a review goes first to the reviewer, and says what it sends and to whom', 
   assert.equal(quality.reviewSentText(preview), 'The request, the plan and the diff of 3 files (2k characters, 0 secrets masked) go to OpenAI. It has no tool and no file, so it changes nothing.');
   const same = quality.reviewSentText({ ...preview, cut: true, sameCli: true });
   assert.match(same, /2k characters, cut, 0 secrets/);
+  assert.match(quality.reviewSentText({ ...preview, files: 1, masked: 1 }), / diff of 1 file \(2k characters, 1 secret masked\) go to /);
   assert.match(same, /not an independent model\.$/);
   assert.equal(quality.trialTitleOf({ summary: `${'x'.repeat(300)}\nrest`, branch: 'b' }), 'x'.repeat(200));
   assert.equal(quality.trialTitleOf({ summary: '', branch: 'fix/cart' }), 'Work on fix/cart');

@@ -91,7 +91,7 @@ async function describe(context: MrContext): Promise<void> {
 
 /** As the desktop offers them: Rebase also where GitLab asks for it, and not while one runs. */
 function actionsOf(head: MergeRequestHead, approvals: MrApprovals | null): MrAction[] {
-  const list = mrActions(head, approvals).filter((action) => action !== 'rebase');
+  const list: MrAction[] = mrActions(head, approvals).filter((action) => action !== 'rebase');
   const behind = head.state === 'opened' && (head.divergedCommits > 0 || head.mergeability.code === 'need_rebase');
   if (behind && !head.rebaseInProgress) list.splice(list.indexOf('close'), 0, 'rebase');
   return list;

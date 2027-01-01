@@ -8,6 +8,7 @@ import type { PullRequestHead } from '@axiboard/shared/remote/dto-review';
 import { prParseSearch } from '@axiboard/shared/pulls-search-model';
 import { PullChecks } from '../../../src/views/github/pull-checks';
 import { PullCommits } from '../../../src/views/github/pull-commits';
+import { AllFiles } from '../../../src/views/github/pull-all';
 import { PullDetail, type PullLinks } from '../../../src/views/github/pull-detail';
 import type { Answers, FakeLinkOptions } from '../../support/fake-link';
 import { job, state } from '../../support/factory-data';
@@ -141,4 +142,20 @@ test('a check of GitHub Actions opens its run in the Actions view', async (t) =>
   assert.ok(!old.asked[0]?.titles?.includes('Open in Actions'));
   await without.press('a');
   assert.notEqual(without.place().viewId, 'github.actions');
+});
+
+test('a job of the factory that is over offers only to open it', async (t) => {
+  const made = job({ id: 'made', title: 'Add it', stage: 'merged', folder: '/work/repo', prNumber: 5 });
+  const { screen, h } = await show(t, { answers: { 'get-factory-state': state({ jobs: [made] }) }, said: [null] });
+  await screen.press('.');
+  assert.ok(h.asked[0]?.titles?.includes('Open the job'));
+  assert.ok(!h.asked[0].titles.includes('Send feedback'));
+  assert.ok(!h.asked[0].titles.includes('Reject'));
+});
+
+test('a file with no patch is read when it is opened among all differences, and an answer without text is said', async (t) => {
+  const h = harness({ 'get-pull-request-file-diff': { ok: true } });
+  const screen = await mount(t, <AllFiles files={[aFile({ path: 'two.ts', patch: null })]} repo={REF} of={{ number: 5 }} focused onText={() => undefined} />, h);
+  await screen.press('return');
+  assert.match(await screen.frame(), /Its text did not change\./);
 });

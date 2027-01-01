@@ -49,7 +49,7 @@ test('/ searches descriptions, comments and files, says where, and escape ends i
   assert.match(frame, /found in description, 1 comment and 1 file/);
   assert.match(frame, /1 of 2 pull requests match/);
   assert.doesNotMatch(frame, /Beta/);
-  assert.deepEqual(h.link.callsOf('get-pull-request-texts')[0]?.[2], { numbers: [1, 2] });
+  assert.deepEqual(h.link.callsOf('get-pull-request-texts')[0]?.[2], { numbers: [2, 1] });
   await screen.press('return');
   assert.equal(opened[0]?.number, 1);
   assert.equal(opened[0].search.raw, 'needle');
@@ -142,9 +142,9 @@ test('several repositories are one list, each row with the name of its own', asy
   assert.match(frame, /repo #1 Alpha/);
   assert.match(frame, /Error: beta: no access/);
   await screen.press('return');
-  assert.deepEqual(opened, ['/work/repo#1']);
+  assert.deepEqual(opened, ['/work/repo#2']);
   await screen.press('.');
-  assert.equal(h.asked[0]?.title, 'Pull request #1');
+  assert.equal(h.asked[0]?.title, 'Pull request #2');
   await screen.press('n');
   assert.equal(h.notices.at(-1)?.text, 'The new pull request is of repo.');
 });
@@ -160,4 +160,14 @@ test('a row of another repository is opened on the remote its list was read from
     await screen.press('return');
     assert.deepEqual(opened, [['/work/beta', remote]]);
   }
+});
+
+test('the texts are asked on the remote the list was read from', async (t) => {
+  const h = harness({ 'get-pull-requests': OPEN }, [], { computer: { 'get-pull-request-texts': TEXTS } });
+  const repo = repoOf({ ref: { ...REF, remote: 'up' } });
+  const screen = await mount(t, <PullList repo={repo} focused onOpen={() => undefined} onNew={() => undefined} />, h);
+  await screen.press('/');
+  await screen.type('needle');
+  await screen.press('return');
+  assert.deepEqual(h.link.callsOf('get-pull-request-texts')[0]?.[2], { numbers: [2, 1], remote: 'up' });
 });

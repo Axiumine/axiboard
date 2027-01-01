@@ -182,3 +182,47 @@ test('the draft is kept, a refusal of GitLab keeps it, and no number is given as
   await again.screen.press('ctrl+s');
   assert.deepEqual(again.made, [0]);
 });
+
+test('what was written and chosen stays through a question that is left and a template that cannot be read', async (t) => {
+  const templates: unknown[] = [
+    { ok: true, kind: 'template' },
+    { ok: false, code: 'network', error: 'offline' },
+  ];
+  let onto = '';
+  const link = createFakeLink({
+    'get-gitlab-merge-request-candidates': (_project: unknown, _folder: unknown, params: unknown) => {
+      const kind = field(params, 'kind');
+      if (kind === 'templates') return { ok: true, kind, items: [{ name: 'Bug fix', path: 'bug.md' }], ...(onto ? { ref: onto } : {}) };
+      return kind === 'template' ? templates.shift() : candidates(_project, _folder, params);
+    },
+  });
+  const { screen } = await show(t, link);
+  await open(screen, 2);
+  await answer(screen, 'Mine');
+  await open(screen, 0);
+  await answer(screen, '');
+  await answer(screen, 'feat/add-widgets');
+  assert.match(await screen.frame(), /Mine/);
+  assert.doesNotMatch(await screen.frame(), /Add widgets/);
+  await open(screen, 3);
+  await answer(screen, null);
+  await open(screen, 3);
+  await answer(screen, 'bug.md');
+  await open(screen, 3);
+  await answer(screen, 'bug.md');
+  assert.equal(notice(screen), 'Cannot reach GitLab: offline');
+  await open(screen, 5);
+  await answer(screen, null);
+  assert.equal(titleOfDialog(screen), undefined);
+  await open(screen, 8);
+  await answer(screen, '3');
+  await open(screen, 8);
+  await answer(screen, null);
+  assert.match(await screen.frame(), /v1/);
+  await open(screen, 1);
+  await answer(screen, '');
+  await answer(screen, 'feat/add-widgets');
+  onto = 'main';
+  const again = await show(t, link);
+  assert.match(await again.screen.frame(), /Into\s+feat\/add-widgets/);
+});

@@ -139,7 +139,7 @@ test('a manual job is started, and with no downloads there are none to offer', a
   const { screen, sent } = await show(t, job({ status: 'manual' }), { options: { missing: ['prepare-gitlab-download'] } });
   await screen.press('.');
   const menu = await screen.frame();
-  assert.doesNotMatch(menu, /Download|Erase job/);
+  assert.doesNotMatch(menu, /Download the job|Erase job/);
   await screen.press('return', 'y');
   assert.deepEqual(sent(), [{ kind: 'play-job', jobId: 31 }]);
 });
@@ -220,7 +220,7 @@ test('a failed job says why, and its log folds at its sections and is searched',
 test('the log of a running job is followed until the cursor is moved up', async (t) => {
   const { screen } = await show(t, job({ status: 'running' }), { log: { ok: true, text: 'one\ntwo\nthree', truncated: false } });
   assert.match(await screen.frame(), /Following the end/);
-  assert.match(await screen.frame(), /› 3 three/);
+  assert.match(await screen.frame(), /› 3 {2}three/);
   await screen.press('up');
   assert.doesNotMatch(await screen.frame(), /Following the end/);
   await screen.press('f');

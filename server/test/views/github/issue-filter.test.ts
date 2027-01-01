@@ -122,3 +122,9 @@ test('past the first page of the labels a name is asked and searched', async () 
   assert.deepEqual((await ticked(['label', '', null])).titles, ['[ ] bug']);
   assert.equal((await ticked(['label', null])).next, null);
 });
+
+test('a row with no milestone has none', async () => {
+  const row = { number: 2, title: 'Two', url: 'https://github.example.test/o/r/issues/2', state: 'OPEN', author: 'ann', createdAt: null, updatedAt: null, comments: 0, assignees: [], labels: [], milestone: null };
+  const answering = createFakeLink({ 'get-issues': { ok: true, items: [row], hasNextPage: false } });
+  assert.equal((await githubFilter('is:open').list(answering, REF, null)).items[0]?.milestone, '');
+});

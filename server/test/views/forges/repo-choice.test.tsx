@@ -130,3 +130,10 @@ test('o asks which repository, then which remote', async (t) => {
   await screen.run(() => link.emit('chosen-remote-changed'));
   assert.match(await screen.frame(), /remotes \[- origin]/);
 });
+
+test('until the computer says which remotes it keeps, the repository is loading', async (t) => {
+  const computer = { 'get-chosen-remotes': () => new Promise(() => undefined) };
+  const screen = await show(t, hostsWith(createFakeLink({ 'get-project-forges': TWO }, { computer })));
+  assert.match(await screen.frame(), /Loading…/);
+  assert.doesNotMatch(await screen.frame(), /remotes \[/);
+});

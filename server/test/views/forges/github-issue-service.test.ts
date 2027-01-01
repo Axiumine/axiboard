@@ -227,3 +227,8 @@ test('people are offered by login, and past the first page a name is asked and s
   assert.deepEqual(await titles(() => Promise.resolve('  ')), ['bob']);
   assert.deepEqual(await titles(), ['bob']);
 });
+
+test('an issue whose answer has no timeline has no entry', async () => {
+  const read = await githubIssues.read(createFakeLink({ 'get-issue': { ok: true, issue: head() } }), REF, 7, 1);
+  assert.deepEqual([read.entries, read.hasMore], [[], false]);
+});

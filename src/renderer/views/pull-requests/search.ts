@@ -7,7 +7,9 @@
 import { textIfAny } from '../../../common/unknown-values';
 import { prSearchRanges, type MaybeSearch } from '../../../../shared/src/pulls-search-model';
 
-export { PR_PROMPTS, prByPeople, prFileHit, prGlobMatches, prGlobRegExp, prMarkPieces, prParseSearch, prPeopleChoices, prPeopleLabel, prPromptText, prRepoRef, prSearchMatch, prSearchRanges, prSearchWhereText, prTextsStale, prTogglePerson } from '../../../../shared/src/pulls-search-model';
+export { PR_PROMPTS, prByPeople, prFileHit, prGlobMatches, prMarkPieces, prParseSearch, prPeopleChoices, prPeopleLabel, prPromptText, prRepoRef, prSearchMatch, prSearchRanges, prSearchWhereText, prTextsStale, prTogglePerson } from '../../../../shared/src/pulls-search-model';
+/** @public The golden test and test/pull-request-search.test.js reach it, through a require() Knip does not follow. */
+export { prGlobRegExp } from '../../../../shared/src/pulls-search-model';
 export type { MaybeSearch, PersonChoice, PromptKind, PromptRepo, PrTexts, Search, SearchWhere, WhereLike } from '../../../../shared/src/pulls-search-model';
 
 export function prSearchEscape(text: unknown): string {

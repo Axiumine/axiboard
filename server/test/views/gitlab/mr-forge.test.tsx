@@ -241,3 +241,27 @@ test('the page says its sessions and its labels, and i shows the pictures of wha
   // Still the page, not the list under it.
   assert.match(await screen.frame(), /1 session worked on this: v/);
 });
+
+test('a merge request made with no number given leaves the list on screen', async (t) => {
+  const link = linkFor(mrHead());
+  link.answer('get-gitlab-merge-request-candidates', (_project: unknown, _folder: unknown, params: unknown) => ({
+    ok: true,
+    more: false,
+    kind: field(params, 'kind'),
+    items: [
+      { name: 'main', default: false },
+      { name: 'dev', default: false },
+    ],
+  }));
+  link.answer('edit-gitlab-merge-request', { ok: true, kind: 'create', message: '', result: null });
+  const screen = await show(t, link, { projectId: 'p1', focusOn: { new: '1' } });
+  await screen.press('home', 'return');
+  await answer(screen, '');
+  await answer(screen, 'dev');
+  await screen.press('home', 'down', 'return');
+  await answer(screen, '');
+  await answer(screen, 'main');
+  await screen.press('ctrl+s');
+  assert.match(await screen.frame(), /1 open/);
+  assert.equal(link.callsOf('get-gitlab-merge-request').length, 0);
+});

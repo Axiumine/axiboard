@@ -74,7 +74,7 @@ test('the session and two agents open their forms, and leaving the menu opens no
 });
 
 test('a factory that is off, reduced or cannot be read offers nothing of it', async () => {
-  const states: unknown[] = [{ ...STATE, enabled: false }, { enabled: true, jobs: [] }, { error: 'Cannot.' }];
+  const states: unknown[] = [{ ...STATE, enabled: false }, { enabled: true, jobs: [] }, { settings: {}, enabled: true, jobs: [] }, { error: 'Cannot.' }];
   for (const state of states) {
     const { starter, asked } = setup({ said: [null], answers: { 'get-factory-state': state } });
     await startOn(starter, startItem({ factory: FACTORY }));

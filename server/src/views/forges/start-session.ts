@@ -36,7 +36,9 @@ async function factoryKey({ link, projectId }: Starter, factory: StartItem['fact
   if (!factory || !link.has('get-factory-state')) return null;
   try {
     const state = accepted(await link.request('get-factory-state', projectId));
-    return isFullState(state) ? issueKeyOf(state, factory.folder, factory.number) : null;
+    if (!isFullState(state)) return null;
+    const { enabled, defaultFolder = null, jobs } = state;
+    return issueKeyOf({ enabled, defaultFolder, jobs }, factory.folder, factory.number);
   } catch {
     return null;
   }

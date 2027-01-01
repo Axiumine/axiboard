@@ -153,7 +153,7 @@ function countText({ query, found, hit }: Search): string {
   return `${found.hits.findIndex((one) => one.id === hit) + 1} of ${found.hits.length} · enter for the next`;
 }
 
-function FindLine({ finder, focused }: Readonly<{ finder: Finder; focused: boolean }>): ReactNode {
+function FindLine({ finder, query: written, focused }: Readonly<{ finder: Finder; query: string; focused: boolean }>): ReactNode {
   const theme = useTheme();
   const { search } = finder;
   useKeys(focused, [
@@ -168,7 +168,7 @@ function FindLine({ finder, focused }: Readonly<{ finder: Finder; focused: boole
       <text fg={theme.muted} flexShrink={0}>
         {'Search '}
       </text>
-      <TextField value={search.query ?? ''} onChange={(query) => write(finder, query)} focused={focused} />
+      <TextField value={written} onChange={(query) => write(finder, query)} focused={focused} />
       <text fg={theme.muted} flexShrink={0}>{` ${countText(search)} `}</text>
     </box>
   );
@@ -236,7 +236,7 @@ export function LogView({ rows, folding, focused, going = false, empty }: LogVie
   };
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      {finding ? <FindLine finder={{ rows, folds: folding.folds, search, place }} focused={focused} /> : null}
+      {search.query === null ? null : <FindLine finder={{ rows, folds: folding.folds, search, place }} query={search.query} focused={focused} />}
       {place.following ? <Message text="Following the end" /> : null}
       <LogLines cursor={place.cursor} look={look} empty={empty} onWidth={setWidth} />
     </box>

@@ -74,6 +74,15 @@ test('long diffs start folded, and no file is said', async (t) => {
   assert.match(await none.frame(), /No files changed\./);
 });
 
+test('a file whose text cannot be read says why, above the next one', async (t) => {
+  const files = [file({ path: 'gone.ts', patch: '', read: () => Promise.reject(new Error('Not there.')) }), file({ path: 'next.ts' })];
+  const screen = await show(t, <AllDiffs files={files} focused onText={() => undefined} />);
+  await screen.press('return');
+  const frame = await screen.frame();
+  assert.match(frame, /Error: Not there\./);
+  assert.match(frame, /▾ next\.ts/);
+});
+
 test('the one text names each file, and ends each patch with a line', () => {
   const text = wholeDiff(FILES.slice(0, 3));
   assert.match(text, /diff --git a\/old\.ts b\/two\.ts\n--- a\/old\.ts\n\+\+\+ b\/two\.ts\n@@ -1 \+1 @@\n-x\n\+second\n/);

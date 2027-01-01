@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { turnDiffLayout, useDiffLayout, type DiffLayout } from '../../ui/diff-layout';
 import { MOST_LINES } from '../../ui/diff-split';
 import { useKeys, useLoaded } from '../../ui/hooks';
-import { Message, plainText, Scroll, State } from '../../ui/kit';
+import { Message, plainText, Scroll } from '../../ui/kit';
 import { withLf } from '../../ui/line-endings';
 import { createStore, useStore, type Store } from '../../ui/store';
 import { useSyntaxStyle } from '../../ui/syntax';
@@ -75,8 +75,10 @@ function Hunks({ text, path, note, layout }: Readonly<{ text: string; path: stri
 }
 
 function Lazy({ file, read, layout }: Readonly<{ file: DiffFile; read: () => Promise<ReadPatch>; layout: DiffLayout }>): ReactNode {
-  const loaded = useLoaded(`all-diff ${file.path}`, read);
-  return <State of={loaded}>{(answer) => <Hunks text={textOf(file, answer.patch)} path={file.path} note={answer.note} layout={layout} />}</State>;
+  const { data, error } = useLoaded(`all-diff ${file.path}`, read);
+  // Not State: its box takes the height that is left, and here a file is as tall as its lines.
+  if (data) return <Hunks text={textOf(file, data.patch)} path={file.path} note={data.note} layout={layout} />;
+  return error ? <Message text={plainText(`Error: ${error}`)} tone="danger" /> : <Message text="Loading…" />;
 }
 
 function Body({ file, layout }: Readonly<{ file: DiffFile; layout: DiffLayout }>): ReactNode {

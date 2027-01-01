@@ -52,7 +52,7 @@ function useFilters() {
 }
 
 /** Says which remotes the list was read with, each with the host of the answer. */
-function useListRemotes(repo: Repo, listing: Listing | null | undefined): void {
+function useListRemotes(repo: Repo, listing: Listing | undefined): void {
   const named = listing?.remotes?.map((one) => ({ ...one, host: listing.host ?? '' }));
   useRemotes(repo, listing && { remote: listing.remote, remotes: named });
 }

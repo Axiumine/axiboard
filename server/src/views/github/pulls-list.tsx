@@ -102,7 +102,6 @@ function Notes({ lists, pages, many }: Readonly<{ lists: readonly OpenList[]; pa
   const failed = [...lists, ...(pages.data ?? [])].flatMap(({ folder, error }) => (error ? [errorLine(folder, error, many)] : []));
   return (
     <>
-      {pages.error ? <Message text={plainText(`Error: ${pages.error}`)} tone="danger" /> : null}
       {failed.map((line, at) => (
         <Message key={`${at} ${line}`} text={line} tone="danger" />
       ))}

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.4] - 2027-01-01
+
+This version brings all of 3.0.3, 3.0.2, 3.0.1 and 3.0.0 below, which were not published.
+
 ### Changed
 
 - On the phone, the line with the computer's name and the figures of the **Task Manager** and **Stats** is on every page: in a project, over its chat, its terminal and every other tab, in a session, and on the pages inside, such as a file or a diff. It is closer to the title.

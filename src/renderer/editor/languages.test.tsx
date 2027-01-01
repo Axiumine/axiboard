@@ -7,6 +7,8 @@ import { EditorState, StateEffect } from '@codemirror/state';
 import { LanguageSupport } from '@codemirror/language';
 import type { Extension } from '@codemirror/state';
 import * as AppThemes from '../../../shared/src/app-themes';
+import { fileLanguage } from '../../../shared/src/code-languages';
+import { lspPlaces } from '../../../shared/src/lsp-places';
 
 type LanguagesModule = typeof import('./languages');
 /** The page's window, kept for the tests that stub the global one away. */
@@ -229,5 +231,15 @@ describe('highlightCodeLines', () => {
     page.AppThemes = AppThemes;
     const themed = languages.highlightCodeLines('const a = 1;', 'b.js');
     expect(themed?.[0]).toContain('sbt-');
+  });
+});
+
+describe('what the editors share with the terminal', () => {
+  test('a file has the name of its language, else Markdown', () => {
+    expect([fileLanguage('a/b.ts'), fileLanguage('LICENSE')]).toEqual(['TypeScript', 'Markdown']);
+  });
+
+  test('a location whose range has no start names no place', () => {
+    expect(lspPlaces({ uri: 'file:///a', range: {} }, (uri) => uri)).toEqual([]);
   });
 });

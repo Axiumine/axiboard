@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What is on top of the six pages of the phone's bar: the page's name, the computer in use under it (a tap opens its
-// sheet), then the page's own buttons, search and commands, and the notifications.
+// What is on top of the six pages of the phone's bar: the page's name with its own buttons, search and commands, and the
+// notifications; then a thin line with the computer in use (a tap opens its sheet) and its figures.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState, type ComponentProps, type ReactNode } from 'react';
@@ -52,7 +52,7 @@ function ComputerName() {
     <>
       <Pressable
         onPress={() => setOpen(true)}
-        hitSlop={{ top: 8, bottom: 12, right: 16 }}
+        hitSlop={{ bottom: 12 }}
         style={({ pressed }) => [styles.computer, pressed && styles.pressed]}
         accessibilityRole="button"
         accessibilityLabel={`Computer: ${desktop.name}, ${online ? 'connected' : 'not connected'}`}
@@ -72,28 +72,29 @@ function ComputerName() {
 export function PageHeader({ title, children }: { title: string; children?: ReactNode }) {
   const { top } = useSafeAreaInsets();
   return (
-    <>
-      <View style={[styles.header, { paddingTop: top + spacing.sm }]}>
-        <View style={styles.titles}>
-          <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">
-            {title}
-          </Text>
-          <ComputerName />
-        </View>
+    <View style={[styles.header, { paddingTop: top + spacing.xs }]}>
+      <View style={styles.bar}>
+        <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">
+          {title}
+        </Text>
         {children}
         <PageButton icon="search" label="Search and commands" onPress={showPalette} />
         <Bell />
       </View>
-      <HeaderFigures />
-    </>
+      <View style={styles.line}>
+        <ComputerName />
+        <HeaderFigures />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingStart: spacing.lg, paddingEnd: spacing.sm, paddingBottom: spacing.xs, backgroundColor: chrome.header.background },
-  titles: { flex: 1, minWidth: 0, gap: 2 },
-  title: { color: chrome.header.text, fontSize: 28, fontWeight: '700' },
-  computer: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', maxWidth: '100%' },
+  header: { backgroundColor: chrome.header.background },
+  bar: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingStart: spacing.lg, paddingEnd: spacing.sm },
+  line: { flexDirection: 'row', alignItems: 'center', minHeight: 32, gap: 10, marginTop: -4, paddingHorizontal: spacing.lg },
+  title: { flex: 1, minWidth: 0, color: chrome.header.text, fontSize: 28, fontWeight: '700' },
+  computer: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, minWidth: 0, minHeight: 32, gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
   name: { flexShrink: 1, color: colors.textDim, fontSize: 13 },
   button: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

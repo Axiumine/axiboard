@@ -116,6 +116,6 @@ export function EditorView({ target, focused }: ViewProps): ReactNode {
   const shown = useShown(target);
   const file = fileOf(shown);
   if (!file) return <Message text="Choose a file in Files." />;
-  const { line, column, create } = shown.focusOn ?? {};
+  const { line, column, create } = { ...shown.focusOn };
   return <OpenedFile key={refKey(file)} file={file} focused={focused} about={shown} line={Number(line) || 0} column={Number(column) || 0} create={create === '1'} />;
 }

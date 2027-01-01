@@ -272,3 +272,34 @@ test('the values of a PDF', () => {
   assert.deepEqual(valueOf(')'), { word: ')' });
   assert.ok(Array.isArray(valueOf('['.repeat(100))));
 });
+
+test('links, attributes and headings that are not quite whole', () => {
+  assert.deepEqual(
+    linksIn('[a\\]b](c)', new Map()).map((link) => link.href),
+    ['c'],
+  );
+  const attributes = (source: string): (readonly [string, string])[] => {
+    const [first] = tokensOf(source);
+    return first?.kind === 'open' ? [...first.attributes] : [];
+  };
+  // A quote that does not close, and no value after the sign.
+  assert.deepEqual(attributes('<a " x=">'), [['x', '']]);
+  assert.deepEqual(attributes('<a href= >'), [['href', '']]);
+  // A link inside a label is not read twice, one written as HTML adds nothing, and a picture with words is no part of its own.
+  const doc = readMarkdown('# [![l](a.png)](https://x.example) <a href="y">z</a>\n\n![a](b.png) and more\n\n![broken\n');
+  assert.deepEqual(
+    doc.parts.map((part) => part.kind),
+    ['text'],
+  );
+  assert.equal(doc.anchors.size, 1);
+});
+
+test('a PDF written oddly gives what can be read', () => {
+  const catalog = pdfObject(1, '<< /Type /Catalog /Pages 2 0 R >>') + pdfObject(2, '<< /Kids [3 0 R] >>') + pdfObject(3, '<< /Contents 4 0 R >>');
+  const text = (content: string): string => readPdf(pdfOf(catalog, pdfObject(4, '', content))).text(0);
+  assert.equal(text('BT 0 700 Td (a) Tj 200 0 Td (b) Tj ET'), 'a b');
+  assert.equal(text('BT (x) TJ (c) Tj ET'), 'c');
+  assert.equal(text('BT /a /b Td (d) Tj ET'), 'd');
+  assert.equal(text('BT (e) Tj ET BI /W 1 ID zz'), 'e');
+  assert.equal(readPdf(pdfOf(catalog, '4 0 obj [1] stream\n(f) Tj\nendstream endobj\n')).text(0), '');
+});

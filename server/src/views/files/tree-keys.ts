@@ -5,6 +5,7 @@ import { invertSelection, togglePicked } from '@axiboard/shared/file-selection';
 import { parentRelative, pasteTarget } from '@axiboard/shared/files-tree';
 import type { FileEntry } from '@axiboard/shared/remote/dto-files';
 import type { KeyBinding } from '../../ui/contract';
+import { escapeIsHeld } from '../../ui/hooks';
 import { whoKeys } from '../agents/file-agents';
 import { createEntry, duplicateEntry, pasteClip, renameEntry, trashEntries, type Clip } from './tree-commands';
 import { saveCopies } from './save-copy';
@@ -51,7 +52,13 @@ function moveKeys({ tree }: TreeContext): KeyBinding[] {
           ),
         ),
     },
-    { key: 'escape', run: () => tree.mark(new Set()) },
+    // The Escape that closes a filter leaves the ticks.
+    {
+      key: 'escape',
+      run: () => {
+        if (!escapeIsHeld()) tree.mark(new Set());
+      },
+    },
     { key: 'shift+r', run: tree.listing.reload },
   ];
 }

@@ -187,7 +187,7 @@ test('with no textarea the caret stays at the top of the text as read', async (t
 });
 
 test('a server with no signature, no trigger characters or no completion is not asked for them', async (t) => {
-  for (const capabilities of [{}, { completionProvider: true }, { completionProvider: { triggerCharacters: '.' }, signatureHelpProvider: true }]) {
+  for (const capabilities of [{}, { completionProvider: true }, { completionProvider: { triggerCharacters: '.' }, signatureHelpProvider: true }, { signatureHelpProvider: {} }]) {
     const server = fakeServer({ capabilities });
     const screen = await editing(t, server, { content: CONTENT });
     await atEnd(screen);

@@ -218,3 +218,10 @@ test('without a file, or with one that cannot be read, the view says so', async 
   assert.match(await gone.frame(), /not there any more/);
   await gone.destroy();
 });
+
+test('with no file named, Files is where one is chosen', async () => {
+  const target = { projectId: 'p1', folder: '/w' };
+  const screen = await renderInShell(<EditorView target={target} focused />, createHosts(createFakeLink(), 'files.editor', target), { width: 100 });
+  assert.match(await screen.frame(), /Choose a file in Files\./);
+  await screen.destroy();
+});

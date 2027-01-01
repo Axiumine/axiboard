@@ -5,6 +5,7 @@
 import { fileLanguage, type LanguageName } from '@axiboard/shared/code-languages';
 import { envDiagnostics, type TextProblem } from '@axiboard/shared/env-check';
 import { isRecord } from '@axiboard/shared/is-record';
+import { fieldsOf } from '@axiboard/shared/quota-bars';
 import { JSONC_FILE, jsonProblems } from '@axiboard/shared/json-text';
 import { positionAt } from '@axiboard/shared/text-edits';
 import type { LineSign } from '@opentui/core';
@@ -42,8 +43,7 @@ export const serverProblems = (diagnostics: readonly unknown[]): Problem[] => in
 
 /** Where js-yaml says it stopped. */
 function yamlStop(error: unknown): number {
-  const mark = isRecord(error) ? error['mark'] : undefined;
-  return isRecord(mark) ? Number(mark['position']) : 0;
+  return Number(fieldsOf(fieldsOf(error)['mark'])['position'] ?? 0);
 }
 
 /** YAML's errors: the syntax alone, as the desktop's parser tells them, whatever its tags and keys mean. */

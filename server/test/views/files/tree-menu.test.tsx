@@ -9,7 +9,7 @@ import { noteShown } from '../../../src/views/files/compare';
 import { VIEWS } from '../../../src/views/files/index';
 import { droppedPaths } from '../../../src/views/files/move-in';
 import { openWithChoices } from '../../../src/views/files/open-with';
-import { prefillWhenQuiet } from '../../../src/views/files/tree-chat';
+import { prefillWhenQuiet, runningChats } from '../../../src/views/files/tree-chat';
 import { VIEWS as SEARCH } from '../../../src/views/search/index';
 import { createPreferences } from '../../../src/ui/preferences';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
@@ -407,4 +407,12 @@ test('Find in Folder starts the search in that folder, once', async () => {
   assert.match(await again.frame(), /Include src/);
   const other = await renderView(search, compared({ within: 'lib' }), link, { width: 100 });
   assert.match(await other.frame(), /Include lib/);
+});
+
+test('the running chats come the most recent first, one with no date last', async () => {
+  const link = engine({ sessions: [session('undated', ''), session('dated', '2026-01-02T00:00:00Z')], states: [{ sessionId: 'undated' }, { sessionId: 'dated' }] });
+  assert.deepEqual(
+    (await runningChats(link, 'p1')).map((one) => one.sessionId),
+    ['dated', 'undated'],
+  );
 });

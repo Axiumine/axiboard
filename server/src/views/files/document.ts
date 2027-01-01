@@ -88,7 +88,8 @@ export const EMPTY_VERSION = 'da39a3ee5e6b4b0d3255bfef95601890afd80709';
 function drawnFrom({ base64, previewType }: ProjectFile): Pick<Extract<OpenedDocument, { kind: 'refused' }>, 'picture' | 'document'> {
   if (base64 === undefined) return {};
   if (previewType === 'image') return { picture: base64 };
-  return previewType === 'pdf' || previewType === 'pptx' ? { document: { kind: previewType, base64 } } : {};
+  // Of the types shown this way, what is no picture is a document.
+  return { document: { kind: previewType === 'pptx' ? 'pptx' : 'pdf', base64 } };
 }
 
 /** A file that was read: its text, or what it is when a terminal cannot draw it. */

@@ -39,8 +39,7 @@ export function useHighlight(area: RefObject<TextareaRenderable | null>, path: s
   const over = useRef(extra);
   over.current = extra;
   const paint = useCallback(async () => {
-    const content = area.current?.plainText;
-    if (content === undefined) return;
+    const content = String(area.current?.plainText);
     const captures = await capturesOf(content, name);
     // Written on meanwhile: the next change paints.
     if (area.current && !area.current.isDestroyed && area.current.plainText === content) {

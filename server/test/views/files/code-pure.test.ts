@@ -94,6 +94,12 @@ test('what matches comes first by its start, then by its letters, and a word the
   const [first] = all;
   assert.ok(first);
   assert.deepEqual(matching([{ ...first, from: 5 }], 'ab', 2), []);
+  // Of one rank and one sort text, by their labels.
+  const alike = (label: string): typeof first => ({ ...first, label, filter: label, sort: '1', from: 0 });
+  assert.deepEqual(
+    matching([alike('abd'), alike('abc')], 'ab', 2).map((item) => item.label),
+    ['abc', 'abd'],
+  );
 });
 
 test('taking an item replaces what is typed, with what comes with it above', () => {

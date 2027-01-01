@@ -197,6 +197,11 @@ test('JSON opens as a tree that folds and pages, with repeated keys said', async
   await screen.press('escape');
   assert.match(await screen.frame(), /"list"/);
   await screen.press('escape');
+  // To the text and back, which is remembered.
+  await screen.press('ctrl+t');
+  assert.match(await screen.frame(), /"a":0/);
+  await screen.press('ctrl+t');
+  assert.match(await screen.frame(), /duplicate key/);
   await screen.destroy();
 });
 

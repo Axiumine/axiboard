@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { after, afterEach, test } from 'node:test';
 import { VIEWS } from '../../../src/views/files/index';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
+import { pressKey } from '../../support/keys';
 import { renderView, type Rendered } from '../../support/render-view';
 import { V1, V2 } from '../fixtures';
 import { answer, notice, pause, titleOfDialog, viewOf } from '../screen';
@@ -314,4 +315,40 @@ test('Vim is turned off from the menu, and a computer that refuses says so', asy
   screen.link.answer('set-global-settings', { ok: false, error: 'Not saved' });
   await screen.menu('vim');
   assert.equal(notice(screen), 'Not saved');
+});
+
+test('folding says how many lines each one hides', async () => {
+  const screen = await open('a\n  b', { path: 'a.js' });
+  await screen.menu('fold-all');
+  assert.match(JSON.stringify(screen.hosts.dialogs.asked.get()[0]), /… 1 lines/);
+  await answer(screen, null);
+});
+
+test('delete goes at every cursor, and a key read with the one that drops them goes to the one left', async () => {
+  const screen = await open('ab\ncd');
+  await screen.press('ctrl+alt+down', 'delete');
+  assert.equal(await screen.saved(), 'b\nd');
+  await screen.run(() => {
+    pressKey(screen.setup.mockInput, 'up');
+    pressKey(screen.setup.mockInput, 'x');
+  });
+  assert.doesNotMatch(await screen.frame(), /selections/);
+  assert.equal(await screen.saved(), 'xb\nd');
+});
+
+test('the other cursors are painted over the colours', async () => {
+  const screen = await open('ab\ncd');
+  await pause(screen, 300);
+  const firstLine = (): number | undefined =>
+    screen.setup.captureSpans().lines.find((line) =>
+      line.spans
+        .map((span) => span.text)
+        .join('')
+        .includes('ab'),
+    )?.spans.length;
+  const plain = firstLine();
+  await screen.press('ctrl+alt+down');
+  await pause(screen, 300);
+  assert.match(await screen.frame(), /\(2 selections\)/);
+  assert.notEqual(firstLine(), plain);
 });

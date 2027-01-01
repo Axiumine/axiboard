@@ -59,6 +59,11 @@ test('help, the version, a wrong argument and a terminal that cannot show it sta
   assert.match(wrong.errors.join(''), /Unknown argument: serve/);
   assert.deepEqual(wrong.exits, [2]);
 
+  const flag = program(['--nope']);
+  await run({ ...unused, proc: flag.proc });
+  assert.match(flag.errors.join(''), /Unknown argument: --nope/);
+  assert.deepEqual(flag.exits, [2]);
+
   const dumb = program([], { TERM: 'dumb' });
   await run({ ...unused, proc: dumb.proc });
   assert.match(dumb.errors.join(''), /TERM is "dumb"/);

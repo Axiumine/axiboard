@@ -174,6 +174,8 @@ test('the symbols of code are its declarations and methods, each in the one arou
     '\n',
   );
   assert.deepEqual(named(code, 'TypeScript'), ['class Box', 'method open Box', 'function run', 'function f', 'function Name', 'function go_', 'interface Shape']);
+  // Its type may be a pointer or have parameters of its own.
+  assert.deepEqual(named('char * name() {', 'C++'), ['method name']);
 });
 
 test('headings, keys, rules, tables, stages and shell functions are symbols too', () => {
@@ -200,6 +202,7 @@ test('occurrences are taken one by one, or all', () => {
     { from: 5, to: 7 },
   ]);
   assert.deepEqual(allOccurrences(doc('  ', 1)), []);
+  assert.equal(allOccurrences(doc('ab ab', 0, 2)).length, 2);
   assert.deepEqual(nextOccurrence(doc('ab ab', 0), []), [{ from: 0, to: 2 }]);
   assert.deepEqual(nextOccurrence(doc('  ', 1), []), []);
   const two = nextOccurrence(doc('ab ab', 0, 2), []);

@@ -296,3 +296,12 @@ test('a file with an editor’s tab is listed too, and opens as any file of the 
   await screen.press('return');
   assert.deepEqual(screen.place(), { viewId: 'files.listed-editor', target: { focusOn: { filePath: '/work/harbor/tab.ts', panel: '1' } } });
 });
+
+test('the menu of a file that is gone does not open it', async () => {
+  const screen = await open(engine());
+  await toRow(screen, 'gone');
+  await screen.press('.');
+  const asked = screen.hosts.dialogs.asked.get()[0];
+  assert.equal(asked?.kind === 'pick' && asked.choices.find((choice) => choice.id === 'open')?.disabled, true);
+  await answer(screen, null);
+});

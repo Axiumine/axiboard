@@ -72,7 +72,7 @@ function useAsked(target: ViewTarget, change: (next: (tabs: readonly Tab[]) => r
     const ref = fileOf(target);
     setReady(true);
     if (!ref) return;
-    const { line, column, create, untitled, also, panel } = target.focusOn ?? {};
+    const { line, column, create, untitled, also, panel } = { ...target.focusOn };
     const tab = tabOf(ref, { untitled: untitled === '1' });
     named.add(tab.path);
     // The one named ends in front.

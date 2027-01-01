@@ -4,7 +4,7 @@
 import { useContext } from 'react';
 import type { KeyBinding, Navigation } from '../../ui/contract';
 import { attempt } from '../../ui/attempt';
-import { messageOf, useShell } from '../../ui/hooks';
+import { escapeIsHeld, messageOf, useShell } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
 import { PreferencesContext } from '../../ui/preferences';
 import { whoKeys } from '../agents/file-agents';
@@ -215,6 +215,14 @@ export function listedKeys(commands: Commands, current: ListedRow | undefined): 
     { key: 'shift+r', run: commands.reload },
     commands.who(current),
   ];
-  if (commands.ticked().length) keys.push({ key: 'escape', label: 'clear', run: commands.clear });
+  // The Escape that closes a filter leaves the ticks.
+  if (commands.ticked().length)
+    keys.push({
+      key: 'escape',
+      label: 'clear',
+      run: () => {
+        if (!escapeIsHeld()) commands.clear();
+      },
+    });
   return keys;
 }

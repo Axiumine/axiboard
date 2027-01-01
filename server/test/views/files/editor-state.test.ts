@@ -71,7 +71,7 @@ test('a tab says which file it is, as it was opened', () => {
 });
 
 test('drafts are read as the engine keeps them, whatever it answers', async () => {
-  const link = createFakeLink({}, { computer: { 'draft-get': { filePath: '/w/a', content: 'x', base: '', updatedAt: 'now' }, 'list-drafts': [{ filePath: '/w/a', exists: true }, { filePath: '/w/b', unreachable: true }, { nothing: 1 }] } });
+  const link = createFakeLink({}, { computer: { 'draft-get': { filePath: '/w/a', content: 'x', base: '', updatedAt: 'now' }, 'list-drafts': [{ filePath: '/w/a', exists: true }, { filePath: '/w/b', unreachable: true }, { nothing: 1 }, 3] } });
   assert.deepEqual(await readDraft(link, '/w/a'), { content: 'x', base: '' });
   assert.deepEqual(await listDrafts(link), [
     { filePath: '/w/a', exists: true, unreachable: false },

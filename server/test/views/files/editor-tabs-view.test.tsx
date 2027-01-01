@@ -388,3 +388,26 @@ test('the kept text of a file that is gone is saved by making it again', async (
   assert.equal(link.callsOf('create-project-entry').length, 1);
   assert.deepEqual(screen.kept(), ['/w/a.txt']);
 });
+
+test('closing all with nothing unsaved says so, and the list of open files names one of no folder by its path', async () => {
+  const screen = await open(engine(), at('a.txt'), [{ path: '/n/z.txt', used: 1, pinned: false }]);
+  await screen.menu('close-all');
+  const asked = screen.hosts.dialogs.asked.get()[0];
+  assert.equal(asked?.kind === 'confirm' ? asked.text : '', 'No tab has unsaved changes.');
+  await answer(screen, false);
+  await screen.menu('open-files');
+  assert.match(JSON.stringify(screen.hosts.dialogs.asked.get()[0]), /"detail":"\/n\/z\.txt"/);
+  await answer(screen, null);
+});
+
+test('tabs of files outside the projects come to the front as they were opened', async () => {
+  const link = engine();
+  link.answer('read-listed-file', (path: string) => (path === '/n/u.md' ? gone : text('listed')));
+  const screen = await open(link, { focusOn: { filePath: '/n/a.md', also: '{}' } });
+  await screen.goTo({ focusOn: { filePath: '/n/u.md', untitled: '1' } });
+  const shown = () => screen.hosts.navigation.places.get().top.target.focusOn;
+  await screen.press('ctrl+pageup');
+  assert.deepEqual(shown(), { filePath: '/n/a.md' });
+  await screen.press('ctrl+pagedown');
+  assert.deepEqual(shown(), { filePath: '/n/u.md', untitled: '1' });
+});

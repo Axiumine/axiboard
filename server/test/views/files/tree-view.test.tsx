@@ -53,7 +53,8 @@ test('“New” on the Files tab, as by its key after the prefix, makes a file',
     .find((command) => command.id === 'new');
   await screen.run(() => offered?.run());
   await answer(screen, 'n.txt');
-  assert.deepEqual(link.callsOf('create-project-entry'), [['/work/harbor', '', 'n.txt', 'file']]);
+  // In the folder the cursor is on.
+  assert.deepEqual(link.callsOf('create-project-entry'), [['/work/harbor', 'src', 'n.txt', 'file']]);
   await screen.destroy();
 });
 
@@ -86,6 +87,11 @@ test('Enter on a file opens the editor, and the other keys lead to their views',
 test('ticks: one, all, the others, none', async () => {
   const screen = await open();
   await screen.press('space');
+  assert.match(await screen.frame(), /✓/);
+  // The Escape that closes the filter leaves the tick.
+  await screen.press('/');
+  await screen.type('src');
+  await screen.press('escape');
   assert.match(await screen.frame(), /✓/);
   await screen.press('i');
   assert.ok((await screen.frame()).split('\n').some((line) => line.includes('✓') && line.includes('a.md')));
@@ -150,4 +156,14 @@ test('a project that is gone is said', async () => {
   const empty = await renderView(tree, { projectId: 'p1' }, createFakeLink({ 'get-project-tree': { projects: [PROJECT] }, 'list-project-directory': { ok: true } }));
   assert.match(await empty.frame(), /This folder is empty\./);
   await empty.destroy();
+});
+
+test('a tree that has not the keyboard offers no “New”', async () => {
+  const screen = await renderView(tree, { projectId: 'p1' }, fake(), { focused: false });
+  const ids = screen.hosts.stores.commands.offered
+    .get()
+    .flat()
+    .map((command) => command.id);
+  assert.equal(ids.includes('new'), false);
+  await screen.destroy();
 });

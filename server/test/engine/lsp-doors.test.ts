@@ -65,6 +65,9 @@ test('no server, one that opens after its window ended, and an engine with no cl
     ['lsp-open'],
   );
 
+  const silent = lspDoors(engine(() => null).getHandler);
+  assert.equal(await call(silent.getHandler, 'lsp-open', '/a.ts'), null);
+
   const late = engine(() => ({ sessionId: 's2' }));
   const gone = lspDoors(late.getHandler);
   gone.close();

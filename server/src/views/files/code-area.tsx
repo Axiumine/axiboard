@@ -3,6 +3,7 @@
 // The text of a file to edit: line numbers, syntax colours, and a sign beside each line that differs (use-marks.ts).
 import type { MouseEvent, TextareaRenderable } from '@opentui/core';
 import type { LanguageName } from '@axiboard/shared/code-languages';
+import { useRenderer } from '@opentui/react';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { RIGHT_BUTTON } from '../../ui/mouse';
 import { plainText } from '../../ui/plain-text';
@@ -38,24 +39,31 @@ export interface CodeAreaProps {
 const nothing = (): void => undefined;
 
 /**
- * OpenTUI says nothing when the cursor goes up or down, by a line or by a page: each draw says it for it, so that the
- * status line, the marks, the code help and the place of the tab follow.
+ * OpenTUI says nothing when the cursor goes up or down, by a line or by a page: each frame drawn says it for it, so that
+ * the status line, the marks, the code help and the place of the tab follow.
  */
-function useCursorMoves(area: RefObject<TextareaRenderable | null>): () => void {
+function useCursorMoves(area: RefObject<TextareaRenderable | null>): void {
+  const renderer = useRenderer();
   const seen = useRef(0);
-  return () =>
-    withBox(area.current, (box) => {
-      if (box.cursorOffset === seen.current) return;
-      seen.current = box.cursorOffset;
-      box.editBuffer.emit('cursor-changed');
-    });
+  useEffect(() => {
+    const drawn = (): void =>
+      withBox(area.current, (box) => {
+        if (box.cursorOffset === seen.current) return;
+        seen.current = box.cursorOffset;
+        box.editBuffer.emit('cursor-changed');
+      });
+    renderer.on('frame', drawn);
+    return () => {
+      renderer.off('frame', drawn);
+    };
+  }, [area, renderer]);
 }
 
 export function CodeArea({ area, initial, path, live, marks, onChange, line, column = 0, language, wrap = false, over, onCursor = nothing, onMenu = nothing }: CodeAreaProps): ReactNode {
   const theme = useTheme();
   const style = useSyntaxStyle();
   const highlight = useHighlight(area, path, { language, extra: over });
-  const drawn = useCursorMoves(area);
+  useCursorMoves(area);
   // What is painted over changed: painted again.
   useEffect(() => highlight(), [highlight, over]);
   const press = (event: MouseEvent): void => {
@@ -76,7 +84,6 @@ export function CodeArea({ area, initial, path, live, marks, onChange, line, col
         wrapMode={wrap ? 'word' : 'none'}
         flexGrow={1}
         onMouseDown={press}
-        renderAfter={drawn}
         textColor={theme.text}
         focusedTextColor={theme.text}
         onContentChange={() => {

@@ -25,11 +25,10 @@ wireShell();
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 describe('project flows, TypeScript and React twin against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       const env = await golden.renderReact(React.createElement('div'), { results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true } });
       const world = createWorld(env.document);
       const flows = createProjectFlows(unchecked<FlowsEnv>(world)); // the world's sessions, tasks and tree are looser than the flows' types

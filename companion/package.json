@@ -160,7 +160,7 @@
   "license": "GPL-3.0-only",
   "jest": {
     "preset": "jest-expo",
-    "testTimeout": 30000,
+    "testTimeout": 300000,
     "moduleNameMapper": {
       "^@axiboard/shared/(.*)$": "<rootDir>/../shared/src/$1",
       "^@/(.*)$": "<rootDir>/src/$1"

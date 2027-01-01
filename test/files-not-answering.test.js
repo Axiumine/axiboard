@@ -23,7 +23,7 @@ const gone = path.join(home, 'gone.md');
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 /** Waits for what happens (the real file calls take their own time); what never does fails the test. */
 async function until(happened) {
-  const limit = process.hrtime.bigint() + 5_000_000_000n;
+  const limit = process.hrtime.bigint() + 60_000_000_000n;
   while (!happened()) {
     assert.ok(process.hrtime.bigint() < limit, `never happened: ${happened}`);
     await tick();

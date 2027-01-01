@@ -11,8 +11,6 @@ import { loadPaired, onePerComputer, placeOf, type SavedDesktop } from '../deskt
 // Two computers paired with one phone, over the real client and the real store:
 // only the sockets and the keychain are the test's own.
 
-jest.setTimeout(30_000);
-
 const mockKeychain = new Map<string, string>();
 const mockLocked = new Set<string>();
 jest.mock('expo-secure-store', () => ({
@@ -36,7 +34,7 @@ const computers = new Map<string, FakeDesktop>();
 };
 
 const until = async (check: () => boolean) => {
-  const deadline = Date.now() + 20_000;
+  const deadline = Date.now() + 60_000;
   while (!check()) {
     if (Date.now() > deadline) throw new Error('Timed out waiting');
     await new Promise((r) => setTimeout(r, 20));

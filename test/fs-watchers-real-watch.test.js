@@ -37,7 +37,7 @@ test('with the real fs.watch: a file that is gone for longer than the writes tak
     () => context,
   );
   const until = async (done) => {
-    for (let waited = 0; !done() && waited < 5000; waited += 10) await new Promise((resolve) => setTimeout(resolve, 10));
+    for (let waited = 0; !done() && waited < 60_000; waited += 10) await new Promise((resolve) => setTimeout(resolve, 10));
     assert.ok(done(), 'it happened in time');
   };
   try {

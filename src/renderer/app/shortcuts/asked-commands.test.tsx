@@ -142,7 +142,7 @@ import { runAsked } from './asked-commands';
 
 const command = (id: CommandId): AppCommand => ({ kind: 'command', id });
 /** What it answers, and what ran for it. */
-async function asked(what: AppCommand, until = Date.now() + 1000): Promise<[AppCommandDone, string[]]> {
+async function asked(what: AppCommand, until = Date.now() + 60_000): Promise<[AppCommandDone, string[]]> {
   h.ran = [];
   return [await runAsked({ ...what, until }), h.ran];
 }

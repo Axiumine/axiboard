@@ -32,7 +32,6 @@ wireShell();
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r20a/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 afterEach(() => {
   Reflect.deleteProperty(globalThis, 'ICONS');
@@ -110,12 +109,12 @@ async function runTwin(name: string, scenario: Scenario | { results?: Record<str
 
 describe('project helpers, TypeScript twin against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, () => runTwin(name, scenario, 'helpers'));
+    test(name, { skip }, () => runTwin(name, scenario, 'helpers'));
   }
 });
 
 describe('session launches, TypeScript twin against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(LAUNCH_SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, () => runTwin(name, scenario, 'launches'));
+    test(name, { skip }, () => runTwin(name, scenario, 'launches'));
   }
 });

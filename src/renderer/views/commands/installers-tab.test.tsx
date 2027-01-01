@@ -192,7 +192,7 @@ test('a plain terminal has no agent to ask: the prompt is copied, or the chosen 
   await user.click(button('Copy prompt'));
   expect(api.writeClipboard).toHaveBeenCalledWith(expect.stringContaining('Install superpowers for the coding agent of this session (Claude Code).\n\nLink:'));
   expect(button('Copied')).toBeInTheDocument();
-  await waitFor(() => button('Copy prompt'), { timeout: 3000 });
+  await waitFor(() => button('Copy prompt'));
   await user.click(screen.getByRole('button', { name: 'Codex' }));
   await user.click(screen.getByRole('tab', { name: 'Installers' }));
   await user.click(button('Run in background'));

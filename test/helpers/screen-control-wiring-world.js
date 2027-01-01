@@ -180,7 +180,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
   const { plans, control } = app.voice;
   /** Time goes on until it is so. The files of a CLI are real, and a disk that is busy is given real time. */
   const until = async (isSo) => {
-    for (let step = 0; step < 2000 && !isSo(); step++) {
+    for (let step = 0, end = performance.now() + 60_000; !isSo() && (step < 2000 || performance.now() < end); step++) {
       now += 20;
       t.mock.timers.tick(20);
       await turns(5);

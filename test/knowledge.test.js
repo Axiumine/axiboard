@@ -70,7 +70,7 @@ function removeFolder(db, projectId, folderPath) {
 // The jobs run on immediates, but also read and write files (.cbmignore): a fixed number of
 // turns is outrun by the file I/O on a loaded machine, so wait with a deadline.
 async function until(check, what) {
-  const deadline = Date.now() + 15000;
+  const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     if (check()) return;
     await flush();

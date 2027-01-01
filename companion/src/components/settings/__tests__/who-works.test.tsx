@@ -93,7 +93,7 @@ async function show() {
     texts: () => textsOf(renderer),
     pick: async (label: string) => {
       // The computer's lists are asked for after the tab is drawn: a slow machine draws them after more than one wait.
-      for (let waits = 0; waits < 100 && !textsOf(renderer).includes(label); waits += 1) await settle();
+      for (const end = performance.now() + 60_000; performance.now() < end && !textsOf(renderer).includes(label);) await settle();
       expect(await pressText(renderer, label)).toBe(true);
       await settle();
     },

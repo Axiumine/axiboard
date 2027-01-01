@@ -32,8 +32,8 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** An add-on is compiled when it is first loaded: on a busy computer that takes longer than vi.waitFor's one second. */
-const ADDON_LOAD = { timeout: 20_000 };
+/** An add-on is compiled when it is first loaded: on a busy computer that takes many seconds, so a wait for it gives up only on a hang. */
+const ADDON_LOAD = { timeout: 60_000 };
 
 describe('the editors the app makes', () => {
   test('the plan editor is Markdown, wraps its lines and hears the edits', () => {

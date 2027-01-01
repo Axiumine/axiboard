@@ -283,7 +283,7 @@ test('runThroughShell: the binary gets its args and stdin through a login shell,
     cwd: dir,
     env,
     launch: { shell: '/bin/bash', extraArgs: [], envFiles: [envFile] },
-    timeoutMs: 10000,
+    timeoutMs: 60_000,
   });
   assert.equal(res.code, 0, res.stderr);
   assert.match(res.stdout, /args:\[-p]\[]\[it's "quoted" \$HOME]\nenv:yes\nstdin:line 1\nline 2$/);

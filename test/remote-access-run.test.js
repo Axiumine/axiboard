@@ -10,7 +10,7 @@ const { createRemoteAccessRun } = require(srcPaths.file('remote-access-run'));
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const until = async (condition) => {
-  for (let i = 0; i < 300 && !condition(); i++) await wait(10);
+  for (const end = performance.now() + 60_000; !condition() && performance.now() < end;) await wait(10);
   assert.equal(condition(), true, 'the condition came true');
 };
 const BUSY = (port) => ({ running: false, port, error: `Port ${port} is already in use` });

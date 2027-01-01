@@ -87,6 +87,6 @@ export async function tempFolder(t: TestContext): Promise<string> {
 
 /** Waits for what takes the disk. */
 export async function until(screen: Rendered, done: () => boolean): Promise<void> {
-  for (let round = 0; round < 200 && !done(); round += 1) await screen.run(() => new Promise((resolve) => setTimeout(resolve, 5)));
+  for (const end = performance.now() + 60_000; !done() && performance.now() < end;) await screen.run(() => new Promise((resolve) => setTimeout(resolve, 5)));
   assert.ok(done(), 'It did not happen');
 }

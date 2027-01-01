@@ -24,7 +24,6 @@ vi.mock('../projects/helpers-island', async (actual) => (await import('../../../
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r14/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 
 const ROOT = '/home/user/demo-shop';
@@ -163,7 +162,7 @@ export async function scenario(view: View, log: unknown[][], name: string) {
 const HTML = '<!doctype html><html><body><div id="project-viewer"><div id="ws-body"></div></div></body></html>';
 const reactEntry = path.join(import.meta.dirname, 'EnvTab.tsx');
 for (const name of ['typical', 'failing'] as const) {
-  test(`env tab React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+  test(`env tab React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry) }, async () => {
     const log: unknown[][] = [];
     const { renderEnv } = await import('../../../../testing/page-names/views/project-env/EnvTab');
     const react: View & { unmount(): Promise<void> } = await renderEnv(golden, { page: 'index', html: HTML, results: scenarios()[name], time: NOW, globals: envGlobals(log) });

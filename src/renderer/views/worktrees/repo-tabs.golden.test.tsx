@@ -362,7 +362,7 @@ describe('RepoTabs calls the handlers like gitWireRepoTabs', () => {
         }
       }
       expect(withCalls).toBeGreaterThan(0);
-    }, 120_000);
+    });
   }
 
   test('a name click passes the repository of that tab; a checkbox click does not reach the parent', () => {

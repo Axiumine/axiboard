@@ -28,7 +28,6 @@ import { legacyOrClassic, runInPage } from '../../../../../testing/actions-class
 const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r8/__goldens__');
 const LEGACY = path.join(import.meta.dirname, '../../../legacy');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 /** The scripts of the page the tab leans on at call time, as index.html loads them; the Pull Requests view's repositories and notice helpers are tab.ts's (installed per page). */
 const HOST_SCRIPTS = ['session-config.js', 'utils.js'];
@@ -36,7 +35,7 @@ const HOST_SCRIPTS = ['session-config.js', 'utils.js'];
 const PAGE = '<!doctype html><html><head></head><body><div id="git-workspace-view" class="git-workspace-view git-tab-body act-tab-body"></div></body></html>';
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`actions tab React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
+  test(`actions tab React equals legacy: ${name}`, { skip }, async () => {
     resetActionsTabState();
     pageDeps.prSavedRemote = (_projectId, repoPath) => scenario.savedRemotes?.[repoPath] ?? null;
     const menus: unknown[] = [];

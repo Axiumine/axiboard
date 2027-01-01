@@ -320,5 +320,5 @@ function scenarios(name) {
   });
 }
 
-describe('the native engine', { timeout: 300000 }, () => scenarios('native'));
-describe('git-mq', { skip: skipped, timeout: 300000 }, () => scenarios('git-mq'));
+describe('the native engine', () => scenarios('native'));
+describe('git-mq', { skip: skipped }, () => scenarios('git-mq'));

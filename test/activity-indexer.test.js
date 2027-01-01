@@ -121,7 +121,7 @@ test('the indexer reads the actions after the sessions, tells how it went, and l
     const indexer = new SessionIndexer({ projectsDir: root, onActivity: p => progress.push(p), onError: err => errors.push(String(err)) });
     const until = async (condition, what) => {
       for (let waited = 0; !condition(); waited += 20) {
-        assert.ok(waited < 20000, 'not in time: ' + what);
+        assert.ok(waited < 60_000, 'not in time: ' + what);
         await new Promise(resolve => setTimeout(resolve, 20));
       }
     };

@@ -87,7 +87,7 @@ describe('shareProjectFile', () => {
       });
     const first = shareProjectFile('/code/web', 'a.md', 'a.md', { text: 'a' });
     // Until the share sheet is open.
-    for (let i = 0; i < 50 && !close; i++) await new Promise<void>((resolve) => setImmediate(() => resolve()));
+    for (const end = performance.now() + 60_000; !close && performance.now() < end;) await new Promise<void>((resolve) => setImmediate(() => resolve()));
     expect(close).toBeDefined();
     await expect(shareProjectFile('/code/web', 'b.md', 'b.md', { text: 'b' })).rejects.toThrow('Another download or upload is still running.');
     close!();

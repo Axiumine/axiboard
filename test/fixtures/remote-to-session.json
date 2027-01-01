@@ -26,6 +26,7 @@
   "get-branch-report",
   "get-command-catalog",
   "get-continue-at",
+  "get-session-agents",
   "get-session-changes",
   "get-session-last-message",
   "get-session-previews",

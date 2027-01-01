@@ -19,7 +19,7 @@ const all = [clear, compact, review, mcp, flag, cliCmd, key];
 test('the tabs table is exported, and an entry without a known kind is a command', () => {
   assert.deepEqual(
     M.TABS.map((t) => t.id),
-    ['commands', 'custom', 'mcp', 'cli', 'shortcuts'],
+    ['commands', 'custom', 'agents', 'mcp', 'cli', 'shortcuts'],
   );
   assert.equal(M.tabOf(undefined), 'commands');
   assert.equal(M.tabOf({ kind: 'odd' }), 'commands');

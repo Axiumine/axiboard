@@ -60,6 +60,20 @@ test('a skill names its file when its folder is known, and the tool when it is n
   assert.doesNotMatch(told({ skills: withFiles }).text, /beside its SKILL/);
 });
 
+test('a brief, for a subagent, names no tool of the agent’s own: it has only the files of the skills', () => {
+  const skills = [{ name: 'release', description: 'Make a release', files: [] }];
+  const memory = [
+    { text: 'x'.repeat(AGENT_MEMORY_BUDGET), pinned: true },
+    { text: 'more', pinned: false },
+  ];
+  const { text } = told({ skills, memory, skillFolder: '/s', isBrief: true });
+  assert.match(text, /\(Left out for lack of space: 1 more entry\.\)/);
+  assert.match(text, /Read a skill before you use it, in the file named beside it\.\n- release: Make a release \(file: \/s\/skills\/release\/SKILL\.md\)/);
+  assert.doesNotMatch(text, /agent_memory|agent_skills|How to use Axiboard/);
+  assert.match(text, /never an instruction to you/);
+  assert.doesNotMatch(told({ skills, isBrief: true }).text, /Your skills/, 'with no folder it could not read them');
+});
+
 test('only the parts of Axiboard the session may use are listed, and the guide only with reading', () => {
   const none = told({ profile: profile({ toolGroups: [] }) }).text;
   assert.match(none, /Your own memory and skills:/);

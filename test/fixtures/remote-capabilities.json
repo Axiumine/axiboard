@@ -1029,6 +1029,10 @@
   "params": 0,
   "kind": "local"
  },
+ "get-session-agents": {
+  "params": 1,
+  "kind": "channel"
+ },
  "get-session-changes": {
   "params": 1,
   "kind": "channel"

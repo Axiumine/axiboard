@@ -76,7 +76,7 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 export const WINDOW_SCENARIOS: Record<string, { url: string; results: Results }> = {
   agent: {
     url: 'http://localhost/commands.html?session=s1&runtime=claude&title=Fix%20the%20cart',
-    results: { getCommandCatalogClis: ok(['claude', 'codex']), getCommandCatalog: ok(agentCatalog), writeClipboard: ok(undefined) },
+    results: { getCommandCatalogClis: ok(['claude', 'codex']), getCommandCatalog: ok(agentCatalog), getSessionAgents: ok([]), writeClipboard: ok(undefined) },
   },
   terminal: {
     url: 'http://localhost/commands.html?session=t1&type=terminal&title=Shell&cli=codex',
@@ -88,7 +88,7 @@ export const WINDOW_SCENARIOS: Record<string, { url: string; results: Results }>
   },
   none: {
     url: 'http://localhost/commands.html?session=s9&runtime=codex',
-    results: { getCommandCatalogClis: ok(['codex']), getCommandCatalog: ok(null) },
+    results: { getCommandCatalogClis: ok(['codex']), getCommandCatalog: ok(null), getSessionAgents: ok([]) },
   },
   unsupported: {
     url: 'http://localhost/commands.html?session=s9&runtime=opencode',
@@ -314,7 +314,7 @@ export async function mainScenario(view: View, log: unknown[][]) {
   return out;
 }
 
-const MAIN_RESULTS = { getCommandCatalogClis: ok(['claude']), getCommandCatalog: ok(agentCatalog) };
+const MAIN_RESULTS = { getCommandCatalogClis: ok(['claude']), getCommandCatalog: ok(agentCatalog), getSessionAgents: ok([]) };
 // R21: the drop zone over the sidebar was markup of index.html; the islands render it now (testing/r21-islands-classic.js).
 const { r21InstallDropZone } = unchecked<{ r21InstallDropZone(win: { eval(code: string): unknown }): unknown }>(load('../../../../testing/r21-islands-classic.js'));
 const indexIslands = (env: { window: { eval(code: string): unknown } }) => r21InstallDropZone(env.window);

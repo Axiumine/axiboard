@@ -5,6 +5,7 @@
 // Run: npx vitest run src/renderer/views/chat/ChatComposer.suggestions.test.tsx
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { MentionAgent } from '../../../../shared/src/agent-mentions';
 import type { CommandCatalog, CommandDoc } from '../../../../shared/src/command-catalog-model';
 import { sessionMap } from '../../app/shell/state';
 import { partly } from '../../../../testing/stand-in';
@@ -21,8 +22,7 @@ const api = {
     settingsChanged.push(callback);
   }),
   getCommandCatalog: vi.fn<(sessionId: string, options: { runtime: string }) => Promise<CommandCatalog | null>>(),
-  getEffectiveSettings: vi.fn<(folder: string) => Promise<Record<string, unknown>>>(),
-  getAgentProfiles: vi.fn<() => Promise<Record<string, unknown>[]>>(),
+  getSessionAgents: vi.fn<(sessionId: string) => Promise<MentionAgent[]>>(),
 };
 
 const command = (name: string, extra: Partial<CommandDoc> = {}): CommandDoc => ({
@@ -239,16 +239,22 @@ describe('nothing to suggest', () => {
 });
 
 describe('naming an agent with @', () => {
-  const agent = (slug: string, extra: Record<string, unknown> = {}) => ({ slug, name: slug, role: `${slug} role`, status: 'active', approved: true, callable: true, ...extra });
-  const rows = [agent('reviewer'), agent('retired', { status: 'archived' }), agent('unapproved', { approved: false }), agent('private', { callable: false })];
+  const rows: MentionAgent[] = [
+    { slug: 'reviewer', name: 'Reviewer', role: 'reads diffs' },
+    { slug: 'ui-designer', name: 'UI designer', role: 'draws screens', area: 'Design' },
+  ];
 
   beforeEach(() => {
-    api.getEffectiveSettings.mockResolvedValue({ agentSessions: true });
-    api.getAgentProfiles.mockResolvedValue(rows);
+    api.getSessionAgents.mockResolvedValue(rows);
   });
 
-  test('offers only the agents a session may call, completes the one picked, and the message asks for it', async () => {
+  test('offers the agents the session may call by any word of their name, completes the one picked, and the message says what it is', async () => {
     await show();
+    await type('ask @');
+    expect(api.getSessionAgents).toHaveBeenCalledWith('s1');
+    expect(options()).toEqual(['@reviewer', '@ui-designer']);
+    await type('ask @des');
+    expect(options()).toEqual(['@ui-designer']);
     await type('ask @r');
     expect(options()).toEqual(['@reviewer']);
     press('Enter');
@@ -258,15 +264,15 @@ describe('naming an agent with @', () => {
     await act(async () => {});
     const typed = api.sendInput.mock.calls.map(([, data]) => data).join('');
     expect(typed).toContain('ask @reviewer to look');
-    expect(typed).toContain('Ask the Axiboard agent "reviewer" with the ask_agent tool');
+    expect(typed).toContain('(Axiboard agent "reviewer": start_session with "agent" for work on files, agent_brief for short work of a subagent, ask_agent for a question.');
   });
 
-  test("offers none while Axiboard's tools are off in the folder, and a path is not a name", async () => {
-    api.getEffectiveSettings.mockResolvedValue({ agentSessions: false });
+  test('offers none to a session that may call none, and a path is not a name', async () => {
+    api.getSessionAgents.mockResolvedValue([]);
     await show();
     await type('@r');
     expect(list()).toBeNull();
-    expect(api.getAgentProfiles).not.toHaveBeenCalled();
+    api.getSessionAgents.mockResolvedValue(rows);
     await type('@src/x');
     expect(list()).toBeNull();
   });
@@ -280,7 +286,7 @@ describe('naming an agent with @', () => {
 
   test('a list that cannot be read is logged, and the box keeps working', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
-    api.getAgentProfiles.mockRejectedValue(new Error('closed'));
+    api.getSessionAgents.mockRejectedValue(new Error('closed'));
     await show();
     await type('@r');
     expect(logged).toHaveBeenCalledWith('Could not read the agents:', expect.any(Error));
@@ -289,8 +295,8 @@ describe('naming an agent with @', () => {
   });
 
   test('an answer that comes after the box is gone changes nothing', async () => {
-    let answer: (value: Record<string, unknown>[]) => void = () => {};
-    api.getAgentProfiles.mockReturnValue(
+    let answer: (value: MentionAgent[]) => void = () => {};
+    api.getSessionAgents.mockReturnValue(
       new Promise((resolve) => {
         answer = resolve;
       }),

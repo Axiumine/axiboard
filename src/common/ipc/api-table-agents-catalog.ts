@@ -4,6 +4,7 @@
 // Their handlers are in src/main/agents/catalog-ipc.ts, their types in agents-catalog-api.d.ts.
 
 export const AGENTS_CATALOG_TABLE = {
+  getSessionAgents: { kind: 'invoke', channel: 'get-session-agents', args: ['sessionId'] },
   getAgentCatalog: { kind: 'invoke', channel: 'get-agent-catalog', args: [] },
   getCatalogAgent: { kind: 'invoke', channel: 'get-catalog-agent', args: ['id'] },
   getCatalogSkill: { kind: 'invoke', channel: 'get-catalog-skill', args: ['name'] },

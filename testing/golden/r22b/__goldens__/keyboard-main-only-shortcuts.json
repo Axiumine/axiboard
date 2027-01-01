@@ -339,6 +339,12 @@
               "runtime": "codex"
             }
           ]
+        },
+        {
+          "method": "getSessionAgents",
+          "args": [
+            "b1"
+          ]
         }
       ],
       "terminal": [],
@@ -630,6 +636,12 @@
             {
               "runtime": "codex"
             }
+          ]
+        },
+        {
+          "method": "getSessionAgents",
+          "args": [
+            "b1"
           ]
         }
       ],

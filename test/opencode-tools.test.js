@@ -107,8 +107,41 @@ test('at the launch the id is tracked at once, before any re-key, and the prepar
   assert.deepEqual(session.opencode.folders, [APP]);
   assert.deepEqual(host.callerOf({ 'ai.opencode/sessionID': 'ses_new' }, APP), { ok: true, callerId: 'temp-1' });
   assert.deepEqual(host.callerOf({ 'ai.opencode/sessionID': 'ses_child' }, APP), { ok: false, error: 'This session was not started by Axiboard, so it cannot use these tools.' });
-  assert.equal(link.instructions(APP), `${INSTRUCTIONS}\n- In OpenCode's Code Mode, these tools are under tools.${host.name}; otherwise their names start with ${host.name}_.`);
+  assert.equal(await link.instructions(APP), `${INSTRUCTIONS}\n- In OpenCode's Code Mode, these tools are under tools.${host.name}; otherwise their names start with ${host.name}_.`);
   assert.equal(session.pty.labels.opencodeState, '/Users/demo/.local/state', 'herdr-core keeps where the service is');
+});
+
+test('what the core says to the session besides goes with the text, for the id the session has by then', async (t) => {
+  const made = makeTools(t, { moreInstructions: async (id) => `- Told to ${id}.` });
+  launch(made);
+  const link = made.prepared[0].deps.connect('/Users/demo/.local/state');
+  link.attach(APP);
+  const text = await link.instructions(APP);
+  assert.ok(text.startsWith(`${INSTRUCTIONS}\n- Told to temp-1.\n- In OpenCode's Code Mode`), text);
+  // The script never wrote it: the re-key does, with the id OpenCode gave.
+  const late = makeTools(t, { moreInstructions: async (id) => `- Told to ${id}.` });
+  const { session } = launch(late, { shell: '/opt/none/fish' });
+  await settle();
+  late.sessions.delete('temp-1');
+  late.sessions.set('ses_new', Object.assign(session, { realSessionId: 'ses_new', pendingLaunch: null }));
+  late.tools.rekey('temp-1', 'ses_new');
+  await settle();
+  const written = late.record.filter((step) => step[0] === 'PUT').map((step) => step[3]);
+  assert.equal(written.length, 1);
+  assert.match(written[0], /- Told to ses_new\./);
+});
+
+test('a session starts with the plain text when what the core says besides cannot be read', async (t) => {
+  const made = makeTools(t, {
+    moreInstructions: async () => {
+      throw new Error('the database is closed');
+    },
+  });
+  launch(made);
+  const link = made.prepared[0].deps.connect('/Users/demo/.local/state');
+  link.attach(APP);
+  assert.ok((await link.instructions(APP)).startsWith(`${INSTRUCTIONS}\n- In OpenCode's Code Mode`));
+  assert.ok(made.log.lines.some((line) => line.includes('could not read what else a session is told')));
 });
 
 test('a launch whose preparation failed still connects its folder: the tools arrive at a later step', async (t) => {

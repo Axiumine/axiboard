@@ -102,10 +102,11 @@ export interface OpencodeToolsOptions {
   hasRegistration?: (stateHome: string) => boolean;
   hasGraph?: (folder: string) => boolean;
   hadAgent?: (openCodeId: string) => boolean;
+  moreInstructions?: (key: string) => Promise<string>;
 }
 
 /** One run of the tools: the options with their defaults, and what the app holds meanwhile. */
-export type ToolsContext = Required<OpencodeToolsOptions> & {
+export type ToolsContext = Required<Omit<OpencodeToolsOptions, 'moreInstructions'>> & {
   name: string;
   launchDir: string;
   defaultStateHome: string;
@@ -120,7 +121,8 @@ export type ToolsContext = Required<OpencodeToolsOptions> & {
   /** What opencode-tools.ts says and waits, for its parts. */
   needVersion: string;
   stopDeadlineMs: number;
-  instructionsFor: (name: string) => string;
+  /** The text a session gets with the tools, which are under `name` in its folder; the app's own name when it has none. */
+  textFor: (own: OpencodeOwn, name: string | null | undefined) => Promise<string>;
   caller: ReturnType<typeof createOpencodeCaller>;
 };
 

@@ -29,6 +29,7 @@ import { listeningPort } from './listening-port';
 import type { ControlTokens } from './session-control-tokens';
 import type { CallOutcome, SessionControl } from './session-control';
 import { ImageAnswer, imageResult, textResult, type ToolResult } from './tool-image';
+import { answerResources, resourceCapability } from './session-control-resources';
 import { INSTRUCTIONS } from './session-control-tools';
 import type { Asker } from './merge-queue/session-bridge';
 import type { Logger, RpcAnswer, RpcContext, RpcControl, RpcError, RpcMessage } from './session-control-mcp-types';
@@ -113,7 +114,7 @@ export function createRpcHandler({ control, log, appVersion }: { control: RpcCon
 
   async function initialize(params: unknown, context: RpcContext) {
     const asked = PROTOCOL_VERSIONS.find((version) => version === fieldsOf(params).protocolVersion);
-    return { protocolVersion: asked ?? PROTOCOL_VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'axiboard', version: appVersion }, instructions: await instructionsOf(control, () => askerOf(context)) };
+    return { protocolVersion: asked ?? PROTOCOL_VERSIONS[0], capabilities: { tools: {}, ...resourceCapability(control) }, serverInfo: { name: 'axiboard', version: appVersion }, instructions: await instructionsOf(control, () => askerOf(context)) };
   }
 
   /** A request's { result } or { error }. */
@@ -127,6 +128,10 @@ export function createRpcHandler({ control, log, appVersion }: { control: RpcCon
         return { result: { tools: control.toolsFor ? await control.toolsFor(await askerOf(context)) : control.tools() } };
       case 'tools/call':
         return isToolCall(params) ? { result: await callTool(params, context) } : { error: INVALID_PARAMS };
+      case 'resources/list':
+      case 'resources/templates/list':
+      case 'resources/read':
+        return answerResources(control, { method, params }, () => askerOf(context));
       default:
         return { error: METHOD_NOT_FOUND };
     }

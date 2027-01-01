@@ -47,8 +47,6 @@ function filesUnder(dir: string, under = ''): SkillText[] {
 
 const rowOf = ({ id, name, role, area, icon, color, skills }: CatalogAgentRow): CatalogAgentRow => ({ id, name, role, area, icon, color, skills });
 
-const wordsIn = (text: string): string[] => text.toLowerCase().split(/\s+/).filter(Boolean);
-
 export class AgentCatalog {
   readonly #folder: string;
   #read: CatalogFile | null = null;
@@ -120,18 +118,6 @@ export class AgentCatalog {
     const found = this.skill(name).words.files.find((one) => one.path === file);
     if (!found) throw new Refusal('This skill has no such file.');
     return found.text;
-  }
-
-  /** The agents that have every word of `query` in their name, role or area. */
-  search(query: string, most: number): CatalogAgentRow[] {
-    const words = wordsIn(query);
-    const { areas, agents } = this.#file();
-    const nameOf = new Map(areas.map((area) => [area.id, area.name]));
-    const matches = ({ id, name, role, area }: CatalogAgentRow): boolean => {
-      const text = `${id} ${name} ${role} ${nameOf.get(area) ?? ''}`.toLowerCase();
-      return words.every((word) => text.includes(word));
-    };
-    return agents.filter(matches).slice(0, most).map(rowOf);
   }
 
   #shown(name: string): CatalogSkill {

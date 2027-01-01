@@ -851,6 +851,7 @@ contextBridge.exposeInMainWorld('api', {
   pickAgentImport: (kind) => ipcRenderer.invoke('pick-agent-import', kind),
   readImportableSubagent: (path) => ipcRenderer.invoke('read-importable-subagent', path),
   importAgent: (token, asItWas) => ipcRenderer.invoke('import-agent', token, asItWas),
+  getSessionAgents: (sessionId) => ipcRenderer.invoke('get-session-agents', sessionId),
   getAgentCatalog: () => ipcRenderer.invoke('get-agent-catalog'),
   getCatalogAgent: (id) => ipcRenderer.invoke('get-catalog-agent', id),
   getCatalogSkill: (name) => ipcRenderer.invoke('get-catalog-skill', name),

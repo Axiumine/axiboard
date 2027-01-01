@@ -4,7 +4,8 @@
 // added to a message that names one. Paths and addresses are never a mention.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const M = require('../shared/src/command-catalog-model.ts');
+const M = require('../shared/src/agent-mentions.ts');
+const { canRun, insertionFor, tabsFor, usageText } = require('../shared/src/command-catalog-model.ts');
 
 const agents = [
   { slug: 'reviewer', name: 'Reviewer', role: 'Reads diffs' },
@@ -18,14 +19,51 @@ test('a mention is what follows an @ at the end, at the start or after a space',
   for (const text of ['', 'mail a@b', '@src/x', '@a.md', '@rev ', 'none', undefined]) assert.equal(M.typedMention(text), null, String(text));
 });
 
-test('the agents whose slug or name starts with it are offered, named by their role', () => {
-  assert.deepEqual(M.mentionSuggestions(agents, 'ask @re', 'claude'), [{ id: 'axiboard-agent:reviewer', cli: 'claude', kind: 'custom', command: '@reviewer', name: 'reviewer', description: 'Axiboard agent: Reads diffs', source: 'config' }]);
+const entry = (slug, description, group = 'Your agents') => ({ id: `axiboard-agent:${slug}`, cli: 'claude', kind: 'agent', command: `@${slug}`, name: slug, description, source: 'axiboard', group, inputArgs: '<task>', argsRequired: true });
+
+test('the agents with a word that starts with it are offered, said by their role', () => {
+  assert.deepEqual(M.mentionSuggestions(agents, 'ask @re', 'claude'), [entry('reviewer', 'Reads diffs')]);
   assert.deepEqual(
-    M.mentionSuggestions(agents, '@TEST', 'codex').map((entry) => [entry.command, entry.description]),
-    [['@qa', 'Axiboard agent: Tester Q']],
+    M.mentionSuggestions(agents, '@TEST', 'codex').map(({ cli, command, description }) => [cli, command, description]),
+    [['codex', '@qa', 'Tester Q']],
   );
   assert.equal(M.mentionSuggestions(agents, '@', 'claude').length, 2);
+  assert.deepEqual(M.mentionSuggestions(agents, '@eader', 'claude'), []);
   assert.deepEqual(M.mentionSuggestions(agents, 'see @src/a', 'claude'), []);
+});
+
+test('those whose name starts with it come before those with another word that does', () => {
+  const ready = [
+    { slug: 'ui-designer', name: 'UI designer', role: 'Draws', area: 'Design' },
+    { slug: 'design-lead', name: 'Lead', role: 'Leads', area: 'Design' },
+  ];
+  assert.deepEqual(
+    M.mentionSuggestions(ready, '@des', 'claude').map(({ name, group }) => [name, group]),
+    [
+      ['design-lead', 'Design'],
+      ['ui-designer', 'Design'],
+    ],
+  );
+});
+
+test('an entry of an agent is told from the CLI’s own', () => {
+  assert.equal(M.isMentionEntry(entry('qa', '')), true);
+  assert.equal(M.isMentionEntry({ id: 'claude:custom:qa' }), false);
+});
+
+test('in the palette the agents have a tab of their own: one is inserted, never run without its task', () => {
+  const catalog = { cli: 'claude', target: 'agent', version: {}, docs: { origin: 'bundled' }, entries: [{ id: 'claude:slash:exit', cli: 'claude', kind: 'slash', command: '/exit', name: 'exit', description: '', source: 'cli-source' }] };
+  const shown = M.withAgentEntries(catalog, agents);
+  assert.deepEqual(
+    tabsFor(shown).map(({ label }) => label),
+    ['Commands', 'Agents'],
+  );
+  const [, reviewer] = shown.entries;
+  assert.deepEqual(insertionFor(reviewer), { mode: 'insert', text: '@reviewer ' });
+  assert.deepEqual(canRun(reviewer), { ok: false, reason: 'Needs <task>: insert it and add the rest.' });
+  assert.equal(M.withAgentEntries(catalog, []), catalog);
+  const shell = { ...catalog, target: 'terminal' };
+  assert.equal(M.withAgentEntries(shell, agents), shell, 'a plain terminal names nobody');
 });
 
 test('picking one completes what was typed, with a space, and nothing of the command is read as a pattern', () => {
@@ -33,8 +71,10 @@ test('picking one completes what was typed, with a space, and nothing of the com
   assert.equal(M.applyMention('@', '@q$&'), '@q$& ');
 });
 
-test('a message that names agents asks the CLI to call them, each once', () => {
-  assert.equal(M.withAgentRequests('@Reviewer and (@qa, then @reviewer.', ['reviewer', 'qa']), '@Reviewer and (@qa, then @reviewer.\n(Ask the Axiboard agent "reviewer" and "qa" with the ask_agent tool, passing what it needs to answer.)');
+test('a message that names agents tells the CLI what they are and how each works, each once', () => {
+  const how = 'start_session with "agent" for work on files, agent_brief for short work of a subagent, ask_agent for a question. Pass all that is needed.)';
+  assert.equal(M.withAgentRequests('@Reviewer and (@qa, then @reviewer.', ['reviewer', 'qa']), `@Reviewer and (@qa, then @reviewer.\n(Axiboard agents "reviewer" and "qa": ${how}`);
+  assert.equal(M.withAgentRequests('@qa look', ['reviewer', 'qa']), `@qa look\n(Axiboard agent "qa": ${how}`);
 });
 
 test('a path, an address, another name or an unknown agent asks for nobody', () => {
@@ -43,10 +83,10 @@ test('a path, an address, another name or an unknown agent asks for nobody', () 
 
 test("the line of a user's own skill says how often it was used and when last", () => {
   const now = 10 * 24 * 3_600_000;
-  const ago = (ms) => M.usageText({ count: 2, lastUsedAt: now - ms }, now);
-  assert.equal(M.usageText(undefined, now), 'Not tracked');
-  assert.equal(M.usageText({ count: 0 }, now), 'Not used');
-  assert.equal(M.usageText({ count: 1 }, now), 'Used 1 time');
+  const ago = (ms) => usageText({ count: 2, lastUsedAt: now - ms }, now);
+  assert.equal(usageText(undefined, now), 'Not tracked');
+  assert.equal(usageText({ count: 0 }, now), 'Not used');
+  assert.equal(usageText({ count: 1 }, now), 'Used 1 time');
   assert.equal(ago(59_000), 'Used 2 times · last just now');
   assert.equal(ago(60_000), 'Used 2 times · last 1 minute ago');
   assert.equal(ago(2 * 3_600_000), 'Used 2 times · last 2 hours ago');

@@ -19,7 +19,7 @@ const KIND_ICONS: Record<NotificationKind, Icon> = {
   message: 'chatbox-outline',
   sent: 'paper-plane-outline',
 };
-const ACTION_ICONS: Record<NotificationAction['to'], Icon> = {
+export const ACTION_ICONS: Record<NotificationAction['to'], Icon> = {
   read: 'mail-open-outline',
   unread: 'mail-unread-outline',
   archived: 'archive-outline',

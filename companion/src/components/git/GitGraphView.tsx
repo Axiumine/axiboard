@@ -482,6 +482,7 @@ export function GitGraphView({
           pull={oneBranch?.pull ? { ...oneBranch.pull, onPress: () => void pull(oneBranch.folder, oneBranch.pull!.branch) } : null}
           busy={!!running || !online}
           tools={tools}
+          branch={primaryInfo.currentBranch ?? null}
           onMore={() => {
             remotes.refetch();
             setToolbar(true);
@@ -621,7 +622,7 @@ export function GitGraphView({
         </View>
       ) : null}
       <Sheet visible={!!selected} title={selected ? `${multi ? `${repoLabel(selected.folder, repos)} · ` : ''}${selected.shortHash ? `${selected.shortHash} · ` : ''}${selected.subject}` : ''} options={selected ? rowOptions(selected) : []} onClose={() => setSelected(null)} />
-      <Sheet visible={toolbar} title={shortProjectPath(primary || '')} options={toolbarOptions} onClose={() => setToolbar(false)} />
+      <Sheet visible={toolbar} title={[shortProjectPath(primary || ''), primaryInfo.currentBranch].filter(Boolean).join(' · ')} options={toolbarOptions} onClose={() => setToolbar(false)} />
       <TextPrompt
         visible={!!naming}
         title={naming?.action.prompt?.title || ''}

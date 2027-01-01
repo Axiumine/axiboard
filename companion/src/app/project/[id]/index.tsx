@@ -2,10 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
-import { HeaderButton } from '@/components/HeaderButton';
+import { PhoneHeader } from '@/components/project/PhoneHeader';
 import { FolderChips } from '@/components/project/FolderChips';
 import type { Rename } from '@/components/project/actions';
 import { ProjectActions } from '@/components/project/ProjectActions';
@@ -42,7 +41,6 @@ import { useCardsPage } from '@/components/sessions/useCardsPage';
 import { useProjectTab } from '@/components/project/useProjectTab';
 import { RenamePrompt } from '@/components/project/RenamePrompt';
 import { Sheet } from '@/components/Sheet';
-import { openNote } from '@/notes/panel';
 import { dropEdit } from '@/overview/edit/open-edits';
 import { useEditHold } from '@/overview/edit/useEditHold';
 import { useProjectVisit } from '@/overview/visit';
@@ -198,37 +196,21 @@ export default function ProjectScreen() {
       <Stack.Screen
         options={{
           title: project.name,
-          // On a computer the page has a header of its own, under here.
-          headerShown: !ON_COMPUTER,
-          // The name, then the folders button: how many folders are attached, and a sheet with each and its branch.
-          headerTitle: ({ children }) => (
-            <View style={styles.titleRow}>
-              <Text style={styles.title} numberOfLines={1}>
-                {children}
-              </Text>
-              <Pressable onPress={() => setFolderSheet(true)} hitSlop={8} style={({ pressed }) => [styles.foldersButton, pressed && styles.foldersPressed]} accessibilityRole="button" accessibilityLabel={`Folders, ${project.folders.length} attached`}>
-                <Ionicons name="folder-outline" size={15} color={colors.textDim} />
-                <Text style={styles.foldersCount}>{project.folders.length}</Text>
-              </Pressable>
-            </View>
-          ),
-          // The note button is on every tab, beside the ⋯ (the desktop has it beside Tasks).
-          headerRight: () => (
-            <View style={styles.headerButtons}>
-              <HeaderButton
-                icon="reader-outline"
-                accessibilityLabel="Note"
-                onPress={() => {
-                  openNote(project.id);
-                }}
-              />
-              {tab === 'session' ? <HeaderButton icon="add" accessibilityLabel="New session" onPress={() => router.push({ pathname: '/new', params: { target: `p:${project.id}` } })} /> : null}
-              {tab === 'session' && !cards ? <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Session actions" onPress={() => setSessionActions(true)} /> : <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Project actions" onPress={() => setActions(true)} />}
-            </View>
-          ),
+          // The page has a header of its own, under here.
+          headerShown: false,
         }}
       />
-      {ON_COMPUTER ? <ProjectHeader project={project} now={now} chips={chips} dot={running ? colors.running : undefined} onAttach={attachFolder} onActions={() => setActions(true)} /> : null}
+      {ON_COMPUTER ? (
+        <ProjectHeader project={project} now={now} chips={chips} dot={running ? colors.running : undefined} onAttach={attachFolder} onActions={() => setActions(true)} />
+      ) : (
+        <PhoneHeader
+          project={project}
+          onFolders={() => setFolderSheet(true)}
+          onNewSession={tab === 'session' ? () => router.push({ pathname: '/new', params: { target: `p:${project.id}` } }) : undefined}
+          onSessionActions={tab === 'session' && !cards ? () => setSessionActions(true) : undefined}
+          onActions={() => setActions(true)}
+        />
+      )}
       <ProjectTabBar
         tabs={tabs}
         active={tab}
@@ -287,12 +269,6 @@ export default function ProjectScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: '100%' },
-  title: { flexShrink: 1, color: colors.text, fontSize: 17, fontWeight: '600' },
-  foldersButton: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 28, paddingHorizontal: 8, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.06)' },
-  foldersPressed: { opacity: 0.6 },
-  foldersCount: { color: colors.textDim, fontSize: 13, fontWeight: '600' },
   pane: { flex: 1 },
   hidden: { display: 'none' },
   empty: { color: colors.textFaint, fontSize: 13, paddingVertical: 8 },

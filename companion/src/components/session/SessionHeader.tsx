@@ -10,6 +10,7 @@ import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { HeaderButton } from '@/components/HeaderButton';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { RunsAs } from '@/components/agents/RunsAs';
+import { InnerLine } from '@/components/page/ComputerLine';
 import { BandActions, BandButton, BandTitle } from '@/components/project/tabs/SessionBand';
 import { LaunchedBy } from '@/components/session/LaunchedBy';
 import type { Session, SessionState } from '@/sessions/model';
@@ -132,6 +133,7 @@ export function SessionHeader(props: HeaderProps) {
           </View>
         ) : null}
       </View>
+      <InnerLine style={styles.line} />
       <RunsAs session={session} />
       <LaunchedBy session={session} />
       {showTabs ? (
@@ -147,6 +149,8 @@ const styles = StyleSheet.create({
   band: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingStart: spacing.md, paddingEnd: spacing.sm, backgroundColor: colors.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   container: { backgroundColor: chrome.header.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   bar: { height: 56, flexDirection: 'row', alignItems: 'center', paddingStart: 6, paddingEnd: spacing.md },
+  // Up into the room the bar leaves under its two lines of text.
+  line: { marginTop: -6, paddingBottom: spacing.xs },
   barAlone: { paddingStart: spacing.lg },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 11, height: 11, borderRadius: 6, borderWidth: 1.5, marginStart: 2, marginEnd: spacing.sm },

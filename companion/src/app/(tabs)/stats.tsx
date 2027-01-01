@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { UnderHeader } from '@/components/page/ComputerLine';
 import { ErrorText, PrimaryButton } from '@/components/form';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { useShown } from '@/layout/shown';
@@ -17,7 +18,7 @@ const DAYS = 14;
 const REFRESH_TIMEOUT_MS = 60_000;
 
 /** The Stats tab: usage limits of Claude and Codex on the computer, and Claude's recent activity. */
-export default function UsageScreen() {
+function UsagePage() {
   const online = useConnection((s) => s.status.state === 'online');
   // One Claude account at a time, when the computer has more: the one in front there first.
   const { accounts, current } = useClaudeAccounts();
@@ -126,6 +127,14 @@ function LimitBar({ row }: { row: LimitRow }) {
       </View>
       {row.reset ? <Text style={styles.meta}>Resets {row.reset}</Text> : null}
     </View>
+  );
+}
+
+export default function UsageScreen() {
+  return (
+    <UnderHeader>
+      <UsagePage />
+    </UnderHeader>
   );
 }
 

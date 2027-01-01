@@ -3,7 +3,7 @@
 // The JSON files of Agents & Squads: written to a path, read back with what they would bring, and the way to the
 // defaults; and the walk to a file.
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -12,6 +12,7 @@ import { fakeShell } from '../../support/shell-fake';
 import { answer, notice, titleOfDialog } from '../screen';
 import { engine, open } from './fixtures';
 import { CATALOG, squads } from './library-fixtures';
+import { wait } from '../support/pick';
 
 const folder = mkdtempSync(join(tmpdir(), 'axiboard-files-'));
 const source = join(folder, 'squads.json');
@@ -41,6 +42,13 @@ const answers = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+/** The view reads and writes real files, which take the time the disk takes. */
+async function until(screen: Awaited<ReturnType<typeof open>>, done: () => boolean): Promise<void> {
+  for (let left = 300; left > 0 && !done(); left -= 1) await screen.run(() => wait(10));
+}
+
+const holds = (file: string, text: string): boolean => existsSync(file) && readFileSync(file, 'utf8') === text;
+
 async function files(over: Record<string, unknown> = {}) {
   const link = engine({ 'get-agent-profiles': [] }, answers(over));
   const screen = await open('agents.settings', { focusOn: { tab: 'files' } }, link);
@@ -64,6 +72,7 @@ test('an export names what it writes and where, and writes over a file only afte
   await answer(screen, 'out.json');
   assert.equal(titleOfDialog(screen), `Write ${out}?`);
   await answer(screen, true);
+  await until(screen, () => holds(out, '{"agents":[]}'));
   assert.equal(readFileSync(out, 'utf8'), '{"agents":[]}');
   assert.match(await screen.frame(), /Exported 2 squads\./);
   writeFileSync(out, 'mine');
@@ -72,9 +81,12 @@ test('an export names what it writes and where, and writes over a file only afte
     await answer(screen, 'here');
     await answer(screen, 'out.json');
     await answer(screen, true);
+    await until(screen, () => titleOfDialog(screen) !== undefined);
     assert.equal(titleOfDialog(screen), 'Replace out.json?');
     await answer(screen, replace);
-    assert.equal(readFileSync(out, 'utf8'), replace ? '{"agents":[]}' : 'mine');
+    const now = replace ? '{"agents":[]}' : 'mine';
+    await until(screen, () => holds(out, now));
+    assert.equal(readFileSync(out, 'utf8'), now);
   }
 });
 
@@ -100,6 +112,7 @@ test('a folder that cannot be written to is said', async () => {
   await answer(screen, 'here');
   await answer(screen, 'out.json');
   await answer(screen, true);
+  await until(screen, () => notice(screen) !== undefined);
   assert.match(notice(screen) ?? '', /ENOENT/);
 });
 
@@ -150,6 +163,7 @@ test('a file is picked and read; leaving, or a blank text, reads nothing', async
   await screen.press('return');
   await answer(screen, 'file');
   await answer(screen, `f:${source}`);
+  await until(screen, () => link.callsOf('read-agents-file').length > 0);
   assert.deepEqual(link.callsOf('read-agents-file'), [['{"squads":[]}']]);
 });
 
@@ -158,10 +172,12 @@ test('a file too large, and a text that is refused, are said', async () => {
   await screen.press('down', 'return');
   await answer(screen, 'file');
   await answer(screen, `f:${large}`);
+  await until(screen, () => notice(screen) !== undefined);
   assert.equal(notice(screen), 'This file is too large for a list of agents or of squads.');
   await screen.press('return');
   await answer(screen, 'file');
   await answer(screen, `f:${join(folder, 'sub')}`);
+  await until(screen, () => notice(screen) === 'That is not a file.');
   assert.equal(notice(screen), 'That is not a file.');
   await screen.press('return');
   await answer(screen, 'paste');

@@ -179,8 +179,7 @@ test('with no agent to ask, or while the lists load, the view says so', async ()
 });
 
 test('a start that gives no first message leaves the name of the session to the computer', async () => {
-  const { screen, link } = await view({ from: 's9' }, { 'prepare-agent-ask': { options: { agentProfileId: 'a1', runtime: 'claude' }, masked: 0, provider: 'Anthropic', fileUsed: false } });
-  await screen.type('Why?');
+  const { screen, link } = await view({ from: 's9', question: 'Why?' }, { 'prepare-agent-ask': { options: { agentProfileId: 'a1', runtime: 'claude' }, masked: 0, provider: 'Anthropic', fileUsed: false } });
   await screen.press('ctrl+s');
   await screen.press('return');
   const { options } = fieldsOf(at(link.callsOf('launch-session'), 0)[0]);

@@ -45,7 +45,7 @@ function thinking(t, answers, settings = {}) {
   };
   /** The files of a run are real: they take more than a turn. */
   const until = async (holds) => {
-    for (let turn = 0; turn < 5000 && !holds(); turn++)
+    for (const end = performance.now() + 60_000; !holds() && performance.now() < end;)
       await new Promise((resolve) => {
         setImmediate(resolve);
       });

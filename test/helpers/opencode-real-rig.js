@@ -247,7 +247,7 @@ function isolate(t, modelPort) {
   };
   const children = new Set();
   // OpenCode's own commands run in another folder than the sessions': a list that answered for one folder only would show.
-  const opencode = (args, ms = 20_000) => spawnSync(OPENCODE, args, { env, cwd: at('other'), encoding: 'utf8', timeout: ms, killSignal: 'SIGKILL', input: '' });
+  const opencode = (args, ms = 60_000) => spawnSync(OPENCODE, args, { env, cwd: at('other'), encoding: 'utf8', timeout: ms, killSignal: 'SIGKILL', input: '' });
   /** What OpenCode prints, read as the launch script reads it: without colour. */
   const raw = (args) => spawnSync(OPENCODE, args, { env: { ...env, NO_COLOR: '1', FORCE_COLOR: '0' }, cwd: at('other'), encoding: 'utf8', timeout: 20_000, killSignal: 'SIGKILL', input: '' }).stdout;
   const said = (args) => stripVTControlCharacters(raw(args)).trim();

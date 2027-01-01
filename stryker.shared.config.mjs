@@ -29,7 +29,8 @@ export default {
   mutate: ['shared/src/**/*.ts', '!shared/src/app-theme-data*.ts', '!shared/src/app-theme-licenses.ts'],
   coverageAnalysis: 'perTest',
   // One test runner a core, but one. Capped: each file is a process of its own, and some start more.
-  concurrency: Math.max(1, Math.min(20, availableParallelism() - 1)),
+  // STRYKER_CONCURRENCY: a job that knows its machine has more to give (the release, on runner4).
+  concurrency: Number(process.env.STRYKER_CONCURRENCY) || Math.max(1, Math.min(20, availableParallelism() - 1)),
   incremental: true,
   incrementalFile: 'reports/stryker-incremental-shared.json',
   tempDirName: '.stryker-tmp',

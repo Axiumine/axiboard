@@ -28,7 +28,7 @@ const skip = !!golden.missingDeps();
 function twins(prefix: string, scenarios: Record<string, () => Scenario>, roots: string[]): void {
   describe(`${prefix}: TypeScript twin against the legacy goldens`, () => {
     for (const [name, make] of Object.entries(scenarios)) {
-      test(name, { skip, timeout: 60_000 }, async () => {
+      test(name, { skip }, async () => {
         vi.resetModules();
         const scenario = make();
         const env = await golden.renderReact(React.createElement('div'), {

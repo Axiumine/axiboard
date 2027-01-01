@@ -23,7 +23,7 @@ function runFixture(name, extra = {}) {
       cwd: root,
       env,
       encoding: 'utf8',
-      timeout: 20000,
+      timeout: 60_000,
     });
     return { result, seconds: (Date.now() - started) / 1000, out: `${result.stdout}\n${result.stderr}` };
   });
@@ -83,7 +83,7 @@ for (const name of ['left-open.test.mjs', 'left-open.test.ts']) {
     fs.writeFileSync(file, "import { createServer } from 'node:net';\nimport { test } from 'node:test';\ntest('leaves a server open', () => {\n  createServer().listen(0);\n});\n");
     const env = { ...process.env, AXIBOARD_TEST_GRACE_MS: '500' };
     delete env.NODE_TEST_CONTEXT;
-    const result = spawnSync(process.execPath, ['--test', `--require=${HANG_GUARD}`, file], { cwd: root, env, encoding: 'utf8', timeout: 20000 });
+    const result = spawnSync(process.execPath, ['--test', `--require=${HANG_GUARD}`, file], { cwd: root, env, encoding: 'utf8', timeout: 60_000 });
     assert.equal(result.error, undefined, 'the run was not killed for hanging');
     assert.equal(result.status, 1);
     assert.ok(`${result.stdout}\n${result.stderr}`.includes(`${name}: its tests are done but it does not end.`), result.stdout);

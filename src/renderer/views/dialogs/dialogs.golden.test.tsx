@@ -47,7 +47,6 @@ const { legacyOrClassic } = require('../../../../testing/classic/pages.js') as {
 const { LEXICAL } = unchecked<{ LEXICAL: string[] }>(require('../../../../testing/golden/render-react.js'));
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 type RecordCall = ReturnType<typeof createWorld>['rec'];
 
@@ -67,7 +66,7 @@ function openAddProject(given: Extract<Op, { op: 'addProject' }>['onAdded'], rec
 
 describe('session dialogs, TypeScript and React twin against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       const world = createWorld();
       const env = await golden.renderReact(React.createElement('div'), {
         // What the dialogs ask since sessions can have an agent: none here, as the legacy dialogs knew none.

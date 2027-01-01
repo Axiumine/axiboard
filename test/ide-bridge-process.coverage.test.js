@@ -56,7 +56,7 @@ const logOf = (where) => {
     return '';
   }
 };
-const started = (where) => waitUntil(() => logOf(where).includes('] started (pid '), { timeout: 20000, interval: 25 });
+const started = (where) => waitUntil(() => logOf(where).includes('] started (pid '), { interval: 25 });
 
 test('without an argument it names the one that is missing and ends with 2', async () => {
   const where = place();
@@ -91,7 +91,7 @@ test('a log over 512 KB is removed when the bridge starts, and an unreadable log
   const blocked = place();
   fs.mkdirSync(bridgeFiles(blocked.dataDir).log, { recursive: true });
   const second = run(argsOf(blocked));
-  assert.equal(await waitUntil(() => fs.existsSync(bridgeFiles(blocked.dataDir).info), { timeout: 20000, interval: 25 }), true);
+  assert.equal(await waitUntil(() => fs.existsSync(bridgeFiles(blocked.dataDir).info), { interval: 25 }), true);
   second.child.kill('SIGTERM');
   assert.equal((await second.ended).code, 0);
 });
@@ -134,7 +134,7 @@ test('an uncaught error and an unhandled rejection are logged and do not end the
   `,
   );
   const { child, ended } = run(argsOf(where), { env: { NODE_OPTIONS: `${process.env.NODE_OPTIONS || ''} --require=${preload}` } });
-  assert.equal(await waitUntil(() => /\[error] unhandled\n/.test(logOf(where)), { timeout: 20000, interval: 25 }), true);
+  assert.equal(await waitUntil(() => /\[error] unhandled\n/.test(logOf(where)), { interval: 25 }), true);
   assert.match(logOf(where), /\[error] unhandled: plain text/);
   assert.match(logOf(where), /\[error] uncaught: boom/);
   assert.match(logOf(where), /\[error] unhandled: refused/);

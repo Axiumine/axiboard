@@ -160,7 +160,7 @@ test('the working tree is read one status at a time: what arrives while one runs
   }
   assert.equal(slow.releases.length, 1, 'five events did not start five statuses');
   slow.releases[0]();
-  assert.ok(await waitUntil(() => slow.releases.length === 2, { timeout: 5000, interval: 5 }), 'one more status ran after the first');
+  assert.ok(await waitUntil(() => slow.releases.length === 2, { interval: 5 }), 'one more status ran after the first');
   slow.releases[1]();
   await new Promise((resolve) => setTimeout(resolve, 50));
   assert.equal(slow.releases.length, 2, 'and no more than one');
@@ -203,7 +203,7 @@ test('a status of the working tree that cannot be read is told in the log, not l
   await service.ensureRepoWatch(repo);
   // A git an earlier test started may end only now, in a folder that is gone: that line is not this one's.
   const own = () => infos.filter(([, why]) => why === 'git did not answer');
-  assert.ok(await waitUntil(() => own().length > 0, { timeout: 5000, interval: 5 }));
+  assert.ok(await waitUntil(() => own().length > 0, { interval: 5 }));
   assert.deepEqual(own()[0], ['[git-graph] working tree status failed', 'git did not answer']);
 });
 

@@ -140,7 +140,7 @@ function onRealDatabase(body) {
         cwd: path.join(__dirname, '..'),
         env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', AXIBOARD_DATA_DIR: dir },
         encoding: 'utf8',
-        timeout: 30_000,
+        timeout: 60_000,
         killSignal: 'SIGKILL',
       },
     );

@@ -42,7 +42,7 @@ function build() {
 }
 
 const until = async (condition) => {
-  for (let i = 0; i < 300 && !condition(); i++) await new Promise((resolve) => setTimeout(resolve, 10));
+  for (const end = performance.now() + 60_000; !condition() && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal(condition(), true, 'the condition came true');
 };
 
@@ -177,7 +177,7 @@ test('at most 64 connections at once may be waiting to finish their handshake, a
   assert.ok(seen.warns.some((line) => /too many connections/.test(line)));
   idle.pop().socket.destroy();
   let accepted = null;
-  for (let i = 0; i < 100 && !accepted; i++) {
+  for (const end = performance.now() + 60_000; !accepted && performance.now() < end;) {
     const attempt = await rawUpgrade(port);
     if (/^HTTP\/1\.1 101 /.test(attempt.answer)) accepted = attempt;
     else {

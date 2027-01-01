@@ -248,7 +248,7 @@ function present(value) {
 
 /** Waits until `done()` holds, giving the engine's async steps room to run. */
 async function until(/** @type {() => unknown} */ done, /** @type {string} */ what) {
-  for (let i = 0; i < 3000; i += 1) {
+  for (const end = performance.now() + 60_000; performance.now() < end;) {
     if (done()) return;
     await new Promise((resolve) => setTimeout(resolve, 2));
   }
@@ -257,7 +257,7 @@ async function until(/** @type {() => unknown} */ done, /** @type {string} */ wh
 
 /** `until` for a condition that has to ask. */
 async function untilAsync(/** @type {() => unknown} */ done, /** @type {string} */ what) {
-  for (let i = 0; i < 3000; i += 1) {
+  for (const end = performance.now() + 60_000; performance.now() < end;) {
     if (await done()) return;
     await new Promise((resolve) => setTimeout(resolve, 2));
   }

@@ -39,7 +39,6 @@ wireShell();
 // Slow, not racy: the file renders every worktree in every env and order, on both sides,
 // synchronously (~0.4 s for the rows alone on an idle machine). With the whole suite running
 // beside it on a loaded machine, that passed vitest's 5 s default; the work is the same.
-vi.setConfig({ testTimeout: 30_000, hookTimeout: 30_000 });
 
 /**
  * What the page gives the view besides its own code: the icons (ICONS with the

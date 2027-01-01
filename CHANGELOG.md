@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - The guide that sessions read no longer says that a new or changed agent is approved at the computer only: a paired phone approves it as well.
+- The tests of every app now give up only on a real hang, not on a busy build machine.
 
 ## [2.1.5] - 2027-01-01
 

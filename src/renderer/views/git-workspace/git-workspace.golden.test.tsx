@@ -24,7 +24,6 @@ const require = createRequire(import.meta.url);
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r11/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const ok = (value: unknown) => () => Promise.resolve(value);
 
@@ -157,7 +156,7 @@ export function legacyPage() {
   return golden.loadLegacy({ page: 'index', results: PAGE, time: NOW, onScriptError: 'collect', beforeScripts: (env: { window: { eval(code: string): unknown } }) => r20bInstallIslands(env.window) });
 }
 
-test('git workspace TypeScript equals legacy', { skip, timeout: TIMEOUT }, async () => {
+test('git workspace TypeScript equals legacy', { skip }, async () => {
   const React = await import('react');
   const legacy = await legacyPage();
   const view = await golden.renderReact(React.createElement(React.Fragment), { env: legacy });

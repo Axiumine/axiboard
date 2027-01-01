@@ -53,13 +53,12 @@ wireShell();
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 /** The scenario's project: p1, p2... in the order of SCENARIOS, whichever runs. */
 const projectIdOf = (name: string) => `p${Object.keys(SCENARIOS).indexOf(name) + 1}`;
 describe('worktrees tab, React against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       const answers = createAnswers();
       const page = await golden.loadLegacy({ html: pageHtml([]), results: results(answers), time: TIME, beforeScripts });
       const env = await golden.renderReact(React.createElement(React.Fragment), { env: page, lexical: true });

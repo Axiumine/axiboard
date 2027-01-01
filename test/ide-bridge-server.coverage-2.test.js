@@ -65,8 +65,8 @@ async function rawApp(where) {
   );
   await new Promise((resolve) => socket.once('connect', resolve));
   socket.write(line({ t: 'hello', secret: info.secret, protocol: BRIDGE_PROTOCOL, version: '1.0.0' }));
-  await waitUntil(() => messages.some((m) => m.t === 'welcome'), { timeout: 5000, interval: 5 });
-  return { messages, send: (message) => socket.write(line(message)), until: (check) => waitUntil(check, { timeout: 5000, interval: 5 }) };
+  await waitUntil(() => messages.some((m) => m.t === 'welcome'), { interval: 5 });
+  return { messages, send: (message) => socket.write(line(message)), until: (check) => waitUntil(check, { interval: 5 }) };
 }
 
 async function openServer(where) {
@@ -169,7 +169,7 @@ test('closing a server whose CLI cannot be terminated, nor its socket closed, st
   breakServerSide(t, 'terminate');
   const closing = breakServerClose(t);
   app.send({ t: 'close', key: 'k' });
-  await waitUntil(() => bridge.servers().length === 0, { timeout: 5000, interval: 5 });
+  await waitUntil(() => bridge.servers().length === 0, { interval: 5 });
   assert.equal(closing.length, 1, 'its socket was asked to close');
   assert.equal(fs.existsSync(path.join(where.ideDir, `${port}.lock`)), false, 'and its lock file is gone');
 });

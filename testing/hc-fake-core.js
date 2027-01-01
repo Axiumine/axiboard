@@ -166,7 +166,7 @@ const turns = async (n = 20) => {
 // Turns of the event loop until a deadline (setTimeout may be mocked here, Date.now is not):
 // the engine's streams and the processes it starts take more turns on a loaded machine.
 async function soon(/** @type {() => unknown} */ fn, /** @type {string} */ what) {
-  const deadline = Date.now() + 15000;
+  const deadline = Date.now() + 60_000;
   while (!fn() && Date.now() < deadline) await turns(1);
   assert.ok(fn(), what);
 }

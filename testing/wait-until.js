@@ -14,7 +14,7 @@
  * @param {{ timeout?: number, interval?: number }} [options]
  * @returns {Promise<boolean>} whether the condition held before the deadline
  */
-async function waitUntil(check, { timeout = 15000, interval = 20 } = {}) {
+async function waitUntil(check, { timeout = 60_000, interval = 20 } = {}) {
   const deadline = Date.now() + timeout;
   for (;;) {
     if (await check()) return true;

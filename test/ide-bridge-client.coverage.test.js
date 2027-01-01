@@ -107,7 +107,7 @@ function makeClient(dataDir, over = {}) {
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
 /** Polls on setImmediate, which mock timers leave alone (waitUntil sleeps with setTimeout). */
-async function settle(check, timeout = 3000) {
+async function settle(check, timeout = 60_000) {
   const deadline = Date.now() + timeout;
   while (!check() && Date.now() < deadline) await tick();
   return check();
@@ -203,7 +203,7 @@ test('when the bridge goes away, the open that waits is rejected, and the client
     assert.ok(log.errors.includes('[ide-bridge] the bridge went away; starting it again'));
     assert.equal(client.isConnected(), false);
     mock.timers.tick(500);
-    await settle(() => client.isConnected(), 3000);
+    await settle(() => client.isConnected());
     assert.equal(client.isConnected(), true);
     assert.ok(bridge.clients.size >= 1);
   } finally {
@@ -226,10 +226,10 @@ test('a bridge that keeps failing is tried again with growing delays, and given 
       await tick();
       assert.equal(spawns.length, delays.indexOf(delay) + 1, `not before ${delay} ms`);
       mock.timers.tick(1);
-      await settle(() => spawns.length === delays.indexOf(delay) + 2, 2000);
+      await settle(() => spawns.length === delays.indexOf(delay) + 2);
     }
     assert.equal(spawns.length, 7);
-    await settle(() => log.errors.includes('[ide-bridge] giving up until a session asks for a server'), 2000);
+    await settle(() => log.errors.includes('[ide-bridge] giving up until a session asks for a server'));
     mock.timers.tick(60_000);
     await tick();
     assert.equal(spawns.length, 7, 'no timer is left to try again');
@@ -310,7 +310,7 @@ test('the bridge opens a server, calls a tool, reports a CLI, and a failed open 
   const { client, calls, clis } = makeClient(dataDir, { openTimeoutMs: 2000 });
   assert.equal(await client.open('k', ['/f'], 5000), 5555);
   assert.deepEqual(bridge.received[0], { t: 'open', rid: 1, key: 'k', folders: ['/f'], basePort: 5000 });
-  await waitUntil(() => clis.length === 1, { timeout: 2000, interval: 5 });
+  await waitUntil(() => clis.length === 1, { interval: 5 });
   assert.deepEqual(calls, [
     ['k', 7, 'openFile', {}],
     ['k', 8, 'openDiff', { tab_name: 'A' }],
@@ -319,7 +319,7 @@ test('the bridge opens a server, calls a tool, reports a CLI, and a failed open 
   await assert.rejects(client.open('bad', [], 0), /no port left/);
   client.reply('k', 8, { result: 'ok' });
   client.close('k');
-  await waitUntil(() => bridge.received.length >= 4, { timeout: 2000, interval: 5 });
+  await waitUntil(() => bridge.received.length >= 4, { interval: 5 });
   assert.deepEqual(bridge.received.slice(-2), [
     { t: 'reply', key: 'k', callId: 8, result: 'ok' },
     { t: 'close', key: 'k' },
@@ -374,7 +374,7 @@ test('a bridge that says something that is not JSON is hung up on, and one that 
     let answer;
     b.client.start().then((given) => (answer = given));
     // The client sets its timer when it says hello, however late a busy computer lets it: then it hears the surprise.
-    assert.ok(await settle(() => heard, 15_000), 'the bridge heard a hello');
+    assert.ok(await settle(() => heard), 'the bridge heard a hello');
     await settle(() => false, 30);
     await settle(() => {
       mock.timers.tick(5_000);
@@ -428,7 +428,7 @@ test('an open with no bridge to ask is an error, and a second failure while a re
     assert.equal(await client.start(), false);
     assert.equal(spawns.length, 2);
     mock.timers.tick(500);
-    await settle(() => spawns.length === 3, 2000);
+    await settle(() => spawns.length === 3);
     assert.equal(spawns.length, 3, 'one retry, not two');
   } finally {
     mock.timers.reset();

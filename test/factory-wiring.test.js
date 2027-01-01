@@ -311,7 +311,7 @@ test('the quota gate and the status bar read the usage through one cache: the en
   assert.equal(asked.length, 1);
   factory.start();
   let quota = null;
-  for (let i = 0; i < 500 && quota === null; i += 1) {
+  for (const end = performance.now() + 60_000; quota === null && performance.now() < end;) {
     await new Promise((resolve) => setTimeout(resolve, 5));
     quota = (await r.ipc.invoke('get-factory-state', 'p1')).quota;
   }

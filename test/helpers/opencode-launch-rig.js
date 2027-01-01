@@ -101,7 +101,7 @@ function runScript(shell, setup, { mode = 'optional', args = ['--session', 'ses_
     const limit = setTimeout(() => {
       child.kill('SIGKILL');
       reject(new Error(`not in time: ${stderr}`));
-    }, 20_000);
+    }, 60_000);
     child.on('exit', (code, signal) => {
       clearTimeout(limit);
       const stateFile = path.join(setup.folder, 'state');

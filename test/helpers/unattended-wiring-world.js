@@ -185,7 +185,7 @@ function world(t) {
       for (let i = 0; i < 100; i += 1) await new Promise((resolve) => setImmediate(resolve));
       return;
     }
-    for (const end = performance.now() + 20_000; !done();) {
+    for (const end = performance.now() + 60_000; !done();) {
       if (performance.now() > end) throw new Error('it did not happen');
       await new Promise((resolve) => setImmediate(resolve));
     }

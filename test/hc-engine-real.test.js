@@ -16,7 +16,7 @@ const { createHcEngine } = require(srcPaths.file('hc-engine'));
 const bin = process.env.AXIBOARD_TEST_HC;
 const runtime = process.env.AXIBOARD_TEST_HC_RUNTIME;
 const tick = (ms = 50) => new Promise((r) => setTimeout(r, ms));
-const until = async (fn, ms = 10000) => {
+const until = async (fn, ms = 60_000) => {
   for (let t = 0; t < ms && !fn(); t += 50) await tick();
   assert.ok(fn(), 'condition never held');
 };

@@ -168,16 +168,18 @@ interface Rows {
   readonly byId: ReadonlyMap<string, Session>;
 }
 
+/** Those of the ids, each of a session that is listed. */
+const sessionsWith = (ids: readonly string[], byId: Rows['byId']): Session[] => ids.map((id) => byId.get(id)).filter((session) => session !== undefined);
+
 function cardRows(card: Card, { options, byId }: Rows): SessionRowItem[] {
   const own: SessionRowItem = { kind: 'session', key: card.id, card };
   if (!options.open?.has(`earlier:${card.id}`)) return [own];
-  // The earlier ids are those of the sessions listed.
-  return [own, ...card.earlierIds.map((id): SessionRowItem => ({ kind: 'earlier', key: id, session: byId.get(id) as Session }))];
+  return [own, ...sessionsWith(card.earlierIds, byId).map((session): SessionRowItem => ({ kind: 'earlier', key: session.sessionId, session }))];
 }
 
 function listGroup({ key, kind, path, projectId, older }: Built, byId: Rows['byId']): ListGroup {
   // As on the desktop, "+ N older" counts and archives every session behind it.
-  const behind = older.flatMap((card) => [card.session, ...card.earlierIds.map((id) => byId.get(id) as Session)]);
+  const behind = older.flatMap((card) => [card.session, ...sessionsWith(card.earlierIds, byId)]);
   return { key, kind, ...(path ? { path } : {}), ...(projectId ? { projectId } : {}), older: behind };
 }
 

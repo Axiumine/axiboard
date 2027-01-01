@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // An interface an agent showed, as the terminal draws it: lines, some of them a control the cursor can act on. What a
 // component is given is the agent's, so every value is read for what it is.
+import { isList } from '@axiboard/shared/is-record';
 import { isElementNode, type ElementNode } from '@openuidev/lang-core';
 import type { Tone } from '../../ui/tone';
 
@@ -95,7 +96,7 @@ const NAMING = ['text', 'label', 'value', 'title', 'heading'];
 /** What a value says in one line, as a cell of a table: a tag or a button by its words. */
 export function textOf(value: unknown): string {
   if (isElementNode(value)) return NAMING.map((name) => str(value.props[name])).find(Boolean) ?? '';
-  if (Array.isArray(value)) return value.map(textOf).filter(Boolean).join(', ');
+  if (isList(value)) return value.map(textOf).filter(Boolean).join(', ');
   return str(value);
 }
 

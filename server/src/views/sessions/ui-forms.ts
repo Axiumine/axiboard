@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The forms of a shown interface: each field a line to act on, or a line for each of its choices, and the buttons.
+import { isList } from '@axiboard/shared/is-record';
 import type { ElementNode } from '@openuidev/lang-core';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import { add, list, nodes, str, valueOf, type Drawer, type Drawing, type Field, type FieldKind, type Option } from './ui-types';
@@ -59,7 +60,7 @@ const BLANK = '—';
 /** How a field's value reads. */
 export function shownValue(value: unknown, field: Field): string {
   if (value instanceof Date) return value.toISOString().slice(0, 10);
-  const text = Array.isArray(value) ? value.map(str).join(', ') : str(value);
+  const text = isList(value) ? value.map(str).join(', ') : str(value);
   if (field.kind === 'secret') return '•'.repeat(text.length) || BLANK;
   const chosen = field.options.find((option) => option.value === text);
   return (chosen?.label ?? text) || field.placeholder || BLANK;

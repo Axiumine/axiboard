@@ -3,6 +3,7 @@
 // A shown interface from its source to the lines of the terminal, and what an act on it sends. The source is OpenUI Lang,
 // read by the same parser and evaluator the desktop draws it with, and a press does what OpenUI's does there.
 import { actionToMessage, actionUrl } from '@axiboard/shared/genui-actions';
+import { isList } from '@axiboard/shared/is-record';
 import { builtInValidators, createLibrary, createParser, evaluate, evaluateRoot, isElementNode, parseStructuredRules, validate, type ActionPlan, type ActionStep, type ElementNode, type ParseResult } from '@openuidev/lang-core';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import { genUiSchema } from '../../link/genui-schema';
@@ -50,7 +51,7 @@ const modal: Drawer = ({ props, componentId }, draw) => {
 const DRAWERS: ReadonlyMap<string, Drawer> = new Map<string, Drawer>([...TELLING_DRAWERS, ...FORM_DRAWERS, ['Tabs', tabs], ['Accordion', accordion], ['Modal', modal]]);
 
 function walk(value: unknown, draw: Drawing): void {
-  if (Array.isArray(value)) {
+  if (isList(value)) {
     for (const one of value) walk(one, draw);
   } else if (isElementNode(value)) (DRAWERS.get(value.typeName) ?? container)(value, draw);
   else if (str(value)) add(draw, str(value));
@@ -72,7 +73,7 @@ export function parseUi(source: string): Parsed {
 const contextOf = (vars: Readonly<Record<string, unknown>>) => ({ getState: (name: string): unknown => vars[name], resolveRef: (): unknown => null });
 
 function bound(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(bound);
+  if (isList(value)) return value.map(bound);
   return isElementNode(value) ? boundNode(value) : value;
 }
 

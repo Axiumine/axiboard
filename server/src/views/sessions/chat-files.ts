@@ -4,6 +4,7 @@
 // computer goes by its own path, and nothing is copied; a picture pasted into the terminal with no file behind it is saved
 // with the session's attachments first, as the desktop's Chat does with a screenshot.
 import { attachmentName, MAX_ATTACHMENT_BYTES, TOO_LARGE } from '@axiboard/shared/attachment-paste';
+import { isList } from '@axiboard/shared/is-record';
 import { statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, join, resolve } from 'node:path';
@@ -21,7 +22,7 @@ const isText = (value: unknown): value is string => typeof value === 'string';
 export function pathsIn(kept: string): string[] {
   try {
     const read: unknown = JSON.parse(kept || '[]');
-    return Array.isArray(read) ? read.filter(isText) : [];
+    return isList(read) ? read.filter(isText) : [];
   } catch {
     return [];
   }

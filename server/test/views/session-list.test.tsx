@@ -126,10 +126,12 @@ test('a row says the facts of its session, and keeps those that matter most wher
   assert.match(detail('d'), /↳ Alpha · dev/);
   assert.match(detail('e1'), /Continued/);
   assert.doesNotMatch(detail('b', facts), /msgs/);
-  const narrow = rowDetail(sessions[0] as Session, rich, { now: NOW, room: 40 });
+  const [first] = sessions;
+  assert.ok(first);
+  const narrow = rowDetail(first, rich, { now: NOW, room: 40 });
   assert.ok(narrow.length <= 40 && narrow.includes('working'), narrow);
   // Where not even one fact fits, what the session is stays.
-  assert.match(rowDetail(sessions[0] as Session, rich, { now: NOW, room: 3 }), /^Claude · web · working/);
+  assert.match(rowDetail(first, rich, { now: NOW, room: 3 }), /^Claude · web · working/);
   // In the list of every session a row names its project, unless its folder says the same.
   const owners: ListFacts = { ...facts, projects: [{ id: 'p1', name: 'Harbor', root: '/code/web' }], extras: { ...extras, owners: true } };
   assert.match(detail('a', owners), /Harbor/);

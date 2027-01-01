@@ -13,15 +13,17 @@ import { preference, type Preference } from '../../ui/preferences';
 /** Where the search looks: titles and folders alone, or the messages too. */
 export type SearchWhere = 'titles' | 'all' | 'first' | 'last';
 
-export const SEARCH_WHERE: [SearchWhere, string][] = [
-  ['titles', 'Titles and folders only'],
-  ['all', 'Also all the messages'],
-  ['first', 'Also the first messages'],
-  ['last', 'Also the last messages'],
-];
-
 /** Each place to search, in words. */
-export const WHERE_NAMES = Object.fromEntries(SEARCH_WHERE) as Readonly<Record<SearchWhere, string>>;
+export const WHERE_NAMES: Readonly<Record<SearchWhere, string>> = {
+  titles: 'Titles and folders only',
+  all: 'Also all the messages',
+  first: 'Also the first messages',
+  last: 'Also the last messages',
+};
+
+const PLACES: readonly SearchWhere[] = ['titles', 'all', 'first', 'last'];
+
+export const SEARCH_WHERE = PLACES.map((where): [SearchWhere, string] => [where, WHERE_NAMES[where]]);
 
 export interface PagePrefs {
   readonly view: SessionView;

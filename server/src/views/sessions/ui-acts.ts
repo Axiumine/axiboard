@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Acting on a shown interface: choosing, writing in a field, pressing a button. What a button or a form says is typed into
 // the session as a message, and held while the session asks something; a link asks first.
+import { isList } from '@axiboard/shared/is-record';
 import { useState } from 'react';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import { useCopy } from '../../ui/clipboard';
@@ -44,7 +45,7 @@ function read(dialogs: Dialogs, field: Field, text: string): unknown {
 function started(value: unknown, field: Field): string {
   if (field.kind === 'secret') return '';
   if (value instanceof Date) return shownValue(value, field);
-  return str(Array.isArray(value) ? value[0] : value);
+  return str(isList(value) ? value[0] : value);
 }
 
 async function ask(dialogs: Dialogs, field: Field, value: unknown): Promise<unknown> {

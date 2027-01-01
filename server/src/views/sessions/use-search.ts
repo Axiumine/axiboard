@@ -75,7 +75,7 @@ interface Searched {
 }
 
 /** The sessions the search index, or the messages asked for, say the query finds. */
-async function hitsOf(link: Link, query: string, { where, messages }: Where, searched: Searched): Promise<Iterable<string>> {
+async function hitsOf(link: Link, query: string, { where, messages }: Where, searched: Searched): Promise<Iterable<string, unknown, unknown>> {
   if (where === 'first' || where === 'last') return foundBy(link, query, { ...searched, where, messages });
   const found: unknown = await link.request('search', 'session', query, where === 'titles').catch(() => []);
   return isList(found)
@@ -94,7 +94,7 @@ const named = (query: string, { sessions, projects }: Searched): string[] => {
 /** The sessions the query finds; null with no query. */
 export function useHits(query: string, { where, messages }: Where, searched: Searched): ReadonlySet<string> | null {
   const { link } = useShell();
-  const [hits, setHits] = useState<{ readonly query: string; readonly ids: Iterable<string> }>({ query: '', ids: [] });
+  const [hits, setHits] = useState<{ readonly query: string; readonly ids: Iterable<string, unknown, unknown> }>({ query: '', ids: [] });
   const latest = useRef(searched);
   latest.current = searched;
   useEffect(() => {

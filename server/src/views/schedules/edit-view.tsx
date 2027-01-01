@@ -142,7 +142,7 @@ function EditForm({ data, focused }: Readonly<{ data: EditorData; focused: boole
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Head data={data} values={draft.values} note={templates.note} />
       {read.error ? <Message text={read.error} tone="warning" /> : null}
-      <CliProblem runtime={place.cli} />
+      <CliProblem runtime={place.cli ?? ''} />
       {check.checked ? <Message text={plainText(check.checked)} tone="info" /> : null}
       <Form key={draft.version} fields={fields} focused={focused} onChange={change} onSubmit={(values) => void save(values, leave)} onCancel={() => navigation.close()} submitLabel={existing ? 'Save' : 'Create'} />
     </box>

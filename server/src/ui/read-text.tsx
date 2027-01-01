@@ -39,7 +39,10 @@ export function useReading(key: string): Reading {
   return { box, read, seen, whenRead };
 }
 
-/** How many lines the text takes and the rows and columns it has for them, once they are laid out. */
+/**
+ * How many lines the text takes and the rows and columns it has for them, once they are laid out. Measured after each
+ * draw: OpenTUI tells a <text> no change of its size, and a box that fills the room keeps its own as the text arrives.
+ */
 function useMeasured() {
   const holder = useRef<BoxRenderable>(null);
   const body = useRef<TextRenderable>(null);
@@ -84,9 +87,9 @@ export function ReadText({ text, reading, focused, rows, color, anywhere = false
   const long = (lines ?? 0) > room;
   return (
     <>
-      <box ref={holder} flexDirection="column" flexShrink={1} {...sizeOf(rows, lines)} onSizeChange={measure}>
+      <box ref={holder} flexDirection="column" flexShrink={1} {...sizeOf(rows, lines)} renderAfter={measure}>
         <Scroll focused={focused && long} wrap box={reading.box}>
-          <text ref={body} flexShrink={0} fg={color ?? theme.text} wrapMode={wrapOf(anywhere, text, width)} onSizeChange={measure}>
+          <text ref={body} flexShrink={0} fg={color ?? theme.text} wrapMode={wrapOf(anywhere, text, width)}>
             {text}
           </text>
         </Scroll>

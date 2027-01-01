@@ -335,3 +335,31 @@ test('while the fields say no timing, the next run is still the one of the task'
   assert.match(await flat(screen), /Next run: (today|tomorrow|in )/);
   await screen.destroy();
 });
+
+test('a field written and emptied again takes the template, and the form shows it', async () => {
+  const screen = await write(fake());
+  await goTo(screen, 'Name');
+  await screen.type('x');
+  await screen.press('backspace', 'ctrl+p');
+  await answer(screen, 'triage');
+  assert.match(await flat(screen), /Morning triage/);
+  await screen.destroy();
+});
+
+test('a template for a folder outside a project is checked in that folder', async () => {
+  const link = fake();
+  const screen = await renderView(editOutside, { focusOn: { cwd: '/srv' } }, link, { width: 160, height: 80 });
+  await screen.press('ctrl+p');
+  await answer(screen, 'review');
+  const [asked] = link.callsOf('test-schedule-check')[0] ?? [];
+  assert.deepEqual(isRecord(asked) && [asked.cwd, asked.projectId], ['/srv', undefined]);
+  await screen.destroy();
+});
+
+test('a task read from a schedule file says that the file is its source', async () => {
+  const link = fake({ 'list-schedules': [{ ...SCHEDULE, sourceFile: '/work/schedules/triage.md' }] });
+  const screen = await renderView(edit, { projectId: 'p1', focusOn: { id: 's1' } }, link, { width: 160, height: 80 });
+  await goTo(screen, 'Prompt');
+  assert.match(await flat(screen), /The file stays the source of truth/);
+  await screen.destroy();
+});

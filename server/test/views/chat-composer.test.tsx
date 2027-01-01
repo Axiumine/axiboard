@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { rowsFor } from '../../src/views/sessions/chat-composer';
 import { typedFile } from '../../src/views/sessions/chat-suggestions';
+import { answer, notice, titleOfDialog } from './screen';
 import { improver, chatEngine, draft, folder, said, sent, showChat, typed } from './support/chat';
 import { wait } from './support/pick';
 
@@ -136,6 +137,41 @@ test('Improve rewrites what is written, and ctrl+z takes it back', async (t) => 
   await screen.press('ctrl+z');
   assert.equal(draft(screen), 'fix it');
   assert.deepEqual(link.callsOf('improve-prompt'), [['s1', 'fix it', { runtime: 'claude' }]]);
+});
+
+test('Improve asks first where the settings say so, and asks again before it takes the place of a text that changed', async (t) => {
+  const run = Promise.withResolvers<unknown>();
+  const asks = { ...improver, settings: { ...improver.settings, confirm: true } };
+  const link = chatEngine(folder(t), { answers: { 'improve-prompt': () => run.promise, 'get-prompt-improver-settings': asks } });
+  const screen = await showChat(link);
+  await screen.press('i');
+  await screen.type('fix it');
+  await screen.press('ctrl+r');
+  assert.equal(titleOfDialog(screen), 'Improve this prompt?');
+  await answer(screen, false);
+  assert.equal(link.callsOf('improve-prompt').length, 0);
+  await screen.press('ctrl+r');
+  await answer(screen, true);
+  await screen.type(' now');
+  await screen.run(() => run.resolve({ ok: true, text: 'Better words' }));
+  assert.equal(titleOfDialog(screen), 'Replace your text?');
+  await answer(screen, false);
+  assert.equal(draft(screen), 'fix it now');
+  assert.doesNotMatch(await screen.frame(), /Rewritten|Improving/);
+});
+
+test('a run of Improve that brings no rewrite says why', async (t) => {
+  let turn = 0;
+  const failing = (): unknown => (turn++ ? { ok: false } : { ok: false, error: 'CLI not found' });
+  const screen = await showChat(chatEngine(folder(t), { answers: { 'improve-prompt': failing } }));
+  await screen.press('i');
+  await screen.type('fix it');
+  for (const why of ['CLI not found', 'The prompt could not be improved']) {
+    await screen.press('ctrl+r');
+    await screen.run(() => wait(50));
+    assert.equal(notice(screen), why);
+  }
+  assert.equal(draft(screen), 'fix it');
 });
 
 test('a run of Improve says so, and is stopped with ctrl+x', async (t) => {

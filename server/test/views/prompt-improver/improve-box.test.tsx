@@ -294,7 +294,7 @@ test('a computer with no improver offers none, and a window with nothing in it d
   const deps = { link, dialogs: hosts.dialogs.dialogs, store: createStore<Panel | null>(null), now: () => assert.fail('no read'), show: nothing };
   const screen = await renderInShell(
     <>
-      {createElement(front, { target: {}, data: { projects: [], folders: [], live: {}, notices: { ready: new Set(), attention: new Set() }, confirmations: [], loading: false, error: null, reload: nothing } })}
+      {createElement(front, { target: {}, data: { projects: [], folders: [], live: {}, notices: { ready: new Set<string>(), attention: new Set<string>() }, confirmations: [], loading: false, error: null, reload: nothing } })}
       <ImproveBox deps={deps} close={nothing} />
     </>,
     hosts,

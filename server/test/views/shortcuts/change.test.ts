@@ -85,6 +85,13 @@ test('a key on its own is kept by the computer, with the desktop’s refusals an
   assert.deepEqual(sent().at(-1), ['stop', 'Ctrl+Shift+KeyU', false]);
 });
 
+test('a command takes its own first key back, with nothing to ask', async () => {
+  const { deps, dialogs, sent } = setup();
+  await setAlone(deps, { id: 'session-overview', changes: { 'session-overview': 'Ctrl+Shift+KeyU' } }, 'ctrl+shift+g');
+  assert.deepEqual(sent(), [['session-overview', 'Ctrl+Shift+KeyG', false]]);
+  assert.deepEqual([dialogs.asked, dialogs.notices], [[], []]);
+});
+
 test('the prefix is no key of a command on its own: it is heard first', async () => {
   const { deps, dialogs, preferences, sent } = setup();
   preferences.set(PREFIX, 'ctrl+o');

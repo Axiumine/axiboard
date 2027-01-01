@@ -111,7 +111,7 @@ async function startWholeApp(root, home) {
     getHandler: registry.getHandler,
     places: {},
     taskManager: {},
-    sessionNotices: { snapshot: () => ({ ready: [] }) },
+    sessionNotices: { snapshot: () => ({ ready: [] }), lookedAt: (looking) => looking },
     isLooking: () => false,
     listPendingDiffs: () => [],
     ...load('resolve-effective-settings'),

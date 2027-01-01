@@ -151,7 +151,7 @@ function createStart({ assert, fs, os, path, vm, inspect, root, home, P, load, d
       getHandler: (name) => ({ fn: handlers[name] }),
       places: {},
       agentSends: {},
-      sessionNotices: { snapshot: () => ({ ready: [] }) },
+      sessionNotices: { snapshot: () => ({ ready: [] }), lookedAt: (looking) => looking },
       isLooking: () => false,
       listPendingDiffs: () => [],
       app: {

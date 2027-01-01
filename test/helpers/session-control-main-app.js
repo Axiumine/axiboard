@@ -223,6 +223,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     effectiveSettings: nothing,
     disabledHarnessIds: () => new Set(),
     ipcMain: { handle: nothing },
+    sessionNotices: { lookedAt: (looking) => looking },
     isLooking: () => false,
     listPendingDiffs: () => [],
     sessionWindows: { windowFor: () => null },

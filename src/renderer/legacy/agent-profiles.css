@@ -364,11 +364,16 @@ input[type="time"].settings-input { color-scheme: var(--axc-scheme-dark); }
 .agp-member-moves { display: flex; flex: none; gap: 4px; }
 .gg-dialog.agp-squad-editor { width: 720px; }
 .agp-form .gg-dialog-body { display: flex; flex-direction: column; gap: 12px; }
+.agp-form .gg-dialog-body > .ws-btn { align-self: flex-start; }
+/* What is written scrolls; Cancel and Save stay in sight. The padding is the room of the focus ring. */
+.gg-dialog.agp-squad-editor { overflow: hidden; }
+.agp-squad-editor .gg-dialog-body { min-height: 0; padding: 3px; overflow-y: auto; }
+.agp-form .ws-btn:disabled { opacity: 0.45; cursor: default; }
 .gg-field textarea.agp-squad-how { min-height: 120px; }
 .gg-field textarea.agp-paste { min-height: 140px; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12px; }
 .agp-settings-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
 .agp-settings-bar > .settings-input { flex: 1 1 220px; min-width: 0; }
-.agp-settings-list { max-height: 460px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--axc-border-ffffff14); border-radius: 8px; }
+.agp-settings-list { max-height: 460px; margin: 0 0 20px; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--axc-border-ffffff14); border-radius: 8px; }
 .agp-settings-list > .agp-item:first-child { border-top: 0; }
 .agp-import-items { display: flex; flex-direction: column; gap: 10px; max-height: 46vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .agp-import-item { flex: none; padding: 8px 10px; border: 1px solid var(--axc-border-ffffff14); border-radius: 6px; }

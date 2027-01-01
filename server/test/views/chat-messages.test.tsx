@@ -177,6 +177,27 @@ test('the keys select a message, and go between the requests, reading earlier on
   assert.ok(!screen.hints().some((hint) => hint.label === 'unselect'));
 });
 
+test('with no request read yet, the latest of the earlier ones is the one gone to', async (t) => {
+  const answers = { 'read-session-tail': { entries: [said('assistant', [{ type: 'text', text: 'still at it' }], 1)], cursor: 1, earlier: 5, before: 9 }, 'read-session-before': { entries: [said('user', 'first ask', -9), said('user', 'later ask', -5)], earlier: 0 } };
+  const { screen } = await open(t, () => ({ answers }));
+  await screen.press(',');
+  await screen.run(() => wait(100));
+  await screen.press('m');
+  await screen.type('Ask an agent');
+  await screen.press('return');
+  assert.equal(screen.place().target.focusOn?.['text'], 'later ask');
+});
+
+test('with prompt navigation turned off in the settings, no key goes between the requests', async (t) => {
+  const { screen } = await open(t, (at) => ({ entries: conversation(at), settings: { promptNavigation: false } }));
+  await screen.press(',', '.', 'shift+p');
+  assert.doesNotMatch(await screen.frame(), /Your prompts/);
+  assert.ok(!screen.hints().some((hint) => hint.label === 'previous prompt' || hint.label === 'unselect'));
+  // The keys that select a message stay.
+  await screen.press('[');
+  assert.ok(screen.hints().some((hint) => hint.label === 'unselect'));
+});
+
 test('the requests are listed with their time, and older ones read from the list', async (t) => {
   const { link, screen } = await open(t, (at) => ({ answers: { 'read-session-tail': { entries: [...conversation(at), { type: 'user', message: { role: 'user', content: 'no time' } }], cursor: 1, earlier: 5, before: 9 }, 'read-session-before': {} } }));
   await screen.press('shift+p');

@@ -95,7 +95,7 @@ function placeSetting(choices: ListChoices, names: Names, inProject: boolean): L
   const folders = names.folders.map(([path, name]) => ({ id: `folder:${path}`, title: `Folder: ${name}` }));
   const chosen = choices.places.map(placeValue);
   const goneName = (id: string): string => choices.places.flatMap((place) => (placeValue(place) === id ? [placeName(place, names)] : [])).join('');
-  const set = (ids: readonly string[]): ListChoices => ({ ...choices, places: ids.flatMap((id) => placeFrom(id) ?? []) });
+  const set = (ids: readonly string[]): ListChoices => ({ ...choices, places: ids.map(placeFrom).filter((place) => place !== null) });
   return many({ title: 'Place', all: inProject ? 'All folders' : 'All places', options: withGone([...projects, ...folders], chosen, goneName), chosen, set });
 }
 

@@ -9,7 +9,7 @@ import type { ViewTarget } from '../../../src/ui/contract';
 import { VIEWS } from '../../../src/views/agent-setup/index';
 import { createFakeLink, type Answers, type FakeLink } from '../../support/fake-link';
 import { renderView, type Rendered } from '../../support/render-view';
-import { FOLDERS, SESSION_ANSWERS } from '../installers/fixtures';
+import { SESSION_ANSWERS } from '../installers/fixtures';
 
 const CATALOG_VIEW = VIEWS[1];
 const doc = (command: string, over: Partial<CommandDoc> = {}): CommandDoc => ({ id: command, cli: 'claude', kind: 'slash', name: command, command, description: `Does ${command}.`, source: 'official-docs', ...over });
@@ -129,7 +129,7 @@ test('with no catalog the keys of the session still work', async (t) => {
 test('a project without a running session shows its first, and one without sessions says so', async (t) => {
   const view = await open(t, createFakeLink({ ...ANSWERS, 'get-session-states': [] }));
   assert.ok((await view.frame()).includes('Session: idle'));
-  const empty = await open(t, createFakeLink({ ...ANSWERS, 'get-projects': FOLDERS }), {});
+  const empty = await open(t, createFakeLink(ANSWERS), { projectId: 'p9' });
   assert.ok((await empty.frame()).includes('No sessions in this project.'));
 });
 

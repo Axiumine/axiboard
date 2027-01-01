@@ -87,6 +87,12 @@ test('the start page resumes a closed one, and with no session it offers to star
   assert.match(await broken.frame(), /Error: database is closed/);
 });
 
+test('one at work that says no start of its turn keeps the time of its last message', async () => {
+  const link = listEngine([session('z', 'Zed', { modified: ago(9) }), session('y', 'Yak', { modified: ago(30) })], { 'get-session-states': [{ sessionId: 'y', busy: true }] });
+  const screen = await renderView(viewIn(VIEWS, 'sessions.start'), {}, link, { width: 100, height: 20 });
+  assert.match(await screen.frame(), /Zed[\s\S]*Yak.*Open · Web · working/);
+});
+
 test('the search of the projects lists the sessions that match under each, to leave out or stop', async () => {
   const sessions = [session('a', 'Alpha', { projectId: 'p1' }), session('b', 'Beta', { projectId: 'p1' })];
   const link = listEngine(sessions);
@@ -161,12 +167,25 @@ test('the menu of a session opens who launched it, whom it launched, what it con
   assert.deepEqual([none.navigation.opened, none.dialogs.notices], [[], ['This session is not in a squad.']]);
 });
 
+test('a launched session is offered with its name in the squad, when it has one', async () => {
+  const solo = session('d', 'Solo', { launchedBy: 'a' });
+  const deps = fakeDeps();
+  await kinItems(deps, launcher, kinOf(launcher, { launches: new Map([launcher, child, solo].map((one) => [one.sessionId, one])), handoffs: {}, running: () => false }))[0]?.run();
+  assert.deepEqual(deps.dialogs.asked[0]?.asked['choices'], [
+    { id: 'b', title: 'Worker', detail: 'dev' },
+    { id: 'd', title: 'Solo' },
+  ]);
+});
+
 test('"New session like" in a project goes by the session used last, dated or not', () => {
   const sessions = [session('u', 'Undated', { modified: '' }), session('m', 'Made', { modified: '', created: ago(30) }), session('l', 'Last', { modified: ago(5) })];
   const project: Project = { id: 'p1', name: 'Web', root: '/w', status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], schedules: [], sessions };
   const items = projectMenuOf(fakeDeps(), project, { live: {}, git: true, now: Date.now() });
   assert.equal(items.find((item) => item.id === 'new-like')?.title, 'New session like “Last”');
   assert.ok(!projectMenuOf(fakeDeps(), { ...project, sessions: [] }, { live: {}, git: true, now: Date.now() }).some((item) => item.id === 'new-like'));
+  // One with no message yet counts from when it was made.
+  const made = projectMenuOf(fakeDeps(), { ...project, sessions: [...sessions, session('j', 'Just made', { modified: '', created: ago(1) })] }, { live: {}, git: true, now: Date.now() });
+  assert.equal(made.find((item) => item.id === 'new-like')?.title, 'New session like “Just made”');
 });
 
 test('a folder offers what it can: no project, a worktree, an engine that lacks things', async () => {
@@ -233,8 +252,10 @@ test('on a page of cards, "new session like this one" stays on the page', async 
   const link = listEngine([session('a', 'Alpha', { projectId: 'p1', runtime: 'claude' })], answers);
   const hosts = createAppHosts(views, undefined, { viewId: 'session-overview.all', target: {} });
   const screen = await draw(<App link={link} views={views} hosts={hosts} quit={() => undefined} />, { width: 140, height: 30 });
+  // The program opens with the keyboard on the side bar: only a page that has it says which session is in front.
+  await screen.press('tab');
   await screen.press('ctrl+]', 'd');
-  assert.equal(link.callsOf('launch-session').length, 1);
+  assert.deepEqual(link.callsOf('launch-session'), [[{ mode: 'new', projectPath: '/code/web', projectId: 'p1', runtime: 'claude' }]]);
   assert.equal(hosts.navigation.places.get().top.viewId, 'session-overview.all');
   await screen.destroy();
 });

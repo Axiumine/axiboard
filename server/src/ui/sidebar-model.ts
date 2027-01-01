@@ -149,7 +149,7 @@ function cut(sessions: readonly Session[], { data, kept, view }: Facts): { shown
 
 const heading = (head: Head, key: string, title: string): SidebarRow => ({ key: `head:${head.key}:${key}`, title, tone: 'muted', indent: 1, heading: true, fold: head.fold, target: head.target });
 
-const groupFacts = ({ data, view, project, launches }: Facts): GroupFacts => ({ stateOf: (session) => stateOfSession(session, data), isOpen: (session) => isOpen(data, session.sessionId), pulls: view.pulls, launches, tracks: project?.tracks ?? [] });
+const groupFacts = ({ data, view, launches }: Facts, { tracks }: Project): GroupFacts => ({ stateOf: (session) => stateOfSession(session, data), isOpen: (session) => isOpen(data, session.sessionId), pulls: view.pulls, launches, tracks });
 
 /**
  * The rows of some sessions: under their groups' headings in a project, plain under a folder. `part` tells the headings
@@ -157,8 +157,9 @@ const groupFacts = ({ data, view, project, launches }: Facts): GroupFacts => ({ 
  */
 function grouped(sessions: readonly Session[], head: Head, facts: Facts, part = ''): SidebarRow[] {
   const row = (session: Session): SidebarRow => sessionRow(session, head, facts);
-  if (!facts.project) return sessions.map(row);
-  return rowGroups(sessions, facts.view.group, groupFacts(facts)).flatMap((group) => [heading(head, `${part}${group.key}`, group.title), ...group.sessions.map(row)]);
+  const { project } = facts;
+  if (!project) return sessions.map(row);
+  return rowGroups(sessions, facts.view.group, groupFacts(facts, project)).flatMap((group) => [heading(head, `${part}${group.key}`, group.title), ...group.sessions.map(row)]);
 }
 
 /** "+ N older", and once pressed the older ones under it. */

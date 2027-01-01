@@ -21,7 +21,7 @@ export interface ProjectMenuFacts {
 
 /** The session of the project used last, which "New session like this one" goes by. */
 function latestOf(project: Project): Session | undefined {
-  const time = (session: Session): number => Date.parse(session.modified ?? session.created ?? '') || 0;
+  const time = (session: Session): number => Date.parse(session.modified || session.created || '') || 0;
   return projectSessions(project).toSorted((a, b) => time(b) - time(a))[0];
 }
 

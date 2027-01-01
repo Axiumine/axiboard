@@ -12,7 +12,7 @@ import { DEFAULT_PAGE, prefsOf } from '../../src/views/session-overview/prefs';
 import { TerminalFront } from '../../src/views/terminal/agent-events';
 import { createFakeLink } from '../support/fake-link';
 import { createHosts, renderInShell } from '../support/render-view';
-import { answer } from './screen';
+import { answer, titleOfDialog } from './screen';
 import { all, cards, closed, closeScreens, engine, FOLDERS, show, toClose, withClosed, type Overview } from './support/overview';
 
 afterEach(closeScreens);
@@ -244,9 +244,13 @@ test('the cursor goes with a group that folds, and to what an older row held bac
   assert.equal(front(screen), first);
   const onOlder = (): Promise<void> => screen.run(() => memory(screen).state.set((was) => ({ ...was, front: 'older:/work/field-notes' })));
   await onOlder();
-  // A row has no menu, and nothing to take off.
-  await screen.press('.', 'x');
+  // "." on the row has the actions of its folder, as the group's heading; "x" finds nothing to take off.
+  await screen.press('.');
+  assert.equal(titleOfDialog(screen), 'work/field-notes');
+  await answer(screen, null);
+  await screen.press('x');
   assert.equal(screen.hosts.dialogs.asked.get().length, 0);
+  assert.equal(front(screen), 'older:/work/field-notes');
   await screen.command('next-session');
   assert.doesNotMatch(front(screen), /^older:/);
   await onOlder();

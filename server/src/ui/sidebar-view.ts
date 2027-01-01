@@ -41,7 +41,8 @@ async function readUnread(link: Link): Promise<number> {
   return page.counts.unread;
 }
 
-const readPulls = async (link: Link): Promise<SidebarView['pulls']> => (link.has('get-session-pull-requests') ? (await link.request('get-session-pull-requests')).bySession : {});
+/** Undefined when the engine's answer carries no list: the rows then have no pull requests. */
+const readPulls = async (link: Link): Promise<SidebarView['pulls'] | undefined> => (link.has('get-session-pull-requests') ? (await link.request('get-session-pull-requests')).bySession : {});
 
 /** How many scheduled tasks each folder of no project has on: the clock on its row. */
 async function readSchedules(link: Link): Promise<ReadonlyMap<string, number>> {

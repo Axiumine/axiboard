@@ -28,6 +28,18 @@ test('code blocks are read, one left open too', () => {
   ]);
 });
 
+test('each code block of a message has its own copy, with its language when it names one', async () => {
+  const { made, used } = tools();
+  const items: ChatItem[] = [{ kind: 'assistant', id: 'a', text: '```js\nx\n```\n```\ny\n```' }];
+  const copies = blockActions({ key: 'k', tone: 'text', text: '', items }, made).filter((action) => action.id.startsWith('code-'));
+  assert.deepEqual(
+    copies.map((action) => action.title),
+    ['Copy code block 1 (js)', 'Copy code block 2'],
+  );
+  for (const copy of copies) await copy.run();
+  assert.deepEqual(used, ['x', 'y']);
+});
+
 test('the files of a tool and of a message, not folders', () => {
   assert.deepEqual(filesNamed([tool('Read', { file_path: '/w/a.ts' }), tool('LS', { path: '/w/' }), tool('Bash', { command: 'ls' }), { kind: 'assistant', id: 'a', text: 'see `src/b.ts` and /w/a.ts' }]), ['/w/a.ts', 'src/b.ts']);
 });

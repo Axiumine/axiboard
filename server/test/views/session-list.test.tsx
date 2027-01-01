@@ -208,6 +208,8 @@ test('"Filter & view" picks several CLIs, agents and places, and each filter is 
   const gone = { ...DEFAULT_CHOICES, places: [{ kind: 'folder' as const, path: '/gone' }], agents: ['lost'] };
   assert.match(settings(gone)['Place']?.now ?? '', /\/gone/);
   assert.equal(settings(gone)['Agent']?.now, 'Agent');
+  const both = { ...gone, places: [{ kind: 'project' as const, id: 'p1' }, ...gone.places] };
+  assert.equal(settings(both)['Place']?.now, 'Project: Web, /gone');
   assert.deepEqual((await settings(gone)['Agent']?.ask(fakeDialogs('lost')))?.agents, []);
   assert.deepEqual(
     chipsOfList(gone, names).map((chip) => chip.label),
@@ -307,6 +309,26 @@ test('the search filters as it is written, and its results can be left out and s
   await screen.press('escape');
 });
 
+test('an earlier session of a conversation is left out of a search by itself', async () => {
+  const link = listEngine();
+  const screen = await renderView(view('sessions.list'), {}, link, { width: 140, height: 30 });
+  await screen.press('f');
+  await screen.type('Gamma');
+  await screen.press('return', 'home', 'right', 'down', '.');
+  assert.equal(titleOfDialog(screen), 'Gamma before');
+  await answer(screen, 'leave-out');
+  const frame = await screen.frame();
+  assert.match(frame, /1 left out[\s\S]*Gamma/);
+  assert.doesNotMatch(frame, /Gamma before/);
+});
+
+test('in a project the sessions can be grouped by their track', async () => {
+  const link = listEngine([session('a', 'Alpha', { projectId: 'p1', trackId: 't1' }), session('b', 'Beta', { projectId: 'p1', modified: ago(60) })]);
+  const screen = await renderView(view('sessions.project'), { projectId: 'p1' }, link, { width: 120, height: 30 });
+  await screen.run(() => screen.hosts.stores.preferences.set(listPreference(true), { ...DEFAULT_CHOICES, byTrack: true }));
+  assert.match(await screen.frame(), /API \(1\)[\s\S]*Alpha[\s\S]*General \(1\)[\s\S]*Beta/);
+});
+
 test('Tab chooses where the search looks: the titles, or some of the messages', async () => {
   const link = listEngine(undefined, { search: () => Promise.reject(new Error('no index')), 'search-sessions': ['b', 7] });
   const screen = await renderView(view('sessions.list'), {}, link, { width: 140, height: 30 });
@@ -340,6 +362,15 @@ test('"v" chooses the view, its chips take a filter off, and the groups fold', a
   await answer(screen, 'Status');
   await answer(screen, 'running');
   await screen.press('shift+v');
+  assert.doesNotMatch(await screen.frame(), /\[Open ×\]/);
+  await screen.press('v');
+  await answer(screen, 'Status');
+  await answer(screen, 'running');
+  await screen.press('v');
+  // It has no value to say beside its title.
+  const [asked] = screen.hosts.dialogs.asked.get();
+  assert.equal(asked?.kind === 'pick' ? asked.choices.at(-1)?.title : '', 'Reset filters');
+  await answer(screen, 'Reset filters');
   assert.doesNotMatch(await screen.frame(), /\[Open ×\]/);
   await screen.press('v', 'escape');
   await screen.press('v');

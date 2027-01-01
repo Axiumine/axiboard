@@ -181,7 +181,7 @@ test('a server with no locale gets one Linux knows; one that has its own keeps i
   for (const name of ['LC_ALL', 'LC_CTYPE', 'LANG']) {
     const set = setup(t, { env: { [name]: 'it_IT.UTF-8' } });
     await boot(set.deps);
-    assert.deepEqual(set.proc.env, { [name]: 'it_IT.UTF-8' });
+    assert.deepEqual(set.proc.env, { [name]: 'it_IT.UTF-8', [SESSION_MARK]: '1' });
   }
 });
 

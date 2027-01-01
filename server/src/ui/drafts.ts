@@ -6,8 +6,8 @@
 //   const [text, write, clear] = useDraft(chatDraft(sessionId));
 //   <TextField value={text} onChange={write} focused />     and clear() once it is sent
 //
-// A prompt dialog does the same when it is given `draft` (contract.ts). Never for a secret. The unsaved text of a file
-// does not go here: the engine keeps that one, for the desktop too (src/main/file-drafts.ts).
+// Never for a secret. The unsaved text of a file does not go here: the engine keeps that one, for the desktop too
+// (src/main/file-drafts.ts).
 import { createContext, useContext, useRef } from 'react';
 import { createKeptFile, type KeptFile } from './kept-file';
 import { useStore } from './store';
@@ -22,8 +22,8 @@ export interface Drafts {
   /** An empty text drops the draft. */
   readonly keep: (key: string, text: string) => void;
   /**
-   * Goes with what was given another id; what the new id holds already stays. What holds the old key since before, as an
-   * open dialog does, reads and writes the new one from now on.
+   * Goes with what was given another id; what the new id holds already stays. What holds the old key since before, as a
+   * field on screen does, reads and writes the new one from now on.
    */
   readonly move: (from: string, to: string) => void;
   /** A key taken up anew is its own again: an old session can be opened after another went on from it (useDraft). */

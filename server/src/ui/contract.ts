@@ -72,12 +72,8 @@ export interface Choice {
 export interface Dialogs {
   /** Asks before what cannot be undone: `danger` puts the focus on No. */
   confirm(asked: { title: string; text: string; yes?: string; danger?: boolean }): Promise<boolean>;
-  /**
-   * One line, or many with `multiline`. null when the user leaves it. With `draft`, what is written is kept under that key
-   * (drafts.ts), even when the dialog is left, until the caller drops it once it is sent; the field starts with it, and
-   * `initial` is not used.
-   */
-  prompt(asked: { title: string; label?: string; initial?: string; multiline?: boolean; secret?: boolean; draft?: string }): Promise<string | null>;
+  /** One line, or many with `multiline`. null when the user leaves it. */
+  prompt(asked: { title: string; label?: string; initial?: string; multiline?: boolean; secret?: boolean }): Promise<string | null>;
   /** One of a list, with a filter. null when the user leaves it. */
   pick(asked: {
     title: string;

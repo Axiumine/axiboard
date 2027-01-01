@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { defaults } from '@axiboard/shared/session-view-model';
 import { newLikeThis } from '../../src/views/sessions/like-this';
-import { archive, change, fork, linkPull, move, rename, resume, stop } from '../../src/views/sessions/session-actions';
+import { archive, change, fork, linkPull, move, openSession, rename, resume, stop } from '../../src/views/sessions/session-actions';
 import { menuOf, openMenu, type MenuFacts } from '../../src/views/sessions/session-menu';
 import { setAside, timeOf } from '../../src/views/sessions/set-aside';
 import { settingsOf } from '../../src/views/sessions/view-choices';
@@ -38,6 +38,14 @@ test('resume and fork open the terminal of the session started', async () => {
   await fork(fakeDeps({ 'launch-session': null }), session);
   assert.deepEqual(refused.dialogs.notices, ['No CLI']);
   assert.equal(refused.navigation.opened.length, 0);
+});
+
+test('a plain terminal that ended is started by opening it, as it has no chat to show', async () => {
+  const deps = fakeDeps({ 'launch-session': { sessionId: 's1' } });
+  openSession(deps, { ...session, type: 'terminal' }, () => false);
+  await new Promise((done) => setImmediate(done));
+  assert.deepEqual(deps.link.callsOf('launch-session'), [[{ mode: 'resume', sessionId: 's1' }]]);
+  assert.deepEqual(deps.navigation.opened, [{ viewId: 'terminal.live', target: { sessionId: 's1' } }]);
 });
 
 test('a rename to the CLI title clears the custom name; no new name changes nothing', async () => {

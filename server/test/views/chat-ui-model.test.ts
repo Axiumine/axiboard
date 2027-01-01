@@ -75,6 +75,16 @@ test('pictures of the source are drawn, those of the web are named', () => {
   assert.match(said, /Picture: none\nPicture: from details\nPicture: with alt\nPicture: \nCard\nsub/);
 });
 
+test('a row with fewer cells than the header leaves the others empty', () => {
+  const said = text([
+    el('EditableTable', {
+      columns: [{ header: 'Name' }, { header: 'Size' }, { header: 'Kind' }],
+      data: [{ values: ['a', 'small', 'x'] }, { values: ['b'] }],
+    }),
+  ]);
+  assert.ok(said.startsWith('Name  Size   Kind\na     small  x\nb\n'), said);
+});
+
 test('tables, lists and steps', () => {
   const said = text([
     el('Table', {

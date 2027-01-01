@@ -206,9 +206,9 @@ test('while a change is on its way no text is asked, as it would be dropped', as
 });
 
 test('a note is answered in its discussion', async () => {
-  const [, noted] = mrEntries(mrHead(), [{ kind: 'note', id: 'n1', discussionId: 'd1', note: MINE }]);
+  const [, noted] = mrEntries(mrHead(), [{ kind: 'note', id: 'n1', discussionId: 'feedbeef01', note: MINE }]);
   assert.ok(noted);
   const answered = set(['>Reply', 'Ok']);
   await entryMenu(answered.context, noted);
-  assert.deepEqual(edits(answered.h), [{ kind: 'reply', iid: 7, discussionId: 'd1', body: 'Ok' }]);
+  assert.deepEqual(edits(answered.h), [{ kind: 'reply', iid: 7, discussionId: 'feedbeef01', body: 'Ok' }]);
 });

@@ -16,7 +16,7 @@ export interface PipelineFilters {
 export const NO_FILTERS: PipelineFilters = { status: '', source: '', ref: '', username: '' };
 
 /** The filters that are set, as the method takes them. */
-export const filterParams = (filters: PipelineFilters): Partial<PipelineFilters> => Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
+export const filterParams = (filters: PipelineFilters): Partial<PipelineFilters> => Object.fromEntries(Object.entries<string>({ ...filters }).filter(([, value]) => value));
 
 /** What the list is filtered by, for the line over it; '' for nothing. */
 export function filterText({ status, source, ref, username }: PipelineFilters): string {

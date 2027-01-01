@@ -82,7 +82,14 @@ test('the note of a session back from Later: the user’s line, the last sentenc
   w.record('s1', Array.from({ length: 8 }, (_, n) => w.call('Edit', `/p/${n}.ts`, 'ok')).flat());
   w.store.setResumeNote('s1', 'p1', 'look at the CI');
   const asked = [];
-  const deps = { store: w.store, db: w.database, lastAnswer: async (id) => (asked.push(id), 'First thing. Then this!   Shall I\ngo on?') };
+  const deps = {
+    store: w.store,
+    db: w.database,
+    lastAnswer: async (id) => {
+      asked.push(id);
+      return 'First thing. Then this!   Shall I\ngo on?';
+    },
+  };
   assert.equal(await resumeNoteOf(deps, 5), null);
   assert.equal(await resumeNoteOf(deps, 'other'), null);
   assert.deepEqual(asked, []);
@@ -108,7 +115,12 @@ test('before anything is connected nothing is asked of anybody', async () => {
 
 test('a wait or a read of a session with a condition answers its report beside the answer', async () => {
   const asked = [];
-  connectQuality({ goalReport: async (id) => (asked.push(id), id === 'plain' ? null : { sessionId: id }) });
+  connectQuality({
+    goalReport: async (id) => {
+      asked.push(id);
+      return id === 'plain' ? null : { sessionId: id };
+    },
+  });
   const answers = {
     read_session: { ok: true, value: { text: 'read' } },
     wait_for_sessions: { ok: true, value: { done: [{ sessionId: 'a' }, { sessionId: 'plain' }, { sessionId: 'b' }] } },
@@ -119,7 +131,10 @@ test('a wait or a read of a session with a condition answers its report beside t
   const seen = [];
   const core = {
     name: 'core',
-    call: async (caller, name, args, context) => (seen.push([caller, args, context]), answers[name]),
+    call: async (caller, name, args, context) => {
+      seen.push([caller, args, context]);
+      return answers[name];
+    },
   };
   const control = withGoalReports(core);
   const context = { signal: new AbortController().signal };

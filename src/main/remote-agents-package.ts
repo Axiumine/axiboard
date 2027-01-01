@@ -25,8 +25,8 @@ export function bindRemoteAgentPackages(packages: Packages): void {
 
 /** As the window's handlers answer: a refusal, or a failure, is `{ error }`. */
 async function answered<T>(run: (packages: Packages) => T | Promise<T>): Promise<T | { error: string }> {
+  if (!bound) return { error: 'The agents are not ready on this computer yet.' };
   try {
-    if (!bound) throw new Refusal('The agents are not ready on this computer yet.');
     return await run(bound);
   } catch (err) {
     return { error: messageOf(err) };

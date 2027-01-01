@@ -118,7 +118,7 @@ interface AgentPromptValues {
 }
 
 /** The prompt of an action with its placeholders filled, in one pass: a text that is put in is not read again. One with no value is left empty. */
-const fillAgentPrompt = (prompt: string, values: AgentPromptValues): string => prompt.replace(/\{\{(selection|project|branch)\}\}/g, (_whole, name: keyof AgentPromptValues) => values[name] ?? '');
+const fillAgentPrompt = (prompt: string, values: AgentPromptValues): string => prompt.replace(/\{\{(selection|project|branch)}}/g, (_whole, name: keyof AgentPromptValues) => values[name] ?? '');
 
 /** A skill's name is in kebab-case. */
 const isAgentSkillName = (name: string): boolean => name.length <= AGENT_SKILL_NAME_MAX && name.split('-').every((part) => /^[a-z0-9]+$/.test(part));

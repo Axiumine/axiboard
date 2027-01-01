@@ -53,7 +53,14 @@ test('files, experience and conflicts are answered from what was given, the path
 test('of the repositories of a session the one with the most to say is reported, unless one is asked for', async () => {
   const reads = { '/quiet': branch(), '/changed': branch({}, [{ status: 'M', path: 'a' }]), '/weak': branch(WEAK), '/risky': branch({ risks: [{}] }), '/tests': branch({ testFiles: ['t'] }), '/gone': branch({ removedTests: ['t'] }) };
   const asked = [];
-  const only = (...names) => setup({ repositoriesOf: () => names, check: async (folder) => (asked.push(folder), reads[folder]) });
+  const only = (...names) =>
+    setup({
+      repositoriesOf: () => names,
+      check: async (folder) => {
+        asked.push(folder);
+        return reads[folder];
+      },
+    });
   for (const loud of ['/weak', '/risky', '/tests', '/gone']) {
     const found = await only('/quiet', '/changed', loud).invoke('get-branch-report', 's1');
     assert.equal(found.repository, loud);

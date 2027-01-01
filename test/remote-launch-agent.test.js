@@ -26,11 +26,10 @@ function setup(t) {
     activeSessions: new Map(),
     onLaunched: () => {},
   });
-  const run = async (spec, trusted = { origin: 'phone' }) => {
+  return async (spec, trusted = { origin: 'phone' }) => {
     await launcher.launch({ mode: 'new', projectPath: '/p/app', ...spec }, trusted);
     return opened.at(-1);
   };
-  return run;
 }
 
 test('a client cannot say what only main puts in an agent’s session', async (t) => {

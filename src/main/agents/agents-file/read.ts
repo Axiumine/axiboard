@@ -137,14 +137,17 @@ function entriesOf<Read>(value: unknown, what: AgentsImportWrong['what'], wrong:
   if (!isList(value) || value.length > MOST) throw new Refusal(`The ${what}s of this file are not a list of ${MOST} at most.`);
   const seen = new Set<string>();
   return value.flatMap((entry: unknown, index) => {
+    const left = (reason: string): [] => {
+      wrong.push({ what, name: calledOf(entry, index), reason });
+      return [];
+    };
     try {
       const one = read(entry);
-      if (seen.has(one.id)) throw new Refusal('It is in the file twice: only the first is taken.');
+      if (seen.has(one.id)) return left('It is in the file twice: only the first is taken.');
       seen.add(one.id);
       return [one];
     } catch (err) {
-      wrong.push({ what, name: calledOf(entry, index), reason: messageOf(err) });
-      return [];
+      return left(messageOf(err));
     }
   });
 }

@@ -245,9 +245,9 @@ test('a folder that does not answer is not read on the main thread', async (t) =
   const { hash } = await world.ask('preview-agent-export', agent.id, false);
   t.mock.method(fs.promises, 'readdir', () => new Promise(() => {}));
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const asked = [ask('read-agent-import', { kind: 'folder', path: world.out }), ask('read-agent-import', { kind: 'file', path: path.join(world.attached, 'helper.md') }), ask('save-agent-export-to', agent.id, false, hash, world.project)];
+  const asked = Promise.all([ask('read-agent-import', { kind: 'folder', path: world.out }), ask('read-agent-import', { kind: 'file', path: path.join(world.attached, 'helper.md') }), ask('save-agent-export-to', agent.id, false, hash, world.project)]);
   t.mock.timers.tick(5000);
-  for (const answer of await Promise.all(asked)) assert.match(answer.error, /This folder is not answering/);
+  for (const answer of await asked) assert.match(answer.error, /This folder is not answering/);
 });
 
 test('a window asks for the complete export by name, and anything else is not a yes or a no', async (t) => {

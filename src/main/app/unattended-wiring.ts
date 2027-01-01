@@ -304,7 +304,7 @@ function connectWaitTool(host: SessionHost, { agents, sessionTools }: Unattended
 async function nightHeld(nightApp: NightAppDeps, { projectId, repository, profileId }: NightItem): Promise<string | null> {
   const profile = nightApp.profile(profileId);
   const waits = quotaReserve.agentHeld(profileId) ?? (await quotaReserve.held(profile?.cli ?? 'claude', projectId, { agentId: profileId }));
-  return waits ?? (profile ? agentLaunches.startRefusal({ profileId, projectId, projectPath: repository, cli: profile.cli, bySession: false }) : null);
+  return waits ?? (profile ? await agentLaunches.startRefusal({ profileId, projectId, projectPath: repository, cli: profile.cli, bySession: false }) : null);
 }
 
 /** One notification for what did not work out in a look. */

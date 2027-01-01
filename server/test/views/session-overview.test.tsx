@@ -243,7 +243,8 @@ test('a session that gets another id keeps its card in front, and filling the pa
 });
 
 test('the buttons of a docked pane fill the page with it and take it out, and its line is dragged', async () => {
-  const screen = await show({ width: 120 });
+  // Wide enough for the whole title of a card that has half of what the dock leaves.
+  const screen = await show({ width: 160 });
   await screen.click('◫');
   const dock = () => screen.hosts.stores.preferences.get(prefsOf('all')).dock;
   const before = dock();

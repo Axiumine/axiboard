@@ -46,6 +46,7 @@ type Group = { icon: ComponentProps<typeof Ionicons>['name']; name: string; /** 
 function FigureGroup({ icon, name, parts, spoken, onPress, children }: Group) {
   return (
     <Pressable onPress={onPress} hitSlop={{ bottom: 14 }} style={({ pressed }) => [styles.group, { flexGrow: Math.max(1, parts) }, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={[name, ...spoken].join('. ')}>
+      <View />
       {spoken.length ? children : <Ionicons name={icon} size={15} color={colors.textDim} />}
     </Pressable>
   );
@@ -101,9 +102,10 @@ export function HeaderFigures() {
 }
 
 const styles = StyleSheet.create({
-  // The line is full from edge to edge: the room left goes before each figure in equal parts, and the last one ends at the right.
-  group: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', minHeight: 24, gap: 8 },
-  figure: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
+  // The line is full from edge to edge: the room left goes before each figure in equal parts (before the first one too, hence
+  // the empty view), and the last one ends at the right. A figure that grows by itself would take the whole line.
+  group: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 24, gap: 8 },
+  figure: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   number: { color: chrome.header.text, fontSize: 12, lineHeight: 16, includeFontPadding: false, fontVariant: ['tabular-nums'] },
   sign: { color: colors.textDim, fontSize: 12, lineHeight: 16, includeFontPadding: false },
   pressed: { opacity: 0.5 },

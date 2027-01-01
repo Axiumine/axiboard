@@ -11,16 +11,18 @@ import { createDialogHost } from './dialog-store';
 import { createKeyStore } from './key-store';
 import { createNavigationHost } from './navigation';
 import { ShellProvider } from './shell-provider';
+import { createShellStores, type ShellStores } from './shell-stores';
 import { createStore, useStore } from './store';
 import { offeredViews, viewsFirst } from './tabs-model';
 import { themeOf, type Theme } from './theme';
 import { createUnsaved, leaving } from './unsaved';
 import { Workspace } from './workspace';
 
-export function createAppHosts(views: readonly ViewDefinition[]): AppHosts {
+export function createAppHosts(views: readonly ViewDefinition[], stores: ShellStores = createShellStores(null)): AppHosts {
   const dialogs = createDialogHost();
   const unsaved = createUnsaved();
   return {
+    ...stores,
     dialogs,
     unsaved,
     navigation: createNavigationHost({ viewId: viewsFirst(views), target: {} }, (go) => leaving(unsaved, dialogs.dialogs, go)),
@@ -56,7 +58,7 @@ export function App(props: AppProps): ReactNode {
   useCopyOnSelect();
   useManyKeys();
   return (
-    <ShellProvider link={link} dialogs={hosts.dialogs.dialogs} navigation={hosts.navigation.navigation} keys={hosts.keys} unsaved={hosts.unsaved} keysFree={!asked && !palette} theme={theme}>
+    <ShellProvider link={link} dialogs={hosts.dialogs.dialogs} navigation={hosts.navigation.navigation} keys={hosts.keys} unsaved={hosts.unsaved} stores={hosts} keysFree={!asked && !palette} theme={theme}>
       <Workspace {...props} views={views} hosts={hosts} onTheme={setTheme} palette={palette} setPalette={setPalette} asked={asked} />
       <DialogLayer host={hosts.dialogs} />
     </ShellProvider>

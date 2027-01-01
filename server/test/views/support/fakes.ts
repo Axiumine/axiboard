@@ -64,6 +64,7 @@ export function fakeNavigation(): Navigation & { readonly opened: Opened[]; read
     close: () => {
       closed += 1;
     },
+    follow: () => undefined,
   };
 }
 

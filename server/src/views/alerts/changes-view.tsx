@@ -7,7 +7,7 @@ import { diffsFrom, type PendingDiff } from '@axiboard/shared/ide-diffs';
 import { useState, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
-import { DiffView, List, Message, State, type ListRow } from '../../ui/kit';
+import { DiffView, List, Message, State, type DiffViewProps, type ListRow } from '../../ui/kit';
 import { attempt } from '../attempt';
 
 /** The two versions of the file as the diff the viewer draws; empty when they are the same or too far apart. */
@@ -40,10 +40,19 @@ function useAnswer(reload: () => void) {
 
 type Pane = 'list' | 'diff';
 
-function Change({ diff, focused }: Readonly<{ diff: PendingDiff; focused: boolean }>): ReactNode {
+function Change({ diff, focused, onFile }: Readonly<{ diff: PendingDiff; focused: boolean; onFile: DiffViewProps['onFile'] }>): ReactNode {
   const unified = unifiedDiff(diff);
-  if (unified) return <DiffView diff={unified} path={diff.oldFilePath} focused={focused} />;
+  if (unified) return <DiffView diff={unified} path={diff.oldFilePath} focused={focused} onFile={onFile} />;
   return <Message text={diff.oldContent === diff.newContent ? 'No differences.' : 'Too many changes to show here.'} />;
+}
+
+/**
+ * The keys that answer, in a part of their own before the diff: the status line then names them first, and on a narrow
+ * screen cuts the diff's keys and not these.
+ */
+function AnswerKeys({ focused, bindings }: Readonly<{ focused: boolean; bindings: readonly KeyBinding[] }>): null {
+  useKeys(focused, bindings);
+  return null;
 }
 
 /** The waiting changes, the one asked for or the first one selected. */
@@ -65,16 +74,22 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
     keys.push({ key: 'e', label: 'edit', run: () => void answer.edit(diff) });
     if (diffs.length > 1) keys.push({ key: 'tab', label: 'files or diff', run: () => setPane(pane === 'diff' ? 'list' : 'diff') });
   }
-  useKeys(focused, keys);
+  // `f` in the diff goes to the next change that waits.
+  const step = (direction: 1 | -1): void => {
+    const at = diffs.findIndex((one) => one === diff);
+    const next = diffs.at((at + direction) % diffs.length);
+    if (next) select(next.diffId);
+  };
   return (
     <State of={loaded}>
       {() =>
         diff ? (
           <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+            <AnswerKeys focused={focused} bindings={keys} />
             <box flexDirection="column" height={Math.min(diffs.length, 5)} flexShrink={0}>
               <List items={diffs} keyOf={(one) => one.diffId} row={diffRow} focused={focused && pane === 'list'} selected={diff.diffId} onSelect={(one) => select(one.diffId)} />
             </box>
-            <Change diff={diff} focused={focused && (pane === 'diff' || diffs.length < 2)} />
+            <Change key={diff.diffId} diff={diff} focused={focused && (pane === 'diff' || diffs.length < 2)} onFile={diffs.length > 1 ? step : undefined} />
           </box>
         ) : (
           <Message text="No change waits for your answer." />

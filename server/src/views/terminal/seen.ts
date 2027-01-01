@@ -38,16 +38,23 @@ export function createSeen(link: Link, sessionId: string, idleMs = SEEN_MS): See
   return { touch, away };
 }
 
-/** Says the session is on screen while its view is, and somebody is at it. Answers what a key calls. */
-export function useSeen(sessionId: string): () => void {
+/**
+ * Says the session is seen while its terminal is the one in front on screen, and somebody is at it: the computer takes
+ * one seen session for each client. Answers what a key calls.
+ */
+export function useSeen(sessionId: string, front: boolean): () => void {
   const { link } = useShell();
   const seen = useRef<Seen | null>(null);
   useEffect(() => {
+    if (!front) return undefined;
     const made = createSeen(link, sessionId);
     seen.current = made;
     made.touch();
-    return () => made.away();
-  }, [link, sessionId]);
+    return () => {
+      seen.current = null;
+      made.away();
+    };
+  }, [link, sessionId, front]);
   useFocus(() => seen.current?.touch());
   useBlur(() => seen.current?.away());
   return () => seen.current?.touch();

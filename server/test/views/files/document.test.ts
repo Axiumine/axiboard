@@ -65,7 +65,7 @@ test('a file of no kind that is named opens as text', async () => {
 
 test('a picture shows its type and size', async () => {
   const link = createFakeLink({ 'read-project-file': { ok: true, previewType: 'image', base64: 'aGVsbG8=' }, 'read-listed-file': { ok: true, previewType: 'pdf' } });
-  assert.deepEqual(await openDocument(link, ref), { kind: 'refused', reason: 'The terminal cannot show this file.', type: 'Picture', size: 5 });
+  assert.deepEqual(await openDocument(link, ref), { kind: 'refused', reason: 'The terminal cannot show this file.', type: 'Picture', size: 5, picture: 'aGVsbG8=' });
   assert.deepEqual(await openDocument(link, listed), { kind: 'refused', reason: 'The terminal cannot show this file.', type: 'PDF document', size: null });
 });
 

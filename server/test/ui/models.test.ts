@@ -9,7 +9,7 @@ import { filterItems, scrollTo, within } from '../../src/ui/cursor';
 import { splitDiff } from '../../src/ui/diff-split';
 import { nextChoice, valuesOf } from '../../src/ui/form-model';
 import { createKeyStore, fitHints, hintsOf, keyLabel } from '../../src/ui/key-store';
-import { closePlace, createNavigationHost, openPlace, PLACES, renameSession, type Places } from '../../src/ui/navigation';
+import { closePlace, createNavigationHost, keyOf, openPlace, PLACES, renameSession, type Places } from '../../src/ui/navigation';
 import { plainText } from '../../src/ui/plain-text';
 import { createStore } from '../../src/ui/store';
 import { tabWindow } from '../../src/ui/tabs';
@@ -109,6 +109,15 @@ test('a session that changes its id keeps its places', () => {
   host.navigation.close();
   host.navigation.close();
   assert.equal(host.places.get().top.viewId, 'a.one');
+});
+
+test('a view that follows another target stays as it is drawn, and leaves no place behind', () => {
+  const host = createNavigationHost({ viewId: 'a.one', target: { sessionId: 's1', projectId: 'p' } });
+  const drawn = keyOf(host.places.get().top);
+  host.navigation.follow({ sessionId: 's2' });
+  host.navigation.follow({ sessionId: 's3' });
+  const { top, under } = host.places.get();
+  assert.deepEqual([top.target, under.length, keyOf(top)], [{ sessionId: 's3' }, 0, drawn]);
 });
 
 test('a store tells its listeners of each change, and only of a change', () => {

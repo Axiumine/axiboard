@@ -9,6 +9,7 @@ export { Form, type Field, type FormProps, type FormValues } from './form';
 export { List, type ListProps, type ListRow } from './list';
 export { LogText, type LogTextProps } from './log-text';
 export { MarkdownText, type MarkdownTextProps } from './markdown-text';
+export { Picture, type PictureProps } from './picture';
 export { plainText } from './plain-text';
 export { Scroll } from './scroll';
 export { Split, type SplitProps } from './split';

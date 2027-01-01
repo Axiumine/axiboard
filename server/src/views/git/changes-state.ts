@@ -11,7 +11,6 @@ export type Panel = { readonly kind: 'diff' } | { readonly kind: 'lines' } | { r
 export interface ChangesState {
   readonly tree: boolean;
   readonly collapsed: ReadonlySet<string>;
-  readonly split: boolean;
   readonly side: 'left' | 'right';
   readonly panel: Panel;
   readonly selected: string | null;
@@ -25,7 +24,7 @@ export interface ChangesStore extends ChangesState {
 }
 
 export function useChangesState(): ChangesStore {
-  const [state, setState] = useState<ChangesState>({ tree: false, collapsed: new Set(), split: false, side: 'left', panel: { kind: 'diff' }, selected: null });
+  const [state, setState] = useState<ChangesState>({ tree: false, collapsed: new Set(), side: 'left', panel: { kind: 'diff' }, selected: null });
   const set = (change: Partial<ChangesState>): void => setState((was) => ({ ...was, ...change }));
   return {
     ...state,

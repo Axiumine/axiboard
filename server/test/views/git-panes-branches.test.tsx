@@ -45,13 +45,13 @@ const asked = { id: 'p', folder: '/work/app', from: 'a'.repeat(40), to: null, pa
 
 test('two versions the computer leaves out are no change', async (t) => {
   const link = createFakeLink({ 'get-git-graph-file-diff-between': {} });
-  const screen = await show(t, <RevisionDiff asked={asked} view="unified" focused />, link);
+  const screen = await show(t, <RevisionDiff asked={asked} focused />, link);
   assert.match(await screen.frame(), /No changes/);
 });
 
 test('a diff the computer refuses says why', async (t) => {
   const link = createFakeLink({ 'get-git-graph-file-diff-between': { error: 'bad revision' } });
-  const screen = await show(t, <RevisionDiff asked={asked} view="unified" focused />, link);
+  const screen = await show(t, <RevisionDiff asked={asked} focused />, link);
   assert.match(await screen.frame(), /Error: bad revision/);
 });
 

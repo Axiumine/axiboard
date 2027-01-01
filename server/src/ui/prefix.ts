@@ -4,8 +4,10 @@
 import type { KeyEvent } from '@opentui/core';
 import { useRenderer } from '@opentui/react';
 import { useEffect, useRef, useState } from 'react';
+import { holderOf, type Shortcuts } from './commands';
 import { keyName } from './hooks';
-import type { Hint } from './key-store';
+import type { Command } from './palette-model';
+import { preference } from './preferences';
 
 export const DEFAULT_PREFIX = 'ctrl+]';
 
@@ -18,58 +20,36 @@ export function asPrefix(text: string): string | null {
   return /^(ctrl|alt)\+\S$/.test(key) && !TAKEN.has(key) ? key : null;
 }
 
-export interface ShellActions {
-  readonly palette: () => void;
-  readonly focus: () => void;
-  readonly tab: (by: number) => void;
+export const PREFIX = preference<string>('prefix', DEFAULT_PREFIX, (stored) => (typeof stored === 'string' ? (asPrefix(stored) ?? undefined) : undefined));
+
+export interface AfterPrefix {
+  /** The commands offered now: the first one with the id of the key runs. */
+  readonly commands: readonly Command[];
+  readonly shortcuts: Shortcuts;
   /** The tab at a place, from 0. */
   readonly tabAt: (at: number) => void;
-  readonly zoom: () => void;
-  readonly back: () => void;
-  readonly quit: () => void;
 }
 
-export const PREFIX_HINTS: readonly Hint[] = [
-  { keys: 'space', label: 'palette' },
-  { keys: 'f', label: 'side bar' },
-  { keys: 'n/p', label: 'tab' },
-  { keys: '1-9', label: 'go to tab' },
-  { keys: 'z', label: 'zoom' },
-  { keys: 'b', label: 'back' },
-  { keys: 'q', label: 'quit' },
-  { keys: 'esc', label: 'cancel' },
-];
-
-/** What the key after the prefix does; a key that is none of them does nothing. */
-export function runAfterPrefix(key: string, prefixKey: string, actions: ShellActions): void {
-  const run: Record<string, () => void> = {
-    [prefixKey]: actions.palette,
-    space: actions.palette,
-    return: actions.palette,
-    f: actions.focus,
-    tab: actions.focus,
-    n: () => actions.tab(1),
-    right: () => actions.tab(1),
-    p: () => actions.tab(-1),
-    left: () => actions.tab(-1),
-    z: actions.zoom,
-    b: actions.back,
-    q: actions.quit,
-  };
+/** What the key after the prefix does: a tab by its place, else the command on that key; any other does nothing. */
+export function runAfterPrefix(key: string, prefixKey: string, { commands, shortcuts, tabAt }: AfterPrefix): void {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one digit, with nothing repeated
-  if (/^[1-9]$/.test(key)) actions.tabAt(Number(key) - 1);
-  else run[key]?.();
+  if (/^[1-9]$/.test(key)) {
+    tabAt(Number(key) - 1);
+    return;
+  }
+  const id = key === prefixKey ? 'command-palette' : holderOf(key, shortcuts);
+  commands.find((command) => command.id === id)?.run();
 }
 
 /**
  * Hears the prefix before anything else does, and then the next key, which no view or terminal gets.
  * Answers whether it waits for that key.
  */
-export function usePrefix(prefixKey: string, enabled: boolean, actions: ShellActions): boolean {
+export function usePrefix(prefixKey: string, enabled: boolean, run: (pressed: string) => void): boolean {
   const renderer = useRenderer();
   const [waiting, setWaiting] = useState(false);
-  const latest = useRef({ prefixKey, enabled, actions, waiting: false });
-  latest.current = { ...latest.current, prefixKey, enabled, actions };
+  const latest = useRef({ prefixKey, enabled, run, waiting: false });
+  latest.current = { ...latest.current, prefixKey, enabled, run };
   useEffect(() => {
     const take = (event: KeyEvent): void => {
       const now = latest.current;
@@ -80,7 +60,7 @@ export function usePrefix(prefixKey: string, enabled: boolean, actions: ShellAct
       const after = now.waiting;
       now.waiting = !after;
       setWaiting(!after);
-      if (after) runAfterPrefix(pressed, now.prefixKey, now.actions);
+      if (after) now.run(pressed);
     };
     renderer.keyInput.prependListener('keypress', take);
     return () => {

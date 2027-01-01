@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Sessions list: of every project, or of one. Enter opens a session, "." its menu.
+// The Sessions list: of every project, or of one. Enter opens a session, "." or a right click its menu.
 import type { SessionView } from '@axiboard/shared/session-view-model';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { useState, type ReactNode } from 'react';
@@ -138,7 +138,17 @@ export function SessionsView({ target, focused }: ViewProps): ReactNode {
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={summary(list, data)} />
       {data.error ? <Message text={`Error: ${data.error}`} tone="danger" /> : null}
-      <List items={list.rows} keyOf={(row) => row.key} row={(row) => listRow(row, data.facts, data.now)} focused={focused} onSelect={selected.select} onOpen={(row) => row.kind === 'session' && actions.open(row.card.session)} filterable empty={emptyText(data)} />
+      <List
+        items={list.rows}
+        keyOf={(row) => row.key}
+        row={(row) => listRow(row, data.facts, data.now)}
+        focused={focused}
+        onSelect={selected.select}
+        onOpen={(row) => row.kind === 'session' && actions.open(row.card.session)}
+        onMenu={(row) => row.kind === 'session' && actions.menu(row.card.session)}
+        filterable
+        empty={emptyText(data)}
+      />
       {selected.preview ? <Preview text={selected.preview} /> : null}
     </box>
   );

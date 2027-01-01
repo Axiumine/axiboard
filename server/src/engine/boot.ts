@@ -19,6 +19,8 @@ export interface BootDeps {
   dialog: { showErrorBox: (title: string, content: string) => void };
   onDialog: (heard: (text: string) => void) => void;
   choosing: <T>(file: string, run: () => T) => T;
+  /** Hears the notifications the app would show (electron/notification.ts). */
+  onAlert: NonNullable<Engine['onAlert']>;
   process?: NodeJS.Process;
 }
 
@@ -131,5 +133,5 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   startDueSchedules({ addSink, launcher: client.launcher, log });
   keepNotices({ addSink, publish: (notices) => getHandler('session-notices')?.fn({}, notices), file: path.join(own, 'notices.json'), log });
   log.info(`[server] Axiboard Server ${app.getVersion()} is up, data folder ${dataDir}`);
-  return { link, version: app.getVersion(), dataDir, stop: stopper(app, close) };
+  return { link, version: app.getVersion(), dataDir, stop: stopper(app, close), onAlert: deps.onAlert };
 }

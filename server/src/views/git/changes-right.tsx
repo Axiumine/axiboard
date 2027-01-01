@@ -41,5 +41,5 @@ export function ChangesRight({ id, vcs, repos, row, state, focused, changed }: R
   const asked = { id, folder: file.folder, path: file.change.path };
   if (panel.kind === 'edit') return <EditPanel key={`${id}\n${asked.folder}\n${asked.path}`} id={id} folder={file.folder} change={file.change} vcs={vcs} focused={focused} onDone={done} />;
   if (panel.kind === 'lines' && file.side) return <LinesPane file={{ ...asked, side: file.side }} focused={focused} onDone={done} />;
-  return <DiffPane key={`${file.folder}\n${file.change.path}\n${file.side}`} file={{ ...asked, side: file.side }} view={state.split ? 'split' : 'unified'} focused={focused} />;
+  return <DiffPane key={`${file.folder}\n${file.change.path}\n${file.side}`} file={{ ...asked, side: file.side }} focused={focused} />;
 }

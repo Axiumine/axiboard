@@ -6,6 +6,7 @@ import { answerKeys, APPROVE_PLAN_KEYS, changePlanKeys, NO_ANSWER, pickOption, t
 import type { Answer, Question } from '@axiboard/shared/chat/questions';
 import { Transcript } from '@axiboard/shared/chat/transcript';
 import type { Dialogs } from '../../ui/contract';
+import { chatDraft } from '../../ui/drafts';
 import type { Link } from '../../link/link';
 import { attempt } from '../attempt';
 import { openPrompt } from './chat-model';
@@ -40,9 +41,9 @@ export async function askAnswer(dialogs: Dialogs, question: Question): Promise<A
   }
 }
 
-/** Types keys in the session's terminal; what the computer refuses is said. */
-export async function typeIn(link: Link, dialogs: Dialogs, sessionId: string, keys: string[]): Promise<void> {
-  await attempt(dialogs, () => typeKeys(keys, (data) => link.request('terminal-input', sessionId, data), pause));
+/** Types keys in the session's terminal; what the computer refuses is said. True when they were typed. */
+export async function typeIn(link: Link, dialogs: Dialogs, sessionId: string, keys: string[]): Promise<boolean> {
+  return attempt(dialogs, () => typeKeys(keys, (data) => link.request('terminal-input', sessionId, data), pause));
 }
 
 /** Whether the CLI's prompt still shows this tool call: another device may have answered it while a dialog was open. */
@@ -70,7 +71,7 @@ export async function answerQuestions(link: Link, dialogs: Dialogs, sessionId: s
   await answerIn(link, dialogs, { sessionId, id }, answerKeys(questions, answers));
 }
 
-export const approvePlan = (link: Link, dialogs: Dialogs, sessionId: string): Promise<void> => typeIn(link, dialogs, sessionId, APPROVE_PLAN_KEYS);
+export const approvePlan = (link: Link, dialogs: Dialogs, sessionId: string): Promise<boolean> => typeIn(link, dialogs, sessionId, APPROVE_PLAN_KEYS);
 
 export async function changePlan(link: Link, dialogs: Dialogs, sessionId: string, id: string): Promise<void> {
   const text = (await dialogs.prompt({ title: 'Ask for changes to the plan', multiline: true }))?.trim();
@@ -83,7 +84,11 @@ export function messageKeys(text: string): string[] {
   return [`${ESC}[200~${written}${ESC}[201~`, '\r'];
 }
 
-export async function writeMessage(link: Link, dialogs: Dialogs, sessionId: string): Promise<void> {
-  const text = (await dialogs.prompt({ title: 'Message', multiline: true }))?.trim();
-  if (text) await typeIn(link, dialogs, sessionId, messageKeys(text));
+/**
+ * Asks a message and sends it. It is the session's draft until it is typed: `sent` then drops it. `session` holds the id
+ * the session has when it is sent: it may have got another one while the message was written.
+ */
+export async function writeMessage(link: Link, dialogs: Dialogs, session: { readonly current: string }, sent: () => void): Promise<void> {
+  const text = (await dialogs.prompt({ title: 'Message', multiline: true, draft: chatDraft(session.current) }))?.trim();
+  if (text && (await typeIn(link, dialogs, session.current, messageKeys(text)))) sent();
 }

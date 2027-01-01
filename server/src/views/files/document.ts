@@ -12,8 +12,8 @@ export type FileRef = { readonly root: string; readonly path: string } | { reado
 export type OpenedDocument =
   /** `missing`: one to write that is not there yet; the first save makes it. */
   | { readonly kind: 'text'; readonly content: string; readonly version: string; readonly missing?: boolean }
-  /** What the terminal cannot show: its name, type, size and path, and why. */
-  | { readonly kind: 'refused'; readonly reason: string; readonly type: string; readonly size: number | null };
+  /** What is no text to edit: its name, type, size and path, and why. A picture also brings its bytes, to be drawn. */
+  | { readonly kind: 'refused'; readonly reason: string; readonly type: string; readonly size: number | null; readonly picture?: string };
 
 export type Saved = { readonly version: string } | { readonly changed: string };
 
@@ -46,7 +46,8 @@ async function opened(link: Link, ref: FileRef, file: ProjectFile): Promise<Open
   const type = TYPES[file.previewType ?? ''];
   if (!type) return { kind: 'text', content: file.content ?? '', version: file.version ?? '' };
   const size = file.base64 === undefined ? await sizeOf(link, ref) : Buffer.byteLength(file.base64, 'base64');
-  return { kind: 'refused', reason: 'The terminal cannot show this file.', type, size };
+  const picture = file.previewType === 'image' && file.base64 !== undefined ? { picture: file.base64 } : {};
+  return { kind: 'refused', reason: 'The terminal cannot show this file.', type, size, ...picture };
 }
 
 export async function openDocument(link: Link, ref: FileRef, { create = false }: { create?: boolean } = {}): Promise<OpenedDocument> {

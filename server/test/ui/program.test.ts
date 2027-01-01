@@ -9,7 +9,8 @@ import { test, type TestContext } from 'node:test';
 import { parseArgs, terminalProblem } from '../../src/ui/cli';
 import { createLifecycle, type ProcessLike } from '../../src/ui/lifecycle';
 import { guardOutput, LOG_BYTES, openLog } from '../../src/ui/output-guard';
-import { preferencesFile, readPrefix, writePrefix } from '../../src/ui/preferences';
+import { PREFIX } from '../../src/ui/prefix';
+import { createPreferences } from '../../src/ui/preferences';
 
 function folder(context: TestContext): string {
   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-shell-'));
@@ -78,20 +79,26 @@ test('the log starts over when it is too big, and a log that cannot be written i
 });
 
 test('the prefix key is kept in the data folder; anything else is ctrl+]', (context) => {
-  const file = preferencesFile(folder(context));
-  assert.equal(readPrefix(file), 'ctrl+]');
-  writePrefix(file, 'ctrl+a');
-  assert.equal(readPrefix(file), 'ctrl+a');
-  writePrefix(file, 'Ctrl+B');
-  assert.equal(readPrefix(file), 'ctrl+b');
+  const file = path.join(folder(context), 'server', 'interface.json');
+  const read = (): string => createPreferences(file).get(PREFIX);
+  const write = (prefix: string): void => {
+    const preferences = createPreferences(file);
+    preferences.set(PREFIX, prefix);
+    preferences.kept.flush();
+  };
+  assert.equal(read(), 'ctrl+]');
+  write('ctrl+a');
+  assert.equal(read(), 'ctrl+a');
+  write('Ctrl+B');
+  assert.equal(read(), 'ctrl+b');
   // As a terminal without the kitty protocol sends them, these are enter, tab and escape.
   for (const taken of ['ctrl+m', 'ctrl+i', 'ctrl+[']) {
-    writePrefix(file, taken);
-    assert.equal(readPrefix(file), 'ctrl+]', taken);
+    write(taken);
+    assert.equal(read(), 'ctrl+]', taken);
   }
   for (const stored of ['{"prefix":"a"}', '{"prefix":1}', '{}', 'null', 'not json']) {
     fs.writeFileSync(file, stored);
-    assert.equal(readPrefix(file), 'ctrl+]', stored);
+    assert.equal(read(), 'ctrl+]', stored);
   }
 });
 

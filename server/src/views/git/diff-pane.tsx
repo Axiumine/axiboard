@@ -28,18 +28,17 @@ export function useSideDiff({ id, folder, path, side }: FileAsked): Loaded<SideD
 
 export interface DiffPaneProps {
   readonly file: FileAsked;
-  readonly view: 'unified' | 'split';
   readonly focused: boolean;
 }
 
-export function DiffPane({ file, view, focused }: DiffPaneProps): ReactNode {
+export function DiffPane({ file, focused }: DiffPaneProps): ReactNode {
   const loaded = useSideDiff(file);
   return (
     <State of={loaded}>
       {(data) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           {data.truncated ? <Message text="This diff is cut short" tone="warning" /> : null}
-          <DiffView diff={data.diff ?? ''} path={file.path} view={view} focused={focused} />
+          <DiffView diff={data.diff ?? ''} path={file.path} focused={focused} />
         </box>
       )}
     </State>

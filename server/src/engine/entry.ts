@@ -3,7 +3,8 @@
 // The entry of the engine's bundle, dist/out/main/engine.js.
 import { app, dialog } from '../electron';
 import { choosing, onDialog } from '../electron/dialog';
+import { onAlert } from '../electron/notification';
 import { boot } from './boot';
 import desktop from './desktop.cjs';
 
-export const start = (): ReturnType<typeof boot> => boot({ desktop, app, dialog, onDialog, choosing });
+export const start = (): ReturnType<typeof boot> => boot({ desktop, app, dialog, onDialog, choosing, onAlert });

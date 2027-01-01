@@ -5,14 +5,18 @@ import { useTerminalDimensions } from '@opentui/react';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAgentCommands } from './agent-commands';
 import type { AppHosts, AppProps } from './app-types';
+import { useCommands, useOfferedCommands, useOpenMenu } from './command-registry';
+import { prefixHints, SHORTCUTS } from './commands';
+import type { ViewDefinition, ViewTarget } from './contract';
 import { UnsavedContext, useKeys } from './hooks';
 import { useLiveSessions, type LiveSessions } from './live-sessions';
 import { completeTarget } from './complete-target';
 import { useEscapeBack } from './escape-back';
 import { MainArea } from './main-area';
 import { Palette } from './palette';
-import { commandsOf, type Command } from './palette-model';
-import { PREFIX_HINTS, usePrefix } from './prefix';
+import { commandsOf, offeredRows, type Command } from './palette-model';
+import { usePreference } from './preferences';
+import { PREFIX, runAfterPrefix, usePrefix } from './prefix';
 import { Sidebar } from './sidebar';
 import { StatusLine } from './status-line';
 import { useTheme, type Theme } from './theme';
@@ -73,6 +77,7 @@ function useMounted(onScreen: boolean): boolean {
 
 function Panes({ data, places, shell }: Body): ReactNode {
   const theme = useTheme();
+  const openMenu = useOpenMenu();
   const narrow = useTerminalDimensions().width < NARROW_COLUMNS;
   const sidebar = !shell.zoomed && (!narrow || shell.area === 'sidebar');
   const main = !narrow || shell.area === 'main' || shell.zoomed;
@@ -81,8 +86,8 @@ function Panes({ data, places, shell }: Body): ReactNode {
   const divider = narrow ? {} : { border: ['right' as const], borderColor: lineColor };
   useKeys(shell.area === 'sidebar', [
     { key: 'tab', label: 'view', run: () => shell.setArea('main') },
-    { key: 'q', label: 'quit', run: shell.actions.quit },
-    { key: 'ctrl+c', run: shell.actions.quit },
+    { key: 'q', label: 'quit', run: shell.quit },
+    { key: 'ctrl+c', run: shell.quit },
   ]);
   return (
     <box flexDirection="row" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
@@ -97,6 +102,7 @@ function Panes({ data, places, shell }: Body): ReactNode {
               places.open(row.viewId, row.target);
               shell.setArea('main');
             }}
+            onMenu={(row) => openMenu(row.target)}
           />
         </box>
       ) : null}
@@ -105,26 +111,40 @@ function Panes({ data, places, shell }: Body): ReactNode {
   );
 }
 
+/** What each area offers of what is in front (ViewDefinition.front): it draws nothing. */
+function Fronts({ views, target, data }: Readonly<{ views: readonly ViewDefinition[]; target: ViewTarget; data: LiveSessions }>): ReactNode {
+  return views.map(({ id, front: Front }) => (Front ? <Front key={id} target={target} data={data} /> : null));
+}
+
+/** Offers the shell's own commands, and reads every command offered now with the keys the user gave them. */
+function useCommandList(own: readonly Command[]) {
+  useCommands(own);
+  const commands = useOfferedCommands();
+  const [shortcuts] = usePreference(SHORTCUTS);
+  return { commands, shortcuts, ids: new Set(commands.map(({ id }) => id)) };
+}
+
 export function Workspace(props: WorkspaceProps): ReactNode {
-  const { hosts, views, prefixKey, palette, setPalette, asked } = props;
+  const { hosts, views, palette, setPalette, asked } = props;
   const theme = useTheme();
   const data = useLiveSessions();
   const places = usePlaces(hosts.navigation, views, (target) => completeTarget(target, data));
   const agentCommands = useAgentCommands(data.projects);
   const [recent, setRecent] = useState<readonly string[]>([]);
-  const shell = useShellActions({ places, prefixKey, savePrefix: props.savePrefix, quit: props.quit, openPalette: () => setPalette(true), reload: data.reload });
-  const waiting = usePrefix(prefixKey, !asked && !palette, shell.actions);
+  const update = useUpdate(useStore(hosts.update));
+  const shell = useShellActions({ places, quit: props.quit, openPalette: () => setPalette(true), reload: data.reload, update });
+  const list = useCommandList(shell.commands);
+  const [prefixKey] = usePreference(PREFIX);
+  const waiting = usePrefix(prefixKey, !asked && !palette, (key) => runAfterPrefix(key, prefixKey, { ...list, tabAt: places.tabAt }));
   useEscapeBack(shell.area === 'main' && !asked && !palette, () => {
     // Only what a view opened is undone: escape never takes the user off a place they went to themselves.
     if (hosts.navigation.places.get().top.fromView) places.back();
     else shell.setArea('sidebar');
   });
   useThemeSetting(props.onTheme);
-  useSessionRename(hosts.navigation);
+  useSessionRename(hosts);
   useFollowPlace(places, shell);
   useStartOnView(data, shell);
-  const update = useUpdate(useStore(hosts.update));
-  const actions: readonly Command[] = update ? [{ id: 'shell:update', label: `Update to ${update.version}: the command`, group: 'Shell', run: update.show }, ...shell.commands] : shell.commands;
   const done = (command: Command | null): void => {
     setPalette(false);
     if (!command) return;
@@ -134,8 +154,9 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   return (
     <box width="100%" height="100%" flexDirection="column" backgroundColor={theme.background}>
       <Panes data={data} places={places} shell={shell} />
-      <StatusLine keys={hosts.keys} prefixKey={prefixKey} after={waiting ? PREFIX_HINTS : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} update={update} />
-      {palette ? <Palette commands={commandsOf({ views, target: places.target, data, open: places.open, actions: [...actions, ...agentCommands] })} recent={recent} onDone={done} /> : null}
+      <Fronts views={views} target={places.target} data={data} />
+      <StatusLine keys={hosts.keys} prefixKey={prefixKey} after={waiting ? prefixHints(list.ids, list.shortcuts) : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} update={update} />
+      {palette ? <Palette commands={commandsOf({ views, target: places.target, data, open: places.open, actions: [...offeredRows(list.commands, list.shortcuts, prefixKey), ...agentCommands] })} recent={recent} onDone={done} /> : null}
     </box>
   );
 }

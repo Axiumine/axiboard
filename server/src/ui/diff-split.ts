@@ -40,6 +40,16 @@ function mended(diff: string): string {
   return `${lines.map((line, index) => (index === head ? counted(line) : line)).join('\n')}\n`;
 }
 
+/** More lines than these are not drawn: the terminal would be slow. */
+export const MOST_LINES = 5000;
+
+/** What of a diff is drawn, and the words that say it was cut, by the engine or here; null when it is whole. */
+export function cutDiff(diff: string): { readonly shown: string; readonly word: string | null } {
+  const lines = diff.split('\n');
+  if (lines.length <= MOST_LINES) return { shown: diff, word: isCut(diff) ? 'The diff is too long to show: its end is cut.' : null };
+  return { shown: `${lines.slice(0, MOST_LINES).join('\n')}${CUT_MARK}\n`, word: `The diff is large: only its first ${MOST_LINES} lines are shown.` };
+}
+
 export function splitDiff(diff: string): FileDiffPart[] {
   if (!diff.trim()) return [];
   const starts = /^diff --git /m.test(diff) ? /^(?=diff --git )/m : /^(?=--- [^\n]*\n\+\+\+ )/m;

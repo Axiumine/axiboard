@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The part of List and Table that scrolls: the filter line, the rows that show, the mouse.
-import type { BoxRenderable, MouseEvent } from '@opentui/core';
+import { MouseButton, type BoxRenderable, type MouseEvent } from '@opentui/core';
 import { useRef, type ReactNode } from 'react';
 import { useShell } from './hooks';
 import { Message } from './state';
@@ -13,6 +13,8 @@ export interface RowsProps<T> {
   readonly focused: boolean;
   readonly keyOf: (item: T) => string;
   readonly openOnClick?: boolean | undefined;
+  /** A right click on a row: the cursor goes to it, and this opens its menu. */
+  readonly onMenu?: ((item: T) => void) | undefined;
   /** What to say when there is no item. */
   readonly empty?: string | undefined;
   /** What one row holds, after the mark of the cursor. */
@@ -30,14 +32,24 @@ function FilterLine({ cursor, focused }: Readonly<{ cursor: Cursor<unknown>; foc
   );
 }
 
+const RIGHT_BUTTON: number = MouseButton.RIGHT;
+
 function Row<T>({ item, at, rows }: Readonly<{ item: T; at: number; rows: RowsProps<T> }>): ReactNode {
   const theme = useTheme();
-  const { cursor, focused, openOnClick, children } = rows;
+  const { cursor, focused, openOnClick, onMenu, children } = rows;
+  const press = (button: number): void => {
+    if (button !== RIGHT_BUTTON || !onMenu) {
+      cursor.click(at, openOnClick);
+      return;
+    }
+    cursor.to(at);
+    onMenu(item);
+  };
   const selected = at === cursor.index;
   const marked = focused ? theme.selected : theme.surface;
   const background = selected ? marked : 'transparent';
   return (
-    <box height={1} flexShrink={0} flexDirection="row" backgroundColor={background} onMouseDown={() => cursor.click(at, openOnClick)}>
+    <box height={1} flexShrink={0} flexDirection="row" backgroundColor={background} onMouseDown={(event) => press(event.button)}>
       <text flexShrink={0} fg={theme.accent}>
         {selected ? '› ' : '  '}
       </text>

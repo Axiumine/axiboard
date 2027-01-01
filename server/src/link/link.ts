@@ -22,11 +22,22 @@ export interface Link {
   has(method: RemoteMethod): boolean;
 }
 
+/** What a system notification of the app says: a session needs the person or has finished, or an agent tells something. */
+export interface Alert {
+  readonly title: string;
+  readonly body: string;
+}
+
 /** The engine, as server/src/engine/start.ts gives it to the interface. */
 export interface Engine {
   readonly link: Link;
   readonly version: string;
   readonly dataDir: string;
+  /**
+   * Hears each system notification the desktop app would show, as its Notifications settings decide; ui/alerts.ts puts
+   * them to the terminal. Answers how to stop. A made-up engine, as the demo's, has none.
+   */
+  readonly onAlert?: (listener: (alert: Alert) => void) => () => void;
   /** Stops in order, as the desktop app does when it quits: herdr-core keeps the sessions. Resolves when the database is closed. */
   stop(): Promise<void>;
 }

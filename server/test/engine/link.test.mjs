@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createLink } from '../../src/engine/link.ts';
 
-function setup({ results = {}, handlers = {} } = {}) {
+function setup({ results = {}, handlers = {}, synchronous = [] } = {}) {
   const seen = { calls: [], closed: [], errors: [], sinks: new Set(), chosen: [] };
   const parts = {
     api: {
@@ -21,7 +21,7 @@ function setup({ results = {}, handlers = {} } = {}) {
       seen.sinks.add(sink);
       return () => seen.sinks.delete(sink);
     },
-    getHandler: (channel) => (handlers[channel] ? { fn: handlers[channel] } : null),
+    getHandler: (channel) => (handlers[channel] ? { kind: synchronous.includes(channel) ? 'on' : 'handle', fn: handlers[channel] } : null),
     forPhones: (_channel, args) => args.filter((arg) => arg !== 'private'),
     onClientClosed: (client) => seen.closed.push(client),
     desktopName: 'box',
@@ -132,4 +132,17 @@ test("the computer's own methods are a closed list, called with no window", asyn
   await assert.rejects(link.computer('export-installers', ''), /needs a file/);
   await assert.rejects(link.computer('import-installers'), /Not available on this computer/);
   await assert.rejects(link.computer('stop-session', 'a'), /Not available on this computer/);
+});
+
+test('a synchronous channel of the window answers through the event of the call', async () => {
+  const handlers = {
+    'remote-access-status': (event, name) => {
+      event.returnValue = { kept: name };
+    },
+    'remote-access-cancel-pairing': () => undefined,
+  };
+  const { link } = setup({ handlers, synchronous: ['remote-access-status', 'remote-access-cancel-pairing'] });
+  assert.deepEqual(await link.computer('remote-access-status', 'draft'), { kept: 'draft' });
+  // A message that nothing answers: what JSON cannot say is gone.
+  assert.equal(await link.computer('remote-access-cancel-pairing'), undefined);
 });

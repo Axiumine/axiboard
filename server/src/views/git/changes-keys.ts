@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The keys of the Changes list, and of the diff beside it.
 import type { KeyBinding } from '../../ui/contract';
-import { useKeys } from '../../ui/hooks';
+import { turnDiffLayout } from '../../ui/diff-layout';
+import { escapeIsHeld, useKeys } from '../../ui/hooks';
 import { discard, pathsOf, stageFiles } from './changes-ops';
 import { changesOf, type ChangeRow } from './changes-rows';
 import type { ChangesStore } from './changes-state';
@@ -56,7 +57,7 @@ function repoKeys(keys: ChangesKeys): KeyBinding[] {
     { key: 'f', label: 'fetch', run: asks.fetch },
     { key: 'h', label: 'history', run: () => row && asks.history(row.repo.path) },
     { key: 't', label: 'tree', run: () => state.set({ tree: !state.tree }) },
-    { key: 'v', label: 'split', run: () => state.set({ split: !state.split }) },
+    { key: 'v', label: 'split', run: turnDiffLayout },
     { key: 'r', label: 'refresh', run: keys.refresh },
     { key: 'x', run: keys.cancel },
     ...(versions.both ? [{ key: 'm', label: 'git/hg', run: versions.toggle }] : []),
@@ -88,10 +89,15 @@ function listKeys(keys: ChangesKeys): KeyBinding[] {
 export function useChangesKeys(keys: ChangesKeys): void {
   const { focused, state } = keys;
   useKeys(focused && state.side === 'left', listKeys(keys));
-  // Beside a diff the list's keys rest: it only goes back, and turns its layout.
+  // Beside a diff the list's keys rest: it only goes back. The diff has keys of its own, and Escape while it finds.
   useKeys(focused && state.side === 'right' && state.panel.kind === 'diff', [
     { key: 'left', label: 'list', run: state.back },
-    { key: 'escape', label: 'back', run: state.back },
-    { key: 'v', label: 'split', run: () => state.set({ split: !state.split }) },
+    {
+      key: 'escape',
+      label: 'back',
+      run: () => {
+        if (!escapeIsHeld()) state.back();
+      },
+    },
   ]);
 }

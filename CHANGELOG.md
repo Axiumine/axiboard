@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Axiboard Server tells you when a session needs you or finishes: a notification of your terminal where it can show one, its bell, and the number of sessions that wait in the window's title, as **Settings › Notifications** says.
+- Axiboard Server shows several sessions side by side: split right or down (`ctrl+]` then `v` or `s`), move between the panes, drag their borders, show one alone, and find the split again after a restart.
+- Axiboard Server has the actions of a session on `ctrl+]` then `m`, in the command palette and on a right click, whatever view is on screen.
+- In Axiboard Server you can change the keys after `ctrl+]` (`ctrl+]` then `h`), and the command palette shows them.
+- Axiboard Server keeps a message written in the Chat and not sent yet, across restarts too.
+- Axiboard Server draws PNG, JPEG, GIF and WebP pictures in Files.
+- Axiboard Server finds text in a diff, goes to the next and previous change and file, and shows a diff side by side on a wide screen.
+
+### Changed
+
+- In Axiboard Server, one column or side by side is one choice for every diff while it runs. Of a very large diff only the first 5000 lines are drawn, and it says so.
+
 ## [3.0.4] - 2027-01-01
 
 This version brings all of 3.0.3, 3.0.2, 3.0.1 and 3.0.0 below, which were not published.

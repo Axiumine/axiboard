@@ -3,7 +3,10 @@
 // Where the interface is, its tabs, and how it goes elsewhere.
 import { useRef } from 'react';
 import type { ViewDefinition, ViewTarget } from './contract';
+import type { AppHosts } from './app-types';
+import { chatDraft } from './drafts';
 import { renameSession, type NavigationHost, type Place } from './navigation';
+import { layoutsIn } from './pane-layouts';
 import { useStore } from './store';
 import { fits, plainTarget, scopeOf, tabsFor } from './tabs-model';
 import { useEngineEvent } from './hooks';
@@ -65,10 +68,16 @@ export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]
   };
 }
 
-/** A new session has a passing id until its program says its own, and a fork gives it another. */
-export function useSessionRename(host: NavigationHost): void {
+/**
+ * A new session has a passing id until its program says its own, and a fork gives it another. What is kept under the old
+ * id goes with it, whatever view is on screen: its places, its pane of a split and the message being written to it.
+ */
+export function useSessionRename({ navigation, preferences, drafts }: Pick<AppHosts, 'navigation' | 'preferences' | 'drafts'>): void {
   useEngineEvent(({ event, args }) => {
     const [from, to] = args;
-    if ((event === 'session-detected' || event === 'session-forked') && typeof from === 'string' && typeof to === 'string') host.places.set((was) => renameSession(was, from, to));
+    if ((event !== 'session-detected' && event !== 'session-forked') || typeof from !== 'string' || typeof to !== 'string') return;
+    navigation.places.set((was) => renameSession(was, from, to));
+    layoutsIn(preferences).rekey(from, to);
+    drafts.move(chatDraft(from), chatDraft(to));
   });
 }

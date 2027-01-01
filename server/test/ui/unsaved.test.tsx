@@ -93,7 +93,7 @@ test('going is at once when no view holds anything', () => {
 test('a narrow terminal keeps the view under the side bar, and quitting names what would be lost', async () => {
   const hosts = createAppHosts([editor, other]);
   const quits: number[] = [];
-  const screen = await draw(<App link={createDemoLink()} views={[editor, other]} hosts={hosts} prefixKey="ctrl+]" savePrefix={() => undefined} quit={() => quits.push(1)} />, { width: 80, height: 24 });
+  const screen = await draw(<App link={createDemoLink()} views={[editor, other]} hosts={hosts} quit={() => quits.push(1)} />, { width: 80, height: 24 });
   await screen.press('tab');
   await screen.type('draft');
   await screen.press('ctrl+]', 'f');

@@ -1730,7 +1730,19 @@ If the network goes without the SSH connection closing, `sshd` keeps the program
 
 ### Keys
 
-A terminal of a session gets every key but `ctrl+]`, which opens the command palette and takes the keyboard back.
+A terminal of a session gets every key but `ctrl+]`. The key after it is for the program, and the status line shows which there are: `space` opens the command palette (`ctrl+]` twice does too), `f` goes to the side bar and back, `n`, `p` and `1`-`9` change tab, `z` zooms, `b` goes back, `q` quits and `esc` cancels.
+
+`m` opens the actions of the session in front (a right click on a session does too). `h` lists every command with its key, and changes the key of the one you choose; the change is kept.
+
+`v` and `s` put another session, or a new terminal, right of the one in front or under it. The tabs and the actions are those of the pane in front. In a split, `ctrl` with an arrow goes to the pane that way, `alt` with an arrow moves the border (the mouse drags it), `o` shows the pane in front alone and back, and `x` takes it out of the split: its session goes on. A split is kept across restarts. Some terminals keep `ctrl` or `alt` with an arrow for themselves: give those commands other keys with `h`.
+
+In a diff, `/` finds, `]` and `[` go to the next and previous change, `f` and `shift+f` to the next and previous file, and `v` turns between one column and side by side, which is how a wide screen starts.
+
+A message you write in the Chat and do not send is kept until you send it, across restarts too.
+
+### Alerts
+
+When a session needs you or finishes while nobody looks at it, the program asks your terminal for a notification (over SSH too, where the terminal can show one), rings its bell, and counts the sessions that wait in the window's title. **Settings › Notifications** says which of these you are told of. A session whose terminal or Chat is on screen, with your terminal focused, is not told of. Inside `tmux` a notification may need passthrough, as copying does.
 
 ### Access from a phone
 
@@ -1752,7 +1764,7 @@ As the desktop app: its data in `~/.axiboard` (`AXIBOARD_DATA_DIR` names another
 
 ### What it does not have
 
-Of [agents](#on-a-phone-and-in-axiboard-server): the catalog, trials, reviews, export and import, the questions to a model and the unattended work. Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. A picture, a PDF, a PPTX or a web page shows as its name, type, size and path, and the code graph as lists.
+Of [agents](#on-a-phone-and-in-axiboard-server): the catalog, trials, reviews, export and import, the questions to a model and the unattended work. Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. Files draws PNG, JPEG, GIF and WebP pictures; other pictures, a PDF, a PPTX or a web page show as their name, type, size and path, and the code graph as lists.
 
 ### New versions
 

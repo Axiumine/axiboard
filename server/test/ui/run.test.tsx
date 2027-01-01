@@ -239,8 +239,9 @@ test('the prefix it saves is kept for the next start, and quit ends in order', a
   for (const letter of 'prefix key') await shell.press(letter === ' ' ? 'space' : letter);
   await shell.press('return', 'return');
   await shell.until(() => shell.setup.captureCharFrame().includes('The prefix is now'));
-  assert.match(fs.readFileSync(path.join(shell.dataDir, 'server', 'interface.json'), 'utf8'), /ctrl\+]/);
   await shell.press('ctrl+]', 'q', 'y');
   await shell.until(() => shell.exits.length > 0);
+  // What waited to be written is written as the program ends.
+  assert.match(fs.readFileSync(path.join(shell.dataDir, 'server', 'interface.json'), 'utf8'), /ctrl\+]/);
   assert.deepEqual([shell.exits, shell.stopped], [[0], [1]]);
 });

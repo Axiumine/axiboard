@@ -35,7 +35,7 @@ function tools(link: FakeLink, asked: Asked = {}) {
       prompt: () => Promise.resolve(prompt.shift() ?? null),
       notice: (text) => notices.push(text),
     },
-    navigation: { open: (viewId) => places.push(viewId), close: () => undefined },
+    navigation: { open: (viewId) => places.push(viewId), close: () => undefined, follow: () => undefined },
   };
   return { made, notices, places };
 }

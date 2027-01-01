@@ -47,6 +47,7 @@ export function fakeShell(answers: Answers = {}, replies: unknown[] = []): FakeS
         opened.push({ viewId, target });
       },
       close: () => undefined,
+      follow: () => undefined,
     },
     keysFree: true,
     showKeys: () => () => undefined,

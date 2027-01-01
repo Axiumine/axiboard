@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The menu of one session, as the phone app's long press.
+// What can be done with one session now: the one list of its actions, for the menu ("." in the list, ctrl+] m, a right
+// click) and for the palette and the keys (session-front.tsx). An action's id is its command's name (ui/commands.ts),
+// where a key is given to it; its `run` asks first when it cannot be undone.
 import type { Project, Session } from '@axiboard/shared/remote/dto';
 import type { SetAsideDto } from '@axiboard/shared/remote/dto-session-extras';
 import { pullRequestText, type SessionPullRequest } from '@axiboard/shared/session-next-step';
@@ -44,12 +46,12 @@ function markItems(deps: Deps, session: Session, { running, unread, projects, la
   const terminal = session.type === 'terminal';
   return [
     { id: 'rename', title: 'Rename…', run: () => rename(deps, session) },
-    { id: 'pin', title: session.starred ? 'Unpin' : 'Pin', run: () => change(deps, 'toggle-star', id) },
+    { id: 'star', title: session.starred ? 'Unpin' : 'Pin', run: () => change(deps, 'toggle-star', id) },
     ...(terminal
       ? []
       : [
           { id: 'move', title: 'Move to project…', run: () => move(deps, session, projects) },
-          { id: 'read', title: unread ? 'Mark as read' : 'Mark as unread', run: () => change(deps, unread ? 'mark-read' : 'mark-unread', id) },
+          { id: 'unread', title: unread ? 'Mark as read' : 'Mark as unread', run: () => change(deps, unread ? 'mark-read' : 'mark-unread', id) },
         ]),
     ...(deps.link.has('set-session-later') && !terminal ? [{ id: 'later', title: 'Later…', run: () => setAside(deps, session, { running, before: later }) }] : []),
   ];
@@ -62,10 +64,10 @@ function extraItems(deps: Deps, session: Session, { pulls, changed }: MenuFacts)
   const linking = deps.link.has('link-pull-request');
   return [
     ...(deps.link.has('continue-session') ? [{ id: 'continue', title: 'Continue in…', detail: 'a new session that may read this one', run: () => deps.navigation.open('sessions.handoff', { sessionId: id }) }] : []),
-    ...(deps.link.has('get-agents') ? [{ id: 'ask', title: 'Ask an agent…', detail: 'about this session or a text', run: () => deps.navigation.open('agents.ask', { focusOn: { from: id } }) }] : []),
+    ...(deps.link.has('get-agents') ? [{ id: 'ask-agent', title: 'Ask an agent…', detail: 'about this session or a text', run: () => deps.navigation.open('agents.ask', { focusOn: { from: id } }) }] : []),
     ...(changed ? [{ id: 'changes', title: 'Changes it made', run: () => deps.navigation.open('sessions.changes', { sessionId: id }) }] : []),
     ...pulls.map((pull) => ({ id: `open:${pull.url}`, title: `Open ${name(pull)}`, detail: pullRequestText(pull, Date.now()), run: () => deps.dialogs.notice(pull.url) })),
-    ...(linking ? [{ id: 'link', title: 'Link pull request…', run: () => linkPull(deps, session) }] : []),
+    ...(linking ? [{ id: 'link-pull-request', title: 'Link pull request…', run: () => linkPull(deps, session) }] : []),
     ...(linking ? pulls.map((pull) => ({ id: `unlink:${pull.url}`, title: `Unlink ${name(pull)}`, run: () => change(deps, 'unlink-pull-request', id, pull.url) })) : []),
   ];
 }

@@ -11,6 +11,7 @@ import { EditorView } from '../../../src/views/files/editor-view';
 import { useStore } from '../../../src/ui/store';
 import { unsavedOf } from '../../../src/ui/unsaved';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
+import { png } from '../../support/png';
 import { createHosts, renderInShell, renderView, type Hosts } from '../../support/render-view';
 import { answer, notice, pause, titleOfDialog, viewOf } from '../screen';
 import { V1, V2, V9 } from '../fixtures';
@@ -201,6 +202,13 @@ test('a picture shows its name, type, size and path', async () => {
   const listed = await renderView(viewOf(VIEWS, 'files.listed-editor'), { focusOn: { filePath: '/h/deck.pptx' } }, link);
   assert.doesNotMatch(await listed.frame(), /Size:/);
   await listed.destroy();
+});
+
+test('a picture the terminal can draw is drawn, with its path under it', async () => {
+  const screen = await open(createFakeLink({ 'read-project-file': { ok: true, previewType: 'image', base64: png(4, 4) } }), at('logo.png'));
+  assert.match(await screen.frame(), /logo\.png · PNG picture · \d+ B · 4 × 4[\s\S]*Path: \/w\/logo\.png/);
+  await screen.press('escape');
+  await screen.destroy();
 });
 
 test('without a file, or with one that cannot be read, the view says so', async () => {

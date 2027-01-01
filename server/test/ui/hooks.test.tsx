@@ -34,7 +34,7 @@ function fakeShell(keysFree = true): Fake {
   const shell: Shell = {
     link,
     dialogs: { confirm: () => Promise.resolve(false), prompt: () => Promise.resolve(null), pick: () => Promise.resolve(null), notice: () => undefined },
-    navigation: { open: () => undefined, close: () => undefined },
+    navigation: { open: () => undefined, close: () => undefined, follow: () => undefined },
     keysFree,
     showKeys: (bindings) => {
       const mine = [...bindings];

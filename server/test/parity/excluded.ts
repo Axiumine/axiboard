@@ -1,173 +1,183 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The methods a phone has that the terminal interface does not call, each with why (parity.test.ts).
-//
-// Parts of the agents that the window has and the terminal does not. A phone has methods for them, listed below: the
-// terminal reads the agents with channels of the computer (link/agent-methods.ts), which names none of these.
-// - Trials and duels, and the review of a branch with its verdicts and landing: no screen of the terminal shows them or
-//   compares two diffs side by side with them yet.
-// - Export and import of an agent: the computer's import and export are built on the window's file dialogs and on a
-//   preview of each file, and no screen of the terminal does either yet.
-// - Learn from a session, a phase, a project or a description: what goes to a model is shown first and its drafts are
-//   corrected before they are kept, and no screen of the terminal does that yet. What an agent proposes by itself is
-//   read and decided here.
-// - Unattended work (night shift, morning report): its settings and its reports have no screen here.
-// - The catalog of ready agents: no screen of the terminal shows it yet. The terminal carries it for the phones
-//   connected to it.
-// - Ask an agent is here, but the agent does not get to read the session it is asked from: the terminal starts sessions
-//   with launch-session, which takes no `continueFrom`. Putting the answer back in that session is not here either.
+// What a terminal does not need or cannot do, of the desktop app's channels and of a phone's methods, each with why
+// (parity.test.ts). "No screen yet" is no reason: that goes in pending.ts.
 
-const DICTATION = 'the terminal version has no dictation';
-const SPEECH = 'the models of dictation and of the voice, which the terminal version does not have';
-const VOICE = 'the terminal version has no voice';
-const PICTURE = 'a terminal draws no picture: it shows the name, type, size and path';
-const PAGE = 'a terminal shows no web page';
-const HERE = 'the files are on this computer already: there is nothing to send from another device';
-const CLOCK = "the computer's clock opens a task's session with it: the views ask run-schedule";
-const LISTED = 'get-project-worktrees answers the settings with the list';
-const BY_ID = 'the terminal changes a plan by id (apply-plan-ops): this is for a computer from before it';
+const SIDEBAR = 'the side bar in a window of its own: a terminal has one screen';
+const WINDOWS = 'opens a second window of the app, or brings one forward: a terminal has one screen, and shows the same in a view';
+const RELAY = 'one window of the app passes something on to another: a terminal has one screen';
+const SESSION_WINDOW = 'a session in a window of its own: a terminal has one screen, where zoom and split panes serve';
+const IMPROVER = 'the window of the prompt improver: its view here types into the session itself';
+const ASKS_ITSELF = 'the window asks before it closes or drops what is not saved: the interface asks in its own words (ui/unsaved.ts)';
+const ON_TOP = "keeping a window above the others is the window manager's, not a program's in a terminal";
+const ZOOM = "the size of the text is the terminal's own";
+const VISIBILITY = 'whether the window is on screen: the terminal says its focus instead (views/terminal/seen.ts)';
+const FRONT = 'what the window has in front: the terminal says what it shows with set-viewing';
+const FIT = 'the interface does it with attach-terminal, fit-terminal, unfit-terminal, detach-terminal and launch-session';
+const REPLAY = "guards the window's replay of a terminal: the interface gets terminal-reset and drops what a replay answers";
+const ENGINE = 'which program keeps the terminals, for the window: get-global-settings says it in the help of that setting';
+const SHELLS = 'get-global-settings gives the shells with the setting that picks one';
 const LIVE = 'the live sessions come from get-session-states';
 const PREVIEWS = 'the list shows get-session-previews: the phone does not call this either';
+const MESSAGES = 'the chat reads the messages with read-session-tail, read-session-entries and read-session-before';
+const SHARED = 'heard by the live state of shared/src/session-rows (applyLiveEvent), which names it';
+const HANDOFF = 'the interface writes a handoff with continue-session and plans it with plan-continuation';
+const STORE = "the window's own store of its state: the interface reads the settings with get-global-settings and keeps its own in the data folder";
+const CLICK_ALERT = 'a click on a system notification opens a session: a terminal tells of no click, and Needs you leads there';
+const QUESTION = "brings the window of a question's session forward: Needs you goes to it by itself";
+const BROWSER = 'opens a browser on the computer that runs the app, not where the person sits: an address is shown and copied';
+const WEB = 'a terminal shows no web page';
+const MENU = "the window's menu asks its page to show the licences: Settings opens them here";
+const FILE_MANAGER = 'shows a file or a folder in the file manager: a server has none, and Files opens it';
+const SHARE = "the system's share sheet: a terminal has none";
+const CLIPBOARD = 'the terminal copies with OSC 52 (ui/clipboard.ts)';
+const PAGE_ERROR = 'an error of a web page of the window';
+const SCREEN = 'a server has no screen of the person to look at, to draw on or to move a mouse on';
+const CLAUDE_FOLDER = 'opens a dialog for a folder: the folder is typed, and added with add-claude-folder';
+const FOLDERS = 'opens a dialog for folders: folders are picked by walking list-folders';
 const WALKED = 'folders are picked by walking list-folders: the phone does not call this either';
-const ICON = 'the counts on the tab icons of the phone: the tabs of the terminal carry no number';
-
-const AGENTS = 'the terminal is the computer: it reads the agents with the computer’s own methods (link/agent-methods.ts), which give all of them and everything of each';
-const MENTIONS = 'the `@` of a message: a session of the terminal is its own CLI, which has a field of its own';
-const SQUADS = 'no screen of the terminal changes the squads, or reads and writes the files of agents and squads, yet: New squad… lists and starts them (get-squad-presets)';
-
+const HERE = 'the files are on this computer already: there is nothing to send from another device';
+const PROJECT_ICON = 'the window sends the picture it read: the interface gives a path to import-project-icon, and takes it off with remove-project-icon';
+const PLAN_FILES = 'opens a dialog for a folder: the interface writes plan-tracker.md and todos.md itself';
+const MEMORY = 'the memory files are read and saved as files of the list: read-listed-file and save-listed-file';
+const BY_ID = 'the terminal changes a plan by id (apply-plan-ops): this is for a computer from before it';
+const ARCHIVE = 'opens a save dialog: create-git-graph-archive writes the archive to Downloads';
+const GITLAB_SAVE = 'opens a save dialog: prepare-gitlab-download gives the file, saved at a typed path';
+const ACTIONS_SAVE = 'opens a save dialog: prepare-actions-log and prepare-actions-artifact give the file, saved at a typed path';
+const HISTORY_SAVE = 'opens a save dialog: prepare-history-download gives the history, written at a typed path';
+const SENT_SAVE = 'opens a save dialog: a file sent here is read with read-sent-file-chunk and saved in a typed folder';
+const SEND_FILES = 'the window picks and measures the files to send with a dialog: Send reads the paths typed';
+const PICTURE_HTML = 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it';
+const EXPORT_AGENT = 'opens a save dialog: save-agent-export-to takes a typed path';
+const IMPORT_AGENT = 'opens a file dialog: read-agent-import takes a typed path';
+const AGENTS_FILE_IN = 'opens a file dialog: read-agents-file takes the text of a file read at a typed path';
+const AGENTS_FILE_OUT = 'opens a save dialog: get-agents-file gives the same text, to write at a typed path';
+const AGENT_PAGE = "the terminal is the computer: it reads an agent with the computer's own channels (link/agent-methods.ts), which give all of it";
+const CLOCK = "the computer's clock opens a task's session with it: the views ask run-schedule";
+const LISTED = 'get-project-worktrees answers the settings with the list';
 const STATUS = 'get-knowledge-status answers the settings with the status';
-const TRACES = 'traces of a run are read into the graph from the computer app: the phone does not call this either';
+const BINARY = 'the window never asks it: get-knowledge-binary says which program runs';
+const PICK_BINARY = 'opens a file dialog: the path is typed and kept with set-knowledge-global';
 const INSTALLERS = 'the terminal reads and writes the file of the installers at a path of this computer: a phone sends its text';
-const ASKED = "a permission is answered in the session's own terminal, which is here, and from the Overview";
-const CODE = 'no screen of the terminal goes from a name to where it is defined yet: a file is read and edited as text';
-const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull request side by side yet';
+const KEYS_HELD = 'holds the keys of the window while one is recorded: a dialog of the terminal takes every key';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
-  'get-agent-page': AGENTS,
-  'adopt-catalog-agent': AGENTS,
-  'allow-agent-landing': AGENTS,
-  'apply-agent-learn': AGENTS,
-  'ask-agent-review': AGENTS,
-  'cancel-agent-learn': AGENTS,
-  'cancel-night-item': AGENTS,
-  'cancel-red-proof': AGENTS,
-  'cancel-session-wait': AGENTS,
-  'change-night-item': AGENTS,
-  'check-agent-landing': AGENTS,
-  'check-agent-memory': AGENTS,
-  'continue-at-reset': AGENTS,
-  'decide-agent-proposal': AGENTS,
-  'decide-agent-trials': AGENTS,
-  'dismiss-agent-resume-note': AGENTS,
-  'draft-agent-trial': AGENTS,
-  'draft-branch-findings': AGENTS,
-  'get-agent-ask-origin': AGENTS,
-  'get-agent-catalog': AGENTS,
-  'get-agent-duel': AGENTS,
-  'get-agent-duel-repositories': AGENTS,
-  'get-agent-experience': AGENTS,
-  'get-agent-landing-settings': AGENTS,
-  'get-agent-learnings': AGENTS,
-  'get-catalog-agent': AGENTS,
-  'get-catalog-skill': AGENTS,
-  'get-catalog-skill-file': AGENTS,
-  'get-agent-memory-move': AGENTS,
-  'get-agent-repositories': AGENTS,
-  'get-agent-results': AGENTS,
-  'get-agent-resume-note': AGENTS,
-  'get-agent-reviews': AGENTS,
-  'get-agent-trial-folders': AGENTS,
-  'get-agent-trials': AGENTS,
-  'get-agent-usage': AGENTS,
-  'get-branch-report': AGENTS,
-  'get-continue-at': AGENTS,
-  'get-file-conflicts': AGENTS,
-  'get-file-sessions': AGENTS,
-  'get-hand-over-choices': AGENTS,
-  'get-importable-subagents': AGENTS,
-  'get-invalid-references': AGENTS,
-  'get-morning-summary': AGENTS,
-  'get-unattended-settings': AGENTS,
-  'get-unattended-state': AGENTS,
-  'hand-over-tonight': AGENTS,
-  'import-agent': AGENTS,
-  'insert-agent-answer': AGENTS,
-  'insert-agent-request': AGENTS,
-  'keep-agent-duel': AGENTS,
-  'move-agent-memory': AGENTS,
-  'plan-agent-calibration': AGENTS,
-  'plan-agent-trials': AGENTS,
-  'prepare-agent-learn': AGENTS,
-  'prepare-red-proof': AGENTS,
-  'preview-agent-export': AGENTS,
-  'preview-agent-review': AGENTS,
-  'propose-agent-instructions': AGENTS,
-  'propose-agent-note': AGENTS,
-  'read-agent-import': AGENTS,
-  'read-agent-import-text': AGENTS,
-  'read-importable-subagent': AGENTS,
-  'remove-agent-trial': AGENTS,
-  'run-red-proof': AGENTS,
-  'save-agent-export-to': AGENTS,
-  'save-agent-trial': AGENTS,
-  'save-unattended-settings': AGENTS,
-  'send-agent-learn': AGENTS,
-  'send-back-pull-request': AGENTS,
-  'set-agent-landing-rules': AGENTS,
-  'set-agent-project-role': AGENTS,
-  'set-agent-weekly-limit': AGENTS,
-  'start-agent-calibration': AGENTS,
-  'start-agent-duel': AGENTS,
-  'start-agent-trials': AGENTS,
-  'stop-agent-trials': AGENTS,
-  'verify-agent-memory': AGENTS,
-  'get-session-agents': MENTIONS,
-  'delete-agent-squad': SQUADS,
-  'duplicate-agent-squad': SQUADS,
-  'get-agent-squads': SQUADS,
-  'get-agents-file': SQUADS,
-  'get-changed-agents': SQUADS,
-  'import-agents-file': SQUADS,
-  'read-agents-file': SQUADS,
-  'restore-agent-squad': SQUADS,
-  'restore-default-agent': SQUADS,
-  'restore-default-agents': SQUADS,
-  'restore-default-squads': SQUADS,
-  'save-agent-squad': SQUADS,
-  'get-knowledge-settings': STATUS,
-  'knowledge-ingest-traces': TRACES,
-  'export-installers-text': INSTALLERS,
-  'import-installers-text': INSTALLERS,
-  'get-asked-permission': ASKED,
-  'get-code-symbol': CODE,
-  'rename-code-symbol': CODE,
-  'get-pull-conflicts': CONFLICTS,
-  'start-dictation': DICTATION,
-  'send-dictation-piece': DICTATION,
-  'finish-dictation': DICTATION,
-  'cancel-dictation': DICTATION,
-  'get-dictation': DICTATION,
-  'get-speech': SPEECH,
-  'download-speech-engine': SPEECH,
-  'cancel-speech-download': SPEECH,
-  'delete-speech-engine': SPEECH,
-  'use-speech-engine': SPEECH,
-  'get-voice': VOICE,
-  'get-local-model': VOICE,
-  'pause-voice-plan': VOICE,
-  'stop-voice-plan': VOICE,
-  'get-project-icon': PICTURE,
-  'get-git-graph-avatar-url': PICTURE,
-  'set-git-graph-avatars-gitlab-host': PICTURE,
-  'get-gen-ui-page': PAGE,
-  'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',
-  'upload-project-file-chunk': HERE,
-  'resolve-schedule-launch': CLOCK,
-  'get-worktree-settings': LISTED,
-  'append-plan-item': BY_ID,
-  'edit-plan-item': BY_ID,
+  'sidebar-window-close': SIDEBAR,
+  'sidebar-window-close-requested': SIDEBAR,
+  'sidebar-window-focus': SIDEBAR,
+  'sidebar-window-get-on-top': SIDEBAR,
+  'sidebar-window-reveal-main': SIDEBAR,
+  'sidebar-window-set-on-top': SIDEBAR,
+  'open-project-window': WINDOWS,
+  'focus-project-window': WINDOWS,
+  'switch-project-window-tab': WINDOWS,
+  'open-git-compare-window': WINDOWS,
+  'open-git-file-window': WINDOWS,
+  'open-git-changes-window': WINDOWS,
+  'open-file-window': WINDOWS,
+  'open-tool-window': WINDOWS,
+  'open-commands-window': WINDOWS,
+  'open-voice-window': WINDOWS,
+  'open-prompt-improver-window': WINDOWS,
+  'open-untitled-file': WINDOWS,
+  'project-window-run': RELAY,
+  'relayed-start-failed': RELAY,
+  'ask-tab-window': RELAY,
+  'tab-window-action': RELAY,
+  'tab-window-ready': RELAY,
+  'task-manager-open-owner': RELAY,
+  'insert-in-chat': RELAY,
+  'chat-insert-done': RELAY,
+  'chat-insert-request': RELAY,
+  'get-session-owners': SESSION_WINDOW,
+  'open-session-window': SESSION_WINDOW,
+  'focus-session-window': SESSION_WINDOW,
+  'close-session-window': SESSION_WINDOW,
+  'session-owner-changed': SESSION_WINDOW,
+  'session-window-run': SESSION_WINDOW,
+  'move-session-to-window': SESSION_WINDOW,
+  'session-window-viewing': SESSION_WINDOW,
+  'get-prompt-improver-window-state': IMPROVER,
+  'apply-prompt-improvement': IMPROVER,
+  'prompt-improver-apply-request': IMPROVER,
+  'prompt-improver-applied': IMPROVER,
+  'set-overview-unsaved': ASKS_ITSELF,
+  'overview-close-asked': ASKS_ITSELF,
+  'answer-overview-close': ASKS_ITSELF,
+  'confirm-unsaved-changes': ASKS_ITSELF,
+  'set-untitled-dirty': ASKS_ITSELF,
+  'untitled-close-asked': ASKS_ITSELF,
+  'ack-untitled-close': ASKS_ITSELF,
+  'answer-untitled-close': ASKS_ITSELF,
+  'get-window-on-top': ON_TOP,
+  'set-window-on-top': ON_TOP,
+  'zoom-page': ZOOM,
+  'window-visibility': VISIBILITY,
+  'front-session': FRONT,
+  'open-terminal': FIT,
+  'terminal-resize': FIT,
+  'close-terminal': FIT,
+  'terminal-replayed': REPLAY,
+  'get-terminal-engine': ENGINE,
+  'get-shell-profiles': SHELLS,
   'get-active-terminals': LIVE,
   'get-session-last-message': PREVIEWS,
+  'read-session-jsonl': MESSAGES,
+  'session-context': SHARED,
+  'session-quiet': SHARED,
+  'plan-handoff': HANDOFF,
+  'write-handoff': HANDOFF,
+  'get-setting': STORE,
+  'set-setting': STORE,
+  'delete-setting': STORE,
+  'open-session-alert': CLICK_ALERT,
+  'open-question-session': QUESTION,
+  'open-external': BROWSER,
+  'open-web-window': WEB,
+  'license-documents-open': WEB,
+  'get-gen-ui-page': WEB,
+  'show-licenses': MENU,
+  'open-path': FILE_MANAGER,
+  'reveal-file': FILE_MANAGER,
+  'open-plan-backup': FILE_MANAGER,
+  'share-file': SHARE,
+  'clipboard-write-text': CLIPBOARD,
+  'page-error': PAGE_ERROR,
+  'get-screen-control': SCREEN,
+  'screen-control-changed': SCREEN,
+  'ask-screen-control': SCREEN,
+  'choose-claude-folder': CLAUDE_FOLDER,
+  'browse-folder': FOLDERS,
+  'browse-folders': FOLDERS,
   'get-projects-root': WALKED,
-  'get-sidebar-counts': ICON,
+  'upload-project-file-chunk': HERE,
+  'set-project-icon': PROJECT_ICON,
+  'export-plan-files': PLAN_FILES,
+  'read-memory': MEMORY,
+  'save-memory': MEMORY,
+  'append-plan-item': BY_ID,
+  'edit-plan-item': BY_ID,
+  'save-git-graph-archive': ARCHIVE,
+  'save-gitlab-job-log': GITLAB_SAVE,
+  'save-gitlab-job-artifacts': GITLAB_SAVE,
+  'save-actions-log': ACTIONS_SAVE,
+  'save-actions-artifact': ACTIONS_SAVE,
+  'download-history': HISTORY_SAVE,
+  'save-sent-file': SENT_SAVE,
+  'choose-files-to-send': SEND_FILES,
+  'describe-files-to-send': SEND_FILES,
+  'render-pull-request-markdown': PICTURE_HTML,
+  'save-agent-export': EXPORT_AGENT,
+  'pick-agent-import': IMPORT_AGENT,
+  'pick-agents-file': AGENTS_FILE_IN,
+  'export-agents-file': AGENTS_FILE_OUT,
+  'get-agent-page': AGENT_PAGE,
+  'resolve-schedule-launch': CLOCK,
+  'get-worktree-settings': LISTED,
+  'get-knowledge-settings': STATUS,
+  'get-knowledge-global': BINARY,
+  'knowledge-pick-binary': PICK_BINARY,
+  'export-installers-text': INSTALLERS,
+  'import-installers-text': INSTALLERS,
+  'pause-shortcuts': KEYS_HELD,
 };

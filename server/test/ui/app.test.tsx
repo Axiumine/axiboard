@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { useState } from 'react';
 import type { ViewDefinition, ViewProps } from '../../src/ui/contract';
 import { App, createAppHosts, type AppHosts } from '../../src/ui/app';
+import { PREFIX } from '../../src/ui/prefix';
 import { TextField } from '../../src/ui/text-field';
 import { useKeys } from '../../src/ui/hooks';
 import { VIEWS as TERMINAL } from '../../src/views/terminal/index';
@@ -27,15 +28,13 @@ interface Shell extends Screen {
   readonly link: FakeLink;
   readonly hosts: AppHosts;
   readonly quits: number[];
-  readonly prefixes: string[];
 }
 
 async function open({ width = 120, link = createDemoLink(), views = VIEWS } = {}): Promise<Shell> {
   const hosts = createAppHosts(views);
   const quits: number[] = [];
-  const prefixes: string[] = [];
-  const screen = await draw(<App link={link} views={views} hosts={hosts} prefixKey="ctrl+]" savePrefix={(key) => prefixes.push(key)} quit={() => quits.push(1)} />, { width, height: 30 });
-  return { ...screen, link, hosts, quits, prefixes };
+  const screen = await draw(<App link={link} views={views} hosts={hosts} quit={() => quits.push(1)} />, { width, height: 30 });
+  return { ...screen, link, hosts, quits };
 }
 
 test('it opens on the first view of the whole app, with the side bar in front', async () => {
@@ -281,7 +280,7 @@ test('the palette zooms, reads again, changes the prefix and quits', async () =>
   await shell.press('return');
   await command(shell, 'prefix key');
   await shell.press('escape');
-  assert.deepEqual(shell.prefixes, ['ctrl+]']);
+  assert.equal(shell.hosts.preferences.get(PREFIX), 'ctrl+]');
   assert.match(await shell.frame(), /The prefix is now ctrl\+]/);
   await command(shell, 'Quit');
   await shell.press('y');

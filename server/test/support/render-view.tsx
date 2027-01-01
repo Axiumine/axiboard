@@ -8,6 +8,7 @@ import { createDialogHost, type DialogHost } from '../../src/ui/dialog-store';
 import { createKeyStore, hintsOf, type Hint, type KeyStore } from '../../src/ui/key-store';
 import { createNavigationHost, type NavigationHost, type Place } from '../../src/ui/navigation';
 import { ShellProvider } from '../../src/ui/shell-provider';
+import { createShellStores, type ShellStores } from '../../src/ui/shell-stores';
 import { useStore } from '../../src/ui/store';
 import { themeOf, type Theme } from '../../src/ui/theme';
 import { createUnsaved, leaving, type Unsaved } from '../../src/ui/unsaved';
@@ -27,6 +28,8 @@ export interface Hosts {
   readonly theme: Theme;
   /** What the view holds that is not saved (unsavedOf). */
   readonly unsaved: Unsaved;
+  /** The preferences, the drafts and the commands, all in memory. */
+  readonly stores: ShellStores;
 }
 
 export interface Rendered extends Screen {
@@ -39,10 +42,10 @@ export interface Rendered extends Screen {
 
 /** The shell around anything, with the dialogs drawn over it. */
 export function Around({ hosts, children }: Readonly<{ hosts: Hosts; children: ReactNode }>): ReactNode {
-  const { link, dialogs, navigation, keys, theme, unsaved } = hosts;
+  const { link, dialogs, navigation, keys, theme, unsaved, stores } = hosts;
   const asked = useStore(dialogs.asked);
   return (
-    <ShellProvider link={link} dialogs={dialogs.dialogs} navigation={navigation.navigation} keys={keys} unsaved={unsaved} keysFree={asked.length === 0} theme={theme}>
+    <ShellProvider link={link} dialogs={dialogs.dialogs} navigation={navigation.navigation} keys={keys} unsaved={unsaved} stores={stores} keysFree={asked.length === 0} theme={theme}>
       <box width="100%" height="100%" flexDirection="column">
         {children}
       </box>
@@ -55,7 +58,7 @@ export function createHosts(link: FakeLink, viewId: string, target: ViewTarget, 
   const dialogs = createDialogHost();
   const unsaved = createUnsaved();
   const navigation = createNavigationHost({ viewId, target }, (go) => leaving(unsaved, dialogs.dialogs, go));
-  return { link, dialogs, navigation, keys: createKeyStore(), theme, unsaved };
+  return { link, dialogs, navigation, keys: createKeyStore(), theme, unsaved, stores: createShellStores(null) };
 }
 
 /** Draws any node inside the shell, for a shared component. */

@@ -3,7 +3,7 @@
 // The diff of one file between two revisions: the computer sends the two versions.
 import { lineDiff } from '@axiboard/shared/git-line-diff';
 import type { ReactNode } from 'react';
-import { DiffView } from '../../ui/diff-view';
+import { DiffView, type DiffViewProps } from '../../ui/diff-view';
 import { useLoaded } from '../../ui/hooks';
 import { State } from '../../ui/state';
 
@@ -23,12 +23,12 @@ export function unified(path: string, before: string, after: string): string {
   return lines.length ? `--- a/${path}\n+++ b/${path}\n${lines.map((line) => line.text).join('\n')}\n` : '';
 }
 
-export function RevisionDiff({ asked, view, focused }: Readonly<{ asked: Revisions; view: 'unified' | 'split'; focused: boolean }>): ReactNode {
+export function RevisionDiff({ asked, focused, onFile }: Readonly<{ asked: Revisions; focused: boolean; onFile?: DiffViewProps['onFile'] }>): ReactNode {
   const { id, folder, from, to, path } = asked;
   const loaded = useLoaded(`git-revisions:${id}\n${folder}\n${from}\n${to}\n${path}`, async (link) => {
     const answer = await link.request('get-git-graph-file-diff-between', id, folder, from, to, path);
     if (answer.error) throw new Error(answer.error);
     return unified(path, answer.oldContent ?? '', answer.newContent ?? '');
   });
-  return <State of={loaded}>{(diff) => <DiffView diff={diff} path={path} view={view} focused={focused} />}</State>;
+  return <State of={loaded}>{(diff) => <DiffView diff={diff} path={path} focused={focused} onFile={onFile} />}</State>;
 }

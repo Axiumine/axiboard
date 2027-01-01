@@ -19,7 +19,7 @@ const isCatalogTab = (key: string): key is CatalogTab => CATALOG_TABS.includes(k
 export const SETTINGS_TABS: readonly { key: SettingsTabKey; label: string }[] = [...DESKTOP_TABS.flatMap(({ key, label }) => (isCatalogTab(key) ? [{ key, label }] : [])), { key: 'about', label: 'About' }];
 
 /** The settings of the desktop's window: its fonts and colours, its sidebar, its mouse, its own alerts. */
-const OF_THE_WINDOW: ReadonlySet<string> = new Set(['uiFont', 'codeFont', 'accentColor', 'navBackDepth', 'visibleSessionCount', 'sidebarMessageCount', 'sessionMaxAgeDays', 'desktopNotifications', 'notificationsNumber']);
+const OF_THE_WINDOW: ReadonlySet<string> = new Set(['uiFont', 'codeFont', 'accentColor', 'navBackDepth', 'visibleSessionCount', 'sidebarMessageCount', 'sessionMaxAgeDays', 'notificationsNumber']);
 
 /** What only who sits at a desktop sets (the screen, the window), who thinks for the voice, and another area's switch. */
 export function isLeftOut({ key, where }: SettingsField): boolean {

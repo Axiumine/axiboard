@@ -7,7 +7,7 @@ import { createStore, type Store } from './store';
 export interface Place {
   readonly viewId: string;
   readonly target: ViewTarget;
-  /** The session id the view was drawn with, when the session has another since: the view stays as it is. */
+  /** The key the view was drawn with (keyOf), when its target changed since: the view stays as it is. */
   readonly drawnAs?: string;
   /** A view opened it, not the user's own jump: escape undoes it. */
   readonly fromView?: boolean;
@@ -18,6 +18,9 @@ export interface Places {
   readonly top: Place;
   readonly under: readonly Place[];
 }
+
+/** The view on screen is drawn anew when this changes. */
+export const keyOf = ({ viewId, target, drawnAs }: Place): string => drawnAs ?? [viewId, target.projectId, target.folder, target.sessionId].join('\n');
 
 /** How many places Back remembers. */
 export const PLACES = 50;
@@ -44,7 +47,7 @@ export function closePlace(places: Places): Places {
 
 /** A session that got its real id, or a new one by a fork, keeps its places. */
 export function renameSession(places: Places, from: string, to: string): Places {
-  const renamed = (place: Place): Place => (place.target.sessionId === from ? { ...place, drawnAs: place.drawnAs ?? from, target: { ...place.target, sessionId: to } } : place);
+  const renamed = (place: Place): Place => (place.target.sessionId === from ? { ...place, drawnAs: keyOf(place), target: { ...place.target, sessionId: to } } : place);
   if (![...places.under, places.top].some((place) => place.target.sessionId === from)) return places;
   return { top: renamed(places.top), under: places.under.map(renamed) };
 }
@@ -74,6 +77,8 @@ export function createNavigationHost(first: Place, guard: (go: () => void) => vo
     navigation: {
       open: (viewId, target) => open({ viewId, target, fromView: true }),
       close: () => move(closePlace),
+      // The view stays, so nothing of it is left and nothing is asked.
+      follow: (target) => places.set(({ top, under }) => ({ top: { ...top, drawnAs: keyOf(top), target }, under })),
     },
   };
 }

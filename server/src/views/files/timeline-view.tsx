@@ -4,7 +4,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Timeline } from '@axiboard/shared/remote/dto-git';
 import type { ViewProps } from '../../ui/contract';
-import { useKeys, useLoaded } from '../../ui/hooks';
+import { escapeIsHeld, useKeys, useLoaded } from '../../ui/hooks';
 import { act, DiffView, List, Message, State, useCopy } from '../../ui/kit';
 import { timelineDiff, timelineNote, timelineRows, type TimelineRow } from './timeline-data';
 
@@ -15,7 +15,11 @@ interface Of {
 
 function Change({ file, row, focused, back }: Readonly<{ file: Of; row: TimelineRow; focused: boolean; back: () => void }>): ReactNode {
   const diff = useLoaded(row.key, (link) => timelineDiff(link, file, row));
-  useKeys(focused, [{ key: 'escape', label: 'back', run: back }]);
+  // A diff that finds holds Escape.
+  const leave = (): void => {
+    if (!escapeIsHeld()) back();
+  };
+  useKeys(focused, [{ key: 'escape', label: 'back', run: leave }]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={row.entry ? `${row.entry.shortHash} · ${row.entry.subject}` : row.subject} />

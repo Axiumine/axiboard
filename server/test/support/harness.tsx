@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // OpenTUI's test renderer around a piece of the interface: draw it, press keys, click, read what is on screen.
-import type { TestRendererSetup } from '@opentui/core/testing';
+import { MouseButtons, type TestRendererSetup } from '@opentui/core/testing';
 import { testRender } from '@opentui/react/test-utils';
 import { act, type ReactNode } from 'react';
 import { pressKey } from './keys';
@@ -23,6 +23,8 @@ export interface Screen {
   readonly paste: (text: string) => Promise<void>;
   /** A click on the first place where the text shows. */
   readonly click: (text: string) => Promise<void>;
+  /** The same with the right button, which opens a row's menu. */
+  readonly rightClick: (text: string) => Promise<void>;
   /** Runs what changes the interface from outside it, such as an event of the engine. */
   readonly run: (change: () => unknown) => Promise<void>;
   readonly resize: (width: number, height: number) => Promise<void>;
@@ -72,6 +74,10 @@ function actions(setup: TestRendererSetup): Screen {
     click: async (text) => {
       const { x, y } = find(await frame(), text);
       await run(() => setup.mockMouse.click(x, y));
+    },
+    rightClick: async (text) => {
+      const { x, y } = find(await frame(), text);
+      await run(() => setup.mockMouse.click(x, y, MouseButtons.RIGHT));
     },
     resize: (width, height) => run(() => setup.resize(width, height)),
     destroy: () =>

@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the prefix and the palette do to the shell: the focus, the zoom, the quit, the prefix itself.
+// What the shell itself can do, as its commands: the focus, the tabs, the zoom, the way back, the quit, the prefix and
+// the keys.
 import { useContext, useState } from 'react';
+import { titleOf, type CommandId } from './commands';
 import { UnsavedContext, useShell } from './hooks';
 import { keyLabel } from './key-store';
 import type { Command } from './palette-model';
-import { asPrefix, type ShellActions } from './prefix';
+import { PreferencesContext, usePreference } from './preferences';
+import { asPrefix, PREFIX } from './prefix';
 import { quitText } from './quit-text';
+import { showShortcuts } from './shortcuts-dialog';
 import { unsavedOf } from './unsaved';
+import type { Update } from './update';
 import type { Places } from './use-places';
 
 export type Area = 'sidebar' | 'main';
@@ -16,23 +21,23 @@ export interface ShellState {
   readonly area: Area;
   readonly setArea: (area: Area) => void;
   readonly zoomed: boolean;
-  readonly actions: ShellActions;
-  /** The shell's own rows of the palette. */
+  readonly quit: () => void;
   readonly commands: readonly Command[];
 }
 
 export interface ShellActionParts {
   readonly places: Places;
-  readonly prefixKey: string;
-  readonly savePrefix: (key: string) => void;
   readonly quit: () => void;
   readonly openPalette: () => void;
   readonly reload: () => void;
+  readonly update: Update | null;
 }
 
-function useAsks({ prefixKey, savePrefix, quit }: ShellActionParts): { confirmQuit: () => void; changePrefix: () => void } {
+function useAsks({ quit }: ShellActionParts): { confirmQuit: () => void; changePrefix: () => void; keys: () => void } {
   const { dialogs, link } = useShell();
   const unsaved = useContext(UnsavedContext);
+  const preferences = useContext(PreferencesContext);
+  const [prefixKey, savePrefix] = usePreference(PREFIX);
   const confirmQuit = async (): Promise<void> => {
     const stops = await quitText(link);
     const lost = unsavedOf(unsaved);
@@ -51,30 +56,38 @@ function useAsks({ prefixKey, savePrefix, quit }: ShellActionParts): { confirmQu
     savePrefix(key);
     dialogs.notice(`The prefix is now ${keyLabel(key)}`);
   };
-  return { confirmQuit: () => void confirmQuit(), changePrefix: () => void changePrefix() };
+  return { confirmQuit: () => void confirmQuit(), changePrefix: () => void changePrefix(), keys: () => void showShortcuts(dialogs, preferences, prefixKey) };
 }
 
+const command = (id: CommandId, run: () => void): Command => ({ id, label: titleOf(id), group: 'Shell', run });
+
+const updateCommands = (update: Update | null): Command[] => (update ? [{ id: 'update', label: `Update to ${update.version}: the command`, group: 'Shell', run: update.show }] : []);
+
 export function useShellActions(parts: ShellActionParts): ShellState {
-  const { places, openPalette, reload } = parts;
+  const { places, openPalette, reload, update } = parts;
   const [area, setArea] = useState<Area>('sidebar');
   const [zoomed, setZoomed] = useState(false);
-  const { confirmQuit, changePrefix } = useAsks(parts);
-  const actions: ShellActions = {
-    palette: openPalette,
-    focus: () => {
-      setZoomed(false);
-      setArea((was) => (was === 'main' ? 'sidebar' : 'main'));
-    },
-    tab: places.tab,
-    tabAt: places.tabAt,
-    zoom: () => {
-      setZoomed((was) => !was);
-      setArea('main');
-    },
-    back: places.back,
-    quit: confirmQuit,
+  const { confirmQuit, changePrefix, keys } = useAsks(parts);
+  const focus = (): void => {
+    setZoomed(false);
+    setArea((was) => (was === 'main' ? 'sidebar' : 'main'));
   };
-  const command = (id: string, label: string, run: () => void): Command => ({ id: `shell:${id}`, label, group: 'Shell', run });
-  const commands = [command('zoom', 'Zoom the view', actions.zoom), command('reload', 'Read projects and sessions again', reload), command('prefix', 'Change the prefix key', changePrefix), command('quit', 'Quit', confirmQuit)];
-  return { area, setArea, zoomed, actions, commands };
+  const zoom = (): void => {
+    setZoomed((was) => !was);
+    setArea('main');
+  };
+  const commands = [
+    ...updateCommands(update),
+    command('command-palette', openPalette),
+    command('focus', focus),
+    command('next-tab', () => places.tab(1)),
+    command('previous-tab', () => places.tab(-1)),
+    command('zoom', zoom),
+    command('back', places.back),
+    command('reload', reload),
+    command('prefix', changePrefix),
+    command('shortcuts', keys),
+    command('quit', confirmQuit),
+  ];
+  return { area, setArea, zoomed, quit: confirmQuit, commands };
 }

@@ -4,12 +4,14 @@
 import { groupTools, withSeparators, type ChatRow } from '@axiboard/shared/chat/chat-groups';
 import { earlierChoices, earlierLabel } from '@axiboard/shared/earlier-messages';
 import { sessionTitle } from '@axiboard/shared/session-rows';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
+import { chatDraft, useDraft } from '../../ui/drafts';
 import { useKeys, useShell } from '../../ui/hooks';
 import { MarkdownText, Message, Scroll, useTheme, colorOf } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { attempt, useNow } from '../attempt';
+import { useSeen } from '../terminal/seen';
 import { attachFile } from './attach';
 import { answerQuestions, approvePlan, changePlan, writeMessage } from './chat-answers';
 import { blocksOf, findBlocks, openPrompt, type Block } from './chat-model';
@@ -52,11 +54,14 @@ interface Session {
 /** The keys that write in the session: a message, and the answer to what its prompt shows. */
 function useWriteKeys({ sessionId, running }: Session, rows: readonly ChatRow[]): KeyBinding[] {
   const { link, dialogs, navigation } = useShell();
+  const [draft, , sent] = useDraft(chatDraft(sessionId));
+  const current = useRef(sessionId);
+  current.current = sessionId;
   const deps: Deps = { link, dialogs, navigation, reload: () => undefined };
   if (!running) return [{ key: 'r', label: 'resume', run: () => void resume(deps, { sessionId, projectPath: '' }) }];
   const keys: KeyBinding[] = [
     { key: 't', label: 'terminal', run: () => navigation.open('terminal.live', { sessionId }) },
-    { key: 'i', label: 'write', run: () => void writeMessage(link, dialogs, sessionId) },
+    { key: 'i', label: draft ? 'go on writing' : 'write', run: () => void writeMessage(link, dialogs, current, sent) },
   ];
   if (link.has('save-session-attachment')) keys.push({ key: 'u', label: 'attach', run: () => void attachFile(link, dialogs, sessionId) });
   const open = openPrompt(rows);
@@ -125,6 +130,8 @@ function status(reading: Reading, shown: number, query: string): string | null {
 
 export function ChatView({ target, focused }: ViewProps): ReactNode {
   const sessionId = sessionOf(target);
+  // Read here, it is not told of, as with its terminal on screen.
+  useSeen(sessionId, sessionId !== '');
   const reading = useTranscript(sessionId);
   const store = useLiveSessions();
   const session = store.folders.flatMap((folder) => folder.sessions).find((one) => one.sessionId === sessionId);

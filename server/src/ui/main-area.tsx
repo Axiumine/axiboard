@@ -3,7 +3,7 @@
 // The main area: the tabs of where the interface is, and the view on screen.
 import { createElement, type ReactNode } from 'react';
 import type { ViewDefinition, ViewTarget } from './contract';
-import type { Place } from './navigation';
+import { keyOf, type Place } from './navigation';
 import { Message } from './state';
 import { Tabs } from './tabs';
 import { ViewBoundary } from './view-boundary';
@@ -22,8 +22,6 @@ export interface MainAreaProps {
   readonly onTab: (viewId: string) => void;
   readonly onFocus: () => void;
 }
-
-const keyOf = ({ viewId, target, drawnAs }: Place): string => [viewId, target.projectId, target.folder, drawnAs ?? target.sessionId].join('\n');
 
 export function MainArea({ tabs, place, target, view, focused, zoomed, hidden, onTab, onFocus }: MainAreaProps): ReactNode {
   const View = view?.component;

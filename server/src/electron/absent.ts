@@ -39,16 +39,6 @@ export const nativeTheme = Object.assign(new EventEmitter(), { themeSource: 'sys
 
 export const Menu = { buildFromTemplate: (template: unknown) => ({ template }), setApplicationMenu: (): void => undefined };
 
-export class Notification extends EventEmitter {
-  static isSupported(): boolean {
-    return false;
-  }
-
-  show(): void {}
-
-  close(): void {}
-}
-
 /** The Mac's share sheet: there is none. */
 export class ShareMenu {
   popup(): void {}

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A file of a project, or one outside them: its text to edit, or what it is when the terminal cannot show it.
+// A file of a project, or one outside them: its text to edit, a picture, or what it is when the terminal cannot show it.
 import { useEffect, useState, type ReactNode } from 'react';
 import { byteSize } from '@axiboard/shared/files-tree';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { useKeys, useLoaded, useMayLeave, useShell } from '../../ui/hooks';
-import { Message, State } from '../../ui/kit';
+import { Message, Picture, State } from '../../ui/kit';
 import { openDocument, refKey, refName, refPath, type FileRef, type OpenedDocument } from './document';
 import { Editor } from './editor';
 
@@ -15,17 +15,29 @@ export function fileOf(target: ViewTarget): FileRef | null {
   return target.folder && path ? { root: target.folder, path } : null;
 }
 
-function Refused({ file, refused, focused }: Readonly<{ file: FileRef; refused: Extract<OpenedDocument, { kind: 'refused' }>; focused: boolean }>): ReactNode {
-  const { navigation } = useShell();
-  useKeys(focused, [{ key: 'escape', label: 'back', run: () => navigation.close() }]);
+type RefusedFile = Extract<OpenedDocument, { kind: 'refused' }>;
+
+function Words({ file, refused, reason }: Readonly<{ file: FileRef; refused: RefusedFile; reason: string }>): ReactNode {
   return (
     <box flexDirection="column">
-      <Message text={refused.reason} tone="warning" />
+      <Message text={reason} tone="warning" />
       <Message text={`Name: ${refName(file)}`} tone="muted" />
       <Message text={`Type: ${refused.type}`} />
       {refused.size === null ? null : <Message text={`Size: ${byteSize(refused.size)}`} />}
       <Message text={`Path: ${refPath(file)}`} />
     </box>
+  );
+}
+
+function Refused({ file, refused, focused }: Readonly<{ file: FileRef; refused: RefusedFile; focused: boolean }>): ReactNode {
+  const { navigation } = useShell();
+  useKeys(focused, [{ key: 'escape', label: 'back', run: () => navigation.close() }]);
+  const words = (reason: string): ReactNode => <Words file={file} refused={refused} reason={reason} />;
+  if (refused.picture === undefined) return words(refused.reason);
+  return (
+    <Picture base64={refused.picture} name={refName(file)} fallback={words}>
+      <Message text={`Path: ${refPath(file)}`} />
+    </Picture>
   );
 }
 

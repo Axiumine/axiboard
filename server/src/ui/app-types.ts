@@ -7,10 +7,11 @@ import type { ViewDefinition } from './contract';
 import type { DialogHost } from './dialog-store';
 import type { KeyStore } from './key-store';
 import type { NavigationHost } from './navigation';
+import type { ShellStores } from './shell-stores';
 import type { Store } from './store';
 import type { Unsaved } from './unsaved';
 
-export interface AppHosts {
+export interface AppHosts extends ShellStores {
   readonly dialogs: DialogHost;
   readonly navigation: NavigationHost;
   readonly keys: KeyStore;
@@ -23,9 +24,6 @@ export interface AppHosts {
 export interface AppProps {
   readonly link: Link;
   readonly views: readonly ViewDefinition[];
-  readonly prefixKey: string;
-  /** Keeps the prefix the user chose for the next start. */
-  readonly savePrefix: (key: string) => void;
   /** Stops the engine and ends the program. */
   readonly quit: () => void;
   readonly hosts: AppHosts;

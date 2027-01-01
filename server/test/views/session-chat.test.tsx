@@ -124,13 +124,26 @@ test('answers and plans are typed in the terminal', async () => {
   link.answer('read-session-tail', waiting('p1', 'ExitPlanMode', { plan: '# P' }));
   await changePlan(link, fakeDialogs('more tests'), 's1', 'p1');
   await changePlan(link, fakeDialogs('  '), 's1', 'p1');
-  await writeMessage(link, fakeDialogs('hi'), 's1');
-  await writeMessage(link, fakeDialogs(), 's1');
+  const sent: string[] = [];
+  const s1 = { current: 's1' };
+  await writeMessage(link, fakeDialogs('hi'), s1, () => sent.push('hi'));
+  await writeMessage(link, fakeDialogs(), s1, () => sent.push('nothing'));
   assert.ok(link.callsOf('terminal-input').length >= 5);
   const refused = createFakeLink({ 'terminal-input': () => Promise.reject(new Error('not allowed')) });
   const dialogs = fakeDialogs('hi');
-  await writeMessage(refused, dialogs, 's1');
+  await writeMessage(refused, dialogs, s1, () => sent.push('refused'));
   assert.deepEqual(dialogs.notices, ['not allowed']);
+  // The draft is dropped only once it is typed.
+  assert.deepEqual(sent, ['hi']);
+  assert.equal(dialogs.asked[0]?.asked['draft'], 'chat:s1');
+  // A session that got another id while the message was written is typed to under that one.
+  const at = { current: 's1' };
+  const renaming = () => {
+    at.current = 's9';
+    return Promise.resolve('hi');
+  };
+  await writeMessage(link, { ...fakeDialogs(), prompt: renaming }, at, () => undefined);
+  assert.equal(link.callsOf('terminal-input').at(-1)?.[0], 's9');
   await pause(1);
 });
 
@@ -294,5 +307,36 @@ test('a change that comes during a read is read on from where that one ended, an
     [1, 2],
   );
   assert.equal((await screen.frame()).split('Only once').length, 2);
+  await screen.destroy();
+});
+
+test('a message left unsent stays as the draft of the session, and goes once it is sent', async () => {
+  const link = engine();
+  const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link, { width: 100, height: 40 });
+  // Read in the chat, the session is seen: it is not told of.
+  assert.deepEqual(link.callsOf('set-viewing'), [['s1']]);
+  await screen.press('i');
+  await screen.type('half a thought');
+  await screen.press('escape');
+  assert.equal(link.callsOf('terminal-input').length, 0);
+  assert.ok(screen.hints().some((hint) => hint.label === 'go on writing'));
+  await screen.press('i');
+  assert.match(await screen.frame(), /half a thought/);
+  await screen.press('ctrl+s');
+  await screen.run(() => wait(500));
+  assert.deepEqual(link.callsOf('terminal-input')[0], ['s1', '\u001b[200~half a thought\u001b[201~']);
+  assert.ok(screen.hints().some((hint) => hint.label === 'write'));
+  await screen.destroy();
+});
+
+test('a session that gets another id keeps the text in the open dialog of its message', async () => {
+  const link = engine();
+  const screen = await renderView(view('sessions.chat'), { sessionId: 's1' }, link, { width: 100, height: 40 });
+  await screen.press('i');
+  await screen.type('half');
+  await screen.run(() => screen.hosts.stores.drafts.move('chat:s1', 'chat:s7'));
+  await screen.type(' more');
+  assert.match(await screen.frame(), /half more/);
+  assert.equal(screen.hosts.stores.drafts.read('chat:s7'), 'half more');
   await screen.destroy();
 });

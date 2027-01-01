@@ -6,38 +6,9 @@
 import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import { DESKTOP } from '@axiboard/shared/send-model';
-import { AGENT_COMPUTER } from '../link/agent-methods';
-import type { ComputerMethod, ComputerParams, ComputerResult } from '../link/computer-methods';
+import { COMPUTER, type ComputerMethod, type ComputerParams, type ComputerResult } from '../link/computer-methods';
 import type { Link, LinkEvent } from '../link/link';
 import type { Desktop, LocalClientParts } from './desktop.cjs';
-
-/** computer-methods.ts, as a list that can be asked while the program runs: the compiler keeps the two in step. */
-const COMPUTER: Record<ComputerMethod, true> = {
-  ...AGENT_COMPUTER,
-  'remote-access-status': true,
-  'remote-access-set-enabled': true,
-  'remote-access-set-port': true,
-  'remote-access-start-pairing': true,
-  'remote-access-cancel-pairing': true,
-  'remote-access-list-devices': true,
-  'remote-access-revoke-device': true,
-  'remote-tunnel-setup': true,
-  'remote-tunnel-remove': true,
-  'external-apps-state': true,
-  'external-apps-set-on': true,
-  'external-apps-add': true,
-  'external-apps-update': true,
-  'external-apps-renew': true,
-  'external-apps-remove': true,
-  'list-project-file-names': true,
-  'save-installer': true,
-  'export-installers': true,
-  'import-installers': true,
-  'license-documents-list': true,
-  'license-documents-read': true,
-  'create-schedule': true,
-  'update-schedule': true,
-};
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */
 const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-installers', 'import-installers']);
@@ -132,11 +103,23 @@ function computerClient(name: string, emit: Emit) {
   };
 }
 
-/** One of the computer's own handlers, as the window calls it: with the event of no window first. */
+type Handler = NonNullable<ReturnType<LinkParts['getHandler']>>;
+
+/**
+ * What a handler answers, called with the event of no window: one that asks which page calls it (isAppPage) refuses, as
+ * it must. A synchronous channel of the window (ipcMain.on, sendSync) answers through that event.
+ */
+function answerOf({ kind, fn }: Handler, params: unknown[]): unknown {
+  const event: { returnValue?: unknown } = {};
+  const answer = fn(event, ...params);
+  return kind === 'on' ? event.returnValue : answer;
+}
+
+/** One of the computer's own handlers, by its channel. */
 function callHandler({ getHandler, choosing }: LinkParts, method: string, params: unknown[]): unknown {
   const handler = Object.hasOwn(COMPUTER, method) ? getHandler(method) : null;
   if (!handler) throw new Error(`Not available on this computer: ${method}`);
-  if (!ASKS_FOR_A_FILE.has(method)) return handler.fn({}, ...params);
+  if (!ASKS_FOR_A_FILE.has(method)) return answerOf(handler, params);
   const [file] = params;
   if (typeof file !== 'string' || file === '') throw new Error(`${method} needs a file`);
   return choosing(file, () => handler.fn({}));

@@ -9,7 +9,7 @@ import { draw } from '../support/harness';
 
 test('without the questions and the settings it draws all the same', async () => {
   const link = createFakeLink({ 'get-project-tree': { projects: [] }, 'get-projects': [], 'get-session-states': 'not a list', 'get-session-notices': {} }, { missing: ['get-confirmations', 'get-global-settings'] });
-  const screen = await draw(<App link={link} views={[]} hosts={createAppHosts([])} prefixKey="ctrl+]" savePrefix={() => undefined} quit={() => undefined} />);
+  const screen = await draw(<App link={link} views={[]} hosts={createAppHosts([])} quit={() => undefined} />);
   assert.ok((await screen.frame()).includes('≡ Axiboard'));
   assert.deepEqual([link.callsOf('get-confirmations'), link.callsOf('get-global-settings')], [[], []]);
   await screen.destroy();

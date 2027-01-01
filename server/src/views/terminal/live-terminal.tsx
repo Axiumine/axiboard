@@ -1,94 +1,67 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The live terminal of a session: what a phone's Terminal tab shows, and every key goes to the program.
-import { useFocus } from '@opentui/react';
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { act } from '../../ui/act';
+// The live terminal of a session, and those split beside it: a layout of panes, one alone to start with. Every key goes
+// to the program of the pane in front; splitting and the rest are commands (pane-commands.ts).
+import { useCommands } from '../../ui/command-registry';
 import type { ViewProps } from '../../ui/contract';
-import { messageOf, useKeys, useShell } from '../../ui/hooks';
-import { Message } from '../../ui/state';
-import { TerminalBox, type TerminalHandle } from '../../ui/terminal-box';
+import { PaneBoard } from '../../ui/pane-board';
+import { paneCommands } from '../../ui/pane-commands';
 import { useTheme } from '../../ui/theme';
-import { createAttachment, passive, type AttachState, type Attachment } from './attachment';
-import { useSeen } from './seen';
+import type { ReactNode } from 'react';
+import { usePanes, type Panes } from './pane-state';
+import { SessionTerminal } from './session-terminal';
 
-const WAITING: AttachState = { phase: 'waiting', error: null, foreign: false };
-
-interface Live {
-  readonly state: AttachState;
-  readonly screen: RefObject<TerminalHandle | null>;
-  readonly attachment: RefObject<Attachment | null>;
-  /** Attaches anew, as after the session was resumed. */
-  readonly again: () => void;
-  /** The size the layout gives the terminal, kept for the next attachment: the layout does not give it again. */
-  readonly resize: (cols: number, rows: number) => void;
+interface TitleProps {
+  readonly name: string;
+  readonly front: boolean;
+  readonly onPress: () => void;
+  readonly onMaximize: () => void;
+  readonly onClose: () => void;
 }
 
-/** Attaches the session's terminal for as long as the view shows it. */
-function useAttachment(sessionId: string): Live {
-  const { link } = useShell();
-  const screen = useRef<TerminalHandle>(null);
-  const attachment = useRef<Attachment | null>(null);
-  const size = useRef<{ cols: number; rows: number } | null>(null);
-  const [state, setState] = useState<AttachState>(WAITING);
-  const [round, setRound] = useState(0);
-  useEffect(() => {
-    const onScreen: TerminalHandle = { write: (data) => screen.current?.write(data), replay: (data) => screen.current?.replay(data) };
-    const made = createAttachment({ link, sessionId, screen: onScreen, onState: setState });
-    attachment.current = made;
-    setState(WAITING);
-    if (size.current) made.resize(size.current.cols, size.current.rows);
-    return () => made.detach();
-  }, [link, sessionId, round]);
-  useFocus(() => attachment.current?.reclaim());
-  const resize = (cols: number, rows: number): void => {
-    size.current = { cols, rows };
-    attachment.current?.resize(cols, rows);
+/** A click on a button is the button's alone: the title around it would take the pane to the front. */
+const button =
+  (run: () => void) =>
+  (event: { readonly stopPropagation: () => void }): void => {
+    event.stopPropagation();
+    run();
   };
-  return { state, screen, attachment, again: () => setRound((was) => was + 1), resize };
-}
 
-function Notice({ state }: Readonly<{ state: AttachState }>): ReactNode {
-  if (state.phase === 'ended') return <Message text="This session is not running. Press r to resume it." tone="warning" />;
-  if (state.phase === 'failed') return <Message text={`Error: ${state.error} · press r to resume the session`} tone="danger" />;
-  if (state.error) return <Message text={`Not sent: ${state.error}`} tone="danger" />;
-  if (state.foreign) return <Message text="Sized for another device: type to take it back." tone="info" />;
-  return state.phase === 'waiting' ? <Message text="Attaching…" /> : null;
-}
-
-/** The session a launch answers, when it says one. */
-const sessionOf = (answer: unknown): string | undefined => (typeof answer === 'object' && answer !== null && 'sessionId' in answer && typeof answer.sessionId === 'string' ? answer.sessionId : undefined);
-
-export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
-  // A view of a session has its id.
-  const sessionId = String(target.sessionId);
+/** The line over a pane of a split: its session, and the buttons for the mouse. */
+function PaneTitle({ name, front, onPress, onMaximize, onClose }: TitleProps): ReactNode {
   const theme = useTheme();
-  const { link, dialogs, navigation } = useShell();
-  const { state, screen, attachment, again, resize } = useAttachment(sessionId);
-  const over = state.phase === 'ended' || state.phase === 'failed';
-  const touch = useSeen(sessionId);
-  const input = (data: string, typed: boolean): void => {
-    if (typed && !passive(data)) touch();
-    attachment.current?.input(data, typed);
-  };
-  const resume = async (): Promise<void> => {
-    const resumed = sessionOf(await act(link, 'launch-session', { mode: 'resume', sessionId }));
-    if (resumed && resumed !== sessionId) navigation.open('terminal.live', { ...target, sessionId: resumed });
-    else again();
-  };
-  useKeys(focused && over, [{ key: 'r', label: 'resume', run: () => void resume().catch((error: unknown) => dialogs.notice(messageOf(error), 'error')) }]);
+  const color = front ? theme.selectedText : theme.muted;
   return (
-    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <TerminalBox handle={screen} focused={focused && !over} onInput={(data, source) => input(data, source === 'input')} onResize={resize} />
-      {over ? (
-        // A line of its own: what the program wrote last may be why it ended.
-        <Notice state={state} />
-      ) : (
-        // Over the terminal: a line of its own would change its size, and take the size back from another device.
-        <box position="absolute" top={0} right={0} zIndex={10} backgroundColor={theme.raised}>
-          <Notice state={state} />
-        </box>
-      )}
+    <box height={1} flexShrink={0} flexDirection="row" backgroundColor={front ? theme.selected : theme.surface} onMouseDown={onPress}>
+      <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden">
+        <text wrapMode="none" truncate fg={color}>
+          {`${front ? '▸' : ' '} ${name}`}
+        </text>
+      </box>
+      <text flexShrink={0} fg={color} onMouseDown={button(onMaximize)}>
+        {' ⤢ '}
+      </text>
+      <text flexShrink={0} fg={color} onMouseDown={button(onClose)}>
+        {' ✕ '}
+      </text>
     </box>
   );
+}
+
+const titleOfPane = (panes: Panes, session: string): string => (panes.maximized ? `${panes.name(session)} (maximized, ${panes.count} panes)` : panes.name(session));
+
+export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
+  const panes = usePanes(target);
+  useCommands(paneCommands(panes.controls, panes.count));
+  const pane = (session: string): ReactNode => {
+    const front = session === panes.front;
+    const toFront = (): void => panes.toFront(session);
+    return (
+      <>
+        {panes.count > 1 ? <PaneTitle name={titleOfPane(panes, session)} front={front} onPress={toFront} onMaximize={() => panes.maximize(session)} onClose={() => panes.close(session)} /> : null}
+        <SessionTerminal sessionId={session} front={front} focused={focused && front} onPress={toFront} onResumed={(to) => panes.resumed(session, to)} />
+      </>
+    );
+  };
+  return <PaneBoard tree={panes.tree} front={panes.front} maximized={panes.maximized} pane={pane} onResize={panes.save} />;
 }

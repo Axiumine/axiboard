@@ -15,10 +15,12 @@ export interface SidebarProps {
   /** Where the interface is now: its row is selected. */
   readonly current: ViewTarget;
   readonly onOpen: (row: SidebarRow) => void;
+  /** A right click on a row. */
+  readonly onMenu: (row: SidebarRow) => void;
   readonly width: number | '100%';
 }
 
-export function Sidebar({ data, focused, current, onOpen, width }: SidebarProps): ReactNode {
+export function Sidebar({ data, focused, current, onOpen, onMenu, width }: SidebarProps): ReactNode {
   const theme = useTheme();
   const place = rowOfTarget(current);
   const [selected, setSelected] = useState(place);
@@ -28,7 +30,7 @@ export function Sidebar({ data, focused, current, onOpen, width }: SidebarProps)
     <box width={width} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} backgroundColor={theme.surface}>
       {data.error ? <Message text={`Error: ${data.error}`} tone="danger" /> : null}
       {data.loading ? <Message text="Loading…" /> : null}
-      <List items={rows} keyOf={(row) => row.key} row={(row) => row} focused={focused} selected={selected} onSelect={(row) => setSelected(row.key)} onOpen={onOpen} openOnClick filterable />
+      <List items={rows} keyOf={(row) => row.key} row={(row) => row} focused={focused} selected={selected} onSelect={(row) => setSelected(row.key)} onOpen={onOpen} onMenu={onMenu} openOnClick filterable />
     </box>
   );
 }

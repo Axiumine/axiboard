@@ -91,6 +91,20 @@ test('a size another device gives stays until the user types, and the size the c
   assert.equal(fits(), 4);
 });
 
+test('after a screen too small for the program, the output is asked for again, also at the same size', async () => {
+  const { link, attachment } = attached();
+  attachment.resize(80, 24);
+  attachment.shrunk();
+  attachment.resize(80, 24);
+  attachment.resize(80, 24);
+  await later();
+  assert.deepEqual(
+    link.calls.map((call) => call.method),
+    ['fit-terminal', 'attach-terminal', 'fit-terminal', 'attach-terminal'],
+  );
+  attachment.detach();
+});
+
 test('a session with no program has ended; another failure is said', async () => {
   const gone = attached({
     'fit-terminal': () => {

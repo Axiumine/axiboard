@@ -1,39 +1,72 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The methods that only the computer has: here the terminal interface is the computer. They go straight to the engine's own
-// IPC handlers. This list is closed on purpose, and the phone's (src/main/remote-api.ts) never grows because of it.
-import type { AgentComputerMethods } from './agent-methods';
+// The channels that only the computer has: here the terminal interface is the computer. link.computer() calls the
+// engine's own handler of the channel, so what the desktop app checks is checked here too. The list is closed on
+// purpose: a channel is added when a view needs it, after its handler has been read (server/AGENTS.md says how). The
+// phone's list (src/main/remote-api.ts) never grows because of it.
+//
+// To open a channel, add its name to COMPUTER: link.computer('its-name', ...) is then typed as window.api is. The
+// preload's table (src/common/ipc/api-table.ts) says which member calls the channel, and types.d.ts what it takes and
+// gives, so no type is written here.
+import type { ApiTable } from '../../../src/common/ipc/api-table';
+import type { LicenseDocumentsApi, WindowApi } from '../../../src/common/ipc/types';
+import { AGENT_COMPUTER } from './agent-methods';
 
-/** The channels, with what they take and give. The types of the answers are narrowed by the view that uses them. */
-export interface ComputerMethods extends AgentComputerMethods {
-  'remote-access-status': () => unknown;
-  'remote-access-set-enabled': (enabled: boolean) => unknown;
-  'remote-access-set-port': (port: number) => unknown;
-  'remote-access-start-pairing': (asLink: boolean) => unknown;
-  'remote-access-cancel-pairing': () => unknown;
-  'remote-access-list-devices': () => unknown;
-  'remote-access-revoke-device': (id: string) => unknown;
-  'remote-tunnel-setup': (provider: string, params: Record<string, unknown>) => unknown;
-  'remote-tunnel-remove': (provider: string, params: Record<string, unknown>) => unknown;
-  'external-apps-state': () => unknown;
-  'external-apps-set-on': (isOn: boolean) => unknown;
-  'external-apps-add': (asked: Record<string, unknown>) => unknown;
-  'external-apps-update': (id: string, asked: Record<string, unknown>) => unknown;
-  'external-apps-renew': (id: string) => unknown;
-  'external-apps-remove': (id: string) => unknown;
-  /** The names of all the files of the folders, as Go to File reads them (src/main/quick-open.ts). */
-  'list-project-file-names': (folders: string[]) => { folder: string; files: string[] }[];
-  // Installer editing. The desktop app asks for the file in a dialog: here the path comes with the call.
-  'save-installer': (id: string | null, fields: Record<string, unknown>) => unknown;
-  'export-installers': (filePath: string) => unknown;
-  'import-installers': (filePath: string) => unknown;
-  'license-documents-list': () => unknown;
-  'license-documents-read': (id: string) => unknown;
-  /** As the window saves a task: with its agent (`agentProfileId`), which a phone cannot set. */
-  'create-schedule': (spec: Record<string, unknown>) => unknown;
-  'update-schedule': (id: string, patch: Record<string, unknown>) => unknown;
+/** The member of window.api that calls each channel. Its listeners (`on...`) are left out: nothing calls them. */
+type Members = { [Name in keyof ApiTable as ApiTable[Name]['kind'] extends 'on' ? never : ApiTable[Name]['channel']]: Name };
+
+/** Where the terminal takes something else than window.api, or the preload's table has no line. */
+interface Here {
+  // The desktop app asks for the file in a dialog: here its path comes with the call (engine/link.ts).
+  'export-installers': (filePath: string) => ReturnType<WindowApi['exportInstallers']>;
+  'import-installers': (filePath: string) => ReturnType<WindowApi['importInstallers']>;
+  'license-documents-list': LicenseDocumentsApi['list'];
+  'license-documents-read': LicenseDocumentsApi['read'];
 }
 
-export type ComputerMethod = keyof ComputerMethods;
-export type ComputerParams<M extends ComputerMethod> = Parameters<ComputerMethods[M]>;
-export type ComputerResult<M extends ComputerMethod> = ReturnType<ComputerMethods[M]>;
+/** A name that is no channel does not compile. */
+type Channels = Partial<Record<keyof Members | keyof Here, true>>;
+
+export const COMPUTER = {
+  ...AGENT_COMPUTER,
+  'remote-access-status': true,
+  'remote-access-set-enabled': true,
+  'remote-access-set-port': true,
+  'remote-access-start-pairing': true,
+  'remote-access-cancel-pairing': true,
+  'remote-access-list-devices': true,
+  'remote-access-revoke-device': true,
+  'remote-tunnel-setup': true,
+  'remote-tunnel-remove': true,
+  'external-apps-state': true,
+  'external-apps-set-on': true,
+  'external-apps-add': true,
+  'external-apps-update': true,
+  'external-apps-renew': true,
+  'external-apps-remove': true,
+  /** The names of all the files of the folders, as Go to File reads them (src/main/quick-open.ts). */
+  'list-project-file-names': true,
+  'save-installer': true,
+  'export-installers': true,
+  'import-installers': true,
+  'license-documents-list': true,
+  'license-documents-read': true,
+  // As the window saves a task: with its agent (`agentProfileId`), which a phone cannot set.
+  'create-schedule': true,
+  'update-schedule': true,
+} as const satisfies Channels;
+
+export type ComputerMethod = keyof typeof COMPUTER;
+
+type Call<Name> = Name extends keyof WindowApi ? WindowApi[Name] : never;
+
+/** What each open channel takes and gives. */
+export type ComputerMethods = {
+  [M in ComputerMethod]: M extends keyof Here ? Here[M] : M extends keyof Members ? Call<Members[M]> : never;
+};
+
+type ParamsOf<F> = F extends (...params: infer P) => unknown ? P : never;
+type AnswerOf<F> = F extends (...params: never) => infer R ? Awaited<R> : never;
+
+export type ComputerParams<M extends ComputerMethod> = ParamsOf<ComputerMethods[M]>;
+export type ComputerResult<M extends ComputerMethod> = AnswerOf<ComputerMethods[M]>;

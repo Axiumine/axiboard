@@ -4,7 +4,8 @@
 import { statusLetter } from '@axiboard/shared/git-tree';
 import type { FileChange } from '@axiboard/shared/remote/dto-git';
 import { useState, type ReactNode } from 'react';
-import { useKeys, useShell } from '../../ui/hooks';
+import { turnDiffLayout } from '../../ui/diff-layout';
+import { escapeIsHeld, useKeys, useShell } from '../../ui/hooks';
 import { List, type ListRow } from '../../ui/list';
 import { Split } from '../../ui/split';
 import type { Tone } from '../../ui/tone';
@@ -25,10 +26,9 @@ const rowOf = (file: FileChange): ListRow => ({
 
 type Range = Pick<FilesPaneProps, 'id' | 'folder' | 'from' | 'to'>;
 
-/** Which side has the keyboard, and how the right one shows the file. */
+/** Which side has the keyboard, and what the right one shows of the file. */
 interface View {
   readonly side: 'left' | 'right';
-  readonly split: boolean;
   readonly whole: boolean;
 }
 
@@ -46,38 +46,43 @@ export interface FilesPaneProps {
 }
 
 /** The side of the diff: what changed, or the whole file at the revision that has it. */
-function Beside({ file, range, view, focused }: Readonly<{ file: FileChange; range: Range; view: View; focused: boolean }>): ReactNode {
+function Beside({ file, range, view, focused, onFile }: Readonly<{ file: FileChange; range: Range; view: View; focused: boolean; onFile: (direction: 1 | -1) => void }>): ReactNode {
   // A deleted file is whole only before the change.
   const revision = file.status === 'deleted' ? range.from : range.to;
   if (view.whole && revision !== null) return <FileAtRevision key={`${revision}\n${file.path}`} id={range.id} folder={range.folder} revision={revision} path={file.path} focused={focused} />;
-  return <RevisionDiff key={`${range.to}\n${file.path}`} asked={{ ...range, path: file.path }} view={view.split ? 'split' : 'unified'} focused={focused} />;
+  return <RevisionDiff key={`${range.to}\n${file.path}`} asked={{ ...range, path: file.path }} focused={focused} onFile={onFile} />;
 }
 
 function useFilesKeys({ focused, onClose }: FilesPaneProps, view: View, set: (change: Partial<View>) => void): void {
   const { link } = useShell();
   const whole = link.has('get-git-graph-file-at-revision') ? [{ key: 'o', label: view.whole ? 'diff' : 'whole file', run: () => set({ whole: !view.whole }) }] : [];
-  useKeys(focused, [
-    { key: 'escape', label: 'back', run: () => (view.side === 'right' ? set({ side: 'left' }) : onClose()) },
-    { key: 'left', label: 'files', run: () => set({ side: 'left' }) },
-    { key: 'right', label: 'diff', run: () => set({ side: 'right' }) },
-    { key: 'v', label: 'split', run: () => set({ split: !view.split }) },
-    ...whole,
-  ]);
+  // Beside the list the diff takes `v` itself, and Escape while it finds.
+  const split = view.side === 'left' ? [{ key: 'v', label: 'split', run: turnDiffLayout }] : [];
+  const back = (): void => {
+    if (escapeIsHeld()) return;
+    if (view.side === 'right') set({ side: 'left' });
+    else onClose();
+  };
+  useKeys(focused, [{ key: 'escape', label: 'back', run: back }, { key: 'left', label: 'files', run: () => set({ side: 'left' }) }, { key: 'right', label: 'diff', run: () => set({ side: 'right' }) }, ...split, ...whole]);
 }
 
 export function FilesPane(props: FilesPaneProps): ReactNode {
   const { id, folder, from, to, files, focused, head } = props;
-  const [view, setView] = useState<View>({ side: 'left', split: false, whole: false });
+  const [view, setView] = useState<View>({ side: 'left', whole: false });
   const set = (change: Partial<View>): void => setView((was) => ({ ...was, ...change }));
   const [path, setPath] = useState<string | null>(null);
   const file = files.find((one) => one.path === path) ?? files[0];
   useFilesKeys(props, view, set);
+  const step = (direction: 1 | -1): void => {
+    const next = files.at((files.findIndex((one) => one === file) + direction) % files.length);
+    if (next) setPath(next.path);
+  };
   const left = (
     <box flexDirection="column" flexGrow={1} minHeight={1}>
       {head}
-      <List items={files} keyOf={(one) => one.path} row={rowOf} focused={focused && view.side === 'left'} onSelect={(one) => setPath(one.path)} onOpen={() => set({ side: 'right' })} empty="No files changed" />
+      <List items={files} keyOf={(one) => one.path} row={rowOf} focused={focused && view.side === 'left'} selected={file?.path} onSelect={(one) => setPath(one.path)} onOpen={() => set({ side: 'right' })} empty="No files changed" />
     </box>
   );
-  const right = file ? <Beside file={file} range={{ id, folder, from, to }} view={view} focused={focused && view.side === 'right'} /> : null;
+  const right = file ? <Beside file={file} range={{ id, folder, from, to }} view={view} focused={focused && view.side === 'right'} onFile={step} /> : null;
   return <Split side={view.side} onSide={(side) => set({ side })} ratio={0.45} left={left} right={right} />;
 }

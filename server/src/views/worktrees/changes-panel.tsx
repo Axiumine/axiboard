@@ -7,7 +7,7 @@ import { changesMeta, changesVerdict, changeState, commitStat, unpushedSummary }
 import { worktreeLabel } from '@axiboard/shared/worktree-list';
 import { useState, type ReactNode } from 'react';
 import { DiffView } from '../../ui/diff-view';
-import { useKeys, useLoaded } from '../../ui/hooks';
+import { escapeIsHeld, useKeys, useLoaded } from '../../ui/hooks';
 import { List } from '../../ui/list';
 import { Split } from '../../ui/split';
 import { Message, State } from '../../ui/state';
@@ -39,9 +39,9 @@ function Unpushed({ info }: Readonly<{ info: WorktreeChanges }>): ReactNode {
   );
 }
 
-function FileDiff({ ops, wt, path, focused }: Readonly<{ ops: Ops; wt: Worktree; path: string; focused: boolean }>): ReactNode {
+function FileDiff({ ops, wt, path, focused, onFile }: Readonly<{ ops: Ops; wt: Worktree; path: string; focused: boolean; onFile: (direction: 1 | -1) => void }>): ReactNode {
   const loaded = useLoaded(`worktree-diff:${wt.path}\n${path}`, async (link) => refused(await link.request('worktree-file-diff', ops.id, wt.path, path)));
-  return <State of={loaded}>{(data) => <DiffView diff={data.diff} path={path} focused={focused} />}</State>;
+  return <State of={loaded}>{(data) => <DiffView diff={data.diff} path={path} focused={focused} onFile={onFile} />}</State>;
 }
 
 function Body({ info, props }: Readonly<{ info: WorktreeChanges; props: ChangesPanelProps }>): ReactNode {
@@ -50,6 +50,10 @@ function Body({ info, props }: Readonly<{ info: WorktreeChanges; props: ChangesP
   const [path, setPath] = useState<string | null>(null);
   const verdict = changesVerdict(info);
   const chosen = info.changes.find((change) => change.path === path) ?? info.changes[0];
+  const step = (direction: 1 | -1): void => {
+    const next = info.changes.at((info.changes.findIndex((change) => change === chosen) + direction) % info.changes.length);
+    if (next) setPath(next.path);
+  };
   useKeys(focused, [
     { key: 'left', label: 'files', run: () => setSide('left') },
     { key: 'right', label: 'diff', run: () => setSide('right') },
@@ -62,16 +66,20 @@ function Body({ info, props }: Readonly<{ info: WorktreeChanges; props: ChangesP
       ))}
       <Unpushed info={info} />
       <Message text={`Uncommitted · ${changesMeta(info) || 'nothing'}`} tone="info" />
-      <List items={info.changes} keyOf={(change) => change.path} row={row} focused={focused && side === 'left'} onSelect={(change) => setPath(change.path)} onOpen={() => setSide('right')} />
+      <List items={info.changes} keyOf={(change) => change.path} row={row} focused={focused && side === 'left'} selected={chosen?.path} onSelect={(change) => setPath(change.path)} onOpen={() => setSide('right')} />
     </box>
   );
-  return <Split side={side} onSide={setSide} ratio={0.5} left={left} right={chosen ? <FileDiff key={chosen.path} ops={ops} wt={wt} path={chosen.path} focused={focused && side === 'right'} /> : null} />;
+  return <Split side={side} onSide={setSide} ratio={0.5} left={left} right={chosen ? <FileDiff key={chosen.path} ops={ops} wt={wt} path={chosen.path} focused={focused && side === 'right'} onFile={step} /> : null} />;
 }
 
 export function ChangesPanel(props: ChangesPanelProps): ReactNode {
   const { ops, wt, focused, onDone } = props;
   const loaded = useLoaded(`worktree-changes:${wt.path}`, async (link) => refused(await link.request('worktree-changes', ops.id, wt.path)));
-  useKeys(focused, [{ key: 'escape', label: 'back', run: onDone }]);
+  // A diff that finds holds Escape.
+  const back = (): void => {
+    if (!escapeIsHeld()) onDone();
+  };
+  useKeys(focused, [{ key: 'escape', label: 'back', run: back }]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`What ${worktreeLabel(wt)} holds`} tone="accent" />

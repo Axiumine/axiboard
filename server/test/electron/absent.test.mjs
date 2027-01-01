@@ -14,8 +14,8 @@ test('the screen, pictures and helper processes refuse', async () => {
   await assert.rejects(desktopCapturer.getSources(), /not on a server/);
 });
 
-test('no key, no microphone, no notification of the system', async () => {
-  const { globalShortcut, systemPreferences, powerMonitor, powerSaveBlocker, Notification } = electron;
+test('no key, no microphone, no power of the computer', async () => {
+  const { globalShortcut, systemPreferences, powerMonitor, powerSaveBlocker } = electron;
   assert.equal(globalShortcut.register(), false);
   globalShortcut.unregister();
   assert.equal(globalShortcut.isRegistered(), false);
@@ -25,10 +25,6 @@ test('no key, no microphone, no notification of the system', async () => {
   assert.equal(powerSaveBlocker.start(), 0);
   powerSaveBlocker.stop();
   assert.equal(powerSaveBlocker.isStarted(), false);
-  assert.equal(Notification.isSupported(), false);
-  const notification = new Notification();
-  notification.show();
-  notification.close();
 });
 
 test('menus, protocols, sessions, the clipboard and the sheets take what they are told', async () => {

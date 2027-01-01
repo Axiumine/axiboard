@@ -3,6 +3,7 @@
 // What a view of the terminal interface is, and what the shell gives it. Every area of the interface (views/<area>/index.ts)
 // exports its views as `VIEWS`; the shell draws the tabs, the palette, the dialogs and the status line around them.
 import type { ComponentType } from 'react';
+import type { LiveSessions } from './live-sessions';
 
 /** Where a view belongs: to a session, to a project, or to the whole of Axiboard. */
 export type ViewScope = 'session' | 'project' | 'app';
@@ -23,6 +24,13 @@ export interface ViewProps {
   readonly focused: boolean;
 }
 
+export interface FrontProps {
+  /** Where the interface is. */
+  readonly target: ViewTarget;
+  /** What the shell has read of the projects and the sessions. */
+  readonly data: LiveSessions;
+}
+
 export interface ViewDefinition {
   /** '<area>.<name>', such as 'git.changes'. */
   readonly id: string;
@@ -34,6 +42,11 @@ export interface ViewDefinition {
   readonly needs?: string;
   /** A view only another view opens, as an editor: it has no tab and no palette row of its own until it is open. */
   readonly hidden?: boolean;
+  /**
+   * Draws nothing: offers what can be done with what is in front (useCommands, useContextMenu of command-registry.ts),
+   * whatever view is on screen. The shell mounts it all along: one view of an area has it.
+   */
+  readonly front?: ComponentType<FrontProps>;
 }
 
 /** A key a view takes while it has the keyboard. The status line shows it. */
@@ -56,8 +69,12 @@ export interface Choice {
 export interface Dialogs {
   /** Asks before what cannot be undone: `danger` puts the focus on No. */
   confirm(asked: { title: string; text: string; yes?: string; danger?: boolean }): Promise<boolean>;
-  /** One line, or many with `multiline`. null when the user leaves it. */
-  prompt(asked: { title: string; label?: string; initial?: string; multiline?: boolean; secret?: boolean }): Promise<string | null>;
+  /**
+   * One line, or many with `multiline`. null when the user leaves it. With `draft`, what is written is kept under that key
+   * (drafts.ts), even when the dialog is left, until the caller drops it once it is sent; the field starts with it, and
+   * `initial` is not used.
+   */
+  prompt(asked: { title: string; label?: string; initial?: string; multiline?: boolean; secret?: boolean; draft?: string }): Promise<string | null>;
   /** One of a list, with a filter. null when the user leaves it. */
   pick(asked: {
     title: string;
@@ -74,4 +91,10 @@ export interface Navigation {
   /** Opens a view, or goes to it when it is already open on the same target. */
   open(viewId: string, target: ViewTarget): void;
   close(): void;
+  /**
+   * The view on screen is about this target now, and is not drawn anew: as a split whose keys go to another session's
+   * pane. The tabs, the palette and the actions of the session in front are then of it. A view that calls it draws from
+   * its `target` alone.
+   */
+  follow(target: ViewTarget): void;
 }

@@ -5,6 +5,7 @@ import { ChangesView } from './changes-view';
 import { ChatView } from './chat-view';
 import { HandoffView } from './handoff-view';
 import { SessionsView } from './list-view';
+import { SessionFront } from './session-front';
 import { NewSessionView } from './new-view';
 import { BriefView, NoteView } from './note-view';
 import { ProjectsView } from './projects-view';
@@ -12,7 +13,7 @@ import { SquadView } from './squad-view';
 
 export const VIEWS: readonly ViewDefinition[] = [
   { id: 'sessions.projects', title: 'Projects', scope: 'app', component: ProjectsView, needs: 'get-project-tree' },
-  { id: 'sessions.list', title: 'Sessions', scope: 'app', component: SessionsView, needs: 'get-projects' },
+  { id: 'sessions.list', title: 'Sessions', scope: 'app', component: SessionsView, needs: 'get-projects', front: SessionFront },
   { id: 'sessions.project', title: 'Sessions', scope: 'project', component: SessionsView, needs: 'get-projects' },
   { id: 'sessions.chat', title: 'Chat', scope: 'session', component: ChatView, needs: 'read-session-entries' },
   { id: 'sessions.changes', title: 'Changes it made', scope: 'session', component: ChangesView, needs: 'get-session-changes' },

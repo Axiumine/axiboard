@@ -20,7 +20,7 @@ const draw = (node: ReactNode, height = 12): Promise<Rendered> => renderInShell(
 const DIFF = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-const a = 1;\n+const a = 2;\ndiff --git a/pic.png b/pic.png\nBinary files a/pic.png and b/pic.png differ\n';
 
 test('the kit gives a view what it draws with', () => {
-  for (const name of ['act', 'useCopy', 'CodeText', 'DiffView', 'Form', 'List', 'LogText', 'MarkdownText', 'plainText', 'Scroll', 'Split', 'Message', 'State', 'Table', 'Tabs', 'TerminalBox', 'TextField', 'useTheme', 'colorOf'] as const) {
+  for (const name of ['act', 'useCopy', 'CodeText', 'DiffView', 'Form', 'List', 'LogText', 'MarkdownText', 'plainText', 'Scroll', 'Split', 'Message', 'State', 'Table', 'Tabs', 'TerminalBox', 'TextField', 'useTheme', 'colorOf', 'Picture'] as const) {
     assert.equal(typeof kit[name], 'function', name);
   }
 });
@@ -30,7 +30,7 @@ test('a diff shows each file, what has no lines as it is, and nothing as such', 
   const frame = await screen.frame();
   assert.match(frame, /a\.ts[\s\S]*- const a = 1;[\s\S]*\+ const a = 2;[\s\S]*pic\.png[\s\S]*Binary files/);
   await screen.destroy();
-  const unnamed = await draw(<DiffView diff={'@@ -1 +1 @@\n-x\n+y\n'} path="notes.unknown" view="split" focused={false} />);
+  const unnamed = await draw(<DiffView diff={'@@ -1 +1 @@\n-x\n+y\n'} path="notes.unknown" focused={false} />);
   assert.match(await unnamed.frame(), /notes\.unknown/);
   await unnamed.destroy();
   const bare = await draw(<DiffView diff={'Binary files differ\n'} focused={false} />);

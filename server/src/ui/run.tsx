@@ -6,6 +6,7 @@ import { createRoot } from '@opentui/react';
 import path from 'node:path';
 import type { WatchOptions } from '../engine/updates';
 import type { Engine } from '../link/link';
+import { tellAlerts } from './alerts';
 import { App, createAppHosts } from './app';
 import type { AppHosts } from './app-types';
 import { parseArgs, terminalProblem, USAGE } from './cli';
@@ -13,7 +14,7 @@ import type { ViewDefinition } from './contract';
 import { messageOf } from './hooks';
 import { createLifecycle, type Lifecycle, type ProcessLike } from './lifecycle';
 import { guardOutput, openLog, type Output } from './output-guard';
-import { preferencesFile, readPrefix, writePrefix } from './preferences';
+import { createShellStores, flushStores } from './shell-stores';
 import { offeredViews } from './tabs-model';
 
 export interface Program extends ProcessLike, Output {
@@ -85,41 +86,28 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
   const giveErrors = guardOutput([deps.proc.stderr], log);
   lifecycle.parts.restore = giveErrors;
   const renderer = await deps.createRenderer(RENDERER);
+  // Before stdout is guarded: the bell of an alert is written past the guard.
+  const stopAlerts = tellAlerts(engine, renderer, deps.proc.stdout);
   // OpenTUI has its own way to stdout by now: whatever else writes goes to the log.
   const giveOutput = guardOutput([deps.proc.stdout], log);
   const root = createRoot(renderer);
   const views = offeredViews(deps.views, (method) => engine.link.has(method));
-  const hosts = createAppHosts(views);
+  const stores = createShellStores(path.join(engine.dataDir, 'server'));
+  const hosts = createAppHosts(views, stores);
   const stopUpdates = followUpdates(deps, engine, hosts);
   lifecycle.parts.restore = async () => {
     stopUpdates();
+    stopAlerts();
     // Unmounting first lets the views go of what they hold, as the terminals they are attached to.
     root.unmount();
+    // What was just written is on disk before the program ends.
+    flushStores(stores);
     renderer.destroy();
     await renderer.closed;
     giveOutput();
     giveErrors();
   };
-  const preferences = preferencesFile(engine.dataDir);
-  let prefix = readPrefix(preferences);
-  const render = (): void => {
-    root.render(
-      <App
-        link={engine.link}
-        views={views}
-        hosts={hosts}
-        prefixKey={prefix}
-        savePrefix={(key) => {
-          writePrefix(preferences, key);
-          prefix = key;
-          render();
-        }}
-        quit={() => void lifecycle.shutdown(0)}
-      />,
-    );
-  };
-  renderer.setTerminalTitle('Axiboard Server');
-  render();
+  root.render(<App link={engine.link} views={views} hosts={hosts} quit={() => void lifecycle.shutdown(0)} />);
   return hosts;
 }
 

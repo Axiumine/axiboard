@@ -22,6 +22,8 @@ export interface Size {
 
 export interface Attachment {
   readonly resize: (cols: number, rows: number) => void;
+  /** The screen is too small for a program: nothing is sent, and what comes meanwhile is drawn wrong. */
+  readonly shrunk: () => void;
   /** What the embedded terminal gives; `typed` for what the user did, not for the terminal's own answers. */
   readonly input: (data: string, typed: boolean) => void;
   /** Takes the size back, as when the user returns to this window. */
@@ -34,8 +36,13 @@ export const RELEASED: Size = { cols: 120, rows: 30 };
 
 const clamp = (value: number, least: number, most: number): number => Math.max(least, Math.min(most, Math.floor(value)));
 
+/** The smallest terminal fit-terminal takes (remote-api.ts): under it a program is not given the size of its box. */
+export const LEAST: Size = { cols: 20, rows: 5 };
+
+export const tooSmall = (cols: number, rows: number): boolean => cols < LEAST.cols || rows < LEAST.rows;
+
 /** As fit-terminal takes it (remote-api.ts). */
-export const fitted = (cols: number, rows: number): Size => ({ cols: clamp(cols, 20, 500), rows: clamp(rows, 5, 300) });
+export const fitted = (cols: number, rows: number): Size => ({ cols: clamp(cols, LEAST.cols, 500), rows: clamp(rows, LEAST.rows, 300) });
 
 const same = (a: Size, b: Size): boolean => a.cols === b.cols && a.rows === b.rows;
 
@@ -69,6 +76,8 @@ interface Attached extends AttachmentParts {
   /** The size of the screen, once it is laid out. */
   size: Size;
   laidOut: boolean;
+  /** The screen was too small since the last size it had. */
+  spoilt: boolean;
   state: AttachState;
 }
 
@@ -121,17 +130,23 @@ function heard(at: Attached, { event, args }: LinkEvent): void {
 
 /** The first size comes only when the screen is laid out: the program is attached then. */
 export function createAttachment(parts: AttachmentParts): Attachment {
-  const at: Attached = { ...parts, size: RELEASED, laidOut: false, state: { phase: 'waiting', error: null, foreign: false } };
+  const at: Attached = { ...parts, size: RELEASED, laidOut: false, spoilt: false, state: { phase: 'waiting', error: null, foreign: false } };
   const off = at.link.onEvent((event) => heard(at, event));
   return {
     resize: (cols, rows) => {
       const first = !at.laidOut;
+      const { spoilt } = at;
       const next = fitted(cols, rows);
-      if (!first && same(at.size, next)) return;
+      if (!first && !spoilt && same(at.size, next)) return;
       at.laidOut = true;
+      at.spoilt = false;
       at.size = next;
       fit(at);
-      if (first) attach(at);
+      // Attaching again gives the output from the start, for a screen that drew some of it wrong.
+      if (first || spoilt) attach(at);
+    },
+    shrunk: () => {
+      at.spoilt = true;
     },
     input: (data, typed) => {
       if (at.state.phase === 'ended' || at.state.phase === 'failed') return;

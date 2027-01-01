@@ -8,6 +8,9 @@ import { textOf } from '@axiboard/shared/text-of';
 import type { UpdateAction } from '@axiboard/shared/update-text';
 import { sectionsOf, type CatalogTab, type SettingsTabKey } from './sections';
 
+/** Where the shared words speak of the window: a terminal tells of no click (ui/alerts.ts). */
+const HELP_HERE: Readonly<Record<string, string>> = { desktopNotifications: 'Ask your terminal for a notification, and ring its bell, when you are not looking at the session.' };
+
 /** What Enter does on a row: 'info' shows its value only, 'action' presses it, 'open' leads elsewhere. */
 export type SettingRowKind = 'switch' | 'choice' | 'text' | 'info' | 'action' | 'open';
 
@@ -82,7 +85,7 @@ function fieldRows(field: SettingsField, place: Place): SettingRow[] {
   const { tab, section, info } = place;
   if (field.kind === 'harnesses') return info.options.harnesses.map((harness) => harnessRow(field, harness, place));
   // The desktop says beside Terminal Engine which one runs the sessions now.
-  const help = field.key === 'terminalEngine' ? `${field.help} ${terminalEngineNow(info.options.terminalEngine)}` : field.help;
+  const help = field.key === 'terminalEngine' ? `${field.help} ${terminalEngineNow(info.options.terminalEngine)}` : (HELP_HERE[field.key] ?? field.help);
   const row: SettingRow = { id: field.key, tab, section, title: field.label, help, value: valueText(field, savedValue(field, info), info), kind: kindOf(field), field };
   if (field.key !== TEMPLATES_AFTER) return [row];
   return [row, { id: 'templates', tab, section, title: TEMPLATES.label, help: TEMPLATES.help, value: info.options.templatesDir ?? TEMPLATES.none, kind: 'info' }];

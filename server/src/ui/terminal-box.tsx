@@ -35,9 +35,11 @@ export interface TerminalBoxProps {
   /** The size the layout gives the terminal; the first one comes only after it is laid out. */
   readonly onResize: (cols: number, rows: number) => void;
   readonly handle: Ref<TerminalHandle>;
+  /** A press of the mouse in it, also when the program takes the mouse and nothing around it hears the press. */
+  readonly onPress?: (() => void) | undefined;
 }
 
-export function TerminalBox({ focused, onInput, onResize, handle }: TerminalBoxProps): ReactNode {
+export function TerminalBox({ focused, onInput, onResize, handle, onPress }: TerminalBoxProps): ReactNode {
   const theme = useTheme();
   const { keysFree } = useShell();
   const terminal = useRef<EmbeddedTerminalRenderable>(null);
@@ -66,7 +68,11 @@ export function TerminalBox({ focused, onInput, onResize, handle }: TerminalBoxP
     if (source === 'response' && replaying.current) return;
     onInput(decoder.current.decode(bytes), source);
   };
+  // Not onMouseDown: that one is how the terminal itself takes the mouse.
+  const mouse = (event: { readonly type: string }): void => {
+    if (event.type === 'down') onPress?.();
+  };
   // The reconciler gives the focus to whatever has this property; OpenTUI's types leave it out for an added element.
   const focus = { focused: focused && keysFree };
-  return <embedded-terminal ref={terminal} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} width="100%" maxScrollback={SCROLLBACK_BYTES} {...focus} onData={data} onTerminalResize={onResize} />;
+  return <embedded-terminal ref={terminal} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} width="100%" maxScrollback={SCROLLBACK_BYTES} {...focus} onData={data} onTerminalResize={onResize} onMouse={mouse} />;
 }

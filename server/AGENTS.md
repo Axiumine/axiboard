@@ -2,10 +2,12 @@
 
 Axiboard in a terminal, for a Linux computer with no graphical interface: the engine of the desktop app (`src/main`) and an OpenTUI interface in **one process**, on a Node 26 of its own. The rules of the root `AGENTS.md` hold here too (branches, commits, licence headers, code caps, releases, no personal data).
 
+**It mirrors the desktop app** (a decision of the owner): every feature of the window is to be in the terminal, not only what a phone has. `test/parity` measures it against every channel of `window.api` and every method of the phone.
+
 ```
 src/electron/   the stand-in for the `electron` module: esbuild puts it in the engine's bundle in place of the real one
 src/engine/     starts src/main in this process and gives the interface its Link (src/engine/start.ts → Engine)
-src/link/       link.ts: the only door between the interface and the engine; computer-methods.ts: what only the computer may do
+src/link/       link.ts: the only door between the interface and the engine; computer-methods.ts: the channels of the computer that are open
 src/ui/         contract.ts (what a view is), hooks.ts (useShell, useLoaded, useEngineEvent, useKeys), the shell and the shared components
 src/views/      one folder for each area; index.ts of an area exports VIEWS, views/index.ts puts them together
 test/           node:test, on Node 26, with OpenTUI's test renderer
@@ -17,18 +19,31 @@ The build writes `dist/`, laid out as the desktop app is, so that `src/main/app-
 ## Rules
 
 - A view speaks to the engine only through `useShell().link`. No file under `src/ui` or `src/views` imports from `src/main`, `electron` or `node:child_process`.
-- A view uses the methods a phone uses (`shared/src/remote/contract.ts`). `link.computer()` is only for the closed list of `computer-methods.ts`. The phone's own list is never widened for the terminal.
-- What the terminal version does not have: dictation, voice, the use of the screen, camera and photos, and, of the agents, trials, reviews, export and import, the questions to a model and the unattended work (`test/parity/excluded.ts`). A picture, a PDF, a PPTX or a web page shows as its name, type, size and path.
+- A view uses the methods a phone uses (`shared/src/remote/contract.ts`) where there is one, and a channel of the computer (`link.computer()`) where there is none. The phone's own list is never widened for the terminal.
+- A feature of the desktop is left out only when a terminal does not need it (a second window) or cannot do it (a web page, the screen of the person): `test/parity/excluded.ts` says each one with why. "No screen yet" is no reason: that is in `test/parity/pending.ts`, by the phase of the plan that brings it (2 sessions on screen, 3 lists and chat, 4 agents, 5 Git, 6 GitHub and GitLab, 7 files and editor, 8 projects, Overview and knowledge, 9 work, 10 settings, 11 voice). A name leaves it when a file of `src/` names it, or the test fails. That list (`PENDING_BY_PHASE`) does not stop a release yet: it must be empty when phase 11 is done. `PENDING` beside it, for a view being written now, still does.
+- Alerts are the engine's, as in the desktop app (`src/electron/notification.ts` hands them to `ui/alerts.ts`): no view raises one. A view that shows a session says so (`views/terminal/seen.ts`), and that session is not told of while the terminal has the focus. The window's title is `ui/alerts.ts`'s alone.
+- One piece for each of these, with how to use it at the top of its file: a named command and its key (`ui/commands.ts`, offered with `ui/command-registry.ts`; a session's actions are `views/sessions/session-menu.ts`), what is remembered (`ui/preferences.ts`), a text not sent yet (`ui/drafts.ts`), a diff (`ui/diff-view.tsx`), a picture (`ui/picture.tsx`), a live terminal (`views/terminal/session-terminal.tsx`), panes (`ui/pane-board.tsx`, their saved layouts `ui/pane-layouts.ts`). A view whose keys go to another session says so with `navigation.follow`: the target is then about that session.
 - The models of `shared/src` first. A pure model that only `companion/src` has moves to `shared/src` (one copy, with its tests), and the phone app imports it from there.
 - Read with `useLoaded(key, read, events)`. Say in the view what is loading, what is empty and what failed; an error never empties what was already read.
 - A view's `target` is the same object while the place is the same and says the same: the shell completes it (`ui/complete-target.ts`) and keeps it, so an effect may watch it.
 - Keys go through `useKeys`, never through `useKeyboard` in a view. `ctrl+]` is the shell's prefix: no view takes it. Everything works with the keyboard alone; the mouse is a help.
 - What cannot be undone asks first, with `dialogs.confirm({ danger: true })`, in the words the phone app uses.
 - Colours come from the theme (`src/ui/theme.ts`, from `shared/src/app-themes`), never written in a view. A state is never told by colour alone.
-- Nothing writes to stdout or stderr while the interface is up: the screen is OpenTUI's. The log is a file.
+- Nothing writes to stdout or stderr while the interface is up: the screen is OpenTUI's. The log is a file. The one exception is the bell of an alert (`ui/alerts.ts`).
 - Never `process.exit()` with the renderer alive: `renderer.destroy()` first.
 - OpenTUI is pinned to an exact version. Its documentation is https://opentui.com/docs/ and `node_modules/@opentui/*/*.d.ts`; older guides that say "Bun only" are wrong for this version.
 - Relative imports, `import type` for types, no enums or namespaces, as in the root. Shared modules: `@axiboard/shared/<module>`.
+
+## Opening a channel of the computer
+
+`link.computer()` calls the handler the window's call reaches, by the channel's name in `src/common/ipc/api-table*.ts`. The list is closed: open what a view needs, when it needs it.
+
+1. Read the handler in `src/main`. One that asks which page calls it (`isAppPage`) refuses the terminal, and one that uses `event.sender` to reach a window has none: never give it a made-up page or window. Give the interface the service behind it instead, as `onLocalClient` hands over the launcher.
+2. Add the name to `COMPUTER` in `src/link/computer-methods.ts` (an agents' one to `AGENT_COMPUTER` in `agent-methods.ts`). Its parameters and answer are typed as `window.api` is; write a type in `Here` only where the terminal takes something else.
+3. A handler that asks for a file in a dialog: add it to `ASKS_FOR_A_FILE` (`src/engine/link.ts`) and give the path in `Here`. A `sendSync` channel needs nothing.
+4. Call it from a view, and take the name out of `test/parity/pending.ts`.
+
+An event that only the computer hears (an `on` member of the table that a phone does not get) does not reach `link.onEvent` yet: the link forwards the phone's events alone (`src/engine/link.ts`). The first view that needs one adds its own closed list there.
 
 ## Commands
 

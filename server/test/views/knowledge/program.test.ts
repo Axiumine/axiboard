@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import assert from 'node:assert/strict';
+import { homedir } from 'node:os';
 import { test } from 'node:test';
 import * as Program from '../../../src/views/knowledge/program';
 import { editSetting } from '../../../src/views/knowledge/program-actions';
@@ -87,4 +88,19 @@ test('a setting with no sentence is typed all the same', async () => {
   const dialogs = { confirm: () => Promise.resolve(false), pick: () => Promise.resolve(null), notice: () => undefined, prompt: (question: unknown) => (asked.push(question), Promise.resolve(null)) };
   await editSetting({ link, dialogs }, { values: {}, keys: {} }, { id: 'index_max_files', title: 'Files', control: 'field', value: '5', options: [] });
   assert.deepEqual(asked, [{ title: 'index_max_files', label: '', initial: '5' }]);
+});
+
+test('a written path makes a choice, and the Lens gives its two settings where it is', () => {
+  assert.equal(Program.typedProgram('cbm'), null);
+  assert.deepEqual(Program.typedProgram('/opt/demo/cbm'), { id: '/opt/demo/cbm', title: 'Use /opt/demo/cbm' });
+  assert.equal(Program.typedProgram('~/bin/cbm')?.id, `${homedir()}/bin/cbm`);
+  assert.deepEqual(Program.lensRows({ values: {}, keys: {} }), []);
+  const rows = Program.lensRows({ values: { ui_enabled: 'true', ui_port: '9000' }, keys: { ui_enabled: 'bool' } });
+  assert.deepEqual(
+    rows.map((row) => [row.title, row.value]),
+    [
+      ['Lens: On', 'true'],
+      ['Port: 9000', '9000'],
+    ],
+  );
 });

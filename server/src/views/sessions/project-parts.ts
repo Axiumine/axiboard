@@ -4,10 +4,14 @@
 import { cliChoices, detachQuestion, folderDetail, trackCwdChoices, trackDoneQuestion } from '@axiboard/shared/project-questions';
 import type { Project, ProjectFolder, Track } from '@axiboard/shared/remote/dto';
 import { act } from '../../ui/act';
+import { plainText } from '../../ui/plain-text';
 import { attempt } from '../attempt';
 import { change, type Deps } from './session-actions';
+import type { MenuItem } from './session-menu';
 import { pickFolder } from './folder-picker';
 import { askCopyEnv } from '../files/env-copy';
+import { chooseDefaultAgent } from '../projects/default-agent';
+import { copyRepoPage } from '../projects/repo-page';
 
 export async function newTrack(deps: Deps, project: Project): Promise<void> {
   const name = (await deps.dialogs.prompt({ title: 'New track' }))?.trim();
@@ -52,20 +56,26 @@ async function chooseTrackCli(deps: Deps, track: Track): Promise<void> {
   if (picked !== null) await change(deps, 'update-track', track.id, { cli: picked || null });
 }
 
-/** Asks which track, then what to do with it. */
-export async function tracksMenu(deps: Deps, project: Project): Promise<void> {
-  const picked = await deps.dialogs.pick({ title: 'Tracks', choices: project.tracks.map((track) => ({ id: track.id, title: track.name, ...(track.status === 'done' ? { detail: 'done' } : {}) })) });
-  const track = project.tracks.find((one) => one.id === picked);
-  if (!track) return;
+/** What is done with one track. */
+export async function trackMenu(deps: Deps, project: Project, track: Track): Promise<void> {
+  const agent = { id: 'agent', title: 'Default agent…', run: () => chooseDefaultAgent(deps, { scope: 'track', id: track.id, projectId: project.id }) };
   const actions = [
     { id: 'rename', title: 'Rename…', run: () => renameTrack(deps, track) },
     { id: 'done', title: track.status === 'done' ? 'Reopen' : 'Mark as done', run: () => toggleTrack(deps, project, track) },
     { id: 'cwd', title: 'Sessions start in…', run: () => chooseTrackCwd(deps, project, track) },
     { id: 'cli', title: 'CLI…', run: () => chooseTrackCli(deps, track) },
+    ...(deps.link.has('get-agents') ? [agent] : []),
     { id: 'delete', title: 'Delete…', run: () => deleteTrack(deps, project, track) },
   ];
   const what = await deps.dialogs.pick({ title: track.name, choices: actions.map(({ id, title }) => ({ id, title })) });
   await actions.find(({ id }) => id === what)?.run();
+}
+
+/** Asks which track, then what to do with it. */
+export async function tracksMenu(deps: Deps, project: Project): Promise<void> {
+  const picked = await deps.dialogs.pick({ title: 'Tracks', choices: project.tracks.map((track) => ({ id: track.id, title: track.name, ...(track.status === 'done' ? { detail: 'done' } : {}) })) });
+  const track = project.tracks.find((one) => one.id === picked);
+  if (track) await trackMenu(deps, project, track);
 }
 
 /** A new folder for the project, worked in place or on a worktree of its own. */
@@ -101,13 +111,27 @@ async function detach(deps: Deps, project: Project, folder: ProjectFolder, remov
   deps.reload();
 }
 
+/** What is done with one attached folder: look in it, its web page, its settings, and taking it off the project. */
+export async function folderMenu(deps: Deps, project: Project, folder: ProjectFolder): Promise<void> {
+  const at = { projectId: project.id, folder: folder.path };
+  const { title, message } = detachQuestion(project, folder);
+  const settings = { id: 'settings', title: 'Folder settings…', run: () => deps.navigation.open('settings.folder', at) };
+  const remove = { id: 'delete', title: 'Detach and delete the checkout', run: () => detach(deps, project, folder, true) };
+  const actions: MenuItem[] = [
+    { id: 'detach', title: 'Detach', detail: plainText(message.split('\n\n').slice(0, 1).join('')), run: () => detach(deps, project, folder, false) },
+    ...(folder.mode === 'worktree' ? [remove] : []),
+    { id: 'files', title: 'Show in Files', run: () => deps.navigation.open('files.tree', at) },
+    { id: 'web', title: 'Copy the repository’s web address', run: () => copyRepoPage(deps, folder.path) },
+    ...(deps.link.has('set-folder-settings') ? [settings] : []),
+  ];
+  // The folder's name is others' text.
+  const what = await deps.dialogs.pick({ title: plainText(title), choices: actions.map(({ id, title: label, detail }) => ({ id, title: label, ...(detail ? { detail } : {}) })) });
+  await actions.find(({ id }) => id === what)?.run();
+}
+
 export async function foldersMenu(deps: Deps, project: Project): Promise<void> {
   const status = await deps.link.request('get-project-git-status', project.id, {}).catch(() => null);
   const picked = await deps.dialogs.pick({ title: 'Attached folders', choices: project.folders.map((folder) => ({ id: folder.path, title: folder.path, detail: folderDetail(folder, status?.byPath?.[folder.path]) })) });
   const folder = project.folders.find((one) => one.path === picked);
-  if (!folder) return;
-  const { title, message } = detachQuestion(project, folder);
-  const worktree = folder.mode === 'worktree';
-  const what = await deps.dialogs.pick({ title, choices: [{ id: 'detach', title: 'Detach', detail: message.split('\n\n').slice(0, 1).join('') }, ...(worktree ? [{ id: 'delete', title: 'Detach and delete the checkout' }] : [])] });
-  if (what !== null) await detach(deps, project, folder, what === 'delete');
+  if (folder) await folderMenu(deps, project, folder);
 }

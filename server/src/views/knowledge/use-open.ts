@@ -1,17 +1,31 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Going to a symbol's page, and asking an agent about a folder's graph.
-import { useCallback } from 'react';
-import type { Dialogs } from '../../ui/contract';
+// Going from a row to a symbol's page or to its file, and asking an agent about a folder's graph.
+import { relInFolder } from '@axiboard/shared/knowledge-ask';
+import type { Dialogs, Navigation } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
 import type { Link } from '../../link/link';
-import { askAgent } from './actions';
+import { askAgent, ensureIgnoreFile } from './actions';
 import type { Asked, Launch } from './actions';
+import type { FolderTarget } from './data';
+import type { Row } from './rows';
 import { useRun } from './use-actions';
 
-export function useOpenSymbol(projectId: string, folder: string): (qn: string) => void {
+/** Opens a file of the folder in Files, at a line when there is one; nothing for a file outside the folder. */
+export function openInFiles(navigation: Navigation, at: FolderTarget, file: string, line = 0): void {
+  const path = relInFolder(at.folder, file);
+  if (!path) return;
+  navigation.open('files.editor', { ...at, focusOn: { path, ...(line > 0 ? { line: String(line) } : {}) } });
+}
+
+/** Opens what a row names: a symbol's page, or a file in Files. A row may be about another folder than the one shown. */
+export function useOpenRow(projectId: string, folder: string): (row: Row) => void {
   const { navigation } = useShell();
-  return useCallback((qn) => navigation.open('knowledge.symbol', { projectId, folder, focusOn: { name: qn } }), [navigation, projectId, folder]);
+  return (row) => {
+    const at = { projectId, folder: row.folder ?? folder };
+    if (row.qn) navigation.open('knowledge.symbol', { ...at, focusOn: { name: row.qn } });
+    else if (row.file) openInFiles(navigation, at, row.file, row.line);
+  };
 }
 
 async function reviewAsked(dialogs: Dialogs, defaults: { change: string; baseBranch: string }): Promise<Asked | null> {
@@ -35,6 +49,12 @@ async function launchOn(link: Link, dialogs: Dialogs, projectId: string): Promis
   const project = (await link.request('get-project-tree', false)).projects.find((p) => p.id === projectId);
   if (!project) throw new Error('This project is not there any more');
   return { projectId, projectPath: project.defaultCwd || project.root, runtime };
+}
+
+/** Opens a folder's ignore rules (.cbmignore) in the editor, made empty first when it has none. */
+export function useIgnoreRules(projectId: string): (folder: string) => Promise<void> {
+  const { link, navigation } = useShell();
+  return async (folder) => openInFiles(navigation, { projectId, folder }, await ensureIgnoreFile(link, folder));
 }
 
 export type AskDefaults = { change: string; baseBranch: string };

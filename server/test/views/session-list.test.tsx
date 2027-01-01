@@ -396,7 +396,7 @@ test("a folder's group has the desktop's actions", async () => {
   await screen.run(() => screen.hosts.stores.preferences.set(listPreference(false), { ...DEFAULT_CHOICES, view: { ...DEFAULT_CHOICES.view, group: { by: 'folder' } } }));
   await screen.press('home', '.');
   assert.equal(titleOfDialog(screen), 'code/web');
-  assert.deepEqual(choicesOf(screen), ['new-here', 'new-usual', 'tasks', 'schedules', 'new-schedule', 'folder-settings', 'archive-all', 'add-folder', 'hide']);
+  assert.deepEqual(choicesOf(screen), ['new-here', 'new-usual', 'tasks', 'schedules', 'new-schedule', 'folder-settings', 'archive-all', 'web', 'add-folder', 'hide']);
   await answer(screen, 'archive-all');
   await answer(screen, true);
   assert.deepEqual(link.callsOf('stop-session'), [['a']]);

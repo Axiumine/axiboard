@@ -19,6 +19,8 @@ type Members = { [Name in keyof ApiTable as ApiTable[Name]['kind'] extends 'on' 
 interface Here {
   // The desktop app asks for the file in a dialog: here its path comes with the call (engine/link.ts).
   'export-installers': (filePath: string) => ReturnType<WindowApi['exportInstallers']>;
+  // The traces file of Node Knowledge likewise, before what the channel takes.
+  'knowledge-import-traces-file': (filePath: string, id: string, folder: string, label: string | null) => ReturnType<WindowApi['knowledgeImportTracesFile']>;
   'import-installers': (filePath: string) => ReturnType<WindowApi['importInstallers']>;
   'license-documents-list': LicenseDocumentsApi['list'];
   'license-documents-read': LicenseDocumentsApi['read'];
@@ -88,6 +90,23 @@ export const COMPUTER = {
   'unwatch-file': true,
   // A notification clicked: read, and whether what it is about is still there. No window of the terminal's is opened.
   'open-notification': true,
+  // The Claude plan files, read with the path the editor then opens, and "Retry" of a plan still in its files.
+  'read-plan': true,
+  'retry-plan-migration': true,
+  // Projects: the tasks running in their folders, the web page of a folder's repository, files of any size added to a
+  // project, and the Claude accounts with the one last used in a folder, as the window reads them.
+  'list-tasks-for-projects': true,
+  'get-folder-repo-url': true,
+  'add-project-files': true,
+  'get-claude-accounts': true,
+  // Node Knowledge: a file of runtime traces, the program at a path of this computer, where the Lens is served.
+  'knowledge-import-traces-file': true,
+  'set-knowledge-global': true,
+  'knowledge-lens': true,
+  // The Lens's own two settings, which a phone may not set.
+  'set-knowledge-config': true,
+  // A search that reads the files Git ignores too: a phone's never does.
+  'search-project-files': true,
 } as const satisfies Channels;
 
 export type ComputerMethod = keyof typeof COMPUTER;

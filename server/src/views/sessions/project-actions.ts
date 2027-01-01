@@ -5,6 +5,8 @@ import { isRemoveProjectWord, projectBranchName, projectCwdChoices, REMOVE_PROJE
 import type { Project } from '@axiboard/shared/remote/dto';
 import { resolveSnoozePresets } from '@axiboard/shared/snooze';
 import type { Choice } from '../../ui/contract';
+import { downloadHistoryNow } from '../projects/history';
+import { pickWakeTime } from '../projects/snooze';
 import { change, type Deps } from './session-actions';
 
 export const update = (deps: Deps, project: Project, fields: Record<string, unknown>): Promise<boolean> => change(deps, 'update-project', project.id, fields);
@@ -17,9 +19,12 @@ export async function renameProject(deps: Deps, project: Project): Promise<void>
 export const toggleStar = (deps: Deps, project: Project): Promise<boolean> => update(deps, project, { starred: !project.starred });
 export const wake = (deps: Deps, project: Project): Promise<boolean> => update(deps, project, { snoozedUntil: null });
 
+const PICK_TIME = 'pick';
+
 export async function snooze(deps: Deps, project: Project, now = new Date()): Promise<void> {
-  const choices = resolveSnoozePresets(now).map(({ snoozedUntil, label, whenLabel }) => ({ id: snoozedUntil, title: label, detail: whenLabel }));
-  const until = await deps.dialogs.pick({ title: 'Snooze until', choices });
+  const presets = resolveSnoozePresets(now).map(({ snoozedUntil, label, whenLabel }) => ({ id: snoozedUntil, title: label, detail: whenLabel }));
+  const picked = await deps.dialogs.pick({ title: 'Snooze until', choices: [...presets, { id: PICK_TIME, title: 'Pick a time…' }] });
+  const until = picked === PICK_TIME ? await pickWakeTime(deps.dialogs, project.name, now) : picked;
   if (until !== null) await update(deps, project, { snoozedUntil: until });
 }
 
@@ -29,13 +34,6 @@ const choicesFrom = (list: readonly { key: string; label: string }[]): Choice[] 
 export async function chooseCwd(deps: Deps, project: Project): Promise<void> {
   const picked = await deps.dialogs.pick({ title: 'Sessions start in', choices: choicesFrom(projectCwdChoices(project)), initial: project.defaultCwd ?? '' });
   if (picked !== null) await update(deps, project, { defaultCwd: picked || null });
-}
-
-export async function chooseAccount(deps: Deps, project: Project): Promise<void> {
-  const { accounts } = await deps.link.request('get-claude-accounts');
-  const choices = [{ id: '', title: 'Automatic' }, ...accounts.map((account) => ({ id: account.id, title: account.label }))];
-  const picked = await deps.dialogs.pick({ title: 'Claude account', choices, initial: project.claudeConfigDir ?? '' });
-  if (picked !== null) await update(deps, project, { claudeConfigDir: picked || null });
 }
 
 /** One branch for every worktree of the project, or each names its own. */
@@ -55,15 +53,27 @@ export async function chooseBranch(deps: Deps, project: Project): Promise<void> 
   if (branch !== undefined) await update(deps, project, { sharedBranch: true, branchName: branch || null });
 }
 
+/** What the agents did can be downloaded here first: false when the user leaves, or takes the history instead. */
+async function goOnToRemove(deps: Deps, project: Project, title: string): Promise<boolean> {
+  const choices = [
+    { id: 'remove', title: 'Remove project…', detail: `It asks you to type ${REMOVE_PROJECT_WORD}` },
+    { id: 'history', title: 'Download the history…', detail: 'What the agents did, before it is deleted' },
+  ];
+  const picked = await deps.dialogs.pick({ title, choices });
+  if (picked === 'history') await downloadHistoryNow(deps, project.id);
+  return picked === 'remove';
+}
+
 export async function removeProject(deps: Deps, project: Project): Promise<void> {
   const { title, message } = removeProjectQuestion(project);
+  if (deps.link.has('prepare-history-download') && !(await goOnToRemove(deps, project, title))) return;
   const typed = await deps.dialogs.prompt({ title, label: message });
   if (typed === null) return;
   if (!isRemoveProjectWord(typed)) {
     deps.dialogs.notice(`Type ${REMOVE_PROJECT_WORD} to confirm`, 'error');
     return;
   }
-  await change(deps, 'delete-project', project.id);
+  if (await change(deps, 'delete-project', project.id)) deps.navigation.open('sessions.projects', {});
 }
 
 export async function removeIcon(deps: Deps, project: Project): Promise<void> {

@@ -113,6 +113,8 @@ test('later: a preset, a typed time, bringing it back, and leaving', async () =>
   const now = new Date('2026-12-20T10:00:00');
   assert.equal(timeOf('2026-12-24 9:30')?.getHours(), 9);
   assert.equal(timeOf('tomorrow'), null);
+  assert.equal(timeOf('2026-03-01T07:05')?.getMinutes(), 5);
+  for (const none of ['2026-02-30 10:00', '2026-13-01 10:00', '2026-03-01 24:00', '2026-03-01 10:60']) assert.equal(timeOf(none), null, none);
   const preset = fakeDeps({ 'set-session-later': { ok: true }, 'stop-session': null }, ['2026-12-21T09:00:00.000Z', 'why', true]);
   await setAside(preset, session, { running: true, now });
   assert.deepEqual(preset.link.callsOf('set-session-later'), [['s1', { until: '2026-12-21T09:00:00.000Z', note: 'why' }]]);

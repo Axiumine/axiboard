@@ -7,6 +7,7 @@ import { Fragment, useLayoutEffect } from 'react';
 import type { MouseEvent, ReactNode } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Architecture, IndexSummary, Schema } from '../../../../shared/src/knowledge-model';
+import { ARCH_HINTS, crossLine, gapLine, graphSize, innerLine } from '../../../../shared/src/knowledge-words';
 import { maybe } from '../../../common/maybe';
 import { textOr } from '../../../common/unknown-values';
 import { pathBasename } from '../worktrees/worktrees-list';
@@ -26,17 +27,6 @@ export interface KnOverviewData {
   cycles?: { cycles: { members: string[] }[]; cyclesTotal: number | null };
   cyclesLoading?: boolean;
 }
-
-const KN_ARCH_HINTS: Record<string, string> = {
-  languages: 'Files per language',
-  packages: 'Packages by size, with the calls into and out of them',
-  entry_points: 'Where the program starts',
-  hotspots: 'The most called code: a change here reaches far',
-  routes: 'HTTP routes and their handlers',
-  layers: 'How the code splits into layers',
-  boundaries: 'Calls between packages',
-  clusters: 'Groups of code that call each other most',
-};
 
 /** What the architecture and the schema of a folder hold, asked of CBM (legacy knLoadOverview). */
 export async function knLoadOverview(project: KnProject, folder: string, data: KnOverviewData, generation: string): Promise<void> {
@@ -92,36 +82,6 @@ function summaryOf(status: KnFolderStatus): IndexSummary | null {
   return status.indexed && status.index ? KnowledgeModel.indexSummary(status.index) : null;
 }
 
-/** What was left out of a graph or read in part, in one line: empty when nothing was. */
-function gapLine(gaps: IndexSummary['gaps'] | undefined): string {
-  if (!gaps) return '';
-  const files = gaps.files ? `${knNumber(gaps.files)} files left out` : '';
-  const between = gaps.files ? ' · ' : '';
-  const partial = gaps.partial ? `${between}${knNumber(gaps.partial)} read in part` : '';
-  const unusable = gaps.unusable ? ` · ${knNumber(gaps.unusable)} unreadable` : '';
-  return `${files}${partial}${unusable}`;
-}
-
-/** What the last link across repositories found, when one ran. */
-function crossLine(cross: IndexSummary['crossRepo'] | undefined): string {
-  if (!cross || cross.status !== 'ran') return '';
-  const targets = cross.targets.length ? cross.targets.join(', ') : 'nothing';
-  return `Linked with ${targets} · ${knNumber(cross.edges)} cross-repo calls`;
-}
-
-/** What is said of the other graphs of folders inside this one: empty when there are none. */
-function innerLine(inner: KnFolderStatus['inner']): string {
-  const count = inner?.length;
-  if (!count) return '';
-  return `${knNumber(count)} other graph${count === 1 ? '' : 's'} of folders inside it repeat${count === 1 ? 's' : ''} part of this one`;
-}
-
-/** The size of a graph, and when it was read. */
-function graphSize(sum: IndexSummary): string {
-  const when = sum.indexedAt ? ` · indexed ${KnowledgeModel.ago(sum.indexedAt)}` : '';
-  return `${knNumber(sum.nodes)} nodes · ${knNumber(sum.edges)} links${when}`;
-}
-
 /** The card's line: the job under way, the size of the graph, why its reading failed, or that it has none. */
 function folderLine(job: KnFolderStatus['job'], sum: IndexSummary | null): ReactNode {
   let line: ReactNode;
@@ -144,9 +104,9 @@ export function KnFolderCard({ project, s, f, body }: Readonly<{ project: KnProj
   const job = status.job;
   const busy = !!job && KnowledgeModel.jobActive(job);
   const sum = summaryOf(status);
-  const gapText = gapLine(sum?.gaps);
-  const crossText = crossLine(sum?.crossRepo);
-  const innerText = innerLine(status.inner);
+  const gapText = sum ? gapLine(sum.gaps) : '';
+  const crossText = sum ? crossLine(sum.crossRepo) : '';
+  const innerText = innerLine(status.inner?.length);
   const current = f.path === knFolder(project, s);
   const onIndex = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -199,7 +159,7 @@ function KnArchitecture({ project, folder, arch }: Readonly<{ project: KnProject
             <div className="ws-card kn-arch-card" data-kn-section={sec.id} key={sec.id}>
               <div className="ws-card-h">
                 <span className="ws-card-title">{sec.title}</span>
-                <span className="ws-card-meta">{KN_ARCH_HINTS[sec.id]}</span>
+                <span className="ws-card-meta">{ARCH_HINTS[sec.id]}</span>
               </div>
               {content}
             </div>

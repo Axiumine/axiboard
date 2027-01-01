@@ -11,6 +11,8 @@ export interface SearchFieldProps {
   readonly query: string;
   /** Where it looks, in words. */
   readonly where: string;
+  /** What the empty field says, when it is not the sessions that are searched. */
+  readonly placeholder?: string | undefined;
   readonly focused: boolean;
   readonly onType: (query: string) => void;
   readonly onKeep: () => void;
@@ -18,7 +20,7 @@ export interface SearchFieldProps {
   readonly onWhere: () => void;
 }
 
-export function SearchField({ query, where, focused, onType, onKeep, onEnd, onWhere }: SearchFieldProps): ReactNode {
+export function SearchField({ query, where, placeholder = 'Search sessions...', focused, onType, onKeep, onEnd, onWhere }: SearchFieldProps): ReactNode {
   const theme = useTheme();
   useHoldsEscape(focused);
   useKeys(focused, [
@@ -32,7 +34,7 @@ export function SearchField({ query, where, focused, onType, onKeep, onEnd, onWh
         {'Search '}
       </text>
       <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row">
-        <TextField value={query} onChange={onType} focused={focused} placeholder="Search sessions..." />
+        <TextField value={query} onChange={onType} focused={focused} placeholder={placeholder} />
       </box>
       <text flexShrink={1} wrapMode="none" truncate fg={theme.muted}>{` · ${where}`}</text>
     </box>

@@ -57,7 +57,7 @@ function useConfirmations(): readonly Confirmation[] {
 }
 
 export function useLiveSessions(): LiveSessions {
-  const tree = useLoaded('project-tree', (link) => link.request('get-project-tree', false), ['projects-changed']);
+  const tree = useLoaded('project-tree', (link) => link.request('get-project-tree', false), ['projects-changed', 'project-note-changed']);
   const folders = useLoaded('projects', (link) => link.request('get-projects', false), ['projects-changed', 'session-detected', 'session-forked', 'process-exited']);
   const live = useStates();
   const notices = useNotices();

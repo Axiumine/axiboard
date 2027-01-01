@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One row of the side bar: its state, its pin, its name, then the marks, the context used and who runs it or where.
 import type { ReactNode } from 'react';
+import { ProjectPicture, useDrawsPictures } from '../views/projects/picture';
 import { PinStar } from './list';
 import type { SidebarRow } from './sidebar-model';
 import { useTheme } from './theme';
@@ -49,12 +50,18 @@ function Facts({ row, wide }: Readonly<{ row: SidebarRow; wide: boolean }>): Rea
 
 export function SidebarRowText({ row, selected, wide }: Readonly<{ row: SidebarRow; selected: boolean; wide: boolean }>): ReactNode {
   const theme = useTheme();
+  const pictures = useDrawsPictures();
   const plain = selected ? theme.selectedText : theme.text;
   return (
     <>
       {row.indent ? <box width={row.indent} flexShrink={0} /> : null}
       {row.mark ? <text flexShrink={0} fg={colorOf(theme, row.tone)}>{`${row.mark} `}</text> : null}
       <PinStar color={row.pin} />
+      {pictures && row.picture ? (
+        <box width={3} flexShrink={0}>
+          <ProjectPicture project={row.picture} width={2} height={1} />
+        </box>
+      ) : null}
       <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden">
         <text wrapMode="none" fg={row.mark || !row.tone ? plain : colorOf(theme, row.tone)}>
           {row.title}

@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { gateOf, shownFolder } from '../../../src/views/knowledge/gate';
 import { pickedPatch, projectSettingRows } from '../../../src/views/knowledge/project-settings';
-import { agentSection, coverageSections, folderNotes, folderSection } from '../../../src/views/knowledge/sections-status';
-import { indexGaps, modulesModel } from '@axiboard/shared/knowledge-model';
+import { agentSection, checkSection, coverageSections, folderNotes, folderSection, modulesFailed } from '../../../src/views/knowledge/sections-status';
+import { coverageModel, indexGaps, modulesModel } from '@axiboard/shared/knowledge-model';
 import type { KnowledgeFolder, KnowledgeStatus } from '@axiboard/shared/remote/dto-review';
 
 const folder = (over: Partial<KnowledgeFolder> = {}): KnowledgeFolder => ({ path: '/work/demo', mode: 'in-place', name: 'demo', shared: false, indexed: true, index: null, job: null, error: null, ...over });
@@ -45,13 +45,21 @@ test('a folder without a graph: indexing, failed, or waiting to be indexed', () 
 
 test('the folders and their graphs', () => {
   const index = { status: 'ready', nodes: 1200, indexed_at: '2026-01-01T00:00:00Z', cross_repo: { status: 'ran', targets: ['web'], total_cross_edges: 4 }, parse_partial: { count: 2 }, not_indexed: { files_count: 3 } };
-  const rows = folderSection(status({ folders: [folder({ index, inner: [{ name: 'x', path: '/work/demo/x', rel: 'x' }] }), folder({ path: '/work/new', indexed: false, job: { state: 'queued' } })] }), Date.parse('2026-01-01T00:00:10Z'));
+  const rows = folderSection(status({ folders: [folder({ index, inner: [{ name: 'x', path: '/work/demo/x', rel: 'x' }] }), folder({ path: '/work/new', name: null, indexed: false, job: { state: 'queued' } })] }), Date.parse('2026-01-01T00:00:10Z'));
   assert.equal(rows.title, 'Folders');
-  assert.match(rows.rows[0]?.detail ?? '', /1,200 nodes/);
+  assert.match(rows.rows[0]?.detail ?? '', /1,200 nodes · 0 links · indexed just now · Linked with web · 4 cross-repo calls · 3 files left out · 2 read in part/);
   assert.match(rows.rows[0]?.detail ?? '', /1 other graph of folders inside it/);
   assert.equal(rows.rows[1]?.detail, 'Waiting to index');
   const plain = folderSection(status({ folders: [folder({ index: {} })] }));
   assert.equal(plain.title, 'Folder');
+});
+
+test('a folder says its graph’s name when it is not its own, and why its reading failed', () => {
+  const named = folderSection(status({ folders: [folder({ name: 'work-demo', indexed: false, job: { state: 'failed', error: 'disk' } }), folder({ indexed: false, name: null })] }));
+  assert.deepEqual(
+    named.rows.map((row) => row.detail),
+    ['Indexing failed: disk · CBM name: work-demo', 'Not indexed'],
+  );
 });
 
 test('a folder linked with nothing says so', () => {
@@ -122,4 +130,46 @@ test('the code graph settings as rows', () => {
 test('coverage with gaps and whole counts has no summary of its own', () => {
   const sections = coverageSections(indexGaps({ parse_partial: { files: ['a.ts'] } }), null, folder());
   assert.ok(!sections.some((section) => section.id === 'summary'));
+});
+
+test('coverage: gap files open at their first line, and the folders and files left out are listed', () => {
+  const where = Array.from({ length: 32 }, (_, i) => `p${i}/.cache`);
+  const gaps = indexGaps({
+    coverage_note: 'How to read them.',
+    parse_partial: { files: [{ path: 'a.sql', error_ranges: '12-40,60-61' }], count: 600, truncated: true },
+    not_indexed: { dirs: ['.cache', ...where], dirs_count: 33, files: [{ path: 'e', reason: 'gitignore' }, { path: 'f' }], files_count: 2 },
+  });
+  const sections = coverageSections(gaps, null, folder());
+  const of = (id: string) => sections.find((section) => section.id === id);
+  assert.match(of('summary')?.note ?? '', /^How to read them\. codebase-memory-mcp lists at most 500 rows/);
+  assert.deepEqual([of('partial')?.rows[0]?.file, of('partial')?.rows[0]?.line], ['a.sql', 12]);
+  assert.match(of('left-out')?.rows[0]?.detail ?? '', /^left out in 33 places: \(top\), p0, .*, …$/);
+  assert.equal(of('left-folders')?.rows.length, 33);
+  assert.deepEqual(
+    of('left-files')?.rows.map((row) => [row.title, row.detail]),
+    [
+      ['e', 'gitignore'],
+      ['f', undefined],
+    ],
+  );
+  const one = coverageSections(indexGaps({ not_indexed: { dirs: ['x'] } }), null, folder());
+  assert.equal(one.find((section) => section.id === 'left-out')?.rows[0]?.detail, 'left out in 1 place: (top)');
+});
+
+test('what the index says of the paths asked about, and why the repositories are not listed', () => {
+  const found = coverageModel({
+    paths: [{ path: 'a.ts', status: 'indexed', freshness: 'fresh', recommended_action: 'read_source' }, { path: 'b.ts' }],
+    scopes: [{ scope: 'src', status: 'partial', total: 1 }, { requested_scope: 'lib', status: 'ok', total: 2 }, 'nothing'],
+  });
+  assert.deepEqual(
+    checkSection(found).rows.map((row) => [row.title, row.detail]),
+    [
+      ['a.ts', 'indexed · fresh · read source'],
+      ['b.ts', ''],
+      ['src/', 'partial · 1 gap'],
+      ['lib/', 'ok · 2 gaps'],
+      ['/', ' · 0 gaps'],
+    ],
+  );
+  assert.deepEqual(modulesFailed('no folder'), { id: 'modules', title: 'Repositories inside', note: 'no folder', rows: [] });
 });

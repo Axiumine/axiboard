@@ -8,6 +8,7 @@ import type { Link } from '../../link/link';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { act, CodeText, List, Message, Scroll, Split, State, type ListRow } from '../../ui/kit';
+import { StaleSessions } from '../projects/stale-sessions';
 import { maskEnv } from './env-mask';
 import { readProject } from './project';
 import { projectOf } from '../../ui/target';
@@ -101,6 +102,7 @@ export function EnvView({ target, focused }: ViewProps): ReactNode {
       {rules ? <Rules /> : null}
       <box visible={!rules} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
         <State of={env}>{(data) => <Files env={data} projectId={projectId} focused={focused && !rules} reload={env.reload} />}</State>
+        <StaleSessions projectId={projectId} focused={focused && !rules} />
       </box>
     </box>
   );

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The main area: the tabs of where the interface is, the header of the view on screen, and the view.
 import { createElement, type ReactNode } from 'react';
+import { ProjectHeader } from '../views/projects/header';
 import type { ViewDefinition, ViewTarget } from './contract';
 import type { LiveSessions } from './live-sessions';
 import { keyOf, type Place } from './navigation';
@@ -26,9 +27,14 @@ export interface MainAreaProps {
   readonly onFocus: () => void;
 }
 
+/** A view of a project stands under the project's header, as on the desktop. */
+function headerOf(view: ViewDefinition | undefined, target: ViewTarget): ViewDefinition['header'] {
+  return view?.header ?? (view?.scope === 'project' && target.projectId ? ProjectHeader : undefined);
+}
+
 export function MainArea({ tabs, place, target, view, data, focused, zoomed, hidden, onTab, onFocus }: MainAreaProps): ReactNode {
   const View = view?.component;
-  const Header = view?.header;
+  const Header = headerOf(view, target);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} visible={!hidden}>
       {zoomed || !tabs.length ? null : <Tabs tabs={tabs} active={place.viewId} onChange={onTab} />}

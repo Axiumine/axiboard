@@ -21,6 +21,7 @@ import { present } from '../../../common/present';
 import { maybe } from '../../../common/maybe';
 import { textOr } from '../../../common/unknown-values';
 import type { KnLensInfo } from '../../../common/ipc/knowledge-api';
+import { LENS_ABOUT, LENS_SILENT, LENS_WARNING } from '../../../../shared/src/knowledge-words';
 import { KnIcon, KnNotice } from './components';
 import { pageDeps } from './page-deps';
 import { KN_LENS_RECOLOR_SOURCE } from './lens-recolor';
@@ -214,8 +215,6 @@ async function knLoadLens(project: KnProject, folder: string, d: KnLensData): Pr
   d.info = failed ? null : r;
 }
 
-const LENS_WARNING = 'The Lens has no login: any program on this computer can open it, and through it read every indexed project and start or delete indexes. It listens on 127.0.0.1 only; never publish its port through a tunnel.';
-
 function LensRetry({ onRetry }: Readonly<{ onRetry: () => void }>) {
   return (
     <button type="button" className="ws-btn" data-kn-act="retry" onClick={onRetry}>
@@ -252,7 +251,7 @@ function LensMissing({ d, onRetry, onEnable }: Readonly<LensMissingProps>) {
       <div className="kn-page">
         <KnNotice
           title="The Lens is off"
-          text={`The Lens is codebase-memory-mcp's own view of the graph: a 3D map of the whole codebase (Galaxy), the architecture, the decision record, coverage and the daemon. ${LENS_WARNING}`}
+          text={`${LENS_ABOUT} ${LENS_WARNING}`}
           actions={
             <button type="button" className="ws-btn ws-btn--primary" data-kn-act="enable" onClick={onEnable}>
               Turn the Lens on
@@ -264,11 +263,7 @@ function LensMissing({ d, onRetry, onEnable }: Readonly<LensMissingProps>) {
   }
   return (
     <div className="kn-page">
-      <KnNotice
-        title={`The Lens is not answering on port ${info.port}`}
-        text={"codebase-memory-mcp's daemon serves it, and reads this setting when it starts. The daemon is shared with your agents' sessions: it starts again, with the Lens, once they have all ended. Another program may also hold the port; change it in Settings › Node Knowledge."}
-        actions={<LensRetry onRetry={onRetry} />}
-      />
+      <KnNotice title={`The Lens is not answering on port ${info.port}`} text={LENS_SILENT} actions={<LensRetry onRetry={onRetry} />} />
     </div>
   );
 }

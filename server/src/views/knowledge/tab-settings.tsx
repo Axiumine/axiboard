@@ -6,7 +6,7 @@ import { baseName } from '@axiboard/shared/overview/paths';
 import { folderLabel, linkableFolders } from '@axiboard/shared/knowledge-view';
 import type { KnowledgeFolder } from '@axiboard/shared/remote/dto-review';
 import { useKeys, useShell } from '../../ui/hooks';
-import { deleteGraph, ensureIgnoreFile, indexAll, indexFolder, linkRepositories, saveSettings } from './actions';
+import { deleteGraph, indexAll, indexFolder, linkRepositories, saveSettings } from './actions';
 import type { SettingsPatch } from './actions';
 import { pickedPatch, projectSettingRows } from './project-settings';
 import type { SettingRow } from './project-settings';
@@ -15,6 +15,7 @@ import { SectionList, useSectionCursor } from './section-list';
 import { agentSection, folderNotes } from './sections-status';
 import type { TabProps } from './tab-props';
 import { useRun } from './use-actions';
+import { useIgnoreRules } from './use-open';
 
 function sectionsOf({ status }: TabProps, settings: SettingRow[]): Section[] {
   const folders = status.folders.map((f): Row => ({ id: f.path, path: f.path, title: folderLabel(f), detail: folderNotes(f).join(' · ') }));
@@ -41,6 +42,7 @@ function useChange({ projectId, reload }: TabProps): (setting: SettingRow) => vo
 function useFolderActions({ projectId, status, reload }: TabProps) {
   const { link, dialogs } = useShell();
   const run = useRun();
+  const rules = useIgnoreRules(projectId);
   const then = (job: () => Promise<unknown>): void =>
     run(async () => {
       await job();
@@ -56,7 +58,7 @@ function useFolderActions({ projectId, status, reload }: TabProps) {
     index: (folder: KnowledgeFolder) => then(() => indexFolder(link, { projectId, folder: folder.path })),
     indexAll: () => then(() => indexAll(link, projectId, status.settings.mode)),
     linkNow: () => then(() => linkRepositories(link, projectId)),
-    ignore: (folder: KnowledgeFolder) => then(async () => dialogs.notice(`Ignore rules: ${folder.path}/${await ensureIgnoreFile(link, folder.path)}`)),
+    ignore: (folder: KnowledgeFolder) => run(() => rules(folder.path)),
     remove,
   };
 }
@@ -67,6 +69,7 @@ export function SettingsTab(props: TabProps): ReactNode {
   const cursor = useSectionCursor(sectionsOf(props, settings));
   const change = useChange(props);
   const actions = useFolderActions(props);
+  const { navigation } = useShell();
   const folder = status.folders.find((f) => cursor.sectionId === 'folders' && f.path === cursor.row?.path);
   const deletable = folder?.indexed && folder.mode !== 'project' ? folder : null;
   useKeys(focused, [
@@ -75,6 +78,8 @@ export function SettingsTab(props: TabProps): ReactNode {
     { key: 'd', label: deletable ? 'delete graph' : '', run: () => (deletable ? actions.remove(deletable) : undefined) },
     { key: 'o', label: folder ? 'ignore rules' : '', run: () => (folder ? actions.ignore(folder) : undefined) },
     { key: 'l', label: linkableFolders(status.folders).length > 1 ? 'link now' : '', run: actions.linkNow },
+    // The desktop's Settings view has the program and its session here.
+    { key: 'p', label: 'the program', run: () => navigation.open('knowledge.program', {}) },
   ]);
   const open = (row: Row): void => {
     const setting = settings.find((one) => one.id === row.id);

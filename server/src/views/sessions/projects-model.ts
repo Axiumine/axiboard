@@ -16,6 +16,8 @@ export interface ProjectFacts {
   readonly notices: Notices;
   /** By project id: undefined while it has not come, null when it could not be read. */
   readonly plans: Readonly<Partial<Record<string, Pick<ProjectPlan, 'plan' | 'todos'> | null>>>;
+  /** The tasks and servers that run in each project, by its id. */
+  readonly tasks: ReadonlyMap<string, number>;
   readonly now: number;
 }
 
@@ -59,11 +61,17 @@ export function iconText({ icon, name }: Pick<Project, 'icon' | 'name'>): string
   return initials.join('').toUpperCase();
 }
 
-export function projectListRow(row: ProjectRowItem, { live, notices, plans, now }: ProjectFacts): ListRow {
+function runningText(count: number): string {
+  if (!count) return '';
+  const plural = count === 1 ? '' : 's';
+  return `⚙ ${count} task${plural} running`;
+}
+
+export function projectListRow(row: ProjectRowItem, { live, notices, plans, tasks, now }: ProjectFacts): ListRow {
   if (row.kind === 'group') return { title: row.label, tone: 'accent' };
   const { project } = row;
   const { mark, tone, words } = markOf(rollupState(projectSessions(project), { ...live }, notices));
   const stats = projectRowStats(project, plans[project.id]).map((stat) => `${stat.label} ${stat.value}`);
   const snoozed = project.snoozedUntil && Date.parse(project.snoozedUntil) > now ? `wakes ${snoozeWakeDescription(project.snoozedUntil, new Date(now))}` : '';
-  return { title: `[${iconText(project)}] ${project.name}`, detail: [words, snoozed, ...stats].filter(Boolean).join(' · '), mark, tone };
+  return { title: `[${iconText(project)}] ${project.name}`, detail: [words, runningText(tasks.get(project.id) ?? 0), snoozed, ...stats].filter(Boolean).join(' · '), mark, tone };
 }

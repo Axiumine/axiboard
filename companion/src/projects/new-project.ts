@@ -20,16 +20,6 @@ export interface NewFolder {
 
 const newFolder = (path: string, git: FolderGitAnswer | null, mode: NewFolder['mode']): NewFolder => ({ path, mode, branch: '', git, envFiles: [], copyEnv: [], note: '' });
 
-/** What Create sends for the folders. */
-export function folderSpecs(folders: NewFolder[], sharedBranch: boolean) {
-  return folders.map((f) => ({
-    path: f.path,
-    mode: f.mode || ('in-place' as const),
-    branch: f.mode === 'worktree' && !sharedBranch ? f.branch.trim() : '',
-    copyEnv: f.mode === 'worktree' ? f.copyEnv : [],
-  }));
-}
-
 /**
  * The folders of New project: what the computer says of each as it is added
  * (Git, env files), and, for the first one, the repositories inside it, each

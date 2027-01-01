@@ -14,6 +14,7 @@
 // knStatusChanged and the actions below go through (legacy renderKnowledgeTab and
 // the bar-only redraw), so this module has no React in it.
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
+import { relInFolder } from '../../../../shared/src/knowledge-ask';
 import { escapeHtml } from '../../ui/utils';
 import { pathBasename } from '../worktrees/worktrees-list';
 import { alertOnTarget } from '../../ui/overlay-target';
@@ -200,20 +201,9 @@ knPageHooks.showTab = (project) => {
   else knRedraw(project);
 };
 
-/** `path` without the slashes and backslashes it ends in (cut by hand: a pattern anchored at the end takes quadratic time). */
-export function withoutEndSeparators(path: string): string {
-  let end = path.length;
-  while (path[end - 1] === '/' || path[end - 1] === '\\') end--;
-  return path.slice(0, end);
-}
-
 /** A file of a folder as the Files tab names it: relative to the folder. */
 export function knRelPath(folderPath: string | null | undefined, file: unknown): string | null {
-  const f = textOr(file);
-  if (!f) return null;
-  const root = withoutEndSeparators(textOr(folderPath));
-  if (root && (f === root || f.startsWith(root + '/') || f.startsWith(root + '\\'))) return f.slice(root.length + 1);
-  return f.startsWith('/') ? null : f;
+  return relInFolder(textOr(folderPath), textOr(file));
 }
 
 export function knNumber(n: unknown): string {

@@ -6,6 +6,7 @@ import { ADR_MAX_BYTES, ADR_TEMPLATE } from '@axiboard/shared/knowledge-view';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { MarkdownText } from '../../ui/markdown-text';
+import { plainText } from '../../ui/plain-text';
 import { State, Message } from '../../ui/state';
 import type { Link } from '../../link/link';
 import { saveAdr } from './actions';
@@ -44,14 +45,14 @@ export function AdrTab({ projectId, folder, focused }: TabProps): ReactNode {
   const written = adr.data?.trim() ? adr.data : null;
   const edit = (): void =>
     run(async () => {
-      if (await editRecord({ link, dialogs, at }, written ?? ADR_TEMPLATE)) adr.reload();
+      if (await editRecord({ link, dialogs, at }, plainText(written ?? ADR_TEMPLATE))) adr.reload();
     });
   useKeys(focused && adr.data !== undefined, [{ key: 'e', label: written ? 'edit' : 'start one', run: edit }]);
   return (
     <State of={adr}>
       {() =>
         written ? (
-          <MarkdownText content={written} focused={focused} />
+          <MarkdownText content={plainText(written)} focused={focused} />
         ) : (
           <>
             {wrap(NONE).map((line) => (

@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Running what the user asks for: an error of an action shows as a notice, and a late answer to a question is dropped.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback } from 'react';
+import type { Link } from '../../link/link';
 import { messageOf, useShell } from '../../ui/hooks';
+import { plainText } from '../../ui/plain-text';
+import { createStore, useStore, type Store } from '../../ui/store';
+
+/** What failed, as text: what codebase-memory-mcp and Git say comes from a repository. */
+const saidOf = (error: unknown): string => plainText(messageOf(error));
 
 export function useRun(): (job: () => Promise<unknown>) => void {
   const { dialogs } = useShell();
   return useCallback(
     (job) => {
-      job().catch((error: unknown) => dialogs.notice(messageOf(error), 'error'));
+      job().catch((error: unknown) => dialogs.notice(saidOf(error), 'error'));
     },
     [dialogs],
   );
@@ -18,36 +24,50 @@ export interface Answered<T> {
   readonly data: T | undefined;
   readonly error: string | null;
   readonly loading: boolean;
+  /** Which question this is of: the answer of an older one is dropped. */
+  readonly asked: number;
+}
+
+export type Asks<T> = Store<Answered<T>>;
+
+const nothing = (asked: number): Answered<never> => ({ data: undefined, error: null, loading: false, asked });
+
+/** Makes the hook that gives a question its answers, by engine and key: they are kept while the program runs. */
+export function createAsks<T>(): (key: string) => Asks<T> {
+  const all = new WeakMap<Link, Map<string, Asks<T>>>();
+  return function useAsks(key) {
+    const { link } = useShell();
+    const mine = all.get(link) ?? new Map<string, Asks<T>>();
+    all.set(link, mine);
+    const asks = mine.get(key) ?? createStore<Answered<T>>(nothing(0));
+    mine.set(key, asks);
+    return asks;
+  };
 }
 
 export interface Asking<T> extends Answered<T> {
   readonly ask: (job: () => Promise<T>) => void;
   readonly clear: () => void;
+  /** Changes what was answered, as when a node of a graph is opened. */
+  readonly put: (change: (was: T) => T) => void;
 }
 
-const NOTHING = { data: undefined, error: null, loading: false } as const;
-
-/** Asks when the user says so: the last answer stays while the next one is read, and after an error. */
-export function useAsked<T>(): Asking<T> {
-  const [state, setState] = useState<Answered<T>>(NOTHING);
-  const asked = useRef(0);
-  const settle = useCallback((mine: number, next: Partial<Answered<T>>) => {
-    if (mine === asked.current) setState((was) => ({ ...was, ...next, loading: false }));
-  }, []);
-  const ask = useCallback(
-    (job: () => Promise<T>) => {
-      const mine = ++asked.current;
-      setState((was) => ({ ...was, error: null, loading: true }));
-      job().then(
-        (data) => settle(mine, { data }),
-        (error: unknown) => settle(mine, { error: messageOf(error) }),
-      );
-    },
-    [settle],
-  );
-  const clear = useCallback(() => {
-    asked.current += 1;
-    setState(NOTHING);
-  }, []);
-  return { ...state, ask, clear };
+/**
+ * Asks when the user says so: the last answer stays while the next one is read, and after an error. A view drawn anew
+ * while a question is out has its answer when it comes.
+ */
+export function useAsked<T>(asks: Asks<T>): Asking<T> {
+  const state = useStore(asks);
+  const put = (change: (was: T) => T): void => asks.set((was) => (was.data === undefined ? was : { ...was, data: change(was.data) }));
+  const settle = (mine: number, next: Partial<Answered<T>>): void => asks.set((was) => (was.asked === mine ? { ...was, ...next, loading: false } : was));
+  const ask = (job: () => Promise<T>): void => {
+    const mine = asks.get().asked + 1;
+    asks.set((was) => ({ ...was, error: null, loading: true, asked: mine }));
+    job().then(
+      (data) => settle(mine, { data }),
+      (error: unknown) => settle(mine, { error: saidOf(error) }),
+    );
+  };
+  const clear = (): void => asks.set((was) => nothing(was.asked + 1));
+  return { ...state, ask, clear, put };
 }

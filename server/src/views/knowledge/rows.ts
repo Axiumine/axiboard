@@ -10,6 +10,15 @@ export interface Row extends Choice {
   readonly qn?: string;
   /** A folder or a file of the computer the row is about. */
   readonly path?: string;
+  /** A file of the folder to open in Files, and the line. */
+  readonly file?: string;
+  readonly line?: number;
+  /** The folder whose graph or files the row is about, when it is not the one shown. */
+  readonly folder?: string;
+  /** What the row does instead of opening something. */
+  readonly act?: 'more' | 'ignored';
+  /** The symbols of a call cycle, one to pick. */
+  readonly members?: readonly string[];
 }
 
 export interface Section {
@@ -50,6 +59,9 @@ export function symbolRows(items: readonly KnowledgeSymbol[], prefix: string, ex
 export function textRows(lines: readonly string[], prefix: string): Row[] {
   return lines.map((title, i) => ({ id: `${prefix}:${i}`, title }));
 }
+
+/** The row that asks for the next page of a list. */
+export const moreRow = (prefix: string): Row => ({ id: `${prefix}:more`, title: 'More…', act: 'more' });
 
 /** "3 files", "1 file". */
 export function counted(n: number, word: string): string {

@@ -21,7 +21,7 @@ test('the projects: their sessions, their menu and a new one', async () => {
   const screen = await renderView(view('sessions.projects'), {}, link, { width: 120, height: 30 });
   assert.match(await screen.frame(), /\[WE] Web/);
   await screen.press('down', 'return');
-  assert.equal(screen.place().viewId, 'sessions.project');
+  assert.equal(screen.place().viewId, 'overview.main');
   await screen.press('.');
   await screen.type('Star');
   await screen.press('return');

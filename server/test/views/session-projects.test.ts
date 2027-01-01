@@ -8,9 +8,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { Project, ProjectPlan } from '@axiboard/shared/remote/dto';
+import { chooseAccount } from '../../src/views/projects/account';
 import { pickFolder } from '../../src/views/sessions/folder-picker';
-import { newProject } from '../../src/views/sessions/new-project';
-import { chooseAccount, chooseBranch, chooseCwd, removeIcon, removeProject, renameProject, snooze, toggleStar, wake } from '../../src/views/sessions/project-actions';
+import { chooseBranch, chooseCwd, removeIcon, removeProject, renameProject, snooze, toggleStar, wake } from '../../src/views/sessions/project-actions';
 import { chooseIcon, exportPlan, initGit, MOST_PICTURE_BYTES } from '../../src/views/sessions/project-files';
 import { runningWork, stopAll, toggleDone } from '../../src/views/sessions/project-flows';
 import { projectMenuOf } from '../../src/views/sessions/project-menu';
@@ -43,7 +43,7 @@ test('projects are grouped, and each row has its picture as text and its numbers
   assert.equal(iconText({ icon: '1', name: 'x' }), '▣');
   assert.equal(iconText({ name: 'My Web app' }), 'MW');
   assert.equal(iconText({ name: 'web' }), 'WE');
-  const facts: ProjectFacts = { live, notices: { ready: new Set(), attention: new Set() }, plans: {}, now: NOW };
+  const facts: ProjectFacts = { live, notices: { ready: new Set(), attention: new Set() }, plans: {}, tasks: new Map([['p1', 2]]), now: NOW };
   const rows = projectRows([project, { ...project, id: 'p2', status: 'done' }, { ...project, id: 'p3', starred: true }, { ...project, id: 'p4', snoozedUntil: '2026-12-25T09:00:00Z', sessions: [] }], facts);
   assert.deepEqual(
     rows.map((row) => row.key),
@@ -51,7 +51,8 @@ test('projects are grouped, and each row has its picture as text and its numbers
   );
   const active = projectListRow(at(rows, 3), facts);
   assert.equal(active.title, '[MW] My Web');
-  assert.match(active.detail ?? '', /working · Plan … · /);
+  assert.match(active.detail ?? '', /working · ⚙ 2 tasks running · Plan … · /);
+  assert.match(projectListRow(at(rows, 3), { ...facts, tasks: new Map([['p1', 1]]) }).detail ?? '', /⚙ 1 task running/);
   assert.match(projectListRow(at(rows, 5), facts).detail ?? '', /wakes /);
   assert.equal(projectListRow(at(rows, 0), facts).title, 'Starred (1)');
 });
@@ -89,15 +90,36 @@ test('where sessions start, the account and the branch of the worktrees', async 
 });
 
 test('a project is removed only once the word is typed; its icon after a yes', async () => {
-  const deps = fakeDeps({ 'delete-project': ok, 'remove-project-icon': ok }, [null, 'nope', 'delete', false, true]);
-  await removeProject(deps, project);
-  await removeProject(deps, project);
-  await removeProject(deps, project);
+  const deps = fakeDeps({ 'delete-project': ok, 'remove-project-icon': ok }, [null, 'remove', null, 'remove', 'nope', 'remove', 'delete', false, true]);
+  for (let at = 0; at < 4; at += 1) await removeProject(deps, project);
   await removeIcon(deps, project);
   await removeIcon(deps, project);
   assert.equal(deps.link.callsOf('delete-project').length, 1);
   assert.equal(deps.link.callsOf('remove-project-icon').length, 1);
   assert.deepEqual(deps.dialogs.notices, ['Type delete to confirm']);
+  assert.deepEqual(deps.navigation.opened, [{ viewId: 'sessions.projects', target: {} }]);
+  const old = fakeDeps({ 'delete-project': { error: 'busy' } }, ['delete'], { missing: ['prepare-history-download'] });
+  await removeProject(old, project);
+  assert.deepEqual(old.dialogs.notices, ['busy']);
+  assert.deepEqual(old.navigation.opened, []);
+});
+
+test('the history is downloaded instead of removing the project, for the period chosen', async () => {
+  const settings = { index: true, cost: true, output: true, view: true, review: true, memory: false };
+  const answers = { 'get-activity-settings': settings, 'prepare-history-download': { error: 'nothing to write' } };
+  const deps = fakeDeps(answers, ['history', '30', 'all', 'history', null]);
+  await removeProject(deps, project);
+  await removeProject(deps, project);
+  assert.equal(deps.link.callsOf('prepare-history-download').length, 1);
+  assert.equal(deps.link.callsOf('delete-project').length, 0);
+  assert.deepEqual(deps.dialogs.notices, ['nothing to write']);
+});
+
+test('a time of its own is picked for a snooze, and one that is not ahead is refused', async () => {
+  const deps = fakeDeps({ 'update-project': ok }, ['pick', '2030-05-04 9:30', 'pick', '2001-01-01 10:00', 'pick', 'soon', 'pick', null]);
+  for (let at = 0; at < 4; at += 1) await snooze(deps, project, new Date(NOW));
+  assert.deepEqual(deps.link.callsOf('update-project'), [['p1', { snoozedUntil: new Date(2030, 4, 4, 9, 30).toISOString() }]]);
+  assert.deepEqual(deps.dialogs.notices, ['Pick a time in the future.', 'Write the time as YYYY-MM-DD HH:MM.']);
 });
 
 const plan: ProjectPlan = {
@@ -272,61 +294,18 @@ test('a folder is detached, and a dirty worktree is asked about again', async ()
   await foldersMenu(broken, project);
 });
 
-test('a new project is made with its folders, branch and template', async () => {
-  const listing = { path: '/code', parent: null, folders: [] };
-  const answers = {
-    'list-folders': listing,
-    'get-folder-git-status': { git: true, branch: 'main' },
-    'list-folder-env-files': { files: [], defaults: [] },
-    'find-folder-repositories': { repos: [] },
-    'list-templates': {
-      templates: [
-        { kind: 'web', name: 'Web', description: 'A site' },
-        { kind: 'lib', name: 'Lib' },
-      ],
-    },
-    'create-project': { project: { id: 'n1' } },
-  };
-  const full = fakeDeps(answers, ['Shop', 'add', 'here', 'worktree', 'add', null, 'add', 'here', null, 'add', 'here', 'in-place', 'done', ' feat ', 'web']);
-  await newProject(full);
-  assert.deepEqual(full.link.callsOf('create-project'), [
-    [
-      {
-        name: 'Shop',
-        folders: [
-          { path: '/code', mode: 'worktree', copyEnv: [] },
-          { path: '/code', mode: 'in-place' },
-        ],
-        sharedBranch: true,
-        branchName: 'feat',
-        template: 'web',
-      },
-    ],
-  ]);
-  assert.equal(full.navigation.opened[0]?.viewId, 'sessions.project');
-  const bare = fakeDeps({ 'create-project': { project: { id: 'n2' }, errors: ['no worktree'] } }, ['Bare', 'done'], { missing: ['list-templates'] });
-  await newProject(bare);
-  assert.match(bare.dialogs.notices[0] ?? '', /no worktree/);
-  const failed = fakeDeps({ 'list-templates': { templates: [] }, 'create-project': { error: 'taken' } }, ['X', 'done']);
-  await newProject(failed);
-  assert.deepEqual(failed.dialogs.notices, ['taken']);
-  const nothing = fakeDeps({ 'list-templates': null, 'create-project': {} }, ['Y', 'done']);
-  await newProject(nothing);
-  assert.deepEqual(nothing.dialogs.notices, ['Could not create the project.']);
-  for (const script of [[null], ['Z', null], ['Z', 'add', 'here', 'worktree', 'done', null], ['Z', 'done', null]]) {
-    const left = fakeDeps(answers, script);
-    await newProject(left);
-    assert.equal(left.link.callsOf('create-project').length, 0);
-  }
-});
-
 test('the menu of a project offers what it can, and its items go where they say', async () => {
-  const facts = { live, git: false, now: NOW };
+  const facts = { live, notices: { ready: new Set<string>(), attention: new Set<string>() }, git: false, now: NOW };
   const deps = fakeDeps();
   const ids = projectMenuOf(deps, { ...project, icon: '1' }, facts).map((item) => item.id);
   for (const id of ['sessions', 'plan', 'todos', 'new-session', 'squad', 'note', 'brief', 'tasks', 'tracks', 'folders', 'account', 'folder-settings', 'icon', 'remove-icon', 'snooze', 'git', 'done', 'remove']) assert.ok(ids.includes(id), id);
   const snoozed = projectMenuOf(deps, { ...project, snoozedUntil: '2027-01-01T00:00:00Z' }, { ...facts, git: true }).map((item) => item.id);
-  assert.ok(snoozed.includes('wake') && !snoozed.includes('git'));
+  assert.ok(snoozed.includes('wake') && snoozed.includes('snooze') && !snoozed.includes('git'));
+  const again = projectMenuOf(deps, { ...project, snoozedUntil: '2027-01-01T00:00:00Z' }, facts).filter((item) => item.id === 'wake' || item.id === 'snooze');
+  assert.match(again.map((item) => item.title).join(' | '), /^Wake now \(wakes .+\) \| Snooze again…$/);
+  // A notice alone says that a session waits: the project is not to be hidden.
+  const noticed = projectMenuOf(deps, project, { ...facts, notices: { ready: new Set<string>(), attention: new Set(['a']) } });
+  assert.equal(noticed.find((item) => item.id === 'snooze')?.title, 'Snooze (needs input)');
   const done = projectMenuOf(deps, { ...project, status: 'done', tracks: [], folders: [] }, facts).map((item) => item.id);
   assert.ok(!done.includes('snooze') && !done.includes('tracks') && !done.includes('folders'));
   const old = fakeDeps({}, [], { missing: ['start-squad', 'list-project-tasks', 'get-claude-accounts', 'set-folder-settings', 'import-project-icon', 'remove-project-icon', 'init-project-folder-git', 'save-project-brief', 'get-agent-landing-settings'] });
@@ -335,6 +314,15 @@ test('the menu of a project offers what it can, and its items go where they say'
   assert.deepEqual(
     deps.navigation.opened.map((one) => one.viewId),
     ['sessions.project', 'plan.plan', 'plan.todos', 'sessions.new', 'sessions.squad', 'sessions.note', 'tasks.list', 'settings.folder'],
+  );
+  const asking = { ...facts, live: { a: { busy: false, attention: true, exited: false, starting: false } } };
+  const items = projectMenuOf(deps, project, asking);
+  assert.equal(items.find((one) => one.id === 'snooze')?.title, 'Snooze (needs input)');
+  for (const item of items.filter((one) => ['snooze', 'overview', 'settings'].includes(one.id))) item.run();
+  assert.match(deps.dialogs.notices.at(-1) ?? '', /waits for your input/);
+  assert.deepEqual(
+    deps.navigation.opened.slice(-2).map((one) => one.viewId),
+    ['overview.main', 'projects.settings'],
   );
   const rest = fakeDeps({ 'update-project': ok, 'list-project-tasks': null, 'get-claude-accounts': { accounts: [] }, 'list-folders': { path: '/x', parent: null, folders: [] }, 'get-project-git-status': null, 'init-project-folder-git': ok, 'get-harnesses': [] });
   for (const item of projectMenuOf(rest, { ...project, icon: '1' }, facts)) await item.run();

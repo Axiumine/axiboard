@@ -5,6 +5,7 @@
 import type { LiveState, Project, Session } from '@axiboard/shared/remote/dto';
 import { folderOf, projectOf } from '@axiboard/shared/session-places';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
+import { copyRepoPage } from '../projects/repo-page';
 import { attempt } from '../attempt';
 import { pickFolder } from './folder-picker';
 import { openProjectMenu } from './project-menu';
@@ -72,7 +73,7 @@ export async function archiveOlder(deps: Deps, sessions: readonly Session[], liv
 }
 
 /** "Add Folder": its sessions show in the lists; a hidden one shows again. */
-async function addFolder(deps: Deps): Promise<void> {
+export async function addSessionFolder(deps: Deps): Promise<void> {
   const path = await pickFolder(deps.link, deps.dialogs);
   if (path === null) return;
   await attempt(deps.dialogs, () => deps.link.computer('add-project', path));
@@ -91,9 +92,11 @@ function listItems(deps: Deps, asked: PlaceAsked): Item[] {
   const { path, project, sessions, live } = asked;
   const open = sessions.filter((session) => !session.archived && session.type !== 'terminal');
   const archive = open.length ? [{ id: 'archive-all', title: 'Archive all sessions…', run: () => archiveAll(deps, asked, open) }] : [];
-  const add = { id: 'add-folder', title: 'Add a folder to the list…', detail: 'a hidden one shows again', run: () => addFolder(deps) };
+  const add = { id: 'add-folder', title: 'Add a folder to the list…', detail: 'a hidden one shows again', run: () => addSessionFolder(deps) };
   if (project) return [...archive, add, { id: 'project', title: 'Project actions…', run: () => openProjectMenu(deps, project, live) }];
-  return [...archive, add, { id: 'hide', title: WORKTREE.test(path) ? 'Hide worktree…' : 'Hide folder…', run: () => hideFolder(deps, path) }];
+  // A project's folders have it in the project's settings.
+  const web = { id: 'web', title: 'Copy the repository’s web address', run: () => copyRepoPage(deps, path) };
+  return [...archive, web, add, { id: 'hide', title: WORKTREE.test(path) ? 'Hide worktree…' : 'Hide folder…', run: () => hideFolder(deps, path) }];
 }
 
 export const placeItems = (deps: Deps, asked: PlaceAsked): Item[] => [...startItems(deps, asked), ...folderItems(deps, asked), ...listItems(deps, asked)];

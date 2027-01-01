@@ -16,9 +16,14 @@ test('Impact asks for uncommitted work against HEAD, a branch against its base, 
   assert.equal(impactArgs({ against: 'branch', ref: ' main ' }).base_branch, 'main');
   assert.equal(impactArgs({ against: 'branch' }).base_branch, undefined);
   assert.equal(impactArgs({ against: 'since' }).since, undefined);
+  const other = impactArgs({ against: 'other', ref: 'v1' });
+  assert.deepEqual([other.since, other.base_branch], [undefined, undefined]);
   const tests = impactArgs({ against: 'since', ref: 'v1.0.0', scope: 'tests', depth: 50 });
   assert.deepEqual([tests.since, tests.scope, tests.depth], ['v1.0.0', 'tests', 8]);
   assert.equal(impactArgs({ against: 'uncommitted', depth: 0 }).depth, 1);
+  const next = impactArgs({ against: 'uncommitted', fixpoint: true, cursor: 'c1' });
+  assert.deepEqual([next.fixpoint, next.impact_cursor], [true, 'c1']);
+  assert.equal(impactArgs({ against: 'uncommitted', cursor: null }).impact_cursor, undefined);
   assert.deepEqual(
     View.IMPACT_AGAINST.map((a) => a.key),
     ['uncommitted', 'branch', 'since'],

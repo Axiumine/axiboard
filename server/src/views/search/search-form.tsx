@@ -12,6 +12,7 @@ export const TOGGLES = [
   { key: 'alt+w', option: 'wholeWord', label: 'word' },
   { key: 'alt+r', option: 'isRegex', label: '.*' },
   { key: 'alt+p', option: 'preserveCase', label: 'AB' },
+  { key: 'alt+i', option: 'includeIgnored', label: 'ignored' },
 ] as const;
 
 const LABELS: Readonly<Record<SearchField, string>> = { query: 'Search ', replace: 'Replace', include: 'Include', exclude: 'Exclude' };

@@ -75,3 +75,11 @@ test('no session without a question, or when the engine gives none', async () =>
   await assert.rejects(Actions.askAgent(mute, '/w', { kind: 'explore', question: 'q' }, launch), /Could not start the session/);
   assert.equal(mute.callsOf('launch-session').length, 0);
 });
+
+test('the traces of a file are imported, and what was recorded is said', async () => {
+  const recorded = createFakeLink({}, { computer: { 'knowledge-import-traces-file': { ok: true, label: 'run', sent: 2, skipped: 0 } } });
+  assert.equal(await Actions.importTraces(recorded, at, '/work/traces.json'), 'Recorded 2 call paths as "run". Names codebase-memory-mcp could not find in the graph are dropped.');
+  assert.deepEqual(recorded.callsOf('knowledge-import-traces-file'), [['/work/traces.json', 'p1', '/work/demo', null]]);
+  const refused = createFakeLink({}, { computer: { 'knowledge-import-traces-file': { error: 'Pick a JSON file' } } });
+  await assert.rejects(Actions.importTraces(refused, at, '/work'), /Pick a JSON file/);
+});

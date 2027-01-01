@@ -7,15 +7,20 @@
 import { memo, useState } from 'react';
 import type { SubmitEvent, MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
-import type { Coverage, DirGroup, IndexGaps, KnowledgeModule, Modules } from '../../../../shared/src/knowledge-model';
+import type { Coverage, DirGroup, IndexGaps, Modules } from '../../../../shared/src/knowledge-model';
+import { coverageArgs } from '../../../../shared/src/knowledge-ask';
+import { countText } from '../../../../shared/src/knowledge-view';
+import { moduleExtra } from '../../../../shared/src/knowledge-words';
 import { present } from '../../../common/present';
 import { maybe } from '../../../common/maybe';
 import { fieldOf, fieldsIn, textOr } from '../../../common/unknown-values';
 import { KnIcon } from './components';
 import { knErrorText, useFullRedraw, viewConnected } from './explore-common';
 import type { KnowledgeViewProps } from './registry';
-import { knApi, knCall, knEditIgnore, knFolderStatus, knLoadStatus, knNumber, knOpenInFiles, knToastError, knViewData, withoutEndSeparators } from './state';
+import { knApi, knCall, knEditIgnore, knFolderStatus, knLoadStatus, knNumber, knOpenInFiles, knToastError, knViewData } from './state';
 import type { KnInnerGraph, KnProject, KnTabState } from './state';
+
+export { countText as knCountText } from '../../../../shared/src/knowledge-view';
 
 /** The Coverage view's data of a folder (legacy knCoverageState). */
 export interface CoverageView {
@@ -39,11 +44,6 @@ export function knCoverageState(s: KnTabState, folder: string): CoverageView {
   return d;
 }
 
-/** "410", or "500 of 1,345 listed" when codebase-memory-mcp sent fewer rows than there are. */
-export function knCountText(total: number, listed: number): string {
-  return listed < total ? `${knNumber(listed)} of ${knNumber(total)} listed` : knNumber(total);
-}
-
 interface GapItem {
   path: string;
   ranges?: string | null;
@@ -56,7 +56,7 @@ function KnGapList({ title, items, total = items.length, hint = '', groups = [],
     <div className="ws-card" data-kn-gap-card={title}>
       <div className="ws-card-h">
         <span className="ws-card-title">{title}</span>
-        <span className="ws-card-meta">{`${knCountText(total, items.length)} file${total === 1 ? '' : 's'}`}</span>
+        <span className="ws-card-meta">{`${countText(total, items.length)} file${total === 1 ? '' : 's'}`}</span>
       </div>
       {hint ? <div className="ws-card-text muted">{hint}</div> : null}
       {groups.length > 1 ? (
@@ -99,12 +99,6 @@ function KnDirGroups({ groups }: Readonly<{ groups: DirGroup[] }>) {
       })}
     </div>
   );
-}
-
-/** What a repository's row says after where its code is: the gaps flagged in it, or the name of its own graph. */
-function moduleExtra(m: KnowledgeModule): string {
-  if (m.state === 'in' && m.gaps) return ` · ${knNumber(m.gaps)} gap${m.gaps === 1 ? '' : 's'} flagged`;
-  return m.state === 'own' && m.graph ? ` · ${m.graph}` : '';
 }
 
 /** The repositories inside the folder, and where their code is. */
@@ -271,25 +265,6 @@ interface CoveragePage {
   full: () => void;
 }
 
-/** The arguments of check_index_coverage for what was typed: files, and folders (ending in /). Null when nothing was. */
-function coverageArgs(typed: string): Record<string, unknown> | null {
-  const items = typed
-    .split(/[,\n]/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  const paths = items.filter((p) => !/[\\/]$/.test(p)).slice(0, 128);
-  const scopes = items
-    .filter((p) => /[\\/]$/.test(p))
-    .map(withoutEndSeparators)
-    .filter(Boolean)
-    .slice(0, 32);
-  if (!paths.length && !scopes.length) return null;
-  const args: Record<string, unknown> = {};
-  if (paths.length) args.paths = paths;
-  if (scopes.length) args.scopes = scopes;
-  return args;
-}
-
 async function checkCoverage({ project, folder, d, hostRef, full }: CoveragePage): Promise<void> {
   const field = hostRef.current?.querySelector<HTMLInputElement>('[data-kn-field="paths"]');
   d.paths = field?.value ?? '';
@@ -334,7 +309,7 @@ function LeftOut({ project, folder, g }: Readonly<{ project: KnProject; folder: 
     <div className="ws-card" data-kn-left-out="">
       <div className="ws-card-h">
         <span className="ws-card-title">Left out on purpose</span>
-        <span className="ws-card-meta">{`${knCountText(g.counts.notIndexed, g.listed.notIndexed)} files · ${knCountText(g.counts.notIndexedDirs, g.listed.notIndexedDirs)} folders`}</span>
+        <span className="ws-card-meta">{`${countText(g.counts.notIndexed, g.listed.notIndexed)} files · ${countText(g.counts.notIndexedDirs, g.listed.notIndexedDirs)} folders`}</span>
         <span className="kn-spacer" />
         <button
           type="button"

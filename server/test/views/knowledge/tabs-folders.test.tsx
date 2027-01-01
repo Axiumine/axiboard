@@ -25,7 +25,44 @@ test('coverage: attach a repository left out, delete a graph inside, see the ign
   await screen.press('return');
   assert.deepEqual(screen.link.callsOf('attach-project-folder'), [['p1', { path: '/work/demo/lib', mode: 'in-place' }]]);
   await screen.press('o');
-  assert.match(await screen.frame(), /\.cbmignore/);
+  assert.deepEqual(screen.place(), { viewId: 'files.editor', target: { projectId: 'p1', folder: '/work/demo', focusOn: { path: '.cbmignore' } } });
+  await screen.destroy();
+});
+
+const asked = {
+  'knowledge-query': tools({
+    index_status: { parse_partial: { files: [{ path: 'db/a.sql', error_ranges: '12-40' }], count: 1 } },
+    check_index_coverage: { paths: [{ path: 'src/a.ts', status: 'indexed' }] },
+  }),
+  'knowledge-modules': { error: 'cannot list the folder' },
+};
+
+test('coverage: files are checked, a gap opens at its line, and a list that fails says why', async () => {
+  const screen = await showTab('coverage', asked);
+  assert.match(await screen.frame(), /cannot list the folder/);
+  await screen.press('/', 'return');
+  assert.equal(screen.link.callsOf('knowledge-query').length, 1);
+  await screen.press('/');
+  await screen.type('src/a.ts');
+  await screen.press('return');
+  assert.match(await screen.frame(), /src\/a\.ts +indexed/);
+  await select(screen, 'db/a.sql');
+  await screen.press('return');
+  assert.deepEqual(screen.place(), { viewId: 'files.editor', target: { projectId: 'p1', folder: '/work/demo', focusOn: { path: 'db/a.sql', line: '12' } } });
+  await screen.destroy();
+});
+
+test('a check that fails says why, and an engine that lists no repositories shows none', async () => {
+  const failing = (args: { paths?: string[] }) => {
+    if (args.paths) throw new Error('not indexed yet');
+    return {};
+  };
+  const screen = await showTab('coverage', { 'knowledge-query': tools({ index_status: {}, check_index_coverage: failing }), 'knowledge-modules': {} });
+  await screen.press('/');
+  await screen.type('a.ts');
+  await screen.press('return');
+  assert.match(await screen.frame(), /not indexed yet/);
+  assert.doesNotMatch(await screen.frame(), /Repositories inside/);
   await screen.destroy();
 });
 
@@ -74,5 +111,7 @@ test('one folder has nothing to link, and an engine that says no agents shows no
     false,
   );
   assert.doesNotMatch(await screen.frame(), /Agents/);
+  await screen.press('p');
+  assert.equal(screen.place().viewId, 'knowledge.program');
   await screen.destroy();
 });

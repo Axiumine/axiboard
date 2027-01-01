@@ -155,8 +155,10 @@ test('the plan: tick, edit, add, delete, archive, move, start and fold', async (
   assert.equal(screen.place().target.focusOn?.['planFile'], 'plan');
   await screen.press('return');
   assert.ok(!(await screen.frame()).includes('Set up first'));
-  await screen.press('v');
+  // The archived phases are listed until the user hides them.
   assert.match(await screen.frame(), /Old/);
+  await screen.press('v');
+  assert.ok(!(await screen.frame()).includes('Old'));
   await screen.destroy();
 });
 

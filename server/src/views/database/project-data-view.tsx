@@ -24,9 +24,9 @@ interface Deleting {
   readonly keys: KeyBinding[];
 }
 
-function useDeleting(reload: () => void): Deleting {
+function useDeleting(reload: () => void, isAsked: boolean): Deleting {
   const { link, dialogs } = useShell();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(isAsked);
   const [answer, setAnswer] = useState<OldDataDeleted | null>(null);
   const [said, setSaid] = useState<string | null>(null);
   const choose = (): void => {
@@ -55,7 +55,8 @@ function useDeleting(reload: () => void): Deleting {
 export function ProjectDataView({ target, focused }: ViewProps): ReactNode {
   const projectId = String(target.projectId);
   const size = useLoaded(`database:project:${projectId}`, (link) => readProjectData(link, projectId), ['database-changed']);
-  const deleting = useDeleting(size.reload);
+  // "Delete old data…" of the project's settings opens the form at once.
+  const deleting = useDeleting(size.reload, target.focusOn?.['delete'] !== undefined);
   useKeys(focused && !deleting.open, deleting.keys);
   return (
     <State of={size}>

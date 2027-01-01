@@ -44,6 +44,8 @@ export interface SidebarRow extends RowMarks {
   readonly head?: string | undefined;
   /** One of the pinned of its project, which shift and an arrow move. */
   readonly pinned?: boolean | undefined;
+  /** The picture of the project a row names, drawn where the terminal draws pictures. */
+  readonly picture?: Pick<Project, 'id' | 'icon'> | undefined;
 }
 
 /**
@@ -202,21 +204,22 @@ function groupRows(sessions: readonly Session[], head: Head, facts: Facts): Side
   return [...pinnedRows(pinned, head, facts), ...grouped(view.order(shown), head, facts), ...olderRows(view.order(older), head, facts), ...laterRows(aside, head, facts)];
 }
 
-/** "1 waiting ▶2 ◷1": how many wait for the user, how many run, and the scheduled tasks. */
-function countsOf(sessions: readonly Session[], data: LiveSessions, schedules: number): { waiting: number; text: string | undefined } {
+/** "1 waiting ▶2 ⚙1 ◷1": how many wait for the user, how many run, the tasks running, and the scheduled tasks. */
+function countsOf(sessions: readonly Session[], data: LiveSessions, { schedules, tasks = 0 }: { schedules: number; tasks?: number | undefined }): { waiting: number; text: string | undefined } {
   const waiting = sessions.filter((session) => stateOfSession(session, data) === 'attention').length;
   const running = sessions.filter((session) => isOpen(data, session.sessionId)).length;
-  const text = [waiting ? `${waiting} waiting` : '', running ? `▶${running}` : '', schedules ? `◷${schedules}` : ''].filter(Boolean).join(' ');
+  const text = [waiting ? `${waiting} waiting` : '', running ? `▶${running}` : '', tasks ? `⚙${tasks}` : '', schedules ? `◷${schedules}` : ''].filter(Boolean).join(' ');
   return { waiting, text: text || undefined };
 }
 
 const foldMark = (folded: boolean): string => (folded ? '▹' : '▸');
 
 function projectRows(project: Project, sessions: readonly Session[], facts: Facts): SidebarRow[] {
-  const { waiting, text } = countsOf(sessions, facts.data, project.schedules.filter((schedule) => schedule.enabled).length);
+  const { waiting, text } = countsOf(sessions, facts.data, { schedules: project.schedules.filter((schedule) => schedule.enabled).length, tasks: facts.view.tasks.get(project.id) });
   const folded = facts.view.folded.has(project.id);
   const target = { projectId: project.id, folder: project.root };
-  const head: SidebarRow = { key: `project:${project.id}`, title: project.name, detail: text, mark: foldMark(folded), tone: waiting ? 'warning' : 'accent', indent: 0, fold: project.id, folded, target };
+  const picture = project.icon ? { picture: { id: project.id, icon: project.icon } } : {};
+  const head: SidebarRow = { key: `project:${project.id}`, title: project.name, detail: text, mark: foldMark(folded), tone: waiting ? 'warning' : 'accent', indent: 0, fold: project.id, folded, target, ...picture };
   return folded ? [head] : [head, ...groupRows(sessions, { key: head.key, fold: project.id, target }, facts)];
 }
 
@@ -231,7 +234,7 @@ function isFolderFolded(key: string, sessions: readonly Session[], { data, view 
 /** The sessions of no project in one folder, those set aside apart, under its name. */
 function folderRows(path: string, sessions: readonly Session[], facts: Facts): SidebarRow[] {
   const key = `folder:${path}`;
-  const { waiting, text } = countsOf(sessions, facts.data, facts.view.schedules.get(path) ?? 0);
+  const { waiting, text } = countsOf(sessions, facts.data, { schedules: facts.view.schedules.get(path) ?? 0 });
   const folded = isFolderFolded(key, sessions, facts);
   const target = { folder: path };
   const head: SidebarRow = { key, title: shortProjectPath(path), detail: text, mark: foldMark(folded), tone: waiting ? 'warning' : 'muted', indent: 1, fold: key, folded, enter: 'fold', target };

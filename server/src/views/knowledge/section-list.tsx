@@ -3,7 +3,9 @@
 // Sections of rows as one list: a title above each, its sentence under the title, and what it says when it has no row.
 import { useState, type ReactNode } from 'react';
 import { List, type ListRow } from '../../ui/list';
+import { plainText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
+import { createCells } from './kept';
 import type { Row, Section } from './rows';
 
 export interface Item extends ListRow {
@@ -32,12 +34,15 @@ const ROOM = 80;
 /** A detail too long for its row, which shows under the list while the cursor is on it; empty for any other. */
 export const longDetail = (row: Row): string => (row.detail && row.title.length + row.detail.length > ROOM ? row.detail : '');
 
-const said = (section: Section, text: string, id: string): Item[] => wrap(text).map((title, i) => ({ key: `${section.id}:${id}:${i}`, sectionId: section.id, row: null, title, indent: 2, tone: 'muted' }));
+// What is said comes from a repository: it is drawn without its control characters and escape sequences.
+const said = (section: Section, text: string, id: string): Item[] => wrap(plainText(text)).map((title, i) => ({ key: `${section.id}:${id}:${i}`, sectionId: section.id, row: null, title, indent: 2, tone: 'muted' }));
+
+const shownDetail = (row: Row): string | undefined => (longDetail(row) ? undefined : row.detail && plainText(row.detail));
 
 function itemsOfOne(section: Section): Item[] {
-  const title = section.meta ? `${section.title} (${section.meta})` : section.title;
+  const title = plainText(section.meta ? `${section.title} (${section.meta})` : section.title);
   const head: Item = { key: section.id, sectionId: section.id, row: null, title, tone: 'accent' };
-  const rows = section.rows.map((row): Item => ({ key: `${section.id}/${row.id}`, sectionId: section.id, row, title: row.title, detail: longDetail(row) ? undefined : row.detail, indent: 2 }));
+  const rows = section.rows.map((row): Item => ({ key: `${section.id}/${row.id}`, sectionId: section.id, row, title: plainText(row.title), detail: shownDetail(row), indent: 2 }));
   const note = section.note ? said(section, section.note, 'note') : [];
   const empty = !rows.length && section.empty ? said(section, section.empty, 'empty') : [];
   return [head, ...note, ...rows, ...empty];
@@ -47,17 +52,27 @@ export const itemsOf = (sections: readonly Section[]): Item[] => sections.flatMa
 
 export interface SectionCursor {
   readonly items: readonly Item[];
+  /** The key of the chosen item. */
+  readonly key: string | null;
   /** The row the cursor is on; null on a title. */
   readonly row: Row | null;
   readonly sectionId: string;
   readonly select: (item: Item) => void;
 }
 
-export function useSectionCursor(sections: readonly Section[]): SectionCursor {
+const useChosenRow = createCells<string>();
+
+/** With a `name`, the chosen row is kept under it: a list left for a page opened from it comes back to its row. */
+export function useSectionCursor(sections: readonly Section[], name = ''): SectionCursor {
   const items = itemsOf(sections);
-  const [key, setKey] = useState<string | null>(null);
+  const cell = useChosenRow(name);
+  const [key, setKey] = useState<string | null>(() => (name ? (cell.get() ?? null) : null));
   const current = items.find((item) => item.key === key);
-  return { items, row: current?.row ?? null, sectionId: current?.sectionId ?? '', select: (item) => setKey(item.key) };
+  const select = (item: Item): void => {
+    if (name) cell.set(item.key);
+    setKey(item.key);
+  };
+  return { items, key, row: current?.row ?? null, sectionId: current?.sectionId ?? '', select };
 }
 
 export interface SectionListProps {
@@ -73,8 +88,8 @@ export function SectionList({ cursor, focused, onOpen }: SectionListProps): Reac
   const more = cursor.row ? longDetail(cursor.row) : '';
   return (
     <>
-      <List items={cursor.items} keyOf={(item) => item.key} row={(item) => item} focused={focused} onSelect={cursor.select} onOpen={open} />
-      {more ? wrap(more).map((line, i) => <Message key={i} text={line} />) : null}
+      <List items={cursor.items} keyOf={(item) => item.key} row={(item) => item} focused={focused} selected={cursor.key} onSelect={cursor.select} onOpen={open} />
+      {more ? wrap(plainText(more)).map((line, i) => <Message key={i} text={line} />) : null}
     </>
   );
 }

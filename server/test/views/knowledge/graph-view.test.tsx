@@ -3,7 +3,9 @@
 // The code graph view: what it needs before it shows, its folders and its overview.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { binary, folder, select, show, showTab, status, tools } from './screen';
+import { renderView } from '../../support/render-view';
+import { VIEWS } from '../../../src/views/knowledge/index';
+import { binary, folder, select, show, showTab, status, tools, viewOf } from './screen';
 
 const ARCHITECTURE = {
   languages: { cols: ['language', 'files'], rows: [['TypeScript', 4]] },
@@ -15,7 +17,7 @@ const answers = { 'knowledge-query': tools({ get_architecture: ARCHITECTURE }), 
 test('the overview lists the folders and the architecture of the one shown', async () => {
   const screen = await showTab('overview', answers, TWO);
   const frame = await screen.frame();
-  for (const text of ['Folder: demo', 'Folders', 'TypeScript', 'load', 'not indexed']) assert.ok(frame.includes(text), text);
+  for (const text of ['Folder: demo', 'Folders', 'TypeScript', 'load', 'Not indexed']) assert.ok(frame.includes(text), text);
   await screen.press('r');
   await select(screen, 'web');
   await screen.press('r');
@@ -71,7 +73,7 @@ test('without the program, the view sends to its page', async () => {
 });
 
 test('a program that keeps stopping is started again', async () => {
-  const halted = status({ client: { running: false, error: 'boom', halted: true } });
+  const halted = status({ client: { running: false, error: 'bo\u001b[31mom', halted: true } });
   const screen = await showTab('overview', { 'knowledge-restart': {} }, halted);
   assert.match(await screen.frame(), /keeps stopping\. boom/);
   await screen.press('r');
@@ -83,6 +85,9 @@ test('no folder, or a first index under way, says so', async () => {
   const none = await showTab('overview', {}, status({ folders: [] }));
   assert.match(await none.frame(), /no folder to index yet/);
   await none.destroy();
+  const searching = await showTab('search', {}, status({ folders: [] }));
+  assert.match(await searching.frame(), /no folder to index yet/);
+  await searching.destroy();
   const running = await showTab('overview', {}, status({ folders: [folder({ indexed: false, job: { state: 'running' } })] }));
   assert.match(await running.frame(), /Indexing… demo/);
   await running.destroy();
@@ -124,4 +129,100 @@ test('asking is left at each step, and a project that is gone says so', async ()
   await screen.press('return');
   assert.match(await screen.frame(), /not there any more/);
   await screen.destroy();
+});
+
+const FULL = {
+  ...ARCHITECTURE,
+  entry_points: { cols: ['qn', 'file'], rows: [[null, 'src/main.ts']] },
+};
+const CYCLES = { cycles: [{ members: ['a.load', 'a.run'] }], cycles_total: 1 };
+const architecture = (args: { aspects?: string[] }) => (args.aspects?.includes('cycles') ? CYCLES : FULL);
+
+test('call cycles are looked for, and one of their symbols opens', async () => {
+  const schema = { node_labels: [{ label: 'Function', count: 3 }] };
+  const screen = await showTab('overview', { 'knowledge-query': tools({ get_architecture: architecture, get_graph_schema: schema }) });
+  assert.match(await screen.frame(), /What the graph holds/);
+  await screen.press('c');
+  assert.match(await screen.frame(), /Call cycles \(1 found\)/);
+  await select(screen, 'load → run');
+  await screen.press('return', 'escape', 'return', 'down', 'return');
+  assert.equal(screen.place().target.focusOn?.name, 'a.run');
+  await screen.destroy();
+});
+
+test('an entry point with no symbol opens its file, and cycles that cannot be read say why', async () => {
+  const failing = (args: { aspects?: string[] }) => {
+    if (args.aspects?.includes('cycles')) throw new Error('no cycles here');
+    return FULL;
+  };
+  const screen = await showTab('overview', { 'knowledge-query': tools({ get_architecture: failing }) });
+  await select(screen, 'src/main.ts');
+  await screen.press('return');
+  assert.deepEqual(screen.place(), { viewId: 'files.editor', target: { projectId: 'p1', folder: '/work/demo', focusOn: { path: 'src/main.ts' } } });
+  await screen.press('c');
+  assert.match(await screen.frame(), /no cycles here/);
+  await screen.destroy();
+});
+
+test('a folder that is being read offers no index, and one not read yet is indexed', async () => {
+  const busy = status({ folders: [folder({ job: { state: 'running', kind: 'refresh' } }), folder({ path: '/work/web', name: 'web', indexed: false })] });
+  const screen = await showTab('overview', answers, busy);
+  assert.match(await screen.frame(), /Refreshing…/);
+  await screen.press('r');
+  assert.equal(screen.link.callsOf('knowledge-index').length, 0);
+  await select(screen, 'web');
+  assert.ok(screen.hints().some((hint) => hint.label === 'index'));
+  await screen.destroy();
+});
+
+const PROJECT = status({ folders: [folder({ path: '/work/proj', mode: 'project', name: 'proj' }), folder(), folder({ path: '/work/web', name: 'web' })] });
+
+test('the tab opens on the code, not on the project folder the shell names; a folder asked for counts', async () => {
+  const link = await show('knowledge.graph', { projectId: 'p1', folder: '/work/proj' }, { 'get-knowledge-status': PROJECT, ...answers });
+  assert.match(await link.frame(), /Folder: demo/);
+  await link.destroy();
+  const asked = await show('knowledge.graph', { projectId: 'p1', folder: '/work/web' }, { 'get-knowledge-status': PROJECT, ...answers });
+  assert.match(await asked.frame(), /Folder: web/);
+  await asked.destroy();
+  const own = await show('knowledge.graph', { projectId: 'p1', folder: '/work/proj', focusOn: { tab: 'overview' } }, { 'get-knowledge-status': PROJECT, ...answers });
+  assert.match(await own.frame(), /Folder: Project folder/);
+  await own.destroy();
+});
+
+test('the tab and the folder stay as they were left, and the chosen row too', async () => {
+  const first = await show('knowledge.graph', { projectId: 'p1' }, { 'get-knowledge-status': TWO, ...answers });
+  await select(first, 'load');
+  await first.destroy();
+  const again = await renderView(viewOf(VIEWS, 'knowledge.graph'), { projectId: 'p1' }, first.link, { width: 120, height: 45 });
+  await again.press('return');
+  assert.equal(again.place().target.focusOn?.name, 'a.load');
+  await again.press('right', 'f', 'down', 'return');
+  await again.destroy();
+  const third = await renderView(viewOf(VIEWS, 'knowledge.graph'), { projectId: 'p1' }, first.link, { width: 120, height: 45 });
+  assert.match(await third.frame(), /web has no code graph yet/);
+  await third.press('f', 'return');
+  assert.match(await third.frame(), /Search:/);
+  await third.destroy();
+});
+
+test('each view says the graph of the folder and reads it again; the overview has its own key', async () => {
+  const sized = status({ folders: [folder({ index: { nodes: 12, edges: 3 } })] });
+  const screen = await showTab('coverage', { 'knowledge-index': {} }, sized);
+  assert.match(await screen.frame(), /12 nodes · 3 links/);
+  await screen.press('shift+r');
+  assert.deepEqual(screen.link.callsOf('knowledge-index'), [['p1', '/work/demo', {}]]);
+  await screen.destroy();
+  const busy = await showTab('search', {}, status({ folders: [folder({ job: { state: 'running', kind: 'refresh' } })] }));
+  assert.match(await busy.frame(), /Refreshing…/);
+  assert.equal(
+    busy.hints().some((hint) => hint.label === 'refresh'),
+    false,
+  );
+  await busy.destroy();
+  const cards = await showTab('overview', answers, sized);
+  assert.equal(
+    cards.hints().some((hint) => hint.keys === 'shift+r'),
+    false,
+  );
+  await cards.destroy();
 });

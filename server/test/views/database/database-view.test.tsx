@@ -91,3 +91,38 @@ test('says when the old data could not be counted', async () => {
   await has(screen, 'Error: locked', 'Activity: counting…');
   await screen.destroy();
 });
+
+test("a day of one's own is written, and one that is not a day is refused", async () => {
+  const screen = await shown(projectData);
+  await screen.press('d', 'right', 'right', 'right', 'tab');
+  await has(screen, 'A day…', 'YYYY-MM-DD');
+  await screen.type('x');
+  await screen.press('ctrl+s');
+  await has(screen, 'Write a day as YYYY-MM-DD');
+  await screen.press('backspace', 'ctrl+s');
+  await has(screen, 'Delete what is from before');
+  await screen.press('n');
+  await screen.destroy();
+});
+
+test("the history can be downloaded first, in the form's place", async () => {
+  const screen = await shown(projectData, { 'get-activity-settings': { error: 'No index' } });
+  await screen.press('d');
+  await has(screen, 'ctrl+o downloads the history first');
+  await screen.press('ctrl+o');
+  await has(screen, 'No index');
+  assert.ok(!(await screen.frame()).includes('Older than'));
+  await screen.destroy();
+  const old = await renderView(projectData, { projectId: 'p1' }, createFakeLink(answers(), { missing: ['prepare-history-download'] }), SIZE);
+  await old.press('d');
+  await has(old, 'This cannot be undone.');
+  await old.press('ctrl+o');
+  await has(old, 'Older than');
+  await old.destroy();
+});
+
+test('asked for from the settings of a project, the form is open at once', async () => {
+  const screen = await shown(projectData, {}, { projectId: 'p1', focusOn: { delete: 'old' } });
+  await has(screen, 'Older than', 'This cannot be undone.');
+  await screen.destroy();
+});

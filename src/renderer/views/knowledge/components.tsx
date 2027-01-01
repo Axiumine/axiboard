@@ -5,6 +5,7 @@
 // bars), as React components.
 import type { ReactNode } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
+import { COLUMN_LABELS } from '../../../../shared/src/knowledge-words';
 import { isList } from '../../../common/unknown-values';
 import { SvgIcon } from '../worktrees/SvgIcon';
 import { KN_ICONS } from './icons';
@@ -66,8 +67,6 @@ export function KnNotice({ title, text, actions }: Readonly<{ title: string; tex
   );
 }
 
-const KN_COLUMN_LABELS: Record<string, string> = { qn: 'symbol', fan_in: 'called by', fan_out: 'calls out', top_nodes: 'main symbols' };
-
 export interface KnTableOptions {
   qnColumn?: string | null;
   fileColumn?: string | null;
@@ -90,7 +89,7 @@ export function KnTable({ columns, rows, qnColumn = null, fileColumn = null, max
           <thead>
             <tr>
               {columns.map((c) => (
-                <th key={c}>{KN_COLUMN_LABELS[c] || c.replace(/_/g, ' ')}</th>
+                <th key={c}>{COLUMN_LABELS[c] || c.replace(/_/g, ' ')}</th>
               ))}
             </tr>
           </thead>

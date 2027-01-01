@@ -153,6 +153,8 @@ export type Project = {
   starred?: boolean;
   /** Its place in the Starred section (pinned-order.js); null until a drag, none from an older desktop. */
   starRank?: number | null;
+  /** Its note (note.md) has something written in it. */
+  hasNote?: boolean;
   /** The version of its picture (get-project-icon); null when it shows initials, none from an older desktop. */
   icon?: string | null;
   /** The project folder's name, and the worktree branch when none is set. */
@@ -200,6 +202,8 @@ export type ProjectPlan = {
   store?: 'files' | 'db';
   migrationError?: string | null;
   backupDir?: string | null;
+  /** Which sessions started or ticked which entry, oldest first; `file` is 'plan' or 'todos', `itemText` the entry's text. */
+  links?: { file: string; itemText: string; sessionId: string; kind: string; at: string }[];
   /** From when what is closed has its date; null, or none from an older computer, while it has none. */
   datesSince?: string | null;
 };

@@ -35,6 +35,9 @@ const ANSWERS = {
   'undo-session-change': OK,
   'review-activity': { sessionId: 'r1' },
   'knowledge-index': null,
+  'get-project-tree': { projects: [{ id: 'p1', name: 'Demo', root: '/p', folders: [{ path: '/p/extra', mode: 'in-place' }] }] },
+  'get-factory-state': { jobs: [{ id: 'j', stage: 'needs-info' }] },
+  'knowledge-query': { name: 'f' },
 };
 
 function setup(replies: unknown[] = [], answers: Parameters<typeof fakeShell>[0] = ANSWERS): { shell: FakeShell; context: ActionContext; read: string[][] } {
@@ -70,7 +73,10 @@ const OPENED: [Action, string, object][] = [
   [{ op: 'open-session', id: 's1' }, 'sessions.chat', { projectId: 'p1', sessionId: 's1' }],
   [{ op: 'open-sessions' }, 'sessions.project', { projectId: 'p1', focusOn: {} }],
   [{ op: 'open-sessions', step: 'idle', withClosed: true }, 'sessions.project', { projectId: 'p1', focusOn: { next: 'idle', closed: '1' } }],
-  [{ op: 'open-file', path: 'a.md' }, 'files.editor', { projectId: 'p1', focusOn: { path: 'a.md' } }],
+  [{ op: 'open-file', path: 'a.md' }, 'files.editor', { projectId: 'p1', folder: '/p', focusOn: { path: 'a.md' } }],
+  [{ op: 'open-file', path: '/p/extra/b.md' }, 'files.editor', { projectId: 'p1', folder: '/p/extra', focusOn: { path: 'b.md' } }],
+  [{ op: 'open-tab', tab: 'files', repoPath: '/r' }, 'files.tree', { projectId: 'p1', folder: '/r' }],
+  [{ op: 'open-tab', tab: 'plan', view: 'ph' }, 'plan.plan', { projectId: 'p1', focusOn: { phase: 'ph' } }],
   [{ op: 'open-pull-request', repoPath: '/r', number: 3 }, 'github.pulls', { projectId: 'p1', folder: '/r', focusOn: { number: '3' } }],
   [{ op: 'open-merge-request', repoPath: '/r', iid: 4 }, 'gitlab.mrs', { projectId: 'p1', folder: '/r', focusOn: { iid: '4' } }],
   [{ op: 'open-issue', repoPath: '/r', number: 5 }, 'github.issues', { projectId: 'p1', folder: '/r', focusOn: { number: '5' } }],
@@ -91,11 +97,12 @@ const OPENED: [Action, string, object][] = [
   [{ op: 'new-pull-request', service: 'gitlab', repoPath: '/r' }, 'gitlab.mrs', { projectId: 'p1', folder: '/r', focusOn: { new: '1' } }],
   [{ op: 'new-session' }, 'sessions.new', { projectId: 'p1' }],
   [{ op: 'pick-task' }, 'tasks.list', { projectId: 'p1' }],
-  [{ op: 'write-file', name: 'note.md' }, 'files.editor', { projectId: 'p1', focusOn: { path: 'note.md', create: '1' } }],
+  [{ op: 'write-file', name: 'note.md' }, 'sessions.note', { projectId: 'p1' }],
+  [{ op: 'write-file', name: 'memory.md' }, 'files.editor', { projectId: 'p1', folder: '/p', focusOn: { path: 'memory.md', create: '1' } }],
   [{ op: 'turn-on', what: 'queue' }, 'merge-queue.queue', { projectId: 'p1' }],
   [{ op: 'turn-on', what: 'factory' }, 'factory.main', { projectId: 'p1' }],
-  [{ op: 'turn-on', what: 'activity' }, 'activity.main', { projectId: 'p1' }],
-  [{ op: 'open-tab', tab: 'settings' }, 'settings.settings', { projectId: 'p1' }],
+  [{ op: 'turn-on', what: 'activity' }, 'projects.settings', { projectId: 'p1', focusOn: { row: 'activity' } }],
+  [{ op: 'open-tab', tab: 'settings' }, 'projects.settings', { projectId: 'p1' }],
   [{ op: 'open-tab', tab: 'settings', repoPath: '/r' }, 'settings.folder', { projectId: 'p1', folder: '/r' }],
   [{ op: 'open-tab', tab: 'knowledge' }, 'knowledge.graph', { projectId: 'p1' }],
   [{ op: 'sign-in', service: 'github' }, 'github.pulls', { projectId: 'p1' }],
@@ -112,8 +119,48 @@ test('every action that opens something goes to its view, and reads nothing agai
 });
 
 test('a tab the terminal has not, and an address, are told', async () => {
-  assert.match((await run({ op: 'open-tab', tab: 'files' })).shell.noticed[0] ?? '', /not a view/);
+  assert.match((await run({ op: 'open-tab', tab: 'overview' })).shell.noticed[0] ?? '', /not a view/);
   assert.deepEqual((await run({ op: 'open-url', url: 'https://example.invalid' })).shell.noticed, ['https://example.invalid']);
+  assert.deepEqual((await run({ op: 'open-pull-request', repoPath: '/r', number: 3, url: 'https://example.invalid/3' })).shell.noticed, ['https://example.invalid/3']);
+});
+
+test('where an address can be shown it is, to open or to copy', async () => {
+  const shown: string[] = [];
+  const { context, shell } = setup();
+  await runAction({ ...context, showLink: (url) => shown.push(url) }, { op: 'open-url', url: 'https://example.invalid' }, { sources: [] });
+  assert.deepEqual(shown, ['https://example.invalid']);
+  assert.deepEqual(shell.noticed, []);
+});
+
+test('what is gone is said: a file of no folder, a project, a job and its question', async () => {
+  const outside = await run({ op: 'open-file', path: '/elsewhere/a.md' });
+  assert.match(outside.shell.noticed[0] ?? '', /not in a folder of the project/);
+  const lost = setup([], { ...ANSWERS, 'get-project-tree': { projects: [] } });
+  await runAction(lost.context, { op: 'write-file', name: 'CLAUDE.md' }, { sources: [] });
+  assert.match(lost.shell.noticed[0] ?? '', /project is no longer there/);
+  assert.match((await run({ op: 'open-job', jobId: 'other' })).shell.noticed[0] ?? '', /job is no longer there/);
+  assert.match((await run({ op: 'open-job', jobId: 'j', at: 'spec' })).shell.noticed[0] ?? '', /no longer waits/);
+  assert.deepEqual((await run({ op: 'open-job', jobId: 'j', at: 'answer' })).shell.opened, [{ viewId: 'factory.main', target: { projectId: 'p1', focusOn: { jobId: 'j' } } }]);
+});
+
+test('a function the graph has no more is said, and nothing opens', async () => {
+  const symbol: Action = { op: 'open-symbol', folder: '/r', name: 'f' };
+  const found = await run(symbol);
+  assert.deepEqual(found.shell.link.callsOf('knowledge-query'), [['p1', '/r', 'get_code_snippet', { qualified_name: 'f', source_mode: 'outline', max_lines: 1 }]]);
+  for (const [answer, said] of [
+    [{ code: 'not-indexed', error: 'x' }, /no longer in the code graph/],
+    [{ error: 'codebase-memory-mcp is not installed' }, /not installed/],
+  ] as const) {
+    const all = setup([], { ...ANSWERS, 'knowledge-query': answer });
+    await runAction(all.context, symbol, { sources: [] });
+    assert.match(all.shell.noticed[0] ?? '', said);
+    assert.deepEqual(all.shell.opened, []);
+  }
+});
+
+test('an address is told and shown without what would change the screen', async () => {
+  const url = 'https://example.invalid/\u001b[31ma\n\u0007b';
+  assert.deepEqual((await run({ op: 'open-url', url })).shell.noticed, ['https://example.invalid/ab']);
 });
 
 const CHANGED: [Action, RemoteMethod, unknown[]][] = [

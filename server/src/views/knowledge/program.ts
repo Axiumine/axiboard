@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The codebase-memory-mcp the engine runs and its own settings, managed as on the phone: install or update it, choose
 // among the programs found, start it again, set it up for the agents.
+import { homedir } from 'node:os';
 import { binaryText, commitKnowledgeField, downloadStep, knowledgeControl, knowledgeFields, programLabel } from '@axiboard/shared/knowledge-config-model';
 import type { KnowledgeCommit } from '@axiboard/shared/knowledge-config-model';
 import type { KnowledgeBinary, KnowledgeConfig } from '@axiboard/shared/remote/dto-review';
 import type { Choice } from '../../ui/contract';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
+import { setLens } from './lens';
 
 export const readBinary = async (link: Link): Promise<KnowledgeBinary> => (await act(link, 'get-knowledge-binary')).binary;
 
@@ -31,6 +33,18 @@ export async function restart(link: Link): Promise<void> {
 export async function programChoices(link: Link): Promise<Choice[]> {
   const { programs } = await act(link, 'list-knowledge-programs');
   return programs.map((program) => ({ id: program.path, title: programLabel(program), detail: program.path }));
+}
+
+/** Runs the program at a path of this computer, found or not: the setting of the whole computer. */
+export async function chooseProgramAt(link: Link, path: string): Promise<void> {
+  const answer = await link.computer('set-knowledge-global', { binaryPath: path });
+  if (answer.error) throw new Error(answer.error);
+}
+
+/** The choice a written path makes in the list of programs: a whole path, or one from the home folder. */
+export function typedProgram(text: string): Choice | null {
+  const whole = text.startsWith('~/') ? `${homedir()}${text.slice(1)}` : text;
+  return whole.startsWith('/') ? { id: whole, title: `Use ${whole}` } : null;
 }
 
 /** Runs another program; an empty path is the default again. */
@@ -91,7 +105,23 @@ export function configRows(config: KnowledgeConfig): ConfigRow[] {
   });
 }
 
+const LENS_HELP = "codebase-memory-mcp's own web view of the graph, shown in the Node Knowledge tab. No login: any program on this computer can open it and, through it, read every index or start and delete one. It listens on 127.0.0.1 only; never publish its port through a tunnel.";
+const PORT_HELP = "The Lens listens on this port of 127.0.0.1; it applies when CBM's daemon next starts.";
+
+/** The Lens and its port as settings of the program's page; none where codebase-memory-mcp has no Lens. */
+export function lensRows(config: KnowledgeConfig): ConfigRow[] {
+  if (!('ui_enabled' in config.keys)) return [];
+  const on = config.values.ui_enabled === 'true';
+  const port = config.values.ui_port || '9749';
+  return [
+    { id: 'ui_enabled', title: `Lens: ${on ? 'On' : 'Off'}`, detail: LENS_HELP, control: 'switch', value: String(on), options: [] },
+    { id: 'ui_port', title: `Port: ${port}`, detail: PORT_HELP, control: 'field', value: port, options: [] },
+  ];
+}
+
 /** Ends the edit of a row: a switch or a choice saves what was picked, a count or a limit what was typed. */
 export function commitConfig(link: Link, config: KnowledgeConfig, key: string, raw: string): Promise<KnowledgeCommit> {
-  return commitKnowledgeField({ key, kind: config.keys[key], raw, saved: config.values[key] }, (name, value) => saveConfig(link, name, value));
+  // The Lens's keys are the computer's alone to set.
+  const save = key.startsWith('ui_') ? setLens : saveConfig;
+  return commitKnowledgeField({ key, kind: config.keys[key], raw, saved: config.values[key] }, (name, value) => save(link, name, value));
 }

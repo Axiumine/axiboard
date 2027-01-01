@@ -17,7 +17,6 @@ import { sessionsOf } from '../../ui/sidebar-model';
 import { useNow } from '../attempt';
 import { isRunning } from './list-model';
 import { markOf } from './list-rows';
-import { newProject } from './new-project';
 import { openSession, resume, type Deps } from './session-actions';
 
 type StartRow = { readonly kind: 'heading'; readonly key: string; readonly label: string } | { readonly kind: 'latest'; readonly key: string; readonly session: Session; readonly list: ListRow } | { readonly kind: 'new' | 'project'; readonly key: string; readonly list: ListRow };
@@ -71,7 +70,7 @@ export function StartView({ focused }: ViewProps): ReactNode {
   const deps: Deps = { link, dialogs, navigation, reload: data.reload, preferences: useContext(PreferencesContext) };
   const now = useNow();
   const start = (): void => navigation.open('sessions.new', {});
-  const project = (): void => void newProject(deps);
+  const project = (): void => deps.navigation.open('projects.new', {});
   const open = (row: StartRow): void => {
     if (row.kind === 'new') start();
     else if (row.kind === 'project') project();

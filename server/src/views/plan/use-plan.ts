@@ -3,9 +3,11 @@
 // The plan of a project, read again when it changes, and what the keys do to it.
 import type { PlanChange, ProjectPlan } from '@axiboard/shared/remote/dto';
 import { messageOf, useLoaded, useShell, type Loaded } from '../../ui/hooks';
+import { plainText } from '../../ui/plain-text';
 import { ask as askComputer } from '../agents/data';
 import { attempt } from '../attempt';
 import { idOf, moveChange, startOf, textOf, doneOf, type PlanPart, type PlanRow } from './model';
+import { deletedKey, notesOf, setDeleted } from './notes';
 
 export interface PlanActions {
   readonly toggle: (row: PlanRow) => void;
@@ -26,19 +28,32 @@ export interface PlanActions {
   readonly lessonsOf: (row: PlanRow) => (() => void) | null;
 }
 
-type Apply = (change: PlanChange) => Promise<void>;
+/** Whether the change was made. */
+export type Apply = (change: PlanChange) => Promise<boolean>;
 
 /** One change to the plan; what the computer refuses is said, and the plan is read again either way. */
 function useApply(projectId: string, plan: Loaded<ProjectPlan>): Apply {
   const { link, dialogs } = useShell();
   return async (change) => {
+    let made = false;
     try {
       const answer = await link.request('apply-plan-ops', projectId, [change]);
       if (answer.error) dialogs.notice(answer.error, 'error');
+      else made = true;
     } catch (error) {
       dialogs.notice(messageOf(error), 'error');
     }
     plan.reload();
+    return made;
+  };
+}
+
+/** Deletes an entry once the user says so; the tab can then undo it. */
+function useRemove(projectId: string, part: PlanPart, apply: Apply) {
+  const { link, dialogs } = useShell();
+  return async (row: PlanRow, id: string): Promise<void> => {
+    if (!(await dialogs.confirm({ title: 'Delete', text: `Delete "${plainText(textOf(row))}"?`, yes: 'Delete', danger: true }))) return;
+    if (await apply({ op: 'delete', id })) setDeleted(notesOf(link), deletedKey(projectId, part), { id, text: textOf(row) });
   };
 }
 
@@ -68,7 +83,7 @@ function useStart(projectId: string, plan: Loaded<ProjectPlan>) {
         dialogs.notice('No agent can start a session yet: make one in Agents.');
         return;
       }
-      const picked = await dialogs.pick({ title: `Start “${textOf(row)}” with`, choices: agents.map((agent) => ({ id: agent.id, title: agent.name, ...(agent.role ? { detail: agent.role } : {}) })) });
+      const picked = await dialogs.pick({ title: `Start “${plainText(textOf(row))}” with`, choices: agents.map((agent) => ({ id: agent.id, title: agent.name, ...(agent.role ? { detail: agent.role } : {}) })) });
       if (picked !== null) start(row, picked);
     });
   };
@@ -93,12 +108,12 @@ function useLessons(projectId: string): PlanActions['lessonsOf'] {
   };
 }
 
-function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectPlan>): PlanActions {
+function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectPlan>, apply: Apply): PlanActions {
   const { dialogs } = useShell();
   const starting = useStart(projectId, plan);
   const lessonsOf = useLessons(projectId);
-  const apply = useApply(projectId, plan);
   const ask = useAsk(apply);
+  const remove = useRemove(projectId, part, apply);
   /** Runs `act` on a row the computer keeps an id for. */
   const byId = (row: PlanRow, act: (id: string) => unknown): void => {
     const id = idOf(row);
@@ -116,10 +131,7 @@ function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectP
       else if (phase) void ask('New item', '', (text) => ({ op: 'add_item', phase, text }));
       else addPhase();
     },
-    remove: (row) =>
-      byId(row, async (id) => {
-        if (await dialogs.confirm({ title: 'Delete', text: `Delete "${textOf(row)}"?`, yes: 'Delete', danger: true })) await apply({ op: 'delete', id });
-      }),
+    remove: (row) => byId(row, (id) => remove(row, id)),
     archive: (row) => byId(row, (id) => apply({ op: row.phase.archivedAt ? 'unarchive' : 'archive', id })),
     move: (row, step) => {
       const change = plan.data && moveChange(plan.data, row, step);
@@ -133,7 +145,8 @@ function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectP
   };
 }
 
-export function usePlan(projectId: string, part: PlanPart): { plan: Loaded<ProjectPlan & { error?: string }>; actions: PlanActions } {
+export function usePlan(projectId: string, part: PlanPart): { plan: Loaded<ProjectPlan & { error?: string }>; actions: PlanActions; apply: Apply } {
   const plan = useLoaded(`plan:${projectId}`, (link) => link.request('get-project-plan', projectId), ['project-plan-changed']);
-  return { plan, actions: usePlanActions(projectId, part, plan) };
+  const apply = useApply(projectId, plan);
+  return { plan, actions: usePlanActions(projectId, part, plan, apply), apply };
 }

@@ -36,10 +36,14 @@ interface Sources {
 
 /** The CLIs that are on, and the accounts Claude can run with. */
 function useSources() {
-  return useLoaded('new-session', async (link) => {
-    const [harnesses, accounts, agents] = await Promise.all([link.request('get-harnesses'), link.has('get-claude-accounts') ? link.request('get-claude-accounts') : null, link.has('get-agents') ? ask(link, 'get-agent-profiles') : []]);
-    return { clis: harnesses.filter((one) => one.enabled), accounts: accounts?.accounts ?? [], agents };
-  });
+  return useLoaded(
+    'new-session',
+    async (link) => {
+      const [harnesses, accounts, agents] = await Promise.all([link.request('get-harnesses'), link.has('get-claude-accounts') ? link.request('get-claude-accounts') : null, link.has('get-agents') ? ask(link, 'get-agent-profiles') : []]);
+      return { clis: harnesses.filter((one) => one.enabled), accounts: accounts?.accounts ?? [], agents };
+    },
+    ['claude-accounts-changed'],
+  );
 }
 
 /** The folder's own defaults, for the options the form shows. */

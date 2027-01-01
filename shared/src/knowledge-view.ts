@@ -9,9 +9,10 @@ import { baseName } from './computer-path';
 
 type ImpactAgainst = 'uncommitted' | 'branch' | 'since';
 
-type ImpactAsked = { against: ImpactAgainst; ref?: string; scope?: 'impact' | 'files' | 'tests'; depth?: number };
-
 type FolderLike = { path: string; mode?: string; sourcePath?: string | null; branch?: string | null };
+
+/** What impactArgs is given: what to compare with, what to show and how far, and the next page of the dependents. */
+type ImpactAsked = { against: string; ref?: string; scope?: string; depth?: number; fixpoint?: boolean; cursor?: string | null | undefined };
 
 const IMPACT_AGAINST: readonly { key: ImpactAgainst; label: string }[] = [
   { key: 'uncommitted', label: 'Uncommitted' },
@@ -24,16 +25,23 @@ const ADR_TEMPLATE = '# Architecture decisions\n\n## Context\n\n## Decision\n\n#
 /** The most bytes a decision record takes. */
 const ADR_MAX_BYTES = 8000;
 
+/** Since what the changes are read: HEAD for the uncommitted work, the ref for the commits since it or the base. */
+function sinceArgs(against: string, ref: string): Record<string, unknown> {
+  if (against === 'uncommitted') return { since: 'HEAD' };
+  if (!ref) return {};
+  if (against === 'since') return { since: ref };
+  return against === 'branch' ? { base_branch: ref } : {};
+}
+
 /**
  * detect_changes' arguments, as the desktop sends them: uncommitted work against HEAD, a branch against its base (CBM
  * picks it when none is given), or the commits since a ref; each changed symbol's callers two steps out.
  */
-function impactArgs({ against, ref = '', scope = 'impact', depth = 2 }: ImpactAsked): Record<string, unknown> {
-  const args: Record<string, unknown> = { scope, direction: 'inbound', depth: Math.max(1, Math.min(8, depth)), via: true, limit: 100, changed_limit: 100 };
-  const r = ref.trim();
-  if (against === 'uncommitted') args.since = 'HEAD';
-  else if (against === 'since' && r) args.since = r;
-  else if (against === 'branch' && r) args.base_branch = r;
+function impactArgs({ against, ref = '', scope = 'impact', depth = 2, fixpoint, cursor }: ImpactAsked): Record<string, unknown> {
+  const steps = Math.max(1, Math.min(8, depth));
+  const end = fixpoint ? { fixpoint: true } : {};
+  const args: Record<string, unknown> = { scope, direction: 'inbound', depth: steps, via: true, limit: 100, changed_limit: 100, ...end, ...sinceArgs(against, ref.trim()) };
+  if (cursor) args.impact_cursor = cursor;
   return args;
 }
 

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { createPreview } from '@axiboard/shared/create-preview';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { MONO } from '@/components/form';
 import { Section } from '@/components/project/Section';
-import { createPreview } from '@/projects/create-preview';
 import type { NewFolder } from '@/projects/new-project';
 import { colors, spacing } from '@/theme';
 

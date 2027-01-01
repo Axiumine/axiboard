@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Plan and Todos tabs of a project.
-import type { ProjectPlan } from '@axiboard/shared/remote/dto';
+import type { Phase, ProjectPlan } from '@axiboard/shared/remote/dto';
 import { useState, type ReactNode } from 'react';
-import type { KeyBinding, ViewProps } from '../../ui/contract';
-import { useKeys } from '../../ui/hooks';
+import type { KeyBinding, ViewProps, ViewTarget } from '../../ui/contract';
+import { useKeys, useShell } from '../../ui/hooks';
+import { Bar } from '../../ui/bar';
 import { List, Message, State } from '../../ui/kit';
+import { preference, usePreference } from '../../ui/preferences';
+import { projectOf } from '../../ui/target';
+import { useFollowOnce } from '../../ui/use-follow-once';
+import { Banners, useBannerKeys, useSaid } from './banners';
+import { useFactoryRows } from './factory';
+import { usePlanSessions } from './links';
 import { emptyText, hiddenCount, listRow, partTitle, phaseKey, planRows, rowKey, type PlanChoices, type PlanPart, type PlanRow } from './model';
 import { usePlan, type PlanActions } from './use-plan';
-import { projectOf } from '../../ui/target';
 
 interface Cursor {
   readonly row: PlanRow | undefined;
@@ -47,10 +53,20 @@ function viewKeys(part: PlanPart, cursor: Cursor, actions: PlanActions): KeyBind
   return row ? [...rowKeys(row, actions), ...keys] : keys;
 }
 
+/** The archived phases are listed until the user hides them, one choice for every project, as on the desktop. */
+const SHOWS_ARCHIVED = preference<boolean>('planShowArchived', true, (stored) => (typeof stored === 'boolean' ? stored : undefined));
+
+/** The done todos show on request, the archived phases as chosen. */
+function useShowDone(part: PlanPart): [boolean, (shown: boolean) => void] {
+  const [archived, setArchived] = usePreference(SHOWS_ARCHIVED);
+  const [done, setDone] = useState(false);
+  return part === 'plan' ? [archived, setArchived] : [done, setDone];
+}
+
 /** What the user chose to see, and where the cursor is. */
-function useCursorRow(data: ProjectPlan | undefined, part: PlanPart): { cursor: Cursor; rows: PlanRow[]; select: (row: PlanRow) => void } {
+function useCursorRow(data: ProjectPlan | undefined, part: PlanPart) {
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(new Map());
-  const [showDone, setShowDone] = useState(false);
+  const [showDone, setShowDone] = useShowDone(part);
   const [selected, setSelected] = useState<string | null>(null);
   const choices = { toggled, showDone };
   const rows = data ? planRows(data, part, choices) : [];
@@ -58,20 +74,62 @@ function useCursorRow(data: ProjectPlan | undefined, part: PlanPart): { cursor: 
     if (row.kind === 'phase') setToggled(new Map(toggled).set(phaseKey(row.phase), !row.open));
   };
   const row = rows.find((one) => rowKey(one) === selected) ?? rows[0];
-  return { cursor: { row, choices, toggle, toggleDone: () => setShowDone(!showDone) }, rows, select: (one) => setSelected(rowKey(one)) };
+  const cursor: Cursor = { row, choices, toggle, toggleDone: () => setShowDone(!showDone) };
+  /** Opens a phase and puts the cursor on it; one of the archive shows the archive too, as on the desktop. */
+  const show = (phase: Phase): void => {
+    if (phase.archivedAt) setShowDone(true);
+    setToggled((was) => new Map(was).set(phaseKey(phase), true));
+    setSelected(`phase:${phaseKey(phase)}`);
+  };
+  return { cursor, rows, selected, select: (one: PlanRow) => setSelected(rowKey(one)), show };
+}
+
+/** Asked for a phase, as by the Overview: it is opened and selected, once the plan is read. */
+function useWantedPhase(focusOn: ViewTarget['focusOn'], data: ProjectPlan | undefined, show: (phase: Phase) => void): void {
+  const { dialogs } = useShell();
+  useFollowOnce(focusOn, data ? focusOn?.['phase'] : undefined, (wanted) => {
+    const found = data?.plan.phases.find((phase) => phase.id === wanted);
+    if (found) show(found);
+    else dialogs.notice('This phase is no longer in the plan.', 'error');
+  });
+}
+
+function PlanHead({ data, part }: Readonly<{ data: ProjectPlan; part: PlanPart }>): ReactNode {
+  const hidden = hiddenCount(data, part);
+  const { done, total } = data.plan;
+  return (
+    <>
+      <Message text={partTitle(data, part) + (hidden ? ` · ${hidden} in the archive` : '')} />
+      {part === 'plan' && total ? (
+        <box paddingLeft={1} flexShrink={0}>
+          <Bar share={done / total} width={24} text={`${Math.round((done / total) * 100)}%`} />
+        </box>
+      ) : null}
+    </>
+  );
 }
 
 function PlanList({ target, focused, part }: Readonly<ViewProps & { part: PlanPart }>): ReactNode {
-  const { plan, actions } = usePlan(projectOf(target), part);
-  const { cursor, rows, select } = useCursorRow(plan.data, part);
-  useKeys(focused, viewKeys(part, cursor, actions));
+  const projectId = projectOf(target);
+  const { plan, actions, apply } = usePlan(projectId, part);
+  const { cursor, rows, selected, select, show } = useCursorRow(plan.data, part);
+  const said = useSaid(projectId, part);
+  const sessions = usePlanSessions(plan.data, part, said.writers.length > 0);
+  const factory = useFactoryRows(projectId);
+  useWantedPhase(target.focusOn, plan.data, show);
+  const banners = useBannerKeys({ projectId, part, data: plan.data, apply, reload: plan.reload });
+  const opened = cursor.row && sessions.linkedTo(cursor.row).length ? cursor.row : null;
+  const linked: KeyBinding[] = opened ? [{ key: 'o', label: 'sessions', run: () => sessions.open(opened) }] : [];
+  useKeys(focused, [...viewKeys(part, cursor, actions), ...factory.keysOf(cursor.row), ...linked, ...banners]);
+  const rowOf = (row: PlanRow) => listRow(row, { factory: factory.factOf(row), sessions: sessions.linkedTo(row).length });
   return (
     <State of={plan}>
       {(data) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-          <Message text={partTitle(data, part) + (hiddenCount(data, part) ? ` · ${hiddenCount(data, part)} in the archive` : '')} />
+          <PlanHead data={data} part={part} />
+          <Banners data={data} said={said} known={sessions.known} />
           {data.error ? <Message text={data.error} tone="danger" /> : null}
-          <List items={rows} keyOf={rowKey} row={listRow} focused={focused} onSelect={select} {...(part === 'plan' ? { onOpen: cursor.toggle } : {})} empty={emptyText(data, part)} />
+          <List items={rows} keyOf={rowKey} row={rowOf} focused={focused} selected={selected} onSelect={select} {...(part === 'plan' ? { onOpen: cursor.toggle } : {})} empty={emptyText(data, part)} />
         </box>
       )}
     </State>

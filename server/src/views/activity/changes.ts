@@ -3,6 +3,7 @@
 // What the Activity view changes: the review of the sessions, the updates of memory.md, and what the project keeps.
 import { INDEX_OFF_CONFIRM, REVIEW_CONFIRM, needsConfirm, settingRows } from '@axiboard/shared/activity-rows';
 import { SAME_AS_COPIES, restoreMemoryText } from '@axiboard/shared/activity-text';
+import type { ActivityUse } from '@axiboard/shared/activity-types';
 import { accepted } from '../../ui/attempt';
 import type { Shell } from '../../ui/hooks';
 import { VIEW_IDS } from '../links';
@@ -43,7 +44,11 @@ export async function changeSetting({ link, dialogs }: Asked, projectId: string)
   const choices = rows.map(({ use, label, hint, on, disabled }) => ({ id: use, title: `${on && !disabled ? '[x]' : '[ ]'} ${label}`, detail: hint, disabled }));
   const picked = await dialogs.pick({ title: 'What the project keeps of its activity', choices });
   const row = rows.find(({ use }) => use === picked);
-  if (!row) return;
+  if (row) await toggleSetting({ link, dialogs }, projectId, row);
+}
+
+/** Turns one switch the other way, at once; turning the index off asks first, as it deletes what is kept. */
+export async function toggleSetting({ link, dialogs }: Pick<Asked, 'link' | 'dialogs'>, projectId: string, row: { readonly use: ActivityUse; readonly on: boolean }): Promise<void> {
   const on = !row.on;
   if (needsConfirm(row.use, on) && !(await dialogs.confirm({ title: INDEX_OFF_CONFIRM.title, text: INDEX_OFF_CONFIRM.message, yes: INDEX_OFF_CONFIRM.confirm, danger: true }))) return;
   accepted(await link.request('save-activity-setting', projectId, row.use, on));

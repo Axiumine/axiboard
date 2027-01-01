@@ -16,7 +16,7 @@ import type { KnowledgeSymbol } from '../../../../shared/src/knowledge-model';
 import { textIfAny } from '../../../common/unknown-values';
 
 /** The kinds of symbol the Search view filters by (legacy KN_LABELS). */
-export const KN_LABELS = ['', 'Function', 'Method', 'Class', 'Interface', 'Type', 'Struct', 'Enum', 'Route', 'Variable', 'Constant', 'Module', 'File'];
+export { SYMBOL_KINDS as KN_LABELS } from '../../../../shared/src/knowledge-ask';
 
 /** An error answer as the text the legacy views wrote (escapeHtml of whatever it was). */
 export function knErrorText(error: unknown): string {

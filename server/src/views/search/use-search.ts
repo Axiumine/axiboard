@@ -4,9 +4,11 @@
 import { useState } from 'react';
 import { dismissFile, dismissMatch, EMPTY_SEARCH, NO_DISMISSED, resultRows, searchOpts, summaryText, visibleFiles, type Dismissed, type ResultRow, type SearchFile, type SearchForm } from '@axiboard/shared/file-search';
 import type { SearchResult } from '@axiboard/shared/remote/dto-files';
+import type { Link } from '../../link/link';
 import { useLoaded } from '../../ui/hooks';
 import { createKept } from '../files/kept';
 import { act } from '../../ui/kit';
+import { searchIgnored } from './asked';
 import { useDebounced } from './use-debounced';
 
 const PAUSE_MS = 350;
@@ -41,18 +43,22 @@ function useOfResults<T>(key: string, empty: T): [T, (next: (was: T) => T) => vo
 
 const NONE: ReadonlySet<string> = new Set();
 
+type Options = NonNullable<ReturnType<typeof searchOpts>>;
+
+const filesMatching = (link: Link, root: string, options: Options): Promise<SearchResult> => (options.includeIgnored ? searchIgnored(link, root, options) : act(link, 'search-project-files', root, options));
+
 const useKeptForm = createKept<SearchForm>();
 const useKeptRow = createKept<string | null>();
 
-export function useSearch(root: string, first: string): Search {
-  const key = [root, first].join('\n');
-  const [form, setForm] = useKeptForm(key, () => ({ ...EMPTY_SEARCH, query: first }));
+export function useSearch(root: string, first: Partial<SearchForm>): Search {
+  const key = [root, JSON.stringify(first)].join('\n');
+  const [form, setForm] = useKeptForm(key, () => ({ ...EMPTY_SEARCH, ...first }));
   const [selected, keep] = useKeptRow(key, () => null);
   const select = (row: string): void => keep(() => row);
   const later = useDebounced(form, PAUSE_MS);
   const options = searchOpts(later);
   const settled = JSON.stringify(options);
-  const found = useLoaded(`${root}\n${settled}`, async (link): Promise<SearchResult | null> => (options ? act(link, 'search-project-files', root, options) : null));
+  const found = useLoaded(`${root}\n${settled}`, async (link): Promise<SearchResult | null> => (options ? filesMatching(link, root, options) : null));
   const [dismissed, dismissedTo] = useOfResults<Dismissed>(settled, NO_DISMISSED);
   const [folded, foldedTo] = useOfResults<ReadonlySet<string>>(settled, NONE);
   const files = visibleFiles(found.data?.files ?? [], dismissed);

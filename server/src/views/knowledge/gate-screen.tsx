@@ -3,6 +3,7 @@
 // What shows in place of a view of the graph while something is missing: the program, a folder, its graph.
 import type { ReactNode } from 'react';
 import { useKeys, useShell } from '../../ui/hooks';
+import { plainText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
 import { indexAll, indexFolder } from './actions';
 import type { Gate } from './gate';
@@ -14,7 +15,7 @@ import { useRun } from './use-actions';
 type GateProps = Omit<TabProps, 'folder' | 'pick'>;
 
 function Said({ lines, tone }: Readonly<{ lines: readonly string[]; tone?: 'danger' }>): ReactNode {
-  return lines.flatMap((text) => wrap(text)).map((line, i) => <Message key={i} text={line} {...(tone ? { tone } : {})} />);
+  return lines.flatMap((text) => wrap(plainText(text))).map((line, i) => <Message key={i} text={line} {...(tone ? { tone } : {})} />);
 }
 
 function Trouble({ gate, focused }: Readonly<{ gate: Extract<Gate, { kind: 'program' }>; focused: boolean }>): ReactNode {

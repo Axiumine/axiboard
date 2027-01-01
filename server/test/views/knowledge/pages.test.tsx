@@ -31,6 +31,31 @@ test('a name of more than one symbol asks which', async () => {
   await screen.destroy();
 });
 
+test('from a symbol: its trace, its file at its line, and the other symbols of the file', async () => {
+  const outline = { cols: ['qn', 'label', 'lines'], rows: [['a.save', 'Function', 9]], total: 1 };
+  const screen = await show('knowledge.symbol', { ...target, folder: '/work/demo' }, { 'knowledge-query': tools({ get_code_snippet: SNIPPET, get_file_outline: outline }) });
+  assert.match(await screen.frame(), /Outline of the file · 1/);
+  await screen.press('t');
+  assert.deepEqual(screen.place(), { viewId: 'knowledge.graph', target: { projectId: 'p1', folder: '/work/demo', focusOn: { tab: 'trace', name: 'a.load', label: 'load' } } });
+  await screen.press('o');
+  assert.deepEqual(screen.place(), { viewId: 'files.editor', target: { projectId: 'p1', folder: '/work/demo', focusOn: { path: 'src/a.ts', line: '3' } } });
+  await select(screen, 'Function save');
+  await screen.press('return');
+  assert.equal(screen.place().target.focusOn?.name, 'a.save');
+  await screen.destroy();
+});
+
+test('a symbol with no name and no file offers neither its trace nor its file', async () => {
+  const screen = await show('knowledge.symbol', target, graph({ caller_names: [] }));
+  await screen.press('t', 'o');
+  assert.equal(
+    screen.hints().some((hint) => hint.label === 'trace' || hint.label === 'open in Files'),
+    false,
+  );
+  assert.equal(screen.place().viewId, 'knowledge.symbol');
+  await screen.destroy();
+});
+
 test('a symbol with nothing but its answer still shows', async () => {
   const screen = await show('knowledge.symbol', target, graph({ caller_names: [] }));
   assert.match(await screen.frame(), /Called by 0/);

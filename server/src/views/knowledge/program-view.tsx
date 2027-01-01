@@ -5,8 +5,9 @@ import type { ReactNode } from 'react';
 import type { KnowledgeBinary, KnowledgeConfig } from '@axiboard/shared/remote/dto-review';
 import type { ViewProps } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
+import { plainText } from '../../ui/plain-text';
 import { Message, State } from '../../ui/state';
-import { CONFIG_NOTE, configRows, programActions, programLines, readBinary, readConfig } from './program';
+import { CONFIG_NOTE, configRows, lensRows, programActions, programLines, readBinary, readConfig } from './program';
 import type { ConfigRow } from './program';
 import { editSetting, PROGRAM_JOBS } from './program-actions';
 import { textRows } from './rows';
@@ -14,12 +15,13 @@ import type { Row, Section } from './rows';
 import { SectionList, useSectionCursor } from './section-list';
 import { useRun } from './use-actions';
 
-function sectionsOf(bin: KnowledgeBinary, settings: ConfigRow[]): Section[] {
+function sectionsOf(bin: KnowledgeBinary, settings: ConfigRow[], lens: ConfigRow[]): Section[] {
   const sections: Section[] = [
     { id: 'program', title: 'codebase-memory-mcp', rows: textRows(programLines(bin), 'line') },
     { id: 'actions', title: 'Actions', rows: programActions(bin) },
   ];
   if (settings.length) sections.push({ id: 'config', title: 'Settings', note: CONFIG_NOTE, rows: settings });
+  if (lens.length) sections.push({ id: 'lens', title: 'Lens', rows: lens });
   return sections;
 }
 
@@ -27,7 +29,8 @@ function Page({ bin, config, focused, reload }: Readonly<{ bin: KnowledgeBinary;
   const page = useShell();
   const run = useRun();
   const settings = config ? configRows(config) : [];
-  const cursor = useSectionCursor(sectionsOf(bin, settings));
+  const lens = config ? lensRows(config) : [];
+  const cursor = useSectionCursor(sectionsOf(bin, settings, lens));
   const then = (job: () => Promise<void>): void =>
     run(async () => {
       await job();
@@ -36,8 +39,8 @@ function Page({ bin, config, focused, reload }: Readonly<{ bin: KnowledgeBinary;
   const open = (row: Row, sectionId: string): void => {
     const action = programActions(bin).find((one) => one.id === row.id);
     if (sectionId === 'actions' && action) then(() => PROGRAM_JOBS[action.id](page));
-    const setting = settings.find((one) => one.id === row.id);
-    if (sectionId === 'config' && config && setting) then(() => editSetting(page, config, setting));
+    const setting = [...settings, ...lens].find((one) => one.id === row.id);
+    if ((sectionId === 'config' || sectionId === 'lens') && config && setting) then(() => editSetting(page, config, setting));
   };
   return <SectionList cursor={cursor} focused={focused} onOpen={open} />;
 }
@@ -52,7 +55,7 @@ export function ProgramView({ focused }: ViewProps): ReactNode {
   };
   return (
     <>
-      {config.error ? <Message text={config.error} tone="danger" /> : null}
+      {config.error ? <Message text={plainText(config.error)} tone="danger" /> : null}
       <State of={bin}>{(data) => <Page bin={data} config={config.data ?? null} focused={focused} reload={reload} />}</State>
     </>
   );

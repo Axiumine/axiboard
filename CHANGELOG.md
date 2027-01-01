@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Axiboard Server's **Node Knowledge** does what the desktop's does: the whole architecture and its call cycles, search filters and **More**, a symbol's outline, trace and file, a trace graph opened step by step, runtime trace import, the options of **Impact**, saved queries, file checks, and the Lens's address to open from another computer. Its Files search can include the files Git ignores.
+- Axiboard Server's projects have the desktop's header and **Settings** tab and only the tabs that fit them, open on their Overview and then on the tab you left, show their picture where the terminal draws pictures, and mark the tasks that run in them.
+- Axiboard Server's **New project** is one form beside what Create will make, with a branch of its own for each worktree, the repositories inside a folder one by one, and an icon.
+- Axiboard Server snoozes a project until a time you write, lists under **Preload** the sessions to restart, deletes old data from a day of your choice with the history downloaded first, adds a file of any size to a project, and copies the web address of a folder's repository.
+- Axiboard Server's **Plan** and **Todos** show which sessions worked on an entry and open them, mark an entry for the factory or build it, show the progress of the plan, and undo a delete.
+- Axiboard Server says when a plan could not be moved out of its files yet and tries again, names a session that still writes those files, and opens the backup folder.
+- Axiboard Server's **Plans** has the desktop's groups, filters and sort, searches the texts, edits a plan file, and follows a plan that a session is writing.
+- Axiboard Server saves a project's note as you write it and follows changes made elsewhere; the project menu marks a note that has text.
+- Axiboard Server's **Overview** places its widgets as you composed them on a wide screen, opens the file, note, phase or function a line names, and shows a web address to open or copy.
 - Axiboard Server tells you when a session needs you or finishes: a notification of your terminal where it can show one, its bell, and the number of sessions that wait in the window's title, as **Settings › Notifications** says.
 - Axiboard Server shows several sessions side by side: split right or down (`ctrl+]` then `v` or `s`), move between the panes, drag their borders, show one alone, and find the split again after a restart.
 - Axiboard Server has the Session Overview (`ctrl+]` then `g`) and a project's Cards: every open session as a card with its live terminal, closed ones when asked, with filters, groups, pages, search, maximize and sessions docked beside them.

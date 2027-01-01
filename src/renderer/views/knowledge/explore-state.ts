@@ -4,6 +4,7 @@
 // project-knowledge-explore.js: knSearchState, knTraceState, knRunSearch, knRunTrace, knExpandNode,
 // knLoadSymbol, knOpenSymbolPanel, knOpenTrace). No React in it: the views draw this data.
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
+import { codePage, codeSearchArgs, isOneStep, nothingToSearch, symbolPage, symbolSearchArgs, traceArgs, traceRoot } from '../../../../shared/src/knowledge-ask';
 import type { Ambiguity, CodeResults, KnowledgeSymbol, Outline, SearchResults, Snippet, TraceSides, TraceTree } from '../../../../shared/src/knowledge-model';
 import { maybe } from '../../../common/maybe';
 import { pageDeps } from './page-deps';
@@ -49,27 +50,18 @@ export function knSearch(s: ReturnType<typeof knState>, folder: string): SearchV
 type Json = Record<string, unknown>;
 
 export async function knRunSearch(project: KnProject, folder: string, d: SearchView, { more = false }: { more?: boolean } = {}): Promise<void> {
-  const query = d.query.trim();
-  if (!query && !d.namePattern.trim() && !d.filePattern.trim()) {
+  if (nothingToSearch(d)) {
     d.results = null;
     return;
   }
   d.loading = true;
   d.error = null;
-  const ask: SearchAsk = { d, query, more };
-  const { tool, args, page } = d.kind === 'code' ? codeSearch(ask) : symbolSearch(ask);
+  const { tool, args, page } = d.kind === 'code' ? codeSearch(d, more) : symbolSearch(d, more);
   const result = await knCall('knowledgeQuery', project.id, folder, tool, args);
   const failed = maybe(result)?.error;
   if (!failed) d.results = page(result);
   d.loading = false;
   if (failed) d.error = failed;
-}
-
-/** What is searched for: the form's data, the query trimmed, and whether it is the next page that is asked. */
-interface SearchAsk {
-  d: SearchView;
-  query: string;
-  more: boolean;
 }
 
 /** The call a search makes, and the page its answer gives: added to the one shown, when it is the next. */
@@ -79,39 +71,14 @@ interface SearchStep {
   page: (result: unknown) => SearchPage;
 }
 
-function codeSearch({ d, query, more }: SearchAsk): SearchStep {
-  const prev = d.results?.kind === 'code' ? d.results : null;
-  const offset = more && prev ? prev.nextOffset || 0 : 0;
-  const args: Json = { pattern: query, limit: 20, result_offset: offset, context: 0 };
-  if (d.regex) args.regex = true;
-  if (d.filePattern.trim()) args.file_pattern = d.filePattern.trim();
-  const page = (result: unknown): SearchPage => {
-    const next = KnowledgeModel.codeResults(result);
-    return more && prev ? { ...next, kind: 'code', items: prev.items.concat(next.items), raw: prev.raw.concat(next.raw) } : { ...next, kind: 'code' };
-  };
-  return { tool: 'search_code', args, page };
+function codeSearch(d: SearchView, more: boolean): SearchStep {
+  const prev = more && d.results?.kind === 'code' ? d.results : null;
+  return { tool: 'search_code', args: codeSearchArgs(d, prev), page: (result) => codePage(prev, result) };
 }
 
-/** The filters of search_graph that the form holds. */
-function symbolFilters(d: SearchView, query: string): Json {
-  const args: Json = {};
-  if (query) args.query = query;
-  if (d.label) args.label = d.label;
-  if (d.namePattern.trim()) args.name_pattern = d.namePattern.trim();
-  if (d.filePattern.trim()) args.file_pattern = d.filePattern.trim();
-  return args;
-}
-
-function symbolSearch({ d, query, more }: SearchAsk): SearchStep {
-  const prev = d.results?.kind === 'symbols' ? d.results : null;
-  const offset = more && prev ? prev.nextOffset || 0 : 0;
-  const args: Json = { limit: 30, offset, ...symbolFilters(d, query) };
-  if (d.meaning && query && !more) args.semantic_query = [query];
-  const page = (result: unknown): SearchPage => {
-    const next = KnowledgeModel.searchResults(result);
-    return more && prev ? { ...next, kind: 'symbols', items: prev.items.concat(next.items), semantic: prev.semantic } : { ...next, kind: 'symbols' };
-  };
-  return { tool: 'search_graph', args, page };
+function symbolSearch(d: SearchView, more: boolean): SearchStep {
+  const prev = more && d.results?.kind === 'symbols' ? d.results : null;
+  return { tool: 'search_graph', args: symbolSearchArgs(d, prev), page: (result) => symbolPage(prev, result) };
 }
 
 // --- The symbol panel ---
@@ -201,10 +168,7 @@ export function knOpenTrace(project: KnProject, folder: string, qn: string, name
 }
 
 export function knTraceArgs(d: Pick<TraceView, 'mode' | 'tests'>, name: string, depth: number, direction: string): Json {
-  const args: Json = { function_name: name, direction, depth, limit: 200, risk_labels: true };
-  if (d.mode && d.mode !== 'calls') args.mode = d.mode;
-  if (d.tests) args.include_tests = true;
-  return args;
+  return traceArgs(name, { mode: d.mode, tests: d.tests, depth, direction });
 }
 
 export async function knRunTrace(project: KnProject, folder: string, d: TraceView): Promise<void> {
@@ -230,16 +194,7 @@ export async function knRunTrace(project: KnProject, folder: string, d: TraceVie
   const sides = KnowledgeModel.traceSides(r);
   d.raw = sides.callers.length || sides.callees.length ? null : r;
   d.list = sides;
-  if (d.show === 'graph') d.tree = firstStep(sides, d.label, name);
-}
-
-/** Whether a symbol of a trace is one call away from where it starts. */
-const isOneStep = (n: KnowledgeSymbol): boolean => (n.hop || 1) === 1;
-
-/** The graph as a trace opens it: the function asked for, with its callers and callees one call away. */
-function firstStep(sides: TraceSides, label: string | null | undefined, name: string): TraceTree {
-  const root = sides.root || name;
-  return { qn: root, name: label || KnowledgeModel.shortName(root), callers: sides.callers.filter(isOneStep), callees: sides.callees.filter(isOneStep) };
+  if (d.show === 'graph') d.tree = traceRoot(sides, d.label, name);
 }
 
 /** The node of the graph the layout names (KnowledgeModel.traceLayout's). */

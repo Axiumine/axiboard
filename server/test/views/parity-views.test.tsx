@@ -1,26 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The orders of pinned and starred, restart, the brief, the plan files and the folders of a new project.
-import { at, viewIn } from './support/pick';
+// The orders of pinned and starred, restart and the brief.
+import { viewIn } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Plan } from '@axiboard/shared/plans-list-model';
 import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { defaults } from '@axiboard/shared/session-view-model';
-import { VIEWS as PLAN } from '../../src/views/plan/index';
 import { VIEWS as SESSIONS } from '../../src/views/sessions/index';
 import type { ViewDefinition } from '../../src/ui/contract';
-import { planListRow, planRows } from '../../src/views/plan/plans-model';
-import { planPath } from '../../src/views/plan/use-plans';
 import { movedPinned, sessionList, type ListFacts } from '../../src/views/sessions/list-model';
-import { askFolders } from '../../src/views/sessions/new-folders';
 import { movedStarred, type ProjectRowItem } from '../../src/views/sessions/projects-model';
 import { restart } from '../../src/views/sessions/restart';
 import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 import { fakeDeps } from './support/fakes';
 
-const view = (id: string): ViewDefinition => viewIn([...PLAN, ...SESSIONS], id);
+const view = (id: string): ViewDefinition => viewIn(SESSIONS, id);
 const session = (id: string, extra: Partial<Session> = {}): Session => ({ sessionId: id, projectPath: '/w', name: id, projectId: 'p1', modified: '2026-12-20T10:00:00Z', ...extra });
 const pinned = [session('a', { starred: 1, pinRank: 1 }), session('b', { starred: 1, pinRank: 0 }), session('c')];
 const facts: ListFacts = { projects: [], live: {}, notices: { ready: new Set(), attention: new Set() }, reviewing: new Set(), launches: new Map(), later: {}, pullRequests: {} };
@@ -111,73 +106,4 @@ test('the brief of a project is read and saved', async () => {
   const gone = await renderView(view('sessions.brief'), {}, createFakeLink({ ...store, 'get-project-tree': { projects: [] }, 'get-projects': [] }));
   assert.match(await gone.frame(), /Loading/);
   await gone.destroy();
-});
-
-const plans: Plan[] = [
-  { filename: 'a.md', title: 'Ship it', modified: new Date().toISOString(), projectId: 'p1', projectName: 'Web', projectPath: '/r/p1' },
-  { filename: 'b.md', title: '', modified: new Date().toISOString(), dir: '/other/plans' },
-];
-
-test('plan files are grouped, read and adopted', async () => {
-  assert.equal(planPath(at(plans, 0)), '~/.claude/plans/a.md');
-  assert.equal(planPath(at(plans, 1)), '/other/plans/b.md');
-  const rows = planRows(plans);
-  assert.ok(rows.some((row) => row.kind === 'group'));
-  assert.equal(
-    planListRow(
-      at(
-        rows.filter((row) => row.kind === 'plan' && !row.plan.title),
-        0,
-      ),
-    ).title,
-    'b.md',
-  );
-  const link = createFakeLink({ 'get-plans': plans, 'locate-file': { root: '/h', relativePath: '.claude/plans/a.md', type: 'file' }, 'read-project-file': { ok: true, content: '# Plan text' }, 'get-project-tree': { projects: [project('p1')] }, 'adopt-plan': { ok: true, phases: 1 } });
-  const screen = await renderView(view('plan.plans'), {}, link, { width: 100, height: 30 });
-  await screen.press('down', 'return');
-  assert.match(await screen.frame(), /Plan text/);
-  await screen.press('escape', 'down', 'a', 'escape');
-  assert.equal(link.callsOf('adopt-plan').length, 0);
-  await screen.press('a', 'return');
-  assert.equal(link.callsOf('adopt-plan')[0]?.[0], 'p1');
-  assert.equal(screen.place().viewId, 'plan.plan');
-  assert.match(await screen.frame(), /1 phase added/);
-  link.answer('adopt-plan', { ok: true });
-  await screen.press('a', 'return');
-  assert.match(await screen.frame(), /0 phases added/);
-  await screen.destroy();
-  const none = await renderView(view('plan.plans'), {}, createFakeLink({ 'get-plans': [] }, { missing: ['adopt-plan'] }));
-  assert.match(await none.frame(), /No plans yet/);
-  await none.destroy();
-});
-
-test('the folders of a new project: plain ones in place, repositories asked, with env files and what is inside', async () => {
-  const answers = {
-    'list-folders': { path: '/code', parent: null, folders: [] },
-    'get-folder-git-status': (path: string) => ({ git: path !== '/code/plain', branch: path === '/code' ? 'main' : null }),
-    'list-folder-env-files': { files: ['.env', '.env.local'], defaults: ['.env'] },
-    'find-folder-repositories': {
-      repos: [
-        { path: '/code', rel: '.' },
-        { path: '/code/plain', rel: 'plain' },
-      ],
-      limited: true,
-    },
-  };
-  const deps = fakeDeps(answers, ['add', 'here', 'worktree', '.env.local', '.env', 'done', true, 'done']);
-  assert.deepEqual(await askFolders(deps), [
-    { path: '/code', mode: 'worktree', copyEnv: ['.env.local'] },
-    { path: '/code/plain', mode: 'in-place' },
-  ]);
-  for (const script of [
-    ['add', 'here', null, null],
-    ['add', 'here', 'worktree', null, null],
-  ])
-    assert.equal(await askFolders(fakeDeps(answers, script)), null);
-  const inPlace = fakeDeps(answers, ['add', 'here', 'in-place', false, 'done']);
-  assert.deepEqual(await askFolders(inPlace), [{ path: '/code', mode: 'in-place' }]);
-  const failing = fakeDeps({ 'list-folders': { path: '/code', parent: null, folders: [] }, 'get-folder-git-status': () => Promise.reject(new Error('x')), 'find-folder-repositories': () => Promise.reject(new Error('x')) }, ['add', 'here', 'done']);
-  assert.deepEqual(await askFolders(failing), [{ path: '/code', mode: 'in-place' }]);
-  const bare = fakeDeps({ 'list-folders': { path: '/code', parent: null, folders: [] } }, ['add', 'here', 'worktree', 'done'], { missing: ['get-folder-git-status', 'list-folder-env-files', 'find-folder-repositories'] });
-  assert.deepEqual(await askFolders(bare), [{ path: '/code', mode: 'worktree', copyEnv: [] }]);
 });

@@ -25,7 +25,7 @@ const TABS: Readonly<Record<string, { viewId: string; title: string }>> = {
   todos: { viewId: 'plan.todos', title: 'Todos' },
   files: { viewId: 'files.tree', title: 'Files' },
   git: { viewId: 'git.changes', title: 'Git' },
-  settings: { viewId: 'settings.folder', title: 'Settings' },
+  settings: { viewId: 'projects.settings', title: 'Settings' },
 };
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');

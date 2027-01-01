@@ -6,6 +6,8 @@ import { memo, useState } from 'react';
 import type { SubmitEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { Impact, TestImpact } from '../../../../shared/src/knowledge-model';
+import { IMPACT_FROM, IMPACT_SCOPES, impactAfter } from '../../../../shared/src/knowledge-ask';
+import { impactArgs } from '../../../../shared/src/knowledge-view';
 import { maybe } from '../../../common/maybe';
 import { AskAgentButton, knAskAgent } from './agents';
 import { KnIcon } from './components';
@@ -37,25 +39,13 @@ export function knImpact(s: Parameters<typeof knImpactState>[0], folder: string)
 }
 
 export function knImpactArgs(d: Pick<ImpactView, 'scope' | 'depth' | 'fixpoint' | 'against' | 'ref'>, cursor?: string | null): Record<string, unknown> {
-  const args: Record<string, unknown> = { scope: d.scope, direction: 'inbound', depth: Math.max(1, Math.min(8, d.depth || 2)), via: true, limit: 100, changed_limit: 100 };
-  if (d.fixpoint) args.fixpoint = true;
-  if (d.against === 'uncommitted') args.since = 'HEAD';
-  else if (d.against === 'since' && d.ref.trim()) args.since = d.ref.trim();
-  else if (d.against === 'branch' && d.ref.trim()) args.base_branch = d.ref.trim();
-  if (cursor) args.impact_cursor = cursor;
-  return args;
+  return impactArgs({ against: d.against, ref: d.ref, scope: d.scope, depth: d.depth || 2, fixpoint: d.fixpoint, cursor });
 }
 
 const isPage = (r: ImpactResult): r is Impact => !('tests' in r);
 
 /** The page of dependents shown, when what is shown is one. */
 const shownPage = (r: ImpactResult | null): Impact | null => (r && isPage(r) ? r : null);
-
-/** What detect_changes answered, its dependents after those of the page before it, when there is one. */
-function impactAfter(prev: Impact | null, answer: unknown): Impact {
-  const page = KnowledgeModel.impactModel(answer);
-  return prev?.impacted ? { ...page, impacted: prev.impacted.concat(page.impacted) } : page;
-}
 
 export async function knRunImpact(project: KnProject, folder: string, d: ImpactView, { more = false }: { more?: boolean } = {}): Promise<void> {
   d.loading = true;
@@ -197,17 +187,6 @@ export function ImpactResultView({ project, folder, d, run }: Readonly<{ project
   );
 }
 
-const AGAINST: [string, string][] = [
-  ['uncommitted', 'Uncommitted changes'],
-  ['branch', 'This branch against its base'],
-  ['since', 'Since a commit or tag'],
-];
-const SCOPES: [string, string][] = [
-  ['impact', 'Impact'],
-  ['files', 'Files only'],
-  ['tests', 'Tests'],
-];
-
 /** What the form holds, into the data. */
 function readImpactForm(hostRef: KnowledgeViewProps['hostRef'], d: ImpactView): void {
   d.against = knField(hostRef, 'against')?.value ?? d.against;
@@ -232,13 +211,13 @@ function ImpactForm({ init, onSubmit, onAgainst, pickScope, onAsk }: Readonly<Im
   return (
     <form className="kn-search-bar" data-kn-form="" onSubmit={onSubmit}>
       <select className="ws-select" data-kn-field="against" aria-label="Compare with" onChange={onAgainst}>
-        {AGAINST.map(([v, l]) => (
+        {IMPACT_FROM.map(([v, l]) => (
           <KnOpt key={v} value={v} label={l} selected={v === init.against} />
         ))}
       </select>
       {init.against !== 'uncommitted' ? <input type="text" className="ws-input mono kn-search-input" data-kn-field="ref" defaultValue={init.ref} placeholder={refPlaceholder} spellCheck={false} aria-label="Reference" /> : null}
       <div className="kn-seg" role="tablist" aria-label="Show">
-        {SCOPES.map(([v, l]) => (
+        {IMPACT_SCOPES.map(([v, l]) => (
           <button type="button" className={`kn-seg-btn${init.scope === v ? ' active' : ''}`} data-kn-scope={v} key={v} onClick={pickScope(v)}>
             {l}
           </button>

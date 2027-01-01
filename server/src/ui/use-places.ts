@@ -10,6 +10,7 @@ import { renameSession, type NavigationHost, type Place } from './navigation';
 import { layoutsIn } from './pane-layouts';
 import { rekeyPages } from '../views/session-overview/memory';
 import { rekeyOutput } from '../views/terminal/last-output';
+import { fittingTabs, orderedTabs, useTabFacts } from '../views/projects/tabs';
 import { rekeyLaunch } from '../views/terminal/launch-memory';
 import { useStore } from './store';
 import { fits, plainTarget, scopeOf, tabsFor } from './tabs-model';
@@ -41,7 +42,7 @@ function useKept(target: ViewTarget): ViewTarget {
 
 /** The view to open a target on when none is asked. */
 export function viewFor(views: readonly ViewDefinition[], target: ViewTarget, last: string | undefined): string {
-  const tabs = tabsFor(views, '', target);
+  const tabs = orderedTabs(tabsFor(views, '', target));
   const remembered = tabs.find((view) => view.id === last && fits(view.scope, target));
   const own = tabs.find((view) => view.scope === scopeOf(target));
   return (remembered ?? own ?? tabs[0])?.id ?? '';
@@ -51,11 +52,13 @@ export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]
   const { top: place } = useStore(host.places);
   const target = useKept(complete(place.target));
   const view = views.find((one) => one.id === place.viewId);
-  const tabs = tabsFor(views, place.viewId, target);
+  const tabs = fittingTabs(orderedTabs(tabsFor(views, place.viewId, target)), useTabFacts(target.projectId), place.viewId);
+  // The last view of each kind, and of each project by itself: a project opens on its Overview the first time.
   const last = useRef(new Map<string, string>());
+  const lastKey = (scope: string, { projectId = '' }: ViewTarget): string => (scope === 'project' ? `project:${projectId}` : scope);
   // Only a view of what the target is: a project's tab opened from a session keeps the session in its target, and a
-  // session chosen later must not lead back to that tab.
-  if (view && view.scope === scopeOf(target)) last.current.set(view.scope, view.id);
+  // session chosen later must not lead back to that tab. A form or a note is no tab to come back to.
+  if (view && !view.hidden && view.scope === scopeOf(target)) last.current.set(lastKey(view.scope, target), view.id);
   const goTab = (id: string | undefined): void => {
     if (id) host.jump(id, plainTarget(target));
   };
@@ -65,7 +68,7 @@ export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]
     go: goTab,
     view,
     tabs,
-    open: (viewId, target) => host.jump(viewId ?? viewFor(views, target, last.current.get(scopeOf(target))), target),
+    open: (viewId, target) => host.jump(viewId ?? viewFor(views, target, last.current.get(lastKey(scopeOf(target), target))), target),
     tab: (by) => goTab(tabs[(tabs.findIndex((one) => one.id === place.viewId) + by + tabs.length) % tabs.length]?.id),
     tabAt: (at) => goTab(tabs[at]?.id),
     back: () => host.navigation.close(),

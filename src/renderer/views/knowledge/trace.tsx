@@ -7,6 +7,7 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, SubmitEvent, MouseEvent } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
+import { TRACE_DIRECTIONS } from '../../../../shared/src/knowledge-ask';
 import { present } from '../../../common/present';
 import { maybe } from '../../../common/maybe';
 import { KnIcon } from './components';
@@ -200,12 +201,6 @@ function TraceList({ project, folder, d, list: l }: Readonly<{ project: KnProjec
   );
 }
 
-const DIRECTIONS: [string, string][] = [
-  ['both', 'Both ways'],
-  ['inbound', 'Who calls it'],
-  ['outbound', 'What it calls'],
-];
-
 /** What is followed from the function, as the form and the options hold it, into the data. */
 function readTraceOptions(hostRef: KnowledgeViewProps['hostRef'], d: TraceView): void {
   d.mode = knField(hostRef, 'mode')?.value ?? d.mode;
@@ -338,7 +333,7 @@ function TraceForm({ init, onSubmit }: Readonly<TraceFormProps>) {
         ))}
       </select>
       <select className="ws-select" data-kn-field="direction" aria-label="Direction">
-        {DIRECTIONS.map(([v, l]) => (
+        {TRACE_DIRECTIONS.map(([v, l]) => (
           <KnOpt key={v} value={v} label={l} selected={v === init.direction} />
         ))}
       </select>

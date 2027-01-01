@@ -12,7 +12,7 @@ import type { Desktop, LocalClientParts } from './desktop.cjs';
 import { createLastOutput } from './last-output';
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */
-const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-installers', 'import-installers']);
+const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-installers', 'import-installers', 'knowledge-import-traces-file']);
 
 /** How long terminal output is gathered for the interface: no network is between them, so a key is seen at once. */
 const BATCH_MS = 5;
@@ -20,9 +20,10 @@ const BATCH_MS = 5;
 /**
  * The events only the computer hears that the interface shows: what the app says it is doing; a file an agent's IDE tool
  * or open_in_axiboard opened, shown beside the session's terminal; a session or a project's tab open_in_axiboard asks for;
- * a file on screen that was written to; a session that continues another one.
+ * a file on screen that was written to; a session that continues another one; a session that still writes a plan's old
+ * files; a project's note that was written to.
  */
-const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app', 'file-changed', 'handoffs-changed']);
+const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app', 'file-changed', 'handoffs-changed', 'project-plan-straggler', 'project-note-changed', 'project-tasks-changed', 'claude-accounts-changed']);
 
 /** What a second window does not hear: open_in_axiboard moves the first window alone, as it moves the desktop's main one. */
 const FIRST_WINDOW_ONLY: ReadonlySet<string> = new Set<ComputerEvent>(['open-in-app', 'place-folder-asked']);
@@ -145,9 +146,9 @@ function callHandler({ getHandler, choosing }: LinkParts, method: string, params
   const handler = Object.hasOwn(COMPUTER, method) ? getHandler(method) : null;
   if (!handler) throw new Error(`Not available on this computer: ${method}`);
   if (!ASKS_FOR_A_FILE.has(method)) return answerOf(handler, params);
-  const [file] = params;
+  const [file, ...rest] = params;
   if (typeof file !== 'string' || file === '') throw new Error(`${method} needs a file`);
-  return choosing(file, () => handler.fn({}));
+  return choosing(file, () => handler.fn({}, ...rest));
 }
 
 function rawCalls(parts: LinkParts, client: unknown): RawCalls {

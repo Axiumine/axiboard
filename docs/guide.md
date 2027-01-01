@@ -1849,6 +1849,25 @@ Where it differs from the desktop app:
 - Differences are shown line by line. The two tries stand side by side from 120 columns, else one at a time.
 - An agent is marked by its colour; its icon is not drawn.
 
+### Projects, plan, Overview and knowledge
+
+A project opens on its **Overview**, then on the tab you left. It has the tabs of the desktop app that fit it: no Git tabs with no repository, none of GitHub or GitLab with no repository there, no Activity when it is turned off. A line over every tab has its name, whether it is active, snoozed or done, its folders with their branches, **+ folder**, **Note**, **Tasks**, **Schedules** and **+ New session**: a click on a part opens it, and `⋯` or a right click opens the project's actions, which `.` on the project in the side bar opens too. The tasks and servers that run in a project are counted there, on the side bar and in **Projects**. Its picture is drawn where the terminal draws pictures (Kitty graphics or Sixel, which `tmux` does not pass on by default), else its initials.
+
+- **Settings**, the last tab, has the rows of the desktop's: `enter` changes the row under the cursor, and what it is stands under the list.
+- **New project** is one form beside what **Create** will make (`p` shows the one or the other on a narrow screen). `enter` changes a row, `a` and `n` tick all or none of a list, and `ctrl+s` creates. The path of an icon is written; a folder is added one at a time.
+- **Snooze** has **Pick a time…**, written as year-month-day hour:minute. A project with a session that waits for you stays listed.
+- **Delete old data…** can start from a day you write, and `ctrl+o` downloads the history first. **Remove project…** offers the history too.
+- **Preload** lists the running sessions that still have what `local.sh` set before it changed, and `s` restarts one.
+- A server has no browser: the web address of a folder's repository, or of a merged pull request, is shown as a link your terminal can open, and can be copied.
+
+**Plan** and **Todos**: `o` on a row opens the sessions that worked on it, `u` undoes the deletion you just made, and with the factory on `m` marks a row and `b` builds it after your yes. `shift+b` shows the folder that keeps the old plan files; a plan that is still in its files says so, and `shift+r` tries to move it again. **Plans**, the plan files of Claude, reads one on `enter`, edits it on `e`, adds its steps to a project on `a`, searches with `f` (`tab` turns between texts and titles) and groups, filters and sorts with `v` (`shift+v` takes the filters off).
+
+A project's **Note** saves itself a second after you stop typing, and shows what is written to `note.md` elsewhere. When both changed, it keeps what you typed and `ctrl+s` asks which of the two stays.
+
+The **Overview** places its widgets as they were composed from 108 columns, in two columns from 72, else one under the other. The arrows (or `h`, `j`, `k`, `l`) move, `enter` opens, and `e` edits the layout.
+
+**Node Knowledge** has the desktop's views, changed with left and right: `f` picks the folder and `shift+r` reads it again. The status line shows the keys of each view. The graph of a **Trace** is a tree that opens one step at a time. The **Lens** is a web page, which a terminal cannot draw: its view turns it on after a yes and gives its address, with the `ssh -L` line that brings its port to your computer. `y` on a file in **Files** lists its symbols, and `alt+i` in the search of **Files** reads the files Git ignores too.
+
 ### Access from a phone
 
 1. Press `ctrl+]`, then `space`, type `Phone access` and press `enter`.

@@ -14,6 +14,8 @@ export interface TextFieldProps {
   readonly secret?: boolean | undefined;
   readonly multiline?: boolean | undefined;
   readonly placeholder?: string | undefined;
+  /** For a field of many lines: it takes the height of its place, not only that of its lines. */
+  readonly grow?: boolean | undefined;
   /** For a field of one line: with each new number, what is written is selected, so that typing replaces it. */
   readonly selected?: number | undefined;
 }
@@ -82,7 +84,7 @@ function ManyLines(props: TextFieldProps): ReactNode {
       ref={area}
       initialValue={first.current}
       focused={focused}
-      height={linesShown(value)}
+      {...(props.grow ? {} : { height: linesShown(value) })}
       flexGrow={1}
       placeholder={placeholder ?? ''}
       textColor={theme.text}

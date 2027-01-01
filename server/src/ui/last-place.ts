@@ -28,7 +28,7 @@ function readPlace(stored: unknown): Kept | undefined {
 const LAST = preference<Kept | null>('shell.place', null, readPlace);
 
 /** Forms, which are not a place to come back to. */
-const FORMS: ReadonlySet<string> = new Set(['sessions.new', 'sessions.squad', 'sessions.handoff', 'agents.ask']);
+const FORMS: ReadonlySet<string> = new Set(['sessions.new', 'sessions.squad', 'sessions.handoff', 'agents.ask', 'projects.new']);
 
 const START = 'sessions.start';
 

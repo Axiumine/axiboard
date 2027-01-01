@@ -13,7 +13,6 @@ import { VIEWS as PLAN } from '../../src/views/plan/index';
 import { moveChange, phaseKey } from '../../src/views/plan/model';
 import { VIEWS as SESSIONS } from '../../src/views/sessions/index';
 import { pickFolder } from '../../src/views/sessions/folder-picker';
-import { askFolders } from '../../src/views/sessions/new-folders';
 import { optionFields } from '../../src/views/sessions/options-form';
 import { chooseBranch } from '../../src/views/sessions/project-actions';
 import { toggleDone } from '../../src/views/sessions/project-flows';
@@ -100,25 +99,9 @@ test('a plan in files keeps no id: a line number names a phase, and nothing move
 test('an archived phase is brought back', async () => {
   const link = createFakeLink({ 'get-project-plan': plan([phase({ id: 'p9', archivedAt: '2026-12-01' })]), 'apply-plan-ops': { ok: true } });
   const screen = await renderView(view('plan.plan'), { projectId: 'w' }, link);
-  await screen.press('v', 'r');
+  await screen.press('r');
   assert.deepEqual(link.callsOf('apply-plan-ops'), [['w', [{ op: 'unarchive', id: 'p9' }]]]);
   await screen.destroy();
-});
-
-test('plan files without text, of another account, on an engine that cannot adopt', async () => {
-  const plans = [{ filename: 'b.md', title: 'B', modified: new Date().toISOString(), dir: '/o' }];
-  const answers = { 'get-plans': plans, 'locate-file': { root: '/o', relativePath: 'b.md', type: 'file' }, 'read-project-file': { ok: true }, 'get-project-tree': { projects: [project()] }, 'adopt-plan': { ok: true, phases: 2 } };
-  const link = createFakeLink(answers);
-  const screen = await renderView(view('plan.plans'), {}, link);
-  await screen.press('down', 'a', 'return');
-  assert.deepEqual(link.callsOf('adopt-plan'), [['p1', 'b.md', { dir: '/o' }]]);
-  await screen.press('return', 'escape');
-  await screen.destroy();
-  const old = createFakeLink(answers, { missing: ['adopt-plan'] });
-  const plain = await renderView(view('plan.plans'), {}, old);
-  await plain.press('down', 'a', 'return');
-  assert.equal(old.callsOf('adopt-plan').length, 0);
-  await plain.destroy();
 });
 
 test('a chat with no session named, and a transcript that says little', async () => {
@@ -236,12 +219,4 @@ test('a list on an engine without previews or the choice of messages', async () 
   await screen.press('return');
   assert.deepEqual(link.callsOf('search-session-ids'), [['qqq', ['z']]]);
   await screen.destroy();
-});
-
-test('repositories inside a folder, all of them found', async () => {
-  const deps = fakeDeps({ 'list-folders': { path: '/c', parent: null, folders: [] }, 'get-folder-git-status': { git: false }, 'find-folder-repositories': { repos: [{ path: '/c/a', rel: 'a' }] } }, ['add', 'here', true, 'done']);
-  assert.deepEqual(await askFolders(deps), [
-    { path: '/c', mode: 'in-place' },
-    { path: '/c/a', mode: 'in-place' },
-  ]);
 });

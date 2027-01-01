@@ -56,6 +56,8 @@ export interface SidebarView {
   readonly continued: ReadonlySet<string>;
   /** The scheduled tasks of each folder of no project. */
   readonly schedules: ReadonlyMap<string, number>;
+  /** The tasks and servers that run in each project, by its id. */
+  readonly tasks: ReadonlyMap<string, number>;
   /** "Message Count in Sidebar". */
   readonly messages: boolean;
 }
@@ -73,6 +75,7 @@ export const PLAIN_VIEW: SidebarView = {
   conflicts: {},
   continued: new Set(),
   schedules: new Map(),
+  tasks: new Map(),
   messages: false,
 };
 

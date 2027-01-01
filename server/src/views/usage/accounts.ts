@@ -8,16 +8,16 @@ import { VIEW_IDS } from '../links';
 
 type Asked = Pick<Shell, 'link' | 'dialogs' | 'navigation'>;
 
-/** Asks for the folder and adds it; a folder with other files asks once more. */
-export async function addAccount({ link, dialogs }: Asked): Promise<void> {
+/** Asks for the folder and adds it; a folder with other files asks once more. Answers its account, null when left. */
+export async function addAccount({ link, dialogs }: Pick<Asked, 'link' | 'dialogs'>): Promise<string | null> {
   const folder = (await dialogs.prompt({ title: 'Add a Claude account folder', label: 'Claude folder, such as ~/.claude-work' }))?.trim();
-  if (!folder) return;
+  if (!folder) return null;
   let answer = await link.request('add-claude-folder', folder, false);
   if (answer.confirm) {
-    if (!(await dialogs.confirm({ title: 'Use this folder?', text: answer.confirm, yes: 'Use it', danger: true }))) return;
+    if (!(await dialogs.confirm({ title: 'Use this folder?', text: answer.confirm, yes: 'Use it', danger: true }))) return null;
     answer = await link.request('add-claude-folder', folder, true);
   }
-  accepted(answer, 'The folder could not be added.');
+  return String(accepted(answer, 'The folder could not be added.').id);
 }
 
 async function pickAccount({ dialogs }: Asked, title: string, accounts: readonly ClaudeAccount[]): Promise<ClaudeAccount | undefined> {

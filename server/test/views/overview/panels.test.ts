@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The content of the widgets as lines, the columns and where the keyboard is among them.
+// The content of the widgets as lines, their places on the board and where the keyboard is among them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Body } from '@axiboard/shared/overview/types';
 import type { WidgetInput } from '@axiboard/shared/overview/widget';
-import { columnsFor, spread } from '../../../src/views/overview/columns';
+import { fitEntries, shapeFor, spotsOf, type Card, type Spot } from '../../../src/views/overview/board-layout';
 import { byEntry, byPanel, placeOn } from '../../../src/views/overview/cursor';
 import { bodyEntries, isSelectable, toneOf } from '../../../src/views/overview/entries';
 import { ownRows } from '../../../src/views/overview/own';
@@ -143,16 +143,70 @@ test('a panel says it is loading, that it has nothing, or why it could not be re
 
 const panel = (id: Panel['id'], keys: string[]): Panel => ({ id, title: id, count: '', opens: null, entries: keys.map((key) => ({ key, text: key, open })) });
 
-test('panels go into the shortest column, and the cursor walks over them', () => {
-  assert.deepEqual([20, 100, 400].map(columnsFor), [1, 2, 4]);
-  const panels = [panel('note', ['1', '2', '3']), panel('tasks', ['4']), panel('plan', [])];
+/** A panel of `lines` entries, at its place in the layout. */
+const card = (id: Panel['id'], lines: number, [x, y, w, h]: readonly [number, number, number, number]): Card => ({
+  id,
+  panel: panel(
+    id,
+    Array.from({ length: lines }, (_, at) => String(at)),
+  ),
+  x,
+  y,
+  w,
+  h,
+});
+const placed = (spots: readonly Spot[]) => spots.map(({ panel: one, left, top, width, height }) => [one.id, left, top, width, height]);
+
+const CARDS = [card('note', 3, [0, 0, 6, 5]), card('tasks', 1, [6, 0, 6, 4]), card('plan', 20, [0, 5, 4, 3]), card('todos', 2, [4, 5, 4, 8]), card('kpi', 1, [0, 13, 12, 3])];
+
+test('a wide terminal keeps the places and widths of the layout, and what is under comes up', () => {
+  assert.deepEqual([40, 71, 72, 107, 108].map(shapeFor), ['one', 'one', 'two', 'two', 'grid']);
+  assert.deepEqual(placed(spotsOf(CARDS, 120)), [
+    ['note', 0, 0, 60, 5],
+    ['tasks', 60, 0, 60, 3],
+    ['plan', 0, 5, 40, 6],
+    ['todos', 40, 5, 40, 4],
+    ['kpi', 0, 11, 120, 3],
+  ]);
+});
+
+test('with less room two stand side by side, and with none each is under the other, whole', () => {
+  // The two of a row may be as high as the higher of their places.
+  assert.deepEqual(placed(spotsOf(CARDS, 80)), [
+    ['note', 0, 0, 40, 5],
+    ['tasks', 40, 0, 40, 3],
+    ['plan', 0, 5, 40, 16],
+    ['todos', 40, 5, 40, 4],
+    ['kpi', 0, 21, 80, 3],
+  ]);
   assert.deepEqual(
-    spread(panels, 2).map((column) => column.map((one) => one.id)),
-    [['note'], ['tasks', 'plan']],
+    spotsOf(CARDS, 40).map(({ top, height }) => [top, height]),
+    [
+      [0, 5],
+      [5, 3],
+      [8, 22],
+      [30, 4],
+      [34, 3],
+    ],
   );
-  const [one] = panels;
-  assert.ok(one);
-  assert.deepEqual(spread([{ ...one, entries: [{ key: 'd', text: 'd', detail: 'two lines' }] }], 1).length, 1);
+});
+
+test('a panel with more lines than its place keeps the selected one and counts the others', () => {
+  const entries = [
+    { key: 'a', text: 'a' },
+    { key: 'b', text: 'b', detail: 'two lines' },
+    { key: 'c', text: 'c' },
+    { key: 'd', text: 'd' },
+  ];
+  const keys = (selected: string | null, lines: number): string[] => fitEntries(entries, selected, lines).map((entry) => entry.text);
+  assert.deepEqual(keys(null, 5), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(keys(null, 4), ['a', 'b', '+2 more']);
+  assert.deepEqual(keys('d', 4), ['c', 'd', '+2 more']);
+  assert.deepEqual(keys('b', 2), ['b', '+3 more']);
+});
+
+test('the cursor walks over the panels', () => {
+  const panels = [panel('note', ['1', '2', '3']), panel('tasks', ['4']), panel('plan', [])];
   assert.equal(placeOn([], null), null);
   const first = placeOn(panels, null);
   assert.deepEqual(first, { panel: 'note', entry: '1' });

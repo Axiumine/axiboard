@@ -14,13 +14,15 @@ const OTHER = 'other';
 const ABOUT = 'The session leaves the lists and waits under “Later”. It comes back sooner if it asks you something.';
 
 /** The date field's text: local time, to the minute. */
-const inField = (time: string): string => toLocalInputValue(new Date(time)).replace('T', ' ');
+export const inField = (time: string | Date): string => toLocalInputValue(new Date(time)).replace('T', ' ');
 
-/** The time the field says, or null for text that is none. */
+/** The time the field says, or null for text that is none: also the 30th of February, which Date takes for a day of March. */
 export function timeOf(text: string): Date | null {
   const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})$/.exec(text.trim());
   if (!parts) return null;
   const [year = 0, month = 1, day = 1, hour = 0, minute = 0] = parts.slice(1).map(Number);
+  const real = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  if (real.getUTCMonth() !== month - 1 || real.getUTCDate() !== day || real.getUTCHours() !== hour) return null;
   return new Date(year, month - 1, day, hour, minute);
 }
 

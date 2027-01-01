@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { folderSpecs } from '@axiboard/shared/create-preview';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -12,7 +13,7 @@ import { CreatePreview } from '@/components/projects/CreatePreview';
 import { NewProjectFolder } from '@/components/projects/NewProjectFolder';
 import { Sheet } from '@/components/Sheet';
 import { pickIcon, uploadIcon, type PickedIcon } from '@/projects/icon';
-import { folderSpecs, useNewFolders } from '@/projects/new-project';
+import { useNewFolders } from '@/projects/new-project';
 import { usePickedFolders } from '@/projects/picked';
 import { act } from '@/projects/queries';
 import { request, useCapability, useConnection } from '@/store/connection';

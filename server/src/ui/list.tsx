@@ -19,6 +19,8 @@ export interface ListRow {
   readonly indent?: number | undefined;
   /** The colour of a pinned session's star, before the title. */
   readonly pin?: string | undefined;
+  /** What stands before the title, as a project's picture. */
+  readonly lead?: ReactNode;
 }
 
 export interface ListProps<T> extends Omit<CursorOptions<T>, 'textOf'> {
@@ -85,6 +87,7 @@ function RowText({ row, selected }: Readonly<{ row: ListRow; selected: boolean }
       {row.indent ? <box width={row.indent} flexShrink={0} /> : null}
       {row.mark ? <text flexShrink={0} fg={colorOf(theme, row.tone)}>{`${row.mark} `}</text> : null}
       <PinStar color={row.pin} />
+      {row.lead}
       <Words row={row} color={row.mark || !row.tone ? plain : colorOf(theme, row.tone)} />
     </>
   );

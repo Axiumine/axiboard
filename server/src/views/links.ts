@@ -5,6 +5,7 @@
 export const VIEW_IDS = {
   newSession: 'sessions.new',
   sessions: 'sessions.project',
+  note: 'sessions.note',
   /** A session's conversation. */
   session: 'sessions.chat',
   confirmations: 'alerts.needs',
@@ -22,6 +23,7 @@ export const VIEW_IDS = {
   pipelines: 'gitlab.pipelines',
   mergeQueue: 'merge-queue.queue',
   file: 'files.editor',
+  files: 'files.tree',
   tasks: 'tasks.list',
   taskLog: 'tasks.log',
   schedules: 'schedules.project',
@@ -31,8 +33,8 @@ export const VIEW_IDS = {
   knowledge: 'knowledge.graph',
   symbol: 'knowledge.symbol',
   processes: 'processes.processes',
-  /** The app's settings: a project's folder settings need a folder. */
-  settings: 'settings.settings',
+  /** A project's Settings tab; those of one of its folders are `folderSettings`. */
+  settings: 'projects.settings',
   folderSettings: 'settings.folder',
   factory: 'factory.main',
   activity: 'activity.main',

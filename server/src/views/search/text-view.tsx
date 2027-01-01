@@ -7,6 +7,7 @@ import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message } from '../../ui/kit';
 import { Folders } from '../files/folders';
 import { createKept } from '../files/kept';
+import { askedForm } from './asked';
 import { resultRow } from './result-row';
 import { replaceInFiles, type ReplaceScope } from './search-commands';
 import { SearchFields, TOGGLES, type SearchField } from './search-form';
@@ -77,7 +78,7 @@ const useKeptShown = createKept<Shown>();
 
 function usePanel(root: string, target: ViewTarget): PanelState {
   const { link, dialogs, navigation } = useShell();
-  const search = useSearch(root, target.focusOn?.query ?? '');
+  const search = useSearch(root, askedForm(target.focusOn));
   const [{ at, replacing, globs }, setShown] = useKeptShown(root, () => ({ at: 'query', replacing: false, globs: false }));
   const fields: SearchField[] = ['query', ...(replacing ? (['replace'] as const) : []), ...(globs ? (['include', 'exclude'] as const) : [])];
   return {

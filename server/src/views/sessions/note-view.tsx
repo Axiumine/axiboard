@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A project's note: note.md in its folder, made on first use. A save carries the version read, so a change made
-// elsewhere meanwhile is not written over.
+// A project's note: note.md in its folder, made on first use, saved as it is written (note-draft.ts); and its brief.
 import type { ProjectFile } from '@axiboard/shared/remote/dto-files';
-import { useState, type ReactNode } from 'react';
-import { fieldsOf } from '../../../../src/common/unknown-values';
-import type { Dialogs, ViewProps } from '../../ui/contract';
-import { useLoaded, useShell, useUnsaved } from '../../ui/hooks';
-import { Form, Message, State } from '../../ui/kit';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ViewProps } from '../../ui/contract';
+import { useKeys, useLoaded, useShell, useUnsaved } from '../../ui/hooks';
+import { Form, Message, State, TextField } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
 import { attempt } from '../attempt';
 import { projectOf } from '../../ui/target';
-
-export const NOTE_FILE = 'note.md';
+import { NOTE_FILE, useNoteDraft } from './note-draft';
 
 async function readNote(link: Link, projectId: string, root: string): Promise<ProjectFile> {
   const first = await link.request('read-project-file', root, NOTE_FILE);
@@ -23,52 +20,45 @@ async function readNote(link: Link, projectId: string, root: string): Promise<Pr
   return act(link, 'read-project-file', root, NOTE_FILE);
 }
 
-interface Draft {
-  readonly root: string;
-  readonly text: string;
-  readonly version: string | undefined;
+const CLASH = 'The note changed on the computer: ctrl+s asks which of the two to keep.';
+
+/**
+ * Leaving saves first; what could not be saved is asked about by the shell. A save may take long: a second escape meanwhile
+ * does not go back twice, and a view that was left by then closes nothing.
+ */
+function useLeaving(leave: () => Promise<boolean>): () => Promise<void> {
+  const { navigation } = useShell();
+  const here = useRef(true);
+  const going = useRef(false);
+  useEffect(() => {
+    here.current = true;
+    return () => {
+      here.current = false;
+    };
+  }, []);
+  return async () => {
+    if (going.current) return;
+    going.current = true;
+    await leave();
+    going.current = false;
+    if (here.current) navigation.close();
+  };
 }
 
-/** A change made elsewhere meanwhile: which of the two stays is the user's to say. The first choice drops neither. */
-function askWhich(dialogs: Dialogs): Promise<string | null> {
-  return dialogs.pick({
-    title: 'The note changed on the computer',
-    choices: [
-      { id: 'stay', title: 'Keep editing' },
-      { id: 'theirs', title: 'Take the computer’s', detail: 'Drops what you typed here' },
-      { id: 'mine', title: 'Overwrite it', detail: 'Drops what changed on the computer' },
-    ],
-  });
-}
-
-/** Writes note.md over the version that was read. Says whether the view must read it again. */
-async function saveNote(shell: { link: Link; dialogs: Dialogs }, { root, text, version }: Draft): Promise<boolean> {
-  const answer = fieldsOf(await shell.link.request('save-project-file', root, NOTE_FILE, text, ...(version ? ([version] as const) : ([] as const))));
-  if (answer['ok']) {
-    shell.dialogs.notice('Saved');
-    return true;
-  }
-  if (answer['code'] !== 'CHANGED') throw new Error(String(answer['error']));
-  const picked = await askWhich(shell.dialogs);
-  if (picked === 'mine') return saveNote(shell, { root, text, version: String(answer['version']) });
-  return picked === 'theirs';
-}
-
-/** The text on screen, held until it is saved: leaving with it asks first. */
-function useDraft(file: ProjectFile, what: string) {
-  const [text, setText] = useState(file.content ?? '');
-  useUnsaved(text === (file.content ?? '') ? null : what);
-  return { text, setText };
-}
-
-function NoteForm({ root, file, focused, reload }: Readonly<{ root: string; file: ProjectFile; focused: boolean; reload: () => void }>): ReactNode {
-  const { link, dialogs, navigation } = useShell();
-  const { text, setText } = useDraft(file, 'the note');
-  const save = (): Promise<boolean> =>
-    attempt(dialogs, async () => {
-      if (await saveNote({ link, dialogs }, { root, text, version: file.version })) reload();
-    });
-  return <Form fields={[{ kind: 'text', id: 'note', label: 'Note (note.md)', value: file.content ?? '', multiline: true }]} focused={focused} onChange={(values) => setText(String(values['note']))} onSubmit={() => void save()} onCancel={() => navigation.close()} />;
+function NotePage({ projectId, root, file, focused }: Readonly<{ projectId: string; root: string; file: ProjectFile; focused: boolean }>): ReactNode {
+  const draft = useNoteDraft(projectId, root, file);
+  const close = useLeaving(draft.leave);
+  useKeys(focused, [
+    { key: 'ctrl+s', label: 'save', run: draft.save },
+    { key: 'escape', label: 'back', run: () => void close() },
+  ]);
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      <Message text="Note (note.md)" />
+      {draft.clash ? <Message text={CLASH} tone="warning" /> : null}
+      <TextField value={draft.text} onChange={draft.type} focused={focused} multiline grow />
+    </box>
+  );
 }
 
 export function NoteView({ target, focused }: ViewProps): ReactNode {
@@ -76,10 +66,17 @@ export function NoteView({ target, focused }: ViewProps): ReactNode {
   const project = useLiveSessions().projects.find((one) => one.id === projectId);
   const root = project?.root ?? '';
   const loaded = useLoaded(`note:${root}`, (link) => (root ? readNote(link, projectId, root) : Promise.resolve(null)));
-  return <State of={loaded}>{(file) => (file ? <NoteForm key={file.version ?? ''} root={root} file={file} focused={focused} reload={loaded.reload} /> : <Message text="Loading…" />)}</State>;
+  return <State of={loaded}>{(file) => (file ? <NotePage key={root} projectId={projectId} root={root} file={file} focused={focused} /> : <Message text="Loading…" />)}</State>;
 }
 
 export const BRIEF_FILE = 'CLAUDE.md';
+
+/** The text on screen, held until it is saved: leaving with it asks first. */
+function useDraft(file: ProjectFile, what: string) {
+  const [text, setText] = useState(file.content ?? '');
+  useUnsaved(text === (file.content ?? '') ? null : what);
+  return { text, setText };
+}
 
 function BriefForm({ projectId, file, focused, reload }: Readonly<{ projectId: string; file: ProjectFile; focused: boolean; reload: () => void }>): ReactNode {
   const { link, dialogs, navigation } = useShell();

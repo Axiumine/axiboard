@@ -5,6 +5,7 @@ import { active, archived } from '@axiboard/shared/plan-entries';
 import { phaseItemPrompt, phasePrompt, todoPrompt } from '@axiboard/shared/plan-prompts';
 import type { Phase, PlanChange, PlanItem, ProjectPlan } from '@axiboard/shared/remote/dto';
 import type { ListRow } from '../../ui/kit';
+import { plainText } from '../../ui/plain-text';
 
 export type PlanPart = 'plan' | 'todos';
 
@@ -53,14 +54,27 @@ function arrowOf(phase: Phase, open: boolean): string {
   return open ? '▾' : '▸';
 }
 
-export function listRow(row: PlanRow): ListRow {
+/** What else a row says: the factory's mark on it, and how many sessions worked on it. */
+interface RowFacts {
+  readonly factory: string;
+  readonly sessions: number;
+}
+
+const NO_FACTS: RowFacts = { factory: '', sessions: 0 };
+
+const sessionsText = (count: number): string => `${count} session${count === 1 ? '' : 's'}`;
+
+const saidOf = ({ factory, sessions }: RowFacts): string[] => [factory, sessions ? sessionsText(sessions) : ''].filter(Boolean);
+
+export function listRow(row: PlanRow, facts: RowFacts = NO_FACTS): ListRow {
   const done = doneOf(row);
   const mark = done ? '[x]' : '[ ]';
-  if (row.kind !== 'phase') return { title: row.item.text, mark, indent: row.kind === 'item' ? 4 : 0, tone: done ? 'muted' : 'text' };
+  const said = saidOf(facts);
+  if (row.kind !== 'phase') return { title: plainText(row.item.text), mark, indent: row.kind === 'item' ? 4 : 0, tone: done ? 'muted' : 'text', ...(said.length ? { detail: said.join(' · ') } : {}) };
   const { phase, open } = row;
   const arrow = arrowOf(phase, open);
   const counted = phase.single ? [] : [`${phase.ticked}/${phase.items.length}`];
-  return { title: `${arrow} ${phase.title}`, mark, detail: [...counted, ...(phase.archivedAt ? ['archived'] : [])].join(' · '), tone: done ? 'muted' : 'accent' };
+  return { title: `${arrow} ${plainText(phase.title)}`, mark, detail: [...counted, ...(phase.archivedAt ? ['archived'] : []), ...said].join(' · '), tone: done ? 'muted' : 'accent' };
 }
 
 /** The line over the list. */

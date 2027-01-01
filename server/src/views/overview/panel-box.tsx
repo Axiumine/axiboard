@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One panel drawn: its title and count on the frame, a line for each entry, the one under the cursor marked.
 import type { ReactNode } from 'react';
+import { plainText } from '../../ui/plain-text';
 import { useTheme } from '../../ui/theme';
 import { colorOf } from '../../ui/tone';
 import type { Entry } from './entries';
@@ -19,11 +20,11 @@ function EntryLine({ entry, selected, onClick }: LineProps): ReactNode {
   return (
     <box flexDirection="column" flexShrink={0} backgroundColor={selected ? theme.selected : 'transparent'} onMouseDown={onClick}>
       <text wrapMode="none" truncate fg={color}>
-        {`${selected ? '›' : ' '} ${entry.strong ? entry.text.toUpperCase() : entry.text}`}
+        {`${selected ? '›' : ' '} ${plainText(entry.strong ? entry.text.toUpperCase() : entry.text)}`}
       </text>
       {entry.detail ? (
         <text wrapMode="none" truncate fg={selected ? theme.selectedText : theme.muted}>
-          {`    ${entry.detail.replaceAll('\n', ' ')}`}
+          {`    ${plainText(entry.detail).replaceAll('\n', ' ')}`}
         </text>
       ) : null}
     </box>

@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Projects list: Enter opens a project's sessions, "." its menu, "n" makes a new one, "f" searches them and their
+// The Projects list: Enter opens a project's Overview, "." its menu, "n" makes a new one, "f" searches them and their
 // sessions.
 import type { Project, ProjectPlan } from '@axiboard/shared/remote/dto';
 import { useState, type ReactNode } from 'react';
 import { useOpenMenu } from '../../ui/command-registry';
+import { useRunningTasks } from '../../ui/sidebar-tasks';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
-import { List, Message } from '../../ui/kit';
+import { List, Message, useCopy, type ListRow } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { SearchField } from '../../ui/search-field';
 import { useNow } from '../attempt';
+import { ProjectPicture, useDrawsPictures } from '../projects/picture';
 import { isRunning } from './list-model';
 import { listRow } from './list-rows';
-import { newProject } from './new-project';
 import { openProjectMenu } from './project-menu';
 import { movedStarred, projectListRow, projectRows, type ProjectFacts, type ProjectRowItem } from './projects-model';
 import { useProjectsSearch, type ProjectsSearch, type SearchedRow } from './projects-search';
@@ -37,7 +38,8 @@ function usePlans(projects: readonly Project[]): ProjectFacts['plans'] {
 function useMenu() {
   const { link, dialogs, navigation } = useShell();
   const store = useLiveSessions();
-  const deps: Deps = { link, dialogs, navigation, reload: store.reload };
+  const copy = useCopy();
+  const deps: Deps = { link, dialogs, navigation, reload: store.reload, copy };
   const open = (project: Project): Promise<void> => openProjectMenu(deps, project, store.live);
   return { deps, store, open };
 }
@@ -64,7 +66,7 @@ function useRowActions({ deps, open }: ReturnType<typeof useMenu>, search: Proje
   const openMenu = useOpenMenu();
   return {
     enter: (row) => {
-      if (row.kind === 'project') deps.navigation.open('sessions.project', { projectId: row.project.id });
+      if (row.kind === 'project') deps.navigation.open('overview.main', { projectId: row.project.id });
       else if (row.kind === 'found') openSession(deps, row.session, (id) => isRunning(search.facts, id));
     },
     menu: (row) => {
@@ -74,6 +76,17 @@ function useRowActions({ deps, open }: ReturnType<typeof useMenu>, search: Proje
   };
 }
 
+/** A project's picture stands in place of its mark as text, where the terminal draws pictures. */
+function pictured(row: ProjectRowItem, listed: ListRow): ListRow {
+  if (row.kind !== 'project' || !row.project.icon) return listed;
+  const lead = (
+    <box width={3} flexShrink={0}>
+      <ProjectPicture project={row.project} width={2} height={1} />
+    </box>
+  );
+  return { ...listed, title: row.project.name, lead };
+}
+
 export function ProjectsView({ focused }: ViewProps): ReactNode {
   const project = useMenu();
   const { deps, store } = project;
@@ -81,13 +94,19 @@ export function ProjectsView({ focused }: ViewProps): ReactNode {
   const search = useProjectsSearch(store.projects, deps);
   const actions = useRowActions(project, search);
   const now = useNow();
-  const facts: ProjectFacts = { live: store.live, notices: store.notices, plans, now };
+  const tasks = useRunningTasks(store.projects);
+  const pictures = useDrawsPictures();
+  const facts: ProjectFacts = { live: store.live, notices: store.notices, plans, tasks, now };
+  const projectRow = (row: ProjectRowItem): ListRow => {
+    const words = projectListRow(row, facts);
+    return pictures ? pictured(row, words) : words;
+  };
   const listed = projectRows(store.projects, facts);
   const rows = search.rows ?? listed;
   const [selected, setSelected] = useState<string | null>(null);
   const current = rows.find((row) => row.key === selected);
   const listFocused = focused && !search.search.typing;
-  const keys: KeyBinding[] = [{ key: 'n', label: 'new project', run: () => void newProject(deps) }, { key: 'f', label: 'search', run: search.search.open }, ...search.keys(current)];
+  const keys: KeyBinding[] = [{ key: 'n', label: 'new project', run: () => deps.navigation.open('projects.new', {}) }, { key: 'f', label: 'search', run: search.search.open }, ...search.keys(current)];
   if (current && current.kind !== 'group') keys.push({ key: '.', label: 'menu', run: () => actions.menu(current) });
   if (current?.kind === 'project' && !search.rows) keys.push(...orderKeys(deps, listed, current.project.id));
   useKeys(listFocused, keys);
@@ -98,7 +117,7 @@ export function ProjectsView({ focused }: ViewProps): ReactNode {
       <List
         items={rows}
         keyOf={(row) => row.key}
-        row={(row) => (row.kind === 'found' ? listRow({ kind: 'earlier', key: row.key, session: row.session }, search.facts, now) : projectListRow(row, facts))}
+        row={(row) => (row.kind === 'found' ? listRow({ kind: 'earlier', key: row.key, session: row.session }, search.facts, now) : projectRow(row))}
         focused={listFocused}
         onSelect={(row) => setSelected(row.key)}
         onOpen={actions.enter}

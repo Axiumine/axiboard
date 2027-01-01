@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import { renderTodos, renderTracker } from '@axiboard/shared/plan-serializer';
 import { active } from '@axiboard/shared/plan-entries';
 import type { Project } from '@axiboard/shared/remote/dto';
+import { expandHome } from '../activity/history';
 import { attempt } from '../attempt';
 import { act } from '../../ui/act';
 import { change, type Deps } from './session-actions';
@@ -14,19 +15,26 @@ import { pickFolder } from './folder-picker';
 const PICTURE = /\.(png|jpe?g|svg)$/i;
 export const MOST_PICTURE_BYTES = 5 * 1024 * 1024;
 
+/** What is wrong with a path given for a picture, by its name alone; '' for none. */
+export const pictureProblem = (path: string): string => (PICTURE.test(path) ? '' : 'Choose a PNG, JPG or SVG image.');
+
 /** The picture of a file as the project's icon; the computer resizes and crops it. */
+export async function importIcon(link: Deps['link'], projectId: string, path: string): Promise<void> {
+  const file = expandHome(path);
+  const { size } = await stat(file);
+  if (!size || size > MOST_PICTURE_BYTES) throw new Error(size ? 'The picture is too large' : 'The file is empty');
+  await act(link, 'import-project-icon', projectId, basename(file), (await readFile(file)).toString('base64'));
+}
+
 export async function chooseIcon(deps: Deps, project: Project): Promise<void> {
   const path = (await deps.dialogs.prompt({ title: 'Icon from a file', label: 'The path of a PNG, JPG or SVG image on this computer' }))?.trim();
   if (!path) return;
-  if (!PICTURE.test(path)) {
-    deps.dialogs.notice('Choose a PNG, JPG or SVG image.', 'error');
+  const problem = pictureProblem(path);
+  if (problem) {
+    deps.dialogs.notice(problem, 'error');
     return;
   }
-  await attempt(deps.dialogs, async () => {
-    const { size } = await stat(path);
-    if (!size || size > MOST_PICTURE_BYTES) throw new Error(size ? 'The picture is too large' : 'The file is empty');
-    await act(deps.link, 'import-project-icon', project.id, basename(path), (await readFile(path)).toString('base64'));
-  });
+  await attempt(deps.dialogs, () => importIcon(deps.link, project.id, path));
   deps.reload();
 }
 

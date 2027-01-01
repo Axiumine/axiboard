@@ -2,11 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Overview: its panels, the cursor among them and what its keys do.
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import { test } from 'node:test';
-import { setTimeout as delay } from 'node:timers/promises';
 import { VIEWS } from '../../../src/views/overview/index';
 import { layout, source } from '../../support/overview-data';
 import { show } from '../../support/work';
@@ -93,25 +89,54 @@ test('a computer that cannot save the layout offers no edit, and a failed read i
   await failed.destroy();
 });
 
-test('on Added Files, a copies a file of this computer into the project', async () => {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-added-'));
-  const file = path.join(folder, 'note.txt');
-  fs.writeFileSync(file, 'hello');
-  const view = await show(VIEWS, { projectId: 'p1' }, { ...answers(layout(['added'])), 'add-project-file-bytes': { ok: true } });
+test('on Added Files, a copies a file of this computer into the project, of any size', async () => {
+  const added = (_project: unknown, [file]: string[]) => (file?.endsWith('missing') ? { ok: true, errors: ['missing: not found'] } : { ok: true });
+  const view = await show(VIEWS, { projectId: 'p1' }, answers(layout(['added'])), { link: { computer: { 'add-project-files': added } } });
   await view.settle();
   await view.press('a');
   await view.answer('  ');
-  assert.equal(view.link.callsOf('add-project-file-bytes').length, 0);
+  assert.equal(view.link.callsOf('add-project-files').length, 0);
   await view.press('a');
-  await view.answer(file);
-  // The file is read from the disk before it is sent.
-  await view.run(() => delay(100));
-  assert.deepEqual(view.link.callsOf('add-project-file-bytes'), [['p1', 'note.txt', Buffer.from('hello').toString('base64')]]);
+  await view.answer('/data/note.txt');
+  assert.deepEqual(view.link.callsOf('add-project-files'), [['p1', ['/data/note.txt']]]);
   assert.equal(view.noticed(), 'Copied into added-files/');
   await view.press('a');
-  await view.answer(path.join(folder, 'missing'));
-  await view.run(() => delay(100));
-  assert.match(view.noticed(), /ENOENT/);
+  await view.answer('/data/missing');
+  assert.match(view.noticed(), /missing: not found/);
   await view.destroy();
-  fs.rmSync(folder, { recursive: true, force: true });
+});
+
+/** The widgets side by side, as composed in Edit. */
+const beside = (...ids: string[]) => layout(ids, { layout: { version: 1, items: ids.map((id, at) => ({ id, x: at * 6, y: 0, w: 6, h: 6 })) } });
+
+const titlesShareALine = (frame: string): boolean => frame.split('\n').some((line) => line.includes('Todos') && line.includes('Tasks'));
+
+test('a wide screen keeps the places of the layout, and a narrow one stacks them', async () => {
+  const view = await open(beside('todos', 'tasks'));
+  await view.settle();
+  assert.ok(titlesShareALine(await view.frame()));
+  await view.resize(60, 40);
+  assert.ok(!titlesShareALine(await view.frame()));
+  await view.destroy();
+});
+
+const MERGED = { role: 'merged', service: 'github', repoPath: '/r', number: 3, title: 'Add the tide table', author: 'ana', mergedAt: new Date().toISOString(), url: 'https://example.invalid/3' };
+const SINCE: Record<string, unknown> = {
+  visits: { sinceAt: null, finished: [] },
+  mine: { parts: [{ key: '/r', name: 'r', repoPath: '/r', items: [MERGED], total: 1, isCut: false, readAt: Date.now() }] },
+};
+const since = (projectId: string, name: string): unknown => (name in SINCE ? { state: 'ready', value: SINCE[name], readAt: Date.now() } : source(projectId, name));
+
+test('an address is shown as a link, copied with enter and closed with escape', async () => {
+  const view = await show(VIEWS, { projectId: 'p1' }, { ...answers(layout(['since'])), 'read-overview-source': since }, { width: 100, height: 30 });
+  await view.settle();
+  await view.press('return');
+  assert.match(await view.frame(), /https:\/\/example\.invalid\/3/);
+  assert.ok(view.hints().some((hint) => hint.label === 'copy the address'));
+  await view.press('return');
+  assert.match(view.noticed(), /clipboard|cannot copy/);
+  await view.press('escape');
+  assert.ok(!(await view.frame()).includes('Enter copies the address'));
+  assert.equal(view.place().viewId, 'overview.main');
+  await view.destroy();
 });

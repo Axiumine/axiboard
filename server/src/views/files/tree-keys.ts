@@ -97,6 +97,8 @@ function viewKeys({ tree, explorer, projectId, go }: TreeContext): KeyBinding[] 
     { key: 'f', label: 'find file', run: () => go('search.files', at) },
     { key: 'e', run: () => go('files.env', at) },
     { key: 'o', run: () => go('files.listed', {}) },
+    // The file's functions, classes and routes in the code graph, as the desktop's menu of a file has it.
+    { key: 'y', label: 'symbols', run: () => current?.type === 'file' && go('knowledge.graph', { ...at, focusOn: { tab: 'search', files: current.relativePath } }) },
     whoKeys({ open: go }, current?.type === 'file' ? `${explorer.root}/${current.relativePath}` : ''),
   ];
 }

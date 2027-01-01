@@ -21,6 +21,8 @@ type SearchForm = {
   include: string;
   exclude: string;
   replace: string;
+  /** Also the files Git ignores: the computer's own search alone reads them. */
+  includeIgnored?: boolean;
 };
 
 const EMPTY_SEARCH: SearchForm = { query: '', isRegex: false, matchCase: false, wholeWord: false, preserveCase: false, include: '', exclude: '', replace: '' };
@@ -34,11 +36,11 @@ function queryOptions(form: SearchForm): Required<SearchOptions> {
 }
 
 /** The `opts` of search-project-files, or null while there is nothing to search for. */
-function searchOpts(form: SearchForm): (Required<SearchOptions> & { include?: string; exclude?: string; maxResults: number }) | null {
+function searchOpts(form: SearchForm): (Required<SearchOptions> & { include?: string; exclude?: string; includeIgnored?: boolean; maxResults: number }) | null {
   if (!form.query) return null;
   const include = form.include.trim();
   const exclude = form.exclude.trim();
-  return { ...queryOptions(form), ...(include ? { include } : {}), ...(exclude ? { exclude } : {}), maxResults: MAX_RESULTS };
+  return { ...queryOptions(form), ...(include ? { include } : {}), ...(exclude ? { exclude } : {}), ...(form.includeIgnored ? { includeIgnored: true } : {}), maxResults: MAX_RESULTS };
 }
 
 /** A match's identity within its file. */

@@ -11,6 +11,7 @@ import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { ChangeEvent, RefObject } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { QueryTable } from '../../../../shared/src/knowledge-model';
+import { queriesWith } from '../../../../shared/src/knowledge-ask';
 import { editorGlobal } from '../../editor/factories';
 import type { EditorApi } from '../../app/page-vendors';
 import { present } from '../../../common/present';
@@ -168,8 +169,8 @@ function pickedQuery(value: string, saved: KnSavedQuery[]) {
 
 /** Keep the query under the name typed (the start of its text without one), over one of that name. */
 async function saveQuery({ project, d, state: s, saved, hostRef, full }: QueryPage): Promise<void> {
-  const name = hostRef.current?.querySelector<HTMLInputElement>('[data-kn-field="save-name"]')?.value.trim() || d.text.trim().slice(0, 40);
-  const next = saved.filter((q) => q.name !== name).concat({ name, query: d.text });
+  const name = hostRef.current?.querySelector<HTMLInputElement>('[data-kn-field="save-name"]')?.value || '';
+  const next = queriesWith(saved, name, d.text);
   const r = await knCall('setKnowledgeSettings', project.id, { savedQueries: next });
   if (knToastError(r)) return;
   if (s.status) s.status.settings = r.settings;

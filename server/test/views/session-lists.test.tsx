@@ -53,8 +53,7 @@ test('the start page offers the latest sessions with what each waits for, and th
   await screen.click('Pick up');
   await screen.press('down', '.');
   await screen.press('end', 'return');
-  assert.equal(titleOfDialog(screen), 'New project');
-  await answer(screen, null);
+  assert.equal(screen.place().viewId, 'projects.new');
   await screen.press('up', 'return');
   assert.equal(screen.place().viewId, 'sessions.new');
   await screen.press('n', 'p');
@@ -201,8 +200,12 @@ test('a folder offers what it can: no project, a worktree, an engine that lacks 
   const asked = { path: '/w/.claude/worktrees/x', sessions: [session('t', 'Shell', { type: 'terminal' })], live: {} };
   assert.deepEqual(
     placeItems(deps, asked).map((item) => item.title),
-    ['New session here…', 'New session, as usual', 'Add a folder to the list…', 'Hide worktree…'],
+    ['New session here…', 'New session, as usual', 'Copy the repository’s web address', 'Add a folder to the list…', 'Hide worktree…'],
   );
+  await placeItems(deps, asked)
+    .find((item) => item.id === 'web')
+    ?.run();
+  assert.match(deps.dialogs.notices.at(-1) ?? '', /no web page/);
   await placeItems(deps, asked).at(-1)?.run();
   assert.match(deps.dialogs.asked[0]?.title ?? '', /^Hide worktree /);
   const full = fakeDeps({ 'get-harnesses': [], 'launch-session': { sessionId: 'n' } }, [true], { computer: { 'remove-project': null } });

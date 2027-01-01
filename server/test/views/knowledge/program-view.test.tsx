@@ -20,7 +20,7 @@ const page = (over: Answers = {}, found: object | null = binary.found) =>
       'use-knowledge-program': {},
       'knowledge-restart': {},
       'knowledge-download-binary': {},
-      'knowledge-install-agents': { output: 'would add a server' },
+      'knowledge-install-agents': { output: 'would add a \u001b[32mserver' },
       ...over,
     },
   );
@@ -42,13 +42,21 @@ test('choose the program, start it again, set it up for the agents', async () =>
   await screen.destroy();
 });
 
-test('the default program again, and a computer with none to choose', async () => {
+test('the default program again, and a computer with none to choose: its path is written', async () => {
   const screen = await page({ 'list-knowledge-programs': { programs: [] } }, { ...binary.found, source: 'settings' });
   await select(screen, 'Use the default');
   await screen.press('return');
   assert.deepEqual(screen.link.callsOf('use-knowledge-program'), [['']]);
-  await screen.press('up', 'return');
-  assert.match(await screen.frame(), /has no codebase-memory-mcp/);
+  screen.link.answer('set-knowledge-global', { ok: true });
+  await screen.press('up', 'return', 'escape', 'return');
+  await screen.type('/opt/other/cbm');
+  await screen.press('return');
+  assert.deepEqual(screen.link.callsOf('set-knowledge-global'), [[{ binaryPath: '/opt/other/cbm' }]]);
+  screen.link.answer('set-knowledge-global', { error: 'The program path must be absolute' });
+  await screen.press('return');
+  await screen.type('/x');
+  await screen.press('return');
+  assert.match(await screen.frame(), /must be absolute/);
   await screen.destroy();
 });
 
@@ -84,5 +92,36 @@ test('settings that cannot be read say why, and an action that fails too', async
   await select(screen, 'Restart');
   await screen.press('return');
   assert.match(await screen.frame(), /not running/);
+  await screen.destroy();
+});
+
+const lensConfig = (on: string) => ({ values: { ui_enabled: on }, keys: { ui_enabled: 'bool', ui_port: 'port' } });
+
+test('the Lens is turned on after a yes and its port is written; turning it off asks nothing', async () => {
+  const screen = await page({ 'get-knowledge-config': lensConfig('false') });
+  await select(screen, 'Lens: Off');
+  await screen.press('return', 'escape');
+  assert.equal(screen.link.callsOf('set-knowledge-config').length, 0);
+  await screen.press('return', 'y', 'return');
+  assert.deepEqual(screen.link.callsOf('set-knowledge-config'), [['ui_enabled', 'true']]);
+  await select(screen, 'Port: 9749');
+  await screen.press('return', 'backspace', 'backspace', 'backspace', 'backspace');
+  await screen.type('9000');
+  await screen.press('return');
+  assert.deepEqual(screen.link.callsOf('set-knowledge-config').at(-1), ['ui_port', '9000']);
+  assert.match(await screen.frame(), /Saved/);
+  await screen.destroy();
+  const on = await page({ 'get-knowledge-config': lensConfig('true') });
+  await select(on, 'Lens: On');
+  await on.press('return');
+  assert.deepEqual(on.link.callsOf('set-knowledge-config'), [['ui_enabled', 'false']]);
+  await on.destroy();
+});
+
+test('a Lens that cannot be turned on says why', async () => {
+  const screen = await page({ 'get-knowledge-config': lensConfig('false'), 'set-knowledge-config': { error: 'locked by the system' } });
+  await select(screen, 'Lens: Off');
+  await screen.press('return', 'y', 'return');
+  assert.match(await screen.frame(), /locked by the system/);
   await screen.destroy();
 });

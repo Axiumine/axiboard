@@ -36,6 +36,15 @@ export async function saveSettings(link: Link, projectId: string, patch: Setting
   await act(link, 'set-knowledge-settings', projectId, patch);
 }
 
+/** Records the call paths of a file of runtime traces, and says how many. The engine reads and checks the file. */
+export async function importTraces(link: Link, at: FolderTarget, file: string): Promise<string> {
+  const answer = await link.computer('knowledge-import-traces-file', file, at.projectId, at.folder, null);
+  if (answer.error) throw new Error(answer.error);
+  const skipped = answer.skipped ? ` (${answer.skipped.toLocaleString('en-US')} left out: not two names, or not a path)` : '';
+  const paths = answer.sent === 1 ? 'path' : 'paths';
+  return `Recorded ${answer.sent.toLocaleString('en-US')} call ${paths} as "${answer.label}"${skipped}. Names codebase-memory-mcp could not find in the graph are dropped.`;
+}
+
 export async function attachFolder(link: Link, projectId: string, path: string): Promise<void> {
   await act(link, 'attach-project-folder', projectId, { path, mode: 'in-place' });
 }

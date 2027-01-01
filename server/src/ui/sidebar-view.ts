@@ -8,6 +8,7 @@ import { fieldsOf } from '@axiboard/shared/quota-bars';
 import { useState } from 'react';
 import type { Link } from '../link/link';
 import { useBranches } from './branches';
+import { useRunningTasks } from './sidebar-tasks';
 import { useLoaded } from './hooks';
 import type { LiveSessions } from './live-sessions';
 import { preference, usePreference } from './preferences';
@@ -102,9 +103,10 @@ export function useSidebarView(data: LiveSessions): SideView {
   const [group] = usePreference(SIDE_GROUP);
   const settings = useListSettings();
   const marks = useMarks();
+  const tasks = useRunningTasks(data.projects);
   const [order, setOrder] = useState(() => createOrder());
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
-  const view: SidebarView = { later: new Set(later.data), folded, unread: unread.data ?? 0, branches, order, group, limits: { visibleCount: settings.visibleCount, maxAgeDays: settings.maxAgeDays }, older: opened, messages: settings.messages, ...marks };
+  const view: SidebarView = { later: new Set(later.data), folded, unread: unread.data ?? 0, branches, order, group, limits: { visibleCount: settings.visibleCount, maxAgeDays: settings.maxAgeDays }, older: opened, messages: settings.messages, tasks, ...marks };
   const older = (head: string): void => setOpened((was) => new Set(was.has(head) ? [...was].filter((other) => other !== head) : [...was, head]));
   return { view, fold, older, resort: () => setOrder(() => createOrder()) };
 }

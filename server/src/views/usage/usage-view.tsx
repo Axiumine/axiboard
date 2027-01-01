@@ -14,7 +14,7 @@ import { accountLines, accountOf, activityLines, limitLines, nextAccount } from 
 /** The statistics are worked out again by `/stats` of the account's CLI: longer than a usual call. */
 function useUsage() {
   const [chosen, setChosen] = useState<string>();
-  const accounts = useLoaded('claude-accounts', (link) => link.request('get-claude-accounts'));
+  const accounts = useLoaded('claude-accounts', (link) => link.request('get-claude-accounts'), ['claude-accounts-changed']);
   const account = accountOf(accounts.data, chosen);
   const claude = useLoaded(`usage:${account}`, (link) => link.request('get-usage', account));
   const codex = useLoaded('usage:codex', (link) => link.request('get-codex-usage'));

@@ -6,9 +6,7 @@ import { test } from 'node:test';
 import type { Project } from '@axiboard/shared/remote/dto';
 import { fieldsOf } from '../../../src/common/unknown-values';
 import { VIEWS } from '../../src/views/sessions/index';
-import { newProject } from '../../src/views/sessions/new-project';
 import { createFakeLink } from '../support/fake-link';
-import { fakeDeps } from './support/fakes';
 import { viewIn } from './support/pick';
 import { renderView } from './support/screens';
 
@@ -30,12 +28,4 @@ test('another preset of a squad starts with its own CLI for each member, also af
   assert.equal(spec['presetId'], 'two');
   assert.deepEqual(spec['clis'], { reviewer: 'codex' });
   await screen.destroy();
-});
-
-test('templates that cannot be read are said, and the project is still made', async () => {
-  const answers = { 'list-templates': { error: 'No templates folder' }, 'create-project': { project: { id: 'n' } }, 'list-folders': { path: '/', parent: null, folders: [] } };
-  const deps = fakeDeps(answers, ['Plain', 'done']);
-  await newProject(deps);
-  assert.deepEqual(deps.dialogs.notices, ['No templates folder']);
-  assert.deepEqual(deps.link.callsOf('create-project'), [[{ name: 'Plain' }]]);
 });

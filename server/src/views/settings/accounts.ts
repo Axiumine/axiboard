@@ -39,8 +39,8 @@ async function pressAccount(account: ClaudeAccount, { link, dialogs, navigation,
   return null;
 }
 
-async function pressAdd({ link, dialogs, navigation }: PressDeps): Promise<SaveNote | null> {
-  await attempt(dialogs, () => addAccount({ link, dialogs, navigation }));
+async function pressAdd({ link, dialogs }: PressDeps): Promise<SaveNote | null> {
+  await attempt(dialogs, () => addAccount({ link, dialogs }));
   return null;
 }
 

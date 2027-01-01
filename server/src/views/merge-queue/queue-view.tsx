@@ -9,6 +9,7 @@ import type { ViewProps } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/kit';
 import { usePages } from '../forges/hooks';
+import { useRoleLine } from '../landing/roles';
 import { PageStack } from '../forges/pages';
 import { Dashboard } from './dashboard';
 import { useQueue, useQueueChanges, type Queue } from './queue-data';
@@ -43,7 +44,7 @@ interface Asked {
 }
 
 /** What the buttons of the desktop's tab do, as keys. */
-function useQueueKeys({ projectId, state, queue, focused, dashboard }: Asked): void {
+function useQueueKeys({ projectId, state, queue, focused, dashboard }: Asked, fixer: () => void): void {
   const { dialogs, link } = useShell();
   const approve = async (): Promise<void> => {
     const pending = pendingOf(state.items);
@@ -59,6 +60,7 @@ function useQueueKeys({ projectId, state, queue, focused, dashboard }: Asked): v
     ...(state.drain === 'stopped' ? [{ key: 't', label: 'try again', run: () => void queue.act({ op: 'resume' }, 'Trying again.') }] : []),
     ...(isUnreadable(state) ? [] : [{ key: 'space', label: state.paused ? 'resume' : 'pause', run: () => void pause() }]),
     ...(state.ownEngine ? [] : [{ key: 'd', label: 'dashboard', run: dashboard }]),
+    ...(link.has('set-agent-project-role') ? [{ key: 'i', label: 'fixer agent', run: fixer }] : []),
     { key: 'f', label: 'auto fixer', run: () => void queue.act({ op: 'auto-fixer', on: !state.autoFixer }, 'Saved.') },
     { key: 'x', label: 'turn off', run: () => void turnOff() },
   ]);
@@ -66,10 +68,12 @@ function useQueueKeys({ projectId, state, queue, focused, dashboard }: Asked): v
 
 function Enabled(props: Readonly<Asked & { onLog: (item: QueueItem) => void }>): ReactNode {
   const { projectId, state, queue, focused, onLog } = props;
-  useQueueKeys(props);
+  const fixer = useRoleLine({ projectId, role: 'fixer', title: 'Fixer › Agent', none: 'A plain session' });
+  useQueueKeys(props, fixer.pick);
   return (
     <>
       <Status state={state} />
+      {fixer.text ? <Message text={fixer.text} /> : null}
       <Entries projectId={projectId} state={state} queue={queue} focused={focused} onLog={onLog} />
     </>
   );

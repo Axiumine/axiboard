@@ -5,7 +5,7 @@
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
 import { SEARCH_GROUPS, searchSettings, searchStatus, searchWhere } from '@axiboard/shared/settings-model';
 import { aboutRows } from './about';
-import { linkRows } from './links';
+import { awayLinkRows, linkRows } from './links';
 import { catalogRows, type SettingRow } from './rows';
 import { SETTINGS_TABS, type SettingsTabKey } from './sections';
 import { updateRows, type UpdateData } from './update';
@@ -20,6 +20,7 @@ export interface SettingsSources {
 export function rowsOfTab(tab: SettingsTabKey, { info, update, version }: SettingsSources): SettingRow[] {
   if (tab === 'about') return aboutRows(version);
   const settings = info ? catalogRows(tab, info) : [];
+  if (tab === 'agents') return [...settings, ...awayLinkRows()];
   return tab === 'application' ? [...settings, ...(update ? updateRows(update) : []), ...linkRows()] : settings;
 }
 

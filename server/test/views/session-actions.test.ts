@@ -145,8 +145,8 @@ const facts: MenuFacts = { running: false, unread: false, projects, later: undef
 
 test('the menu offers what the session can do, running or not', () => {
   const ids = (extra: Partial<MenuFacts>, one: Session = session, missing: never[] = []) => menuOf(fakeDeps({}, [], { missing }), one, { ...facts, ...extra }).map((item) => item.id);
-  assert.deepEqual(ids({}), ['chat', 'resume', 'resume-options', 'fork', 'split', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'ask-agent', 'changes', `open:${pull.url}`, 'link-pull-request', `unlink:${pull.url}`, 'commands', 'new', 'new-here', 'archive']);
-  assert.deepEqual(ids({ running: true, changed: false, pulls: [] }), ['terminal', 'chat', 'fork', 'split', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'ask-agent', 'link-pull-request', 'commands', 'attach', 'restart', 'stop', 'new', 'new-here', 'archive']);
+  assert.deepEqual(ids({}), ['chat', 'resume', 'resume-options', 'fork', 'split', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'learn', 'ask-agent', 'changes', `open:${pull.url}`, 'link-pull-request', `unlink:${pull.url}`, 'review-work', 'branch-checks', 'commands', 'new', 'new-here', 'archive']);
+  assert.deepEqual(ids({ running: true, changed: false, pulls: [] }), ['terminal', 'chat', 'fork', 'split', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'learn', 'ask-agent', 'link-pull-request', 'review-work', 'branch-checks', 'commands', 'attach', 'restart', 'stop', 'new', 'new-here', 'archive']);
   assert.deepEqual(ids({}, { ...session, type: 'terminal', projectId: null }), ['resume', 'split', 'rename', 'star', 'commands', 'new', 'new-here']);
   // Set aside, it is brought back or its time changed; with Later turned off, or archived, neither.
   const aside = { later: { until: '2099-01-01T09:00:00.000Z', note: '' } };
@@ -190,6 +190,8 @@ test('each item of the menu does its thing', async () => {
   assert.deepEqual((await run('commands')).navigation.opened[0], { viewId: 'agent-setup.catalog', target: { sessionId: 's1', projectId: 'p1' } });
   assert.deepEqual((await run('commands', {}, { ...session, projectId: null })).navigation.opened[0], { viewId: 'sessions.commands', target: { sessionId: 's1' } });
   assert.deepEqual((await run('ask-agent')).navigation.opened[0], { viewId: 'agents.ask', target: { focusOn: { from: 's1' } } });
+  assert.deepEqual((await run('learn')).navigation.opened[0], { viewId: 'agents.learn', target: { focusOn: { mode: 'session', sessionId: 's1' } } });
+  assert.deepEqual((await run('learn', {}, { ...session, agentId: 'a1' })).navigation.opened[0]?.target, { focusOn: { mode: 'session', sessionId: 's1', profileId: 'a1' } });
   assert.equal((await run('changes')).navigation.opened[0]?.viewId, 'sessions.changes');
   assert.deepEqual((await run(`open:${pull.url}`)).dialogs.notices, [pull.url]);
   await run('link-pull-request', {}, session, ['u']);

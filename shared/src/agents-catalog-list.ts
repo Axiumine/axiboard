@@ -8,6 +8,8 @@
 
 import type { AgentCatalogList, CatalogAgentRow } from './agent-catalog';
 import type { AgentProfileRow } from './agent-profile';
+import { AGENT_LIST_WORDS } from './agents-roster-list';
+import { SQUADS_WORDS } from './agents-squads-text';
 
 type AgentsListId = 'catalog' | 'used' | 'squads';
 
@@ -103,5 +105,16 @@ const CATALOG_WORDS = {
   customizeHint: 'Makes it yours, to change its instructions, skills and settings before it works',
 } as const;
 
+/** What there is to say when the list on screen has nothing to show. */
+function nothingText(list: AgentsListId, isSearching: boolean, catalog: AgentCatalogList): string {
+  if (list === 'squads') return isSearching ? SQUADS_WORDS.none : SQUADS_WORDS.about;
+  if (isSearching) return CATALOG_WORDS.noMatch;
+  if (list === 'used') return CATALOG_WORDS.noneUsed;
+  return catalog.agents.length ? CATALOG_WORDS.allUsed : AGENT_LIST_WORDS.none;
+}
+
+/** An area is closed until it is opened; the user's own are few and start open. `toggled` are those switched. */
+const isAreaOpen = (toggled: ReadonlySet<string>, id: string): boolean => toggled.has(id) !== (id === OWN_SECTION);
+
 export type { AgentsListId, CatalogEntry, CatalogSection };
-export { OWN_SECTION, CATALOG_WORDS, isUsedAgent, listOfAgent, usedAgents, firstList, catalogSections, countEntries, originText };
+export { nothingText, isAreaOpen, OWN_SECTION, CATALOG_WORDS, isUsedAgent, listOfAgent, usedAgents, firstList, catalogSections, countEntries, originText };

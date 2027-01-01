@@ -14,6 +14,7 @@ import type { ProviderStage } from '@axiboard/shared/factory-types';
 import { accepted } from '../../ui/attempt';
 import type { Choice } from '../../ui/contract';
 import type { Shell } from '../../ui/hooks';
+import { pickReviewer } from '../landing/roles';
 import { askConsent, projectName, turnOff } from './consents';
 import { send } from './send';
 
@@ -104,6 +105,7 @@ function menuOf(asked: Asked, on: SettingsAsked): Menu[] {
     { id: 'key', title: KEY_TEXT.save, run: () => setKey(asked, on) },
     ...(state.providers?.openrouterKey ? [{ id: 'forget-key', title: KEY_TEXT.forget, run: () => forgetKey(asked, projectId) }] : []),
     { id: 'check', title: FORM_TEXT.checkFolder, run: () => checkFolder(asked, on) },
+    ...(asked.link.has('set-agent-project-role') ? [{ id: 'reviewers', title: 'Agents added to the reviewers…', run: () => pickReviewer(asked, projectId) }] : []),
     ...(asked.link.has('factory-models') ? [{ id: 'model', title: 'Choose an OpenRouter model', run: () => pickModel(asked, on) }] : []),
     { id: 'off', title: 'Turn the factory off', run: () => turnOff(asked, projectId) },
   ];

@@ -10,12 +10,14 @@ import type { Preferences } from './preferences';
 export interface ShortcutAsked {
   readonly id: string;
   readonly prefixKey: string;
+  /** For what has no title of its own in commands.ts, as an agent's action. */
+  readonly title?: string;
 }
 
 /** Asks the key of one command and keeps it; a key that something has already is said, and not taken. */
-export async function askShortcut(dialogs: Dialogs, preferences: Preferences, { id, prefixKey }: ShortcutAsked): Promise<void> {
+export async function askShortcut(dialogs: Dialogs, preferences: Preferences, { id, prefixKey, title = titleOf(id) }: ShortcutAsked): Promise<void> {
   const changes = preferences.get(SHORTCUTS);
-  const typed = await dialogs.prompt({ title: `Key of "${titleOf(id)}"`, label: `Pressed after ${keyLabel(prefixKey)}: such as s or alt+s. Empty for none.`, initial: keyOf(id, changes) ?? '' });
+  const typed = await dialogs.prompt({ title: `Key of "${title}"`, label: `Pressed after ${keyLabel(prefixKey)}: such as s or alt+s. Empty for none.`, initial: keyOf(id, changes) ?? '' });
   if (typed === null) return;
   const text = typed.trim();
   const key = asKey(text);
@@ -34,7 +36,7 @@ export async function askShortcut(dialogs: Dialogs, preferences: Preferences, { 
     return;
   }
   preferences.set(SHORTCUTS, changed.changes);
-  dialogs.notice(key === null ? `${titleOf(id)}: no key` : `${titleOf(id)}: ${keyLabel(prefixKey)} ${keyLabel(key)}`);
+  dialogs.notice(key === null ? `${title}: no key` : `${title}: ${keyLabel(prefixKey)} ${keyLabel(key)}`);
 }
 
 /** The list of the commands and their keys; the one chosen is asked another. */

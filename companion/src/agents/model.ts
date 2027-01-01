@@ -4,7 +4,7 @@
 
 import type Ionicons from '@expo/vector-icons/Ionicons';
 
-import { AGENT_COLOR_VARS, type AgentCli, type AgentHow } from '@axiboard/shared/agent-profile';
+import { agentPlainColor, type AgentCli, type AgentHow } from '@axiboard/shared/agent-profile';
 import type { RemoteAgentCheck, RemoteAgentDefaults } from '@axiboard/shared/remote/dto-agents';
 import { colors } from '@/theme';
 
@@ -34,13 +34,8 @@ const ICONS: Readonly<Record<string, Icon>> = {
 
 export const agentIcon = (name: string): Icon => ICONS[name] ?? 'person-circle-outline';
 
-const PLAIN = '--axc-plain-';
-
 /** The colour of an agent: the palette variable of its name ends in the colour itself, but for the accent. */
-export function agentColor(name: string): string {
-  const variable = (AGENT_COLOR_VARS as Readonly<Record<string, string>>)[name];
-  return variable?.startsWith(PLAIN) ? `#${variable.slice(PLAIN.length)}` : colors.accent;
-}
+export const agentColor = (name: string): string => agentPlainColor(name) ?? colors.accent;
 
 export const AGENT_CLI_LABELS: Readonly<Record<AgentCli, string>> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 

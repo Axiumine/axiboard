@@ -86,6 +86,12 @@ const SQUADS_WORDS = {
   same: 'as they are here already',
 } as const;
 
+/** The two JSON files: their name, and what each holds. */
+const AGENTS_FILE_WORDS: Record<AgentsFileKind, { title: string; about: string }> = {
+  squads: { title: 'Squads as JSON', about: 'Every squad as it is now, those of Axiboard and yours, with the agents of yours that they use.' },
+  agents: { title: 'Agents as JSON', about: 'Every agent as it is now, those of the catalog and yours. No memory, and secrets are masked.' },
+};
+
 const OWN_AGENTS = 'own';
 const CHANGED_AGENTS = 'changed';
 const MADE_BY_YOU = 'Made by you';
@@ -245,6 +251,7 @@ const importItemLine = ({ what, status }: Pick<AgentsImportItem, 'what' | 'statu
 export type { SquadDraft, MemberGroup, ListedAgent, AgentsQuestion };
 export {
   SQUADS_WORDS,
+  AGENTS_FILE_WORDS,
   AGENTS_SHOWN,
   RESTORE_QUESTIONS,
   squadMark,

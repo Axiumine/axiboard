@@ -16,10 +16,13 @@ export interface Draft {
   readonly dirty: boolean;
   readonly change: (values: FormValues, id: string) => void;
   readonly fill: (template: Template) => void;
+  /** Writes these fields, as the user would. */
+  readonly write: (values: FormValues) => void;
 }
 
-export function useDraft(existing: Schedule | undefined, canTest: boolean): Draft {
-  const [state, setState] = useState(() => ({ values: initialValues(existing), timingChanged: false, version: 0, dirty: false }));
+/** `first` is what a new task starts with where it was opened for something, as an agent's "Schedule". */
+export function useDraft(existing: Schedule | undefined, canTest: boolean, first?: FormValues): Draft {
+  const [state, setState] = useState(() => ({ values: { ...initialValues(existing), ...first }, timingChanged: false, version: 0, dirty: false }));
   return {
     ...state,
     change: (values, id) => {
@@ -36,5 +39,6 @@ export function useDraft(existing: Schedule | undefined, canTest: boolean): Draf
       }));
     },
     fill: (template) => setState((was) => ({ values: templateValues(was.values, template, canTest), timingChanged: true, version: was.version + 1, dirty: true })),
+    write: (values) => setState((was) => ({ ...was, values: { ...was.values, ...values }, version: was.version + 1, dirty: true })),
   };
 }

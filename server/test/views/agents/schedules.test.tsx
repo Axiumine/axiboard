@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Schedule } from '@axiboard/shared/remote/dto';
+import { shortProjectPath } from '@axiboard/shared/session-rows';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import { agentCli, agentField, agentText, agentToSave } from '../../../src/views/schedules/agent';
 import type { EditorData } from '../../../src/views/schedules/editor-data';
@@ -14,7 +15,7 @@ import { PROJECT, TREE } from '../fixtures';
 import { SCHEDULE } from '../schedules/fixtures';
 import { at } from '../support/pick';
 import { renderView } from '../support/screens';
-import { row } from './fixtures';
+import { action, row } from './fixtures';
 
 const agents = [row(), row({ id: 'a2', name: 'Coder', cli: 'codex' }), row({ id: 'a3', name: 'Waiting', approved: false }), row({ id: 'a4', name: 'Old', status: 'archived' })];
 const data = (existing?: Partial<Schedule>, list = agents): EditorData => ({ agents: list, existing: existing ? { ...SCHEDULE, ...existing } : undefined, project: PROJECT, cwd: undefined, harnesses: [] });
@@ -118,4 +119,33 @@ test('on an engine without agents the task is saved as a phone does, with no age
   await screen.press('ctrl+s');
   assert.ok(!('agentProfileId' in fieldsOf(at(link.callsOf('update-schedule'), 0)[1])));
   assert.equal(link.callsOf('get-agent-profiles').length, 0);
+});
+
+const actions = [action({ prompt: 'Triage {{project}} on {{branch}}' }), action({ id: 'x2', name: 'On a text', prompt: '{{selection}}' })];
+
+test('a task opened for an agent starts with it and its name, and ctrl+o writes the prompt of one of its actions', async () => {
+  const link = fake([], { 'get-agent-actions': actions });
+  const screen = await renderView(edit, { projectId: 'p1', focusOn: { agent: 'a1', name: 'Reviewer' } }, link, { width: 120, height: 80 });
+  assert.match(await screen.frame(), /‹ Reviewer ›/);
+  await screen.press('ctrl+o');
+  const [asked] = screen.hosts.dialogs.asked.get();
+  assert.deepEqual(asked?.kind === 'pick' && asked.choices.map((one) => one.title), ['Check it']);
+  await answer(screen, null);
+  await screen.press('ctrl+o');
+  await answer(screen, 'x1');
+  await screen.press('ctrl+s');
+  const spec = fieldsOf(at(link.callsOf('create-schedule'), 0)[0]);
+  assert.equal(spec['prompt'], `Triage ${PROJECT.name} on the current branch`);
+  assert.equal(spec['name'], 'Reviewer');
+  assert.equal(spec['agentProfileId'], 'a1');
+});
+
+test('an action of a task in a folder names the folder, and a task with no agent has no actions', async () => {
+  const link = fake([], { 'get-agent-actions': actions });
+  const screen = await renderView(viewOf(VIEWS, 'schedules.edit'), { focusOn: { cwd: '/work/loose', agent: 'a1', name: 'Reviewer' } }, link, { width: 120, height: 80 });
+  await screen.press('ctrl+o');
+  await answer(screen, 'x1');
+  assert.ok((await screen.frame()).includes(`Triage ${shortProjectPath('/work/loose')} on the current branch`));
+  const bare = await editor(fake([], { 'get-agent-actions': actions }));
+  assert.ok(!bare.hints().some((hint) => hint.keys === 'ctrl+o'));
 });

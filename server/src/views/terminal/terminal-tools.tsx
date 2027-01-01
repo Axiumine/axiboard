@@ -13,6 +13,7 @@ import type { KeyBinding } from '../../ui/contract';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { LEFT_BUTTON } from '../../ui/mouse';
 import type { Command } from '../../ui/palette-model';
+import { useAskSelection } from '../agents/file-agents';
 import { screenOf, type TerminalScreen } from '../../ui/terminal-screen';
 import { useTheme } from '../../ui/theme';
 import { FindLine } from './find-line';
@@ -88,9 +89,12 @@ interface Tools {
   readonly leave: () => void;
 }
 
-/** What is selected with the mouse starts the find, when it is one line. */
+/** What is selected with the mouse; '' for nothing. */
+const selectedOf = (terminal: EmbeddedTerminalRenderable | null): string => (terminal?.hasSelection() ? terminal.getSelectedText() : '');
+
+/** What is selected starts the find, when it is one line. */
 const seedOf = (terminal: EmbeddedTerminalRenderable | null): string => {
-  const chosen = terminal?.hasSelection() ? terminal.getSelectedText() : '';
+  const chosen = selectedOf(terminal);
   return chosen.includes('\n') ? '' : chosen;
 };
 
@@ -243,6 +247,7 @@ function Bar({ parts, tools }: Readonly<{ parts: ToolParts; tools: Tools }>): Re
 export function useTerminalTools(parts: ToolParts): TerminalTools {
   const tools = useModes(parts);
   useToolCommands(parts, tools);
+  useAskSelection(parts.front, parts.sessionId, () => selectedOf(parts.terminal()));
   useScrollKeys(parts.focused, tools);
   useBackAtLive(parts, tools);
   const press = usePress(parts, tools.screen);

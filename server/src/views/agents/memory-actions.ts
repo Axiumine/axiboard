@@ -1,49 +1,50 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Writing, approving and deleting what an agent remembers.
-import type { AgentMemory, AgentMemoryKind } from '@axiboard/shared/agent-knowledge';
-import type { Project } from '@axiboard/shared/remote/dto';
+// Writing, approving, verifying and deleting what an agent remembers.
+import type { AgentMemory } from '@axiboard/shared/agent-knowledge';
+import { MEMORY_WORDS, type MemoryFields } from '@axiboard/shared/agents-knowledge-memory';
 import { attempt } from '../../ui/attempt';
-import { ask } from './data';
+import { plainText } from '../../ui/kit';
+import { ask, request } from './data';
 import type { AgentDeps } from './list-actions';
 
-type Deps = Pick<AgentDeps, 'link' | 'dialogs' | 'reload'>;
+export type MemoryDeps = Pick<AgentDeps, 'link' | 'dialogs' | 'reload'>;
 
-const KINDS: readonly { id: AgentMemoryKind; title: string }[] = [
-  { id: 'fact', title: 'Fact' },
-  { id: 'preference', title: 'Preference' },
-  { id: 'lesson', title: 'Lesson' },
-];
-
-async function change(deps: Deps, work: () => Promise<unknown>): Promise<void> {
-  await attempt(deps.dialogs, work);
+async function change(deps: MemoryDeps, work: () => Promise<unknown>): Promise<boolean> {
+  const done = await attempt(deps.dialogs, work);
   deps.reload();
+  return done;
 }
 
-export async function addMemory(deps: Deps, agentId: string, projects: readonly Project[]): Promise<void> {
-  const { link, dialogs } = deps;
-  const text = (await dialogs.prompt({ title: 'New memory', label: 'One thing to remember, up to 500 characters' }))?.trim();
-  if (!text) return;
-  const picked = await dialogs.pick({ title: 'What is it?', choices: KINDS });
-  const kind = KINDS.find((one) => one.id === picked)?.id;
-  if (!kind) return;
-  const open = projects.filter((project) => project.status !== 'done');
-  const where = await dialogs.pick({ title: 'Where does it hold?', choices: [{ id: '', title: 'Everywhere' }, ...open.map((project) => ({ id: project.id, title: project.name }))] });
-  if (where === null) return;
-  await change(deps, () => ask(link, 'add-agent-memory', agentId, { text, kind, projectId: where || null }));
+/** A new entry, or other fields for one: of an entry in use, or of a proposal before it is accepted. */
+export const saveMemory = (deps: MemoryDeps, agentId: string, fields: MemoryFields, entry?: AgentMemory): Promise<boolean> => change(deps, () => (entry ? ask(deps.link, 'change-agent-memory', entry.id, fields) : ask(deps.link, 'add-agent-memory', agentId, fields)));
+
+export const pinMemory = (deps: MemoryDeps, entry: AgentMemory): Promise<boolean> => change(deps, () => ask(deps.link, 'change-agent-memory', entry.id, { pinned: !entry.pinned }));
+
+const ACCEPT = { title: 'Accept this proposal?', text: 'It changes what every new session of the agent is given.', yes: 'Accept' };
+const REJECT = { title: 'Reject this proposal?', text: 'The proposal is removed.', yes: 'Reject', danger: true };
+
+/** False when the user says no, or the computer does. */
+export async function decideMemory(deps: MemoryDeps, entry: AgentMemory, accept: boolean): Promise<boolean> {
+  if (!(await deps.dialogs.confirm(accept ? ACCEPT : REJECT))) return false;
+  return change(deps, () => ask(deps.link, 'decide-agent-memory', entry.id, accept));
 }
 
-export async function editMemory(deps: Deps, entry: AgentMemory): Promise<void> {
-  const text = (await deps.dialogs.prompt({ title: 'Edit memory', initial: entry.text }))?.trim();
-  if (!text || text === entry.text) return;
-  await change(deps, () => ask(deps.link, 'change-agent-memory', entry.id, { text }));
-}
-
-export const pinMemory = (deps: Deps, entry: AgentMemory): Promise<void> => change(deps, () => ask(deps.link, 'change-agent-memory', entry.id, { pinned: !entry.pinned }));
-
-export const decideMemory = (deps: Deps, entry: AgentMemory, accept: boolean): Promise<void> => change(deps, () => ask(deps.link, 'decide-agent-memory', entry.id, accept));
-
-export async function removeMemory(deps: Deps, entry: AgentMemory): Promise<void> {
-  if (!(await deps.dialogs.confirm({ title: 'Delete this memory?', text: entry.text, yes: 'Delete', danger: true }))) return;
+export async function removeMemory(deps: MemoryDeps, entry: AgentMemory): Promise<void> {
+  const text = `${plainText(entry.text)}\n\n${MEMORY_WORDS.deleteNote}`;
+  if (!(await deps.dialogs.confirm({ title: MEMORY_WORDS.deleteTitle, text, yes: 'Delete', danger: true }))) return;
   await change(deps, () => ask(deps.link, 'remove-agent-memory', entry.id));
+}
+
+/** What it cites is looked at again; what is still missing is passed over only after a yes. */
+export async function verifyMemory(deps: MemoryDeps, entry: AgentMemory): Promise<void> {
+  await change(deps, async () => {
+    const first = await request(deps.link, 'verify-agent-memory', entry.id, false);
+    if (!first.stale) {
+      deps.dialogs.notice('It holds again');
+      return;
+    }
+    const yes = await deps.dialogs.confirm({ title: 'Still not valid', text: `Still ${plainText(first.stale)}.\n\n${MEMORY_WORDS.verifyNote}`, yes: 'Give it anyway' });
+    if (yes) await request(deps.link, 'verify-agent-memory', entry.id, true);
+  });
 }

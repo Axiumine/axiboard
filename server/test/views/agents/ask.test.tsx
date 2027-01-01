@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Ask an agent: nothing is sent before the user saw it as it goes, with the secrets masked by the computer, and the
-// session starts read-only and without the reading of the session it was asked from.
+// session starts read-only; it reads the session it was asked from only where the user leaves that on.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fieldsOf } from '../../../../src/common/unknown-values';
-import { destinationNote, maskedNote } from '../../../src/views/agents/ask';
+import { layoutsIn } from '../../../src/ui/pane-layouts';
 import { notice, answer, titleOfDialog } from '../screen';
 import { at } from '../support/pick';
-import { engine, open, project, row, store, type Computer } from './fixtures';
+import { action, engine, open, project, row, store, type Computer } from './fixtures';
 
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a made-up value that must be masked, not a credential
 const SECRET = 'tok-0123456789';
@@ -39,7 +39,8 @@ async function view(focusOn: Record<string, string>, over: Computer = {}, more: 
 
 test('a secret never leaves in the question or in the quoted text, and the session it starts is read-only', async () => {
   const { screen, link } = await view({ from: 's9', text: `key=${SECRET}` });
-  await screen.press('tab');
+  assert.match(await screen.frame(), /Selected text, you can edit it/);
+  await screen.press('tab', 'tab');
   await screen.type(`is ${SECRET} fine`);
   await screen.press('ctrl+s');
   const frame = await screen.frame();
@@ -64,7 +65,7 @@ test('a secret never leaves in the question or in the quoted text, and the sessi
 
 test('escape goes back to the form with nothing sent, and without read-only it says it may change files', async () => {
   const { screen, link } = await view({ from: 's9' });
-  await screen.press('tab');
+  await screen.press('tab', 'tab');
   await screen.type('Why?');
   await screen.press('tab', 'tab', 'space', 'ctrl+s');
   assert.match(await screen.frame(), /It may change files\./);
@@ -78,7 +79,7 @@ test('escape goes back to the form with nothing sent, and without read-only it s
 
 test('an agent asked for that cannot be asked is not replaced by another one', async () => {
   const { screen, link } = await view({ agent: 'a3' });
-  await screen.press('tab');
+  await screen.press('tab', 'tab');
   await screen.type('Why?');
   await screen.press('ctrl+s');
   assert.match(notice(screen) ?? '', /Waiting waits for your approval/);
@@ -93,7 +94,7 @@ test('an agent that was deleted cannot be asked, whether the view asked for it o
   await opened.screen.press('ctrl+s');
   assert.equal(notice(opened.screen), 'That agent was deleted. Choose another one.');
   const { screen, link } = await view({});
-  await screen.press('right', 'tab');
+  await screen.press('right', 'tab', 'tab');
   await screen.type('Why?');
   link.answer('get-agent-profiles', [row()]);
   await screen.run(() => link.emit('agent-profiles-changed'));
@@ -104,7 +105,7 @@ test('an agent that was deleted cannot be asked, whether the view asked for it o
 
 test('without a session the place is picked, or another folder typed', async () => {
   const { screen, link } = await view({}, {}, store([project()]));
-  await screen.press('tab');
+  await screen.press('tab', 'tab');
   await screen.type('Why?');
   await screen.press('tab', 'tab');
   for (let step = 0; step < 4 && !(await screen.frame()).includes('/path/to/folder'); step += 1) await screen.press('right');
@@ -122,7 +123,7 @@ test('without a session the place is picked, or another folder typed', async () 
 test('a question from a session that is archived, so not in the lists, asks for the folder', async () => {
   const { screen, link } = await view({ from: 'archived', agent: 'a2' }, {}, store([project()]));
   assert.match(await screen.frame(), /Where/);
-  await screen.press('tab');
+  await screen.press('tab', 'tab');
   await screen.type('Why?');
   await screen.press('ctrl+s', 'return');
   assert.equal(fieldsOf(at(link.callsOf('prepare-agent-ask'), 0)[0])['fromSessionId'], 'archived');
@@ -132,7 +133,7 @@ test('a question from a session that is archived, so not in the lists, asks for 
 test('a session in no project is asked from its folder', async () => {
   const bare = { sessionId: 's2', projectPath: '/w', runtime: 'claude' };
   const { screen, link } = await view({ from: 's2' }, {}, store([], [{ folder: 'f', projectPath: '/w', sessions: [bare] }]));
-  await screen.press('tab');
+  await screen.press('tab', 'tab');
   await screen.type('Why?');
   await screen.press('ctrl+s', 'return');
   const spec = fieldsOf(at(link.callsOf('launch-session'), 0)[0]);
@@ -143,7 +144,7 @@ test('a session in no project is asked from its folder', async () => {
 test('what stops the start is said, and nothing is prepared', async () => {
   const stop = { ok: false, cli: 'claude', account: '', billing: 'unknown', problems: [{ level: 'stop', code: 'x', text: 'Not signed in.' }], notes: [] };
   const { screen, link } = await view({ from: 's9' }, { 'check-agent-start': stop });
-  await screen.press('tab');
+  await screen.press('tab', 'tab');
   await screen.type('Why?');
   await screen.press('ctrl+s', 'return');
   assert.equal(notice(screen), 'Not signed in.');
@@ -153,7 +154,7 @@ test('what stops the start is said, and nothing is prepared', async () => {
 test('a warning is asked about before the start, and a refusal of the preview or of the launch is said', async () => {
   const warn = { ok: true, cli: 'claude', account: '', billing: 'usage', problems: [{ level: 'warn', code: 'x', text: 'Billed by use.' }], notes: [] };
   const { screen, link } = await view({ from: 's9' }, { 'check-agent-start': warn }, { 'launch-session': { error: 'No terminal' } });
-  await screen.press('tab');
+  await screen.press('tab', 'tab');
   await screen.type('Why?');
   await screen.press('ctrl+s', 'return');
   assert.equal(titleOfDialog(screen), 'Start anyway?');
@@ -163,7 +164,7 @@ test('a warning is asked about before the start, and a refusal of the preview or
   await answer(screen, true);
   assert.equal(notice(screen), 'No terminal');
   const refused = await view({ from: 's9' }, { 'preview-agent-ask': { error: 'Too long' } });
-  await refused.screen.press('tab');
+  await refused.screen.press('tab', 'tab');
   await refused.screen.type('Why?');
   await refused.screen.press('ctrl+s');
   assert.equal(notice(refused.screen), 'Too long');
@@ -183,18 +184,133 @@ test('escape on the form leaves the view', async () => {
   assert.equal(screen.hosts.navigation.places.get().top.viewId, 'agents.ask');
 });
 
-test('the notes say where the text goes and what was masked', () => {
-  const to = { profileId: 'a', from: null, question: '', text: '', masked: 0, provider: 'Anthropic', fromProvider: null };
-  assert.equal(destinationNote(to), 'The text goes to Anthropic.');
-  assert.equal(destinationNote({ ...to, fromProvider: 'Anthropic' }), 'The text goes to Anthropic, which this session already uses.');
-  assert.equal(destinationNote({ ...to, fromProvider: 'OpenAI' }), 'The text goes to Anthropic: this session uses OpenAI.');
-  assert.match(maskedNote(0), /No secret was found/);
-  assert.equal(maskedNote(1), '1 secret was masked.');
-});
-
 test('opened from the palette, with no session and no text, it takes the first agent', async () => {
   const link = engine(computer(), answers());
   const screen = await open('agents.ask', {}, link);
   assert.match(await screen.frame(), /‹ Reviewer ›/);
   assert.equal(link.callsOf('preview-agent-ask').length, 0);
+});
+
+const readable = (request: unknown) => ({ ...preview(request), fromTitle: 'Fix the login', canRead: true, fromProvider: 'OpenAI' });
+const running = { 'get-session-states': [{ sessionId: 's9' }] };
+
+/** The options of the session that was started. */
+const startedWith = (link: Awaited<ReturnType<typeof view>>['link']) => fieldsOf(fieldsOf(at(link.callsOf('launch-session'), 0)[0])['options']);
+
+test('it can read the session asked from, unless that is turned off, and opens in a split of it', async () => {
+  const { screen, link } = await view({ from: 's9' }, { 'preview-agent-ask': readable }, running);
+  const frame = await screen.frame();
+  assert.match(frame, /About this session: Fix the login/);
+  assert.match(frame, /It can read this session/);
+  assert.match(frame, /‹ Open in a split ›/);
+  await screen.press('tab', 'tab');
+  await screen.type('Why?');
+  await screen.press('ctrl+s');
+  assert.match(await screen.frame(), /It can read this session: Fix the login/);
+  assert.match(await screen.frame(), /this session uses OpenAI/);
+  await screen.press('return');
+  assert.equal(fieldsOf(at(link.callsOf('prepare-agent-ask'), 0)[0])['mayRead'], true);
+  assert.equal(startedWith(link)['sessionName'], 'Q: Why?');
+  const layouts = layoutsIn(screen.hosts.stores.preferences);
+  assert.ok(layouts.layoutOf('s9'));
+  assert.equal(layouts.layoutOf('n1')?.id, layouts.layoutOf('s9')?.id);
+  assert.deepEqual(screen.place(), { viewId: 'terminal.live', target: { sessionId: 'n1' } });
+});
+
+test('with the reading off the agent gets the question alone, and "Open here" makes no split', async () => {
+  const { screen, link } = await view({ from: 's9' }, { 'preview-agent-ask': readable }, running);
+  await screen.press('tab', 'tab');
+  await screen.type('Why?');
+  await screen.press('tab', 'tab', 'space');
+  assert.match(await screen.frame(), /The agent will not read it: it gets only your question\./);
+  await screen.press('tab', 'tab', 'right', 'ctrl+s');
+  assert.match(await screen.frame(), /About this session: Fix the login\. The agent will not read it/);
+  await screen.press('return');
+  assert.equal(fieldsOf(at(link.callsOf('prepare-agent-ask'), 0)[0])['mayRead'], false);
+  assert.equal(layoutsIn(screen.hosts.stores.preferences).layoutOf('s9'), null);
+});
+
+const branch = { 'get-folder-git-status': { branch: 'main' } };
+const own = [action({ name: 'Check it', prompt: 'Check {{branch}} of {{project}}' }), action({ id: 'x2', name: 'Start it', opens: 'session' })];
+
+test('a ready question and an action of the agent write the question, which keeps its action while it is edited', async () => {
+  const { screen, link } = await view({ from: 's9' }, { 'get-agent-actions': own }, branch);
+  await screen.press('tab', 'right');
+  assert.match(await screen.frame(), /‹ Check it ›[\s\S]*Check main of Fernwood Shop/);
+  await screen.press('right');
+  assert.match(await screen.frame(), /‹ Explain ›[\s\S]*Explain this in five lines\./);
+  await screen.press('left');
+  await screen.press('ctrl+s', 'return');
+  const sent = fieldsOf(at(link.callsOf('prepare-agent-ask'), 0)[0]);
+  assert.equal(sent['actionId'], 'x1');
+  assert.equal(sent['question'], 'Check main of Fernwood Shop');
+});
+
+test('another agent has its own actions: the question stays, without the action', async () => {
+  const { screen, link } = await view({ from: 's9' }, { 'get-agent-actions': own }, branch);
+  await screen.press('tab', 'right', 'shift+tab', 'right');
+  assert.match(await screen.frame(), /‹ Second ›[\s\S]*‹ Write your own ›[\s\S]*Check main of Fernwood Shop/);
+  await screen.press('ctrl+s', 'return');
+  const sent = fieldsOf(at(link.callsOf('prepare-agent-ask'), 0)[0]);
+  assert.equal(sent['profileId'], 'a2');
+  assert.ok(!('actionId' in sent));
+});
+
+test('the agents that worked on the same files come first, and say so; the account is named', async () => {
+  const agents = [row({ claudeConfigDir: 'work' }), row({ id: 'a2', name: 'Second', claudeConfigDir: 'gone' }), row({ id: 'a3', name: 'Coder', cli: 'codex' })];
+  const computer = { 'get-agent-profiles': agents };
+  const more = { 'get-agent-experience': { a2: 2, a3: 1 }, 'get-claude-accounts': { accounts: [{ id: 'work', label: 'Work account' }] } };
+  const { screen } = await view({ from: 's9' }, computer, more);
+  // A folder that is no known account is named, not called Automatic.
+  assert.match(await screen.frame(), /‹ Second \(2 sessions on these files\) ›[\s\S]*default model · gone/);
+  await screen.press('right');
+  assert.match(await screen.frame(), /‹ Coder \(1 session on these files\) ›[\s\S]*Codex/);
+  await screen.press('right');
+  assert.match(await screen.frame(), /‹ Reviewer ›[\s\S]*Work account/);
+  const failed = await view({ from: 's9' }, computer, { 'get-agent-experience': { error: 'no index' } });
+  assert.match(await failed.screen.frame(), /‹ Reviewer ›[\s\S]*default model · work/);
+});
+
+test('opened for an action, its question follows the branch and points at the text that is there', async () => {
+  const actions = [action({ prompt: 'On {{branch}}: {{selection}}' })];
+  const { screen } = await view({ from: 's9', action: 'x1', text: 'a(b)' }, { 'get-agent-actions': actions }, branch);
+  assert.match(await screen.frame(), /‹ Check it ›[\s\S]*On main: the quoted text/);
+});
+
+test('a question written for it is there, as "Ask why" writes one', async () => {
+  const { screen } = await view({ from: 's9', question: 'Why was main.ts changed this way?' });
+  assert.match(await screen.frame(), /Why was main\.ts changed this way\?/);
+});
+
+test('an agent of another CLI says which login it runs on', async () => {
+  const { screen } = await view({}, { 'get-agent-profiles': [row({ cli: 'codex' })] }, store([project()]));
+  assert.match(await screen.frame(), /Codex · default model · Codex login/);
+});
+
+test('what was read before the yes starts the agent it was read for, though the agents changed order since', async () => {
+  const { screen, link } = await view({ from: 's9' });
+  await screen.press('tab', 'tab');
+  await screen.type('Why?');
+  await screen.press('ctrl+s');
+  link.answer('get-agent-profiles', [row({ id: 'a2', name: 'Second' }), row()]);
+  await screen.run(() => link.emit('agent-profiles-changed'));
+  await screen.press('return');
+  assert.equal(fieldsOf(at(link.callsOf('check-agent-start'), 0)[0])['profileId'], 'a1');
+  assert.equal(fieldsOf(at(link.callsOf('prepare-agent-ask'), 0)[0])['profileId'], 'a1');
+});
+
+test('the agents are also picked from their list, which the form then shows', async () => {
+  const { screen, link } = await view({ from: 's9' });
+  await screen.press('right', 'ctrl+o');
+  assert.equal(titleOfDialog(screen), 'Agent');
+  await answer(screen, null);
+  await screen.press('ctrl+o');
+  await answer(screen, 'a1');
+  assert.match(await screen.frame(), /‹ Reviewer ›/);
+  await screen.press('tab', 'tab');
+  await screen.type('Why?');
+  await screen.press('ctrl+s', 'return');
+  assert.equal(fieldsOf(at(link.callsOf('prepare-agent-ask'), 0)[0])['profileId'], 'a1');
+  const alone = await view({}, { 'get-agent-profiles': [row()] }, store([project()]));
+  assert.ok(!alone.screen.hints().some((hint) => hint.label === 'agents'));
 });

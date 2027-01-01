@@ -3,6 +3,8 @@
 // The settings of an agent as fields of a form, and what the form holds as the change to save. What belongs to a CLI is
 // kept under its name, so that another CLI starts from nothing.
 import { AGENT_COLORS, AGENT_ICONS, AGENT_TOOL_GROUPS, type AgentDraft, type AgentPermissions, type AgentProfile } from '@axiboard/shared/agent-profile';
+import { AWAY_WORDS } from '@axiboard/shared/agents-away-unattended';
+import { CLAUDE_MODEL_ALIASES, CLI_TEXT, MODEL_HINTS, SETTINGS_WORDS } from '@axiboard/shared/agents-roster-settings';
 import { CLAUDE_EFFORTS, CODEX_APPROVAL_POLICIES, CODEX_EFFORTS, CODEX_SANDBOX_MODES, PERMISSION_MODES } from '@axiboard/shared/session-config';
 import type { ClaudeAccount } from '@axiboard/shared/remote/dto';
 import type { Choice } from '../../ui/contract';
@@ -17,7 +19,17 @@ export interface ToolSet {
 export interface FormSources {
   readonly accounts: readonly ClaudeAccount[];
   readonly toolSets: readonly ToolSet[];
+  /** The models Codex says it has; none before it was ever read. */
+  readonly codexModels: readonly string[];
+  /** The most tokens a week; 0 for no limit, or before it is read. */
+  readonly weeklyTokens: number;
 }
+
+/** A model the list does not have, written below it. */
+const OTHER_MODEL = '~other';
+
+const HINTS: Readonly<Record<string, string>> = MODEL_HINTS;
+const CLI_HELP: Readonly<Record<string, string>> = CLI_TEXT;
 
 /** Nothing of the agent's own: the folder's rules. */
 const FOLDER = 'folder';
@@ -63,16 +75,35 @@ const effortChoices = (cli: string): Choice[] => (cli === 'claude' ? CLAUDE_EFFO
 
 const own = (agent: AgentProfile, cli: string): { model: string; effort: string } => (agent.cli === cli ? { model: agent.model, effort: agent.effort } : { model: '', effort: '' });
 
-function modelFields(agent: AgentProfile, cli: string): Field[] {
-  const { model, effort } = own(agent, cli);
-  const fields: Field[] = [{ kind: 'text', id: `${cli}:model`, label: 'Model', value: model, placeholder: 'default', help: 'Blank uses the default of the CLI' }];
-  if (cli === 'opencode') fields.push({ kind: 'text', id: `${cli}:effort`, label: 'Effort', value: effort, placeholder: 'default' });
-  else fields.push({ kind: 'choice', id: `${cli}:effort`, label: 'Effort', value: effort || USUAL, choices: effortChoices(cli) });
-  return fields;
+/** The aliases of Claude Code and the models of Codex; OpenCode says its own to its service alone. */
+function suggestionsOf(cli: string, codexModels: readonly string[]): readonly string[] {
+  if (cli === 'claude') return CLAUDE_MODEL_ALIASES;
+  return cli === 'codex' ? codexModels : [];
+}
+
+/** The model as a choice of the suggested ones, with "Another" and its own field; a text where none is suggested. */
+function modelField(cli: string, model: string, values: FormValues, codexModels: readonly string[]): Field[] {
+  const known = suggestionsOf(cli, codexModels);
+  const help = HINTS[cli];
+  if (!known.length) return [{ kind: 'text', id: `${cli}:model`, label: 'Model', value: model, placeholder: 'default', help }];
+  const listed = model === '' || known.includes(model);
+  const value = listed ? model : OTHER_MODEL;
+  const choices = [{ id: '', title: 'Default of the CLI' }, ...choicesOf(known), { id: OTHER_MODEL, title: 'Another, written below' }];
+  const field: Field = { kind: 'choice', id: `${cli}:model`, label: 'Model', value, choices, help };
+  if (textOf(values, field.id, value) !== OTHER_MODEL) return [field];
+  return [field, { kind: 'text', id: `${cli}:model-name`, label: 'Name of the model', value: listed ? '' : model }];
+}
+
+function effortField(cli: string, effort: string): Field {
+  if (cli === 'opencode') return { kind: 'text', id: `${cli}:effort`, label: 'Effort', value: effort, placeholder: 'default' };
+  return { kind: 'choice', id: `${cli}:effort`, label: 'Effort', value: effort || USUAL, choices: effortChoices(cli) };
 }
 
 function accountField(agent: AgentProfile, accounts: readonly ClaudeAccount[]): Field {
-  const choices = [{ id: USUAL, title: 'Automatic (the project’s, then the shell’s)' }, ...accounts.map((account) => ({ id: account.id, title: account.label }))];
+  const saved = agent.claudeConfigDir;
+  // A folder forgotten since stays in the list, as on the desktop.
+  const lost = saved && !accounts.some((account) => account.id === saved) ? [{ id: saved, title: `${saved} (not known)` }] : [];
+  const choices = [{ id: USUAL, title: 'Automatic (the project’s, then the shell’s)' }, ...accounts.map((account) => ({ id: account.id, title: account.label })), ...lost];
   return { kind: 'choice', id: 'account', label: 'Claude account', value: agent.claudeConfigDir || USUAL, choices };
 }
 
@@ -96,10 +127,11 @@ export function settingsFields(agent: AgentProfile, values: FormValues, sources:
   const cli = textOf(values, 'cli', agent.cli);
   return [
     // A choice first: a text field takes every letter and digit, and the page's keys would wait behind it.
-    { kind: 'choice', id: 'cli', label: 'CLI', value: agent.cli, choices: Object.entries(CLI_NAMES).map(([id, title]) => ({ id, title })) },
+    { kind: 'choice', id: 'cli', label: 'CLI', value: agent.cli, choices: Object.entries(CLI_NAMES).map(([id, title]) => ({ id, title })), help: CLI_HELP[cli] },
     { kind: 'text', id: 'name', label: 'Name', value: agent.name },
-    { kind: 'text', id: 'role', label: 'Role', value: agent.role, help: 'One line: when to use it' },
-    ...modelFields(agent, cli),
+    { kind: 'text', id: 'role', label: 'What it is for', value: agent.role, help: SETTINGS_WORDS.purpose },
+    ...modelField(cli, own(agent, cli).model, values, sources.codexModels),
+    effortField(cli, own(agent, cli).effort),
     ...(cli === 'claude' ? [accountField(agent, sources.accounts)] : []),
     ...permissionFields(agent, cli),
     ...toolFields(agent, sources.toolSets),
@@ -107,6 +139,7 @@ export function settingsFields(agent: AgentProfile, values: FormValues, sources:
     { kind: 'switch', id: 'proposes', label: 'Its sessions can propose memories and skills', value: agent.proposes, help: 'Nothing is used until you accept it' },
     { kind: 'choice', id: 'icon', label: 'Icon', value: agent.icon, choices: choicesOf(AGENT_ICONS), help: 'Shown in the computer and phone apps' },
     { kind: 'choice', id: 'color', label: 'Color', value: agent.color, choices: choicesOf(AGENT_COLORS) },
+    { kind: 'text', id: 'weeklyLimit', label: AWAY_WORDS.weeklyLabel, value: sources.weeklyTokens ? String(sources.weeklyTokens) : '', placeholder: AWAY_WORDS.noLimit, help: AWAY_WORDS.weeklyText },
   ];
 }
 
@@ -127,11 +160,12 @@ export function changeOf(values: FormValues): AgentDraft {
   const cli = String(values['cli']);
   const groups = AGENT_TOOL_GROUPS.filter((group) => values[`tools:${group}`] === true);
   const account = values['account'];
+  const picked = textOf(values, `${cli}:model`, '');
   const draft: Record<string, unknown> = {
     name: values['name'],
     role: values['role'],
     cli,
-    model: textOf(values, `${cli}:model`, '').trim(),
+    model: (picked === OTHER_MODEL ? textOf(values, `${cli}:model-name`, '') : picked).trim(),
     effort: stored(textOf(values, `${cli}:effort`, '').trim()),
     claudeConfigDir: typeof account === 'string' ? stored(account) : '',
     permissions: permissionsOf(cli, values),

@@ -49,6 +49,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server has **Commands** in the menu of every session, also of one that is in no project.
 - In Axiboard Server a session that ended before it saved a message is started again as it was.
 - Axiboard Server's **Send** picks files by walking folders, and a message from another device is read whole, copied and its files saved.
+- Axiboard Server's **Agents** tab is laid out as in the desktop app: **Catalog**, **Used** and **Squads** with one search over them, the last sessions under an agent, and every choice of **New agent**.
+- Axiboard Server has the catalog of ready agents, with the skills of each, where they come from, and **New session**, **Ask**, **Customize** and scheduling.
+- In Axiboard Server you create, change, copy and delete squads of agents, and start one in a project.
+- Axiboard Server has **Agents & Squads**, also linked from Settings, with the squads and the agents exported and imported as JSON files.
+- Axiboard Server exports an agent to a folder, and imports one or a Claude Code subagent, after you have read what it saves or makes.
+- In Axiboard Server a model can write an agent, memories, a skill, the lessons of a finished phase or a tidier memory. You read the whole text and say yes before it is sent.
+- An agent's page in Axiboard Server has the eight sections of the desktop app, with trials, reviewer calibration, changes that wait shown as differences, and **Move to the repository**.
+- In Axiboard Server an agent you ask can read your session, its answer goes back to your prompt without being sent, and a session can ask an agent.
+- Axiboard Server shows what a branch changed, checks that a test failed before, says who changed a file, asks an agent for a review and tries a line of the plan with two agents.
+- Axiboard Server can require a review before a change lands, and gives agents to the merge queue's fixer and the software factory's reviewers.
+- Axiboard Server has **Hand over tonight** and **While you are away**, with the quota reserve, the night's hours and the morning summary.
+- Axiboard Server sends a pull request with failed checks back to the agent that wrote it, and lists in **Activity** the references that no longer hold.
+- In Axiboard Server an action of an agent can have a key after `ctrl+]`, and its prompt can be used in a scheduled task.
+- Axiboard Server's **Commands** lists the agents and squads a session can name with `@`, and the review of a project's agent setup opens a changed file.
+- In Axiboard Server the agent of a session, on its header and its card, opens the agent's page.
 
 ### Changed
 
@@ -59,6 +74,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enter on a notification in Axiboard Server marks it read and opens what it is about: a stopped session's last messages, or an agent's page.
 - Axiboard Server's side bar splits the sessions of no project by folder.
 - Axiboard Server's review of a project's agent setup shows the lines of `local.sh`, as the desktop app does.
+- In Axiboard Server approving an agent, accepting or rejecting what it proposed and accepting new instructions ask first.
+- In Axiboard Server an action that asks opens **Ask** with its question, and a new agent is made without asking its name first, as in the desktop app.
 
 ### Fixed
 

@@ -44,4 +44,9 @@ export const AGENT_COMPUTER = {
   'move-agent-action': true,
   'preview-agent-ask': true,
   'prepare-agent-ask': true,
+  // Typed into a session's prompt and never sent, by the computer that knows whether the session waits: a phone gets the
+  // words alone ('copy').
+  'insert-agent-answer': true,
+  'insert-agent-request': true,
+  'draft-branch-findings': true,
 } as const satisfies Partial<Record<ApiTable[keyof ApiTable]['channel'], true>>;

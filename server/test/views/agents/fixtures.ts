@@ -3,7 +3,9 @@
 // Made-up agents, and a view of them over a fake computer.
 import type { AgentAction, AgentMemory, AgentSkill } from '@axiboard/shared/agent-knowledge';
 import type { AgentProfile, AgentProfileRow } from '@axiboard/shared/agent-profile';
+import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 import type { Project } from '@axiboard/shared/remote/dto';
+import type { ComputerMethod } from '../../../src/link/computer-methods';
 import type { ViewTarget } from '../../../src/ui/contract';
 import { VIEWS } from '../../../src/views/agents/index';
 import { createFakeLink, type FakeLink, type FakeLinkOptions } from '../../support/fake-link';
@@ -83,7 +85,7 @@ export const skill = (over: Partial<AgentSkill> = {}): AgentSkill => ({
   proposal: null,
   used: 0,
   lastUsedAt: null,
-  source: 'user',
+  source: '',
   warnings: [],
   createdAt: '2026-12-01T00:00:00Z',
   updatedAt: '2026-12-01T00:00:00Z',
@@ -103,7 +105,8 @@ export const store = (projects: readonly Project[] = [project()], folders: reado
   'get-confirmations': [],
 });
 
-export type Computer = NonNullable<FakeLinkOptions['computer']>;
+/** What the computer answers: its own channels, and the methods a phone has too. */
+export type Computer = Partial<Record<ComputerMethod | RemoteMethod, unknown>>;
 
 export function engine(computer: Computer = {}, answers: Record<string, unknown> = {}, options: Omit<FakeLinkOptions, 'computer'> = {}): FakeLink {
   return createFakeLink({ ...store(), 'get-claude-accounts': { accounts: [] }, ...answers }, { ...options, computer });

@@ -1,85 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// "Ask an agent": a question on a text, from the chat or written by hand. The masked text is shown before it goes, and
-// the agent's session starts read-only unless the user says otherwise.
+// "Ask an agent": a question on a text or on a session, from the chat, a terminal, a file, or written by hand. The masked
+// text is shown before it goes, and the agent's session starts read-only unless the user says otherwise.
 import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
-import { useState, type ReactNode } from 'react';
-import type { ViewProps, ViewTarget } from '../../ui/contract';
-import { useKeys, useShell } from '../../ui/hooks';
-import { Form, Message, Scroll, State, type Field, type FormValues } from '../../ui/kit';
-import { useLiveSessions, type LiveSessions } from '../../ui/live-sessions';
+import { destinationNote, maskedNote } from '@axiboard/shared/agents-ask-model';
+import { experiencedFirst, experienceNote, type Experience } from '@axiboard/shared/agents-quality-checks';
+import { useContext, useState, type ReactNode } from 'react';
+import type { ViewProps } from '../../ui/contract';
+import { useBranches } from '../../ui/branches';
+import { useKeys, useLoaded, useShell } from '../../ui/hooks';
+import { Form, Message, plainText, Scroll, State, type FormValues } from '../../ui/kit';
+import { useLiveSessions } from '../../ui/live-sessions';
+import { layoutsIn, splitBeside } from '../../ui/pane-layouts';
+import { PreferencesContext } from '../../ui/preferences';
 import { attempt, useBusy } from '../attempt';
 import { mayStart, unusableAgent } from '../sessions/new-agent';
-import { firstPlace, OTHER_PLACE, placeChoices, placesOf, type Place } from '../sessions/new-model';
+import type { Place } from '../sessions/new-model';
 import { useEdits } from '../sessions/options-form';
-import { start, type Deps } from '../sessions/session-actions';
-import { askSpec, destinationNote, maskedNote, previewAsk, type Preview, type Written } from './ask';
+import { launch, rememberStart } from '../sessions/start-again';
+import { aboutSession, askSpec, previewAsk, type Preview, type Written } from './ask';
+import { agentOf, fieldsOfAsk, filledOf, firstReady, nextReady, placeOf, readyId, UNREAD, type Asking, type Filled, type Reads } from './ask-form';
 import { useAgents } from './data';
-
-const textOf = (values: FormValues, id: string, otherwise = ''): string => {
-  const value = values[id];
-  return typeof value === 'string' ? value : otherwise;
-};
-
-interface Asking {
-  readonly agents: readonly AgentProfileRow[];
-  /** With the ones that cannot be asked, to say why. */
-  readonly all: readonly AgentProfileRow[];
-  readonly store: LiveSessions;
-  readonly target: ViewTarget;
-}
-
-/** The folder of the session asked from, else the place picked in the form. */
-function placeOf({ store, target }: Asking, values: FormValues): { place: Place | undefined; fields: Field[] } {
-  const from = target.focusOn?.['from'];
-  // An archived session is not in the lists: its folder is picked, as for a question from no session.
-  const session = from ? store.folders.flatMap((folder) => folder.sessions).find((one) => one.sessionId === from) : undefined;
-  if (session) {
-    const { sessionId, projectPath, projectId, trackId } = session;
-    return { place: { key: sessionId, label: '', hint: '', projectPath, ...(projectId ? { projectId } : {}), ...(trackId ? { trackId } : {}) }, fields: [] };
-  }
-  const places = placesOf(store.projects, store.folders, target);
-  const key = textOf(values, 'place') || firstPlace(places, target);
-  const place = places.find((one) => one.key === key);
-  const folder = textOf(values, 'folder').trim();
-  const typed: Field[] = key === OTHER_PLACE ? [{ kind: 'text', id: 'folder', label: 'Folder', value: folder, placeholder: '/path/to/folder' }] : [];
-  const other = folder ? { key: OTHER_PLACE, label: '', hint: '', projectPath: folder } : undefined;
-  return { place: place ?? other, fields: [{ kind: 'choice', id: 'place', label: 'Where', value: key, choices: placeChoices(places) }, ...typed] };
-}
-
-interface Filled {
-  readonly agent: AgentProfileRow | undefined;
-  /** The id of the agent meant, '' for the first. */
-  readonly wanted: string;
-  readonly written: Written;
-  readonly readOnly: boolean;
-}
-
-/** What the user wrote, over what the view was opened with. */
-function filledOf({ agents, target }: Asking, values: FormValues): Filled {
-  const opened = target.focusOn ?? {};
-  const wanted = textOf(values, 'agent', opened['agent']);
-  // One asked for that cannot be asked is not replaced by another in silence.
-  const agent = wanted ? agents.find((one) => one.id === wanted) : agents[0];
-  const written = { profileId: agent?.id ?? '', question: textOf(values, 'question'), text: textOf(values, 'text', opened['text']), from: opened['from'] ?? null };
-  return { agent, wanted, written, readOnly: values['readOnly'] !== false };
-}
-
-function fieldsOfAsk(agents: readonly AgentProfileRow[], { agent, written, readOnly }: Filled, where: readonly Field[]): Field[] {
-  return [
-    { kind: 'choice', id: 'agent', label: 'Agent', value: written.profileId, choices: agents.map((one) => ({ id: one.id, title: one.name })), help: agent?.role || undefined },
-    { kind: 'text', id: 'question', label: 'Your question', value: written.question, multiline: true, placeholder: 'What can go wrong with this?' },
-    { kind: 'text', id: 'text', label: 'Quoted text (optional)', value: written.text, multiline: true },
-    ...where,
-    { kind: 'switch', id: 'readOnly', label: 'Start it read-only', value: readOnly, help: 'With the CLI’s own mode: it helps, it is not a barrier.' },
-  ];
-}
-
-function formOf(asking: Asking, values: FormValues) {
-  const filled = filledOf(asking, values);
-  const { place, fields: where } = placeOf(asking, values);
-  return { ...filled, place, fields: fieldsOfAsk(asking.agents, filled, where) };
-}
+import { mayStartSessions } from './model';
+import { useLogin } from './reads';
 
 interface ShownProps {
   readonly preview: Preview;
@@ -90,6 +33,12 @@ interface ShownProps {
   readonly edit: () => void;
 }
 
+const readingText = ({ from, mayRead, fromTitle }: Preview): string => {
+  if (from === null) return '';
+  const title = plainText(fromTitle);
+  return mayRead ? `It can read this session: ${title}` : `About this session: ${title}. ${UNREAD}`;
+};
+
 /** What goes, as it goes. */
 function Shown({ preview, readOnly, focused, busy, send, edit }: Readonly<ShownProps>): ReactNode {
   useKeys(focused, [
@@ -98,51 +47,137 @@ function Shown({ preview, readOnly, focused, busy, send, edit }: Readonly<ShownP
     { key: 'escape', label: 'edit', run: edit },
   ]);
   const mode = readOnly ? 'It starts read-only.' : 'It may change files.';
+  const reading = readingText(preview);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Message text={busy ? 'Starting…' : `${destinationNote(preview)} ${mode}`} tone="accent" />
+      <Message text={busy ? 'Starting…' : `${destinationNote(preview.provider, preview.fromProvider)} ${mode}`} tone="accent" />
       <Message text={maskedNote(preview.masked)} tone="warning" />
-      <Scroll focused={focused}>
-        <text>{`Question: ${preview.question}`}</text>
-        {preview.text ? <text>{`\nQuoted text:\n${preview.text}`}</text> : null}
+      {reading ? <Message text={reading} /> : null}
+      <Scroll focused={focused} wrap>
+        <text>{`Question: ${plainText(preview.question)}`}</text>
+        {preview.text ? <text>{`\nQuoted text:\n${plainText(preview.text)}`}</text> : null}
       </Scroll>
     </box>
   );
+}
+
+/** The account it runs with, and the branch of the folder it reads. */
+function useGround(asking: Asking, values: FormValues): Pick<Reads, 'account' | 'branch'> {
+  const { agent } = agentOf(asking, values);
+  const folder = placeOf(asking, values).place?.projectPath ?? '';
+  const branch = useBranches([folder])[folder] ?? '';
+  return { account: useLogin(agent?.cli ?? '', agent?.claudeConfigDir ?? ''), branch };
+}
+
+function useReads(asking: Asking, values: FormValues): Reads {
+  const { agent } = agentOf(asking, values);
+  const id = agent?.id ?? '';
+  const from = asking.target.focusOn?.['from'] ?? '';
+  const actions = useLoaded(`ask-actions:${id}`, async (link) => (id ? (await link.computer('get-agent-actions', id)).filter((action) => action.opens === 'ask') : []));
+  const about = useLoaded(`ask-about:${id}:${from}`, async (link) => (id && from ? aboutSession(link, id, from) : undefined));
+  return { actions: actions.data ?? [], about: about.data, ...useGround(asking, values) };
+}
+
+/** What was read before the yes goes to the agent and into the folder it was read for, whatever the lists say by then. */
+interface Sending {
+  readonly preview: Preview;
+  readonly agent: AgentProfileRow;
+  readonly place: Place;
+}
+
+/** Starts the session, beside the one asked from where that was picked. */
+function useSend(asking: Asking, { readOnly, beside }: Filled) {
+  const { link, dialogs, navigation } = useShell();
+  const preferences = useContext(PreferencesContext);
+  return async ({ preview, agent, place }: Sending): Promise<void> => {
+    if (!(await mayStart({ link, dialogs }, { agent, place, runtime: agent.cli, readOnly }))) return;
+    await attempt(dialogs, async () => {
+      const spec = await askSpec(link, preview, { place, readOnly });
+      const sessionId = await launch(link, spec, 'Could not start the session');
+      rememberStart(preferences, sessionId, spec);
+      if (beside) splitBeside(layoutsIn(preferences), { beside, added: sessionId, direction: 'auto' });
+      asking.store.reload();
+      navigation.open('terminal.live', { sessionId });
+    });
+  };
+}
+
+/** With many agents left and right are too slow: their list, with its filter, as the desktop's "Change". */
+function useAgentList(focused: boolean, { agents, experience }: Asking, pick: (id: string) => void): void {
+  const { dialogs } = useShell();
+  const choose = async (): Promise<void> => {
+    const choices = agents.map(({ id, name }) => ({ id, title: name, detail: experienceNote(experience, id) }));
+    const picked = await dialogs.pick({ title: 'Agent', choices });
+    if (picked !== null) pick(picked);
+  };
+  useKeys(focused, agents.length > 1 ? [{ key: 'ctrl+o', label: 'agents', run: () => void choose() }] : []);
 }
 
 function Ask({ asking, focused }: Readonly<{ asking: Asking; focused: boolean }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const busy = useBusy();
   const { values, keep } = useEdits({});
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const form = formOf(asking, values);
+  const [ready, setReady] = useState(() => firstReady(asking.target));
+  const [sending, setSending] = useState<Sending | null>(null);
+  // A form keeps what was changed in it: after a pick from the list it is drawn anew.
+  const [picks, setPicks] = useState(0);
+  const reads = useReads(asking, values);
+  const filled = filledOf(asking, values, { ready, reads });
+  const send = useSend(asking, filled);
+  const change = (all: FormValues, id: string): void => {
+    keep(all, id);
+    if (id === readyId(ready)) setReady(nextReady(ready, String(all[id]), filled.question.value));
+    if (id === 'agent') setReady(nextReady(ready, '', filled.question.value));
+  };
+  useAgentList(focused && !sending, asking, (agent) => {
+    change({ ...values, agent }, 'agent');
+    setPicks((count) => count + 1);
+  });
   const show = async (written: Written): Promise<void> => {
-    if (!form.agent) dialogs.notice(unusableAgent(asking.all, form.wanted), 'error');
+    const { agent, place } = filled;
+    if (!agent) dialogs.notice(unusableAgent(asking.all, filled.wanted), 'error');
     else if (!written.question.trim()) dialogs.notice('Write your question.', 'error');
-    else if (!form.place) dialogs.notice('Choose a folder', 'error');
-    else await attempt(dialogs, async () => setPreview(await previewAsk(link, written)));
+    else if (!place) dialogs.notice('Choose a folder', 'error');
+    else await attempt(dialogs, async () => setSending({ preview: await previewAsk(link, written), agent, place }));
   };
-  const send = async (): Promise<void> => {
-    const { agent, place, readOnly } = form;
-    if (!preview || !agent || !place || !(await mayStart({ link, dialogs }, { agent, place, runtime: agent.cli, readOnly }))) return;
-    const deps: Deps = { link, dialogs, navigation, reload: () => undefined };
-    await attempt(dialogs, async () => start(deps, await askSpec(link, preview, { place, readOnly }), 'Could not start the session'));
-  };
-  if (preview) return <Shown preview={preview} readOnly={form.readOnly} focused={focused} busy={busy.busy} send={() => void busy.run(send)} edit={() => setPreview(null)} />;
-  return <Form fields={form.fields} focused={focused} onChange={keep} onSubmit={() => void busy.run(() => show(form.written))} onCancel={() => navigation.close()} submitLabel="Preview" />;
+  if (sending) return <Shown preview={sending.preview} readOnly={filled.readOnly} focused={focused} busy={busy.busy} send={() => void busy.run(() => send(sending))} edit={() => setSending(null)} />;
+  const { from } = filled.written;
+  const unread = reads.about?.canRead === false ? `. ${UNREAD}` : '';
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      {from && reads.about ? <Message text={`About this session: ${plainText(reads.about.fromTitle)}${unread}`} /> : null}
+      <Form key={picks} fields={fieldsOfAsk(asking, values, { ready, reads })} focused={focused} onChange={change} onSubmit={() => void busy.run(() => show(filled.written))} onCancel={() => navigation.close()} submitLabel="Preview" />
+    </box>
+  );
+}
+
+const NONE: Experience = {};
+
+/** How many sessions of each agent changed the files of the session asked from; null while it is read. */
+function useExperience(from: string): Experience | null {
+  const loaded = useLoaded(`ask-experience:${from}`, async (link) => {
+    if (!from || !link.has('get-agent-experience')) return NONE;
+    const answer = await link.request('get-agent-experience', from);
+    return 'error' in answer ? NONE : answer;
+  });
+  // What cannot be read leaves the agents in the user's order.
+  return loaded.data ?? (loaded.error === null ? null : NONE);
 }
 
 export function AskView({ target, focused }: ViewProps): ReactNode {
   const loaded = useAgents();
   const store = useLiveSessions();
-  const key = `${target.focusOn?.['from'] ?? ''}\n${target.focusOn?.['agent'] ?? ''}\n${target.focusOn?.['text'] ?? ''}`;
+  const opened = target.focusOn ?? {};
+  const experience = useExperience(opened['from'] ?? '');
+  // Opened for something else, it starts over.
+  const key = ['from', 'agent', 'text', 'question', 'action'].map((name) => opened[name]).join('\n');
   return (
     <State of={loaded}>
       {(rows) => {
-        const agents = rows.filter((agent) => agent.status === 'active' && agent.approved);
-        if (store.loading) return <Message text="Loading…" />;
+        const agents = rows.filter(mayStartSessions);
+        if (store.loading || !experience) return <Message text="Loading…" />;
         if (!agents.length) return <Message text="No agent can be asked yet: make one in Agents." />;
-        return <Ask key={key} asking={{ agents, all: rows, store, target }} focused={focused} />;
+        return <Ask key={key} asking={{ agents: experiencedFirst(agents, experience), all: rows, store, target, experience }} focused={focused} />;
       }}
     </State>
   );

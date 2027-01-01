@@ -760,7 +760,7 @@ Name one in a session, as `@interface-squad redo the settings page`, or choose i
 
 ### Settings › Agents & Squads
 
-One page for the squads and for the agents that sessions can call. Axiboard Mobile and Axiboard Remote have it too: what you change is the computer's, for all of them. Axiboard Server shows the squads and starts them; change them from a paired phone or from Axiboard Remote.
+One page for the squads and for the agents that sessions can call. Axiboard Mobile, Axiboard Remote and Axiboard Server have it too: what you change is the computer's, for all of them.
 
 | Part | What you do there |
 |---|---|
@@ -859,7 +859,7 @@ Where it differs:
 
 On **Android** you can share a text, a link or an image to Axiboard: New session opens with it, and nothing is sent until you tap Start. There is no sharing from iPhone or iPad.
 
-Axiboard Server has the Agents tab, where you also make and change agents, accept proposals, start sessions and ask an agent. There the agent cannot read the session you ask from, and the answer is not put back in it. The catalog, trials, reviews, export and import, the questions to a model and the unattended work are not in it; a session finds the agents of the catalog there too, with `list_agents`.
+Axiboard Server has all of it too, in a terminal: see [Agents and work while you are away](#agents-and-work-while-you-are-away).
 
 ### What to know
 
@@ -1817,6 +1817,27 @@ A change an agent proposes to a file waits for your answer: `a` accepts it, `r` 
 
 When a session needs you or finishes while nobody looks at it, the program asks your terminal for a notification (over SSH too, where the terminal can show one), rings its bell, and counts the sessions that wait in the window's title. **Settings › Notifications** says which of these you are told of. The session in front, its terminal or Chat on screen and your terminal focused, is not told of; as in the desktop app, one shown in another pane or card is. Inside `tmux` a notification may need passthrough, as copying does.
 
+### Agents and work while you are away
+
+The **Agents** tab is laid out as in the desktop app. `[` and `]` go through **Catalog**, **Used** and **Squads**, `/` searches all three, `o` changes the order and `n` is **New agent**. `space` on an agent shows its last sessions, `enter` opens its page. **Agents & Squads** is `m` there, and in Settings.
+
+An agent's page has the same eight sections, changed with `[`, `]` or a digit. `s` starts a session, `shift+s` schedules one, `q` asks a question and `o` has Hand over tonight, Duplicate, Export, Archive, Reset and Delete. A page of a ready agent of the catalog has the same `s`, `shift+s` and `q`, and `c` for Customize.
+
+- **Learn** is on `l` of Memory and Skills (`t` tidies the memory up), in New agent, in the menu of a session, on `d` of a finished phase of the Plan and in the command palette.
+- **Ask** is in the menu of a session, on `q` of an agent's page and in the command palette; text selected in a terminal is asked about from the palette, and in the file editor with `ctrl+g`.
+- **Beside a session**: its header names its agent and says what its branch has to look at, the last review and a two-agent try. Its menu has **Let this session ask…**, **Ask a review of its work…**, **What this branch changed…**, **Compare the two tries…** and **Insert in …**. `b` in a list of files says who changed one.
+- **Plan and todos**: `t` tries a line with two agents, `h` hands it over for tonight.
+- **Before landing**: the rules are in a project's menu (**Review before landing…**). `i` on the merge queue picks the fixer's agent, and the factory's settings add agents to its reviewers (`ctrl+o`).
+- **While you are away** opens from the command palette, from `w` on an agent's overview, and from the **N to review** mark of the status line. Its settings are in Settings › CLIs. The night runs only while the program runs: keep it in `tmux` or in Docker.
+
+Where it differs from the desktop app:
+
+- A folder or a file to export to or import from is picked by walking the computer's folders, or its path is written. A JSON file of squads or agents can have up to 8 MB.
+- What goes into a session's prompt (an answer, a request to ask an agent, the findings of a branch) is typed into its terminal, also when its Chat is on screen. It is not sent.
+- The key of an action is pressed after `ctrl+]`: `b` on the **Actions** section gives it one, kept on this terminal.
+- Differences are shown line by line. The two tries stand side by side from 120 columns, else one at a time.
+- An agent is marked by its colour; its icon is not drawn.
+
 ### Access from a phone
 
 1. Press `ctrl+]`, then `space`, type `Phone access` and press `enter`.
@@ -1837,7 +1858,7 @@ As the desktop app: its data in `~/.axiboard` (`AXIBOARD_DATA_DIR` names another
 
 ### What it does not have
 
-Of [agents](#on-a-phone-and-in-axiboard-server): the catalog, trials, reviews, export and import, the questions to a model and the unattended work. Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. Files draws PNG, JPEG, GIF and WebP pictures; other pictures, a PDF, a PPTX or a web page show as their name, type, size and path, and the code graph as lists.
+Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. Files draws PNG, JPEG, GIF and WebP pictures; other pictures, a PDF, a PPTX or a web page show as their name, type, size and path, and the code graph as lists.
 
 ### New versions
 

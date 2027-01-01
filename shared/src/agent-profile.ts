@@ -48,6 +48,15 @@ const AGENT_COLOR_VARS = {
 type AgentColor = keyof typeof AGENT_COLOR_VARS;
 const AGENT_COLORS: readonly string[] = Object.keys(AGENT_COLOR_VARS);
 
+const PLAIN_VAR = '--axc-plain-';
+
+/** The colour an agent's colour stands for, off the desktop's palette; null for the theme's accent, or a name not known. */
+function agentPlainColor(name: string): string | null {
+  const vars: Readonly<Record<string, string>> = AGENT_COLOR_VARS;
+  const variable = String(Object.hasOwn(vars, name) ? vars[name] : '');
+  return variable.startsWith(PLAIN_VAR) ? `#${variable.slice(PLAIN_VAR.length)}` : null;
+}
+
 interface AgentProfile {
   id: string;
   slug: string;
@@ -339,4 +348,4 @@ function slugOf(name: string, taken: readonly string[] = []): string {
 
 export type { AgentCli, AgentToolGroup, AgentPermissions, AgentStatus, AgentHow, AgentOrigin, AgentIcon, AgentColor, AgentProfile, AgentDraft, AgentFigures, AgentProfileRow, AgentRevision, AgentChoices, AgentSessionLink, AgentSessionRow };
 
-export { AGENT_CLIS, AGENT_TOOL_GROUPS, AGENT_NAME_MAX, AGENT_ROLE_MAX, AGENT_INSTRUCTIONS_MAX, AGENT_ICONS, AGENT_COLORS, AGENT_COLOR_VARS, agentEffortFits, readAgentDraft, agentLaunchOptions, permissionsOn, strictest, slugOf };
+export { AGENT_CLIS, AGENT_TOOL_GROUPS, AGENT_NAME_MAX, AGENT_ROLE_MAX, AGENT_INSTRUCTIONS_MAX, AGENT_ICONS, AGENT_COLORS, AGENT_COLOR_VARS, agentPlainColor, agentEffortFits, readAgentDraft, agentLaunchOptions, permissionsOn, strictest, slugOf };

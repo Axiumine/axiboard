@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys } from '../../ui/hooks';
-import { MarkdownText, Message } from '../../ui/kit';
+import { MarkdownText, Message, plainText } from '../../ui/kit';
 
 export interface DetailProps {
   readonly title: string;
@@ -13,14 +13,17 @@ export interface DetailProps {
   /** Without it escape goes back from the page, as anywhere. */
   readonly close?: () => void;
   readonly keys?: readonly KeyBinding[];
+  /** A line over the text that asks to be seen. */
+  readonly note?: string | undefined;
 }
 
-export function Detail({ title, text, focused, close, keys = [] }: DetailProps): ReactNode {
+export function Detail({ title, text, focused, close, keys = [], note }: DetailProps): ReactNode {
   useKeys(focused, close ? [...keys, { key: 'escape', label: 'back', run: close }] : keys);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Message text={title} tone="accent" />
-      <MarkdownText content={text} focused={focused} />
+      <Message text={plainText(title)} tone="accent" />
+      {note ? <Message text={plainText(note)} tone="warning" /> : null}
+      <MarkdownText content={plainText(text)} focused={focused} />
     </box>
   );
 }

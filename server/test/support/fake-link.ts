@@ -32,8 +32,16 @@ export interface FakeLink extends Link {
   readonly listeners: () => number;
 }
 
-/** A computer with no agents: what every view that offers them reads, unless the test says otherwise. */
-const NO_AGENTS = { 'get-agent-profiles': [], 'get-agent-defaults': { project: null, tracks: {} }, 'get-agent-actions': [] };
+/** A computer with no agents: what every view that offers them reads, unless the test says otherwise. Nothing waits on it,
+ * and no project of it asks a review before landing. */
+const NO_AGENTS = {
+  'get-agent-profiles': [],
+  'get-agent-defaults': { project: null, tracks: {} },
+  'get-agent-actions': [],
+  'get-unattended-state': { waits: [], night: [] },
+  'get-agent-usage': { tokens: 0, costUsd: null, isPartial: false, sessions: 0, weeklyTokens: 0 },
+  'check-agent-landing': { ok: true },
+};
 
 const isAnswer = (value: unknown): value is (...given: readonly unknown[]) => unknown => typeof value === 'function';
 

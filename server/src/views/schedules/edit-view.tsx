@@ -6,6 +6,7 @@ import { TEMPLATES } from '@axiboard/shared/schedule-templates';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, type FormValues } from '../../ui/kit';
+import { useActionPrompts } from './action-prompts';
 import { agentCli, agentField, agentToSave } from './agent';
 import { draftFields } from './draft';
 import { cliChoices, placeChoices, readEditor, type EditorData } from './editor-data';
@@ -72,12 +73,13 @@ function EditForm({ data, focused }: Readonly<{ data: EditorData; focused: boole
   const { link, navigation } = useShell();
   const { existing } = data;
   const canTest = link.has('test-schedule-check');
-  const draft = useDraft(existing, canTest);
+  const draft = useDraft(existing, canTest, data.first);
   const { place, read } = useSession(data, draft);
   const save = useSave(data, draft, read.data);
   const check = useCheck(data, draft, place);
   const templates = useTemplates(focused && !existing, draft);
-  useKeys(focused, [...templates, ...check.keys]);
+  const actions = useActionPrompts(focused, data, draft);
+  useKeys(focused, [...templates, ...check.keys, ...actions]);
   const over = existing ? onceNote(existing) : null;
   const session = sessionFields(read.data, existing?.sessionConfig ?? {}, draft.values);
   const fields = draftFields(draft.values, { existing, canTest, places: placeChoices(data), clis: cliChoices(data), agent: agentField(data, draft.values), session });
@@ -93,7 +95,7 @@ function EditForm({ data, focused }: Readonly<{ data: EditorData; focused: boole
 }
 
 export function EditScheduleView({ target, focused }: ViewProps): ReactNode {
-  const key = `${projectOf(target)}\n${target.focusOn?.id ?? ''}\n${target.focusOn?.cwd ?? ''}`;
+  const key = `${projectOf(target)}\n${target.focusOn?.id ?? ''}\n${target.focusOn?.cwd ?? ''}\n${target.focusOn?.agent ?? ''}`;
   const data = useLoaded(key, (link) => readEditor(link, target));
   return <State of={data}>{(editor) => <EditForm key={key} data={editor} focused={focused} />}</State>;
 }

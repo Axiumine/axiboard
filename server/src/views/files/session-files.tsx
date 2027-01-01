@@ -16,6 +16,7 @@ import { List } from '../../ui/list';
 import { isRecord } from '../../ui/record';
 import { Message, State } from '../../ui/state';
 import { folderOf, sessionOf } from '../../ui/target';
+import { whoKeys } from '../agents/file-agents';
 import { useTheme } from '../../ui/theme';
 import { trashEntries, type Explorer } from './tree-commands';
 import { treeRow, type Listings } from './tree-data';
@@ -139,7 +140,8 @@ function Tree({ root, sessionId, focused }: Readonly<{ root: string; sessionId: 
   }, [expanded, focused, reload]);
   const rows = treeRows(listing.data ?? {}, expanded);
   const current = (rows.find((row) => row.entry.relativePath === selected) ?? rows[0])?.entry;
-  useKeys(focused, [...treeKeys(root, { current, select }, opened, copy), ...useEntryKeys(root, current, reload), { key: 'shift+r', run: reload }]);
+  const who = whoKeys(navigation, current?.type === 'file' ? `${root}/${current.relativePath}` : '');
+  useKeys(focused, [...treeKeys(root, { current, select }, opened, copy), ...useEntryKeys(root, current, reload), { key: 'shift+r', run: reload }, who]);
   const theme = useTheme();
   const open = ({ entry }: TreeRow): void => {
     if (entry.type === 'directory') opened.toggle(entry.relativePath, !expanded.has(entry.relativePath));

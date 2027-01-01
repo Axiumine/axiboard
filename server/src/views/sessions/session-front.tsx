@@ -21,6 +21,7 @@ import { PreferencesContext } from '../../ui/preferences';
 import { useHandoffs } from '../../ui/session-marks';
 import { sessionsOf } from '../../ui/sidebar-model';
 import type { Link } from '../../link/link';
+import { readAgentFacts, useAgentFacts, type AgentFacts } from '../agents/session-agent-menu';
 import { attempt } from '../attempt';
 import { pageOnScreen } from '../session-overview/memory';
 import { stayingOn } from '../session-overview/staying';
@@ -50,10 +51,10 @@ interface Around {
   readonly handoffs: Handoffs;
 }
 
-function factsOf(data: LiveSessions, session: Session, { marks, layouts, handoffs }: Around & { marks: Marks }): MenuFacts {
+function factsOf(data: LiveSessions, session: Session, { marks, layouts, handoffs, agentic }: Around & { marks: Marks; agentic: AgentFacts }): MenuFacts {
   const id = session.sessionId;
   const kin = kinOf(session, { launches: launchIndex(data.folders), handoffs, running: (other) => isRunning(data, other) });
-  return { running: isRunning(data, id), unread: data.notices.ready.has(id), projects: data.projects, inSplit: !!layouts.layoutOf(id), kin, ...marks };
+  return { running: isRunning(data, id), unread: data.notices.ready.has(id), projects: data.projects, inSplit: !!layouts.layoutOf(id), kin, agentic, ...marks };
 }
 
 const known = (data: LiveSessions, sessionId: string): Session | undefined => sessionsOf(data).find((session) => session.sessionId === sessionId);
@@ -91,7 +92,7 @@ const findSession = async (link: Link, data: LiveSessions, sessionId: string): P
 async function menuAt(deps: Deps, data: LiveSessions, { sessionId, ...around }: Around & { sessionId: string }): Promise<void> {
   await attempt(deps.dialogs, async () => {
     const session = await findSession(deps.link, data, sessionId);
-    if (session) await openMenu(deps, session, factsOf(data, session, { marks: await readMarks(deps.link, sessionId), ...around }));
+    if (session) await openMenu(deps, session, factsOf(data, session, { marks: await readMarks(deps.link, sessionId), agentic: await readAgentFacts(deps.link, session), ...around }));
   });
 }
 
@@ -141,7 +142,8 @@ export function SessionFront({ target, data }: FrontProps): null {
   // Marks that cannot be read leave the actions there, without them.
   const read = marks.data ?? (marks.error ? NO_MARKS : undefined);
   const layouts = useLayouts();
-  useCommands(session && read ? commandsFor(deps, session, factsOf(data, session, { marks: read, layouts, handoffs })) : []);
+  const agentic = useAgentFacts(session);
+  useCommands(session && read ? commandsFor(deps, session, factsOf(data, session, { marks: read, layouts, handoffs, agentic })) : []);
   useContextMenu((at) => rowMenu(deps, data, at, { layouts, handoffs }));
   return null;
 }

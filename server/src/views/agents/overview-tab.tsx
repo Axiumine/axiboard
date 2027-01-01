@@ -1,81 +1,85 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Overview: what the agent is, what it runs with, what it has and what it receives at the start of a session.
-import { useState, type ReactNode } from 'react';
+// Overview: what waits for the user, what the agent is and runs with, its week and what goes on with nobody there, its
+// memory and actions, its sessions of now and before, and what it receives at the start of a session.
+import type { ReactNode } from 'react';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
-import { Message, Scroll } from '../../ui/kit';
+import { Scroll } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
-import { attempt } from '../../ui/attempt';
-import { ask, CHANGES } from './data';
-import { Detail } from './detail';
-import { newSessionWith } from './list-actions';
-import { cliName, mayStartSessions, plural, runsWith } from './model';
+import { AwayCard } from '../away/card';
+import { ContextText, useContextText, type ContextAsked } from './context-text';
+import { ask, CHANGES, request } from './data';
+import { ActionsCard, FactsCard, LearningsCard, MemoryCard, NeedsCard, ReceivesCard, SessionCards } from './overview-cards';
+import { overviewKeys, type OverviewHost, type OverviewShown } from './overview-keys';
+import { needsOf } from './overview-model';
+import { sessionNamer, useActions, useMemory, useOpenSession, useSkills, useTrials } from './reads';
 import type { TabProps } from './tab-props';
 
-/** "See the exact text": asks where, then shows what a new session would be told there. */
-function useContextText(id: string) {
-  const { link, dialogs } = useShell();
+/** Everything the overview reads of the agent. */
+function useReads(id: string) {
+  return {
+    memory: useMemory(id),
+    skills: useSkills(id),
+    trials: useTrials(id),
+    actions: useActions(id),
+    sessions: useLoaded(`agent-recent:${id}`, (link) => ask(link, 'get-agent-sessions', id, 0), CHANGES),
+    learnings: useLoaded(`agent-learnings:${id}`, (link) => request(link, 'get-agent-learnings', id), CHANGES),
+  };
+}
+
+type Reads = ReturnType<typeof useReads>;
+
+function shownOf({ agent }: TabProps, reads: Reads, names: OverviewShown['names']): OverviewShown {
+  const memory = reads.memory.data?.entries ?? [];
+  return {
+    needs: needsOf({ approved: agent.approved, rewritten: !!reads.trials.data?.proposal, memory, skills: reads.skills.data ?? [] }),
+    unnoted: (reads.learnings.data ?? []).filter((one) => !one.noted),
+    actions: reads.actions.data ?? [],
+    sessions: reads.sessions.data?.rows ?? [],
+    names,
+  };
+}
+
+function useHost(reads: Reads, context: ContextAsked): OverviewHost {
+  const { link, dialogs, navigation } = useShell();
   const { projects } = useLiveSessions();
-  const [shown, setShown] = useState<{ title: string; text: string } | null>(null);
-  const see = (): Promise<boolean> =>
-    attempt(dialogs, async () => {
-      const open = projects.filter((project) => project.status !== 'done');
-      const picked = await dialogs.pick({ title: 'In which project?', choices: [{ id: '', title: 'No project' }, ...open.map((project) => ({ id: project.id, title: project.name }))] });
-      if (picked === null) return;
-      const context = await ask(link, 'get-agent-context', id, picked || null);
-      setShown({ title: `What it receives · ${context.text.length} characters · memory ${context.memoryUsed} of ${context.memoryBudget}`, text: context.text });
-    });
-  return { shown, see: () => void see(), close: () => setShown(null) };
+  const visit = useOpenSession();
+  return { link, dialogs, navigation, projects, visit, again: reads.learnings.reload, see: context.see };
 }
 
-/** Its name of the account, or what "Automatic" does. */
-function useAccount(cli: string, dir: string): string {
-  const loaded = useLoaded(`account:${dir}`, async (link) => {
-    if (cli !== 'claude' || !link.has('get-claude-accounts')) return '';
-    const { accounts } = await link.request('get-claude-accounts');
-    return accounts.find((account) => account.id === dir)?.label ?? 'Automatic account';
-  });
-  return loaded.data ?? '';
+interface CardsProps {
+  readonly props: TabProps;
+  readonly reads: Reads;
+  readonly shown: OverviewShown;
+  readonly context: ContextAsked;
 }
 
-/** The names of its actions and its last sessions. */
-function useRecent(id: string) {
-  return useLoaded(
-    `recent:${id}`,
-    async (link) => {
-      const [actions, sessions] = await Promise.all([ask(link, 'get-agent-actions', id), ask(link, 'get-agent-sessions', id, 0)]);
-      return { actions: actions.map((action) => action.name), sessions: sessions.rows.slice(0, 5) };
-    },
-    CHANGES,
-  );
-}
-
-function Facts({ agent, row }: Readonly<Pick<TabProps, 'agent' | 'row'>>): ReactNode {
-  const account = useAccount(agent.cli, agent.claudeConfigDir);
-  const recent = useRecent(agent.id).data;
-  const figures = row?.figures;
-  const counted = figures ? [plural(figures.memory, 'memory entry'), plural(figures.proposals, 'proposal'), plural(figures.skills, 'skill'), plural(figures.sessions, 'session'), `${figures.running} running`].join(' · ') : '';
+function Cards({ props, reads, shown, context }: CardsProps): ReactNode {
+  const { agent, focused } = props;
   return (
-    <box flexDirection="column" flexShrink={0}>
-      <Message text={agent.role || 'No role written.'} tone="text" />
-      <Message text={[runsWith(agent), account].filter(Boolean).join(' · ')} />
-      <Message text={counted} />
-      <Message text={`Actions: ${recent?.actions.join(', ') || 'none'}`} />
-      <Message text="Recent sessions" tone="accent" />
-      {recent?.sessions.length ? recent.sessions.map((session) => <Message key={session.sessionId} text={`${session.running ? '●' : '·'} ${session.title || 'Untitled'} · ${session.cli ? cliName(session.cli) : ''}`} />) : <Message text="None yet" />}
-    </box>
-  );
-}
-
-export function OverviewTab({ agent, row, focused }: TabProps): ReactNode {
-  const { navigation } = useShell();
-  const context = useContextText(agent.id);
-  useKeys(focused && !context.shown, [{ key: 'x', label: 'see the exact text', run: context.see }, ...(mayStartSessions(agent) ? [{ key: 'return', label: 'new session', run: () => newSessionWith({ navigation }, agent.id) }] : [])]);
-  if (context.shown) return <Detail title={context.shown.title} text={context.shown.text} focused={focused} close={context.close} />;
-  return (
-    <Scroll focused={focused}>
-      <Facts agent={agent} row={row} />
-      <Message text="x shows the exact text a new session receives" />
+    <Scroll focused={focused} wrap>
+      <NeedsCard needs={shown.needs} />
+      <FactsCard agent={agent} />
+      <box flexDirection="column" flexShrink={0} marginBottom={1}>
+        <AwayCard agent={agent} focused={focused} />
+      </box>
+      <MemoryCard memory={reads.memory} />
+      <ActionsCard actions={reads.actions} />
+      <LearningsCard learnings={reads.learnings.data ?? []} names={shown.names} />
+      <SessionCards sessions={reads.sessions} names={shown.names} />
+      <ReceivesCard agent={agent} context={context} />
     </Scroll>
   );
+}
+
+export function OverviewTab(props: TabProps): ReactNode {
+  const { agent, focused } = props;
+  const store = useLiveSessions();
+  const reads = useReads(agent.id);
+  const context = useContextText(agent.id);
+  const shown = shownOf(props, reads, { projects: new Map(store.projects.map((project) => [project.id, project.name])), session: sessionNamer(store) });
+  const host = useHost(reads, context);
+  useKeys(focused && !context.shown, overviewKeys({ props, shown, host }));
+  if (context.shown) return <ContextText context={context} focused={focused} />;
+  return <Cards props={props} reads={reads} shown={shown} context={context} />;
 }

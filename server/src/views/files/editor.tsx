@@ -2,10 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A file as text to read and edit.
 import { useEffect, useState, type ReactNode } from 'react';
+import type { ViewTarget } from '../../ui/contract';
 import { escapeIsHeld, useKeys, useShell, useTyping } from '../../ui/hooks';
 import { DiffView, Message, useTheme } from '../../ui/kit';
 import { withLf } from '../../ui/line-endings';
 import { useSyntaxStyle } from '../../ui/syntax';
+import { useFileAgents } from '../agents/file-agents';
 import { unifiedDiff } from '../alerts/changes-view';
 import { refPath, type FileRef } from './document';
 import { FindBar } from './find-bar';
@@ -97,7 +99,7 @@ function OnDisk({ disk, path, mine, focused }: Readonly<{ disk: Disk; path: stri
 
 const shownPath = (file: FileRef): string => ('filePath' in file ? file.filePath : file.path);
 
-export function Editor({ file, opened, focused, line, column }: Readonly<{ file: FileRef; opened: Text; focused: boolean } & Place>): ReactNode {
+export function Editor({ file, opened, focused, line, column, about }: Readonly<{ file: FileRef; opened: Text; focused: boolean; about: ViewTarget } & Place>): ReactNode {
   const { keysFree } = useShell();
   const editing = useEditor(file, opened);
   const find = useFind(editing.area);
@@ -108,7 +110,9 @@ export function Editor({ file, opened, focused, line, column }: Readonly<{ file:
   useTyping(live);
   // The comparison has a find of its own.
   const textFind = compared ? [] : [{ key: 'ctrl+f', label: 'find', run: () => setFinding(true) }];
-  useKeys(focused, [{ key: 'ctrl+s', label: 'save', run: () => void editing.save() }, ...textFind, { key: 'ctrl+l', label: 'reload', run: () => void editing.reload() }, ...(finding || compared ? [] : [{ key: 'escape', label: 'close', run: editing.close }])]);
+  // "Ask an agent" about the selected text, and "Who changed it", as the desktop's menus of the editor.
+  const agents = useFileAgents(focused, { path: refPath(file), about, selected: () => String(editing.area.current?.getSelectedText()) });
+  useKeys(focused, [{ key: 'ctrl+s', label: 'save', run: () => void editing.save() }, ...textFind, ...agents, { key: 'ctrl+l', label: 'reload', run: () => void editing.reload() }, ...(finding || compared ? [] : [{ key: 'escape', label: 'close', run: editing.close }])]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Title text={[stateText(editing), shownPath(file)].filter(Boolean).join('  ')} dirty={editing.dirty} />

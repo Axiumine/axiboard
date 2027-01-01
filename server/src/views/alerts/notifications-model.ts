@@ -39,10 +39,10 @@ interface Place {
   readonly target: ViewTarget;
 }
 
-/** `<id>/<tab>` of an agent's page. The report of the night is no agent's, and has no page here: its words say it. */
-function agentPlace(agent: string): Place | null {
+/** `<id>/<tab>` of an agent's page; the report of the night is no agent's: "While you are away". */
+function agentPlace(agent: string): Place {
   const id = agent.split('/', 1).join('');
-  return id === 'unattended' ? null : { view: 'agents.page', target: { focusOn: { id, tab: agent.slice(id.length + 1) } } };
+  return id === 'unattended' ? { view: 'away.main', target: {} } : { view: 'agents.page', target: { focusOn: { id, tab: agent.slice(id.length + 1) } } };
 }
 
 /** A session that runs opens as its terminal; a stopped one shows its last messages, as on the desktop. */

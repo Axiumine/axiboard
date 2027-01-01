@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the command catalog asks of the engine (commands, skills, MCP servers of a session's CLI), and what a pick types.
+import { withAgentEntries, type MentionAgent } from '@axiboard/shared/agent-mentions';
 import type { CatalogUsage } from '@axiboard/shared/command-catalog-use';
 import type { CommandCatalog } from '@axiboard/shared/command-catalog-model';
 import type { Link } from '../../link/link';
@@ -23,6 +24,18 @@ export function readCatalogClis(link: Link): Promise<string[]> {
 export function readCatalog(link: Link, { sessionId, isTerminal, cli, runtime }: CatalogAsk): Promise<CommandCatalog | null> {
   const hint = { runtime: isTerminal ? 'terminal' : runtime || 'claude' };
   return link.request('get-command-catalog', sessionId, isTerminal && cli ? { cli, ...hint } : hint);
+}
+
+/** The agents and squads the session can name with `@`; none where they cannot be read, and the list opens without them. */
+async function readMentions(link: Link, { sessionId, isTerminal }: CatalogAsk): Promise<readonly MentionAgent[]> {
+  if (isTerminal || !link.has('get-session-agents')) return [];
+  return link.request('get-session-agents', sessionId).catch(() => []);
+}
+
+/** The Commands view: the session's catalog with its agents and squads, as the desktop's palette. */
+export async function readPalette(link: Link, asked: CatalogAsk): Promise<CommandCatalog | null> {
+  const [catalog, agents] = await Promise.all([readCatalog(link, asked), readMentions(link, asked)]);
+  return catalog && withAgentEntries(catalog, agents);
 }
 
 /** The use of the user's own skills and commands; null when the engine keeps none. */

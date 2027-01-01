@@ -3,10 +3,12 @@
 // What the palette offers of the agents: go to one, start a session with it, run one of its actions.
 import type { Project } from '@axiboard/shared/remote/dto';
 import { runAction } from './agent-action';
+import type { ViewTarget } from './contract';
 import { useLoaded, useShell } from './hooks';
 import type { Command } from './palette-model';
 
-export function useAgentCommands(projects: readonly Project[]): Command[] {
+/** `here` is what is in front: an action runs on its project and its session. */
+export function useAgentCommands(projects: readonly Project[], here: ViewTarget): Command[] {
   const { dialogs, navigation } = useShell();
   const loaded = useLoaded(
     'palette-agents',
@@ -27,7 +29,7 @@ export function useAgentCommands(projects: readonly Project[]): Command[] {
     ...startable.map((agent) => ({ id: `agent-new:${agent.id}`, label: `New session with ${agent.name}`, group: 'Agent', run: () => navigation.open('sessions.new', { focusOn: { agent: agent.id } }) })),
     ...actions.flatMap((action) => {
       const name = names.get(action.profileId);
-      return name === undefined ? [] : [{ id: `agent-action:${action.id}`, label: action.name, group: `Action · ${name}`, run: () => void runAction({ dialogs, navigation, projects }, action) }];
+      return name === undefined ? [] : [{ id: `agent-action:${action.id}`, label: action.name, group: `Action · ${name}`, run: () => void runAction({ dialogs, navigation, projects, here }, action) }];
     }),
   ];
 }

@@ -27,9 +27,13 @@ function rowKeys(row: PlanRow, actions: PlanActions): KeyBinding[] {
     { key: 'shift+up', label: 'move', run: () => actions.move(row, -1) },
     { key: 'shift+down', run: () => actions.move(row, 1) },
   ];
-  const { startWith } = actions;
+  const { startWith, duel, handOver } = actions;
   if (startWith) keys.push({ key: 'shift+s', label: 'start with', run: () => startWith(row) });
+  if (duel) keys.push({ key: 't', label: 'two agents', run: () => duel(row) });
+  if (handOver) keys.push({ key: 'h', label: 'hand over tonight', run: () => handOver(row) });
   if (row.kind === 'phase') keys.push({ key: 'r', label: row.phase.archivedAt ? 'unarchive' : 'archive', run: () => actions.archive(row) });
+  const lessons = actions.lessonsOf(row);
+  if (lessons) keys.push({ key: 'd', label: 'draw the lessons', run: lessons });
   return keys;
 }
 

@@ -5,9 +5,9 @@ import { CHANGED_AGAIN, reviewQuestion } from '@axiboard/shared/agent-setup-text
 import type { ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
-import { Scroll, State, colorOf, useTheme, type Tone } from '../../ui/kit';
+import { Scroll, State, colorOf, plainText, useTheme, type Tone } from '../../ui/kit';
 import { guarded } from '../installers/actions';
-import { acceptReview, readReview, reviewLines, type ReviewTone, type SetupReview } from './review';
+import { acceptReview, openableFiles, readReview, reviewLines, type ReviewTone, type SetupReview } from './review';
 import { projectOf } from '../../ui/target';
 
 const TONES: Readonly<Record<ReviewTone, Tone>> = { heading: 'text', note: 'muted', warning: 'warning', added: 'ok', removed: 'danger', changed: 'accent' };
@@ -27,9 +27,29 @@ function useMark(projectId: string, reload: () => void): (review: SetupReview) =
     });
 }
 
-function Lines({ review, focused, mark }: { readonly review: SetupReview; readonly focused: boolean; readonly mark: (review: SetupReview) => void }): ReactNode {
+/** "Open file": the values are hidden here, and what is hidden is read in the file itself. */
+function useOpenFile(projectId: string): (review: SetupReview) => void {
+  const { dialogs, navigation } = useShell();
+  return ({ files }) =>
+    guarded(dialogs, 'Not opened', async () => {
+      const choices = openableFiles(files).map(({ absolute, path, status }) => ({ id: absolute, title: plainText(path), detail: status }));
+      const filePath = choices.length > 1 ? await dialogs.pick({ title: 'Open file', choices }) : String(choices[0]?.id);
+      if (filePath !== null) navigation.open('files.editor', { projectId, focusOn: { filePath, panel: '1' } });
+    });
+}
+
+interface LinesProps {
+  readonly review: SetupReview;
+  readonly focused: boolean;
+  readonly mark: (review: SetupReview) => void;
+  readonly open: (review: SetupReview) => void;
+}
+
+function Lines({ review, focused, mark, open }: LinesProps): ReactNode {
   const theme = useTheme();
-  useKeys(focused, review.files.length ? [{ key: 'm', label: 'mark reviewed', run: () => mark(review) }] : []);
+  const marking = review.files.length ? [{ key: 'm', label: 'mark reviewed', run: () => mark(review) }] : [];
+  const opening = openableFiles(review.files).length ? [{ key: 'o', label: 'open file', run: () => open(review) }] : [];
+  useKeys(focused, [...marking, ...opening]);
   return (
     <Scroll focused={focused}>
       <box flexDirection="column" flexShrink={0} paddingLeft={1}>
@@ -47,5 +67,6 @@ export function ReviewView({ target, focused }: ViewProps): ReactNode {
   const projectId = projectOf(target);
   const review = useLoaded(`agent-setup:${projectId}`, (link) => readReview(link, projectId));
   const mark = useMark(projectId, review.reload);
-  return <State of={review}>{(data) => <Lines review={data} focused={focused} mark={mark} />}</State>;
+  const open = useOpenFile(projectId);
+  return <State of={review}>{(data) => <Lines review={data} focused={focused} mark={mark} open={open} />}</State>;
 }

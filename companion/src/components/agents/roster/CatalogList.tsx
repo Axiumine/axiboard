@@ -13,7 +13,7 @@ import { AgentBadge } from '@/components/agents/AgentBadge';
 import { chrome, colors, spacing } from '@/theme';
 import { catalogRef, type CatalogAgentRow } from '@axiboard/shared/agent-catalog';
 import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
-import { OWN_SECTION, type CatalogSection } from '@axiboard/shared/agents-catalog-list';
+import { isAreaOpen, type CatalogSection } from '@axiboard/shared/agents-catalog-list';
 import type { AgentEntry } from './AgentRows';
 
 type Props = { sections: readonly CatalogSection<AgentProfileRow>[]; entry: AgentEntry; isSearching: boolean };
@@ -28,7 +28,7 @@ export function CatalogList({ sections, entry, isSearching }: Props) {
   };
   return sections.map(({ id, name, entries }) => {
     // The user's own are few, and the first thing they look for.
-    const shows = isSearching || toggled.has(id) !== (id === OWN_SECTION);
+    const shows = isSearching || isAreaOpen(toggled, id);
     return (
       <View key={id}>
         <Pressable onPress={() => toggle(id)} style={styles.area} accessibilityRole="button" accessibilityLabel={`${name}, ${entries.length}`} accessibilityState={{ expanded: shows }}>

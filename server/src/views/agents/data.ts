@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the agent views read and ask. The computer's handlers answer a refusal as { error }: here it is thrown.
 import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
+import type { Params, RemoteMethod } from '@axiboard/shared/remote/contract';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { Link } from '../../link/link';
 import type { ComputerMethod, ComputerParams, ComputerResult } from '../../link/computer-methods';
+import { accepted } from '../../ui/attempt';
 import { useLoaded, type Loaded } from '../../ui/hooks';
 
 type Answer<M extends ComputerMethod> = Exclude<Awaited<ComputerResult<M>>, { error: string }>;
@@ -20,6 +22,9 @@ export async function ask<M extends ComputerMethod>(link: Link, method: M, ...pa
   assertAnswer<M>(answer);
   return answer;
 }
+
+/** A method a phone uses too: what it refuses is thrown. */
+export const request = async <M extends RemoteMethod>(link: Link, method: M, ...params: Params<M>) => accepted(await link.request(method, ...params));
 
 export const CHANGES = ['agent-profiles-changed'] as const;
 

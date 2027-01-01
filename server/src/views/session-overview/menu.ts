@@ -6,6 +6,7 @@ import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle } from '@axiboard/shared/session-rows';
 import type { Navigation } from '../../ui/contract';
 import type { Handoffs } from '../../../../src/common/ipc/handoff-answers';
+import { readAgentFacts } from '../agents/session-agent-menu';
 import { isRunning } from '../sessions/list-model';
 import { kinOf } from '../sessions/session-kin';
 import { groupActions } from '../sessions/place-menu';
@@ -26,13 +27,15 @@ export interface CardFacts {
   /** The sessions that continue another one. */
   readonly handoffs: Handoffs;
   readonly copy: (text: string) => unknown;
+  /** What the agents add, read when the menu is opened. */
+  readonly agentic?: MenuFacts['agentic'];
 }
 
-function menuFacts({ overview }: PageContext, session: Session, { projects, changed, handoffs }: CardFacts): MenuFacts {
+function menuFacts({ overview }: PageContext, session: Session, { projects, changed, handoffs, agentic }: CardFacts): MenuFacts {
   const { facts } = overview.data;
   const sessionId = session.sessionId;
   const kin = kinOf(session, { launches: facts.launches, handoffs, running: (id) => isRunning(facts, id) });
-  return { running: isRunning(facts, sessionId), unread: facts.notices.ready.has(sessionId), later: facts.later[sessionId], laterOff: !!facts.laterOff, pulls: facts.pullRequests[sessionId] ?? [], projects, changed: changed.includes(sessionId), kin };
+  return { running: isRunning(facts, sessionId), unread: facts.notices.ready.has(sessionId), later: facts.later[sessionId], laterOff: !!facts.laterOff, pulls: facts.pullRequests[sessionId] ?? [], projects, changed: changed.includes(sessionId), kin, agentic };
 }
 
 function splitItems(context: PageContext, id: string, running: boolean): MenuItem[] {
@@ -94,7 +97,7 @@ export function cardItems(context: PageContext, session: Session, extra: CardFac
 }
 
 export async function openCardMenu(context: PageContext, session: Session, extra: CardFacts): Promise<void> {
-  const items = cardItems(context, session, extra);
+  const items = cardItems(context, session, { ...extra, agentic: await readAgentFacts(context.shell.link, session) });
   const picked = await context.shell.dialogs.pick({ title: sessionTitle(session), choices: items.map(({ id, title, detail }) => ({ id, title, ...(detail ? { detail } : {}) })) });
   await items.find(({ id }) => id === picked)?.run();
 }

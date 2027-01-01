@@ -3,94 +3,133 @@
 // An agent's page: who it is, and its sections. "[" and "]" or a digit change section.
 import type { AgentProfile, AgentProfileRow } from '@axiboard/shared/agent-profile';
 import { RESET_WORDS } from '@axiboard/shared/agents-roster-settings';
-import { createElement, useState, type ComponentType, type ReactNode } from 'react';
+import { createElement, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { present } from '../../../../src/common/present';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useMayLeave, useShell } from '../../ui/hooks';
 import { Message, State, Tabs } from '../../ui/kit';
+import { useLiveSessions } from '../../ui/live-sessions';
+import { useStore } from '../../ui/store';
 import { ActionsTab } from './actions-tab';
 import { ask, CHANGES, useAgents } from './data';
 import { InstructionsTab } from './instructions-tab';
-import { approveAgent, archiveAgent, deleteAgent, duplicateAgent, newSessionWith, resetAgent, type AgentDeps } from './list-actions';
+import { archiveAgent, deleteAgent, duplicateAgent, newSessionWith, resetAgent, type AgentDeps } from './list-actions';
 import { MemoryTab } from './memory-tab';
-import { mayStartSessions, runsWith } from './model';
+import { mayStartSessions } from './model';
 import { OverviewTab } from './overview-tab';
+import { approve, HAND_OVER_CHOICE, handOverTo, scheduleAgent } from './page-actions';
+import { PageHeader } from './page-header';
 import { SessionsTab } from './sessions-tab';
 import { SettingsTab } from './settings-tab';
 import { SkillsTab } from './skills-tab';
 import type { TabProps } from './tab-props';
+import { waitingTrial } from './trial-pending';
+import { TrialsTab } from './trials-tab';
 
-const SECTIONS: readonly { id: string; title: string; component: ComponentType<TabProps> }[] = [
+type Figure = 'memory' | 'skills' | 'actions' | 'sessions';
+
+const SECTIONS: readonly { id: string; title: string; component: ComponentType<TabProps>; figure?: Figure }[] = [
   { id: 'overview', title: 'Overview', component: OverviewTab },
   { id: 'instructions', title: 'Instructions', component: InstructionsTab },
-  { id: 'memory', title: 'Memory', component: MemoryTab },
-  { id: 'skills', title: 'Skills', component: SkillsTab },
-  { id: 'actions', title: 'Actions', component: ActionsTab },
-  { id: 'sessions', title: 'Sessions', component: SessionsTab },
+  { id: 'memory', title: 'Memory', component: MemoryTab, figure: 'memory' },
+  { id: 'skills', title: 'Skills', component: SkillsTab, figure: 'skills' },
+  { id: 'actions', title: 'Actions', component: ActionsTab, figure: 'actions' },
+  { id: 'trials', title: 'Trials', component: TrialsTab },
+  { id: 'sessions', title: 'Sessions', component: SessionsTab, figure: 'sessions' },
   { id: 'settings', title: 'Settings', component: SettingsTab },
 ];
 
-/** Duplicate, archive, reset and delete, from a menu. */
-async function menu(deps: AgentDeps, agent: AgentProfile): Promise<void> {
+/** The sections with how many each has, as the desktop's tabs. */
+function tabsOf(row: AgentProfileRow | undefined): { id: string; title: string }[] {
+  return SECTIONS.map(({ id, title, figure }) => {
+    const count = figure && row?.figures[figure];
+    return { id, title: count ? `${title} ${count}` : title };
+  });
+}
+
+/** Schedule, hand over tonight, duplicate, archive, reset and delete, from a menu. */
+async function menu(deps: AgentDeps, agent: AgentProfile, schedule: () => void): Promise<void> {
   const picked = await deps.dialogs.pick({
     title: agent.name,
-    choices: [
-      { id: 'duplicate', title: 'Duplicate' },
-      { id: 'archive', title: agent.status === 'archived' ? 'Restore' : 'Archive' },
-      { id: 'reset', title: RESET_WORDS.button },
-      { id: 'delete', title: 'Delete…' },
-    ],
+    choices: [{ id: 'schedule', title: 'Schedule…' }, HAND_OVER_CHOICE, { id: 'duplicate', title: 'Duplicate' }, { id: 'export', title: 'Export…' }, { id: 'archive', title: agent.status === 'archived' ? 'Unarchive' : 'Archive' }, { id: 'reset', title: RESET_WORDS.button }, { id: 'delete', title: 'Delete…' }],
   });
+  if (picked === 'schedule') schedule();
+  if (picked === HAND_OVER_CHOICE.id) handOverTo(deps, agent);
   if (picked === 'duplicate') await duplicateAgent(deps, agent.id);
+  if (picked === 'export') deps.navigation.open('agents.export', { focusOn: { id: agent.id, name: agent.name } });
   if (picked === 'archive') await archiveAgent(deps, agent);
   if (picked === 'reset') await resetAgent(deps, agent);
   if (picked === 'delete' && (await deleteAgent(deps, agent))) deps.navigation.open('agents.list', {});
 }
 
+const sectionOf = (asked: string | undefined): string | undefined => SECTIONS.find((one) => one.id === asked)?.id;
+
 /**
  * The section on screen and the keys that change it; leaving one that holds what is not saved asks first. It opens on the
- * one a notification asked for.
+ * one a notification asked for, and goes to one asked for later. While a difference is on screen "[" and "]" are its own.
  */
-function useSection(focused: boolean, asked: string | undefined) {
-  const [section, setSection] = useState(() => SECTIONS.find((one) => one.id === asked)?.id ?? 'overview');
+function useSection(focused: boolean, asked: string | undefined, diffing: boolean) {
+  const [section, setSection] = useState(() => sectionOf(asked) ?? 'overview');
   const mayLeave = useMayLeave();
   const go = (id: string | undefined): void => {
     if (id && id !== section) mayLeave(() => setSection(id));
   };
+  const latest = useRef(go);
+  latest.current = go;
+  useEffect(() => latest.current(sectionOf(asked)), [asked]);
   const step = (by: number): void => {
     const at = SECTIONS.findIndex((one) => one.id === section);
     go(SECTIONS[(at + by + SECTIONS.length) % SECTIONS.length]?.id);
   };
-  useKeys(focused, [{ key: '[', label: 'section', run: () => step(-1) }, { key: ']', label: 'section', run: () => step(1) }, ...SECTIONS.map((one, at): KeyBinding => ({ key: String(at + 1), run: () => go(one.id) }))]);
+  const brackets: KeyBinding[] = diffing
+    ? []
+    : [
+        { key: '[', label: 'section', run: () => step(-1) },
+        { key: ']', label: 'section', run: () => step(1) },
+      ];
+  useKeys(focused, [...brackets, ...SECTIONS.map((one, at): KeyBinding => ({ key: String(at + 1), run: () => go(one.id) }))]);
   return { section, go };
 }
 
-function Header({ agent, row }: Readonly<{ agent: AgentProfile; row: AgentProfileRow | undefined }>): ReactNode {
-  const state = row?.figures.running ? 'Working' : 'Ready';
-  return (
-    <box flexDirection="column" flexShrink={0}>
-      <Message text={`${agent.name} · ${agent.status === 'archived' ? 'Archived' : state} · ${runsWith(agent)}`} tone="accent" />
-      {agent.approved ? null : <Message text="Not approved yet: it does not start. Read its instructions and settings, then press y." tone="warning" />}
-    </box>
-  );
+/** A trial filled in from work that was turned down brings the page to its trials. */
+function useWaitingTrial(agentId: string, go: (section: string) => void): void {
+  const waiting = useStore(waitingTrial)?.agentId === agentId;
+  const latest = useRef(go);
+  latest.current = go;
+  useEffect(() => {
+    if (waiting) latest.current('trials');
+  }, [waiting]);
 }
 
-function Page({ agent, row, focused, reload, tab }: Readonly<TabProps & { tab: string | undefined }>): ReactNode {
+type PageProps = Pick<TabProps, 'agent' | 'row' | 'focused' | 'reload'> & { readonly tab: string | undefined };
+
+function Page({ agent, row, focused, reload, tab }: PageProps): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const deps: AgentDeps = { link, dialogs, navigation, reload };
-  const { section, go } = useSection(focused, tab);
-  const approval: KeyBinding[] = agent.approved ? [] : [{ key: 'y', label: 'approve', run: () => void approveAgent(deps, agent.id) }];
-  const starts: KeyBinding[] = mayStartSessions(agent) ? [{ key: 's', label: 'new session', run: () => newSessionWith(deps, agent.id) }] : [];
-  useKeys(focused, [...starts, { key: 'o', label: 'more', run: () => void menu(deps, agent) }, ...approval]);
+  const [diffing, setDiffing] = useState(false);
+  const { section, go } = useSection(focused, tab, diffing);
+  useWaitingTrial(agent.id, go);
+  const { projects } = useLiveSessions();
+  const schedule = (): void => void scheduleAgent({ dialogs, navigation }, agent, projects);
+  const approval: KeyBinding[] = agent.approved ? [] : [{ key: 'y', label: 'approve', run: () => void approve(deps, agent) }];
+  // Ask and a new session are for an agent that can start one.
+  const starts: KeyBinding[] = mayStartSessions(agent)
+    ? [
+        { key: 's', label: 'new session', run: () => newSessionWith(deps, agent.id) },
+        { key: 'shift+s', label: 'schedule', run: schedule },
+        { key: 'q', label: 'ask', run: () => navigation.open('agents.ask', { focusOn: { agent: agent.id } }) },
+      ]
+    : [];
+  useKeys(focused, [...starts, { key: 'o', label: 'more', run: () => void menu(deps, agent, schedule) }, ...approval]);
   const Section = present(
     SECTIONS.find((one) => one.id === section),
     section,
   ).component;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Header agent={agent} row={row} />
-      <Tabs tabs={SECTIONS} active={section} onChange={go} />
-      {createElement(Section, { agent, row, focused, reload })}
+      <PageHeader agent={agent} row={row} />
+      <Tabs tabs={tabsOf(row)} active={section} onChange={go} />
+      {createElement(Section, { agent, row, focused, reload, go, onDiff: setDiffing })}
     </box>
   );
 }

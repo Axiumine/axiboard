@@ -43,6 +43,9 @@ function fileLines(file: AgentSetupFile): Line[] {
   return [{ tone: 'heading', text: `${file.path} ${file.status}` }, ...setupFileNotes(file).map((text): Line => ({ tone: 'note', text })), ...file.lines.map((line): Line => ({ tone: TONES[line.sign], text: setupLineText(line) }))];
 }
 
+/** The files that can be opened: a removed one is not there, and what stands for a folder's further files is no file. */
+export const openableFiles = (files: readonly AgentSetupFile[]): AgentSetupFile[] => files.filter(({ status, path }) => status !== 'removed' && !path.endsWith('/'));
+
 /** The review from the top: the project, what is hidden, then each file. */
 export function reviewLines({ project, files }: SetupReview): ReviewLine[] {
   const head: Line[] = project ? [{ tone: 'heading', text: project }] : [];

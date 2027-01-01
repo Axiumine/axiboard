@@ -5,7 +5,9 @@ import { mergeAdvice, mrActions, MR_ACTION_COPY, mrEditParams, type MrAction } f
 import { titleProblem } from '@axiboard/shared/pulls-detail-model';
 import type { MergeRequestHead, MrApprovals, MrNote } from '@axiboard/shared/remote/dto-gitlab';
 import { menu, written, type MenuEntry } from '../forges/dialogs';
-import { editMr, type GitlabContext } from './gitlab-data';
+import { withRemote } from '../forges/repo';
+import { landingAllowed } from '../landing/guard';
+import { editMr, gitlabAnswer, type GitlabContext } from './gitlab-data';
 import type { MrEntry } from './mr-entries';
 import { editPeople, editLabels, editMilestone } from './mr-sides';
 
@@ -14,11 +16,25 @@ export interface MrContext extends GitlabContext {
   readonly approvals: MrApprovals | null;
 }
 
+/** A merge, where a review the project asks before landing allows it. */
+async function merge(context: MrContext, params: Record<string, unknown>): Promise<void> {
+  const { head, link, ref } = context;
+  const readHead = async (): Promise<unknown> => {
+    const answer = gitlabAnswer(await link.request('get-gitlab-merge-request', ref.projectId, ref.folder, withRemote(ref, { iid: head.iid, part: 'overview' })));
+    return 'head' in answer ? answer.head.sha : undefined;
+  };
+  const sha = await landingAllowed(context, { projectId: ref.projectId, folder: ref.folder, commit: head.sha }, readHead);
+  if (sha !== null) await editMr(context, sha ? { ...params, sha } : params);
+}
+
 async function act(context: MrContext, action: MrAction): Promise<void> {
   const { head, dialogs } = context;
   const copy = MR_ACTION_COPY[action];
   const text = `!${head.iid} ${head.title}\n${head.sourceBranch} → ${head.targetBranch}\n\n${copy.text}`;
-  if (await dialogs.confirm({ title: copy.title, text, yes: copy.confirm, danger: true })) await editMr(context, mrEditParams(action, head));
+  if (!(await dialogs.confirm({ title: copy.title, text, yes: copy.confirm, danger: true }))) return;
+  const params = mrEditParams(action, head);
+  if (params['kind'] === 'merge') await merge(context, params);
+  else await editMr(context, params);
 }
 
 /** Merge, or while its pipeline runs only the wait for it, as on the phone; why not, when it cannot be merged. */

@@ -23,6 +23,8 @@ export interface HeaderFacts {
   readonly context: ContextUsage | undefined;
   /** What is offered at the limit of its CLI, once that is reached. */
   readonly limit?: string | undefined;
+  /** What the branch has to look at, the last review and a two-agent try (views/agents/header-marks.ts). */
+  readonly marks?: readonly Part[] | undefined;
 }
 
 /** The name is cut to this before anything else goes, then takes what room is left. */
@@ -59,6 +61,7 @@ function partsOf(facts: HeaderFacts): Part[] {
     ...contextParts(context),
     ...optional('project', project, 40),
     ...optional('branch', branch ? `⎇ ${branch}` : undefined, 35),
+    ...(facts.marks ?? []),
     ...limitParts(facts.limit),
     { id: 'state', text: `${mark} ${words}`, short: mark, keep: 95, tone },
   ];

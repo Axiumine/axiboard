@@ -18,6 +18,12 @@ export interface PlanActions {
   readonly start: (row: PlanRow) => void;
   /** "Start with…" an agent; null where the computer has none. */
   readonly startWith: ((row: PlanRow) => void) | null;
+  /** "Try with two agents…"; null where the computer cannot. */
+  readonly duel: ((row: PlanRow) => void) | null;
+  /** "Hand over tonight", with the row ticked; null where the computer has no night. */
+  readonly handOver: ((row: PlanRow) => void) | null;
+  /** "Draw the lessons…" of a phase that is done or archived; null for any other row, or where no model can be asked. */
+  readonly lessonsOf: (row: PlanRow) => (() => void) | null;
 }
 
 type Apply = (change: PlanChange) => Promise<void>;
@@ -66,12 +72,31 @@ function useStart(projectId: string, plan: Loaded<ProjectPlan>) {
       if (picked !== null) start(row, picked);
     });
   };
-  return { start, startWith: link.has('get-agents') ? (row: PlanRow): void => void pick(row) : null };
+  const both = (row: PlanRow): void => {
+    const { data } = plan;
+    if (data) {
+      const { prompt, itemText } = startOf(data, row);
+      navigation.open('agents.duel-start', { projectId, focusOn: { title: itemText, prompt } });
+    }
+  };
+  const handOver = (row: PlanRow): void => navigation.open('away.hand-over', { projectId, focusOn: { text: textOf(row) } });
+  return { start, startWith: link.has('get-agents') ? (row: PlanRow): void => void pick(row) : null, duel: link.has('start-agent-duel') ? both : null, handOver: link.has('hand-over-tonight') ? handOver : null };
+}
+
+function useLessons(projectId: string): PlanActions['lessonsOf'] {
+  const { link, navigation } = useShell();
+  return (row) => {
+    if (row.kind !== 'phase' || !link.has('prepare-agent-learn')) return null;
+    const { id, title, done, archivedAt } = row.phase;
+    if (!id || !(done || archivedAt)) return null;
+    return () => navigation.open('agents.learn', { focusOn: { mode: 'lessons', projectId, phaseId: id, phaseTitle: title } });
+  };
 }
 
 function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectPlan>): PlanActions {
   const { dialogs } = useShell();
   const starting = useStart(projectId, plan);
+  const lessonsOf = useLessons(projectId);
   const apply = useApply(projectId, plan);
   const ask = useAsk(apply);
   /** Runs `act` on a row the computer keeps an id for. */
@@ -102,6 +127,9 @@ function usePlanActions(projectId: string, part: PlanPart, plan: Loaded<ProjectP
     },
     start: (row) => starting.start(row),
     startWith: starting.startWith,
+    duel: starting.duel,
+    handOver: starting.handOver,
+    lessonsOf,
   };
 }
 

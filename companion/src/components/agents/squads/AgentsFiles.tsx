@@ -11,10 +11,8 @@ import { exportAgents } from '@/agents/squads/files';
 import { askFirst } from '@/agents/squads/useSquadCommands';
 import { KButton, kstyles } from '@/components/knowledge/parts';
 import { colors, spacing } from '@/theme';
-import { RESTORE_QUESTIONS, SQUADS_WORDS, changedText } from '@axiboard/shared/agents-squads-text';
+import { AGENTS_FILE_WORDS, RESTORE_QUESTIONS, SQUADS_WORDS, changedText } from '@axiboard/shared/agents-squads-text';
 import type { AgentsFileKind } from '@axiboard/shared/remote/dto-agents-squads';
-
-const TITLES: Record<AgentsFileKind, string> = { squads: 'Squads as JSON', agents: 'Agents as JSON' };
 
 export function AgentsFiles() {
   const squads = useAgentRead('get-agent-squads', []).data;
@@ -47,7 +45,7 @@ function Kind({ kind, changed }: { kind: AgentsFileKind; changed: number }) {
   return (
     <View style={styles.part}>
       <Text style={styles.name} accessibilityRole="header">
-        {TITLES[kind]}
+        {AGENTS_FILE_WORDS[kind].title}
       </Text>
       <Text style={kstyles.help}>{SQUADS_WORDS.exportNote}</Text>
       <Text style={kstyles.help}>{changedText(kind, changed)}</Text>

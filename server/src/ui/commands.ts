@@ -97,7 +97,12 @@ export type CommandId = (typeof NAMES)[number]['id'];
 
 export const COMMANDS: readonly CommandName[] = NAMES;
 
-export const titleOf = (id: string): string => COMMANDS.find((command) => command.id === id)?.title ?? id;
+/** The command of an agent's action: it is in no list above, and has a key only when the user gives it one. */
+export const actionCommand = (actionId: string): string => `agent-action:${actionId}`;
+
+export const isActionCommand = (id: string): boolean => id.startsWith(actionCommand(''));
+
+export const titleOf = (id: string): string => COMMANDS.find((command) => command.id === id)?.title ?? (isActionCommand(id) ? 'an action of an agent' : id);
 
 /** What the user changed: a command's key after the prefix, or null for none. */
 export type Shortcuts = Readonly<Record<string, string | null>>;
@@ -125,7 +130,7 @@ const ALSO: ReadonlyMap<string, CommandId> = new Map([
 ]);
 
 /** The command on a key after the prefix, or null. */
-export const holderOf = (key: string, changes: Shortcuts): string | null => ALSO.get(key) ?? COMMANDS.find((command) => keyOf(command.id, changes) === key)?.id ?? null;
+export const holderOf = (key: string, changes: Shortcuts): string | null => ALSO.get(key) ?? COMMANDS.find((command) => keyOf(command.id, changes) === key)?.id ?? Object.keys(changes).find((id) => isActionCommand(id) && changes[id] === key) ?? null;
 
 /** They go to the tab at that place. */
 const DIGITS: readonly string[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];

@@ -5,7 +5,7 @@
 import type { MouseEvent, KeyboardEvent, ReactElement } from 'react';
 import { catalogRef, type CatalogAgentRow } from '../../../../shared/src/agent-catalog';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
-import { OWN_SECTION, type CatalogSection } from '../../../../shared/src/agents-catalog-list';
+import { isAreaOpen, type CatalogSection } from '../../../../shared/src/agents-catalog-list';
 import { useValue } from '../../state/useStore';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
@@ -55,8 +55,7 @@ interface ListProps {
 
 function Area({ section, selected, drawers, isSearching }: Readonly<Omit<ListProps, 'sections'> & { section: CatalogSection<AgentProfileRow> }>): ReactElement {
   const { id, name, entries } = section;
-  // The user's own are few, and the first thing they look for.
-  const isOpen = useValue(openAreas).has(id) !== (id === OWN_SECTION);
+  const isOpen = isAreaOpen(useValue(openAreas), id);
   const shows = isOpen || isSearching;
   return (
     <>

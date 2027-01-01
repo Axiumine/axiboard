@@ -8,7 +8,7 @@ import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/kit';
 import { guarded } from '../installers/actions';
 import { SESSION_EVENTS, pickSession, readSessions, type SessionRow } from '../installers/session';
-import { readCatalog, readCatalogClis } from './catalog';
+import { readCatalogClis, readPalette } from './catalog';
 import { emptyCatalog } from './catalog-model';
 import { CatalogPage } from './catalog-page';
 
@@ -37,7 +37,7 @@ function OfSession({ session, focused, changeSession }: OfSessionProps): ReactNo
   const { navigation } = useShell();
   const { cli, keys } = useShellCli(session);
   const { sessionId, isTerminal } = session;
-  const catalog = useLoaded(`catalog:${sessionId}:${cli ?? ''}`, (link) => readCatalog(link, { sessionId, isTerminal, cli, runtime: session.cli }), ['command-catalog-updated']);
+  const catalog = useLoaded(`catalog:${sessionId}:${cli ?? ''}`, (link) => readPalette(link, { sessionId, isTerminal, cli, runtime: session.cli }), ['command-catalog-updated', 'agent-profiles-changed', 'agent-squads-changed']);
   const own: KeyBinding[] = [...keys, { key: 'o', label: 'session', run: changeSession }, { key: 'p', label: 'installers', run: () => navigation.open('installers.list', { sessionId }) }];
   const none = !catalog.data;
   useKeys(focused && none, own);

@@ -12,6 +12,7 @@ import { Tabs } from '../../ui/tabs';
 import { changeSetting } from './changes';
 import { PERIOD_TEXT } from './model';
 import { OverviewTab } from './overview-tab';
+import { References } from './references';
 import { SearchTab } from './search-tab';
 import { SessionsTab } from './sessions-tab';
 import { projectOf } from '../../ui/target';
@@ -106,6 +107,7 @@ function Activity({ target, focused }: ViewProps): ReactNode {
       <Tabs tabs={TABS} active={where.part} onChange={(id) => where.setPart(parseActivityView(id))} focused={focused && !where.session} />
       <Message text={`Period: ${PERIOD_TEXT[period]}`} />
       <Status error={overview.error} waiting={!data && overview.loading} off={off} />
+      <References projectId={projectId} focused={focused} />
       {data && !off ? <Shown projectId={projectId} overview={data} where={where} focused={focused} reload={overview.reload} /> : null}
     </box>
   );

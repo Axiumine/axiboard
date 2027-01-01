@@ -155,7 +155,7 @@ test('a notification reads with what it is about, and leads to it', () => {
   assert.equal(notificationPlace(note(1, { sessionId: '' }), false), null);
   assert.equal(notificationPlace(note(1, { sessionId: 'client:app' }), false)?.view, 'alerts.questions');
   assert.deepEqual(notificationPlace(note(1, { sessionId: '', agent: 'a1/memory' }), false), { view: 'agents.page', target: { focusOn: { id: 'a1', tab: 'memory' } } });
-  assert.equal(notificationPlace(note(1, { sessionId: '', agent: 'unattended/brief' }), false), null);
+  assert.deepEqual(notificationPlace(note(1, { sessionId: '', agent: 'unattended/brief' }), false), { view: 'away.main', target: {} });
   assert.match(notificationRow(note(1, { session: 'Note 1', project: null, files: [{ id: 'f', name: 'a.txt', size: 1 }] })).detail ?? '', /a\.txt/);
   assert.doesNotMatch(notificationRow(note(1, { session: 'Note 1', project: null })).detail ?? '', /Note/);
   assert.equal(keyOfAction({ to: 'deleted', label: 'Delete' }, false), 'x');

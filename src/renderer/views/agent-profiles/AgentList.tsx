@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { catalogIdOf, catalogRef, type AgentCatalogList } from '../../../../shared/src/agent-catalog';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
-import { CATALOG_WORDS, catalogSections, countEntries, listOfAgent, usedAgents, type AgentsListId, type CatalogSection } from '../../../../shared/src/agents-catalog-list';
+import { CATALOG_WORDS, catalogSections, countEntries, listOfAgent, nothingText, usedAgents, type AgentsListId, type CatalogSection } from '../../../../shared/src/agents-catalog-list';
 import { AGENT_LIST_WORDS, matchingAgents, orderedAgents } from '../../../../shared/src/agents-roster-list';
 import { matchingSquads } from '../../../../shared/src/agents-squads-text';
 import { useValue } from '../../state/useStore';
@@ -124,13 +124,6 @@ function ListTab({ id, list, count }: Readonly<{ id: AgentsListId; list: AgentsL
       {CATALOG_WORDS[id]} <span className="pane-sec-count">{count}</span>
     </button>
   );
-}
-
-/** What there is to say when the list on screen has nothing to show. */
-function nothingText(list: AgentsListId, isSearching: boolean, catalog: AgentCatalogList): string {
-  if (isSearching) return CATALOG_WORDS.noMatch;
-  if (list === 'used') return CATALOG_WORDS.noneUsed;
-  return catalog.agents.length ? CATALOG_WORDS.allUsed : AGENT_LIST_WORDS.none;
 }
 
 interface AgentsOfProps extends Omit<SectionProps, 'rows'> {

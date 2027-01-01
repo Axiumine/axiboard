@@ -18,16 +18,19 @@ export interface EditorData {
   readonly harnesses: readonly Harness[];
   /** Those a task can run as, and the task's own; none where the computer has no agents. */
   readonly agents?: readonly AgentProfileRow[];
+  /** What a new task starts with: the agent it was opened for, and its name. */
+  readonly first?: Readonly<Record<string, string>>;
 }
 
 export async function readEditor(link: Link, target: ViewTarget): Promise<EditorData> {
   const [{ schedules, projects }, harnesses, agents] = await Promise.all([readSchedules(link), act(link, 'get-harnesses'), link.has('get-agents') ? ask(link, 'get-agent-profiles') : []]);
-  const { id, cwd } = target.focusOn ?? {};
+  const { id, cwd, agent: wanted, name } = target.focusOn ?? {};
+  const first: Record<string, string> = wanted && name ? { agent: wanted, name } : {};
   const existing = schedules.find((schedule) => schedule.id === id);
   if (id && !existing) throw new Error('This scheduled task is gone.');
   const projectId = existing ? existing.projectId : target.projectId;
   const usable = agents.filter((agent) => (agent.status === 'active' && agent.approved) || agent.id === existing?.agentProfileId);
-  return { agents: usable, existing, project: projects.find((project) => project.id === projectId), cwd: existing?.cwd ?? cwd, harnesses };
+  return { first, agents: usable, existing, project: projects.find((project) => project.id === projectId), cwd: existing?.cwd ?? cwd, harnesses };
 }
 
 /** The project folder and its tracks that are still open, or the one the task is in. */

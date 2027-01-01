@@ -8,6 +8,8 @@ import type { SetAsideDto } from '@axiboard/shared/remote/dto-session-extras';
 import { pullRequestText, type SessionPullRequest } from '@axiboard/shared/session-next-step';
 import { canFork, sessionTitle } from '@axiboard/shared/session-rows';
 import { snoozeWakeDescription } from '@axiboard/shared/snooze';
+import { agentItems, learnItems, type AgentFacts } from '../agents/session-agent-menu';
+import { sendBackItems } from '../away/send-back';
 import { markRestarting } from '../session-overview/memory';
 import { attachFile } from './attach';
 import { newLikeThis } from './like-this';
@@ -30,6 +32,8 @@ export interface MenuFacts {
   readonly inSplit?: boolean;
   /** Who launched it, whom it launched and what it continues. */
   readonly kin?: Kin | undefined;
+  /** What the agents add: its answer back, a two-agent try, agents to consult (views/agents/session-agent-menu.ts). */
+  readonly agentic?: AgentFacts | undefined;
 }
 
 export interface MenuItem {
@@ -98,18 +102,21 @@ function markItems(deps: Deps, session: Session, facts: MenuFacts): MenuItem[] {
   ];
 }
 
-function extraItems(deps: Deps, session: Session, { pulls, changed }: MenuFacts): MenuItem[] {
+function extraItems(deps: Deps, session: Session, { pulls, changed, agentic }: MenuFacts): MenuItem[] {
   if (session.type === 'terminal') return [];
   const id = session.sessionId;
   const name = (pull: SessionPullRequest): string => `${pull.repo.slice(pull.repo.indexOf('/') + 1)}#${pull.number}`;
   const linking = deps.link.has('link-pull-request');
   return [
     ...(deps.link.has('continue-session') ? [{ id: 'continue', title: 'Continue in…', detail: 'a new session that may read this one', run: () => deps.navigation.open('sessions.handoff', { sessionId: id }) }] : []),
+    ...learnItems(deps, session),
     ...(deps.link.has('get-agents') ? [{ id: 'ask-agent', title: 'Ask an agent…', detail: 'about this session or a text', run: () => deps.navigation.open('agents.ask', { focusOn: { from: id } }) }] : []),
     ...(changed ? [{ id: 'changes', title: 'Changes it made', run: () => deps.navigation.open('sessions.changes', { sessionId: id }) }] : []),
+    ...sendBackItems(deps, session, pulls),
     ...pulls.map((pull) => ({ id: `open:${pull.url}`, title: `Open ${name(pull)}`, detail: pullRequestText(pull, Date.now()), run: () => deps.dialogs.notice(pull.url) })),
     ...(linking ? [{ id: 'link-pull-request', title: 'Link pull request…', run: () => linkPull(deps, session) }] : []),
     ...(linking ? pulls.map((pull) => ({ id: `unlink:${pull.url}`, title: `Unlink ${name(pull)}`, run: () => change(deps, 'unlink-pull-request', id, pull.url) })) : []),
+    ...agentItems(deps, session, agentic),
   ];
 }
 

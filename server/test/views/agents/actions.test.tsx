@@ -6,6 +6,9 @@ import { test } from 'node:test';
 import { createElement, type ReactNode } from 'react';
 import { runAction } from '../../../src/ui/agent-action';
 import { useAgentCommands } from '../../../src/ui/agent-commands';
+import { SHORTCUTS } from '../../../src/ui/commands';
+import type { ViewTarget } from '../../../src/ui/contract';
+import { runAfterPrefix } from '../../../src/ui/prefix';
 import type { Command } from '../../../src/ui/palette-model';
 import { fakeShell } from '../../support/shell-fake';
 import { createFakeLink } from '../../support/fake-link';
@@ -58,7 +61,7 @@ test('editing keeps the id and the shortcut the desktop set; deleting asks first
   await answer(screen, 'ask');
   assert.deepEqual(link.callsOf('save-agent-action'), [['a1', { id: 'x2', shortcut: 'CmdOrCtrl+E', name: 'Explain it', prompt: 'Why?', opens: 'ask' }]]);
   await screen.press('delete');
-  assert.equal(titleOfDialog(screen), 'Delete this action?');
+  assert.equal(titleOfDialog(screen), 'Delete the action "Explain"?');
   await answer(screen, false);
   assert.equal(link.callsOf('remove-agent-action').length, 0);
   await screen.press('delete');
@@ -81,7 +84,7 @@ test('an agent that cannot start a session runs no action, and says why', async 
   assert.match(notice(screen) ?? '', /waits for your approval/);
 });
 
-const asked = { profileId: 'a1', prompt: 'On {{branch}} of {{project}}: {{selection}}' };
+const asked = { id: 'x1', profileId: 'a1', prompt: 'On {{branch}} of {{project}}: {{selection}}', opens: 'session' as const };
 
 test('an action asks for the project, the text and the branch it names, and stops where the user leaves', async () => {
   const projects = [project(), project({ id: 'p9', name: 'Over', status: 'done' })];
@@ -105,10 +108,10 @@ test('an action asks for the project, the text and the branch it names, and stop
 });
 
 /** The palette's commands of the agents, as the workspace reads them. */
-async function commands(link: ReturnType<typeof createFakeLink>) {
+async function commands(link: ReturnType<typeof createFakeLink>, here: ViewTarget = {}) {
   let found: readonly Command[] = [];
   function Probe(): ReactNode {
-    found = useAgentCommands([project()]);
+    found = useAgentCommands([project()], here);
     return null;
   }
   const hosts = createHosts(link, 'probe', {});
@@ -127,7 +130,7 @@ test('the palette goes to active agents, and starts and runs actions only of the
   );
   assert.equal(get().at(-1)?.group, 'Action · Reviewer');
   await screen.run(() => get().forEach((one) => one.run()));
-  assert.deepEqual(screen.place(), { viewId: 'sessions.new', target: { focusOn: { agent: 'a1', prompt: 'Check the work' } } });
+  assert.deepEqual(screen.place(), { viewId: 'agents.ask', target: { focusOn: { agent: 'a1', action: 'x1' } } });
   await screen.run(() => get()[0]?.run());
   assert.equal(screen.place().viewId, 'agents.ask');
   await screen.run(() => get()[1]?.run());
@@ -148,4 +151,72 @@ test('with no agent that may start, the palette offers no question', async () =>
   assert.deepEqual(without.get(), []);
   assert.equal(none.calls.length, 0);
   await without.screen.destroy();
+});
+
+test('an action that asks opens Ask with its prompt as the question, in the project it names', async () => {
+  const shell = fakeShell({}, [null, 'p1']);
+  const named = { id: 'x1', profileId: 'a1', prompt: 'Explain {{selection}} of {{project}} on {{branch}}', opens: 'ask' as const };
+  const deps = { dialogs: shell.dialogs, navigation: shell.navigation, projects: [project()] };
+  await runAction(deps, named);
+  assert.equal(shell.opened.length, 0);
+  await runAction(deps, named);
+  assert.deepEqual(shell.opened, [{ viewId: 'agents.ask', target: { projectId: 'p1', focusOn: { agent: 'a1', action: 'x1' } } }]);
+  const plain = await tab();
+  await plain.screen.press('return');
+  assert.deepEqual(plain.screen.place(), { viewId: 'agents.ask', target: { focusOn: { agent: 'a1', action: 'x1' } } });
+});
+
+test('b gives an action a key after the prefix, says what is taken, and lets go the keys of actions that are gone', async () => {
+  const { screen } = await tab();
+  const kept = () => screen.hosts.stores.preferences.get(SHORTCUTS);
+  await screen.run(() => screen.hosts.stores.preferences.set(SHORTCUTS, { 'agent-action:gone': 'y', zoom: 'u' }));
+  await screen.press('b');
+  assert.equal(titleOfDialog(screen), 'Key of "Check it"');
+  await answer(screen, null);
+  assert.deepEqual(kept(), { zoom: 'u' });
+  await screen.press('b');
+  await answer(screen, 'k');
+  assert.match(notice(screen) ?? '', /k is taken: Previous session/);
+  await screen.press('b');
+  await answer(screen, 'y');
+  assert.equal(notice(screen), 'Check it: ctrl+] y');
+  assert.match(await screen.frame(), /ask · ctrl\+\] y · Check the work/);
+  await screen.press('down', 'b');
+  await answer(screen, 'y');
+  assert.match(notice(screen) ?? '', /y is taken: an action of an agent/);
+});
+
+test('a deleted action lets go of its key', async () => {
+  const { screen } = await tab();
+  await screen.run(() => screen.hosts.stores.preferences.set(SHORTCUTS, { 'agent-action:x1': 'y', 'agent-action:x2': 'r' }));
+  await screen.press('delete');
+  await answer(screen, true);
+  assert.deepEqual(screen.hosts.stores.preferences.get(SHORTCUTS), { 'agent-action:x2': 'r' });
+});
+
+test('the key given to an action runs it after the prefix', () => {
+  const ran: string[] = [];
+  const commands = [{ id: 'agent-action:x1', label: 'Check it', group: 'Agent', run: () => ran.push('x1') }];
+  runAfterPrefix('y', 'ctrl+]', { commands, shortcuts: { 'agent-action:x1': 'y' }, tabAt: () => undefined });
+  assert.deepEqual(ran, ['x1']);
+});
+
+test('from a session in front, an action runs on its project and asks about the session', async () => {
+  const actions = [action({ prompt: 'Explain {{project}}' }), action({ id: 'x2', opens: 'session', prompt: 'Go in {{project}}' })];
+  const link = createFakeLink({}, { computer: { 'get-agent-profiles': [row()], 'get-agent-actions': actions } });
+  const { screen, get } = await commands(link, { projectId: 'p1', sessionId: 's1' });
+  await screen.run(() =>
+    get()
+      .find((one) => one.id === 'agent-action:x1')
+      ?.run(),
+  );
+  assert.deepEqual(screen.place(), { viewId: 'agents.ask', target: { projectId: 'p1', focusOn: { agent: 'a1', action: 'x1', from: 's1' } } });
+  await screen.run(() =>
+    get()
+      .find((one) => one.id === 'agent-action:x2')
+      ?.run(),
+  );
+  assert.equal(screen.hosts.dialogs.asked.get().length, 0);
+  assert.deepEqual(screen.place(), { viewId: 'sessions.new', target: { projectId: 'p1', focusOn: { agent: 'a1', prompt: 'Go in Fernwood Shop' } } });
+  await screen.destroy();
 });

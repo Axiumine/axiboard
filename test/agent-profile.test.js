@@ -127,6 +127,12 @@ test('the icons are the app’s own, the colors are of the palette', () => {
   for (const variable of Object.values(Agent.AGENT_COLOR_VARS)) assert.ok(palette.includes(`${variable}:`), variable);
 });
 
+test('a colour of the palette names its value, and the accent is left to the theme', () => {
+  assert.equal(Agent.agentPlainColor('blue'), '#4fc3f7');
+  assert.equal(Agent.agentPlainColor('indigo'), null);
+  assert.equal(Agent.agentPlainColor('constructor'), null);
+});
+
 test('the six ready agents are drafts that are taken as they are', () => {
   assert.equal(AGENT_TEMPLATES.length, 6);
   assert.equal(new Set(AGENT_TEMPLATES.map((template) => template.id)).size, 6);

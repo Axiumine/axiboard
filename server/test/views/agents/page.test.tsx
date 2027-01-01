@@ -23,13 +23,18 @@ async function page(over: Computer = {}, answers: Record<string, unknown> = {}) 
   return { link, screen };
 }
 
-test('an agent not approved says so, offers no session, and y approves it', async () => {
+test('an agent not approved says so, offers no session, and is approved only after a yes', async () => {
   const unapproved = { 'get-agent-profile': agent({ approved: false }), 'approve-agent-profile': {} };
   const { screen, link } = await page(unapproved);
   assert.match(await screen.frame(), /Not approved yet: it does not start/);
   await screen.press('s', 'return');
   assert.equal(screen.place().viewId, 'agents.page');
   await screen.press('y');
+  assert.equal(titleOfDialog(screen), 'Approve Reviewer?');
+  await answer(screen, false);
+  assert.equal(link.callsOf('approve-agent-profile').length, 0);
+  await screen.press('y');
+  await answer(screen, true);
   assert.deepEqual(link.callsOf('approve-agent-profile'), [['a1']]);
 });
 
@@ -43,11 +48,70 @@ test('an approved active agent starts a session with s, and enter on its overvie
   assert.equal(other.screen.place().viewId, 'sessions.new');
 });
 
-test('the header says an archived agent is archived and a running one is working', async () => {
+test('the header says an archived agent is archived, and a running one works only while a session of it is busy', async () => {
   const archived = await page({ 'get-agent-profile': agent({ status: 'archived' }) });
   assert.match(await archived.screen.frame(), /Reviewer · Archived/);
-  const working = await page({ 'get-agent-profiles': [row({ figures: figures({ running: 1 }) })] });
+  const running = { 'get-agent-profiles': [row({ figures: figures({ running: 1 }) })] };
+  const folders = {
+    'get-projects': [
+      {
+        folder: 'f',
+        projectPath: '/w',
+        sessions: [
+          { sessionId: 's1', projectPath: '/w', agentId: 'a1' },
+          { sessionId: 's2', projectPath: '/w', agentId: 'a1' },
+        ],
+      },
+    ],
+  };
+  const idle = await page(running, folders);
+  assert.match(await idle.screen.frame(), /Reviewer · Idle/);
+  const working = await page(running, { ...folders, 'get-session-states': [{ sessionId: 's1', busy: true }] });
   assert.match(await working.screen.frame(), /Reviewer · Working/);
+});
+
+test('the sections say how many each has, and the header of another CLI says whose login it is', async () => {
+  const counted = figures({ memory: 2, skills: 1, actions: 3, sessions: 4 });
+  const { screen } = await page({ 'get-agent-profile': agent({ cli: 'codex' }), 'get-agent-profiles': [row({ figures: counted })] });
+  const frame = await screen.frame();
+  assert.match(frame, /Memory 2 .*Skills 1 .*Actions 3 .*Trials .*Sessions 4/);
+  assert.match(frame, /Reviewer · Ready · Codex · default model · Codex login/);
+});
+
+test('schedule asks in which project, opens the editor with the agent, and says why it cannot', async () => {
+  const two = store([project({ name: 'Zeta', id: 'p2' }), project(), project({ id: 'p9', name: 'Over', status: 'done' })]);
+  const { screen } = await page({}, two);
+  await screen.press('shift+s');
+  assert.equal(titleOfDialog(screen), 'Schedule in');
+  const [asked] = screen.hosts.dialogs.asked.get();
+  assert.deepEqual(asked?.kind === 'pick' && asked.choices.map((one) => one.title), ['Fernwood Shop', 'Zeta']);
+  await answer(screen, null);
+  assert.equal(screen.place().viewId, 'agents.page');
+  await screen.press('o');
+  await answer(screen, 'schedule');
+  await answer(screen, 'p2');
+  assert.deepEqual(screen.place(), { viewId: 'schedules.edit-project', target: { projectId: 'p2', focusOn: { agent: 'a1', name: 'Reviewer' } } });
+  const one = await page();
+  await one.screen.press('shift+s');
+  assert.equal(one.screen.place().target.projectId, 'p1');
+  const none = await page({}, store([]));
+  await none.screen.press('shift+s');
+  assert.equal(notice(none.screen), 'Add a project first: a task runs in a project.');
+  const waiting = await page({ 'get-agent-profile': agent({ approved: false }) });
+  await waiting.screen.press('o');
+  await answer(waiting.screen, 'schedule');
+  assert.equal(notice(waiting.screen), 'Approve this agent before its first session.');
+});
+
+test('the menu hands work over to it for tonight, and says why it cannot', async () => {
+  const { screen } = await page();
+  await screen.press('o');
+  await answer(screen, 'hand-over');
+  assert.deepEqual(screen.place(), { viewId: 'away.hand-over', target: { focusOn: { agent: 'a1' } } });
+  const waiting = await page({ 'get-agent-profile': agent({ approved: false }) });
+  await waiting.screen.press('o');
+  await answer(waiting.screen, 'hand-over');
+  assert.equal(notice(waiting.screen), 'Approve this agent before its first session.');
 });
 
 test('the menu duplicates, archives, restores, and deletes back to the list', async () => {
@@ -71,7 +135,7 @@ test('the menu duplicates, archives, restores, and deletes back to the list', as
   assert.deepEqual(restored.link.callsOf('set-agent-profile-status'), [['a1', 'active']]);
   await restored.screen.press('o');
   await answer(restored.screen, 'duplicate');
-  assert.deepEqual(restored.screen.place().target, { focusOn: { id: 'copy' } });
+  assert.deepEqual(restored.screen.place().target, { focusOn: { id: 'copy', tab: 'settings' } });
 });
 
 test('a reset asks twice, and only a yes to both is sent', async () => {
@@ -97,7 +161,7 @@ test('an agent that is gone says so; one that cannot be read says why', async ()
 test('it opens on the section a notification asks for', async () => {
   const link = engine(computer({ 'get-agent-memory': { entries: [], used: 0, budget: 6000 } }));
   const screen = await open('agents.page', { focusOn: { id: 'a1', tab: 'memory' } }, link);
-  assert.match(await screen.frame(), /No memories/);
+  assert.match(await screen.frame(), /Nothing to remember here yet/);
 });
 
 test('[ and ] and the digits change section, around both ends', async () => {
@@ -107,74 +171,19 @@ test('[ and ] and the digits change section, around both ends', async () => {
   await screen.press('[', '[');
   assert.match(await screen.frame(), /Claude account|CLI/);
   await screen.press(']');
-  assert.match(await screen.frame(), /Recent sessions/);
+  assert.match(await screen.frame(), /What it is for/);
   await screen.press('1', ']', ']');
-  assert.match(await screen.frame(), /No memories/);
-});
-
-test('the overview says what the agent has, with the name of its account and its last sessions', async () => {
-  const many = Array.from({ length: 7 }, (_, at) => session({ sessionId: `s${at}`, title: at ? `Run ${at}` : '', running: at === 1, cli: at === 2 ? null : 'codex' }));
-  const { screen } = await page({ 'get-agent-profile': agent({ claudeConfigDir: 'acc', role: '' }), 'get-agent-sessions': { rows: many, total: 7 } }, { 'get-claude-accounts': { accounts: [{ id: 'acc', dir: '/x', label: 'Work account', signedIn: true }] } });
-  const frame = await screen.frame();
-  assert.match(frame, /No role written\./);
-  assert.match(frame, /Claude Code · default model · Work account/);
-  assert.match(frame, /1 memory entry · 0 proposals/);
-  assert.match(frame, /Actions: Check it/);
-  assert.match(frame, /· Untitled · Codex/);
-  assert.match(frame, /● Run 1/);
-  assert.ok(!frame.includes('Run 5'));
-});
-
-test('the overview of an agent with nothing yet says none, and an account not named is the automatic one', async () => {
-  const bare = await page({ 'get-agent-actions': [], 'get-agent-sessions': { rows: [], total: 0 }, 'get-agent-profiles': [] }, { 'get-claude-accounts': { accounts: [] } });
-  const frame = await bare.screen.frame();
-  assert.match(frame, /Actions: none/);
-  assert.match(frame, /None yet/);
-  assert.match(frame, /Automatic account/);
-  const codex = await page({ 'get-agent-profile': agent({ cli: 'codex' }) });
-  assert.ok(!(await codex.screen.frame()).includes('account'));
-  const old = engine(computer(), {}, { missing: ['get-claude-accounts'] });
-  const without = await open('agents.page', { focusOn: { id: 'a1' } }, old);
-  assert.ok(!(await without.frame()).includes('Automatic account'));
-});
-
-test('x shows the exact text a session would receive in the place picked, escape returns', async () => {
-  const context = { text: 'You are the Reviewer.', memoryUsed: 10, memoryBudget: 6000 };
-  const { screen, link } = await page({ 'get-agent-context': context }, store([project(), project({ id: 'p9', status: 'done', name: 'Old' })]));
-  await screen.press('x');
-  assert.equal(titleOfDialog(screen), 'In which project?');
-  const [asked] = screen.hosts.dialogs.asked.get();
-  assert.deepEqual(asked?.kind === 'pick' && asked.choices.map((one) => one.title), ['No project', 'Fernwood Shop']);
-  await answer(screen, null);
-  assert.equal(link.callsOf('get-agent-context').length, 0);
-  await screen.press('x');
-  await answer(screen, '');
-  assert.match(await screen.frame(), /What it receives · 21 characters · memory 10 of 6000/);
-  assert.match(await screen.frame(), /You are the Reviewer\./);
-  await screen.press('escape');
-  await screen.press('x');
-  await answer(screen, 'p1');
-  assert.deepEqual(link.callsOf('get-agent-context'), [
-    ['a1', null],
-    ['a1', 'p1'],
-  ]);
-});
-
-test('a refused context is said', async () => {
-  const { screen } = await page({ 'get-agent-context': { error: 'Not approved' } });
-  await screen.press('x');
-  await answer(screen, '');
-  assert.equal(notice(screen), 'Not approved');
+  assert.match(await screen.frame(), /Nothing to remember here yet/);
 });
 
 test('sessions read by pages, say how each began, and open where they are', async () => {
   const rows = [session({ sessionId: 's1', title: 'Running one', running: true, how: 'asked' }), session({ sessionId: 's2', title: '', attention: true, how: 'called', cli: null, projectId: null }), session({ sessionId: 's3', title: 'By the clock', how: 'scheduled' })];
   const { screen, link } = await page({ 'get-agent-sessions': (_id: unknown, offset: unknown) => ({ rows: rows.slice(Number(offset), Number(offset) + 2), total: 3 }) });
-  await screen.press('6');
+  await screen.press('7');
   let frame = await screen.frame();
   assert.match(frame, /2 of 3 sessions/);
-  assert.match(frame, /asked from a session/);
-  assert.match(frame, /! Untitled/);
+  assert.match(frame, /asked by you/);
+  assert.match(frame, /! New session/);
   await screen.press('m');
   frame = await screen.frame();
   assert.match(frame, /3 of 3 sessions/);
@@ -187,7 +196,7 @@ test('sessions read by pages, say how each began, and open where they are', asyn
 
 test('a finished session opens its chat, and a page that comes back empty ends the reading', async () => {
   const { screen } = await page({ 'get-agent-sessions': (_id: unknown, offset: unknown) => (offset ? { rows: [], total: 5 } : { rows: [session()], total: 5 }) });
-  await screen.press('6', 'm');
+  await screen.press('7', 'm');
   assert.match(await screen.frame(), /1 of 5 sessions/);
   await screen.press('return');
   assert.equal(screen.place().viewId, 'sessions.chat');
@@ -195,6 +204,39 @@ test('a finished session opens its chat, and a page that comes back empty ends t
 
 test('an agent with no session says so', async () => {
   const { screen } = await page({ 'get-agent-sessions': { rows: [], total: 0 } });
-  await screen.press('6');
+  await screen.press('7');
   assert.match(await screen.frame(), /No sessions yet\./);
+});
+
+const version = (revision: number, over: object = {}) => ({ revision, sessions: 2, files: 3, merged: 1, closed: 0, cost: 1.5, unpriced: false, ...over });
+
+test('the results of each version are over the sessions, the latest ones first and the older ones on r', async () => {
+  const six = [version(6), version(5, { cost: null }), version(4, { unpriced: true }), version(3), version(2), version(1)];
+  const { screen } = await page({ 'get-agent-results': six });
+  await screen.press('7');
+  const few = await screen.frame();
+  assert.match(few, /Version\s+Sessions\s+Files written\s+PRs merged\s+PRs closed\s+Cost/);
+  assert.match(few, /not known/);
+  assert.match(few, /at least \$1\.50/);
+  assert.match(few, /2 older: r shows them/);
+  await screen.press('r');
+  const every = await screen.frame();
+  assert.ok(!every.includes('older: r shows them'));
+  // Every version takes the whole room, and scrolls.
+  assert.ok(!every.includes('of 1 sessions'));
+  assert.ok(screen.hints().some((hint) => hint.label === 'fewer versions'));
+  await screen.press('r');
+  assert.match(await screen.frame(), /of 1 sessions/);
+  const one = await page({ 'get-agent-results': [version(1)] });
+  await one.screen.press('7');
+  assert.match(await one.screen.frame(), /Results by version of the instructions/);
+  assert.ok(!one.screen.hints().some((hint) => hint.keys === 'r'));
+});
+
+test('q asks the agent, where it can start a session', async () => {
+  const { screen } = await page();
+  await screen.press('q');
+  assert.deepEqual(screen.place(), { viewId: 'agents.ask', target: { focusOn: { agent: 'a1' } } });
+  const unapproved = await page({ 'get-agent-profile': agent({ approved: false }) });
+  assert.ok(!unapproved.screen.hints().some((hint) => hint.label === 'ask'));
 });

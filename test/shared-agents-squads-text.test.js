@@ -117,6 +117,7 @@ test('what a deletion or a restore loses is said before it', () => {
   assert.match(T.RESTORE_QUESTIONS.squads.text, /Your own squads stay/);
   assert.match(T.RESTORE_QUESTIONS.agents.text, /Your own agents do not change/);
   assert.equal(T.SQUADS_WORDS.page, 'Agents & Squads');
+  assert.deepEqual([T.AGENTS_FILE_WORDS.squads.title, T.AGENTS_FILE_WORDS.agents.title], ['Squads as JSON', 'Agents as JSON']);
 });
 
 test('how many were changed, exported and imported', () => {

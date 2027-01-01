@@ -57,6 +57,7 @@ function changeItems(deps: Deps, project: Project): MenuItem[] {
     { id: 'cwd', title: 'Sessions start in…', run: () => chooseCwd(deps, project) },
     { id: 'branch', title: 'Worktree branches…', run: () => chooseBranch(deps, project) },
     ...(deps.link.has('get-claude-accounts') ? [{ id: 'account', title: 'Claude account…', run: () => chooseAccount(deps, project) }] : []),
+    ...(deps.link.has('get-agent-landing-settings') ? [{ id: 'landing', title: 'Review before landing…', run: () => deps.navigation.open('landing.rules', { projectId: project.id }) }] : []),
     ...(deps.link.has('set-folder-settings') ? [{ id: 'folder-settings', title: 'Folder settings…', run: () => deps.navigation.open('settings.folder', { projectId: project.id, folder: project.root }) }] : []),
     ...(deps.link.has('import-project-icon') ? [{ id: 'icon', title: 'Icon from a file…', run: () => chooseIcon(deps, project) }] : []),
     ...(project.icon && deps.link.has('remove-project-icon') ? [{ id: 'remove-icon', title: 'Remove icon', run: () => removeIcon(deps, project) }] : []),

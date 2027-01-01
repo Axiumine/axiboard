@@ -50,7 +50,11 @@ function Opened({ file, target, focused }: Readonly<{ file: FileRef; target: Vie
   const { navigation } = useShell();
   // A file that could not be read still closes by Escape, as its tab of the panel does.
   useKeys(focused && !opened.data && opened.error !== null, [{ key: 'escape', label: 'close', run: () => navigation.close() }]);
-  return <State of={opened}>{(document) => (document.kind === 'refused' ? <Refused file={file} refused={document} focused={focused} reload={opened.reload} /> : <Editor file={file} opened={document} focused={focused} line={Number(target.focusOn?.line) || 0} column={Number(target.focusOn?.['column']) || 0} />)}</State>;
+  return (
+    <State of={opened}>
+      {(document) => (document.kind === 'refused' ? <Refused file={file} refused={document} focused={focused} reload={opened.reload} /> : <Editor file={file} opened={document} focused={focused} about={target} line={Number(target.focusOn?.line) || 0} column={Number(target.focusOn?.['column']) || 0} />)}
+    </State>
+  );
 }
 
 /** The file on screen. Another one opened in this same place takes it over once nothing would be lost. */

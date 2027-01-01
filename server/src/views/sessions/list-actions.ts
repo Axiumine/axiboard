@@ -16,6 +16,7 @@ import { archiveOlder, groupActions } from './place-menu';
 import { archiveEach, change, openSession, stopFound, type Deps } from './session-actions';
 import { kinOf } from './session-kin';
 import { openMenu, type MenuFacts, type MenuItem } from './session-menu';
+import { readAgentFacts } from '../agents/session-agent-menu';
 import type { ListPage } from './use-list-page';
 import { endUnlessHeld } from './use-search';
 
@@ -118,7 +119,8 @@ export function useListActions(page: ListPage): ListActions {
   const menu = (row: SessionRowItem): void => {
     if (row.kind === 'group') void actionsOf(page, deps, row.group)?.();
     else if (row.kind === 'older') void archiveOlder(deps, row.group.older, page.facts.live);
-    else void openMenu(deps, sessionOf(row), factsOf(sessionOf(row)), listEntries(page, deps, row));
+    // What the agents add is read first: their answer back, a two-agent try, agents to consult.
+    else void readAgentFacts(link, sessionOf(row)).then((agentic) => openMenu(deps, sessionOf(row), { ...factsOf(sessionOf(row)), agentic }, listEntries(page, deps, row)));
   };
   const hasMenu = (row: SessionRowItem): boolean => row.kind !== 'group' || !!actionsOf(page, deps, row.group);
   const keys = (row: SessionRowItem | undefined): KeyBinding[] => [...(row && hasMenu(row) ? [{ key: '.', label: 'menu', run: () => menu(row) }] : []), ...foldKeys(page, row), ...orderKeys(page, deps, row), ...searchKeys(page, deps, row)];

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Turning a skill on and off, approving a proposed one, importing and deleting.
+// Turning a skill on and off, approving a proposed one, where to import from, and deleting.
 import type { AgentSkill } from '@axiboard/shared/agent-knowledge';
+import { deleteSkillTitle, SKILL_WORDS } from '@axiboard/shared/agents-knowledge-skills';
 import type { Project } from '@axiboard/shared/remote/dto';
 import { attempt } from '../../ui/attempt';
+import { plainText } from '../../ui/kit';
 import { ask } from './data';
 import type { AgentDeps } from './list-actions';
 
@@ -15,16 +17,24 @@ export async function changeSkill(deps: Deps, work: () => Promise<unknown>): Pro
   return done;
 }
 
-/** With the proposal as it was on screen: the computer refuses when another one waits now. */
-export const decideSkill = (deps: Deps, skill: AgentSkill, accept: boolean): Promise<boolean> =>
-  changeSkill(deps, async () => {
-    if (skill.proposal) await ask(deps.link, 'decide-agent-skill', skill.id, accept, skill.proposal);
-  });
+/** A change of a skill that waits, as it was on screen. */
+interface WaitingChange {
+  readonly id: string;
+  readonly proposal: NonNullable<AgentSkill['proposal']>;
+}
+
+/** After a yes, and with the proposal that was read: the computer refuses when another one waits now. */
+export async function decideSkill(deps: Deps, { id, proposal }: WaitingChange, accept: boolean): Promise<boolean> {
+  const name = plainText(proposal.name);
+  const asked = accept ? { title: `Accept “${name}”?`, text: 'The sessions of the agent read it from now on.', yes: 'Accept' } : { title: `Reject “${name}”?`, text: 'The proposal is removed.', yes: 'Reject', danger: true };
+  if (!(await deps.dialogs.confirm(asked))) return false;
+  return changeSkill(deps, () => ask(deps.link, 'decide-agent-skill', id, accept, proposal));
+}
 
 export const toggleSkill = (deps: Deps, skill: AgentSkill): Promise<boolean> => changeSkill(deps, () => ask(deps.link, 'set-agent-skill-on', skill.id, !skill.on));
 
 export async function removeSkill(deps: Deps, skill: AgentSkill): Promise<void> {
-  if (!(await deps.dialogs.confirm({ title: 'Delete this skill?', text: skill.name, yes: 'Delete', danger: true }))) return;
+  if (!(await deps.dialogs.confirm({ title: deleteSkillTitle(skill.name), text: SKILL_WORDS.deleteNote, yes: 'Delete', danger: true }))) return;
   await changeSkill(deps, () => ask(deps.link, 'remove-agent-skill', skill.id));
 }
 
@@ -41,19 +51,8 @@ export async function askWords(deps: Deps, was: SkillWords): Promise<SkillWords 
   return description ? { name, description } : null;
 }
 
-/** Copies one of the skills the computer already has. */
-export async function importSkill(deps: Deps, agentId: string, projects: readonly Project[]): Promise<void> {
-  const { link, dialogs } = deps;
-  await changeSkill(deps, async () => {
-    const open = projects.filter((project) => project.status !== 'done');
-    const where = await dialogs.pick({ title: 'Skills of', choices: [{ id: '', title: 'This computer' }, ...open.map((project) => ({ id: project.id, title: project.name }))] });
-    if (where === null) return;
-    const found = await ask(link, 'get-importable-skills', where || null);
-    if (!found.length) {
-      dialogs.notice('No skills were found there');
-      return;
-    }
-    const path = await dialogs.pick({ title: 'Import a skill', choices: found.map((skill) => ({ id: skill.path, title: skill.name, detail: skill.warnings.length ? `check: ${skill.warnings.join(', ')}` : skill.description })) });
-    if (path !== null) await ask(link, 'import-agent-skills', agentId, [path]);
-  });
+/** Where to look for skills to copy: '' for this computer alone, a project's id, null when the user leaves. */
+export function askPlace({ dialogs }: Deps, projects: readonly Project[]): Promise<string | null> {
+  const open = projects.filter((project) => project.status !== 'done');
+  return dialogs.pick({ title: 'Skills of', choices: [{ id: '', title: SKILL_WORDS.own }, ...open.map((project) => ({ id: project.id, title: `Yours and ${project.name}` }))] });
 }

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { insertCommand, readCatalog, readCatalogClis, readUsage, runEntry } from '../../../src/views/agent-setup/catalog';
+import { insertCommand, readCatalog, readCatalogClis, readPalette, readUsage, runEntry } from '../../../src/views/agent-setup/catalog';
 import { createFakeLink } from '../../support/fake-link';
 import { fakeDialogs } from '../support/fakes';
 
@@ -42,4 +42,19 @@ test('Insert types the command, Run sends it too', async () => {
     ['/compact ', '/compact', '\r', '/clear', '\r'],
   );
   assert.deepEqual(waits, [80]);
+});
+
+test('the palette adds the agents and squads the session can name; none where they cannot be read', async () => {
+  const catalog = { cli: 'claude', target: 'agent', entries: [] };
+  const agents = [{ slug: 'reviewer', name: 'Reviewer', role: 'Reads the changes' }];
+  const of = async (answers: Record<string, unknown>, isTerminal = false, missing: 'get-session-agents'[] = []) => {
+    const link = createFakeLink({ 'get-command-catalog': catalog, ...answers }, { missing });
+    const found = await readPalette(link, { sessionId: 's', isTerminal });
+    return found?.entries.map((entry) => entry.command);
+  };
+  assert.deepEqual(await of({ 'get-session-agents': agents }), ['@reviewer']);
+  assert.deepEqual(await of({ 'get-session-agents': agents }, true), []);
+  assert.deepEqual(await of({ 'get-session-agents': agents }, false, ['get-session-agents']), []);
+  assert.deepEqual(await of({}), []);
+  assert.equal(await of({ 'get-command-catalog': null }), undefined);
 });

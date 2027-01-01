@@ -2,11 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What can be done with an agent from the list and from its page: make, copy, archive, reset, delete, move, set as default.
 import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
+import { deleteAgentQuestion, pausedTasksText } from '@axiboard/shared/agents-roster-list';
 import { goesToCatalog, RESET_WORDS, resetQuestions } from '@axiboard/shared/agents-roster-settings';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { Dialogs, Navigation } from '../../ui/contract';
 import type { Link } from '../../link/link';
 import { attempt } from '../../ui/attempt';
+import { plainText } from '../../ui/plain-text';
 import { ask } from './data';
 
 export interface AgentDeps {
@@ -18,6 +20,9 @@ export interface AgentDeps {
 
 export const openAgent = ({ navigation }: Pick<AgentDeps, 'navigation'>, id: string): void => navigation.open('agents.page', { focusOn: { id } });
 
+/** One made a moment ago opens on its settings, as on the desktop. */
+const openMade = ({ navigation }: Pick<AgentDeps, 'navigation'>, id: string): void => navigation.open('agents.page', { focusOn: { id, tab: 'settings' } });
+
 export const newSessionWith = ({ navigation }: Pick<AgentDeps, 'navigation'>, id: string): void => navigation.open('sessions.new', { focusOn: { agent: id } });
 
 /** Runs a change, says why when it was refused and reads again. */
@@ -27,31 +32,19 @@ export async function doChange(deps: Pick<AgentDeps, 'dialogs' | 'reload'>, work
   return done;
 }
 
-const BLANK = 'blank';
-
-/** "New agent": empty, or one of the ready ones. */
-export async function createAgent(deps: AgentDeps): Promise<void> {
-  const { link, dialogs } = deps;
-  await attempt(dialogs, async () => {
-    const templates = await ask(link, 'get-agent-templates');
-    const picked = await dialogs.pick({
-      title: 'New agent',
-      choices: [{ id: BLANK, title: 'Empty agent', detail: 'write its instructions yourself' }, ...templates.map((one) => ({ id: one.id, title: one.name, detail: one.text }))],
-    });
-    if (picked === null) return;
-    const template = templates.find((one) => one.id === picked);
-    const name = (await dialogs.prompt({ title: 'Name of the agent', initial: template?.name ?? '' }))?.trim();
-    if (!name) return;
-    const made = await ask(link, 'create-agent-profile', { name, ...(template ? { templateId: template.id } : {}) });
+/** A blank agent, or one started from a template: made as the desktop makes it, and opened to be named. */
+export async function createAgent(deps: AgentDeps, templateId?: string): Promise<void> {
+  await attempt(deps.dialogs, async () => {
+    const made = await ask(deps.link, 'create-agent-profile', templateId ? { templateId } : {});
     deps.reload();
-    openAgent(deps, made.id);
+    openMade(deps, made.id);
   });
 }
 
 export const duplicateAgent = (deps: AgentDeps, id: string): Promise<boolean> =>
   doChange(deps, async () => {
     const copy = await ask(deps.link, 'duplicate-agent-profile', id);
-    openAgent(deps, copy.id);
+    openMade(deps, copy.id);
   });
 
 export const archiveAgent = (deps: AgentDeps, agent: Pick<AgentProfileRow, 'id' | 'status'>): Promise<boolean> => doChange(deps, () => ask(deps.link, 'set-agent-profile-status', agent.id, agent.status === 'archived' ? 'active' : 'archived'));
@@ -59,11 +52,14 @@ export const archiveAgent = (deps: AgentDeps, agent: Pick<AgentProfileRow, 'id' 
 export const approveAgent = (deps: AgentDeps, id: string): Promise<boolean> => doChange(deps, () => ask(deps.link, 'approve-agent-profile', id));
 
 export async function deleteAgent(deps: AgentDeps, agent: Pick<AgentProfileRow, 'id' | 'name'>): Promise<boolean> {
-  const text = `${agent.name}: its instructions, memory, skills and actions are deleted. Its sessions stay, under its name. Scheduled tasks that use it are paused.`;
-  if (!(await deps.dialogs.confirm({ title: 'Delete this agent?', text, yes: 'Delete', danger: true }))) return false;
+  // The desktop asks with one text: its first paragraph is the title here.
+  const question = deleteAgentQuestion(plainText(agent.name));
+  const cut = question.indexOf('\n\n');
+  if (!(await deps.dialogs.confirm({ title: question.slice(0, cut), text: question.slice(cut + 2), yes: 'Delete', danger: true }))) return false;
   return doChange(deps, async () => {
     const { pausedSchedules } = await ask(deps.link, 'delete-agent-profile', agent.id);
-    if (pausedSchedules) deps.dialogs.notice(`Deleted. Scheduled tasks paused: ${pausedSchedules}`);
+    const paused = pausedTasksText(pausedSchedules);
+    if (paused) deps.dialogs.notice(paused);
   });
 }
 

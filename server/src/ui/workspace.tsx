@@ -158,7 +158,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   const theme = useTheme();
   const data = useLiveSessions();
   const places = usePlaces(hosts.navigation, views, (target) => completeTarget(target, data));
-  const agentCommands = useAgentCommands(data.projects);
+  const agentCommands = useAgentCommands(data.projects, places.target);
   const side = useSidebarView(data);
   const update = useUpdate(useStore(hosts.update));
   const reload = (): void => {
@@ -172,7 +172,8 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   useSessionSteps(data, side.view, places);
   const { recent, done } = usePaletteChoice(setPalette);
   const [prefixKey] = usePreference(PREFIX);
-  const waiting = usePrefix(prefixKey, !asked && !palette, (key) => runAfterPrefix(key, prefixKey, { ...list, tabAt: places.tabAt }));
+  // An agent's action runs on the key the user gave it, though it is no command of the shell or of a view.
+  const waiting = usePrefix(prefixKey, !asked && !palette, (key) => runAfterPrefix(key, prefixKey, { ...list, commands: [...list.commands, ...agentCommands], tabAt: places.tabAt }));
   useEscapeBack(shell.area === 'main' && !asked && !palette, () => {
     // Only what a view opened is undone: escape never takes the user off a place they went to themselves.
     if (hosts.navigation.places.get().top.fromView) places.back();
@@ -188,7 +189,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
       <Fronts views={views} target={places.target} data={data} />
       <StatusBar data={data} front={places.target.sessionId} hidden={shell.zoomed} onOpen={(viewId) => places.open(viewId, {})} />
       <StatusLine keys={hosts.keys} prefixKey={prefixKey} after={waiting ? prefixHints(list.ids, list.shortcuts) : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} update={update} />
-      {palette ? <Palette commands={commandsOf({ views, target: places.target, data, open: places.open, actions: [...offeredRows(list.commands, list.shortcuts, prefixKey), ...agentCommands] })} recent={recent} onDone={done} /> : null}
+      {palette ? <Palette commands={commandsOf({ views, target: places.target, data, open: places.open, actions: [...offeredRows(list.commands, list.shortcuts, prefixKey), ...offeredRows(agentCommands, list.shortcuts, prefixKey)] })} recent={recent} onDone={done} /> : null}
     </box>
   );
 }

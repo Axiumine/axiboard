@@ -121,6 +121,22 @@ test('where a text comes from is its page and licence, or that it was written fo
   assert.equal(list.originText({ source: '', license: 'GPL-3.0-only' }), 'Written for Axiboard');
 });
 
+test('an empty list says what is missing, and what a search did not find', () => {
+  assert.equal(list.nothingText('squads', true, CATALOG), 'No squad matches your search.');
+  assert.match(list.nothingText('squads', false, CATALOG), /^A squad is a group of agents/);
+  assert.equal(list.nothingText('catalog', true, CATALOG), list.CATALOG_WORDS.noMatch);
+  assert.equal(list.nothingText('used', false, CATALOG), list.CATALOG_WORDS.noneUsed);
+  assert.equal(list.nothingText('catalog', false, CATALOG), list.CATALOG_WORDS.allUsed);
+  assert.match(list.nothingText('catalog', false, { areas: [], agents: [] }), /^No agent yet/);
+});
+
+test('the user own agents start open and an area closed, until it is switched', () => {
+  assert.equal(list.isAreaOpen(new Set(), list.OWN_SECTION), true);
+  assert.equal(list.isAreaOpen(new Set(), 'finance'), false);
+  assert.equal(list.isAreaOpen(new Set(['finance']), 'finance'), true);
+  assert.equal(list.isAreaOpen(new Set([list.OWN_SECTION]), list.OWN_SECTION), false);
+});
+
 test('a ready agent is named where a profile id is expected, and a profile id is not taken for one', () => {
   assert.equal(catalogRef('sre'), `${CATALOG_PREFIX}sre`);
   assert.equal(catalogIdOf(catalogRef('sre')), 'sre');

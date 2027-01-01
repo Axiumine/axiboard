@@ -160,6 +160,15 @@ test('the plan: tick, edit, add, delete, archive, move, start and fold', async (
   await screen.destroy();
 });
 
+test('d draws the lessons of a phase that is done or archived, and of no other row', async () => {
+  const screen = await renderView(view('plan.plan'), { projectId: 'w' }, link());
+  const offered = (): boolean => screen.hints().some((hint) => hint.label === 'draw the lessons');
+  assert.ok(!offered());
+  await screen.press('down', 'down', 'down', 'd');
+  assert.deepEqual(screen.place(), { viewId: 'agents.learn', target: { focusOn: { mode: 'lessons', projectId: 'w', phaseId: 'p2', phaseTitle: 'Build' } } });
+  await screen.destroy();
+});
+
 test('the plan: an edit left, a delete refused and a refusal of the computer', async () => {
   const fake = link({ 'apply-plan-ops': { error: 'The plan moved' } });
   const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake);

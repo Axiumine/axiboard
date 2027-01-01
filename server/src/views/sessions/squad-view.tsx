@@ -85,13 +85,16 @@ export function SquadView({ target, focused }: ViewProps): ReactNode {
   const { navigation } = useShell();
   // Only what the user changed is kept: another preset has its own CLI for each member.
   const { values, keep } = useEdits();
+  // "New squad…" of a squad of agents opens with it chosen.
+  const preset = target.focusOn?.['preset'];
+  const asked: FormValues = preset ? { preset } : {};
   return (
     <State of={loaded}>
       {(sources) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           <Message text={project ? `New squad — ${project.name}` : 'New squad'} tone="accent" />
           {starting.busy ? <Message text="Starting…" tone="info" /> : null}
-          <Form fields={fieldsOf(sources, project, values)} focused={focused} onChange={keep} onSubmit={(filled) => void starting.run(() => start(sources, filled))} onCancel={() => navigation.close()} submitLabel="Start squad" />
+          <Form fields={fieldsOf(sources, project, { ...asked, ...values })} focused={focused} onChange={keep} onSubmit={(filled) => void starting.run(() => start(sources, filled))} onCancel={() => navigation.close()} submitLabel="Start squad" />
         </box>
       )}
     </State>

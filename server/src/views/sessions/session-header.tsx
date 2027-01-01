@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The line over a session's terminal and chat, as the desktop's header. A click on "⋯", or a right click anywhere on it,
-// opens the session's actions, as ctrl+] m does; one on the limit of its CLI, what can be done at it (views/alerts).
+// opens the session's actions, as ctrl+] m does; one on the limit of its CLI, what can be done at it (views/alerts); one
+// on its agent, on what its branch changed or on its review, that screen.
 import type { MouseEvent } from '@opentui/core';
 import { cliLabel, rowState, sessionTitle, type Session } from '@axiboard/shared/session-rows';
 import type { ReactNode } from 'react';
@@ -9,6 +10,7 @@ import { useBranches } from '../../ui/branches';
 import { useOfferedCommands } from '../../ui/command-registry';
 import type { FrontProps, ViewTarget } from '../../ui/contract';
 import type { LiveSessions } from '../../ui/live-sessions';
+import { useShell } from '../../ui/hooks';
 import { clicked, RIGHT_BUTTON } from '../../ui/mouse';
 import { STATE_MARKS } from '../../ui/sidebar-model';
 import { sessionOf } from '../../ui/target';
@@ -17,6 +19,7 @@ import { colorOf } from '../../ui/tone';
 import { useWidth } from '../../ui/use-width';
 import { useWaiting } from '../../ui/waiting';
 import { useStore } from '../../ui/store';
+import { useHeaderMarks, type HeaderMark } from '../agents/header-marks';
 import { headerParts, type HeaderFacts } from './header-model';
 import { useSession } from './session-front';
 
@@ -51,6 +54,24 @@ function factsOf({ data, session, target, branch }: Read): Omit<HeaderFacts, 'li
   };
 }
 
+/** The agent's name opens its page, as its mark does on the desktop. */
+function AgentName({ part, agentId }: Readonly<{ part: { text: string } | undefined; agentId: string | undefined }>): ReactNode {
+  const theme = useTheme();
+  const { navigation } = useShell();
+  if (!part) return null;
+  const open = (): void => {
+    // A session may keep the name of an agent it has no id of.
+    if (agentId) navigation.open('agents.page', { focusOn: { id: agentId } });
+  };
+  return <text flexShrink={0} fg={theme.muted} onMouseDown={clicked(open)}>{` ${part.text} ·`}</text>;
+}
+
+/** The words of the line that are pressed on their own. */
+function Marks({ parts, marks }: Readonly<{ parts: readonly { id: string; text: string }[]; marks: readonly HeaderMark[] }>): ReactNode {
+  const theme = useTheme();
+  return marks.flatMap((mark) => parts.filter(({ id }) => id === mark.id).map(({ id, text }) => <text key={id} flexShrink={0} fg={colorOf(theme, mark.tone)} onMouseDown={clicked(mark.press)}>{` ${text}`}</text>));
+}
+
 export function SessionHeader({ target, data }: FrontProps): ReactNode {
   const theme = useTheme();
   const commands = useOfferedCommands();
@@ -59,9 +80,10 @@ export function SessionHeader({ target, data }: FrontProps): ReactNode {
   const folder = session?.projectPath ?? target.folder ?? '';
   const branch = useBranches([folder])[folder] || undefined;
   const chip = useStore(useWaiting().chips)['limit'];
-  const parts = headerParts({ ...factsOf({ data, session, target, branch }), limit: chip?.text }, width - MENU.length - 1);
+  const marks = useHeaderMarks(session);
+  const parts = headerParts({ ...factsOf({ data, session, target, branch }), limit: chip?.text, marks }, width - MENU.length - 1);
   // The state stands at the right end, beside the actions, as on the desktop; the limit before it.
-  const isApart = ({ id }: { id: string }): boolean => id === 'state' || id === 'limit';
+  const isApart = ({ id }: { id: string }): boolean => id === 'state' || id === 'limit' || id === 'agent' || marks.some((mark) => mark.id === id);
   const limit = parts.find(({ id }) => id === 'limit');
   const menu = (): void => commands.find((command) => command.id === 'session-menu')?.run();
   const press = (event: MouseEvent): void => {
@@ -74,6 +96,7 @@ export function SessionHeader({ target, data }: FrontProps): ReactNode {
   };
   return (
     <box ref={ref} onSizeChange={measure} height={1} flexShrink={0} flexDirection="row" backgroundColor={theme.surface} onMouseDown={press}>
+      <AgentName part={parts.find(({ id }) => id === 'agent')} agentId={session?.agentId} />
       <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden" paddingLeft={1}>
         <text wrapMode="none" truncate fg={theme.muted}>
           {parts
@@ -86,6 +109,7 @@ export function SessionHeader({ target, data }: FrontProps): ReactNode {
             ))}
         </text>
       </box>
+      <Marks parts={parts} marks={marks} />
       {chip && limit ? <text flexShrink={0} fg={colorOf(theme, limit.tone)} onMouseDown={clicked(chip.press)}>{` ${limit.text}`}</text> : null}
       {parts
         .filter(({ id }) => id === 'state')

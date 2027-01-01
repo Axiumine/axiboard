@@ -96,6 +96,10 @@ test('a squad of agents is offered by its name, with what it is for and how many
   await screen.press('ctrl+s');
   assert.deepEqual(link.callsOf('start-squad'), [[{ projectId: 'p1', trackId: null, presetId: 'bug-squad', goal: 'Fix it', clis: { lead: 'codex' } }]]);
   await screen.destroy();
+  // "New squad…" of a squad opens with it chosen.
+  const chosen = await renderView(view('sessions.squad'), { projectId: 'p1', focusOn: { preset: 'solo' } }, createFakeLink({ ...store, 'get-squad-presets': ofAgents, 'get-harnesses': [] }), { width: 200, height: 50 });
+  assert.match(await chosen.frame(), /‹ solo: lead ›/);
+  await chosen.destroy();
 });
 
 test('the note of a project is made on first use and saved with its version', async () => {

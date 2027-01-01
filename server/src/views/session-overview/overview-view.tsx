@@ -16,6 +16,7 @@ import { PreferencesContext } from '../../ui/preferences';
 import { SearchField } from '../../ui/search-field';
 import { useHandoffs } from '../../ui/session-marks';
 import { Message } from '../../ui/state';
+import { agentMarks } from '../agents/session-agent-menu';
 import { isRunning } from '../sessions/list-model';
 import { askEarlier, change, dismiss, dock, endSearch, expand, filterAndView, fold, maximize, newSession, restore, resume, select, stop, stopResults, undock, type PageContext } from './actions';
 import { Board } from './board';
@@ -103,8 +104,9 @@ function titleOf({ page, groupOf }: Drawing, card: Card, width: number): Omit<Ti
 function liveButtons({ page }: Drawing, card: Card, running: boolean): Button[] {
   const { context, menu } = page;
   const more = { mark: '⋯', run: () => menu(card.id) };
-  if (!running) return [more, { mark: '✕', run: () => dismiss(context, card.id) }];
-  return [{ mark: '◫', run: () => dock(context, card.id) }, { mark: '⤢', run: () => maximize(context, card.id) }, more, { mark: '■', run: () => void stop(context, card.session) }];
+  const agent = agentMarks(context.shell.navigation, card.session);
+  if (!running) return [...agent, more, { mark: '✕', run: () => dismiss(context, card.id) }];
+  return [...agent, { mark: '◫', run: () => dock(context, card.id) }, { mark: '⤢', run: () => maximize(context, card.id) }, more, { mark: '■', run: () => void stop(context, card.session) }];
 }
 
 function sessionCard(drawing: Drawing, card: Card, width: number): ReactNode {
@@ -114,7 +116,7 @@ function sessionCard(drawing: Drawing, card: Card, width: number): ReactNode {
   const title = titleOf(drawing, card, width);
   const running = isRunning(overview.data.facts, card.id);
   if (!running && !overview.page.places.held.has(card.id)) {
-    return <ClosedCard {...title} buttons={[{ mark: '⋯', run: () => menu(card.id) }]} onResume={() => void resume(context, card.id)} onEarlier={() => void askEarlier(context, card)} />;
+    return <ClosedCard {...title} buttons={[...agentMarks(context.shell.navigation, card.session), { mark: '⋯', run: () => menu(card.id) }]} onResume={() => void resume(context, card.id)} onEarlier={() => void askEarlier(context, card)} />;
   }
   const resumed = (to: string): void => takeOver(overview, card.id, to);
   return <LiveCard {...title} buttons={liveButtons(drawing, card, running)} focused={focused && front.key === card.id} onResumed={resumed} />;

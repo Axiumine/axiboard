@@ -50,3 +50,30 @@ test('with nothing changed there is nothing to mark', async (t) => {
   assert.ok(!view.hints().some(({ label }) => label === 'mark reviewed'));
   assert.deepEqual(link.callsOf('get-agent-setup-changes'), [['']]);
 });
+
+const file = (path: string, status: string) => ({ path, absolute: `/work/demo/${path}`, status, reordered: false, lines: [] });
+
+test('o opens a changed file, where its hidden parts are read; a removed one and a folder are not offered', async (t) => {
+  const files = [file('.mcp.json', 'added'), file('old.md', 'removed'), file('skills/', 'added'), file('CLAUDE.md', 'changed')];
+  const link = createFakeLink({ 'get-agent-setup-changes': { ...CHANGES, files } });
+  const view = await open(t, link);
+  await view.press('o');
+  const [asked] = view.hosts.dialogs.asked.get();
+  assert.deepEqual(asked?.kind === 'pick' && asked.choices.map((one) => one.title), ['.mcp.json', 'CLAUDE.md']);
+  await view.run(() => asked?.kind === 'pick' && asked.answer(null));
+  assert.equal(view.place().viewId, 'agent-setup.review');
+  await view.press('o');
+  await view.run(() => {
+    const [again] = view.hosts.dialogs.asked.get();
+    if (again?.kind === 'pick') again.answer('/work/demo/CLAUDE.md');
+  });
+  assert.deepEqual(view.place(), { viewId: 'files.editor', target: { projectId: 'p1', focusOn: { filePath: '/work/demo/CLAUDE.md', panel: '1' } } });
+});
+
+test('one changed file is opened at once, and with none there is no such key', async (t) => {
+  const view = await open(t, createFakeLink({ 'get-agent-setup-changes': CHANGES }));
+  await view.press('o');
+  assert.equal(view.place().viewId, 'files.editor');
+  const removed = await open(t, createFakeLink({ 'get-agent-setup-changes': { ...CHANGES, files: [file('old.md', 'removed')] } }));
+  assert.ok(!removed.hints().some(({ label }) => label === 'open file'));
+});

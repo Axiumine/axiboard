@@ -13,21 +13,13 @@ import { SquadRows } from '@/components/agents/squads/SquadRows';
 import { colors, spacing } from '@/theme';
 import type { AgentCatalogList } from '@axiboard/shared/agent-catalog';
 import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
-import { CATALOG_WORDS, catalogSections, countEntries, firstList, usedAgents, type AgentsListId } from '@axiboard/shared/agents-catalog-list';
+import { CATALOG_WORDS, catalogSections, countEntries, firstList, nothingText, usedAgents, type AgentsListId } from '@axiboard/shared/agents-catalog-list';
 import { SQUADS_WORDS, matchingSquads } from '@axiboard/shared/agents-squads-text';
-import { AGENT_LIST_WORDS, matchingAgents, orderedAgents, type AgentsOrder } from '@axiboard/shared/agents-roster-list';
+import { matchingAgents, orderedAgents, type AgentsOrder } from '@axiboard/shared/agents-roster-list';
 import { UsedSections, useAgentEntries } from './AgentRows';
 import { CatalogList } from './CatalogList';
 
 type Props = { rows: readonly AgentProfileRow[]; catalog: AgentCatalogList; query: string; order: AgentsOrder };
-
-/** What there is to say when the list on screen has nothing to show. */
-function nothingText(list: AgentsListId, isSearching: boolean, catalog: AgentCatalogList): string {
-  if (list === 'squads') return isSearching ? SQUADS_WORDS.none : SQUADS_WORDS.about;
-  if (isSearching) return CATALOG_WORDS.noMatch;
-  if (list === 'used') return CATALOG_WORDS.noneUsed;
-  return catalog.agents.length ? CATALOG_WORDS.allUsed : AGENT_LIST_WORDS.none;
-}
 
 export function AgentLists({ rows, catalog, query, order }: Props) {
   const squads = useAgentRead('get-agent-squads', []);

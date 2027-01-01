@@ -1,13 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings: what it runs with, what it may do and how it looks. Saved with ctrl+s.
+// Settings: what it runs with, what it may do, how it looks and its weekly limit. Saved with ctrl+s.
+import { BILLING_WORDS } from '@axiboard/shared/agents-roster-settings';
 import { useState, type ReactNode } from 'react';
 import { useLoaded, useShell, useUnsaved } from '../../ui/hooks';
-import { Form, State, type FormValues } from '../../ui/kit';
+import { Form, Message, State, type FormValues } from '../../ui/kit';
 import { attempt } from '../../ui/attempt';
-import { ask } from './data';
+import { useCodexModels } from '../sessions/codex-models';
+import { ask, CHANGES, request } from './data';
+import { useLogin } from './reads';
 import { changeOf, settingsFields, type FormSources } from './settings-form';
 import type { TabProps } from './tab-props';
+import { weeklyTokensOf } from './weekly';
+
+/** The account its sessions run on, and how a session there is paid, as the computer tells it. */
+function Account({ agent }: Readonly<Pick<TabProps, 'agent'>>): ReactNode {
+  const { id, cli, claudeConfigDir } = agent;
+  const named = useLogin(cli, claudeConfigDir);
+  const start = useLoaded(`agent-billing:${id}:${cli}:${claudeConfigDir}`, (link) => ask(link, 'check-agent-start', { profileId: id, projectId: null, projectPath: '' }));
+  const login = named || 'Automatic account';
+  const paid = start.data ? BILLING_WORDS[start.data.billing] : '';
+  return <Message text={[`Account: ${login}`, paid].filter(Boolean).join(' · ')} />;
+}
 
 function SettingsForm({ agent, focused, reload, sources }: Readonly<TabProps & { sources: FormSources }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
@@ -16,7 +30,10 @@ function SettingsForm({ agent, focused, reload, sources }: Readonly<TabProps & {
   useUnsaved(changed ? 'the settings of the agent' : null);
   const save = (filled: FormValues): Promise<boolean> =>
     attempt(dialogs, async () => {
+      const tokens = weeklyTokensOf(String(filled['weeklyLimit']));
+      if (tokens === null) throw new Error('That is not a number of tokens.');
       await ask(link, 'update-agent-profile', agent.id, changeOf(filled));
+      if ('weeklyLimit' in values) await request(link, 'set-agent-weekly-limit', agent.id, tokens);
       setValues({});
       dialogs.notice('Saved');
       reload();
@@ -27,9 +44,23 @@ function SettingsForm({ agent, focused, reload, sources }: Readonly<TabProps & {
 }
 
 export function SettingsTab(props: TabProps): ReactNode {
-  const loaded = useLoaded('agent-form', async (link): Promise<FormSources> => {
+  const { agent } = props;
+  const loaded = useLoaded('agent-form', async (link) => {
     const [toolSets, accounts] = await Promise.all([ask(link, 'get-agent-tool-sets'), link.has('get-claude-accounts') ? link.request('get-claude-accounts') : null]);
     return { toolSets, accounts: accounts?.accounts ?? [] };
   });
-  return <State of={loaded}>{(sources) => <SettingsForm {...props} sources={sources} />}</State>;
+  const codex = useCodexModels();
+  const usage = useLoaded(`agent-usage:${agent.id}`, (link) => request(link, 'get-agent-usage', agent.id), CHANGES);
+  const codexModels = codex.map((model) => model.slug);
+  const weeklyTokens = usage.data?.weeklyTokens ?? 0;
+  return (
+    <State of={loaded}>
+      {(sources) => (
+        <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+          <Account agent={agent} />
+          <SettingsForm {...props} sources={{ ...sources, codexModels, weeklyTokens }} />
+        </box>
+      )}
+    </State>
+  );
 }

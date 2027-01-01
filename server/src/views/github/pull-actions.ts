@@ -8,6 +8,8 @@ import { baseChoices } from '@axiboard/shared/pulls-detail-model';
 import type { MergeMethod, PullRequest, PullRequestRepo } from '@axiboard/shared/remote/dto-review';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
+import { sendBackEntries } from '../away/send-back';
+import { landingAllowed } from '../landing/guard';
 import { messageOf } from '../../ui/hooks';
 import { menu } from '../forges/dialogs';
 import type { Change } from '../forges/hooks';
@@ -43,6 +45,13 @@ async function pickBranchFate({ dialogs, repo }: PullContext, pr: PullRequest): 
   return chosen === null ? null : chosen === 'delete';
 }
 
+/** The commit to merge, where a review the project asks before landing allows it; null when it does not. */
+const reviewedHead = ({ link, dialogs, ref }: PullContext, { number, headOid }: PullRequest): Promise<string | null> =>
+  landingAllowed({ link, dialogs }, { projectId: ref.projectId, folder: ref.folder, commit: headOid }, async () => {
+    const answer = await link.request('get-pull-request-checks', ref.projectId, ref.folder, withRemote(ref, { number }));
+    return answer.headOid;
+  });
+
 export async function mergePull(context: PullContext, pr: PullRequest): Promise<void> {
   const { dialogs, change, link, ref } = context;
   const block = mergeBlock(pr, context.repo);
@@ -57,7 +66,9 @@ export async function mergePull(context: PullContext, pr: PullRequest): Promise<
   const removed = deleteBranch ? `, then delete ${pr.head} on GitHub` : '';
   const text = [`${METHOD_LABELS[method]} into ${pr.base}${removed}.`, ...mergeWarnings(pr)].join('\n');
   if (!(await dialogs.confirm({ title: `Merge #${pr.number}?`, text, yes: 'Merge', danger: true }))) return;
-  const params = { number: pr.number, action: 'merge' as const, method, deleteBranch, headOid: pr.headOid };
+  const headOid = await reviewedHead(context, pr);
+  if (headOid === null) return;
+  const params = { number: pr.number, action: 'merge' as const, method, deleteBranch, headOid };
   await change.send(() => runPullAction(link, ref, params), `Merged pull request #${pr.number}.`, 'GitHub did not merge it.');
 }
 
@@ -107,5 +118,13 @@ export function copyAddress({ copy, dialogs }: Pick<PullContext, 'copy' | 'dialo
 /** The "…" of a pull request: what the phone's row and page offer. */
 export async function pullMenu(context: PullContext, pr: PullRequest, more: readonly { title: string; run: () => unknown }[] = []): Promise<void> {
   const states = menuActions(pr).map((action) => ({ title: ACTION_COPY[action].menu, run: () => changeState(context, pr, action) }));
-  await menu(context.dialogs, `Pull request #${pr.number}`, [pr.state === 'OPEN' && { title: 'Merge…', run: () => mergePull(context, pr) }, ...more, pr.state === 'OPEN' && { title: 'Change base…', run: () => changeBase(context, pr) }, ...states, { title: 'Copy the address', run: () => copyAddress(context, pr) }]);
+  const back = pr.state === 'OPEN' ? await sendBackEntries(context, pr) : [];
+  await menu(context.dialogs, `Pull request #${pr.number}`, [
+    pr.state === 'OPEN' && { title: 'Merge…', run: () => mergePull(context, pr) },
+    ...back,
+    ...more,
+    pr.state === 'OPEN' && { title: 'Change base…', run: () => changeBase(context, pr) },
+    ...states,
+    { title: 'Copy the address', run: () => copyAddress(context, pr) },
+  ]);
 }

@@ -6,6 +6,7 @@ import type { FilesFilter } from '@axiboard/shared/files-sections';
 import type { ViewProps } from '../../ui/contract';
 import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { act, List, Message, State, type ListRow } from '../../ui/kit';
+import { whoKeys } from '../agents/file-agents';
 import { createKept } from './kept';
 import { filterLabel, listedRows, nextFilter, readListed, unopenable, type ListedData, type ListedRow } from './listed-data';
 
@@ -45,6 +46,7 @@ function Lists({ data, focused, reload }: Readonly<{ data: ListedData; focused: 
     { key: 'p', label: 'pin', run: () => current && change(act(link, 'set-file-pinned', current.file.filePath, !current.pinned)) },
     { key: 'delete', label: 'remove from list', run: () => current?.opened && change(act(link, 'remove-opened-file', current.file.filePath)) },
     { key: 'shift+r', run: reload },
+    whoKeys(navigation, current?.file.filePath ?? ''),
   ]);
   const open = (row: ListedRow): void => {
     if (!('file' in row)) return;

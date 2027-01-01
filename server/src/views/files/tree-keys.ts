@@ -5,6 +5,7 @@ import { invertSelection, togglePicked } from '@axiboard/shared/file-selection';
 import { parentRelative } from '@axiboard/shared/files-tree';
 import type { FileEntry } from '@axiboard/shared/remote/dto-files';
 import type { KeyBinding, ViewTarget } from '../../ui/contract';
+import { whoKeys } from '../agents/file-agents';
 import { createEntry, duplicateEntry, pasteClip, renameEntry, trashEntries, type Clip, type Explorer } from './tree-commands';
 import { saveCopies } from './save-copy';
 import type { Tree } from './use-tree';
@@ -96,6 +97,7 @@ function viewKeys({ tree, explorer, projectId, go }: TreeContext): KeyBinding[] 
     { key: 'f', label: 'find file', run: () => go('search.files', at) },
     { key: 'e', run: () => go('files.env', at) },
     { key: 'o', run: () => go('files.listed', {}) },
+    whoKeys({ open: go }, current?.type === 'file' ? `${explorer.root}/${current.relativePath}` : ''),
   ];
 }
 

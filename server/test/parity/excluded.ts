@@ -25,6 +25,7 @@ const SHARED = 'heard by the live state of shared/src/session-rows (applyLiveEve
 const HANDOFF = 'the interface writes a handoff with continue-session and plans it with plan-continuation';
 const STORE = "the window's own store of its state: the interface reads the settings with get-global-settings and keeps its own in the data folder";
 const CLICK_ALERT = 'a click on a system notification opens a session: a terminal tells of no click, and Needs you leads there';
+const AGENT_CLICK = "the click of an agent's notification reaches the window's page: Enter on it in the notification centre opens the agent's page here (views/alerts/notifications-model.ts)";
 const QUESTION = "brings the window of a question's session forward: Needs you goes to it by itself";
 const ALERTS = 'how a phone reads the alerts to raise its own: the terminal gets them from the engine (ui/alerts.ts), and what waits from the Overview sources';
 const BROWSER = 'opens a browser on the computer that runs the app, not where the person sits: an address is shown and copied';
@@ -57,7 +58,6 @@ const AGENTS_FILE_IN = 'opens a file dialog: read-agents-file takes the text of 
 const AGENTS_FILE_OUT = 'opens a save dialog: get-agents-file gives the same text, to write at a typed path';
 const AGENT_PAGE = "the terminal is the computer: it reads an agent with the computer's own channels (link/agent-methods.ts), which give all of it";
 const CLOCK = "the computer's clock opens a task's session with it: the views ask run-schedule";
-const LISTED = 'get-project-worktrees answers the settings with the list';
 const STATUS = 'get-knowledge-status answers the settings with the status';
 const BINARY = 'the window never asks it: get-knowledge-binary says which program runs';
 const PICK_BINARY = 'opens a file dialog: the path is typed and kept with set-knowledge-global';
@@ -135,6 +135,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'set-setting': STORE,
   'delete-setting': STORE,
   'open-session-alert': CLICK_ALERT,
+  'open-agent-page': AGENT_CLICK,
   'open-question-session': QUESTION,
   'get-session-alerts': ALERTS,
   'open-external': BROWSER,
@@ -174,12 +175,12 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'describe-files-to-send': SEND_FILES,
   'render-pull-request-markdown': PICTURE_HTML,
   'save-agent-export': EXPORT_AGENT,
+  'read-agent-import-text': 'a device sends the text of a file it has: the terminal is on the computer, and read-agent-import reads it by its path',
   'pick-agent-import': IMPORT_AGENT,
   'pick-agents-file': AGENTS_FILE_IN,
   'export-agents-file': AGENTS_FILE_OUT,
   'get-agent-page': AGENT_PAGE,
   'resolve-schedule-launch': CLOCK,
-  'get-worktree-settings': LISTED,
   'get-knowledge-settings': STATUS,
   'get-knowledge-global': BINARY,
   'knowledge-pick-binary': PICK_BINARY,

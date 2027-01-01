@@ -30,15 +30,18 @@ export interface RemoteTerminalsDeps<S extends IoSession = IoSession> {
 /** How long before the program is asked to draw again, and how long its terminal is a column wider: a window's times (terminal-size.ts). */
 const DRAW_AGAIN_MS = 50;
 
+/** The size of a terminal that never said one. */
+const USUAL_SIZE = { cols: 120, rows: 30 };
+
 /**
  * The size Axiboard Server's own interface gives a program: it is what the window is there, so a phone gives that size
  * back. A `card` is a look in passing: what the program had before it is kept, for when the card lets go.
  */
 function fitAsWindow(session: IoSession, client: unknown, size: { cols: number; rows: number }, card: boolean): void {
   const { cols, rows } = session.pty;
-  const before = session.underCard?.size ?? session.desktopSize ?? (cols && rows ? { cols, rows } : undefined);
+  const before = session.underCard?.size ?? session.desktopSize ?? (cols && rows ? { cols, rows } : USUAL_SIZE);
   delete session.underCard;
-  if (card && before) session.underCard = { client, size: before };
+  if (card) session.underCard = { client, size: before };
   session.desktopSize = size;
 }
 
@@ -74,7 +77,7 @@ export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerm
     }
     if (session.remoteFit !== client) return null;
     session.remoteFit = null;
-    const { cols, rows } = session.desktopSize || { cols: 120, rows: 30 };
+    const { cols, rows } = session.desktopSize || USUAL_SIZE;
     resizeForRemote(session, cols, rows);
     return { cols, rows };
   }

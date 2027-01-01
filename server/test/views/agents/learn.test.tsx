@@ -304,9 +304,12 @@ test('escape on an answer asks before it is lost, and on what is not sent yet le
   const draft: AgentLearnResult = { kind: 'draft', name: 'Reader', role: 'Reads', instructions: 'Read.' };
   const questions = await described();
   await send(questions.screen);
+  await questions.screen.type('src');
   const drafted = await described({ 'send-agent-learn': draft });
   await send(drafted.screen);
   for (const made of [questions, drafted, await fromProject()]) {
+    // With a page to go back to.
+    await made.screen.run(() => made.screen.hosts.navigation.places.set(({ top }) => ({ top, under: [{ viewId: 'agents.list', target: {} }] })));
     await made.screen.press('escape');
     assert.equal(titleOfDialog(made.screen), 'Leave without saving?');
     await answer(made.screen, false);

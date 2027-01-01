@@ -172,7 +172,8 @@ test('o changes the order, and only in the user order are agents moved', async (
   assert.match(await screen.frame(), /By name/);
   await screen.press('o');
   assert.match(await screen.frame(), /Your order/);
-  await screen.press('home', 'shift+down');
+  // The first has nowhere to go up to.
+  await screen.press('home', 'shift+up', 'shift+down');
   await screen.press('down', 'shift+up');
   assert.deepEqual(link.callsOf('move-agent-profile'), [
     ['z', 1],

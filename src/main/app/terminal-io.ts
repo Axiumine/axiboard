@@ -68,7 +68,7 @@ export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerm
   function releaseRemoteFit(session: S, client: unknown): { cols: number; rows: number } | null {
     // A card goes: the size from before it is the window's again, also for a phone that has the terminal now.
     const { underCard } = session;
-    if (underCard?.client === client) {
+    if (underCard && underCard.client === client) {
       session.desktopSize = underCard.size;
       delete session.underCard;
     }

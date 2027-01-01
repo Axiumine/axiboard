@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - The question before a session asks an agent of another provider is answered on Axiboard Mobile and Axiboard Remote too.
+- The questions about the screen and those of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. Only one that a Mac follows with Touch ID or the password stays at that Mac.
 
 ### Fixed
 

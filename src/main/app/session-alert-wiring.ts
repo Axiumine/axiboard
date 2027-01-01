@@ -15,6 +15,7 @@ import { createSessionAlerts } from '../session-alerts';
 import { watchSessionQuiet } from '../session-quiet';
 import { sessionTitle } from '../session-title';
 import { createTurnText } from '../turn-text';
+import { VOICE_ID, VOICE_NAME } from '../voice/voice-id';
 import { createWorkSigns } from '../work-signs';
 import { wireAgentSetup } from './agent-setup-wiring';
 import { writePty } from './pty-guard';
@@ -26,9 +27,12 @@ import '../remote-session-extras';
 /** How often what is too old leaves the notification centre. */
 const SWEEP_MS = 24 * 60 * 60 * 1000;
 
-/** A session's name as the lists show it, on one short line; '' without one. An app outside Axiboard has its own. */
+/** An app outside Axiboard and the voice have a name of their own. */
+const nameOfAsker = (id: string): string | null => clientName(id) ?? (id === VOICE_ID ? VOICE_NAME : null);
+
+/** A session's name as the lists show it, on one short line; '' without one. */
 function titleIn({ live, row, meta }: AlertWiringDeps['sessions'], sessionId: string): string {
-  return sessionTitle({ client: clientName(sessionId), meta: meta(sessionId), row: row(sessionId), live: live(sessionId) });
+  return sessionTitle({ client: nameOfAsker(sessionId), meta: meta(sessionId), row: row(sessionId), live: live(sessionId) });
 }
 
 /** The project a session is filed in, else the one its folder is in. */

@@ -7,12 +7,12 @@
 // The words of a question are the main process's, never an agent's.
 //
 // A question says whether a spoken yes may answer it, and whether it is for the
-// computer alone: no phone then hears of it, or answers it. Each way of
-// answering is a method of its own, so that whoever answers says which it is.
+// computer alone, as the one before a Mac asks for Touch ID is: no phone then
+// reads it, or answers it. Each way of answering is a method of its own, so that
+// whoever answers says which it is.
 
 import { randomUUID } from 'node:crypto';
 import type { Answers, Confirmation, ConfirmationDetail } from '../../common/ipc/confirmations-api';
-import { originOf } from '../../../shared/src/session-origin';
 import { Sight } from './sight';
 
 /** How long a question waits: a tool call may not take much longer. */
@@ -70,9 +70,6 @@ export function whyNotHeard(spokenAt: number, sight: Sight, now: number): 'not-i
 /** Whether a paired phone may hear of a question, and answer it. */
 export const isForPhones = ({ where }: { readonly where?: unknown }): boolean => where !== 'computer';
 
-/** What is said to the voice never leaves the computer: here for all its questions, whoever asks them. */
-const whereOf = ({ sessionId }: Question): Pick<Question, 'where'> => (originOf(sessionId) === 'voice' ? { where: 'computer' } : {});
-
 export class Confirmations {
   private readonly deps: ConfirmationsDeps;
   private readonly open = new Map<string, Open>();
@@ -105,7 +102,7 @@ export class Confirmations {
       }, timeoutMs);
       signal?.addEventListener('abort', cancelled, { once: true });
       this.open.set(id, {
-        question: { ...question, ...whereOf(question), id, askedAt, expiresAt: askedAt + timeoutMs },
+        question: { ...question, id, askedAt, expiresAt: askedAt + timeoutMs },
         sight: new Sight(),
         settle: (outcome) => {
           clearTimeout(timer);

@@ -29,7 +29,7 @@ test('a session with a task: the user is asked, the call ends there, and it star
   assert.deepEqual([ok, value.status, app.launches.length], [true, 'waiting', 0]);
   const question = app.question();
   assert.deepEqual([question.sessionId, question.from, question.client, question.projectId, question.tool], ['user:voice', 'Voice', 'Voice', 'app', 'start_session']);
-  assert.deepEqual([question.title, question.answers, question.where, question.expiresAt - question.askedAt], ['Start a Claude session', 'voice-or-click', 'computer', 60_000]);
+  assert.deepEqual([question.title, question.answers, question.where, question.expiresAt - question.askedAt], ['Start a Claude session', 'voice-or-click', undefined, 60_000]);
   assert.deepEqual(labelled(question), {
     CLI: 'Claude',
     Project: '"App"',

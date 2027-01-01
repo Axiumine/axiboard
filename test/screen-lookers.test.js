@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Who may look at the screen (src/main/screen/lookers.ts): a session the user
-// started, after a yes on the computer.
+// started, after a yes of theirs, from the computer or a paired phone.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
@@ -68,8 +68,8 @@ test('a drawing is signed with the name the user gave, else the title of the con
   assert.equal(nameOf(null, null), null);
 });
 
-test("a session of the user's asks them, on the computer alone and with a click", async () => {
-  const { allow, confirmations } = world();
+test("a session of the user's asks them, wherever they are, and a click answers", async () => {
+  const { allow } = world();
   const { title, from, tool, where, answers, details, sessionId } = await allow(FIREFOX);
   assert.deepEqual(
     { title, from, tool, where, answers, sessionId },
@@ -77,7 +77,7 @@ test("a session of the user's asks them, on the computer alone and with a click"
       title: 'Look at "Firefox" on your screen for 10 minutes',
       from: '"Fix the parser"',
       tool: 'look_at_screen',
-      where: 'computer',
+      where: undefined,
       answers: undefined,
       sessionId: 's1',
     },
@@ -87,7 +87,6 @@ test("a session of the user's asks them, on the computer alone and with a click"
   assert.match(said['It goes to'], /The model of Codex.*The session can tell the others of its squad what it saw\.$/);
   assert.match(said['It may draw'], /30 seconds/);
   assert.match(said['To end it'], /^Press Ctrl\+Shift\+Backspace, or turn it off in Settings › Features\.$/);
-  assert.deepEqual(confirmations.forPhones(), []);
 });
 
 test('keys that another program has are not named in the question', async () => {
@@ -112,12 +111,22 @@ test('the question of the whole screen, and of what the user picks, say what is 
   );
 });
 
-test('no phone hears that a session waits for such a question, or answers it', async () => {
-  const { lookerOf, confirmations } = world();
+test('a paired phone hears of it, and its yes counts as one on the computer', async () => {
+  const { lookerOf, confirmations, consents } = world();
   const allowed = lookerOf('s1').allow(FIREFOX, { signal: new AbortController().signal, code: null });
   await settled();
+  const [{ id }] = confirmations.forPhones();
+  assert.equal(confirmations.answerFromPhone(id, true), true);
+  await allowed;
+  assert.equal(consents.has('s1', 'Firefox'), true);
+});
+
+test('where the Mac asks for Touch ID too, only the computer hears of it: the code is for who is there', async () => {
+  const { lookerOf, confirmations } = world();
+  const allowed = lookerOf('s1').allow(FIREFOX, { signal: new AbortController().signal, code: '417' });
+  await settled();
   const [{ id }] = confirmations.list();
-  assert.equal(confirmations.answerFromPhone(id, true), false);
+  assert.deepEqual([confirmations.forPhones(), confirmations.answerFromPhone(id, true)], [[], false]);
   confirmations.answer(id, false);
   await assert.rejects(allowed, saying(/The user said no/));
 });

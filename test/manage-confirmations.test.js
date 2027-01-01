@@ -193,7 +193,7 @@ test('a question for the computer alone is not told to the phones, whose answer 
   assert.equal(await here.answer, 'yes');
 });
 
-test('a question of the voice stays on the computer, also when whoever asks it does not say so', async () => {
+test('a question of the voice reaches the phones, whose press answers it as a click does', async () => {
   const told = [];
   const confirmations = new Confirmations({
     changed: (open) => {
@@ -212,14 +212,10 @@ test('a question of the voice stays on the computer, also when whoever asks it d
   );
   const asked = confirmations.request({ ...question('user:voice'), answers: 'voice-or-click' });
   // A phone's call has no event; what it is sent of a change is what is for phones (remote-server.ts).
-  assert.deepEqual([handlers.get('get-confirmations')(null), told[0].filter(isForPhones)], [[], []]);
-  assert.deepEqual(handlers.get('answer-confirmation')(null, asked.id, true), { ok: false });
-  assert.deepEqual(
-    confirmations.list().map(({ id, where }) => [id, where]),
-    [[asked.id, 'computer']],
-  );
-  confirmations.closeAll();
-  assert.equal(await asked.answer, 'closed');
+  const idsOf = (open) => open.map(({ id }) => id);
+  assert.deepEqual([idsOf(handlers.get('get-confirmations')(null)), idsOf(told[0].filter(isForPhones))], [[asked.id], [asked.id]]);
+  assert.deepEqual(handlers.get('answer-confirmation')(null, asked.id, true), { ok: true });
+  assert.equal(await asked.answer, 'yes');
 });
 
 test('an answer after the time is over is none, also when the computer slept and no timer ran', async () => {

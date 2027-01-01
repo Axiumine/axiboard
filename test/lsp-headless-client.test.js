@@ -39,7 +39,8 @@ test('why no server answers is what the manager says', async () => {
 });
 
 test('a server that does not answer in time fails the question, and the file is closed', async () => {
-  const w = world({ timeout: 5, reply: initialized });
+  // The start of the server has the same limit: long enough for a busy computer to answer that one in time.
+  const w = world({ timeout: 300, reply: initialized });
   await assert.rejects(w.hover(), /took too long/);
   assert.equal(w.sent.at(-1), 'textDocument/didClose');
 });

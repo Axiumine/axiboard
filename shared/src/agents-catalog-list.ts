@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The two lists of the agents: Catalog, with the ready ones by area and the user's own that never worked, and Used,
-// where an agent comes the first time it works and stays with what it learns. And the words said of them.
+// The lists of the agents: Catalog, with the ready ones by area and the user's own that never worked, and Used,
+// where an agent comes the first time it works and stays with what it learns. Beside them are the Squads
+// (agents-squads-text.ts). And the words said of them.
 //
 // Shared with the phone app: no DOM, no Node.
 
 import type { AgentCatalogList, CatalogAgentRow } from './agent-catalog';
 import type { AgentProfileRow } from './agent-profile';
 
-type AgentsListId = 'catalog' | 'used';
+type AgentsListId = 'catalog' | 'used' | 'squads';
 
 /** A place in the catalog: a ready agent, or the profile that was made of it and never worked. */
 type CatalogEntry<Row> = { agent: CatalogAgentRow; row: null } | { agent: null; row: Row };
@@ -85,6 +86,7 @@ const originText = ({ source, license }: { source: string; license: string }): s
 const CATALOG_WORDS = {
   catalog: 'Catalog',
   used: 'Used',
+  squads: 'Squads',
   own: 'Yours, not used yet',
   noneUsed: 'No agent has worked yet. Pick one in Catalog: the first time it works it comes here, with a memory of its own.',
   allUsed: 'Every ready agent has worked: they are all in Used.',

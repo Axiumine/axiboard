@@ -21,6 +21,7 @@ const PAGES: Record<IndexKey, { icon: Icon; inside: string }> = {
   voice: { icon: 'mic-outline', inside: 'Dictation, language, engines' },
   features: { icon: 'options-outline', inside: 'Sessions, chat, projects, schedules' },
   knowledge: { icon: 'git-network-outline', inside: 'The code graph: program and indexing' },
+  squads: { icon: 'people-outline', inside: 'Squads, agents for the sessions, JSON files' },
   installers: { icon: 'download-outline', inside: 'Entries, install prompt, import and export' },
 };
 

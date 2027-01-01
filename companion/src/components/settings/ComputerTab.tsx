@@ -20,6 +20,7 @@ import { useNotificationPrefs } from '@/store/notificationPrefs';
 import { APP_VERSION } from '@/tabs/useTabNumbers';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
+import { SQUADS_WORDS } from '@axiboard/shared/agents-squads-text';
 
 import { keepAliveAvailable } from '../../../modules/axiboard-keepalive';
 
@@ -52,9 +53,10 @@ export function ComputerTab() {
   const status = useConnection((s) => s.status);
   const reconnect = useConnection((s) => s.reconnect);
   const setRoute = useConnection((s) => s.setRoute);
-  // Beside an index, and in a phone's list, Installers is a page of its own there.
+  // Beside an index, and in a phone's list, Installers and Agents & Squads are pages of their own there.
   const indexed = useSettingsIndexed();
   const canInstallers = useCapability('save-installer') && ON_COMPUTER && !indexed;
+  const canSquads = useCapability('save-agent-squad') && ON_COMPUTER && !indexed;
 
   if (!desktop) return null;
   if (isDemo(desktop)) return <DemoSettings />;
@@ -109,6 +111,12 @@ export function ComputerTab() {
         <Pressable onPress={() => router.push('/installers')} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Installers">
           <Text style={styles.label}>Installers</Text>
           <Text style={[styles.value, styles.link]}>Entries, install prompt, import and export</Text>
+        </Pressable>
+      ) : null}
+      {canSquads ? (
+        <Pressable onPress={() => router.push('/agents/squads')} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={SQUADS_WORDS.page}>
+          <Text style={styles.label}>{SQUADS_WORDS.page}</Text>
+          <Text style={[styles.value, styles.link]}>Squads, agents for the sessions, import and export</Text>
         </Pressable>
       ) : null}
       {hello ? <Row id="device" label={COMPUTER.device} value={hello.device.name} /> : null}

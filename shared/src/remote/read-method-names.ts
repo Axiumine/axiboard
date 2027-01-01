@@ -5,6 +5,7 @@
 const READ_METHODS = [
   'read-agent-import',
   'read-agent-import-text',
+  'read-agents-file',
   'read-download-chunk',
   'read-factory-job-file',
   'read-importable-subagent',

@@ -219,6 +219,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "delete-agent-squad": {
+  "params": 1,
+  "kind": "channel"
+ },
  "delete-all-notifications": {
   "params": 3,
   "kind": "local"
@@ -292,6 +296,10 @@
   "kind": "channel"
  },
  "duplicate-agent-profile": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "duplicate-agent-squad": {
   "params": 1,
   "kind": "channel"
  },
@@ -540,6 +548,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-agent-squads": {
+  "params": 0,
+  "kind": "channel"
+ },
  "get-agent-templates": {
   "params": 0,
   "kind": "channel"
@@ -564,6 +576,10 @@
   "params": 0,
   "kind": "run"
  },
+ "get-agents-file": {
+  "params": 2,
+  "kind": "channel"
+ },
  "get-app-version": {
   "params": 0,
   "kind": "channel"
@@ -586,6 +602,10 @@
  },
  "get-catalog-skill-file": {
   "params": 2,
+  "kind": "channel"
+ },
+ "get-changed-agents": {
+  "params": 0,
   "kind": "channel"
  },
  "get-changed-sessions": {
@@ -1025,13 +1045,13 @@
   "params": 0,
   "kind": "local"
  },
- "get-session-alerts": {
-  "params": 0,
-  "kind": "local"
- },
  "get-session-agents": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-session-alerts": {
+  "params": 0,
+  "kind": "local"
  },
  "get-session-changes": {
   "params": 1,
@@ -1119,6 +1139,10 @@
  },
  "import-agent-skills": {
   "params": 2,
+  "kind": "channel"
+ },
+ "import-agents-file": {
+  "params": 1,
   "kind": "channel"
  },
  "import-installers-text": {
@@ -1409,6 +1433,10 @@
   "params": 1,
   "kind": "run"
  },
+ "read-agents-file": {
+  "params": 1,
+  "kind": "channel"
+ },
  "read-download-chunk": {
   "params": 2,
   "kind": "run"
@@ -1510,6 +1538,10 @@
   "params": 2,
   "kind": "local"
  },
+ "reset-agent-profile": {
+  "params": 1,
+  "kind": "channel"
+ },
  "reset-overview-layout": {
   "params": 1,
   "kind": "channel"
@@ -1526,15 +1558,27 @@
   "params": 3,
   "kind": "local"
  },
- "reset-agent-profile": {
-  "params": 1,
-  "kind": "channel"
- },
  "restore-agent-revision": {
   "params": 2,
   "kind": "channel"
  },
+ "restore-agent-squad": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "restore-default-agent": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "restore-default-agents": {
+  "params": 0,
+  "kind": "channel"
+ },
  "restore-default-installers": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "restore-default-squads": {
   "params": 0,
   "kind": "channel"
  },
@@ -1579,6 +1623,10 @@
   "kind": "run"
  },
  "save-agent-skill": {
+  "params": 2,
+  "kind": "channel"
+ },
+ "save-agent-squad": {
   "params": 2,
   "kind": "channel"
  },

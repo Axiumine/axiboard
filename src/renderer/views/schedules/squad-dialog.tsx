@@ -310,7 +310,7 @@ function membersRow(list: SquadMember[], presetId: string, members: Record<strin
       </div>
       <div ref={membersRef} className="settings-field-control sd-time-row" id="sq-members">
         {list.map(({ name, cli }) => (
-          <label key={`${presetId}/${name}`}>
+          <label key={`${presetId}/${name}/${cli}`}>
             <span>{name}</span>
             <MemberSelect member={name} current={members[name] || cli} />
           </label>
@@ -320,10 +320,10 @@ function membersRow(list: SquadMember[], presetId: string, members: Record<strin
   );
 }
 
-function SquadDialog({ project, onClose }: Readonly<{ project: SquadProject; onClose: () => void }>): ReactElement {
+function SquadDialog({ project, firstId, onClose }: Readonly<{ project: SquadProject; firstId: string; onClose: () => void }>): ReactElement {
   const presets = squadPresets();
   const { squads, leadCli } = useAgentSquads();
-  const [presetId, setPresetId] = useState('pair');
+  const [presetId, setPresetId] = useState(firstId);
   const [members, setMembers] = useState<Record<string, string>>({});
   const d = useSquadDialog(project, presetId, onClose);
 
@@ -364,8 +364,8 @@ function SquadDialog({ project, onClose }: Readonly<{ project: SquadProject; onC
   );
 }
 
-/** Open the dialog in the page's body, as legacy does; it removes itself when it closes. */
-export function showSquadDialog(project: SquadProject): void {
+/** Open the dialog in the page's body, as legacy does, on a preset or a squad of agents; it removes itself when it closes. */
+export function showSquadDialog(project: SquadProject, firstId = 'pair'): void {
   const container = document.createElement('div');
   // A container with no class: it stays in this page's body and brings nothing forward.
   appendToPageBody(container);
@@ -373,5 +373,5 @@ export function showSquadDialog(project: SquadProject): void {
     unmountIsland(container);
     container.remove();
   };
-  mountIsland(container, <SquadDialog project={project} onClose={onClose} />, { sync: true });
+  mountIsland(container, <SquadDialog project={project} firstId={firstId} onClose={onClose} />, { sync: true });
 }

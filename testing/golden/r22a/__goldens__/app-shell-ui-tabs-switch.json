@@ -1146,6 +1146,40 @@
           ]
         },
         {
+          "method": "getChangedAgents",
+          "args": []
+        },
+        {
+          "method": "getAgentSquads",
+          "args": []
+        },
+        {
+          "method": "onAgentSquadsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentProfiles",
+          "args": []
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentCatalog",
+          "args": []
+        },
+        {
           "method": "onSpeechChanged",
           "args": [
             "[fn]"

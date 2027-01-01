@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// How the list of the agents is ordered, Recent or Name, and which of the two lists is on screen, Catalog or Used: both
-// kept from the last time as the desktop does.
+// How the list of the agents is ordered, Recent or Name, and which of the lists is on screen, Catalog, Used or Squads:
+// both kept from the last time as the desktop does.
 
 import * as SecureStore from 'expo-secure-store';
 import { useEffect } from 'react';
@@ -32,6 +32,8 @@ export function useAgentsOrder(): AgentsOrder {
 }
 
 const LIST_KEY = 'agentsList';
+const LISTS: readonly string[] = ['catalog', 'used', 'squads'] satisfies AgentsListId[];
+const isList = (saved: string | null): saved is AgentsListId => saved !== null && LISTS.includes(saved);
 
 const useList = create<{ list: AgentsListId | null }>(() => ({ list: null }));
 
@@ -45,7 +47,7 @@ export function useAgentsList(): AgentsListId | null {
   useEffect(() => {
     SecureStore.getItemAsync(LIST_KEY)
       .then((saved) => {
-        if (!useList.getState().list && (saved === 'catalog' || saved === 'used')) useList.setState({ list: saved });
+        if (!useList.getState().list && isList(saved)) useList.setState({ list: saved });
       })
       .catch(() => {});
   }, []);

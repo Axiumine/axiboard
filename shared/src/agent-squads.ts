@@ -7,7 +7,7 @@
 //
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
 
-import type { AgentCli } from './agent-profile';
+import type { AgentCli, AgentProfile } from './agent-profile';
 import { isList, isRecord } from './is-record';
 
 const SQUAD_NAME_MAX = 60;
@@ -71,6 +71,13 @@ interface SquadsState {
   leadCli: AgentCli;
 }
 
+/** Why sessions cannot have an agent of the user's work; '' when they can. */
+function agentProblem({ status, approved, callable }: Pick<AgentProfile, 'status' | 'approved' | 'callable'>): string {
+  if (status !== 'active') return 'It is archived.';
+  if (!approved) return 'It waits for your approval.';
+  return callable ? '' : 'You do not let sessions call it.';
+}
+
 const isSquadMember = (member: SquadMember): member is { squad: string; part: string } => 'squad' in member;
 
 const isId = (value: unknown): value is string => typeof value === 'string' && value !== '' && value.length <= ID_MAX;
@@ -106,8 +113,8 @@ function readSquad(value: unknown): SquadFields {
   return { ...read, members: members.map(memberOf) };
 }
 
-export type { SquadMember, SquadFields, SquadOrigin, AgentSquad, SquadMemberFacts, SquadMemberRow, SquadRow, SquadsState };
 /** What "New squad…" says of a squad of agents: what it is for, and what starting it means. */
 const squadStartNote = ({ purpose, sessions }: Pick<SquadRow, 'purpose' | 'sessions'>): string => `${purpose.replace(/\.?$/, '.')} One session leads it and starts its agents when their part is due: ${sessions} more sessions at most.`;
 
-export { SQUAD_NAME_MAX, SQUAD_PURPOSE_MAX, SQUAD_HOW_MAX, SQUAD_PART_MAX, SQUAD_MEMBERS_MIN, SQUAD_MEMBERS_MAX, isSquadMember, readSquad, squadStartNote };
+export type { SquadMember, SquadFields, SquadOrigin, AgentSquad, SquadMemberFacts, SquadMemberRow, SquadRow, SquadsState };
+export { SQUAD_NAME_MAX, SQUAD_PURPOSE_MAX, SQUAD_HOW_MAX, SQUAD_PART_MAX, SQUAD_MEMBERS_MIN, SQUAD_MEMBERS_MAX, agentProblem, isSquadMember, readSquad, squadStartNote };

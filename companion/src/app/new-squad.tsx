@@ -17,12 +17,13 @@ const START_TIMEOUT_MS = 120_000;
 
 /** "New squad…" of a project, as the desktop's dialog: a ready-made squad of sessions for a goal. */
 export default function NewSquadScreen() {
-  const { projectId } = useLocalSearchParams<{ projectId: string }>();
+  // `squad`: the one it was opened on.
+  const { projectId, squad: asked } = useLocalSearchParams<{ projectId: string; squad?: string }>();
   const { project } = useProject(projectId);
   const online = useConnection((s) => s.status.state === 'online');
   const squads = useQuery({ queryKey: ['squad-presets'], queryFn: () => request('get-squad-presets', []), enabled: online });
   const harnesses = useQuery({ queryKey: ['harnesses'], queryFn: () => request('get-harnesses'), enabled: online });
-  const [presetId, setPresetId] = useState('pair');
+  const [presetId, setPresetId] = useState(asked ?? 'pair');
   const [goal, setGoal] = useState('');
   const [trackId, setTrackId] = useState('');
   const [chosen, setChosen] = useState<Record<string, string>>({});

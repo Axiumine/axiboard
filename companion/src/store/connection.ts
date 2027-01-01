@@ -281,7 +281,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         }
         // What the event makes old of the agents (agents/events); some events also mean something else, below.
         for (const queryKey of agentStaleKeys(event)) void queryClient.invalidateQueries({ queryKey: [...queryKey] });
-        if (event === 'agent-profiles-changed' || event === 'unattended-changed') return;
+        if (event === 'agent-profiles-changed' || event === 'agent-squads-changed' || event === 'unattended-changed') return;
         if (event === 'session-notices-changed') {
           set({ notices: noticesFrom(args[0]) });
           return;

@@ -87,6 +87,7 @@ export const SETTINGS_PAGES = {
   notifications: 'Notifications',
   features: 'Features',
   agents: 'CLIs',
+  squads: 'Agents & Squads',
   voice: 'Voice',
   editor: 'Editor',
   knowledge: 'Node Knowledge',

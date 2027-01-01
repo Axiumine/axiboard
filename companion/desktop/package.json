@@ -1,7 +1,7 @@
 {
   "name": "axiboard-remote",
   "productName": "Axiboard Remote",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "private": true,
   "description": "Manage Axiboard on another computer, from Windows, macOS or Linux",
   "homepage": "https://github.com/Axiumine/axiboard",
@@ -168,10 +168,10 @@
     }
   },
   "overrides": {
-    "tar": "^8.1.8",
+    "tar": "^8.2.4",
     "node-gyp": "^13.2.0",
-    "minimatch@^9.0.0": "^11.0.13",
-    "minimatch@^10.0.0": "^11.0.13",
+    "minimatch@^9.0.0": "^11.0.33",
+    "minimatch@^10.0.0": "^11.0.33",
     "semver@^7": "^7.8.6"
   }
 }

@@ -6,7 +6,9 @@ import { test } from 'node:test';
 import { answer, notice, titleOfDialog } from '../screen';
 import { action, agent, engine, figures, open, project, row, store, type Computer } from './fixtures';
 
-const session = (over: object = {}) => ({ sessionId: 's1', title: 'Look at the diff', cli: 'claude', model: '', revision: 1, how: 'started', fromSessionId: null, projectId: 'p1', startedAt: '2026-12-01T00:00:00Z', running: false, attention: false, ...over });
+// Three days ago, whatever today is: a date of another year is longer, and a row cuts what does not fit.
+const STARTED_AT = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString();
+const session = (over: object = {}) => ({ sessionId: 's1', title: 'Look at the diff', cli: 'claude', model: '', revision: 1, how: 'started', fromSessionId: null, projectId: 'p1', startedAt: STARTED_AT, running: false, attention: false, ...over });
 
 const computer = (over: Computer = {}): Computer => ({
   'get-agent-profile': agent(),

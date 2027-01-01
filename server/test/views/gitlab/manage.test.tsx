@@ -32,14 +32,17 @@ const page = (items: readonly unknown[], nextPage: number | null = null) => ({ o
 interface Shown {
   readonly screen: Rendered;
   readonly link: FakeLink;
+  /** What the page asked to show over it. */
+  readonly opened: string[];
   readonly sent: () => unknown[];
 }
 
 async function show(t: TestContext, section: Section, answer: unknown): Promise<Shown> {
   const link = createFakeLink({ 'get-gitlab-pipelines-manage': answer, 'edit-gitlab-pipelines': { ok: true } });
-  const screen = await renderInShell(<Manage repo={REF} section={section} focused />, createHosts(link, 'gitlab.pipelines', {}), { width: 160, height: 30 });
+  const opened: string[] = [];
+  const screen = await renderInShell(<Manage repo={REF} section={section} focused onPipeline={(id) => opened.push(`pipeline ${id}`)} onJob={(id) => opened.push(`job ${id}`)} />, createHosts(link, 'gitlab.pipelines', {}), { width: 160, height: 30 });
   t.after(() => screen.destroy());
-  return { screen, link, sent: () => link.callsOf('edit-gitlab-pipelines').map((params) => params[2]) };
+  return { screen, link, opened, sent: () => link.callsOf('edit-gitlab-pipelines').map((params) => params[2]) };
 }
 
 /** Opens the menu of the row under the cursor and takes the entry at `at`. */
@@ -68,7 +71,7 @@ test('a schedule is run, taken over, and deleted after a yes', async (t) => {
   await action(screen, 0);
   await action(screen, 2);
   await action(screen, 3);
-  assert.match(await screen.frame(), /The schedule is deleted on GitLab/);
+  assert.match(await screen.frame(), /Delete the schedule "Nightly"\? Its pipelines stay\./);
   await screen.press('n');
   await action(screen, 3);
   await screen.press('y');
@@ -134,5 +137,51 @@ test('deployments and runners are read only', async (t) => {
 
 test('an empty section says so', async (t) => {
   const { screen } = await show(t, 'environments', page([]));
-  assert.match(await screen.frame(), /No environments\./);
+  assert.match(await screen.frame(), /There are no environments here\./);
+});
+
+test('a schedule that is off is not run, and one that ran opens its pipeline', async (t) => {
+  const off = await show(t, 'schedules', page([WEEKLY]));
+  await off.screen.press('return');
+  const menu = await off.screen.frame();
+  assert.match(menu, /Take ownership/);
+  assert.doesNotMatch(menu, /Run now|Open pipeline/);
+  const on = await show(t, 'schedules', page([NIGHTLY]));
+  await action(on.screen, 4);
+  assert.deepEqual(on.opened, ['pipeline 4']);
+});
+
+test('environments are filtered by state, and deployments by environment', async (t) => {
+  const environments = await show(t, 'environments', page(ENVIRONMENTS));
+  const last = (shown: Shown) => shown.link.callsOf('get-gitlab-pipelines-manage').at(-1)?.[2];
+  assert.deepEqual(last(environments), { section: 'environments', page: 1, state: 'available' });
+  assert.match(await environments.screen.frame(), /Environments · available/);
+  await environments.screen.press('f');
+  await choose(environments.screen, 1);
+  assert.deepEqual(last(environments), { section: 'environments', page: 1, state: 'stopped' });
+  await environments.screen.press('f', 'escape');
+  assert.equal(environments.link.callsOf('get-gitlab-pipelines-manage').length, 2);
+  const deployments = await show(t, 'deployments', page([]));
+  await deployments.screen.press('f');
+  await deployments.screen.type(' staging ');
+  await deployments.screen.press('return');
+  assert.deepEqual(last(deployments), { section: 'deployments', page: 1, environment: 'staging' });
+  assert.match(await deployments.screen.frame(), /Deployments · environment: staging/);
+  await deployments.screen.press('f', 'escape');
+  assert.equal(deployments.link.callsOf('get-gitlab-pipelines-manage').length, 2);
+});
+
+test('a deployment opens its job or its pipeline', async (t) => {
+  const both = deployment({ jobId: 3, jobName: 'ship', pipelineId: 8 });
+  const bare = deployment({ id: 2, environment: 'staging', jobId: 4 });
+  const only = deployment({ id: 3, environment: 'review', pipelineId: 9 });
+  const { screen, opened } = await show(t, 'deployments', page([both, bare, only]));
+  await action(screen, 0);
+  await action(screen, 1);
+  await screen.press('down', 'return');
+  assert.match(await screen.frame(), /Open job #4/);
+  await choose(screen, 0);
+  await screen.press('down');
+  await action(screen, 0);
+  assert.deepEqual(opened, ['job 3', 'pipeline 8', 'job 4', 'pipeline 9']);
 });

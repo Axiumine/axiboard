@@ -13,6 +13,7 @@ import { Message, State } from '../../ui/state';
 import { refused } from '../git/failure';
 import { confirmBulk } from './bulk';
 import { ask, type Ops } from './ops';
+import { isHg, vcsWords } from './vcs-words';
 
 export interface MergedPanelProps {
   readonly ops: Ops;
@@ -65,6 +66,7 @@ function usePicks({ ops, repo, running }: MergedPanelProps) {
 export function MergedPanel(props: MergedPanelProps): ReactNode {
   const { ops, repo, focused, onDone } = props;
   const picks = usePicks(props);
+  const { branches } = vcsWords(isHg(ops.id));
   const [at, setAt] = useState<string | null>(null);
   const chosen = picks.choices.filter(picks.ticked);
   const remove = async (): Promise<void> => {
@@ -72,7 +74,7 @@ export function MergedPanel(props: MergedPanelProps): ReactNode {
       ops.dialogs.notice('Tick at least one worktree.', 'error');
       return;
     }
-    const notes = [picks.deleteBranches ? 'Their branches are deleted too.' : 'Their branches stay.'];
+    const notes = [picks.deleteBranches ? `Their ${branches} are deleted too.` : `Their ${branches} stay.`];
     if (!(await confirmBulk(ops, 'merged worktree', { names: chosen.map((one) => one.branch), notes, preRemoveCmd: props.preRemoveCmd }))) return;
     onDone();
     await removeMerged(ops, chosen, picks.deleteBranches);
@@ -84,7 +86,7 @@ export function MergedPanel(props: MergedPanelProps): ReactNode {
   useKeys(focused, [
     { key: 'space', label: 'tick', run: flip },
     { key: 'b', label: 'base branch', run: () => void picks.pickBase() },
-    { key: 't', label: 'delete branches', run: picks.flipBranches },
+    { key: 't', label: `delete ${branches}`, run: picks.flipBranches },
     { key: 'return', label: 'remove', run: () => void remove() },
     { key: 'escape', label: 'back', run: onDone },
   ]);
@@ -97,7 +99,7 @@ export function MergedPanel(props: MergedPanelProps): ReactNode {
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`Remove merged worktrees in ${repo.name}`} tone="accent" />
       <Message text={picks.against ? `Merged into ${picks.against} (b changes)` : 'This repository has no main or master branch: pick a base branch (b).'} />
-      <Message text={`Also delete their branches: ${picks.deleteBranches ? 'yes' : 'no'} (t)`} />
+      <Message text={`Also delete their ${branches}: ${picks.deleteBranches ? 'yes' : 'no'} (t)`} />
       {picks.branches.error ? (
         <Message text={`Error: ${picks.branches.error}`} tone="danger" />
       ) : (

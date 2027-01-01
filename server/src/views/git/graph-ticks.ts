@@ -14,6 +14,8 @@ export interface Ticks {
   readonly tick: (key: string) => void;
   readonly clear: () => void;
   readonly open: (row: RepoRow) => void;
+  /** Opens a commit by its hash, loaded or not, as a parent followed. */
+  readonly show: (folder: string, hash: string) => void;
   readonly close: () => void;
   /** Compares these rows of the history; with none, the ticked ones. */
   readonly compare: (history: readonly RepoRow[], rows?: readonly RepoRow[]) => void;
@@ -49,6 +51,7 @@ export function useTicks(dialogs: Dialogs): Ticks {
       }),
     clear: () => setTicked(new Set()),
     open: (row) => setOpened({ kind: 'commit', folder: row.folder, hash: row.sha }),
+    show: (folder, hash) => setOpened({ kind: 'commit', folder, hash }),
     close: () => setOpened(null),
     compare: (history, rows) => {
       const made = comparison(history, rows ?? history.filter((row) => ticked.has(row.hash)));

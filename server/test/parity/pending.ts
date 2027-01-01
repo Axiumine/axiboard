@@ -18,9 +18,9 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
   // Agents
   4: [],
   // Git
-  5: ['get-git-graph-avatar-url', 'set-git-graph-avatars-gitlab-host', 'confirm-git-graph-avatars-gitlab-host'],
+  5: [],
   // GitHub and GitLab
-  6: ['get-chosen-remotes', 'get-pull-request-texts', 'get-overlapping-pulls', 'get-pull-conflicts', 'resolve-pull-conflicts'],
+  6: [],
   // Files and editor
   7: [
     'add-opened-files',
@@ -28,7 +28,6 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
     'set-files-project-pinned',
     'move-pinned-files-project',
     'opened-files-changed',
-    'get-file-change-base',
     'get-file-at-commit',
     'draft-get',
     'draft-set',

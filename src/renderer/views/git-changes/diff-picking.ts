@@ -3,8 +3,8 @@
 // Picking the lines of a diff to stage: a click or a drag over the gutter,
 // Shift+click for a range, and the lines a text selection touches.
 import type * as React from 'react';
-import * as DiffModel from '../../../../shared/src/git-diff-model';
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
+import { linesBetween, withLines } from '../../../../shared/src/git-staging';
 import type { GitTabState } from './changes-model';
 import type { GitTabStore } from './changes-store';
 import { listenOnBothWindows } from '../sidebar/owner-document';
@@ -36,11 +36,6 @@ export interface Picking {
   readonly parsed: ParsedDiff;
 }
 
-function between({ parsed }: Picking, a: number, b: number): number[] {
-  const [lo, hi] = a < b ? [a, b] : [b, a];
-  return DiffModel.changedLineIndices(parsed).filter((i) => i >= lo && i <= hi);
-}
-
 /** Pick or drop the line pressed on, and go on doing that to the lines dragged over. */
 function startDrag({ store, state, key, picked }: Picking, index: number): void {
   const on = !picked.has(index);
@@ -64,7 +59,7 @@ function pressLine(picking: Picking, event: React.MouseEvent): void {
   event.preventDefault();
   const index = Number(line.dataset.index);
   if (event.shiftKey && state.pickAnchor?.key === key) {
-    for (const i of between(picking, state.pickAnchor.index, index)) picked.add(i);
+    for (const i of linesBetween(picking.parsed, state.pickAnchor.index, index)) picked.add(i);
     store.emit();
     return;
   }
@@ -77,13 +72,9 @@ function dragOver(picking: Picking, event: React.MouseEvent): void {
   if (!drag) return;
   const line = elementOf(event.target)?.closest<HTMLElement>('.git-dl[data-index]');
   if (!line) return;
-  const range = new Set(between(picking, drag.anchor, Number(line.dataset.index)));
+  const range = linesBetween(picking.parsed, drag.anchor, Number(line.dataset.index));
   picked.clear();
-  for (const i of drag.base) picked.add(i);
-  for (const i of range) {
-    if (drag.on) picked.add(i);
-    else picked.delete(i);
-  }
+  for (const i of withLines(drag.base, range, drag.on)) picked.add(i);
   store.emit();
 }
 

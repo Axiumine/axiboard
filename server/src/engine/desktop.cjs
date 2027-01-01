@@ -18,4 +18,5 @@ module.exports = {
   addSink: (sink) => require('../../../src/main/broadcast').addSink(sink),
   getHandler: (channel) => require('../../../src/main/ipc-registry').getHandler(channel),
   forPhones: (channel, args) => require('../../../src/main/remote-server-client').forPhones(channel, args),
+  previewAsset: (request) => require('../../../src/main/preview-assets').handlePreviewAssetRequest(request),
 };

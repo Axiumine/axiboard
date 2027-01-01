@@ -6,6 +6,7 @@ import { isList, isRecord } from '@axiboard/shared/is-record';
 import { textOf } from '@axiboard/shared/text-of';
 import { COMMIT_ORDERS, DISPLAY_SWITCHES, FETCH_SWITCHES, GLOBAL_CHOICES, GLOBAL_COUNTS, GLOBAL_SWITCHES, OPEN_SWITCHES, type Options, type Switch } from '@axiboard/shared/git-graph-settings-fields';
 import type { Field, FormValues } from '../../ui/form-model';
+import { NOTHING_OFFERED, prFields, prPatch, type PrOffered } from './pr-settings';
 
 export type Preferences = Readonly<Record<string, unknown>>;
 
@@ -33,13 +34,14 @@ function avatarsOf(value: unknown): string {
   return value === false ? 'off' : 'inherit';
 }
 
-export function repoFields(config: RepoConfig): Field[] {
+export function repoFields(config: RepoConfig, offered: PrOffered = NOTHING_OFFERED): Field[] {
   const linking = config.issueLinking ?? {};
   return [
     text('customDisplayName', 'Custom display name', config.customDisplayName ?? ''),
     text('issueRegex', 'Issue pattern (regular expression)', linking.regex ?? ''),
     text('issueUrl', 'Issue URL ($1 is the number)', linking.url ?? ''),
     { kind: 'switch', id: 'issueGlobally', label: 'Use the issue link for all repositories', value: linking.useGlobally === true },
+    ...prFields(config, offered),
     ...switches(DISPLAY_SWITCHES, config),
     choice('commitsOrder', 'Commit order', { options: COMMIT_ORDERS, value: config.commitsOrder }),
     ...switches(OPEN_SWITCHES, config),
@@ -80,16 +82,19 @@ function linkingOf(config: RepoConfig, issues: Linking): RepoConfig {
   return { issueLinking: next.regex || next.url ? next : null };
 }
 
-export function repoPatch(config: RepoConfig, values: FormValues): RepoConfig {
+/** The fields of Pull Request Creation are saved together. */
+const ownOf = (field: Field): boolean => !field.id.startsWith('pr');
+
+export function repoPatch(config: RepoConfig, values: FormValues, offered: PrOffered = NOTHING_OFFERED): RepoConfig {
   const patch: RepoConfig = {};
   const issues: Linking = {};
-  for (const field of changed(repoFields(config), values)) {
+  for (const field of changed(repoFields(config, offered).filter(ownOf), values)) {
     const value = values[field.id];
     const issue = ISSUE_VALUES[field.id];
     if (issue) Object.assign(issues, issue(value));
     else Object.assign(patch, REPO_VALUES[field.id]?.(value) ?? { [field.id]: value });
   }
-  return { ...patch, ...linkingOf(config, issues) };
+  return { ...patch, ...linkingOf(config, issues), ...prPatch(config, values, offered) };
 }
 
 const COLUMNS = ['date', 'author', 'commit'];

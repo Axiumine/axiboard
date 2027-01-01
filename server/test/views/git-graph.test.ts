@@ -39,7 +39,7 @@ test('draws the graph with the branches, tags and uncommitted changes', async ()
   const screen = await opened.see();
   assert.match(screen, /On main/);
   assert.match(screen, /Uncommitted Changes \(3\)/);
-  assert.match(screen, /\[main\] \[origin\/main\] <v1> commit merge/);
+  assert.match(screen, /\[main\|origin\] <v1> commit merge/);
   assert.match(screen, /●─/);
   assert.match(screen, /○/);
   assert.match(screen, /◆/);
@@ -72,10 +72,10 @@ test('opens a commit with its files and their diffs, and comes back where it was
   const details = await keys(opened, 'down', 'down', 'return');
   assert.match(details, /Why it was done/);
   assert.match(details, /committed/);
-  assert.match(details, /src\/old\.ts → src\/b\.ts/);
+  assert.match(details, /src\/old\.ts → b\.ts/);
   assert.match(details, /\+2 −1/);
   await keys(opened, 'return');
-  assert.match(await keys(opened, 'v', 'right', 'left'), /src\/a\.ts/);
+  assert.match(await keys(opened, 'v', 'right', 'left'), /a\.ts/);
   await keys(opened, 'escape');
   assert.equal(cursorOn(await keys(opened, 'escape'), 'commit merge'), true);
   await opened.destroy();

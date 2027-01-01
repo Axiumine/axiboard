@@ -1818,6 +1818,27 @@ A question of Axiboard's comes up in a corner over any page, and takes no key: `
 
 A change an agent proposes to a file waits for your answer: `a` accepts it, `r` rejects it, `e` edits the proposed text and accepts it, `c` takes some of its changes and leaves the others, and `s` saves an edited text to the file without answering (a later `a` sends that text); when the file changed since the change was proposed, it asks first, and also when it cannot compare them (a file over 2 MB, or an `.svg`). A key is taken a moment after the change came on screen. The first answer wins, here, on a phone or in a window.
 
+### Git
+
+**History**, **Changes** and **Worktrees** are tabs of a project, with the desktop app's actions, dialogs, defaults and questions. In a dialog `ctrl+s` presses its button and `esc` closes it, or stops what it runs. What you set for the Git Graph in the desktop app holds here too, hidden menu entries included.
+
+- **History**: `.` has the menu of the row (a commit, a branch or tag on it, a stash, the uncommitted changes). `/` searches, `space` ticks commits and `c` compares them, `h` goes to the checked-out commit, `t` and `shift+t` to the next and previous stash, `shift+m` loads more. `p` pulls, `shift+p` pushes and `f` fetches. `o` picks the repositories, `s` opens the Git settings, `shift+o` a terminal in the repository.
+- **Branches** (`b` in History): the tabs Branches and Tags (`t` changes). `space` ticks, `a` takes all, `d` none, `i` inverts (`shift+a` and `shift+d` for one repository of several), `s` sorts, `r` is Show Remote and `/` searches.
+- **An open commit**: `m` shows the whole message, `p` and `n` go to its parent and child (with `shift`, across a merge or a fork). In its files `.` has the actions, `t` turns tree or list, `o` shows the whole file, `w` compares with the working file, `a` shows every file's diff at once, so that a search goes over all of them, and `b` says who changed the file. `shift+r` starts or ends a code review, and `space` marks a file reviewed.
+- **Changes**: `s` stages or unstages, `a` all, `d` discards, `i` ignores, `c` commits, `e` edits and `.` has the rest. While a commit runs, what its hooks print is shown and `esc` stops it.
+- **Lines** (`l`, Git only): `space` picks a line, `h` a hunk, `shift` with up or down a range (or a drag, or `shift` and a click), `enter` stages or unstages what is picked, and `d` discards the unstaged hunk under the cursor, after a yes.
+- **Merge queue**: its tab says how many things wait for you, and the menu of a rejected commit saves it as a trial for an agent.
+- **Edit** (`e`), and the editor of Files: a sign marks each line that differs from the staged copy. `ctrl+s` saves, `ctrl+n` and `ctrl+p` go to the next and previous change, `alt+z` takes one back and `ctrl+o` lists the lines it replaced.
+
+Where it differs from the desktop app:
+
+- An issue and a new pull request are shown as a link, to open or copy: no browser is opened.
+- An interactive rebase opens a terminal with git's command at the prompt, not run.
+- Authors' pictures are drawn where the terminal draws Kitty or Sixel images, else as a coloured initial.
+- The tags ticked in Branches, and the order of the names, are kept on this terminal.
+- These settings of the graph are kept but change nothing here: the graph's style and that of the uncommitted changes, the labels of remote HEADs, the mailmap, the signature badge, the alignment of the labels, and where and how the commit details open.
+- In a Mercurial project, the Git settings have none of Mercurial's remotes.
+
 ### Session Overview
 
 **Session Overview** (`ctrl+]` then `g`, or its tab) shows every open session as a card with its live terminal, and **Cards**, a tab of a project, those of that project. The card in front takes the keys and is the session of the menu and of the tabs; `ctrl` with an arrow goes to the card that way, `o` fills the page with it and back, `pageup` and `pagedown` turn the pages, `c` starts a session and `w` opens **Filter & view**: which sessions, closed ones too, the sort, the groups, and the layout with its columns and rows. On a closed card, a group or an empty page the plain keys work too (`enter`, `.`, `n`, `v`, `f` to search, `s` to re-sort). A session can be docked beside the cards (**Split** on a card, or `a` for the card in front). A session you end, and a plain terminal that ends, leaves its card; one that dies keeps it, with what it said, until you take it off. The search filters the cards while you type, as in the lists. The `⋯` of a group's heading, or `.` on a folded group or its "+ N older", has the actions of its folder or project. Only the cards on screen are attached to their sessions. A card sizes its program to itself, and gives back the size it had when it goes.
@@ -1849,6 +1870,29 @@ Where it differs from the desktop app:
 - The key of an action is pressed after `ctrl+]`: `b` on the **Actions** section gives it one, kept on this terminal.
 - Differences are shown line by line. The two tries stand side by side from 120 columns, else one at a time.
 - An agent is marked by its colour; its icon is not drawn.
+
+### GitHub and GitLab
+
+The tabs **Pull requests**, **Issues** and **Actions**, and **Merge requests**, **GitLab issues** and **Pipelines**, do what the desktop's views do, with the `gh` and `glab` of the computer and their login. In a project with several repositories `p` picks one (pull requests show several together), and `o` picks the remote, which the desktop app and the phones then use too. `r` reads again and `m` loads more.
+
+- **Lists**: `/` searches and `.` has the actions of the row. Pull requests: `f` picks the states, `a` the people, and `y` copies a prompt about those shown. The search reads titles, descriptions, comments and the names of changed files, and takes patterns such as `*.sql`. Merge requests: `f` filters and sorts, `x` clears. Issues: `f` filters and sorts. `n` is a new one.
+- **Start on it**: `s` on an issue or a merge request starts a session on it (a GitHub issue can also go to the factory, or to two agents), and `v` opens the sessions that worked on it.
+- **A request's page**: `.` has the actions, `c` comments, `enter` on a message has what can be done with it, and `w` lists the other requests that change the same files. A pull request has `v` for a review and `u` to update the branch. In **Files changed** (**Changes** on GitLab) `a` shows every difference on one page: `enter` folds a file, `f` and `shift+f` go to the next and previous one, `space` marks it viewed (pull requests), and `a` again puts them in one text, where `/` finds.
+- **Conflicts**: `x` shows them. For each one `t` takes the target's lines, `b` the branch's, `a` both and `e` a text you write; `tab` reads it. `c` commits and pushes, after a yes (`y`, then `enter`). `s` asks an agent instead.
+- **Issues**: on an issue `.` has close and reopen, the sidebar, lock, pin or due date and confidential, and delete; `enter` on a message copies its link, quotes, edits, hides, reacts or deletes.
+- **Pictures**: `i` shows the pictures of the texts one at a time, `[` and `]` for the others. They are read only then.
+- **Writing**: a comment, a reply or a description is written in place of the page: `ctrl+s` sends (in a new issue or merge request it keeps the text), `ctrl+p` previews, `ctrl+r` starts over, and `esc` keeps the draft for next time.
+- **Job logs**: `/` or `ctrl+f` searches, `enter` or `space` folds a group or a step, `e` unfolds all, `c` folds all, `t` shows the times, the left and right arrows go sideways, and `f` follows a GitLab job that runs.
+- **Actions**: `w` picks a workflow, `f` filters the runs, `d` runs a workflow and `m` is Management: pending jobs, caches, deployments, runners. A run has **Jobs** by stage, **Annotations**, **Artifacts** and **Usage**.
+- **Pipelines**: `f` filters, `n` runs one and `shift+m` is Manage. On a pipeline, **Variables** hides the values until `v`. In the CI file `b` picks a branch or tag and `v` shows the merged YAML.
+
+Where it differs from the desktop app:
+
+- A web page (a lockfile, attestations, metrics) is not opened: its address is copied.
+- Pictures are shown on a page of their own, not inside the text. They are read with no sign-in, so a private upload of GitLab may not show.
+- The jobs of a run are listed by stage with what each needs: no lines are drawn between them.
+- The session started to resolve the conflicts of a GitHub pull request is not filed under the pull request.
+- A list reads again by itself only while it has the keyboard.
 
 ### Access from a phone
 

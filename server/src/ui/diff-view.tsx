@@ -1,29 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The differences, of one file or of many, as every screen shows them, with OpenTUI's diff: line numbers, a sign as well
-// as a colour on each changed line, one column or side by side.
+// as a colour on each changed line, one column or side by side. A file with no line to show says what changed of it, and
+// a file in conflict shows git's diff of the two sides.
 //
 //   <DiffView diff={whatGitDiffGives} path={file} focused={focused} />
 //
 // With the keyboard: the arrows, page keys, j k g G scroll; `/` finds (enter or down the next, up the one before,
 // escape closes); `]` and `[` go to the next and previous change; `f` and `F` to the next and previous file, of the
 // diff or, with one file, through `onFile`; `v` turns the layout (diff-layout.ts). While the find line is open it holds
-// Escape: a view that binds Escape beside a diff asks escapeIsHeld() first.
+// Escape: a view that binds Escape beside a diff asks escapeIsHeld() first. A view adds keys of its own with `keys`,
+// and learns from `place` which file and line are in front.
 import { pathToFiletype, type ScrollBoxRenderable } from '@opentui/core';
 import { useMemo, useRef, type ReactNode } from 'react';
 import type { KeyBinding } from './contract';
 import { turnDiffLayout, useDiffLayout, type DiffLayout } from './diff-layout';
-import { blocksOf, changesOf, marksOf, type DiffBlock } from './diff-model';
+import { blocksOf, changesOf, marksOf, placeAt, type DiffBlock, type DiffPlace } from './diff-model';
 import { useDiffFind, useDiffJumps, type DiffFind, type DiffJumps } from './diff-nav';
 import { cutDiff, splitDiff } from './diff-split';
 import { useHoldsEscape, useKeys } from './hooks';
-import { withLf } from './line-endings';
+import { plainText } from './plain-text';
 import { Scroll } from './scroll';
 import { Message } from './state';
 import { useSyntaxStyle } from './syntax';
 import { TextField } from './text-field';
-import { useTheme } from './theme';
+import { useTheme, type Theme } from './theme';
 import { useWidth } from './use-width';
+
+export type { DiffPlace };
 
 export interface DiffViewProps {
   /** The text `git diff` gives, of one file or of many. */
@@ -33,6 +37,8 @@ export interface DiffViewProps {
   readonly focused: boolean;
   /** For a diff of one file out of a list: `f` and `F` move in the list. */
   readonly onFile?: ((direction: 1 | -1) => void) | undefined;
+  /** More keys, of the view around it; `place` says the file and line in front, as to open it there. */
+  readonly keys?: ((place: () => DiffPlace | null) => readonly KeyBinding[]) | undefined;
 }
 
 interface FileProps {
@@ -41,15 +47,45 @@ interface FileProps {
   readonly marks: string | null;
 }
 
-/** The marks stand over the first column of the diff's gutter, which is empty. */
-function Hunks({ block, layout, marks }: FileProps): ReactNode {
+function Hunks({ block, layout }: Readonly<Omit<FileProps, 'marks'>>): ReactNode {
   const theme = useTheme();
   const style = useSyntaxStyle();
   const filetype = pathToFiletype(block.path);
   const highlight = filetype ? { filetype } : {};
+  return <diff diff={block.diff} view={layout} syntaxStyle={style} {...highlight} fg={theme.text} addedBg={theme.addedBg} removedBg={theme.removedBg} addedSignColor={theme.ok} removedSignColor={theme.danger} lineNumberFg={theme.muted} showLineNumbers wrapMode="none" />;
+}
+
+/** The colour of a line of a combined diff: the signs say the same, so that it is not told by colour alone. */
+function colorOfLine(theme: Theme, line: string): string {
+  if (line.startsWith('@@')) return theme.info;
+  const signs = line.slice(0, 2);
+  if (signs.includes('+')) return theme.ok;
+  return signs.includes('-') ? theme.danger : theme.text;
+}
+
+/** A diff of two sides at once, which OpenTUI does not draw: git's lines, one a row, after the column of the marks. */
+function Combined({ block }: Readonly<{ block: DiffBlock }>): ReactNode {
+  const theme = useTheme();
   return (
     <box flexDirection="column" flexShrink={0}>
-      <diff diff={block.diff} view={layout} syntaxStyle={style} {...highlight} fg={theme.text} addedBg={theme.addedBg} removedBg={theme.removedBg} addedSignColor={theme.ok} removedSignColor={theme.danger} lineNumberFg={theme.muted} showLineNumbers wrapMode="none" />
+      {block.rows.map((row, at) => {
+        const line = plainText(row.texts.join(''));
+        return (
+          <text key={at} flexShrink={0} wrapMode="none" fg={colorOfLine(theme, line)}>
+            {` ${line}`}
+          </text>
+        );
+      })}
+    </box>
+  );
+}
+
+/** The rows of a file. The marks stand over the first column, which is empty. */
+function FileRows({ block, layout, marks }: FileProps): ReactNode {
+  const theme = useTheme();
+  return (
+    <box flexDirection="column" flexShrink={0}>
+      {block.combined ? <Combined block={block} /> : <Hunks block={block} layout={layout} />}
       {marks === null ? null : (
         <text position="absolute" left={0} top={0} width={1} wrapMode="none" fg={theme.accent}>
           {marks}
@@ -59,23 +95,27 @@ function Hunks({ block, layout, marks }: FileProps): ReactNode {
   );
 }
 
-/** One line for the name and none wraps: the model counts the lines to scroll to (diff-model.ts). */
+/** One line for the name and one for what the header says, none wraps: the model counts the lines (diff-model.ts). */
 function FileDiff({ block, layout, marks }: FileProps): ReactNode {
   const theme = useTheme();
   return (
     <box flexDirection="column" flexShrink={0}>
       {block.path ? (
         <text fg={theme.accent} wrapMode="none" truncate>
-          <b>{block.path}</b>
+          <b>{plainText(block.path)}</b>
         </text>
       ) : null}
-      {block.rows.length ? (
-        <Hunks block={block} layout={layout} marks={marks} />
-      ) : (
-        <text fg={theme.muted} wrapMode="none">
-          {block.diff.trimEnd()}
+      {block.note ? (
+        <text fg={theme.info} wrapMode="none" truncate>
+          {plainText(block.note)}
         </text>
-      )}
+      ) : null}
+      {block.rows.length ? <FileRows block={block} layout={layout} marks={marks} /> : null}
+      {block.raw ? (
+        <text fg={theme.muted} wrapMode="none">
+          {plainText(block.raw)}
+        </text>
+      ) : null}
     </box>
   );
 }
@@ -100,6 +140,7 @@ interface ViewKeys {
   readonly find: DiffFind;
   readonly jumps: DiffJumps;
   readonly onFile: DiffViewProps['onFile'];
+  readonly extra: DiffViewProps['keys'];
 }
 
 function fileKeys({ blocks, jumps, onFile }: ViewKeys): KeyBinding[] {
@@ -119,6 +160,8 @@ function fileKeys({ blocks, jumps, onFile }: ViewKeys): KeyBinding[] {
   ];
 }
 
+const ownKeys = ({ extra, blocks, jumps }: ViewKeys): readonly KeyBinding[] => (extra ? extra(() => placeAt(blocks, jumps.from())) : []);
+
 function useViewKeys(view: ViewKeys): void {
   const { focused, blocks, layout, find, jumps } = view;
   const finding = find.query !== null;
@@ -126,6 +169,7 @@ function useViewKeys(view: ViewKeys): void {
   useKeys(focused && !finding, [
     { key: '/', label: 'find', run: find.open },
     { key: 'ctrl+f', run: find.open },
+    ...ownKeys(view),
     { key: ']', label: 'next change', run: () => change(1) },
     { key: '[', label: 'previous change', run: () => change(-1) },
     ...fileKeys(view),
@@ -140,16 +184,17 @@ function useViewKeys(view: ViewKeys): void {
   useHoldsEscape(focused && finding);
 }
 
-export function DiffView({ diff, path = '', focused, onFile }: DiffViewProps): ReactNode {
+export function DiffView({ diff, path = '', focused, onFile, keys }: DiffViewProps): ReactNode {
   const { ref, width, measure } = useWidth();
   const layout = useDiffLayout(width);
-  // A file with CRLF lines: the carriage returns would draw as rows of their own, in the lines and in the paths.
-  const { shown, word } = useMemo(() => cutDiff(withLf(diff)), [diff]);
+  // A file's lines are others' text: no escape sequence or control character of theirs reaches the screen. The carriage
+  // returns go first, as those of CRLF lines draw as rows of their own, and plainText reads one as writing over its line.
+  const { shown, word } = useMemo(() => cutDiff(plainText(diff.replaceAll('\r', ''))), [diff]);
   const blocks = useMemo(() => blocksOf(splitDiff(shown), layout, path), [shown, layout, path]);
   const box = useRef<ScrollBoxRenderable>(null);
   const jumps = useDiffJumps(box, blocks);
   const find = useDiffFind(blocks, jumps);
-  useViewKeys({ focused, blocks, layout, find, jumps, onFile });
+  useViewKeys({ focused, blocks, layout, find, jumps, onFile, extra: keys });
   const finding = find.query !== null;
   return (
     <box ref={ref} onSizeChange={measure} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>

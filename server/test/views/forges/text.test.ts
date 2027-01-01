@@ -22,6 +22,8 @@ test('answered keeps an answer that did not fail, and throws what the forge said
 
 test('joined, plural, folderName and oneLine', () => {
   assert.equal(joined('ann', false, null, undefined, '', '3m ago'), 'ann · 3m ago');
+  // Others' words keep no code that would change the screen.
+  assert.equal(joined('a\u001b]0;x\u0007nn', '\u0085main'), 'ann · main');
   assert.equal(plural(1, 'comment'), '1 comment');
   assert.equal(plural(2, 'comment'), '2 comments');
   assert.equal(plural(3, 'entry', 'entries'), '3 entries');

@@ -3,7 +3,7 @@
 const { describe, it } = require('node:test');
 const { expect } = require('@playwright/test');
 const { changedLineIndices, parseUnifiedDiff } = require('../shared/src/git-diff-model.ts');
-const { diffRows, hunkPick, isConflicted, isStaged, isUnstaged, linesLabel, NO_PICKS, pathsToStage, pickedLines, sectionPaths, sideLetter, stageOutcome, stageVerb, stagingSections, toggleHunk, toggleLine, wholeFileOnlyReason } = require('../shared/src/git-staging.ts');
+const { diffRows, hunkPick, isConflicted, isStaged, isUnstaged, linesBetween, linesLabel, NO_PICKS, pathsToStage, pickedLines, sectionPaths, sideLetter, stageOutcome, stageVerb, stagingSections, toggleHunk, toggleLine, wholeFileOnlyReason, withLines } = require('../shared/src/git-staging.ts');
 const { lineMenu: menu } = require('../shared/src/git-staging.ts');
 const lineMenu = (parsed, ...[picked, index, hunk, side]) => menu(parsed, { picked, index, hunk, side });
 
@@ -244,5 +244,19 @@ describe('what a row is and what is done with it', () => {
     const combined = 'diff --cc f.txt\nindex 1111111,2222222..0000000\n--- a/f.txt\n+++ b/f.txt\n@@@ -1,1 -1,1 +1,1 @@@\n++both\n';
     expect(wholeFileOnlyReason(parseUnifiedDiff(combined), false)).toBe('A file in conflict can only be staged whole.');
     expect(wholeFileOnlyReason(parseUnifiedDiff(''), false)).toBe('Only the whole file can be staged.');
+  });
+});
+
+describe('a range of lines, as Shift and a drag pick it', () => {
+  const parsed = parseUnifiedDiff('--- a/f\n+++ b/f\n@@ -1,3 +1,3 @@\n one\n-two\n+TWO\n three\n');
+
+  it('takes the changed lines between the two, in either order', () => {
+    expect(linesBetween(parsed, 3, 6)).toEqual([4, 5]);
+    expect(linesBetween(parsed, 6, 5)).toEqual([5]);
+  });
+
+  it('adds them to what was picked, or drops them from it', () => {
+    expect([...withLines(new Set([4]), [5], true)]).toEqual([4, 5]);
+    expect([...withLines(new Set([4, 5]), [4], false)]).toEqual([5]);
   });
 });

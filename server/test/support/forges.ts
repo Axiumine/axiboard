@@ -100,7 +100,7 @@ export const forgesAnswer = (repositories: readonly { path: string; github?: boo
 /** What a forge view hands its lists: the repository as it is, pinned to itself, with no remote to offer. */
 export const repoOf = (given: Partial<Repo> = {}): Repo => {
   const ref = given.ref ?? REF;
-  return { pinned: ref, folders: [ref.folder], offerRemotes: () => undefined, ...given, ref };
+  return { pinned: ref, folders: [ref.folder], shown: [ref.folder], refOf: (folder) => ({ ...ref, folder }), offerRemotes: () => undefined, ...given, ref };
 };
 
 /** A change that is never on its way and is always done, for what sends none of its own. */

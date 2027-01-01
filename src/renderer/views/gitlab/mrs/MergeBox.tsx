@@ -7,52 +7,14 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { approve, canApprove, close, merge, rebase, reopen, toggleDraft, unapprove } from './mr-actions';
 import type { MrCtx } from './mr-actions';
-import { pipelineWords } from './parts';
-import type { Kind } from './parts';
-import type { Answer, Approvals, Mergeability, MrHead } from './model';
+import type { Answer } from './model';
+import { mrEndLine, mrStatusRows } from '../../../../../shared/src/gitlab-model';
 
 type Row = { kind: 'ok' | 'wait' | 'fail'; text: string };
 
-const PIPELINE_ROW: Record<Kind, Row['kind']> = { ok: 'ok', wait: 'wait', fail: 'fail', none: 'wait' };
-const MERGE_ROW: Record<Mergeability['tone'], Row['kind']> = { ok: 'ok', blocked: 'fail', wait: 'wait', none: 'wait' };
-
-const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
-
-function approvalRows(approvals: Approvals | null): Row[] {
-  const rows: Row[] = [];
-  if (approvals?.approvedBy.length) rows.push({ kind: 'ok', text: `Approved by ${approvals.approvedBy.map((person) => person.username).join(', ')}` });
-  if (approvals && !approvals.approved && approvals.left > 0) rows.push({ kind: 'wait', text: `${plural(approvals.left, 'approval')} left of ${approvals.required}` });
-  return rows;
-}
-
-/** What is known of the branch of an open merge request: its threads, its distance from the target, a rebase, an error. */
-function branchRows(head: MrHead): Row[] {
-  const rows: Row[] = [];
-  if (head.state === 'opened' && !head.blockingDiscussionsResolved) rows.push({ kind: 'wait', text: 'Some threads are not resolved' });
-  if (head.state === 'opened' && head.divergedCommits > 0) rows.push({ kind: 'wait', text: `The target branch is ${plural(head.divergedCommits, 'commit')} ahead` });
-  if (head.rebaseInProgress) rows.push({ kind: 'wait', text: 'The branch is being rebased' });
-  if (head.mergeError) rows.push({ kind: 'fail', text: head.mergeError });
-  return rows;
-}
-
 /** The lines of what is known: the merge status, the pipeline, the approvals, the threads, the branch. */
 export function statusRows(ctx: MrCtx): Row[] {
-  const { head, detail } = ctx;
-  const { mergeability } = head;
-  const rows: Row[] = [];
-  if (head.state === 'opened' && mergeability.text) rows.push({ kind: MERGE_ROW[mergeability.tone], text: mergeability.text });
-  if (head.pipeline) {
-    const { kind, words } = pipelineWords(head.pipeline.status);
-    rows.push({ kind: PIPELINE_ROW[kind], text: `Pipeline ${words}` });
-  }
-  return [...rows, ...approvalRows(detail.approvals), ...branchRows(head)];
-}
-
-/** After a merge: who merged it, and when; after a close: who closed it. */
-function endLine(head: MrHead): string {
-  const merged = head.state === 'merged';
-  const who = merged ? head.mergedBy : head.closedBy;
-  return `${merged ? 'Merged' : 'Closed'}${who ? ' by ' + who.username : ''}.`;
+  return mrStatusRows(ctx.head, ctx.detail.approvals);
 }
 
 function Run({ children, ...props }: Readonly<{ children: string; onRun: () => Promise<Answer | null>; primary?: boolean; disabled?: boolean; title?: string; id: string }>): ReactElement {
@@ -151,7 +113,7 @@ export function MergeBox({ ctx }: Readonly<{ ctx: MrCtx }>): ReactElement {
       {open ? null : (
         <div className="pr-status-row">
           <span className={`pr-dot pr-dot--${head.state === 'merged' ? 'ok' : 'muted'}`} />
-          <span>{endLine(head)}</span>
+          <span>{mrEndLine(head)}</span>
         </div>
       )}
       {statusRows(ctx).map((row) => (

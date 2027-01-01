@@ -7,6 +7,7 @@ import { test, type TestContext } from 'node:test';
 import { Pending } from '../../../src/views/github/actions-pending';
 import { createFakeLink } from '../../support/fake-link';
 import { REF } from '../../support/forges';
+import { createHosts, renderInShell } from '../../support/render-view';
 import { asked, confirm, copies, hides, isAsking, mount, pickId, shows, titles } from './drive';
 import { DONE, SITE } from './fixtures';
 
@@ -101,4 +102,25 @@ test('jobs of older runs that were not looked at are said to be missing', async 
   const link = createFakeLink({ 'get-actions-pending': { ok: true, owner: 'acme', repo: 'widgets', jobs: [], runs: 40, truncated: true, runnersComplete: true, rate: null } });
   const screen = await mount(t, <Pending repo={REF} focused onRun={() => undefined} />, link);
   await shows(screen, 'Only the newest 40 unfinished runs are looked at.');
+});
+
+test('the columns chosen are remembered, and C puts back the first ones', async (t) => {
+  const { screen } = await page(t);
+  await screen.press('c');
+  for (const id of ['waiting', DONE]) await pickId(screen, id);
+  await hides(screen, 'Waiting');
+  assert.deepEqual(screen.hosts.stores.preferences.kept.get()['actionsPendingColumns'], ['reason', 'workflow', 'job', 'branch', 'event', 'actor', 'labels', 'link']);
+  await screen.press('shift+c');
+  await shows(screen, 'Waiting');
+});
+
+test('a remembered list of no columns is the first choice, and a nearly used budget is said', async (t) => {
+  const link = createFakeLink({ 'get-actions-pending': { ok: true, owner: 'acme', repo: 'widgets', jobs: JOBS, runs: 2, truncated: false, runnersComplete: true, rate: { limit: 5000, remaining: 9, resetAt: null } } });
+  for (const stored of [['nothing'], 'nothing']) {
+    const hosts = createHosts(link, 'github.actions', { projectId: 'p1' });
+    hosts.stores.preferences.kept.set((was) => ({ ...was, actionsPendingColumns: stored }));
+    const screen = await renderInShell(<Pending repo={REF} focused onRun={() => undefined} />, hosts, { width: 250, height: 40 });
+    t.after(screen.destroy);
+    await shows(screen, 'Waiting', '9 requests left');
+  }
 });

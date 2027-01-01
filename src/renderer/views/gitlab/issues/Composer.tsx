@@ -3,6 +3,7 @@
 // The box at the foot of an issue's page, as GitLab's: a comment (Write and Preview), and, with it, closing the issue
 // or reopening it.
 import type { ReactElement } from 'react';
+import { GITLAB_LOCKED } from '../../../../../shared/src/issues-model';
 import { PrEditor } from '../../pull-requests/pr-editor';
 import type { EditorButton } from '../../pull-requests/pr-editor';
 import { comment } from './issue-actions';
@@ -24,11 +25,11 @@ export function Composer({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
   const key = `composer:${ctx.number}`;
   const { drafts } = ctx.detail;
   if (!ctx.head.can.comment) {
-    return <div className="pr-muted iss-locked">{ctx.head.locked ? "This discussion is locked: only the project's members can comment." : 'Sign in to GitLab to comment.'}</div>;
+    return <div className="pr-muted iss-locked">{ctx.head.locked ? GITLAB_LOCKED : 'Sign in to GitLab to comment.'}</div>;
   }
   return (
     <div className="pr-composer">
-      {ctx.head.locked ? <div className="pr-muted iss-locked">This discussion is locked: only the project's members can comment.</div> : null}
+      {ctx.head.locked ? <div className="pr-muted iss-locked">{GITLAB_LOCKED}</div> : null}
       <PrEditor
         editorKey={key}
         drafts={drafts}

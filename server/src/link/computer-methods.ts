@@ -8,6 +8,8 @@
 // To open a channel, add its name to COMPUTER: link.computer('its-name', ...) is then typed as window.api is. The
 // preload's table (src/common/ipc/api-table.ts) says which member calls the channel, and types.d.ts what it takes and
 // gives, so no type is written here.
+import type { GitGraphActionResult, GraphData } from '@axiboard/shared/remote/dto-git';
+import type { PrTextsAnswer } from '@axiboard/shared/pulls-search-model';
 import type { ApiTable } from '../../../src/common/ipc/api-table';
 import type { LicenseDocumentsApi, WindowApi } from '../../../src/common/ipc/types';
 import { AGENT_COMPUTER } from './agent-methods';
@@ -20,8 +22,16 @@ interface Here {
   // The desktop app asks for the file in a dialog: here its path comes with the call (engine/link.ts).
   'export-installers': (filePath: string) => ReturnType<WindowApi['exportInstallers']>;
   'import-installers': (filePath: string) => ReturnType<WindowApi['importInstallers']>;
+  // window.api types its answer as unknown: here it is what the search reads.
+  'get-pull-request-texts': (projectId: string, folder: string, opts: { numbers: number[]; remote?: string }) => Promise<PrTextsAnswer>;
   'license-documents-list': LicenseDocumentsApi['list'];
   'license-documents-read': LicenseDocumentsApi['read'];
+  // The History's, with as many branches as are picked: a phone's method takes a thousand names at most.
+  'get-project-git-graph': (id: string, folder: string, options: Readonly<Record<string, unknown>>) => Promise<GraphData>;
+  'run-git-graph-action': (id: string, folder: string, action: 'resetFileToRevision', params: { commit: string; relPath: string }) => Promise<GitGraphActionResult>;
+  // The picture comes as its bytes: a terminal has no preview address to read it from (engine/git-graph-doors.ts).
+  'get-git-graph-avatar-url': (id: string, folder: string, email: string) => Promise<{ picture?: string | undefined }>;
+  'confirm-git-graph-avatars-gitlab-host': (id: string, folder: string, host: string | null) => Promise<{ ok?: boolean; error?: string; cancelled?: boolean }>;
 }
 
 /** A name that is no channel does not compile. */
@@ -65,6 +75,8 @@ export const COMPUTER = {
   'save-file-for-panel': true,
   // A project's brief with the version that was read, so a change made since is not written over: a phone sends none.
   'save-project-brief': true,
+  // Git's staged copy of a file, which the editor marks the changed lines against.
+  'get-file-change-base': true,
   /** Any folder: a phone's method of the same name takes a project's folders alone. */
   'list-project-directory': true,
   // Rename of a session's file browser, in any folder too. Its Trash stays the phone's method: the window's handler asks
@@ -90,6 +102,18 @@ export const COMPUTER = {
   'unwatch-file': true,
   // A notification clicked: read, and whether what it is about is still there. No window of the terminal's is opened.
   'open-notification': true,
+  // The History, read and a file of it reset as the window does them; the authors' pictures and the GitLab they come from,
+  // which is set after the interface has asked the window's question (engine/git-graph-doors.ts).
+  'get-project-git-graph': true,
+  'run-git-graph-action': true,
+  'get-git-graph-avatar-url': true,
+  'confirm-git-graph-avatars-gitlab-host': true,
+  // GitHub and GitLab: the remote chosen for each repository, the texts the search of the pull requests reads, the
+  // others that change the same files, and a resolution of conflicts, committed and pushed after a yes.
+  'get-chosen-remotes': true,
+  'get-pull-request-texts': true,
+  'get-overlapping-pulls': true,
+  'resolve-pull-conflicts': true,
 } as const satisfies Channels;
 
 export type ComputerMethod = keyof typeof COMPUTER;

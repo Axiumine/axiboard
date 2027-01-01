@@ -3,6 +3,7 @@
 // The box at the foot of an issue's page, as GitHub's: a comment (Write and Preview), and, with it, closing the
 // issue as completed or as not planned, or reopening it.
 import type { ReactElement } from 'react';
+import { lockedWords } from '../../../../shared/src/issues-model';
 import { PrEditor } from '../pull-requests/pr-editor';
 import type { EditorButton } from '../pull-requests/pr-editor';
 import { previewer } from './api';
@@ -20,11 +21,7 @@ function buttonsOf({ head }: IssueCtx): EditorButton[] {
   return [...buttons, { act: 'comment', label: 'Comment', primary: true }];
 }
 
-/** A locked conversation takes comments from those who may write only. */
-export function lockedWords(head: IssueCtx['head']): string {
-  const why = head.lockReason ? ` as ${head.lockReason}` : '';
-  return `This conversation is locked${why}: only collaborators can comment.`;
-}
+export { lockedWords } from '../../../../shared/src/issues-model';
 
 export function Composer({ ctx }: Readonly<{ ctx: IssueCtx }>): ReactElement {
   const key = `composer:${ctx.number}`;

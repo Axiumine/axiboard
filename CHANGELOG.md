@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Axiboard Server's History and Changes do what the desktop's Git menus do, with their dialogs and defaults: merge, rebase (interactive in a terminal), push with its remotes and force, tags, stashes, resets, cherry-pick and revert (Graft and Backout in Mercurial), issue and pull request links, and a terminal in the repository (`shift+o`).
+- A commit made in Axiboard Server shows what its hooks print while it runs, and `esc` stops it; its Merge queue tab counts what waits for you and saves a rejected commit as a trial.
+- Axiboard Server's History has the desktop's Branches list (`b`): branches and tags by repository with Show Remote, sort, search, All, None and Invert, and applies the graph's columns, dates, muted commits, combined labels and what opens at the start.
+- In Axiboard Server's History an open commit shows its whole message, follows its parents and children, lists its files as a tree with their actions, and keeps a code review; `h` jumps to HEAD and `t` to the stashes.
+- Axiboard Server shows authors' pictures in the History when they are turned on, where the terminal draws images, and asks before it uses a self-hosted GitLab for them.
+- Axiboard Server finds text across every file of a commit, asks who changed a file from its diff, and opens or edits it at the changed line.
+- Axiboard Server's editor marks changed lines and takes one change back; in Changes you pick lines with Shift or the mouse and can discard one hunk.
+- In a Mercurial project Axiboard Server says Graft, Backout, Shelve and bookmark, and no longer offers what Mercurial does not have.
+- Axiboard Server opens the impact of a change in Node Knowledge from History, Changes and Worktrees.
 - Axiboard Server tells you when a session needs you or finishes: a notification of your terminal where it can show one, its bell, and the number of sessions that wait in the window's title, as **Settings › Notifications** says.
 - Axiboard Server shows several sessions side by side: split right or down (`ctrl+]` then `v` or `s`), move between the panes, drag their borders, show one alone, and find the split again after a restart.
 - Axiboard Server has the Session Overview (`ctrl+]` then `g`) and a project's Cards: every open session as a card with its live terminal, closed ones when asked, with filters, groups, pages, search, maximize and sessions docked beside them.
@@ -65,10 +74,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server an action of an agent can have a key after `ctrl+]`, and its prompt can be used in a scheduled task.
 - Axiboard Server's **Commands** lists the agents and squads a session can name with `@`, and the review of a project's agent setup opens a changed file.
 - In Axiboard Server the agent of a session, on its header and its card, opens the agent's page.
+- Axiboard Server shows the conflicts of a pull request or merge request: choose the lines of each or write your own, then commit and push, or ask an agent.
+- Axiboard Server starts a session on a GitHub or GitLab issue or a merge request, shows the sessions that worked on it, and can give a GitHub issue to the factory or to two agents.
+- Axiboard Server's issues have the forge's search, filter menus and sort.
+- On an issue Axiboard Server edits, hides, quotes, reacts to and deletes messages, and locks, pins or deletes the issue; on GitLab it also sets the due date and makes it confidential.
+- Axiboard Server's new issue has the repository's templates, assignees, labels, milestone and, on GitLab, confidential, and keeps what you wrote.
+- Axiboard Server shows labels in their colours, and the pictures of descriptions and comments.
+- Axiboard Server searches pull requests by title, description, comment and changed file, filters them by author, and lists several repositories together.
+- Axiboard Server copies a prompt about the pull requests shown.
+- Axiboard Server's merge requests have search, filters and sort.
+- Axiboard Server's new merge request has templates, assignees, reviewers, labels, milestone, draft, squash and delete source branch.
+- Merging a merge request in Axiboard Server asks about squash and deleting the source branch, and its page shows the pipeline, approvals, threads and rebase.
+- Axiboard Server shows every difference of a pull request, commit or merge request on one page, with the viewed marks of a pull request.
+- Axiboard Server says when other open requests change the same files.
+- On a pull request Axiboard Server shows the factory's job that made it, opens a check in Actions, copies commit hashes, and saves a closed one as a trial.
+- Comments, replies and descriptions in Axiboard Server have a Markdown preview and are kept as drafts until the forge takes them.
+- Axiboard Server's job logs have colours, search, folding of groups and steps, and the time of each line, and follow a GitLab job that runs.
+- Axiboard Server's Actions have filter menus for the runs, a graph of the jobs by stage, the run time of each job, a warning when GitHub's hourly budget is almost used up, and more of the workflow, cache and deployment pages.
+- Axiboard Server's pipelines have filters and refresh by themselves, open downstream pipelines, hide the values of variables, and show the CI file of any branch and its merged YAML.
 
 ### Changed
 
 - In Axiboard Server, one column or side by side is one choice for every diff while it runs. Of a very large diff only the first 5000 lines are drawn, and it says so.
+- In Axiboard Server `ctrl+s` saves a file edited from Changes and stays in edit mode, staging some lines keeps them on screen, and a remote is fetched with the desktop's Fetch Remote dialog (`f`).
 - In Axiboard Server, a key that most terminals cannot tell from another one can no longer be a shortcut or the prefix.
 - In Axiboard Server, archiving a running session says that it stopped it.
 - Axiboard Server's Files draws pictures of up to 32 MB.
@@ -85,6 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new session shows in the lists, with what it asks, within seconds also while other sessions write all the time.
 - In Axiboard Server, a word ending in `y` followed by `enter`, a `tab` sent with its `enter`, or a click before `enter` allows nothing, and a long question is read to its end before it can be allowed.
 - Axiboard Server no longer types into a session that asks something or does not run: a message, a command or an install prompt is held, and its text is kept.
+- In Axiboard Server the text of a file can no longer send control sequences to your terminal from a diff.
 - In Axiboard Server, what you type while a session started from the Session Overview is on its way no longer reaches the card that was in front, and **Needs you** keeps the need you chose when its list changes.
 - Approving a plan from Axiboard Server's Chat is typed only while that plan still waits.
 - With **Later** turned off, Axiboard Server no longer offers it for a session.
@@ -96,6 +125,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server, the words of a Markdown document and of the Chat wrap at the window's width beside a long line of code or a wide table, which alone go sideways.
 - A notification is no longer lost, with a "database is locked" error, while the sessions are being indexed.
 - In the Docker image of Axiboard Server, your terminal now gets the window title with the number of sessions that wait, and the notification. After the program was killed, Enter closes its screen again.
+- Axiboard Server's **Pull request…** button of the Overview opens the new request, not only the list.
+- Axiboard Server shows a repository's chosen remote, also when it was chosen on the desktop app or a phone.
+- Axiboard Server offers Rebase on a merge request when GitLab asks for it, and not while one runs.
+- Axiboard Server draws titles, names, comments, logs and differences from GitHub and GitLab without their control characters.
 
 ## [2.1.1] - 2027-01-01
 

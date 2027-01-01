@@ -22,6 +22,8 @@ export interface DiffJumps {
   /** The line gone to, while the diff is the same. */
   readonly at: number | undefined;
   readonly jump: (lines: readonly number[], how: Jump) => void;
+  /** Where one is: the line gone to last, or the top of the screen when the user scrolled since. */
+  readonly from: () => number;
 }
 
 /** Where to look from: the line gone to last, or the top of the screen when the user scrolled since. */
@@ -44,7 +46,11 @@ export function useDiffJumps(box: RefObject<ScrollBoxRenderable | null>, blocks:
     last.current = { line, top: scroll.scrollTop };
     setGone({ line, of: blocks });
   };
-  return { at: gone?.of === blocks ? gone.line : undefined, jump };
+  const from = (): number => {
+    const top = box.current?.scrollTop ?? 0;
+    return top === last.current.top ? last.current.line : top;
+  };
+  return { at: gone?.of === blocks ? gone.line : undefined, jump, from };
 }
 
 export interface DiffFind {

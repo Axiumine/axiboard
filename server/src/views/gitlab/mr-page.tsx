@@ -2,18 +2,22 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A merge request's page: its overview, commits, changes and pipelines.
 import { useState, type ReactNode } from 'react';
-import { approvalText, FILE_MARKS, mergeAdvice, mrBadges, mrKind, mrPart, openThreads } from '@axiboard/shared/gitlab-model';
-import { statusWords } from '@axiboard/shared/gitlab-ci-model';
+import { mergeAdvice, mrBadges, mrEndLine, mrKind, mrPart, mrStatusRows, openThreads } from '@axiboard/shared/gitlab-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
-import type { MergeRequestAnswer, MrCommit, MrFile, MrPipeline } from '@axiboard/shared/remote/dto-gitlab';
-import { useKeys, useLoaded, type Loaded } from '../../ui/hooks';
-import { List, Message, State, Tabs, type ListRow } from '../../ui/kit';
+import { LabelChips } from '../../ui/chips';
+import { useKeys } from '../../ui/hooks';
+import { Message, plainText, State, Tabs } from '../../ui/kit';
 import { Conversation } from '../forges/conversation';
-import { withRemote } from '../forges/repo';
-import { joined, plural, when } from '../forges/text';
-import { gitlabAnswer, useGitlabContext } from './gitlab-data';
+import { Overlaid, useOver, type Over } from '../forges/over';
+import { joined, plural } from '../forges/text';
+import { Under, useWriter } from '../forges/writer';
+import { useGitlabContext } from './gitlab-data';
 import { commentMr, entryMenu, mrMenu, type MrContext } from './mr-actions';
 import { mrEntries } from './mr-entries';
+import { useMrExtras, type MrExtraPlaces } from './mr-extras';
+import { Part, usePart, type MrTab, type PartPlaces } from './mr-parts';
+import { useMrPictures } from './mr-pictures';
+import { useMrSessions } from './mr-sessions';
 
 const TABS = [
   { id: 'overview', title: 'Overview' },
@@ -22,72 +26,31 @@ const TABS = [
   { id: 'pipelines', title: 'Pipelines' },
 ] as const;
 
-type Tab = (typeof TABS)[number]['id'];
-type Ok = Extract<MergeRequestAnswer, { ok: true }>;
-
-export interface MrPlaces {
-  readonly file: (file: MrFile) => void;
-  readonly pipeline: (id: number) => void;
-}
-
-function usePart(repo: RepoRef, iid: number, part: Tab): Loaded<Ok> {
-  return useLoaded(`mr ${iid} ${part}`, async (link) => gitlabAnswer(await link.request('get-gitlab-merge-request', repo.projectId, repo.folder, withRemote(repo, { iid, part }))));
-}
-
-const commitRow = (commit: MrCommit): ListRow => ({ title: `${commit.shortId} ${commit.title}`, detail: joined(commit.authorName, when(commit.authoredAt)) });
-const fileRow = (file: MrFile): ListRow => ({ mark: FILE_MARKS[file.status], tone: file.status === 'added' ? 'ok' : 'warning', title: file.oldPath && file.oldPath !== file.path ? `${file.oldPath} → ${file.path}` : file.path, detail: `+${file.insertions} -${file.deletions}` });
-const pipelineRow = (pipeline: MrPipeline): ListRow => ({ title: `#${pipeline.id} ${pipeline.ref}`, detail: joined(statusWords(pipeline.status), pipeline.source, when(pipeline.createdAt)) });
-
-const Cut = ({ cut }: Readonly<{ cut: boolean }>): ReactNode => (cut ? <Message text="Only the first ones are shown. The rest is on GitLab." tone="warning" /> : null);
+export interface MrPlaces extends PartPlaces, MrExtraPlaces {}
 
 /** What could not be read of the discussion, or was left out of it. */
 function Unread({ timeline }: Readonly<{ timeline: { error: string | null; truncated: boolean } }>): ReactNode {
   return (
     <>
-      {timeline.error ? <Message text={`The discussion could not be read: ${timeline.error}`} tone="danger" /> : null}
+      {timeline.error ? <Message text={plainText(`The discussion could not be read: ${timeline.error}`)} tone="danger" /> : null}
       {timeline.truncated ? <Message text="Only the first part of the discussion is shown. The rest is on GitLab." tone="warning" /> : null}
     </>
   );
 }
 
-function Part({ repo, iid, tab, focused, places }: Readonly<{ repo: RepoRef; iid: number; tab: Exclude<Tab, 'overview'>; focused: boolean; places: MrPlaces }>): ReactNode {
-  const read = usePart(repo, iid, tab);
-  return (
-    <State of={read}>
-      {(answer) => {
-        const commits = mrPart(answer, 'commits');
-        const changes = mrPart(answer, 'changes');
-        const pipelines = mrPart(answer, 'pipelines');
-        if (commits) {
-          return (
-            <>
-              <Cut cut={commits.truncated} />
-              <List items={commits.commits} keyOf={(one) => one.sha} row={commitRow} focused={focused} filterable empty="No commits." />
-            </>
-          );
-        }
-        if (changes) {
-          return (
-            <>
-              <Cut cut={changes.truncated} />
-              <List items={changes.files} keyOf={(one) => one.path} row={fileRow} focused={focused} onOpen={places.file} filterable empty="No files changed." />
-            </>
-          );
-        }
-        return <List items={pipelines?.pipelines ?? []} keyOf={(one) => String(one.id)} row={pipelineRow} focused={focused} onOpen={(one) => places.pipeline(one.id)} empty="No pipelines." />;
-      }}
-    </State>
-  );
-}
+const ROW_MARKS = { ok: '✓', wait: '…', fail: '✕' };
 
 function factsOf({ head, approvals }: MrContext, open: number): string[] {
   const { reason } = mergeAdvice(head);
   return [
-    joined(...mrBadges(head).map((badge) => badge.text), approvals && approvalText(approvals), open > 0 && plural(open, 'unresolved thread')),
+    head.state === 'opened' ? '' : mrEndLine(head),
+    joined(...mrBadges(head).map((badge) => badge.text), open > 0 && plural(open, 'unresolved thread')),
+    // The merge status, the pipeline, the approvals, the threads, the commits behind, a rebase and its errors.
+    mrStatusRows(head, approvals)
+      .map((row) => `${ROW_MARKS[row.kind]} ${row.text}`)
+      .join(' · '),
     head.state === 'opened' && reason ? `Merge: ${reason}` : '',
     joined(head.assignees.length > 0 && `Assignees: ${head.assignees.map((one) => one.username).join(', ')}`, head.reviewers.length > 0 && `Reviewers: ${head.reviewers.map((one) => one.username).join(', ')}`, head.milestone && `Milestone: ${head.milestone.title}`),
-    head.labels.map((label) => label.name).join(' · '),
-    head.mergeError ?? '',
   ].filter(Boolean);
 }
 
@@ -95,42 +58,91 @@ function Header({ context }: Readonly<{ context: MrContext }>): ReactNode {
   const { head } = context;
   return (
     <>
-      <Message text={`!${head.iid} ${head.title}`} tone="text" />
+      <Message text={plainText(`!${head.iid} ${head.title}`)} tone="text" />
       <Message text={joined(mrKind(head), head.author.name, `${head.sourceBranch} → ${head.targetBranch}`)} />
+      {head.labels.length ? (
+        <box flexShrink={0}>
+          <LabelChips labels={head.labels} all />
+        </box>
+      ) : null}
+    </>
+  );
+}
+
+/** What can be done with it, and what stands over the page: conflicts, others that change the same files. */
+function Actions({ full, project, focused, places }: Readonly<{ full: MrContext; project: string; focused: boolean; places: MrExtraPlaces }>): ReactNode {
+  const extras = useMrExtras(full.ref, full.head, project, places);
+  const entries = extras.flatMap((extra) => extra.entries);
+  useKeys(focused, [{ key: '.', label: 'actions', run: () => void mrMenu(full, entries) }, { key: 'c', label: 'comment', run: () => void commentMr(full) }, ...extras.map((extra) => extra.key)]);
+  return (
+    <>
+      {extras.map(({ line }) => (
+        <Message key={line.text} text={line.text} tone={line.tone} />
+      ))}
+    </>
+  );
+}
+
+interface BodyProps {
+  readonly repo: RepoRef;
+  readonly full: MrContext;
+  /** The host and the project's path with a space between them. */
+  readonly project: string;
+  readonly talk: { readonly error: string | null; readonly truncated: boolean; readonly items: Parameters<typeof mrEntries>[1] };
+  readonly focused: boolean;
+  readonly over: Over;
+  readonly tab: MrTab;
+  readonly setTab: (tab: MrTab) => void;
+  readonly badge: string;
+  readonly places: MrPlaces;
+}
+
+/** The page once the merge request is read: its head, what stands over it and the tabs. */
+function Body({ repo, full, project, talk, focused, over, tab, setTab, badge, places }: BodyProps): ReactNode {
+  // While a message is read, the arrows are its own and not the tabs'.
+  const [reading, setReading] = useState(false);
+  const { head } = full;
+  return (
+    <>
+      <Header context={full} />
+      <Actions full={full} project={project} focused={focused && !over.drawn} places={places} />
+      {badge ? <Message text={`${badge} worked on this: v`} /> : null}
+      <Tabs tabs={[...TABS]} active={tab} onChange={(id) => TABS.filter((one) => one.id === id).forEach((one) => setTab(one.id))} focused={focused && !reading && !over.drawn} />
+      {tab === 'overview' ? <Unread timeline={talk} /> : null}
+      {tab === 'overview' ? (
+        <Overlaid over={over} focused={focused}>
+          {(live) => <Conversation entries={mrEntries(head, talk.items)} focused={live} onReading={setReading} facts={factsOf(full, openThreads(talk.items))} onOpen={(entry) => void entryMenu(full, entry)} />}
+        </Overlaid>
+      ) : (
+        <Part key={tab} repo={repo} iid={head.iid} tab={tab} focused={focused} places={places} />
+      )}
     </>
   );
 }
 
 export function MrPage({ repo, iid, focused, places }: Readonly<{ repo: RepoRef; iid: number; focused: boolean; places: MrPlaces }>): ReactNode {
-  const [tab, setTab] = useState<Tab>('overview');
-  // While a message is read, the arrows are its own and not the tabs'.
-  const [reading, setReading] = useState(false);
+  const [tab, setTab] = useState<MrTab>('overview');
   const overview = usePart(repo, iid, 'overview');
   const context = useGitlabContext(repo, overview.reload);
+  // A comment or a description is written in place of the page.
+  const writer = useWriter(context, `${repo.folder}:!${iid}`, focused);
+  const live = focused && !writer.writing;
   const data = mrPart(overview.data, 'overview');
-  const full: MrContext | null = data && { ...context, head: data.head, approvals: data.approvals };
-  useKeys(focused, [
-    { key: 'r', label: 'read again', run: overview.reload },
-    ...(full
-      ? [
-          { key: '.', label: 'actions', run: () => void mrMenu(full) },
-          { key: 'c', label: 'comment', run: () => void commentMr(full) },
-        ]
-      : []),
-  ]);
+  const full: MrContext | null = data && { ...writer.context, head: data.head, approvals: data.approvals };
+  const over = useOver();
+  const sessions = useMrSessions({ repo, focused: live && !over.drawn, project: overview.data, requests: data ? [data.head] : [] });
+  // The pictures are shown over the conversation, which is on the Overview tab alone.
+  useMrPictures({ over, focused: live && tab === 'overview', project: overview.data, talk: data && { head: data.head, items: data.timeline.items } });
+  useKeys(live, [{ key: 'r', label: 'read again', run: overview.reload }]);
   return (
     <State of={overview}>
       {() =>
         full && data ? (
           <>
-            <Header context={full} />
-            <Tabs tabs={[...TABS]} active={tab} onChange={(id) => TABS.filter((one) => one.id === id).forEach((one) => setTab(one.id))} focused={focused && !reading} />
-            {tab === 'overview' ? <Unread timeline={data.timeline} /> : null}
-            {tab === 'overview' ? (
-              <Conversation entries={mrEntries(data.head, data.timeline.items)} focused={focused} onReading={setReading} facts={factsOf(full, openThreads(data.timeline.items))} onOpen={(entry) => void entryMenu(full, entry)} />
-            ) : (
-              <Part key={tab} repo={repo} iid={iid} tab={tab} focused={focused} places={places} />
-            )}
+            <Under hidden={writer.writing}>
+              <Body repo={repo} full={full} project={[data.host, data.fullPath].join(' ')} talk={data.timeline} focused={live} over={over} tab={tab} setTab={setTab} badge={sessions.badge} places={places} />
+            </Under>
+            {writer.box}
           </>
         ) : null
       }

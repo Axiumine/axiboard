@@ -112,3 +112,20 @@ test('the words of "no value" and "any value", and the sorts a view offers, are 
   assert.equal(new Set(filter.SORTS.map((sort) => sort.key)).size, filter.SORTS.length, 'each sort has a key of its own');
   assert.ok(filter.SORTS.every((sort) => ['asc', 'desc'].includes(sort.direction)));
 });
+
+test('the choices of the menus, with the current value kept among them', () => {
+  const values = (entries) => entries.map((entry) => entry.value);
+  assert.deepEqual(values(filter.peopleEntries('author', ['ann'])), ['', 'ann']);
+  assert.deepEqual(values(filter.peopleEntries('assignee', ['ann'])), ['', 'None', 'Any', 'ann']);
+  assert.deepEqual(values(filter.milestoneEntries(['v1'])), ['', 'None', 'Any', 'v1']);
+  const entries = filter.milestoneEntries(['v1']);
+  assert.equal(filter.withCurrent(entries, ''), entries);
+  assert.equal(filter.withCurrent(entries, 'None'), entries);
+  assert.equal(filter.withCurrent(entries, 'v1'), entries);
+  assert.deepEqual(values(filter.withCurrent(entries, 'v0')), ['', 'v0', 'None', 'Any', 'v1']);
+  assert.deepEqual(values(filter.CONFIDENTIAL_ENTRIES), ['any', 'only', 'not']);
+});
+
+test('each scope of the labels has a choice for any of its values', () => {
+  assert.deepEqual(filter.scopeWildcards(['bug', 'type::a', 'type::b', 'prio::1', 'x::']), ['type::*', 'prio::*']);
+});

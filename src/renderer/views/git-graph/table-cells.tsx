@@ -10,6 +10,7 @@ import type { GgPillOptions, GgRefEntry, GgRemoteRef, GgRow, GgState } from './t
 import { GitGraphAvatar } from './avatar';
 import { gitGraphAvatarUrlFor } from './table-holds';
 import { repoColorStyle } from './view-values';
+import { pairedRemote } from '../../../../shared/src/git-graph-rows';
 
 /** The graph's SVG (gitGraphRenderGraphSvg) beside the rows, clipped to their height. */
 export function GitGraphClip({ height, svg }: Readonly<{ height: string | number; svg: string }>) {
@@ -132,7 +133,7 @@ function pushHeads(pills: GgPills, commit: GgRow, opts: GgPillOptions): Set<stri
   for (const headEntry of commit.refs?.heads || []) {
     const name = pills.parts.refName(headEntry);
     if (!name) continue;
-    const matchingRemote = combine ? remotes.find((r) => r.name === name && !usedRemotes.has(`${r.remote}/${r.name}`)) : null;
+    const matchingRemote = combine ? pairedRemote(remotes, name, usedRemotes) : null;
     if (matchingRemote) usedRemotes.add(`${matchingRemote.remote}/${matchingRemote.name}`);
     pushHead(pills, name, isHeadBranch(commit, name, opts.headBranchName), matchingRemote);
   }

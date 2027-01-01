@@ -166,7 +166,8 @@ function useSubmit(target: ViewTarget, form: NewSession): (filled: FormValues) =
     }
     if (agent && !(await mayStart({ link, dialogs }, { agent, place, runtime, account: form.account }))) return;
     const file = target.focusOn?.['planFile'];
-    const planItem = file ? { file, itemText: target.focusOn['planText'] ?? '' } : undefined;
+    // A launch may not name a pull request to file under (remote-launch-checks.ts of src/main): it starts unfiled.
+    const planItem = file && file !== 'github-pulls' ? { file, itemText: target.focusOn['planText'] ?? '' } : undefined;
     const deps: Deps = { link, dialogs, navigation: afterStart(navigation, preferences, target), reload: () => undefined, preferences };
     await start(deps, newSpec({ place, runtime, options, prompt, planItem }), 'Could not start the session');
   };

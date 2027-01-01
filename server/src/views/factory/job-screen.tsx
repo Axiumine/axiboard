@@ -39,7 +39,7 @@ interface Opened {
  * Asks for the words a button needs, then sends them; a rejection asks no second time, its words are the yes. What the
  * engine refuses is asked again with the words still there, and why.
  */
-async function say({ link, dialogs }: Shell, { projectId, job }: JobProps, mode: ComposerMode): Promise<void> {
+export async function say({ link, dialogs }: Pick<Shell, 'link' | 'dialogs'>, { projectId, job }: Pick<JobProps, 'projectId' | 'job'>, mode: ComposerMode): Promise<void> {
   const composer = composerOf(mode);
   const asked = composer.message ?? composer.confirm;
   let label = asked;

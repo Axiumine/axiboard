@@ -70,12 +70,19 @@ test('adds, edits, deletes and fetches remotes, and shows or hides them in the g
   await keys(opened, 'e', 'return', 'return');
   assert.equal(last(opened, 'run-git-graph-action')[2], 'editRemote');
   await keys(opened, 'n', 'escape');
+  // With no address nothing is added.
+  await keys(opened, 'n');
+  await opened.type('half');
+  await keys(opened, 'return', 'escape');
+  assert.equal(last(opened, 'run-git-graph-action')[2], 'editRemote');
   await keys(opened, 'd', 'y');
   assert.equal(last(opened, 'run-git-graph-action')[2], 'deleteRemote');
-  await keys(opened, 'd', 'n', 'f');
-  assert.deepEqual(last(opened, 'run-git-graph-action')[3], { remote: 'origin', prune: false, pruneTags: true });
-  await keys(opened, 'shift+f');
-  assert.deepEqual(last(opened, 'run-git-graph-action')[3], { remote: 'origin', prune: true, pruneTags: true });
+  assert.match(await keys(opened, 'd', 'n', 'f'), /Fetch Remote origin/);
+  await keys(opened, 'space', 'ctrl+s');
+  assert.deepEqual(last(opened, 'run-git-graph-action')[3], { remote: 'origin', prune: true, pruneTags: false });
+  await keys(opened, 'n');
+  await opened.type('-x');
+  assert.match(await keys(opened, 'return'), /cannot start with "-"/);
   await keys(opened, 'space');
   assert.deepEqual(last(opened, 'set-git-graph-repo-config')[2], { perRemoteVisibility: { fork: false, origin: false } });
   await opened.destroy();
@@ -161,5 +168,13 @@ test('a Mercurial project has none of these settings', async () => {
 test('a folder with no repository says so', async () => {
   const opened = await view({ 'get-project-git-info': { repositories: [repository({ git: false })] } });
   assert.match(await opened.see(), /No Git repository here/);
+  await opened.destroy();
+});
+
+test('an Issue Regex that does not compile, or a provider with no branch, is not saved', async () => {
+  const opened = await view({ 'get-git-graph-repo-config': { config: { issueLinking: { regex: '(', url: 'u' }, pullRequestProvider: { kind: 'github', destBranch: 'main' } } } });
+  await opened.type('x');
+  assert.match(await keys(opened, 'ctrl+s'), /Issue Regex is not a valid regular expression/);
+  assert.equal(opened.link.callsOf('set-git-graph-repo-config').length, 0);
   await opened.destroy();
 });

@@ -97,13 +97,51 @@ test('the brief of a project is read and saved', async () => {
   assert.match(await screen.frame(), /Rules/);
   await screen.type('!');
   await screen.press('ctrl+s');
-  assert.deepEqual(link.callsOf('save-project-brief'), [['p1', 'Rules!']]);
+  // With the version that was read: a change made since is not written over.
+  assert.deepEqual(link.callsOf('save-project-brief'), [['p1', 'Rules!', { file: 'CLAUDE.md', version: 'v1' }]]);
   await screen.press('escape');
   await screen.destroy();
-  const bare = createFakeLink({ ...store, 'get-project-tree': { projects: [project('p1')] }, 'get-projects': [], 'read-project-file': { ok: true } });
+  const bare = createFakeLink({ ...store, 'get-project-tree': { projects: [project('p1')] }, 'get-projects': [], 'read-project-file': { ok: true }, 'save-project-brief': { error: 'Brief must be text' } });
   const empty = await renderView(view('sessions.brief'), { projectId: 'p1' }, bare, { width: 100, height: 30 });
+  await empty.press('ctrl+s');
+  assert.deepEqual(bare.callsOf('save-project-brief'), [['p1', '', {}]]);
+  assert.equal(empty.hosts.dialogs.notice.get()?.text, 'Brief must be text');
   await empty.destroy();
   const gone = await renderView(view('sessions.brief'), {}, createFakeLink({ ...store, 'get-project-tree': { projects: [] }, 'get-projects': [] }));
   assert.match(await gone.frame(), /Loading/);
   await gone.destroy();
+});
+
+test('a brief changed on the computer is asked about before it is written over', async () => {
+  const changed = { ok: false, code: 'CHANGED', error: 'The file changed on the computer', version: 'v2' };
+  let rules = { ok: true, content: 'Rules', version: 'v1' };
+  const link = createFakeLink({
+    ...store,
+    'get-project-tree': { projects: [project('p1')] },
+    'get-projects': [],
+    'read-project-file': () => rules,
+    'save-project-brief': (_id: unknown, _text: unknown, read: unknown) => (JSON.stringify(read) === '{"file":"CLAUDE.md","version":"v1"}' ? changed : { ok: true }),
+  });
+  const screen = await renderView(view('sessions.brief'), { projectId: 'p1' }, link, { width: 100, height: 30 });
+  const ask = async (choice: string): Promise<void> => {
+    await screen.press('ctrl+s');
+    const [asked] = screen.hosts.dialogs.asked.get();
+    assert.equal(asked?.title, 'The brief changed on the computer');
+    await screen.run(() => {
+      if (asked.kind === 'pick') asked.answer(choice);
+    });
+  };
+  await screen.type('!');
+  await ask('stay');
+  assert.match(await screen.frame(), /Rules!/);
+  await ask('mine');
+  assert.deepEqual(link.callsOf('save-project-brief').at(-1), ['p1', 'Rules!', { file: 'CLAUDE.md', version: 'v2' }]);
+  rules = { ok: true, content: 'Theirs', version: 'v3' };
+  await screen.press('ctrl+s');
+  await screen.run(() => {
+    const [asked] = screen.hosts.dialogs.asked.get();
+    if (asked?.kind === 'pick') asked.answer('theirs');
+  });
+  assert.match(await screen.frame(), /Theirs/);
+  await screen.destroy();
 });

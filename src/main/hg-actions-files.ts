@@ -4,6 +4,7 @@
 
 import path from 'path';
 import { safeRelativePath, toGitPath } from './git';
+import { heardLines } from './heard-lines';
 import { hgChoose, hgStatus } from './hg-status';
 import { withPatterns } from './hg-repo';
 import { textOf } from './hg-actions-args';
@@ -66,7 +67,8 @@ function messageArg(value: unknown): string {
 /** `hg commit` of exactly these files; with none, only the message changes (an amend). Null: everything (a merge). */
 async function commit(ctx: HgCtx, message: string, files: readonly string[] | null, amend: boolean): Promise<void> {
   const args = ['commit', '--logfile=-', ...(amend ? ['--amend'] : [])];
-  const run = (rest: string[]): Promise<string> => hg(ctx, [...args, ...rest], { input: message });
+  // What the hooks print on stderr comes as progress.
+  const run = (rest: string[]): Promise<string> => hg(ctx, [...args, ...rest], { input: message, onProgress: heardLines(ctx.onProgress) });
   if (files === null) await run([]);
   else if (files.length) await withPatterns(files, (list) => run(['--', list]));
   else await run(['--exclude=glob:**']);

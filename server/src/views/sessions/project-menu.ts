@@ -5,6 +5,7 @@ import { projectSessions, rollupState } from '@axiboard/shared/project-groups';
 import type { LiveState, Project, Session } from '@axiboard/shared/remote/dto';
 import { noticesFrom, sessionTitle, type Notices } from '@axiboard/shared/session-rows';
 import { projectSnoozed, snoozeWakeDescription } from '@axiboard/shared/snooze';
+import { scheduleMenuItems } from '../schedules/menu';
 import { chooseBranch, chooseCwd, removeIcon, removeProject, renameProject, snooze, toggleStar, wake } from './project-actions';
 import { chooseAccount } from '../projects/account';
 import { chooseIcon, exportPlan, initGit } from './project-files';
@@ -48,6 +49,7 @@ function openItems(deps: Deps, project: Project): MenuItem[] {
     // The dot says the note has something written, as the one on the desktop's Note button.
     { id: 'note', title: project.hasNote ? 'Note ●' : 'Note', run: () => deps.navigation.open('sessions.note', at) },
     ...(deps.link.has('save-project-brief') ? [{ id: 'brief', title: 'Brief (CLAUDE.md)', run: () => deps.navigation.open('sessions.brief', at) }] : []),
+    ...scheduleMenuItems(deps, { path: project.root, projectId: project.id }),
     ...(deps.link.has('list-project-tasks') ? [{ id: 'tasks', title: 'Tasks', run: () => deps.navigation.open('tasks.list', { ...at, folder: project.root }) }] : []),
   ];
 }

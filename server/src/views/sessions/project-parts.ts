@@ -59,7 +59,9 @@ async function chooseTrackCli(deps: Deps, track: Track): Promise<void> {
 /** What is done with one track. */
 export async function trackMenu(deps: Deps, project: Project, track: Track): Promise<void> {
   const agent = { id: 'agent', title: 'Default agent…', run: () => chooseDefaultAgent(deps, { scope: 'track', id: track.id, projectId: project.id }) };
-  const actions = [
+  const actions: readonly { id: string; title: string; run: () => unknown }[] = [
+    // As in the desktop's menu of a track: its task starts sessions on it.
+    ...(deps.link.has('list-schedules') ? [{ id: 'new-schedule', title: 'New scheduled task…', run: () => deps.navigation.open('schedules.edit-project', { projectId: project.id, focusOn: { track: track.id } }) }] : []),
     { id: 'rename', title: 'Rename…', run: () => renameTrack(deps, track) },
     { id: 'done', title: track.status === 'done' ? 'Reopen' : 'Mark as done', run: () => toggleTrack(deps, project, track) },
     { id: 'cwd', title: 'Sessions start in…', run: () => chooseTrackCwd(deps, project, track) },

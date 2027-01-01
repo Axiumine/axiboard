@@ -8,6 +8,7 @@ import type { Placed } from '@axiboard/shared/overview/types';
 import type { OverviewLayoutDto } from '@axiboard/shared/remote/dto-overview';
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useAskedOnce } from '../../ui/asked';
 import { accepted, attempt } from '../../ui/attempt';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
@@ -178,8 +179,11 @@ function Board({ projectId, layout, focused, onEdit }: BoardProps): ReactNode {
 
 export function OverviewView({ target, focused }: ViewProps): ReactNode {
   const projectId = projectOf(target);
+  const { link } = useShell();
   const [editing, setEditing] = useState(false);
   useSeen(projectId);
+  // The desktop's "Edit overview" command opens the tab already being edited.
+  useAskedOnce(target.focusOn, 'edit', link.has('save-overview-layout'), () => setEditing(true));
   const layout = useLoaded(`overview-layout:${projectId}`, async (link) => accepted(await link.request('get-overview-layout', projectId)), ['overview-layout-changed']);
   const close = (): void => {
     setEditing(false);

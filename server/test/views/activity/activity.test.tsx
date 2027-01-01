@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEWS } from '../../../src/views/activity/index';
 import { detailLines } from '../../../src/views/activity/model';
+import { readEditor } from '../../../src/views/schedules/editor-data';
 import { action, overview, page, SETTINGS } from '../../support/activity-data';
+import { createFakeLink } from '../../support/fake-link';
 import { show } from '../../support/work';
 
 const TARGET = { projectId: 'p1' };
@@ -279,4 +281,81 @@ test('escape on an action leaves it, and not the timeline', async () => {
   await view.press('escape');
   assert.ok(!(await view.frame()).includes('git diff'));
   await view.destroy();
+});
+
+const big = { ...action({ outputChars: 5000 }), title: 'Fix the importer' };
+const small = { ...action({ id: 9, agent: 'a1', target: '', callId: 'c9' }), title: 'Fix the importer' };
+
+test('l lists the largest outputs, each copied, shown where it happened or opened in its timeline', async () => {
+  const view = await open({ ...ANSWERS, 'get-activity': overview({ largest: [big, small] }) });
+  assert.match(await view.frame(), /Largest outputs[\s\S]*5 k chars/);
+  await view.press('l');
+  assert.match(await view.frame(), /Largest outputs/);
+  await view.press('y');
+  assert.match(view.noticed(), /clipboard|cannot copy/);
+  await view.press('return', 'y', 'escape', 'down', 'return', 'escape', 'up', 's');
+  assert.deepEqual(view.place(), { viewId: 'sessions.chat', target: { projectId: 'p1', sessionId: 's1', focusOn: { call: 'c1', at: '2026-12-02T14:03:09Z' } } });
+  await view.press('escape');
+  assert.ok((await view.frame()).includes('Totals'));
+  await view.press('l', 'o');
+  assert.match(await view.frame(), /Fix the importer/);
+  await view.destroy();
+});
+
+test('t and c search the actions of a tool or a command, b picks the tool of the search', async () => {
+  const view = await open();
+  const last = (): unknown => view.link.callsOf('search-activity').at(-1)?.[1];
+  await view.press('t');
+  await view.answer(null);
+  await view.press('c');
+  await view.answer(null);
+  assert.equal(view.link.callsOf('search-activity').length, 0);
+  await view.press('t');
+  await view.answer('Bash');
+  assert.match(await view.frame(), /tool Bash/);
+  assert.match(JSON.stringify(last()), /"tool":"Bash"/);
+  await view.press('b');
+  await view.answer(null);
+  await view.press('b');
+  await view.answer('');
+  assert.doesNotMatch(JSON.stringify(last()), /"tool"/);
+  await view.press('left', 'left', 'c');
+  await view.answer('0');
+  assert.match(JSON.stringify(last()), /"text":"npm test"/);
+  await view.destroy();
+});
+
+test('what a session wrote is drawn as text, with no escape of its own', () => {
+  const red = '\u001b[31mred\u0007';
+  const written = detailLines(action({ agent: 'a1', target: red, subagent: { type: 'x', task: red, model: 'm' } }), red);
+  assert.ok(written.some((line) => line.text === 'red'));
+  assert.doesNotMatch(written.map((line) => line.text).join(''), /\[31m/);
+});
+
+test('a command that is a script of many lines is named on one short line', async () => {
+  const script = `printf '\u001b[31mred'\n${'x'.repeat(200)} the-end`;
+  const view = await open({ ...ANSWERS, 'get-activity': overview({ commands: [{ target: script, count: 2, errors: 0, sessions: 1 }] }) });
+  await view.press('c');
+  await view.answer('0');
+  const frame = await view.frame();
+  assert.match(frame, /“printf 'red'\s+x+/);
+  assert.doesNotMatch(frame, /the-end”|\[31m/);
+  await view.destroy();
+});
+
+test('shift+v schedules the review each week, where tasks can be scheduled', async () => {
+  const view = await open();
+  await view.press('shift+v');
+  assert.deepEqual(view.place(), { viewId: 'schedules.edit-project', target: { projectId: 'p1', focusOn: { review: '1' } } });
+  await view.destroy();
+  const old = await open(ANSWERS, TARGET, { height: 80, link: { missing: ['list-schedules'] } });
+  await old.press('shift+v');
+  assert.equal(old.place().viewId, 'activity.main');
+  await old.destroy();
+});
+
+test('the editor opened from the review starts on a review each week', async () => {
+  const link = createFakeLink({ 'list-schedules': [], 'get-project-tree': { projects: [] }, 'get-harnesses': [] }, { missing: ['get-agents', 'get-global-settings'] });
+  const editor = await readEditor(link, { projectId: 'p1', focusOn: { review: '1' } });
+  assert.deepEqual(editor.first, { name: 'Review of the harness', prompt: '/review-sessions', every: 'week' });
 });

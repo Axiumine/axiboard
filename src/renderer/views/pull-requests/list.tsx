@@ -13,10 +13,11 @@
 // with the words marked, as sanitized-by-construction HTML) and `whereText`
 // (prSearchWhereText), which belong to the search (pull-request-search.js).
 import { present } from '../../../common/present';
+import { prSearchStatusText } from '../../../../shared/src/pulls-search-model';
 import { Fragment, createContext, useContext, type ReactElement, type ReactNode, type Ref } from 'react';
 import type { Icons } from './commits-checks-helpers';
 import type { Search as SearchLike, WhereLike } from './search';
-import { PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE, plural, prEmptyText, prMergeLists, prPageStates, prPagedWords, type Page, type PrFilter, type PrRepo, type PullRequest, type RepoData, type RepoTag, type MultiEntry } from './list-helpers';
+import { PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE, prEmptyText, prMergeLists, prPageStates, prPagedWords, type Page, type PrFilter, type PrRepo, type PullRequest, type RepoData, type RepoTag, type MultiEntry } from './list-helpers';
 import { failedPage, lastCount, loadMore, readingPages } from './list-page-parts';
 import { PrRepoTag, PrRow } from './list-row';
 
@@ -162,11 +163,12 @@ export function PrSearchStatusLine({ view, parts }: Readonly<{ view: StatusView;
   if (!view.search?.terms.length) return null;
   const total = parts.reduce((n, part) => n + part.candidates.length, 0);
   const { failed, error } = searchFailures(parts);
+  const words = prSearchStatusText({ failed, error, read: Number(view.read), unread: Number(view.unread), total, matching: view.items.length });
   let inner: ReactNode;
   if (failed && error) {
     inner = (
       <>
-        <span>{`${plural(failed, 'pull request')} could not be searched: ${error}`}</span>
+        <span>{words}</span>
         <button type="button" className="ws-btn ws-btn--sm" data-act="texts-retry" onClick={live ? () => live.textsRetry() : undefined}>
           Retry
         </button>
@@ -176,11 +178,11 @@ export function PrSearchStatusLine({ view, parts }: Readonly<{ view: StatusView;
     inner = (
       <>
         <span className="git-loading-dot"></span>
-        <span>{`Searching descriptions, comments and files: ${view.read} of ${total} read`}</span>
+        <span>{words}</span>
       </>
     );
   } else {
-    inner = <span>{`${view.items.length} of ${plural(total, 'pull request')} match`}</span>;
+    inner = <span>{words}</span>;
   }
   return (
     <div className={`pr-search-status${failed && error ? ' is-error' : ''}`} id="pr-search-status" role="status">

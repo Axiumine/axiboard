@@ -4,6 +4,7 @@
 // offers only what can work.
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
+import { deadOf, isDead, keepDead } from '../../src/ui/dead-sessions';
 import type { LiveSessions } from '../../src/ui/live-sessions';
 import { markRestarting } from '../../src/views/session-overview/memory';
 import { rememberStart } from '../../src/views/sessions/start-again';
@@ -84,8 +85,11 @@ test('one started here that saved no message is started again, under a new id', 
   await end(screen, link, 0);
   assert.match(await screen.frame(), /ended before it saved a message\. Press r to start it again\./);
   assert.deepEqual(screen.hints(), [{ keys: 'r', label: 'start again' }]);
+  keepDead(link, { sessionId: 's', projectPath: '/w' });
   await screen.press('r');
   assert.deepEqual(resumed, ['next']);
+  // The new one takes the place of its row.
+  assert.ok(!isDead(link, 's'));
 });
 
 test('one that died with nothing saved says how to get to Installation', async () => {
@@ -108,10 +112,10 @@ test('a computer that cannot check itself is not sent to Installation', async ()
   assert.doesNotMatch(await screen.frame(), /Installation/);
 });
 
-async function front(link: FakeLink, viewId = 'sessions.list', sessionId?: string) {
+async function front(link: FakeLink, viewId = 'sessions.list', sessionId?: string, data = DATA) {
   const target = sessionId ? { sessionId } : {};
   const hosts = createHosts(link, viewId, target);
-  const screen = await renderInShell(<TerminalFront target={target} data={DATA} />, hosts);
+  const screen = await renderInShell(<TerminalFront target={target} data={data} />, hosts);
   shown.add(screen);
   const { navigation, places } = hosts.navigation;
   return {
@@ -169,4 +173,24 @@ test('a session the user ends before it saved a message leaves too; one saved, o
     screen.history().map(([, id]) => id),
     [undefined, 'saved', 'died', 'again'],
   );
+});
+
+test('one that died before it saved a message keeps its row and its page; one the user ended, or a terminal, does not', async () => {
+  const link = fake();
+  const listed = [...SESSIONS, { sessionId: 'crash', projectPath: '/w' }, { sessionId: 'quit', projectPath: '/w' }];
+  const data = { ...DATA, folders: [{ folder: '-w', projectPath: '/w', sessions: listed }] };
+  const screen = await front(link, 'sessions.list', undefined, data);
+  await screen.open('terminal.live', 'crash');
+  await screen.exit('crash', 137, 9);
+  await screen.exit('quit', 0);
+  await screen.exit('shell', 1);
+  await screen.exit('saved', 1);
+  assert.deepEqual([...deadOf(link).get().keys()], ['crash']);
+  assert.deepEqual(
+    screen.history().map(([, id]) => id),
+    [undefined, 'crash'],
+  );
+  // The user ends it after all, as by a restart that fails and a stop: its row goes.
+  await screen.exit('crash', 0, null, true);
+  assert.ok(!isDead(link, 'crash'));
 });

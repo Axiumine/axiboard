@@ -210,6 +210,24 @@ test('the todos: add, tick the archive in, and a plan still in files cannot chan
   await old.destroy();
 });
 
+test('“New” of the desktop adds a phase on the plan and a todo on the todos', async () => {
+  for (const [id, title, change] of [
+    ['plan.plan', 'New phase', { op: 'add_phase', text: 'More' }],
+    ['plan.todos', 'New todo', { op: 'add_todo', text: 'More' }],
+  ] as const) {
+    const fake = link({ 'get-project-plan': { ...data, plan: { phases: [], done: 0, total: 0, next: null } } });
+    const screen = await renderView(view(id), { projectId: 'w' }, fake);
+    const [command] = screen.hosts.stores.commands.offered.get().flat();
+    assert.equal(command?.id, 'new');
+    await screen.run(() => command.run());
+    assert.equal(screen.hosts.dialogs.asked.get()[0]?.title, title);
+    await screen.type('More');
+    await screen.press('return');
+    assert.deepEqual(changes(fake), [change]);
+    await screen.destroy();
+  }
+});
+
 test('an empty plan offers a first phase, and a failed read says so', async () => {
   const fake = link({ 'get-project-plan': { ...data, plan: { phases: [], done: 0, total: 0, next: null } } });
   const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake);

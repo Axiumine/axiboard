@@ -39,7 +39,6 @@ const PAGE_ERROR = 'an error of a web page of the window';
 const SCREEN = 'a server has no screen of the person to look at, to draw on or to move a mouse on';
 const CLAUDE_FOLDER = 'opens a dialog for a folder: the folder is typed, and added with add-claude-folder';
 const FOLDERS = 'opens a dialog for folders: folders are picked by walking list-folders';
-const WALKED = 'folders are picked by walking list-folders: the phone does not call this either';
 const HERE = 'the files are on this computer already: there is nothing to send from another device';
 const PROJECT_ICON = 'the window sends the picture it read: the interface gives a path to import-project-icon, and takes it off with remove-project-icon';
 const PLAN_FILES = 'opens a dialog for a folder: the interface writes plan-tracker.md and todos.md itself';
@@ -63,6 +62,7 @@ const BINARY = 'the window never asks it: get-knowledge-binary says which progra
 const PICK_BINARY = 'opens a file dialog: the path is typed and kept with set-knowledge-global';
 const INSTALLERS = 'the terminal reads and writes the file of the installers at a path of this computer: a phone sends its text';
 const KEYS_HELD = 'holds the keys of the window while one is recorded: a dialog of the terminal takes every key';
+const GITLAB_HOST = "a phone's way to set the GitLab of the authors' pictures: the terminal is the computer, and uses the window's confirm-git-graph-avatars-gitlab-host after the same question";
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'sidebar-window-close': SIDEBAR,
@@ -156,7 +156,6 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'choose-claude-folder': CLAUDE_FOLDER,
   'browse-folder': FOLDERS,
   'browse-folders': FOLDERS,
-  'get-projects-root': WALKED,
   'add-project-file-bytes': HERE,
   'upload-project-file-chunk': HERE,
   'set-project-icon': PROJECT_ICON,
@@ -190,4 +189,5 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'export-installers-text': INSTALLERS,
   'import-installers-text': INSTALLERS,
   'pause-shortcuts': KEYS_HELD,
+  'set-git-graph-avatars-gitlab-host': GITLAB_HOST,
 };

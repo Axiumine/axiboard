@@ -54,6 +54,8 @@ export interface Desktop {
   /** An IPC handler of the app, by its channel: 'handle' for ipcMain.handle, 'on' for ipcMain.on. */
   getHandler: (channel: string) => { kind: 'handle' | 'on'; fn: (event: object, ...args: unknown[]) => unknown } | null | undefined;
   forPhones: (channel: string, args: unknown[]) => unknown[];
+  /** What a preview address serves (src/main/preview-assets.ts): the window's protocol, asked with no window. */
+  previewAsset: (request: Request) => Promise<Response>;
 }
 
 declare const desktop: Desktop;

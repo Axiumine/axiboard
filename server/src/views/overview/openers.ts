@@ -106,7 +106,7 @@ async function openJob({ jobId, at }: ActionMap['open-job'], context: OpenContex
     at,
   );
   if (gone) throw new Error(gone);
-  go(context, VIEW_IDS.factory, { focusOn: { jobId } });
+  go(context, VIEW_IDS.factory, { focusOn: at ? { jobId, at } : { jobId } });
 }
 
 /** What a graph answers for a symbol it has not, and for a folder that has no graph any more. */

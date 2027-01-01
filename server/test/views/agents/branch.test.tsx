@@ -4,6 +4,7 @@
 // failed before, which runs only the command the user read and said yes to.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { pressKey } from '../../support/keys';
 import { answer, notice, titleOfDialog } from '../screen';
 import { at, wait } from '../support/pick';
 import { engine, open, project, store, type Computer } from './fixtures';
@@ -97,18 +98,40 @@ test('the proof runs the command that was read, whole, after a yes, and shows wh
   assert.ok(!frame.includes('[31m'));
 });
 
+test('an arrow sent with its Enter in one go runs nothing', async () => {
+  const { screen, link } = await view({ 'prepare-red-proof': plan });
+  await screen.press('t');
+  await read(screen);
+  await screen.run(() => {
+    pressKey(screen.setup.mockInput, 'left');
+    pressKey(screen.setup.mockInput, 'return');
+  });
+  assert.equal(link.callsOf('run-red-proof').length, 0);
+  assert.match(await screen.frame(), /\[› No ‹]/);
+  // Moved to and then back, by a second press of the same key.
+  await screen.press('left');
+  assert.match(await screen.frame(), /Run this command\? Enter allows it/);
+  await screen.press('left', 'return');
+  assert.equal(link.callsOf('run-red-proof').length, 0);
+});
+
 test('a command longer than the screen is read to its end before it can run', async () => {
   const files = Array.from({ length: 300 }, (_, at) => `test/some/long/folder/case-${at}.test.js`);
   const long = `npm test -- ${files.join(' ')}`;
   const { screen, link } = await view({ 'prepare-red-proof': { ...plan, commands: [long] }, 'run-red-proof': { outcome: 'cannot-check', reason: 'x', output: '' } });
   await screen.press('t');
   await read(screen);
+  assert.match(await screen.frame(), /There is more below: scroll to the end\./);
   assert.ok(!offers(screen, 'other command'));
   await screen.press('right', 'return');
   assert.match(notice(screen) ?? '', /Read to the end first/);
   assert.equal(link.callsOf('run-red-proof').length, 0);
   await screen.press('end');
   await read(screen);
+  // The first Enter only prepares it.
+  await screen.press('return');
+  assert.equal(link.callsOf('run-red-proof').length, 0);
+  assert.match(await screen.frame(), /Run this command\? Enter allows it/);
   await screen.press('return');
   assert.deepEqual(link.callsOf('run-red-proof'), [['s1', long, '/work/fernwood']]);
 });

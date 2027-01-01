@@ -8,6 +8,7 @@ import type { AppHosts } from './app-types';
 import { chatDraft, chatFiles } from './drafts';
 import { renameSession, type NavigationHost, type Place } from './navigation';
 import { layoutsIn } from './pane-layouts';
+import { rekeyPrompt } from './prompt-box';
 import { rekeyPages } from '../views/session-overview/memory';
 import { rekeyOutput } from '../views/terminal/last-output';
 import { fittingTabs, orderedTabs, useTabFacts } from '../views/projects/tabs';
@@ -88,6 +89,7 @@ export function useSessionRename({ navigation, preferences, drafts }: Pick<AppHo
     navigation.places.set((was) => renameSession(was, from, to));
     layoutsIn(preferences).rekey(from, to);
     rekeyShows(link, from, to);
+    rekeyPrompt(link, from, to);
     rekeyLaunch(preferences, from, to);
     rekeyPages(preferences, from, to);
     rekeyOutput(link, from, to);

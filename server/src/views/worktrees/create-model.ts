@@ -4,6 +4,7 @@
 import type { Branches, WorktreeEnvFiles, WorktreeSettings } from '@axiboard/shared/remote/dto-git';
 import { CREATE_MODES, createSpec, existingChoices, formRef, remoteLocalName, START_OPTIONS, startPointChoices, type CreateForm, type CreateMode, type RefChoice } from '@axiboard/shared/worktree-create';
 import type { Vcs } from '@axiboard/shared/vcs-id';
+import { wtCreateWords } from '@axiboard/shared/worktree-vcs';
 import type { Field, FormValues } from '../../ui/form-model';
 
 export interface Offered {
@@ -23,13 +24,14 @@ const offeredBranches = (list: RefChoice[]): RefChoice[] => (firstOpen(list) ? l
 const text = (values: FormValues, id: string, otherwise = ''): string => String(values[id] ?? otherwise);
 
 /** The fields of what the mode checks out. Mercurial has no remote branches. */
-function modeFields(mode: CreateMode, { branches }: Offered, values: FormValues): Field[] {
+function modeFields(mode: CreateMode, { branches, vcs }: Offered, values: FormValues): Field[] {
+  const words = wtCreateWords(vcs === 'hg');
   const start = (id: string, label: string, detached: boolean): Field => ({ kind: 'choice', id, label, value: text(values, id), choices: choices(startPointChoices(branches, detached)) });
-  if (mode === 'new') return [{ kind: 'text', id: 'branch', label: 'Branch name', value: '', placeholder: 'feature/my-change' }, start('startPoint', 'Start from', false)];
+  if (mode === 'new') return [{ kind: 'text', id: 'branch', label: words.name, value: '', placeholder: 'feature/my-change' }, start('startPoint', 'Start from', false)];
   if (mode === 'detached') return [start('detachAt', 'At', true)];
   if (mode === 'existing') {
     const list = offeredBranches(existingChoices(branches));
-    return [{ kind: 'choice', id: 'existing', label: 'Branch', value: firstOpen(list), choices: choices(list) }];
+    return [{ kind: 'choice', id: 'existing', label: words.pick, value: firstOpen(list), choices: choices(list) }];
   }
   const remotes = branches.remote.map((one) => ({ key: one.name, label: one.name }));
   const chosen = text(values, 'remoteBranch', firstOpen(remotes));
@@ -44,10 +46,10 @@ const modeOf = (values: FormValues): CreateMode => CREATE_MODES.find((mode) => m
 export function createFields(offered: Offered, values: FormValues, folder: string): Field[] {
   const { env, settings, vcs } = offered;
   const mode = modeOf(values);
-  const modes = CREATE_MODES.filter((item) => vcs !== 'hg' || item.key !== 'remote');
+  const modes = wtCreateWords(vcs === 'hg').modes;
   const post: Field[] = settings.postCreateCmd ? [{ kind: 'switch', id: 'runPost', label: `Then run ${settings.postCreateCmd}`, value: true, help: 'In the new worktree, before anything opens there.' }] : [];
   return [
-    { kind: 'choice', id: 'mode', label: 'Check out', value: 'new', choices: modes.map((item) => ({ id: item.key, title: item.label })) },
+    { kind: 'choice', id: 'mode', label: 'Check out', value: 'new', choices: modes.map(([id, title]) => ({ id, title })) },
     ...modeFields(mode, offered, values),
     { kind: 'text', id: 'path', label: 'Folder', value: folder, help: 'From the folder template in Worktree settings. Change it freely.' },
     { kind: 'switch', id: 'attach', label: 'Attach to the project', value: false, help: "Listed with the project's folders and added to new sessions." },

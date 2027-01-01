@@ -6,6 +6,7 @@
 //   const sessionId = await resumeSession(link, preferences, { sessionId });  // throws the engine's words
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { Link } from '../../link/link';
+import { dropDead } from '../../ui/dead-sessions';
 import { preference, type Preferences } from '../../ui/preferences';
 import { isRecord } from '../../ui/record';
 import { starting } from '../session-overview/holding';
@@ -68,6 +69,7 @@ async function goOn(link: Link, preferences: Preferences | undefined, { sessionI
     const started = await launch(link, again, FAILED);
     // The new one takes its place: the old id has nothing left to start.
     forgetStart(preferences, sessionId);
+    dropDead(link, sessionId);
     rememberStart(preferences, started, again);
     return started;
   }

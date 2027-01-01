@@ -25,6 +25,7 @@ const computer = (over: Computer = {}): Computer => ({
   'preview-agent-ask': preview,
   'prepare-agent-ask': ready,
   'check-agent-start': { ok: true, cli: 'claude', account: '', billing: 'subscription', problems: [], notes: [] },
+  'get-effective-settings': {},
   ...over,
 });
 
@@ -68,7 +69,9 @@ test('escape goes back to the form with nothing sent, and without read-only it s
   await screen.press('tab', 'tab');
   await screen.type('Why?');
   await screen.press('tab', 'tab', 'space', 'ctrl+s');
-  assert.match(await screen.frame(), /It may change files\./);
+  const words = (await screen.frame()).replaceAll(/\s+/g, ' ');
+  assert.match(words, /It may change files\. Permissions: Default\. A question of permission waits for you\./);
+  assert.deepEqual(link.callsOf('get-effective-settings').at(-1), ['/work/fernwood/api']);
   await screen.press('escape');
   assert.match(await screen.frame(), /Your question/);
   assert.equal(link.callsOf('launch-session').length, 0);

@@ -62,7 +62,8 @@ function Banner({ text }: Readonly<{ text: string }>): ReactNode {
   const theme = useTheme();
   const how = useKeysOf('terminal-panel');
   return (
-    <box position="absolute" top={0} left={0} height={1} zIndex={15} backgroundColor={theme.raised}>
+    // The whole row: what is not cleared of it would read as part of the line.
+    <box position="absolute" top={0} left={0} width="100%" height={1} zIndex={15} backgroundColor={theme.raised}>
       <text fg={theme.warning} wrapMode="none">{` ${text} · ${how} `}</text>
     </box>
   );

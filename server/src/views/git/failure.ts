@@ -3,6 +3,7 @@
 // What a view does with something that did not go through.
 import type { Dialogs } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
+import { plainText } from '../../ui/plain-text';
 
 /** Runs something and says why it did not work under `title`. Answers whether it did. */
 export async function attempt(dialogs: Dialogs, title: string, run: () => Promise<unknown>): Promise<boolean> {
@@ -10,7 +11,8 @@ export async function attempt(dialogs: Dialogs, title: string, run: () => Promis
     await run();
     return true;
   } catch (error) {
-    dialogs.notice(`${title}: ${messageOf(error)}`, 'error');
+    // What a server or a hook wrote may be in it.
+    dialogs.notice(plainText(`${title}: ${messageOf(error)}`), 'error');
     return false;
   }
 }

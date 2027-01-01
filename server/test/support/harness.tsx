@@ -4,7 +4,20 @@
 import { MouseButtons, type TestRendererSetup } from '@opentui/core/testing';
 import { testRender } from '@opentui/react/test-utils';
 import { act, type ReactNode } from 'react';
+import { yesClock } from '../../src/ui/prepared';
 import { pressKey } from './keys';
+
+// The time a yes goes by (ui/prepared.tsx): here it passes only when a test says so, so nothing waits for it.
+let time = 0;
+yesClock.now = () => time;
+
+/** Lets `ms` go by for the keys of a yes. */
+export const pass = (ms: number): void => {
+  time += ms;
+};
+
+/** How far apart a person presses two keys of `press`. */
+export const APART_MS = 1100;
 
 export interface ScreenOptions {
   readonly width?: number | undefined;
@@ -17,7 +30,7 @@ export interface Screen {
   readonly settle: () => Promise<void>;
   /** What is on screen, after settling. */
   readonly frame: () => Promise<string>;
-  /** One key after the other, by the names KeyBinding uses. */
+  /** One key after the other, by the names KeyBinding uses, as a person presses them: each by itself. */
   readonly press: (...keys: string[]) => Promise<void>;
   readonly type: (text: string) => Promise<void>;
   readonly paste: (text: string) => Promise<void>;
@@ -67,7 +80,10 @@ function actions(setup: TestRendererSetup): Screen {
     frame,
     run,
     press: async (...keys) => {
-      for (const key of keys) await run(() => pressKey(setup.mockInput, key));
+      for (const key of keys) {
+        pass(APART_MS);
+        await run(() => pressKey(setup.mockInput, key));
+      }
     },
     type: (text) => run(() => setup.mockInput.typeText(text)),
     paste: (text) => run(() => setup.mockInput.pasteBracketedText(text)),

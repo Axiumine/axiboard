@@ -1,16 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The message of a commit of what is staged in one repository. What is written is kept per repository while the
-// program runs; the computer can suggest a message.
-import { canCommitWith, clearCommitDraft, commitDraft, commitOutcome, expectedBranch, setCommitDraft } from '@axiboard/shared/git-commit';
+// program runs; the computer can suggest a message. While the commit runs, what its hooks print is shown, and esc stops
+// git and the hooks, as on the desktop.
+import { canCommitWith, clearCommitDraft, commitDoneText, commitDraft, commitErrorText, commitOutcome, expectedBranch, setCommitDraft } from '@axiboard/shared/git-commit';
 import type { Repository } from '@axiboard/shared/remote/dto-git';
 import { isStaged } from '@axiboard/shared/git-staging';
 import { useState, type ReactNode } from 'react';
 import { changesOf, repoName } from './changes-rows';
+import { CommitLines, useCommitOutput } from './commit-output';
+import type { KeyBinding } from '../../ui/contract';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
+import { plainText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
 import { TextField } from '../../ui/text-field';
 import { useTheme } from '../../ui/theme';
+
+const DETACHED = 'HEAD is detached: this commit will be on no branch. Create a branch afterwards to keep it.';
 
 export interface CommitPanelProps {
   readonly id: string;
@@ -38,6 +44,7 @@ function useCommit(props: CommitPanelProps) {
   const { id, repo, onDone } = props;
   const { link, dialogs } = useShell();
   const message = useMessage(props);
+  const output = useCommitOutput(repo.path);
   const [busy, setBusy] = useState<'Committing…' | 'Writing…' | null>(null);
   const run = async (doing: 'Committing…' | 'Writing…', call: () => Promise<void>): Promise<void> => {
     if (busy) return;
@@ -58,13 +65,27 @@ function useCommit(props: CommitPanelProps) {
   const commit = () =>
     run('Committing…', async () => {
       if (!canCommitWith(message.text)) return;
+      output.clear();
       const outcome = commitOutcome(await link.request('commit-project-git-staged', id, repo.path, message.text.trim(), expectedBranch(repo)));
-      if (!outcome.ok) throw new Error(outcome.error);
+      // Git and its hooks may colour what they print.
+      if (!outcome.ok) throw new Error(plainText(commitErrorText(outcome.error)));
       clearCommitDraft(id, repo.path);
-      dialogs.notice(outcome.hash ? `Committed ${outcome.hash.slice(0, 8)}` : 'Committed');
+      dialogs.notice(commitDoneText({ hash: outcome.hash, branch: repo.detached ? undefined : repo.branch }, message.text));
       onDone(true);
     });
-  return { message, busy, suggest, commit };
+  const cancel = (): void => void link.request('cancel-git-graph-action', id, repo.path, 'commitStaged').catch((error: unknown) => dialogs.notice(messageOf(error), 'error'));
+  return { message, busy, suggest, commit, cancel, lines: output.lines };
+}
+
+/** While git and its hooks run, esc stops them; else it leaves the panel. */
+function leaveKeys({ busy, cancel }: ReturnType<typeof useCommit>, leave: () => void): KeyBinding[] {
+  if (busy === 'Committing…') {
+    return [
+      { key: 'escape', label: 'stop the commit', run: cancel },
+      { key: 'x', run: cancel },
+    ];
+  }
+  return [{ key: 'escape', label: 'cancel', run: leave }];
 }
 
 export function CommitPanel(props: CommitPanelProps): ReactNode {
@@ -73,18 +94,21 @@ export function CommitPanel(props: CommitPanelProps): ReactNode {
   const { link } = useShell();
   const commit = useCommit(props);
   const staged = changesOf(repo).filter(isStaged).length;
-  useKeys(focused, [{ key: 'ctrl+s', label: 'commit', run: () => void commit.commit() }, ...(link.has('get-project-git-commit-message') ? [{ key: 'ctrl+g', label: 'write message', run: () => void commit.suggest() }] : []), { key: 'escape', label: 'cancel', run: () => onDone(false) }]);
+  const write = link.has('get-project-git-commit-message') ? [{ key: 'ctrl+g', label: 'write message', run: () => void commit.suggest() }] : [];
+  useKeys(focused, [{ key: 'ctrl+s', label: 'commit', run: () => void commit.commit() }, ...write, ...leaveKeys(commit, () => onDone(false))]);
   return (
     <box flexDirection="column" flexGrow={1} paddingLeft={1} paddingRight={1}>
       <text fg={theme.accent}>
         <b>Commit</b>
       </text>
       <text fg={theme.muted}>{`${staged} staged ${staged === 1 ? 'file' : 'files'} on ${repo.detached ? 'a detached HEAD' : (repo.branch ?? 'HEAD')} of ${repoName(repo)}`}</text>
+      {repo.detached ? <Message text={DETACHED} tone="warning" /> : null}
       <box flexDirection="row" flexShrink={0}>
         <TextField key={commit.message.version} value={commit.message.text} onChange={commit.message.write} focused={focused && !commit.busy} multiline placeholder="Message" />
       </box>
       {commit.busy ? <Message text={commit.busy} /> : null}
-      <text fg={theme.muted}>ctrl+s commits · ctrl+g writes a message · esc leaves</text>
+      <CommitLines lines={commit.lines} />
+      <text fg={theme.muted}>{commit.busy === 'Committing…' ? 'esc stops git and its hooks' : 'ctrl+s commits · ctrl+g writes a message · esc leaves'}</text>
     </box>
   );
 }

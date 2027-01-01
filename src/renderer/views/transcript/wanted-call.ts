@@ -1,30 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The call a conversation is opened at, from the Activity tab. Codex runs several commands in one call and gives each an id of its
-// own, which the messages do not have: then it is the call that was running at that time, the last one made before it.
+// The call a conversation is opened at, from the Activity tab, among the calls of its entries (shared/src/wanted-call.ts
+// says which one).
+import { calledAt } from '../../../../shared/src/wanted-call';
+import type { WantedCall } from '../../../../shared/src/wanted-call';
 import type { JsonlBlock, JsonlEntry } from './entries';
 
-export interface WantedCall {
-  id: string;
-  /** ISO time of the action. */
-  at: string;
-}
+export type { WantedCall };
 
-interface Call {
-  id: string;
-  at: string;
-}
-
-function callsOf(entry: JsonlEntry): Call[] {
+function callsOf(entry: JsonlEntry): WantedCall[] {
   const blocks: unknown = entry.message?.content || entry.content;
   if (!Array.isArray(blocks)) return [];
   return (blocks as JsonlBlock[]).flatMap(({ type, id }) => (type === 'tool_use' && id ? [{ id, at: entry.timestamp ?? '' }] : []));
 }
 
 /** The id of the call to mark; none when nothing was called before that time. */
-export function findCall(entries: readonly JsonlEntry[], { id, at }: WantedCall): string | undefined {
-  const calls = entries.flatMap(callsOf);
-  if (calls.some((call) => call.id === id)) return id;
-  const time = Date.parse(at);
-  return calls.findLast((call) => Date.parse(call.at) <= time)?.id;
+export function findCall(entries: readonly JsonlEntry[], wanted: WantedCall): string | undefined {
+  return calledAt(entries.flatMap(callsOf), wanted);
 }

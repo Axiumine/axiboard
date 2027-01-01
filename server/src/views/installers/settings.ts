@@ -5,7 +5,7 @@ import { INSTALL_SCOPES, INSTALL_TIMEOUTS, INSTALLER_CLIS, installerCliName } fr
 import type { DeviceInstallers, DeviceInstallerSettings } from '@axiboard/shared/remote/dto-installers';
 import type { Choice } from '../../ui/contract';
 
-export const SETTINGS_NOTE = 'The install prompt is changed only in the desktop app.';
+export const PROMPT_ID = 'prompt';
 export const RESTORE_ID = 'restore';
 export const IMPORT_ID = 'import';
 export const EXPORT_ID = 'export';
@@ -73,6 +73,9 @@ const SETTINGS: readonly Setting[] = [
 
 const settingOf = (id: string): Setting | undefined => SETTINGS.find((setting) => setting.id === id);
 
+/** The install prompt, and whose it is. */
+const promptRow = ({ settings }: DeviceInstallers): Choice => ({ id: PROMPT_ID, title: 'Install prompt', detail: settings.template ? 'Yours' : 'The default one' });
+
 /** The list's files: what comes from one, and the user's own entries to one. */
 function fileRows({ installers }: DeviceInstallers): Choice[] {
   const own = installers.filter(({ origin }) => origin === 'own').length;
@@ -82,11 +85,11 @@ function fileRows({ installers }: DeviceInstallers): Choice[] {
   ];
 }
 
-/** A row per setting, the list's files, and Restore defaults when an entry of the app's was changed. */
+/** A row per setting, the install prompt, the list's files, and Restore defaults when an entry of the app's was changed. */
 export function settingRows(data: DeviceInstallers): Choice[] {
   const rows = SETTINGS.map((setting) => ({ id: setting.id, title: setting.title, detail: setting.said(data.settings) }));
   const restore = data.changedDefaults ? [{ id: RESTORE_ID, title: 'Restore defaults' }] : [];
-  return [...rows, ...fileRows(data), ...restore];
+  return [...rows, promptRow(data), ...fileRows(data), ...restore];
 }
 
 /** What the pick dialog of a setting offers; null for a row that is no setting. */

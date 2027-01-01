@@ -36,7 +36,10 @@ async function show(t: TestContext, head = aHead(), said: readonly Said[] = []):
     review: (context) => went.push(['review', context.head.number]),
     commit: (commit) => went.push(['commit', commit.oid]),
     file: (file) => went.push(['file', file.path]),
+    all: (files) => went.push(['all', files.length]),
     log: (jobId, name) => went.push(['log', jobId, name]),
+    conflicts: (asked) => went.push(['conflicts', asked.number, asked.project]),
+    overlap: (found) => went.push(['overlap', found.items.length]),
   };
   const screen = await mount(t, <PullDetail repo={REF} number={5} focused links={links} />, h);
   return { screen, h, went };

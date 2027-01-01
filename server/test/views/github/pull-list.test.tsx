@@ -65,7 +65,8 @@ test('the filter asks for closed and merged pages, and m loads more', async (t) 
   assert.equal(h.link.callsOf('get-pull-requests-page').length, 1);
 
   await screen.press('m');
-  assert.equal(h.link.callsOf('get-pull-requests-page').length, 3);
+  // Only the next page is read.
+  assert.equal(h.link.callsOf('get-pull-requests-page').length, 2);
 
   // Left, and then with nothing chosen: the last choice stays.
   await screen.press('f', 'f');

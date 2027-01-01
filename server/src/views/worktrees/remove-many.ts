@@ -7,15 +7,17 @@ import { plural, worktreeLabel } from '@axiboard/shared/worktree-list';
 import { pickedNotes, pickedRows, removeMany, type PickedRow, type Ticks } from '@axiboard/shared/worktree-remove';
 import { confirmBulk } from './bulk';
 import { ask, type Ops } from './ops';
+import { isHg, vcsWords, type VcsWords } from './vcs-words';
 
 /** What the removal is allowed to do: a worktree with changes or a lock goes only when turned on so. */
 async function ticksFor(ops: Ops, title: string): Promise<Ticks | null> {
+  const { branches } = vcsWords(isHg(ops.id));
   // It starts on the choice that removes nothing.
   const choices = [
     { id: 'none', title: 'Keep them' },
-    { id: 'safe', title: 'Remove the clean, unlocked ones', detail: 'their branches stay' },
-    { id: 'branches', title: 'Remove them with their branches', detail: 'clean, unlocked ones' },
-    { id: 'all', title: 'Remove them all, discarding changes and locks', detail: 'their branches stay' },
+    { id: 'safe', title: 'Remove the clean, unlocked ones', detail: `their ${branches} stay` },
+    { id: 'branches', title: `Remove them with their ${branches}`, detail: 'clean, unlocked ones' },
+    { id: 'all', title: 'Remove them all, discarding changes and locks', detail: `their ${branches} stay` },
   ];
   const chosen = await ops.dialogs.pick({ title, choices });
   if (chosen === null || chosen === 'none') return null;
@@ -37,14 +39,15 @@ function namesOf(rows: readonly PickedRow[], running: Ticked['running']): string
   });
 }
 
-const branchNote = (ticks: Ticks): string => (ticks.deleteBranch ? 'Their branches are deleted too.' : 'Their branches stay.');
+const branchNote = (ticks: Ticks, { branches }: VcsWords): string => (ticks.deleteBranch ? `Their ${branches} are deleted too.` : `Their ${branches} stay.`);
 
-const forcedNotes = (ticks: Ticks): string[] => (ticks.force ? ['Uncommitted changes are lost: git cannot bring them back.'] : []);
+const forcedNotes = (ticks: Ticks, { tool }: VcsWords): string[] => (ticks.force ? [`Uncommitted changes are lost: ${tool} cannot bring them back.`] : []);
 
 async function agreed(ops: Ops, rows: readonly PickedRow[], from: Ticked): Promise<Ticks | null> {
   const ticks = await ticksFor(ops, `Remove ${plural(rows.length, 'worktree')}?`);
   if (!ticks) return null;
-  const notes = [branchNote(ticks), ...forcedNotes(ticks)];
+  const words = vcsWords(isHg(ops.id));
+  const notes = [branchNote(ticks, words), ...forcedNotes(ticks, words)];
   const sure = await confirmBulk(ops, 'worktree', { names: namesOf(rows, from.running), notes, preRemoveCmd: from.preRemoveCmd });
   return sure ? ticks : null;
 }

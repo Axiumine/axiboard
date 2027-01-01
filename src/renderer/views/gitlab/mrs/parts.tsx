@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The small pieces the Merge Requests view draws everywhere: the state of a merge request, the chips of its list row
 // (draft, pipeline, approvals, what blocks the merge) and the tools of its address.
+import { mrPipelineWords, type PipelineKind } from '../../../../../shared/src/gitlab-model';
 import type { ReactElement } from 'react';
 import { PICONS } from '../../../ui/icons';
 import { Icon, Svg } from '../../issues/parts';
@@ -26,28 +27,9 @@ export function StateBadge({ mr }: Readonly<{ mr: Pick<MrRow, 'state' | 'draft'>
   return <span className={`iss-state iss-state--${mark.tone === 'closed' ? 'draft' : mark.tone}`}>{mark.words}</span>;
 }
 
-export type Kind = 'ok' | 'fail' | 'wait' | 'none';
+export type Kind = PipelineKind;
 
-const PIPELINES = new Map<string, [kind: Kind, words: string]>([
-  ['success', ['ok', 'passed']],
-  ['failed', ['fail', 'failed']],
-  ['running', ['wait', 'running']],
-  ['pending', ['wait', 'pending']],
-  ['created', ['wait', 'pending']],
-  ['preparing', ['wait', 'pending']],
-  ['waiting_for_resource', ['wait', 'pending']],
-  ['scheduled', ['wait', 'scheduled']],
-  ['canceled', ['none', 'canceled']],
-  ['canceling', ['none', 'canceling']],
-  ['skipped', ['none', 'skipped']],
-  ['manual', ['wait', 'waiting for a manual job']],
-]);
-
-/** What a pipeline's status is: its kind (for the colour) and its words. */
-export function pipelineWords(status: string): { kind: Kind; words: string } {
-  const known = PIPELINES.get(status);
-  return known ? { kind: known[0], words: known[1] } : { kind: 'none', words: status.replace(/_/g, ' ') };
-}
+export { mrPipelineWords as pipelineWords } from '../../../../../shared/src/gitlab-model';
 
 const BADGE_OF: Record<Kind, string> = { ok: 'checks-ok', fail: 'checks-fail', wait: 'checks-wait', none: 'none' };
 const MERGE_BADGE: Record<Mergeability['tone'], string> = { ok: 'checks-ok', wait: 'checks-wait', blocked: 'conflict', none: 'none' };
@@ -59,7 +41,7 @@ const badge = (kind: string, text: string, title?: string): ReactElement => (
 );
 
 export const PipelineChip = ({ pipeline }: Readonly<{ pipeline: PipelineMark }>): ReactElement => {
-  const { kind, words } = pipelineWords(pipeline.status);
+  const { kind, words } = mrPipelineWords(pipeline.status);
   return badge(BADGE_OF[kind], `Pipeline ${words}`);
 };
 

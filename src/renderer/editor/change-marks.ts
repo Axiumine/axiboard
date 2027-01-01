@@ -12,6 +12,7 @@ import type { BlockInfo, ViewUpdate } from '@codemirror/view';
 import { Chunk } from '@codemirror/merge';
 import { effectsOf } from './effects';
 import { present } from '../../common/present';
+import { alignLines } from '../../../shared/src/line-align';
 
 type LineKind = 'added' | 'changed';
 
@@ -30,60 +31,10 @@ interface ChangeState {
 }
 
 const DIFF = { scanLimit: 500 };
-// Above this many (old lines × new lines) in one change, lines are paired in order.
-const MAX_ALIGN_CELLS = 40000;
 
 const setChangeBase = StateEffect.define<string | null>();
 
 // ── Which line is what: pure, so the tests can check it ─────────────
-
-/** How alike two different lines are, 0 to 1: the share of their common start and end. */
-function similarity(a: string, b: string): number {
-  const x = a.trim();
-  const y = b.trim();
-  const longest = Math.max(x.length, y.length);
-  if (!longest) return 1;
-  const shortest = Math.min(x.length, y.length);
-  let start = 0;
-  while (start < shortest && x[start] === y[start]) start++;
-  let end = 0;
-  while (end < shortest - start && x[x.length - 1 - end] === y[y.length - 1 - end]) end++;
-  return (start + end) / longest;
-}
-
-/**
- * The old lines of a change set against its new ones, in order: for each new
- * line the old line it comes from, or -1 for a new one. Equal lines are kept
- * together first, then the most alike.
- */
-function alignLines(before: string[], after: string[]): number[] {
-  const n = before.length;
-  const m = after.length;
-  const pairs = new Array<number>(m).fill(-1);
-  if (n * m > MAX_ALIGN_CELLS) {
-    for (let j = 0; j < Math.min(n, m); j++) pairs[j] = j;
-    return pairs;
-  }
-  const score = (i: number, j: number): number => (before[i] === after[j] ? 10 : 1 + similarity(present(before[i], 'an old line'), present(after[j], 'a new line')));
-  // The table of n + 1 rows of m + 1 cells, row after row.
-  const table = new Float64Array((n + 1) * (m + 1));
-  const cell = (i: number, j: number): number => i * (m + 1) + j;
-  const best = (i: number, j: number): number => present(table[cell(i, j)], 'a cell of the table');
-  for (let i = n - 1; i >= 0; i--) {
-    for (let j = m - 1; j >= 0; j--) {
-      table[cell(i, j)] = Math.max(best(i + 1, j), best(i, j + 1), score(i, j) + best(i + 1, j + 1));
-    }
-  }
-  let i = 0;
-  let j = 0;
-  while (i < n && j < m) {
-    if (best(i, j) === score(i, j) + best(i + 1, j + 1)) pairs[j++] = i++;
-    // On a tie the new line is the added one, so the old line pairs further down.
-    else if (best(i, j) === best(i, j + 1)) j++;
-    else i++;
-  }
-  return pairs;
-}
 
 /** The lines of `doc` a chunk covers on one side ([from, to), empty when from is to). */
 function chunkLines(doc: Text, from: number, to: number): { first: number; lines: string[] } {
@@ -293,4 +244,5 @@ function setEditorChangeBase(view: EditorView | null | undefined, text: string |
   if (current.text !== next) present(view, 'view').dispatch({ effects: setChangeBase.of(next) });
 }
 
-export { changeMarks, setEditorChangeBase, changeField, setChangeBase, alignLines, markerFor, chunkLines };
+export { changeMarks, setEditorChangeBase, changeField, setChangeBase, markerFor, chunkLines };
+export { alignLines } from '../../../shared/src/line-align';

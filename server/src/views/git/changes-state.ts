@@ -6,7 +6,7 @@ import { useState } from 'react';
 import type { ChangeRow } from './changes-rows';
 
 /** What the right side shows of the file under the cursor, or instead of it. */
-export type Panel = { readonly kind: 'diff' } | { readonly kind: 'lines' } | { readonly kind: 'commit'; readonly folder: string } | { readonly kind: 'edit'; readonly row: ChangeRow };
+export type Panel = { readonly kind: 'diff' } | { readonly kind: 'lines' } | { readonly kind: 'commit'; readonly folder: string } | { readonly kind: 'edit'; readonly row: ChangeRow; readonly line?: number | undefined };
 
 export interface ChangesState {
   readonly tree: boolean;
@@ -40,7 +40,7 @@ export function useChangesState(): ChangesStore {
 }
 
 /** The file under the cursor and the side of it a diff shows: none for a conflict, which shows as git shows it. */
-export function fileUnder(row: ChangeRow | undefined): { folder: string; change: Change; side: 'staged' | 'unstaged' | null } | null {
+export function fileUnder(row: ChangeRow | undefined): { folder: string; change: Change; side: 'staged' | 'unstaged' | null; row: ChangeRow } | null {
   if (row?.kind !== 'file') return null;
-  return { folder: row.repo.path, change: row.change, side: row.section.side };
+  return { folder: row.repo.path, change: row.change, side: row.section.side, row };
 }

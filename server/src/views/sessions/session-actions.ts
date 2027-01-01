@@ -5,8 +5,10 @@ import type { RemoteMethod, Params } from '@axiboard/shared/remote/contract';
 import { busyNote, listLines, runningWorkLines, type RunningWork } from '@axiboard/shared/project-questions';
 import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle, cleanDisplayName } from '@axiboard/shared/session-rows';
+import { projectOf } from '@axiboard/shared/session-places';
 import type { Choice, Dialogs, Navigation } from '../../ui/contract';
 import { act } from '../../ui/act';
+import { changeDead, dropDead, isDead } from '../../ui/dead-sessions';
 import type { Preferences } from '../../ui/preferences';
 import type { Link } from '../../link/link';
 import { attempt } from '../attempt';
@@ -74,7 +76,12 @@ export async function rename(deps: Deps, session: Session): Promise<void> {
   const name = (await deps.dialogs.prompt({ title: 'Rename session', initial: title }))?.trim();
   if (!name || name === title) return;
   // Typing the session's own title back clears the custom name, as on the desktop.
-  await change(deps, 'rename-session', session.sessionId, name === cleanDisplayName(session.aiTitle || session.summary) ? null : name);
+  const custom = name === cleanDisplayName(session.aiTitle || session.summary) ? null : name;
+  if (await change(deps, 'rename-session', session.sessionId, custom)) changeDead(deps.link, session.sessionId, { name: custom });
+}
+
+export async function pin(deps: Deps, session: Session): Promise<void> {
+  if (await change(deps, 'toggle-star', session.sessionId)) changeDead(deps.link, session.sessionId, { starred: session.starred ? 0 : 1 });
 }
 
 export async function stop(deps: Deps, session: Session): Promise<void> {
@@ -87,14 +94,17 @@ export async function archive(deps: Deps, session: Session, running: boolean): P
   const stops = !session.archived && running;
   if (stops && !(await change(deps, 'stop-session', session.sessionId))) return;
   const done = await change(deps, 'archive-session', session.sessionId, session.archived ? 0 : 1);
+  if (done) dropDead(deps.link, session.sessionId);
   if (stops && done) deps.dialogs.notice(`Stopped and archived: ${sessionTitle(session)}`);
 }
 
 /** The places a session can be filed in: the open projects and their tracks, and none. */
 function placeChoices(session: Session, projects: readonly Project[]): Choice[] {
   const open = projects.filter((project) => project.status !== 'done');
+  // The one it is listed in: one that only its folder puts there is in it too, as the desktop marks it.
+  const at = projectOf(session, projects)?.id;
   const choices = open.flatMap((project): Choice[] => [
-    { id: `${project.id}|`, title: project.name, ...(session.projectId === project.id && !session.trackId ? { detail: 'current' } : {}) },
+    { id: `${project.id}|`, title: project.name, ...(at === project.id && !session.trackId ? { detail: 'current' } : {}) },
     ...project.tracks.filter((track) => track.status !== 'done').map((track) => ({ id: `${project.id}|${track.id}`, title: `${project.name} › ${track.name}`, ...(session.trackId === track.id ? { detail: 'current' } : {}) })),
   ]);
   return session.projectId ? [...choices, { id: '|', title: 'Remove from its project', detail: 'stays in the Sessions list' }] : choices;
@@ -109,7 +119,8 @@ export async function move(deps: Deps, session: Session, projects: readonly Proj
   const picked = await deps.dialogs.pick({ title: 'Move to', choices });
   if (picked === null) return;
   const [projectId, trackId] = picked.split('|');
-  await change(deps, 'set-session-assignment', session.sessionId, projectId || null, trackId || null);
+  const filed = { projectId: projectId || null, trackId: trackId || null };
+  if (await change(deps, 'set-session-assignment', session.sessionId, filed.projectId, filed.trackId)) changeDead(deps.link, session.sessionId, filed);
 }
 
 export async function linkPull(deps: Deps, session: Session): Promise<void> {
@@ -117,9 +128,12 @@ export async function linkPull(deps: Deps, session: Session): Promise<void> {
   if (url) await change(deps, 'link-pull-request', session.sessionId, url);
 }
 
-/** The page the way a session opens from a list: its terminal, or its chat once it ended; a plain terminal is started. */
+/**
+ * The page the way a session opens from a list: its terminal, or its chat once it ended; a plain terminal is started. One
+ * that died before it saved a message has no chat: its terminal shows what it wrote.
+ */
 export function openSession(deps: Deps, session: Session, running: (sessionId: string) => boolean): void {
-  if (running(session.sessionId)) deps.navigation.open('terminal.live', { sessionId: session.sessionId });
+  if (running(session.sessionId) || isDead(deps.link, session.sessionId)) deps.navigation.open('terminal.live', { sessionId: session.sessionId });
   else if (session.type === 'terminal') void resume(deps, session);
   else deps.navigation.open('sessions.chat', { sessionId: session.sessionId });
 }
@@ -154,6 +168,7 @@ export async function archiveEach(deps: Deps, sessions: readonly Session[], runn
     for (const { sessionId } of sessions.filter((one) => !one.archived && one.type !== 'terminal')) {
       if (running(sessionId)) await act(deps.link, 'stop-session', sessionId);
       await act(deps.link, 'archive-session', sessionId, 1);
+      dropDead(deps.link, sessionId);
     }
   });
   deps.reload();

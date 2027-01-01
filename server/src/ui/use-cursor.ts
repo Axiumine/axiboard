@@ -12,6 +12,8 @@ export interface CursorOptions<T> {
   readonly keyOf: (item: T) => string;
   /** What the filter reads of an item. */
   readonly textOf: (item: T) => string;
+  /** What a filter being written leaves, where it is not the matching items alone, as the side bar's tree. */
+  readonly narrow?: ((query: string) => readonly T[]) | undefined;
   readonly focused: boolean;
   /** The selected key, for a view that decides it itself; without it the list does. */
   readonly selected?: string | null | undefined;
@@ -119,22 +121,23 @@ function useFilterClaims({ focused, filtering, filter }: { focused: boolean; fil
 }
 
 /** The filter over the items: what it leaves, its text, and whether it is being written. */
-function useFilter<T>(items: readonly T[], textOf: (item: T) => string) {
+function useFilter<T>({ items, textOf, narrow }: Pick<CursorOptions<T>, 'items' | 'textOf' | 'narrow'>) {
   const [filter, setFilter] = useState('');
   const [filtering, setFiltering] = useState(false);
   const toFilter = (on: boolean): void => {
     setFiltering(on);
     if (!on) setFilter('');
   };
-  return { shown: filterItems(items, filter, textOf), filter, setFilter, filtering, toFilter };
+  const shown = narrow && filter.trim() ? narrow(filter) : filterItems(items, filter, textOf);
+  return { shown, filter, setFilter, filtering, toFilter };
 }
 
 export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
-  const { items, keyOf, textOf, focused, onSelect, onOpen, filterable, skips = nothing } = options;
+  const { keyOf, focused, onSelect, onOpen, filterable, skips = nothing } = options;
   const held = useRef<Held>({ index: 0, key: null });
   // A move is kept in the ref above: the state only draws the list again.
   const [, setMoved] = useState<Held>(held.current);
-  const { shown, filter, setFilter, filtering, toFilter } = useFilter(items, textOf);
+  const { shown, filter, setFilter, filtering, toFilter } = useFilter(options);
   const [height, setHeight] = useState(100);
   held.current = findCursor(shown, keyOf, { selected: options.selected, held: held.current, skips });
   const { index } = held.current;

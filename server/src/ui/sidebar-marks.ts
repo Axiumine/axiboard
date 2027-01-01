@@ -60,6 +60,8 @@ export interface SidebarView {
   readonly tasks: ReadonlyMap<string, number>;
   /** "Message Count in Sidebar". */
   readonly messages: boolean;
+  /** Nothing folded away or held back: what the filter looks in. */
+  readonly all?: boolean;
 }
 
 export const PLAIN_VIEW: SidebarView = {

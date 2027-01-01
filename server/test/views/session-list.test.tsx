@@ -282,7 +282,7 @@ test('the search filters as it is written, and its results can be left out and s
   const screen = await renderView(view('sessions.list'), {}, link, { width: 140, height: 30 });
   await screen.press('f');
   await screen.type('Alp');
-  assert.match(await screen.frame(), /with "Alp" in their messages/);
+  assert.match(await screen.frame(), /with "Alp" in their titles or messages/);
   assert.doesNotMatch(await screen.frame(), /Beta/);
   await pause(screen);
   assert.deepEqual(link.callsOf('search').at(-1), ['session', 'Alp', false]);

@@ -102,6 +102,16 @@ test('moving files a session in a project or a track, or takes it out', async ()
   await move(filed, { ...session, trackId: 't1', projectId: 'p1' }, projects);
 });
 
+test('a session that only its folder puts in a project is marked as in it', async () => {
+  const deps = fakeDeps({}, [null]);
+  await move(deps, { ...session, projectId: null, projectPath: '/r/p1/sub' }, projects);
+  const choices = deps.dialogs.asked[0]?.asked['choices'];
+  assert.deepEqual(
+    (isList(choices) ? choices : []).map((choice) => fieldsOf(choice)['detail'] ?? ''),
+    ['current', ''],
+  );
+});
+
 test('linking a pull request sends its address', async () => {
   const deps = fakeDeps({ 'link-pull-request': { ok: true } }, [' https://github.com/o/r/pull/1 ', '']);
   await linkPull(deps, session);

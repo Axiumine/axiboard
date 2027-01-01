@@ -9,6 +9,7 @@ import { DraftsContext } from './drafts';
 import { ShellContext, TypingContext, UnsavedContext, type Shell, type Typing } from './hooks';
 import type { KeyStore } from './key-store';
 import { PreferencesContext } from './preferences';
+import { HearsTyping } from './prepared';
 import type { ShellStores } from './shell-stores';
 import { ThemeContext, type Theme } from './theme';
 import type { Unsaved } from './unsaved';
@@ -40,7 +41,9 @@ export function ShellProvider({ link, dialogs, navigation, keys, keysFree, theme
             <DraftsContext.Provider value={drafts}>
               <CommandsContext.Provider value={commands}>
                 <WaitingContext.Provider value={waiting}>
-                  <ShellContext.Provider value={shell}>{children}</ShellContext.Provider>
+                  <ShellContext.Provider value={shell}>
+                    <HearsTyping>{children}</HearsTyping>
+                  </ShellContext.Provider>
                 </WaitingContext.Provider>
               </CommandsContext.Provider>
             </DraftsContext.Provider>

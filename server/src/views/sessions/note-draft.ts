@@ -28,9 +28,9 @@ const versionOf = (version: unknown): string | undefined => (typeof version === 
 const readAt = (file: ProjectFile): Draft => ({ base: file.content ?? '', version: file.version, text: file.content ?? '', clash: false });
 
 /** A change made elsewhere meanwhile: which of the two stays is the user's to say. The first choice drops neither. */
-function askWhich(dialogs: Dialogs): Promise<string | null> {
+export function askWhich(dialogs: Dialogs, what: 'note' | 'brief'): Promise<string | null> {
   return dialogs.pick({
-    title: 'The note changed on the computer',
+    title: `The ${what} changed on the computer`,
     choices: [
       { id: 'stay', title: 'Keep editing' },
       { id: 'theirs', title: 'Take the computer’s', detail: 'Drops what you typed here' },
@@ -73,7 +73,7 @@ async function write(holder: Holder, asked: boolean, version = holder.get().vers
   if (answer['code'] !== 'CHANGED') throw new Error(String(answer['error']));
   put({ clash: true });
   if (!asked) return false;
-  const picked = await askWhich(dialogs);
+  const picked = await askWhich(dialogs, 'note');
   if (picked === 'mine') return write(holder, asked, versionOf(answer['version']));
   if (picked === 'theirs') put(readAt(await read(link, root)));
   return false;

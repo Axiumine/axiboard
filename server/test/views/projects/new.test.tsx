@@ -21,7 +21,12 @@ const NEW = [viewIn(VIEWS, 'projects.new')];
 
 const answers: Answers = {
   'get-projects-root': '/srv/Axiboard',
-  'list-templates': { templates: [{ kind: 'web', name: 'Web', description: 'A site' }] },
+  'list-templates': {
+    templates: [
+      { kind: 'web', name: 'Web', description: 'A site' },
+      { kind: 'bare', name: 'Bare' },
+    ],
+  },
   'list-folders': (path?: string) => ({ path: path ?? '/code', parent: null, folders: [] }),
   'get-folder-git-status': (path: string) => (path === '/code/plain' ? { git: false } : { git: true, branch: 'main' }),
   'list-folder-env-files': { files: ['.env', '.env.local'], defaults: ['.env'] },
@@ -94,6 +99,11 @@ test('a worktree copies the env files ticked, and the preview shows what Create 
   await screen.answer('same');
   await screen.answer(' feat ');
   assert.match(await screen.frame(), /Worktrees use feat/);
+  await openRow(screen, 'Worktree branch');
+  await screen.answer(null);
+  // Asked again once each names its own.
+  await openRow(screen, 'Worktree branch');
+  await screen.answer('own');
   await openRow(screen, 'Worktree branch');
   await screen.answer(null);
   await screen.destroy();
@@ -219,6 +229,12 @@ test('what Create says of a form whose folders are still asked about', () => {
   assert.equal(previewLines(answered, '/srv/Axiboard').includes('Also works in place'), false);
   assert.deepEqual(createSpec({ ...EMPTY, name: ' Y ' }), { name: 'Y' });
   const used = changeFolder(asked, '/code', () => ({ git: { git: true, branch: 'main' }, mode: 'in-place' }));
+  // One folder of two takes the change.
+  const two = changeFolder(addFolder(asked, '/other'), '/code', () => ({ mode: 'in-place' }));
+  assert.deepEqual(
+    two.folders.map((one) => one.mode),
+    ['in-place', null],
+  );
   assert.equal(folderLine(used.folders[0] ?? folder, undefined), 'in place · on main · code');
 });
 

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A project's note: note.md in its folder, made on first use, saved as it is written (note-draft.ts); and its brief.
+// A project's note: note.md in its folder, made on first use, saved as it is written (note-draft.ts); and its brief. A
+// save carries the version read, so a change made elsewhere meanwhile is not written over.
 import type { ProjectFile } from '@axiboard/shared/remote/dto-files';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { ViewProps } from '../../ui/contract';
+import { fieldsOf } from '../../../../src/common/unknown-values';
+import type { Dialogs, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, TextField } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
@@ -11,7 +13,7 @@ import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
 import { attempt } from '../attempt';
 import { projectOf } from '../../ui/target';
-import { NOTE_FILE, useNoteDraft } from './note-draft';
+import { askWhich, NOTE_FILE, useNoteDraft } from './note-draft';
 
 async function readNote(link: Link, projectId: string, root: string): Promise<ProjectFile> {
   const first = await link.request('read-project-file', root, NOTE_FILE);
@@ -78,14 +80,28 @@ function useDraft(file: ProjectFile, what: string) {
   return { text, setText };
 }
 
+/**
+ * Writes the brief, as the window saves it (a phone's save carries no version), over the version that was read. Says
+ * whether the view must read it again.
+ */
+async function saveBrief(shell: { link: Link; dialogs: Dialogs }, projectId: string, text: string, version: string | undefined): Promise<boolean> {
+  const answer = fieldsOf(await shell.link.computer('save-project-brief', projectId, text, version ? { file: BRIEF_FILE, version } : {}));
+  if (answer['ok']) {
+    shell.dialogs.notice('Saved');
+    return true;
+  }
+  if (answer['code'] !== 'CHANGED') throw new Error(String(answer['error']));
+  const picked = await askWhich(shell.dialogs, 'brief');
+  if (picked === 'mine') return saveBrief(shell, projectId, text, String(answer['version']));
+  return picked === 'theirs';
+}
+
 function BriefForm({ projectId, file, focused, reload }: Readonly<{ projectId: string; file: ProjectFile; focused: boolean; reload: () => void }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
   const { text, setText } = useDraft(file, 'the brief');
   const save = (): Promise<boolean> =>
     attempt(dialogs, async () => {
-      await act(link, 'save-project-brief', projectId, text);
-      dialogs.notice('Saved');
-      reload();
+      if (await saveBrief({ link, dialogs }, projectId, text, file.version)) reload();
     });
   return <Form fields={[{ kind: 'text', id: 'brief', label: 'Brief (CLAUDE.md and AGENTS.md)', value: file.content ?? '', multiline: true }]} focused={focused} onChange={(values) => setText(String(values['brief']))} onSubmit={() => void save()} onCancel={() => navigation.close()} />;
 }

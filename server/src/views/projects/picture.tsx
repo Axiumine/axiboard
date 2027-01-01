@@ -17,7 +17,7 @@ export function useDrawsPictures(): boolean {
 
 /** The bytes of its picture (a PNG); null while it is read, and for a project with none. */
 function useProjectIcon({ id, icon }: Pictured): Uint8Array | null {
-  const loaded = useLoaded(`project-icon:${id}:${icon ?? ''}`, async (link) => (icon && link.has('get-project-icon') ? (await link.request('get-project-icon', id)).dataUrl : null));
+  const loaded = useLoaded(`project-icon:${id}:${String(icon)}`, async (link) => (icon && link.has('get-project-icon') ? (await link.request('get-project-icon', id)).dataUrl : null));
   const url = loaded.data;
   return useMemo(() => (url ? new Uint8Array(Buffer.from(url.slice(url.indexOf(',') + 1), 'base64')) : null), [url]);
 }

@@ -6,6 +6,7 @@ import { unreadText } from '@axiboard/shared/notifications-model';
 import { compareByRank } from '@axiboard/shared/pinned-order';
 import { truncateRenderItems } from '@axiboard/shared/session-cards-order';
 import { launchIndex } from '@axiboard/shared/session-launches';
+import { projectOf } from '@axiboard/shared/session-places';
 import { cliLabel, rowState, sessionTitle, shortProjectPath, type RowState, type Session } from '@axiboard/shared/session-rows';
 import { quietShort } from '@axiboard/shared/session-quiet-text';
 import type { Project } from '@axiboard/shared/remote/dto';
@@ -33,6 +34,8 @@ export interface SidebarRow extends RowMarks {
   readonly heading?: boolean | undefined;
   /** The second line of the row over it: a heading too, but a click on it leads where that one does. */
   readonly below?: boolean | undefined;
+  /** Said after the title of a second line, only where both fit. */
+  readonly more?: string | undefined;
   /** What the '/' filter reads in place of the row's own words: the two lines of a row have the same, and stay together. */
   readonly search?: string | undefined;
   /** What left and right fold: a project's id, 'others', a folder's key. */
@@ -111,7 +114,9 @@ function sessionRow(session: Session, head: Head, facts: Facts): SidebarRow {
   const { data, view, project } = facts;
   const id = session.sessionId;
   const state = STATE_MARKS[stateOfSession(session, data)];
-  const messages = view.messages && session.messageCount ? `${session.messageCount} msgs` : undefined;
+  const count = view.messages ? (session.messageCount ?? 0) : 0;
+  const counted = count === 1 ? '1 msg' : `${count} msgs`;
+  const messages = count ? counted : undefined;
   return {
     key: `session:${id}`,
     title: sessionTitle(session),
@@ -144,6 +149,7 @@ const byPinRank = compareByRank(
  */
 function cut(sessions: readonly Session[], { data, kept, view }: Facts): { shown: Session[]; older: Session[] } {
   const now = Date.now();
+  if (view.all) return { shown: newestFirst(sessions, now), older: [] };
   const items = newestFirst(sessions, now).map((session) => ({ sortTime: modifiedOf(session, now), pinned: false, running: stateOfSession(session, data) !== 'idle', element: { id: session.sessionId }, session }));
   const since = now - view.limits.maxAgeDays * DAY_MS;
   const recent = items.some((item) => item.running || item.sortTime >= since);
@@ -216,7 +222,7 @@ const foldMark = (folded: boolean): string => (folded ? '▹' : '▸');
 
 function projectRows(project: Project, sessions: readonly Session[], facts: Facts): SidebarRow[] {
   const { waiting, text } = countsOf(sessions, facts.data, { schedules: project.schedules.filter((schedule) => schedule.enabled).length, tasks: facts.view.tasks.get(project.id) });
-  const folded = facts.view.folded.has(project.id);
+  const folded = !facts.view.all && facts.view.folded.has(project.id);
   const target = { projectId: project.id, folder: project.root };
   const picture = project.icon ? { picture: { id: project.id, icon: project.icon } } : {};
   const head: SidebarRow = { key: `project:${project.id}`, title: project.name, detail: text, mark: foldMark(folded), tone: waiting ? 'warning' : 'accent', indent: 0, fold: project.id, folded, target, ...picture };
@@ -225,6 +231,7 @@ function projectRows(project: Project, sessions: readonly Session[], facts: Fact
 
 /** A folder is folded when the user folded it, or, until opened, when nothing runs in it and it was not used lately. */
 function isFolderFolded(key: string, sessions: readonly Session[], { data, view }: Facts): boolean {
+  if (view.all) return false;
   if (view.folded.has(key)) return true;
   if (view.folded.has(`+${key}`)) return false;
   const since = Date.now() - view.limits.maxAgeDays * DAY_MS;
@@ -244,7 +251,7 @@ function folderRows(path: string, sessions: readonly Session[], facts: Facts): S
 /** "Other sessions": their folders, the latest used first, and those set aside after them all. */
 function otherRows(sessions: readonly Session[], facts: Facts): SidebarRow[] {
   if (!sessions.length) return [];
-  const folded = facts.view.folded.has('others');
+  const folded = !facts.view.all && facts.view.folded.has('others');
   const head: SidebarRow = { key: 'others', title: 'Other sessions', mark: foldMark(folded), tone: 'muted', indent: 0, fold: 'others', folded, enter: 'fold', target: {} };
   if (folded) return [head];
   const newest = newestFirst(sessions);
@@ -284,15 +291,33 @@ function headRows(data: LiveSessions, { view, block }: { view: SidebarView; bloc
 /** `block` is "Needs you", on top of all; while it is not known, the questions of Axiboard have a row of their own. */
 export function sidebarRows(data: LiveSessions, kept: Kept = new Set(), block: readonly SidebarRow[] = [], view: SidebarView = PLAIN_VIEW): SidebarRow[] {
   const sessions = sessionsOf(data);
-  const known = new Set(data.projects.map((project) => project.id));
+  // As the engine files them: where the user put them, else the project whose folder holds them.
+  const owners = new Map(sessions.map((session) => [session, projectOf(session, data.projects)?.id]));
   const rows = headRows(data, { view, block });
   const facts = { data, kept, view, launches: launchIndex(data.folders) };
   for (const project of listedProjects(data.projects)) {
-    const own = sessions.filter((session) => session.projectId === project.id);
+    const own = sessions.filter((session) => owners.get(session) === project.id);
     rows.push(...projectRows(project, own, { ...facts, project }));
   }
-  const others = sessions.filter((session) => !session.projectId || !known.has(session.projectId));
+  const others = sessions.filter((session) => !owners.get(session));
   return [...rows, ...otherRows(others, { ...facts, project: undefined })];
+}
+
+/** What the filter leaves: the rows that match, each under its own heads, which the cursor passes over. */
+export function foundRows(rows: readonly SidebarRow[], matches: ReadonlySet<SidebarRow>): SidebarRow[] {
+  const above: { row: SidebarRow; depth: number }[] = [];
+  const found = new Map<string, SidebarRow>();
+  for (const row of rows) {
+    // "Later (n)" heads those after it in place of the group before it, whatever its indent.
+    const depth = row.key.startsWith('later:') ? 1 : row.indent;
+    while ((above.at(-1)?.depth ?? -1) >= depth) above.pop();
+    if (matches.has(row)) {
+      for (const { row: head } of above) if (!found.has(head.key)) found.set(head.key, { ...head, heading: true });
+      found.set(row.key, row);
+    }
+    above.push({ row, depth });
+  }
+  return [...found.values()];
 }
 
 /** The row of the place on screen. */

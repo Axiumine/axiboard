@@ -60,10 +60,12 @@ test('a session under the cursor stays listed though it is old', () => {
 });
 
 test('the rows: Axiboard, the questions, the projects with their sessions, then the others by folder', () => {
-  const rows = sidebarRows(data([project('p')], [session('in', { projectId: 'p', runtime: 'codex' }), session('lost', { projectId: 'gone' }), session('free')], { confirmations: [{ id: 'c', sessionId: 'in', from: 'x', tool: 't', title: 'q', details: [], askedAt: 0, expiresAt: 0 }] }));
-  assert.deepEqual(keysOf(rows), ['app', 'confirmations', 'project:p', 'head:project:p:today', 'session:in', 'others', 'folder:/work/p', 'session:lost', 'session:free']);
+  const rows = sidebarRows(
+    data([project('p')], [session('in', { projectId: 'p', runtime: 'codex' }), session('lost', { projectId: 'gone', projectPath: '/work/out' }), session('free', { projectPath: '/work/out' })], { confirmations: [{ id: 'c', sessionId: 'in', from: 'x', tool: 't', title: 'q', details: [], askedAt: 0, expiresAt: 0 }] }),
+  );
+  assert.deepEqual(keysOf(rows), ['app', 'confirmations', 'project:p', 'head:project:p:today', 'session:in', 'others', 'folder:/work/out', 'session:lost', 'session:free']);
   assert.equal(rows[2]?.detail, undefined);
-  assert.deepEqual(rows[7]?.target, { sessionId: 'lost', folder: '/work/p' });
+  assert.deepEqual(rows[7]?.target, { sessionId: 'lost', folder: '/work/out' });
   assert.deepEqual(keysOf(sidebarRows(data([], []))), ['app']);
   assert.deepEqual([rowOfTarget({ sessionId: 's', projectId: 'p' }), rowOfTarget({ projectId: 'p' }), rowOfTarget({})], ['session:s', 'project:p', 'app']);
 });
@@ -82,10 +84,12 @@ test('a target opens on the view used last for its kind, else on the first of it
 });
 
 test('a target that names a project or a session alone is completed with its folder and its project', () => {
-  const known = data([project('p')], [session('in', { projectId: 'p', projectPath: '/work/p/sub' }), session('free')]);
+  const known = data([project('p')], [session('in', { projectId: 'p', projectPath: '/work/p/sub' }), session('free', { projectPath: '/work/out' }), session('held')]);
   assert.deepEqual(completeTarget({ projectId: 'p' }, known), { projectId: 'p', folder: '/work/p' });
   assert.deepEqual(completeTarget({ sessionId: 'in' }, known), { sessionId: 'in', projectId: 'p', folder: '/work/p/sub' });
-  assert.deepEqual(completeTarget({ sessionId: 'free' }, known), { sessionId: 'free', folder: '/work/p' });
+  assert.deepEqual(completeTarget({ sessionId: 'free' }, known), { sessionId: 'free', folder: '/work/out' });
+  // One of the project's folder is of the project, as the engine files it.
+  assert.deepEqual(completeTarget({ sessionId: 'held' }, known), { sessionId: 'held', projectId: 'p', folder: '/work/p' });
   assert.deepEqual(completeTarget({ sessionId: 'not-read-yet', projectId: 'p' }, known), { sessionId: 'not-read-yet', projectId: 'p' });
   assert.deepEqual(completeTarget({ projectId: 'p', folder: '/other', focusOn: { a: 'b' } }, known), { projectId: 'p', folder: '/other', focusOn: { a: 'b' } });
   assert.deepEqual(completeTarget({}, known), {});
@@ -96,7 +100,7 @@ test('the palette offers what fits where it is, and finds by name', () => {
   const commands = commandsOf({
     views: VIEWS,
     target: { sessionId: 's', focusOn: { a: 'b' } },
-    data: data([project('p')], [session('free'), session('in', { projectId: 'p' })]),
+    data: data([project('p')], [session('free', { projectPath: '/work/out' }), session('in', { projectId: 'p' })]),
     open: (viewId, target) => opened.push([viewId, target]),
     actions: [{ id: 'shell:x', label: 'Act', group: 'Shell', run: () => opened.push('act') }],
   });
@@ -105,7 +109,7 @@ test('the palette offers what fits where it is, and finds by name', () => {
     ['view:s.one', 'view:s.two', 'view:a.one', 'shell:x', 'project:p', 'session:free', 'session:in'],
   );
   for (const command of commands) command.run();
-  assert.deepEqual(opened, [['s.one', { sessionId: 's' }], ['s.two', { sessionId: 's' }], ['a.one', {}], 'act', [undefined, { projectId: 'p', folder: '/work/p' }], [undefined, { sessionId: 'free', folder: '/work/p' }], [undefined, { sessionId: 'in', folder: '/work/p', projectId: 'p' }]]);
+  assert.deepEqual(opened, [['s.one', { sessionId: 's' }], ['s.two', { sessionId: 's' }], ['a.one', {}], 'act', [undefined, { projectId: 'p', folder: '/work/p' }], [undefined, { sessionId: 'free', folder: '/work/out' }], [undefined, { sessionId: 'in', folder: '/work/p', projectId: 'p' }]]);
   assert.equal(commands.at(-1)?.group, 'Go to session · p');
   assert.equal(commands.at(-2)?.group, 'Go to session · no project');
   assert.equal(choicesFor(commands, ['shell:x'], '')[0]?.id, 'shell:x');

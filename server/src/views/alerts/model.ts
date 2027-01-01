@@ -63,13 +63,18 @@ function headRow(count: number): SidebarRow {
   return { key: 'needs', title: waits ? 'Needs you' : 'Nothing needs you', detail: waits ? String(count) : undefined, mark: waits ? '!' : '✓', tone: waits ? 'warning' : 'muted', indent: 0, target: {}, viewId: 'alerts.needs' };
 }
 
-/** Two lines, so that both are read: who waits, and under it what it asks, which the cursor passes over. */
+/**
+ * Two lines, so that both are read: who waits, and under it what it asks, which the cursor passes over. What is asked
+ * comes first, and the project after it only where there is room.
+ */
 function needRows(need: EveryNeed): SidebarRow[] {
   const key = needKey(need);
-  const asks = needSub(need);
-  const leads = { target: { focusOn: { need: key } }, viewId: 'alerts.needs', search: `${need.row.text} ${asks}` };
+  const asks = needSub({ project: '', row: need.row });
+  const title = asks || need.project;
+  const leads = { target: { focusOn: { need: key } }, viewId: 'alerts.needs', search: `${need.row.text} ${needSub(need)}` };
   const row: SidebarRow = { key: `need:${key}`, title: need.row.text, mark: '!', tone: 'warning', indent: 2, ...leads };
-  return asks ? [row, { key: `need-asks:${key}`, title: asks, tone: 'muted', indent: 4, heading: true, below: true, ...leads }] : [row];
+  const more = asks ? need.project : '';
+  return title ? [row, { key: `need-asks:${key}`, title, more, tone: 'muted', indent: 4, heading: true, below: true, ...leads }] : [row];
 }
 
 /** "Needs you" on top of the side bar: how many, and the first of them. */

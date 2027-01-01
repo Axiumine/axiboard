@@ -4,6 +4,7 @@
 // is left out of the search, and "Stop N running".
 import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle } from '@axiboard/shared/session-rows';
+import { projectOf } from '@axiboard/shared/session-places';
 import { projectSearchResults, runningAmong } from '@axiboard/shared/session-search';
 import type { KeyBinding } from '../../ui/contract';
 import { usePreference } from '../../ui/preferences';
@@ -39,7 +40,7 @@ export function useProjectsSearch(projects: readonly Project[], deps: Deps): Pro
   const [choices, setChoices] = usePreference(listPreference(false));
   const matchIds = useHits(search.query, choices, { sessions: data.sessions, projects: data.facts.projects });
   const running = (id: string): boolean => isRunning(data.facts, id);
-  const sessionsOf = (project: Project): Session[] => data.sessions.filter((session) => session.projectId === project.id);
+  const sessionsOf = (project: Project): Session[] => data.sessions.filter((session) => projectOf(session, data.facts.projects)?.id === project.id);
   const results = matchIds ? projectSearchResults(projects, { query: search.query, matchIds, excludedProjects: search.leftOut, excludedSessions: search.leftOut, sessionsOf, isRunning: running }) : null;
   const rows = results?.flatMap(({ project, sessions }): SearchedRow[] => [{ kind: 'project', key: project.id, project }, ...sessions.map((session): SearchedRow => ({ kind: 'found', key: `${project.id}:${session.sessionId}`, session }))]) ?? null;
   const shown = runningAmong(results?.flatMap((result) => result.sessions) ?? [], running);

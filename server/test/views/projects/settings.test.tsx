@@ -31,7 +31,7 @@ const opened = (screen: Shown): string => screen.place().viewId;
 test('the settings of a project, in the order of the desktop', async () => {
   const screen = await open();
   const frame = await screen.frame();
-  assertInOrder(frame, 'Project ', 'Name', 'Icon', 'Initials WE', 'Project folder', 'Sessions start in', 'Project folder (web)', 'Claude account', 'Work', 'Default agent', 'None', 'Review before landing');
+  assertInOrder(frame, 'Project ', 'Name', 'Icon', 'Initials WE', 'Project folder', 'Sessions start in', 'Project folder (web)', 'Claude account', 'Automatic', 'Default agent', 'None', 'Review before landing');
   assert.match(frame, /Folders[\s\S]*app[\s\S]*on main · modified · \/code\/app[\s\S]*⎇ wt[\s\S]*on feat · from \/code\/api[\s\S]*Attach folder…[\s\S]*Worktree branch[\s\S]*web · same in every repo/);
   assert.match(frame, /Tracks[\s\S]*Core[\s\S]*starts in web · Claude Code[\s\S]*Old[\s\S]*done · starts in app · gone[\s\S]*Free[\s\S]*starts in web · Ask each time[\s\S]*New track…/);
   assert.match(frame, /Activity[\s\S]*\[x] Index of the actions[\s\S]*Download the history…[\s\S]*Data[\s\S]*About 2 KB of the database[\s\S]*Delete old data…/);
@@ -57,6 +57,10 @@ test('what the engine has not is left out, and a finished project reopens', asyn
   assert.doesNotMatch(frame, /Claude account|Default agent|Review before landing|Activity|Delete old data|Language servers/);
   assert.match(frame, /Reopen project/);
   assert.match(frame, /Web · same in every repo/);
+  // A track has no agent to choose where the engine has no agents.
+  await openRow(screen, 'Core');
+  assert.deepEqual(screen.offered(), ['new-schedule', 'rename', 'done', 'cwd', 'cli', 'delete']);
+  await screen.answer(null);
   // A row with nothing to change takes Enter all the same.
   await openRow(screen, 'Icon');
   assert.equal(screen.asked(), '');
@@ -247,7 +251,8 @@ test('a switch of the activity turns at once, and those that need the index wait
   await screen.destroy();
   const off = await open({}, { 'get-activity-settings': { ...SETTINGS, index: false } });
   await openRow(off, 'Tokens and cost');
-  assert.match(await off.frame(), /\[ ] Tokens and cost[\s\S]*Needs the index of the actions\./);
+  // The help under the list wraps where the screen ends.
+  assertInOrder((await off.frame()).replace(/\s+/g, ' '), '[ ] Tokens and cost', 'Needs the index of the actions.');
   assert.equal(off.link.callsOf('save-activity-setting').length, 0);
   await off.destroy();
 });

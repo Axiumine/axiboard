@@ -52,8 +52,8 @@ export function symbolRow(item: KnowledgeSymbol, id: string, extra?: string): Ro
   return { id, title, ...(detail ? { detail } : {}), ...(item.qn ? { qn: item.qn } : {}) };
 }
 
-export function symbolRows(items: readonly KnowledgeSymbol[], prefix: string, extra?: (item: KnowledgeSymbol, index: number) => string | undefined): Row[] {
-  return items.map((item, i) => symbolRow(item, `${prefix}:${i}`, extra?.(item, i)));
+export function symbolRows(items: readonly KnowledgeSymbol[], prefix: string): Row[] {
+  return items.map((item, i) => symbolRow(item, `${prefix}:${i}`));
 }
 
 export function textRows(lines: readonly string[], prefix: string): Row[] {

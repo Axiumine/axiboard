@@ -8,7 +8,7 @@ import { Message, State } from '../../ui/state';
 import { Tabs } from '../../ui/tabs';
 import { useRepositories } from './repos';
 import { RemotesTab } from './remotes-tab';
-import { GlobalTab, RepositoryTab, UserTab } from './settings-tabs';
+import { GlobalTab, RepositoryTab, UserTab, type TabProps } from './settings-tabs';
 import { useVcs } from './vcs';
 import { projectOf } from '../../ui/target';
 
@@ -19,8 +19,8 @@ const TABS = [
   { id: 'global', title: 'Global Preferences' },
 ];
 
-function Tab({ tab, id, folder, focused }: Readonly<{ tab: string; id: string; folder: string; focused: boolean }>): ReactNode {
-  const props = { id, folder, focused };
+function Tab({ tab, ...props }: Readonly<TabProps & { tab: string }>): ReactNode {
+  const { focused } = props;
   if (tab === 'global') return <GlobalTab focused={focused} />;
   if (tab === 'remotes') return <RemotesTab {...props} />;
   return tab === 'user' ? <UserTab {...props} /> : <RepositoryTab {...props} />;
@@ -54,7 +54,7 @@ export function SettingsView({ target, focused }: ViewProps): ReactNode {
           <Tabs tabs={TABS} active={tab} onChange={show} />
           <State of={info} empty="No Git repository here." isEmpty={() => gits.length === 0}>
             {() =>
-              gits.map(({ path }) => (
+              gits.map(({ path, branch }) => (
                 <Fragment key={path}>
                   <Message text={path} />
                   <Tab
@@ -63,6 +63,7 @@ ${path}`}
                     tab={tab}
                     id={versions.id}
                     folder={path}
+                    branch={branch}
                     focused={focused}
                   />
                 </Fragment>

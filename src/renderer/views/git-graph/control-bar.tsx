@@ -19,6 +19,7 @@ import type { GgProject, GgRepo, GgState, GgView } from './types';
 import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { gitGraphBranchesLabel, gitGraphListedNames } from './branches-text';
+import { branchesButtonText, sortedRefNames } from '../../../../shared/src/git-graph-refs';
 import { gitGraphRepoName, gitGraphSaveUiPrefs, gitGraphShownRepos } from './state';
 import { pageDeps } from './page-deps';
 import { gitGraphIcon } from './render';
@@ -126,9 +127,6 @@ function controlBarHandlers(ctx: GgDraw | null, repo: GgRepo | undefined) {
   return { onBranches, onFind, onSettings, onFetch, onRefresh, onTerminal, onSelectMenu };
 }
 
-/** What the Branches button says: every branch, or what was picked. */
-const branchesButtonText = (label: string): string => (label === 'Show All' ? 'All branches' : `Branches: ${label}`);
-
 export function GitGraphControlBar({ project, state }: Readonly<{ project: GgProject; state: GgState }>) {
   const ctx = useGgDraw();
   const repo = (state.repositories || []).find((r) => r.path === state.selectedRepo);
@@ -196,9 +194,7 @@ export function gitGraphBranchesSections(project: GgProject, state: GgState, tab
   const selKey = tab === 'tags' ? 'tagSelection' : 'branchSelection';
   return shown.map((repo) => {
     const view: GgView = multi ? maybe(state.slices)?.get(repo.path) || state : state;
-    const names = gitGraphListedNames(state, view, tab);
-    // Natural order, so v1.10 sorts after v1.9.
-    names.sort((a, b) => sortDir * a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+    const names = sortedRefNames(gitGraphListedNames(state, view, tab), sortDir);
     const selection = view[selKey] || 'all';
     return {
       path: repo.path,

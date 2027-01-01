@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A project's software factory: turned on with its consent, then the board, a job, the queue, the timeline and the settings.
 import { INTRO_TEXT } from '@axiboard/shared/factory-consent-text';
+import { goneText, type AskPlace } from '@axiboard/shared/factory-job-actions';
 import { isFullState, REDUCED_NOTE, type FullState } from '@axiboard/shared/factory-run-view';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { accepted, attempt } from '../../ui/attempt';
 import type { ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
@@ -37,24 +38,58 @@ interface Shown {
   readonly focused: boolean;
 }
 
+/** The job on screen, and whether it was opened to be answered. */
+interface OnJob {
+  readonly id: string;
+  readonly toWrite: boolean;
+}
+
+/** What the view was asked to show. `at`: what the one who asked said the job waits for, as a widget of the Overview does. */
+interface First {
+  readonly screen: Screen;
+  readonly jobId: string | null;
+  readonly at: AskPlace | undefined;
+}
+
+const PLACES: readonly AskPlace[] = ['answer', 'spec'];
+
+/** Says why the job asked for cannot be shown as asked, in the desktop's words: it was read a while ago. */
+function useGone({ jobId, at }: First, jobs: FullState['jobs']): void {
+  const { dialogs } = useShell();
+  const [gone] = useState(() => {
+    if (jobId === null) return null;
+    return goneText(
+      jobs.find((one) => one.id === jobId),
+      at,
+    );
+  });
+  useEffect(() => {
+    if (gone) dialogs.notice(gone, 'error');
+  }, [dialogs, gone]);
+}
+
 /** Where in the factory the user is: a job over a screen, a screen over the board. */
-function Screens({ projectId, state, focused, first }: Shown & { first: { screen: Screen; jobId: string | null } }): ReactNode {
+function Screens({ projectId, state, focused, first }: Shown & { first: First }): ReactNode {
+  useGone(first, state.jobs);
   const [screen, setScreen] = useState<Screen>(first.screen);
-  const [jobId, setJobId] = useState<string | null>(first.jobId);
-  const job = state.jobs.find((one) => one.id === jobId);
+  // A view asked to show a job shows it ready to be answered, where it waits for that.
+  const [on, setOn] = useState<OnJob | null>(() => (first.jobId === null ? null : { id: first.jobId, toWrite: true }));
+  const job = state.jobs.find((one) => one.id === on?.id);
   const back = (): void => setScreen('board');
-  if (job) return <JobScreen projectId={projectId} state={state} job={job} focused={focused} onBack={() => setJobId(null)} />;
+  const openJob = (id: string, toWrite: boolean): void => setOn({ id, toWrite });
+  if (on && job) return <JobScreen key={job.id} projectId={projectId} state={state} job={job} focused={focused} toWrite={on.toWrite} onBack={() => setOn(null)} />;
   if (screen === 'queue' || screen === 'one') return <QueueScreen projectId={projectId} state={state} focused={focused} one={screen === 'one'} onBack={back} />;
-  if (screen === 'timeline') return <TimelineScreen state={state} focused={focused} onJob={setJobId} onBack={back} />;
+  if (screen === 'timeline') return <TimelineScreen state={state} focused={focused} onJob={(id) => openJob(id, false)} onBack={back} />;
   if (screen === 'settings') return <SettingsScreen projectId={projectId} state={state} focused={focused} onBack={back} />;
-  return <BoardScreen projectId={projectId} state={state} focused={focused} onJob={setJobId} onScreen={setScreen} />;
+  return <BoardScreen projectId={projectId} state={state} focused={focused} onJob={openJob} onScreen={setScreen} />;
 }
 
 function Factory({ target, focused }: ViewProps): ReactNode {
   const projectId = projectOf(target);
   const loaded = useLoaded(`factory:${projectId}`, async (link) => accepted(await link.request('get-factory-state', projectId)), ['factory-changed']);
   const screen = SCREENS.find((one) => one === target.focusOn?.['screen']) ?? 'board';
-  const first = { screen, jobId: target.focusOn?.['jobId'] ?? null };
+  const at = PLACES.find((one) => one === target.focusOn?.['at']);
+  const first = { screen, jobId: target.focusOn?.['jobId'] ?? null, at };
   return (
     <State of={loaded}>
       {(state) => {

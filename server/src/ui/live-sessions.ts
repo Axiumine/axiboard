@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The projects, their sessions and what each one is doing, read once and kept by the engine's events, as the phone app
 // keeps them: what the side bar and the lists of sessions show.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Confirmation, Project } from '@axiboard/shared/remote/dto';
 import { applyLiveEvent, liveFromStates, noticesFrom, type Folder, type LiveState, type Notices } from '@axiboard/shared/session-rows';
-import { useEngineEvent, useLoaded } from './hooks';
+import { useDead, withDead } from './dead-sessions';
+import { useEngineEvent, useLoaded, useShell } from './hooks';
 
 export interface LiveSessions {
   readonly projects: readonly Project[];
@@ -25,8 +26,11 @@ const isConfirmations = (value: unknown): value is Confirmation[] => Array.isArr
 
 const NO_NOTICES: Notices = { ready: new Set(), attention: new Set() };
 
-/** The states read, then changed by each event until they are read again. */
-function useStates(): Readonly<Record<string, LiveState>> {
+/**
+ * The states read, then changed by each event until they are read again. `reading` until the first ones are in `live`: a
+ * list drawn without them must not keep the places of its rows, as the running ones are not on top of it yet.
+ */
+function useStates(): { live: Readonly<Record<string, LiveState>>; reading: boolean } {
   const [live, setLive] = useState<Record<string, LiveState>>({});
   const [read, setRead] = useState<unknown>(null);
   const states = useLoaded('session-states', (link) => link.request('get-session-states'), ['projects-changed']);
@@ -35,7 +39,9 @@ function useStates(): Readonly<Record<string, LiveState>> {
     setLive((was) => liveFromStates(isList(states.data) ? states.data : [], was));
   }
   useEngineEvent(({ event, args }) => setLive((was) => applyLiveEvent(was, event, args)));
-  return live;
+  // The draw that gets them runs on with the `live` of before.
+  const reading = states.data === undefined ? states.loading : states.data !== read;
+  return { live, reading };
 }
 
 function useNotices(): Notices {
@@ -59,16 +65,19 @@ function useConfirmations(): readonly Confirmation[] {
 export function useLiveSessions(): LiveSessions {
   const tree = useLoaded('project-tree', (link) => link.request('get-project-tree', false), ['projects-changed', 'project-note-changed']);
   const folders = useLoaded('projects', (link) => link.request('get-projects', false), ['projects-changed', 'session-detected', 'session-forked', 'process-exited']);
-  const live = useStates();
+  const { live, reading } = useStates();
+  const { link } = useShell();
+  const dead = useDead(link);
+  const listed = useMemo(() => withDead(folders.data ?? [], dead), [folders.data, dead]);
   const notices = useNotices();
   const confirmations = useConfirmations();
   return {
     projects: tree.data?.projects ?? [],
-    folders: folders.data ?? [],
+    folders: listed,
     live,
     notices,
     confirmations,
-    loading: (tree.loading && !tree.data) || (folders.loading && !folders.data),
+    loading: (tree.loading && !tree.data) || (folders.loading && !folders.data) || reading,
     error: tree.error ?? folders.error,
     reload: () => {
       tree.reload();

@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Manage pages of the pipelines: schedules, environments, deployments and runners, a page at a time.
-import { useRef, type ReactNode } from 'react';
+// The Manage pages of the pipelines: schedules, environments, deployments and runners, a page at a time; environments
+// by state and deployments by environment. A schedule or a deployment opens its pipeline, a deployment its job too.
+import { useRef, useState, type ReactNode } from 'react';
 import { statusWords } from '@axiboard/shared/gitlab-ci-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { PipelinesManageAnswer, PipelinesSection, PipelineSchedule, ProjectDeployment, ProjectEnvironment, ProjectRunner } from '@axiboard/shared/remote/dto-gitlab';
 import type { Link } from '../../link/link';
 import { useKeys, useLoaded } from '../../ui/hooks';
-import { List, Message, State, type ListRow } from '../../ui/kit';
+import { List, Message, plainText, State, type ListRow } from '../../ui/kit';
 import { menu } from '../forges/dialogs';
 import { withRemote } from '../forges/repo';
 import { joined, when } from '../forges/text';
@@ -25,11 +26,36 @@ interface Listing {
 
 const TITLES: Record<Section, string> = { schedules: 'Schedules', environments: 'Environments', deployments: 'Deployments', runners: 'Runners' };
 
-async function read(link: Link, repo: RepoRef, section: Section, pages: number): Promise<Listing> {
+const EMPTY: Record<Section, string> = {
+  schedules: 'There are no pipeline schedules.',
+  environments: 'There are no environments here.',
+  deployments: 'There are no deployments here.',
+  runners: "No runner can take this project's jobs.",
+};
+
+/** What narrows a section: the state of environments, the environment of deployments. */
+interface Narrowed {
+  readonly state: string;
+  readonly environment: string;
+}
+
+const firstFilter = (section: Section): Narrowed => ({ state: section === 'environments' ? 'available' : '', environment: '' });
+
+function paramsOf(section: Section, page: number, { state, environment }: Narrowed) {
+  return { section, page, ...(state ? { state } : {}), ...(environment ? { environment } : {}) };
+}
+
+interface Asked {
+  readonly section: Section;
+  readonly filter: Narrowed;
+  readonly pages: number;
+}
+
+async function read(link: Link, repo: RepoRef, { section, filter, pages }: Asked): Promise<Listing> {
   const items: Item[] = [];
   let next: number | null = 1;
   for (let at = 0; at < pages && next !== null; at += 1) {
-    const answer: PipelinesManageAnswer<Section> = await link.request('get-gitlab-pipelines-manage', repo.projectId, repo.folder, withRemote(repo, { section, page: next }));
+    const answer: PipelinesManageAnswer<Section> = await link.request('get-gitlab-pipelines-manage', repo.projectId, repo.folder, withRemote(repo, paramsOf(section, next, filter)));
     const page: Extract<PipelinesManageAnswer<Section>, { ok: true }> = gitlabAnswer(answer);
     items.push(...page.items);
     next = page.nextPage;
@@ -39,15 +65,15 @@ async function read(link: Link, repo: RepoRef, section: Section, pages: number):
 
 const scheduleRow = (item: PipelineSchedule): ListRow => ({
   mark: item.active ? '●' : '○',
-  title: item.description,
+  title: plainText(item.description),
   detail: joined(item.active ? 'active' : 'inactive', item.ref, item.cron, item.nextRunAt && `next ${when(item.nextRunAt)}`, item.owner?.name, item.lastPipeline && statusWords(item.lastPipeline.status)),
 });
 
-const environmentRow = (item: ProjectEnvironment): ListRow => ({ title: item.name, detail: joined(item.state, item.tier, item.lastDeployment && `${item.lastDeployment.ref} ${when(item.lastDeployment.createdAt)}`) });
+const environmentRow = (item: ProjectEnvironment): ListRow => ({ title: plainText(item.name), detail: joined(item.state, item.tier, item.lastDeployment && `${item.lastDeployment.ref} ${when(item.lastDeployment.createdAt)}`) });
 
-const deploymentRow = (item: ProjectDeployment): ListRow => ({ title: `${item.environment} ${item.ref}`, detail: joined(statusWords(item.status), item.sha.slice(0, 8), item.user?.name, when(item.createdAt)) });
+const deploymentRow = (item: ProjectDeployment): ListRow => ({ title: plainText(`${item.environment} ${item.ref}`), detail: joined(statusWords(item.status), item.sha.slice(0, 8), item.user?.name, when(item.createdAt)) });
 
-const runnerRow = (item: ProjectRunner): ListRow => ({ mark: item.online ? '●' : '○', title: item.description || `Runner ${item.id}`, detail: joined(item.status, item.type, item.shared && 'shared', item.paused && 'paused') });
+const runnerRow = (item: ProjectRunner): ListRow => ({ mark: item.online ? '●' : '○', title: plainText(item.description || `Runner ${item.id}`), detail: joined(item.status, item.type, item.shared && 'shared', item.paused && 'paused') });
 
 function rowOf(item: Item): ListRow {
   if ('cron' in item) return scheduleRow(item);
@@ -55,47 +81,95 @@ function rowOf(item: Item): ListRow {
   return 'environment' in item ? deploymentRow(item) : runnerRow(item);
 }
 
+interface Places {
+  readonly onPipeline: (id: number) => void;
+  readonly onJob: (id: number) => void;
+}
+
 async function stop(context: GitlabContext, environment: ProjectEnvironment): Promise<void> {
-  const text = `Stop the environment "${environment.name}"? Its stop job runs, if it has one.`;
-  if (await context.dialogs.confirm({ title: 'Stop environment?', text, yes: 'Stop', danger: true })) await editPipelines(context, { kind: 'environment-stop', environmentId: environment.id });
+  const text = plainText(`Stop the environment "${environment.name}"? Its stop job runs, if it has one.`);
+  if (await context.dialogs.confirm({ title: 'Stop environment?', text, yes: 'Yes, stop this environment', danger: true })) await editPipelines(context, { kind: 'environment-stop', environmentId: environment.id });
 }
 
 async function removeSchedule(context: GitlabContext, schedule: PipelineSchedule): Promise<void> {
-  const text = `${schedule.description}\n\nThe schedule is deleted on GitLab. This cannot be undone.`;
-  if (await context.dialogs.confirm({ title: 'Delete schedule?', text, yes: 'Delete', danger: true })) await editPipelines(context, { kind: 'schedule-delete', scheduleId: schedule.id });
+  const text = plainText(`Delete the schedule "${schedule.description}"? Its pipelines stay.`);
+  if (await context.dialogs.confirm({ title: 'Delete schedule?', text, yes: 'Yes, delete this schedule', danger: true })) await editPipelines(context, { kind: 'schedule-delete', scheduleId: schedule.id });
 }
 
-const scheduleMenu = (context: GitlabContext, schedule: PipelineSchedule): Promise<void> =>
-  menu(context.dialogs, schedule.description, [
-    { title: 'Run now', run: () => editPipelines(context, { kind: 'schedule-run', scheduleId: schedule.id }) },
+function scheduleMenu(context: GitlabContext, schedule: PipelineSchedule, { onPipeline }: Places): Promise<void> {
+  const last = schedule.lastPipeline;
+  return menu(context.dialogs, schedule.description, [
+    schedule.active && { title: 'Run now', run: () => editPipelines(context, { kind: 'schedule-run', scheduleId: schedule.id }) },
     { title: 'Edit', run: () => editSchedule(context, schedule) },
     { title: 'Take ownership', run: () => editPipelines(context, { kind: 'schedule-take-ownership', scheduleId: schedule.id }) },
     { title: 'Delete…', run: () => removeSchedule(context, schedule) },
+    !!last && { title: `Open pipeline #${last.id}`, run: () => onPipeline(last.id) },
   ]);
+}
 
 function environmentMenu(context: GitlabContext, environment: ProjectEnvironment): Promise<void> {
   const url = environment.externalUrl;
-  return menu(context.dialogs, environment.name, [!!url && { title: 'Open the environment: copy its address', run: () => context.copy(url) }, environment.state !== 'stopped' && { title: 'Stop', run: () => stop(context, environment) }]);
+  return menu(context.dialogs, environment.name, [!!url && { title: 'Open the environment: copy its address', run: () => context.copy(url) }, environment.state === 'available' && { title: 'Stop', run: () => stop(context, environment) }]);
 }
 
-function open(context: GitlabContext, item: Item): void {
-  if ('cron' in item) void scheduleMenu(context, item);
+/** A deployment with neither a job nor a pipeline has nothing to open. */
+async function deploymentMenu(context: GitlabContext, { environment, jobId, jobName, pipelineId }: ProjectDeployment, { onJob, onPipeline }: Places): Promise<void> {
+  if (jobId === null && pipelineId === null) return;
+  const name = jobName ?? `#${String(jobId)}`;
+  await menu(context.dialogs, environment, [jobId !== null && { title: `Open job ${name}`, run: () => onJob(jobId) }, pipelineId !== null && { title: `Open pipeline #${pipelineId}`, run: () => onPipeline(pipelineId) }]);
+}
+
+function open(context: GitlabContext, item: Item, places: Places): void {
+  if ('cron' in item) void scheduleMenu(context, item, places);
   else if ('lastDeployment' in item) void environmentMenu(context, item);
+  else if ('environment' in item) void deploymentMenu(context, item, places);
 }
 
-export function Manage({ repo, section, focused }: Readonly<{ repo: RepoRef; section: Section; focused: boolean }>): ReactNode {
+const STATES = [
+  { id: 'available', title: 'Available' },
+  { id: 'stopped', title: 'Stopped' },
+];
+
+async function pickFilter(context: GitlabContext, section: Section, { filter, change }: { filter: Narrowed; change: (next: Narrowed) => void }): Promise<void> {
+  if (section === 'environments') {
+    const state = await context.dialogs.pick({ title: 'State of the environments', choices: STATES, initial: filter.state });
+    if (state !== null) change({ ...filter, state });
+    return;
+  }
+  const environment = await context.dialogs.prompt({ title: 'Environment', initial: filter.environment });
+  if (environment !== null) change({ ...filter, environment: environment.trim() });
+}
+
+function useManage(repo: RepoRef, section: Section, focused: boolean) {
+  const [filter, setFilter] = useState(() => firstFilter(section));
   const pages = useRef(1);
-  const list = useLoaded(`manage ${section}`, (link) => read(link, repo, section, pages.current));
+  const list = useLoaded(`manage ${section} ${filter.state} ${filter.environment}`, (link) => read(link, repo, { section, filter, pages: pages.current }));
   const context = useGitlabContext(repo, list.reload);
   const more = (): void => {
     pages.current += 1;
     list.reload();
   };
-  useKeys(focused, [{ key: 'r', label: 'read again', run: list.reload }, ...(section === 'schedules' ? [{ key: 'n', label: 'new', run: () => void editSchedule(context, null) }] : []), ...(list.data?.next ? [{ key: 'm', label: 'load more', run: more }] : [])]);
+  const change = (next: Narrowed): void => {
+    pages.current = 1;
+    setFilter(next);
+  };
+  const narrows = section === 'environments' || section === 'deployments';
+  useKeys(focused, [
+    { key: 'r', label: 'read again', run: list.reload },
+    ...(section === 'schedules' ? [{ key: 'n', label: 'new', run: () => void editSchedule(context, null) }] : []),
+    ...(narrows ? [{ key: 'f', label: 'filter', run: () => void pickFilter(context, section, { filter, change }) }] : []),
+    ...(list.data?.next ? [{ key: 'm', label: 'load more', run: more }] : []),
+  ]);
+  return { filter, list, context };
+}
+
+export function Manage({ repo, section, focused, onPipeline, onJob }: Readonly<Places & { repo: RepoRef; section: Section; focused: boolean }>): ReactNode {
+  const { filter, list, context } = useManage(repo, section, focused);
+  const narrowed = joined(filter.state, filter.environment && `environment: ${filter.environment}`);
   return (
     <>
-      <Message text={TITLES[section]} tone="text" />
-      <State of={list}>{(data) => <List items={data.items} keyOf={(item) => String(item.id)} row={rowOf} focused={focused} onOpen={(item) => open(context, item)} filterable empty={`No ${TITLES[section].toLowerCase()}.`} />}</State>
+      <Message text={joined(TITLES[section], narrowed)} tone="text" />
+      <State of={list}>{(data) => <List items={data.items} keyOf={(item) => String(item.id)} row={rowOf} focused={focused} onOpen={(item) => open(context, item, { onPipeline, onJob })} filterable empty={EMPTY[section]} />}</State>
     </>
   );
 }

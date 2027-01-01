@@ -5,6 +5,7 @@
 import { GROUP_MODES, type GroupMode } from '@axiboard/shared/drawer-groups';
 import { isList } from '@axiboard/shared/is-record';
 import { fieldsOf } from '@axiboard/shared/quota-bars';
+import { projectOf } from '@axiboard/shared/session-places';
 import { useState } from 'react';
 import type { Link } from '../link/link';
 import { useBranches } from './branches';
@@ -60,7 +61,7 @@ async function readSchedules(link: Link): Promise<ReadonlyMap<string, number>> {
 function otherFolders(data: LiveSessions): string[] {
   const roots = new Map(data.projects.map((project) => [project.id, project.root]));
   return sessionsOf(data).flatMap((session) => {
-    const root = roots.get(session.projectId ?? '');
+    const root = roots.get(projectOf(session, data.projects)?.id ?? '');
     return root !== undefined && session.projectPath !== root ? [session.projectPath] : [];
   });
 }

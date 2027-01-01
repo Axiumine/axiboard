@@ -11,6 +11,7 @@ import type { Dialogs } from '../../ui/contract';
 import { sendBackEntries } from '../away/send-back';
 import { landingAllowed } from '../landing/guard';
 import { messageOf } from '../../ui/hooks';
+import { plainText } from '../../ui/plain-text';
 import { menu } from '../forges/dialogs';
 import type { Change } from '../forges/hooks';
 import { withRemote } from '../forges/repo';
@@ -38,8 +39,8 @@ async function pickMethod({ dialogs, repo }: PullContext): Promise<MergeMethod |
 /** Whether the branch goes too: asked only when it can, with the repository's habit first. null when left. */
 async function pickBranchFate({ dialogs, repo }: PullContext, pr: PullRequest): Promise<boolean | null> {
   if (pr.crossRepository) return false;
-  const keep = { id: 'keep', title: `Keep the branch ${pr.head}` };
-  const remove = { id: 'delete', title: `Delete the branch ${pr.head}`, detail: 'On GitHub only: the branch on the computer, and any worktree on it, stay.' };
+  const keep = { id: 'keep', title: plainText(`Keep the branch ${pr.head}`) };
+  const remove = { id: 'delete', title: plainText(`Delete the branch ${pr.head}`), detail: 'On GitHub only: the branch on the computer, and any worktree on it, stay.' };
   const habit = repo?.deleteBranchOnMerge ? 'delete' : 'keep';
   const chosen = await dialogs.pick({ title: 'After merging', choices: [keep, remove], initial: habit });
   return chosen === null ? null : chosen === 'delete';
@@ -64,7 +65,7 @@ export async function mergePull(context: PullContext, pr: PullRequest): Promise<
   const deleteBranch = await pickBranchFate(context, pr);
   if (deleteBranch === null) return;
   const removed = deleteBranch ? `, then delete ${pr.head} on GitHub` : '';
-  const text = [`${METHOD_LABELS[method]} into ${pr.base}${removed}.`, ...mergeWarnings(pr)].join('\n');
+  const text = plainText([`${METHOD_LABELS[method]} into ${pr.base}${removed}.`, ...mergeWarnings(pr)].join('\n'));
   if (!(await dialogs.confirm({ title: `Merge #${pr.number}?`, text, yes: 'Merge', danger: true }))) return;
   const headOid = await reviewedHead(context, pr);
   if (headOid === null) return;
@@ -74,7 +75,7 @@ export async function mergePull(context: PullContext, pr: PullRequest): Promise<
 
 export async function changeState({ dialogs, change, link, ref }: PullContext, pr: PullRequest, action: ConfirmAction): Promise<void> {
   const copy = ACTION_COPY[action];
-  const text = `#${pr.number} ${pr.title}\n${pr.head} → ${pr.base}\n\n${copy.text}`;
+  const text = plainText(`#${pr.number} ${pr.title}\n${pr.head} → ${pr.base}\n\n${copy.text}`);
   if (!(await dialogs.confirm({ title: copy.title, text, yes: copy.confirm, danger: !!copy.destructive }))) return;
   await change.send(() => runPullAction(link, ref, { number: pr.number, action }), `${copy.title}: done.`, 'GitHub did not do it.');
 }

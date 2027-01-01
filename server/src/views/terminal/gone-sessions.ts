@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A session with nothing to come back to, once it ends: a plain terminal, or one ended on purpose before it saved a
-// message. As on the desktop, its view closes, it leaves its split and no "Back" leads to it.
-import type { Folder } from '@axiboard/shared/session-rows';
+// message. As on the desktop, its view closes, it leaves its split and no "Back" leads to it. One that died by itself
+// before it saved a message keeps its row and what it wrote (ui/dead-sessions.ts).
+import type { Folder, Session } from '@axiboard/shared/session-rows';
 import { removeTile } from '@axiboard/shared/tile-layout';
 import { useContext, useRef } from 'react';
 import { exitLineOf } from '../../link/exit-line';
 import type { Link } from '../../link/link';
 import type { ViewTarget } from '../../ui/contract';
+import { dropDead, keepDead } from '../../ui/dead-sessions';
 import { useEngineEvent, useShell } from '../../ui/hooks';
 import { siblingsOf } from '../../ui/pane-geometry';
 import { layoutsIn } from '../../ui/pane-layouts';
@@ -22,10 +24,14 @@ interface Ended {
   readonly how: readonly unknown[];
 }
 
-/** One that died keeps what it said; one that saved a conversation is resumed from it. */
-async function isGone(link: Link, folders: readonly Folder[], { sessionId, how }: Ended): Promise<boolean> {
-  if (sessionsOf({ folders }).find((one) => one.sessionId === sessionId)?.type === 'terminal') return true;
-  return exitLineOf(how) === null && !(await isSaved(link, sessionId));
+/**
+ * 'gone': nothing to come back to. 'dead': it died with no conversation saved, and only we still have it. 'saved': it is
+ * resumed from its conversation.
+ */
+async function fateOf(link: Link, session: Session | undefined, { sessionId, how }: Ended): Promise<'gone' | 'dead' | 'saved'> {
+  if (session?.type === 'terminal') return 'gone';
+  if (await isSaved(link, sessionId)) return 'saved';
+  return exitLineOf(how) === null ? 'gone' : 'dead';
 }
 
 /** Takes the session's pane out of its split; answers the session beside it. */
@@ -45,6 +51,7 @@ export function useGoneSessions(target: ViewTarget, data: { readonly folders: re
   const front = useRef(target.sessionId);
   front.current = target.sessionId;
   const leave = (sessionId: string): void => {
+    dropDead(link, sessionId);
     const next = leavePane(preferences, sessionId);
     // The pane beside it takes the front; with none, the view closes.
     if (front.current === sessionId && next) navigation.follow({ sessionId: next });
@@ -53,8 +60,11 @@ export function useGoneSessions(target: ViewTarget, data: { readonly folders: re
   useEngineEvent(({ event, args: [sessionId, ...how] }) => {
     // One that is restarted comes back.
     if (event !== 'process-exited' || typeof sessionId !== 'string' || isRestarting(sessionId)) return;
-    void isGone(link, data.folders, { sessionId, how }).then((gone) => {
-      if (gone) leave(sessionId);
+    // Read now: the lists read after its end have it no more.
+    const session = sessionsOf(data).find((one) => one.sessionId === sessionId);
+    void fateOf(link, session, { sessionId, how }).then((fate) => {
+      if (fate === 'gone') leave(sessionId);
+      else if (fate === 'dead' && session) keepDead(link, session);
     });
   });
 }

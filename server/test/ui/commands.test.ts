@@ -8,7 +8,7 @@ import { asKey, COMMANDS, holderOf, keyOf, prefixHints, SHORTCUTS, titleOf, with
 import { choicesFor, offeredRows, type Command } from '../../src/ui/palette-model';
 import { createPreferences } from '../../src/ui/preferences';
 import { runAfterPrefix } from '../../src/ui/prefix';
-import { askShortcut, showShortcuts } from '../../src/ui/shortcuts-dialog';
+import { askShortcut } from '../../src/ui/shortcuts-dialog';
 import { fakeDialogs } from '../views/support/fakes';
 
 test('each command has its own id, and each first key is one that can be pressed and is no other command’s', () => {
@@ -25,7 +25,7 @@ test('a command has the key the user gave it, else its first one while no other 
   assert.equal(keyOf('zoom', { zoom: 'y' }), 'y');
   assert.equal(keyOf('zoom', { zoom: null }), null);
   assert.equal(keyOf('zoom', { rename: 'z' }), null);
-  assert.equal(keyOf('rename', {}), null);
+  assert.equal(keyOf('resume', {}), null);
   assert.equal(keyOf('view:x', {}), null);
   assert.equal(holderOf('return', {}), 'command-palette');
   assert.equal(holderOf('y', {}), null);
@@ -62,7 +62,7 @@ test('after the prefix the status line says the offered commands that have a key
   const offered = new Set(['command-palette', 'next-tab', 'previous-tab', 'rename', 'reload']);
   assert.deepEqual(
     prefixHints(offered, { rename: 'r' }).map(({ keys, label }) => `${keys} ${label}`),
-    ['space palette', 'n/p tab', '1-9 go to tab', 'r Rename session', 'esc cancel'],
+    ['space palette', 'n/p tab', '1-9 go to tab', 'r rename', 'esc cancel'],
   );
   assert.deepEqual(
     prefixHints(new Set(), {}).map(({ label }) => label),
@@ -102,29 +102,46 @@ test('the registry keeps what is offered until it is taken back, and asks for me
   assert.deepEqual(asked, [{ sessionId: 's' }]);
 });
 
-test('"Keys and shortcuts" lists the keys and gives the chosen command another', async () => {
+test('a key asked by its name is kept, and one that cannot be said', async () => {
   const preferences = createPreferences(null);
-  const ask = async (...answers: unknown[]) => {
-    const dialogs = fakeDialogs(...answers);
-    await showShortcuts(dialogs, preferences, 'ctrl+]');
+  const ask = async (answer: string | null) => {
+    const dialogs = fakeDialogs(answer);
+    await askShortcut(dialogs, preferences, { id: 'zoom', prefixKey: 'ctrl+]' });
     return dialogs;
   };
-  assert.equal((await ask()).asked.length, 1);
-  assert.equal((await ask('zoom')).asked.length, 2);
-  assert.deepEqual(preferences.get(SHORTCUTS), {});
-  assert.deepEqual((await ask('zoom', 'zz')).notices, ['zz is no key']);
-  assert.deepEqual((await ask('zoom', 'Q')).notices, ['q is taken: Quit']);
-  assert.deepEqual((await ask('zoom', ' y ')).notices, ['Zoom the view: ctrl+] y']);
+  assert.deepEqual((await ask(null)).notices, []);
+  assert.deepEqual((await ask('zz')).notices, ['zz is no key']);
+  assert.deepEqual((await ask('ctrl+i')).notices, ['Most terminals cannot tell ctrl+i from tab']);
+  assert.deepEqual((await ask('Q')).notices, ['q is taken: Quit']);
+  assert.deepEqual((await ask(' y ')).notices, ['Zoom the view: ctrl+] y']);
   assert.deepEqual(preferences.get(SHORTCUTS), { zoom: 'y' });
-  const listed = await ask();
-  const choices = JSON.stringify(listed.asked[0]?.asked['choices']);
-  assert.match(choices, /"id":"zoom","title":"Zoom the view","detail":"ctrl\+] y"/);
-  assert.match(choices, /"detail":"in a session · ctrl\+] m"/);
-  assert.match(choices, /"id":"reload","title":"Read projects and sessions again","detail":"no key"/);
-  const none = fakeDialogs('');
-  await askShortcut(none, preferences, { id: 'zoom', prefixKey: 'ctrl+]' });
+  const none = await ask('');
   assert.equal(none.asked[0]?.asked['initial'], 'y');
   assert.deepEqual(none.notices, ['Zoom the view: no key']);
   assert.deepEqual(preferences.get(SHORTCUTS), { zoom: null });
-  assert.equal((await ask('zoom', '')).asked[1]?.asked['initial'], '');
+  assert.equal((await ask(null)).asked[0]?.asked['initial'], '');
+});
+
+test('a letter with shift reads as its capital among the keys after the prefix', () => {
+  assert.deepEqual(
+    prefixHints(new Set(['stop', 'zoom', 'focus-pane-up']), {}).map(({ keys, label }) => `${keys} ${label}`),
+    ['1-9 go to tab', 'z zoom', 'K stop', 'ctrl+↑ pane', 'esc cancel'],
+  );
+});
+
+test('with nothing typed the palette lists what was used last and the commands, and places once typed', () => {
+  const run = (): void => undefined;
+  const commands: Command[] = [
+    { id: 'zoom', label: 'Zoom the view', group: 'Shell', run },
+    { id: 'project:p', label: 'field-notes', group: 'Go to project', jump: 'project', run },
+    { id: 'session:s', label: 'Notes of the day', group: 'Go to session · field-notes', jump: 'session', run },
+  ];
+  const ids = (query: string, recent: string[] = []) => choicesFor(commands, recent, query).map(({ id }) => id);
+  assert.deepEqual(ids(''), ['zoom']);
+  assert.deepEqual(ids('', ['session:s']), ['session:s', 'zoom']);
+  assert.deepEqual(ids('>'), ['zoom']);
+  assert.deepEqual(ids('notes'), ['session:s', 'project:p']);
+  assert.deepEqual(ids('>zoom'), ['zoom']);
+  assert.deepEqual(ids('>!'), ['session:s']);
+  assert.deepEqual(ids('>! day'), ['session:s']);
 });

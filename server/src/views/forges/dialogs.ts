@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the forge views ask through the shell's dialogs: a menu of actions and a choice of many.
 import type { Choice, Dialogs } from '../../ui/contract';
+import { plainText } from '../../ui/plain-text';
 
 /** One entry of a menu: it runs when it is chosen. A `false` in the list is an action that is not offered. */
 export interface MenuEntry {
@@ -12,15 +13,17 @@ export interface MenuEntry {
 
 export async function menu(dialogs: Dialogs, title: string, entries: readonly (MenuEntry | false | null | undefined)[]): Promise<void> {
   const open = entries.filter((entry): entry is MenuEntry => !!entry);
-  const choices = open.map(({ title: name, detail }, at) => ({ id: String(at), title: name, ...(detail ? { detail } : {}) }));
-  const chosen = await dialogs.pick({ title, choices });
+  // The names are often others' words, as a job's or a branch's.
+  const choices = open.map(({ title: name, detail }, at) => ({ id: String(at), title: plainText(name), ...(detail ? { detail: plainText(detail) } : {}) }));
+  const chosen = await dialogs.pick({ title: plainText(title), choices });
   if (chosen !== null) await open[Number(chosen)]?.run();
 }
 
 const DONE = '\u0000done';
 
 function marked(choices: readonly Choice[], chosen: ReadonlySet<string>): Choice[] {
-  const rows = choices.map((choice) => ({ ...choice, title: `${chosen.has(choice.id) ? '[x]' : '[ ]'} ${choice.title}` }));
+  // The names and what is said of them are often others' words.
+  const rows = choices.map((choice) => ({ ...choice, title: plainText(`${chosen.has(choice.id) ? '[x]' : '[ ]'} ${choice.title}`), ...(choice.detail ? { detail: plainText(choice.detail) } : {}) }));
   return [{ id: DONE, title: 'Done', detail: `${chosen.size} chosen` }, ...rows];
 }
 
@@ -37,8 +40,8 @@ export async function pickMany(dialogs: Dialogs, title: string, choices: readonl
   }
 }
 
-/** A text the user writes, or null: nothing written is no answer either. */
-export async function written(dialogs: Dialogs, title: string, initial = ''): Promise<string | null> {
-  const text = await dialogs.prompt({ title, initial, multiline: true });
+/** A text the user writes, or null: nothing written is no answer either. `label` says what it is written to. */
+export async function written(dialogs: Dialogs, title: string, initial = '', label = ''): Promise<string | null> {
+  const text = await dialogs.prompt({ title, initial, multiline: true, ...(label ? { label } : {}) });
   return text?.trim() ? text : null;
 }

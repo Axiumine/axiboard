@@ -217,3 +217,14 @@ test('another view asks for the merged ones', async () => {
   assert.doesNotMatch(await elsewhere.see(), /Remove merged worktrees/);
   await elsewhere.destroy();
 });
+
+test('opens the tasks of a worktree, attached or not', async () => {
+  const opened = await view();
+  await at(opened, 2);
+  await keys(opened, '.');
+  await opened.type('Tasks');
+  await keys(opened, 'return');
+  assert.equal(opened.place().viewId, 'tasks.list');
+  assert.equal(opened.place().target.folder, FEAT_PATH);
+  await opened.destroy();
+});

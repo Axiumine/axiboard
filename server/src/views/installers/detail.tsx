@@ -7,12 +7,10 @@ import { Scroll, useTheme } from '../../ui/kit';
 export interface DetailProps {
   readonly title: string;
   readonly lines: readonly string[];
-  /** A dimmer line under them. */
-  readonly note?: string | undefined;
   readonly focused: boolean;
 }
 
-export function Detail({ title, lines, note, focused }: DetailProps): ReactNode {
+export function Detail({ title, lines, focused }: DetailProps): ReactNode {
   const theme = useTheme();
   return (
     <Scroll focused={focused}>
@@ -25,7 +23,6 @@ export function Detail({ title, lines, note, focused }: DetailProps): ReactNode 
             {line}
           </text>
         ))}
-        {note ? <text fg={theme.muted}>{note}</text> : null}
       </box>
     </Scroll>
   );

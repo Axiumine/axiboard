@@ -6,6 +6,7 @@ import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
 import { destinationNote, maskedNote } from '@axiboard/shared/agents-ask-model';
 import { experiencedFirst, experienceNote, type Experience } from '@axiboard/shared/agents-quality-checks';
 import { useContext, useState, type ReactNode } from 'react';
+import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { ViewProps } from '../../ui/contract';
 import { useBranches } from '../../ui/branches';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
@@ -22,11 +23,14 @@ import { aboutSession, askSpec, previewAsk, type Preview, type Written } from '.
 import { agentOf, fieldsOfAsk, filledOf, firstReady, nextReady, placeOf, readyId, UNREAD, type Asking, type Filled, type Reads } from './ask-form';
 import { useAgents } from './data';
 import { mayStartSessions } from './model';
+import { permissionWords } from './permission-words';
 import { useLogin } from './reads';
 
 interface ShownProps {
   readonly preview: Preview;
   readonly readOnly: boolean;
+  /** What the session may do without asking, where it may change files. */
+  readonly may: string;
   readonly focused: boolean;
   readonly busy: boolean;
   readonly send: () => void;
@@ -40,13 +44,13 @@ const readingText = ({ from, mayRead, fromTitle }: Preview): string => {
 };
 
 /** What goes, as it goes. */
-function Shown({ preview, readOnly, focused, busy, send, edit }: Readonly<ShownProps>): ReactNode {
+function Shown({ preview, readOnly, may, focused, busy, send, edit }: Readonly<ShownProps>): ReactNode {
   useKeys(focused, [
     { key: 'return', label: 'ask', run: send },
     { key: 'ctrl+s', run: send },
     { key: 'escape', label: 'edit', run: edit },
   ]);
-  const mode = readOnly ? 'It starts read-only.' : 'It may change files.';
+  const mode = readOnly ? 'It starts read-only.' : `It may change files. Permissions: ${may}`;
   const reading = readingText(preview);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
@@ -83,6 +87,8 @@ interface Sending {
   readonly preview: Preview;
   readonly agent: AgentProfileRow;
   readonly place: Place;
+  /** The launch settings of that folder, which the agent's go over. */
+  readonly folder: Readonly<Record<string, unknown>>;
 }
 
 /** Starts the session, beside the one asked from where that was picked. */
@@ -138,9 +144,12 @@ function Ask({ asking, focused }: Readonly<{ asking: Asking; focused: boolean }>
     if (!agent) dialogs.notice(unusableAgent(asking.all, filled.wanted), 'error');
     else if (!written.question.trim()) dialogs.notice('Write your question.', 'error');
     else if (!place) dialogs.notice('Choose a folder', 'error');
-    else await attempt(dialogs, async () => setSending({ preview: await previewAsk(link, written), agent, place }));
+    else await attempt(dialogs, async () => setSending({ preview: await previewAsk(link, written), agent, place, folder: fieldsOf(await link.request('get-effective-settings', place.projectPath)) }));
   };
-  if (sending) return <Shown preview={sending.preview} readOnly={filled.readOnly} focused={focused} busy={busy.busy} send={() => void busy.run(() => send(sending))} edit={() => setSending(null)} />;
+  if (sending) {
+    const may = permissionWords(sending.agent, sending.folder);
+    return <Shown preview={sending.preview} readOnly={filled.readOnly} may={may} focused={focused} busy={busy.busy} send={() => void busy.run(() => send(sending))} edit={() => setSending(null)} />;
+  }
   const { from } = filled.written;
   const unread = reads.about?.canRead === false ? `. ${UNREAD}` : '';
   return (

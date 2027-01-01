@@ -57,7 +57,7 @@ test('the start page offers the latest sessions with what each waits for, and th
   await screen.press('up', 'return');
   assert.equal(screen.place().viewId, 'sessions.new');
   await screen.press('n', 'p');
-  await answer(screen, null);
+  assert.equal(screen.place().viewId, 'projects.new');
 });
 
 test('with Later turned off, no menu of the list offers it', async () => {
@@ -271,7 +271,7 @@ test('on a page of cards, "new session like this one" stays on the page', async 
   await screen.destroy();
 });
 
-test('"Archive all" is of every session of the folder, whatever the list shows, and a folder of no project has no tasks', async () => {
+test('"Archive all" is of every session of the folder, whatever the list shows, and a folder of no project has its tasks', async () => {
   const link = listEngine();
   const screen = await renderView(viewIn(VIEWS, 'sessions.list'), {}, link, { width: 140, height: 30 });
   const running: typeof DEFAULT_CHOICES.view = { ...DEFAULT_CHOICES.view, group: { by: 'folder' }, filters: { ...DEFAULT_CHOICES.view.filters, status: 'running' } };
@@ -284,8 +284,8 @@ test('"Archive all" is of every session of the folder, whatever the list shows, 
   // The head of Web, its two sessions, then the head of the other folder.
   await screen.press('home', 'down', 'down', 'down', '.');
   assert.equal(titleOfDialog(screen), 'code/api');
-  assert.ok(!choicesOf(screen).includes('tasks'));
-  await answer(screen, null);
+  await answer(screen, 'tasks');
+  assert.equal(screen.place().viewId, 'tasks.folder');
 });
 
 test('Escape clears the filter of the list first, then ends the search', async () => {
@@ -313,4 +313,34 @@ test('a widget is followed once: coming back keeps what was chosen since, and a 
   const again = await renderInShell(createElement(View, { target, focused: true }), screen.hosts, { width: 120, height: 30 });
   assert.doesNotMatch(await again.frame(), /Working \(1\)/);
   await again.destroy();
+});
+
+test('a file two sessions changed is marked when the edits are indexed or a turn ends, what comes together read once', async (t) => {
+  const link = listEngine([session('a', 'Alpha', { projectId: 'p1' })]);
+  const screen = await renderView(viewIn(VIEWS, 'sessions.project'), { projectId: 'p1' }, link, { width: 140, height: 30 });
+  assert.doesNotMatch(await screen.frame(), /also changed by/);
+  const by = (name: string): unknown => ({ a: [{ file: 'orders.ts', path: '/code/web/orders.ts', by: name, how: 'changed' }] });
+  const reads = (): number => link.callsOf('get-file-conflicts').length;
+  const first = reads();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  link.answer('get-file-conflicts', by('Refactor'));
+  // A burst, as many sessions make it: one read, a moment after the first.
+  await screen.run(() => {
+    link.emit('activity-changed', null);
+    link.emit('cli-busy-state', 'a', false);
+    link.emit('cli-busy-state', 'b', false);
+  });
+  await screen.run(() => t.mock.timers.tick(1999));
+  assert.equal(reads(), first);
+  await screen.run(() => t.mock.timers.tick(1));
+  assert.equal(reads(), first + 1);
+  assert.match(await screen.frame(), /orders\.ts also changed by Refactor/);
+  link.answer('get-file-conflicts', by('Review'));
+  await screen.run(() => link.emit('cli-busy-state', 'a', true));
+  await screen.run(() => t.mock.timers.tick(2000));
+  assert.equal(reads(), first + 1);
+  await screen.run(() => link.emit('cli-busy-state', 'b', false));
+  await screen.run(() => t.mock.timers.tick(2000));
+  assert.match(await screen.frame(), /orders\.ts also changed by Review/);
+  await screen.destroy();
 });

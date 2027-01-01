@@ -17,6 +17,8 @@ export interface MenuAsks {
   readonly pull: () => void;
   readonly push: () => void;
   readonly fetch: () => void;
+  readonly terminal: (folder: string) => void;
+  readonly impact: (folder: string) => void;
 }
 
 const ACTIONS: readonly ChangeMenuAction[] = ['stage', 'unstage', 'discard', 'ignore', 'untrack'];
@@ -30,23 +32,19 @@ function rowChoices(row: ChangeRow, { ops }: MenuAsks): Choice[] {
   const can = { stage: true, discard: ops.link.has('discard-project-git-files'), ignore: ops.link.has('ignore-project-git-paths'), folded: row.repo.untrackedFolded === true, hg: ops.vcs === 'hg' };
   const entries = changeMenu(row.section, targetOf(row), changesOf(row.repo), can).map((entry) => ({ id: entry.action, title: entry.label }));
   if (row.kind !== 'file') return entries;
-  const lines = row.section.side ? [{ id: 'lines', title: 'Stage or unstage hunks and lines' }] : [];
+  // Mercurial has no index: its files are committed whole.
+  const lines = row.section.side && ops.vcs !== 'hg' ? [{ id: 'lines', title: 'Stage or unstage hunks and lines' }] : [];
   const edit = canEdit(row.change) && ops.link.has('read-project-git-edit-file') ? [{ id: 'edit', title: 'Edit the file' }] : [];
   return [...entries, ...lines, ...edit];
 }
 
-function repoChoices(row: ChangeRow): Choice[] {
+function repoChoices(row: ChangeRow, { ops }: MenuAsks): Choice[] {
   if (!row.repo.git) return [];
-  return [
-    { id: 'commit', title: 'Commit what is staged' },
-    { id: 'pull', title: 'Pull' },
-    { id: 'push', title: 'Push' },
-    { id: 'fetch', title: 'Fetch from all remotes' },
-    { id: 'history', title: 'History' },
-  ];
+  const impact = ops.vcs !== 'hg' && ops.link.has('get-knowledge-status') ? [{ id: 'impact', title: 'Impact of the uncommitted changes' }] : [];
+  return [{ id: 'commit', title: 'Commit what is staged' }, { id: 'pull', title: 'Pull' }, { id: 'push', title: 'Push' }, { id: 'fetch', title: 'Fetch from all remotes' }, { id: 'history', title: 'History' }, { id: 'terminal', title: 'Open a Terminal for this Repository' }, ...impact];
 }
 
-export const menuOf = (row: ChangeRow, asks: MenuAsks): Choice[] => [...rowChoices(row, asks), ...repoChoices(row)];
+export const menuOf = (row: ChangeRow, asks: MenuAsks): Choice[] => [...rowChoices(row, asks), ...repoChoices(row, asks)];
 
 /** What the menu's own entries for a file or folder do. */
 function runChange(row: FileOrFolder, action: ChangeMenuAction, ops: Ops): void {
@@ -59,7 +57,7 @@ function runChange(row: FileOrFolder, action: ChangeMenuAction, ops: Ops): void 
 }
 
 export function runChoice(row: ChangeRow, id: string, asks: MenuAsks): void {
-  const own: Record<string, () => void> = { lines: asks.lines, edit: () => asks.edit(row), pull: asks.pull, push: asks.push, fetch: asks.fetch, history: () => asks.history(row.repo.path), commit: () => asks.commit(row.repo.path) };
+  const own: Record<string, () => void> = { lines: asks.lines, edit: () => asks.edit(row), pull: asks.pull, push: asks.push, fetch: asks.fetch, history: () => asks.history(row.repo.path), commit: () => asks.commit(row.repo.path), terminal: () => asks.terminal(row.repo.path), impact: () => asks.impact(row.repo.path) };
   const run = own[id];
   if (run) run();
   // The rest are of a file or folder, and only their rows offer them.

@@ -158,9 +158,13 @@ test('edits a file and saves it, asking before a newer change is overwritten', a
   await toFile(opened);
   assert.match(await keys(opened, 'e'), /old/);
   await opened.type('new ');
-  assert.match(await keys(opened, 'ctrl+s'), /The file changed/);
+  assert.match(await keys(opened, 'ctrl+s'), /“b\.ts” changed on disk/);
   assert.match(await keys(opened, 'y'), /Saved/);
   assert.equal(last(opened, 'save-project-git-edit-file').length, 2);
+  // As on the desktop, saving stays in edit mode, and saves again only what was typed since.
+  assert.match(await keys(opened, 'ctrl+s'), /src\/b\.ts · /);
+  assert.equal(opened.link.callsOf('save-project-git-edit-file').length, 2);
+  assert.equal(opened.link.callsOf('get-project-git-info').length, 2);
   await opened.destroy();
 });
 
@@ -183,7 +187,7 @@ test('leaving an edit asks only when something was written', async () => {
   await keys(opened, 'e');
   await opened.type('x');
   assert.match(await keys(opened, 'ctrl+s'), /read only/);
-  assert.match(await keys(opened, 'escape'), /Discard your edits/);
+  assert.match(await keys(opened, 'escape'), /Discard your changes to “b\.ts”\?/);
   await keys(opened, 'n', 'escape', 'y');
   assert.match(await opened.see(), /TWO/);
   await opened.destroy();

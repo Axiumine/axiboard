@@ -16,7 +16,7 @@ import { newLikeThis } from './like-this';
 import { restart } from './restart';
 import { kinItems, type Kin } from './session-kin';
 import { setAside } from './set-aside';
-import { archive, change, fork, linkPull, move, rename, resume, stop, type Deps } from './session-actions';
+import { archive, change, fork, linkPull, move, pin, rename, resume, stop, type Deps } from './session-actions';
 
 export interface MenuFacts {
   readonly running: boolean;
@@ -91,7 +91,7 @@ function markItems(deps: Deps, session: Session, facts: MenuFacts): MenuItem[] {
   const terminal = session.type === 'terminal';
   return [
     { id: 'rename', title: 'Rename…', run: () => rename(deps, session) },
-    { id: 'star', title: session.starred ? 'Unpin' : 'Pin', run: () => change(deps, 'toggle-star', id) },
+    { id: 'star', title: session.starred ? 'Unpin' : 'Pin', run: () => pin(deps, session) },
     ...(terminal
       ? []
       : [

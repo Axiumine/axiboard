@@ -16,7 +16,7 @@ import { PreferencesContext } from '../../ui/preferences';
 import { ask } from '../agents/data';
 import { useBusy } from '../attempt';
 import { afterStart, askedOptions } from '../terminal/after-start';
-import { useCliProblem } from './cli-check';
+import { CliProblem } from './cli-check';
 import { useCodexModels } from './codex-models';
 import { pickFolder } from './folder-picker';
 import { useFirstMessage, type Writing } from './new-actions';
@@ -170,7 +170,8 @@ function useSubmit(target: ViewTarget, form: NewSession): (filled: FormValues) =
     }
     if (agent && !(await mayStart({ link, dialogs }, { agent, place, runtime, account: form.account }))) return;
     const file = target.focusOn?.['planFile'];
-    const planItem = file ? { file, itemText: target.focusOn['planText'] ?? '' } : undefined;
+    // A launch may not name a pull request to file under (remote-launch-checks.ts of src/main): it starts unfiled.
+    const planItem = file && file !== 'github-pulls' ? { file, itemText: target.focusOn['planText'] ?? '' } : undefined;
     const deps: Deps = { link, dialogs, navigation: afterStart(navigation, preferences, target), reload: () => undefined, preferences };
     await start(deps, newSpec({ place, runtime, options, prompt, planItem }), 'Could not start the session');
   };
@@ -181,7 +182,6 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
   const starting = useBusy();
   const form = useNewForm(target, sources);
   const notes = useStartNotes(form.agent, form.place, form.runtime);
-  const missing = useCliProblem(form.runtime);
   const submit = useSubmit(target, form);
   useBrowseKey(focused && form.place.key === OTHER_PLACE, form.folder);
   return (
@@ -189,7 +189,7 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
       <Message text={headingOf(form, sources.clis)} tone="accent" />
       {starting.busy ? <Message text="Starting…" tone="info" /> : null}
       {form.problem ? <Message text={form.problem} tone="danger" /> : null}
-      {missing ? <Message text={missing} tone="warning" /> : null}
+      <CliProblem runtime={form.runtime} />
       {notes.text ? <Message text={notes.text} tone={notes.stopped ? 'danger' : 'muted'} /> : null}
       <Form fields={form.fields} focused={focused} onChange={form.keep} onSubmit={(filled) => void starting.run(() => submit(filled))} onCancel={() => navigation.close()} submitLabel="Start" />
     </box>

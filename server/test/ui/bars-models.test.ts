@@ -167,7 +167,7 @@ test('rows keep their places, and new ones go on top', () => {
 
 const project = (id: string): Project => ({ id, name: id, root: `/work/${id}`, status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [], schedules: [], sessions: [] });
 const live = { busy: false, attention: false, exited: false, starting: false };
-const folders: Folder[] = [{ folder: 'one', projectPath: '/work/p', sessions: [session('old', { projectId: 'p' }), session('pin', { projectId: 'p', starred: 1, pinRank: 1 }), session('aside', { projectId: 'p' }), session('free')] }];
+const folders: Folder[] = [{ folder: 'one', projectPath: '/work/p', sessions: [session('old', { projectId: 'p' }), session('pin', { projectId: 'p', starred: 1, pinRank: 1 }), session('aside', { projectId: 'p' }), session('free', { projectPath: '/work/out' })] }];
 const data: LiveSessions = { projects: [project('p')], folders, live: { pin: live, old: live, free: live }, notices: { ready: new Set(), attention: new Set() }, confirmations: [], loading: false, error: null, reload: () => undefined };
 const view: SidebarView = { ...PLAIN_VIEW, later: new Set(['aside']), unread: 3 };
 
@@ -175,7 +175,7 @@ test('the side bar puts the pinned first and what is set aside last, counts what
   const rows = sidebarRows(data, new Set(), [], view);
   assert.deepEqual(
     rows.map(({ key }) => key),
-    ['app', 'notifications', 'project:p', 'head:project:p:pinned', 'session:pin', 'head:project:p:now', 'session:old', 'later:project:p', 'session:aside', 'others', 'folder:/work/p', 'session:free'],
+    ['app', 'notifications', 'project:p', 'head:project:p:pinned', 'session:pin', 'head:project:p:now', 'session:old', 'later:project:p', 'session:aside', 'others', 'folder:/work/out', 'session:free'],
   );
   assert.deepEqual([rows[0]?.detail, rows[1]?.detail, rows[2]?.detail], ['3 running', '3 unread', '▶2']);
   const folded = sidebarRows(data, new Set(), [], { ...view, folded: new Set(['p', 'others']) });

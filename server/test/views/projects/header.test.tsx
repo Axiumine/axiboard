@@ -128,7 +128,7 @@ test('what the header says of a state, and of a folder', () => {
   );
   assert.deepEqual(
     headerParts(idle, 40).map((part) => part.text),
-    ['Web', 'Active', '+ folder', '✎', '⚙', '◷', '+ New'],
+    ['Web', 'Active', '+ folder', '✎', '⚙', '+ New'],
   );
   // What a folder is called draws no control character.
   const hostile = headerParts({ ...idle, name: 'We\u001b[2Jb', folders: [{ path: '/code/a\u0007b', mode: 'in-place' }] }, 200);

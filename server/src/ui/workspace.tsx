@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The side bar, the main area, the status bar, the keys' line and the palette, and which of them has the keyboard.
 import { useTerminalDimensions } from '@opentui/react';
-import { createElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createElement, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { useAgentCommands } from './agent-commands';
 import type { AppHosts, AppProps } from './app-types';
 import { useCommands, useOfferedCommands, useOpenMenu } from './command-registry';
@@ -12,16 +12,18 @@ import { UnsavedContext, useKeys } from './hooks';
 import { useLiveSessions, type LiveSessions } from './live-sessions';
 import { completeTarget } from './complete-target';
 import { useEscapeBack } from './escape-back';
+import { commandOnKey, useDesktopShortcuts } from './desktop-keys';
 import { useKeyList } from './key-list';
 import { MainArea } from './main-area';
 import { Palette } from './palette';
 import { commandsOf, offeredRows, type Command } from './palette-model';
-import { usePreference } from './preferences';
-import { PREFIX, runAfterPrefix, usePrefix } from './prefix';
+import { preference, usePreference } from './preferences';
+import { PREFIX, runAfterPrefix, usePrefix, type AfterPrefix } from './prefix';
 import { useSessionSteps } from './session-steps';
 import { Sidebar } from './sidebar';
 import { NARROW_COLUMNS, useSidebarSize, type SidebarSize } from './sidebar-size';
 import { useSidebarView, type SideView } from './sidebar-view';
+import { titleAt } from './tabs-model';
 import { StatusBar } from './status-bar';
 import { StatusLine } from './status-line';
 import { useTheme, type Theme } from './theme';
@@ -31,6 +33,7 @@ import { useThemeSetting } from './use-theme-setting';
 import { useStore } from './store';
 import { useUpdate } from './update';
 import { unsavedOf } from './unsaved';
+import { isList } from '@axiboard/shared/is-record';
 import { usedNow } from '@axiboard/shared/palette-match';
 
 export interface WorkspaceProps extends AppProps {
@@ -130,8 +133,8 @@ function Panes(body: Body): ReactNode {
 }
 
 /** What each area offers of what is in front (ViewDefinition.front): it draws nothing. */
-function Fronts({ views, target, data }: Readonly<{ views: readonly ViewDefinition[]; target: ViewTarget; data: LiveSessions }>): ReactNode {
-  return views.map(({ id, front: Front }) => (Front ? createElement(Front, { key: id, target, data }) : null));
+function Fronts({ views, target, data, viewId }: Readonly<{ views: readonly ViewDefinition[]; target: ViewTarget; data: LiveSessions; viewId: string }>): ReactNode {
+  return views.map(({ id, front: Front }) => (Front ? createElement(Front, { key: id, target, data, viewId }) : null));
 }
 
 /** Offers the shell's own commands, and reads every command offered now with the keys the user gave them. */
@@ -142,16 +145,37 @@ function useCommandList(own: readonly Command[]) {
   return { commands, shortcuts, ids: new Set(commands.map(({ id }) => id)) };
 }
 
+/** The name of the view on screen, for the status line. */
+const areaOf = ({ view, target }: Places): string => (view ? titleAt(view, target) : 'view');
+
+const isText = (value: unknown): value is string => typeof value === 'string';
+
+/** The ids the palette ran, the last one first: kept, as on the desktop. */
+const RECENT = preference<readonly string[]>('paletteRecent', [], (stored) => (isList(stored) ? stored.filter(isText) : undefined));
+
 /** What the palette ran last comes first in it. */
 function usePaletteChoice(setPalette: (open: boolean) => void): { recent: readonly string[]; done: (command: Command | null) => void } {
-  const [recent, setRecent] = useState<readonly string[]>([]);
+  const [recent, setRecent] = usePreference(RECENT);
   const done = (command: Command | null): void => {
     setPalette(false);
     if (!command) return;
-    setRecent((was) => usedNow(was, command.id));
+    setRecent(usedNow(recent, command.id));
     command.run();
   };
   return { recent, done };
+}
+
+/** The keys of the shell while a view may have them: after the prefix, and the desktop's own, which need none. */
+function useShellKeys(prefixKey: string, enabled: boolean, after: AfterPrefix): boolean {
+  const desktop = useDesktopShortcuts();
+  return usePrefix(prefixKey, enabled, {
+    run: (key) => runAfterPrefix(key, prefixKey, after),
+    alone: (key) => {
+      const command = commandOnKey(key, desktop, after.commands);
+      command?.run();
+      return command !== undefined;
+    },
+  });
 }
 
 export function Workspace(props: WorkspaceProps): ReactNode {
@@ -167,7 +191,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
     data.reload();
   };
   const listKeys = useKeyList(hosts.keys, !asked && !palette);
-  const shell = useShellActions({ places, quit: props.quit, openPalette: () => setPalette(true), listKeys, reload, update });
+  const shell = useShellActions({ places, data, quit: props.quit, openPalette: () => setPalette(true), listKeys, reload, update });
   const list = useCommandList(shell.commands);
   // After the shell's own: the palette lists them in this order.
   const size = useSidebarSize(shell);
@@ -175,7 +199,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   const { recent, done } = usePaletteChoice(setPalette);
   const [prefixKey] = usePreference(PREFIX);
   // An agent's action runs on the key the user gave it, though it is no command of the shell or of a view.
-  const waiting = usePrefix(prefixKey, !asked && !palette, (key) => runAfterPrefix(key, prefixKey, { ...list, commands: [...list.commands, ...agentCommands], tabAt: places.tabAt }));
+  const waiting = useShellKeys(prefixKey, !asked && !palette, { ...list, commands: [...list.commands, ...agentCommands], tabAt: places.tabAt });
   useEscapeBack(shell.area === 'main' && !asked && !palette, () => {
     // Only what a view opened is undone: escape never takes the user off a place they went to themselves.
     if (hosts.navigation.places.get().top.fromView) places.back();
@@ -188,9 +212,9 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   return (
     <box width="100%" height="100%" flexDirection="column" backgroundColor={theme.background}>
       <Panes data={data} places={places} shell={shell} side={side} size={size} />
-      <Fronts views={views} target={places.target} data={data} />
+      <Fronts views={views} target={places.target} data={data} viewId={places.place.viewId} />
       <StatusBar data={data} front={places.target.sessionId} hidden={shell.zoomed} onOpen={(viewId) => places.open(viewId, {})} />
-      <StatusLine keys={hosts.keys} onMore={listKeys} prefixKey={prefixKey} after={waiting ? prefixHints(list.ids, list.shortcuts) : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} update={update} />
+      <StatusLine keys={hosts.keys} onMore={listKeys} prefixKey={prefixKey} after={waiting ? prefixHints(list.ids, list.shortcuts) : null} area={shell.area === 'sidebar' ? 'side bar' : areaOf(places)} update={update} />
       {palette ? <Palette commands={commandsOf({ views, target: places.target, data, open: places.open, actions: [...offeredRows(list.commands, list.shortcuts, prefixKey), ...offeredRows(agentCommands, list.shortcuts, prefixKey)] })} recent={recent} onDone={done} /> : null}
     </box>
   );

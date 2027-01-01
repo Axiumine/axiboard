@@ -164,6 +164,11 @@ test('a notification reads with what it is about, and leads to it', () => {
   assert.deepEqual(notificationPlace(note(1, { sessionId: '', agent: 'unattended/brief' }), false), { view: 'away.main', target: {} });
   assert.match(notificationRow(note(1, { session: 'Note 1', project: null, files: [{ id: 'f', name: 'a.txt', size: 1 }] })).detail ?? '', /a\.txt/);
   assert.doesNotMatch(notificationRow(note(1, { session: 'Note 1', project: null })).detail ?? '', /Note/);
+  // What is said with no session is no session's: the morning summary, and the quota reserve, which names no agent.
+  const ofNone = { kind: 'agent', sessionId: '', session: 'A session', project: null } as const;
+  assert.match(notificationRow(note(1, { ...ofNone, agent: 'unattended/brief' })).detail ?? '', /^Axiboard Server · /);
+  assert.match(notificationRow(note(1, ofNone)).detail ?? '', /^Axiboard Server · /);
+  assert.match(notificationRow(note(1, { kind: 'agent', agent: 'a1/memory' })).detail ?? '', /^Fix · Web · /);
   assert.equal(keyOfAction({ to: 'deleted', label: 'Delete' }, false), 'x');
   assert.equal(keyOfAction({ to: 'read', label: 'Mark all as read' }, true), 'shift+m');
 });
@@ -229,5 +234,18 @@ test('an empty box says so', async () => {
   assert.match(await screen.frame(), /Nothing to read/);
   await shifted(screen, 'm');
   await screen.press('o');
+  await screen.destroy();
+});
+
+test('the keys of a notification and of the whole box are written, and listed as the others are', async () => {
+  const screen = await renderView(view('alerts.notifications'), {}, notifications(), { width: 160, height: 30 });
+  assert.match(await screen.frame(), /Mark as read \(m\)[\s\S]*Mark all as read \(shift\+m\) · Archive all \(shift\+a\) · Delete all \(shift\+x\)/);
+  assert.deepEqual(
+    screen
+      .hints()
+      .map((hint) => hint.label)
+      .filter((label) => label.includes('all')),
+    ['mark all as read', 'archive all', 'delete all'],
+  );
   await screen.destroy();
 });

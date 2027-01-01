@@ -82,9 +82,23 @@ function pollDelay(answer: unknown, running: boolean, list = false): number | fa
   return spent ? false : every;
 }
 
+/** What the view says once GitHub's hourly budget is almost used up, or null while there is enough of it. */
+function lowBudgetText(rate: { remaining: number; resetAt?: string | number | null | undefined } | null | undefined): string | null {
+  if (!rate || rate.remaining >= LOW_BUDGET) return null;
+  const at = rate.resetAt ? new Date(rate.resetAt).toTimeString().slice(0, 5) : 'within the hour';
+  return `GitHub's hourly budget for this account is almost used up (${rate.remaining} requests left): the view stops reading by itself until ${at}. Refresh still works.`;
+}
+
+/** Why a workflow that is not active does not run. */
+function disabledWorkflowText(state: string): string {
+  if (state === 'disabled_inactivity') return "This scheduled workflow is disabled because there hasn't been activity in this repository for at least 60 days.";
+  if (state === 'disabled_fork') return 'Workflows are disabled in this fork.';
+  return 'This workflow was disabled manually.';
+}
+
 /** The pages that stay on GitHub, opened in the browser inside the app. */
 function githubUrl(repo: Pick<ActionsRepo, 'host' | 'owner' | 'repo'>, path: string): string {
   return `https://${repo.host}/${repo.owner}/${repo.repo}/${path}`;
 }
 
-export { errorTitle, stateOf, type RunMenuKey, runMenu, RUN_MENU_LABELS, countText, deploymentState, LIST_POLL_MS, RUN_POLL_MS, LOW_BUDGET, pollDelay, githubUrl };
+export { errorTitle, stateOf, type RunMenuKey, runMenu, RUN_MENU_LABELS, countText, deploymentState, LIST_POLL_MS, RUN_POLL_MS, LOW_BUDGET, pollDelay, githubUrl, lowBudgetText, disabledWorkflowText };

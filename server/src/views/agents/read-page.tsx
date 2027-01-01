@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { Message, plainText, Scroll, useTheme } from '../../ui/kit';
+import { plainLines } from '../../ui/plain-text';
 import { StyledLines, type Line } from '../../ui/styled-lines';
 import { attempt } from '../attempt';
 
@@ -56,7 +57,7 @@ export function ReadPage({ lines, files, focused, keys = [] }: ReadPageProps): R
   if (opened) return <PlainDetail {...opened} focused={focused} close={() => setOpened(null)} />;
   return (
     <Scroll focused={focused} wrap>
-      <StyledLines lines={lines.map((line) => ({ ...line, text: plainText(line.text) }))} />
+      <StyledLines lines={plainLines(lines)} />
     </Scroll>
   );
 }

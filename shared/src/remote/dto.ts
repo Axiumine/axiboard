@@ -117,6 +117,10 @@ export type Schedule = {
   condition?: ScheduleCondition | null;
   lastCheck?: { at: string; text: string } | null;
   conditionsOff?: boolean;
+  /** The checks that did not start it, the latest first; left out where there are none. `times`: how many in a row said it. */
+  skips?: { at: string; text: string; times: number; held?: boolean }[];
+  /** The old schedule-*.md file it came from, which stays the source of truth. */
+  sourceFile?: string | null;
   /** The agent it runs as: a device shows it and does not change it. `agentNote`: it runs with the folder's permissions, or the agent may now do more than was approved. */
   agentProfileId?: string;
   agentName?: string | null;
@@ -206,6 +210,8 @@ export type ProjectPlan = {
   links?: { file: string; itemText: string; sessionId: string; kind: string; at: string }[];
   /** From when what is closed has its date; null, or none from an older computer, while it has none. */
   datesSince?: string | null;
+  /** The sessions that started or ticked an entry, or an item of another list (issues, merge requests), oldest first. */
+  links?: { file: string; itemText: string; sessionId: string; kind: string; at: string }[];
 };
 
 /**

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "Run the queue" and "Run one item": the work of the plan, the todos and the issues, in the order picked.
 import type { Lists } from '@axiboard/shared/factory-queue-lists';
-import { DEFAULT_FOLDER, FOLDER_LABEL, LEVEL_FIELD, TRUST_BUTTON, moveKey, runLabel, trustQuestion } from '@axiboard/shared/factory-queue-lists';
+import { DEFAULT_FOLDER, FOLDER_LABEL, LEVEL_FIELD, TRUST_BUTTON, TRY_AGAIN, issueFolderHint, moveKey, runLabel, trustQuestion } from '@axiboard/shared/factory-queue-lists';
 import { LEVEL_LABELS } from '@axiboard/shared/factory-labels';
 import { RUN_TEXT } from '@axiboard/shared/factory-run-text';
 import { enqueueRequest, folderChoices, keysToRun, levelChoices, loadedOf, queueBody, startPicked, trustRequest, type QueueRow } from '@axiboard/shared/factory-queue-rows';
@@ -14,8 +14,10 @@ import { accepted, attempt } from '../../ui/attempt';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useLoaded, useShell, type Shell } from '../../ui/hooks';
 import { List, type ListRow } from '../../ui/list';
+import { plainText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
 import { Tabs } from '../../ui/tabs';
+import { useTitleFilter, type TitleFilter } from './queue-filter';
 import { send } from './send';
 
 export interface QueueProps {
@@ -73,7 +75,8 @@ function toneOfRow(row: QueueRow): 'warning' | 'muted' | undefined {
 
 function rowOf(row: QueueRow, at: number): ListRow {
   const facts = [row.meta, row.jobStage ? `${row.jobTitle}: ${row.jobStage}` : null, ...row.warnings].filter(Boolean);
-  return { mark: markOf(row, at), title: row.title, detail: facts.join(' · '), tone: toneOfRow(row) };
+  // An issue's title is written by whoever opened it.
+  return { mark: markOf(row, at), title: plainText(row.title), detail: plainText(facts.join(' · ')), tone: toneOfRow(row) };
 }
 
 type Choosing = { chosen: Chosen; set: (next: Chosen) => void };
@@ -101,16 +104,20 @@ interface Run {
 
 const titlesOf = (lists: Lists<FactoryWorkItemDto>): Map<string, string> => new Map(Object.values(lists).flatMap((list) => (list.status === 'ready' ? list.items.map((item): [string, string] => [item.key, item.title]) : [])));
 
+/** What a run takes: what is picked, or for one item with nothing picked the one under the cursor. */
+const underRun = ({ one }: QueueProps, order: readonly string[], row: QueueRow | undefined): readonly string[] => (one && !order.length && row && !row.jobStage ? [row.key] : order);
+
 /** Runs what is picked, after it was read and agreed to: it starts work, which costs. */
-async function start({ link, dialogs }: Shell, { projectId, state, one, onBack }: QueueProps, { lists, order, chosen, row }: Run): Promise<void> {
-  const under = one && !order.length && row && !row.jobStage ? [row.key] : order;
+async function start({ link, dialogs }: Shell, props: QueueProps, { lists, order, chosen, row }: Run): Promise<void> {
+  const { projectId, state, one, onBack } = props;
+  const under = underRun(props, order, row);
   const keys = keysToRun(lists, { picked: new Set(under), order: under, jobs: state.jobs, one });
   if (!keys.length) {
     dialogs.notice('Nothing is picked: press space on an item.', 'error');
     return;
   }
   const titles = titlesOf(lists);
-  const text = keys.map((key) => `• ${String(titles.get(key))}`).join('\n');
+  const text = keys.map((key) => `• ${plainText(String(titles.get(key)))}`).join('\n');
   if (!(await dialogs.confirm({ title: one ? RUN_TEXT.one : RUN_TEXT.queue, text, yes: runLabel(one, keys.length), danger: true, allows: true }))) return;
   await send(link, projectId, enqueueRequest(keys, chosen.level, chosen.folder));
   onBack();
@@ -121,15 +128,28 @@ async function trust({ link, dialogs }: Shell, projectId: string, bot: string): 
   if (await dialogs.confirm({ title: TRUST_BUTTON, text: trustQuestion(bot), yes: TRUST_BUTTON, danger: true, allows: true })) await send(link, projectId, trustRequest(bot));
 }
 
-function queueKeys(shell: Shell, props: QueueProps, on: { work: ReturnType<typeof useWork>; picks: ReturnType<typeof usePicks>; choice: Choosing; row: QueueRow | undefined }): KeyBinding[] {
-  const { work, picks, choice, row } = on;
+interface Queue {
+  readonly work: ReturnType<typeof useWork>;
+  readonly picks: ReturnType<typeof usePicks>;
+  readonly choice: Choosing;
+  readonly row: QueueRow | undefined;
+  readonly filter: TitleFilter;
+  /** Reads again the list on screen, when it could not be read. */
+  readonly retry: (() => void) | null;
+}
+
+function queueKeys(shell: Shell, props: QueueProps, on: Queue): KeyBinding[] {
+  const { work, picks, choice, row, filter, retry } = on;
+  // While the filter is written, enter keeps it and runs nothing.
+  if (filter.writing) return [...filter.keys];
   const run = (job: () => Promise<unknown>) => (): void => void attempt(shell.dialogs, job);
   const keys: KeyBinding[] = [
-    { key: 'escape', label: 'jobs', run: props.onBack },
+    ...filter.keys,
     { key: 'return', label: 'run', run: run(() => start(shell, props, { lists: work.lists, order: picks.order, chosen: choice.chosen, row })) },
     { key: 'l', label: 'level', run: run(() => chooseLevel(shell, props, choice)) },
     { key: 'd', label: 'folder', run: run(() => chooseFolder(shell, props, choice)) },
   ];
+  if (retry) keys.push({ key: 'r', label: TRY_AGAIN.toLowerCase(), run: retry });
   if (!row) return keys;
   if (!row.jobStage) keys.push({ key: 'space', label: 'pick', run: () => picks.toggle(row.key) });
   if (row.checked && !props.one) keys.push({ key: 'shift+up', label: 'earlier', run: () => picks.shift(row.key, -1) }, { key: 'shift+down', label: 'later', run: () => picks.shift(row.key, 1) });
@@ -138,26 +158,41 @@ function queueKeys(shell: Shell, props: QueueProps, on: { work: ReturnType<typeo
   return keys;
 }
 
+/** The level and folder of this run, and why a folder chosen would not do for what it takes. */
+function Head({ props, chosen, keys }: Readonly<{ props: QueueProps; chosen: Chosen; keys: readonly string[] }>): ReactNode {
+  const hint = issueFolderHint(chosen.folder, keys);
+  return (
+    <>
+      <Message text={`${props.one ? RUN_TEXT.one : RUN_TEXT.queue} · ${LEVEL_LABELS[chosen.level]} · ${chosen.folder || DEFAULT_FOLDER}`} tone="accent" />
+      {hint ? <Message text={hint} tone="warning" /> : null}
+    </>
+  );
+}
+
 export function QueueScreen(props: QueueProps): ReactNode {
-  const { projectId, state, focused, one } = props;
+  const { projectId, state, focused } = props;
   const shell = useShell();
   const work = useWork(projectId);
-  const picks = usePicks(state, one);
+  const picks = usePicks(state, props.one);
   const [tab, setTab] = useState<FactorySource>('plan');
   const [selected, setSelected] = useState<string | null>(null);
   const [chosen, set] = useState<Chosen>({ level: state.level, folder: '' });
   const change = (id: string): void => {
     for (const one of TABS) if (one.id === id) setTab(one.id);
   };
-  const body = queueBody(tab, work.lists[tab], { filter: '', picked: picks.picked, jobs: state.jobs });
+  const filter = useTitleFilter(focused, props.onBack);
+  const body = queueBody(tab, work.lists[tab], { filter: filter.text, picked: picks.picked, jobs: state.jobs });
   const rows = body.kind === 'rows' ? body.rows : [];
-  useKeys(focused, queueKeys(shell, props, { work, picks, choice: { chosen, set }, row: rows.find((one) => one.key === selected) }));
+  const row = rows.find((one) => one.key === selected);
+  const retry = body.kind === 'note' && body.retry ? work.loaded[tab].reload : null;
+  useKeys(focused, queueKeys(shell, props, { work, picks, choice: { chosen, set }, row, filter, retry }));
   return (
     <box flexDirection="column" flexGrow={1}>
-      <Message text={`${one ? RUN_TEXT.one : RUN_TEXT.queue} · ${LEVEL_LABELS[chosen.level]} · ${chosen.folder || DEFAULT_FOLDER}`} tone="accent" />
-      <Tabs tabs={TABS} active={tab} onChange={change} focused={focused} />
+      <Head props={props} chosen={chosen} keys={underRun(props, picks.order, row)} />
+      <Tabs tabs={TABS} active={tab} onChange={change} focused={focused && !filter.writing} />
+      {filter.field}
       {body.kind === 'note' ? <Message text={body.text} tone={body.error ? 'danger' : 'muted'} /> : null}
-      <List items={rows} keyOf={(row) => row.key} row={(row) => rowOf(row, picks.order.indexOf(row.key) + 1)} focused={focused} onSelect={(row) => setSelected(row.key)} />
+      <List items={rows} keyOf={(one) => one.key} row={(one) => rowOf(one, picks.order.indexOf(one.key) + 1)} focused={focused} onSelect={(one) => setSelected(one.key)} />
     </box>
   );
 }

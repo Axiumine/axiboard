@@ -71,7 +71,7 @@ function Selected({ page, row, room }: Readonly<{ page: ListPage; row: SessionRo
 function summary({ list, search, choices }: ListPage): string {
   const counted = `${list.total} session${list.total === 1 ? '' : 's'} · ${list.running} running`;
   if (!search.query) return counted;
-  const found = `${counted} · with "${search.query}" in their ${choices.where === 'titles' ? 'titles' : 'messages'}`;
+  const found = `${counted} · with "${search.query}" in their ${choices.where === 'titles' ? 'titles' : 'titles or messages'}`;
   return search.leftOut.size ? `${found} · ${search.leftOut.size} left out` : found;
 }
 

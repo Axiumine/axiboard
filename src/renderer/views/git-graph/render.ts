@@ -21,7 +21,7 @@ import { gitGraphSvg } from './graph-svg';
 import { gitGraphIcon } from './icons';
 import type { GgSvgOptions } from './graph-svg';
 import { present } from '../../../common/present';
-import { formatRelative } from '../pull-requests/commits-checks-helpers';
+import { isMutedMerge, pairedRemote } from '../../../../shared/src/git-graph-rows';
 
 type Escape = (value: unknown) => string;
 /** The page's escapeAttr, looked up when the markup is built. */
@@ -48,34 +48,12 @@ export function gitGraphPaletteColor(palette: readonly string[] | null | undefin
 
 // --- Date formatting ---
 
-export function gitGraphPad2(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-const GG_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-export const gitGraphFormatRelative = formatRelative;
+export { formatRelative as gitGraphFormatRelative, formatGraphDate as gitGraphFormatDate } from '../../../../shared/src/git-graph-date';
 
 type DateValue = string | number | Date | null | undefined;
 
 /** `new Date(value)`, which reads null as the epoch and undefined as no date. */
 const dateOf = (value: DateValue): Date => new Date(value === undefined ? NaN : (value ?? 0));
-
-/** format: 'date-time'|'date-only'|'iso'|'iso-date-only'|'relative'. */
-export function gitGraphFormatDate(isoValue: DateValue, format = 'date-time', now: Date = new Date()): string {
-  const date = dateOf(isoValue);
-  if (Number.isNaN(date.getTime())) return '';
-  if (format === 'relative') return gitGraphFormatRelative(date, now);
-  const y = date.getFullYear();
-  const mo = GG_MONTHS[date.getMonth()];
-  const d = date.getDate();
-  const hh = gitGraphPad2(date.getHours());
-  const mm = gitGraphPad2(date.getMinutes());
-  if (format === 'date-only') return `${d} ${mo} ${y}`;
-  if (format === 'iso-date-only') return `${y}-${gitGraphPad2(date.getMonth() + 1)}-${gitGraphPad2(d)}`;
-  if (format === 'iso') return `${y}-${gitGraphPad2(date.getMonth() + 1)}-${gitGraphPad2(d)} ${hh}:${mm}`;
-  return `${d} ${mo} ${y} ${hh}:${mm}`;
-}
 
 /** Full localized string used in the Commit Details panel. */
 export function gitGraphFormatFullDate(isoValue: DateValue): string {
@@ -304,7 +282,7 @@ interface PillContext {
 /** A local branch's pill, then, when they are combined, the one of the remote branch of its name. */
 function localPills(commit: GgRow, name: string, { eh, opts, remotes, used }: PillContext): string {
   const isHead = !!commit.isHead && (opts.headBranchName ? name === opts.headBranchName : true);
-  const matching = opts.combineLocalAndRemote !== false ? remotes.find((r) => r.name === name && !used.has(`${r.remote}/${r.name}`)) : null;
+  const matching = opts.combineLocalAndRemote !== false ? pairedRemote(remotes, name, used) : null;
   const headClass = isHead ? ' gg-pill-head' : '';
   const localType = matching ? ' data-gg-ref-type="local"' : '';
   const local = `<span class="gg-pill gg-pill-local${headClass}" data-gg-kind="branch" data-gg-ref-name="${eh(name)}" data-gg-hash="${eh(commit.hash)}"${localType} title="${eh(name)}">${gitGraphIcon('branch', 9)}<span>${eh(name)}</span></span>`;
@@ -339,11 +317,6 @@ export function gitGraphRenderRefPills(commit: GgRow, opts: GgPillOptions = {}):
 }
 
 // --- Row muting / selection classes ---
-
-/** A merge commit is muted unless the setting says not to; a stash and the Uncommitted Changes never are. */
-function isMutedMerge(row: GgRow, mute: boolean | undefined): boolean {
-  return mute !== false && (row.parents || []).length > 1 && row.kind !== 'stash' && row.kind !== 'uncommitted';
-}
 
 export function gitGraphRowClasses(row: GgRow, opts: { muteMergeCommits?: boolean; muteNonAncestors?: boolean } = {}): string {
   const classes: [string, unknown][] = [

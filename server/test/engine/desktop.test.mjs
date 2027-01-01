@@ -24,6 +24,7 @@ test('each door loads its module when it is asked for, and passes on what it is 
     broadcast: { addSink: note('addSink', 'remove') },
     'ipc-registry': { getHandler: note('getHandler', 'handler') },
     'remote-server-client': { forPhones: note('forPhones', ['shaped']) },
+    'preview-assets': { handlePreviewAssetRequest: note('handlePreviewAssetRequest', 'served') },
   };
   const load = Module._load;
   t.mock.method(Module, '_load', function (request, ...rest) {
@@ -41,5 +42,6 @@ test('each door loads its module when it is asked for, and passes on what it is 
   assert.equal(desktop.addSink('sink'), 'remove');
   assert.equal(desktop.getHandler('channel'), 'handler');
   assert.deepEqual(desktop.forPhones('event', [1]), ['shaped']);
-  assert.deepEqual(asked, [['dataFolder'], ['holdDataFolder', 'server'], ['installCrashGuard', 'deps'], ['startFailed'], ['onLocalClient', 'receive'], ['addSink', 'sink'], ['getHandler', 'channel'], ['forPhones', 'event', [1]]]);
+  assert.equal(desktop.previewAsset('request'), 'served');
+  assert.deepEqual(asked, [['dataFolder'], ['holdDataFolder', 'server'], ['installCrashGuard', 'deps'], ['startFailed'], ['onLocalClient', 'receive'], ['addSink', 'sink'], ['getHandler', 'channel'], ['forPhones', 'event', [1]], ['handlePreviewAssetRequest', 'request']]);
 });

@@ -113,7 +113,8 @@ test('ctrl+o gives and takes back the consents', async () => {
 test('ctrl+o sets the providers, the key and the folder check', async () => {
   const providers: ProviderStatus = { codex: { available: true, version: '1', auth: 'chatgpt', supported: true }, opencode: { available: true, version: '1' }, openrouterKey: true };
   const preflight = { ok: true, local: true, maxLevel: 'pr', repo: null, items: [{ key: 'git', ok: true, text: 'A git repository' }] };
-  const view = await open(state({ providers, providerQuota: {} }), { 'factory-preflight': preflight });
+  const view = await open(state({ providers, providerQuota: {}, settings: settings({ opencodeOffered: true }) }), { 'factory-preflight': preflight });
+  assert.ok((await view.frame()).includes('OpenRouter key: Saved'));
   await view.press('ctrl+o');
   await view.answer('provider:codex');
   await view.answer(false);
@@ -140,7 +141,7 @@ test('ctrl+o sets the providers, the key and the folder check', async () => {
   await view.answer(true);
   assert.deepEqual(actions(view), [
     { op: 'provider-consent', provider: 'codex', on: true },
-    { op: 'opencode-offered', on: true },
+    { op: 'opencode-offered', on: false },
     { op: 'provider-key', provider: 'openrouter', key: 'sk-test' },
     { op: 'provider-key', provider: 'openrouter', key: null },
   ]);
@@ -173,12 +174,25 @@ test('ctrl+o takes back a consent, stops offering OpenCode after a yes and picks
   await view.press('ctrl+o');
   await view.answer('model');
   await view.answer('spec');
-  assert.deepEqual(view.offered(), ['a/one', 'a/two']);
+  assert.deepEqual(view.offered(), [':filter', ':refresh', 'a/one', 'a/two']);
+  await view.answer(':filter');
+  assert.match(view.noticed(), /Free models/);
+  assert.deepEqual(view.offered(), [':filter', ':refresh', 'a/one']);
+  await view.answer(':refresh');
+  assert.deepEqual(view.link.callsOf('factory-models').at(-1), ['openrouter', { refresh: true }]);
+  await view.answer(':filter');
   await view.answer(null);
   await view.press('ctrl+o');
   await view.answer('model');
   await view.answer('spec');
   await view.answer('a/one');
+  await view.press('ctrl+o');
+  await view.answer('model');
+  await view.answer('spec');
+  const [again] = view.hosts.dialogs.asked.get();
+  assert.ok(again?.kind === 'pick' && again.initial === 'a/one');
+  assert.match(again.choices.find((choice) => choice.id === 'a/one')?.detail ?? '', /^Chosen · /);
+  await view.answer(null);
   await view.press('ctrl+s');
   assert.match(JSON.stringify(view.link.callsOf('save-factory-settings').at(-1)), /a\/one/);
   assert.deepEqual(actions(view), [
@@ -212,5 +226,54 @@ test('a state with no folder offers none to check, and saves with none', async (
 test('what Codex is here is said under its name', async () => {
   const view = await open();
   assert.match(await view.frame(), /Codex: /);
+  await view.destroy();
+});
+
+test('the key is offered where the project offers OpenCode, and one that cannot be read says so', async () => {
+  const view = await open(state({ providers: { codex: { available: false, version: null, auth: null, supported: false }, opencode: { available: true, version: null }, openrouterKey: true, openrouterKeyUnreadable: true }, settings: settings({ opencodeOffered: true }) }));
+  assert.ok((await view.frame()).includes('Saved, but this computer cannot read it'));
+  await view.destroy();
+  const bare = await open();
+  await bare.press('ctrl+o');
+  assert.ok(!bare.offered().includes('key') && !bare.offered().includes('forget-key'));
+  await bare.answer(null);
+  await bare.destroy();
+});
+
+test('free models only, where there is none, says none matches', async () => {
+  const factory = state({ settings: settings({ opencodeOffered: true, providers: { spec: 'opencode' } }) });
+  const models = { readAt: '2026-12-01T00:00:00Z', stale: false, models: [{ id: 'a/two', name: 'Two', free: false, contextLength: null, promptUsd: 1, completionUsd: 2, tools: true, structuredOutputs: false }] };
+  const view = await open(factory, { 'factory-models': models });
+  await view.press('ctrl+o');
+  await view.answer('model');
+  await view.answer('spec');
+  await view.answer(':filter');
+  assert.deepEqual(view.offered(), [':filter', ':refresh', ':none']);
+  await view.answer(null);
+  await view.destroy();
+});
+
+test('a refresh of the models that fails is said, and the list that was there stays', async () => {
+  const factory = state({ settings: settings({ opencodeOffered: true, providers: { spec: 'opencode' } }) });
+  const models = { readAt: '2026-12-01T00:00:00Z', stale: false, models: [{ id: 'a/two', name: `Tw${String.fromCharCode(27)}[31mo`, free: false, contextLength: null, promptUsd: 1, completionUsd: 2, tools: true, structuredOutputs: false }] };
+  let reads = 0;
+  const view = await open(factory, { 'factory-models': () => ((reads += 1) === 1 ? models : { error: 'OpenRouter is down' }) });
+  await view.press('ctrl+o');
+  await view.answer('model');
+  await view.answer('spec');
+  const [first] = view.hosts.dialogs.asked.get();
+  assert.ok(first?.kind === 'pick' && first.choices.at(-1)?.title === 'Two');
+  await view.answer(':refresh');
+  assert.equal(view.noticed(), 'OpenRouter is down');
+  assert.deepEqual(view.offered(), [':filter', ':refresh', 'a/two']);
+  await view.answer(null);
+  await view.destroy();
+});
+
+test('with no stage on OpenCode there is no model to choose', async () => {
+  const view = await open(state(), { 'factory-models': { readAt: '2026-12-01T00:00:00Z', stale: false, models: [] } });
+  await view.press('ctrl+o');
+  assert.ok(view.offered().includes('off') && !view.offered().includes('model'));
+  await view.answer(null);
   await view.destroy();
 });

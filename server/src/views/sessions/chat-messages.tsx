@@ -8,6 +8,7 @@ import type { MouseEvent } from '@opentui/core';
 import { useMemo, type ReactNode } from 'react';
 import { MarkdownText } from '../../ui/markdown-text';
 import { RIGHT_BUTTON } from '../../ui/mouse';
+import { Prose } from '../../ui/sideways';
 import { Message } from '../../ui/state';
 import { useTheme } from '../../ui/theme';
 import { colorOf } from '../../ui/tone';
@@ -30,13 +31,13 @@ function Changes({ block }: Readonly<{ block: Block }>): ReactNode {
     return line.startsWith('    - ') ? theme.danger : colorOf(theme, block.tone);
   };
   return (
-    <text>
+    <Prose fg={theme.text}>
       {block.text.split('\n').map((line, at) => (
         <span key={at} fg={colour(line)}>
           {at ? `\n${line}` : line}
         </span>
       ))}
-    </text>
+    </Prose>
   );
 }
 
@@ -44,7 +45,7 @@ function Words({ block }: Readonly<{ block: Block }>): ReactNode {
   const theme = useTheme();
   if (block.changes) return <Changes block={block} />;
   if (block.markdown) return <MarkdownText content={block.text} focused={false} inline />;
-  return <text fg={colorOf(theme, block.tone)}>{block.text}</text>;
+  return <Prose fg={colorOf(theme, block.tone)}>{block.text}</Prose>;
 }
 
 function Pictures({ images, open }: Readonly<{ images: readonly ChatImage[]; open: (at: number) => void }>): ReactNode {

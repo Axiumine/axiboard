@@ -4,7 +4,9 @@
 // data-gg-* attributes of the element clicked. A leaf: it imports no module of the view but for types.
 import { isList } from '../../../../common/unknown-values';
 import { isKeySet } from './menu-values';
-import type { GgCommit, MenuCtx } from './menu-types';
+import type { MenuCtx } from './menu-types';
+
+export { commitDropVisible as gitGraphCommitDropVisible } from '../../../../../shared/src/git-dialogs';
 
 export function gitGraphIsBranchSelected(selectedBranchKeys: unknown, key: string | undefined): boolean {
   if (selectedBranchKeys === 'all') return true;
@@ -20,17 +22,6 @@ export function gitGraphIsHeadCommit(ctx: MenuCtx): boolean {
 
 export function gitGraphIsCurrentBranchTip(ctx: MenuCtx): boolean {
   return !!(ctx.head && ctx.head.branch && ctx.commit && ctx.head.hash === ctx.commit.hash);
-}
-
-/** Drop… needs exactly one non-merge child, and a parent of its own to rebase onto (a root commit has none). */
-export function gitGraphCommitDropVisible(commit: GgCommit | null | undefined): boolean {
-  if (!commit) return false;
-  const parents = commit.parents || [];
-  if (parents.length === 0) return false; // root commit — nothing to rebase onto
-  if (parents.length >= 2) return false; // merge commit
-  const children = commit.children || [];
-  if (children.length !== 1) return false;
-  return children.every((child) => (child.parents || []).length < 2);
 }
 
 export function gitGraphClosestAttr(el: Element | null | undefined, attr: string): string | null {

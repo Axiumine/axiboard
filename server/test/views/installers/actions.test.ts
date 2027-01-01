@@ -7,6 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { setImmediate as settled } from 'node:timers/promises';
 import type { DeviceInstallers } from '@axiboard/shared/remote/dto-installers';
+import { DEFAULT_TEMPLATE } from '../../../../src/common/installers/prompt';
 import { openMenu, openSettings, perform, type EntryJob, type Tools } from '../../../src/views/installers/actions';
 import type { SessionRow } from '../../../src/views/installers/session';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
@@ -23,6 +24,7 @@ interface Asked {
 
 function tools(link: FakeLink, asked: Asked = {}) {
   const notices: string[] = [];
+  const copied: string[] = [];
   const places: string[] = [];
   const confirm = [...(asked.confirm ?? [])];
   const pick = [...(asked.pick ?? [])];
@@ -36,8 +38,9 @@ function tools(link: FakeLink, asked: Asked = {}) {
       notice: (text) => notices.push(text),
     },
     navigation: { open: (viewId) => places.push(viewId), close: () => undefined, follow: () => undefined },
+    copy: (text) => copied.push(text),
   };
-  return { made, notices, places };
+  return { made, notices, places, copied };
 }
 
 const job = (session: SessionRow | null, data: DeviceInstallers = DATA): EntryJob => ({ entry: ALPHA, data, session: () => Promise.resolve(session), wait: () => Promise.resolve() });
@@ -175,4 +178,25 @@ test('an export replaces a file only after a yes', async (t) => {
   openSettings(tool, DATA);
   await settled();
   assert.deepEqual(methods(link), ['export-installers']);
+});
+
+test('a plain terminal has the prompt copied', async () => {
+  const link = createFakeLink(ANSWERS);
+  const { made, copied } = tools(link);
+  perform(made, 'copy', job(row({ isTerminal: true, cli: 'terminal' })));
+  await settled();
+  assert.deepEqual(copied, ['go']);
+  assert.deepEqual(link.callsOf('get-installer-prompt'), [['a', 'claude']]);
+});
+
+test('the install prompt is written the way the user wants, and put back', async () => {
+  const link = createFakeLink(ANSWERS);
+  const own = { ...DATA, settings: { ...DATA.settings, template: 'Do {{url}}' } };
+  const { made, notices } = tools(link, { pick: ['prompt', 'edit', 'prompt', null, 'prompt', 'edit', 'prompt', 'reset', 'prompt', 'reset', 'prompt', 'edit'], prompt: ['', 'no link', `{{url}}${'x'.repeat(8000)}`, 'Get {{url}}', null, DEFAULT_TEMPLATE], confirm: [false, true] });
+  for (const data of [DATA, DATA, DATA, own, own, DATA]) {
+    openSettings(made, data);
+    await settled();
+  }
+  assert.deepEqual(notices, ['The install prompt is empty: Reset to default to start again.', 'The install prompt needs {{url}}, the link of the tool.', 'Longer than 8000 characters.']);
+  assert.deepEqual(link.callsOf('set-installer-settings'), [[{ template: 'Get {{url}}' }], [{ template: null }], [{ template: null }]]);
 });

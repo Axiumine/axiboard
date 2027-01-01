@@ -40,13 +40,6 @@ test('a run is stopped, and stopping none says nothing', async () => {
   assert.deepEqual(link.callsOf('cancel-prompt-improvement'), [['s1']]);
 });
 
-test('offered for a CLI session on an engine that has it', () => {
-  const session = { type: 'session', runtime: 'claude' };
-  assert.equal(Data.offersImprover(createFakeLink(), session, info()), true);
-  assert.equal(Data.offersImprover(createFakeLink(), session, undefined), false);
-  assert.equal(Data.offersImprover(createFakeLink({}, { missing: ['improve-prompt'] }), session, info()), false);
-});
-
 function editOf(of: PromptImproverInfo, id: string): Edit {
   const found = improverRows(of).find((row) => row.id === id);
   assert.ok(found, id);

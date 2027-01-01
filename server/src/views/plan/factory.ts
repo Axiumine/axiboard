@@ -41,7 +41,7 @@ interface FactoryRows {
 
 export function useFactoryRows(projectId: string): FactoryRows {
   const { link, dialogs } = useShell();
-  const loaded = useLoaded(`plan-factory:${projectId}`, async (engine) => (engine.has('get-factory-state') ? accepted(await engine.request('get-factory-state', projectId)) : null), ['factory-changed']);
+  const loaded = useLoaded(`plan-factory:${projectId}`, async (engine) => (projectId && engine.has('get-factory-state') ? accepted(await engine.request('get-factory-state', projectId)) : null), ['factory-changed']);
   const state = loaded.data ?? null;
   const build = async (row: PlanRow, key: string): Promise<void> => {
     if (!(await dialogs.confirm({ title: 'Build with the factory', text: plainText(textOf(row)), yes: 'Build with the factory', allows: true }))) return;

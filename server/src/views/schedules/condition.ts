@@ -9,7 +9,7 @@ import type { Field, FormValues } from '../../ui/kit';
 export const NOTHING_TICKED = 'Tick what to wait for, or choose Every time.';
 
 const SIGNALS = [
-  { id: 'commits', label: 'New commits', help: 'On any branch, on the computer or on the remote' },
+  { id: 'commits', label: 'New commits', help: 'On any branch, on this computer or on the remote' },
   { id: 'checks', label: 'Failed checks', help: 'On GitHub or GitLab' },
   { id: 'pulls', label: 'Updated pull or merge requests', help: 'On GitHub or GitLab' },
 ] as const;
@@ -19,7 +19,12 @@ export function initialCondition(saved: ScheduleCondition | null | undefined): F
   return { conditional: saved ? 'changed' : 'always', commits, checks, pulls, command: command ?? '' };
 }
 
-export function conditionFields(values: FormValues, off: boolean | undefined): Field[] {
+/** What the choice of Run does, as the desktop says it under its two buttons. */
+const EVERY_TIME = 'Starts a session at each of those times.';
+const ON_CHANGE = 'At each of those times it checks first, and starts only if one of these is new since its last run. Starts at most 8 times a day.';
+
+export function conditionFields(values: FormValues): Field[] {
+  const changed = values.conditional === 'changed';
   const run: Field = {
     kind: 'choice',
     id: 'conditional',
@@ -29,9 +34,9 @@ export function conditionFields(values: FormValues, off: boolean | undefined): F
       { id: 'always', title: 'Every time' },
       { id: 'changed', title: 'Only when something changed' },
     ],
-    help: off ? 'Conditions are off in Settings › Features, so a task with one does not start.' : undefined,
+    help: changed ? ON_CHANGE : EVERY_TIME,
   };
-  if (values.conditional !== 'changed') return [run];
+  if (!changed) return [run];
   return [
     run,
     ...SIGNALS.map(({ id, label, help }): Field => ({ kind: 'switch', id, label, help, value: values[id] === true })),
@@ -41,7 +46,7 @@ export function conditionFields(values: FormValues, off: boolean | undefined): F
       label: 'Command',
       value: String(values.command),
       placeholder: 'e.g. curl -s https://example.com/version',
-      help: 'Starts the task when what this command prints changes. It runs on the computer, in the folder of the task, without asking.',
+      help: 'Starts the task when what this command prints changes. It runs on this computer, in the task’s folder, without asking.',
     },
   ];
 }

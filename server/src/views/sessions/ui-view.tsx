@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useKeys } from '../../ui/hooks';
 import { MarkdownText } from '../../ui/markdown-text';
 import { Scroll } from '../../ui/scroll';
+import { Prose } from '../../ui/sideways';
 import { Message } from '../../ui/state';
 import { useTheme } from '../../ui/theme';
 import { colorOf } from '../../ui/tone';
@@ -27,7 +28,7 @@ function Content({ line, selected }: Readonly<{ line: UiLine; selected: boolean 
   const theme = useTheme();
   if (line.picture) return <Shot address={line.picture} />;
   if (line.markdown) return <MarkdownText content={line.text} focused={false} inline />;
-  return <text fg={selected ? theme.selectedText : colorOf(theme, line.tone)}>{`${selected ? '› ' : ''}${line.text}`}</text>;
+  return <Prose fg={selected ? theme.selectedText : colorOf(theme, line.tone)}>{`${selected ? '› ' : ''}${line.text}`}</Prose>;
 }
 
 interface LineProps {

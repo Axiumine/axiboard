@@ -78,6 +78,13 @@ test('an empty Overview says how to fill it, and e composes it', async () => {
   await view.destroy();
 });
 
+test('the desktop’s “Edit overview” opens the tab already being edited', async () => {
+  const view = await show(VIEWS, { projectId: 'p1', focusOn: { edit: '1' } }, answers(), { width: 150, height: 40 });
+  await view.settle();
+  assert.ok((await view.frame()).includes('Edit overview'));
+  await view.destroy();
+});
+
 test('a computer that cannot save the layout offers no edit, and a failed read is shown', async () => {
   const unseen = { 'get-overview-layout': layout(['todos']), 'read-overview-source': source };
   const view = await show(VIEWS, { projectId: 'p1' }, unseen, { link: { missing: ['save-overview-layout'] } });

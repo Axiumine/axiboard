@@ -7,6 +7,7 @@ import { folderOf, projectOf } from '@axiboard/shared/session-places';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
 import { copyRepoPage } from '../projects/repo-page';
 import { attempt } from '../attempt';
+import { scheduleMenuItems } from '../schedules/menu';
 import { pickFolder } from './folder-picker';
 import { openProjectMenu } from './project-menu';
 import { archiveEach, startUsual, type Deps } from './session-actions';
@@ -43,21 +44,12 @@ function startItems(deps: Deps, { path, projectId }: PlaceAsked): Item[] {
   ];
 }
 
-function scheduleItems(deps: Deps, { path, projectId }: PlaceAsked): Item[] {
-  if (!deps.link.has('list-schedules')) return [];
-  const shown = (): void => (projectId ? deps.navigation.open('schedules.project', { projectId, folder: path }) : deps.navigation.open('schedules.all', {}));
-  const made = (): void => (projectId ? deps.navigation.open('schedules.edit-project', { projectId }) : deps.navigation.open('schedules.edit', { focusOn: { cwd: path } }));
-  return [
-    { id: 'schedules', title: 'Scheduled tasks', run: shown },
-    { id: 'new-schedule', title: 'New scheduled task…', run: made },
-  ];
-}
-
 function folderItems(deps: Deps, asked: PlaceAsked): Item[] {
   const { path, projectId } = asked;
-  const tasks = projectId && deps.link.has('list-project-tasks') ? [{ id: 'tasks', title: 'Tasks', run: () => deps.navigation.open('tasks.list', { projectId, folder: path }) }] : [];
+  const open = (): void => (projectId ? deps.navigation.open('tasks.list', { projectId, folder: path }) : deps.navigation.open('tasks.folder', { folder: path }));
+  const tasks = deps.link.has('list-project-tasks') ? [{ id: 'tasks', title: 'Tasks', run: open }] : [];
   const settings = deps.link.has('set-folder-settings') ? [{ id: 'folder-settings', title: 'Folder settings…', run: () => deps.navigation.open('settings.folder', { ...(projectId ? { projectId } : {}), folder: path }) }] : [];
-  return [...tasks, ...scheduleItems(deps, asked), ...settings];
+  return [...tasks, ...scheduleMenuItems(deps, asked), ...settings];
 }
 
 async function archiveAll(deps: Deps, asked: PlaceAsked, sessions: readonly Session[]): Promise<void> {

@@ -8,6 +8,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import type { ConflictsAnswer, ConflictsAsk, FileChoice, ResolveAnswer, ResolveAsk } from '../../../common/pull-conflicts';
 import { reasonOf } from '../../../common/unknown-values';
+import { READING_WORDS } from '../../../../shared/src/pull-conflicts-model';
 import type { Hand } from './conflict-choices';
 import { ConflictCommit } from './conflict-commit';
 import { ConflictFiles } from './conflict-files';
@@ -111,7 +112,7 @@ function handOf(kept: Kept): Hand {
 function Body({ props, kept }: Readonly<{ props: Props; kept: Kept }>): ReactElement {
   const { found, hand } = kept;
   const { base } = props.ask;
-  if (!found) return <div className="pr-muted">Fetching the two branches and merging them…</div>;
+  if (!found) return <div className="pr-muted">{READING_WORDS}</div>;
   return (
     <>
       {'error' in found ? <div className="pr-muted is-error">{found.error}</div> : <ConflictFiles found={found} base={base} hand={hand ? handOf(kept) : null} />}

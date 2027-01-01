@@ -6,6 +6,7 @@
 import { isList, isRecord } from '@axiboard/shared/is-record';
 import type { Harness } from '@axiboard/shared/remote/dto-files';
 import type { Project } from '@axiboard/shared/remote/dto';
+import { projectOf, type PlaceProject } from '@axiboard/shared/session-places';
 import { cliLabel, liveFromStates, sessionTitle, type Folder, type Session } from '@axiboard/shared/session-rows';
 import { terminalFolders, type TerminalFolder } from '@axiboard/shared/terminal-folders';
 import { act } from '../../ui/act';
@@ -118,14 +119,25 @@ export async function askSplit(shell: Shell, preferences: Preferences, asked: Sp
   return sessionId ? { sessionId, ...(projectId ? { projectId } : {}), ...(source.projectPath ? { folder: source.projectPath } : {}) } : null;
 }
 
+interface Offered {
+  readonly shown: readonly string[];
+  readonly projectId: string | undefined;
+  /** To tell the project of a session that only its folder puts there. */
+  readonly projects?: readonly PlaceProject[];
+}
+
 /** The open sessions that are not on screen: those of the project, or all of them for a session of none. */
-export function addChoices(states: unknown, folders: readonly Folder[], { shown, projectId }: { shown: readonly string[]; projectId: string | undefined }): Choice[] {
+export function addChoices(states: unknown, folders: readonly Folder[], { shown, projectId, projects = [] }: Offered): Choice[] {
   const rows = isList(states) ? states : [];
   const known = new Map(sessionsOf({ folders }).map((session) => [session.sessionId, session]));
   // One just started is in no list yet: its state says its project.
   const said = new Map(rows.filter(isRecord).map((row) => [row['sessionId'], row['projectId']]));
   const running = Object.entries(liveFromStates(rows)).filter(([id, state]) => !state.exited && !shown.includes(id));
-  const ofProject = running.filter(([id]) => !projectId || (known.get(id)?.projectId ?? said.get(id)) === projectId);
+  const ownerOf = (id: string): unknown => {
+    const session = known.get(id);
+    return (session && projectOf(session, projects)?.id) ?? session?.projectId ?? said.get(id);
+  };
+  const ofProject = running.filter(([id]) => !projectId || ownerOf(id) === projectId);
   return ofProject.map(([id]) => {
     const session = known.get(id);
     return session ? { id, title: sessionTitle(session), detail: cliLabel(session) } : { id, title: id };
@@ -134,8 +146,8 @@ export function addChoices(states: unknown, folders: readonly Folder[], { shown,
 
 /** Asks which open session goes beside; null when there is none, or the user leaves it. */
 export async function askAdd({ link, dialogs }: Shell, { shown, target }: { shown: readonly string[]; target: ViewTarget }): Promise<Beside | null> {
-  const [states, folders] = await Promise.all([link.request('get-session-states'), link.request('get-projects', false)]);
-  const choices = addChoices(states, folders, { shown, projectId: target.projectId });
+  const [states, folders, tree] = await Promise.all([link.request('get-session-states'), link.request('get-projects', false), link.request('get-project-tree', false)]);
+  const choices = addChoices(states, folders, { shown, projectId: target.projectId, projects: tree.projects });
   if (!choices.length) {
     dialogs.notice('No other open session to add');
     return null;

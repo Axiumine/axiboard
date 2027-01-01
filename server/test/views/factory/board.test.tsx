@@ -130,11 +130,20 @@ test('the keys of the screens open them, escape goes back', async () => {
     assert.ok((await view.frame()).includes(words), words);
     await view.press('escape');
   }
+  // What waits for an answer opens on the box it is written in.
   await view.press('down', 'return');
-  assert.ok((await view.frame()).includes('Which file?'));
-  await view.press('escape');
+  assert.ok((await view.frame()).includes('Your answer · Asking job'));
+  await view.press('escape', 'escape');
   await view.press('home', 'return');
   assert.ok((await view.frame()).includes('Needs you'));
+  await view.destroy();
+});
+
+test('a job opened from its column shows its page, with no box over it', async () => {
+  const view = await open(state({ jobs: [job({ id: 'only', title: 'Only job', stage: 'build' })] }));
+  await view.press('down', 'return');
+  const frame = await view.frame();
+  assert.ok(frame.includes('Only job') && frame.includes('Stage'));
   await view.destroy();
 });
 
@@ -157,4 +166,14 @@ test('a reduced state says to update, and a refusal is shown', async () => {
   const refused = await open({ error: 'No such project' });
   assert.ok((await refused.frame()).includes('No such project'));
   await refused.destroy();
+});
+
+test('titles, questions and what happened meanwhile are drawn without control characters', async () => {
+  const red = (words: string): string => `${String.fromCharCode(27)}[31m${words}`;
+  const report = { since: '2026-12-01T00:00:00Z', merged: [{ jobId: 'm', title: red('Merged one') }], prReady: [], needsYou: [], stopped: [], decided: [], measures: { jobs: 1, rounds: 1, interventions: 0 } };
+  const view = await open(state({ report, jobs: [job({ id: 'a', title: red('Asking'), stage: 'needs-info', question: red('Which one?') })] }));
+  const frame = await view.frame();
+  for (const words of ['Merged one', 'Asking', 'Which one?']) assert.ok(frame.includes(words), words);
+  assert.ok(!frame.includes('[31m'));
+  await view.destroy();
 });

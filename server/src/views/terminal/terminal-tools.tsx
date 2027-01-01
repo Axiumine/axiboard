@@ -14,6 +14,7 @@ import type { KeyBinding } from '../../ui/contract';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { LEFT_BUTTON } from '../../ui/mouse';
 import type { Command } from '../../ui/palette-model';
+import { useReadableTerminal } from '../../ui/prompt-box';
 import { useAskSelection } from '../agents/file-agents';
 import { screenOf, type TerminalScreen } from '../../ui/terminal-screen';
 import { useTheme } from '../../ui/theme';
@@ -24,7 +25,7 @@ import { linksIn, type LinkHit } from './link-model';
 import { contextOf, targetsOf } from './link-targets';
 import { useOpenLink } from './open-link';
 import type { OutputMarks } from './output-marks';
-import { indexAt, linesInSight, scroll, topOf, type Motion } from './scrollback';
+import { indexAt, linesInSight, MOTIONS, scroll, SCROLL_KEYS, topOf, type Motion } from './scrollback';
 
 type Mode = 'off' | 'scroll' | 'find' | 'links';
 
@@ -54,26 +55,6 @@ export interface TerminalTools {
   /** The mouse pressed and released in one cell: as in the desktop's terminal, it opens the link there. */
   readonly press: (event: Pressed) => void;
 }
-
-const MOTIONS: readonly [CommandId, Motion][] = [
-  ['scroll-line-up', 'line-up'],
-  ['scroll-line-down', 'line-down'],
-  ['scroll-page-up', 'page-up'],
-  ['scroll-page-down', 'page-down'],
-  ['scroll-top', 'top'],
-  ['scroll-bottom', 'bottom'],
-];
-
-const SCROLL_KEYS: readonly { key: string; label: string; motion: Motion }[] = [
-  { key: 'up', label: 'line', motion: 'line-up' },
-  { key: 'down', label: 'line', motion: 'line-down' },
-  { key: 'pageup', label: 'page', motion: 'page-up' },
-  { key: 'pagedown', label: 'page', motion: 'page-down' },
-  { key: '[', label: 'page', motion: 'page-up' },
-  { key: ']', label: 'page', motion: 'page-down' },
-  { key: 'home', label: 'top', motion: 'top' },
-  { key: 'end', label: 'bottom', motion: 'bottom' },
-];
 
 interface Tools {
   readonly mode: Mode;
@@ -262,6 +243,7 @@ export function useTerminalTools(parts: ToolParts): TerminalTools {
   const tools = useModes(parts);
   useToolCommands(parts, tools);
   useAskSelection(parts.front, parts.sessionId, () => selectedOf(parts.terminal()));
+  useReadableTerminal(parts.sessionId, parts.terminal);
   useScrollKeys(parts.focused, tools);
   useBackAtLive(parts, tools);
   const press = usePress(parts, tools.screen);

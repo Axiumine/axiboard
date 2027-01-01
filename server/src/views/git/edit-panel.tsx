@@ -1,15 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Editing a changed file from its diff: ctrl+s saves it, and nobody's newer change is overwritten without asking.
+// Editing a changed file from its diff, as the desktop's edit mode: what differs from the staged copy is marked as it is
+// typed, ctrl+s saves and stays, and nobody's newer change is overwritten without asking.
 import type { TextareaRenderable } from '@opentui/core';
 import { editNote, type PorcelainChange } from '@axiboard/shared/git-change-actions';
 import { editFile, editSave, type EditFile } from '@axiboard/shared/git-answers';
 import type { Vcs } from '@axiboard/shared/vcs-id';
-import { useRef, useState, type ReactNode } from 'react';
+import { basename } from 'node:path';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useKeys, useLoaded, useShell, useTyping, useUnsaved } from '../../ui/hooks';
 import { asRead, withLf } from '../../ui/line-endings';
+import { plainText } from '../../ui/plain-text';
 import { Message, State } from '../../ui/state';
-import { useTheme } from '../../ui/theme';
+import { CodeArea, MarkNotes } from '../files/code-area';
+import { FindBar } from '../files/find-bar';
+import { useFind } from '../files/use-find';
+import { useChangeMarks } from '../files/use-marks';
 import { attempt } from './failure';
 
 export interface EditPanelProps {
@@ -18,59 +24,98 @@ export interface EditPanelProps {
   readonly change: PorcelainChange;
   readonly vcs: Vcs;
   readonly focused: boolean;
-  /** `saved`: the file was written; else the user left. */
+  /** The line to start at, from 1. */
+  readonly line?: number | undefined;
+  /** The file was written: the lists have something new to say. */
+  readonly onSaved: () => void;
+  /** The user left. */
   readonly onDone: (saved: boolean) => void;
 }
 
-/** Saves the text, asking before it overwrites a file that changed since it was read. */
-function useSave({ id, folder, change, onDone }: EditPanelProps) {
+interface Written {
+  /** The text the file has, as the textarea gives it back. */
+  readonly content: string;
+  readonly version: string;
+}
+
+/** Writes the text, asking before it overwrites a file that changed since it was read. Answers the new version. */
+function useWrite({ id, folder, change }: EditPanelProps) {
   const { link, dialogs } = useShell();
-  const busy = useRef(false);
-  const write = async (text: string, version: string | null): Promise<void> => {
+  const write = async (text: string, version: string | null): Promise<string | null> => {
     const extra: [string?] = version === null ? [] : [version];
     const saved = editSave(await link.request('save-project-git-edit-file', id, folder, change.path, text, ...extra));
-    if (saved.ok) {
-      dialogs.notice('Saved');
-      onDone(true);
-      return;
-    }
+    if (saved.ok) return saved.version;
     if (!saved.changed) throw new Error(saved.error);
-    const overwrite = await dialogs.confirm({ title: 'The file changed', text: 'It changed on this computer since it was opened. Overwrite it with yours?', yes: 'Overwrite', danger: true });
-    if (overwrite) await write(text, null);
+    const overwrite = await dialogs.confirm({
+      title: `“${plainText(basename(change.path))}” changed on disk`,
+      text: 'It changed after you started editing it, perhaps by an agent. Saving puts your text in its place, and what changed on disk is lost.',
+      yes: 'Overwrite',
+      danger: true,
+    });
+    return overwrite ? write(text, null) : null;
   };
-  return async (text: string, version: string): Promise<void> => {
-    if (busy.current) return;
+  return write;
+}
+
+/** What is typed against what the file has: whether it differs, and saving it. */
+function useEdits(area: RefObject<TextareaRenderable | null>, file: EditFile, props: EditPanelProps) {
+  const { dialogs } = useShell();
+  const written = useRef<Written>({ content: withLf(file.content), version: file.version });
+  const [dirty, setDirty] = useState(false);
+  const busy = useRef(false);
+  const write = useWrite(props);
+  useUnsaved(dirty ? `your edits of ${plainText(props.change.path)}` : null);
+  const note = (): void => setDirty(area.current?.plainText !== written.current.content);
+  const save = async (): Promise<void> => {
+    const text = String(area.current?.plainText);
+    if (busy.current || text === written.current.content) return;
     busy.current = true;
-    await attempt(dialogs, 'Could not save', () => write(text, version));
+    await attempt(dialogs, 'Could not save', async () => {
+      const version = await write(asRead(text, file.content), written.current.version);
+      if (version === null) return;
+      written.current = { content: text, version };
+      note();
+      dialogs.notice('Saved');
+      props.onSaved();
+    });
     busy.current = false;
+  };
+  return { dirty, note, save };
+}
+
+/** Back to the diff; what is not saved is dropped, once the user agrees. */
+function useLeave(dirty: boolean, { change, onDone }: EditPanelProps): () => Promise<void> {
+  const { dialogs } = useShell();
+  return async () => {
+    const asked = { title: `Discard your changes to “${plainText(basename(change.path))}”?`, text: 'They are not saved, and leaving edit mode drops them.', yes: 'Discard', danger: true };
+    if (dirty && !(await dialogs.confirm(asked))) return;
+    onDone(false);
   };
 }
 
 function Editor({ file, props }: Readonly<{ file: EditFile; props: EditPanelProps }>): ReactNode {
-  const { focused, onDone } = props;
-  const theme = useTheme();
-  const { dialogs, keysFree } = useShell();
+  const { focused, change, line = 0 } = props;
+  const { keysFree } = useShell();
   const area = useRef<TextareaRenderable>(null);
-  const [dirty, setDirty] = useState(false);
-  const saved = useUnsaved(dirty ? `your edits of ${props.change.path}` : null);
-  const save = useSave({
-    ...props,
-    onDone: (written) => {
-      saved();
-      onDone(written);
-    },
-  });
-  const leave = async (): Promise<void> => {
-    if (dirty && !(await dialogs.confirm({ title: 'Discard your edits?', text: 'What you wrote here is not saved.', yes: 'Discard', danger: true }))) return;
-    onDone(false);
-  };
-  useTyping(focused && keysFree);
-  useKeys(focused, [
-    { key: 'ctrl+s', label: 'save', run: () => void save(asRead(String(area.current?.plainText), file.content), file.version) },
+  const edits = useEdits(area, file, props);
+  const marks = useChangeMarks(area, withLf(file.base));
+  const find = useFind(area);
+  const [finding, setFinding] = useState(false);
+  const leave = useLeave(edits.dirty, props);
+  const live = focused && keysFree && !finding;
+  useTyping(live);
+  const textKeys = [
+    { key: 'ctrl+f', label: 'find', run: () => setFinding(true) },
     { key: 'escape', label: 'close', run: () => void leave() },
-  ]);
+  ];
+  useKeys(focused, [{ key: 'ctrl+s', label: 'save', run: () => void edits.save() }, ...(finding ? [] : textKeys), ...marks.keys]);
   return (
-    <textarea ref={area} initialValue={withLf(file.content)} focused={focused && keysFree} flexGrow={1} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.background} focusedBackgroundColor={theme.background} onContentChange={() => setDirty(area.current?.plainText !== withLf(file.content))} />
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      {edits.dirty ? <Message text="● Not saved" tone="warning" /> : null}
+      {finding ? <FindBar find={find} focused={focused} close={() => setFinding(false)} /> : null}
+      <CodeArea area={area} initial={withLf(file.content)} path={change.path} live={live} marks={marks} onChange={edits.note} line={line} />
+      <MarkNotes marks={marks} />
+    </box>
   );
 }
 
@@ -80,7 +125,7 @@ export function EditPanel(props: EditPanelProps): ReactNode {
   useKeys(focused && loaded.data === undefined, [{ key: 'escape', label: 'close', run: () => onDone(false) }]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      <Message text={`${change.path} · ${editNote(change, vcs)}`} />
+      <Message text={`${plainText(change.path)} · ${editNote(change, vcs)}`} />
       <State of={loaded}>{(file) => <Editor file={file} props={props} />}</State>
     </box>
   );

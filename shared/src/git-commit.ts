@@ -58,6 +58,27 @@ function pullError(result: unknown): string | null {
   return ok === false ? 'Git could not pull' : null;
 }
 
+/** What is said of a commit that did not go through: the words of the dialog. */
+function commitErrorText(error: unknown): string {
+  const sent: unknown = error || 'Git could not commit.';
+  const text = String(sent);
+  if (/"commitStaged" was cancelled$/.test(text)) return 'The commit was cancelled.';
+  if (/"commitStaged" timed out$/.test(text)) return 'The commit took too long and was stopped: a hook may be stuck.';
+  return text;
+}
+
+/** What is said once a commit is made: its hash, where it went and its subject. */
+function commitDoneText(result: { hash?: string | undefined; branch?: string | undefined }, message: unknown): string {
+  const subject =
+    String(message)
+      .split('\n')
+      .map((line) => line.trim())
+      .find(Boolean) || '';
+  const short = subject.length > 72 ? `${subject.slice(0, 71)}…` : subject;
+  const where = result.branch ? `to ${result.branch}` : '(detached HEAD)';
+  return `Committed ${(result.hash || '').slice(0, 8)} ${where}: ${short}`;
+}
+
 export type { CommitOutcome };
 
-export { expectedBranch, MAX_MESSAGE, canCommitWith, commitDraft, setCommitDraft, clearCommitDraft, commitOutcome, pullError };
+export { expectedBranch, MAX_MESSAGE, canCommitWith, commitDraft, setCommitDraft, clearCommitDraft, commitOutcome, pullError, commitErrorText, commitDoneText };

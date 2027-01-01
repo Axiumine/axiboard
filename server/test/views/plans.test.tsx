@@ -33,7 +33,7 @@ test('plan files are grouped, filtered and sorted as on the desktop, and a group
   assert.deepEqual(plans.map(planKey), ['a.md', '/other/plans/b.md']);
   const created = shown({ group: 'none', sort: 'created' });
   const rows = planRows(plans, created).map((row) => planListRow(row, created.choices, NOW));
-  assert.match(at(rows, 0).detail ?? '', /^created .*r\/p1$/);
+  assert.match(at(rows, 0).detail ?? '', /^created .* · Web$/);
   assert.equal(at(rows, 0).indent, 0);
   assert.equal(
     at(
@@ -152,7 +152,9 @@ test('the search looks in the texts or the titles, and ends', async () => {
   await pause(screen, SEARCH_PAUSE_MS * 2);
   assert.deepEqual(link.callsOf('search').at(-1), ['plan', 'zoom', false]);
   assert.ok(!(await screen.frame()).includes('Ship it'));
-  await screen.press('tab');
+  await screen.press('return');
+  assert.match(await screen.frame(), /Search: "zoom" in texts/);
+  await screen.press('f', 'tab');
   await pause(screen, SEARCH_PAUSE_MS * 2);
   assert.deepEqual(link.callsOf('search').at(-1), ['plan', 'zoom', true]);
   await screen.press('return');

@@ -3,6 +3,7 @@
 // The Plan and Todos tabs of a project.
 import type { Phase, ProjectPlan } from '@axiboard/shared/remote/dto';
 import { useState, type ReactNode } from 'react';
+import { useCommands } from '../../ui/command-registry';
 import type { KeyBinding, ViewProps, ViewTarget } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { Bar } from '../../ui/bar';
@@ -109,6 +110,12 @@ function PlanHead({ data, part }: Readonly<{ data: ProjectPlan; part: PlanPart }
   );
 }
 
+/** "New" of the desktop on these tabs: a phase or a todo. A plan that can only be read has none. */
+function useNewCommand(part: PlanPart, data: (ProjectPlan & { error?: string }) | undefined, actions: PlanActions): void {
+  const add = { id: 'new', label: part === 'plan' ? 'New phase…' : 'New todo…', group: 'Project', run: () => actions.add(undefined) };
+  useCommands(data && !data.error ? [add] : []);
+}
+
 function PlanList({ target, focused, part }: Readonly<ViewProps & { part: PlanPart }>): ReactNode {
   const projectId = projectOf(target);
   const { plan, actions, apply } = usePlan(projectId, part);
@@ -117,6 +124,7 @@ function PlanList({ target, focused, part }: Readonly<ViewProps & { part: PlanPa
   const sessions = usePlanSessions(plan.data, part, said.writers.length > 0);
   const factory = useFactoryRows(projectId);
   useWantedPhase(target.focusOn, plan.data, show);
+  useNewCommand(part, plan.data, actions);
   const banners = useBannerKeys({ projectId, part, data: plan.data, apply, reload: plan.reload });
   const opened = cursor.row && sessions.linkedTo(cursor.row).length ? cursor.row : null;
   const linked: KeyBinding[] = opened ? [{ key: 'o', label: 'sessions', run: () => sessions.open(opened) }] : [];

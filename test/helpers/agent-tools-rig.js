@@ -123,6 +123,7 @@ function createAgentApp({ settings, refusal = null, given = {}, squads = [] } = 
     db,
     projectOf,
     runtimeOf: (id) => world.live.get(id)?.runtime,
+    cliTitleOf: (id) => world.live.get(id)?._cliTitle,
     consult: { contextOf: async () => ({ launch: {}, env: {} }), newOpencodeId: () => 'ses', hideSession() {}, tmpDir: made.dir },
     confirmations: () => app.host.app.confirmations(),
     isCliEnabled: () => true,

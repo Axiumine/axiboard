@@ -278,7 +278,8 @@ export type ProjectTask = {
   /** Why the task cannot run, and false when it is of a kind that cannot. */
   error?: string | null;
   supported?: boolean;
-  taskSource?: string | null;
+  /** Where its file is: `inherited` from a parent project, for a worktree that has none of its own. */
+  taskSource?: { filePath: string; inherited: boolean; parentPath?: string } | null;
   run?: TaskRun | null;
 };
 

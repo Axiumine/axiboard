@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// "Keys and shortcuts…": every command with its key after the prefix, and another key for the one chosen. A page of
-// Settings that lists them asks one with askShortcut too.
-import { asKey, COMMANDS, keyOf, sameAs, SHORTCUTS, titleOf, withShortcut } from './commands';
+// A key asked by its name: the key after the prefix of an agent's action (views/agents), and the prefix itself.
+// Settings › Shortcuts records the keys of the commands as they are pressed (views/shortcuts).
+import { asKey, keyOf, sameAs, SHORTCUTS, titleOf, withShortcut } from './commands';
 import type { Dialogs } from './contract';
 import { keyLabel } from './key-store';
 import type { Preferences } from './preferences';
+import { asPrefix, PREFIX } from './prefix';
 
 export interface ShortcutAsked {
   readonly id: string;
@@ -39,14 +40,15 @@ export async function askShortcut(dialogs: Dialogs, preferences: Preferences, { 
   dialogs.notice(key === null ? `${title}: no key` : `${title}: ${keyLabel(prefixKey)} ${keyLabel(key)}`);
 }
 
-/** The list of the commands and their keys; the one chosen is asked another. */
-export async function showShortcuts(dialogs: Dialogs, preferences: Preferences, prefixKey: string): Promise<void> {
-  const changes = preferences.get(SHORTCUTS);
-  const choices = COMMANDS.map(({ id, title, where }) => {
-    const key = keyOf(id, changes);
-    const pressed = key === null ? 'no key' : `${keyLabel(prefixKey)} ${keyLabel(key)}`;
-    return { id, title, detail: where === 'session' ? `in a session · ${pressed}` : pressed };
-  });
-  const id = await dialogs.pick({ title: 'Keys and shortcuts', choices });
-  if (id !== null) await askShortcut(dialogs, preferences, { id, prefixKey });
+/** Asks the prefix key and keeps it. */
+export async function askPrefix(dialogs: Dialogs, preferences: Preferences): Promise<void> {
+  const typed = (await dialogs.prompt({ title: 'Prefix key', label: 'ctrl or alt with one key, such as ctrl+] or ctrl+a', initial: preferences.get(PREFIX) }))?.trim();
+  if (!typed) return;
+  const key = asPrefix(typed);
+  if (key === null) {
+    dialogs.notice(sameAs(typed.toLowerCase()) ?? `${typed} cannot be the prefix`, 'error');
+    return;
+  }
+  preferences.set(PREFIX, key);
+  dialogs.notice(`The prefix is now ${keyLabel(key)}`);
 }

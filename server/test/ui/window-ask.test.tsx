@@ -9,7 +9,7 @@ import type { ViewDefinition } from '../../src/ui/contract';
 import { useKeys } from '../../src/ui/hooks';
 import { askInto } from '../../src/ui/window-ask';
 import { createDemoLink } from '../support/demo-data';
-import { draw } from '../support/harness';
+import { APART_MS, draw, pass } from '../support/harness';
 import { pressKey } from '../support/keys';
 import { wait } from '../views/support/pick';
 
@@ -98,6 +98,7 @@ test('a yes typed with its Enter, or with a paste after it, lets nobody in', asy
   await ask('K7QF');
   await open();
   await settle();
+  pass(APART_MS);
   await screen.run(() => {
     pressKey(screen.setup.mockInput, 'y');
     pressKey(screen.setup.mockInput, 'return');

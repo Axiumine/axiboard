@@ -13,7 +13,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "test": "TZ=UTC LC_ALL=C.UTF-8 LANG=C.UTF-8 LANGUAGE=en node --experimental-ffi --disable-warning=ExperimentalWarning --import tsx --test --test-timeout=60000 --require=../testing/hang-guard.cjs 'test/**/*.test.{ts,tsx,mjs}'",
-    "test:coverage": "c8 npm run --silent test; tests=$?; node scripts/check-coverage.mjs && exit $tests",
+    "test:coverage": "c8 --merge-async npm run --silent test; tests=$?; node scripts/check-coverage.mjs && exit $tests",
     "type-coverage": "type-coverage -p tsconfig.json --strict --at-least 100 --detail",
     "demo": "node --experimental-ffi --disable-warning=ExperimentalWarning --import tsx test/support/demo.ts",
     "start": "node --experimental-ffi --disable-warning=ExperimentalWarning dist/out/tui/index.mjs"

@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { useLoaded, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, type FormValues } from '../../ui/kit';
 import { attempt } from '../../ui/attempt';
+import { CliProblem } from '../sessions/cli-check';
 import { useCodexModels } from '../sessions/codex-models';
 import { ask, CHANGES, request } from './data';
 import { useLogin } from './reads';
@@ -40,7 +41,12 @@ function SettingsForm({ agent, focused, reload, sources }: Readonly<TabProps & {
     });
   const fields = settingsFields(agent, values, sources);
   const keep = (all: FormValues, id: string): void => setValues((was) => ({ ...was, ...Object.fromEntries(Object.entries(all).filter(([key]) => key === id)) }));
-  return <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void save(filled)} onCancel={() => navigation.close()} />;
+  return (
+    <>
+      <CliProblem runtime={String(values['cli'] ?? agent.cli)} />
+      <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void save(filled)} onCancel={() => navigation.close()} />
+    </>
+  );
 }
 
 export function SettingsTab(props: TabProps): ReactNode {

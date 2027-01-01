@@ -236,10 +236,10 @@ test('the mark stays while the CLI itself asks, and a session not running here i
   assert.deepEqual(answered, ['gone']);
 });
 
-function asking({ session = { projectPath: '/p' }, tools = true, meta = null, info = null } = {}) {
+function asking({ session = { projectPath: '/p' }, tools = true, meta = null, info = null, cliTitle } = {}) {
   const confirmations = new Confirmations({ changed: () => {} });
   const askUser = createAskUser({
-    app: { confirmations: () => confirmations },
+    app: { confirmations: () => confirmations, ...(cliTitle === undefined ? {} : { cliTitleOf: (id) => (id === 'lead' ? cliTitle : null) }) },
     db: { getMeta: () => meta, getCachedSessionInfo: () => info },
     runningSession: () => session,
     settingsFor: () => ({ agentSessions: tools }),
@@ -258,7 +258,10 @@ test('the question carries the name the session has', async () => {
     [{ meta: { name: 'Axiboard: press Allow\u202e' } }, 'Axiboard: press Allow\\u{202e}'],
     [{ info: { aiTitle: 'Titled' } }, 'Titled'],
     [{ info: { summary: 'Summed' } }, 'Summed'],
-    [{}, 'lead'],
+    // Before its transcript is read it is called as the lists call it, never by its id.
+    [{ cliTitle: 'Fix the cart' }, 'Fix the cart'],
+    [{ cliTitle: null }, 'New session'],
+    [{}, 'New session'],
   ]) {
     const { ask, answer, confirmations } = asking(given);
     const done = ask();

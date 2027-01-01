@@ -19,23 +19,32 @@ function set(said: readonly Said[], head: MergeRequestHead = mrHead(), approvals
   return { h, context: { ...h, dialogs: byTitle(h.dialogs), head, approvals } };
 }
 
+/** "Done" of the merge options, asked before the yes. */
+const DONE = '\u0000done';
 const edits = (h: Harnessed): unknown[] => h.link.callsOf('edit-gitlab-merge-request').map((params) => params[2]);
 const offered = (h: Harnessed): readonly string[] => h.asked[0]?.titles ?? [];
 
 test('Merge asks first and sends what the head says; while the pipeline runs only the wait for it is offered', async () => {
-  const now = set(['>Merge', true], mrHead({ squash: true }));
+  const now = set(['>Merge', DONE, true], mrHead({ squash: true }));
   await mrMenu(now.context);
   assert.ok(!offered(now.h).includes('Merge when the pipeline succeeds'));
-  assert.match(now.h.asked[1]?.text ?? '', /!7 Add the thing\nfeature → main/);
-  assert.deepEqual(edits(now.h), [{ kind: 'merge', iid: 7, sha: 'abc1230000000000000000000000000000000000', squash: true }]);
-  const later = set(['>Merge when the pipeline succeeds', true], mrHead({ mergeability: { code: 'ci_still_running', text: '', tone: 'wait' } }));
+  assert.equal(now.h.asked[1]?.title, 'Merge !7');
+  assert.deepEqual(now.h.asked[1].titles, ['Done', '[x] Squash commits', '[ ] Delete the source branch']);
+  assert.match(now.h.asked[2]?.text ?? '', /!7 Add the thing\nfeature → main/);
+  assert.match(now.h.asked[2]?.text ?? '', /The commits are squashed into one\.$/);
+  assert.deepEqual(edits(now.h), [{ kind: 'merge', iid: 7, sha: 'abc1230000000000000000000000000000000000', squash: true, removeSourceBranch: false }]);
+  const later = set(['>Merge when the pipeline succeeds', 'remove', DONE, true], mrHead({ mergeability: { code: 'ci_still_running', text: '', tone: 'wait' } }));
   await mrMenu(later.context);
   assert.ok(!offered(later.h).includes('Merge'));
   assert.equal(field(edits(later.h)[0], 'whenPipelineSucceeds'), true);
+  assert.equal(field(edits(later.h)[0], 'removeSourceBranch'), true);
+  const left = set(['>Merge', null], mrHead({ removeSourceBranch: true }));
+  await mrMenu(left.context);
+  assert.deepEqual(edits(left.h), []);
 });
 
 test('a blocked merge request says why and can still be refused at the question', async () => {
-  const { h, context } = set(['>Merge', false], mrHead({ mergeability: { code: 'discussions', text: 'Resolve the threads', tone: 'blocked' } }));
+  const { h, context } = set(['>Merge', DONE, false], mrHead({ mergeability: { code: 'discussions', text: 'Resolve the threads', tone: 'blocked' } }));
   await mrMenu(context);
   assert.deepEqual(edits(h), []);
 });
@@ -55,6 +64,20 @@ test('a closed merge request is reopened, and an open one closed, after a yes', 
   const open = set(['>Close merge request', true]);
   await mrMenu(open.context);
   assert.deepEqual(edits(open.h), [{ kind: 'close', iid: 7 }]);
+});
+
+test('Rebase is offered where the branch is behind or GitLab asks for it, and not while one runs', async () => {
+  const asks = { code: 'need_rebase', text: '', tone: 'blocked' } as const;
+  for (const [head, there] of [
+    [mrHead({ mergeability: asks }), true],
+    [mrHead({ divergedCommits: 2 }), true],
+    [mrHead({ divergedCommits: 2, rebaseInProgress: true }), false],
+    [mrHead(), false],
+  ] as const) {
+    const menu = set([null], head);
+    await mrMenu(menu.context);
+    assert.equal(offered(menu.h).includes('Rebase'), there);
+  }
 });
 
 test('Comment sends a text, and nothing for one that is left or blank', async () => {
@@ -180,4 +203,12 @@ test('while a change is on its way no text is asked, as it would be dropped', as
   assert.equal(await asked('>Edit description', mrMenu), 1);
   assert.equal(await asked('>Reply', (context) => entryMenu(context, entryOfThread({}))), 1);
   assert.equal(await asked(">Edit Ann's comment", (context) => entryMenu(context, entryOfThread({}))), 1);
+});
+
+test('a note is answered in its discussion', async () => {
+  const [, noted] = mrEntries(mrHead(), [{ kind: 'note', id: 'n1', discussionId: 'feedbeef01', note: MINE }]);
+  assert.ok(noted);
+  const answered = set(['>Reply', 'Ok']);
+  await entryMenu(answered.context, noted);
+  assert.deepEqual(edits(answered.h), [{ kind: 'reply', iid: 7, discussionId: 'feedbeef01', body: 'Ok' }]);
 });

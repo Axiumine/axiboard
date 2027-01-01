@@ -13,6 +13,7 @@ import type { GgView } from './state';
 import { gitGraphApi, gitGraphDetailsRepo, gitGraphIsMulti, gitGraphPrimaryRepo, gitGraphRepoTag, gitGraphRowRepo, gitGraphRowView, gitGraphSaveUiPrefs, gitGraphViewByPath } from './state';
 import { pageDeps } from './page-deps';
 import { branchNameOf } from '../../../../shared/src/git-graph-branch-name';
+import { branchKeys, everySelected } from '../../../../shared/src/git-graph-refs';
 import { fieldsIn } from '../../../common/unknown-values';
 import { present } from '../../../common/present';
 import { maybe } from '../../../common/maybe';
@@ -65,10 +66,8 @@ export function gitGraphDispatchContextMenu(el: Element, ctx: GgMenuCtx, positio
 
 /** Every branch the dropdown lists for a repository: `state` is the state, or a slice. */
 export function gitGraphAllBranchKeys(state: GgView): string[] {
-  const heads = ((state.refs && state.refs.heads) || []).map((h) => h.name);
   const visibleRemotes = pageDeps.gitGraphVisibleRemotes((state.refs && state.refs.remotes) || [], state.repoConfig && state.repoConfig.perRemoteVisibility);
-  const remotes = visibleRemotes.map((r) => `${r.remote}/${r.name}`);
-  return [...heads, ...remotes];
+  return branchKeys((state.refs && state.refs.heads) || [], visibleRemotes);
 }
 
 /**
@@ -77,7 +76,7 @@ export function gitGraphAllBranchKeys(state: GgView): string[] {
  * 'all' only puts their labels on the commits the branches reach.
  */
 export function gitGraphEverySelected(view: GgView, tab: string, names: string[]): 'all' | string[] {
-  return tab === 'tags' && Array.isArray(view.branchSelection) && !view.branchSelection.length ? [...names] : 'all';
+  return everySelected(view.branchSelection, tab, names);
 }
 
 /** `path`: the repository the branch is of, when several are shown (its slice holds the selection). */

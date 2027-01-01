@@ -181,12 +181,13 @@ function timelineSearch(sessionId: string, errorsOnly: boolean, after?: number, 
 
 type PickedSignal = NonNullable<ActivitySearch['signal']>;
 
-/** A search in the actions, the newest first: the words (blank ones are none), only the errors, those of an agent or of a signal, in the period. */
-function actionSearch({ text, errorsOnly, agent, signal, since, after }: { text: string; errorsOnly: boolean; agent?: string; signal?: PickedSignal | null; since?: string; after?: number }): ActivitySearch {
+/** A search in the actions, the newest first: the words (blank ones are none), a tool, only the errors, those of an agent or of a signal, in the period. */
+function actionSearch({ text, errorsOnly, agent, signal, since, after, tool }: { text: string; errorsOnly: boolean; agent?: string; signal?: PickedSignal | null; since?: string; after?: number; tool?: string }): ActivitySearch {
   const words = text.trim();
   return {
     limit: PAGE_SIZE,
     ...(words ? { text: words.slice(0, 200) } : {}),
+    ...(tool ? { tool } : {}),
     ...(errorsOnly ? { state: 'error' as const } : {}),
     ...agentAsked(agent),
     ...(signal ? { signal } : {}),

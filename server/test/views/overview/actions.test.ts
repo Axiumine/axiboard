@@ -85,6 +85,7 @@ const OPENED: [Action, string, object][] = [
   [{ op: 'open-run', repoPath: '/r', runId: 6, service: 'gitlab' }, 'gitlab.pipelines', { projectId: 'p1', folder: '/r', focusOn: { pipeline: '6' } }],
   [{ op: 'open-deployments', repoPath: '/r' }, 'github.actions', { projectId: 'p1', folder: '/r', focusOn: { page: 'deployments' } }],
   [{ op: 'open-job', jobId: 'j' }, 'factory.main', { projectId: 'p1', focusOn: { jobId: 'j' } }],
+  [{ op: 'open-job', jobId: 'j', at: 'answer' }, 'factory.main', { projectId: 'p1', focusOn: { jobId: 'j', at: 'answer' } }],
   [{ op: 'open-signal', kind: 'retried', subject: 'Bash' }, 'activity.main', { projectId: 'p1', focusOn: { kind: 'retried', subject: 'Bash' } }],
   [{ op: 'open-symbol', folder: '/r', name: 'f' }, 'knowledge.symbol', { projectId: 'p1', folder: '/r', focusOn: { name: 'f' } }],
   [{ op: 'open-schedule', id: 'sc' }, 'schedules.edit-project', { projectId: 'p1', focusOn: { id: 'sc' } }],

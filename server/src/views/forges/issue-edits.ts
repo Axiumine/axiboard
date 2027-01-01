@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What is done to an issue, asked through dialogs, and a new one.
+// What is done to an issue: asked through dialogs where it takes a choice or a yes, and sent to the forge.
 import type { IssueChange, RepoRef } from '@axiboard/shared/issues-model';
 import { titleProblem } from '@axiboard/shared/pulls-detail-model';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
+import { plainText } from '../../ui/plain-text';
 import { pickMany, written } from './dialogs';
 import type { Change } from './hooks';
-import type { IssueRead, IssueService, IssueSide } from './issue-service';
+import type { IssueAction, IssueRead, IssueService, IssueSide, Option } from './issue-service';
+import { joined } from './text';
 
 export interface IssueContext {
   readonly link: Link;
@@ -18,18 +20,38 @@ export interface IssueContext {
   readonly service: IssueService;
 }
 
-function send({ change, service, link, ref }: IssueContext, params: Record<string, unknown>, done: string): Promise<boolean> {
+export function send({ change, service, link, ref }: IssueContext, params: Record<string, unknown>, done: string): Promise<boolean> {
   return change.send(() => service.edit(link, ref, params), done, `${service.name} did not do it.`);
 }
 
-export async function commentOn(context: IssueContext, issue: IssueRead): Promise<void> {
+/**
+ * A comment, starting from `quoted` when a message is quoted, with what is to be known of it in `note`. The editor
+ * (writer.tsx) keeps it until it is sent.
+ */
+export async function commentOn(context: IssueContext, issue: IssueRead, quoted = '', note = ''): Promise<void> {
   if (!issue.comment) {
-    context.dialogs.notice('The conversation is locked.', 'error');
+    context.dialogs.notice(issue.locked || `Sign in to ${context.service.name} to comment.`, 'error');
     return;
   }
   if (!context.change.ready()) return;
-  const body = await written(context.dialogs, `Comment on #${issue.page.number}`);
+  const body = await written(context.dialogs, `Comment on #${issue.page.number}`, quoted, joined(note, issue.locked));
   if (body !== null) await send(context, issue.comment(body), 'Comment added.');
+}
+
+/** "Close issue" with a comment, as the buttons under the desktop's box: the comment first, then the state. */
+export async function commentAnd(context: IssueContext, comment: (body: string) => Record<string, unknown>, change: IssueChange): Promise<void> {
+  if (!context.change.ready()) return;
+  const body = await written(context.dialogs, `${change.title} with a comment`);
+  if (body !== null && (await send(context, comment(body), 'Comment added.'))) await send(context, change.params, `${change.title}: done.`);
+}
+
+/** The description or a comment written anew; an empty description is a description too. */
+export async function editText(context: IssueContext, what: string, body: string, change: (body: string) => Record<string, unknown>): Promise<void> {
+  if (!context.change.ready()) return;
+  // Others may have written it: no control character of theirs reaches the field.
+  const shown = plainText(body);
+  const next = await context.dialogs.prompt({ title: `Edit ${what}`, initial: shown, multiline: true });
+  if (next !== null && next !== shown) await send(context, change(next), 'Saved.');
 }
 
 export async function retitle(context: IssueContext, issue: IssueRead): Promise<void> {
@@ -50,57 +72,39 @@ export async function changeIssueState(context: IssueContext, change: IssueChang
   if (await context.dialogs.confirm({ title, text, yes, danger })) await send(context, change.params, `${title}: done.`);
 }
 
-/** The new choice of a sidebar, or null when left. */
-async function choose(context: IssueContext, side: IssueSide): Promise<string[] | null> {
-  const { dialogs, service, link, ref } = context;
-  const options = await service.options(link, ref, side.kind, () => dialogs.prompt({ title: side.name, label: 'Type a name' }));
-  if (!side.single) {
-    const chosen = await pickMany(dialogs, side.name, options, side.chosen);
-    return chosen && [...chosen];
+/** Lock, pin, delete, due date, confidential: what it takes is asked, then it is sent; `gone` once the issue is. */
+export async function runAction(context: IssueContext, action: IssueAction, gone: () => void): Promise<void> {
+  if (!context.change.ready()) return;
+  const params = await action.ask(context.dialogs);
+  if (params && (await send(context, params, 'Done.')) && action.gone) gone();
+}
+
+/** What an issue can be given of a kind, by name; asks a name where the forge has more than it gives at once. */
+function optionsOf({ dialogs, service, link, ref }: IssueContext, kind: IssueSide['kind'], title: string): Promise<Option[]> {
+  return service.options(link, ref, kind, () => dialogs.prompt({ title, label: 'Type a name' }));
+}
+
+/** Several of the options, or one only; null when left. */
+export async function chooseOptions(context: IssueContext, { kind, name, chosen, held, single }: Pick<IssueSide, 'kind' | 'name' | 'chosen' | 'held' | 'single'>): Promise<Option[] | null> {
+  const { dialogs } = context;
+  const read = await optionsOf(context, kind, name);
+  // A chosen one that was not read stays a choice, by its name, so that it can be taken off.
+  const unread = held.filter((one) => !read.some((other) => other.id === one.id));
+  const options = [...unread, ...read].map((one) => ({ id: one.id, title: plainText(one.title) }));
+  if (!single) {
+    const many = await pickMany(dialogs, name, options, chosen);
+    return many && [...many].map((id) => options.find((one) => one.id === id) ?? { id, title: id });
   }
-  const id = await dialogs.pick({ title: side.name, choices: [{ id: '', title: `No ${side.name.toLowerCase()}` }, ...options], initial: side.chosen[0] ?? '' });
-  if (id === null) return null;
-  return id ? [id] : [];
+  const id = await dialogs.pick({ title: name, choices: [{ id: '', title: `No ${name.toLowerCase()}` }, ...options], initial: chosen.join('') });
+  return id === null ? null : options.filter((one) => one.id === id);
 }
 
 export async function changeSide(context: IssueContext, side: IssueSide): Promise<void> {
   try {
-    const chosen = await choose(context, side);
-    const params = chosen && side.change(chosen);
+    const chosen = await chooseOptions(context, side);
+    const params = chosen && side.change(chosen.map((one) => one.id));
     if (params) await send(context, params, `${side.name} saved.`);
   } catch (error) {
     context.dialogs.notice(messageOf(error), 'error');
-  }
-}
-
-async function templateOf({ dialogs }: IssueContext, templates: readonly { name: string; title: string; about: string; body: string }[]): Promise<{ title: string; body: string } | null> {
-  if (!templates.length) return { title: '', body: '' };
-  const choices = templates.map((one, at) => ({ id: String(at), title: one.name, detail: one.about }));
-  const chosen = await dialogs.pick({ title: 'New issue', choices: [...choices, { id: 'blank', title: 'Blank issue' }] });
-  if (chosen === null) return null;
-  return templates[Number(chosen)] ?? { title: '', body: '' };
-}
-
-/** Title, description and labels of a new issue, from a template when the repository has some. */
-export async function newIssue(context: IssueContext): Promise<void> {
-  const { dialogs, service, link, ref } = context;
-  if (!context.change.ready()) return;
-  try {
-    const { templates, create } = await service.templates(link, ref);
-    const template = await templateOf(context, templates);
-    if (!template) return;
-    const title = await dialogs.prompt({ title: 'New issue', label: 'Title', initial: template.title });
-    if (title === null) return;
-    const problem = titleProblem(title);
-    if (problem) {
-      dialogs.notice(problem, 'error');
-      return;
-    }
-    const body = await dialogs.prompt({ title: 'Description', initial: template.body, multiline: true });
-    if (body === null) return;
-    const labels = await pickMany(dialogs, 'Labels', await service.options(link, ref, 'labels'), []);
-    if (labels) await send(context, create({ title: title.trim(), body, labels: [...labels] }), 'Issue created.');
-  } catch (error) {
-    dialogs.notice(messageOf(error), 'error');
   }
 }

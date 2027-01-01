@@ -94,11 +94,17 @@ function ManyLines(props: TextFieldProps): ReactNode {
   );
 }
 
+/** By its characters: OpenTUI's own selectAll goes by places on the screen, which a field just made has not yet. */
+function selectAllOf(field: InputRenderable): void {
+  field.gotoBufferEnd();
+  field.setSelection(0, field.cursorOffset);
+}
+
 /** The input of one line, with what is written in it selected when asked. */
 function useSelected(selected: number | undefined): RefObject<InputRenderable | null> {
   const input = useRef<InputRenderable>(null);
   useEffect(() => {
-    if (selected !== undefined) input.current?.selectAll();
+    if (selected !== undefined && input.current) selectAllOf(input.current);
   }, [selected]);
   return input;
 }

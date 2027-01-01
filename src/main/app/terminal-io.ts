@@ -30,6 +30,18 @@ export interface RemoteTerminalsDeps<S extends IoSession = IoSession> {
 /** How long before the program is asked to draw again, and how long its terminal is a column wider: a window's times (terminal-size.ts). */
 const DRAW_AGAIN_MS = 50;
 
+/**
+ * The size Axiboard Server's own interface gives a program: it is what the window is there, so a phone gives that size
+ * back. A `card` is a look in passing: what the program had before it is kept, for when the card lets go.
+ */
+function fitAsWindow(session: IoSession, client: unknown, size: { cols: number; rows: number }, card: boolean): void {
+  const { cols, rows } = session.pty;
+  const before = session.underCard?.size ?? session.desktopSize ?? (cols && rows ? { cols, rows } : undefined);
+  delete session.underCard;
+  if (card && before) session.underCard = { client, size: before };
+  session.desktopSize = size;
+}
+
 export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerminalsDeps<S>) {
   /** A live session, by the id the caller has for it. */
   function liveSession(sessionId: string): S | null {
@@ -52,23 +64,12 @@ export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerm
     terminalFanout.resized(session, cols, rows);
   }
 
-  /**
-   * The size Axiboard Server's own interface gives a program: it is what the window is there, so a phone gives that size
-   * back. A `card` is a look in passing: what the program had before it is kept, for when the card lets go.
-   */
-  function fitAsWindow(session: S, client: unknown, size: { cols: number; rows: number }, card: boolean): void {
-    const { cols, rows } = session.pty;
-    const before = session.underCard?.size ?? session.desktopSize ?? (cols && rows ? { cols, rows } : undefined);
-    delete session.underCard;
-    if (card && before) session.underCard = { client, size: before };
-    session.desktopSize = size;
-  }
-
   /** Give a PTY the window's size back, if this phone had fitted it to its screen. */
   function releaseRemoteFit(session: S, client: unknown): { cols: number; rows: number } | null {
     // A card goes: the size from before it is the window's again, also for a phone that has the terminal now.
-    if (session.underCard?.client === client) {
-      session.desktopSize = session.underCard.size;
+    const { underCard } = session;
+    if (underCard?.client === client) {
+      session.desktopSize = underCard.size;
       delete session.underCard;
     }
     if (session.remoteFit !== client) return null;

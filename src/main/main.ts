@@ -402,7 +402,7 @@ const { rememberOpenWindows, freezeOpenWindows, restoreOpenWindows, windowPin } 
 const terminalFanout = createTerminalFanout();
 // A live session by its id, and its PTY's size as a phone fits it and gives it
 // back (app/terminal-io.ts). main.ts's state is read when they run.
-const { liveSession, resizeForRemote, releaseRemoteFit } = createRemoteTerminals(() => ({ activeSessions, terminalFanout }));
+const { liveSession, ...remoteTerminals } = createRemoteTerminals(() => ({ activeSessions, terminalFanout }));
 
 // --- Who hears of a session: its notices, its own window and its alerts (app/alerts-boot.ts) ---
 const desktopName = os.hostname().replace(/\.local$/, '');
@@ -420,7 +420,7 @@ const { sessionNotices, sessionWindows, phoneNotificationMethods, agentSends, se
 const memoriesHandler = asDeclared(getHandler);
 const phoneAccess = createPhoneFileAccess({ dbModule, claudePlanDirs, shell, uploadsDir: path.join(dbModule.DATA_DIR, 'uploads'), getHandler: memoriesHandler, readOpenedFilesState, projects });
 const { localMethods: remoteLocalMethods, onClientClosed: remoteClientClosed } = createPhoneMethods({
-  ...{ ipcMain, attachmentsDir: path.join(dbModule.DATA_DIR, 'attachments'), files: phoneAccess, codeHost, taskManager, activeSessions, terminals: { liveSession, resizeForRemote, releaseRemoteFit }, terminalFanout, sessionNotices },
+  ...{ ipcMain, attachmentsDir: path.join(dbModule.DATA_DIR, 'attachments'), files: phoneAccess, codeHost, taskManager, activeSessions, terminals: { liveSession, ...remoteTerminals }, terminalFanout, sessionNotices },
   ...{ sessionAlerts, launcher: () => sessionLauncher, projects, getHandler, describeOpenedFilesState, notificationMethods: phoneNotificationMethods, dictations: () => phoneDictations },
 });
 

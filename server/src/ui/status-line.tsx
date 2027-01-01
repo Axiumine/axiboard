@@ -20,11 +20,11 @@ export interface StatusLineProps {
   readonly area: string;
   readonly update: Update | null;
   /** A click on the '…' of the keys there is no room for. */
-  readonly onMore?: (() => void) | undefined;
+  readonly onMore: () => void;
 }
 
 /** The keys that fit, and '…' for the rest. */
-function Keys({ shown, onMore }: Readonly<{ shown: readonly Hint[]; onMore: (() => void) | undefined }>): ReactNode {
+function Keys({ shown, onMore }: Readonly<{ shown: readonly Hint[]; onMore: () => void }>): ReactNode {
   const theme = useTheme();
   const cut = shown.at(-1)?.keys === '…';
   return (

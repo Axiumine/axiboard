@@ -84,8 +84,10 @@ const SEARCH = 'A session with a long name of its own Web · wants to run';
 const ASKS = { key: 'need-asks:x', title: 'Web · wants to run', indent: 4, heading: true, below: true, search: SEARCH, target: { focusOn: { need: 'x' } }, viewId: 'alerts.needs' };
 const NEED = { key: 'need:x', title: 'A session with a long name of its own', mark: '!', indent: 2, search: SEARCH, target: ASKS.target, viewId: ASKS.viewId };
 
+const HEAD = { key: 'needs', title: 'Who wants you', heading: true };
+
 function Asked() {
-  useBlock([NEED, ASKS]);
+  useBlock([HEAD, NEED, ASKS]);
   return null;
 }
 
@@ -110,6 +112,8 @@ test('a need has two lines of the side bar, and a left click on the second leads
   await screen.press('/');
   await screen.type('wants');
   assert.match(await screen.frame(), /! A session with a long name of its own[^\n]*\n\s+Web · wants to run/);
+  // A heading alone is never what is looked for.
+  assert.doesNotMatch(await screen.frame(), /Who wants you/);
   await screen.destroy();
 });
 
@@ -127,7 +131,7 @@ test('a part of the status line is there while it has words, and a click does wh
     <>
       <box flexGrow={1} />
       <Chipped press={() => pressed.push(1)} />
-      <StatusLine keys={shell.keys} prefixKey="ctrl+]" after={null} area="view" update={null} />
+      <StatusLine keys={shell.keys} prefixKey="ctrl+]" after={null} area="view" update={null} onMore={() => undefined} />
     </>,
     shell,
   );

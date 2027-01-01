@@ -35,12 +35,16 @@ function askChoice(field: SettingsField, { dialogs, info }: EditContext): Promis
   return dialogs.pick({ title: field.label, choices, initial: choiceKey(savedValue(field, info)) });
 }
 
-/** The accent's presets, and the colour chosen elsewhere outside them. */
-function askColor(field: SettingsField, { dialogs, info }: EditContext): Promise<string | null> {
+/** The choice that asks for any colour: no colour is written so. */
+const ANY_COLOR = 'any';
+
+/** The accent's presets, the colour chosen elsewhere outside them, and any other, written. */
+async function askColor(field: SettingsField, { dialogs, info }: EditContext): Promise<string | null> {
   const current = textOf(savedValue(field, info));
   const choices = ACCENT_PRESETS.map(({ color, label }) => ({ id: color, title: label, detail: color }));
   if (!choices.some(({ id }) => id === current)) choices.push({ id: current, title: `Custom ${current}`, detail: current });
-  return dialogs.pick({ title: field.label, choices, initial: current });
+  const picked = await dialogs.pick({ title: field.label, choices: [...choices, { id: ANY_COLOR, title: 'Write another color…', detail: '#rrggbb' }], initial: current });
+  return picked === ANY_COLOR ? dialogs.prompt({ title: field.label, label: 'A color as #rrggbb', initial: current }) : picked;
 }
 
 function writeText(field: SettingsField, { dialogs, info }: EditContext): Promise<string | null> {
@@ -80,6 +84,18 @@ async function dropEffort(field: SettingsField, model: string, { info, clis, sav
   if (left) await save(left, '');
 }
 
+/** What the desktop says once one of these is changed: the running sessions keep what they have. */
+const CHANGED: Readonly<Record<string, string>> = {
+  mcpEmulation: 'IDE Emulation setting changed. New sessions will use the updated setting — running sessions are not affected.',
+  ideBasePort: 'IDE port changed. New sessions start from it — running sessions keep their port.',
+};
+
+async function afterSave(field: SettingsField, raw: FieldInput, context: EditContext): Promise<void> {
+  await dropEffort(field, textOf(raw), context);
+  const said = CHANGED[field.key];
+  if (said) context.dialogs.notice(said);
+}
+
 /** Changes a setting. The note to show under it, or null when nothing was sent. */
 export async function editRow(row: SettingRow, context: EditContext): Promise<SaveNote | null> {
   const { field } = row;
@@ -87,6 +103,6 @@ export async function editRow(row: SettingRow, context: EditContext): Promise<Sa
   const raw = await ask(row, field, context);
   if (raw === null) return null;
   const result = await context.save(field, raw);
-  if (result.saved) await dropEffort(field, textOf(raw), context);
+  if (result.saved) await afterSave(field, raw, context);
   return noteAfterSave(field, raw, result);
 }

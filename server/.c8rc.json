@@ -6,5 +6,6 @@
   "extension": [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"],
   "exclude-after-remap": true,
   "reporter": ["json-summary", "text-summary", "lcovonly"],
-  "reports-dir": "coverage"
+  "reports-dir": "coverage",
+  "merge-async": true
 }

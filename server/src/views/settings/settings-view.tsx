@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings: the tabs of the phone app's, a search through all of them, Updates and About. A change is saved as it
-// is made.
+// Settings: the desktop's pages as tabs, and a search through all of them. A change is saved as it is made.
 import type { SaveNote } from '@axiboard/shared/settings-fields';
-import { useMemo, type ReactNode } from 'react';
-import { useAskedOnce } from '../../ui/asked';
+import { useContext, useMemo, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message, Tabs, TextField, useCopy, useTheme, type ListRow } from '../../ui/kit';
+import { PreferencesContext } from '../../ui/preferences';
 import { Details } from './details';
 import { editRow } from './edit';
 import type { SettingRow } from './rows';
@@ -31,10 +30,12 @@ const refusal = (note: SaveNote | null): SaveNote | null => (note && 'error' in 
 function useOpenRow({ data, reload }: SettingsPage) {
   const { link, dialogs, navigation } = useShell();
   const copy = useCopy();
+  const preferences = useContext(PreferencesContext);
   const save: Save = useMemo(() => createSave(link), [link]);
   const { note, report } = useNote();
   const open = (row: SettingRow): void => {
-    if (row.opens) navigation.open(row.opens, {});
+    if (row.opens) navigation.open(row.opens, row.focus ? { focusOn: row.focus } : {});
+    else if (row.press) report(row.id, row.press({ link, dialogs, navigation, preferences, copy }), reload);
     else if (row.action) report(row.id, runUpdate(row.action, link, dialogs).then(refusal), reload);
     else if (row.field && data) report(row.id, editRow(row, { dialogs, info: data.info, clis: data.clis, save }), reload);
     else copy(row.value);
@@ -76,9 +77,7 @@ function emptyText({ query, loading }: SettingsPage): string {
 }
 
 export function SettingsView({ target, focused }: ViewProps): ReactNode {
-  const page = useSettingsPage();
-  // A page of Settings asked for by its name, as the palette does.
-  useAskedOnce(target.focusOn, 'tab', true, (tab) => showTab(page, tab));
+  const page = useSettingsPage(target);
   const { open, note } = useOpenRow(page);
   useKeys(focused, searchKeys(page));
   const searching = page.query !== null;

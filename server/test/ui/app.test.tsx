@@ -330,7 +330,8 @@ test('a newer version shows in the status line, and a click gives its command; n
   const copied: string[] = [];
   shell.setup.renderer.copyToClipboardOSC52 = (text) => copied.push(text) > 0;
   assert.doesNotMatch(await shell.frame(), /is out/);
-  await shell.run(() => shell.hosts.update.set(() => ({ version: '9.9.9', command: 'sh install-server.sh', page: 'https://example.invalid/9' })));
+  shell.link.answer('updater-state', { mode: 'manual', phase: 'available', version: '9.9.9', details: 'sh install-server.sh' });
+  await shell.run(() => shell.link.emit('updater-event'));
   await shell.click('↑ 9.9.9 is out');
   assert.match(await shell.frame(), /Axiboard Server 9\.9\.9 is out[\s\S]*sh install-server\.sh/);
   await shell.press('n');
@@ -384,4 +385,17 @@ test('with no view for where it is, it says what to do, and a failed read is sai
   assert.match(await shell.frame(), /Error: database is closed[\s\S]*Choose a project or a session/);
   await shell.press('ctrl+]', 'n', 'ctrl+]', '1');
   await shell.destroy();
+});
+
+test('the status bar says the version that runs, where the engine says one', async () => {
+  for (const [said, shown] of [
+    ['4.5.6', true],
+    [7, false],
+  ] as const) {
+    const link = createDemoLink();
+    link.answer('get-app-version', said);
+    const shell = await open({ link, width: 220 });
+    assert.equal((await shell.frame()).includes('v4.5.6'), shown);
+    await shell.destroy();
+  }
 });

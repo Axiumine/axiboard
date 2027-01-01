@@ -8,7 +8,8 @@ import { commitField, type CommitResult, type FieldInput, type SaveNote, type Se
 import type { Link } from '../../link/link';
 import { isList, isRecord } from './guards';
 
-export const SETTINGS_EVENTS: readonly DesktopEvent[] = ['global-settings-changed'];
+/** A setting saved anywhere, and a CLI that came or went. */
+export const SETTINGS_EVENTS: readonly DesktopEvent[] = ['global-settings-changed', 'harnesses-changed'];
 
 export interface SettingsData {
   readonly info: GlobalSettingsInfo;

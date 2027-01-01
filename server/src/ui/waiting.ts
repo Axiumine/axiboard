@@ -23,9 +23,11 @@ export interface Waiting {
   readonly box: Store<Box | null>;
   /** Axiboard's questions are the view on screen: no card of them is drawn over it. */
   readonly questionsShown: Store<boolean>;
+  /** What stands under the side bar, as the box that asks for a star (views/support). */
+  readonly foot: Store<ReactNode>;
 }
 
-export const createWaiting = (): Waiting => ({ block: createStore<readonly SidebarRow[]>([]), chips: createStore<Readonly<Record<string, Chip>>>({}), box: createStore<Box | null>(null), questionsShown: createStore(false) });
+export const createWaiting = (): Waiting => ({ block: createStore<readonly SidebarRow[]>([]), chips: createStore<Readonly<Record<string, Chip>>>({}), box: createStore<Box | null>(null), questionsShown: createStore(false), foot: createStore<ReactNode>(null) });
 
 export const WaitingContext = createContext<Waiting>(createWaiting());
 

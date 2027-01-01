@@ -79,7 +79,6 @@ async function second(context: TestContext) {
       return Promise.resolve(engine);
     },
     views: VIEWS,
-    watchUpdates: () => () => undefined,
     createRenderer: async (config) => {
       screen.setup = await createTestRenderer({ ...config, width: 110, height: 24, kittyKeyboard: true });
       await screen.setup.renderer.setupTerminal();
@@ -120,7 +119,6 @@ test('it looks for the first window in the data folder the program was given', a
       return Promise.reject(new Error('No Axiboard Server runs'));
     },
     views: VIEWS,
-    watchUpdates: () => () => undefined,
     createRenderer: () => assert.fail('no screen'),
   });
   assert.deepEqual([asked, made.exits], [[path.resolve('made-up')], [1]]);
@@ -136,7 +134,6 @@ test('from inside a session of Axiboard’s it is refused at once, with the reas
       startEngine: () => assert.fail('a second window starts no engine'),
       attach: () => assert.fail('the first window is not asked'),
       views: VIEWS,
-      watchUpdates: () => () => undefined,
       createRenderer: () => assert.fail('no screen'),
     });
     assert.deepEqual(made.exits, [1]);

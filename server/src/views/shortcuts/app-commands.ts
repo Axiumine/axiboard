@@ -42,7 +42,7 @@ interface Own extends Command {
 
 function useOwnCommands(): Own[] {
   const { link, dialogs, navigation } = useShell();
-  const updates = (): void => navigation.open('settings.settings', { focusOn: { tab: 'application' } });
+  const updates = (): void => navigation.open('settings.settings', { focusOn: { tab: 'application', row: 'update-version' } });
   return [
     { id: 'theme', label: 'Change theme…', group: 'App', needs: 'set-global-settings', run: () => void changeTheme(link, dialogs) },
     { id: 'compact', label: 'Compact the database', group: 'App', needs: 'compact-database', run: () => void compact(link, dialogs) },

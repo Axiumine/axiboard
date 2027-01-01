@@ -33,8 +33,6 @@ export const utilityProcess = { fork: refuse('A helper process') };
 
 export const powerMonitor = Object.assign(new EventEmitter(), { getSystemIdleTime: (): number => 0, getSystemIdleState: (): string => 'active' });
 
-export const powerSaveBlocker = { start: (): number => 0, stop: (): void => undefined, isStarted: (): boolean => false };
-
 export const nativeTheme = Object.assign(new EventEmitter(), { themeSource: 'system', shouldUseDarkColors: true });
 
 export const Menu = { buildFromTemplate: (template: unknown) => ({ template }), setApplicationMenu: (): void => undefined };

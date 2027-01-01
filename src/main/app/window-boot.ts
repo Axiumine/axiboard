@@ -7,7 +7,7 @@
 
 import { app, autoUpdater, dialog, nativeTheme, shell } from 'electron';
 import { isList, isObject } from '../../common/unknown-values';
-import { AppUpdates, findUpdater, hasCertificate } from '../app-updates';
+import { AppUpdates, findUpdater, hasCertificate, saysItCannot } from '../app-updates';
 import type { AppUpdatesDeps } from '../app-updates';
 import { createWindowTheme } from '../window-theme';
 import { createAppMenu } from './app-menu';
@@ -34,11 +34,12 @@ export function createAppUpdates({ state, log, emit, activeSessions, stopsWithTh
     autoUpdater.on('before-quit-for-update', () => {
       state.appIsQuitting = true;
     });
+  const updater = findUpdater({ packaged: app.isPackaged, env: process.env, execPath: process.execPath, resourcesPath: process.resourcesPath });
   return new AppUpdates({
-    updater: findUpdater({ packaged: app.isPackaged, env: process.env, execPath: process.execPath, resourcesPath: process.resourcesPath }),
+    updater,
     log,
     emit: (update) => emit('updater-event', update),
-    replaceable: async () => process.platform !== 'darwin' || hasCertificate(process.execPath),
+    replaceable: async () => (process.platform === 'darwin' ? hasCertificate(process.execPath) : !saysItCannot(updater)),
     openPage: (url) => {
       void shell.openExternal(url);
     },

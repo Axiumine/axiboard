@@ -19,6 +19,8 @@ export interface UpdaterState {
   percent?: number;
   /** Why the last step failed, in words to show. */
   problem?: string;
+  /** What else to read before the next step: Axiboard Server's command for a copy that cannot install, and its checks. */
+  details?: string;
 }
 
 /** The part of window.api for the app's own updates (src/main/app-updates.ts; types.d.ts has the rest). */

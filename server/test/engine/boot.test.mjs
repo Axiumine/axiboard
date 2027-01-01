@@ -58,7 +58,7 @@ function setup(t, { held = null, load = () => undefined, offers = true, failed =
     getHandler: (channel) => (channel === 'session-notices' ? { fn: (_event, notices) => seen.published.push(notices) } : null),
     forPhones: (_channel, args) => args,
   };
-  const deps = { desktop, app, dialog: {}, onDialog: (listener) => (heard = listener), choosing: (_file, run) => run(), onAlert: () => () => undefined, process: proc };
+  const deps = { desktop, app, dialog: {}, onDialog: (listener) => (heard = listener), choosing: (_file, run) => run(), onAlert: () => () => undefined, onRestart: () => () => undefined, process: proc };
   return { deps, app, proc, seen, exits, made, dataDir, log };
 }
 
@@ -67,6 +67,7 @@ test('the engine: what Electron would know, the Link, the marks and the quit', a
   const engine = await boot(deps);
   assert.deepEqual([engine.version, engine.dataDir], ['1.2.3', dataDir]);
   assert.equal(engine.onAlert, deps.onAlert);
+  assert.equal(engine.onRestart, deps.onRestart);
   assert.equal(app.getPath('userData'), path.join(dataDir, 'server'));
   assert.equal(app.getAppPath(), made);
   assert.equal(proc.resourcesPath, made);

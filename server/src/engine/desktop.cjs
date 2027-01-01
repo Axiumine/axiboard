@@ -12,6 +12,8 @@ module.exports = {
   installCrashGuard: (deps) => require('../../../src/main/app/crash-guard').installCrashGuard(deps),
   startFailed: () => require('../../../src/main/app/crash-guard').startFailed(),
   onLocalClient: (receive) => require('../../../src/main/local-client').onLocalClient(receive),
+  // Over the settings main.ts keeps: asked once it is loaded.
+  firstSteps: () => require('../../../src/main/onboarding').firstStepsOf(require('../../../src/main/db')),
   loadMain: () => {
     require('../../../src/main/main');
   },

@@ -222,7 +222,7 @@ test('the database is compacted and an update looked for from anywhere', async (
   await shell.run('compact');
   assert.match(await shell.frame(), /busy/);
   await shell.run('check-updates');
-  assert.deepEqual([shell.place().viewId, shell.place().target.focusOn], ['settings.settings', { tab: 'application' }]);
+  assert.deepEqual([shell.place().viewId, shell.place().target.focusOn], ['settings.settings', { tab: 'application', row: 'update-version' }]);
   await shell.run('tab-sessions');
   shell.link.answer('updater-check', () => {
     throw new Error('offline');

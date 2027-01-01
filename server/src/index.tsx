@@ -5,9 +5,8 @@
 import { createCliRenderer } from '@opentui/core';
 import { version } from '../package.json';
 import { startEngine } from './engine/start';
-import { watchUpdates } from './engine/updates';
 import { attachWindow } from './link/window-client';
 import { run } from './ui/run';
 import { ALL_VIEWS } from './views/index';
 
-await run({ proc: process, version, startEngine, attach: attachWindow, createRenderer: createCliRenderer, views: ALL_VIEWS, watchUpdates });
+await run({ proc: process, version, startEngine, attach: attachWindow, createRenderer: createCliRenderer, views: ALL_VIEWS });

@@ -176,7 +176,6 @@ test('the program rings the bell past the guard of its output', async (context) 
       return screen.setup.renderer;
     },
     views: VIEWS,
-    watchUpdates: () => () => undefined,
   });
   assert.equal(heard.length, 1);
   for (const listener of heard) listener({ title: 'Fix the login', body: 'Finished' });

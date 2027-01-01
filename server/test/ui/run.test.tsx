@@ -7,8 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
-import type { WatchOptions } from '../../src/engine/updates';
-import type { Engine } from '../../src/link/link';
+import type { Engine, RestartAsk } from '../../src/link/link';
 import type { AskListener } from '../../src/link/window-wire';
 import { RENDERER, run, type Program, type RunDeps } from '../../src/ui/run';
 import { VIEWS } from '../../src/views/terminal/index';
@@ -42,7 +41,7 @@ function program(argv: string[] = [], env: Record<string, string> = { TERM: 'xte
   return { proc, out, errors, exits, send: (event: string, ...args: unknown[]) => listeners.get(event)?.(...args) };
 }
 
-const unused: Omit<RunDeps, 'proc'> = { version: '1.2.3', startEngine: () => assert.fail('no engine'), attach: () => assert.fail('no first window'), createRenderer: () => assert.fail('no screen'), views: VIEWS, watchUpdates: () => () => undefined };
+const unused: Omit<RunDeps, 'proc'> = { version: '1.2.3', startEngine: () => assert.fail('no engine'), attach: () => assert.fail('no first window'), createRenderer: () => assert.fail('no screen'), views: VIEWS };
 
 test('help, the version, a wrong argument and a terminal that cannot show it start nothing', async () => {
   const help = program(['--help']);
@@ -141,16 +140,9 @@ async function started(context: TestContext, more: Partial<Engine> = {}) {
     ...more,
   };
   const screen: { setup?: TestRendererSetup } = {};
-  const watch: { options?: WatchOptions; stopped: number } = { stopped: 0 };
   await run({
     ...unused,
     proc: made.proc,
-    watchUpdates: (options) => {
-      watch.options = options;
-      return () => {
-        watch.stopped += 1;
-      };
-    },
     startEngine: () => Promise.resolve(engine),
     createRenderer: async (config) => {
       made.proc.stderr.write('a warning of Node. ');
@@ -181,7 +173,7 @@ async function started(context: TestContext, more: Partial<Engine> = {}) {
       for (let round = 0; round < 5; round += 1) await until(() => true);
     }
   };
-  return { ...made, dataDir, stopped, setup, until, press, watch };
+  return { ...made, link, dataDir, stopped, setup, until, press };
 }
 
 test('it draws the shell, keeps other writers off the screen, and gives the screen back on a signal', async (context) => {
@@ -226,14 +218,13 @@ test('a second window that asks is shown over the page, until the program ends',
 
 test('a newer version is told, with the command that installs it, which can be copied', async (context) => {
   const shell = await started(context);
-  const { options } = shell.watch;
-  assert.ok(options);
-  assert.deepEqual([options.current, options.arch, options.env['TERM']], ['1.2.3', 'x64', 'xterm']);
   await shell.until(() => shell.setup.captureCharFrame().includes('harbor-app'));
   const copied: string[] = [];
   shell.setup.renderer.copyToClipboardOSC52 = (text) => copied.push(text) > 0;
-  options.tell({ version: '1.3.0', command: 'docker pull it', page: 'https://example.invalid/release' });
+  shell.link.answer('updater-state', { mode: 'manual', phase: 'available', version: '1.3.0', details: 'docker pull it' });
+  shell.link.emit('updater-event');
   await shell.until(() => shell.setup.captureCharFrame().includes('↑ 1.3.0 is out'));
+  assert.match(shell.setup.captureCharFrame(), /Axiboard Server 1\.3\.0 is out: the status line says how to have it/);
   await shell.press('ctrl+]', 'space');
   for (const letter of 'update') await shell.press(letter);
   await shell.press('return');
@@ -242,7 +233,35 @@ test('a newer version is told, with the command that installs it, which can be c
   assert.deepEqual(copied, ['docker pull it']);
   shell.send('SIGTERM');
   await shell.until(() => shell.exits.length > 0);
-  assert.equal(shell.watch.stopped, 1);
+});
+
+/** An engine that keeps the listener of a restart. */
+function restarting() {
+  const heard: { listener?: (asked: RestartAsk) => void; stopped: number } = { stopped: 0 };
+  const onRestart: NonNullable<Engine['onRestart']> = (listener) => {
+    heard.listener = listener;
+    return () => {
+      heard.stopped += 1;
+    };
+  };
+  return { heard, onRestart };
+}
+
+test('a restart stops the engine, then the program becomes the new version as it was started', async (context) => {
+  const { heard, onRestart } = restarting();
+  const shell = await started(context, { onRestart });
+  await shell.until(() => shell.setup.captureCharFrame().includes('harbor-app'));
+  const became: unknown[][] = [];
+  Object.assign(shell.proc, { execve: (...args: unknown[]) => became.push([shell.stopped.length, ...args]) });
+  // What the engine changes of the environment after the start is not handed on.
+  Object.assign(shell.proc.env, { AXIBOARD_MADE_UP: '1' });
+  const restart = { version: '1.3.0', launcher: '/made/up/current/bin/axiboard-server', goBack: 'sh go-back --back' };
+  heard.listener?.({ version: '1.3.0', install: () => Promise.resolve(null), stay: () => assert.fail('nothing is unsaved') });
+  heard.listener?.({ version: '1.3.0', install: () => Promise.resolve(restart), stay: () => assert.fail('nothing is unsaved') });
+  await shell.until(() => shell.exits.length > 0);
+  assert.deepEqual(became, [[1, restart.launcher, [restart.launcher], { TERM: 'xterm' }]]);
+  assert.match(shell.out.join(''), /Restarting into Axiboard Server 1\.3\.0\. If it does not start, this goes back: sh go-back --back\n/);
+  assert.deepEqual([heard.stopped, shell.setup.renderer.isDestroyed], [1, true]);
 });
 
 test('a terminal that can no longer be read ends the program in order, and is no error', async (context) => {

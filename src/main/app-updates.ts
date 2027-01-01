@@ -74,6 +74,11 @@ export function hasCertificate(execPath: string, execFile: ExecFile = cp.execFil
   });
 }
 
+/** Axiboard Server's stand-in for electron-updater says for itself that its copy cannot be replaced (`replaceable`). */
+export function saysItCannot(updater: object | null): boolean {
+  return updater !== null && 'replaceable' in updater && updater.replaceable === false;
+}
+
 export interface AppUpdatesDeps {
   /** electron-updater's, or null when this copy does not update (findUpdater). */
   updater: AppUpdater | null;
@@ -176,14 +181,14 @@ export class AppUpdates {
     updater.on('update-not-available', () => {
       at('current');
     });
-    updater.on('update-available', ({ version }) => {
-      at('available', { version });
+    updater.on('update-available', (info) => {
+      at('available', { version: info.version, ...detailsOf(info) });
     });
     updater.on('download-progress', ({ percent }) => {
       at('downloading', { ...known(), percent });
     });
-    updater.on('update-downloaded', ({ version }) => {
-      at('ready', { version });
+    updater.on('update-downloaded', (info) => {
+      at('ready', { version: info.version, ...detailsOf(info) });
     });
     updater.on('error', (err: Error | null) => {
       const message = err?.message ?? 'Unknown error';
@@ -197,6 +202,11 @@ export class AppUpdates {
     this.state = state;
     this.deps.emit(state);
   }
+}
+
+/** What Axiboard Server's stand-in says beside a version; electron-updater says nothing of the kind. */
+function detailsOf(info: object): { details?: string } {
+  return 'details' in info && typeof info.details === 'string' ? { details: info.details } : {};
 }
 
 /** A call that fails also sends an `error` event, which says why. */

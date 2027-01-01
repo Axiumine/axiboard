@@ -37,3 +37,11 @@ test('a computer that cannot check itself says so', async (t) => {
   t.after(view.destroy);
   assert.ok((await view.frame()).includes('Error: Not here.'));
 });
+
+test('l shows the log', async (t) => {
+  assert.ok(CHECK);
+  const view = await renderView(CHECK, {}, createFakeLink({ 'get-installation-parts': [], 'check-installation-part': null }));
+  t.after(view.destroy);
+  await view.press('l');
+  assert.equal(view.place().viewId, 'installers.log');
+});

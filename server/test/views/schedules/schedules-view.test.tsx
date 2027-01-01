@@ -4,12 +4,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEWS } from '../../../src/views/schedules/index';
+import { VIEWS as SETTINGS } from '../../../src/views/settings/index';
 import { isRecord } from '../../../src/ui/record';
 import { unsavedOf } from '../../../src/ui/unsaved';
 import { createFakeLink } from '../../support/fake-link';
 import { renderView } from '../../support/render-view';
 import { answer, notice, titleOfDialog, viewOf } from '../screen';
 import { PROJECT, TREE } from '../fixtures';
+import { infoWith } from '../settings/fixtures';
 import { SCHEDULE } from './fixtures';
 
 const paused = { ...SCHEDULE, id: 's2', name: 'Nightly', enabled: false };
@@ -362,4 +364,29 @@ test('a task read from a schedule file says that the file is its source', async 
   await goTo(screen, 'Prompt');
   assert.match(await flat(screen), /The file stays the source of truth/);
   await screen.destroy();
+});
+
+test('Templates turned off in Settings › Features leaves a new task with none to start from', async () => {
+  let info = infoWith();
+  const link = fake({
+    'get-global-settings': () => info,
+    'set-global-settings': (patch: Record<string, unknown>) => {
+      info = infoWith({ ...info.values, ...patch });
+      return { ok: true, settings: info.values };
+    },
+    'get-codex-models': [],
+    'get-app-version': '1.0.0',
+    'updater-state': { mode: 'off', phase: 'idle' },
+  });
+  const offered = async (): Promise<boolean> => {
+    const editor = await write(link);
+    const found = editor.hints().some((hint) => hint.keys === 'ctrl+p');
+    await editor.destroy();
+    return found;
+  };
+  assert.equal(await offered(), true);
+  const settings = await renderView(viewOf(SETTINGS, 'settings.settings'), { focusOn: { tab: 'features', row: 'scheduleTemplates' } }, link, { width: 120, height: 45 });
+  await settings.press('return');
+  await settings.destroy();
+  assert.equal(await offered(), false);
 });

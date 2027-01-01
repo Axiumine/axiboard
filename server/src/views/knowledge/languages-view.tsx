@@ -39,7 +39,8 @@ function useLanguageKeys({ projectId, focused, read, server, others, toggleOther
 export function LanguagesView({ target, focused }: ViewProps): ReactNode {
   const { link } = useShell();
   const projectId = projectOf(target);
-  const read = useLoaded(`knowledge-languages:${projectId}`, (engine) => readLanguageServers(engine, projectId));
+  // Switching them on or off for the whole app is a setting: a change made elsewhere is heard with it.
+  const read = useLoaded(`knowledge-languages:${projectId}`, (engine) => readLanguageServers(engine, projectId), ['global-settings-changed']);
   const [others, setOthers] = useState(false);
   const cursor = useSectionCursor(read.data ? serverSections(read.data, others) : []);
   const run = useRun();

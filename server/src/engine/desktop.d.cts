@@ -49,6 +49,8 @@ export interface Desktop {
   installCrashGuard: (deps: CrashGuardDeps) => (err: unknown) => void;
   startFailed: () => boolean;
   onLocalClient: (receive: (parts: LocalClientParts) => void) => void;
+  /** The first steps in Axiboard (src/main/onboarding.ts): who is to see them, and that they were seen. */
+  firstSteps: () => { show: () => 'all' | 'voice' | null; end: () => void };
   loadMain: () => void;
   addSink: AddSink;
   /** An IPC handler of the app, by its channel: 'handle' for ipcMain.handle, 'on' for ipcMain.on. */

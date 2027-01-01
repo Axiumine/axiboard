@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Settings view on the test renderer: its tabs, a change that is saved, the search, Updates and About.
+// The Settings view on the test renderer: its tabs, a change that is saved, the search, Updates and the licences.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { VIEWS } from '../../../src/views/settings/index';
@@ -41,18 +41,18 @@ const shows = async (screen: Rendered, ...texts: string[]): Promise<void> => {
   for (const text of texts) assert.ok(frame.includes(text), `${text}\n${frame}`);
 };
 
-test('Application shows its settings, Updates and the views beside them, under the tabs', async (t) => {
+test('Application shows its settings and what the desktop has after them, under the tabs', async (t) => {
   const screen = await open(t, engine());
-  await shows(screen, 'Application', 'Notifications', 'Features', 'CLIs', 'About', 'Theme', 'Project Templates', 'Check for Updates', 'Prompt Improver');
+  await shows(screen, 'Application', 'Notifications', 'Editor', 'Shortcuts', 'Claude Code', 'CLIs', 'Theme', 'Accent Color', 'Project Templates', 'Set up Axiboard', 'Phone access', 'Licenses', 'Check for Updates', 'Space on disk');
   assert.ok(screen.hints().some(({ label }) => label === 'search'));
 });
 
-test('the arrows change the tab', async (t) => {
+test('the arrows change the tab, and go around its ends', async (t) => {
   const screen = await open(t, engine());
   await screen.press('right');
   await shows(screen, 'When a Session Finishes');
   await screen.press('left', 'left');
-  await shows(screen, 'version 1.0.0', 'Source code', 'Licenses');
+  await shows(screen, 'Installers', 'the install prompt');
 });
 
 test('a switch is saved as it is turned', async (t) => {
@@ -89,12 +89,11 @@ test('escape leaves the search', async (t) => {
   await screen.type('zzzz');
   await shows(screen, 'No setting matches');
   await screen.press('escape');
-  await shows(screen, 'Theme', 'About');
+  await shows(screen, 'Theme', 'Notifications');
 });
 
-test('About leads to the licences, and copies what it shows', async (t) => {
+test('Application leads to the licences, and copies what it shows', async (t) => {
   const screen = await open(t, engine());
-  await screen.press('left');
   await screen.click('Source code');
   await screen.press('return');
   assert.match(await screen.frame(), /Sent to the clipboard|cannot copy/);
@@ -115,14 +114,12 @@ test('an update is asked for, and only a refusal is noted', async (t) => {
   await shows(screen, 'No feed.');
 });
 
-test('settings that cannot be read say why, and About stays', async (t) => {
+test('settings that cannot be read say why, and what is no setting stays', async (t) => {
   const link = engine({ 'get-global-settings': () => Promise.reject(new Error('No database.')) }, { missing: ['updater-state'] });
   const screen = await open(t, link);
-  await shows(screen, 'Error: No database.', 'Installation');
+  await shows(screen, 'Error: No database.', 'Check of the installation', 'v1.0.0');
   await screen.press('right');
   await shows(screen, 'Nothing here');
-  await screen.press('left', 'left');
-  await shows(screen, 'version 1.0.0');
 });
 
 test('the cursor starts on the first setting, also when the settings answer late', async (t) => {

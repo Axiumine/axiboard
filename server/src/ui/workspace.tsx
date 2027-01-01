@@ -26,14 +26,15 @@ import { useSidebarView, type SideView } from './sidebar-view';
 import { titleAt } from './tabs-model';
 import { StatusBar } from './status-bar';
 import { StatusLine } from './status-line';
+import { useStore } from './store';
 import { useTheme, type Theme } from './theme';
 import { usePlaces, useSessionRename, type Places } from './use-places';
 import { useShellActions, type ShellState } from './use-shell-actions';
 import { useThemeSetting } from './use-theme-setting';
-import { useStore } from './store';
 import { useUpdate } from './update';
 import { unsavedOf } from './unsaved';
 import { isList } from '@axiboard/shared/is-record';
+import { useWaiting } from './waiting';
 import { usedNow } from '@axiboard/shared/palette-match';
 
 export interface WorkspaceProps extends AppProps {
@@ -88,6 +89,7 @@ function SideColumn({ data, places, shell, side, size, narrow }: Body & { readon
   const columns = useTerminalDimensions().width;
   const width = narrow ? columns : size.width - 1;
   const lineColor = shell.area === 'sidebar' ? theme.accent : theme.border;
+  const foot = useStore(useWaiting().foot);
   return (
     <>
       <box width={width} flexShrink={0} flexDirection="column" onMouseDown={() => shell.setArea('sidebar')}>
@@ -106,6 +108,7 @@ function SideColumn({ data, places, shell, side, size, narrow }: Body & { readon
           }}
           onMenu={(row) => openMenu(row.target)}
         />
+        {foot}
       </box>
       {narrow ? null : <box width={1} flexShrink={0} border={['left']} borderColor={lineColor} onMouseDrag={(event) => size.resize(event.x + 1)} />}
     </>
@@ -185,7 +188,7 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   const places = usePlaces(hosts.navigation, views, (target) => completeTarget(target, data));
   const agentCommands = useAgentCommands(data.projects, places.target);
   const side = useSidebarView(data);
-  const update = useUpdate(useStore(hosts.update));
+  const update = useUpdate();
   const reload = (): void => {
     side.resort();
     data.reload();

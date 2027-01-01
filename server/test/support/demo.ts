@@ -17,7 +17,6 @@ await run({
   version: 'demo',
   createRenderer: createCliRenderer,
   views: ALL_VIEWS,
-  watchUpdates: () => () => undefined,
   attach: () => Promise.reject(new Error('The demo has no second window')),
   startEngine: () => {
     const stop = (): Promise<void> => {

@@ -50,13 +50,16 @@ export const PLACES: readonly PlaceCommand[] = [
   app('task-manager', 'processes.processes', 'get-process-usage'),
   named('settings', 'App', 'settings.settings'),
   tab('application', 'Application'),
+  tab('claude', 'Claude Code'),
   tab('notifications', 'Notifications'),
   tab('features', 'Features'),
   tab('agents', 'CLIs'),
-  tab('about', 'About'),
   { ...page('squads', 'Agents & Squads', 'agents.settings'), needs: 'get-agents' },
+  tab('editor', 'Editor'),
   { ...page('knowledge', 'Node Knowledge', 'knowledge.program'), needs: 'get-knowledge-binary' },
   { ...page('improver', 'Prompt Improver', 'prompt-improver.settings'), needs: 'get-prompt-improver-settings' },
   { ...page('installers', 'Installers', 'installers.list'), needs: 'get-installers' },
   page('shortcuts', 'Shortcuts', 'shortcuts.settings'),
+  // "Show Log" of the check of the installation.
+  { id: 'show-log', label: 'Show the log', group: 'App', view: 'installers.log' },
 ];

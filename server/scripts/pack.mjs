@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cacheDir, fetchNode } from './fetch-node.mjs';
-import { checkNative, copyBuild, copyNode, installPackages, prunePackages, writeLauncher } from './pack/folder.mjs';
+import { checkNative, copyBuild, copyNode, installPackages, prunePackages, writeLauncher, writeUpdater } from './pack/folder.mjs';
 import { writeLicenses } from './pack/licenses.mjs';
 import { archiveName, buildArchive, buildDeb, writeChecksum } from './pack/packages.mjs';
 import { addPrograms } from './pack/programs.mjs';
@@ -62,6 +62,7 @@ async function stage({ node, out }, { server, arch, version }, tools) {
   copyBuild(path.join(server, 'dist'), root);
   prunePackages(root, arch);
   writeLauncher(root);
+  writeUpdater(root);
   await tools.programs(root, arch);
   checkNative(root, tools.run);
   return root;

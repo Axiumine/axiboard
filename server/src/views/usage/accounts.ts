@@ -4,6 +4,7 @@
 import type { ClaudeAccount } from '@axiboard/shared/remote/dto';
 import { accepted } from '../../ui/attempt';
 import type { Shell } from '../../ui/hooks';
+import { plainText } from '../../ui/plain-text';
 import { VIEW_IDS } from '../links';
 
 type Asked = Pick<Shell, 'link' | 'dialogs' | 'navigation'>;
@@ -25,6 +26,13 @@ async function pickAccount({ dialogs }: Asked, title: string, accounts: readonly
   return accounts.find((account) => account.id === id);
 }
 
+/** Asks, then stops using the folder of this account. */
+export async function forgetOne({ link, dialogs }: Asked, account: ClaudeAccount): Promise<void> {
+  const text = 'Axiboard stops using this folder and its conversations leave the lists. Its files stay on the computer.';
+  if (!(await dialogs.confirm({ title: `Forget ${plainText(account.label)}?`, text, yes: 'Forget', danger: true }))) return;
+  accepted(await link.request('forget-claude-folder', account.id), 'The folder could not be forgotten.');
+}
+
 export async function forgetAccount(asked: Asked, accounts: readonly ClaudeAccount[]): Promise<void> {
   const added = accounts.filter(({ id }) => id !== 'default');
   if (added.length === 0) {
@@ -32,10 +40,7 @@ export async function forgetAccount(asked: Asked, accounts: readonly ClaudeAccou
     return;
   }
   const account = await pickAccount(asked, 'Forget which account?', added);
-  if (!account) return;
-  const text = 'Axiboard stops using this folder and its conversations leave the lists. Its files stay on the computer.';
-  if (!(await asked.dialogs.confirm({ title: `Forget ${account.label}?`, text, yes: 'Forget', danger: true }))) return;
-  accepted(await asked.link.request('forget-claude-folder', account.id), 'The folder could not be forgotten.');
+  if (account) await forgetOne(asked, account);
 }
 
 /** The sign-in happens in a session: a new one with this account. */

@@ -22,6 +22,7 @@ import { VIEWS as factory } from './factory/index';
 import { VIEWS as overview } from './overview/index';
 import { VIEWS as activity } from './activity/index';
 import { VIEWS as settings } from './settings/index';
+import { VIEWS as updates } from './updates/index';
 import { VIEWS as usage } from './usage/index';
 import { VIEWS as processes } from './processes/index';
 import { VIEWS as installers } from './installers/index';
@@ -31,6 +32,8 @@ import { VIEWS as landing } from './landing/index';
 import { VIEWS as promptImprover } from './prompt-improver/index';
 import { VIEWS as database } from './database/index';
 import { VIEWS as shortcuts } from './shortcuts/index';
+import { VIEWS as firstSteps } from './first-steps/index';
+import { VIEWS as support } from './support/index';
 import type { ViewDefinition } from '../ui/contract';
 
 export const ALL_VIEWS: readonly ViewDefinition[] = [
@@ -56,6 +59,7 @@ export const ALL_VIEWS: readonly ViewDefinition[] = [
   ...overview,
   ...activity,
   ...settings,
+  ...updates,
   ...usage,
   ...processes,
   ...installers,
@@ -64,4 +68,6 @@ export const ALL_VIEWS: readonly ViewDefinition[] = [
   ...promptImprover,
   ...database,
   ...shortcuts,
+  ...firstSteps,
+  ...support,
 ];

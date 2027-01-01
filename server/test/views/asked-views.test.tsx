@@ -4,9 +4,12 @@
 // worktree; and the previous and next prompt of a chat.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { App, createAppHosts } from '../../src/ui/app';
 import { VIEWS as SESSIONS } from '../../src/views/sessions/index';
 import { VIEWS as SETTINGS } from '../../src/views/settings/index';
+import { createDemoLink } from '../support/demo-data';
 import { createFakeLink } from '../support/fake-link';
+import { draw } from '../support/harness';
 import { renderView } from '../support/render-view';
 import { engine, open as openAgents } from './agents/fixtures';
 import { FEAT } from './git-fixtures';
@@ -19,6 +22,26 @@ import { view as worktrees } from './worktrees-fixtures';
 test('Settings opens on the page asked for', async () => {
   const link = createFakeLink({ 'get-global-settings': infoWith({}), 'get-codex-models': [], 'updater-state': { mode: 'auto', phase: 'idle' }, 'get-app-version': '1.0.0' });
   const screen = await renderView(viewIn(SETTINGS, 'settings.settings'), { focusOn: { tab: 'notifications' } }, link, { width: 120, height: 40 });
+  assert.match(await screen.frame(), /When a Session Finishes/);
+  await screen.destroy();
+});
+
+test('a page of Settings asked for again, while Settings shows another, is shown again', async () => {
+  const link = createDemoLink();
+  link.answer('get-global-settings', infoWith({}));
+  link.answer('get-codex-models', []);
+  link.answer('updater-state', { mode: 'off', phase: 'idle' });
+  link.answer('get-app-version', '1.0.0');
+  const views = [viewIn(SETTINGS, 'settings.settings')];
+  const hosts = createAppHosts(views);
+  const screen = await draw(<App link={link} views={views} hosts={hosts} quit={() => undefined} />, { width: 130, height: 40 });
+  // As the palette's command asks: a new request each time.
+  const ask = (): Promise<void> => screen.run(() => hosts.navigation.navigation.open('settings.settings', { focusOn: { tab: 'notifications' } }));
+  await ask();
+  assert.match(await screen.frame(), /When a Session Finishes/);
+  await screen.press('right');
+  assert.doesNotMatch(await screen.frame(), /When a Session Finishes/);
+  await ask();
   assert.match(await screen.frame(), /When a Session Finishes/);
   await screen.destroy();
 });

@@ -7,6 +7,7 @@ import type { Mock } from 'vitest';
 import { callable } from './must';
 import type { AgentCatalogList, CatalogAgent, CatalogAgentRow } from '../shared/src/agent-catalog';
 import type { AgentProfile, AgentProfileRow, AgentSessionRow } from '../shared/src/agent-profile';
+import type { SquadMemberRow, SquadRow } from '../shared/src/agent-squads';
 
 export type Fake = Mock<(...args: unknown[]) => unknown>;
 
@@ -14,6 +15,8 @@ const DEFAULTS: Record<string, unknown> = {
   getAgentProfiles: [],
   getAgentProfile: null,
   getAgentCatalog: { areas: [], agents: [] },
+  getAgentSquads: { squads: [], changedDefaults: 0, leadCli: 'claude' },
+  getChangedAgents: [],
   getAgentSessions: { rows: [], total: 0 },
   getAgentTemplates: [],
   getAgentMemory: { entries: [], used: 0, budget: 100 },
@@ -142,5 +145,21 @@ export const catalogAgent = (over: Partial<CatalogAgent> = {}): CatalogAgent => 
   skillDetails: [],
   source: 'https://example.com/fernwood/agents/financial-analyst.md',
   license: 'MIT',
+  ...over,
+});
+
+export const squadMember = (slug: string, name: string, over: Partial<SquadMemberRow> = {}): SquadMemberRow => ({ agent: slug, part: '', slug, name, role: `What ${name} does`, problem: '', ...over });
+
+/** A squad of the app, of two agents of catalogList(). */
+export const squadRow = (over: Partial<SquadRow> = {}): SquadRow => ({
+  id: 'figures-squad',
+  name: 'Figures squad',
+  purpose: 'Checks the figures',
+  how: 'One, then the other.',
+  origin: 'default',
+  members: [squadMember('financial-analyst', 'Financial Analyst', { part: 'Reads them' }), squadMember('api-tester', 'API Tester')],
+  sessions: 2,
+  usedBy: [],
+  problem: '',
   ...over,
 });

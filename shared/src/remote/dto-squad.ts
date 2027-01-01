@@ -7,6 +7,8 @@ export type SquadPresets = {
   presets: Record<string, { name: string; cli: string }[]>;
   /** The CLIs a member can have. */
   clis: string[];
+  /** Which of the presets are squads of agents: the only session they start leads the squad. None from an older computer. */
+  squads?: { id: string; name: string; purpose: string; /** The most it starts, beside the lead. */ sessions: number }[];
 };
 
 export type SquadRequest = { projectId: string; trackId: string | null; presetId: string; goal: string; clis: Record<string, string> };

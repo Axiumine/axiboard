@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The catalog of the Commands palette (controller.ts): the api it comes from,
 // what a palette opens with, and newer docs of the one shown.
+import { withAgentEntries, type MentionAgent } from '../../../../shared/src/agent-mentions';
 import type { CommandCatalog } from '../../../../shared/src/command-catalog-model';
 import { activeElementInPage } from '../sidebar/owner-document';
 import { readSkillUsage } from './skill-usage';
@@ -11,6 +12,7 @@ import type { CommandPaletteController, Palette } from './controller';
 interface CatalogApi {
   getCommandCatalogClis(): Promise<string[] | null>;
   getCommandCatalog(sessionId: string, options: { cli?: string; runtime: string }): Promise<CommandCatalog | null>;
+  getSessionAgents(sessionId: string): Promise<MentionAgent[]>;
   openFileWindow(filePath: string): Promise<unknown>;
   sendInput(sessionId: string, text: string): void;
   writeClipboard(text: string): Promise<unknown>;
@@ -21,10 +23,20 @@ interface CatalogApi {
 
 export const catalogApi = (): CatalogApi => window.api;
 
-/** The session's catalog, or null when it cannot be read. */
+/** The agents the session can be asked for with `@`; none when they cannot be read, and the palette opens without them. */
+async function readAgents(sessionId: string): Promise<MentionAgent[]> {
+  try {
+    return await catalogApi().getSessionAgents(sessionId);
+  } catch {
+    return [];
+  }
+}
+
+/** The session's catalog with its agents, or null when it cannot be read. */
 async function readCatalog(sessionId: string, options: { cli?: string; runtime: string }): Promise<CommandCatalog | null> {
   try {
-    return await catalogApi().getCommandCatalog(sessionId, options);
+    const [catalog, agents] = await Promise.all([catalogApi().getCommandCatalog(sessionId, options), options.runtime === 'terminal' ? [] : readAgents(sessionId)]);
+    return catalog && withAgentEntries(catalog, agents);
   } catch {
     return null;
   }

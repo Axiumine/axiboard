@@ -82,6 +82,7 @@ export function quoteText(body: unknown): string {
 
 /** A message's text made safe, in the element GitHub's HTML goes in. */
 export function SafeHtml({ html, fallbackText, purify, className }: Readonly<{ html: unknown; fallbackText?: unknown; purify?: PurifyLike | null; className?: string }>): ReactElement {
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- safeHtml sanitizes it with DOMPurify, or escapes the text when that is not there
   return <div className={className} dangerouslySetInnerHTML={{ __html: safeHtml(html, fallbackText, purify) }} />;
 }
 

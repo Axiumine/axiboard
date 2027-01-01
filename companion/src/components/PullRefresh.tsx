@@ -3,17 +3,20 @@
 import { useState, type ReactElement } from 'react';
 import { RefreshControl, type RefreshControlProps } from 'react-native';
 
+import { queryClient } from '@/remote/query';
 import { colors } from '@/theme';
 
 /**
  * Pull to refresh that spins only for the user's own pull, until `refresh`
  * settles. Refreshes that come by themselves (the desktop's events,
- * reconnecting) do not show it: SyncBar says those, quietly.
+ * reconnecting) do not show it: SyncBar says those, quietly. The figures under
+ * the page's title are read again with it.
  */
 export function usePullRefresh(refresh: () => unknown): ReactElement<RefreshControlProps> {
   const [pulling, setPulling] = useState(false);
   const onRefresh = async () => {
     setPulling(true);
+    for (const figures of ['process-usage', 'usage']) void queryClient.invalidateQueries({ queryKey: [figures] });
     try {
       await refresh();
     } catch {

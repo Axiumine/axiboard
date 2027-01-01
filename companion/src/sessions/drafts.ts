@@ -68,15 +68,16 @@ const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
  * terminal and settles once the computer has it). Once the text and paths
  * are through, what was sent leaves the draft; anything typed or attached
  * meanwhile stays. Returns false when the draft is not ready; throws, with
- * the draft kept, when the computer cannot be reached.
+ * the draft kept, when the computer cannot be reached. `sentAs` is what goes
+ * for the text, when the session needs a word more than what was written.
  */
-export async function sendDraft(sessionId: string, write: (data: string) => Promise<unknown>, { attach = true, wait = pause }: { attach?: boolean; wait?: (ms: number) => Promise<void> } = {}): Promise<boolean> {
+export async function sendDraft(sessionId: string, write: (data: string) => Promise<unknown>, { attach = true, wait = pause, sentAs = (text) => text }: { attach?: boolean; wait?: (ms: number) => Promise<void>; sentAs?: (text: string) => string } = {}): Promise<boolean> {
   const draft = getDraft(sessionId);
   if (!draftReady(draft, attach)) return false;
   const sent = attach ? draft.attachments : [];
   const sentIds = new Set(sent.map((item) => item.id));
   const { writes, enterAfterMs } = terminalSend(
-    draft.text,
+    sentAs(draft.text),
     sent.flatMap((item) => (item.path ? [item.path] : [])),
   );
   for (const data of writes) await write(data);

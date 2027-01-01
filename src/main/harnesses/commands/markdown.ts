@@ -299,9 +299,11 @@ export function freeId(base: string, taken: ReadonlySet<string>): string {
 export function runAt(text: string, from: number, item: RegExp, join: RegExp): string {
   let end = from;
   item.lastIndex = from;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- sticky, one of the expressions its callers write in the code: read from one place only
   while (item.test(text)) {
     end = item.lastIndex;
     join.lastIndex = end;
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- sticky, one of the expressions its callers write in the code: read from one place only
     if (join.test(text)) end = join.lastIndex;
     item.lastIndex = end;
   }

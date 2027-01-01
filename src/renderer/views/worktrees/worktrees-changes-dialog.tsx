@@ -131,6 +131,7 @@ function DiffBody({ slot }: Readonly<{ slot: Slot }>): ReactElement {
   const { entry } = slot;
   if (entry.error) return <div className="wt-ch-empty">{entry.error}</div>;
   if (!entry.diff) return <div className="wt-ch-empty">No textual diff is available.</div>;
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- gitDiffLines escapes every line of the diff
   if (pageHas.gitDiffLines) return <pre className="git-diff" dangerouslySetInnerHTML={{ __html: pageDeps.gitDiffLines(entry.diff) }} />;
   return <pre className="git-diff">{entry.diff}</pre>;
 }
@@ -173,6 +174,7 @@ function FileRow({ change, index, depth, open, slot, onToggle }: Readonly<{ chan
         </button>
       ) : (
         // An icon that is not one clean element (the Git tab's helper gave odd markup): the row's inside as the browser parses it.
+        // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- wtChangeRowInnerHtml escapes every name it writes
         <button {...head} dangerouslySetInnerHTML={{ __html: wtChangeRowInnerHtml(change, parts) }} />
       )}
       <div className="wt-ch-diff" data-diff={index} hidden={!open}>

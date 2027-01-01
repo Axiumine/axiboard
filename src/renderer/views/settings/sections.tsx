@@ -222,6 +222,7 @@ function KnField({ label, help, children }: Readonly<{ label: string; help: stri
     <div className="settings-field">
       <div className="settings-field-info">
         <span className="settings-label">{label}</span>
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the help is written in this file, and what it names of the computer goes through esc() */}
         <div className="settings-description" dangerouslySetInnerHTML={{ __html: help }}></div>
       </div>
       <div className="settings-field-control">{children}</div>

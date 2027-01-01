@@ -9,6 +9,7 @@ import type { AgentCatalogMethods } from './contract-agents-catalog';
 import type { AgentKnowledgeMethods } from './contract-agents-knowledge';
 import type { AgentProfileMethods } from './contract-agents-profiles';
 import type { AgentQualityMethods } from './contract-agents-quality';
+import type { AgentSquadMethods } from './contract-agents-squads';
 import type { AgentUnattendedMethods } from './contract-agents-unattended';
 import type { RemoteAgent, RemoteAgentCheck, RemoteAgentDefaults, RemoteAgentPage, RemoteAgentSessions } from './dto-agents';
 
@@ -22,6 +23,6 @@ type AgentStartMethods = {
   'get-agents': { params: []; result: { agents: RemoteAgent[] } };
 };
 
-type AgentMethods = AgentStartMethods & AgentProfileMethods & AgentKnowledgeMethods & AgentAskMethods & AgentCatalogMethods & AgentQualityMethods & AgentUnattendedMethods;
+type AgentMethods = AgentStartMethods & AgentProfileMethods & AgentKnowledgeMethods & AgentAskMethods & AgentCatalogMethods & AgentQualityMethods & AgentSquadMethods & AgentUnattendedMethods;
 
 export type { AgentMethods };

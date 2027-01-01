@@ -44,6 +44,7 @@ export function gitCommitTypeMessage(context: Pick<CommitInputContext, 'input' |
 
 /** The button: its icon, whether it can be used and why not. */
 export function GitCommitGenerateButton({ icon, on, title, onClick }: Readonly<{ icon: string; on: boolean; title: string; onClick: () => void }>) {
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG (ICONS.sparkle)
   return <button type="button" className="git-commit-generate-btn" aria-label={GIT_COMMIT_GENERATE_LABEL} disabled={!on} title={title} onClick={onClick} dangerouslySetInnerHTML={{ __html: icon }} />;
 }
 

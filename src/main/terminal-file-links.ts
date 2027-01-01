@@ -142,6 +142,7 @@ function fromFolder(file: string, paths: path.PlatformPath, cwd: unknown): strin
 function absoluteFile(file: string, platform: NodeJS.Platform, cwd: unknown): string | null {
   const isWindows = platform === 'win32';
   // A drive letter is none off Windows, and one with no separator after it names no one place.
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, three characters, with nothing repeated
   if (!file || (isWindows ? /^[a-z]:[^/\\]/i : /^[a-z]:[/\\]/i).test(file)) return null;
   const paths = pathsOf(platform);
   const full = fromFolder(file, paths, cwd);

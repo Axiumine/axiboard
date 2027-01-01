@@ -20,7 +20,7 @@ const shareColumns = (a: CardFrame, b: CardFrame): boolean => a.left < b.left + 
 export function fittedFrames(frames: readonly CardFrame[], measured: ReadonlyMap<string, number>): FittedFrame[] {
   const placed: Placed[] = [];
   const tops = new Map<string, FittedFrame>();
-  for (const frame of frames.filter(isPlaced).toSorted((a, b) => a.top - b.top || a.left - b.left)) {
+  for (const frame of [...frames.filter(isPlaced)].sort((a, b) => a.top - b.top || a.left - b.left)) {
     const height = Math.min(measured.get(frame.id) ?? frame.height, frame.height);
     const top = placed.filter((other) => shareColumns(other, frame)).reduce((low, other) => Math.max(low, other.top + other.height + GAP), 0);
     placed.push({ ...frame, top, height });

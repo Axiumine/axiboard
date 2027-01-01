@@ -89,6 +89,10 @@ export function results(overrides: Record<string, unknown> = {}) {
     getTerminalEngine: ok({ engine: 'hc', version: '0.5.0', source: 'bundled', session: 'ax' }),
     getAppVersion: ok('1.29.1'),
     getUpdaterState: ok({ mode: 'auto', phase: 'idle' }),
+    getAgentSquads: ok({ squads: [], changedDefaults: 0, leadCli: 'claude' }),
+    getAgentProfiles: ok([]),
+    getAgentCatalog: ok({ areas: [], agents: [] }),
+    getChangedAgents: ok([]),
     getDatabaseSpace: ok({ bytes: 209715200, freeBytes: 0, compacting: false, parts: [{ part: 'search', bytes: 209715200 }] }),
     patchSetting: (_key: string, patch: Record<string, unknown>) => Promise.resolve('visibleSessionCount' in patch && Number(patch.visibleSessionCount) > 100 ? { ok: false, error: 'At most 100.' } : { ok: true, settings: { ...patch } }),
     getPromptImproverSettings: ok({

@@ -53,6 +53,7 @@ function markedBy(entry: ConfigEntry, remotes: NamedRemote[]): NamedRemote | nul
   if (!m) return null;
   const remote = remotes.find((r) => r.name === m[1]);
   if (!remote) return null;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, and neither repetition can match the slash between them
   const value = (entry.value || '').trim();
   if (value === 'base') return remote;
   // gh repo set-default can also name another repository on that host.

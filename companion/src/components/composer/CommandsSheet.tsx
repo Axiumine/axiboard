@@ -5,12 +5,14 @@ import * as Clipboard from 'expo-clipboard';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useSessionAgents } from '@/agents/queries';
 import { useInstallersSupported, useSkillUsage } from '@/catalog/installers';
 import { runCommand, useCommandCatalog } from '@/catalog/queries';
 import { InstallersPanel } from '@/components/composer/InstallersPanel';
 import { ModalKeyboard } from '@/components/ModalKeyboard';
 import { useWindowInsets } from '@/layout/bottomInset';
 import type { SessionState } from '@/sessions/model';
+import { withAgentEntries } from '@axiboard/shared/agent-mentions';
 import { badgesOf, canRun, cliLabel, insertionFor, needsConfirm, searchCommands, stateNotice, tabsFor, usageText, type CatalogTab, type CommandBadge, type CommandDoc } from '@axiboard/shared/command-catalog-model';
 import { colors, spacing } from '@/theme';
 import { catalogFootnote, catalogVersion, countsUse, isRowBadge, notUsed, shownTab } from '@axiboard/shared/command-catalog-use';
@@ -72,7 +74,9 @@ export function CommandsPanel({
   const [cli, setCli] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const shellCli = isTerminal ? cli || clis[0] || null : null;
-  const { data: catalog, isLoading, error } = useCommandCatalog(sessionId, { enabled: true, cli: shellCli, runtime: isTerminal ? 'terminal' : runtime || 'claude' });
+  const agents = useSessionAgents(sessionId, !isTerminal);
+  const { data: read, isLoading, error } = useCommandCatalog(sessionId, { enabled: true, cli: shellCli, runtime: isTerminal ? 'terminal' : runtime || 'claude' });
+  const catalog = useMemo(() => read && withAgentEntries(read, agents), [read, agents]);
   // Docked or in its own window, a pick leaves it open for the next one.
   const stays = mode !== 'sheet';
 

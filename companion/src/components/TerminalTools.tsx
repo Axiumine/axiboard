@@ -17,6 +17,10 @@ type Props = {
   roomy: boolean;
   fitToPhone: boolean;
   onFit: () => void;
+  /** A phone held upright: the switch says only "Fit". */
+  narrow: boolean;
+  /** Draws the terminal again. */
+  onRefresh: () => void;
   /** "120×40"; empty where there is no room for it. */
   size: string;
   /** Without it the computer cannot be asked about a selection. */
@@ -36,7 +40,7 @@ function Tool({ label, on = false, off = false, expanded, onPress, children }: {
   );
 }
 
-function Fit({ fitToPhone, onFit }: Pick<Props, 'fitToPhone' | 'onFit'>) {
+function Fit({ fitToPhone, onFit, narrow }: Pick<Props, 'fitToPhone' | 'onFit' | 'narrow'>) {
   const switchRole = { accessibilityRole: 'switch' as const, accessibilityState: { checked: fitToPhone }, accessibilityLabel: 'Fit to phone' };
   if (ON_COMPUTER) {
     const hint: object = { title: `Fit to ${SCREEN}` };
@@ -52,18 +56,18 @@ function Fit({ fitToPhone, onFit }: Pick<Props, 'fitToPhone' | 'onFit'>) {
       <View pointerEvents="none">
         <Switch value={fitToPhone} trackColor={{ false: colors.raised, true: colors.accent }} thumbColor={Platform.OS === 'android' ? colors.text : undefined} ios_backgroundColor={colors.raised} style={styles.switch} importantForAccessibility="no" />
       </View>
-      <Text style={styles.fitText}>Fit to {SCREEN}</Text>
+      <Text style={styles.fitText}>{narrow ? 'Fit' : `Fit to ${SCREEN}`}</Text>
     </Pressable>
   );
 }
 
-export function TerminalTools({ roomy, fitToPhone, onFit, size, onAsk, finding, onFind, fontSize, onFont }: Props) {
+export function TerminalTools({ roomy, fitToPhone, onFit, narrow, onRefresh, size, onAsk, finding, onFind, fontSize, onFont }: Props) {
   const [over, setOver] = useState(false);
   const hover: object = ON_COMPUTER ? { onPointerEnter: () => setOver(true), onPointerLeave: () => setOver(false) } : {};
   const icon = ON_COMPUTER ? 15 : 18;
   return (
     <View style={ON_COMPUTER ? [styles.corner, over && styles.over] : styles.bar} {...hover}>
-      {!roomy ? <Fit fitToPhone={fitToPhone} onFit={onFit} /> : null}
+      {!roomy ? <Fit fitToPhone={fitToPhone} onFit={onFit} narrow={narrow} /> : null}
       {roomy && !ON_COMPUTER ? (
         <Text style={styles.caption} numberOfLines={1}>
           Shows the computer&apos;s terminal at its own size
@@ -71,6 +75,9 @@ export function TerminalTools({ roomy, fitToPhone, onFit, size, onAsk, finding, 
       ) : null}
       {ON_COMPUTER ? null : <View style={styles.flex} />}
       {size ? <Text style={styles.size}>{size}</Text> : null}
+      <Tool label="Refresh the terminal" onPress={onRefresh}>
+        <Ionicons name="refresh-outline" size={icon} color={colors.textDim} />
+      </Tool>
       {onAsk ? (
         <Tool label="Ask an agent about the selection" onPress={onAsk}>
           <Ionicons name="chatbubble-ellipses-outline" size={icon} color={colors.textDim} />

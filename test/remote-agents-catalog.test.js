@@ -23,6 +23,7 @@ const added = api.capabilities().filter((method) => !before.has(method));
 
 const long = 'x'.repeat(201);
 const METHODS = {
+  'get-session-agents': { ok: ['s1'], bad: [[], [1], ['s1', 'x']] },
   'get-agent-catalog': { ok: [], bad: [['x']] },
   'get-catalog-agent': { ok: ['debugger'], bad: [[], [''], [7], [long], ['a', 'b']] },
   'get-catalog-skill': { ok: ['double-check'], bad: [[], [''], [null]] },

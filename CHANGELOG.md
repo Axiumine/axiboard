@@ -12,7 +12,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - PDF files in Axiboard Mobile and Axiboard Remote are drawn by pdf.js 6.5, without the weakness that could run the scripts of a PDF (CVE-2026-16633). The app never turned those scripts on.
 - The tools that build, test and publish the apps no longer bring versions of node-forge, ws, tar, glob, minimatch and js-yaml with known weaknesses.
 
-## [3.0.0] - 2026-12-31
+## [2.1.0] - 2027-01-01
+
+This version brings all of 2.0.4, 2.0.3, 2.0.2, 2.0.1 and 2.0.0 below, which were not published.
+
+### Changed
+
+- The versions 3.0.0 to 3.0.4, which were never published, are now 2.0.0 to 2.0.4: the number went up by one too many. A computer or a phone that has one of them installs this version over it, and keeps its data.
+
+## [2.0.4] - 2027-01-01
+
+This version brings all of 2.0.3, 2.0.2, 2.0.1 and 2.0.0 below, which were not published.
+
+### Added
+
+- Name an agent with `@` in a session: the Chat of the computer, of the phone and of Axiboard Remote lists yours and the ready ones of the catalog, Claude Code's own `@` has them in its terminal, and the Commands of a session have an **Agents** tab, for Codex and OpenCode too.
+- `agent_brief`, a tool with which a session gives one of your agents' instructions, memory and skills to a subagent of its own, for short work. An agent with permissions of its own still starts only as a session.
+- Squads of agents: twelve ready ones, such as `@interface-squad` and `@bug-squad`, and two made of other squads. Name one with `@` in a session, which then leads it and starts its agents when their part is due, or choose it in **New squad…**, on the computer, the phone, Axiboard Remote and Axiboard Server.
+- **Settings › Agents & Squads**, on the computer, the phone and Axiboard Remote: make and change squads, of ready agents, of yours and of other squads; choose which agents sessions can call and change their words; export and import both lists as JSON, from a file or pasted, seeing first what would change; and restore those of Axiboard without losing yours, nor what an agent remembers. The **Agents** tab has a **Squads** list.
+- On the phone, swipe a notification to move it: to the right from **Unread** to **Read** and on to **Archived**, to the left back. A swipe never deletes one.
+
+### Changed
+
+- A session asked for an agent that you did not name proposes two or three, with what each is for, and waits for your choice. A message that names one lets the session give it work on files, no longer only a question.
+- On the phone, the line with the computer's name and the figures of the **Task Manager** and **Stats** is on every page: in a project, over its chat, its terminal and every other tab, in a session, and on the pages inside, such as a file or a diff. It is closer to the title and fills the width of the screen.
+- On the phone, the Git tab says which branch is checked out again, at the end of the row of Pull, Push and the other actions; the sheet of those actions has it in its title, whole.
+
+### Fixed
+
+- Sessions see the agents of Axiboard also when you have none of your own yet: `list_agents` gives the ready agents of the catalog by area, and OpenCode's sessions are told of the agents as the others are.
+
+## [2.0.3] - 2027-01-01
+
+This version brings all of 2.0.2, 2.0.1 and 2.0.0 below, which were not published.
+
+### Changed
+
+- On the phone, the figures of the **Task Manager** and **Stats** are in the thin line under the title, beside the computer's name, and no longer in a row of their own: an icon each for the CPU, the free memory and the free disk, and the marks of Claude and Codex with what is left of the week (**w**) and of the 5 hours (**h**).
+
+## [2.0.2] - 2026-12-31
+
+This version brings all of 2.0.1 and 2.0.0 below, which were not published.
+
+### Added
+
+- The **Task Manager** and **Stats** are back in sight on the phone: under the title of each page, one press away, with the computer's CPU, its free memory and its free disk, and what is left of the week of Claude and Codex (and of their 5 hours, for an account that has that limit). The computer is measured every 10 seconds while the page is on screen, the quotas every 5 minutes; pulling a page down reads them again.
+
+## [2.0.1] - 2026-12-31
+
+This version brings all of 2.0.0 below, which was not published: a check stopped its release.
+
+### Added
+
+- **Refresh** in every terminal of Axiboard Mobile and Axiboard Remote, in the corner of each card of Terminals and in the bar over a terminal: it draws the terminal again.
+
+### Fixed
+
+- A terminal opened on a phone after the computer's Axiboard restarted shows its screen at once: before, it could stay empty or old until **Fit to phone** was turned on and off.
+- A terminal enlarged from its card in Terminals stays above the keyboard while you type in it, and the New session button is no longer over its last lines.
+- The Overview of Axiboard Mobile no longer fails to open on Android and iOS.
+- A phone that lets a terminal go gives it back the size it had, also when no window of the computer has shown it yet.
+
+## [2.0.0] - 2026-12-31
 
 ### Added
 

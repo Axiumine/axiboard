@@ -119,7 +119,9 @@ function RemoteRow({ remote, visible, icon, act }: Readonly<{ remote: { name: st
       <span className="mono gg-remote-name">{remote.name}</span>
       <span className="gg-remote-url">{remote.url || ''}</span>
       <span className="gg-remote-actions">
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG */}
         <button type="button" className="gg-icon-btn gg-remote-fetch" data-remote={remote.name} title="Fetch this remote" onClick={act ? () => act.fetchRemote(remote.name) : undefined} dangerouslySetInnerHTML={{ __html: icon('fetch', 12) }} />
+        {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- the icon is the app's own SVG */}
         <button type="button" className="gg-icon-btn gg-remote-edit" data-remote={remote.name} title="Edit remote" onClick={act ? () => act.editRemote(remote.name) : undefined} dangerouslySetInnerHTML={{ __html: icon('gear', 12) }} />
         <button type="button" className="gg-icon-btn gg-remote-delete" data-remote={remote.name} title="Delete remote" onClick={act ? () => act.deleteRemote(remote.name) : undefined}>
           ×

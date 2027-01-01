@@ -4,16 +4,17 @@
 // OpenCode one) while the Chat's box holds only that: the catalog of the
 // session's CLI and the rules the phone uses (command-catalog-model.ts). Off in
 // Settings, Features: no catalog is read.
-// `@` also completes the agents of the user that sessions may call, in any CLI,
-// while Axiboard's tools are on for the session's folder.
+// `@` also completes the agents the session may call, in any CLI (useAgentMentions.ts).
 import { useEffect, useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { applyMention, cleanText, mentionSuggestions, suggestionsFor, typedCommand, typedMention } from '../../../../shared/src/command-catalog-model';
+import { applyMention, isMentionEntry, mentionSuggestions, typedMention } from '../../../../shared/src/agent-mentions';
 import { AGENT_CLIS } from '../../../../shared/src/agent-profile';
-import type { CatalogCli, CommandCatalog, CommandDoc, MentionAgent } from '../../../../shared/src/command-catalog-model';
+import { cleanText, suggestionsFor, typedCommand } from '../../../../shared/src/command-catalog-model';
+import type { CatalogCli, CommandCatalog, CommandDoc } from '../../../../shared/src/command-catalog-model';
 import { useFeatureSwitch } from '../../state/useFeatureSwitch';
 import { setChatDraft } from './chat-drafts';
-import { readSessionInfo, sessionRuntime } from './session-source';
+import { sessionRuntime } from './session-source';
+import { useAgentMentions } from './useAgentMentions';
 
 /** The session's catalog, asked for when a command starts being typed. */
 function useCatalog(sessionId: string, typing: boolean): CommandCatalog | null {
@@ -33,35 +34,7 @@ function useCatalog(sessionId: string, typing: boolean): CommandCatalog | null {
   return read && read.sessionId === sessionId ? read.catalog : null;
 }
 
-const NO_AGENTS: readonly MentionAgent[] = [];
-
-/** The agents a session in this folder may call: none while Axiboard's tools are off there. */
-async function callableIn(folder: string | undefined): Promise<readonly MentionAgent[]> {
-  const settings = await window.api.getEffectiveSettings(folder ?? '');
-  if (!settings.agentSessions) return NO_AGENTS;
-  const rows = await window.api.getAgentProfiles();
-  return rows.filter((row) => row.status === 'active' && row.approved && row.callable);
-}
-
-/** Read when a message starts to name somebody with `@`. */
 const catalogCliOf = (sessionId: string): CatalogCli => AGENT_CLIS.find((one) => one === sessionRuntime(sessionId)) ?? 'claude';
-
-export function useAgentMentions(sessionId: string, naming: boolean): readonly MentionAgent[] {
-  const [read, setRead] = useState<{ sessionId: string; agents: readonly MentionAgent[] } | null>(null);
-  useEffect(() => {
-    if (!naming) return undefined;
-    let live = true;
-    const load = async (): Promise<void> => {
-      const agents = await callableIn(readSessionInfo(sessionId).cwd);
-      if (live) setRead({ sessionId, agents });
-    };
-    load().catch((err: unknown) => console.error('Could not read the agents:', err));
-    return () => {
-      live = false;
-    };
-  }, [sessionId, naming]);
-  return read && read.sessionId === sessionId ? read.agents : NO_AGENTS;
-}
 
 /** The agents for the mention, then the CLI's own commands for what is typed: with OpenCode, its skills. */
 function useFound(sessionId: string, text: string, on: boolean): CommandDoc[] {
@@ -105,7 +78,7 @@ export function useCommandSuggestions(sessionId: string, text: string, running: 
 
   // What the palette's Insert types for a command of the prompt: it and a space, never Enter. An agent completes the
   // mention, and leaves what was typed before it.
-  const pick = (entry: CommandDoc): void => setChatDraft(sessionId, entry.id.startsWith('axiboard-agent:') ? applyMention(text, entry.command) : cleanText(`${entry.command} `));
+  const pick = (entry: CommandDoc): void => setChatDraft(sessionId, isMentionEntry(entry) ? applyMention(text, entry.command) : cleanText(`${entry.command} `));
 
   /** True when the key was the list's. */
   const onKeyDown = (event: KeyboardEvent): boolean => {

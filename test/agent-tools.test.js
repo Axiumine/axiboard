@@ -9,20 +9,36 @@ const paths = require('../testing/paths');
 const src = (name) => require(paths.file(`src/main/${name}`));
 const { AgentTools, AGENT_TOOLS, withAgentTools, withoutAgentArgument } = src('agents/agent-tools.ts');
 const { callableAgents, agentNamed } = src('agents/called-agent.ts');
-const { TOOLS } = src('session-control-tools.ts');
+const { INSTRUCTIONS, TOOLS } = src('session-control-tools.ts');
 const { Refusal } = src('session-control-messages.ts');
+
+/** Claude Code cuts a server's instructions after so many characters. */
+const CLAUDE_KEEPS = 4096;
 
 const profile = (slug, more = {}) => ({ slug, name: `Name of ${slug}`, role: 'a role', cli: 'codex', status: 'active', approved: true, callable: true, ...more });
 const tool = (name) => [...TOOLS, ...AGENT_TOOLS].find((one) => one.name === name);
 const namesOf = (tools) => tools.map(({ name }) => name);
 
+const NONE_READY = { areas: [], agents: [] };
+const readyAgent = (id, area, role) => ({ id, name: `Name of ${id}`, role, area, icon: 'globe', color: 'blue', skills: [] });
+/** The catalog as sessions are offered it: an area with two agents, one with one, one with none left. */
+const READY = {
+  areas: [
+    { id: 'design', name: 'Design' },
+    { id: 'finance', name: 'Finance' },
+    { id: 'games', name: 'Games' },
+  ],
+  agents: [readyAgent('ui-designer', 'design', 'draws screens'), readyAgent('artist', 'design', 'draws pictures'), readyAgent('economist', 'finance', 'explains markets')],
+};
+
 /** `links`: the agent's link of each session; `tasks`: the agent of each scheduled task. */
-function setup({ profiles = [profile('reviewer')], links = {}, groups = {}, launchers = {}, tasks = {}, ready = [], ask, updates } = {}) {
+function setup({ profiles = [profile('reviewer')], links = {}, groups = {}, launchers = {}, tasks = {}, ready = NONE_READY, squads = [], ask, updates } = {}) {
   const world = { profiles, asked: [], updated: [], errors: [] };
   world.tools = new AgentTools({
     profiles: () => world.profiles,
     named: (slug) => agentNamed(world.profiles, slug),
-    found: (query) => ready.filter(({ role }) => role.includes(query)),
+    ready: () => ready,
+    squads: () => squads,
     consult: {
       ask: async (asked, signal) => {
         world.asked.push({ asked, signal });
@@ -30,6 +46,7 @@ function setup({ profiles = [profile('reviewer')], links = {}, groups = {}, laun
       },
     },
     limits: { linkOf: (id) => links[id] ?? null, groupsOf: (id) => groups[id] ?? null, launchersOf: (id) => launchers[id] ?? [] },
+    brief: (one, projectId) => ({ agent: one.slug, projectId }),
     updates: {
       call: async (...args) => {
         world.updated.push(args);
@@ -60,28 +77,54 @@ test('sessions may call the agents that are at work, approved and open to them',
     );
 });
 
-test('list_agents answers only those, with their slug, name, role and CLI', async () => {
-  const world = setup({ profiles: [profile('reviewer'), profile('hidden', { callable: false })] });
-  assert.deepEqual(await world.tools.call('s', tool('list_agents'), {}), { ok: true, value: [{ agent: 'reviewer', name: 'Name of reviewer', role: 'a role', cli: 'codex' }] });
+const listedBy = async (world, args = {}) => (await world.tools.call('s', tool('list_agents'), args)).value;
+const REVIEWER = { agent: 'reviewer', name: 'Name of reviewer', role: 'a role', cli: 'codex' };
+
+test('list_agents answers the user’s that sessions may call, and the names of the ready ones by area', async () => {
+  const world = setup({ profiles: [profile('reviewer'), profile('hidden', { callable: false })], ready: READY });
+  assert.deepEqual(await listedBy(world), {
+    yours: [REVIEWER],
+    areas: { design: 'ui-designer, artist', finance: 'economist' },
+    note: '"area" or "search" says what each ready agent is for.',
+  });
+  assert.deepEqual(await listedBy(setup()), { yours: [REVIEWER] }, 'a build with no catalog says nothing of it');
 });
 
-test('list_agents with a search adds the ready agents that match, each told apart from the user’s', async () => {
-  const ready = [{ id: 'economist', name: 'Economist', role: 'explains markets', area: 'finance', icon: 'globe', color: 'blue', skills: [] }];
-  const world = setup({ ready });
-  const { value } = await world.tools.call('s', tool('list_agents'), { search: 'markets' });
-  assert.deepEqual(value, [
-    { agent: 'reviewer', name: 'Name of reviewer', role: 'a role', cli: 'codex' },
-    { agent: 'economist', name: 'Economist', role: 'explains markets', area: 'finance', from: 'catalog' },
-  ]);
-  assert.equal((await world.tools.call('s', tool('list_agents'), {})).value.length, 1, 'without a search the catalog stays out');
+test('list_agents with an area or a search says what each ready agent is for', async () => {
+  const world = setup({ ready: READY });
+  const row = (id, role, area) => ({ agent: id, name: `Name of ${id}`, role, area });
+  const [designer, artist, economist] = [row('ui-designer', 'draws screens', 'design'), row('artist', 'draws pictures', 'design'), row('economist', 'explains markets', 'finance')];
+  assert.deepEqual(await listedBy(world, { area: 'design' }), { yours: [REVIEWER], ready: [designer, artist] });
+  assert.deepEqual(await listedBy(world, { search: 'who draws markets' }), { yours: [REVIEWER], ready: [designer, artist, economist] });
+  assert.deepEqual(await listedBy(world, { area: 'finance', search: 'draws' }), { yours: [REVIEWER], ready: [] });
+  assert.deepEqual(await world.tools.call('s', tool('list_agents'), { area: 'magic' }), { ok: false, error: 'There is no area "magic". The areas are: design, finance, games.' });
 });
 
-test('with no agent to call, nothing of them takes room in the list or in the instructions', () => {
+const PAIR = { id: 'pair-squad', origin: 'own', name: 'Pair squad', purpose: 'Draws and checks screens', how: 'First one, then the other.', members: [{ agent: 'ui-designer', part: 'Draws', slug: 'ui-designer', name: 'UI', role: 'draws', problem: '' }], sessions: 2, usedBy: [], problem: '' };
+
+test('list_agents answers the squads too, those a search finds, and none for an area', async () => {
+  const world = setup({ ready: READY, squads: [PAIR, { ...PAIR, id: 'books-squad', name: 'Books squad', purpose: 'Closes the books' }] });
+  const row = { squad: 'pair-squad', name: 'Pair squad', purpose: 'Draws and checks screens', mostSessions: 2 };
+  assert.deepEqual((await listedBy(world)).squads, [row, { ...row, squad: 'books-squad', name: 'Books squad', purpose: 'Closes the books' }]);
+  assert.deepEqual((await listedBy(world, { search: 'check a screen' })).squads, [row]);
+  assert.equal('squads' in (await listedBy(world, { search: 'markets' })), false);
+  assert.equal('squads' in (await listedBy(world, { area: 'design' })), false);
+});
+
+test('list_agents with a squad answers what its lead needs, and says when there is none', async () => {
+  const world = setup({ squads: [PAIR] });
+  const { squad, how, members, note } = await listedBy(world, { squad: 'pair-squad' });
+  assert.deepEqual([squad, how, members], ['pair-squad', 'First one, then the other.', [{ agent: 'ui-designer', name: 'UI', role: 'draws', part: 'Draws' }]]);
+  assert.match(note, /^You lead this squad/);
+  assert.deepEqual(await world.tools.call('s', tool('list_agents'), { squad: 'ghosts' }), { ok: false, error: 'There is no squad "ghosts". list_agents lists them.' });
+});
+
+test('with no agent to call, neither of the user nor of the catalog, nothing of them takes room in the list or in the instructions', () => {
   for (const profiles of [[], [profile('a', { status: 'archived' })], [profile('a', { approved: false })], [profile('a', { callable: false })]]) {
     const world = setup({ profiles });
     for (const sessionId of [null, 's']) {
       const listed = world.tools.listFor(sessionId, TOOLS);
-      assert.equal(namesOf(listed).filter((name) => name === 'list_agents' || name === 'ask_agent').length, 0);
+      assert.equal(namesOf(listed).filter((name) => ['list_agents', 'ask_agent', 'agent_brief'].includes(name)).length, 0);
       for (const name of ['start_session', 'schedule_task']) assert.equal('agent' in listed.find((one) => one.name === name).inputSchema.properties, false, name);
       assert.ok(namesOf(listed).includes('update_agent'), 'a session can make the first one');
       assert.ok('agent' in listed.find((one) => one.name === 'update_agent').inputSchema.properties);
@@ -90,13 +133,21 @@ test('with no agent to call, nothing of them takes room in the list or in the in
   }
 });
 
-test('with one to call, the agents’ tools and the "agent" arguments are listed and told of', () => {
-  const world = setup();
-  const listed = world.tools.listFor(null, TOOLS);
-  assert.ok(namesOf(listed).includes('list_agents') && namesOf(listed).includes('ask_agent'));
-  assert.ok('agent' in listed.find((one) => one.name === 'start_session').inputSchema.properties);
-  assert.match(world.tools.instructionFor(null), /^- list_agents shows/);
-  assert.match(world.tools.instructionFor('s'), /ask_agent asks one a question/);
+test('with one to call, of the user or only of the catalog, the agents’ tools and the "agent" arguments are listed and told of', () => {
+  for (const world of [setup(), setup({ profiles: [], ready: READY })]) {
+    const listed = world.tools.listFor(null, TOOLS);
+    assert.ok(namesOf(listed).includes('list_agents') && namesOf(listed).includes('ask_agent'));
+    assert.ok('agent' in listed.find((one) => one.name === 'start_session').inputSchema.properties);
+    for (const sessionId of [null, 's']) assert.match(world.tools.instructionFor(sessionId), /Asked which agents there are, call list_agents/);
+  }
+});
+
+test('a session is told not to do the work of an agent the user asks for, to propose some and wait when none is named, and the whole text fits what Claude Code keeps of it', () => {
+  const said = setup({ ready: READY }).tools.instructionFor('s');
+  assert.match(said, /wants that agent's work and not yours: do not do the task, or read its files, in its place/);
+  assert.match(said, /propose the two or three .* and stop there until they choose/);
+  assert.match(said, /Use no agent that neither the user nor your own instructions ask for/);
+  assert.ok(`${INSTRUCTIONS}\n${said}`.length <= CLAUDE_KEEPS, 'Claude Code cuts what is over');
 });
 
 test('a tool with no "agent" is listed as it is', () => {
@@ -108,7 +159,7 @@ test('a limited session is listed what it may use, and told of the agents only i
   const world = setup({ links: { s: limitedTo('read') } });
   const listed = namesOf(world.tools.listFor('s', TOOLS));
   assert.ok(listed.includes('list_agents') && listed.includes('list_sessions'));
-  for (const name of ['ask_agent', 'start_session', 'update_agent', 'update_plan']) assert.ok(!listed.includes(name), name);
+  for (const name of ['ask_agent', 'agent_brief', 'start_session', 'update_agent', 'update_plan']) assert.ok(!listed.includes(name), name);
   assert.equal(world.tools.instructionFor('s'), '');
 });
 
@@ -175,6 +226,12 @@ test('ask_agent refuses an agent that may not be called and arguments out of the
   assert.equal(world.asked.length, 0);
 });
 
+test('agent_brief answers the text of an agent for the project of who asks, and refuses one that may not be called', async () => {
+  const world = setup({ profiles: [profile('reviewer'), profile('mine', { callable: false })] });
+  assert.deepEqual(await world.tools.call('s', tool('agent_brief'), { agent: 'reviewer' }), { ok: true, value: { agent: 'reviewer', projectId: 'app' } });
+  assert.match((await world.tools.call('s', tool('agent_brief'), { agent: 'mine' })).error, /no agent "mine"/);
+});
+
 test('a failure is told in plain words and logged without the question', async () => {
   const world = setup({
     ask: () => {
@@ -220,7 +277,7 @@ test('over the core: the limit holds for every tool by the caller’s current id
   assert.equal((await over.call('old-id', 'start_session', { prompt: 'p' })).ok, false, 'an old id does not get round the limit');
   assert.equal(control.calls.length, 0);
   assert.deepEqual(await over.call('free', 'list_sessions', {}), { ok: true, value: 'core' });
-  assert.equal((await over.call('free', 'list_agents', {})).value.length, 1);
+  assert.equal((await over.call('free', 'list_agents', {})).value.yours.length, 1);
   assert.deepEqual(await over.call('gone', 'list_agents', {}), { ok: false, error: 'Not open.' });
   const stop = new AbortController();
   await over.call('free', 'ask_agent', { agent: 'reviewer', question: 'q' }, { signal: stop.signal });
@@ -230,7 +287,16 @@ test('over the core: the limit holds for every tool by the caller’s current id
 test('over the core: the list and the instructions are those of the asker', async () => {
   const over = withAgentTools(core(), setup().tools);
   assert.ok(namesOf(await over.toolsFor({ callerId: null })).includes('ask_agent'));
-  assert.match(await over.instructionsFor({ callerId: null }), /^Base instructions\n- list_agents/);
+  assert.match(await over.instructionsFor({ callerId: null }), /^Base instructions\n- The user has agents/);
   const none = withAgentTools(core(), setup({ profiles: [] }).tools);
   assert.equal(await none.instructionsFor({ callerId: null }), 'Base instructions');
+});
+
+test('over the core: the agents that can be named are those the asker may call, the user’s first, and none for one that may not list them', async () => {
+  const world = setup({ ready: READY, squads: [PAIR], links: { s: limitedTo('plan') } });
+  const over = withAgentTools(core(), world.tools);
+  const slugs = async (callerId) => (await over.mentionsFor({ callerId })).map(({ slug }) => slug);
+  assert.deepEqual(await slugs(null), ['reviewer', 'pair-squad', 'ui-designer', 'artist', 'economist']);
+  assert.deepEqual(await slugs('free'), await slugs(null));
+  assert.deepEqual(await slugs('s'), []);
 });

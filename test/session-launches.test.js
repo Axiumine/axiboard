@@ -215,7 +215,8 @@ test("the session menu (projects-view.js) has the launch items after the session
 test("the chip goes on an overview card's header, open or closed, and leaves it when there is nothing to say", () => {
   const context = load(squad());
   const chips = {};
-  const element = () => ({ textContent: '', title: '', hidden: false });
+  // The name has the line it is on: the agent's mark goes there (overview-card.ts).
+  const element = () => Object.defineProperty({ textContent: '', title: '', hidden: false }, 'parentElement', { value: { querySelector: () => null } });
   // This card has no button for its window (views/session-window/host.ts, paintCardWindowButton).
   const card = {
     querySelector(selector) {

@@ -50,6 +50,11 @@ export function exited(ctx: ToolsContext, session?: ToolsSession | null): void {
   removeLaunchFolder(own.launchFolder);
 }
 
+async function writeFirstText(ctx: ToolsContext, own: OpencodeOwn): Promise<void> {
+  const name = linkFor(ctx, own.stateHome).host.serverName(String(own.folders.at(-1)));
+  await writeText(ctx, own, await ctx.textFor(own, name));
+}
+
 /** A session's id changed (session-detected). A new one that has no text yet gets it now: OpenCode has it. */
 export function rekey(ctx: ToolsContext, from: string, to: string): void {
   ctx.caller.rekey(from, to);
@@ -57,7 +62,7 @@ export function rekey(ctx: ToolsContext, from: string, to: string): void {
   const own = session?.opencode;
   if (!own || own.key !== from) return;
   own.key = to;
-  if (own.tools && !own.hasText && own.folders.length) void writeText(ctx, own, ctx.instructionsFor(linkFor(ctx, own.stateHome).host.serverName(String(own.folders.at(-1))) ?? ctx.name));
+  if (own.tools && !own.hasText && own.folders.length) void writeFirstText(ctx, own);
 }
 
 /** The settings changed somewhere: a session whose folder turned the tools on or off follows. */

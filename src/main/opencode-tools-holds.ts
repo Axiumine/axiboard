@@ -81,7 +81,7 @@ export async function attachLater(ctx: ToolsContext, session: ToolsSession, own:
   }
   // A new session has no row in OpenCode yet: its text comes at its re-key (rekey).
   if (own.hasText || (session.pendingLaunch && !session.realSessionId)) return;
-  await writeText(ctx, own, ctx.instructionsFor(link.host.serverName(folder) ?? ctx.name));
+  await writeText(ctx, own, await ctx.textFor(own, link.host.serverName(folder)));
 }
 
 /**

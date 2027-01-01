@@ -228,7 +228,7 @@ test("main.js answers start-squad with the app's launcher, places, settings and 
   assert.deepEqual(await handlers['start-squad'](null, 'request'), { squadId: 'sq', sessions: [] });
   const [[request, deps]] = given;
   assert.equal(request, 'request');
-  assert.deepEqual(Object.keys(deps).sort(), ['db', 'launcher', 'newId', 'resolvePlace', 'settingsFor']);
+  assert.deepEqual(Object.keys(deps).sort(), ['agentSquad', 'db', 'launcher', 'newId', 'resolvePlace', 'settingsFor']);
   assert.equal(deps.launcher, context.sessionLauncher);
   assert.equal(deps.resolvePlace, context.projects.resolveScheduleContext);
   assert.equal(deps.settingsFor, context.effectiveSettings);

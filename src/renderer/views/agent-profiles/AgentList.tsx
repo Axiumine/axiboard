@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The lists of the Agents tab: New agent, then Catalog (CatalogList.tsx) or Used, with those on a schedule apart and the
-// archived ones closed. It is also what keeps the list read (agents-store) and the number on the tab's icon.
+// The lists of the Agents tab: New agent, then Catalog (CatalogList.tsx), Used, with those on a schedule apart and the
+// archived ones closed, or Squads (SquadsList.tsx). It is also what keeps the list read (agents-store) and the number on the tab's icon.
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import { catalogIdOf, catalogRef, type AgentCatalogList } from '../../../../shared/src/agent-catalog';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
-import { CATALOG_WORDS, catalogSections, countEntries, listOfAgent, usedAgents, type AgentsListId } from '../../../../shared/src/agents-catalog-list';
+import { CATALOG_WORDS, catalogSections, countEntries, listOfAgent, usedAgents, type AgentsListId, type CatalogSection } from '../../../../shared/src/agents-catalog-list';
 import { AGENT_LIST_WORDS, matchingAgents, orderedAgents } from '../../../../shared/src/agents-roster-list';
+import { matchingSquads } from '../../../../shared/src/agents-squads-text';
 import { useValue } from '../../state/useStore';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
@@ -18,6 +19,8 @@ import { loadAgents, useAgentsSync } from './agents-store';
 import { CatalogList } from './CatalogList';
 import { agentCatalog, agentsList, isPicked, listShown, loadCatalog, showList } from './catalog-state';
 import { useDrawers, type Drawers } from './drawers';
+import { SquadsList } from './SquadsList';
+import { squadsData, useSquadsSync } from './squads-store';
 import { agentsData, agentsOrder, agentsQuery, selectedAgentId, type AgentsOrder } from './agents-view-state';
 
 /** The first one the sections show: the active ones, those on a schedule after the others. */
@@ -130,7 +133,22 @@ function nothingText(list: AgentsListId, isSearching: boolean, catalog: AgentCat
   return catalog.agents.length ? CATALOG_WORDS.allUsed : AGENT_LIST_WORDS.none;
 }
 
-/** The two lists, each with how many of it the search finds, and the one that is picked. */
+interface AgentsOfProps extends Omit<SectionProps, 'rows'> {
+  list: AgentsListId;
+  used: readonly AgentProfileRow[];
+  sections: readonly CatalogSection<AgentProfileRow>[];
+  catalog: AgentCatalogList;
+  isSearching: boolean;
+}
+
+/** The Used list, or the Catalog one. */
+function AgentsOf({ list, used, sections, catalog, ...shared }: Readonly<AgentsOfProps>): ReactElement {
+  const isEmpty = list === 'used' ? !used.length : !sections.length;
+  if (isEmpty) return <div className="plans-empty">{nothingText(list, shared.isSearching, catalog)}</div>;
+  return list === 'used' ? <UsedSections rows={used} {...shared} /> : <CatalogList sections={sections} {...shared} />;
+}
+
+/** The lists, each with how many of it the search finds, and the one that is picked. */
 function Lists({ rows, catalog }: Readonly<{ rows: readonly AgentProfileRow[]; catalog: AgentCatalogList }>): ReactElement {
   const query = useValue(agentsQuery);
   const order = useValue(agentsOrder);
@@ -141,18 +159,18 @@ function Lists({ rows, catalog }: Readonly<{ rows: readonly AgentProfileRow[]; c
   const used = usedAgents(matchingAgents(ordered, query));
   const sections = catalogSections(catalog, ordered, query);
   const shared = { selected, drawers, isSearching: !!query.trim() };
-  const isEmpty = list === 'used' ? !used.length : !sections.length;
+  const squads = matchingSquads(useValue(squadsData).state?.squads ?? [], query);
   return (
     <>
       <div className="agp-lists">
         <div className="list-seg" role="tablist" aria-label="Agents">
           <ListTab id="catalog" list={list} count={countEntries(sections)} />
           <ListTab id="used" list={list} count={used.length} />
+          <ListTab id="squads" list={list} count={squads.length} />
         </div>
       </div>
       <div className="agp-list" id="agents-list-panel" role="tabpanel" aria-labelledby={`agents-list-tab-${list}`}>
-        {isEmpty ? <div className="plans-empty">{nothingText(list, shared.isSearching, catalog)}</div> : null}
-        {list === 'used' ? <UsedSections rows={used} {...shared} /> : <CatalogList sections={sections} {...shared} />}
+        {list === 'squads' ? <SquadsList squads={squads} {...shared} /> : <AgentsOf list={list} used={used} sections={sections} catalog={catalog} {...shared} />}
       </div>
     </>
   );
@@ -178,6 +196,7 @@ function ListBody(): ReactElement {
 
 export function AgentList(): ReactElement {
   useAgentsSync();
+  useSquadsSync();
   useEffect(() => {
     void loadCatalog();
   }, []);

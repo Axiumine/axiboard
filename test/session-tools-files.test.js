@@ -166,7 +166,7 @@ inApp('two processes of one session have their own files, and the last token is 
   assert.equal(new Set(tokens).size, 2);
   assert.equal(world.files().length, 2);
   assert.equal(await world.ask(clis[0], 'tools/list'), 401);
-  assert.equal((await world.ask(clis[1], 'tools/list')).tools.length, 36);
+  assert.equal((await world.ask(clis[1], 'tools/list')).tools.length, 39);
 });
 
 inApp('however a session ends, its file and its token go with it', async (world) => {

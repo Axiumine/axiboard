@@ -178,6 +178,7 @@ function missingCache(before: StatsCache | null, cachePath: string): string | nu
 function reachesYesterday(lastDate: unknown, today: Date): boolean {
   const yesterday = new Date(today);
   yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, a date of ten characters
   return typeof lastDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(lastDate) && lastDate >= yesterday.toISOString().slice(0, 10);
 }
 

@@ -59,7 +59,7 @@ test("what the launch script's connection has: a name for the instructions, and 
   const second = launch(rig, { key: 'b', launchId: 'ses_b', projectPath: '/Users/demo/other', extra: { pty: undefined } });
   assert.ok(first.plan.script && second.plan.script);
   const connection = rig.prepared[0].deps.connect('/state/one');
-  assert.equal(connection.instructions(APP), instructionsFor(serverName(rig.dataDir, HOME)), "a host with no name for the folder gives the app's");
+  assert.equal(await connection.instructions(APP), instructionsFor(serverName(rig.dataDir, HOME)), "a host with no name for the folder gives the app's");
   assert.doesNotThrow(() => rig.prepared[1].deps.connect('/state/two'));
   rig.tools.discard(first.plan);
   rig.tools.discard(second.plan);

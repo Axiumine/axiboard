@@ -38,8 +38,8 @@ const back = () => <HeaderButton icon="chevron-back" accessibilityLabel="Back" o
 
 /**
  * The tabs. On a phone the bar has six (AppTabBar): Needs you, Projects, Terminals, Agents, Files and Settings; the
- * plans are in Files, the Task Manager and Stats behind the computer's name, the notifications behind the bell. On a Surface Duo, and in a wide
- * window (DeX, a tablet) beside the sidebar, side by side: see DuoTabs. On a
+ * plans are in Files, the Task Manager and Stats under each page's title with their figures (HeaderFigures), the notifications behind the bell. On a
+ * Surface Duo, and in a wide window (DeX, a tablet) beside the sidebar, side by side: see DuoTabs. On a
  * computer as the desktop has them: see SideTabs.
  */
 export default function TabsLayout() {

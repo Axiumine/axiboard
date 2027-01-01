@@ -55,6 +55,7 @@ function lanesOf(rows: readonly BranchRow[]): Map<string, number> {
  * the same column; a line that only goes on into a merge of another branch leads nowhere.
  */
 function branchNameOf(rows: readonly BranchRow[], hash: string, currentBranch?: string | null): string | undefined {
+  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- the hash of a commit of the graph, which is no secret
   const start = rows.find((row) => row.hash === hash);
   if (!start) return undefined;
   const written = writtenBranch(start, currentBranch);

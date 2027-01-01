@@ -13,6 +13,8 @@ type RemoteEvents = {
   'activity-changed': [projectId: string | null];
   /** An agent changed, or its sessions did: its id, or null for all of them. Read the agents again. */
   'agent-profiles-changed': [profileId: string | null];
+  /** The squads of agents changed. Read them again. */
+  'agent-squads-changed': [];
   /** Another remote was chosen for a repository of a project, on 'github' or 'gitlab': the lists read without naming one come from it now. */
   'chosen-remote-changed': [projectId: string, service: string, path: string, remote: string];
   'cli-busy-state': unknown[];
@@ -98,6 +100,7 @@ type DesktopEvent = RemoteEvent | keyof TerminalEvents | 'remote-access-hello';
 const REMOTE_EVENTS = [
   'activity-changed',
   'agent-profiles-changed',
+  'agent-squads-changed',
   'chosen-remote-changed',
   'cli-busy-state',
   'cli-subagent-state',

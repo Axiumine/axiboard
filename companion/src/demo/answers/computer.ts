@@ -57,6 +57,7 @@ function processes(world: DemoWorld) {
     memoryMeasure: 'rss',
     app: { rssBytes: 420 * MB, cpu: 3, processCount: 6 },
     axiboard: { rssBytes: 420 * MB + owners.reduce((sum, o) => sum + o.rssBytes, 0), processCount: 6 + owners.length },
+    cpuPercent: 23,
     disks: [{ name: 'System', mount: '/', totalBytes: 512 * GB, freeBytes: 236 * GB, primary: true }],
     owners,
     sampledAt: Date.now(),

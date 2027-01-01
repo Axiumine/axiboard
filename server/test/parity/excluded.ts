@@ -32,6 +32,8 @@ const WALKED = 'folders are picked by walking list-folders: the phone does not c
 const ICON = 'the counts on the tab icons of the phone: the tabs of the terminal carry no number';
 
 const AGENTS = 'the terminal is the computer: it reads the agents with the computer’s own methods (link/agent-methods.ts), which give all of them and everything of each';
+const MENTIONS = 'the `@` of a message: a session of the terminal is its own CLI, which has a field of its own';
+const SQUADS = 'no screen of the terminal changes the squads, or reads and writes the files of agents and squads, yet: New squad… lists and starts them (get-squad-presets)';
 
 const STATUS = 'get-knowledge-status answers the settings with the status';
 const TRACES = 'traces of a run are read into the graph from the computer app: the phone does not call this either';
@@ -119,6 +121,19 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'start-agent-trials': AGENTS,
   'stop-agent-trials': AGENTS,
   'verify-agent-memory': AGENTS,
+  'get-session-agents': MENTIONS,
+  'delete-agent-squad': SQUADS,
+  'duplicate-agent-squad': SQUADS,
+  'get-agent-squads': SQUADS,
+  'get-agents-file': SQUADS,
+  'get-changed-agents': SQUADS,
+  'import-agents-file': SQUADS,
+  'read-agents-file': SQUADS,
+  'restore-agent-squad': SQUADS,
+  'restore-default-agent': SQUADS,
+  'restore-default-agents': SQUADS,
+  'restore-default-squads': SQUADS,
+  'save-agent-squad': SQUADS,
   'get-knowledge-settings': STATUS,
   'knowledge-ingest-traces': TRACES,
   'export-installers-text': INSTALLERS,

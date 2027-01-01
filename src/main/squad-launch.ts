@@ -71,6 +71,8 @@ export interface StartSquadDeps {
   settingsFor: (projectPath: string) => { agentSessions?: boolean };
   newId: () => string;
   db: SquadDb | null;
+  /** The sessions of a squad of agents (agents/squads/launch.ts), or null when the request names a preset. */
+  agentSquad?: (request: SquadRequest) => SquadMember[] | null;
 }
 
 const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
@@ -121,18 +123,22 @@ export async function launchSquad({ launcher, plan, place, newId, db = null }: {
   return error ? { squadId, sessions, error } : { squadId, sessions };
 }
 
+/** The sessions to start: of a squad of agents, or of a preset. Throws a sentence for the user when there are none. */
+const planOf = (asked: SquadRequest, agentSquad: StartSquadDeps['agentSquad']): SquadMember[] => agentSquad?.(asked) ?? squadLaunchPlan(asked.presetId, asked.goal, asked.clis);
+
 /**
  * main.js's start-squad: the window's request { projectId, trackId, presetId,
  * goal, clis } checked, then launchSquad where that project's or track's
  * sessions start (resolvePlace, projects.js resolveScheduleContext). Without
  * Axiboard's tools there, its sessions could not message each other.
  */
-export async function startSquad(request: SquadRequest | null | undefined, { launcher, resolvePlace, settingsFor, newId, db }: StartSquadDeps): Promise<SquadResult> {
-  const { projectId, trackId, presetId, goal, clis }: SquadRequest = request && typeof request === 'object' ? request : {};
+export async function startSquad(request: SquadRequest | null | undefined, { launcher, resolvePlace, settingsFor, newId, db, agentSquad }: StartSquadDeps): Promise<SquadResult> {
+  const asked: SquadRequest = request && typeof request === 'object' ? request : {};
+  const { projectId, trackId } = asked;
   if (typeof projectId !== 'string' || !projectId) return { error: 'Project not found' };
   let plan: SquadMember[];
   try {
-    plan = squadLaunchPlan(presetId, goal, clis);
+    plan = planOf(asked, agentSquad);
   } catch (err) {
     return { error: messageOf(err) };
   }

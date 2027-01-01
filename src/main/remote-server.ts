@@ -50,6 +50,7 @@ function reachOf(name: string, info: NetworkInterfaceInfo): Reach | null {
   const a = Number(parts[0]);
   const b = Number(parts[1]);
   if (a === 100 && b >= 64 && b <= 127) return 'tailscale';
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored, a list of fixed names, with nothing repeated
   if (VIRTUAL_CARD.test(name)) return 'virtual';
   return a === 169 && b === 254 ? null : 'lan';
 }

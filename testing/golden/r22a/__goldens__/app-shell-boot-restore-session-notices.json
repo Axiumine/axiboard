@@ -613,6 +613,26 @@
           ]
         },
         {
+          "method": "getAgentSquads",
+          "args": []
+        },
+        {
+          "method": "onAgentSquadsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onAgentProfilesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getAgentCatalog",
+          "args": []
+        },
+        {
           "method": "onFileChanged",
           "args": [
             "[fn]"

@@ -26,6 +26,7 @@ import { registerAgentFacts } from '../agents/facts-ipc';
 import { AgentKnowledgeHub } from '../agents/knowledge';
 import { registerAgentKnowledge } from '../agents/knowledge-ipc';
 import { AgentProfiles } from '../agents/service';
+import { SquadStore, type SquadEntry } from '../agents/squads/store';
 import { hasSymbol } from '../agents/symbol-check';
 import type { OpenSession } from '../agents/figures';
 import { AgentStore } from '../agents/store';
@@ -65,6 +66,8 @@ export interface AgentsWiringDeps {
   addSink: (sink: (channel: string, args: unknown[]) => void) => unknown;
   /** The ready agents; the ones of the app when none is given. */
   catalog?: AgentCatalog;
+  /** The squads the app brings; its own when none is given. */
+  squads?: readonly SquadEntry[];
 }
 
 /** The CLI the user's sessions start with when the settings name one, else the first that is on. */
@@ -169,6 +172,7 @@ export function createAgents(deps: AgentsWiringDeps): AgentProfiles {
   const agents = new AgentProfiles({
     store: new AgentStore(db.database),
     catalog: deps.catalog ?? new AgentCatalog(),
+    squads: new SquadStore(db.database, deps.squads && { defaults: deps.squads }),
     defaultCli: () => defaultCliOf(deps),
     isCliEnabled,
     isClaudeAccount,

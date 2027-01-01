@@ -78,6 +78,8 @@ export default function RootLayout() {
             screenOptions={{
               // The line under a header drawn in JavaScript (a computer's) is light unless told.
               headerStyle: { backgroundColor: chrome.header.background, ...(ON_COMPUTER ? { borderBottomColor: colors.border } : {}) },
+              // On a phone the line of the computer comes under it, with an edge of its own.
+              ...(ON_COMPUTER ? {} : { headerShadowVisible: false }),
               headerTintColor: chrome.header.text,
               headerTitleStyle: { color: chrome.header.text },
               contentStyle: { backgroundColor: colors.background },
@@ -98,6 +100,9 @@ export default function RootLayout() {
             <Stack.Screen name="agents/ask" options={{ title: 'Ask an agent' }} />
             <Stack.Screen name="agents/learn" options={{ title: 'Learn' }} />
             <Stack.Screen name="agents/import" options={{ title: 'Import an agent' }} />
+            <Stack.Screen name="agents/import-json" options={{ title: 'Import agents and squads' }} />
+            <Stack.Screen name="agents/squads" options={{ title: 'Agents & Squads' }} />
+            <Stack.Screen name="agents/squad" options={{ title: 'Squad' }} />
             <Stack.Screen name="agents/export" options={{ title: 'Export the agent' }} />
             <Stack.Screen name="agents/duel" options={{ title: 'Try with two agents' }} />
             <Stack.Screen name="agents/duel-compare" options={{ title: 'Compare the two tries' }} />

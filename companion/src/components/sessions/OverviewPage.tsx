@@ -4,6 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, SectionList, StyleSheet, Text, View, type LayoutChangeEvent, type SectionListProps } from 'react-native';
 
+import { AboveKeyboard } from '@/components/composer/AboveKeyboard';
 import { FAB_ROOM } from '@/components/page/fab';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { SessionActions } from '@/components/SessionActions';
@@ -56,6 +57,7 @@ export function OverviewPage({
   byChips = false,
   controls = true,
   onShown,
+  onWhole,
 }: {
   projectId?: string;
   /** The page of the workspace beside a sidebar: a title and New session over its toolbar. */
@@ -66,6 +68,8 @@ export function OverviewPage({
   controls?: boolean;
   /** Told of the open sessions it shows, in their order. */
   onShown?: (ids: readonly string[]) => void;
+  /** Told when a terminal takes the whole page, and when it gives it back. */
+  onWhole?: (whole: boolean) => void;
 }) {
   const model = useSessionListModel(projectId);
   const { update, online, data, applied, search, list, inProject, open, resume, setExpanded, resort } = model;
@@ -119,6 +123,10 @@ export function OverviewPage({
   const [selected, setSelected] = useState<Session | null>(null);
   const [groupMenu, setGroupMenu] = useState<ListGroup | null>(null);
   const [maximized, setMaximized] = useState<Session | null>(null);
+  const whole = !!maximized;
+  useEffect(() => {
+    onWhole?.(whole);
+  }, [whole, onWhole]);
   const showActions = useCallback((session: Session) => setSelected(session), []);
   const press = useCallback((session: Session) => open(session), [open]);
   const maximize = useCallback((session: Session) => setMaximized(session), []);
@@ -189,7 +197,7 @@ export function OverviewPage({
 
   if (maximized) {
     return (
-      <View style={styles.fill}>
+      <AboveKeyboard style={styles.fill}>
         <View style={styles.maximizedBar}>
           <Text style={styles.maximizedTitle} numberOfLines={1}>
             {sessionTitle(maximized)}
@@ -201,7 +209,7 @@ export function OverviewPage({
         </View>
         {/* The Sessions tab has the connection's banner above its page. */}
         <TerminalView sessionId={maximized.sessionId} cwd={maximized.projectPath} underBanner={!projectId} />
-      </View>
+      </AboveKeyboard>
     );
   }
 

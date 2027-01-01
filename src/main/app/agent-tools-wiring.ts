@@ -7,13 +7,14 @@
 import { waitTools, withWaitTools } from '../agents/wait-tools';
 import { starterIdOf } from '../../../shared/src/session-origin';
 import { isWorkCli, providerLabel, type WorkCli } from '../../../shared/src/settings-work';
+import { briefOf } from '../agents/agent-brief';
 import { withAgentHeader, type Speaker } from '../agents/agent-header';
 import { withAgentOwnTools } from '../agents/agent-own-tools';
 import { withGoalReports } from '../agents/quality/goal-reports';
-import { AgentTools, withAgentTools } from '../agents/agent-tools';
+import { AgentTools, withAgentTools, type WithMentions } from '../agents/agent-tools';
 import { toolLimitOf, type ToolLimitSources } from '../agents/agent-toolsets';
 import { AgentUpdates } from '../agents/agent-update-tool';
-import { agentNamed, calledAgent, foundInCatalog, slugOfNamed } from '../agents/called-agent';
+import { agentNamed, calledAgent, offeredByCatalog, slugOfNamed } from '../agents/called-agent';
 import { Consultations, type Consultation } from '../agents/consult';
 import type { AgentStartCheck } from '../agents/preflight';
 import type { AgentProfiles } from '../agents/service';
@@ -202,13 +203,15 @@ const taskAgentIn =
 type Core = SessionControl & { toolsFor(asker: Asker): Promise<Tool[]>; instructionsFor(asker: Asker): Promise<string> };
 
 /** The control core with what the agents add to it. It goes over every other set of tools. */
-export function withAgents<Control extends Core>(control: Control, deps: AgentToolsWiringDeps): Control {
+export function withAgents<Control extends Core>(control: Control, deps: AgentToolsWiringDeps): Control & WithMentions {
   const { agents, db, projectOf, runtimeOf, log } = deps;
   const tools = new AgentTools({
     profiles: () => agents.store.list(),
     named: (slug) => calledAgent(agents, slug),
-    found: (query) => foundInCatalog(agents, query),
+    ready: () => offeredByCatalog(agents),
+    squads: () => agents.squads.callable(),
     consult: consultationsOf(deps),
+    brief: (profile, projectId) => briefOf(agents, profile, projectId),
     limits: limitsOf(deps),
     updates: updatesOf(deps, control),
     taskAgentOf: taskAgentIn(db),

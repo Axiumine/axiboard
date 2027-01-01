@@ -34,7 +34,7 @@ export function useAppTabs() {
   return APP_TABS.filter((tab) => has[tab.name] ?? true);
 }
 
-/** The six of the phone's bar. The others are behind the computer's name and the bell on top of each page. */
+/** The six of the phone's bar. The others are on top of each page: the Task Manager and Stats under its title, the notifications behind the bell. */
 export const PHONE_TABS: readonly Tab[] = [
   { name: 'needs', label: 'Needs you', icon: 'chatbubble-ellipses-outline' },
   { name: 'projects', label: 'Projects', icon: 'briefcase-outline' },

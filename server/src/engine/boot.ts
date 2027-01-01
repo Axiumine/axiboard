@@ -8,6 +8,7 @@ import type { ServerApp } from '../electron/app';
 import type { Engine } from '../link/link';
 import { SESSION_MARK, windowSocket } from '../link/window-wire';
 import type { Desktop, EngineLog, LocalClientParts } from './desktop.cjs';
+import { gitGraphDoors } from './git-graph-doors';
 import { createLink } from './link';
 import { logFileOf, ownFolder } from './log-file';
 import { keepNotices } from './notices';
@@ -136,7 +137,8 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   proc.env[SESSION_MARK] = '1';
   followSignals(app, proc, log);
   const client = await loadMain(deps, proc, log, logFile);
-  const { addSink, getHandler, forPhones } = desktop;
+  const { addSink, forPhones } = desktop;
+  const getHandler = gitGraphDoors(desktop);
   const parts = { ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing };
   const { link, close } = createLink(parts);
   startDueSchedules({ addSink, launcher: client.launcher, log });

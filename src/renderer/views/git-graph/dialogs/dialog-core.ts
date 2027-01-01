@@ -5,6 +5,7 @@
 import { confirmDestructive, openFormDialog, type FormDialogHandle, type FormDialogOptions } from '../../../ui/form-dialog';
 import { escapeAttr, escapeHtml } from '../../../ui/utils';
 import { present } from '../../../../common/present';
+import { GIT_DIALOG_DEFAULTS as GIT_GRAPH_DIALOG_DEFAULTS } from '../../../../../shared/src/git-dialogs';
 import { hgDialog } from '../../git-workspace/vcs-words';
 import type { GitGraphActionAnswer } from '../../../../common/ipc/types';
 
@@ -38,26 +39,9 @@ export interface SelectOption {
 }
 
 // --- Documented defaults (used whenever `params.defaults` omits a field) ---
+// With the reference-name checks, in shared/src/git-dialogs.ts: Axiboard Server's dialogs start from them too.
 
-export const GIT_GRAPH_DIALOG_DEFAULTS = {
-  referenceInputSpaceSubstitution: 'none',
-  addTag: { type: 'lightweight', pushToRemote: false },
-  createBranch: { checkOut: false },
-  cherryPick: { noCommit: false, recordOrigin: false },
-  merge: { noFastForward: true, noCommit: false, squashCommits: false, squashMessageFormat: 'default' },
-  pullBranch: { noFastForward: false, squashCommits: false, squashMessageFormat: 'default' },
-  rebase: { ignoreDate: true, launchInteractiveRebase: false },
-  resetCurrentBranchToCommit: { mode: 'mixed' },
-  resetUncommittedChanges: { mode: 'mixed' },
-  stashUncommittedChanges: { includeUntracked: true },
-  applyStash: { reinstateIndex: false },
-  popStash: { reinstateIndex: false },
-  deleteBranch: { forceDelete: false },
-  fetchIntoLocalBranch: { forceFetch: false },
-  fetchRemote: { prune: false, pruneTags: false },
-  cleanUntracked: { removeDirectories: false },
-  pushBranch: { setUpstream: true, force: 'none' },
-};
+export { GIT_DIALOG_DEFAULTS as GIT_GRAPH_DIALOG_DEFAULTS, substituteSpaces as gitGraphSubstituteSpaces, validateRefName as gitGraphValidateRefName, validateRemoteName as gitGraphValidateRemoteName } from '../../../../../shared/src/git-dialogs';
 
 type DefaultsKey = Exclude<keyof typeof GIT_GRAPH_DIALOG_DEFAULTS, 'referenceInputSpaceSubstitution'>;
 
@@ -72,56 +56,6 @@ export function gitGraphDefaultsFor<K extends DefaultsKey>(key: K, overrides?: R
 export const gitGraphCheckoutAlwaysAccept = new Map<string, boolean>();
 export function gitGraphCheckoutAlwaysAcceptKey(params: DialogContext): string {
   return `${params.projectId}\u0000${params.folderPath}`;
-}
-
-// --- Reference-name helpers ---
-
-export function gitGraphSubstituteSpaces(text: string, mode?: string): string {
-  if (mode === 'hyphen') return text.replace(/ /g, '-');
-  if (mode === 'underscore') return text.replace(/ /g, '_');
-  return text;
-}
-
-/**
- * Best-effort client-side subset of `git check-ref-format --branch` semantics,
- * for fast feedback only: authoritative validation happens server-side in
- * git-actions.js; this never needs to be exhaustive.
- */
-export function gitGraphValidateRefName(name: string): string | null {
-  if (!name) return 'Name is required.';
-  return refCharacterError(name) || refShapeError(name);
-}
-
-/** What a reference name may not hold. */
-function refCharacterError(name: string): string | null {
-  // eslint-disable-next-line no-control-regex -- control characters are what it looks for
-  if (/[\x00-\x1f\x7f]/.test(name)) return 'Name cannot contain control characters.';
-  if (name.includes('..')) return 'Name cannot contain "..".';
-  if (name.includes('//')) return 'Name cannot contain "//".';
-  if (/[ ~^:?*[\\]/.test(name)) return 'Name cannot contain a space or any of ~ ^ : ? * [ \\';
-  return null;
-}
-
-/** How a reference name may not start, end or be. */
-function refShapeError(name: string): string | null {
-  if (name.startsWith('/') || name.endsWith('/')) return 'Name cannot start or end with "/".';
-  if (name.startsWith('-')) return 'Name cannot start with "-".';
-  if (name.endsWith('.') || name.endsWith('.lock')) return 'Name cannot end with "." or ".lock".';
-  if (name === '@') return 'Name cannot be "@".';
-  if (name.includes('@{')) return 'Name cannot contain "@{".';
-  return null;
-}
-
-/**
- * Best-effort client-side subset of git-actions.js's REMOTE_NAME_RE: fast
- * feedback only, same non-authoritative role as gitGraphValidateRefName
- * above; the server re-validates every remote name it's given regardless.
- */
-export function gitGraphValidateRemoteName(name: string): string | null {
-  if (!name) return 'Name is required.';
-  if (name.startsWith('-')) return 'Name cannot start with "-".';
-  if (!/^[A-Za-z0-9._-]+$/.test(name)) return 'Name can only contain letters, digits, "." "_" and "-".';
-  return null;
 }
 
 /**

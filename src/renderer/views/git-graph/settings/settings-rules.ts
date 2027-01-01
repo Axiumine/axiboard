@@ -4,25 +4,20 @@
 // opens with, and what a repository's own config file would set. A leaf: it imports no module of the view.
 import type { GlobalPrefs, GlobalPrefsView, RepoConfig } from '../types';
 import type { SettingsState } from './settings-types';
+import { openingSelection } from '../../../../../shared/src/git-graph-refs';
 
 export { EXTERNAL_CONFIG_FIELDS as GG_EXTERNAL_CONFIG_FIELDS, EXTERNAL_CONFIG_FILENAME as GG_EXTERNAL_CONFIG_FILENAME, summarizeExternalConfig as gitGraphSummarizeExternalConfig } from '../../../../../shared/src/git-graph-trust';
 
 // --- Per-remote branch visibility ---
 
-export function gitGraphVisibleRemotes<R extends { remote?: string; name?: string }>(remotes: readonly R[] | null | undefined, perRemoteVisibility?: Record<string, unknown> | null): R[] {
-  const hidden = perRemoteVisibility || {};
-  return (remotes || []).filter((r) => hidden[String(r.remote || r.name)] !== false);
-}
+export { visibleRemotes as gitGraphVisibleRemotes } from '../../../../../shared/src/git-graph-refs';
 
 // --- On-load behaviour — applied once, right after a repo's
 // config is first read for this tab-open, before the first commit query. ---
 
 export function gitGraphApplyOnLoadSelection(state: SettingsState, repoConfig: RepoConfig, headBranchName: string | null | undefined): void {
-  if (repoConfig.onLoadShowSpecificBranches && repoConfig.onLoadShowSpecificBranches.length) {
-    state.branchSelection = [...repoConfig.onLoadShowSpecificBranches];
-  } else if (repoConfig.onLoadShowCheckedOutBranch && headBranchName) {
-    state.branchSelection = [headBranchName];
-  }
+  const opening = openingSelection(repoConfig, headBranchName);
+  if (opening) state.branchSelection = opening;
 }
 
 export function gitGraphAdvancedPrefsJson(prefs: GlobalPrefs): string {

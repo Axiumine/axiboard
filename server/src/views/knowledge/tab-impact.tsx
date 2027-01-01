@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Impact: what a change reaches, against the uncommitted work, a base branch or a ref; or the tests to run.
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IMPACT_AGAINST } from '@axiboard/shared/knowledge-view';
 import type { ImpactAgainst } from '@axiboard/shared/knowledge-view';
 import { useKeys, useShell } from '../../ui/hooks';
@@ -24,12 +24,29 @@ function sectionsOf(result: Analysed | undefined): Section[] {
 const CHOICES = IMPACT_AGAINST.map((a) => ({ id: a.key, title: a.label }));
 const REF_HINT: Readonly<Record<ImpactAgainst, string>> = { uncommitted: '', branch: 'base branch (empty: main or master)', since: 'commit, tag or ref' };
 
-function useImpact({ projectId, folder, focused }: TabProps) {
+/** The comparison another view asked for, as the "Impact" entries of History and Worktrees: analysed at once. */
+function askedFor(asked: TabProps['asked']): { against: ImpactAgainst; ref: string; atOnce: boolean } {
+  const found = IMPACT_AGAINST.find((a) => a.key === asked?.['against']);
+  return { against: found?.key ?? 'uncommitted', ref: asked?.['ref'] ?? '', atOnce: found !== undefined };
+}
+
+/** Runs `start` once, when `wanted`. */
+function useAtOnce(wanted: boolean, start: () => void): void {
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || !wanted) return;
+    done.current = true;
+    start();
+  });
+}
+
+function useImpact({ projectId, folder, focused, asked }: TabProps) {
   const { link, dialogs } = useShell();
-  const [against, setAgainst] = useState<ImpactAgainst>('uncommitted');
+  const first = askedFor(asked);
+  const [against, setAgainst] = useState<ImpactAgainst>(first.against);
   const [tests, setTests] = useState(false);
   const result = useAsked<Analysed>();
-  const field = useField(focused && against !== 'uncommitted', { label: 'write the ref' });
+  const field = useField(focused && against !== 'uncommitted', { label: 'write the ref', initial: first.ref });
   const run = useRun();
   const pickAgainst = (): void =>
     run(async () => {
@@ -38,6 +55,7 @@ function useImpact({ projectId, folder, focused }: TabProps) {
       if (found) setAgainst(found.key);
     });
   const start = (): void => result.ask(() => analyse(link, { projectId, folder: folder.path }, { against, ref: field.value, tests }));
+  useAtOnce(first.atOnce, start);
   const ask = useAskAgent(projectId, folder.path);
   const review = (): void => ask({ change: against === 'uncommitted' ? 'the uncommitted changes' : field.value.trim() || 'this branch', baseBranch: against === 'branch' ? field.value.trim() : '' });
   const listing = focused && !field.writing;

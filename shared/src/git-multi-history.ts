@@ -20,9 +20,9 @@ const MAX_COMMITS = 5000;
 /** With several folders each is asked for a share of PAGE, but never fewer than this. */
 const MIN_PER_FOLDER = 100;
 
-/** How many commits each folder is asked for first: all of PAGE for one, a share of it for several. */
-function initialLimit(folders: number): number {
-  return folders <= 1 ? PAGE : Math.max(MIN_PER_FOLDER, Math.ceil(PAGE / folders));
+/** How many commits each folder is asked for first: all of `page` for one, a share of it for several. */
+function initialLimit(folders: number, page = PAGE): number {
+  return folders <= 1 ? page : Math.max(MIN_PER_FOLDER, Math.ceil(page / folders));
 }
 
 /** A row of the merged list: `hash` is namespaced with several folders, `sha` is git's; `folder` is where it comes from. */

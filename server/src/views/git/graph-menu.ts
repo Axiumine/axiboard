@@ -1,86 +1,95 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What a commit of the History offers: comparing, the Git actions on it and on its branches and tags, an archive, a
-// tag's details, its hash.
+// What a row of the History offers, as the desktop's menus do: comparing, the actions of its commit, stash or
+// uncommitted changes, those of its branches and tags, and a terminal in its repository. A menu entry the desktop's
+// preferences hide (contextMenuActionsVisibility) is not offered.
 import { compareLabel } from '@axiboard/shared/git-compare';
-import { archiveTargets, rowActions, type ActionContext, type ArchiveTarget, type GraphAction } from '@axiboard/shared/git-graph-actions';
-import { plainRow, type RepoRow } from '@axiboard/shared/git-multi-history';
-import type { Link } from '../../link/link';
-import type { Choice, Dialogs } from '../../ui/contract';
+import type { ArchiveTarget } from '@axiboard/shared/git-graph-actions';
+import { isRecord } from '@axiboard/shared/is-record';
+import type { RepoRow } from '@axiboard/shared/git-multi-history';
+import type { Choice } from '../../ui/contract';
+import { plainText } from '../../ui/plain-text';
 import { attempt, refused } from './failure';
+import { commitEntries, stashEntries, uncommittedEntries, type RowAsked } from './menu-commit';
+import { entry, type Category, type MenuEntry } from './menu-model';
+import { refEntries, type RefExtras } from './menu-refs';
 
-export interface RowMenu {
-  readonly link: Link;
-  readonly dialogs: Dialogs;
+export interface RowMenu extends RowAsked {
+  /** The project's id, scoped to Mercurial when its views are on it. */
   readonly id: string;
-  readonly row: RepoRow;
+  /** The row as the History holds it: its key, which ticks and compares. */
+  readonly shown: RepoRow;
   /** The other commit "Compare with" starts from, of the same repository. */
   readonly base: RepoRow | null;
-  readonly context: ActionContext;
-  readonly act: (action: GraphAction) => void;
+  readonly ticked: boolean;
   readonly compare: (rows: readonly RepoRow[]) => void;
   readonly tick: () => void;
-  readonly copy: (text: string) => void;
 }
 
-interface Entry {
-  readonly title: string;
-  readonly run: () => unknown;
-}
-
-async function archive({ link, dialogs, id, row }: RowMenu, target: ArchiveTarget): Promise<void> {
+async function archive({ does: { link, dialogs }, id, row }: RowMenu, target: ArchiveTarget): Promise<void> {
   const format = await dialogs.pick({
-    title: `Archive of ${target.suggestedName}`,
+    title: plainText(`Archive of ${target.suggestedName}`),
     choices: [
       { id: 'zip', title: 'zip' },
       { id: 'tar', title: 'tar' },
     ],
   });
   if (!format) return;
-  await attempt(dialogs, 'Create archive', async () => {
+  await attempt(dialogs, 'Create Archive', async () => {
     const answer = refused(await link.request('create-git-graph-archive', id, row.folder, { ...target, format: format === 'tar' ? 'tar' : 'zip' }));
     dialogs.notice(`Archive created: ${answer.absPath ?? 'in the Downloads folder of this computer'}`);
   });
 }
 
-async function tagDetails({ link, dialogs, id, row }: RowMenu, name: string): Promise<void> {
+/** A release's notes can be long: they are read in the dialog over the History. */
+async function tagDetails({ does: { link, dialogs, open }, id, row }: RowMenu, name: string): Promise<void> {
   await attempt(dialogs, 'Tag details', async () => {
     const { tag } = refused(await link.request('get-git-graph-tag-details', id, row.folder, name));
     const email = tag.email ? ` <${tag.email}>` : '';
     const who = tag.tagger ? `\nTagger: ${tag.tagger}${email}` : '';
     const date = tag.date ? `\nDate: ${new Date(tag.date).toLocaleString('en-GB')}` : '';
     const message = tag.message.trim() ? `\n\n${tag.message.trim()}` : '';
-    await dialogs.confirm({ title: `Tag ${name}`, text: `Commit: ${tag.commitHash.slice(0, 10)}${who}${date}${message}`, yes: 'Close' });
+    const body = `Commit: ${tag.commitHash.slice(0, 10)}${who}${date}${message}`;
+    open({ title: `Tag ${name}`, yes: 'Close', body, fields: () => [], submit: () => Promise.resolve(null) });
   });
 }
 
-function compareEntries({ row, base, compare, tick }: RowMenu): Entry[] {
-  const other = base && base.hash !== row.hash && base.folder === row.folder ? [{ title: `Compare with ${compareLabel(base)}`, run: () => compare([base, row]) }] : [];
-  return [...other, { title: 'Select or unselect for Compare', run: tick }];
+function compareEntries({ shown, base, ticked, compare, tick }: RowMenu): MenuEntry[] {
+  const category: Category = shown.kind === 'uncommitted' ? 'uncommittedChanges' : 'commit';
+  const other = base && base.hash !== shown.hash && base.folder === shown.folder ? [entry(category, 'compareWithSelected', `Compare with ${compareLabel(base)}`, () => compare([base, shown]))] : [];
+  return [...other, entry(category, 'selectForCompare', ticked ? 'Unselect for Compare' : 'Select for Compare', tick)];
 }
 
-function extraEntries(menu: RowMenu): Entry[] {
-  const { link, row, copy } = menu;
-  const commit = plainRow(row);
-  const archives = link.has('create-git-graph-archive') && !menu.context.hg ? archiveTargets(commit) : [];
-  const tags = link.has('get-git-graph-tag-details') ? (row.refs?.tags ?? []) : [];
-  return [
-    ...tags.map((name) => ({ title: `Tag ${name}: view details`, run: () => tagDetails(menu, name) })),
-    ...archives.map((target) => ({ title: `Create archive of ${target.suggestedName}…`, run: () => archive(menu, target) })),
-    ...(row.kind === 'commit' ? [{ title: 'Copy the commit hash', run: () => copy(commit.hash) }] : []),
-  ];
+const extrasOf = (menu: RowMenu): RefExtras => ({ tagDetails: (name) => tagDetails(menu, name), archive: (target) => archive(menu, target) });
+
+function entriesOfRow(menu: RowMenu): MenuEntry[] {
+  const { shown } = menu;
+  if (shown.kind === 'stash') return stashEntries(menu);
+  if (shown.kind === 'uncommitted') return uncommittedEntries(menu);
+  return [...commitEntries(menu), ...refEntries({ ...menu, extras: extrasOf(menu) })];
 }
 
-/** What an action asks says of which commit: "this point" and "here" name none once the menu is gone. */
-const naming = (action: GraphAction, name: string): GraphAction => (action.confirm ? { ...action, confirm: `${action.confirm}\n\n${name}` } : action);
+function hiddenBy({ facts }: RowMenu): (entry: MenuEntry) => boolean {
+  const saved = facts.preferences['contextMenuActionsVisibility'];
+  const visibility = isRecord(saved) ? saved : {};
+  return ({ category, id }) => {
+    const menu = visibility[category];
+    return isRecord(menu) && menu[id] === false;
+  };
+}
+
+function entriesOf(menu: RowMenu): MenuEntry[] {
+  const hidden = hiddenBy(menu);
+  const own = [...compareEntries(menu), ...entriesOfRow(menu)].filter((one) => !hidden(one));
+  return [...own, entry('commit', 'terminal', 'Open a Terminal for this Repository', menu.does.terminal)];
+}
 
 /** Shows the menu of a row and does what is chosen. */
 export async function openRowMenu(menu: RowMenu): Promise<void> {
-  const { dialogs, row, context, act } = menu;
+  const { row, does } = menu;
+  const entries = entriesOf(menu);
+  const choices: Choice[] = entries.map((one, at) => ({ id: String(at), title: plainText(one.title) }));
   const name = [row.shortHash, row.subject].filter(Boolean).join(' · ');
-  const actions = rowActions(plainRow(row), context).map((action) => ({ title: action.label, run: () => act(naming(action, name)) }));
-  const entries = [...compareEntries(menu), ...actions, ...extraEntries(menu)];
-  const choices: Choice[] = entries.map((entry, at) => ({ id: String(at), title: entry.title }));
-  const chosen = await dialogs.pick({ title: name, choices });
+  const chosen = await does.dialogs.pick({ title: plainText(name), choices });
   if (chosen !== null) await entries[Number(chosen)]?.run();
 }

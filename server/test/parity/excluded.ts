@@ -63,6 +63,7 @@ const BINARY = 'the window never asks it: get-knowledge-binary says which progra
 const PICK_BINARY = 'opens a file dialog: the path is typed and kept with set-knowledge-global';
 const INSTALLERS = 'the terminal reads and writes the file of the installers at a path of this computer: a phone sends its text';
 const KEYS_HELD = 'holds the keys of the window while one is recorded: a dialog of the terminal takes every key';
+const GITLAB_HOST = "a phone's way to set the GitLab of the authors' pictures: the terminal is the computer, and uses the window's confirm-git-graph-avatars-gitlab-host after the same question";
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'sidebar-window-close': SIDEBAR,
@@ -187,4 +188,5 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'export-installers-text': INSTALLERS,
   'import-installers-text': INSTALLERS,
   'pause-shortcuts': KEYS_HELD,
+  'set-git-graph-avatars-gitlab-host': GITLAB_HOST,
 };

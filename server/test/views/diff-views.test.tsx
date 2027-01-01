@@ -26,6 +26,7 @@ test('the files of two revisions: f moves in the list, v turns the layout from e
       to={null}
       files={[fileOf('one.unknown'), fileOf('two.unknown')]}
       focused
+      record={{ review: `${'a'.repeat(40)}..`, reset: null }}
       onClose={() => {
         closed += 1;
       }}

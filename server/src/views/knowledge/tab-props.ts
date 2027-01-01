@@ -12,4 +12,6 @@ export interface TabProps {
   /** Reads the status again, after an action. */
   readonly reload: () => void;
   readonly pick: (folder: string) => void;
+  /** What another view asked the tab to show first (ViewTarget.focusOn). */
+  readonly asked?: Readonly<Record<string, string>> | undefined;
 }

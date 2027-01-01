@@ -14,8 +14,9 @@ import { escapeAttr, escapeHtml } from '../../ui/utils';
 import { pageBody } from '../../ui/overlay-target';
 import { pageDeps } from './page-deps';
 import { maybe } from '../../../common/maybe';
+import { commitDoneText as gitCommitDoneText, commitErrorText as gitCommitErrorText } from '../../../../shared/src/git-commit';
 import { present } from '../../../common/present';
-import { fieldsIn, textIfAny, textOr } from '../../../common/unknown-values';
+import { fieldsIn, textIfAny } from '../../../common/unknown-values';
 import type { GitChange, GitInfoAnswer, GitRepo } from '../../../common/ipc/git-changes-answers';
 
 /** What a commit of a folder would take now, and onto what. */
@@ -88,27 +89,12 @@ export function gitCommitBranchLabel(target: Pick<CommitTarget, 'branch' | 'deta
   return target.branch || 'first commit';
 }
 
+// What is said once it ends, in shared/src: Axiboard Server's commit says it too.
+export { commitDoneText as gitCommitDoneText, commitErrorText as gitCommitErrorText } from '../../../../shared/src/git-commit';
+
 export function gitCommitCountLabel(count: number): string {
   if (!count) return 'No staged files';
   return `${count} staged file${count === 1 ? '' : 's'}`;
-}
-
-export function gitCommitErrorText(error: unknown): string {
-  const text = textOr(error, 'Git could not commit.');
-  if (/"commitStaged" was cancelled$/.test(text)) return 'The commit was cancelled.';
-  if (/"commitStaged" timed out$/.test(text)) return 'The commit took too long and was stopped: a hook may be stuck.';
-  return text;
-}
-
-export function gitCommitDoneText(result: { hash?: string; branch?: string }, message: unknown): string {
-  const subject =
-    String(message)
-      .split('\n')
-      .map((line) => line.trim())
-      .find(Boolean) || '';
-  const short = subject.length > 72 ? `${subject.slice(0, 71)}…` : subject;
-  const where = result.branch ? `to ${result.branch}` : '(detached HEAD)';
-  return `Committed ${(result.hash || '').slice(0, 8)} ${where}: ${short}`;
 }
 
 /** The root of the toast on screen (one at a time). */

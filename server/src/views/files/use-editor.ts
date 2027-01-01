@@ -13,6 +13,8 @@ export interface Editing {
   readonly area: RefObject<TextareaRenderable | null>;
   readonly dirty: boolean;
   readonly saving: boolean;
+  /** What the last save wrote; null before one. The change marks are measured from it then. */
+  readonly lastSave: string | null;
   /** The text as it is now. */
   readonly text: () => string;
   readonly changed: () => void;
@@ -39,6 +41,7 @@ export function useEditor(file: FileRef, opened: Text): Editing {
   const written = useWritten(opened);
   useUnsaved(written.dirty ? `your edits of ${refName(file)}` : null);
   const [saving, setSaving] = useState(false);
+  const [lastSave, setLastSave] = useState<string | null>(null);
   const text = (): string => String(area.current?.plainText);
   const disk = useDisk(file, { area, written });
   const reload = async (): Promise<void> => {
@@ -55,10 +58,11 @@ export function useEditor(file: FileRef, opened: Text): Editing {
     if (outcome.kind === 'reload') return disk.read();
     if (outcome.kind !== 'saved') return;
     written.saved.current = { content, version: outcome.version, missing: false };
+    setLastSave(content);
     written.note(text());
     disk.forget();
     // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored name with nothing repeated
     dialogs.notice(/^local(\.env)?\.sh$/.test(refName(file)) ? 'Saved. Running sessions keep the environment they started with.' : 'Saved');
   };
-  return { area, dirty: written.dirty, saving, text, changed: () => written.note(text()), save, reload, close: () => navigation.close(), disk };
+  return { area, dirty: written.dirty, saving, lastSave, text, changed: () => written.note(text()), save, reload, close: () => navigation.close(), disk };
 }

@@ -180,27 +180,8 @@ export function gitWarnings(repo: GitRepo): string {
   return warnings.join(' · ');
 }
 
-/** What a diff's file header says, in words: new, deleted, renamed, mode changed, binary. */
-export function gitDiffNote(parsed: ParsedDiff | null | undefined): string {
-  if (!parsed) return '';
-  const notes: string[] = [];
-  for (const index of parsed.header) {
-    const line = present(parsed.lines[index], 'line of the diff header');
-    if (line.startsWith('new file mode')) notes.push('New file');
-    else if (line.startsWith('deleted file mode')) notes.push('Deleted file');
-    else if (line.startsWith('rename from ')) notes.push(`Renamed from ${line.slice(12)}`);
-    else if (line.startsWith('old mode ')) notes.push(`Mode ${line.slice(9)}`);
-    else if (line.startsWith('new mode ')) notes.push(`→ ${line.slice(9)}`);
-  }
-  if (parsed.binary) notes.push('Binary file');
-  return notes.join(' · ');
-}
-
-export function gitDiffSideLabel(side: Side, change: GitChange): string {
-  if (side === 'merge') return 'Merge conflict';
-  if (side === 'staged') return 'Staged';
-  return change.status === 'untracked' ? 'Untracked' : 'Unstaged';
-}
+/** What a diff's file header says, in words, and what its side is called: the terminal says the same. */
+export { diffNote as gitDiffNote, diffSideLabel as gitDiffSideLabel } from '../../../../shared/src/git-diff-note';
 
 // --- The tree ---
 

@@ -12,10 +12,10 @@
 // double-fires. Plain Up/Down moves between commits when the details panel
 // is open (Shift+Up/Down crosses to the other side of a fork/merge); with it
 // closed, they scroll the table instead.
-import type { GgBody, GgCtx, GgEdge, GgProject, GgState } from './types';
+import type { GgBody, GgCtx, GgProject, GgState } from './types';
 import { pageDeps } from './page-deps';
-import { present } from '../../../common/present';
 import { GG_ROW_HEIGHT } from './render';
+import { branchNeighbor } from '../../../../shared/src/git-graph-rows';
 import { gitGraphHandleEscapePriority, gitGraphIsEditableTarget } from './helpers';
 import { gitGraphPaint } from './paint';
 import { gitGraphCloseBranchesMenu } from './control-bar';
@@ -23,9 +23,6 @@ import { gitGraphCloseDetails, gitGraphOpenDetails, gitGraphToggleUncommittedMax
 import { gitGraphCloseDiffHost } from './file-view';
 import { gitGraphFlashRow } from './table';
 import { listenOnBothWindows } from '../sidebar/owner-document';
-
-/** The edges of a row of the layout, which the neighbours follow. */
-const edgesAt = (state: GgState, index: number): GgEdge[] => (state.layout[index] && state.layout[index].edges) || [];
 
 /** The unsubscribe of the keydown listener each tab's state has bound (it is heard in both windows). */
 const keydownStops = new WeakMap<object, () => void>();
@@ -158,18 +155,7 @@ function gitGraphArrowKey(ctx: GgCtx, e: KeyboardEvent): void {
  * `hash` isn't in the currently loaded window.
  */
 export function gitGraphSameBranchNeighbor(state: GgState, hash: string, dir: number): string | null {
-  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash or a row's key, which is no secret
-  const index = state.rows.findIndex((r) => r.hash === hash);
-  if (index < 0) return null;
-  if (dir > 0) {
-    const edge = edgesAt(state, index).find((e) => e.style === 'same-lane');
-    return edge ? edge.parentHash : null;
-  }
-  for (let i = index - 1; i >= 0; i--) {
-    const hasEdge = edgesAt(state, i).some((e) => e.style === 'same-lane' && e.parentHash === hash);
-    if (hasEdge) return present(state.rows[i], 'row above').hash;
-  }
-  return null;
+  return branchNeighbor(state, hash, dir, false);
 }
 
 /**
@@ -179,18 +165,7 @@ export function gitGraphSameBranchNeighbor(state: GgState, hash: string, dir: nu
  * toward a child.
  */
 export function gitGraphAlternateBranchNeighbor(state: GgState, hash: string, dir: number): string | null {
-  // nosemgrep: ajinabraham.njsscan.crypto.timing_attack_node.node_timing_attack -- a commit's hash or a row's key, which is no secret
-  const index = state.rows.findIndex((r) => r.hash === hash);
-  if (index < 0) return null;
-  if (dir > 0) {
-    const edge = edgesAt(state, index).find((e) => e.style !== 'same-lane');
-    return edge ? edge.parentHash : null;
-  }
-  for (let i = index - 1; i >= 0; i--) {
-    const hasEdge = edgesAt(state, i).some((e) => e.style !== 'same-lane' && e.parentHash === hash);
-    if (hasEdge) return present(state.rows[i], 'row above').hash;
-  }
-  return null;
+  return branchNeighbor(state, hash, dir, true);
 }
 
 /**

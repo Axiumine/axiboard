@@ -3,6 +3,7 @@
 // What a worktree holds that is nowhere else: its uncommitted files (with their diffs) and the commits no remote has.
 // Read only.
 import type { Change, Worktree, WorktreeChanges } from '@axiboard/shared/remote/dto-git';
+import { splitVcsId } from '@axiboard/shared/vcs-id';
 import { changesMeta, changesVerdict, changeState, commitStat, unpushedSummary } from '@axiboard/shared/worktree-changes';
 import { worktreeLabel } from '@axiboard/shared/worktree-list';
 import { useState, type ReactNode } from 'react';
@@ -12,6 +13,7 @@ import { List } from '../../ui/list';
 import { Split } from '../../ui/split';
 import { Message, State } from '../../ui/state';
 import { useTheme } from '../../ui/theme';
+import { useDiffFileKeys } from '../files/diff-keys';
 import { refused } from '../git/failure';
 import type { Ops } from './ops';
 
@@ -41,7 +43,8 @@ function Unpushed({ info }: Readonly<{ info: WorktreeChanges }>): ReactNode {
 
 function FileDiff({ ops, wt, path, focused, onFile }: Readonly<{ ops: Ops; wt: Worktree; path: string; focused: boolean; onFile: (direction: 1 | -1) => void }>): ReactNode {
   const loaded = useLoaded(`worktree-diff:${wt.path}\n${path}`, async (link) => refused(await link.request('worktree-file-diff', ops.id, wt.path, path)));
-  return <State of={loaded}>{(data) => <DiffView diff={data.diff} path={path} focused={focused} onFile={onFile} />}</State>;
+  const keys = useDiffFileKeys({ folder: wt.path, projectId: splitVcsId(ops.id).projectId });
+  return <State of={loaded}>{(data) => <DiffView diff={data.diff} path={path} focused={focused} onFile={onFile} keys={keys} />}</State>;
 }
 
 function Body({ info, props }: Readonly<{ info: WorktreeChanges; props: ChangesPanelProps }>): ReactNode {

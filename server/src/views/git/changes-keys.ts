@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The keys of the Changes list, and of the diff beside it.
-import type { KeyBinding } from '../../ui/contract';
+import type { KeyBinding, Navigation } from '../../ui/contract';
 import { turnDiffLayout } from '../../ui/diff-layout';
-import { escapeIsHeld, useKeys } from '../../ui/hooks';
+import { escapeIsHeld, useKeys, useShell } from '../../ui/hooks';
+import { whoKeys } from '../agents/file-agents';
 import { discard, pathsOf, stageFiles } from './changes-ops';
 import { changesOf, type ChangeRow } from './changes-rows';
 import type { ChangesStore } from './changes-state';
@@ -35,13 +36,20 @@ function stageRow({ row, asks }: ChangesKeys): void {
   if (row && asked) void stageFiles(asks.ops, row.repo.path, asked);
 }
 
-async function openMenu(keys: ChangesKeys): Promise<void> {
+/** "Who changed it" of the file under the cursor, where the computer can tell. */
+function whoOf({ row, asks }: ChangesKeys, navigation: Navigation): KeyBinding | null {
+  if (row?.kind !== 'file' || !asks.ops.link.has('get-file-sessions')) return null;
+  return whoKeys(navigation, `${row.repo.path}/${row.change.path}`);
+}
+
+async function openMenu(keys: ChangesKeys, who: KeyBinding | null): Promise<void> {
   const { row, asks, dialogs } = keys;
   if (!row) return;
-  const choices = menuOf(row, asks);
+  const choices = [...menuOf(row, asks), ...(who ? [{ id: 'who', title: 'Who changed it' }] : [])];
   if (!choices.length) return;
   const id = await dialogs.pick({ title: 'Actions', choices });
-  if (id) runChoice(row, id, asks);
+  if (who && id === 'who') who.run();
+  else if (id) runChoice(row, id, asks);
 }
 
 function run(keys: ChangesKeys, id: string): void {
@@ -55,6 +63,7 @@ function repoKeys(keys: ChangesKeys): KeyBinding[] {
     { key: 'p', label: 'pull', run: asks.pull },
     { key: 'shift+p', label: 'push', run: asks.push },
     { key: 'f', label: 'fetch', run: asks.fetch },
+    { key: 'shift+o', label: 'terminal', run: () => row && asks.terminal(row.repo.path) },
     { key: 'h', label: 'history', run: () => row && asks.history(row.repo.path) },
     { key: 't', label: 'tree', run: () => state.set({ tree: !state.tree }) },
     { key: 'v', label: 'split', run: turnDiffLayout },
@@ -64,9 +73,10 @@ function repoKeys(keys: ChangesKeys): KeyBinding[] {
   ];
 }
 
-function listKeys(keys: ChangesKeys): KeyBinding[] {
+function listKeys(keys: ChangesKeys, who: KeyBinding | null): KeyBinding[] {
   const { row, state } = keys;
   return [
+    ...(who ? [who] : []),
     { key: 's', label: 'stage', run: () => stageRow(keys) },
     { key: 'a', label: 'all', run: () => stageAll(keys) },
     {
@@ -78,19 +88,36 @@ function listKeys(keys: ChangesKeys): KeyBinding[] {
       },
     },
     { key: 'i', label: 'ignore', run: () => run(keys, 'ignore') },
-    { key: 'l', label: 'lines', run: () => run(keys, 'lines') },
+    ...(keys.asks.ops.vcs === 'hg' ? [] : [{ key: 'l', label: 'lines', run: () => run(keys, 'lines') }]),
     { key: 'e', label: 'edit', run: () => run(keys, 'edit') },
-    { key: '.', label: 'more', run: () => void openMenu(keys) },
+    { key: '.', label: 'more', run: () => void openMenu(keys, who) },
     { key: 'right', label: 'diff', run: () => state.set({ side: 'right' }) },
     ...repoKeys(keys),
   ];
 }
 
+/** What the buttons over the desktop's diff do of its file: stage, unstage or mark resolved, and pick lines. */
+function diffKeys(keys: ChangesKeys): KeyBinding[] {
+  const { row, state } = keys;
+  if (row?.kind !== 'file') return [];
+  const word = row.section.stage ? 'stage' : 'unstage';
+  const stage = (): void => {
+    stageRow(keys);
+    state.back();
+  };
+  // A conflict and Mercurial have no lines to stage.
+  const lines = menuOf(row, keys.asks).some((choice) => choice.id === 'lines') ? [{ key: 'l', label: 'lines', run: () => run(keys, 'lines') }] : [];
+  return [{ key: 's', label: row.section.key === 'merge' ? 'mark resolved' : word, run: stage }, ...lines];
+}
+
 export function useChangesKeys(keys: ChangesKeys): void {
   const { focused, state } = keys;
-  useKeys(focused && state.side === 'left', listKeys(keys));
-  // Beside a diff the list's keys rest: it only goes back. The diff has keys of its own, and Escape while it finds.
+  const { navigation } = useShell();
+  useKeys(focused && state.side === 'left', listKeys(keys, whoOf(keys, navigation)));
+  // Beside a diff the list's keys rest, but for what is done to its file. The diff has keys of its own, and Escape
+  // while it finds.
   useKeys(focused && state.side === 'right' && state.panel.kind === 'diff', [
+    ...diffKeys(keys),
     { key: 'left', label: 'list', run: state.back },
     {
       key: 'escape',

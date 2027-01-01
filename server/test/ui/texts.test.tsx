@@ -28,13 +28,13 @@ test('the kit gives a view what it draws with', () => {
 test('a diff shows each file, what has no lines as it is, and nothing as such', async () => {
   const screen = await draw(<DiffView diff={DIFF} focused />);
   const frame = await screen.frame();
-  assert.match(frame, /a\.ts[\s\S]*- const a = 1;[\s\S]*\+ const a = 2;[\s\S]*pic\.png[\s\S]*Binary files/);
+  assert.match(frame, /a\.ts[\s\S]*- const a = 1;[\s\S]*\+ const a = 2;[\s\S]*pic\.png[\s\S]*Binary file/);
   await screen.destroy();
   const unnamed = await draw(<DiffView diff={'@@ -1 +1 @@\n-x\n+y\n'} path="notes.unknown" focused={false} />);
   assert.match(await unnamed.frame(), /notes\.unknown/);
   await unnamed.destroy();
   const bare = await draw(<DiffView diff={'Binary files differ\n'} focused={false} />);
-  assert.match(await bare.frame(), /Binary files differ/);
+  assert.match(await bare.frame(), /Binary file/);
   await bare.destroy();
   const none = await draw(<DiffView diff="" focused />);
   assert.match(await none.frame(), /No changes/);

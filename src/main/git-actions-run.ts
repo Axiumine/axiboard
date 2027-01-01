@@ -29,7 +29,7 @@ export const stderrOf = (err: unknown): unknown => failureOf(err).stderr || '';
 export interface Runners {
   execGit(args: string[], options?: GitCommandOptions): Promise<string>;
   spawnGit(args: string[], options?: GitSpawnOptions): Promise<string>;
-  commitFromStdin(message: string, options?: GitCommandOptions): Promise<void>;
+  commitFromStdin(message: string, options?: GitSpawnOptions): Promise<void>;
 }
 
 /** Handed over as git-actions.ts loads: read at the time of use. */
@@ -41,7 +41,7 @@ export function useRunners(given: Runners): void {
 
 export const execGit = (args: string[], options?: GitCommandOptions): Promise<string> => runners.execGit(args, options);
 export const spawnGit = (args: string[], options?: GitSpawnOptions): Promise<string> => runners.spawnGit(args, options);
-export const commitFromStdin = (message: string, options?: GitCommandOptions): Promise<void> => runners.commitFromStdin(message, options);
+export const commitFromStdin = (message: string, options?: GitSpawnOptions): Promise<void> => runners.commitFromStdin(message, options);
 
 export function gitCtx(dir: string, ctx?: ActionContext | null): GitCommandOptions {
   return { cwd: dir, signal: ctx?.signal };

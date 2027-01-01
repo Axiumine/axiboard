@@ -84,7 +84,7 @@ test('a view closed while a change waits to be read reads nothing more', async (
 
 test('the archive of a branch is a tar when that is chosen', async () => {
   const opened = await on('merge');
-  await choose(opened, 'Create archive of main');
+  await choose(opened, 'main: Create Archive');
   await keys(opened, 'down', 'return');
   assert.deepEqual(opened.link.callsOf('create-git-graph-archive')[0]?.[2], { ref: 'main', refType: 'branch', suggestedName: 'main', format: 'tar' });
   await opened.destroy();
@@ -92,7 +92,7 @@ test('the archive of a branch is a tar when that is chosen', async () => {
 
 test('a tag with no tagger, date or message shows its commit alone', async () => {
   const opened = await on('merge');
-  const details = await choose(opened, 'Tag v1: view details');
+  const details = await choose(opened, 'Tag v1: View Details');
   assert.match(details, /Commit: ffffffffff/);
   assert.doesNotMatch(details, /Tagger|Date:/);
   await keys(opened, 'return');
@@ -102,23 +102,26 @@ test('a tag with no tagger, date or message shows its commit alone', async () =>
 test('the menu of a stash has no tags, no archive and no hash to copy', async () => {
   const opened = await on('stash');
   const menu = await keys(opened, '.');
-  assert.match(menu, /Apply stash/);
-  assert.doesNotMatch(menu, /view details|Create archive|Copy the commit hash/);
+  assert.match(menu, /Apply Stash…/);
+  assert.doesNotMatch(menu, /View Details|Create Archive|Copy Commit Hash/);
   await opened.destroy();
 });
 
-test('on a detached checkout with no remotes listed, a commit offers no reset and no push', async () => {
-  const opened = await on('merge', { 'get-project-git-graph': graphData({ refs: null }), 'get-git-graph-remotes': {} });
-  const menu = await keys(opened, '.');
-  assert.match(menu, /Check out main/);
-  assert.doesNotMatch(menu, /Reset |Push /);
+test('on a detached checkout with no remotes listed, a tag has nowhere to be pushed', async () => {
+  const opened = await on('merge', { 'get-project-git-graph': graphData({ refs: null }), 'get-git-graph-remotes': {}, 'get-project-git-info': { repositories: [repository({ detached: true, head: '1234567' })] } });
+  await keys(opened, '.');
+  await opened.type('main: Checkout Branch');
+  assert.match(await opened.see(), /main: Checkout Branch/);
+  await keys(opened, 'escape', '.');
+  await opened.type('Push Tag');
+  assert.doesNotMatch(await opened.see(), /Tag v1: Push Tag/);
   await opened.destroy();
 });
 
 test('the ticked commit is not offered to be compared with itself', async () => {
   const opened = await on('main');
   const menu = await keys(opened, 'space', '.');
-  assert.match(menu, /Select or unselect for Compare/);
+  assert.match(menu, /Unselect for Compare/);
   assert.doesNotMatch(menu, /Compare with/);
   await opened.destroy();
 });
@@ -128,7 +131,7 @@ test('the ticked commit of one repository is not offered to another', async () =
   const opened = await view({ 'get-project-git-graph': detached }, two);
   await keys(opened, 'o', 'down', 'return');
   const menu = await keys(opened, 'space', 'down', '.');
-  assert.match(menu, /Select or unselect for Compare/);
+  assert.match(menu, /Select for Compare/);
   assert.doesNotMatch(menu, /Compare with/);
   await opened.destroy();
 });

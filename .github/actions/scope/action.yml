@@ -1,5 +1,5 @@
 name: Scope
-description: Says what a pull request can break, so that a suite it cannot affect can skip its steps. The desktop app is the root; server/ is Axiboard Server; companion/ is Axiboard Mobile and Axiboard Remote. A release asks nothing, and a run started by hand cannot tell: both run everything.
+description: Says what a pull request can break, so that a suite it cannot affect can skip its steps. The desktop app is the root; server/ is Axiboard Server; companion/ is Axiboard Mobile and Axiboard Remote. A release asks nothing and a run started by hand cannot tell, so both run everything.
 outputs:
   code:
     description: '"false" when every changed file is a Markdown file in the root or under docs/; "true" otherwise, and whenever it cannot tell.'

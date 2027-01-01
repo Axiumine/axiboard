@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
+import { createElement } from 'react';
 import { HostContext } from '../../../src/ui/host';
 import { VIEWS } from '../../../src/views/installers/index';
 import { COPY_CHARS, TAIL_BYTES, lastLines, readTail } from '../../../src/views/installers/log-tail';
@@ -56,13 +57,7 @@ async function open(t: TestContext, dataDir: string): Promise<Rendered> {
   assert.ok(definition);
   const View = definition.component;
   const hosts = createHosts(createFakeLink(), definition.id, {});
-  const screen = await renderInShell(
-    <HostContext.Provider value={{ dataDir, ring: () => undefined }}>
-      <View target={{}} focused />
-    </HostContext.Provider>,
-    hosts,
-    { width: 120 },
-  );
+  const screen = await renderInShell(<HostContext.Provider value={{ dataDir, ring: () => undefined }}>{createElement(View, { target: {}, focused: true })}</HostContext.Provider>, hosts, { width: 120 });
   t.after(screen.destroy);
   return screen;
 }

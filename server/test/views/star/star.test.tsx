@@ -10,6 +10,7 @@ import { useWaiting } from '../../../src/ui/waiting';
 import { SupportFront } from '../../../src/views/support/front';
 import { STAR_BOX, STAR_STEP_MS } from '../../../src/views/support/use-star';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
+import { assertInOrder } from '../../support/in-order';
 import { createHosts, renderInShell, type Rendered } from '../../support/render-view';
 
 const HOUR = 60 * STAR_STEP_MS;
@@ -113,7 +114,8 @@ test('asking for the star shows the address, and a yes copies it and puts the bo
   const screen = await open(t, engine('not-starred'));
   await screen.minutes(1);
   await screen.click('★ Star on GitHub');
-  assert.match(await screen.frame(), /Open this address in a browser[\s\S]*https:\/\/github\.com\/Axiumine\/axiboard/);
+  // The dialog wraps its sentence.
+  assertInOrder(await screen.frame(), 'Open this address', 'in a browser:', 'https://github.com/Axiumine/axiboard');
   await screen.press('n');
   assert.match(await screen.frame(), BOX);
   await screen.command('star-axiboard');

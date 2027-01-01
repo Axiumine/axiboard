@@ -3,6 +3,7 @@
 // "Set up Axiboard": each step, what it says in their list, and what its keys do.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { createElement } from 'react';
 import type { Alert } from '../../../src/link/link';
 import { HostContext } from '../../../src/ui/host';
 import { VIEWS } from '../../../src/views/first-steps/index';
@@ -65,11 +66,7 @@ async function open(t: TestContext, link: FakeLink): Promise<Rendered & { readon
   const rang: Alert[] = [];
   const hosts = createHosts(link, 'sessions.start', {});
   hosts.navigation.navigation.open(definition.id, {});
-  const node = (
-    <HostContext.Provider value={{ dataDir: '', ring: (alert) => rang.push(alert) }}>
-      <View target={{}} focused />
-    </HostContext.Provider>
-  );
+  const node = <HostContext.Provider value={{ dataDir: '', ring: (alert) => rang.push(alert) }}>{createElement(View, { target: {}, focused: true })}</HostContext.Provider>;
   const screen = await renderInShell(node, hosts, { width: 100, height: 40 });
   t.after(screen.destroy);
   return { ...screen, rang };

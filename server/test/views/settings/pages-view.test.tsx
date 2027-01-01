@@ -51,6 +51,11 @@ test('another view opens a tab, and a row of it', async (t) => {
   await shows(screen, '› Projects Folder');
 });
 
+test('until the updates answer there is the version alone, with nothing said of it', async (t) => {
+  const screen = await open(t, engine({ 'updater-state': () => new Promise(() => undefined) }), { focusOn: { tab: 'application', row: 'version' } });
+  await shows(screen, '› Version', 'v1.0.0');
+});
+
 test('a tab that is none leaves Settings on Application', async (t) => {
   const screen = await open(t, engine(), { focusOn: { tab: 'voice' } });
   await shows(screen, '› Theme');

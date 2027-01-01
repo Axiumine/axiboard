@@ -166,11 +166,10 @@ test('cursors above, below and at line ends write together, until something move
   assert.equal(await screen.saved(), '-ab\n-cd\n-ef');
   await screen.press('up');
   assert.doesNotMatch(await screen.frame(), /selections/);
-  // A selection of the textarea takes the character under the cursor too, as it shows it: the third line is in it.
   const ends = await open('ab\ncd\nef');
   await ends.press('shift+down', 'shift+down', 'alt+i');
   await ends.press('return');
-  assert.equal(await ends.saved(), 'ab\n\ncd\n\nef\n');
+  assert.equal(await ends.saved(), 'ab\n\ncd\n\nef');
   const above = await open('ab\ncd');
   await above.press('down', 'ctrl+alt+up');
   assert.match(await above.frame(), /\(2 selections\)/);
@@ -211,11 +210,10 @@ test('the selection is copied and cut', async () => {
   await screen.menu('copy');
   await screen.menu('cut');
   assert.equal(await screen.saved(), 'abc');
-  // Two characters are shown selected: the one the selection began on, and the one under the cursor.
   await screen.press('shift+right');
   await screen.menu('copy');
   await screen.menu('cut');
-  assert.equal(await screen.saved(), 'c');
+  assert.equal(await screen.saved(), 'bc');
 });
 
 test('a right click opens the menu, and the palette has the commands', async () => {

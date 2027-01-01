@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One of a list with a field that filters it as it is written: the pick dialog and the command palette.
+import { useTerminalDimensions } from '@opentui/react';
 import { useState, type ReactNode } from 'react';
 import { useMissingClis } from '../views/sessions/cli-check';
 import type { Choice } from './contract';
-import { DialogBox } from './dialog-box';
+import { DialogBox, dialogWidth } from './dialog-box';
 import { useKeys } from './hooks';
-import { List, type ListRow } from './list';
+import { columnsOf, List, type ListRow } from './list';
 import { TextField } from './text-field';
 
 export interface PickerProps {
@@ -20,20 +21,29 @@ export interface PickerProps {
 /** The word of a CLI that is chosen although a session of it would not start. */
 const MISSING = 'not installed or not working';
 
-/** `missing`: the choices that are CLIs which cannot start here, said in their own words. */
+/** What a row of such a CLI takes beside its detail: the dialog's frame, the cursor's mark, its title and a space. */
+const beside = ({ title }: Choice): number => 4 + 2 + columnsOf(title) + 1;
+
+/** `missing`: the choices that are CLIs which cannot start here, said in their own words; `width` is the dialog's. */
 const rowOf =
-  (missing: ReadonlySet<string>) =>
+  (missing: ReadonlySet<string>, width: number) =>
   (choice: Choice): ListRow => {
     const detail = choice.disabled ? `${choice.detail ?? ''} (unavailable)`.trim() : choice.detail;
-    if (missing.has(choice.id)) return { title: choice.title, detail: [MISSING, detail].filter(Boolean).join(' · '), tone: 'warning' };
-    return { title: choice.title, detail, ...(choice.disabled ? { tone: 'muted' as const } : {}) };
+    if (!missing.has(choice.id)) return { title: choice.title, detail, ...(choice.disabled ? { tone: 'muted' as const } : {}) };
+    // The words that warn stay whole: what the choice says too goes where there is no room for both.
+    const both = [MISSING, detail].filter(Boolean).join(' · ');
+    return { title: choice.title, detail: beside(choice) + columnsOf(both) <= width ? both : MISSING, tone: 'warning' };
   };
 
 export function Picker({ title, choicesFor, initial, answer }: PickerProps): ReactNode {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<string | null>(initial ?? null);
   const choices = choicesFor(query);
-  const missing = useMissingClis(choicesFor('').map((choice) => choice.id));
+  const all = choicesFor('');
+  const missing = useMissingClis(all.map((choice) => choice.id));
+  const screen = useTerminalDimensions();
+  // Wide enough for those words, on a screen that has the room.
+  const least = Math.max(0, ...all.filter((choice) => missing.has(choice.id)).map((choice) => beside(choice) + MISSING.length));
   // What is typed names what is meant: the cursor goes to the best match.
   const write = (next: string): void => {
     setQuery(next);
@@ -44,11 +54,11 @@ export function Picker({ title, choicesFor, initial, answer }: PickerProps): Rea
   };
   useKeys(true, [{ key: 'escape', label: 'cancel', run: () => answer(null) }]);
   return (
-    <DialogBox title={title} height={Math.max(8, Math.min(20, choicesFor('').length + 3))}>
+    <DialogBox title={title} height={Math.max(8, Math.min(20, all.length + 3))} least={least}>
       <box flexDirection="row" flexShrink={0}>
         <TextField value={query} onChange={write} focused placeholder="Type to filter" />
       </box>
-      <List items={choices} keyOf={(choice) => choice.id} row={rowOf(missing)} focused selected={selected} onSelect={(choice) => setSelected(choice.id)} onOpen={open} openOnClick empty="Nothing matches" />
+      <List items={choices} keyOf={(choice) => choice.id} row={rowOf(missing, dialogWidth(screen.width, least))} focused selected={selected} onSelect={(choice) => setSelected(choice.id)} onOpen={open} openOnClick empty="Nothing matches" />
     </DialogBox>
   );
 }

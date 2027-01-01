@@ -5,10 +5,20 @@ import { useTerminalDimensions } from '@opentui/react';
 import type { ReactNode } from 'react';
 import { useTheme } from './theme';
 
-export function DialogBox({ title, height, children }: Readonly<{ title: string; height?: number | undefined; children: ReactNode }>): ReactNode {
+/** How wide a dialog is on a screen this wide: at least `least` columns, where the screen has them. */
+export const dialogWidth = (screen: number, least = 0): number => Math.min(Math.max(40, Math.floor(screen * 0.6), least), screen);
+
+interface DialogBoxProps {
+  readonly title: string;
+  readonly height?: number | undefined;
+  readonly least?: number | undefined;
+  readonly children: ReactNode;
+}
+
+export function DialogBox({ title, height, least, children }: DialogBoxProps): ReactNode {
   const theme = useTheme();
   const screen = useTerminalDimensions();
-  const width = Math.min(Math.max(40, Math.floor(screen.width * 0.6)), screen.width);
+  const width = dialogWidth(screen.width, least);
   const tall = height === undefined ? {} : { height: Math.min(height, screen.height) };
   return (
     <box position="absolute" left={0} top={0} width="100%" height="100%" zIndex={100} alignItems="center" justifyContent="center">

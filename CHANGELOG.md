@@ -165,6 +165,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server, a word ending in `y` followed by `enter`, a `tab` sent with its `enter`, or a click before `enter` allows nothing, and a long question is read to its end before it can be allowed.
 - Axiboard Server no longer types into a session that asks something or does not run: a message, a command or an install prompt is held, and its text is kept.
 - In Axiboard Server the text of a file can no longer send control sequences to your terminal from a diff.
+- In Axiboard Server, Shift with an arrow selects what the cursor passed over, as in the desktop app: what you type, cut or delete no longer takes the character under the cursor too.
 - In Axiboard Server, what you type while a session started from the Session Overview is on its way no longer reaches the card that was in front, and **Needs you** keeps the need you chose when its list changes.
 - Approving a plan from Axiboard Server's Chat is typed only while that plan still waits.
 - With **Later** turned off, Axiboard Server no longer offers it for a session.

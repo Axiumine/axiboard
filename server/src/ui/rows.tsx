@@ -28,7 +28,7 @@ function FilterLine({ cursor, focused }: Readonly<{ cursor: Cursor<unknown>; foc
   return (
     <box height={1} flexShrink={0} flexDirection="row">
       <text fg={theme.accent}>{'/ '}</text>
-      <input flexGrow={1} focused={cursor.filtering && focused && keysFree} value={cursor.filter} onInput={cursor.setFilter} textColor={theme.text} focusedTextColor={theme.text} />
+      <input selectionOccupancy="boundary" flexGrow={1} focused={cursor.filtering && focused && keysFree} value={cursor.filter} onInput={cursor.setFilter} textColor={theme.text} focusedTextColor={theme.text} />
     </box>
   );
 }

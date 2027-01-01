@@ -117,6 +117,7 @@ export function ComposerBox({ composer, cli, focused, writing, attachments, onPr
       <box flexDirection="column" flexShrink={0} border={['top']} borderColor={writing ? theme.accent : theme.border} onMouseDown={onPress}>
         <textarea
           ref={area}
+          selectionOccupancy="boundary"
           initialValue={text}
           focused={typing}
           height={rowsFor(text, width)}

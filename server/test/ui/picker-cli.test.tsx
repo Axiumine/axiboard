@@ -33,6 +33,21 @@ test('a CLI that cannot start says so on its choice, beside what the choice says
   await screen.destroy();
 });
 
+test('on a narrow screen the words of a CLI that cannot start stay whole, and what its choice says goes', async () => {
+  const choices = [
+    { id: 'claude', title: 'Claude', detail: 'a new session here' },
+    { id: 'codex', title: 'Codex', detail: 'a new session here' },
+    { id: 'opencode', title: 'OpenCode', detail: 'a new session here' },
+  ];
+  for (const width of [100, 80, 50]) {
+    const screen = await renderInShell(<Picker title="CLI" choicesFor={() => choices} answer={() => undefined} />, createHosts(createFakeLink(CHECK), 'x.y', {}), { width, height: 20 });
+    const frame = await screen.frame();
+    assert.match(frame, /Codex +not installed or not working +│/, `${width}`);
+    assert.match(frame, /OpenCode +not installed or not working +│/, `${width}`);
+    await screen.destroy();
+  }
+});
+
 test('a pick of anything else asks nothing of the installation, nor does a computer that cannot check itself', async () => {
   const link = createFakeLink(CHECK);
   const other = await draw(link, [

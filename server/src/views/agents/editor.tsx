@@ -95,7 +95,7 @@ export function Editor({ title, initial, focused, save, close, tryFirst, draft }
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`${title} · ${text.length} characters`} tone="accent" />
       {stale ? <Message text={STALE} tone="warning" /> : null}
-      <textarea ref={area} initialValue={opened.current} focused={live} flexGrow={1} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} onContentChange={() => setText(String(area.current?.plainText))} />
+      <textarea ref={area} selectionOccupancy="boundary" initialValue={opened.current} focused={live} flexGrow={1} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} onContentChange={() => setText(String(area.current?.plainText))} />
     </box>
   );
 }

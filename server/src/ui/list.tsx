@@ -61,7 +61,7 @@ const WIDE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han
 const MARKS = /\p{M}/gu;
 
 /** The columns a text takes on screen: which of two is the shorter is told by these, not by its characters. */
-const columnsOf = (text: string): number => Array.from(text.replace(MARKS, '')).length + (text.match(WIDE)?.length ?? 0);
+export const columnsOf = (text: string): number => Array.from(text.replace(MARKS, '')).length + (text.match(WIDE)?.length ?? 0);
 
 /** The title and the detail: each takes what the other leaves, and where both do not fit each has half. */
 function Words({ row, color }: Readonly<{ row: ListRow; color: string }>): ReactNode {

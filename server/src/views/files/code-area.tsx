@@ -78,6 +78,7 @@ export function CodeArea({ area, initial, path, live, marks, onChange, line, col
     <line-number fg={theme.muted} paddingRight={1} lineSigns={marks.signs} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <textarea
         ref={area}
+        selectionOccupancy="boundary"
         initialValue={initial}
         focused={live}
         syntaxStyle={style}

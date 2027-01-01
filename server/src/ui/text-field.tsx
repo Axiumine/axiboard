@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A field to write in: one line, many, or a secret that shows as dots.
+//
+// Every text area and input of the program has `selectionOccupancy="boundary"`: the caret stands between two characters,
+// as in the desktop app, so a selection is what lies between its two places. Left alone, OpenTUI takes the character under
+// the cursor too, and what is typed, cut or deleted then takes one more than the user chose.
 import { decodePasteBytes, type InputRenderable, type TextareaRenderable } from '@opentui/core';
 import { useKeyboard, usePaste } from '@opentui/react';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
@@ -82,6 +86,7 @@ function ManyLines(props: TextFieldProps): ReactNode {
   return (
     <textarea
       ref={area}
+      selectionOccupancy="boundary"
       initialValue={first.current}
       focused={focused}
       {...(props.grow ? {} : { height: linesShown(value) })}
@@ -120,5 +125,5 @@ export function TextField(props: TextFieldProps): ReactNode {
   const input = useSelected(props.selected);
   if (props.secret) return <SecretField {...props} focused={live} />;
   if (props.multiline) return <ManyLines {...props} focused={live} />;
-  return <input ref={input} flexGrow={1} focused={live} maxLength={MOST_CHARACTERS} value={props.value} placeholder={props.placeholder ?? ''} onInput={written} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} />;
+  return <input ref={input} selectionOccupancy="boundary" flexGrow={1} focused={live} maxLength={MOST_CHARACTERS} value={props.value} placeholder={props.placeholder ?? ''} onInput={written} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} />;
 }

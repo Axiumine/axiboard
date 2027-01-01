@@ -9,7 +9,12 @@ import type { UpdateAction } from '@axiboard/shared/update-text';
 import { sectionsOf, type CatalogTab, type SettingsTabKey } from './sections';
 
 /** Where the shared words speak of the window: a terminal tells of no click (ui/alerts.ts). */
-const HELP_HERE: Readonly<Record<string, string>> = { desktopNotifications: 'Ask your terminal for a notification, and ring its bell, when you are not looking at the session.' };
+const HELP_HERE: Readonly<Record<string, string>> = {
+  desktopNotifications: 'Ask your terminal for a notification, and ring its bell, when you are not looking at the session.',
+  visibleSessionCount: 'In the Session Overview and the Cards, show up to this many closed sessions of a group before "+ N older".',
+  sessionMaxAgeDays: 'In the Session Overview and the Cards, closed sessions older than this are behind "+ N older".',
+  notificationsNumber: 'Show the unread notifications, and how many, in the side bar.',
+};
 
 /** What Enter does on a row: 'info' shows its value only, 'action' presses it, 'open' leads elsewhere. */
 export type SettingRowKind = 'switch' | 'choice' | 'text' | 'info' | 'action' | 'open';

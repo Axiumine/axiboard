@@ -4,6 +4,7 @@
 import { useSelectionHandler, useRenderer } from '@opentui/react';
 import { useState, type ReactNode } from 'react';
 import type { UpdateNotice } from '../engine/updates';
+import { AnswerLayer } from './answer-layer';
 import type { AppHosts, AppProps } from './app-types';
 import type { ViewDefinition } from './contract';
 import { DialogLayer } from './dialog-layer';
@@ -54,12 +55,14 @@ export function App(props: AppProps): ReactNode {
   const { hosts } = props;
   const [theme, setTheme] = useState<Theme>(() => themeOf(undefined));
   const [palette, setPalette] = useState(false);
-  const asked = useStore(hosts.dialogs.asked).length > 0;
+  const boxed = useStore(hosts.waiting.box) !== null;
+  const asked = useStore(hosts.dialogs.asked).length > 0 || boxed;
   useCopyOnSelect();
   useManyKeys();
   return (
     <ShellProvider link={link} dialogs={hosts.dialogs.dialogs} navigation={hosts.navigation.navigation} keys={hosts.keys} unsaved={hosts.unsaved} stores={hosts} keysFree={!asked && !palette} theme={theme}>
       <Workspace {...props} views={views} hosts={hosts} onTheme={setTheme} palette={palette} setPalette={setPalette} asked={asked} />
+      <AnswerLayer waiting={hosts.waiting} dialogs={hosts.dialogs} />
       <DialogLayer host={hosts.dialogs} />
     </ShellProvider>
   );

@@ -13,13 +13,21 @@ import { useHighlight } from './use-highlight';
 
 type Text = Extract<OpenedDocument, { kind: 'text' }>;
 
-function TextArea({ editing, opened, path, live, line }: Readonly<{ editing: Editing; opened: Text; path: string; live: boolean; line: number }>): ReactNode {
+interface Place {
+  /** From 1; 0 for none. */
+  readonly line: number;
+  readonly column?: number | undefined;
+}
+
+function TextArea({ editing, opened, path, live, line, column = 0 }: Readonly<{ editing: Editing; opened: Text; path: string; live: boolean } & Place>): ReactNode {
   const theme = useTheme();
   const style = useSyntaxStyle();
   const highlight = useHighlight(editing.area, path);
   useEffect(() => {
-    if (line > 0) editing.area.current?.gotoLine(line - 1);
-  }, [editing.area, line]);
+    if (line <= 0) return;
+    editing.area.current?.gotoLine(line - 1);
+    if (column > 1) editing.area.current?.setCursor(line - 1, column - 1);
+  }, [editing.area, line, column]);
   return (
     <line-number fg={theme.muted} paddingRight={1} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <textarea
@@ -57,7 +65,7 @@ function Title({ text, dirty }: Readonly<{ text: string; dirty: boolean }>): Rea
   );
 }
 
-export function Editor({ file, opened, focused, line }: Readonly<{ file: FileRef; opened: Text; focused: boolean; line: number }>): ReactNode {
+export function Editor({ file, opened, focused, line, column }: Readonly<{ file: FileRef; opened: Text; focused: boolean } & Place>): ReactNode {
   const { keysFree } = useShell();
   const editing = useEditor(file, opened);
   const find = useFind(editing.area);
@@ -69,7 +77,7 @@ export function Editor({ file, opened, focused, line }: Readonly<{ file: FileRef
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Title text={[stateText(editing), 'filePath' in file ? file.filePath : file.path].filter(Boolean).join('  ')} dirty={editing.dirty} />
       {finding ? <FindBar find={find} focused={focused} close={() => setFinding(false)} /> : null}
-      <TextArea editing={editing} opened={opened} path={refPath(file)} live={live} line={line} />
+      <TextArea editing={editing} opened={opened} path={refPath(file)} live={live} line={line} column={column} />
     </box>
   );
 }

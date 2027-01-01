@@ -9,7 +9,7 @@ import { List, Message } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { useNow } from '../attempt';
 import { newProject } from './new-project';
-import { projectMenuOf } from './project-menu';
+import { openProjectMenu } from './project-menu';
 import { movedStarred, projectListRow, projectRows, type ProjectFacts, type ProjectRowItem } from './projects-model';
 import { change, type Deps } from './session-actions';
 
@@ -32,12 +32,7 @@ function useMenu() {
   const { link, dialogs, navigation } = useShell();
   const store = useLiveSessions();
   const deps: Deps = { link, dialogs, navigation, reload: store.reload };
-  const open = async (project: Project): Promise<void> => {
-    const vcs = link.has('get-project-vcs') ? await link.request('get-project-vcs', project.id).catch(() => null) : null;
-    const items = projectMenuOf(deps, project, { live: store.live, git: !!vcs?.git, now: Date.now() });
-    const picked = await dialogs.pick({ title: project.name, choices: items.map(({ id, title }) => ({ id, title })) });
-    await items.find(({ id }) => id === picked)?.run();
-  };
+  const open = (project: Project): Promise<void> => openProjectMenu(deps, project, store.live);
   return { deps, store, open };
 }
 

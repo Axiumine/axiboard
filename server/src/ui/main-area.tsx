@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The main area: the tabs of where the interface is, and the view on screen.
+// The main area: the tabs of where the interface is, the header of the view on screen, and the view.
 import { createElement, type ReactNode } from 'react';
 import type { ViewDefinition, ViewTarget } from './contract';
+import type { LiveSessions } from './live-sessions';
 import { keyOf, type Place } from './navigation';
 import { Message } from './state';
 import { Tabs } from './tabs';
@@ -15,6 +16,8 @@ export interface MainAreaProps {
   /** What the view is given (use-places.ts). */
   readonly target: ViewTarget;
   readonly view: ViewDefinition | undefined;
+  /** What the shell has read of the projects and the sessions, for the view's header. */
+  readonly data: LiveSessions;
   readonly focused: boolean;
   readonly zoomed: boolean;
   /** Not on screen, but kept: what it holds is not lost. */
@@ -23,11 +26,13 @@ export interface MainAreaProps {
   readonly onFocus: () => void;
 }
 
-export function MainArea({ tabs, place, target, view, focused, zoomed, hidden, onTab, onFocus }: MainAreaProps): ReactNode {
+export function MainArea({ tabs, place, target, view, data, focused, zoomed, hidden, onTab, onFocus }: MainAreaProps): ReactNode {
   const View = view?.component;
+  const Header = view?.header;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} visible={!hidden}>
       {zoomed || !tabs.length ? null : <Tabs tabs={tabs} active={place.viewId} onChange={onTab} />}
+      {Header ? createElement(Header, { target, data }) : null}
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} onMouseDown={onFocus}>
         {View ? (
           <ViewBoundary key={keyOf(place)} focused={focused}>

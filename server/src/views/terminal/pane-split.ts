@@ -1,56 +1,133 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Which session to put beside another: a new plain terminal in its folder, or one that runs and is not on screen.
+// What a split starts, as the desktop's Split menus list it: a session like this one, another CLI with the folder's
+// defaults, a plain terminal in a folder of the project, or a CLI set up in the New session form. And which open
+// session of the list "Add to split" puts beside.
 import { isList } from '@axiboard/shared/is-record';
-import { cliLabel, liveFromStates, sessionTitle, type Folder } from '@axiboard/shared/session-rows';
-import type { Link } from '../../link/link';
+import type { Harness } from '@axiboard/shared/remote/dto-files';
+import type { Project } from '@axiboard/shared/remote/dto';
+import { cliLabel, liveFromStates, sessionTitle, type Folder, type Session } from '@axiboard/shared/session-rows';
+import { terminalFolders, type TerminalFolder } from '@axiboard/shared/terminal-folders';
 import { act } from '../../ui/act';
-import type { Choice, Dialogs, ViewTarget } from '../../ui/contract';
+import type { Choice, ViewTarget } from '../../ui/contract';
+import type { Shell } from '../../ui/hooks';
+import type { SplitDirection } from '../../ui/pane-commands';
+import type { Preferences } from '../../ui/preferences';
 import { sessionsOf } from '../../ui/sidebar-model';
+import { launchOf } from './launch-memory';
 import { launchedId } from './session-terminal';
 
-export const NEW_TERMINAL = 'new:terminal';
-
 /** The target of the session that goes beside: the view follows it. */
-type Beside = ViewTarget & { readonly sessionId: string };
+export type Beside = ViewTarget & { readonly sessionId: string };
 
-/** The sessions that run and are not among `shown`, after a new terminal. */
-export function besideChoices(states: unknown, folders: readonly Folder[], shown: readonly string[]): Choice[] {
-  const known = new Map(sessionsOf({ folders }).map((session) => [session.sessionId, session]));
-  const running = Object.entries(liveFromStates(isList(states) ? states : [])).filter(([id, state]) => !state.exited && !shown.includes(id));
-  return [
-    { id: NEW_TERMINAL, title: 'New terminal here' },
-    ...running.map(([id]) => {
-      const session = known.get(id);
-      return session ? { id, title: sessionTitle(session), detail: cliLabel(session) } : { id, title: id };
-    }),
-  ];
-}
-
-export interface BesideAsked {
+export interface SplitAsked {
   readonly title: string;
-  /** The sessions on screen already. */
-  readonly shown: readonly string[];
-  /** The session it goes beside: a new terminal starts in its folder. */
+  /** The session it goes beside: what it starts is like it, and in its folder. */
   readonly beside: string;
   /** Where the view is, for a session the list does not hold. */
   readonly target: ViewTarget;
+  readonly side: SplitDirection;
+  /** The Session Overview that docks what is split, by its scope; none for the terminal view. */
+  readonly dock?: string | undefined;
 }
 
-/** A session just started is in no list yet: its target says where it is. */
-async function newTerminal(link: Link, folders: readonly Folder[], { beside, target }: BesideAsked): Promise<Beside | null> {
-  const session = sessionsOf({ folders }).find((one) => one.sessionId === beside);
-  const projectPath = session?.projectPath ?? target.folder;
+/** Where a split runs: its session's folder, project and track. */
+interface Source {
+  readonly session: Session | undefined;
+  readonly projectPath: string | undefined;
+  readonly project: Project | undefined;
+  readonly place: { projectId?: string; trackId?: string };
+}
+
+const ownRuntime = (session: Session | undefined): string => (session?.type === 'terminal' ? 'terminal' : (session?.runtime ?? 'claude'));
+
+function sourceOf(session: Session | undefined, projects: readonly Project[], target: ViewTarget): Source {
   const projectId = session?.projectId ?? target.projectId;
-  const project: ViewTarget = projectId ? { projectId } : {};
-  const sessionId = launchedId(await act(link, 'launch-session', { mode: 'new', runtime: 'terminal', projectPath, ...project }));
-  return sessionId ? { sessionId, ...project, ...(projectPath ? { folder: projectPath } : {}) } : null;
+  const trackId = session?.trackId;
+  const place = { ...(projectId ? { projectId } : {}), ...(trackId ? { trackId } : {}) };
+  return { session, projectPath: session?.projectPath ?? target.folder, project: projects.find((one) => one.id === projectId), place };
 }
 
-/** The session to put beside, starting it if it is a new one; null when the user leaves it. */
-export async function askBeside(link: Link, dialogs: Dialogs, asked: BesideAsked): Promise<Beside | null> {
+const folderRows = ({ project, projectPath = '' }: Source): TerminalFolder[] => (project ? terminalFolders(project, projectPath) : [{ path: projectPath, hint: '' }]);
+
+/** What a split can start: like this session, each CLI, a terminal in each folder, then each CLI set up in the form. */
+export function splitChoices(session: Session | undefined, clis: readonly Harness[], folders: readonly TerminalFolder[]): Choice[] {
+  const own = session ? cliLabel(session) : 'Claude Code';
+  const enabled = clis.filter((one) => one.enabled);
+  return [
+    { id: 'like', title: 'Like this session', detail: own },
+    ...enabled.map(({ id, label }) => ({ id: `cli:${id}`, title: label })),
+    ...folders.map(({ path, hint }) => ({ id: `terminal:${path}`, title: 'Terminal', ...(hint ? { detail: hint } : {}) })),
+    ...enabled.map(({ id, label }) => ({ id: `configure:${id}`, title: `${label}, configure…` })),
+  ];
+}
+
+/** The New session form, filled with what the session was launched with for its own CLI; what it starts goes beside. */
+function configure({ navigation }: Shell, preferences: Preferences, runtime: string, { source, asked }: { source: Source; asked: SplitAsked }): void {
+  const remembered = runtime === ownRuntime(source.session) ? launchOf(preferences, asked.beside) : undefined;
+  // Like a plain split, it runs where the session runs unless a worktree is asked for.
+  const options = JSON.stringify({ ...remembered, worktree: false });
+  const folder = source.projectPath ? { folder: source.projectPath } : {};
+  const docked: Record<string, string> = asked.dock ? { dock: asked.dock, stay: asked.dock } : {};
+  navigation.open('sessions.new', { ...source.place, ...folder, focusOn: { runtime, beside: asked.beside, side: asked.side, options, ...docked } });
+}
+
+/** What launch-session takes for a choice: like this session, another CLI or a terminal. */
+function specOf(chosen: string, preferences: Preferences, { source, asked }: { source: Source; asked: SplitAsked }): object {
+  const at = chosen.indexOf(':');
+  const kind = at < 0 ? chosen : chosen.slice(0, at);
+  const value = chosen.slice(at + 1);
+  const where = { mode: 'new', projectPath: source.projectPath, ...source.place };
+  if (kind === 'terminal') return { ...where, runtime: 'terminal', projectPath: value || source.projectPath };
+  if (kind === 'cli') return { ...where, runtime: value };
+  const runtime = ownRuntime(source.session);
+  const options = runtime === 'terminal' ? undefined : launchOf(preferences, asked.beside);
+  return { ...where, runtime, ...(options ? { options } : {}) };
+}
+
+async function read(shell: Shell, asked: SplitAsked): Promise<{ source: Source; choices: Choice[] }> {
+  const [folders, clis, tree] = await Promise.all([shell.link.request('get-projects', false), shell.link.request('get-harnesses'), shell.link.request('get-project-tree', false)]);
+  const source = sourceOf(
+    sessionsOf({ folders }).find((one) => one.sessionId === asked.beside),
+    tree.projects,
+    asked.target,
+  );
+  return { source, choices: splitChoices(source.session, clis, folderRows(source)) };
+}
+
+/** Asks what to split with and starts it; null when the user leaves it, or the New session form takes over. */
+export async function askSplit(shell: Shell, preferences: Preferences, asked: SplitAsked): Promise<Beside | null> {
+  const { source, choices } = await read(shell, asked);
+  const chosen = await shell.dialogs.pick({ title: asked.title, choices });
+  if (chosen === null) return null;
+  if (chosen.startsWith('configure:')) {
+    configure(shell, preferences, chosen.slice('configure:'.length), { source, asked });
+    return null;
+  }
+  const sessionId = launchedId(await act(shell.link, 'launch-session', specOf(chosen, preferences, { source, asked })));
+  const { projectId } = source.place;
+  return sessionId ? { sessionId, ...(projectId ? { projectId } : {}), ...(source.projectPath ? { folder: source.projectPath } : {}) } : null;
+}
+
+/** The open sessions that are not on screen: those of the project, or all of them for a session of none. */
+export function addChoices(states: unknown, folders: readonly Folder[], { shown, projectId }: { shown: readonly string[]; projectId: string | undefined }): Choice[] {
+  const known = new Map(sessionsOf({ folders }).map((session) => [session.sessionId, session]));
+  const running = Object.entries(liveFromStates(isList(states) ? states : [])).filter(([id, state]) => !state.exited && !shown.includes(id));
+  const ofProject = running.filter(([id]) => !projectId || known.get(id)?.projectId === projectId);
+  return ofProject.map(([id]) => {
+    const session = known.get(id);
+    return session ? { id, title: sessionTitle(session), detail: cliLabel(session) } : { id, title: id };
+  });
+}
+
+/** Asks which open session goes beside; null when there is none, or the user leaves it. */
+export async function askAdd({ link, dialogs }: Shell, { shown, target }: { shown: readonly string[]; target: ViewTarget }): Promise<Beside | null> {
   const [states, folders] = await Promise.all([link.request('get-session-states'), link.request('get-projects', false)]);
-  const chosen = await dialogs.pick({ title: asked.title, choices: besideChoices(states, folders, asked.shown) });
-  if (chosen === NEW_TERMINAL) return newTerminal(link, folders, asked);
+  const choices = addChoices(states, folders, { shown, projectId: target.projectId });
+  if (!choices.length) {
+    dialogs.notice('No other open session to add');
+    return null;
+  }
+  const chosen = await dialogs.pick({ title: 'Add to split', choices });
   return chosen === null ? null : { sessionId: chosen };
 }

@@ -3,33 +3,11 @@
 // One thing that waits: what it is, what it asks, the whole command of a permission, and the buttons that answer it.
 import { useState, type MouseEvent, type ReactElement } from 'react';
 import type { EveryNeed } from '../../../../shared/src/overview/everywhere';
-import type { Row, RowButton } from '../../../../shared/src/overview/types';
+import { needSub, onlyTerminal, permissionOf, yesFirst } from '../../../../shared/src/overview/need-words';
+import type { RowButton } from '../../../../shared/src/overview/types';
 import { ICONS } from '../../ui/icons';
 import { Icon } from '../../ui/Icon';
 import { answerNeed } from './answer-need';
-
-/** A permission with its call: its row's detail is “Tool: what for”, the latter shown whole. */
-function commandOf(row: Row): { tool: string; command: string } | null {
-  if (!row.buttons?.some(({ action }) => action.op === 'answer-permission')) return null;
-  const detail = row.detail ?? '';
-  const at = detail.indexOf(': ');
-  return { tool: detail.slice(0, at), command: detail.slice(at + 2) };
-}
-
-/** What a session asks to do. */
-const asksFor = (tool: string): string => (tool === 'Bash' ? 'wants to run' : `wants to use ${tool}`);
-
-/** What the card says under its title. */
-function subOf(need: EveryNeed, call: ReturnType<typeof commandOf>): string {
-  const asks = call ? asksFor(call.tool) : [need.row.detail, need.row.state].filter(Boolean).join(' · ');
-  return [need.project, asks].filter(Boolean).join(' · ');
-}
-
-/** The yes stands first in the narrow card, under the start of the command. */
-const yesFirst = (buttons: readonly RowButton[]): RowButton[] => [...buttons].sort((a, b) => Number(b.label === 'Allow') - Number(a.label === 'Allow'));
-
-/** It cannot be answered here: the session's terminal is where it is. */
-const onlyTerminal = (row: Row): boolean => !commandOf(row) && /^(permission|attention):/.test(row.key);
 
 interface ButtonProps {
   need: EveryNeed;
@@ -60,13 +38,13 @@ function NeedButton({ need, button, settled, isIcon }: Readonly<ButtonProps>): R
 
 export function NeedCard({ need, settled }: Readonly<{ need: EveryNeed; settled: boolean }>): ReactElement {
   const { row } = need;
-  const call = commandOf(row);
+  const call = permissionOf(row);
   const terminal = onlyTerminal(row);
   const open = row.open;
   const words = (
     <>
       <span className="need-text">{row.text}</span>
-      <span className="need-sub">{subOf(need, call)}</span>
+      <span className="need-sub">{needSub(need)}</span>
     </>
   );
   return (
@@ -79,7 +57,7 @@ export function NeedCard({ need, settled }: Readonly<{ need: EveryNeed; settled:
       ) : (
         <span className="need-words">{words}</span>
       )}
-      {call ? <code className="need-command">{call.command}</code> : null}
+      {call ? <code className="need-command">{call.text}</code> : null}
       {row.buttons?.length ? (
         <div className="need-buttons">
           {yesFirst(row.buttons).map((button) => (

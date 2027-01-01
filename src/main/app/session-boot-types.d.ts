@@ -40,7 +40,7 @@ export interface SessionHost {
   disabledHarnessIds: () => Set<string>;
   taskManager: SessionControlWiringDeps['taskManager'];
   places: SessionControlWiringDeps['places'];
-  sessionNotices: { snapshot: SessionControlWiringDeps['notices'] };
+  sessionNotices: { snapshot: SessionControlWiringDeps['notices']; lookedAt: (looking: SessionControlWiringDeps['isLooking']) => SessionControlWiringDeps['isLooking'] };
   sessionAlerts: { snapshot: SessionControlWiringDeps['alerts'] };
   isLooking: SessionControlWiringDeps['isLooking'];
   sessionWindows: { windowFor: (sessionId: string) => unknown };

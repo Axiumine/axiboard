@@ -11,15 +11,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Axiboard Server tells you when a session needs you or finishes: a notification of your terminal where it can show one, its bell, and the number of sessions that wait in the window's title, as **Settings › Notifications** says.
 - Axiboard Server shows several sessions side by side: split right or down (`ctrl+]` then `v` or `s`), move between the panes, drag their borders, show one alone, and find the split again after a restart.
+- Axiboard Server has the Session Overview (`ctrl+]` then `g`) and a project's Cards: every open session as a card with its live terminal, closed ones when asked, with filters, groups, pages, search, maximize and sessions docked beside them.
+- In Axiboard Server a split starts a session like this one, another CLI, a terminal or a configured session, adds an open session to it, and makes the sizes even.
 - Axiboard Server has the actions of a session on `ctrl+]` then `m`, in the command palette and on a right click, whatever view is on screen.
 - In Axiboard Server you can change the keys after `ctrl+]` (`ctrl+]` then `h`), and the command palette shows them.
 - Axiboard Server keeps a message written in the Chat and not sent yet, across restarts too.
 - Axiboard Server draws PNG, JPEG, GIF and WebP pictures in Files.
 - Axiboard Server finds text in a diff, goes to the next and previous change and file, and shows a diff side by side on a wide screen.
+- Axiboard Server has a header over a session's terminal and Chat, with its state, CLI, context used, project and branch, and its actions.
+- Axiboard Server has a status bar with the sessions, memory, disk, the limits of Claude and Codex and what it is doing.
+- Axiboard Server's side bar has the desktop's marks and the menus of sessions and projects, folds projects, and can be resized and hidden.
+- In Axiboard Server `ctrl+]` then `k` or `j` goes to the previous or next open session, and `d` starts a new session like the one in front.
+- Axiboard Server's **Needs you** lists what waits in every project, on the side bar too, and answers it there.
+- Axiboard Server's Chat shows the whole command a permission is asked for, and allows or denies it.
+- Axiboard Server shows a question of Axiboard over any page, and answers it there.
+- At a limit, Axiboard Server offers to continue at the reset time or in another CLI, and to stop a session that waits to go on.
+- Axiboard Server tells you that a session is back from **Later**, and that one has gone quiet.
+- Axiboard Server finds text in a session's terminal, and scrolls it by keys.
+- Axiboard Server opens the links of a terminal: files at their line, shown interfaces, and web addresses, which it copies.
+- Axiboard Server shows beside a terminal the changes an agent proposes, to accept or reject whole or change by change, and the files it opens.
+- In Axiboard Server, `open_in_axiboard` takes you to the session or the project tab an agent asks to show.
+- Axiboard Server has **Browse files** on every session: the tree of its own folder, to open, copy paths, rename and move to the Trash.
+- Axiboard Server's Settings have **Max Visible Sessions**, **Session Max Age** and **Number of Unread Notifications**.
 
 ### Changed
 
 - In Axiboard Server, one column or side by side is one choice for every diff while it runs. Of a very large diff only the first 5000 lines are drawn, and it says so.
+- In Axiboard Server, a key that most terminals cannot tell from another one can no longer be a shortcut or the prefix.
+- In Axiboard Server, archiving a running session says that it stopped it.
+- Axiboard Server's Files draws pictures of up to 32 MB.
+
+### Fixed
+
+- Axiboard Server's Chat no longer types a message into a session that asks something in its terminal: the message stays as a draft.
 
 ## [2.1.0] - 2027-01-01
 

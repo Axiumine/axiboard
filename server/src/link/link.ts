@@ -5,9 +5,12 @@ import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contr
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { ComputerMethod, ComputerParams, ComputerResult } from './computer-methods';
 
-/** An event of the engine, as a phone gets it: its name and its arguments. */
+/** An event only the computer hears (an `on` member of window.api): the engine's link forwards those it lists. */
+export type ComputerEvent = 'status-update' | 'mcp-open-file' | 'open-in-app' | 'place-folder-asked';
+
+/** An event of the engine, as a phone gets it or as the computer does: its name and its arguments. */
 export interface LinkEvent {
-  readonly event: DesktopEvent;
+  readonly event: DesktopEvent | ComputerEvent;
   readonly args: readonly unknown[];
 }
 

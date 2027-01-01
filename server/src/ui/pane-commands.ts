@@ -18,6 +18,9 @@ export interface PaneControls {
   readonly focus: (side: TileSide) => void;
   /** Moves the border by the pane in front towards a side. */
   readonly resize: (side: TileSide) => void;
+  /** Puts an open session of the list beside the pane in front. */
+  readonly add: () => void;
+  readonly even: () => void;
 }
 
 const SIDES: readonly TileSide[] = ['left', 'right', 'up', 'down'];
@@ -25,7 +28,7 @@ const SIDES: readonly TileSide[] = ['left', 'right', 'up', 'down'];
 const command = (id: CommandId, run: () => void): Command => ({ id, label: titleOf(id), group: 'Session', run });
 
 export function paneCommands(controls: PaneControls, panes: number): Command[] {
-  const splitting = [command('split-right', () => controls.split('right')), command('split-down', () => controls.split('down'))];
+  const splitting = [command('split-right', () => controls.split('right')), command('split-down', () => controls.split('down')), command('add-to-split', controls.add)];
   if (panes < 2) return splitting;
-  return [...splitting, command('close-pane', controls.close), command('maximize-pane', controls.maximize), ...SIDES.map((side) => command(`focus-pane-${side}`, () => controls.focus(side))), ...SIDES.map((side) => command(`resize-pane-${side}`, () => controls.resize(side)))];
+  return [...splitting, command('close-pane', controls.close), command('maximize-pane', controls.maximize), command('even-panes', controls.even), ...SIDES.map((side) => command(`focus-pane-${side}`, () => controls.focus(side))), ...SIDES.map((side) => command(`resize-pane-${side}`, () => controls.resize(side)))];
 }

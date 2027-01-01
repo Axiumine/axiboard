@@ -3,6 +3,7 @@
 // The Link: the remote API called in this process, its events, and the computer's own methods.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { BrowserWindow } from '../../src/electron/window.ts';
 import { createLink } from '../../src/engine/link.ts';
 
 function setup({ results = {}, handlers = {}, synchronous = [] } = {}) {
@@ -15,7 +16,7 @@ function setup({ results = {}, handlers = {}, synchronous = [] } = {}) {
         return results[method] ?? { result: null };
       },
       capabilities: () => ['get-projects'],
-      forwardsEvent: (channel) => channel !== 'hidden',
+      forwardsEvent: (channel) => channel !== 'hidden' && channel !== 'status-update',
     },
     addSink: (sink) => {
       seen.sinks.add(sink);
@@ -69,6 +70,31 @@ test('the events a phone gets, and the terminals that are attached', async () =>
   stop();
   emit('cli-busy-state', 'a', false);
   assert.equal(events.length, 2);
+});
+
+test('what the app says it does comes though no phone hears it', () => {
+  const { events, emit } = setup();
+  emit('status-update', 'Indexing sessions', 'info');
+  assert.deepEqual(events, [{ event: 'status-update', args: ['Indexing sessions', 'info'] }]);
+});
+
+test('what only the computer hears of agents comes too, from the engine and from the window’s page', () => {
+  const window = new BrowserWindow();
+  const { link, events, emit, close } = setup();
+  assert.ok(link);
+  emit('mcp-open-file', 's', { filePath: '/w/a.ts' });
+  emit('open-in-app', { kind: 'session', sessionId: 's' });
+  window.webContents.send('place-folder-asked', 1);
+  // The page gets every event too: only what is sent to it alone is taken from there.
+  window.webContents.send('mcp-open-file', 's', {});
+  assert.deepEqual(
+    events.map((event) => event.event),
+    ['mcp-open-file', 'open-in-app', 'place-folder-asked'],
+  );
+  close();
+  window.webContents.send('place-folder-asked', 2);
+  assert.equal(events.length, 3);
+  window.destroy();
 });
 
 test('a listener that throws does not stop the others', () => {

@@ -42,7 +42,7 @@ export const isRunning = (facts: Pick<ListFacts, 'live'>, id: string): boolean =
 };
 
 /** What the shared model asks about a session, from what is known of it here. */
-function contextOf(facts: ListFacts, { inProject, searchIds, now }: ListOptions): ListContext<Session> {
+export function contextOf(facts: ListFacts, { inProject, searchIds, now }: ListOptions): ListContext<Session> {
   const { live, notices, reviewing, projects, launches, pullRequests } = facts;
   const running = (id: string): boolean => isRunning(facts, id);
   return {

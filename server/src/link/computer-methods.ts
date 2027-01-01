@@ -54,6 +54,20 @@ export const COMPUTER = {
   // As the window saves a task: with its agent (`agentProfileId`), which a phone cannot set.
   'create-schedule': true,
   'update-schedule': true,
+  // What a new session was started with, until it has its transcript: a split "like this session" repeats it.
+  'get-session-launch': true,
+  'forget-session-launch': true,
+  // The viewer beside a terminal reads and saves any file of this computer, as the desktop's does: a link of a terminal,
+  // a file an agent opened, a session's own folder.
+  'read-file-for-panel': true,
+  'save-file-for-panel': true,
+  /** Any folder: a phone's method of the same name takes a project's folders alone. */
+  'list-project-directory': true,
+  // Rename of a session's file browser, in any folder too. Its Trash stays the phone's method: the window's handler asks
+  // in a dialog that nobody here would see.
+  'manage-project-entry': true,
+  'resolve-terminal-files': true,
+  'answer-place-folder': true,
 } as const satisfies Channels;
 
 export type ComputerMethod = keyof typeof COMPUTER;

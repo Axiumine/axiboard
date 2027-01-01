@@ -4,6 +4,7 @@
 // to the terminal. The call comes with what the session waits for (views/needs/session-waits.ts), and only when it is
 // certain which one is asked for (asked-permissions.ts).
 import { useEffect, useState } from 'react';
+import { askTitle } from '../../../../shared/src/overview/need-words';
 import type { PermissionCall } from '../../../../shared/src/permission-call';
 
 /** The buttons sleep this long after a request appears: a click already on its way must not answer it. */
@@ -29,7 +30,7 @@ export function PermissionAsk({ sessionId, call, look, onOpenTerminal }: Readonl
   const off = step !== 'choose';
   return (
     <section className="chat-ask" role="alert" aria-label="Permission asked">
-      <div className="chat-ask-title">{call.tool === 'Bash' ? 'Claude wants to run a command' : `Claude wants to use ${call.tool}`}</div>
+      <div className="chat-ask-title">{askTitle(call.tool)}</div>
       <pre className="chat-ask-text" tabIndex={0}>
         {call.text}
       </pre>

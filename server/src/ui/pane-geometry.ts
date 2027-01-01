@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Where the panes of a split layout go on a screen of characters, from the tree shared with the desktop (tile-layout):
 // whole columns and rows, with a line one cell wide between two panes. And how a border moves, by a key or the mouse.
-import { setTileRatio, tileIds, tileIsSplit } from '@axiboard/shared/tile-layout';
+import { setTileRatio, tileClampRatio, tileIds, tileIsCards, tileIsSplit } from '@axiboard/shared/tile-layout';
 import type { TileNode, TileRect, TileSide, TileSplit } from '@axiboard/shared/tile-layout-types';
 
 export type PanePath = readonly ('a' | 'b')[];
@@ -24,6 +24,8 @@ export interface Divider {
 export interface PaneRects {
   readonly panes: readonly Pane[];
   readonly dividers: readonly Divider[];
+  /** Where the Session Overview's cards go, in a tree that holds that leaf. */
+  readonly cards: TileRect | null;
 }
 
 /** How far one key moves a border: a share of its split. */
@@ -37,16 +39,28 @@ function halves({ split, ratio }: TileSplit, area: TileRect): { a: TileRect; lin
   return { a: { ...area, height: first }, line: { ...area, y: area.y + first, height: 1 }, b: { ...area, y: area.y + first + 1, height: rest } };
 }
 
-/** The panes and the lines of `tree` in `area`. A leaf that is no session (the desktop's cards) takes no place. */
+/** The panes and the lines of `tree` in `area`. A leaf that is no session is the Session Overview's cards. */
 export function paneRects(tree: TileNode, area: TileRect, path: PanePath = []): PaneRects {
-  if (!tileIsSplit(tree)) return { panes: 'session' in tree ? [{ session: tree.session, rect: area }] : [], dividers: [] };
+  if (!tileIsSplit(tree)) return { panes: 'session' in tree ? [{ session: tree.session, rect: area }] : [], dividers: [], cards: tileIsCards(tree) ? area : null };
   const { a, line, b } = halves(tree, area);
   const first = paneRects(tree.a, a, [...path, 'a']);
   const second = paneRects(tree.b, b, [...path, 'b']);
   return {
     panes: [...first.panes, ...second.panes],
     dividers: [{ path, upright: tree.split === 'row', line, area }, ...first.dividers, ...second.dividers],
+    cards: first.cards ?? second.cards,
   };
+}
+
+/** How many leaves a tree has. */
+const leaves = (tree: TileNode): number => (tileIsSplit(tree) ? leaves(tree.a) + leaves(tree.b) : 1);
+
+/** Even sizes: each half of a split takes the share of the panes it holds. */
+export function evened(tree: TileNode): TileNode {
+  if (!tileIsSplit(tree)) return tree;
+  const a = evened(tree.a);
+  const b = evened(tree.b);
+  return { split: tree.split, ratio: tileClampRatio(leaves(a) / (leaves(a) + leaves(b))), a, b };
 }
 
 interface Above {

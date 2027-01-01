@@ -2,6 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What each session was launched with, kept in this browser profile (sessionLaunchSpecs.v1, at most 200, the newest):
 // the shell writes it at each launch, a split of the session reads it (session-split.ts).
+import { LAUNCH_SPEC_ONE_OFF, SESSION_LAUNCH_SPECS_MAX, cleanLaunchSpec, isLaunchSpecObject } from '../../../../shared/src/session-launch-spec';
+import type { LaunchOptions } from '../../../../shared/src/session-launch-spec';
+
+export { LAUNCH_SPEC_ONE_OFF, SESSION_LAUNCH_SPECS_MAX, cleanLaunchSpec, isLaunchSpecObject };
+export type { LaunchOptions };
 
 /** Where a session runs: its folder, project and track. */
 export interface LaunchTarget {
@@ -9,8 +14,6 @@ export interface LaunchTarget {
   projectId: string | null;
   trackId: string | null;
 }
-/** Launch options as launchNewSession takes them (the New session form's). */
-export type LaunchOptions = Record<string, unknown>;
 /** What a session was launched with, and where. */
 export interface LaunchSpec {
   project: LaunchTarget;
@@ -18,11 +21,6 @@ export interface LaunchSpec {
   savedAt: number;
 }
 export const SESSION_LAUNCH_SPECS_KEY = 'sessionLaunchSpecs.v1';
-export const SESSION_LAUNCH_SPECS_MAX = 200;
-// Options of one launch only: a split never repeats them.
-export const LAUNCH_SPEC_ONE_OFF = ['worktree', 'worktreeName', 'forkFrom', 'resumeExisting', 'scheduleId', 'unattended', 'initialPrompt', 'planItem', 'launch', 'continueFrom', 'agentHow', 'agentFromSessionId'];
-
-export const isLaunchSpecObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** Anything but null and undefined, whose members can be read (whatever it is). */
 const hasMembers = (value: unknown): value is Partial<Record<string, unknown>> => value !== null && value !== undefined;
@@ -63,13 +61,6 @@ export function writeLaunchSpecs(specs: Record<string, LaunchSpec>): void {
   } catch {
     // A full or blocked storage: the split falls back to the folder's defaults.
   }
-}
-
-/** A copy of launch options without those of one launch only. */
-export function cleanLaunchSpec(options: unknown): LaunchOptions {
-  const clean: LaunchOptions = { ...(isLaunchSpecObject(options) ? options : {}) };
-  for (const key of LAUNCH_SPEC_ONE_OFF) Reflect.deleteProperty(clean, key);
-  return clean;
 }
 
 /** launchNewSession's hook: what session `id` was launched with, and where. */

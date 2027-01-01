@@ -29,7 +29,9 @@ test('its page answers what main.ts asks of one', async () => {
   const { webContents: page } = window;
   assert.deepEqual(window.getBounds(), { width: 800, height: 600 });
   assert.deepEqual([page.id, page.isDestroyed(), page.isLoading(), page.getType()], [window.id, false, false, 'window']);
-  page.send('anything');
+  const sent = once(page, 'sent');
+  page.send('anything', 1);
+  assert.deepEqual(await sent, ['anything', [1]]);
   await assert.rejects(page.executeJavaScript('1'), /not on a server/);
   // Asked and not waited for, as main.ts does: no rejection is left unheard.
   void page.executeJavaScript('2');

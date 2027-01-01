@@ -21,7 +21,10 @@ export class WebContents extends EventEmitter {
   readonly id = ++lastId;
   private url = '';
 
-  send(): void {}
+  /** No page hears it. Who stands in for the page does (engine/link.ts). */
+  send(channel: string, ...args: unknown[]): void {
+    this.emit('sent', channel, args);
+  }
 
   isDestroyed(): boolean {
     return false;

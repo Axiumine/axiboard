@@ -61,3 +61,11 @@ function stateItems(deps: Deps, project: Project, { live, git, now }: ProjectMen
 }
 
 export const projectMenuOf = (deps: Deps, project: Project, facts: ProjectMenuFacts): MenuItem[] => [...openItems(deps, project), ...changeItems(deps, project), ...stateItems(deps, project, facts)];
+
+/** Asks which of the project's actions, and runs it. */
+export async function openProjectMenu(deps: Deps, project: Project, live: ProjectMenuFacts['live']): Promise<void> {
+  const vcs = deps.link.has('get-project-vcs') ? await deps.link.request('get-project-vcs', project.id).catch(() => null) : null;
+  const items = projectMenuOf(deps, project, { live, git: !!vcs?.git, now: Date.now() });
+  const picked = await deps.dialogs.pick({ title: project.name, choices: items.map(({ id, title }) => ({ id, title })) });
+  await items.find(({ id }) => id === picked)?.run();
+}

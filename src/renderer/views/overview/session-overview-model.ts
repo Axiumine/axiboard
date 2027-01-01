@@ -5,32 +5,32 @@
 // and how they are grouped and ordered, the grid geometry and the page's
 // open/close lifecycle. Pure functions with no DOM; storage and the live
 // probes are passed in. What each filter, sort and grouping does is the shared
-// model's (session-view-model.js, from shared); here are the page's
-// own rules over it: cards that keep their places, one card per slug, "+ N
-// older". Builds on session-view-model.js and session-list.ts
-// (orderRenderItems, truncateRenderItems).
+// model's (session-view-model.js, from shared); the page's own rules over it
+// (cards that keep their places, one card per slug, "+ N older") are
+// shared/src/session-overview.ts, which the terminal version draws too.
 //
 // This was the classic script session-overview-model.js (R18a). It imports
-// SessionViewModel (shared) and session-list.ts (loadSessionListPrefs,
-// orderRenderItems, truncateRenderItems). The constants made from
+// SessionViewModel and session-overview (shared) and session-list.ts
+// (loadSessionListPrefs). The constants made from
 // SessionViewModel (OVERVIEW_CLIS, OVERVIEW_SORTS, OVERVIEW_DEFAULTS...) are
 // page globals that are made the first time they are read (only in the tests'
 // worlds: testing/page-names/views/overview/session-overview-model.ts). A call
 // to one of its own published functions goes through `own`, so a test's world can
 // replace it, as the classic script's page global could.
-import { maybe } from '../../../common/maybe';
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
-import type { Cli, GroupBy, ListContext, Period, SessionCard, SessionFilters, SessionGroup, SessionView, ViewSession } from '../../../../shared/src/session-view-model';
-import { loadSessionListPrefs, orderRenderItems } from '../sidebar/session-list';
-import { cutGroup, listedCards, oneCardPerSlug, orderedGroups, viewHere } from './build-overview-steps';
+import type { Cli, GroupBy, Period, SessionFilters, SessionView, ViewSession } from '../../../../shared/src/session-view-model';
+import { OVERVIEW_LAYOUTS, OVERVIEW_LIMITS, buildOverviewGroups, orderCards, overviewPlaces } from '../../../../shared/src/session-overview';
+import type { OverviewContext, OverviewLayoutMode, OverviewResult } from '../../../../shared/src/session-overview';
+import { loadSessionListPrefs } from '../sidebar/session-list';
 import { fieldsIn, isList, keysOf } from '../../../common/unknown-values';
+
+export type { OverviewCard, OverviewContext, OverviewGroup, OverviewLayoutMode, OverviewResult } from '../../../../shared/src/session-overview';
 
 export interface OverviewStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
 
-export type OverviewLayoutMode = 'grid-fit' | 'grid-down' | 'grid-across' | 'rows' | 'columns';
 export type OverviewGroupDisplay = 'sections' | 'carousels';
 
 export interface OverviewLayout {
@@ -50,34 +50,6 @@ export type OverviewPrefs = Omit<SessionView, 'group'> & {
   dock: unknown;
 };
 
-export type OverviewCard<S extends ViewSession = ViewSession> = SessionCard<S> & {
-  live: boolean;
-  earlier: number;
-  earlierIds: string[];
-};
-
-export type OverviewGroup<S extends ViewSession = ViewSession> = SessionGroup<OverviewCard<S>> & { older: OverviewCard<S>[] };
-
-/** What the page knows (the shared ListContext) and what it has set aside, kept in place or cut. */
-export type OverviewContext<S extends ViewSession = ViewSession> = ListContext<S> & {
-  isSetAside?(session: S): boolean;
-  leftOut?: Set<string>;
-  excludeIds?: Set<string>;
-  resort?: boolean;
-  previousOrder?: Map<string, string[]>;
-  previousGroups?: string[];
-  expanded?: Set<string>;
-  newIds?: Set<string>;
-  visibleCount: number;
-  maxAgeDays: number;
-};
-
-export interface OverviewResult<S extends ViewSession = ViewSession> {
-  groups: OverviewGroup<S>[];
-  total: number;
-  running: number;
-}
-
 export interface OverviewGeometry {
   cols: number;
   rows: number;
@@ -90,20 +62,7 @@ export interface OverviewGeometry {
 export const OVERVIEW_PREFS_KEY = 'overview.prefs.v1';
 // A project's Sessions tab shows its sessions as cards with choices of its own, the same for every project.
 export const OVERVIEW_PROJECT_PREFS_KEY = 'overview.prefs.project.v1';
-export const OVERVIEW_LAYOUTS: [OverviewLayoutMode, string][] = [
-  ['grid-fit', 'Grid (fit)'],
-  ['grid-down', 'Grid, scroll down'],
-  ['grid-across', 'Grid, scroll across'],
-  ['rows', 'Rows'],
-  ['columns', 'Columns'],
-];
-export const OVERVIEW_LIMITS = {
-  cols: [1, 8],
-  rows: [1, 6],
-  cardWidth: [320, 1600],
-  cardHeight: [200, 1200],
-  n: [1, 20],
-} satisfies Record<string, [number, number]>;
+export { OVERVIEW_LAYOUTS, OVERVIEW_LIMITS, orderCards, overviewPlaces };
 export const OVERVIEW_DAY_MS = 86400000;
 
 // The constants made from the shared model: each is made when first read (the
@@ -280,67 +239,9 @@ export function overviewCliOf(session: ViewSession): Cli {
 
 // ---- Cards ----
 
-/**
- * Put cards in order. With `resort`, or no earlier order (`previousIds`), by
- * `sort` ({ by, dir }, SessionViewModel.sortCards). Else the cards keep their
- * places and new live ones go on top, newest first, as orderRenderItems puts
- * rows; closed ones not placed before (they came in on their own) go after
- * them, in the sort's order: they are not new sessions.
- */
-export function orderCards<C extends OverviewCard>(cards: C[], { sort, resort, previousIds }: { sort: SessionView['sort']; resort?: boolean; previousIds?: string[] | null }): C[] {
-  if (!cards.length || resort || !previousIds) return SessionViewModel.sortCards(cards, sort);
-  const known = new Set(previousIds);
-  const items = cards.map((card) => ({ sortTime: card.sortTime, pinned: card.pinned, running: card.running, element: { id: card.id }, card }));
-  const placed = items.filter((item) => item.card.live || known.has(item.card.id));
-  const broughtIn = cards.filter((card) => !card.live && !known.has(card.id));
-  return [...orderRenderItems(placed, { order: 'recent', previousIds }).map((item) => item.card), ...SessionViewModel.sortCards(broughtIn, sort)];
-}
-
-/**
- * The cards the overview shows, in groups. `sessions` are all the sessions
- * known (a project's, on its Cards); `ctx` says which are open, what state
- * they are in, what the page has set aside and, with `inProject`, that it is a
- * project's (overviewContext). `total` and `running` count
- * the sessions that pass the filters, before the slug and "+ N older" cuts:
- * "N results" and "Stop N running". A group's `older` holds the closed cards
- * left out of it, for its "+ N older" card; a card's `placeLabel` is what the
- * "Folder or project" sort reads, and its `earlier` and `earlierIds` count and
- * list (newest first) the closed sessions of its slug it stands for.
- *
- * Nothing moves until a re-sort: `previousOrder` (group key to card ids, as
- * overviewPlaces gives them) holds the cards' places and `previousGroups`
- * (group keys, in the order of the last render, or undefined) the groups'
- * places; `resort` ignores both. Groups by period and status have a fixed
- * order and ignore `previousGroups`.
- *
- * `newIds` (a Set, optional) are sessions just started: they go on top of
- * their group like any new card, even when an earlier render gave them a place.
- * One did: with closed cards shown, the render between a session's launch and
- * its terminal sees it listed and not open, a closed card brought in after the
- * known ones, and its live card would keep that place. A resumed session is
- * not new and keeps its card's place.
- */
+/** The cards the overview shows, in groups (shared/src/session-overview.ts), with this page's own filter check and order. */
 export function buildOverview<S extends ViewSession & { slug?: string | null }>(sessions: S[], prefs: OverviewPrefs, ctx: OverviewContext<S>): OverviewResult<S> {
-  const view = viewHere(sessions, prefs, ctx);
-  const cards = listedCards(sessions, view, ctx);
-  const total = cards.length;
-  const running = cards.filter((card) => card.running).length;
-  const groups = orderedGroups(oneCardPerSlug(cards), view, ctx);
-  const showAll = !!ctx.searchIds || own.overviewFiltersActive(view);
-  for (const group of groups) cutGroup(group, ctx, { showAll, sort: view.sort, order: own.orderCards });
-  return { groups, total, running };
-}
-
-/**
- * Where a render put its cards, to pass back as the next `previousOrder`: per
- * group, each card followed by the earlier sessions of its slug, then the
- * closed cards held back for "+ N older" likewise. Without them the next render
- * would take those for new cards and put them on top: a held-back card would
- * push the shown ones out, and the session a resumed card stood for would jump
- * to the top instead of coming after it.
- */
-export function overviewPlaces(groups: OverviewGroup[]): Map<string, string[]> {
-  return new Map(groups.map((group) => [group.key, [...group.cards, ...group.older].flatMap((card) => [card.id, ...(maybe(card.earlierIds) || [])])]));
+  return buildOverviewGroups(sessions, prefs, ctx, { filtersActive: (view) => own.overviewFiltersActive(view), order: own.orderCards });
 }
 
 // ---- Geometry ----

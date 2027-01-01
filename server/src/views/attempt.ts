@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Asking the engine to do something, and two things several views need: an answer that was refused is said, and a read
 // that no event announces is made again every so often.
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { fieldsOf } from '../../../src/common/unknown-values';
 import type { Dialogs } from '../ui/contract';
+import { useEvery } from '../ui/every';
 import { messageOf } from '../ui/hooks';
 
 /** The words of an answer that says no, or null. */
@@ -25,17 +26,7 @@ export async function attempt(dialogs: Dialogs, run: () => Promise<unknown>): Pr
   return false;
 }
 
-/** Calls the latest `tick` every `ms` for as long as the view is there. */
-export function useEvery(ms: number, tick: () => void): void {
-  const latest = useRef(tick);
-  latest.current = tick;
-  useEffect(() => {
-    const timer = setInterval(() => latest.current(), ms);
-    // It never keeps the program running by itself.
-    timer.unref();
-    return () => clearInterval(timer);
-  }, [ms]);
-}
+export { useEvery };
 
 /** The time, again every `ms`, so what says "5m ago" stays true. */
 export function useNow(ms = 60_000): number {

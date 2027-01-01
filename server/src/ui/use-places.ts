@@ -2,14 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Where the interface is, its tabs, and how it goes elsewhere.
 import { useRef } from 'react';
+import { rekeyShows } from './agent-shows';
 import type { ViewDefinition, ViewTarget } from './contract';
 import type { AppHosts } from './app-types';
 import { chatDraft } from './drafts';
 import { renameSession, type NavigationHost, type Place } from './navigation';
 import { layoutsIn } from './pane-layouts';
+import { rekeyPages } from '../views/session-overview/memory';
+import { rekeyLaunch } from '../views/terminal/launch-memory';
 import { useStore } from './store';
 import { fits, plainTarget, scopeOf, tabsFor } from './tabs-model';
-import { useEngineEvent } from './hooks';
+import { useEngineEvent, useShell } from './hooks';
 
 export interface Places {
   readonly place: Place;
@@ -70,14 +73,19 @@ export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]
 
 /**
  * A new session has a passing id until its program says its own, and a fork gives it another. What is kept under the old
- * id goes with it, whatever view is on screen: its places, its pane of a split and the message being written to it.
+ * id goes with it, whatever view is on screen: its places, its pane of a split, what an agent shows beside it, what it
+ * was launched with, its card of the Session Overview and the message being written to it.
  */
 export function useSessionRename({ navigation, preferences, drafts }: Pick<AppHosts, 'navigation' | 'preferences' | 'drafts'>): void {
+  const { link } = useShell();
   useEngineEvent(({ event, args }) => {
     const [from, to] = args;
     if ((event !== 'session-detected' && event !== 'session-forked') || typeof from !== 'string' || typeof to !== 'string') return;
     navigation.places.set((was) => renameSession(was, from, to));
     layoutsIn(preferences).rekey(from, to);
+    rekeyShows(link, from, to);
+    rekeyLaunch(preferences, from, to);
+    rekeyPages(preferences, from, to);
     drafts.move(chatDraft(from), chatDraft(to));
   });
 }

@@ -7,6 +7,7 @@ import { sessionTitle, cleanDisplayName } from '@axiboard/shared/session-rows';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { Choice, Dialogs, Navigation } from '../../ui/contract';
 import { act } from '../../ui/act';
+import type { Preferences } from '../../ui/preferences';
 import type { Link } from '../../link/link';
 import { attempt } from '../attempt';
 
@@ -15,6 +16,8 @@ export interface Deps {
   readonly dialogs: Dialogs;
   readonly navigation: Navigation;
   readonly reload: () => void;
+  /** Where what the sessions were started with is remembered (views/terminal/launch-memory.ts). */
+  readonly preferences?: Preferences | undefined;
 }
 
 /** A call that changes something: what the computer refuses is said, and the lists are read again. */
@@ -50,10 +53,12 @@ export async function stop(deps: Deps, session: Session): Promise<void> {
   await change(deps, 'stop-session', session.sessionId);
 }
 
-/** Archiving a live session stops it first, as on the desktop. */
+/** Archiving a live session stops it first, as on the desktop, and says so: it may be a key that archived it. */
 export async function archive(deps: Deps, session: Session, running: boolean): Promise<void> {
-  if (!session.archived && running && !(await change(deps, 'stop-session', session.sessionId))) return;
-  await change(deps, 'archive-session', session.sessionId, session.archived ? 0 : 1);
+  const stops = !session.archived && running;
+  if (stops && !(await change(deps, 'stop-session', session.sessionId))) return;
+  const done = await change(deps, 'archive-session', session.sessionId, session.archived ? 0 : 1);
+  if (stops && done) deps.dialogs.notice(`Stopped and archived: ${sessionTitle(session)}`);
 }
 
 /** The places a session can be filed in: the open projects and their tracks, and none. */

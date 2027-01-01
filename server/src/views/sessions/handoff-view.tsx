@@ -55,13 +55,14 @@ function useStart(sessionId: string) {
   };
 }
 
-function HandoffForm({ sessionId, sources, focused }: Readonly<{ sessionId: string; sources: Sources; focused: boolean }>): ReactNode {
+/** `first` is the CLI picked to start with, as the offer at a limit asks. */
+function HandoffForm({ sessionId, sources, focused, first }: Readonly<{ sessionId: string; sources: Sources; focused: boolean; first: string | undefined }>): ReactNode {
   const { plan, clis, defaults } = sources;
   const { navigation } = useShell();
   const start = useStart(sessionId);
   const starting = useBusy();
   const { values, keep } = useEdits();
-  const picked = String(values['runtime'] ?? plan.cli);
+  const picked = String(values['runtime'] ?? first ?? plan.cli);
   const runtime = clis.some((cli) => cli.id === picked) ? picked : (clis[0]?.id ?? plan.cli);
   const shape = { without: WITHOUT };
   const instructions = String(values['instructions'] ?? plan.instructions);
@@ -85,5 +86,5 @@ function HandoffForm({ sessionId, sources, focused }: Readonly<{ sessionId: stri
 export function HandoffView({ target, focused }: ViewProps): ReactNode {
   const sessionId = sessionOf(target);
   const loaded = useSources(sessionId);
-  return <State of={loaded}>{(sources) => <HandoffForm sessionId={sessionId} sources={sources} focused={focused} />}</State>;
+  return <State of={loaded}>{(sources) => <HandoffForm sessionId={sessionId} sources={sources} focused={focused} first={target.focusOn?.['runtime']} />}</State>;
 }

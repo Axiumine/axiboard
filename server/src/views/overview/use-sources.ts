@@ -10,7 +10,7 @@ import type { Link } from '../../link/link';
 
 const STORES = new WeakMap<Link, SourceStores>();
 
-function storesOf(link: Link): SourceStores {
+export function storesOf(link: Link): SourceStores {
   const made = STORES.get(link);
   if (made) return made;
   const stores = new SourceStores({

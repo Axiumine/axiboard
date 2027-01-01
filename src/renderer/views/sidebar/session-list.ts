@@ -8,6 +8,7 @@
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import type * as SessionViewModelType from '../../../../shared/src/session-view-model';
 import type { SidebarFolder, SidebarSession } from './types';
+import { compareByOrder, orderRenderItems, truncateRenderItems } from '../../../../shared/src/session-cards-order';
 import { timeOf } from '../../ui/utils';
 import { present } from '../../../common/present';
 
@@ -116,16 +117,9 @@ export function filterSessionsByPrefs(sessions: SidebarSession[], prefs: Session
   return sessions.filter((s) => SessionViewModel.passesStatusAndPin(s, filtersOf(prefs), probes));
 }
 
-/** A sort of sessions or render items: `recent` is the time alone, `priority` puts running and pinned first. */
-export function compareByOrder<T>(order: string, priorityOf: (item: T) => number, timeOf: (item: T) => number): (a: T, b: T) => number {
-  return (a, b) => {
-    if (order === 'priority') {
-      const diff = priorityOf(b) - priorityOf(a);
-      if (diff) return diff;
-    }
-    return timeOf(b) - timeOf(a);
-  };
-}
+// The order of the rows and what is held back are shared with the Session Overview's model.
+export { compareByOrder, orderRenderItems, truncateRenderItems };
+export type { RenderItem } from '../../../../shared/src/session-cards-order';
 
 export function sortSessionsByOrder(sessions: SidebarSession[], order: string, isRunning: (id: string) => boolean): SidebarSession[] {
   return [...sessions].sort(
@@ -135,68 +129,6 @@ export function sortSessionsByOrder(sessions: SidebarSession[], order: string, i
       (s) => timeOf(s.modified).getTime(),
     ),
   );
-}
-
-/** A row of the list as the ordering and the truncation see it. */
-export interface RenderItem<E extends { id: string } = { id: string }> {
-  sortTime: number;
-  pinned: boolean;
-  running: boolean;
-  element: E;
-}
-
-/**
- * Put render items ({ sortTime, pinned, running, element: { id } }) in order.
- * With `resort`, or no earlier order for this list, by the chosen order. Else
- * rows keep the places they had (`previousIds`) so nothing jumps while you
- * work, and new rows go on top.
- */
-export function orderRenderItems<T extends RenderItem>(items: T[], { order, resort, previousIds }: { order: string; resort?: boolean | undefined; previousIds?: string[] | null | undefined }): T[] {
-  if (resort || !previousIds) {
-    return [...items].sort(
-      compareByOrder<T>(
-        order,
-        (i) => SessionViewModel.priority(i.pinned, i.running),
-        (i) => i.sortTime,
-      ),
-    );
-  }
-  const orderIndex = new Map(previousIds.map((id, i) => [id, i]));
-  return [...items].sort((a, b) => {
-    const aPos = orderIndex.get(a.element.id);
-    const bPos = orderIndex.get(b.element.id);
-    if (aPos !== undefined && bPos !== undefined) return aPos - bPos;
-    if (aPos === undefined && bPos !== undefined) return -1;
-    if (aPos !== undefined && bPos === undefined) return 1;
-    return b.sortTime - a.sortTime;
-  });
-}
-
-/**
- * Split ordered render items into the ones shown and the "+ N older" rest.
- * Running and pinned rows always show; the others fill `visibleCount` places
- * and must be newer than `maxAgeDays`. With `showAll` (a search or a filter is
- * on) nothing is held back. A list with nothing shown shows its older rows.
- */
-export function truncateRenderItems<T extends RenderItem>(items: T[], { showAll, visibleCount, maxAgeDays, now = Date.now() }: { showAll: boolean; visibleCount: number; maxAgeDays: number; now?: number }): { visible: T[]; older: T[] } {
-  if (showAll) return { visible: items, older: [] };
-  let visible: T[] = [];
-  let older: T[] = [];
-  let count = 0;
-  const ageCutoff = now - maxAgeDays * 86400000;
-  for (const item of items) {
-    if (item.running || item.pinned || (count < visibleCount && item.sortTime >= ageCutoff)) {
-      visible.push(item);
-      count++;
-    } else {
-      older.push(item);
-    }
-  }
-  if (visible.length === 0 && older.length > 0) {
-    visible = older;
-    older = [];
-  }
-  return { visible, older };
 }
 
 /**

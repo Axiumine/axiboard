@@ -5,14 +5,16 @@ import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
 import type { ClaudeAccount, Folder, Project } from '@axiboard/shared/remote/dto';
 import type { Harness } from '@axiboard/shared/remote/dto-files';
 import { sessionTitle, type Session } from '@axiboard/shared/session-rows';
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
+import { PreferencesContext } from '../../ui/preferences';
 import { ask } from '../agents/data';
 import { useBusy } from '../attempt';
+import { afterStart, askedOptions } from '../terminal/after-start';
 import { agentOptions, givenWith, mayStart, useAgentChoice, useStartNotes } from './new-agent';
 import { firstPlace, newSpec, OTHER_PLACE, placeChoices, placesOf, type Place } from './new-model';
 import { optionFields, optionsOf, scoped, unscoped, useEdits } from './options-form';
@@ -48,10 +50,10 @@ function askedFor({ focusOn }: ViewTarget): FormValues {
   return runtime ? { runtime } : {};
 }
 
-/** The folder's defaults, with the Claude account the view was opened for. */
-function useGiven(projectPath: string, { focusOn }: ViewTarget): Record<string, unknown> {
-  const account = focusOn?.['account'];
-  return { ...useDefaults(projectPath), ...(account ? { claudeConfigDir: account } : {}) };
+/** The folder's defaults, with the Claude account and the options the view was opened for. */
+function useGiven(projectPath: string, target: ViewTarget): Record<string, unknown> {
+  const account = target.focusOn?.['account'];
+  return { ...useDefaults(projectPath), ...askedOptions(target), ...(account ? { claudeConfigDir: account } : {}) };
 }
 
 function placeFields(sources: Sources, target: ViewTarget, values: FormValues): { fields: Field[]; place: Place; places: Place[] } {
@@ -103,6 +105,7 @@ function useNewForm(target: ViewTarget, sources: Sources) {
 
 function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: Sources }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
+  const preferences = useContext(PreferencesContext);
   const starting = useBusy();
   const form = useNewForm(target, sources);
   const { place, runtime, agent, prompt } = form;
@@ -119,7 +122,7 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
     if (agent && !(await mayStart({ link, dialogs }, { agent, place, runtime, account: form.account }))) return;
     const file = target.focusOn?.['planFile'];
     const planItem = file ? { file, itemText: target.focusOn['planText'] ?? '' } : undefined;
-    const deps: Deps = { link, dialogs, navigation, reload: () => undefined };
+    const deps: Deps = { link, dialogs, navigation: afterStart(navigation, preferences, target), reload: () => undefined };
     await start(deps, newSpec({ place, runtime, options: form.optionsFor(filled), prompt, planItem }), 'Could not start the session');
   };
   return (
@@ -133,15 +136,16 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
 }
 
 /** "Resume with options": the options only, for the session's own CLI and folder. */
-function ResumeForm({ focused, session, accounts }: Readonly<{ focused: boolean; session: Session; accounts: readonly ClaudeAccount[] }>): ReactNode {
+function ResumeForm({ target, focused, session, accounts }: Readonly<ViewProps & { session: Session; accounts: readonly ClaudeAccount[] }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
+  const preferences = useContext(PreferencesContext);
   const starting = useBusy();
   const { values, keep } = useEdits();
   const runtime = session.runtime || 'claude';
   const defaults = useDefaults(session.projectPath);
   const shape = { resume: true, accounts };
   const submit = async (filled: FormValues): Promise<void> => {
-    const deps: Deps = { link, dialogs, navigation, reload: () => undefined };
+    const deps: Deps = { link, dialogs, navigation: afterStart(navigation, preferences, target), reload: () => undefined };
     await start(deps, { mode: 'resume', sessionId: session.sessionId, options: optionsOf(runtime, filled, defaults, shape) }, 'Could not start the session');
   };
   return (
@@ -163,7 +167,7 @@ export function NewSessionView(props: ViewProps): ReactNode {
       {(sources) => {
         if (store.loading) return <Message text="Loading…" />;
         if (!resumed) return <NewForm {...props} sources={{ ...sources, projects: store.projects, folders: store.folders }} />;
-        return session ? <ResumeForm focused={props.focused} session={session} accounts={sources.accounts} /> : <Message text="That session is no longer there" />;
+        return session ? <ResumeForm {...props} session={session} accounts={sources.accounts} /> : <Message text="That session is no longer there" />;
       }}
     </State>
   );

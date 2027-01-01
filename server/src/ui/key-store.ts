@@ -63,3 +63,36 @@ export function fitHints(hints: readonly Hint[], room: number): Hint[] {
   }
   return [...fitting, { keys: '…', label: '' }];
 }
+
+/** The hints on as many lines of `room` columns as they need, each one whole. */
+export function wrapHints(hints: readonly Hint[], room: number): Hint[][] {
+  let line: Hint[] = [];
+  const lines: Hint[][] = [line];
+  let left = room;
+  for (const hint of hints) {
+    if (widthOf(hint) > left && line.length) {
+      line = [];
+      lines.push(line);
+      left = room;
+    }
+    line.push(hint);
+    left -= widthOf(hint);
+  }
+  return lines;
+}
+
+/** The ways out of where the user is come first, and the arrows that move, which everyone knows, last. */
+function waysOutFirst(hints: readonly Hint[]): Hint[] {
+  const rank = ({ keys, label }: Hint): number => {
+    if (keys.startsWith('esc')) return 0;
+    if (label === 'list') return 1;
+    return label === 'move' ? 3 : 2;
+  };
+  return [...hints].sort((a, b) => rank(a) - rank(b));
+}
+
+/** As fitHints; where some must go, those that matter least go first. */
+export function fitStatus(hints: readonly Hint[], room: number): Hint[] {
+  const fitted = fitHints(hints, room);
+  return fitted.at(-1)?.keys === '…' ? fitHints(waysOutFirst(hints), room) : fitted;
+}

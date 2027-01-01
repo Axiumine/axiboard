@@ -1,65 +1,76 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What waits for the user, as rows: the questions that want a yes or no, the sessions that need them, and the questions
-// the agents asked and still wait on.
-import type { Confirmation } from '@axiboard/shared/remote/dto';
-import type { SessionAlert } from '@axiboard/shared/remote/dto-files';
-import type { OpenQuestionDto } from '@axiboard/shared/remote/dto-session-extras';
-import { relativeTime } from '@axiboard/shared/session-rows';
+// "Needs you": what waits for the user in every project (shared/src/overview/everywhere.ts), as the desktop lists it:
+// its buttons, all of what it asks, where it leads and its rows of the side bar.
+import type { EveryNeed } from '@axiboard/shared/overview/everywhere';
+import { needSub, permissionOf } from '@axiboard/shared/overview/need-words';
+import type { Row, RowButton } from '@axiboard/shared/overview/types';
 import type { ViewTarget } from '../../ui/contract';
-import type { ListRow } from '../../ui/kit';
+import type { SidebarRow } from '../../ui/sidebar-model';
 
-export interface Waiting {
-  readonly confirmations: readonly Confirmation[];
-  readonly alerts: readonly SessionAlert[];
-  readonly questions: readonly OpenQuestionDto[];
+/** The needs the side bar lists by name; the rest are counted. */
+export const LISTED = 4;
+
+export const needKey = (need: EveryNeed): string => `${need.projectId ?? ''}:${need.from}:${need.row.key}`;
+
+export interface Answers {
+  readonly yes: RowButton | undefined;
+  readonly no: RowButton | undefined;
+  /** The buttons that are neither, and that do more than Enter does. */
+  readonly others: readonly RowButton[];
 }
 
-/** A session its state says waits: a prompt that came while its terminal was on screen raises no alert. */
-export interface WaitingSession {
-  readonly id: string;
-  readonly title: string;
+type Verdict = Extract<RowButton['action'], { op: 'answer-permission' | 'answer-confirmation' }>;
+
+const isVerdict = (action: RowButton['action']): action is Verdict => action.op === 'answer-permission' || action.op === 'answer-confirmation';
+
+export function answersOf({ buttons = [], open }: Pick<Row, 'buttons' | 'open'>): Answers {
+  const verdict = (yes: boolean): RowButton | undefined => buttons.find(({ action }) => isVerdict(action) && action.yes === yes);
+  return { yes: verdict(true), no: verdict(false), others: buttons.filter(({ action }) => !isVerdict(action) && action !== open) };
 }
 
-export type Need = { readonly kind: 'session'; readonly session: WaitingSession } | { readonly kind: 'confirmation'; readonly confirmation: Confirmation } | { readonly kind: 'alert'; readonly alert: SessionAlert } | { readonly kind: 'question'; readonly question: OpenQuestionDto };
-
-/** Everything that waits, each once: a session an alert or a question already tells of is not listed again. */
-export function needs({ confirmations, alerts, questions }: Waiting, sessions: readonly WaitingSession[] = []): Need[] {
-  const told = new Set([...alerts, ...questions].map((one) => one.sessionId));
-  return [
-    ...confirmations.map((confirmation): Need => ({ kind: 'confirmation', confirmation })),
-    ...alerts.map((alert): Need => ({ kind: 'alert', alert })),
-    ...questions.map((question): Need => ({ kind: 'question', question })),
-    ...sessions.filter(({ id }) => !told.has(id)).map((session): Need => ({ kind: 'session', session })),
-  ];
+/** All of what is asked: the command of a permission, what a question of Axiboard's is about, else the row's words. */
+export function bodyOf(row: Row): string {
+  const call = permissionOf(row);
+  if (call) return call.text;
+  // The words asked before its yes: "Allow this?", then all of it.
+  const asked = answersOf(row).yes?.confirm;
+  if (asked) return asked.slice(asked.indexOf('\n') + 1).trim();
+  return [row.detail, row.state].filter(Boolean).join(' · ');
 }
 
-export function needKey(need: Need): string {
-  if (need.kind === 'session') return `s:${need.session.id}`;
-  if (need.kind === 'confirmation') return `c:${need.confirmation.id}`;
-  if (need.kind === 'alert') return `a:${need.alert.sessionId}:${need.alert.diffId ?? need.alert.setup ?? need.alert.kind}`;
-  return `q:${need.question.sessionId}:${need.question.callId}`;
+/** The call of a question of an agent, which can be taken off the list; null for another need. */
+export function questionOf({ key }: Row): string | null {
+  const [kind, , ...call] = key.split(':');
+  return kind === 'question' ? call.join(':') : null;
 }
 
-export function needRow(need: Need, now = Date.now()): ListRow {
-  if (need.kind === 'session') return { title: need.session.title, detail: 'waits for you in its terminal', mark: '!', tone: 'warning' };
-  if (need.kind === 'confirmation') return { title: `${need.confirmation.from} asks: ${need.confirmation.title}`, detail: 'yes or no', mark: '?', tone: 'warning' };
-  if (need.kind === 'alert') {
-    const { title, body, kind } = need.alert;
-    return { title, detail: body, mark: kind === 'attention' ? '!' : '✓', tone: kind === 'attention' ? 'warning' : 'ok' };
-  }
-  const { session, text, more, at } = need.question;
-  const extra = more ? ` (+ ${more} more)` : '';
-  return { title: `${session}: ${text}${extra}`, detail: relativeTime(new Date(at).toISOString(), now), mark: '…', tone: 'info' };
+export interface Place {
+  readonly view: string;
+  readonly target: ViewTarget;
 }
 
-/** Where Enter on a need goes: the view, and what it is about. */
-export function needPlace(need: Need): { view: string; target: ViewTarget } {
-  if (need.kind === 'session') return { view: 'terminal.live', target: { sessionId: need.session.id } };
-  if (need.kind === 'confirmation') return { view: 'alerts.questions', target: { focusOn: { id: need.confirmation.id } } };
-  if (need.kind === 'question') return { view: 'terminal.live', target: { sessionId: need.question.sessionId } };
-  const { sessionId, diffId, setup } = need.alert;
-  if (diffId) return { view: 'alerts.changes', target: { focusOn: { diffId } } };
-  if (setup) return { view: 'agent-setup.review', target: { projectId: setup } };
-  return { view: 'terminal.live', target: { sessionId } };
+/** Where Enter leads: Axiboard's question in full, the change to review, or the session; null to do what the row does. */
+export function placeOf({ key, open }: Row): Place | null {
+  const [kind, first = '', ...rest] = key.split(':');
+  if (kind === 'confirmation') return { view: 'alerts.questions', target: { focusOn: { id: first } } };
+  if (kind === 'diff') return { view: 'alerts.changes', target: { focusOn: { diffId: rest.join(':') } } };
+  return open?.op === 'open-session' ? { view: 'terminal.live', target: { sessionId: open.id } } : null;
+}
+
+function headRow(count: number): SidebarRow {
+  const waits = count > 0;
+  return { key: 'needs', title: waits ? 'Needs you' : 'Nothing needs you', detail: waits ? String(count) : undefined, mark: waits ? '!' : '✓', tone: waits ? 'warning' : 'muted', indent: 0, target: {}, viewId: 'alerts.needs' };
+}
+
+function needRow(need: EveryNeed): SidebarRow {
+  const key = needKey(need);
+  return { key: `need:${key}`, title: need.row.text, detail: needSub(need), mark: '!', tone: 'warning', indent: 2, target: { focusOn: { need: key } }, viewId: 'alerts.needs' };
+}
+
+/** "Needs you" on top of the side bar: how many, and the first of them. */
+export function blockRows(needs: readonly EveryNeed[]): SidebarRow[] {
+  const more = needs.length - LISTED;
+  const rest: SidebarRow[] = more > 0 ? [{ key: 'needs-more', title: `+${more} more`, indent: 2, tone: 'muted', target: {}, viewId: 'alerts.needs' }] : [];
+  return [headRow(needs.length), ...needs.slice(0, LISTED).map(needRow), ...rest];
 }

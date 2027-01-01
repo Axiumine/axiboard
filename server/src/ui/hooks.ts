@@ -76,7 +76,7 @@ export function useLoaded<T>(key: string, read: (link: Link) => Promise<T>, even
     };
   }, [reload]);
   useEngineEvent(({ event }) => {
-    if (events.includes(event)) reload();
+    if (events.some((one) => one === event)) reload();
   });
   return { data: state.key === key ? state.data : undefined, error: state.error, loading: state.loading, reload };
 }

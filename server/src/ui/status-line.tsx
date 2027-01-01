@@ -3,10 +3,12 @@
 // The last line: the keys that work now, and after the prefix what each next key does.
 import { useTerminalDimensions } from '@opentui/react';
 import type { ReactNode } from 'react';
-import { fitHints, hintsOf, keyLabel, type Hint, type KeyStore } from './key-store';
+import { fitStatus, hintsOf, keyLabel, type Hint, type KeyStore } from './key-store';
 import { useStore } from './store';
 import { useTheme } from './theme';
 import type { Update } from './update';
+import { useChips } from './waiting';
+import { WhichKey } from './which-key';
 
 export interface StatusLineProps {
   readonly keys: KeyStore;
@@ -25,9 +27,11 @@ export function StatusLine({ keys, prefixKey, after, area, update }: StatusLineP
   const where = ` ${after ? keyLabel(prefixKey) : area} `;
   const news = update ? ` ↑ ${update.version} is out ` : '';
   const menu = ` ${keyLabel(prefixKey)} menu `;
+  const chips = useChips();
+  const taken = chips.reduce((sum, [, chip]) => sum + chip.text.length + 2, 0);
   // A hint cut in the middle of a word tells no key: only whole ones show.
-  const shown = fitHints(after ?? hints, width - where.length - news.length - menu.length);
-  return (
+  const shown = fitStatus(hints, width - where.length - news.length - menu.length - taken);
+  const row = (
     <box height={1} flexShrink={0} flexDirection="row" backgroundColor={theme.surface}>
       <text flexShrink={0} fg={theme.selectedText} bg={theme.selected}>
         {where}
@@ -42,6 +46,11 @@ export function StatusLine({ keys, prefixKey, after, area, update }: StatusLineP
           ))}
         </text>
       </box>
+      {chips.map(([id, chip]) => (
+        <box key={id} flexShrink={0} onMouseDown={chip.press}>
+          <text fg={theme.warning}>{` ${chip.text} `}</text>
+        </box>
+      ))}
       {update ? (
         <box flexShrink={0} onMouseDown={update.show}>
           <text fg={theme.warning}>{news}</text>
@@ -51,5 +60,11 @@ export function StatusLine({ keys, prefixKey, after, area, update }: StatusLineP
         {menu}
       </text>
     </box>
+  );
+  return (
+    <>
+      {row}
+      {after ? <WhichKey label={where} hints={after} /> : null}
+    </>
   );
 }

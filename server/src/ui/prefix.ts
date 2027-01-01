@@ -4,23 +4,29 @@
 import type { KeyEvent } from '@opentui/core';
 import { useRenderer } from '@opentui/react';
 import { useEffect, useRef, useState } from 'react';
-import { holderOf, type Shortcuts } from './commands';
+import { holderOf, keyOf, sameAs, SHORTCUTS, type Shortcuts } from './commands';
 import { keyName } from './hooks';
+import { keyLabel } from './key-store';
 import type { Command } from './palette-model';
-import { preference } from './preferences';
+import { preference, usePreference } from './preferences';
 
 export const DEFAULT_PREFIX = 'ctrl+]';
-
-/** Keys a terminal sends as another one: enter, tab, a new line, backspace, escape and the start of an escape sequence. */
-const TAKEN: ReadonlySet<string> = new Set(['ctrl+m', 'ctrl+i', 'ctrl+j', 'ctrl+h', 'ctrl+[', 'alt+[']);
 
 /** What a text names as a prefix, as the keys are read (keyName): a key held with ctrl or alt; null for any other. */
 export function asPrefix(text: string): string | null {
   const key = text.trim().toLowerCase();
-  return /^(ctrl|alt)\+\S$/.test(key) && !TAKEN.has(key) ? key : null;
+  return /^(ctrl|alt)\+\S$/.test(key) && sameAs(key) === null ? key : null;
 }
 
 export const PREFIX = preference<string>('prefix', DEFAULT_PREFIX, (stored) => (typeof stored === 'string' ? (asPrefix(stored) ?? undefined) : undefined));
+
+/** How a command is run from anywhere, a session's terminal too: its keys after the prefix, else the palette's. */
+export function useKeysOf(id: string): string {
+  const [prefix] = usePreference(PREFIX);
+  const [shortcuts] = usePreference(SHORTCUTS);
+  const key = keyOf(id, shortcuts);
+  return `${keyLabel(prefix)} ${key === null ? 'space' : keyLabel(key)}`;
+}
 
 export interface AfterPrefix {
   /** The commands offered now: the first one with the id of the key runs. */

@@ -96,3 +96,17 @@ test('a phone with the session on screen is told apart from a session window', (
   notices.setViewing(phone, null);
   assert.equal(notices.viewedByPhone('on-phone'), false);
 });
+
+test('the terminal interface of this computer looks at its session as a window would', () => {
+  const notices = createSessionNotices({ emit() {} });
+  const isLooking = notices.lookedAt((sessionId) => sessionId === 'windowed');
+  const terminal = { device: { id: 'desktop' } };
+  notices.setViewing(terminal, 'typed-in');
+  notices.setViewing({ device: { id: 'a-phone' } }, 'on-phone');
+  assert.deepEqual(
+    ['windowed', 'typed-in', 'on-phone'].map((sessionId) => isLooking(sessionId)),
+    [true, true, false],
+  );
+  notices.setViewing(terminal, null);
+  assert.equal(isLooking('typed-in'), false);
+});

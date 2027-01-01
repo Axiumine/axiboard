@@ -3,12 +3,14 @@
 // The Sessions list: of every project, or of one. Enter opens a session, "." or a right click its menu.
 import type { SessionView } from '@axiboard/shared/session-view-model';
 import type { Session } from '@axiboard/shared/remote/dto';
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
+import { useLayouts } from '../../ui/pane-layouts';
+import { PreferencesContext } from '../../ui/preferences';
 import { isRunning, listRow, movedPinned, sessionList, type SessionList, type SessionRowItem } from './list-model';
 import { openMenu, type MenuFacts } from './session-menu';
 import { change, resume, type Deps } from './session-actions';
@@ -31,7 +33,7 @@ function useView(scope: string, inProject: boolean) {
 }
 
 /** What the menu of a session needs to know of it. */
-function factsOf(data: Data, session: Session, extra: Pick<MenuFacts, 'projects' | 'changed'>): MenuFacts {
+function factsOf(data: Data, session: Session, extra: Pick<MenuFacts, 'projects' | 'changed' | 'inSplit'>): MenuFacts {
   const id = session.sessionId;
   return { running: isRunning(data.facts, id), unread: data.facts.notices.ready.has(id), later: data.facts.later[id], pulls: data.facts.pullRequests[id] ?? [], ...extra };
 }
@@ -39,15 +41,16 @@ function factsOf(data: Data, session: Session, extra: Pick<MenuFacts, 'projects'
 function useActions(data: Data) {
   const { link, dialogs, navigation } = useShell();
   const { projects } = useLiveSessions();
+  const layouts = useLayouts();
   const changed = useLoaded('changed-sessions', (engine) => (engine.has('get-changed-sessions') ? engine.request('get-changed-sessions') : Promise.resolve([])), ['session-changes-changed']);
-  const deps: Deps = { link, dialogs, navigation, reload: data.reload };
+  const deps: Deps = { link, dialogs, navigation, reload: data.reload, preferences: useContext(PreferencesContext) };
   return {
     open: (session: Session): void => {
       if (isRunning(data.facts, session.sessionId)) navigation.open('terminal.live', { sessionId: session.sessionId });
       else if (session.type !== 'terminal') navigation.open('sessions.chat', { sessionId: session.sessionId });
       else void resume(deps, session);
     },
-    menu: (session: Session): void => void openMenu(deps, session, factsOf(data, session, { projects, changed: !!changed.data?.includes(session.sessionId) })),
+    menu: (session: Session): void => void openMenu(deps, session, factsOf(data, session, { projects, changed: !!changed.data?.includes(session.sessionId), inSplit: !!layouts.layoutOf(session.sessionId) })),
     order: (ids: string[]): void => void change(deps, 'set-pinned-order', ids),
   };
 }

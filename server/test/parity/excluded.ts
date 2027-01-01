@@ -25,6 +25,7 @@ const HANDOFF = 'the interface writes a handoff with continue-session and plans 
 const STORE = "the window's own store of its state: the interface reads the settings with get-global-settings and keeps its own in the data folder";
 const CLICK_ALERT = 'a click on a system notification opens a session: a terminal tells of no click, and Needs you leads there';
 const QUESTION = "brings the window of a question's session forward: Needs you goes to it by itself";
+const ALERTS = 'how a phone reads the alerts to raise its own: the terminal gets them from the engine (ui/alerts.ts), and what waits from the Overview sources';
 const BROWSER = 'opens a browser on the computer that runs the app, not where the person sits: an address is shown and copied';
 const WEB = 'a terminal shows no web page';
 const MENU = "the window's menu asks its page to show the licences: Settings opens them here";
@@ -132,6 +133,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'delete-setting': STORE,
   'open-session-alert': CLICK_ALERT,
   'open-question-session': QUESTION,
+  'get-session-alerts': ALERTS,
   'open-external': BROWSER,
   'open-web-window': WEB,
   'license-documents-open': WEB,

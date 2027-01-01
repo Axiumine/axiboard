@@ -12,7 +12,7 @@ import { useStore } from '../../src/ui/store';
 import { useSessionRename } from '../../src/ui/use-places';
 import { VIEWS as SESSIONS } from '../../src/views/sessions/index';
 import { VIEWS } from '../../src/views/terminal/index';
-import { besideChoices, NEW_TERMINAL } from '../../src/views/terminal/pane-split';
+import { rememberLaunch } from '../../src/views/terminal/launch-memory';
 import { SessionTerminal } from '../../src/views/terminal/session-terminal';
 import { createDemoLink } from '../support/demo-data';
 import { createFakeLink, type Answers, type FakeLink } from '../support/fake-link';
@@ -22,7 +22,13 @@ import { createHosts, renderInShell, type Hosts, type Rendered } from '../suppor
 
 const FOLDER = '/work/app';
 const session = (sessionId: string, name: string, extra: object = {}) => ({ sessionId, name, projectPath: FOLDER, projectId: 'p', runtime: 'claude', ...extra });
-const FOLDERS = [{ folder: '-work-app', projectPath: FOLDER, sessions: [session('s1', 'Tide table'), session('s2', 'Map zoom', { runtime: 'codex' }), session('s4', 'Loose notes', { projectId: null })] }];
+const FOLDERS = [{ folder: '-work-app', projectPath: FOLDER, sessions: [session('s1', 'Tide table'), session('s2', 'Map zoom', { runtime: 'codex' }), session('s3', 'Third one'), session('s4', 'Loose notes', { projectId: null })] }];
+const CLIS = [
+  { id: 'claude', label: 'Claude Code', enabled: true },
+  { id: 'codex', label: 'Codex', enabled: true },
+  { id: 'opencode', label: 'OpenCode', enabled: false },
+];
+const PROJECTS = [{ id: 'p', name: 'app', root: FOLDER, status: 'active', folders: [{ path: '/work/docs', mode: 'in-place' }], tracks: [] }];
 const STATES = [{ sessionId: 's1' }, { sessionId: 's2' }, { sessionId: 's3' }, { sessionId: 'gone', exited: true }];
 const TARGET: ViewTarget = { sessionId: 's1', projectId: 'p', folder: FOLDER };
 
@@ -39,6 +45,8 @@ function fake(extra: Answers = {}): FakeLink {
     'set-viewing': true,
     'get-projects': FOLDERS,
     'get-session-states': STATES,
+    'get-harnesses': CLIS,
+    'get-project-tree': { projects: PROJECTS },
     'launch-session': { sessionId: 't1' },
     ...extra,
   });
@@ -59,7 +67,7 @@ function Routed({ hosts }: Readonly<{ hosts: Hosts }>): ReactNode {
   return (
     <>
       <NoPane hosts={hosts} />
-      {createElement(view.component, { key: keyOf(top), target: top.target, focused: true })}
+      {top.viewId === view.id ? createElement(view.component, { key: keyOf(top), target: top.target, focused: true }) : <text>{top.viewId}</text>}
     </>
   );
 }
@@ -90,7 +98,8 @@ async function show({ link = fake(), stores = createShellStores(null), width = 1
   return {
     ...screen,
     link,
-    offered: () => offered().map((command) => command.id),
+    // What each terminal offers of its own (find, scroll, links, panel) is another test's.
+    offered: () => offered().flatMap((command) => (command.id.startsWith('terminal-') || command.id.startsWith('scroll-') ? [] : [command.id])),
     command: (id) =>
       screen.run(() =>
         offered()
@@ -113,31 +122,27 @@ async function split(screen: Panes, command: string, name: string): Promise<void
 
 const attaches = (screen: Panes, sessionId: string): number => screen.link.callsOf('attach-terminal').filter(([id]) => id === sessionId).length;
 
-test('with nothing running, a new terminal is all there is to put beside', () => {
-  assert.deepEqual(besideChoices(null, [], []), [{ id: NEW_TERMINAL, title: 'New terminal here' }]);
-});
-
 test('one pane has no line over it, and offers only the splitting', async () => {
   const screen = await show();
   const frame = await screen.frame();
   assert.match(frame, /ready s1>/);
   assert.doesNotMatch(frame, /Tide table|✕/);
-  assert.deepEqual(screen.offered(), ['split-right', 'split-down']);
+  assert.deepEqual(screen.offered(), ['split-right', 'split-down', 'add-to-split']);
   assert.deepEqual(screen.link.callsOf('get-projects'), []);
 });
 
-test('split right puts a running session beside, which takes the front and the keys', async () => {
+test('add to split puts a running session beside, which takes the front and the keys', async () => {
   const screen = await show();
-  await screen.command('split-right');
+  await screen.command('add-to-split');
   const asked = await screen.frame();
-  assertInOrder(asked, 'Split right: with which session?', 'New terminal here', 'Map zoom', 's3');
-  assert.doesNotMatch(asked, /gone/);
+  assertInOrder(asked, 'Add to split', 'Map zoom', 'Third one');
+  assert.doesNotMatch(asked, /gone|Loose notes/);
   await screen.type('Map');
   await screen.press('return');
   const frame = await screen.frame();
   assertInOrder(frame, 'Tide table', '✕', '▸ Map zoom', '✕');
   assert.match(frame, /ready s1>.*│ready s2>/);
-  assert.equal(screen.offered().length, 12);
+  assert.equal(screen.offered().length, 14);
   assert.equal(await screen.typedIn(), 's2');
   assert.deepEqual(screen.link.callsOf('set-viewing').at(-1), ['s2']);
   // The first pane was sized again and not attached again.
@@ -147,7 +152,7 @@ test('split right puts a running session beside, which takes the front and the k
 test('the layout is saved, and either of its sessions shows it', async () => {
   const stores = createShellStores(null);
   const first = await show({ stores });
-  await split(first, 'split-right', 'Map');
+  await split(first, 'add-to-split', 'Map');
   await first.destroy();
   shown.delete(first);
   const again = await show({ stores, target: { sessionId: 's2' } });
@@ -157,7 +162,7 @@ test('the layout is saved, and either of its sessions shows it', async () => {
 
 test('the focus and the borders move with the commands', async () => {
   const screen = await show();
-  await split(screen, 'split-right', 'Map');
+  await split(screen, 'add-to-split', 'Map');
   await screen.command('focus-pane-left');
   assert.equal(await screen.typedIn(), 's1');
   await screen.command('focus-pane-up');
@@ -168,7 +173,7 @@ test('the focus and the borders move with the commands', async () => {
 
 test('a press of the mouse takes a pane to the front, also when its program takes the mouse', async () => {
   const screen = await show();
-  await split(screen, 'split-right', 'Map');
+  await split(screen, 'add-to-split', 'Map');
   await screen.click('ready s1>');
   assert.equal(await screen.typedIn(), 's1');
   await screen.run(() => screen.link.emit('terminal-data', 's2', '\x1b[?1000h', 0));
@@ -180,7 +185,7 @@ test('a press of the mouse takes a pane to the front, also when its program take
 
 test('a maximized pane is alone, the others are taken down, and it comes back', async () => {
   const screen = await show();
-  await split(screen, 'split-right', 'Map');
+  await split(screen, 'add-to-split', 'Map');
   await screen.command('maximize-pane');
   const alone = await screen.frame();
   assert.match(alone, /▸ Map zoom \(maximized, 2 panes\)/);
@@ -198,18 +203,18 @@ test('a maximized pane is alone, the others are taken down, and it comes back', 
 
 test('closing the pane in front leaves its sibling, and its session goes on', async () => {
   const screen = await show();
-  await split(screen, 'split-right', 'Map');
+  await split(screen, 'add-to-split', 'Map');
   await screen.command('close-pane');
   const frame = await screen.frame();
   assert.doesNotMatch(frame, /✕|ready s2>/);
   assert.equal(await screen.typedIn(), 's1');
   assert.deepEqual(screen.link.callsOf('detach-terminal'), [['s2']]);
-  assert.deepEqual(screen.offered(), ['split-right', 'split-down']);
+  assert.deepEqual(screen.offered(), ['split-right', 'split-down', 'add-to-split']);
 });
 
 test('the view is about the pane in front, also after the pane it was opened for is closed', async () => {
   const screen = await show();
-  await split(screen, 'split-right', 'Map');
+  await split(screen, 'add-to-split', 'Map');
   assert.deepEqual(screen.place().target, { sessionId: 's2' });
   await screen.click('✕');
   assert.deepEqual(screen.place().target, { sessionId: 's2' });
@@ -218,8 +223,8 @@ test('the view is about the pane in front, also after the pane it was opened for
 
 test('closing a pane that is not in front leaves the keys in the pane they were in', async () => {
   const screen = await show();
-  await split(screen, 'split-right', 'Map');
-  await split(screen, 'split-down', 's3');
+  await split(screen, 'add-to-split', 'Map');
+  await split(screen, 'add-to-split', 'Third');
   await screen.click('✕');
   assert.equal(screen.place().target.sessionId, 's3');
   assert.match(await screen.frame(), /Map zoom.*✕/);
@@ -237,33 +242,33 @@ test('a session that gets its own id while the other one is chosen is still spli
 
 test('the button of a pane that is not in front closes that one', async () => {
   const screen = await show();
-  await split(screen, 'split-right', 'Map');
-  await split(screen, 'split-down', 's3');
+  await split(screen, 'add-to-split', 'Map');
+  await split(screen, 'add-to-split', 'Third');
   const top = (await screen.frame()).split('\n')[0] ?? '';
   await screen.run(() => screen.setup.mockMouse.click(top.lastIndexOf('✕'), 0));
   const frame = await screen.frame();
   assert.doesNotMatch(frame, /Map zoom/);
-  assert.match(frame, /Tide table.*▸ Session/);
+  assert.match(frame, /Tide table.*▸ Third one/);
   assert.equal(await screen.typedIn(), 's3');
 });
 
 test('a new terminal starts in the folder of the session it goes beside', async () => {
   const screen = await show();
-  await split(screen, 'split-down', 'New terminal');
+  await split(screen, 'split-down', 'Terminal');
   assert.deepEqual(screen.link.callsOf('launch-session'), [[{ mode: 'new', runtime: 'terminal', projectPath: FOLDER, projectId: 'p' }]]);
   assert.equal(await screen.typedIn(), 't1');
   await screen.destroy();
   shown.delete(screen);
 
   const elsewhere = await show({ target: { sessionId: 's9', folder: '/work/other' } });
-  await split(elsewhere, 'split-right', 'New terminal');
+  await split(elsewhere, 'split-right', 'Terminal');
   assert.deepEqual(elsewhere.link.callsOf('launch-session'), [[{ mode: 'new', runtime: 'terminal', projectPath: '/work/other' }]]);
   await elsewhere.destroy();
   shown.delete(elsewhere);
 
   // A session no list holds, opened with no folder: the computer chooses it.
   const nowhere = await show({ target: { sessionId: 's9' } });
-  await split(nowhere, 'split-right', 'New terminal');
+  await split(nowhere, 'split-right', 'Terminal');
   assert.deepEqual(nowhere.place().target, { sessionId: 't1' });
 });
 
@@ -271,23 +276,23 @@ test('a split that is left, or that starts nothing, changes nothing; a refusal i
   const screen = await show({ link: fake({ 'launch-session': { ok: true } }) });
   await screen.command('split-right');
   await screen.press('escape');
-  await split(screen, 'split-right', 'New terminal');
-  assert.deepEqual(screen.offered(), ['split-right', 'split-down']);
+  await split(screen, 'split-right', 'Terminal');
+  assert.deepEqual(screen.offered(), ['split-right', 'split-down', 'add-to-split']);
   screen.link.answer('launch-session', { error: 'No room for it' });
-  await split(screen, 'split-right', 'New terminal');
+  await split(screen, 'split-right', 'Terminal');
   assert.match(await screen.frame(), /No room for it/);
 });
 
 test('a line between two panes is dragged with the mouse', async () => {
   const screen = await show();
-  await split(screen, 'split-right', 'Map');
+  await split(screen, 'add-to-split', 'Map');
   await screen.run(() => screen.setup.mockMouse.drag(50, 5, 30, 5));
   assert.deepEqual([screen.columns('s1'), screen.columns('s2')], [30, 69]);
   await screen.destroy();
   shown.delete(screen);
 
   const stacked = await show();
-  await split(stacked, 'split-down', 'Map');
+  await split(stacked, 'split-down', 'Terminal');
   const line = (await stacked.frame()).split('\n').findIndex((text) => text.startsWith('───'));
   await stacked.run(() => stacked.setup.mockMouse.drag(10, line, 10, line - 4));
   const after = (await stacked.frame()).split('\n').findIndex((text) => text.startsWith('───'));
@@ -296,7 +301,7 @@ test('a line between two panes is dragged with the mouse', async () => {
 
 test('a pane too small says so, and its program is not given that size', async () => {
   const screen = await show({ width: 30 });
-  await split(screen, 'split-right', 'Map');
+  await split(screen, 'add-to-split', 'Map');
   assert.match(await screen.frame(), /Too small/);
   assert.deepEqual([screen.columns('s1'), screen.columns('s2'), attaches(screen, 's2')], [30, undefined, 0]);
   await screen.type('k');
@@ -315,7 +320,7 @@ test('a session that gets another id keeps its pane, also while no pane is on sc
   const stores = createShellStores(null);
   const link = fake();
   const screen = await show({ link, stores });
-  await split(screen, 'split-right', 'Map');
+  await split(screen, 'add-to-split', 'Map');
   await screen.run(() => link.emit('session-forked', 'nobody', 'else'));
   await screen.run(() => link.emit('session-forked', 's2', 's7'));
   assert.match(await screen.frame(), /ready s7>/);
@@ -332,7 +337,7 @@ test('a session that gets another id keeps its pane, also while no pane is on sc
 
 test('a pane beside that ended is resumed where it is', async () => {
   const screen = await show();
-  await split(screen, 'split-right', 'Map');
+  await split(screen, 'add-to-split', 'Map');
   await screen.run(() => screen.link.emit('process-exited', 's2', 0));
   await screen.press('r');
   assert.match(await screen.frame(), /ready s1>.*│ready t1>/);
@@ -381,7 +386,7 @@ test('the actions of the session in front are those of the pane the keys go to',
   const screen = await draw(<App link={link} views={views} hosts={hosts} quit={() => undefined} />, { width: 140, height: 30 });
   shown.add(screen);
   await screen.click('Add the tide table');
-  await screen.press('ctrl+]', 'v');
+  await screen.press('ctrl+]', 'a');
   await screen.type('map');
   await screen.press('return');
   await screen.press('ctrl+]', 'm');
@@ -393,8 +398,8 @@ test('in the program the split is on its key after the prefix, and in the palett
   const screen = await draw(<App link={link} views={VIEWS} hosts={createAppHosts(VIEWS)} quit={() => undefined} />, { width: 140, height: 30 });
   shown.add(screen);
   await screen.click('Add the tide table');
-  await screen.press('ctrl+]', 'v');
-  assert.match(await screen.frame(), /Split right: with which session\?/);
+  await screen.press('ctrl+]', 'a');
+  assert.match(await screen.frame(), /Add to split/);
   await screen.type('map');
   await screen.press('return');
   assertInOrder(await screen.frame(), 'Add the tide table', '✕', '▸ Fix the map zoom', '✕');
@@ -402,4 +407,79 @@ test('in the program the split is on its key after the prefix, and in the palett
   await screen.type('close pane');
   await screen.press('return');
   assert.doesNotMatch(await screen.frame(), /✕/);
+});
+
+test('a split like this session repeats what it was launched with, and another CLI takes the folder', async () => {
+  const link = fake();
+  const stores = createShellStores(null);
+  rememberLaunch(stores.preferences, 's1', { model: 'opus', initialPrompt: 'Once' });
+  const screen = await show({ link, stores });
+  await split(screen, 'split-right', 'Like this session');
+  await screen.command('focus-pane-left');
+  await split(screen, 'split-down', 'Codex');
+  assert.deepEqual(link.callsOf('launch-session'), [[{ mode: 'new', projectPath: FOLDER, projectId: 'p', runtime: 'claude', options: { model: 'opus' } }], [{ mode: 'new', projectPath: FOLDER, projectId: 'p', runtime: 'codex' }]]);
+});
+
+test('a configured split opens the New session form, filled with the launch, and says where the session goes', async () => {
+  const stores = createShellStores(null);
+  rememberLaunch(stores.preferences, 's1', { model: 'opus' });
+  const screen = await show({ stores });
+  await split(screen, 'split-right', 'Claude Code, configure');
+  const { viewId, target } = screen.place();
+  assert.equal(viewId, 'sessions.new');
+  assert.deepEqual(target.focusOn, { runtime: 'claude', beside: 's1', side: 'right', options: JSON.stringify({ model: 'opus', worktree: false }) });
+});
+
+test('with no other open session nothing is added; even sizes share the room', async () => {
+  const alone = await show({ link: fake({ 'get-session-states': [{ sessionId: 's1' }] }) });
+  await alone.command('add-to-split');
+  assert.match(await alone.frame(), /No other open session to add/);
+  await alone.destroy();
+  shown.delete(alone);
+  const screen = await show();
+  await split(screen, 'add-to-split', 'Map');
+  await screen.command('focus-pane-left');
+  await screen.command('resize-pane-right');
+  await screen.command('even-panes');
+  assert.deepEqual([screen.columns('s1'), screen.columns('s2')], [50, 49]);
+});
+
+test('what the menu of a session asks of the split is done once', async () => {
+  const add = await show({ target: { ...TARGET, focusOn: { split: 'add' } } });
+  assert.match(await add.frame(), /Add to split/);
+  assert.equal(add.place().target.focusOn, undefined);
+  await add.type('Map');
+  await add.press('return');
+  await add.run(() => add.hosts.navigation.navigation.open(view.id, { sessionId: 's2', focusOn: { split: 'remove' } }));
+  assert.doesNotMatch(await add.frame(), /✕/);
+  assert.deepEqual(add.link.callsOf('forget-session-launch'), []);
+  for (const split of ['right', 'down', 'unknown']) {
+    await add.run(() => add.hosts.navigation.navigation.open(view.id, { ...TARGET, focusOn: { split } }));
+    await add.press('escape');
+  }
+  assert.equal(add.link.callsOf('launch-session').length, 0);
+});
+
+test('a running session no list holds can be added too, and its pane is named for what it is', async () => {
+  const screen = await show({ link: fake({ 'get-session-states': [{ sessionId: 's1' }, { sessionId: 'ghost' }] }) });
+  await screen.command('add-to-split');
+  await screen.press('escape');
+  assert.doesNotMatch(await screen.frame(), /✕/);
+  await screen.command('add-to-split');
+  await screen.press('return');
+  assert.match(await screen.frame(), /▸ Session/);
+});
+
+test('a pane whose session ended is forgotten once it is taken out, and a right click on a title asks for the menu', async () => {
+  const link = fake();
+  const screen = await show({ link });
+  await split(screen, 'add-to-split', 'Map');
+  const asked: string[] = [];
+  screen.hosts.stores.commands.offerMenu((at) => asked.push(at.sessionId ?? ''));
+  await screen.rightClick('Tide table');
+  assert.deepEqual(asked, ['s1']);
+  link.answer('get-session-states', [{ sessionId: 's1' }, { sessionId: 's2', exited: true }]);
+  link.answer('forget-session-launch', null);
+  await screen.command('close-pane');
+  assert.deepEqual(link.callsOf('forget-session-launch'), [['s2']]);
 });

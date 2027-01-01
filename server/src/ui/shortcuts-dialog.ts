@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "Keys and shortcuts…": every command with its key after the prefix, and another key for the one chosen. A page of
 // Settings that lists them asks one with askShortcut too.
-import { asKey, COMMANDS, keyOf, SHORTCUTS, titleOf, withShortcut } from './commands';
+import { asKey, COMMANDS, keyOf, sameAs, SHORTCUTS, titleOf, withShortcut } from './commands';
 import type { Dialogs } from './contract';
 import { keyLabel } from './key-store';
 import type { Preferences } from './preferences';
@@ -21,6 +21,11 @@ export async function askShortcut(dialogs: Dialogs, preferences: Preferences, { 
   const key = asKey(text);
   if (text && key === null) {
     dialogs.notice(`${text} is no key`, 'error');
+    return;
+  }
+  const same = key === null ? null : sameAs(key);
+  if (same !== null) {
+    dialogs.notice(same, 'error');
     return;
   }
   const changed = withShortcut(changes, { id, key }, prefixKey);

@@ -3,7 +3,7 @@
 // What the shell itself can do, as its commands: the focus, the tabs, the zoom, the way back, the quit, the prefix and
 // the keys.
 import { useContext, useState } from 'react';
-import { titleOf, type CommandId } from './commands';
+import { sameAs, titleOf, type CommandId } from './commands';
 import { UnsavedContext, useShell } from './hooks';
 import { keyLabel } from './key-store';
 import type { Command } from './palette-model';
@@ -50,7 +50,7 @@ function useAsks({ quit }: ShellActionParts): { confirmQuit: () => void; changeP
     if (!typed) return;
     const key = asPrefix(typed);
     if (key === null) {
-      dialogs.notice(`${typed} cannot be the prefix`, 'error');
+      dialogs.notice(sameAs(typed.toLowerCase()) ?? `${typed} cannot be the prefix`, 'error');
       return;
     }
     savePrefix(key);
@@ -89,5 +89,10 @@ export function useShellActions(parts: ShellActionParts): ShellState {
     command('shortcuts', keys),
     command('quit', confirmQuit),
   ];
-  return { area, setArea, zoomed, quit: confirmQuit, commands };
+  // A zoomed view has no side bar beside it: giving the side bar the keyboard ends the zoom.
+  const goTo = (next: Area): void => {
+    if (next === 'sidebar') setZoomed(false);
+    setArea(next);
+  };
+  return { area, setArea: goTo, zoomed, quit: confirmQuit, commands };
 }

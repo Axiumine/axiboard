@@ -63,6 +63,8 @@ test('stop asks first; archive stops a running one first', async () => {
     running.link.calls.map((call) => call.method),
     ['stop-session', 'archive-session'],
   );
+  // It says that it stopped it: a key alone may have archived it.
+  assert.deepEqual(running.dialogs.notices, ['Stopped and archived: Fix']);
   const failed = fakeDeps({ 'stop-session': { error: 'no' }, 'archive-session': null });
   await archive(failed, session, true);
   assert.equal(failed.link.callsOf('archive-session').length, 0);
@@ -126,9 +128,12 @@ const facts: MenuFacts = { running: false, unread: false, projects, later: undef
 
 test('the menu offers what the session can do, running or not', () => {
   const ids = (extra: Partial<MenuFacts>, one: Session = session, missing: never[] = []) => menuOf(fakeDeps({}, [], { missing }), one, { ...facts, ...extra }).map((item) => item.id);
-  assert.deepEqual(ids({}), ['chat', 'resume', 'resume-options', 'fork', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'ask-agent', 'changes', `open:${pull.url}`, 'link-pull-request', `unlink:${pull.url}`, 'new', 'archive']);
-  assert.deepEqual(ids({ running: true, changed: false, pulls: [] }), ['terminal', 'chat', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'ask-agent', 'link-pull-request', 'attach', 'restart', 'new', 'stop', 'archive']);
-  assert.deepEqual(ids({}, { ...session, type: 'terminal', projectId: null }), ['resume', 'rename', 'star', 'new']);
+  assert.deepEqual(ids({}), ['chat', 'resume', 'resume-options', 'fork', 'split', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'ask-agent', 'changes', `open:${pull.url}`, 'link-pull-request', `unlink:${pull.url}`, 'new', 'new-here', 'archive']);
+  assert.deepEqual(ids({ running: true, changed: false, pulls: [] }), ['terminal', 'chat', 'split', 'rename', 'star', 'move', 'unread', 'later', 'continue', 'ask-agent', 'link-pull-request', 'attach', 'restart', 'stop', 'new', 'new-here', 'archive']);
+  assert.deepEqual(ids({}, { ...session, type: 'terminal', projectId: null }), ['resume', 'split', 'rename', 'star', 'new', 'new-here']);
+  // An archived session has no new split, and keeps the one it is in to leave.
+  assert.ok(!ids({}, { ...session, type: 'terminal', archived: 1 }).includes('split'));
+  assert.ok(ids({ inSplit: true }, { ...session, type: 'terminal', archived: 1 }).includes('split'));
   assert.ok(!ids({}, { ...session, runtime: 'opencode' }).includes('fork'));
 });
 
@@ -145,6 +150,10 @@ test('each item of the menu does its thing', async () => {
   assert.equal((await run('terminal', { running: true })).navigation.opened[0]?.viewId, 'terminal.live');
   assert.equal((await run('resume')).link.callsOf('launch-session').length, 1);
   assert.equal((await run('resume-options')).navigation.opened[0]?.target.focusOn?.['resume'], 's1');
+  for (const split of ['right', 'down', 'add', 'remove']) {
+    assert.deepEqual((await run('split', { inSplit: true }, session, [split])).navigation.opened[0], { viewId: 'terminal.live', target: { sessionId: 's1', focusOn: { split } } });
+  }
+  assert.equal((await run('split', {}, session, [null])).navigation.opened.length, 0);
   assert.equal((await run('fork')).link.callsOf('launch-session').length, 1);
   await run('rename', {}, session, ['x']);
   assert.equal((await run('star', {}, { ...session, starred: 1 })).link.callsOf('toggle-star').length, 1);
@@ -158,8 +167,11 @@ test('each item of the menu does its thing', async () => {
   assert.deepEqual((await run(`open:${pull.url}`)).dialogs.notices, [pull.url]);
   await run('link-pull-request', {}, session, ['u']);
   assert.equal((await run(`unlink:${pull.url}`)).link.callsOf('unlink-pull-request').length, 1);
-  assert.deepEqual((await run('new')).navigation.opened[0]?.target, { projectId: 'p1', folder: '/code/app' });
-  assert.deepEqual((await run('new', {}, { ...session, projectId: null })).navigation.opened[0]?.target, { folder: '/code/app' });
+  assert.deepEqual((await run('new-here')).navigation.opened[0]?.target, { projectId: 'p1', folder: '/code/app' });
+  assert.deepEqual((await run('new-here', {}, { ...session, projectId: null })).navigation.opened[0]?.target, { folder: '/code/app' });
+  // Like this one: in its folder, project and track.
+  assert.deepEqual((await run('new', {}, { ...session, trackId: 't1' })).link.callsOf('launch-session'), [[{ mode: 'new', projectPath: '/code/app', projectId: 'p1', trackId: 't1', runtime: 'claude' }]]);
+  assert.equal((await run('restart', { running: true }, session, [false])).link.callsOf('stop-session').length, 0);
   await run('stop', { running: true }, session, [true]);
   assert.equal((await run('archive')).link.callsOf('archive-session').length, 1);
 });

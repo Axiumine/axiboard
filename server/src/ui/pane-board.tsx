@@ -8,7 +8,7 @@
 // it. A pane that is not on screen (another one is maximized) is taken down, not hidden.
 import type { BoxRenderable } from '@opentui/core';
 import { setTileRatio, tileIsSplit } from '@axiboard/shared/tile-layout';
-import type { TileNode } from '@axiboard/shared/tile-layout-types';
+import type { TileNode, TileRect } from '@axiboard/shared/tile-layout-types';
 import { useRef, useState, type ReactNode } from 'react';
 import { draggedRatio, paneRects, type Divider } from './pane-geometry';
 import { useTheme } from './theme';
@@ -21,6 +21,8 @@ export interface PaneBoardProps {
   readonly pane: (session: string) => ReactNode;
   /** A line was dragged: the tree with its new share. */
   readonly onResize: (tree: TileNode | null) => void;
+  /** What the cards leaf of a tree shows (the Session Overview's dock). */
+  readonly cards?: ReactNode;
 }
 
 interface Size {
@@ -32,10 +34,18 @@ const FILL = { left: 0, top: 0, width: '100%', height: '100%' } as const;
 
 type Place = { readonly left: number; readonly top: number; readonly width: number; readonly height: number } | typeof FILL;
 
-function placesOf({ tree, front, maximized }: PaneBoardProps, size: Size): { panes: { session: string; place: Place }[]; dividers: readonly Divider[] } {
-  if (maximized || !tileIsSplit(tree)) return { panes: [{ session: front, place: FILL }], dividers: [] };
-  const { panes, dividers } = paneRects(tree, { x: 0, y: 0, ...size });
-  return { panes: panes.map(({ session, rect }) => ({ session, place: { left: rect.x, top: rect.y, width: rect.width, height: rect.height } })), dividers };
+const placeOf = ({ x, y, width, height }: TileRect): Place => ({ left: x, top: y, width, height });
+
+interface Places {
+  readonly panes: { session: string; place: Place }[];
+  readonly dividers: readonly Divider[];
+  readonly cards: Place | null;
+}
+
+function placesOf({ tree, front, maximized }: PaneBoardProps, size: Size): Places {
+  if (maximized || !tileIsSplit(tree)) return { panes: [{ session: front, place: FILL }], dividers: [], cards: null };
+  const { panes, dividers, cards } = paneRects(tree, { x: 0, y: 0, ...size });
+  return { panes: panes.map(({ session, rect }) => ({ session, place: placeOf(rect) })), dividers, cards: cards ? placeOf(cards) : null };
 }
 
 function Line({ divider, onDrag }: Readonly<{ divider: Divider; onDrag: (x: number, y: number) => void }>): ReactNode {
@@ -59,7 +69,7 @@ export function PaneBoard(props: PaneBoardProps): ReactNode {
   const drag = (divider: Divider, x: number, y: number): void => {
     if (board.current) onResize(setTileRatio(tree, divider.path, draggedRatio(divider, x - board.current.screenX, y - board.current.screenY)));
   };
-  const { panes, dividers } = placesOf(props, { width, height });
+  const { panes, dividers, cards } = placesOf(props, { width, height });
   return (
     <box ref={board} onSizeChange={measure} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {panes.map(({ session, place }) => (
@@ -67,6 +77,11 @@ export function PaneBoard(props: PaneBoardProps): ReactNode {
           {pane(session)}
         </box>
       ))}
+      {cards ? (
+        <box position="absolute" {...cards} flexDirection="column" overflow="hidden">
+          {props.cards}
+        </box>
+      ) : null}
       {dividers.map((divider) => (
         <Line key={`line ${divider.path.join('')}`} divider={divider} onDrag={(x, y) => drag(divider, x, y)} />
       ))}

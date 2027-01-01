@@ -4,10 +4,10 @@
 // encryption, and what it takes and gives is copied as the wire would copy it, so the interface can never change the
 // engine's own objects.
 import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
-import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import { DESKTOP } from '@axiboard/shared/send-model';
+import { BrowserWindow } from '../electron/window';
 import { COMPUTER, type ComputerMethod, type ComputerParams, type ComputerResult } from '../link/computer-methods';
-import type { Link, LinkEvent } from '../link/link';
+import type { ComputerEvent, Link, LinkEvent } from '../link/link';
 import type { Desktop, LocalClientParts } from './desktop.cjs';
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */
@@ -15,6 +15,15 @@ const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-in
 
 /** How long terminal output is gathered for the interface: no network is between them, so a key is seen at once. */
 const BATCH_MS = 5;
+
+/**
+ * The events only the computer hears that the interface shows: what the app says it is doing; a file an agent's IDE tool
+ * or open_in_axiboard opened, shown beside the session's terminal; a session or a project's tab open_in_axiboard asks for.
+ */
+const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app']);
+
+/** Those main.ts sends to the page of its window alone: read_axiboard asks what the user has in front. */
+const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-asked']);
 
 /** As for a phone: 'projects-changed' comes several times a minute for each running session. */
 const PROJECTS_CHANGED_MS = 1000;
@@ -39,8 +48,8 @@ function overTheWire<T>(value: unknown): T {
   return wire.value;
 }
 
-/** Whatever main.ts forwards is one of the events of the contract. */
-const isDesktopEvent = (name: string): name is DesktopEvent => name !== '';
+/** Whatever main.ts forwards is one of the events of the contract, or one of the computer's. */
+const isEvent = (name: string): name is LinkEvent['event'] => name !== '';
 
 type Emit = (event: string, args: unknown[]) => void;
 
@@ -73,7 +82,7 @@ function projectsChanged(emit: Emit): { push: (reason: unknown) => void; stop: (
 function listeners(log: LinkParts['log']) {
   const all = new Set<(event: LinkEvent) => void>();
   const emit: Emit = (event, args) => {
-    if (!isDesktopEvent(event)) return;
+    if (!isEvent(event)) return;
     for (const listener of all) {
       try {
         listener({ event, args });
@@ -144,18 +153,36 @@ function calls(parts: LinkParts, client: unknown): Pick<Link, 'request' | 'compu
   };
 }
 
+/** Hears what main.ts sends to its window's page, which here is the stand-in's (electron/window.ts). */
+function hearPages(emit: Emit): () => void {
+  const pages = BrowserWindow.getAllWindows().map((window) => window.webContents);
+  const heard = (channel: string, args: unknown[]): void => {
+    if (PAGE_EVENTS.has(channel)) emit(channel, overTheWire<unknown[]>(args));
+  };
+  for (const page of pages) page.on('sent', heard);
+  return () => {
+    for (const page of pages) page.off('sent', heard);
+  };
+}
+
 export function createLink(parts: LinkParts): LocalLink {
   const { api, addSink, forPhones, onClientClosed, desktopName, log } = parts;
   const { emit, add } = listeners(log);
   const client = computerClient(desktopName, emit);
   const projects = projectsChanged(emit);
   const removeSink = addSink((channel, args) => {
+    if (COMPUTER_EVENTS.has(channel)) {
+      emit(channel, overTheWire<unknown[]>(args));
+      return;
+    }
     if (!api.forwardsEvent(channel)) return;
     if (channel === 'projects-changed') projects.push(args[0]);
     else emit(channel, overTheWire<unknown[]>(forPhones(channel, args)));
   });
+  const stopPages = hearPages(emit);
   const close = (): void => {
     removeSink();
+    stopPages();
     projects.stop();
     onClientClosed(client);
   };

@@ -3,7 +3,6 @@
 // A Link with no engine: the answers are given, the calls are kept, events are sent by the test. The parameters of each
 // call of a phone method are checked with the engine's own rules (engine-rules.ts): one it would refuse fails the test.
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
-import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { ComputerMethod } from '../../src/link/computer-methods';
 import type { Link, LinkEvent } from '../../src/link/link';
 import { refusedByEngine } from './engine-rules';
@@ -26,7 +25,7 @@ export interface FakeLink extends Link {
   readonly calls: Call[];
   /** The parameters of every call of a method, oldest first. */
   readonly callsOf: (method: RemoteMethod | ComputerMethod) => (readonly unknown[])[];
-  readonly emit: (event: DesktopEvent, ...args: unknown[]) => void;
+  readonly emit: (event: LinkEvent['event'], ...args: unknown[]) => void;
   /** Changes or adds an answer, for what comes after. */
   readonly answer: (method: RemoteMethod | ComputerMethod, value: unknown) => void;
   /** How many listen to events now. */

@@ -4,6 +4,7 @@ import type { ViewDefinition } from '../../ui/contract';
 import { EditorView } from './editor-view';
 import { EnvView } from './env-view';
 import { ListedView } from './listed-view';
+import { SessionFiles } from './session-files';
 import { TimelineView } from './timeline-view';
 import { FilesView } from './tree-view';
 
@@ -14,4 +15,6 @@ export const VIEWS: readonly ViewDefinition[] = [
   { hidden: true, id: 'files.timeline', title: 'Timeline', scope: 'project', component: TimelineView, needs: 'get-file-timeline' },
   { id: 'files.listed', title: 'Opened files', scope: 'app', component: ListedView, needs: 'get-opened-files' },
   { hidden: true, id: 'files.listed-editor', title: 'File', scope: 'app', component: EditorView, needs: 'read-listed-file' },
+  { id: 'files.session', title: 'Browse files', scope: 'session', component: SessionFiles, needs: 'list-project-directory' },
+  { hidden: true, id: 'files.session-file', title: 'File', scope: 'session', component: EditorView, needs: 'read-project-file' },
 ];

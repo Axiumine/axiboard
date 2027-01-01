@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TileNode, TileSplit } from '@axiboard/shared/tile-layout-types';
 import { paneCommands, type PaneControls } from '../../src/ui/pane-commands';
-import { draggedRatio, nudged, paneRects, siblingsOf } from '../../src/ui/pane-geometry';
+import { draggedRatio, evened, nudged, paneRects, siblingsOf } from '../../src/ui/pane-geometry';
 import { layoutsIn } from '../../src/ui/pane-layouts';
 import { createPreferences } from '../../src/ui/preferences';
 
@@ -80,13 +80,24 @@ test('with one pane there is only the splitting', () => {
     maximize: () => done.push('maximize'),
     focus: (side) => done.push(`focus ${side}`),
     resize: (side) => done.push(`resize ${side}`),
+    add: () => done.push('add'),
+    even: () => done.push('even'),
   };
   assert.deepEqual(
     paneCommands(controls, 1).map((command) => command.id),
-    ['split-right', 'split-down'],
+    ['split-right', 'split-down', 'add-to-split'],
   );
   const all = paneCommands(controls, 2);
-  assert.equal(all.length, 12);
+  assert.equal(all.length, 14);
   for (const command of all) command.run();
-  assert.deepEqual(done, ['split right', 'split down', 'close', 'maximize', 'focus left', 'focus right', 'focus up', 'focus down', 'resize left', 'resize right', 'resize up', 'resize down']);
+  assert.deepEqual(done, ['split right', 'split down', 'add', 'close', 'maximize', 'even', 'focus left', 'focus right', 'focus up', 'focus down', 'resize left', 'resize right', 'resize up', 'resize down']);
+});
+
+test('even sizes give each half the share of the panes it holds, and the cards leaf has its place', () => {
+  const even = evened(row(leaf('a'), row(leaf('b'), leaf('c'))));
+  assert.ok('split' in even && 'split' in even.b);
+  assert.deepEqual([even.ratio, even.b.ratio], [1 / 3, 0.5]);
+  assert.deepEqual(evened(leaf('a')), leaf('a'));
+  assert.deepEqual(paneRects(row(leaf('a'), { cards: true }), AREA).cards, paneRects(row(leaf('a'), leaf('b')), AREA).panes[1]?.rect);
+  assert.equal(paneRects(row(leaf('a'), leaf('b')), AREA).cards, null);
 });

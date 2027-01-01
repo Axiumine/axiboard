@@ -43,10 +43,13 @@ export interface ViewDefinition {
   /** A view only another view opens, as an editor: it has no tab and no palette row of its own until it is open. */
   readonly hidden?: boolean;
   /**
-   * Draws nothing: offers what can be done with what is in front (useCommands, useContextMenu of command-registry.ts),
-   * whatever view is on screen. The shell mounts it all along: one view of an area has it.
+   * Offers what can be done with what is in front (useCommands, useContextMenu of command-registry.ts), whatever view is
+   * on screen, and the shell mounts it all along. It takes no room of the page: it draws nothing, or only what floats
+   * over it (position absolute), and it takes no key by itself.
    */
   readonly front?: ComponentType<FrontProps>;
+  /** One line over the view, as a session's header. It stays one line, so that a terminal under it keeps its size. */
+  readonly header?: ComponentType<FrontProps>;
 }
 
 /** A key a view takes while it has the keyboard. The status line shows it. */

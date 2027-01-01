@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The side bar, the main area, the status line and the palette, and which of them has the keyboard.
+// The side bar, the main area, the status bar, the keys' line and the palette, and which of them has the keyboard.
 import { useTerminalDimensions } from '@opentui/react';
 import { createElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAgentCommands } from './agent-commands';
@@ -17,7 +17,11 @@ import { Palette } from './palette';
 import { commandsOf, offeredRows, type Command } from './palette-model';
 import { usePreference } from './preferences';
 import { PREFIX, runAfterPrefix, usePrefix } from './prefix';
+import { useSessionSteps } from './session-steps';
 import { Sidebar } from './sidebar';
+import { NARROW_COLUMNS, useSidebarSize, type SidebarSize } from './sidebar-size';
+import { useSidebarView, type SideView } from './sidebar-view';
+import { StatusBar } from './status-bar';
 import { StatusLine } from './status-line';
 import { useTheme, type Theme } from './theme';
 import { usePlaces, useSessionRename, type Places } from './use-places';
@@ -27,10 +31,6 @@ import { useStore } from './store';
 import { useUpdate } from './update';
 import { unsavedOf } from './unsaved';
 import { usedNow } from '@axiboard/shared/palette-match';
-
-/** Under this many columns the side bar folds: it takes the whole width while it has the keyboard. */
-export const NARROW_COLUMNS = 100;
-export const SIDEBAR_COLUMNS = 32;
 
 export interface WorkspaceProps extends AppProps {
   readonly hosts: AppHosts;
@@ -67,6 +67,8 @@ interface Body {
   readonly data: LiveSessions;
   readonly places: Places;
   readonly shell: ShellState;
+  readonly side: SideView;
+  readonly size: SidebarSize;
 }
 
 /** A view off the screen of a narrow terminal is taken down, unless it holds what is not saved: then only hidden. */
@@ -75,15 +77,43 @@ function useMounted(onScreen: boolean): boolean {
   return onScreen || unsavedOf(unsaved).length > 0;
 }
 
-function Panes({ data, places, shell }: Body): ReactNode {
+/** The side bar and, beside the view, the line that the mouse drags to resize it. */
+function SideColumn({ data, places, shell, side, size, narrow }: Body & { readonly narrow: boolean }): ReactNode {
   const theme = useTheme();
   const openMenu = useOpenMenu();
+  const columns = useTerminalDimensions().width;
+  const width = narrow ? columns : size.width - 1;
+  const lineColor = shell.area === 'sidebar' ? theme.accent : theme.border;
+  return (
+    <>
+      <box width={width} flexShrink={0} flexDirection="column" onMouseDown={() => shell.setArea('sidebar')}>
+        <Sidebar
+          data={data}
+          focused={shell.area === 'sidebar'}
+          current={places.target}
+          width="100%"
+          columns={width}
+          view={side.view}
+          onFold={side.fold}
+          onOpen={(row) => {
+            places.open(row.viewId, row.target);
+            shell.setArea('main');
+          }}
+          onMenu={(row) => openMenu(row.target)}
+        />
+      </box>
+      {narrow ? null : <box width={1} flexShrink={0} border={['left']} borderColor={lineColor} onMouseDrag={(event) => size.resize(event.x + 1)} />}
+    </>
+  );
+}
+
+function Panes(body: Body): ReactNode {
+  const { data, places, shell, size } = body;
   const narrow = useTerminalDimensions().width < NARROW_COLUMNS;
-  const sidebar = !shell.zoomed && (!narrow || shell.area === 'sidebar');
+  // Hidden, as on a narrow screen, the side bar shows while it has the keyboard: no row of it is out of reach.
+  const sidebar = !shell.zoomed && (shell.area === 'sidebar' || (!narrow && !size.hidden));
   const main = !narrow || shell.area === 'main' || shell.zoomed;
   const mounted = useMounted(main);
-  const lineColor = shell.area === 'sidebar' ? theme.accent : theme.border;
-  const divider = narrow ? {} : { border: ['right' as const], borderColor: lineColor };
   useKeys(shell.area === 'sidebar', [
     { key: 'tab', label: 'view', run: () => shell.setArea('main') },
     { key: 'q', label: 'quit', run: shell.quit },
@@ -91,22 +121,8 @@ function Panes({ data, places, shell }: Body): ReactNode {
   ]);
   return (
     <box flexDirection="row" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-      {sidebar ? (
-        <box width={narrow ? '100%' : SIDEBAR_COLUMNS} flexShrink={0} flexDirection="column" {...divider} onMouseDown={() => shell.setArea('sidebar')}>
-          <Sidebar
-            data={data}
-            focused={shell.area === 'sidebar'}
-            current={places.target}
-            width="100%"
-            onOpen={(row) => {
-              places.open(row.viewId, row.target);
-              shell.setArea('main');
-            }}
-            onMenu={(row) => openMenu(row.target)}
-          />
-        </box>
-      ) : null}
-      {mounted ? <MainArea hidden={!main} tabs={places.tabs} place={places.place} target={places.target} view={places.view} focused={shell.area === 'main'} zoomed={shell.zoomed} onTab={places.go} onFocus={() => shell.setArea('main')} /> : null}
+      {sidebar ? <SideColumn {...body} narrow={narrow} /> : null}
+      {mounted ? <MainArea hidden={!main} tabs={places.tabs} place={places.place} target={places.target} view={places.view} data={data} focused={shell.area === 'main'} zoomed={shell.zoomed} onTab={places.go} onFocus={() => shell.setArea('main')} /> : null}
     </box>
   );
 }
@@ -124,16 +140,36 @@ function useCommandList(own: readonly Command[]) {
   return { commands, shortcuts, ids: new Set(commands.map(({ id }) => id)) };
 }
 
+/** What the palette ran last comes first in it. */
+function usePaletteChoice(setPalette: (open: boolean) => void): { recent: readonly string[]; done: (command: Command | null) => void } {
+  const [recent, setRecent] = useState<readonly string[]>([]);
+  const done = (command: Command | null): void => {
+    setPalette(false);
+    if (!command) return;
+    setRecent((was) => usedNow(was, command.id));
+    command.run();
+  };
+  return { recent, done };
+}
+
 export function Workspace(props: WorkspaceProps): ReactNode {
   const { hosts, views, palette, setPalette, asked } = props;
   const theme = useTheme();
   const data = useLiveSessions();
   const places = usePlaces(hosts.navigation, views, (target) => completeTarget(target, data));
   const agentCommands = useAgentCommands(data.projects);
-  const [recent, setRecent] = useState<readonly string[]>([]);
+  const side = useSidebarView(data);
   const update = useUpdate(useStore(hosts.update));
-  const shell = useShellActions({ places, quit: props.quit, openPalette: () => setPalette(true), reload: data.reload, update });
+  const reload = (): void => {
+    side.resort();
+    data.reload();
+  };
+  const shell = useShellActions({ places, quit: props.quit, openPalette: () => setPalette(true), reload, update });
   const list = useCommandList(shell.commands);
+  // After the shell's own: the palette lists them in this order.
+  const size = useSidebarSize(shell);
+  useSessionSteps(data, side.view, places);
+  const { recent, done } = usePaletteChoice(setPalette);
   const [prefixKey] = usePreference(PREFIX);
   const waiting = usePrefix(prefixKey, !asked && !palette, (key) => runAfterPrefix(key, prefixKey, { ...list, tabAt: places.tabAt }));
   useEscapeBack(shell.area === 'main' && !asked && !palette, () => {
@@ -145,16 +181,11 @@ export function Workspace(props: WorkspaceProps): ReactNode {
   useSessionRename(hosts);
   useFollowPlace(places, shell);
   useStartOnView(data, shell);
-  const done = (command: Command | null): void => {
-    setPalette(false);
-    if (!command) return;
-    setRecent((was) => usedNow(was, command.id));
-    command.run();
-  };
   return (
     <box width="100%" height="100%" flexDirection="column" backgroundColor={theme.background}>
-      <Panes data={data} places={places} shell={shell} />
+      <Panes data={data} places={places} shell={shell} side={side} size={size} />
       <Fronts views={views} target={places.target} data={data} />
+      <StatusBar data={data} front={places.target.sessionId} hidden={shell.zoomed} onOpen={(viewId) => places.open(viewId, {})} />
       <StatusLine keys={hosts.keys} prefixKey={prefixKey} after={waiting ? prefixHints(list.ids, list.shortcuts) : null} area={shell.area === 'sidebar' ? 'side bar' : (places.view?.title ?? 'view')} update={update} />
       {palette ? <Palette commands={commandsOf({ views, target: places.target, data, open: places.open, actions: [...offeredRows(list.commands, list.shortcuts, prefixKey), ...agentCommands] })} recent={recent} onDone={done} /> : null}
     </box>

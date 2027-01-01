@@ -4,19 +4,20 @@
 // about is the pane in front: another pane taken to the front is followed (Navigation.follow), so the tabs, the palette
 // and the actions of the session in front are of it.
 import { sessionTitle, type Folder } from '@axiboard/shared/session-rows';
-import { removeTile, splitTile, tileIds, tileNeighbor } from '@axiboard/shared/tile-layout';
+import { removeTile, tileIds, tileNeighbor } from '@axiboard/shared/tile-layout';
 import type { TileNode, TileSide, TileStore } from '@axiboard/shared/tile-layout-types';
-import { randomUUID } from 'node:crypto';
-import { useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { attempt } from '../../ui/attempt';
 import type { ViewTarget } from '../../ui/contract';
-import { useLoaded, useShell, type Shell } from '../../ui/hooks';
+import { useEngineEvent, useLoaded, useShell, type Shell } from '../../ui/hooks';
 import type { PaneControls, SplitDirection } from '../../ui/pane-commands';
-import { nudged, siblingsOf } from '../../ui/pane-geometry';
-import { useLayouts } from '../../ui/pane-layouts';
+import { evened, nudged, siblingsOf } from '../../ui/pane-geometry';
+import { layoutFor, layoutsIn, splitBeside, useLayouts } from '../../ui/pane-layouts';
+import { PreferencesContext, type Preferences } from '../../ui/preferences';
 import { sessionsOf } from '../../ui/sidebar-model';
 import { sessionOf } from '../../ui/target';
-import { askBeside } from './pane-split';
+import { forgetEnded } from './launch-memory';
+import { askAdd, askSplit, type Beside } from './pane-split';
 
 export interface Panes {
   readonly tree: TileNode;
@@ -39,6 +40,7 @@ interface Acting {
   readonly target: ViewTarget;
   readonly shell: Shell;
   readonly layouts: TileStore;
+  readonly preferences: Preferences;
   /** The session of the target: its layout is the one on screen. */
   readonly front: string;
   readonly setMaximized: (next: (was: boolean) => boolean) => void;
@@ -47,27 +49,30 @@ interface Acting {
 /** Any area: only its proportions say which pane touches which. */
 const UNIT = { x: 0, y: 0, width: 1, height: 1 };
 
-/** The layout that holds the session, else one pane of it, with the id to save it under. */
-function layoutFor(layouts: TileStore, session: string): { id: string; tree: TileNode } {
-  return layouts.layoutOf(session) ?? { id: `panes-${randomUUID()}`, tree: { session } };
-}
-
 /** The shell knows the project and the folder of the session (ui/complete-target.ts). */
 function toFront({ front, shell }: Acting, session: string): void {
   if (session !== front) shell.navigation.follow({ sessionId: session });
 }
 
-async function split(now: () => Acting, direction: SplitDirection): Promise<void> {
+/** Puts a session beside the one in front, and goes to it. */
+function place(now: () => Acting, added: Beside, direction: string): void {
+  const { layouts, front, shell, setMaximized } = now();
+  splitBeside(layouts, { beside: front, added: added.sessionId, direction });
+  shell.navigation.follow(added);
+  setMaximized(() => false);
+}
+
+async function split(now: () => Acting, side: SplitDirection): Promise<void> {
+  const { front, target, shell, preferences } = now();
+  const added = await askSplit(shell, preferences, { title: `Split ${side}: with which session?`, beside: front, target, side });
+  // Placed on what is there by then: while the user chose, the layout may have changed, and a new session may have got its own id.
+  if (added) place(now, added, side);
+}
+
+async function add(now: () => Acting): Promise<void> {
   const { layouts, front, target, shell } = now();
-  const shown = tileIds(layoutFor(layouts, front).tree);
-  const added = await askBeside(shell.link, shell.dialogs, { title: `Split ${direction}: with which session?`, shown, beside: front, target });
-  if (added === null) return;
-  // Read again: while the user chose, the layout may have changed, and a new session may have got its own id.
-  const after = now();
-  const { id, tree } = layoutFor(after.layouts, after.front);
-  after.layouts.set(id, splitTile(tree, after.front, added.sessionId, { direction }));
-  after.shell.navigation.follow(added);
-  after.setMaximized(() => false);
+  const added = await askAdd(shell, { shown: tileIds(layoutFor(layouts, front).tree), target });
+  if (added) place(now, added, 'auto');
 }
 
 function close(acting: Acting, session: string): void {
@@ -79,6 +84,7 @@ function close(acting: Acting, session: string): void {
     if (session === front) toFront(acting, next);
     layouts.set(id, removeTile(tree, session));
     setMaximized(() => false);
+    void forgetEnded(acting.shell.link, session);
   }
 }
 
@@ -103,13 +109,36 @@ function resumed({ layouts, front, target, shell }: Acting, from: string, to: st
   if (from === front) shell.navigation.follow({ ...target, sessionId: to });
 }
 
+function even({ layouts, front }: Acting): void {
+  const { id, tree } = layoutFor(layouts, front);
+  layouts.set(id, evened(tree));
+}
+
 const controlsOf = (now: () => Acting): PaneControls => ({
   split: (direction) => void attempt(now().shell.dialogs, () => split(now, direction)),
+  add: () => void attempt(now().shell.dialogs, () => add(now)),
+  even: () => even(now()),
   close: () => close(now(), now().front),
   maximize: () => maximize(now(), now().front),
   focus: (side) => focus(now(), side),
   resize: (side) => resize(now(), side),
 });
+
+/** As the desktop app: a plain terminal that ends leaves its pane of a split, and the pane beside it takes its place. */
+export function useGonePanes({ sessionId: front }: ViewTarget, data: { readonly folders: readonly Folder[] }): void {
+  const { navigation } = useShell();
+  const preferences = useContext(PreferencesContext);
+  useEngineEvent(({ event, args: [ended] }) => {
+    if (event !== 'process-exited' || typeof ended !== 'string') return;
+    if (sessionsOf(data).find((one) => one.sessionId === ended)?.type !== 'terminal') return;
+    const layouts = layoutsIn(preferences);
+    const layout = layouts.layoutOf(ended);
+    if (!layout) return;
+    const [next] = siblingsOf(layout.tree, ended);
+    layouts.set(layout.id, removeTile(layout.tree, ended));
+    if (front === ended && next) navigation.follow({ sessionId: next });
+  });
+}
 
 /** The sessions, for the names over the panes: one alone has no name to show. */
 function useFolders(many: boolean): readonly Folder[] {
@@ -121,11 +150,12 @@ export function usePanes(target: ViewTarget): Panes {
   const front = sessionOf(target);
   const shell = useShell();
   const layouts = useLayouts();
+  const preferences = useContext(PreferencesContext);
   const { tree } = layoutFor(layouts, front);
   const ids = tileIds(tree);
   const [maximized, setMaximized] = useState(false);
   const folders = useFolders(ids.length > 1);
-  const acting: Acting = { target, shell, layouts, front, setMaximized };
+  const acting: Acting = { target, shell, layouts, preferences, front, setMaximized };
   const latest = useRef(acting);
   latest.current = acting;
   return {

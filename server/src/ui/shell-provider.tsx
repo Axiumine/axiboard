@@ -12,6 +12,7 @@ import { PreferencesContext } from './preferences';
 import type { ShellStores } from './shell-stores';
 import { ThemeContext, type Theme } from './theme';
 import type { Unsaved } from './unsaved';
+import { WaitingContext } from './waiting';
 
 export interface ShellProviderProps {
   readonly link: Link;
@@ -28,7 +29,7 @@ export interface ShellProviderProps {
 }
 
 export function ShellProvider({ link, dialogs, navigation, keys, keysFree, theme, unsaved, stores, children }: ShellProviderProps): ReactNode {
-  const { preferences, drafts, commands } = stores;
+  const { preferences, drafts, commands, waiting } = stores;
   const [typing] = useState<Typing>(() => ({ count: 0 }));
   const shell = useMemo<Shell>(() => ({ link, dialogs, navigation, keysFree, showKeys: keys.showKeys }), [link, dialogs, navigation, keys, keysFree]);
   return (
@@ -38,7 +39,9 @@ export function ShellProvider({ link, dialogs, navigation, keys, keysFree, theme
           <PreferencesContext.Provider value={preferences}>
             <DraftsContext.Provider value={drafts}>
               <CommandsContext.Provider value={commands}>
-                <ShellContext.Provider value={shell}>{children}</ShellContext.Provider>
+                <WaitingContext.Provider value={waiting}>
+                  <ShellContext.Provider value={shell}>{children}</ShellContext.Provider>
+                </WaitingContext.Provider>
               </CommandsContext.Provider>
             </DraftsContext.Provider>
           </PreferencesContext.Provider>

@@ -64,8 +64,13 @@ test('a right click on a session of the side bar opens its menu, where the inter
   assert.match(await shell.frame(), /Fix the map zoom[\s\S]*Stop/);
   assert.equal(shell.hosts.navigation.places.get().top.target.sessionId, undefined);
   await shell.press('escape');
+  // A project of the side bar has its menu too.
   await shell.rightClick('field-notes');
+  assert.equal(shell.hosts.dialogs.asked.get()[0]?.title, 'field-notes');
+  await shell.press('escape');
   await shell.run(() => shell.hosts.commands.openMenu({ sessionId: 'nobody' }));
+  await shell.run(() => shell.hosts.commands.openMenu({ projectId: 'nowhere' }));
+  await shell.run(() => shell.hosts.commands.openMenu({}));
   assert.equal(shell.hosts.dialogs.asked.get().length, 0);
   link.answer('get-sessions-later', () => {
     throw new Error('no marks');

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a thing that waits is, in words and in the button that answers it where it cannot be answered in place.
 import type { Need } from '@axiboard/shared/overview/needs';
+import { permissionOf as askedHere, type AskedHere } from '@axiboard/shared/overview/need-words';
 
 export type NeedKind = 'confirmation' | 'permission' | 'question' | 'plan' | 'diff' | 'attention' | 'other';
 
@@ -14,12 +15,7 @@ export function kindOf({ row }: Pick<Need, 'row'>): NeedKind {
 }
 
 /** The permission that can be answered here: the call, to answer it with. */
-export function permissionOf({ row }: Pick<Need, 'row'>): { sessionId: string; callId: string; tool: string; text: string } | null {
-  const action = row.buttons?.map((button) => button.action).find((one) => one.op === 'answer-permission');
-  if (action?.op !== 'answer-permission') return null;
-  const [, tool = '', text = ''] = /^([^:]*): ([\s\S]*)$/.exec(row.detail ?? '') ?? [];
-  return { sessionId: action.sessionId, callId: action.callId, tool, text };
-}
+export const permissionOf = ({ row }: Pick<Need, 'row'>): AskedHere | null => askedHere(row);
 
 /** "Claude wants to run": who asks, and for what. */
 export function asksText(need: Need, cli: string, offline: boolean): string {

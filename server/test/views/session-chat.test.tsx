@@ -116,7 +116,7 @@ test('one answer is picked, written, or ticked from many', async () => {
 });
 
 test('answers and plans are typed in the terminal', async () => {
-  const link = createFakeLink({ 'terminal-input': null, 'read-session-tail': waiting('q1', 'AskUserQuestion', asked) });
+  const link = createFakeLink({ 'terminal-input': null, 'get-session-states': [], 'read-session-tail': waiting('q1', 'AskUserQuestion', asked) });
   const prompt = { id: 'q1', questions: [question] };
   await answerQuestions(link, fakeDialogs('0'), 's1', prompt);
   await answerQuestions(link, fakeDialogs(), 's1', prompt);
@@ -129,7 +129,7 @@ test('answers and plans are typed in the terminal', async () => {
   await writeMessage(link, fakeDialogs('hi'), s1, () => sent.push('hi'));
   await writeMessage(link, fakeDialogs(), s1, () => sent.push('nothing'));
   assert.ok(link.callsOf('terminal-input').length >= 5);
-  const refused = createFakeLink({ 'terminal-input': () => Promise.reject(new Error('not allowed')) });
+  const refused = createFakeLink({ 'get-session-states': [], 'terminal-input': () => Promise.reject(new Error('not allowed')) });
   const dialogs = fakeDialogs('hi');
   await writeMessage(refused, dialogs, s1, () => sent.push('refused'));
   assert.deepEqual(dialogs.notices, ['not allowed']);

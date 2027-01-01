@@ -6,8 +6,10 @@
 // whenever they change; phones receive them as an event and can ask for them
 // when they connect. A phone can mark a session read or unread, and says which
 // session it has on screen: a session open on a phone counts as seen, like
-// the one open in the window.
-import { isList } from '../common/unknown-values';
+// the one open in the window. The terminal interface of Axiboard Server says it
+// as a phone does, and is the one who looks there: it has no window.
+import { DESKTOP } from '../../shared/src/send-model';
+import { fieldsOf, isList } from '../common/unknown-values';
 import { byCodeUnit } from './knowledge-text';
 
 const MAX_IDS = 500;
@@ -21,6 +23,9 @@ export interface SessionNoticesState {
   attention: string[];
 }
 
+/** The terminal interface in this process: a client whose device is the computer itself. */
+const isTerminal = (client: unknown): boolean => fieldsOf(fieldsOf(client)['device'])['id'] === DESKTOP;
+
 /** Which session each client (a paired phone, a session window) has on its screen. */
 function createViewing(emit: (channel: string, ...args: unknown[]) => void) {
   // A client is what it is known by here: a phone's connection, or a session window's name.
@@ -30,11 +35,9 @@ function createViewing(emit: (channel: string, ...args: unknown[]) => void) {
     return [...new Set(viewing.values())].sort(byCodeUnit);
   }
 
-  /** Whether a paired phone has the session on its screen (a session window is a client too). */
-  function viewedByPhone(sessionId: string): boolean {
-    for (const [client, id] of viewing) {
-      if (id === sessionId && !String(client).startsWith('session-window:')) return true;
-    }
+  /** Whether a client that `who` picks has the session on its screen. */
+  function viewedBy(sessionId: string, who: (client: unknown) => boolean): boolean {
+    for (const [client, id] of viewing) if (id === sessionId && who(client)) return true;
     return false;
   }
 
@@ -66,13 +69,21 @@ function createViewing(emit: (channel: string, ...args: unknown[]) => void) {
     });
   }
 
-  return { viewingIds, viewedByPhone, setViewing, clientClosed, follow };
+  return { viewingIds, viewedBy, setViewing, clientClosed, follow };
 }
 
 export function createSessionNotices({ emit }: { emit: (channel: string, ...args: unknown[]) => void }) {
   let notices: SessionNoticesState = { ready: [], attention: [] };
   let published = JSON.stringify(notices);
-  const { viewingIds, viewedByPhone, setViewing, clientClosed, follow } = createViewing(emit);
+  const { viewingIds, viewedBy, setViewing, clientClosed, follow } = createViewing(emit);
+
+  /** Whether a paired phone has the session on its screen (a session window is a client too). */
+  const viewedByPhone = (sessionId: string): boolean => viewedBy(sessionId, (client) => !String(client).startsWith('session-window:'));
+  /** `looking`, which asks the windows, or the terminal interface: who has the session in front on this computer. */
+  const lookedAt =
+    (looking: (sessionId: string) => boolean) =>
+    (sessionId: string): boolean =>
+      looking(sessionId) || viewedBy(sessionId, isTerminal);
 
   /** The window's marks changed. Returns whether phones were told. */
   function publish(next?: { ready?: unknown; attention?: unknown } | null): boolean {
@@ -98,5 +109,5 @@ export function createSessionNotices({ emit }: { emit: (channel: string, ...args
     follow(oldId, newId);
   }
 
-  return { publish, snapshot: () => notices, setRead, setViewing, clientClosed, viewingIds, viewedByPhone, eventSink };
+  return { publish, snapshot: () => notices, setRead, setViewing, clientClosed, viewingIds, viewedByPhone, lookedAt, eventSink };
 }

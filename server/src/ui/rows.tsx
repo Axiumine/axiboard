@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The part of List and Table that scrolls: the filter line, the rows that show, the mouse.
-import { MouseButton, type BoxRenderable, type MouseEvent } from '@opentui/core';
+import type { BoxRenderable, MouseEvent } from '@opentui/core';
 import { useRef, type ReactNode } from 'react';
 import { useShell } from './hooks';
+import { RIGHT_BUTTON } from './mouse';
 import { Message } from './state';
 import { useTheme } from './theme';
 import type { Cursor } from './use-cursor';
@@ -31,8 +32,6 @@ function FilterLine({ cursor, focused }: Readonly<{ cursor: Cursor<unknown>; foc
     </box>
   );
 }
-
-const RIGHT_BUTTON: number = MouseButton.RIGHT;
 
 function Row<T>({ item, at, rows }: Readonly<{ item: T; at: number; rows: RowsProps<T> }>): ReactNode {
   const theme = useTheme();

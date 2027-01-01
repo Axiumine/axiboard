@@ -10,12 +10,14 @@ export interface ScrollProps {
   readonly focused: boolean;
   /** Keeps to the end while the user has not scrolled away from it. */
   readonly follow?: boolean | undefined;
+  /** Long lines wrap: nothing stands off to the side, as where a yes waits for the end to be seen (guards.ts). */
+  readonly wrap?: boolean | undefined;
   /** The scrollbox, for a component that scrolls it to a place of its own. */
   readonly box?: RefObject<ScrollBoxRenderable | null> | undefined;
   readonly children: ReactNode;
 }
 
-export function Scroll({ focused, follow = false, box: given, children }: ScrollProps): ReactNode {
+export function Scroll({ focused, follow = false, wrap = false, box: given, children }: ScrollProps): ReactNode {
   const own = useRef<ScrollBoxRenderable>(null);
   const box = given ?? own;
   // The arrows reach the long lines: a bar for it would take a row of the text, drawn even with nothing to scroll.
@@ -24,9 +26,12 @@ export function Scroll({ focused, follow = false, box: given, children }: Scroll
   }, [box]);
   const by = (amount: number, unit?: 'viewport'): void => box.current?.scrollBy(amount, unit);
   const across = (amount: number): void => box.current?.scrollBy({ x: amount, y: 0 });
-  useKeys(focused, [
+  const sideways = [
     { key: 'left', label: 'sideways', run: () => across(-8) },
     { key: 'right', label: 'sideways', run: () => across(8) },
+  ];
+  useKeys(focused, [
+    ...(wrap ? [] : sideways),
     { key: 'up', label: 'scroll', run: () => by(-1) },
     { key: 'down', label: 'scroll', run: () => by(1) },
     { key: 'k', run: () => by(-1) },
@@ -40,7 +45,7 @@ export function Scroll({ focused, follow = false, box: given, children }: Scroll
   ]);
   const sticky = follow ? { stickyScroll: true, stickyStart: 'bottom' as const } : {};
   return (
-    <scrollbox ref={box} scrollX flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} {...sticky}>
+    <scrollbox ref={box} scrollX={!wrap} flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} {...sticky}>
       {children}
     </scrollbox>
   );

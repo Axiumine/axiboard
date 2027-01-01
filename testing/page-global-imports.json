@@ -259,7 +259,7 @@
     "showNewSessionPopover",
     "sidebarContent"
   ],
-  "views/overview/session-overview-model.ts": ["loadSessionListPrefs", "orderRenderItems", "truncateRenderItems"],
+  "views/overview/session-overview-model.ts": ["loadSessionListPrefs"],
   "views/plans/controller.tsx": ["closeSessionOverview", "hideProjectChrome", "noteScreen", "selectProject", "showContextMenu"],
   "views/plans/page.ts": ["PICONS", "activeTab", "cachedPlans", "cachedProjectTreeAll", "getJsonlSearch() jsonlSearch", "planPanel()"],
   "views/session-window/host.ts": [

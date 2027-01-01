@@ -236,7 +236,7 @@ test('a view gets the same target object until what it says changes', async () =
 test('the palette goes to views, projects and sessions, and keeps the last used on top', async () => {
   const shell = await open();
   await shell.press('ctrl+]', 'space');
-  assert.match(await shell.frame(), /Go to or run[\s\S]*Alerts[\s\S]*Zoom the view[\s\S]*Go to project/);
+  assert.match(await shell.frame(), /Go to or run[\s\S]*Alerts[\s\S]*Zoom the view/);
   await shell.type('tide');
   await shell.press('return');
   assert.match(await shell.frame(), /\[terminal\.live] s1 focused/);

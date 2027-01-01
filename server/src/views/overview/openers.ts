@@ -12,6 +12,8 @@ export type OpenOp = Extract<keyof ActionMap, `open-${string}` | 'commit' | 'new
 export interface OpenContext {
   readonly shell: Shell;
   readonly projectId: string;
+  /** Where 'open-session' goes: the conversation, unless the asker leads to the terminal, as "Needs you" does. */
+  readonly sessionView?: string | undefined;
 }
 
 type Openers = { [K in OpenOp]: (action: ActionMap[K], context: OpenContext) => void };
@@ -59,7 +61,7 @@ export const OPENERS: Openers = {
   'open-commit': ({ repoPath, hash }, context) => go(context, VIEW_IDS.graph, { folder: repoPath, focusOn: { commit: hash } }),
   'open-changes': ({ repoPath, file }, context) => go(context, VIEW_IDS.changes, { ...inFolder(repoPath), ...(file ? { focusOn: { file: file.path } } : {}) }),
   'open-merged': ({ mainPath }, context) => go(context, VIEW_IDS.worktrees, { folder: mainPath, focusOn: { merged: '1' } }),
-  'open-session': ({ id }, context) => go(context, VIEW_IDS.session, { sessionId: id }),
+  'open-session': ({ id }, context) => go(context, context.sessionView ?? VIEW_IDS.session, { sessionId: id }),
   'open-sessions': ({ step, withClosed }, context) => {
     const focusOn: Record<string, string> = {};
     if (step) focusOn['next'] = step;

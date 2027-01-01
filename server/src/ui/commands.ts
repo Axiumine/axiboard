@@ -29,10 +29,18 @@ const NAMES = [
   { id: 'back', title: 'Back to the previous screen', where: 'everywhere', key: 'b', hint: 'back' },
   { id: 'quit', title: 'Quit', where: 'everywhere', key: 'q', hint: 'quit' },
   { id: 'session-menu', title: 'Session actions…', where: 'session', key: 'm', hint: 'session' },
+  { id: 'previous-session', title: 'Previous session', where: 'everywhere', key: 'k', hint: 'other session' },
+  { id: 'next-session', title: 'Next session', where: 'everywhere', key: 'j', hint: 'other session' },
+  { id: 'toggle-sidebar', title: 'Show or hide the side bar', where: 'everywhere', key: 't', hint: 'hide side bar' },
+  { id: 'narrower-sidebar', title: 'Narrower side bar', where: 'everywhere', key: '-', hint: 'side width' },
+  { id: 'wider-sidebar', title: 'Wider side bar', where: 'everywhere', key: '=', hint: 'side width' },
   { id: 'shortcuts', title: 'Keys and shortcuts…', where: 'everywhere', key: 'h', hint: 'keys' },
   { id: 'reload', title: 'Read projects and sessions again', where: 'everywhere' },
+  { id: 'answer-question', title: "Answer Axiboard's question", where: 'everywhere', key: '.', hint: 'answer' },
+  { id: 'limit-reached', title: 'Limit reached, and what waits…', where: 'session', key: 'l', hint: 'limit' },
+  { id: 'got-it', title: 'Got it: back from Later', where: 'session', key: ',', hint: 'got it' },
   { id: 'prefix', title: 'Change the prefix key', where: 'everywhere' },
-  { id: 'new', title: 'New, for where you are', where: 'session' },
+  { id: 'new', title: 'New session like this one', where: 'session', key: 'd', hint: 'new like this' },
   { id: 'resume', title: 'Resume session', where: 'session' },
   { id: 'resume-options', title: 'Resume session with options', where: 'session' },
   { id: 'fork', title: 'Fork session', where: 'session' },
@@ -51,6 +59,8 @@ const NAMES = [
   { id: 'archive', title: 'Archive or unarchive session', where: 'session' },
   { id: 'split-right', title: 'Split right', where: 'session', key: 'v', hint: 'split' },
   { id: 'split-down', title: 'Split down', where: 'session', key: 's', hint: 'split' },
+  { id: 'add-to-split', title: 'Add to split…', where: 'session', key: 'a', hint: 'add to split' },
+  { id: 'even-panes', title: 'Even sizes of the panes', where: 'session', key: 'e', hint: 'even' },
   { id: 'close-pane', title: 'Close pane', where: 'session', key: 'x', hint: 'close pane' },
   { id: 'maximize-pane', title: 'Maximize the pane, or back', where: 'session', key: 'o', hint: 'maximize' },
   { id: 'focus-pane-left', title: 'Go to the pane left', where: 'session', key: 'ctrl+left', hint: 'pane' },
@@ -61,6 +71,23 @@ const NAMES = [
   { id: 'resize-pane-right', title: "Move the pane's border right", where: 'session', key: 'alt+right', hint: 'resize' },
   { id: 'resize-pane-up', title: "Move the pane's border up", where: 'session', key: 'alt+up', hint: 'resize' },
   { id: 'resize-pane-down', title: "Move the pane's border down", where: 'session', key: 'alt+down', hint: 'resize' },
+  { id: 'terminal-find', title: 'Find in terminal', where: 'session', key: '/', hint: 'find' },
+  { id: 'terminal-links', title: 'Links on screen…', where: 'session', key: 'u', hint: 'links' },
+  { id: 'terminal-panel', title: 'Changes and files beside the terminal', where: 'session', key: 'i', hint: 'panel' },
+  { id: 'terminal-panel-close', title: 'Close the panel beside the terminal', where: 'session' },
+  { id: 'terminal-panel-wider', title: 'Wider panel beside the terminal', where: 'session' },
+  { id: 'terminal-panel-narrower', title: 'Narrower panel beside the terminal', where: 'session' },
+  { id: 'scroll-line-up', title: 'Scroll up a line', where: 'session', key: 'up', hint: 'scroll' },
+  { id: 'scroll-line-down', title: 'Scroll down a line', where: 'session', key: 'down', hint: 'scroll' },
+  { id: 'scroll-page-up', title: 'Scroll up a page', where: 'session', key: '[', hint: 'scroll' },
+  { id: 'scroll-page-down', title: 'Scroll down a page', where: 'session', key: ']', hint: 'scroll' },
+  { id: 'scroll-top', title: 'Scroll to the top', where: 'session', key: 'home', hint: 'scroll' },
+  { id: 'scroll-bottom', title: 'Scroll to the bottom', where: 'session', key: 'end', hint: 'scroll' },
+  { id: 'session-overview', title: 'Session Overview, or the session in front', where: 'everywhere', key: 'g', hint: 'overview' },
+  { id: 'cards-new', title: 'New session from the cards…', where: 'everywhere', key: 'c', hint: 'new' },
+  { id: 'cards-view', title: 'Filter & view of the cards…', where: 'everywhere', key: 'w', hint: 'view' },
+  { id: 'cards-previous-page', title: 'Previous page of the cards', where: 'everywhere', key: 'pageup', hint: 'page' },
+  { id: 'cards-next-page', title: 'Next page of the cards', where: 'everywhere', key: 'pagedown', hint: 'page' },
 ] as const satisfies readonly CommandName[];
 
 export type CommandId = (typeof NAMES)[number]['id'];
@@ -114,6 +141,22 @@ export type Changed = { readonly changes: Shortcuts } | { readonly taken: string
 export function withShortcut(changes: Shortcuts, { id, key }: { id: string; key: string | null }, prefixKey: string): Changed {
   const taken = key === null ? null : conflictOf(key, id, changes, prefixKey);
   return taken === null ? { changes: { ...changes, [id]: key } } : { taken };
+}
+
+/** Keys that most terminals send as another one, which cannot be told from it. */
+const SENT_AS: ReadonlyMap<string, string> = new Map([
+  ['ctrl+h', 'backspace'],
+  ['ctrl+i', 'tab'],
+  ['ctrl+j', 'enter'],
+  ['ctrl+m', 'enter'],
+  ['ctrl+[', 'escape'],
+  ['alt+[', 'the start of an escape sequence'],
+]);
+
+/** Why a key can be no shortcut and no prefix, or null. */
+export function sameAs(key: string): string | null {
+  const other = SENT_AS.get(key);
+  return other === undefined ? null : `Most terminals cannot tell ${keyLabel(key)} from ${other}`;
 }
 
 const MODIFIERS = ['ctrl', 'alt', 'shift'];

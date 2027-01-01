@@ -1730,19 +1730,46 @@ If the network goes without the SSH connection closing, `sshd` keeps the program
 
 ### Keys
 
-A terminal of a session gets every key but `ctrl+]`. The key after it is for the program, and the status line shows which there are: `space` opens the command palette (`ctrl+]` twice does too), `f` goes to the side bar and back, `n`, `p` and `1`-`9` change tab, `z` zooms, `b` goes back, `q` quits and `esc` cancels.
+A terminal of a session gets every key but `ctrl+]`. The key after it is for the program, and after `ctrl+]` the bottom of the screen lists which there are: `space` opens the command palette (`ctrl+]` twice does too), `f` goes to the side bar and back, `n`, `p` and `1`-`9` change tab, `z` zooms, `b` goes back, `q` quits and `esc` cancels.
 
-`m` opens the actions of the session in front (a right click on a session does too). `h` lists every command with its key, and changes the key of the one you choose; the change is kept.
+`k` and `j` go to the previous and next open session, in the side bar's order. `d` starts a new session like the one in front, with its CLI, model and permissions, in its folder, project and track.
 
-`v` and `s` put another session, or a new terminal, right of the one in front or under it. The tabs and the actions are those of the pane in front. In a split, `ctrl` with an arrow goes to the pane that way, `alt` with an arrow moves the border (the mouse drags it), `o` shows the pane in front alone and back, and `x` takes it out of the split: its session goes on. A split is kept across restarts. Some terminals keep `ctrl` or `alt` with an arrow for themselves: give those commands other keys with `h`.
+`m` opens the actions of the session in front (a right click on a session does too). `h` lists every command with its key, and changes the key of the one you choose; the change is kept. A few keys cannot be used, as most terminals send them as another one (`ctrl+i` is `tab`, `ctrl+m` is `enter`).
+
+`v` and `s` split: right of the session in front or under it, with a session like it (its CLI, model and permissions), another CLI with the folder's defaults, a plain terminal, or one set up in the New session form. `a` adds an open session of the project to the split. The tabs and the actions are those of the pane in front. In a split, `ctrl` with an arrow goes to the pane that way, `alt` with an arrow moves the border (the mouse drags it), `e` makes the sizes even, `o` shows the pane in front alone and back, and `x` takes it out of the split: its session goes on. A plain terminal that ends leaves its split by itself. A split is kept across restarts. **Split…** in a session's menu does the same. Some terminals keep `ctrl` or `alt` with an arrow for themselves: give those commands other keys with `h`.
 
 In a diff, `/` finds, `]` and `[` go to the next and previous change, `f` and `shift+f` to the next and previous file, and `v` turns between one column and side by side, which is how a wide screen starts.
 
 A message you write in the Chat and do not send is kept until you send it, across restarts too.
 
+### Around a session
+
+A line over a session's terminal and Chat has its agent, name, CLI, context used (with a warning near its end), project, branch and state. `⋯`, or a right click on the line, opens its actions. The status bar, over the line of the keys, has the sessions, folders and projects, the memory and the disk (a click opens the Task Manager), the limits of Claude and Codex with their reset (a click opens Stats) and what the program is doing. On a narrow screen what matters least goes first.
+
+The side bar marks each session with its state, pin, agent, schedule, who started it, context used and, outside the project's folder, branch. `.` or a right click opens the menu of a session or a project; left and right fold a project. `ctrl+]` then `t` hides or shows the side bar, and `-` and `=` make it narrower or wider (the mouse drags its line). Below 100 columns it shows only while it has the keyboard.
+
+### In a session's terminal
+
+- **Find**: `ctrl+]` then `/`. `enter` or `f3` goes to the next match, `ctrl+r` or `shift+f3` to the previous one, up and down recall earlier searches, and `alt+c`, `alt+w` and `alt+r` switch Match Case, Whole Word and Regex.
+- **Scroll**: `ctrl+]` then up or down (a line), `[` or `]` (a page), `home` or `end`. While the history is on screen those keys scroll without `ctrl+]`, `/` finds and `esc` goes back; any other key goes to the program.
+- **Links**: `ctrl+]` then `u` lists the files, web addresses and shown interfaces on screen, and a click opens one. A file opens at its line. A web address is copied, as a server has no browser.
+- **Beside the terminal**: a change the agent proposes (with IDE emulation), or else the files it opened. `ctrl+]` then `i` gives it the keyboard: `a` accepts, `r` rejects, `e` edits, `c` chooses single changes, `ctrl+pageup` and `ctrl+pagedown` change file, `esc` goes back to the terminal. It stands beside the terminal from 100 columns, where the mouse drags its line; under that, a line says there is something and the same key shows it over the terminal.
+- **What the agent asks to show** (`open_in_axiboard`) opens at once, unless you have just typed in the terminal: then a line says so, and `ctrl+]` then `i` goes there.
+- **Browse files**, a tab of the session, is the tree of its own folder: `y` copies a path (`shift+y` the relative one), `r` renames and `delete` moves to the Trash (in a project's folders).
+
+### What waits for you
+
+**Needs you**, on top of the side bar and counted on the status line, lists what waits in every project: permissions, questions, plans, proposed changes, and what the factory, the merge queue, pull requests and the agents' setup ask. In its view `y` allows, `n` denies, `b` has the other buttons, `enter` opens it, `tab` moves to the whole of what it asks and `x` dismisses an agent's question. A yes is taken a moment after the list moves, and once the end of a long command was on screen. The Chat shows a permission under the conversation, answered with `y` and `n`; `[` and `]` scroll it. A message is not sent while the session asks something in its terminal: it stays as a draft.
+
+A question of Axiboard's comes up in a corner over any page, and takes no key: `ctrl+]` then `.` (or a click) opens it. At a limit of Claude or Codex, `ctrl+]` then `l` offers to continue at the reset time or in another CLI, and to stop a session that waits to go on. A session back from **Later** says what you noted, until `ctrl+]` then `,`. One that works and has gone quiet says so on the side bar and over its Chat.
+
+### Session Overview
+
+**Session Overview** (`ctrl+]` then `g`, or its tab) shows every open session as a card with its live terminal, and **Cards**, a tab of a project, those of that project. The card in front takes the keys and is the session of the menu and of the tabs; `ctrl` with an arrow goes to the card that way, `o` fills the page with it and back, `pageup` and `pagedown` turn the pages, `c` starts a session and `w` opens **Filter & view**: which sessions, closed ones too, the sort, the groups, and the layout with its columns and rows. On a closed card, a group or an empty page the plain keys work too (`enter`, `.`, `n`, `v`, `f` to search, `s` to re-sort). A session can be docked beside the cards (**Split** on a card, or `a` for the card in front). A session you end, and a plain terminal that ends, leaves its card; one that dies keeps it, with what it said, until you take it off. Only the cards on screen are attached to their sessions.
+
 ### Alerts
 
-When a session needs you or finishes while nobody looks at it, the program asks your terminal for a notification (over SSH too, where the terminal can show one), rings its bell, and counts the sessions that wait in the window's title. **Settings › Notifications** says which of these you are told of. A session whose terminal or Chat is on screen, with your terminal focused, is not told of. Inside `tmux` a notification may need passthrough, as copying does.
+When a session needs you or finishes while nobody looks at it, the program asks your terminal for a notification (over SSH too, where the terminal can show one), rings its bell, and counts the sessions that wait in the window's title. **Settings › Notifications** says which of these you are told of. The session in front, its terminal or Chat on screen and your terminal focused, is not told of; as in the desktop app, one shown in another pane or card is. Inside `tmux` a notification may need passthrough, as copying does.
 
 ### Access from a phone
 

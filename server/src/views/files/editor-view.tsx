@@ -10,8 +10,8 @@ import { openDocument, refKey, refName, refPath, type FileRef, type OpenedDocume
 import { Editor } from './editor';
 
 export function fileOf(target: ViewTarget): FileRef | null {
-  const { filePath, path } = target.focusOn ?? {};
-  if (filePath) return { filePath };
+  const { filePath, path, panel } = target.focusOn ?? {};
+  if (filePath) return panel ? { filePath, anyPath: true } : { filePath };
   return target.folder && path ? { root: target.folder, path } : null;
 }
 
@@ -44,7 +44,7 @@ function Refused({ file, refused, focused }: Readonly<{ file: FileRef; refused: 
 function Opened({ file, target, focused }: Readonly<{ file: FileRef; target: ViewTarget; focused: boolean }>): ReactNode {
   const create = target.focusOn?.create === '1';
   const opened = useLoaded(refKey(file), (link) => openDocument(link, file, { create }));
-  return <State of={opened}>{(document) => (document.kind === 'refused' ? <Refused file={file} refused={document} focused={focused} /> : <Editor file={file} opened={document} focused={focused} line={Number(target.focusOn?.line) || 0} />)}</State>;
+  return <State of={opened}>{(document) => (document.kind === 'refused' ? <Refused file={file} refused={document} focused={focused} /> : <Editor file={file} opened={document} focused={focused} line={Number(target.focusOn?.line) || 0} column={Number(target.focusOn?.['column']) || 0} />)}</State>;
 }
 
 /** The file on screen. Another one opened in this same place takes it over once nothing would be lost. */

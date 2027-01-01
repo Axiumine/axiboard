@@ -7,7 +7,9 @@ import type { Project, Session } from '@axiboard/shared/remote/dto';
 import type { SetAsideDto } from '@axiboard/shared/remote/dto-session-extras';
 import { pullRequestText, type SessionPullRequest } from '@axiboard/shared/session-next-step';
 import { canFork, sessionTitle } from '@axiboard/shared/session-rows';
+import { markRestarting } from '../session-overview/memory';
 import { attachFile } from './attach';
+import { newLikeThis } from './like-this';
 import { restart } from './restart';
 import { setAside } from './set-aside';
 import { archive, change, fork, linkPull, move, rename, resume, stop, type Deps } from './session-actions';
@@ -20,6 +22,8 @@ export interface MenuFacts {
   readonly pulls: readonly SessionPullRequest[];
   /** It made changes in Axiboard with its tools. */
   readonly changed: boolean;
+  /** It is a pane of a saved split. */
+  readonly inSplit?: boolean;
 }
 
 export interface MenuItem {
@@ -39,6 +43,23 @@ function openItems(deps: Deps, session: Session, { running }: MenuFacts): MenuIt
     ...(running || terminal ? [] : [{ id: 'resume-options', title: 'Resume with options…', run: () => deps.navigation.open('sessions.new', { sessionId: session.sessionId, focusOn: { resume: session.sessionId } }) }]),
     ...(running || !canFork(session) ? [] : [{ id: 'fork', title: 'Fork', detail: 'a new session that goes on from here', run: () => fork(deps, session) }]),
   ];
+}
+
+/** The desktop's Split menus, as one entry that asks which: the split view does it, told by its target. */
+function splitItems(deps: Deps, session: Session, { inSplit }: MenuFacts): MenuItem[] {
+  const splitting = [
+    { id: 'right', title: 'Split right' },
+    { id: 'down', title: 'Split down' },
+    { id: 'add', title: 'Add to split', detail: 'an open session of the list' },
+  ];
+  // An archived session has no new split; one that is in a split can always leave it.
+  const choices = [...(session.archived ? [] : splitting), ...(inSplit ? [{ id: 'remove', title: 'Remove from split', detail: 'it keeps running' }] : [])];
+  if (!choices.length) return [];
+  const ask = async (): Promise<void> => {
+    const split = await deps.dialogs.pick({ title: 'Split', choices });
+    if (split !== null) deps.navigation.open('terminal.live', { sessionId: session.sessionId, focusOn: { split } });
+  };
+  return [{ id: 'split', title: 'Split…', run: ask }];
 }
 
 function markItems(deps: Deps, session: Session, { running, unread, projects, later }: MenuFacts): MenuItem[] {
@@ -72,25 +93,37 @@ function extraItems(deps: Deps, session: Session, { pulls, changed }: MenuFacts)
   ];
 }
 
+/** A restart ends the session to start it again: its card of the Session Overview keeps its place meanwhile. */
+async function restartInPlace(deps: Deps, session: Session): Promise<void> {
+  const done = markRestarting(session.sessionId);
+  try {
+    await restart(deps, session);
+  } finally {
+    done();
+  }
+}
+
 /** What a running session takes: a file, and a restart that makes its shell load local.sh again. */
 function runningItems(deps: Deps, session: Session, { running }: MenuFacts): MenuItem[] {
   if (!running) return [];
   return [
     ...(deps.link.has('save-session-attachment') ? [{ id: 'attach', title: 'Attach a file…', run: () => attachFile(deps.link, deps.dialogs, session.sessionId) }] : []),
-    ...(session.type !== 'terminal' && deps.link.has('get-active-sessions') ? [{ id: 'restart', title: 'Restart', detail: 'stops it and resumes it', run: () => restart(deps, session) }] : []),
+    ...(session.type !== 'terminal' && deps.link.has('get-active-sessions') ? [{ id: 'restart', title: 'Restart', detail: 'stops it and resumes it', run: () => restartInPlace(deps, session) }] : []),
   ];
 }
 
 function endItems(deps: Deps, session: Session, { running }: MenuFacts): MenuItem[] {
   const folder = { projectId: session.projectId ?? undefined, folder: session.projectPath };
+  // Stop beside Restart, and on screen in a menu of the height of a dialog.
   return [
-    { id: 'new', title: 'New session here…', run: () => deps.navigation.open('sessions.new', folder.projectId ? { projectId: folder.projectId, folder: folder.folder } : { folder: folder.folder }) },
     ...(running ? [{ id: 'stop', title: 'Stop', run: () => stop(deps, session) }] : []),
+    { id: 'new', title: 'New session like this one', run: () => newLikeThis(deps, session) },
+    { id: 'new-here', title: 'New session here…', run: () => deps.navigation.open('sessions.new', folder.projectId ? { projectId: folder.projectId, folder: folder.folder } : { folder: folder.folder }) },
     ...(session.type === 'terminal' ? [] : [{ id: 'archive', title: session.archived ? 'Unarchive' : 'Archive', ...(running && !session.archived ? { detail: 'stops it first' } : {}), run: () => archive(deps, session, running) }]),
   ];
 }
 
-export const menuOf = (deps: Deps, session: Session, facts: MenuFacts): MenuItem[] => [...openItems(deps, session, facts), ...markItems(deps, session, facts), ...extraItems(deps, session, facts), ...runningItems(deps, session, facts), ...endItems(deps, session, facts)];
+export const menuOf = (deps: Deps, session: Session, facts: MenuFacts): MenuItem[] => [...openItems(deps, session, facts), ...splitItems(deps, session, facts), ...markItems(deps, session, facts), ...extraItems(deps, session, facts), ...runningItems(deps, session, facts), ...endItems(deps, session, facts)];
 
 /** Asks which of the items, and runs it. */
 export async function openMenu(deps: Deps, session: Session, facts: MenuFacts): Promise<void> {

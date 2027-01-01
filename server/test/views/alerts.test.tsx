@@ -1,14 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What waits for the user: the list, the questions, the changes to review and the notifications.
+// What waits for the user: the questions, the changes to review and the notifications (needs-you.test.tsx has the list).
 import { fieldsOf } from '../../../src/common/unknown-values';
-import { at, shifted, viewIn } from './support/pick';
+import { shifted, viewIn } from './support/pick';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { UserNotification } from '@axiboard/shared/notifications-model';
 import { VIEWS } from '../../src/views/alerts/index';
 import type { ViewDefinition } from '../../src/ui/contract';
-import { needKey, needPlace, needRow, needs } from '../../src/views/alerts/model';
 import { keyOfAction, notificationPlace, notificationRow, notificationText } from '../../src/views/alerts/notifications-model';
 import { unifiedDiff } from '../../src/views/alerts/changes-view';
 import { createFakeLink } from '../support/fake-link';
@@ -18,42 +17,6 @@ const view = (id: string): ViewDefinition => viewIn(VIEWS, id);
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const confirmation = { id: 'c1', sessionId: 's1', from: 'Fix login', tool: 'start_session', title: 'Start a session?', details: [{ label: 'Command', value: 'npm i' }], askedAt: 0, expiresAt: Date.now() + 60_000 };
-const alert = { sessionId: 's2', kind: 'attention' as const, title: 'Docs', body: 'Needs your input' };
-const question = { sessionId: 's3', callId: 'q1', session: 'Refactor', project: 'Web', text: 'Red or blue?', more: 2, at: Date.now() };
-
-test('what waits, in one list, and where each one leads', () => {
-  const list = needs({ confirmations: [confirmation], alerts: [alert, { ...alert, sessionId: 's4', diffId: 'd1' }, { ...alert, sessionId: 's5', setup: 'w', kind: 'finished' }], questions: [question, { ...question, callId: 'q2', more: 0 }] });
-  assert.deepEqual(list.map(needKey), ['c:c1', 'a:s2:attention', 'a:s4:d1', 'a:s5:w', 'q:s3:q1', 'q:s3:q2']);
-  assert.deepEqual(
-    list.map((need) => needRow(need).mark),
-    ['?', '!', '!', '✓', '…', '…'],
-  );
-  assert.match(needRow(at(list, 4)).title, /\(\+ 2 more\)/);
-  assert.deepEqual(
-    list.map((need) => needPlace(need).view),
-    ['alerts.questions', 'terminal.live', 'alerts.changes', 'agent-setup.review', 'terminal.live', 'terminal.live'],
-  );
-});
-
-test('needs you: enter opens, x dismisses an open question', async () => {
-  const link = createFakeLink({ 'get-confirmations': [confirmation], 'get-session-alerts': [alert], 'get-open-questions': [question], 'dismiss-open-question': null });
-  const screen = await renderView(view('alerts.needs'), {}, link);
-  assert.match(await screen.frame(), /Fix login asks/);
-  await screen.press('return');
-  assert.equal(screen.place().viewId, 'alerts.questions');
-  await screen.press('down', 'down', 'x');
-  assert.deepEqual(link.callsOf('dismiss-open-question'), [['q1']]);
-  link.emit('confirmations-changed', []);
-  await screen.destroy();
-});
-
-test('nothing waits, and an engine without open questions is not asked', async () => {
-  const link = createFakeLink({ 'get-confirmations': [], 'get-session-alerts': [] }, { missing: ['get-open-questions'] });
-  const screen = await renderView(view('alerts.needs'), {}, link);
-  assert.match(await screen.frame(), /Nothing waits for you/);
-  assert.equal(link.callsOf('get-open-questions').length, 0);
-  await screen.destroy();
-});
 
 test('a question is answered yes only after a moment, and no at once', async () => {
   const link = createFakeLink({ 'get-confirmations': [confirmation], 'answer-confirmation': { ok: true } });
@@ -68,6 +31,37 @@ test('a question is answered yes only after a moment, and no at once', async () 
   await screen.press('n');
   assert.deepEqual(link.callsOf('answer-confirmation')[1], ['c1', false]);
   assert.match(await screen.frame(), /answered or closed already/);
+  await screen.destroy();
+});
+
+test('a second press does not answer the question that slid up', async () => {
+  const link = createFakeLink({ 'get-confirmations': [confirmation], 'answer-confirmation': { ok: true } });
+  const screen = await renderView(view('alerts.questions'), {}, link, { height: 30 });
+  await screen.press('n');
+  link.answer('get-confirmations', [{ ...confirmation, id: 'c2', title: 'Stop it?' }]);
+  await screen.run(() => link.emit('confirmations-changed', []));
+  assert.match(await screen.frame(), /Stop it\?/);
+  await screen.press('n');
+  assert.deepEqual(link.callsOf('answer-confirmation'), [['c1', false]]);
+  await screen.run(() => wait(1100));
+  await screen.press('n');
+  assert.deepEqual(link.callsOf('answer-confirmation')[1], ['c2', false]);
+  await screen.destroy();
+});
+
+test('a command on one long line is wrapped: its end is read before a yes', async () => {
+  const long = `echo ${'x'.repeat(2500)}\nTHE-END`;
+  const link = createFakeLink({ 'get-confirmations': [{ ...confirmation, details: [{ label: 'Command', value: long }] }], 'answer-confirmation': { ok: true } });
+  const screen = await renderView(view('alerts.questions'), {}, link, { width: 80, height: 24 });
+  await screen.run(() => wait(1100));
+  assert.doesNotMatch(await screen.frame(), /THE-END/);
+  await screen.press('y');
+  assert.equal(link.callsOf('answer-confirmation').length, 0);
+  await screen.press('end');
+  await screen.run(() => wait(200));
+  assert.match(await screen.frame(), /THE-END/);
+  await screen.press('y');
+  assert.deepEqual(link.callsOf('answer-confirmation'), [['c1', true]]);
   await screen.destroy();
 });
 
@@ -199,23 +193,5 @@ test('an empty box says so', async () => {
   assert.match(await screen.frame(), /Nothing to read/);
   await shifted(screen, 'm');
   await screen.press('o');
-  await screen.destroy();
-});
-
-test('a session that waits is listed, also when no alert was raised for it', async () => {
-  const waiting = { sessionId: 's9', projectPath: '/w', name: 'Asks to edit' };
-  const link = createFakeLink({
-    'get-confirmations': [],
-    'get-session-alerts': [],
-    'get-open-questions': [],
-    'get-project-tree': { projects: [] },
-    'get-projects': [{ folder: 'f', projectPath: '/w', sessions: [waiting] }],
-    'get-session-states': [{ sessionId: 's9', attention: true }],
-    'get-session-notices': {},
-  });
-  const screen = await renderView(view('alerts.needs'), {}, link, { width: 100 });
-  assert.match(await screen.frame(), /! Asks to edit\s+waits for you in its terminal/);
-  await screen.press('return');
-  assert.deepEqual([screen.place().viewId, screen.place().target.sessionId], ['terminal.live', 's9']);
   await screen.destroy();
 });

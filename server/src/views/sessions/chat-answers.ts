@@ -5,6 +5,8 @@ import { groupTools } from '@axiboard/shared/chat/chat-groups';
 import { answerKeys, APPROVE_PLAN_KEYS, changePlanKeys, NO_ANSWER, pickOption, typeKeys, writeAnswer } from '@axiboard/shared/chat/answer-keys';
 import type { Answer, Question } from '@axiboard/shared/chat/questions';
 import { Transcript } from '@axiboard/shared/chat/transcript';
+import { isList } from '@axiboard/shared/is-record';
+import { liveFromStates } from '@axiboard/shared/session-rows';
 import type { Dialogs } from '../../ui/contract';
 import { chatDraft } from '../../ui/drafts';
 import type { Link } from '../../link/link';
@@ -84,11 +86,38 @@ export function messageKeys(text: string): string[] {
   return [`${ESC}[200~${written}${ESC}[201~`, '\r'];
 }
 
+/** The desktop's words for a message a prompt of the terminal holds back. */
+export const heldText = (cli: string): string => `Not sent: ${cli} is asking something in the terminal. Answer it there first.`;
+
 /**
- * Asks a message and sends it. It is the session's draft until it is typed: `sent` then drops it. `session` holds the id
- * the session has when it is sent: it may have got another one while the message was written.
+ * Whether the session asks something in its terminal now, read at this moment: what is typed into a prompt answers it,
+ * and Enter on a permission's is a yes. Axiboard's own questions mark a session as waiting too, but are not typed into.
  */
-export async function writeMessage(link: Link, dialogs: Dialogs, session: { readonly current: string }, sent: () => void): Promise<void> {
+async function isAsking(link: Link, sessionId: string): Promise<boolean> {
+  const states = await link.request('get-session-states');
+  const state = liveFromStates(isList(states) ? states : [], {})[sessionId];
+  if (!state?.attention || state.exited) return false;
+  const confirmations = link.has('get-confirmations') ? await link.request('get-confirmations') : [];
+  return !confirmations.some((one) => one.sessionId === sessionId);
+}
+
+export interface Written {
+  /** The id the session has when the message is sent: it may have got another one while it was written. */
+  readonly current: string;
+  /** The name of its CLI. */
+  readonly cli?: string | undefined;
+}
+
+/** Types the message, unless the session asks something by now; true when it was typed. */
+async function sendMessage(link: Link, dialogs: Dialogs, { current: sessionId, cli = 'Claude' }: Written, text: string): Promise<boolean> {
+  return attempt(dialogs, async () => {
+    if (await isAsking(link, sessionId)) throw new Error(heldText(cli));
+    await typeKeys(messageKeys(text), (data) => link.request('terminal-input', sessionId, data), pause);
+  });
+}
+
+/** Asks a message and sends it. It is the session's draft until it is typed: `sent` then drops it. */
+export async function writeMessage(link: Link, dialogs: Dialogs, session: Written, sent: () => void): Promise<void> {
   const text = (await dialogs.prompt({ title: 'Message', multiline: true, draft: chatDraft(session.current) }))?.trim();
-  if (text && (await typeIn(link, dialogs, session.current, messageKeys(text)))) sent();
+  if (text && (await sendMessage(link, dialogs, session, text))) sent();
 }

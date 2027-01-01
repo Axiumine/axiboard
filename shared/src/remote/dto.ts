@@ -30,6 +30,8 @@ export type Session = {
   archived?: number;
   projectId?: string | null;
   trackId?: string | null;
+  /** The scheduled task that started it; null or none for a session of no task, and none from an older desktop. */
+  scheduleId?: string | null;
   /** The session that started it with Axiboard's tools (launches.ts); none from an older desktop. */
   launchedBy?: string | null;
   /** The name of the app outside Axiboard that started it; none for any other session, and from an older desktop. */

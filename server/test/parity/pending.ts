@@ -12,9 +12,9 @@ export const PENDING: readonly string[] = [];
  */
 export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11, readonly string[]>> = {
   // Sessions on screen
-  2: ['get-session-launch', 'forget-session-launch', 'mcp-open-file', 'read-file-for-panel', 'save-file-for-panel', 'resolve-terminal-files', 'open-in-app', 'place-folder-asked', 'answer-place-folder'],
+  2: [],
   // Lists and chat
-  3: ['search', 'get-sidebar-counts', 'add-project', 'remove-project', 'get-squad-story', 'get-handoffs', 'handoffs-changed', 'get-gen-ui', 'get-asked-permission', 'save-pasted-attachment', 'open-notification'],
+  3: ['search', 'get-sidebar-counts', 'add-project', 'remove-project', 'get-squad-story', 'get-handoffs', 'handoffs-changed', 'get-gen-ui', 'save-pasted-attachment', 'open-notification'],
   // Agents
   4: [
     'get-session-agents',
@@ -62,8 +62,6 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
     'start-agent-duel',
     'get-agent-duel',
     'keep-agent-duel',
-    'get-agent-resume-note',
-    'dismiss-agent-resume-note',
     'get-agent-squads',
     'save-agent-squad',
     'duplicate-agent-squad',
@@ -95,17 +93,12 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
     'save-unattended-settings',
     'get-agent-usage',
     'set-agent-weekly-limit',
-    'get-unattended-state',
-    'cancel-session-wait',
-    'get-continue-at',
-    'continue-at-reset',
     'get-hand-over-choices',
     'hand-over-tonight',
     'change-night-item',
     'cancel-night-item',
     'send-back-pull-request',
     'get-morning-summary',
-    'unattended-changed',
     'get-agent-ask-origin',
     'insert-agent-answer',
     'insert-agent-request',
@@ -156,7 +149,7 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
   // add-project-files: the terminal adds a file of up to 8 MB (add-project-file-bytes); the window one of any size.
   8: ['add-project-files', 'get-project-icon', 'read-plan', 'save-plan', 'retry-plan-migration', 'project-plan-straggler', 'project-note-changed', 'get-folder-repo-url', 'knowledge-ingest-traces', 'knowledge-import-traces-file', 'set-knowledge-global', 'knowledge-lens'],
   // Work
-  9: ['list-tasks-for-projects', 'project-tasks-changed', 'task-resize', 'status-update'],
+  9: ['list-tasks-for-projects', 'project-tasks-changed', 'task-resize'],
   // Settings
   10: ['get-github-star', 'claude-accounts-changed', 'harnesses-changed', 'external-apps-changed', 'get-shortcuts', 'set-shortcut', 'reset-shortcuts', 'shortcuts-changed', 'show-log', 'get-first-steps', 'end-first-steps', 'updater-event'],
   // Voice

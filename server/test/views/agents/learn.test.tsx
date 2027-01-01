@@ -304,6 +304,7 @@ test('escape on an answer asks before it is lost, and on what is not sent yet le
   const draft: AgentLearnResult = { kind: 'draft', name: 'Reader', role: 'Reads', instructions: 'Read.' };
   const questions = await described();
   await send(questions.screen);
+  await questions.screen.type('src');
   const drafted = await described({ 'send-agent-learn': draft });
   await send(drafted.screen);
   for (const made of [questions, drafted, await fromProject()]) {

@@ -9,7 +9,8 @@ import { useRef, useState } from 'react';
 import type { Link } from '../../link/link';
 import { useBranches } from '../../ui/branches';
 import { useEvery } from '../../ui/every';
-import { useLoaded } from '../../ui/hooks';
+import { useLoaded, useShell } from '../../ui/hooks';
+import { isCurrent } from '../../ui/live-sessions';
 import { usePreference } from '../../ui/preferences';
 import { useFileConflicts, useHandoffs, useListSettings } from '../../ui/session-marks';
 import { listPreference, type ListChoices } from './list-choices';
@@ -43,21 +44,38 @@ function useRowExtras(sessions: readonly Session[], { projects, messages, owners
 
 interface Places {
   readonly key: string;
+  /** The sessions the places were taken from, and whether those were of now (ui/live-sessions.ts). */
+  readonly read: readonly Session[];
+  readonly ofNow: boolean;
   readonly order: Map<string, string[]>;
   readonly groups: string[];
 }
 
-/** The rows stay where they were while the choices and the search are the same, until a re-sort. */
-function usePlaces(asked: string) {
+/**
+ * The rows stay where they were while the choices and the search are the same, until a re-sort. But what is read first
+ * after a start is as old as the last run: places taken from that are taken anew with each read of the sessions, until
+ * the lists are of now or the user has moved the cursor. `settled` says that places taken from lists of now are kept.
+ */
+function usePlaces(asked: string, read: readonly Session[]) {
+  const { link } = useShell();
+  // Asked after the lists: the draw that gets the first ones of now already says so.
+  const ofNow = isCurrent(link);
   const kept = useRef<Places | null>(null);
+  const moved = useRef(false);
   const [turn, setTurn] = useState(0);
   const key = `${turn} ${asked}`;
+  const last = kept.current;
+  const held = last?.key === key && (moved.current || last.ofNow || last.read === read) ? last : null;
   return {
-    stored: kept.current?.key === key ? { order: kept.current.order, groups: kept.current.groups } : {},
+    stored: held ? { order: held.order, groups: held.groups } : {},
+    settled: held?.ofNow === true,
     keep: (places: SessionList['places']) => {
-      kept.current = { key, ...places };
+      kept.current = { key, read, ofNow, ...places };
     },
     resort: () => setTurn((was) => was + 1),
+    moved: (): void => {
+      moved.current = true;
+    },
   };
 }
 
@@ -76,6 +94,10 @@ export interface ListPage {
   readonly toggle: (key: string, shown?: boolean) => void;
   readonly fold: (group: string, folded: boolean) => void;
   readonly resort: () => void;
+  /** The user moved the cursor of the list: from now on the rows keep their places. */
+  readonly moved: () => void;
+  /** The rows have the places they keep: until then the cursor, while not moved, is on the top one. */
+  readonly settled: boolean;
   readonly names: ReturnType<typeof namesOf>;
 }
 
@@ -119,11 +141,11 @@ export function useListPage(projectId: string | undefined): ListPage {
   const { open, toggle } = useOpened();
   const { view, byTrack, agents, places } = choices;
   const { collapsed, fold } = useFolds(search.query, choices, setChoices);
-  const kept = usePlaces(JSON.stringify([view, byTrack, agents, places, search.query]));
+  const kept = usePlaces(JSON.stringify([view, byTrack, agents, places, search.query]), data.sessions);
   const tracks = new Map(data.projects.flatMap((project) => project.tracks.map((track) => [track.id, track.name] as const)));
   const asked = { inProject, searchIds, now: data.now, limits: settings, agents, places, leftOut: search.leftOut, open, collapsed };
   const list = sessionList(sessions, view, facts, { ...asked, ...(byTrack ? { tracks } : {}), ...kept.stored });
   // Nothing read yet, or nothing listed, is no place to keep.
   if (!data.loading && list.total) kept.keep(list.places);
-  return { inProject, choices, setChoices, search, data, sessions, facts, list, open, toggle, fold, resort: kept.resort, names: namesOf(sessions, data.facts.projects) };
+  return { inProject, choices, setChoices, search, data, sessions, facts, list, open, toggle, fold, resort: kept.resort, moved: kept.moved, settled: kept.settled, names: namesOf(sessions, data.facts.projects) };
 }

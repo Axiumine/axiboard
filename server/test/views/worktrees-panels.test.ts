@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { keptStart } from '../../src/views/sessions/start-again';
 import { keys, listing, MAIN, worktree, worktreeRepo, type Opened } from './git-fixtures';
 import { at, repositories, sent, view } from './worktrees-fixtures';
 
@@ -152,6 +153,17 @@ test('makes a worktree, runs the command and opens a session', async () => {
   await keys(opened, 'ctrl+s');
   assert.match(await opened.see(), /post-create command finished/);
   assert.equal(opened.link.callsOf('launch-session').length, 1);
+  // Kept, so that it has its row and starts again if it ends before it saves a message.
+  assert.equal(keptStart(opened.hosts.stores.preferences, 's2')?.['projectPath'], '/work/app.worktrees/made');
+  await opened.destroy();
+});
+
+test('the form says when the CLI of the session it is to open cannot start', async () => {
+  const opened = await view({
+    'get-project-worktrees': listing(repositories, { startAfterCreate: 'codex' }),
+    'check-installation-part': { id: 'codex', label: 'Codex', state: 'fix', text: 'Not found.' },
+  });
+  assert.match(await keys(opened, 'n'), /Codex: Not found\./);
   await opened.destroy();
 });
 

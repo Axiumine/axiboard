@@ -8,8 +8,8 @@ import type { RepoRow } from '@axiboard/shared/git-multi-history';
 import { mergeDialog, rebaseDialog, type Ref } from './branch-dialogs';
 import { stashName } from './graph-columns';
 import { addTagDialog, alwaysAccepts, checkoutCommitDialog, cherryPickDialog, createBranchDialog, resetDialog, revertDialog, type AtCommit } from './commit-dialogs';
+import { viewIssue } from './forge-links';
 import { linkingOf } from './issue-text';
-import { linkDialog } from './link-dialogs';
 import type { MenuFacts } from './menu-facts';
 import { entry, worded, type MenuDoes, type MenuEntry } from './menu-model';
 import { cleanDialog, resetUncommittedDialog, restoreStashDialog, stashBranchDialog, stashPushDialog, type AtStash } from './tree-dialogs';
@@ -83,9 +83,9 @@ function movingEntries({ row, facts, does }: RowAsked): MenuEntry[] {
 }
 
 /** The links of the subject, which the desktop opens by a click: here from the keyboard too. */
-function issueEntries({ row, facts, does }: RowAsked): MenuEntry[] {
-  const parts = issueParts(row.subject, linkingOf(facts.config));
-  return parts.flatMap(({ text, url }) => (url === undefined ? [] : [entry('commit', 'viewIssue', `View Issue ${text}`, () => does.open(linkDialog('View Issue', url)))]));
+function issueEntries(asked: RowAsked): MenuEntry[] {
+  const parts = issueParts(asked.row.subject, linkingOf(asked.facts.config));
+  return parts.flatMap(({ text, url }) => (url === undefined ? [] : [entry('commit', 'viewIssue', `View Issue ${text}`, () => viewIssue(asked, url))]));
 }
 
 function copyEntries({ row, facts, does }: RowAsked): MenuEntry[] {

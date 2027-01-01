@@ -338,9 +338,59 @@ describe('closing and saving a diff', () => {
     panel.openDiffTab('s1', 'd1', DIFF);
     panelPage.diffEditorText.mockReturnValueOnce('new (edited)');
     fireEvent.click(q('.fp-save-btn'));
-    await settle();
+    await vi.waitFor(() => expect(panelPage.flashButtonText).toHaveBeenCalledWith(q('.fp-save-btn'), 'Saved!'));
     expect(api.saveFileForPanel).toHaveBeenCalledWith('/p/src/a.ts', 'new (edited)');
-    expect(panelPage.flashButtonText).toHaveBeenCalledWith(q('.fp-save-btn'), 'Saved!');
+  });
+
+  test('Save is held to the file as it was read, then as last written', async () => {
+    ready();
+    panel.openDiffTab('s1', 'd1', { ...DIFF, oldVersion: 'v1' });
+    api.saveFileForPanel.mockResolvedValueOnce({ ok: true, version: 'v2' });
+    await panel.handleDiffSave();
+    await panel.handleDiffSave();
+    expect(api.saveFileForPanel.mock.calls.map((call) => call[2])).toEqual([{ expectedVersion: 'v1' }, { expectedVersion: 'v2' }]);
+  });
+
+  const changed = (version: string) => ({ ok: false, code: 'CHANGED', version });
+  /** Answers the question about a file changed on disk, once it is up. */
+  const answer = async (button: '.add-project-add-btn' | '.add-project-cancel-btn'): Promise<void> => {
+    await vi.waitFor(() => expect(q('.gg-confirm-dialog')).toHaveTextContent('The file changed on disk'));
+    q(`.gg-confirm-dialog ${button}`).click();
+  };
+
+  test('a file changed since the diff was made is written over only after a yes, asked again when it changed again', async () => {
+    ready();
+    panel.openDiffTab('s1', 'd1', { ...DIFF, oldVersion: 'v1' });
+    api.saveFileForPanel.mockResolvedValueOnce(changed('v2'));
+    const refused = panel.handleDiffSave();
+    await answer('.add-project-cancel-btn');
+    await refused;
+    expect(api.saveFileForPanel).toHaveBeenCalledOnce();
+    expect(alertOnTarget).not.toHaveBeenCalled();
+    expect(panelPage.flashButtonText).not.toHaveBeenCalled();
+
+    api.saveFileForPanel.mockResolvedValueOnce(changed('v2')).mockResolvedValueOnce(changed('v3'));
+    const saved = panel.handleDiffSave();
+    await answer('.add-project-add-btn');
+    await answer('.add-project-add-btn');
+    await saved;
+    expect(api.saveFileForPanel.mock.calls.slice(1).map((call) => call[2])).toEqual([{ expectedVersion: 'v1' }, { expectedVersion: 'v2' }, { expectedVersion: 'v3' }]);
+    expect(panelPage.flashButtonText).toHaveBeenCalledOnce();
+  });
+
+  test('a diff closed while the question is up is not written, and a save with no answer says so', async () => {
+    ready();
+    panel.openDiffTab('s1', 'd1', { ...DIFF, oldVersion: 'v1' });
+    api.saveFileForPanel.mockResolvedValueOnce(null);
+    await panel.handleDiffSave();
+    expect(alertOnTarget).toHaveBeenLastCalledWith('Could not save the file.');
+    api.saveFileForPanel.mockResolvedValueOnce(changed('v2'));
+    const pending = panel.handleDiffSave();
+    await vi.waitFor(() => q('.gg-confirm-dialog'));
+    ipc.closeTab?.(unchecked('s1'), unchecked('d1'));
+    await answer('.add-project-add-btn');
+    await pending;
+    expect(api.saveFileForPanel).toHaveBeenCalledTimes(2);
   });
 
   test('a save that failed says so and why, whether the host answers it or throws; in the inline view the one view is saved', async () => {

@@ -5,11 +5,17 @@
 //
 //   await runner.act({ folder, label: 'Fetch', actionId: 'fetchAllRemotes', params });   // why not is a notice
 //   const why = await runner.attempt({ ... });                                         // '' when it went through
+//
+// With nothing of its own running, it shows and stops what another view or window started on the project (git-running.ts).
+// A task with no dialog says that it went through where its view was left meanwhile.
 import { isRecord } from '@axiboard/shared/is-record';
 import { textOf } from '@axiboard/shared/text-of';
-import { useRef, useState } from 'react';
+import { useRef, useState, type RefObject } from 'react';
+import type { Dialogs } from '../../ui/contract';
 import { messageOf, useEngineEvent, useShell } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
+import { useStillHere } from '../forges/hooks';
+import { endedText, namedRun, useGitRunning } from './git-running';
 
 export interface Running {
   readonly label: string;
@@ -41,7 +47,10 @@ export interface Runner {
   readonly attempt: (action: Action) => Promise<string>;
   /** The same, saying why by itself. */
   readonly act: (action: Action) => Promise<boolean>;
+  /** Stops what the line says runs, its own or another's. */
   readonly cancel: () => void;
+  /** Stops only what this one runs, for a dialog's own cancel: never a run of another view or window. */
+  readonly cancelOwn: () => void;
 }
 
 function useProgress(set: (update: (was: Running | null) => Running | null) => void): void {
@@ -53,12 +62,32 @@ function useProgress(set: (update: (was: Running | null) => Running | null) => v
   });
 }
 
-/** `after`: run once a task has ended, well or not. */
-export function useRunner(id: string, after: () => void): Runner {
+/** What another view or window started on the project: its line, and its end, which the starting window says itself. */
+function useElsewhere(id: string, own: RefObject<Running | null>, after: () => void, folder: string | undefined): Running | null {
+  const { dialogs } = useShell();
+  const running = useGitRunning(id, (ended) => {
+    if (!own.current) after();
+    if (!ended.mine) dialogs.notice(endedText(ended), ended.error ? 'error' : 'info');
+  });
+  const first = running?.find((run) => run.folder === folder) ?? running?.[0];
+  return first ? { label: namedRun(first), actionId: first.actionId, folder: first.folder, progress: plainText(first.lines.at(-1) ?? '') } : null;
+}
+
+/** Says why something did not go through, and that it did where its view is gone. Answers whether it did. */
+function said(dialogs: Dialogs, label: string, why: string, here: boolean): boolean {
+  if (why) dialogs.notice(plainText(why.startsWith('Wait for ') ? why : `${label}: ${why}`), 'error');
+  else if (!here) dialogs.notice(plainText(`${label}: done`));
+  return !why;
+}
+
+/** `after`: run once a task has ended, well or not. `folder`: the repository on screen, whose run is shown first. */
+export function useRunner(id: string, after: () => void, folder?: string): Runner {
   const { link, dialogs } = useShell();
+  const stillHere = useStillHere();
   const [running, setRunning] = useState<Running | null>(null);
   const current = useRef<Running | null>(null);
   useProgress(setRunning);
+  const elsewhere = useElsewhere(id, current, after, folder);
   /** '' when the task went through, else why not. */
   const through = async ({ label, actionId, folder, run }: Task): Promise<string> => {
     if (current.current) return `Wait for ${current.current.label} to end`;
@@ -85,18 +114,16 @@ export function useRunner(id: string, after: () => void): Runner {
         if (answer.error) throw new Error(answer.error);
       },
     });
-  const said = (label: string, why: string): boolean => {
-    if (why) dialogs.notice(plainText(why.startsWith('Wait for ') ? why : `${label}: ${why}`), 'error');
-    return !why;
+  const stop = (now: Running | null): void => {
+    if (now) void link.request('cancel-git-graph-action', id, now.folder, now.actionId).catch(() => {});
   };
   return {
-    running,
+    running: running ?? elsewhere,
     attempt,
-    track: async (task) => said(task.label, await through(task)),
-    act: async (action) => said(action.label, await attempt(action)),
-    cancel: () => {
-      const now = current.current;
-      if (now) void link.request('cancel-git-graph-action', id, now.folder, now.actionId).catch(() => {});
-    },
+    // stillHere is asked after the wait: the arguments are read in their order.
+    track: async (task) => said(dialogs, task.label, await through(task), stillHere()),
+    act: async (action) => said(dialogs, action.label, await attempt(action), stillHere()),
+    cancel: () => stop(current.current ?? elsewhere),
+    cancelOwn: () => stop(current.current),
   };
 }

@@ -22,5 +22,7 @@ export interface McpDiffData {
   tabName?: string;
   oldFilePath: string;
   oldContent: string;
+  /** The sha1 of what oldContent was read from: saving the diff writes only over that file unasked. */
+  oldVersion?: string;
   newContent: string;
 }

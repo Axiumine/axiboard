@@ -11,7 +11,7 @@ import { NewIssue } from './new-issue';
 import { PageStack } from './pages';
 import { Pinned, type Repo, RepoGate } from './repo';
 
-type Page = { readonly name: 'list' } | { readonly name: 'new' } | { readonly name: 'issue'; readonly number: number };
+type Page = { readonly name: 'list' } | { readonly name: 'new' } | { readonly name: 'issue'; readonly number: number; readonly remote?: string | undefined };
 
 interface ShownProps {
   readonly service: IssueService;
@@ -23,7 +23,11 @@ interface ShownProps {
 }
 
 function Shown({ service, repo, page, focused, onTop, pages }: ShownProps): ReactNode {
-  if (page.name === 'issue') return <Pinned of={repo.pinned}>{(at) => <IssuePageView service={service} repo={at} number={page.number} focused={focused} onBack={pages.back} />}</Pinned>;
+  if (page.name === 'issue') {
+    // An issue asked for by its address is read from the remote the address is of.
+    const of = page.remote ? { ...repo.pinned, remote: page.remote } : repo.pinned;
+    return <Pinned of={of}>{(at) => <IssuePageView service={service} repo={at} number={page.number} focused={focused} onBack={pages.back} />}</Pinned>;
+  }
   if (page.name === 'new') {
     const made = (number: number): void => {
       if (number) pages.swap({ name: 'issue', number });
@@ -36,7 +40,8 @@ function Shown({ service, repo, page, focused, onTop, pages }: ShownProps): Reac
 
 function Issues({ service, repo, focused, target }: Readonly<{ service: IssueService; repo: Repo; focused: boolean; target: ViewTarget }>): ReactNode {
   const first = Number(target.focusOn?.['number'] ?? 0);
-  const pages = usePages<Page>(() => (first ? [{ name: 'list' }, { name: 'issue', number: first }] : [{ name: 'list' }]), focused);
+  const remote = target.focusOn?.['remote'];
+  const pages = usePages<Page>(() => (first ? [{ name: 'list' }, { name: 'issue', number: first, remote }] : [{ name: 'list' }]), focused);
   return (
     <PageStack pages={pages} focused={focused}>
       {(page, live, onTop) => <Shown service={service} repo={repo} page={page} focused={live} onTop={onTop} pages={pages} />}

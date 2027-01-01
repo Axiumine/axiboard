@@ -95,7 +95,7 @@ async function runQuiet(project: GitProject, repo: Repo, [action, params, done]:
 /** The local branches of a repository but the one checked out, each switched to at once. */
 async function branchChoices(project: GitProject, repo: Repo): Promise<PaletteCommand[]> {
   const local = fieldsOf(await window.api.listWorktreeBranches(project.id, repo.path)).local;
-  const names = isList(local) ? local.filter((name): name is string => typeof name === 'string' && name !== repo.branch) : [];
+  const names = (isList(local) ? local : []).map((branch) => fieldsOf(branch).name).filter((name): name is string => typeof name === 'string' && name !== repo.branch);
   const ctx = {
     projectId: project.id,
     folderPath: repo.path,

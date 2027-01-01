@@ -60,7 +60,11 @@ test('schedules show their time and state, and m reads the next page', async (t)
   await screen.press('m');
   const both = await screen.frame();
   assert.match(both, /inactive · dev · 0 2 \* \* 1/);
-  assert.deepEqual(link.callsOf('get-gitlab-pipelines-manage').at(-1)?.[2], { section: 'schedules', page: 2 });
+  // The next page alone is read.
+  const pages = (): unknown[] => link.callsOf('get-gitlab-pipelines-manage').map((params) => field(params[2], 'page'));
+  assert.deepEqual(pages(), [1, 2]);
+  await screen.press('r');
+  assert.deepEqual(pages(), [1, 2, 1, 2]);
   next = null;
   await screen.press('r');
   assert.doesNotMatch(await screen.frame(), /Weekly/);

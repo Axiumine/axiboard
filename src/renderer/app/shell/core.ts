@@ -110,7 +110,7 @@ export function startCore(): void {
     language: 'markdown',
     storageKey: 'markdownPreviewMode',
     previewByDefault: true,
-    onSave: (filePath, content) => window.api.savePlan(filePath, content),
+    onSave: (filePath, content, options) => window.api.savePlan(filePath, content, ...(options ? [options] : [])),
     // This viewer saves plans only: a linked file opens as a click in the Files
     // tab would, in a tab there, whose panel shows the section.
     openLinked: async (filePath, { line, column }) => {

@@ -3,7 +3,7 @@
 // A yes that runs something or lets something in is never one letter: the letter only prepares it, the screen says what
 // Enter will allow, and Enter gives it. Any other key takes it back and does nothing else, and so does a paste or a press
 // of the mouse. What was typed for something else gives nothing: a letter on the heels of another is not taken, nor is an
-// Enter that comes with the letter or before the words could be read.
+// Enter that comes with the letter, before the words could be read, or on the heels of another Enter.
 //
 //   const yes = usePrepared(request.id, focused);
 //   { key: 'y', label: 'allow', run: () => yes.prepare('Allow it?', give) }
@@ -15,12 +15,25 @@ import { keyName, useShell } from './hooks';
 import { useTheme } from './theme';
 
 /** The time a yes goes by. A test sets it, so that it never waits. */
-export const yesClock = { now: (): number => performance.now() };
+export const yesClock = {
+  now: (): number => performance.now(),
+  /** Runs `run` after `ms`; answers how to call it off. */
+  later: (ms: number, run: () => void): (() => void) => {
+    const timer = setTimeout(run, ms);
+    return () => clearTimeout(timer);
+  },
+};
 
 /** A letter this soon after another one is part of a word. */
 const ALONE_MS = 1000;
 /** An Enter this soon after the words were painted was typed before they were read. */
 const READ_MS = 300;
+/**
+ * An Enter this soon after another one is the same press: a key that is held repeats, and the terminal does not say so.
+ * To have it said, every key would have to come as an escape sequence (the kitty protocol sends Enter as it always did
+ * until then), and the programs of the sessions would get the releases of the keys too.
+ */
+const HELD_MS = 120;
 
 const NOT_ALONE = 'That yes is not taken: another key was typed just before it. Press it again by itself.';
 
@@ -37,12 +50,15 @@ const pressesMouse = (input: Buffer | string): boolean =>
     .slice(1)
     .some((report) => Number(PRESS.exec(report)?.[1] ?? Number.NaN) < 32);
 
-/** Whether the key just pressed is a letter on the heels of another one. */
+/** What the key just pressed is on the heels of. */
 interface Typed {
+  /** It is a letter, and another letter was typed just before it. */
   follows: boolean;
+  /** It is an Enter, and another Enter came just before it: a held key, as far as can be told. */
+  repeats: boolean;
 }
 
-const TypedContext = createContext<Typed>({ follows: false });
+const TypedContext = createContext<Typed>({ follows: false, repeats: false });
 
 /** A key that writes a character: a letter, a digit, a mark or the space. */
 const writes = ({ name, ctrl, meta }: KeyEvent): boolean => !ctrl && !meta && (name.length === 1 || name === 'space');
@@ -50,11 +66,15 @@ const writes = ({ name, ctrl, meta }: KeyEvent): boolean => !ctrl && !meta && (n
 /** Hears every key before anything can keep it to itself, and the mouse. Answers how to stop. */
 function hear({ keyInput, stdin }: Renderer, typed: Typed): () => void {
   let last = Number.NEGATIVE_INFINITY;
+  let entered = Number.NEGATIVE_INFINITY;
   const key = (event: KeyEvent): void => {
     const letter = writes(event);
+    const enter = keyName(event) === 'return';
     const now = yesClock.now();
     typed.follows = letter && now - last < ALONE_MS;
+    typed.repeats = enter && now - entered < HELD_MS;
     if (letter) last = now;
+    if (enter) entered = now;
   };
   // In front of the others again before each input: one that came since may keep a key from those behind it.
   const first = (): void => {
@@ -77,7 +97,7 @@ function hear({ keyInput, stdin }: Renderer, typed: Typed): () => void {
 /** Around the shell: what is typed is heard from the start, so that a letter knows what came before it. */
 export function HearsTyping({ children }: Readonly<{ children: ReactNode }>): ReactNode {
   const renderer = useRenderer();
-  const [typed] = useState<Typed>(() => ({ follows: false }));
+  const [typed] = useState<Typed>(() => ({ follows: false, repeats: false }));
   useEffect(() => hear(renderer, typed), [renderer, typed]);
   return <TypedContext.Provider value={typed}>{children}</TypedContext.Provider>;
 }
@@ -102,33 +122,57 @@ interface Held {
 interface Answer {
   /** The request is still the one on screen, with the keyboard. */
   readonly here: () => boolean;
+  /** The Enter just pressed is on the heels of another one. */
+  readonly repeats: () => boolean;
   readonly give: () => void;
   /** An Enter that gives nothing, and leaves the yes prepared. */
   readonly keep: () => void;
   readonly drop: () => void;
 }
 
+/** 'keep' is for a key held down, 'early' for an Enter too soon after the words to have been typed for them. */
+type Verdict = 'give' | 'keep' | 'early' | 'drop';
+
 /** What a key does to a prepared yes: gives it, keeps it, or takes it back. */
-function verdictOf(event: KeyEvent, painted: number | null, here: boolean): 'give' | 'keep' | 'drop' {
-  if (painted === null || !here || keyName(event) !== 'return') return 'drop';
-  // Held down, or too soon after the words to have been typed for them.
-  return event.repeated === true || yesClock.now() - painted < READ_MS ? 'keep' : 'give';
+function verdictOf(event: KeyEvent, painted: number | null, { here, repeats }: Answer): Verdict {
+  if (painted === null || !here() || keyName(event) !== 'return') return 'drop';
+  if (event.repeated === true || repeats()) return 'keep';
+  return yesClock.now() - painted < READ_MS ? 'early' : 'give';
 }
 
-/** Takes every key and paste before anything else does, and hears the mouse, until it is told to stop. */
-function hold({ keyInput, stdin }: Renderer, { here, give, keep, drop }: Answer): Held {
-  let painted: number | null = null;
+/** What the keys do while a yes is prepared, and how to call off the one that waits. */
+function keysOf(answer: Answer, painted: () => number | null): { key: (event: KeyEvent) => void; callOff: () => void } {
+  const { here, give, keep, drop } = answer;
+  // An Enter came too soon: the next may be its first repeat, which a held key sends later than the ones after it.
+  let early = false;
+  let callOff = (): void => undefined;
   const key = (event: KeyEvent): void => {
     event.preventDefault();
     event.stopPropagation();
-    const verdict = verdictOf(event, painted, here());
-    if (verdict === 'keep') {
+    callOff();
+    const verdict = verdictOf(event, painted(), answer);
+    early ||= verdict === 'early';
+    if (verdict === 'keep' || verdict === 'early') {
       keep();
-      return;
+    } else if (verdict === 'give' && early) {
+      // So it is given only once no other has followed it, as one would if the key were held.
+      callOff = yesClock.later(HELD_MS, () => {
+        drop();
+        if (here()) give();
+      });
+    } else {
+      drop();
+      if (verdict === 'give') give();
     }
-    drop();
-    if (verdict === 'give') give();
   };
+  return { key, callOff: () => callOff() };
+}
+
+/** Takes every key and paste before anything else does, and hears the mouse, until it is told to stop. */
+function hold({ keyInput, stdin }: Renderer, answer: Answer): Held {
+  const { drop } = answer;
+  let painted: number | null = null;
+  const { key, callOff } = keysOf(answer, () => painted);
   const paste = (event: PasteEvent): void => {
     event.preventDefault();
     event.stopPropagation();
@@ -142,6 +186,7 @@ function hold({ keyInput, stdin }: Renderer, { here, give, keep, drop }: Answer)
   stdin.prependListener('data', input);
   return {
     off: () => {
+      callOff();
       keyInput.off('keypress', key);
       keyInput.off('paste', paste);
       stdin.off('data', input);
@@ -175,6 +220,7 @@ interface Waits {
 export function usePrepared(id: string, live: boolean): Yes {
   const renderer = useRenderer();
   const { keysFree } = useShell();
+  const typed = useContext(TypedContext);
   const alone = useAlone(id);
   const held = useRef<Held | null>(null);
   const [waiting, setWaiting] = useState<Waits | null>(null);
@@ -195,7 +241,7 @@ export function usePrepared(id: string, live: boolean): Yes {
   const prepare = (asks: string, give: () => void): void => {
     if (!alone()) return;
     drop();
-    held.current = hold(renderer, { here: () => now.current === id, give, drop, keep: () => setWaiting({ id, asks, again: true }) });
+    held.current = hold(renderer, { here: () => now.current === id, repeats: () => typed.repeats, give, drop, keep: () => setWaiting({ id, asks, again: true }) });
     setWaiting({ id, asks, again: false });
   };
   const shown = waiting !== null && waiting.id === now.current ? waiting : null;

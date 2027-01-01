@@ -108,11 +108,14 @@ test('m loads the next page, and reading again reads as many pages as there are'
   const frame = await screen.frame();
   assert.match(frame, /On page one/);
   assert.match(frame, /On page two/);
-  assert.deepEqual(asked, [null, null, 'c1']);
+  // The next page alone is read.
+  assert.deepEqual(asked, [null, 'c1']);
   assert.ok(!hasHint(screen, 'load more'));
+  await screen.press('r');
+  assert.deepEqual(asked, [null, 'c1', null, 'c1']);
   pages.next = null;
   await screen.press('r');
-  assert.deepEqual(asked, [null, null, 'c1', null]);
+  assert.deepEqual(asked, [null, 'c1', null, 'c1', null]);
 });
 
 test('f opens the filters: what they answer is listed, and left, they change nothing', async (t) => {

@@ -66,6 +66,15 @@ test('a brief that an agent wrote since the editor read it is not written over, 
   }
 });
 
+test('a kept text, which no version was read for, does not write over a brief that is there', async (t) => {
+  start(t);
+  const { project } = await projects.createProject({ name: 'Kept' });
+  const file = path.join(project.root, 'CLAUDE.md');
+  const before = fs.readFileSync(file, 'utf8');
+  assert.equal((await projects.saveBrief(project.id, 'Kept text', { file: 'CLAUDE.md', version: '' })).code, 'CHANGED');
+  assert.equal(fs.readFileSync(file, 'utf8'), before);
+});
+
 test('a brief whose file is gone is made again, though a version of it was read', async (t) => {
   start(t);
   const { project } = await projects.createProject({ name: 'Gone' });

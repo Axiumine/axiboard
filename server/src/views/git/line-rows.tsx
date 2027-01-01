@@ -5,7 +5,7 @@ import type { DiffRow, Picked } from '@axiboard/shared/git-staging';
 import type { BoxRenderable, MouseEvent } from '@opentui/core';
 import { useRef, type ReactNode } from 'react';
 import { RIGHT_BUTTON } from '../../ui/mouse';
-import { plainText } from '../../ui/plain-text';
+import { sourceText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
 import { useTheme, type Theme } from '../../ui/theme';
 import { useCursor, type Cursor } from '../../ui/use-cursor';
@@ -71,7 +71,7 @@ function Row({ row, at, cursor, lines }: RowProps): ReactNode {
         {selected ? '› ' : '  '}
       </text>
       <text selectable={false} flexShrink={1} wrapMode="none" truncate fg={selected ? theme.selectedText : color}>
-        {`${mark}${plainText(text)}`}
+        {`${mark}${sourceText(text)}`}
       </text>
     </box>
   );

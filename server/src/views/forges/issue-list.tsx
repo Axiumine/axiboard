@@ -3,15 +3,15 @@
 // The list of a repository's issues: the open and the closed tabs, the forge's own search ("/") and filter menus ("f"), a
 // page at a time, and on a row the sessions that worked on it and "Start a session".
 import { ISSUE_STATES, type RepoRef } from '@axiboard/shared/issues-model';
-import { useRef, useState, type ReactNode } from 'react';
-import type { Link } from '../../link/link';
+import { useState, type ReactNode } from 'react';
 import { attempt } from '../../ui/attempt';
 import { useCopy } from '../../ui/clipboard';
-import { useKeys, useLoaded, useShell, type Loaded } from '../../ui/hooks';
+import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message, plainText, State, Tabs, type ListRow } from '../../ui/kit';
 import { menu } from './dialogs';
 import type { IssueListing, IssueService, ListedIssue, ListFilter } from './issue-service';
 import { useLinked, type LinkedSessions } from './linked';
+import { appended, useGrown, type GrownList, type Paging } from './more';
 import { useReread } from './pages';
 import { useRemotes, type Repo } from './repo';
 import { startOn } from './start-session';
@@ -27,39 +27,29 @@ const rowOf = (issue: ListedIssue, sessions: string): ListRow => ({
   ),
 });
 
-/** `pages` pages of the list, following each one's cursor. */
-async function readList(filter: ListFilter, { link, ref }: { link: Link; ref: RepoRef }, pages: number): Promise<IssueListing> {
-  let listing = await filter.list(link, ref, null);
-  for (let page = 1; page < pages && listing.next !== null; page += 1) {
-    const more = await filter.list(link, ref, listing.next);
-    listing = { ...more, items: [...listing.items, ...more.items] };
-  }
-  return listing;
+/** The list of a filter, a page at a time, following each one's cursor. */
+function pagingOf(filter: ListFilter, ref: RepoRef): Paging<IssueListing> {
+  return {
+    first: (link) => filter.list(link, ref, null),
+    after: (link, { next, items }) => (next === null ? null : filter.list(link, ref, next).then((more) => ({ ...more, items: appended(items, more.items, (issue) => issue.number) }))),
+  };
 }
 
 interface Listing {
   readonly filter: ListFilter;
-  readonly read: Loaded<IssueListing>;
-  readonly more: () => void;
+  readonly read: GrownList<IssueListing>;
   /** Puts another filter in place, from its first page; nothing for null. */
   readonly apply: (next: ListFilter | null) => void;
 }
 
 function useIssueList(service: IssueService, repo: Repo): Listing {
   const [filter, setFilter] = useState(service.filter);
-  const pages = useRef(1);
-  const read = useLoaded(`issues ${service.name} ${repo.ref.folder} ${repo.ref.remote ?? ''} ${filter.key}`, (link) => readList(filter, { link, ref: repo.ref }, pages.current), ['chosen-remote-changed']);
+  const read = useGrown(`issues ${service.name} ${repo.ref.folder} ${repo.ref.remote ?? ''} ${filter.key}`, pagingOf(filter, repo.ref), ['chosen-remote-changed']);
   useRemotes(repo, read.data);
-  const more = (): void => {
-    pages.current += 1;
-    read.reload();
-  };
   const apply = (next: ListFilter | null): void => {
-    if (!next) return;
-    pages.current = 1;
-    setFilter(next);
+    if (next) setFilter(next);
   };
-  return { filter, read, more, apply };
+  return { filter, read, apply };
 }
 
 interface Keys {
@@ -71,7 +61,7 @@ interface Keys {
 
 function useListKeys({ repo, focused, listing, onNew }: Keys): void {
   const { link, dialogs } = useShell();
-  const { filter, read, more, apply } = listing;
+  const { filter, read, apply } = listing;
   const search = async (): Promise<void> => apply(await filter.search(dialogs));
   const choose = async (): Promise<void> => {
     await attempt(dialogs, async () => apply(await filter.choose(link, repo.ref, dialogs)));
@@ -81,7 +71,7 @@ function useListKeys({ repo, focused, listing, onNew }: Keys): void {
     { key: 'f', label: 'filter', run: () => void choose() },
     { key: 'n', label: 'new', run: onNew },
     { key: 'r', label: 'read again', run: read.reload },
-    ...(read.data && read.data.next !== null ? [{ key: 'm', label: 'load more', run: more }] : []),
+    ...(read.data && read.data.next !== null ? [{ key: 'm', label: 'load more', run: read.more }] : []),
   ]);
 }
 

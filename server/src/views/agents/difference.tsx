@@ -4,7 +4,8 @@
 import type { ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
 import { escapeIsHeld } from '../../ui/hooks';
-import { DiffView, plainText } from '../../ui/kit';
+import { DiffView } from '../../ui/kit';
+import { withLf } from '../../ui/line-endings';
 import { unified } from '../git/revision-diff';
 import { useDiffKeys, type TabProps } from './tab-props';
 
@@ -19,7 +20,7 @@ export interface DifferenceProps {
 
 export function Difference({ path, before, after, focused, onDiff }: DifferenceProps): ReactNode {
   useDiffKeys(onDiff);
-  return <DiffView diff={unified(path, plainText(before), plainText(after))} path={path} focused={focused} />;
+  return <DiffView diff={unified(path, withLf(before), withLf(after))} path={path} focused={focused} />;
 }
 
 /** Escape beside a difference: while its find line is open, Escape closes that. */

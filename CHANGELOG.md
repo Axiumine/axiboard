@@ -32,8 +32,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server's Factory opens or copies a job's pull request, filters the queue by title and picks among the free OpenRouter models.
 - Axiboard Server's scheduled tasks say when they run next and ran last, and which starts were skipped.
 - Axiboard Server's editor of a scheduled task has **Start from** as the desktop does, and the menus of a project and of a track make a new one.
-- Axiboard Server's History and Changes do what the desktop's Git menus do, with their dialogs and defaults: merge, rebase (interactive in a terminal), push with its remotes and force, tags, stashes, resets, cherry-pick and revert (Graft and Backout in Mercurial), issue and pull request links, and a terminal in the repository (`shift+o`).
-- A commit made in Axiboard Server shows what its hooks print while it runs, and `esc` stops it; its Merge queue tab counts what waits for you and saves a rejected commit as a trial.
+- Axiboard Server's History and Changes do what the desktop's Git menus do, with their dialogs and defaults: merge, rebase (interactive in a terminal), push with its remotes and force, tags, stashes, resets, cherry-pick and revert (Graft and Backout in Mercurial), issue pages and new pull or merge request forms from a branch, and a terminal in the repository (`shift+o`).
+- A commit made in Axiboard Server shows what its hooks print while it runs, and `esc` stops it, also after you leave the view and come back; its Merge queue tab counts what waits for you and saves a rejected commit as a trial.
 - Axiboard Server's History has the desktop's Branches list (`b`): branches and tags by repository with Show Remote, sort, search, All, None and Invert, and applies the graph's columns, dates, muted commits, combined labels and what opens at the start.
 - In Axiboard Server's History an open commit shows its whole message, follows its parents and children, lists its files as a tree with their actions, and keeps a code review; `h` jumps to HEAD and `t` to the stashes.
 - Axiboard Server shows authors' pictures in the History when they are turned on, where the terminal draws images, and asks before it uses a self-hosted GitLab for them.
@@ -51,7 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server draws PNG, JPEG, GIF and WebP pictures in Files.
 - Axiboard Server finds text in a diff, goes to the next and previous change and file, and shows a diff side by side on a wide screen.
 - Axiboard Server has a header over a session's terminal and Chat, with its state, CLI, context used, project and branch, and its actions.
-- Axiboard Server has a status bar with the sessions, memory, disk, the limits of Claude and Codex and what it is doing.
+- Axiboard Server has a status bar with the sessions, memory, disk, the limits of Claude and Codex, the phone access with the devices connected, and what it is doing.
 - Axiboard Server's side bar has the desktop's marks and the menus of sessions and projects, folds projects, and can be resized and hidden.
 - In Axiboard Server `ctrl+]` then `k` or `j` goes to the previous or next open session, and `d` does the desktop's **New, for where you are**.
 - Axiboard Server's **Needs you** lists what waits in every project, on the side bar too, and answers it there.
@@ -102,7 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server's issues have the forge's search, filter menus and sort.
 - On an issue Axiboard Server edits, hides, quotes, reacts to and deletes messages, and locks, pins or deletes the issue; on GitLab it also sets the due date and makes it confidential.
 - Axiboard Server's new issue has the repository's templates, assignees, labels, milestone and, on GitLab, confidential, and keeps what you wrote.
-- Axiboard Server shows labels in their colours, and the pictures of descriptions and comments.
+- Axiboard Server shows labels in their colours, and the pictures of descriptions and comments. A picture on an address of the computer or of a private network is not read, but for the project's own GitLab.
 - Axiboard Server searches pull requests by title, description, comment and changed file, filters them by author, and lists several repositories together.
 - Axiboard Server copies a prompt about the pull requests shown.
 - Axiboard Server's merge requests have search, filters and sort.
@@ -132,6 +132,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Saving a proposed change from the file panel asks first when the file changed on disk since, instead of writing over it.
+- The command palette's **Switch branch…** lists the repository's branches again, also in Axiboard Mobile and Axiboard Remote.
+- Saving an agent's file in Files, or a plan of Claude Code, no longer writes over what was written to it meanwhile.
+- A `CLAUDE.md` that cannot be read is no longer written over: Axiboard Server says why instead of showing an empty brief.
+- **Rename Symbol** writes none of the files that are not open when one of them changed while its question was up.
+- A verdict you passed over no longer says "You" twice, a notification of Axiboard's own no longer says it is from "A session", and the log of a session's changes no longer names a session by its id.
 - A question of Axiboard's names the session that asks as the lists do, also before its first message, instead of by its id or as "A session".
 - A new session shows in the lists, with what it asks, within seconds also while other sessions write all the time.
 - In Axiboard Server, a word ending in `y` followed by `enter`, a `tab` sent with its `enter`, or a click before `enter` allows nothing, and a long question is read to its end before it can be allowed.

@@ -61,19 +61,23 @@ test('a refusal to save or export is said', async () => {
 test('adds, edits, deletes and fetches remotes, and shows or hides them in the graph', async () => {
   const opened = await view();
   assert.match(await remotes(opened), /\[ \] fork/);
-  await keys(opened, 'n');
+  // One form, with both fields, as the desktop's dialog.
+  const form = await keys(opened, 'n');
+  assert.match(form, /Add Remote[\s\S]*Name[\s\S]*URL/);
   await opened.type('up');
   await keys(opened, 'return');
   await opened.type('https://example.com/u.git');
   await keys(opened, 'return');
   assert.deepEqual(last(opened, 'run-git-graph-action').slice(2), ['addRemote', { name: 'up', url: 'https://example.com/u.git' }]);
-  await keys(opened, 'e', 'return', 'return');
-  assert.equal(last(opened, 'run-git-graph-action')[2], 'editRemote');
+  assert.match(await keys(opened, 'e'), /Edit Remote origin/);
+  await keys(opened, 'return', 'return');
+  assert.deepEqual(last(opened, 'run-git-graph-action').slice(2), ['editRemote', { oldName: 'origin', newName: 'origin', url: 'https://example.com/r.git' }]);
   await keys(opened, 'n', 'escape');
-  // With no address nothing is added.
+  // With no address nothing is added, and the form says why.
   await keys(opened, 'n');
   await opened.type('half');
-  await keys(opened, 'return', 'escape');
+  assert.match(await keys(opened, 'return', 'return'), /URL is required\./);
+  await keys(opened, 'escape');
   assert.equal(last(opened, 'run-git-graph-action')[2], 'editRemote');
   await keys(opened, 'd', 'y');
   assert.equal(last(opened, 'run-git-graph-action')[2], 'deleteRemote');
@@ -82,8 +86,8 @@ test('adds, edits, deletes and fetches remotes, and shows or hides them in the g
   assert.deepEqual(last(opened, 'run-git-graph-action')[3], { remote: 'origin', prune: true, pruneTags: false });
   await keys(opened, 'n');
   await opened.type('-x');
-  assert.match(await keys(opened, 'return'), /cannot start with "-"/);
-  await keys(opened, 'space');
+  assert.match(await keys(opened, 'return', 'return'), /cannot start with "-"/);
+  await keys(opened, 'escape', 'space');
   assert.deepEqual(last(opened, 'set-git-graph-repo-config')[2], { perRemoteVisibility: { fork: false, origin: false } });
   await opened.destroy();
 });
@@ -93,6 +97,12 @@ test('a repository with no remotes and no settings', async () => {
   assert.match(await remotes(opened), /No remotes configured/);
   await keys(opened, 'e', 'd', 'f');
   assert.equal(opened.link.callsOf('run-git-graph-action').length, 0);
+  // What git refuses stays in the form.
+  await keys(opened, 'n');
+  await opened.type('up');
+  await keys(opened, 'return');
+  await opened.type('https://example.com/u.git');
+  assert.match(await keys(opened, 'return'), /Error: no/);
   await opened.destroy();
 });
 

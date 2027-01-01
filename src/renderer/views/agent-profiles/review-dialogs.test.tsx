@@ -180,11 +180,12 @@ describe('asking a review', () => {
     expect(dialogText()).toContain(landing.reason);
     await click(button('Let it land anyway…'));
     expect(must(page.api.allowAgentLanding)).not.toHaveBeenCalled();
-    must(page.api.getAgentReviews).mockResolvedValue([review({ verdict: 'override' })]);
+    // As main records a pass over: the user is its name.
+    must(page.api.getAgentReviews).mockResolvedValue([review({ verdict: 'override', profileName: 'You' })]);
     await click(button('Let it land anyway…'));
     expect(confirm).toHaveBeenLastCalledWith(`${landing.reason}\n\nLet it land without a pass?`);
     expect(must(page.api.allowAgentLanding)).toHaveBeenCalledWith(landing);
-    expect(dialogText()).toContain('passed over by you');
+    expect(dialogText()).toContain('passed over by you · 01234567');
     expect(screen.queryByRole('button', { name: 'Let it land anyway…' })).toBeNull();
   });
 

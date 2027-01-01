@@ -51,7 +51,7 @@ function WriteBox({ writing, focused }: Readonly<{ writing: Writing; focused: bo
       <Message text={plainText(preview ? `${writing.title} · preview` : writing.title)} tone="accent" />
       {writing.label ? <Message text={plainText(writing.label)} /> : null}
       {preview ? (
-        <MarkdownText content={plainText(text || '*Nothing to preview.*')} focused={focused} />
+        <MarkdownText content={text || '*Nothing to preview.*'} focused={focused} />
       ) : (
         <box flexDirection="row" flexShrink={0} paddingLeft={1} paddingRight={1}>
           <TextField value={text} onChange={write} focused={focused} multiline />

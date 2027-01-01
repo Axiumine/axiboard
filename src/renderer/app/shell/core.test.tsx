@@ -165,6 +165,9 @@ describe('startCore', () => {
 
     await must(made.options.onSave)('/p/plan.md', 'text');
     expect(api.savePlan).toHaveBeenCalledWith('/p/plan.md', 'text');
+    // The version the viewer holds the file to goes with the save.
+    await must(made.options.onSave)('/p/plan.md', 'more', { expectedVersion: 'v1' });
+    expect(api.savePlan).toHaveBeenLastCalledWith('/p/plan.md', 'more', { expectedVersion: 'v1' });
     const opened = await must(made.options.openLinked)('/p/a.ts', { line: 3, column: 1 });
     expect(opened).toBe(mocks.openedPanel);
     expect(mocks.openFileHere).toHaveBeenCalledWith('/p/a.ts', { line: 3, column: 1 });

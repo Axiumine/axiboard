@@ -9,7 +9,7 @@ import { turnDiffLayout, useDiffLayout, type DiffLayout } from '../../ui/diff-la
 import { MOST_LINES } from '../../ui/diff-split';
 import { useKeys, useLoaded } from '../../ui/hooks';
 import { Message, plainText, Scroll } from '../../ui/kit';
-import { withLf } from '../../ui/line-endings';
+import { nameText, sourceText } from '../../ui/plain-text';
 import { createStore, useStore, type Store } from '../../ui/store';
 import { useSyntaxStyle } from '../../ui/syntax';
 import { useTheme } from '../../ui/theme';
@@ -44,10 +44,10 @@ export interface Marks {
 
 const NO_MARKS = createStore<Viewed>({});
 
-// A file's lines and names are others' words: plain text alone reaches the screen.
+/** One file's diff, as the forge wrote it: what draws it takes out what would change the screen. */
 const textOf = ({ path, oldPath }: DiffFile, patch: string): string => {
   const ends = patch && !patch.endsWith('\n') ? '\n' : '';
-  return plainText(`diff --git a/${oldPath} b/${path}\n--- a/${oldPath}\n+++ b/${path}\n${withLf(patch)}${ends}`);
+  return `diff --git a/${oldPath} b/${path}\n--- a/${oldPath}\n+++ b/${path}\n${patch}${ends}`;
 };
 
 /** Every file as one diff, for the diff view. */
@@ -68,10 +68,12 @@ function openable(files: readonly DiffFile[]): ReadonlySet<number> {
 function Hunks({ text, path, note, layout }: Readonly<{ text: string; path: string; note: string; layout: DiffLayout }>): ReactNode {
   const theme = useTheme();
   const style = useSyntaxStyle();
-  if (!parseUnifiedDiff(text).hunks.length) return <Message text={note} />;
+  // A file's lines and names are others' words: plain text alone reaches the screen.
+  const shown = sourceText(text);
+  if (!parseUnifiedDiff(shown).hunks.length) return <Message text={note} />;
   const filetype = pathToFiletype(path);
   const highlight = filetype ? { filetype } : {};
-  return <diff flexShrink={0} diff={text} view={layout} syntaxStyle={style} {...highlight} fg={theme.text} addedBg={theme.addedBg} removedBg={theme.removedBg} addedSignColor={theme.ok} removedSignColor={theme.danger} lineNumberFg={theme.muted} showLineNumbers wrapMode="none" />;
+  return <diff flexShrink={0} diff={shown} view={layout} syntaxStyle={style} {...highlight} fg={theme.text} addedBg={theme.addedBg} removedBg={theme.removedBg} addedSignColor={theme.ok} removedSignColor={theme.danger} lineNumberFg={theme.muted} showLineNumbers wrapMode="none" />;
 }
 
 function Lazy({ file, read, layout }: Readonly<{ file: DiffFile; read: () => Promise<ReadPatch>; layout: DiffLayout }>): ReactNode {
@@ -89,7 +91,7 @@ function Body({ file, layout }: Readonly<{ file: DiffFile; layout: DiffLayout }>
 const MARKS_WORDS = { VIEWED: 'viewed', DISMISSED: 'viewed, changed since' };
 
 function headingOf(file: DiffFile, viewed: Viewed): string {
-  const name = plainText(file.oldPath === file.path ? file.path : `${file.oldPath} → ${file.path}`);
+  const name = nameText(file.oldPath === file.path ? file.path : `${file.oldPath} → ${file.path}`);
   const state = viewed[file.path];
   return [`${name}  +${file.insertions} -${file.deletions}`, state ? MARKS_WORDS[state] : ''].filter(Boolean).join(' · ');
 }

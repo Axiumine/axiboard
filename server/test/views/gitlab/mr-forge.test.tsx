@@ -10,6 +10,7 @@ import { VIEWS } from '../../../src/views/gitlab/index';
 import { chooseFilter } from '../../../src/views/gitlab/mr-filters';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
 import { forgesAnswer, harness, type Said } from '../../support/forges';
+import { madeUpNetwork } from '../../support/picture-network';
 import { renderView, type Rendered } from '../../support/render-view';
 import { answer } from '../screen';
 import { field, mrHead, mrRow, note, person, thread } from './fixtures';
@@ -164,6 +165,21 @@ test('the new form is asked for by the Overview, and a merge request that is mad
   assert.match(await screen.frame(), /!7 Add the thing/);
 });
 
+test('a branch named by the History starts the form, on its remote, and only once', async (t) => {
+  const link = linkFor(mrHead());
+  const target = { projectId: 'p1', focusOn: { new: '1', head: 'feat/add-widgets', base: 'dev', remote: 'upstream' } };
+  const screen = await show(t, link, target);
+  const frame = await screen.frame();
+  assert.match(frame, /New merge request/);
+  assert.match(frame, /From\s+feat\/add-widgets/);
+  assert.match(frame, /Into\s+dev/);
+  assert.match(frame, /Title\s+Add widgets/);
+  assert.deepEqual(link.callsOf('get-gitlab-merge-request-candidates')[0]?.[2], { remote: 'upstream', kind: 'templates' });
+  // The same target drawn again, as by Back: the list, and no form.
+  const again = await show(t, link, target);
+  assert.doesNotMatch(await again.frame(), /New merge request/);
+});
+
 test('a form left while its merge request is made replaces nothing', async (t) => {
   const release: ((answer: unknown) => void)[] = [];
   const link = linkFor(mrHead());
@@ -224,22 +240,31 @@ test('a row has its labels and its sessions, s starts one and v opens the one th
 });
 
 test('the page says its sessions and its labels, and i shows the pictures of what is written', async (t) => {
-  t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response('no', { status: 404 })));
+  madeUpNetwork(t, () => ({ status: 404 }));
   const head = mrHead({ description: '![a](/uploads/x/a.png)', labels: [{ name: 'bug', color: '', description: '' }] });
   const items = [{ kind: 'note', id: 'n1', discussionId: 'd1', note: note({ body: '![b](https://pictures.example.test/b.png)' }) }, thread({ notes: [note({ body: '![c](https://pictures.example.test/c.png)' })] }), { kind: 'event', id: 'e1', type: 'closed', actor: person(1, 'ann'), createdAt: null, body: 'closed' }];
-  const screen = await show(t, linked(head, items));
+  const link = linked(head, items);
+  const screen = await show(t, link);
+  const reads = (): number => link.callsOf('get-gitlab-merge-request').length;
   const frame = await screen.frame();
   assert.match(frame, /● bug/);
   assert.match(frame, /1 session worked on this: v/);
   await screen.press('i');
   assert.match(await screen.frame(), /Picture 1 of 3/);
   // The page's own keys are not the picture's.
-  await screen.press('.', 'c');
+  const before = reads();
+  await screen.press('.', 'c', 'right', 'r');
+  assert.equal(reads(), before);
   assert.deepEqual(screen.hosts.dialogs.asked.get(), []);
   assert.match(await screen.frame(), /Picture 1 of 3/);
   await screen.press('escape');
   // Still the page, not the list under it.
   assert.match(await screen.frame(), /1 session worked on this: v/);
+  // Another tab taken by the mouse closes the picture, and the page has its keys again.
+  await screen.press('i');
+  await screen.click('Commits');
+  assert.doesNotMatch(await screen.frame(), /Picture 1 of 3/);
+  assert.ok(screen.hints().some((hint) => hint.label === 'actions'));
 });
 
 test('a merge request made with no number given leaves the list on screen', async (t) => {

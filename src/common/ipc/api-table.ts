@@ -34,7 +34,7 @@ export const API_TABLE = {
   ...GITLAB_TABLE,
   getSidebarCounts: { kind: 'invoke', channel: 'get-sidebar-counts', args: [] },
   readPlan: { kind: 'invoke', channel: 'read-plan', args: ['filename', 'dir'] },
-  savePlan: { kind: 'invoke', channel: 'save-plan', args: ['filePath', 'content'] },
+  savePlan: { kind: 'invoke', channel: 'save-plan', args: ['filePath', 'content', 'options'] },
   getStats: { kind: 'invoke', channel: 'get-stats', args: ['account'] },
   refreshStats: { kind: 'invoke', channel: 'refresh-stats', args: ['account'] },
   getUsage: { kind: 'invoke', channel: 'get-usage', args: ['account', 'force'] },

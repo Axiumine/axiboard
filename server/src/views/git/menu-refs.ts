@@ -6,6 +6,7 @@ import { archiveTargets, type ArchiveTarget } from '@axiboard/shared/git-graph-a
 import { buildIssueUrl, pullRequestUrl, type PullRequestProvider } from '@axiboard/shared/git-links';
 import { isRecord } from '@axiboard/shared/is-record';
 import { checkoutRemoteDialog, deleteBranchDialog, fetchIntoDialog, mergeDialog, pullIntoDialog, pushDialog, rebaseDialog, renameBranchDialog, type Ref } from './branch-dialogs';
+import { requestPlace, viewIssue } from './forge-links';
 import { linkingOf } from './issue-text';
 import { linkDialog } from './link-dialogs';
 import { entry, worded, type Category, type MenuEntry } from './menu-model';
@@ -45,11 +46,22 @@ function providerOf(saved: unknown): PullRequestProvider | null {
   return { kind: text(kind), name: text(name), templateUrl: text(templateUrl), sourceRemote: text(sourceRemote), destRemote: text(destRemote), destBranch: text(destBranch) };
 }
 
+/** The form of the new request where the terminal has one, and the forge's address, which the desktop opens. */
+function requestEntries({ facts, does }: Asked, add: Add, branch: { name: string; remote?: string }): MenuEntry[] {
+  const provider = providerOf(facts.config['pullRequestProvider']);
+  const url = pullRequestUrl({ provider, remotes: facts.remoteList, defaultBranch: facts.head.branch ?? undefined, branch: branch.name, remoteName: branch.remote });
+  if (!url) return [];
+  const show = (): void => does.open(linkDialog('Create Pull Request', url));
+  const place = facts.hg ? null : requestPlace(provider, facts.remoteList, branch);
+  if (!place) return [add('createPullRequest', 'Create Pull Request…', show)];
+  // One id for both: the desktop's preference that hides the entry hides them together.
+  return [add('createPullRequest', 'Create Pull Request…', () => does.forge(place, show)), add('createPullRequest', 'Pull Request Address…', show)];
+}
+
 /** View Issue and Create Pull Request, for a branch whose name and repository give an address. */
-function linkEntries({ facts, does }: Asked, add: Add, branch: { name: string; remote?: string }): MenuEntry[] {
-  const issue = buildIssueUrl(linkingOf(facts.config), branch.name);
-  const pull = pullRequestUrl({ provider: providerOf(facts.config['pullRequestProvider']), remotes: facts.remoteList, defaultBranch: facts.head.branch ?? undefined, branch: branch.name, remoteName: branch.remote });
-  return [...(issue ? [add('viewIssue', 'View Issue', () => does.open(linkDialog('View Issue', issue)))] : []), ...(pull ? [add('createPullRequest', 'Create Pull Request…', () => does.open(linkDialog('Create Pull Request', pull)))] : [])];
+function linkEntries(asked: Asked, add: Add, branch: { name: string; remote?: string }): MenuEntry[] {
+  const issue = buildIssueUrl(linkingOf(asked.facts.config), branch.name);
+  return [...(issue ? [add('viewIssue', 'View Issue', () => viewIssue(asked, issue))] : []), ...requestEntries(asked, add, branch)];
 }
 
 /** Merge and rebase the current branch with another: none while HEAD is detached, for a local one. */

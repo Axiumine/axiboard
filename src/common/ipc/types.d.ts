@@ -150,8 +150,8 @@ export interface WindowApi
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;
-  readPlan(filename?: unknown, dir?: unknown): Promise<{ content: string; filePath: string }>;
-  savePlan(filePath?: unknown, content?: unknown): Promise<SaveAnswer>;
+  readPlan(filename?: unknown, dir?: unknown): Promise<{ content: string; filePath: string; version?: string }>;
+  savePlan(filePath?: unknown, content?: unknown, options?: unknown): Promise<SaveAnswer>;
   getStats(account?: unknown): Promise<Stats | null>;
   refreshStats(account?: unknown): Promise<RefreshStatsAnswer>;
   getUsage(account?: unknown, force?: unknown): Promise<UsageAnswer>;

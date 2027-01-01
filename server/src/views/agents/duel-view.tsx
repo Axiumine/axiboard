@@ -19,7 +19,7 @@ const FILES_SHOWN = 6;
 const NOT_A_TRY = 'This session is not one of a two-agent try.';
 
 /** A carriage return inside a line would hide what stands before it, the sign of the line too: it is shown. */
-const shownDiff = (diff: string): string => plainText(diff.replaceAll(/\r(?!\n)/g, '␍'));
+const shownDiff = (diff: string): string => diff.replaceAll(/\r(?!\n)/g, '␍');
 
 interface SideFacts {
   readonly side: AgentDuelSide;

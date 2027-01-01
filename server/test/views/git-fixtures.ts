@@ -122,8 +122,8 @@ afterEach(async () => {
 export async function open(viewId: string, answers: Answers, options: RenderOptions & FakeLinkOptions & { target?: ViewTarget } = {}): Promise<Opened> {
   const definition = ALL_VIEWS.find((view) => view.id === viewId);
   if (!definition) throw new Error(`No view ${viewId}`);
-  const { target, missing, computer, ...render } = options;
-  const link = createFakeLink(answers, { ...(missing ? { missing } : {}), ...(computer ? { computer } : {}) });
+  const { target, missing, computer, running, ...render } = options;
+  const link = createFakeLink(answers, { ...(missing ? { missing } : {}), ...(computer ? { computer } : {}), ...(running ? { running } : {}) });
   const screen = await renderView(definition, target ?? { projectId: `p${++projects}` }, link, { width: 120, height: 36, ...render });
   const see = async (): Promise<string> => {
     await screen.run(() => sleep(30));

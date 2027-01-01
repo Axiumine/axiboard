@@ -178,8 +178,10 @@ export function isBriefFile(ed: Pick<SaveTarget, 'root' | 'rel'>, project: Proje
   return ed.root === project.root && (ed.rel === 'CLAUDE.md' || ed.rel === 'AGENTS.md');
 }
 
-function saveBrief(projectId: string, ed: SaveTarget, content: string, options: { expectedVersion?: string } | undefined): Promise<FileSaveAnswer | null | undefined> {
-  return window.api.saveProjectBrief(projectId, content, ...(options?.expectedVersion ? [{ file: ed.rel, version: options.expectedVersion }] : []));
+function saveBrief(projectId: string, ed: SaveTarget, content: string, options: { create?: boolean; expectedVersion?: string } | undefined): Promise<FileSaveAnswer | null | undefined> {
+  // A kept text shown for a file that could not be read is no file's version: '' makes a file that is gone, and leaves one that is there.
+  const version = options?.create ? '' : options?.expectedVersion;
+  return window.api.saveProjectBrief(projectId, content, ...(version === undefined ? [] : [{ file: ed.rel, version }]));
 }
 
 /**

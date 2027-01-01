@@ -10,6 +10,7 @@ import { MarkdownText } from '../../ui/markdown-text';
 import { RIGHT_BUTTON } from '../../ui/mouse';
 import { Prose } from '../../ui/sideways';
 import { Message } from '../../ui/state';
+import { sourceText } from '../../ui/plain-text';
 import { useTheme } from '../../ui/theme';
 import { colorOf } from '../../ui/tone';
 import { bytesOfAddress, Thumbnail } from './chat-attachments';
@@ -43,9 +44,11 @@ function Changes({ block }: Readonly<{ block: Block }>): ReactNode {
 
 function Words({ block }: Readonly<{ block: Block }>): ReactNode {
   const theme = useTheme();
-  if (block.changes) return <Changes block={block} />;
+  // A conversation holds files, changes and the output of commands: none of their control characters reaches the screen.
+  const text = useMemo(() => sourceText(block.text), [block.text]);
+  if (block.changes) return <Changes block={{ ...block, text }} />;
   if (block.markdown) return <MarkdownText content={block.text} focused={false} inline />;
-  return <Prose fg={colorOf(theme, block.tone)}>{block.text}</Prose>;
+  return <Prose fg={colorOf(theme, block.tone)}>{text}</Prose>;
 }
 
 function Pictures({ images, open }: Readonly<{ images: readonly ChatImage[]; open: (at: number) => void }>): ReactNode {

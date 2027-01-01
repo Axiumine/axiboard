@@ -7,8 +7,9 @@ import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contr
 import { DESKTOP } from '@axiboard/shared/send-model';
 import { BrowserWindow } from '../electron/window';
 import { COMPUTER, type ComputerMethod, type ComputerParams, type ComputerResult } from '../link/computer-methods';
-import type { ComputerEvent, Link, LinkEvent } from '../link/link';
+import type { ComputerEvent, GitRunning, Link, LinkEvent } from '../link/link';
 import type { Desktop, LocalClientParts } from './desktop.cjs';
+import type { GitRuns } from './git-running';
 import { createLastOutput } from './last-output';
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */
@@ -21,9 +22,9 @@ const BATCH_MS = 5;
  * The events only the computer hears that the interface shows: what the app says it is doing; a file an agent's IDE tool
  * or open_in_axiboard opened, shown beside the session's terminal; a session or a project's tab open_in_axiboard asks for;
  * a file on screen that was written to; a session that continues another one; a session that still writes a plan's old
- * files; a project's note that was written to.
+ * files; a project's note that was written to; the access of the phones as it changes.
  */
-const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app', 'file-changed', 'handoffs-changed', 'project-plan-straggler', 'project-note-changed', 'project-tasks-changed', 'claude-accounts-changed']);
+const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app', 'file-changed', 'handoffs-changed', 'project-plan-straggler', 'project-note-changed', 'project-tasks-changed', 'claude-accounts-changed', 'remote-access-status']);
 
 /** What a second window does not hear: open_in_axiboard moves the first window alone, as it moves the desktop's main one. */
 const FIRST_WINDOW_ONLY: ReadonlySet<string> = new Set<ComputerEvent>(['open-in-app', 'place-folder-asked']);
@@ -40,6 +41,8 @@ export interface LinkParts extends Pick<LocalClientParts, 'api' | 'onClientClose
   choosing: <T>(file: string, run: () => T) => T;
   /** Of a second window (engine/window-server.ts): the bytes that wait to be read by it. */
   buffered?: () => number;
+  /** What the windows run on repositories, one for all of them (git-running.ts). */
+  runs?: GitRuns;
 }
 
 /** The same calls by name, as they come over a socket: what they take and give is the caller's to say. */
@@ -192,14 +195,23 @@ function hearPages(emit: Emit, isHeard: (channel: string) => boolean): () => voi
   };
 }
 
+/** The calls of a window, what they run on repositories noted where that is kept. */
+function noting(runs: GitRuns | undefined, raw: RawCalls, emit: Emit) {
+  if (!runs) return { raw, leave: (): void => undefined, doors: {} };
+  const own = runs.window(raw, emit);
+  return { raw: own.raw, leave: own.leave, doors: { gitRunning: () => Promise.resolve(overTheWire<GitRunning[]>(runs.list())) } };
+}
+
 export function createLink(parts: LinkParts): LocalLink {
-  const { api, addSink, forPhones, onClientClosed, desktopName, log, buffered } = parts;
+  const { api, addSink, forPhones, onClientClosed, desktopName, log, buffered, runs } = parts;
   const { emit, add } = listeners(log);
   const client = computerClient(desktopName, emit, buffered ?? (() => 0));
   const projects = projectsChanged(emit);
   const isHeard = (channel: string): boolean => !buffered || !FIRST_WINDOW_ONLY.has(channel);
   const lastOutput = createLastOutput((sessionId, output) => emit('session-last-output', [sessionId, output]));
   const removeSink = addSink((channel, args) => {
+    // Every window has a sink: the first one's alone hears for all of them.
+    if (!buffered) runs?.hear(channel, args);
     lastOutput(channel, args);
     if (COMPUTER_EVENTS.has(channel)) {
       if (isHeard(channel)) emit(channel, overTheWire<unknown[]>(args));
@@ -210,12 +222,13 @@ export function createLink(parts: LinkParts): LocalLink {
     else emit(channel, overTheWire<unknown[]>(forPhones(channel, args)));
   });
   const stopPages = hearPages(emit, isHeard);
+  const { raw, leave, doors } = noting(runs, rawCalls(parts, client), emit);
   const close = (): void => {
+    leave();
     removeSink();
     stopPages();
     projects.stop();
     onClientClosed(client);
   };
-  const raw = rawCalls(parts, client);
-  return { link: { ...calls(raw), onEvent: add }, raw, close };
+  return { link: { ...calls(raw), ...doors, onEvent: add }, raw, close };
 }

@@ -36,7 +36,7 @@ function tunnelOf(raw: unknown): RemoteTunnel {
   return tunnel;
 }
 
-export function statusOf(raw: unknown): RemoteStatus {
+export function statusOf(raw: unknown): RemoteStatus & { paired: number } {
   const { enabled, running, port, error, clients, paired, tunnels } = fieldsOf(raw);
   return {
     enabled: enabled === true,

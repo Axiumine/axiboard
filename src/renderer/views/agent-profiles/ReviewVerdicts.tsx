@@ -12,10 +12,13 @@ function trialOf({ projectId, folder, commit, branch, summary }: AgentReview): P
 }
 
 function Verdict({ review }: Readonly<{ review: AgentReview }>): ReactElement {
+  // The words of a verdict passed over say who passed it over: the user, who is its name too.
+  const by = review.verdict === 'override' ? '' : ` ${review.profileName}`;
   return (
     <div className="agp-verdict">
       <div>
-        <b className={`agp-verdict-${review.verdict}`}>{VERDICT_TEXT[review.verdict]}</b> {review.profileName} · {review.commit.slice(0, 8)}
+        <b className={`agp-verdict-${review.verdict}`}>{VERDICT_TEXT[review.verdict]}</b>
+        {by} · {review.commit.slice(0, 8)}
         {review.dirty ? ' and uncommitted changes' : ''} · {new Date(review.at).toLocaleString()}
       </div>
       {review.stale ? <div className="agp-ask-note">Outdated: the branch changed since this verdict.</div> : null}

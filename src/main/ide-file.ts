@@ -11,30 +11,38 @@
 
 import fs from 'fs';
 import { narrowed } from '../common/narrow';
+import { sha1Hex } from './project-files';
 
 const MAX_IDE_FILE_BYTES = 32 * 1024 * 1024;
 
-/** The text of the file, or why it will not be shown. Rejects with what the system says when the file cannot be opened. */
-async function readRegular(filePath: string): Promise<{ content: string } | { refused: string }> {
+/** A file as read: its text, and the sha1 of its bytes, which a later save is held to. */
+interface IdeFile {
+  content: string;
+  version: string;
+}
+
+/** The file, or why it will not be shown. Rejects with what the system says when the file cannot be opened. */
+async function readRegular(filePath: string): Promise<IdeFile | { refused: string }> {
   // Opening a FIFO waits for a writer, unless it is opened without blocking.
   const file = await fs.promises.open(filePath, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
   try {
     const stat = await file.stat();
     if (!stat.isFile()) return { refused: `${filePath} is not a regular file` };
     if (stat.size > MAX_IDE_FILE_BYTES) return { refused: `${filePath} is too large to show: over ${MAX_IDE_FILE_BYTES / (1024 * 1024)} MB` };
-    return { content: await file.readFile('utf8') };
+    const bytes = await file.readFile();
+    return { content: bytes.toString('utf8'), version: sha1Hex(bytes) };
   } finally {
     await file.close();
   }
 }
 
 /**
- * The text of a file the CLI named, for a call that shows it. A file that cannot be opened (it is not there, no
- * permission) is taken as empty, as a new file is, and `unreadable` hears why. One that is not a regular file, or is
- * too big, is refused: `refuse` hears why, to tell the CLI, and the answer is null.
+ * A file the CLI named, for a call that shows it. A file that cannot be opened (it is not there, no permission) is
+ * taken as empty, as a new file is, and `unreadable` hears why. One that is not a regular file, or is too big, is
+ * refused: `refuse` hears why, to tell the CLI, and the answer is null.
  */
-export async function readForIde(filePath: string | undefined, unreadable: (err: unknown) => void, refuse: (message: string) => void): Promise<string | null> {
-  let read: Awaited<ReturnType<typeof readRegular>> = { content: '' };
+export async function readForIde(filePath: string | undefined, unreadable: (err: unknown) => void, refuse: (message: string) => void): Promise<IdeFile | null> {
+  let read: Awaited<ReturnType<typeof readRegular>> = { content: '', version: sha1Hex(Buffer.alloc(0)) };
   try {
     read = await readRegular(narrowed(filePath, (value): value is string => typeof value === 'string', 'the path of a file'));
   } catch (err) {
@@ -44,5 +52,5 @@ export async function readForIde(filePath: string | undefined, unreadable: (err:
     refuse(read.refused);
     return null;
   }
-  return read.content;
+  return read;
 }

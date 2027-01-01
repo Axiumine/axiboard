@@ -88,6 +88,19 @@ test('one without a message says which session it is from', () => {
   assert.equal(h.unread()[0].session, 'A session');
 });
 
+test("one of Axiboard's own, about no session, names none", () => {
+  const h = harness();
+  h.centre.send('', { kind: 'agent', title: 'Quota reserve', body: 'Held' });
+  h.centre.send('', { kind: 'agent', title: 'Since yesterday', body: '' }, { always: true });
+  assert.deepEqual(
+    h.unread().map((item) => [item.title, item.session]),
+    [
+      ['Since yesterday', ''],
+      ['Quota reserve', ''],
+    ],
+  );
+});
+
 test('with the session in front it is kept, and nothing pops up', () => {
   const h = harness({ looking: new Set(['a']) });
   h.centre.send('a', { kind: 'agent', title: 'Tests pass', body: '' });

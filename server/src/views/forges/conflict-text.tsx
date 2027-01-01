@@ -6,6 +6,7 @@ import { CUT_WORDS, NOT_HERE_WORDS, NOTE_WORDS } from '@axiboard/shared/pull-con
 import type { ConflictBlock, ConflictFile } from '@axiboard/shared/remote/dto-conflicts';
 import type { ReactNode } from 'react';
 import { Message, plainText, Scroll } from '../../ui/kit';
+import { sourceText } from '../../ui/plain-text';
 import { useTheme } from '../../ui/theme';
 import { colorOf, type Tone } from '../../ui/tone';
 import { useWidth } from '../../ui/use-width';
@@ -25,7 +26,7 @@ function Lines({ lines, tone = 'text' }: Readonly<{ lines: readonly string[]; to
   if (!lines.length) return <text fg={theme.muted}>(no lines)</text>;
   return (
     <text fg={colorOf(theme, tone)} wrapMode="char">
-      {plainText(lines.join('\n'))}
+      {sourceText(lines.join('\n'))}
     </text>
   );
 }

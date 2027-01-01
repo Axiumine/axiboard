@@ -31,7 +31,7 @@ function Checks({ lint, error }: Readonly<{ lint: Read['lint']; error: string | 
 
 function Yaml({ answer, text, focused }: Readonly<{ answer: Read; text: string | null; focused: boolean }>): ReactNode {
   if (text === null) return <Message text={plainText(answer.note ?? 'There is no file to show.')} />;
-  return <CodeText content={plainText(text)} path={answer.path} focused={focused} />;
+  return <CodeText content={text} path={answer.path} focused={focused} />;
 }
 
 function Shown({ answer, focused }: Readonly<{ answer: Read; focused: boolean }>): ReactNode {

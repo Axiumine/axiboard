@@ -4,12 +4,14 @@
 // several, the merged ones), move, lock, prune, repair, attach, settings.
 import { findWorktree, summaryText } from '@axiboard/shared/worktree-list';
 import type { WorktreeListing } from '@axiboard/shared/remote/dto-git';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { useCopy } from '../../ui/clipboard';
 import { useAskedOnce } from '../../ui/asked';
 import type { ViewProps } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
 import { List } from '../../ui/list';
+import { takeOrder } from '../../ui/orders';
+import { PreferencesContext } from '../../ui/preferences';
 import { Message, State } from '../../ui/state';
 import { useVcs, type Versions } from '../git/vcs';
 import { useWorktrees, type Worktrees } from './data';
@@ -46,6 +48,7 @@ interface Body {
 function useBody({ listing, worktrees, versions, state, projectId, focused }: Body) {
   const { link, dialogs, navigation } = useShell();
   const copy = useCopy();
+  const preferences = useContext(PreferencesContext);
   const ops: Ops = { link, dialogs, id: versions.id, homeDir: listing.homeDir, say: (status) => state.set({ status }), reload: worktrees.listing.reload };
   const rows = useMemo(() => worktreeRows(listing, { query: '', filter: state.filter, running: worktrees.running }), [listing, state.filter, worktrees.running]);
   const row = rows.find((one) => one.key === state.selected) ?? rows[0];
@@ -60,6 +63,7 @@ function useBody({ listing, worktrees, versions, state, projectId, focused }: Bo
       copy: (text) => {
         copy(text);
       },
+      preferences,
     },
     row,
     running: worktrees.running,
@@ -106,7 +110,8 @@ function useAskedPanel(target: ViewProps['target'], listing: WorktreeListing | u
   const asked = !!target.focusOn?.['merged'] && !!listing;
   useEffect(() => {
     const repo = listing?.repositories.find((one) => one.mainPath === target.folder) ?? listing?.repositories[0];
-    if (asked && repo) state.set({ panel: { kind: 'merged', repo: repo.mainPath } });
+    // An order of a button: Back to this view does not open it again.
+    if (asked && repo && takeOrder(target.focusOn, 'merged')) state.set({ panel: { kind: 'merged', repo: repo.mainPath } });
     // Once, when the worktrees are first read.
   }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps -- the listing read again opens nothing again
 }

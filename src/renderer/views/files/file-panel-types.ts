@@ -19,6 +19,8 @@ export interface DiffCurrent {
   filePath: string;
   diffId: string;
   oldContent: string;
+  /** The version of the file a save writes over unasked: the one read, then the one last saved. */
+  version?: string | undefined;
   newContent: string;
   resolved: boolean;
   editorView: DiffView | null;

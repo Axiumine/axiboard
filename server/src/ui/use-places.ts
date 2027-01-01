@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { rekeyShows } from './agent-shows';
 import type { ViewDefinition, ViewTarget } from './contract';
 import type { AppHosts } from './app-types';
+import { isDead } from './dead-sessions';
 import { chatDraft, chatFiles } from './drafts';
 import { renameSession, type NavigationHost, type Place } from './navigation';
 import { layoutsIn } from './pane-layouts';
@@ -50,6 +51,7 @@ export function viewFor(views: readonly ViewDefinition[], target: ViewTarget, la
 }
 
 export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[], complete: (target: ViewTarget) => ViewTarget): Places {
+  const { link } = useShell();
   const { top: place } = useStore(host.places);
   const target = useKept(complete(place.target));
   const view = views.find((one) => one.id === place.viewId);
@@ -58,18 +60,21 @@ export function usePlaces(host: NavigationHost, views: readonly ViewDefinition[]
   const last = useRef(new Map<string, string>());
   const lastKey = (scope: string, { projectId = '' }: ViewTarget): string => (scope === 'project' ? `project:${projectId}` : scope);
   // Only a view of what the target is: a project's tab opened from a session keeps the session in its target, and a
-  // session chosen later must not lead back to that tab. A form or a note is no tab to come back to.
-  if (view && !view.hidden && view.scope === scopeOf(target)) last.current.set(lastKey(view.scope, target), view.id);
+  // session chosen later must not lead back to that tab. A form or a note is no tab to come back to, and the terminal of
+  // a dead session is no choice of the user's.
+  if (view && !view.hidden && view.scope === scopeOf(target) && !isDead(link, target.sessionId ?? '')) last.current.set(lastKey(view.scope, target), view.id);
   const goTab = (id: string | undefined): void => {
     if (id) host.jump(id, plainTarget(target));
   };
+  // One that died before it saved a message has nothing in its Chat: what it wrote last is on its terminal.
+  const chosen = (asked: ViewTarget): string => (isDead(link, asked.sessionId ?? '') ? 'terminal.live' : viewFor(views, asked, last.current.get(lastKey(scopeOf(asked), asked))));
   return {
     place,
     target,
     go: goTab,
     view,
     tabs,
-    open: (viewId, target) => host.jump(viewId ?? viewFor(views, target, last.current.get(lastKey(scopeOf(target), target))), target),
+    open: (viewId, target) => host.jump(viewId ?? chosen(target), target),
     tab: (by) => goTab(tabs[(tabs.findIndex((one) => one.id === place.viewId) + by + tabs.length) % tabs.length]?.id),
     tabAt: (at) => goTab(tabs[at]?.id),
     back: () => host.navigation.close(),

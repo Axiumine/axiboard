@@ -10,7 +10,7 @@ import { List } from '../../ui/list';
 import { Split } from '../../ui/split';
 import { State } from '../../ui/state';
 import { useAskedGit } from './asked';
-import { useFocusOn } from './changes-focus';
+import { useFocusOn, useRunningCommit } from './changes-focus';
 import { useChangesKeys } from './changes-keys';
 import type { MenuAsks } from './changes-menu';
 import type { Ops } from './changes-ops';
@@ -68,9 +68,9 @@ function useChanges(projectId: string, { folder, focusOn }: ViewProps['target'],
   const { info, repos } = useRepositories(versions, folder);
   const rows = useMemo(() => changeRows(repos, { tree: state.tree, collapsed: state.collapsed, vcs: versions.vcs }), [repos, state.tree, state.collapsed, versions.vcs]);
   const row = rows.find((one) => one.key === state.selected) ?? rows[0];
-  const runner = useRunner(versions.id, info.reload);
+  const runner = useRunner(versions.id, info.reload, row?.repo.path);
   const ops: Ops = { link, dialogs, id: versions.id, vcs: versions.vcs, reload: info.reload };
-  const slot = useActionSlot(runner.cancel);
+  const slot = useActionSlot(runner.cancelOwn);
   const several = repos.filter((repo) => repo.git).length > 1;
   const asks = useAsks({ ops, runner, slot, state, row, projectId, several });
   // What the palette asked to be done on this repository.
@@ -84,12 +84,12 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
   const read = useVcs(projectId);
   // The other system reads its own repositories: an editor open on this one would go with them.
   const versions: Versions = { ...read, toggle: () => mayLeave(read.toggle) };
-  const changes = useChanges(projectId, target, versions);
-  const { state, info, repos, rows, row, runner, slot, asks, dialogs } = changes;
+  const { state, info, repos, rows, row, runner, slot, asks, dialogs } = useChanges(projectId, target, versions);
   // A dialog over the view takes the keyboard from the list and from what is beside it.
   const live = focused && !slot.open;
   useChangesKeys({ focused: live, row, state, asks, dialogs, versions, refresh: info.reload, cancel: runner.cancel });
   useFocusOn(target.focusOn, rows, state);
+  useRunningCommit(versions.id, repos, state);
   const open = (one: ChangeRow): void => {
     if (one.kind === 'folder') state.fold(one.key);
     else if (one.kind === 'file') state.set({ side: 'right' });

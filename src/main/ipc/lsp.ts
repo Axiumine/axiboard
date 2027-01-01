@@ -36,7 +36,10 @@ export interface LspDeps {
   watchLspOwner: (sender: WebContents) => void;
   languageServersOn(): boolean;
   settingsPatcher: { patch(scope: string, patch: object): Promise<{ ok?: boolean }> };
-  lspEdits: { writeFileEdits(fileEdits: unknown, options: { folderOf: FolderOf }): unknown };
+  lspEdits: {
+    textsOf(fileEdits: unknown): ReadonlyMap<string, string>;
+    writeFileEdits(fileEdits: unknown, options: { folderOf: FolderOf; asRead: ReadonlyMap<string, string> }): unknown;
+  };
   formatter: { format(request: unknown): unknown };
   findDefinitionInGraph(
     context: {
@@ -138,9 +141,11 @@ function registerFileChanges(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wr
       if (!files.length) return { ok: true, files: 0 };
       const win = askingWindow(deps, event);
       const options = applyQuestion(title, files);
+      // Read before the question, which may stand for long while agents write.
+      const asRead = lspEdits.textsOf(fileEdits);
       const { response } = win && !win.isDestroyed() ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
       if (response !== 0) return { cancelled: true };
-      return lspEdits.writeFileEdits(fileEdits, { folderOf: (f) => lspProjects.folderOf(f) });
+      return lspEdits.writeFileEdits(fileEdits, { folderOf: (f) => lspProjects.folderOf(f), asRead });
     }),
   );
   // Format Document and Format Selection (formatter.js): the project's Prettier, else the app's.

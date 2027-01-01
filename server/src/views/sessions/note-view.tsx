@@ -85,7 +85,7 @@ function useDraft(file: ProjectFile, what: string) {
  * whether the view must read it again.
  */
 async function saveBrief(shell: { link: Link; dialogs: Dialogs }, projectId: string, text: string, version: string | undefined): Promise<boolean> {
-  const answer = fieldsOf(await shell.link.computer('save-project-brief', projectId, text, version ? { file: BRIEF_FILE, version } : {}));
+  const answer = fieldsOf(await shell.link.computer('save-project-brief', projectId, text, version === undefined ? {} : { file: BRIEF_FILE, version }));
   if (answer['ok']) {
     shell.dialogs.notice('Saved');
     return true;
@@ -94,6 +94,17 @@ async function saveBrief(shell: { link: Link; dialogs: Dialogs }, projectId: str
   const picked = await askWhich(shell.dialogs, 'brief');
   if (picked === 'mine') return saveBrief(shell, projectId, text, String(answer['version']));
   return picked === 'theirs';
+}
+
+/**
+ * The brief as read. One that is not there is an empty form, whose save makes it but writes over none that came
+ * meanwhile. One that is there and cannot be read is said: an empty form would be saved over it.
+ */
+async function readBrief(link: Link, root: string): Promise<ProjectFile> {
+  const file = await link.request('read-project-file', root, BRIEF_FILE);
+  if (file.ok) return file;
+  if (file.code !== 'ENOENT') throw new Error(file.error);
+  return { ok: true, content: '', version: '' };
 }
 
 function BriefForm({ projectId, file, focused, reload }: Readonly<{ projectId: string; file: ProjectFile; focused: boolean; reload: () => void }>): ReactNode {
@@ -110,6 +121,6 @@ function BriefForm({ projectId, file, focused, reload }: Readonly<{ projectId: s
 export function BriefView({ target, focused }: ViewProps): ReactNode {
   const projectId = projectOf(target);
   const root = useLiveSessions().projects.find((one) => one.id === projectId)?.root ?? '';
-  const loaded = useLoaded(`brief:${root}`, (link) => (root ? link.request('read-project-file', root, BRIEF_FILE) : Promise.resolve(null)));
+  const loaded = useLoaded(`brief:${root}`, (link) => (root ? readBrief(link, root) : Promise.resolve(null)));
   return <State of={loaded}>{(file) => (file ? <BriefForm key={file.version ?? ''} projectId={projectId} file={file} focused={focused} reload={loaded.reload} /> : <Message text="Loading…" />)}</State>;
 }

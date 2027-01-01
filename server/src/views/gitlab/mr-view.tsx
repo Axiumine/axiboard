@@ -6,6 +6,7 @@ import type { MrFile } from '@axiboard/shared/remote/dto-gitlab';
 import type { Overlaps } from '../../../../src/common/pr-overlap';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { DiffView } from '../../ui/kit';
+import { takeOrder } from '../../ui/orders';
 import { AllDiffs, wholeDiff } from '../forges/all-diffs';
 import type { Conflicted } from '../forges/conflict-state';
 import { ConflictsPage } from '../forges/conflicts';
@@ -15,6 +16,7 @@ import { PageStack } from '../forges/pages';
 import { Pinned, RepoGate, type Repo } from '../forges/repo';
 import { JobPage } from './job-page';
 import { MrList } from './mr-list';
+import type { NewFrom } from './mr-new-model';
 import { NewMrPage } from './mr-new-page';
 import { MrPage, type MrPlaces } from './mr-page';
 import { diffFiles, FilePage } from './mr-parts';
@@ -22,7 +24,7 @@ import { PipelinePage } from './pipeline-page';
 
 type Page =
   | { readonly name: 'list' }
-  | { readonly name: 'new' }
+  | { readonly name: 'new'; readonly from?: NewFrom | undefined; readonly remote?: string | undefined }
   | { readonly name: 'mr'; readonly iid: number }
   | { readonly name: 'file'; readonly files: readonly MrFile[]; readonly at: number }
   | { readonly name: 'all'; readonly files: readonly MrFile[] }
@@ -66,10 +68,11 @@ function Above({ page, repo, focused, pages, onMade }: Omit<ShownProps, 'made' |
     case 'new':
       // The form keeps the remote it was opened with: what was chosen in it is of that project.
       return (
-        <Pinned of={repo.pinned}>
+        <Pinned of={page.remote ? { ...repo.pinned, remote: page.remote } : repo.pinned}>
           {(at) => (
             <NewMrPage
               repo={at}
+              from={page.from}
               focused={focused}
               onMade={(iid, shown) => {
                 onMade();
@@ -102,12 +105,18 @@ function Shown({ page, repo, focused, pages, made, onMade }: ShownProps): ReactN
   return <Above page={page} repo={repo} focused={focused} pages={pages} onMade={onMade} />;
 }
 
-/** The pages the view opens with: the list, and what was asked for over it. */
+/** The new merge request asked for: of the branch `head`, into `base`, on the remote `remote`, when those are named. */
+function newPage(focusOn: ViewTarget['focusOn']): Page {
+  const source = focusOn?.['head'];
+  return { name: 'new', from: source ? { source, target: focusOn['base'] } : undefined, remote: focusOn?.['remote'] };
+}
+
+/** The pages the view opens with: the list, and what was asked for over it. A new one is asked for once. */
 function firstPages({ focusOn }: ViewTarget): readonly Page[] {
   const list: Page = { name: 'list' };
   const iid = Number(focusOn?.['iid'] ?? 0);
   if (iid) return [list, { name: 'mr', iid }];
-  return focusOn?.['new'] === '1' ? [list, { name: 'new' }] : [list];
+  return takeOrder(focusOn, 'new') ? [list, newPage(focusOn)] : [list];
 }
 
 function MergeRequests({ repo, target, focused }: Readonly<{ repo: Repo; target: ViewTarget; focused: boolean }>): ReactNode {

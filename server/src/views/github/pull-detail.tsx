@@ -77,14 +77,17 @@ function PullFiles({ context, focused, links, search }: FilesTabProps): ReactNod
 
 interface PageProps extends FilesTabProps {
   readonly talk: Talk & Pick<LoadedTalk, 'more'>;
+  /** A picture is over the conversation: the page's own keys wait. */
+  readonly covered: boolean;
+  readonly onCovered: (covered: boolean) => void;
 }
 
-function Tab({ tab, talk, context, focused, links, search, onReading }: Readonly<PageProps & { tab: DetailTab; onReading: (reading: boolean) => void }>): ReactNode {
+function Tab({ tab, talk, context, focused, links, search, onReading, onCovered }: Readonly<PageProps & { tab: DetailTab; onReading: (reading: boolean) => void }>): ReactNode {
   const { number } = context.head;
   if (tab === 'commits') return <PullCommits repo={context.ref} number={number} focused={focused} onOpen={links.commit} />;
   if (tab === 'checks') return <PullChecks context={context} number={number} focused={focused} onLog={links.log} />;
   if (tab === 'files') return <PullFiles context={context} focused={focused} links={links} search={search} />;
-  return <PullConversation talk={talk} context={context} focused={focused} onReading={onReading} search={search} />;
+  return <PullConversation talk={talk} context={context} focused={focused} onReading={onReading} onCovered={onCovered} search={search} />;
 }
 
 const pageMenu = (context: MessageContext, more: readonly MenuEntry[]): Promise<void> =>
@@ -108,19 +111,19 @@ function usePageKeys({ context, focused, links }: PageProps, extras: readonly Ex
 }
 
 function Page(props: PageProps): ReactNode {
-  const { context, focused, links } = props;
+  const { context, focused, links, covered } = props;
   const [tab, setTab] = useState<DetailTab>('conversation');
   // While a message is read, left and right scroll it and leave the tabs alone.
   const [reading, setReading] = useState(false);
   const { head } = context;
   const extras = usePullExtras(context, links);
-  usePageKeys(props, extras);
+  usePageKeys({ ...props, focused: focused && !covered }, extras);
   return (
     <>
       <Message text={`#${head.number} ${plainText(head.title)}`} tone="text" />
       <Message text={joined(prStatus(head), head.author, `${head.head} → ${head.base}`)} />
       {extras.flatMap(({ line }) => (line ? [<Message key={line.text} text={line.text} tone={line.tone} />] : []))}
-      <Tabs tabs={DETAIL_TABS.map(({ key, label }) => ({ id: key, title: label }))} active={tab} onChange={(id) => DETAIL_TABS.filter((one) => one.key === id).forEach((one) => setTab(one.key))} focused={focused && !reading} />
+      <Tabs tabs={DETAIL_TABS.map(({ key, label }) => ({ id: key, title: label }))} active={tab} onChange={(id) => DETAIL_TABS.filter((one) => one.key === id).forEach((one) => setTab(one.key))} focused={focused && !reading && !covered} />
       <Tab {...props} tab={tab} onReading={setReading} />
     </>
   );
@@ -153,6 +156,7 @@ export function PullDetail({ repo, number, focused, links, search }: PullDetailP
   const talk = useTalk(repo, number);
   const open = useOpenPulls(repo);
   const context = usePullContext(repo, open.data?.repo, talk.reload);
-  useKeys(focused, [{ key: 'r', label: 'read again', run: talk.reload }]);
-  return <State of={talk}>{(data) => <Talked talk={{ ...data, more: talk.more }} context={{ ...context, head: data.head }} focused={focused} links={links} search={search} />}</State>;
+  const [covered, setCovered] = useState(false);
+  useKeys(focused && !covered, [{ key: 'r', label: 'read again', run: talk.reload }]);
+  return <State of={talk}>{(data) => <Talked talk={{ ...data, more: talk.more }} context={{ ...context, head: data.head }} focused={focused} links={links} search={search} covered={covered} onCovered={setCovered} />}</State>;
 }

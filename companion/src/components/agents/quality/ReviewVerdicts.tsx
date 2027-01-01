@@ -13,10 +13,13 @@ export const VERDICT_COLORS: Record<AgentReview['verdict'], string> = { pass: co
 
 function Verdict({ review }: { review: AgentReview }) {
   const { projectId, folder, commit, verdict, summary } = review;
+  // The words of a verdict passed over say who passed it over: the user, who is its name too.
+  const by = verdict === 'override' ? '' : ` ${review.profileName}`;
   return (
     <Card>
       <Text style={styles.text}>
-        <Text style={[styles.title, { color: VERDICT_COLORS[verdict] }]}>{VERDICT_TEXT[verdict]}</Text> {review.profileName} · {commit.slice(0, 8)}
+        <Text style={[styles.title, { color: VERDICT_COLORS[verdict] }]}>{VERDICT_TEXT[verdict]}</Text>
+        {by} · {commit.slice(0, 8)}
         {review.dirty ? ' and uncommitted changes' : ''} · {new Date(review.at).toLocaleString()}
       </Text>
       {review.stale ? <Text style={styles.warn}>Outdated: the branch changed since this verdict.</Text> : null}

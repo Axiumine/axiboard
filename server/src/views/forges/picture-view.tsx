@@ -11,7 +11,7 @@ import { loadPicture, type PictureRef } from './pictures';
 const nameOf = ({ url, alt }: PictureRef): string => plainText(alt || url.slice(url.lastIndexOf('/') + 1));
 
 function Shown({ picture, focused }: Readonly<{ picture: PictureRef; focused: boolean }>): ReactNode {
-  const read = useLoaded(`picture ${picture.url}`, () => loadPicture(picture.url));
+  const read = useLoaded(`picture ${picture.url}`, () => loadPicture(picture.url, picture.own));
   const copy = useCopy();
   useKeys(focused, [
     { key: 'y', label: 'copy address', run: () => copy(picture.url) },

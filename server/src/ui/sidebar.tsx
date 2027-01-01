@@ -128,7 +128,7 @@ function useSidebarCursor({ data, focused, current, onOpen, view, onFold, onOlde
     else if (row.enter === 'fold') fold(String(row.fold), !row.folded);
     else onOpen(row);
   };
-  const cursor = useCursor({ items: rows, keyOf: (row) => row.key, textOf, narrow, skips: isHeading, focused, selected, onSelect: (row) => setSelected(row.key), onOpen: open, filterable: true });
+  const cursor = useCursor({ items: rows, keyOf: (row) => row.key, textOf, narrow, skips: isHeading, focused, selected, onSelect: (row) => setSelected(row.key), onMove: view.moved, onOpen: open, filterable: true });
   const move = (ids: string[]): void => void attempt(dialogs, () => act(link, 'set-pinned-order', ids)).then(data.reload);
   return { cursor, fold, move };
 }

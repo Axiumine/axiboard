@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A Markdown document, drawn. Its words wrap at the window's width; code and tables alone go sideways.
+// A Markdown document, drawn. Its words wrap at the window's width; code and tables alone go sideways. It is given as
+// it is: what would change the screen is taken out here.
 import type { MarkdownBlockKind, MarkdownOptions, MarkdownRenderable } from '@opentui/core';
 import { useMemo, useRef, type ReactNode } from 'react';
+import { sourceText } from './plain-text';
 import { Scroll } from './scroll';
 import { useRoom } from './sideways';
 import { useSyntaxStyle } from './syntax';
@@ -42,7 +44,8 @@ function Drawn({ content, streaming }: Readonly<{ content: string; streaming: bo
 }
 
 export function MarkdownText({ content, focused, streaming = false, inline = false }: MarkdownTextProps): ReactNode {
-  const document = <Drawn content={content} streaming={streaming} />;
+  const shown = useMemo(() => sourceText(content), [content]);
+  const document = <Drawn content={shown} streaming={streaming} />;
   if (inline) return document;
   return (
     <Scroll focused={focused} follow={streaming}>

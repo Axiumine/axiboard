@@ -23,7 +23,7 @@ export function Detail({ title, text, focused, close, keys = [], note }: DetailP
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={plainText(title)} tone="accent" />
       {note ? <Message text={plainText(note)} tone="warning" /> : null}
-      <MarkdownText content={plainText(text)} focused={focused} />
+      <MarkdownText content={text} focused={focused} />
     </box>
   );
 }

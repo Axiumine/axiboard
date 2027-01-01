@@ -4,7 +4,7 @@
 // call of a phone method are checked with the engine's own rules (engine-rules.ts): one it would refuse fails the test.
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 import type { ComputerMethod } from '../../src/link/computer-methods';
-import type { Link, LinkEvent } from '../../src/link/link';
+import type { GitRunning, Link, LinkEvent } from '../../src/link/link';
 import { refusedByEngine } from './engine-rules';
 
 /** By method: the answer, or a function of the parameters that gives it (it may throw, or give a promise). */
@@ -19,6 +19,8 @@ export interface FakeLinkOptions {
   readonly computer?: Partial<Record<ComputerMethod, unknown>>;
   /** Methods this engine says it has not. */
   readonly missing?: readonly RemoteMethod[];
+  /** What runs on repositories, as the program tells it; without it the link keeps none. */
+  readonly running?: () => readonly GitRunning[];
 }
 
 export interface FakeLink extends Link {
@@ -75,8 +77,10 @@ export function createFakeLink(answers: Answers = {}, options: FakeLinkOptions =
   function call(method: string, params: readonly unknown[]): Promise<unknown> {
     return answerOf(method, params);
   }
+  const { running } = options;
   return {
     calls,
+    ...(running ? { gitRunning: () => Promise.resolve(running()) } : {}),
     request: (method, ...params) => {
       const refused = refusalOf(method, params);
       return refused ? Promise.reject(refused) : call(method, params);

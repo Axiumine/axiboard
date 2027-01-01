@@ -102,12 +102,17 @@ function Body({ repo, full, project, talk, focused, over, tab, setTab, badge, pl
   // While a message is read, the arrows are its own and not the tabs'.
   const [reading, setReading] = useState(false);
   const { head } = full;
+  // A picture stands over the Overview: another tab, by the mouse, closes it, and the page's keys are back.
+  const showTab = (next: MrTab): void => {
+    over.close();
+    setTab(next);
+  };
   return (
     <>
       <Header context={full} />
       <Actions full={full} project={project} focused={focused && !over.drawn} places={places} />
       {badge ? <Message text={`${badge} worked on this: v`} /> : null}
-      <Tabs tabs={[...TABS]} active={tab} onChange={(id) => TABS.filter((one) => one.id === id).forEach((one) => setTab(one.id))} focused={focused && !reading && !over.drawn} />
+      <Tabs tabs={[...TABS]} active={tab} onChange={(id) => TABS.filter((one) => one.id === id).forEach((one) => showTab(one.id))} focused={focused && !reading && !over.drawn} />
       {tab === 'overview' ? <Unread timeline={talk} /> : null}
       {tab === 'overview' ? (
         <Overlaid over={over} focused={focused}>
@@ -133,7 +138,7 @@ export function MrPage({ repo, iid, focused, places }: Readonly<{ repo: RepoRef;
   const sessions = useMrSessions({ repo, focused: live && !over.drawn, project: overview.data, requests: data ? [data.head] : [] });
   // The pictures are shown over the conversation, which is on the Overview tab alone.
   useMrPictures({ over, focused: live && tab === 'overview', project: overview.data, talk: data && { head: data.head, items: data.timeline.items } });
-  useKeys(live, [{ key: 'r', label: 'read again', run: overview.reload }]);
+  useKeys(live && !over.drawn, [{ key: 'r', label: 'read again', run: overview.reload }]);
   return (
     <State of={overview}>
       {() =>

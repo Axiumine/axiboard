@@ -9,7 +9,8 @@ import { scopeView, type SessionView } from '@axiboard/shared/session-view-model
 import { parseTileDock } from '@axiboard/shared/tile-layout';
 import type { TileNode } from '@axiboard/shared/tile-layout-types';
 import { useContext } from 'react';
-import { useLoaded } from '../../ui/hooks';
+import { useLoaded, useShell } from '../../ui/hooks';
+import { isCurrent } from '../../ui/live-sessions';
 import { PreferencesContext, usePreference, type Preferences } from '../../ui/preferences';
 import { useStore } from '../../ui/store';
 import { isRunning } from '../sessions/list-model';
@@ -62,8 +63,18 @@ function settle({ places }: Page, data: Data, shown: readonly string[]): void {
   for (const id of shown) if (isRunning(data.facts, id)) places.pending.delete(id);
 }
 
+/** Places taken from the lists of before a start are taken anew once these are of now (ui/live-sessions.ts). */
+function renew({ places }: Page, ofNow: boolean): void {
+  if (!places.early || !ofNow) return;
+  places.early = null;
+  places.order = undefined;
+  places.groups = undefined;
+}
+
+type Drawn = Pick<Overview, 'page' | 'data' | 'model'> & { readonly ofNow: boolean };
+
 /** The sessions that run keep their card once they end; the places taken are kept until a re-sort. */
-function remember({ page, data, model }: Pick<Overview, 'page' | 'data' | 'model'>, docked: readonly Session[]): void {
+function remember({ page, data, model, ofNow }: Drawn, docked: readonly Session[]): void {
   const { places } = page;
   for (const session of docked.filter((one) => isRunning(data.facts, one.sessionId))) places.held.set(session.sessionId, session);
   for (const card of runningCards(model.groups)) places.held.set(card.id, card.session);
@@ -71,6 +82,7 @@ function remember({ page, data, model }: Pick<Overview, 'page' | 'data' | 'model
   if (data.loading || !model.total) return;
   places.order = overviewPlaces(model.groups);
   places.groups = model.groups.map((group) => group.key);
+  places.early ??= !ofNow;
   const placed = new Set([...places.order.values(), docked.map((session) => session.sessionId)].flat());
   for (const id of [...places.newIds].filter((one) => placed.has(one))) places.newIds.delete(id);
 }
@@ -81,6 +93,9 @@ export function useOverview({ scope, projectId }: Asked): Overview {
   const page = pageMemory(preferences, scope);
   const state = useStore(page.state);
   const data = useList(prefs.view.showArchived || !!state.search);
+  // Asked after the lists: the draw that gets the first ones of now already says so.
+  const ofNow = isCurrent(useShell().link);
+  renew(page, ofNow);
   const limits = useLimits();
   const { held } = page.places;
   const sessions = pageSessions(data.sessions, held, projectId, data.facts.projects);
@@ -105,7 +120,7 @@ export function useOverview({ scope, projectId }: Asked): Overview {
     order: page.places.order,
     groups: page.places.groups,
   });
-  remember({ page, data, model }, docked);
+  remember({ page, data, model, ofNow }, docked);
   const groups = shownGroups(model.groups, view, prefs.collapsed);
   settle(page, data, [...groups.flatMap((group) => group.items.map((item) => item.key)), ...inDock]);
   return { scope, projectId, preferences, prefs, save, page, state, data, sessions, view, names: namesOf(sessions, data.facts.projects), model, groups, dock };

@@ -2,14 +2,15 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Manage pages of the pipelines: schedules, environments, deployments and runners, a page at a time; environments
 // by state and deployments by environment. A schedule or a deployment opens its pipeline, a deployment its job too.
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { statusWords } from '@axiboard/shared/gitlab-ci-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { PipelinesManageAnswer, PipelinesSection, PipelineSchedule, ProjectDeployment, ProjectEnvironment, ProjectRunner } from '@axiboard/shared/remote/dto-gitlab';
 import type { Link } from '../../link/link';
-import { useKeys, useLoaded } from '../../ui/hooks';
+import { useKeys } from '../../ui/hooks';
 import { List, Message, plainText, State, type ListRow } from '../../ui/kit';
 import { menu } from '../forges/dialogs';
+import { appended, useGrown, type Paging } from '../forges/more';
 import { withRemote } from '../forges/repo';
 import { joined, when } from '../forges/text';
 import { editPipelines, gitlabAnswer, useGitlabContext, type GitlabContext } from './gitlab-data';
@@ -48,19 +49,19 @@ function paramsOf(section: Section, page: number, { state, environment }: Narrow
 interface Asked {
   readonly section: Section;
   readonly filter: Narrowed;
-  readonly pages: number;
 }
 
-async function read(link: Link, repo: RepoRef, { section, filter, pages }: Asked): Promise<Listing> {
-  const items: Item[] = [];
-  let next: number | null = 1;
-  for (let at = 0; at < pages && next !== null; at += 1) {
-    const answer: PipelinesManageAnswer<Section> = await link.request('get-gitlab-pipelines-manage', repo.projectId, repo.folder, withRemote(repo, paramsOf(section, next, filter)));
-    const page: Extract<PipelinesManageAnswer<Section>, { ok: true }> = gitlabAnswer(answer);
-    items.push(...page.items);
-    next = page.nextPage;
-  }
-  return { items, next };
+async function readPage(link: Link, repo: RepoRef, { section, filter }: Asked, page: number): Promise<Listing> {
+  const answer: PipelinesManageAnswer<Section> = await link.request('get-gitlab-pipelines-manage', repo.projectId, repo.folder, withRemote(repo, paramsOf(section, page, filter)));
+  const read: Extract<PipelinesManageAnswer<Section>, { ok: true }> = gitlabAnswer(answer);
+  return { items: read.items, next: read.nextPage };
+}
+
+function pagingOf(repo: RepoRef, asked: Asked): Paging<Listing> {
+  return {
+    first: (link) => readPage(link, repo, asked, 1),
+    after: (link, { items, next }) => (next === null ? null : readPage(link, repo, asked, next).then((more) => ({ items: appended<Item>(items, more.items, (item) => item.id), next: more.next }))),
+  };
 }
 
 const scheduleRow = (item: PipelineSchedule): ListRow => ({
@@ -142,23 +143,14 @@ async function pickFilter(context: GitlabContext, section: Section, { filter, ch
 
 function useManage(repo: RepoRef, section: Section, focused: boolean) {
   const [filter, setFilter] = useState(() => firstFilter(section));
-  const pages = useRef(1);
-  const list = useLoaded(`manage ${section} ${filter.state} ${filter.environment}`, (link) => read(link, repo, { section, filter, pages: pages.current }));
+  const list = useGrown(`manage ${section} ${filter.state} ${filter.environment}`, pagingOf(repo, { section, filter }));
   const context = useGitlabContext(repo, list.reload);
-  const more = (): void => {
-    pages.current += 1;
-    list.reload();
-  };
-  const change = (next: Narrowed): void => {
-    pages.current = 1;
-    setFilter(next);
-  };
   const narrows = section === 'environments' || section === 'deployments';
   useKeys(focused, [
     { key: 'r', label: 'read again', run: list.reload },
     ...(section === 'schedules' ? [{ key: 'n', label: 'new', run: () => void editSchedule(context, null) }] : []),
-    ...(narrows ? [{ key: 'f', label: 'filter', run: () => void pickFilter(context, section, { filter, change }) }] : []),
-    ...(list.data?.next ? [{ key: 'm', label: 'load more', run: more }] : []),
+    ...(narrows ? [{ key: 'f', label: 'filter', run: () => void pickFilter(context, section, { filter, change: setFilter }) }] : []),
+    ...(list.data?.next ? [{ key: 'm', label: 'load more', run: list.more }] : []),
   ]);
   return { filter, list, context };
 }

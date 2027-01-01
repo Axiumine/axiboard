@@ -368,6 +368,12 @@ describe('adopting and opening plans', () => {
     expect(h.noteScreen).toHaveBeenCalledTimes(1);
   });
 
+  test('the version read goes to the viewer, which holds a save to it', async () => {
+    api.readPlan.mockResolvedValueOnce({ content: 'body', filePath: '/p/file.md', version: 'v1' });
+    await openPlan(plan('a.md'));
+    expect(h.panel.open).toHaveBeenCalledWith('Title a.md', '/p/file.md', 'body', { version: 'v1' });
+  });
+
   test('leaving a plan with unsaved changes can be refused', async () => {
     h.panel.filePath = '/p/other.md';
     h.panel.confirmLeave.mockResolvedValueOnce(false);

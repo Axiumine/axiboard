@@ -26,7 +26,7 @@ contextBridge.exposeInMainWorld('api', {
   saveGitlabJobArtifacts: (id, folderPath, opts) => ipcRenderer.invoke('save-gitlab-job-artifacts', id, folderPath, opts),
   getSidebarCounts: () => ipcRenderer.invoke('get-sidebar-counts'),
   readPlan: (filename, dir) => ipcRenderer.invoke('read-plan', filename, dir),
-  savePlan: (filePath, content) => ipcRenderer.invoke('save-plan', filePath, content),
+  savePlan: (filePath, content, options) => ipcRenderer.invoke('save-plan', filePath, content, options),
   getStats: (account) => ipcRenderer.invoke('get-stats', account),
   refreshStats: (account) => ipcRenderer.invoke('refresh-stats', account),
   getUsage: (account, force) => ipcRenderer.invoke('get-usage', account, force),

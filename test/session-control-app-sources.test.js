@@ -161,9 +161,10 @@ test('the windows are those of the app, and a change of the log is told to them'
   assert.deepEqual(heard.at(-1), ['session-changes-changed', ['s1']]);
   assert.deepEqual(handled['get-changed-sessions']({}), ['s1']);
   const rows = handled['get-session-changes']({}, 's1');
+  // One with no name and no title yet is not named by its id.
   assert.deepEqual(
     rows.map((row) => row.what),
-    ['bare', 'A summary', 'A title', 'Mine'].map((title) => `Moved the session “${title}”`),
+    ['Moved a session', ...['A summary', 'A title', 'Mine'].map((title) => `Moved the session “${title}”`)],
   );
   assert.deepEqual(rows[0].after, ['Project: App', 'Track: Parser']);
   // Until the core offers its undo, there is none.

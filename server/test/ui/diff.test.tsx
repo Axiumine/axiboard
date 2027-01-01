@@ -260,6 +260,24 @@ test('a name git quoted is read as the name of the file', () => {
   assert.equal(gone?.path, 'say "no"');
 });
 
+test('a quoted path keeps a backslash before digits, and reads what git writes in octal', () => {
+  // git quotes a name with a backslash too: the backslash is written twice, and what follows is no octal byte.
+  const [escaped] = splitDiff('--- "a/x\\\\123"\n+++ "b/x\\\\123"\n@@ -1 +1 @@\n-a\n+b\n');
+  assert.equal(escaped?.path, 'x\\123');
+  // Characters of two, three and four bytes, in a folder's name and in a file's.
+  const [far] = splitDiff('--- /dev/null\n+++ "b/caf\\303\\251/\\346\\227\\245 \\360\\237\\230\\200.unknown"\n@@ -0,0 +1 @@\n+a\n');
+  assert.equal(far?.path, 'caf\u00e9/\u65e5 \u{1f600}.unknown');
+});
+
+test('a quoted name is read on the line that heads a file with no other', () => {
+  const pathOf = (diff: string): string | undefined => splitDiff(diff)[0]?.path;
+  assert.equal(pathOf('diff --git "a/\\346\\227\\245.png" "b/\\346\\227\\245.png"\nBinary files differ\n'), '\u65e5.png');
+  assert.equal(pathOf('diff --git "a/x\\ty" "b/x\\ty"\nold mode 100644\nnew mode 100755\n'), 'x\ty');
+  assert.equal(pathOf('diff --git a/old "b/n\\303\\251w"\nsimilarity index 100%\n'), 'n\u00e9w');
+  assert.equal(pathOf('diff --cc "caf\\303\\251"\nindex 1,2..3\n'), 'caf\u00e9');
+  assert.equal(pathOf('diff --git x y\n'), '');
+});
+
 test('a deleted file says so where it is in front, with lines or with none', () => {
   const diff = 'diff --git a/p b/p\ndeleted file mode 100644\n--- a/p\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n';
   assert.deepEqual(placeAt(blocksOf(splitDiff(diff), 'unified', ''), 0), { path: 'p', line: 1, deleted: true });

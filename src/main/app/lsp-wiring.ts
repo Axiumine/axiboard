@@ -14,7 +14,7 @@ import { createFormatter } from '../formatter';
 import { register as registerLsp } from '../ipc/lsp';
 import type { LspDeps } from '../ipc/lsp';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
-import { writeFileEdits } from '../lsp/apply-edits';
+import { textsOf, writeFileEdits } from '../lsp/apply-edits';
 import { findDefinitionInGraph } from '../lsp/graph-definition';
 import { locateServer, loginPath, serverPath } from '../lsp/locate';
 import { createLspManager } from '../lsp/manager';
@@ -115,7 +115,7 @@ export function createLspWiring(deps: LspWiringDeps) {
     lspProjects,
     watchLspOwner,
     languageServersOn,
-    lspEdits: { writeFileEdits },
+    lspEdits: { textsOf, writeFileEdits },
     formatter,
     findDefinitionInGraph,
     BrowserWindow,

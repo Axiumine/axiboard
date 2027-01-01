@@ -32,7 +32,11 @@ function put({ overview, shell }: PageContext, part: Partial<PageState>): void {
   overview.page.state.set((was) => ({ ...was, ...part }));
 }
 
-export const select = (context: PageContext, key: string): void => put(context, { front: key });
+/** A card the user went to: from now on the cards keep their places. */
+export const select = (context: PageContext, key: string): void => {
+  context.overview.page.places.early = false;
+  put(context, { front: key });
+};
 
 export const maximize = (context: PageContext, sessionId: string): void => put(context, { front: sessionId, maximized: context.overview.page.state.get().maximized === sessionId ? null : sessionId });
 

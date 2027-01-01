@@ -5,12 +5,14 @@
 import type { WorktreeRepository, WorktreeSettings } from '@axiboard/shared/remote/dto-git';
 import { createdText, type CreateResult } from '@axiboard/shared/worktree-create';
 import type { Vcs } from '@axiboard/shared/vcs-id';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useState, type ReactNode } from 'react';
 import { Form } from '../../ui/form';
 import type { FormValues } from '../../ui/form-model';
 import { messageOf, useLoaded, useShell } from '../../ui/hooks';
+import { PreferencesContext, type Preferences } from '../../ui/preferences';
 import { Message, State } from '../../ui/state';
 import { refused } from '../git/failure';
+import { CliProblem } from '../sessions/cli-check';
 import { createFields, refOf, specOf, type Offered } from './create-model';
 import { ask, type Ops } from './ops';
 import { startInWorktree } from './session';
@@ -57,14 +59,14 @@ async function runPost(ops: Ops, text: string, path: string): Promise<void> {
 }
 
 /** Says what was made, runs the post-create command and opens what was asked. */
-async function afterCreate({ ops, projectId }: CreatePanelProps, result: CreateResult, asked: { runPost: boolean; after: string }): Promise<void> {
+async function afterCreate({ ops, projectId }: CreatePanelProps, result: CreateResult, asked: { runPost: boolean; after: string; preferences: Preferences }): Promise<void> {
   const text = createdText(result);
   ops.say({ kind: result.warnings.length ? 'error' : 'ok', text: [text, ...result.warnings].join('. ') });
   ops.reload();
   if (asked.runPost && result.postCreateCmd) await runPost(ops, text, result.worktree.path);
   if (asked.after === 'none') return;
   try {
-    await startInWorktree(ops.link, { projectId, path: result.worktree.path }, asked.after);
+    await startInWorktree(ops.link, { projectId, path: result.worktree.path }, asked.after, asked.preferences);
   } catch (error) {
     ops.say({ kind: 'error', text: `${text}, but the session did not start: ${messageOf(error)}` });
   }
@@ -75,6 +77,7 @@ function useCreate(props: CreatePanelProps, offered: Offered) {
   const [values, setValues] = useState<FormValues>({});
   const [edited, setEdited] = useState(false);
   const [problem, setProblem] = useState('');
+  const preferences = useContext(PreferencesContext);
   const folder = useFolder(props, refOf(offered, values, repo.mainPath), edited);
   const submit = async (given: FormValues): Promise<void> => {
     const built = specOf(offered, given, repo.mainPath);
@@ -88,13 +91,13 @@ function useCreate(props: CreatePanelProps, offered: Offered) {
       ops.say({ kind: 'error', text: result.error || 'Could not create the worktree.' });
       return;
     }
-    await afterCreate(props, made, { runPost: given['runPost'] !== false && !!offered.settings.postCreateCmd, after: String(given['after']) });
+    await afterCreate(props, made, { runPost: given['runPost'] !== false && !!offered.settings.postCreateCmd, after: String(given['after']), preferences });
   };
   const change = (next: FormValues, id: string): void => {
     setValues(next);
     if (id === 'path') setEdited(!!String(next['path']).trim());
   };
-  return { fields: createFields(offered, values, folder), problem, submit, change };
+  return { fields: createFields(offered, values, folder), problem, submit, change, after: String(values['after'] ?? offered.settings.startAfterCreate) };
 }
 
 function CreateForm({ props, offered }: Readonly<{ props: CreatePanelProps; offered: Offered }>): ReactNode {
@@ -103,6 +106,7 @@ function CreateForm({ props, offered }: Readonly<{ props: CreatePanelProps; offe
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {create.problem ? <Message text={create.problem} tone="danger" /> : null}
       <Form fields={create.fields} focused={props.focused} submitLabel="Create worktree" onSubmit={(values) => void create.submit(values)} onChange={create.change} onCancel={props.onDone} />
+      <CliProblem runtime={create.after} />
     </box>
   );
 }

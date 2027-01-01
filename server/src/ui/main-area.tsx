@@ -6,6 +6,7 @@ import type { ViewDefinition, ViewTarget } from './contract';
 import type { LiveSessions } from './live-sessions';
 import { keyOf, type Place } from './navigation';
 import { Message } from './state';
+import { useBadged } from './tab-badges';
 import { Tabs } from './tabs';
 import { ViewBoundary } from './view-boundary';
 
@@ -29,9 +30,10 @@ export interface MainAreaProps {
 export function MainArea({ tabs, place, target, view, data, focused, zoomed, hidden, onTab, onFocus }: MainAreaProps): ReactNode {
   const View = view?.component;
   const Header = view?.header;
+  const badged = useBadged(tabs);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} visible={!hidden}>
-      {zoomed || !tabs.length ? null : <Tabs tabs={tabs} active={place.viewId} onChange={onTab} />}
+      {zoomed || !tabs.length ? null : <Tabs tabs={badged} active={place.viewId} onChange={onTab} />}
       {Header ? createElement(Header, { target, data }) : null}
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} onMouseDown={onFocus}>
         {View ? (

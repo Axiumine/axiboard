@@ -87,7 +87,9 @@ test('a second ctrl+s while committing or saving does nothing', async () => {
   await committing.destroy();
   const saving = await view({ 'save-project-git-edit-file': never });
   await toFile(saving);
-  await keys(saving, 'e', 'ctrl+s', 'ctrl+s');
+  await keys(saving, 'e');
+  await saving.type('x');
+  await keys(saving, 'ctrl+s', 'ctrl+s');
   assert.equal(saving.link.callsOf('save-project-git-edit-file').length, 1);
 });
 
@@ -120,10 +122,10 @@ test('the files of a commit go back from the diff to the list, by key or by clic
       'get-git-graph-file-diff-between': { oldContent: 'old line\n', newContent: 'new line\n' },
     }),
   );
-  assert.match(await keys(opened, 'return'), /src\/a\.ts/);
+  assert.match(await keys(opened, 'return'), /a\.ts/);
   await keys(opened, 'right', 'escape');
-  assert.match(await opened.see(), /src\/a\.ts/);
+  assert.match(await opened.see(), /a\.ts/);
   await opened.click('new line');
   await keys(opened, 'escape', 'escape');
-  assert.doesNotMatch(await opened.see(), /src\/a\.ts/);
+  assert.doesNotMatch(await opened.see(), /a\.ts/);
 });

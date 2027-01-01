@@ -13,6 +13,7 @@ import { Form } from '../../ui/form';
 import type { Field, FormValues } from '../../ui/form-model';
 import { Message } from '../../ui/state';
 import { ask, run, type Ops } from './ops';
+import { isHg, vcsWords } from './vcs-words';
 
 export interface RemovePanelProps {
   readonly ops: Ops;
@@ -24,21 +25,24 @@ export interface RemovePanelProps {
   readonly onDone: () => void;
 }
 
-function fields(wt: Worktree): Field[] {
+function fields(wt: Worktree, hg: boolean): Field[] {
+  const words = vcsWords(hg);
   const unlock: Field = { kind: 'switch', id: 'unlock', label: 'Unlock it first', value: false, help: wt.lockReason ? `Locked: ${wt.lockReason}` : 'It is locked.' };
-  const force: Field = { kind: 'switch', id: 'force', label: 'Discard its uncommitted changes', value: false, help: wt.dirty ? 'It has some. They are lost: git cannot bring them back.' : 'Only needed if it has any.' };
-  const branch: Field = { kind: 'switch', id: 'deleteBranch', label: `Also delete the branch ${wt.branch}`, value: false, help: 'If it is not merged you are asked again.' };
+  const force: Field = { kind: 'switch', id: 'force', label: 'Discard its uncommitted changes', value: false, help: wt.dirty ? `It has some. They are lost: ${words.tool} cannot bring them back.` : 'Only needed if it has any.' };
+  const branch: Field = { kind: 'switch', id: 'deleteBranch', label: `Also delete the ${words.branch} ${wt.branch}`, value: false, help: hg ? 'Its commits stay in the repository.' : 'If it is not merged you are asked again.' };
   return [...(wt.locked ? [unlock] : []), ...(wt.exists ? [force] : []), ...(wt.branch ? [branch] : [])];
 }
 
 /** What removing it takes with it, in lines. */
-export function removeNotes(wt: Worktree, running: readonly Session[], preRemoveCmd: string): string[] {
+export function removeNotes(wt: Worktree, running: readonly Session[], { preRemoveCmd, hg }: { preRemoveCmd: string; hg: boolean }): string[] {
+  const { tool } = vcsWords(hg);
+  const whose = hg ? 'the' : "git's";
   const lost = running.length ? [`${plural(running.length, 'running session')} here will lose ${running.length === 1 ? 'its' : 'their'} folder.`, ...running.map((session) => `• ${sessionTitle(session)}`)] : [];
   return [
     ...lost,
-    ...(wt.exists ? [] : ["The folder is already gone: this drops git's record of it."]),
+    ...(wt.exists ? [] : [`The folder is already gone: this drops ${whose} record of it.`]),
     ...(preRemoveCmd && wt.exists ? [`Runs ${preRemoveCmd} first. If it fails, the worktree stays.`] : []),
-    ...(wt.exists ? ['Files git ignores there, like node_modules or a copied .env, go with the folder.'] : []),
+    ...(wt.exists ? [`Files ${tool} ignores there, like node_modules or a copied .env, go with the folder.`] : []),
     ...(wt.attached ? ['It is detached from the project too.'] : []),
   ];
 }
@@ -72,7 +76,7 @@ function useRemoval(props: RemovePanelProps) {
       setProblem(removed?.dirty ? 'It has uncommitted changes. Turn on “Discard its uncommitted changes” to remove it anyway.' : why);
       return;
     }
-    const branch = removed.branchDeleted ? ` and the branch ${textOf(removed.branch)}` : '';
+    const branch = removed.branchDeleted ? ` and the ${vcsWords(isHg(ops.id)).branch} ${textOf(removed.branch)}` : '';
     ops.say({ kind: 'ok', text: `Removed ${worktreeLabel(wt)}${branch}` });
     onDone();
     ops.reload();
@@ -88,12 +92,12 @@ export function RemovePanel(props: RemovePanelProps): ReactNode {
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`Remove the worktree ${worktreeLabel(wt)}?`} tone="accent" />
       <Message text={shortPath(wt.path, ops.homeDir)} />
-      {removeNotes(wt, running, preRemoveCmd).map((note) => (
+      {removeNotes(wt, running, { preRemoveCmd, hg: isHg(ops.id) }).map((note) => (
         <Message key={note} text={note} tone="warning" />
       ))}
       {removal.problem ? <Message text={removal.problem} tone="danger" /> : null}
       {removal.busy ? <Message text="Removing…" /> : null}
-      <Form fields={fields(wt)} focused={focused} submitLabel="Remove worktree" onSubmit={(values) => void removal.submit(values)} onCancel={onDone} />
+      <Form fields={fields(wt, isHg(ops.id))} focused={focused} submitLabel="Remove worktree" onSubmit={(values) => void removal.submit(values)} onCancel={onDone} />
     </box>
   );
 }

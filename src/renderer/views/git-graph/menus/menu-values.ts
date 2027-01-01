@@ -7,6 +7,3 @@ export const isKeySet = (keys: unknown): keys is { has(key: unknown): boolean } 
 
 /** An icon of the page (PICONS): a function of its size. */
 export const isMenuIcon = (icon: unknown): icon is (size: number) => string => typeof icon === 'function';
-
-/** A branch name in an address ('undefined' when there is none, as encodeURIComponent writes it). */
-export const encoded = (branch: string | undefined): string => encodeURIComponent(String(branch));

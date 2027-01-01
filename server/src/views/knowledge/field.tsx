@@ -18,10 +18,12 @@ export interface FieldOptions {
   readonly label: string;
   /** Enter, with what is written. */
   readonly onDone?: (value: string) => void;
+  /** What is written already. */
+  readonly initial?: string | undefined;
 }
 
-export function useField(focused: boolean, { label, onDone }: FieldOptions): Written {
-  const [value, setValue] = useState('');
+export function useField(focused: boolean, { label, onDone, initial = '' }: FieldOptions): Written {
+  const [value, setValue] = useState(initial);
   const [writing, setWriting] = useState(false);
   const done = (): void => {
     setWriting(false);

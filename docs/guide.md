@@ -1818,6 +1818,27 @@ A question of Axiboard's comes up in a corner over any page, and takes no key: `
 
 A change an agent proposes to a file waits for your answer: `a` accepts it, `r` rejects it, `e` edits the proposed text and accepts it, `c` takes some of its changes and leaves the others, and `s` saves an edited text to the file without answering (a later `a` sends that text). A key is taken a moment after the change came on screen. The first answer wins, here, on a phone or in a window.
 
+### Git
+
+**History**, **Changes** and **Worktrees** are tabs of a project, with the desktop app's actions, dialogs, defaults and questions. In a dialog `ctrl+s` presses its button and `esc` closes it, or stops what it runs. What you set for the Git Graph in the desktop app holds here too, hidden menu entries included.
+
+- **History**: `.` has the menu of the row (a commit, a branch or tag on it, a stash, the uncommitted changes). `/` searches, `space` ticks commits and `c` compares them, `h` goes to the checked-out commit, `t` and `shift+t` to the next and previous stash, `shift+m` loads more. `p` pulls, `shift+p` pushes and `f` fetches. `o` picks the repositories, `s` opens the Git settings, `shift+o` a terminal in the repository.
+- **Branches** (`b` in History): the tabs Branches and Tags (`t` changes). `space` ticks, `a` takes all, `d` none, `i` inverts (`shift+a` and `shift+d` for one repository of several), `s` sorts, `r` is Show Remote and `/` searches.
+- **An open commit**: `m` shows the whole message, `p` and `n` go to its parent and child (with `shift`, across a merge or a fork). In its files `.` has the actions, `t` turns tree or list, `o` shows the whole file, `w` compares with the working file, `a` shows every file's diff at once, so that a search goes over all of them, and `b` says who changed the file. `shift+r` starts or ends a code review, and `space` marks a file reviewed.
+- **Changes**: `s` stages or unstages, `a` all, `d` discards, `i` ignores, `c` commits, `e` edits and `.` has the rest. While a commit runs, what its hooks print is shown and `esc` stops it.
+- **Lines** (`l`, Git only): `space` picks a line, `h` a hunk, `shift` with up or down a range (or a drag, or `shift` and a click), `enter` stages or unstages what is picked, and `d` discards the unstaged hunk under the cursor, after a yes.
+- **Merge queue**: its tab says how many things wait for you, and the menu of a rejected commit saves it as a trial for an agent.
+- **Edit** (`e`), and the editor of Files: a sign marks each line that differs from the staged copy. `ctrl+s` saves, `ctrl+n` and `ctrl+p` go to the next and previous change, `alt+z` takes one back and `ctrl+o` lists the lines it replaced.
+
+Where it differs from the desktop app:
+
+- An issue and a new pull request are shown as a link, to open or copy: no browser is opened.
+- An interactive rebase opens a terminal with git's command at the prompt, not run.
+- Authors' pictures are drawn where the terminal draws Kitty or Sixel images, else as a coloured initial.
+- The tags ticked in Branches, and the order of the names, are kept on this terminal.
+- These settings of the graph are kept but change nothing here: the graph's style and that of the uncommitted changes, the labels of remote HEADs, the mailmap, the signature badge, the alignment of the labels, and where and how the commit details open.
+- In a Mercurial project, the Git settings have none of Mercurial's remotes.
+
 ### Session Overview
 
 **Session Overview** (`ctrl+]` then `g`, or its tab) shows every open session as a card with its live terminal, and **Cards**, a tab of a project, those of that project. The card in front takes the keys and is the session of the menu and of the tabs; `ctrl` with an arrow goes to the card that way, `o` fills the page with it and back, `pageup` and `pagedown` turn the pages, `c` starts a session and `w` opens **Filter & view**: which sessions, closed ones too, the sort, the groups, and the layout with its columns and rows. On a closed card, a group or an empty page the plain keys work too (`enter`, `.`, `n`, `v`, `f` to search, `s` to re-sort). A session can be docked beside the cards (**Split** on a card, or `a` for the card in front). A session you end, and a plain terminal that ends, leaves its card; one that dies keeps it, with what it said, until you take it off. The search filters the cards while you type, as in the lists. The `⋯` of a group's heading, or `.` on a folded group or its "+ N older", has the actions of its folder or project. Only the cards on screen are attached to their sessions. A card sizes its program to itself, and gives back the size it had when it goes.

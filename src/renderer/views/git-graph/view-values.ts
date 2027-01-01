@@ -11,10 +11,7 @@ export function repoColorStyle(color: string): CSSProperties & Record<'--repo-co
   return { '--repo-color': color };
 }
 
-/** The Issue URL of a match of the Issue Regex: the template's $1…$8 are the match's groups. */
-export function issueUrlOf(template: string, match: RegExpExecArray): string {
-  return template.replace(/\$([1-8])/g, (_, n: string) => match[Number(n)] ?? '');
-}
+export { issueUrlOf } from '../../../../shared/src/git-links';
 
 /** The closest element matching `selector` from an event's target, itself included; none from what is not an element. */
 export function closestFrom(target: EventTarget | null, selector: string): HTMLElement | null {

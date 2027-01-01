@@ -8,13 +8,42 @@ export interface FileDiffPart {
   readonly diff: string;
 }
 
+/** An escape of a quoted name: a byte written as \ooo, or a character taken as it is. */
+const ESCAPE = /(\\(?:[0-7]{3}|.))/;
+
+/** The bytes of a piece of a quoted name split at its escapes: the odd pieces are the escapes. */
+function bytesOf(piece: string, index: number): Buffer {
+  if (index % 2 === 0) return Buffer.from(piece);
+  return piece.length === 4 ? Buffer.from([Number.parseInt(piece.slice(1), 8)]) : Buffer.from(piece.slice(1));
+}
+
+/** A name git put in quotes (core.quotePath), with its bytes outside ASCII written as \ooo. */
+const unquoted = (name: string): string =>
+  name.startsWith('"') && name.endsWith('"')
+    ? Buffer.concat(
+        name
+          .slice(1, -1)
+          .split(ESCAPE)
+          .map((piece, index) => bytesOf(piece, index)),
+      ).toString('utf8')
+    : name;
+
+/** The name a `+++` or `---` line gives, without the side git puts before it; '' without the line. */
+function nameIn(part: string, line: RegExp, side: string): string {
+  const name = unquoted(line.exec(part)?.[1] ?? '');
+  return name.startsWith(side) ? name.slice(side.length) : name;
+}
+
 const pathOf = (part: string): string => {
-  const named = /^\+\+\+ (?:b\/)?([^\t\n]+)/m.exec(part)?.[1];
+  const named = nameIn(part, /^\+\+\+ ([^\t\n]+)/m, 'b/');
   if (named && named !== '/dev/null') return named;
-  const old = /^--- (?:a\/)?([^\t\n]+)/m.exec(part)?.[1];
+  const old = nameIn(part, /^--- ([^\t\n]+)/m, 'a/');
   if (old && old !== '/dev/null') return old;
-  return /^diff --git a\/.+ b\/(.+)$/m.exec(part)?.[1] ?? '';
+  return /^diff --git a\/.+ b\/(.+)$/m.exec(part)?.[1] ?? /^diff --(?:cc|combined) (.+)$/m.exec(part)?.[1] ?? '';
 };
+
+/** Of a file in conflict: git's diff of two sides at once, which has a column of signs for each. */
+export const isCombined = (diff: string): boolean => /^diff --(?:cc|combined) /m.test(diff);
 
 /** What the engine puts at the end of a diff it cut (src/main/git.ts, hg-diff.ts). */
 export const CUT_MARK = '\n\n… diff truncated by Axiboard …';
@@ -52,7 +81,7 @@ export function cutDiff(diff: string): { readonly shown: string; readonly word: 
 
 export function splitDiff(diff: string): FileDiffPart[] {
   if (!diff.trim()) return [];
-  const starts = /^diff --git /m.test(diff) ? /^(?=diff --git )/m : /^(?=--- [^\n]*\n\+\+\+ )/m;
+  const starts = /^diff --(?:git|cc|combined) /m.test(diff) ? /^(?=diff --(?:git|cc|combined) )/m : /^(?=--- [^\n]*\n\+\+\+ )/m;
   return diff
     .split(starts)
     .filter((part) => part.trim())

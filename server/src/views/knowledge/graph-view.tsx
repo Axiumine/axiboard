@@ -50,6 +50,7 @@ interface BodyProps {
   readonly picked: string | undefined;
   readonly pick: (folder: string) => void;
   readonly reload: () => void;
+  readonly asked: TabProps['asked'];
 }
 
 function useFolderPick({ status, focused, pick }: BodyProps): void {
@@ -87,7 +88,7 @@ export function GraphView({ target, focused }: ViewProps): ReactNode {
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} minHeight={1}>
       <Tabs tabs={TABS} active={tab} onChange={setTab} focused={focused} />
-      <State of={status}>{(data) => <Body status={data} tab={tab} projectId={projectId} focused={focused} picked={picked} pick={setPicked} reload={status.reload} />}</State>
+      <State of={status}>{(data) => <Body status={data} tab={tab} projectId={projectId} focused={focused} picked={picked} pick={setPicked} reload={status.reload} asked={target.focusOn} />}</State>
     </box>
   );
 }

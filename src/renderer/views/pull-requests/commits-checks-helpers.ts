@@ -6,6 +6,7 @@
 import { present } from '../../../common/present';
 import { textIfAny, textOr } from '../../../common/unknown-values';
 import { pageHas } from './page-has';
+import { formatRelative } from '../../../../shared/src/git-graph-date';
 
 /** "3m 12s", "45s", "1h 2m": how long a check ran (prdDuration). */
 export { checkDuration as duration } from '../../../../shared/src/pulls-detail-model';
@@ -80,27 +81,7 @@ export function attr(value: unknown): string {
   return textIfAny(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-/** "1 minute ago", "5 days from now". */
-function counted(count: number, unit: string, suffix: string): string {
-  return `${count} ${unit}${count === 1 ? '' : 's'} ${suffix}`;
-}
-
-/** git-graph-render.js gitGraphFormatRelative. */
-export function formatRelative(date: Date, now: Date = new Date()): string {
-  const diffMs = now.getTime() - date.getTime();
-  const abs = Math.abs(diffMs);
-  const mins = Math.round(abs / 60000);
-  const hours = Math.round(abs / 3600000);
-  const days = Math.round(abs / 86400000);
-  const suffix = diffMs >= 0 ? 'ago' : 'from now';
-  if (abs < 45000) return 'just now';
-  if (mins < 60) return counted(mins, 'minute', suffix);
-  if (hours < 24) return counted(hours, 'hour', suffix);
-  if (days < 30) return counted(days, 'day', suffix);
-  const months = Math.round(days / 30.4);
-  if (months < 12) return counted(months, 'month', suffix);
-  return counted(Math.round(days / 365), 'year', suffix);
-}
+export { formatRelative };
 
 /**
  * project-pull-requests-view.js prRelative ("" for no or a bad date): the

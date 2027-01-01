@@ -2,15 +2,23 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A repository's Git Graph settings, Git's user name and email, and the preferences of the graph for every repository.
 import type { RepoConfig } from '@axiboard/shared/git-graph-options';
+import type { Link } from '../../link/link';
 import { useState, type ReactNode } from 'react';
+import { isIssueRegex } from '@axiboard/shared/git-links';
 import { Form } from '../../ui/form';
 import type { FormValues } from '../../ui/form-model';
 import { useKeys, useLoaded, useMayLeave, useShell, useUnsaved } from '../../ui/hooks';
 import { Message, State } from '../../ui/state';
+import { clearAvatars } from './avatar';
 import { attempt, refused } from './failure';
+import { useGitLabHostKey } from './gitlab-host';
+import { readRemoteFacts } from './menu-facts';
+import { offeredTo, prProblem, type PrOffered } from './pr-settings';
 import { globalFields, globalPatch, repoFields, repoPatch, type Preferences } from './settings-model';
 
 export interface TabProps {
+  /** The repository's checked-out branch; none for a detached HEAD. */
+  readonly branch?: string | undefined;
   readonly id: string;
   readonly folder: string;
   readonly focused: boolean;
@@ -23,11 +31,26 @@ function useTyped(what: string, differs: (values: FormValues) => boolean) {
   return { hear: setValues, forget: () => setValues(null) };
 }
 
-export function RepositoryTab({ id, folder, focused }: TabProps): ReactNode {
+const issueProblem = (regex: string): string => (isIssueRegex(regex) ? '' : 'Issue Regex is not a valid regular expression.');
+
+/** A repository's settings, with what its Pull Request Creation can choose from. */
+async function readRepository(link: Link, { id, folder, branch }: TabProps): Promise<{ config: RepoConfig; offered: PrOffered }> {
+  const config = refused(await link.request('get-git-graph-repo-config', id, folder)).config ?? {};
+  const { remotes, preferences } = await readRemoteFacts({ link, id, folder, hg: false });
+  return { config, offered: offeredTo(remotes, preferences, branch) };
+}
+
+export function RepositoryTab(props: TabProps): ReactNode {
+  const { id, folder, focused } = props;
   const { link, dialogs } = useShell();
-  const loaded = useLoaded(`git-config:${id}\n${folder}`, async (it) => refused(await it.request('get-git-graph-repo-config', id, folder)).config ?? {});
-  const save = async (config: RepoConfig, values: FormValues): Promise<void> => {
-    const patch = repoPatch(config, values);
+  const loaded = useLoaded(`git-config:${id}\n${folder}`, (it) => readRepository(it, props));
+  const save = async ({ config, offered }: NonNullable<typeof loaded.data>, values: FormValues): Promise<void> => {
+    const problem = prProblem(config, values, offered) || issueProblem(String(values['issueRegex']).trim());
+    if (problem) {
+      dialogs.notice(problem, 'error');
+      return;
+    }
+    const patch = repoPatch(config, values, offered);
     if (!Object.keys(patch).length) return;
     const saved = await attempt(dialogs, 'Repository settings', async () => refused(await link.request('set-git-graph-repo-config', id, folder, patch)));
     if (saved) dialogs.notice('Saved');
@@ -38,9 +61,10 @@ export function RepositoryTab({ id, folder, focused }: TabProps): ReactNode {
       const answer = refused(await link.request('export-git-graph-repo-config', id, folder));
       dialogs.notice(`Exported: ${answer.path ?? 'the configuration is in the repository'}`);
     });
-  const typed = useTyped('the repository settings', (values) => loaded.data !== undefined && Object.keys(repoPatch(loaded.data, values)).length > 0);
+  const typed = useTyped('the repository settings', (values) => loaded.data !== undefined && Object.keys(repoPatch(loaded.data.config, values, loaded.data.offered)).length > 0);
   useKeys(focused, link.has('export-git-graph-repo-config') ? [{ key: 'ctrl+o', label: 'export', run: exportConfig }] : []);
-  return <State of={loaded}>{(config) => <Form fields={repoFields(config)} focused={focused} onChange={typed.hear} onSubmit={(values) => void save(config, values)} />}</State>;
+  useGitLabHostKey(focused, { id, folder });
+  return <State of={loaded}>{(data) => <Form fields={repoFields(data.config, data.offered)} focused={focused} onChange={typed.hear} onSubmit={(values) => void save(data, values)} />}</State>;
 }
 
 export function UserTab({ id, folder, focused }: TabProps): ReactNode {
@@ -95,7 +119,7 @@ export function GlobalTab({ focused }: Readonly<{ focused: boolean }>): ReactNod
     if (saved) dialogs.notice('Saved');
     loaded.reload();
   };
-  const clear = (): void => void attempt(dialogs, 'Avatar cache', async () => refused(await link.request('clear-git-graph-avatar-cache')));
+  const clear = (): void => void clearAvatars(link, dialogs);
   const typed = useTyped('the graph preferences', (values) => loaded.data !== undefined && Object.keys(globalPatch(loaded.data, values)).length > 0);
   useKeys(focused, link.has('clear-git-graph-avatar-cache') ? [{ key: 'ctrl+l', label: 'clear avatar cache', run: clear }] : []);
   return <State of={loaded}>{(prefs) => <Form fields={globalFields(prefs)} focused={focused} onChange={typed.hear} onSubmit={(values) => void save(prefs, values)} />}</State>;

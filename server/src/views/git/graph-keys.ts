@@ -1,83 +1,52 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The keys of the History list.
-import { compareBase } from '@axiboard/shared/git-compare';
-import { sliceInfo, type RepoRow } from '@axiboard/shared/git-multi-history';
 import type { KeyBinding } from '../../ui/contract';
-import { useCopy } from '../../ui/clipboard';
-import { useKeys, useShell } from '../../ui/hooks';
-import { openRowMenu } from './graph-menu';
-import type { Ticks } from './graph-ticks';
-import type { History } from './graph-data';
-import type { Runner } from './runner';
-import { fetchAll, pull, push, type Sync } from './sync';
+import { useKeys } from '../../ui/hooks';
+import { attempt } from './failure';
+import { pickRepo } from './pick-repo';
+import { openRepoTerminal } from './repo-terminal';
 import type { Shown } from './shown';
-import type { Versions } from './vcs';
-import type { Repository } from '@axiboard/shared/remote/dto-git';
+import { fetchAll, pull, push, type Sync } from './sync';
+import { useReach, useRowMenu, type Reach, type RowMenuKeys } from './use-row-menu';
 
-export interface GraphKeys {
+export interface GraphKeys extends RowMenuKeys {
   readonly focused: boolean;
-  readonly projectId: string;
-  readonly versions: Versions;
-  readonly history: History;
   readonly shown: Shown;
-  readonly repos: readonly Repository[];
-  readonly ticks: Ticks;
-  readonly runner: Runner;
-  readonly current: () => RepoRow | null;
+  /** Opens the Branches list. */
+  readonly branches: () => void;
 }
 
-/** What is asked about the row under the cursor. */
-function useRowMenu({ versions, history, ticks, runner, current }: GraphKeys): () => void {
-  const { link, dialogs } = useShell();
-  const copy = useCopy();
-  return () => {
-    const row = current();
-    if (!row) return;
-    const rows = history.merged.rows;
-    const baseKey = compareBase(null, ticks.ticked);
-    // Empty for a folder not read: the spread of nothing changes nothing.
-    const info = { ...sliceInfo(undefined), ...history.infos[row.folder] };
-    void link
-      .request('get-git-graph-remotes', versions.id, row.folder)
-      .catch(() => ({ remotes: [] }))
-      .then((answer) =>
-        openRowMenu({
-          link,
-          dialogs,
-          id: versions.id,
-          row,
-          base: rows.find((one) => one.hash === baseKey) ?? null,
-          context: { currentBranch: info.currentBranch, remotes: (answer.remotes ?? []).map((remote) => remote.name), upstreams: info.upstreams, hg: versions.vcs === 'hg' },
-          act: (action) => void runner.act(row.folder, action),
-          compare: (chosen) => ticks.compare(rows, chosen),
-          tick: () => ticks.tick(row.hash),
-          copy: (text) => {
-            copy(text);
-          },
-        }),
-      );
-  };
-}
-
-/** The push, the pull and the fetch of the repository the toolbar is of. */
+/** The pull and the push of a repository, asked which of several, and the fetch of the one the toolbar is of. */
 function syncKeys(keys: GraphKeys, sync: Sync): KeyBinding[] {
-  const repo = keys.repos.find((one) => one.path === keys.shown.primary);
+  const { shown, repos } = keys;
+  const primary = repos.find((one) => one.path === shown.primary);
+  const picked = (title: string) => pickRepo({ dialogs: sync.dialogs, shown, repos, under: keys.current()?.folder ?? '' }, title);
   return [
-    { key: 'p', label: 'pull', run: () => repo && void pull(sync, repo) },
-    { key: 'shift+p', label: 'push', run: () => repo && void push(sync, repo) },
-    { key: 'f', label: 'fetch', run: () => repo && void fetchAll(sync, repo) },
+    { key: 'p', label: 'pull', run: () => void picked('Pull which repository?').then((one) => one && pull(sync, one.repo)) },
+    { key: 'shift+p', label: 'push', run: () => void picked('Push which repository?').then((one) => one && push(sync, one.repo, one.where)) },
+    { key: 'f', label: 'fetch', run: () => primary && void fetchAll(sync, primary) },
   ];
 }
 
+/** A terminal in the repository of the row under the cursor, else in the one the toolbar is of. */
+function terminalKey(keys: GraphKeys, reach: Reach): KeyBinding {
+  const run = (): void => {
+    const folder = keys.current()?.folder ?? keys.shown.primary;
+    if (folder) void attempt(reach.dialogs, 'Terminal', () => openRepoTerminal(reach, { id: keys.versions.id, folder }));
+  };
+  return { key: 'shift+o', label: 'terminal', run };
+}
+
 export function useGraphKeys(keys: GraphKeys): void {
-  const { focused, projectId, versions, history, shown, ticks, runner } = keys;
-  const { link, dialogs, navigation } = useShell();
+  const { focused, projectId, versions, history, shown, ticks, runner, slot } = keys;
+  const reach = useReach();
+  const { link, dialogs, navigation, copy } = reach;
   const menu = useRowMenu(keys);
-  const sync: Sync = { link, dialogs, id: versions.id, vcs: versions.vcs, runner };
+  const sync: Sync = { link, dialogs, id: versions.id, vcs: versions.vcs, runner, slot, copy };
   const rows = history.merged.rows;
   const settings = link.has('get-git-graph-repo-config') && versions.vcs === 'git';
-  useKeys(focused && ticks.opened === null, [
+  useKeys(focused && ticks.opened === null && !slot.open, [
     {
       key: 'space',
       label: 'select',
@@ -89,10 +58,12 @@ export function useGraphKeys(keys: GraphKeys): void {
     { key: 'c', label: 'compare', run: () => ticks.compare(rows) },
     { key: '.', label: 'actions', run: menu },
     { key: 'o', label: 'repositories', run: () => void shown.choose(dialogs) },
+    { key: 'b', label: 'branches', run: keys.branches },
     { key: 'shift+m', label: 'load more', run: history.loadMore },
     { key: 'r', label: 'refresh', run: history.read.reload },
     { key: 'x', run: runner.cancel },
     ...syncKeys(keys, sync),
+    terminalKey(keys, reach),
     ...(settings ? [{ key: 's', label: 'settings', run: () => shown.primary && navigation.open('git.settings', { projectId, folder: shown.primary }) }] : []),
     ...(versions.both ? [{ key: 'm', label: 'git/hg', run: versions.toggle }] : []),
     ...(ticks.ticked.size ? [{ key: 'escape', label: 'unselect', run: ticks.clear }] : []),

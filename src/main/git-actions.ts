@@ -37,6 +37,7 @@ import cp from 'child_process'; // not destructured: tests stub cp.execFile/cp.s
 // git-actions-remotes.ts, the check of their arguments in git-actions-refs.ts.
 
 import { maybe } from '../common/maybe';
+import { heardLines } from './heard-lines';
 import { gitCtx, useRunners } from './git-actions-run';
 import type { ActionContext, ActionDefinition, GitCommandOptions, GitSpawnOptions } from './git-actions-run';
 import { branchActions } from './git-actions-branches';
@@ -173,7 +174,7 @@ const COMMIT_DRAIN_MS = 1000;
  * locale: nothing here reads git's wording, and a hook under LC_ALL=C could
  * choke on non-ASCII text.
  */
-function commitFromStdin(message: string, { cwd, signal }: GitCommandOptions = {}): Promise<void> {
+function commitFromStdin(message: string, { cwd, signal, onProgress }: GitSpawnOptions = {}): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
     const child = cp.spawn('git', ['commit', '-F', '-'], {
@@ -203,11 +204,14 @@ function commitFromStdin(message: string, { cwd, signal }: GitCommandOptions = {
         // Hooks write to stderr; "nothing to commit" and the like go to stdout.
         reject(new Error(stderr.trim() || stdout.trim() || `git commit failed with code ${code}`));
       });
+    const heard = heardLines(onProgress);
     maybe(child.stdout)?.on('data', (chunk: Buffer | string) => {
       stdout = (stdout + String(chunk)).slice(-COMMIT_OUTPUT_TAIL);
+      heard(chunk);
     });
     maybe(child.stderr)?.on('data', (chunk: Buffer | string) => {
       stderr = (stderr + String(chunk)).slice(-COMMIT_OUTPUT_TAIL);
+      heard(chunk);
     });
     child.on('error', (err) => settle(() => reject(err)));
     child.on('close', finish);

@@ -5,7 +5,7 @@
 import path from 'path';
 import * as git from './git';
 import { present } from '../common/present';
-import { args, commitFromStdin, execGit, gitCtx, shown, stderrOf } from './git-actions-run';
+import { args, commitFromStdin, execGit, gitCtx, gitSpawnCtx, shown, stderrOf } from './git-actions-run';
 import type { ActionContext, ActionDefinition } from './git-actions-run';
 import { assertSafePositionalArg, currentBranch, findChildren, isAncestorOf, parentHashes, qualifyRef } from './git-actions-refs';
 import type { RefType } from './git-actions-refs';
@@ -229,7 +229,8 @@ export const commitActions: Record<string, ActionDefinition> = {
       if (message.length > MAX_COMMIT_MESSAGE_LENGTH) throw new Error('The commit message is too long');
       await assertStillOn(dir, expectedBranch, ctx);
       if (!(await hasStagedChanges(dir, ctx))) throw new Error('Nothing is staged to commit');
-      await commitFromStdin(message, gitCtx(dir, ctx));
+      // What the hooks print comes as progress, so that a commit that hangs shows what it waits for.
+      await commitFromStdin(message, gitSpawnCtx(dir, ctx));
       const hash = (await execGit(['rev-parse', 'HEAD'], gitCtx(dir, ctx))).trim();
       const branch = await currentBranch(dir, ctx);
       return { hash, branch: branch === 'HEAD' ? null : branch };

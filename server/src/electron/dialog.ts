@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Electron's `dialog`, with nobody to answer: a question gets the answer of its cancel button, never the first one (the
-// first is "Trust and Start" for the trust of folders, app/folder-trust.ts). What was asked goes in the log.
+// first is "Trust and Start" for the trust of folders, app/folder-trust.ts). What was asked goes in the log. One that the
+// interface has asked itself already, in the window's words, is confirmed (agreeing).
 
 interface Question {
   message?: string;
@@ -31,6 +32,26 @@ export function choosing<T>(file: string, run: () => T): T {
   }
 }
 
+/** What the user has just agreed to in the interface: the one question that names it gets its "Confirm". */
+let agreed: string | null = null;
+
+/** Runs `run`, whose first question, asked before anything is awaited, is confirmed when it names `named`. */
+export function agreeing<T>(named: string, run: () => T): T {
+  agreed = named;
+  try {
+    return run();
+  } finally {
+    agreed = null;
+  }
+}
+
+/** The "Confirm" of a question already asked, or undefined for any other question. */
+function agreedTo(message: string, buttons: readonly string[]): number | undefined {
+  if (agreed === null || !message.includes(`"${agreed}"`) || !buttons.includes('Confirm')) return undefined;
+  agreed = null;
+  return buttons.indexOf('Confirm');
+}
+
 function takeFile(): string | null {
   const file = chosen;
   chosen = null;
@@ -45,7 +66,7 @@ function isQuestion(value: unknown): value is Question {
 function answer(args: unknown[]): number {
   const asked = args.at(-1);
   const { message = '', buttons = [], cancelId } = isQuestion(asked) ? asked : {};
-  const response = cancelId ?? Math.max(1, buttons.length - 1);
+  const response = agreedTo(message, buttons) ?? cancelId ?? Math.max(1, buttons.length - 1);
   heard?.(`[dialog] "${message}" answered with "${buttons[response] ?? 'cancel'}"`);
   return response;
 }

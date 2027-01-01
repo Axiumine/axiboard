@@ -24,14 +24,15 @@ const view = (extra: Answers = {}, repo = repository()): Promise<Opened> => open
 
 const actions = (opened: Opened): unknown[] => opened.link.callsOf('run-git-graph-action').map((call) => [call[2], call[3]]);
 
-test('pulls, pushes to the tracked remote and fetches as the settings say', async () => {
+test('pulls, pushes after the Push Branch dialog and fetches as the settings say', async () => {
   const opened = await view();
   await keys(opened, 'p');
   assert.equal(opened.link.callsOf('pull-project-git-branch')[0]?.[2], 'main');
-  await keys(opened, 'shift+p');
+  assert.match(await keys(opened, 'shift+p'), /Push Branch main/);
+  await keys(opened, 'ctrl+s');
   await keys(opened, 'f');
   assert.deepEqual(actions(opened), [
-    ['pushBranch', { branch: 'main', remotes: [], setUpstream: false, force: 'none' }],
+    ['pushBranch', { remotes: ['origin'], branch: 'main', setUpstream: true, force: 'none' }],
     ['fetchAllRemotes', { prune: true, pruneTags: false }],
   ]);
   await opened.destroy();
@@ -84,7 +85,7 @@ test('the menu of a repository commits, pulls, pushes, fetches and opens its his
   assert.match(menu, /History/);
   await keys(opened, 'down', 'return');
   assert.equal(opened.link.callsOf('pull-project-git-branch').length, 1);
-  await keys(opened, '.', 'down', 'down', 'return');
+  await keys(opened, '.', 'down', 'down', 'return', 'ctrl+s');
   await keys(opened, '.', 'down', 'down', 'down', 'return');
   assert.equal(actions(opened).length, 2);
   await keys(opened, '.', 'down', 'down', 'down', 'down', 'return');
@@ -112,6 +113,38 @@ test('the menu of a section and a folder', async () => {
   await keys(opened, 'down', '.');
   await keys(opened, 'escape', 't', 'down', '.', 'return');
   assert.equal(opened.link.callsOf('stage-project-git-files').length, 1);
+  await opened.destroy();
+});
+
+test('shift+o and the menu open a terminal of the repository, and the menu its impact', async () => {
+  const launched = { 'launch-session': { ok: true, sessionId: 't1' }, 'get-knowledge-status': { ok: true } };
+  const keyed = await view(launched);
+  await keys(keyed, 'shift+o');
+  assert.match(JSON.stringify(keyed.link.callsOf('launch-session')[0]), /"projectPath":"\/work\/app"/);
+  await keyed.destroy();
+  const chosen = await view(launched);
+  await keys(chosen, '.');
+  await chosen.type('Open a Terminal');
+  await keys(chosen, 'return');
+  assert.equal(chosen.place().viewId, 'terminal.live');
+  await chosen.destroy();
+  const impact = await view(launched);
+  await keys(impact, '.');
+  await impact.type('Impact of the uncommitted');
+  await keys(impact, 'return');
+  assert.deepEqual(impact.place().target.focusOn, { tab: 'impact', against: 'uncommitted' });
+  await impact.destroy();
+});
+
+test('with several repositories, a push says which one it is of', async () => {
+  const opened = await view({ 'get-project-git-info': { repositories: [repository(), repository({ path: '/work/lib' })] } });
+  assert.match(await keys(opened, 'shift+p'), /Push Branch main \(work\/app\)/);
+  await opened.destroy();
+});
+
+test('a cancel the computer refuses is left at that', async () => {
+  const opened = await view({ 'pull-project-git-branch': () => new Promise(() => undefined), 'cancel-git-graph-action': () => Promise.reject(new Error('too late')) });
+  assert.match(await keys(opened, 'p', 'x'), /Pull…/);
   await opened.destroy();
 });
 

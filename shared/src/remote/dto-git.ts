@@ -121,7 +121,7 @@ export type GraphData = {
   commits: GraphCommit[];
   stashes: Stash[];
   uncommitted: Uncommitted | null;
-  refs: { heads: { name: string; hash: string; isHead: boolean; upstream: string | null }[] } | null;
+  refs: { heads: { name: string; hash: string; isHead: boolean; upstream: string | null }[]; remotes?: { remote: string; name: string }[]; tags?: { name: string }[] } | null;
 };
 
 /** One changed file of a step, as get-git-graph-compare-detail sends it. */
@@ -148,10 +148,10 @@ export type CommitDetail = { ok?: boolean; error?: string; commit?: CommitInfo; 
 export type FileDiffBetween = { oldContent?: string; newContent?: string; error?: string };
 
 /** What get-git-graph-remotes answers. */
-export type GitRemotes = { remotes?: { name: string }[] };
+export type GitRemotes = { remotes?: { name: string; url?: string }[] };
 
-/** What run-git-graph-action answers. */
-export type GitGraphActionResult = { ok?: boolean; error?: string };
+/** What run-git-graph-action answers; `command` is what rebaseInteractive gives to type, running nothing. */
+export type GitGraphActionResult = { ok?: boolean; error?: string; command?: string };
 /** commit-project-git-staged: the new commit, and the branch it is on (null when detached). */
 export type CommitStagedResult = GitGraphActionResult & { hash?: string; branch?: string | null };
 /** pull-project-git-branch: the branch pulled and its upstream ("origin/main"). */

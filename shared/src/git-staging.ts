@@ -119,6 +119,23 @@ function toggleHunk(parsed: ParsedDiff, hunk: number, picked: Picked): Picked {
   return next;
 }
 
+/** The changed lines from `a` to `b`, in either order, as lines of the diff: what Shift and a drag pick. */
+function linesBetween(parsed: ParsedDiff, a: number, b: number): number[] {
+  const low = Math.min(a, b);
+  const high = Math.max(a, b);
+  return changedLineIndices(parsed).filter((index) => index >= low && index <= high);
+}
+
+/** `base` with `lines` picked, or dropped from it when `on` is false. */
+function withLines(base: Picked, lines: readonly number[], on: boolean): Picked {
+  const next = new Set(base);
+  for (const index of lines) {
+    if (on) next.add(index);
+    else next.delete(index);
+  }
+  return next;
+}
+
 /** The picked lines in order, as stage-project-git-lines takes them. */
 function pickedLines(parsed: ParsedDiff, picked: Picked): number[] {
   return changedLineIndices(parsed).filter((index) => picked.has(index));
@@ -208,4 +225,4 @@ function stageOutcome(result: unknown): StageOutcome {
 
 export type { Side, SectionKey, Section, Picked, HunkPick, DiffRow, LineMenuEntry, StageOutcome };
 
-export { isConflicted, isStaged, isUnstaged, stagingSections, pathsToStage, sectionPaths, sideLetter, NO_PICKS, toggleLine, hunkPick, toggleHunk, pickedLines, diffRows, wholeFileOnlyReason, stageVerb, lineMenu, linesLabel, stageOutcome };
+export { isConflicted, isStaged, isUnstaged, stagingSections, pathsToStage, sectionPaths, sideLetter, NO_PICKS, toggleLine, hunkPick, toggleHunk, linesBetween, withLines, pickedLines, diffRows, wholeFileOnlyReason, stageVerb, lineMenu, linesLabel, stageOutcome };

@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ReactNode } from 'react';
 import { turnDiffLayout } from '../../src/ui/diff-layout';
-import { blocksOf, changesOf, marksOf, matchesOf, stepLine } from '../../src/ui/diff-model';
+import { blocksOf, changesOf, marksOf, matchesOf, placeAt, stepLine } from '../../src/ui/diff-model';
 import { cutDiff, MOST_LINES, splitDiff } from '../../src/ui/diff-split';
-import { DiffView } from '../../src/ui/diff-view';
+import { DiffView, type DiffPlace } from '../../src/ui/diff-view';
 import { escapeIsHeld, useKeys } from '../../src/ui/hooks';
 import { diffOf } from '../support/diffs';
 import { createFakeLink } from '../support/fake-link';
@@ -64,8 +64,18 @@ test('the lines of the model: pairs side by side, changes, matches and marks', (
     blocks.map(({ top: at, first, rows }) => [at, first, rows.length]),
     [
       [0, 1, 4],
-      [5, 6, 0],
+      [5, 7, 0],
     ],
+  );
+  // The binary file says so in words, and the lines of each side are counted in the new one.
+  assert.deepEqual([blocks[1]?.note, blocks[1]?.raw], ['Binary file', '']);
+  assert.deepEqual(
+    text.rows.map((row) => row.line),
+    [1, 1, 1, 2],
+  );
+  assert.deepEqual(
+    split[0].rows.map((row) => row.line),
+    [1, 1, 1, 2],
   );
   assert.deepEqual(changesOf(blocks), [1]);
   assert.deepEqual(matchesOf(blocks, 'T'), [2, 3]);
@@ -178,5 +188,87 @@ test('a large diff is cut, and says so', async () => {
   const screen = await draw(<DiffView diff={large} focused />);
   await screen.press('end');
   assert.match(await screen.frame(), /only its first 5000 lines/);
+  await screen.destroy();
+});
+
+const CONFLICT = 'diff --cc c.unknown\nindex 1,2..3\n--- a/c.unknown\n+++ b/c.unknown\n@@@ -1,2 -1,2 +1,6 @@@\n  top\n++<<<<<<< HEAD\n +mine\n- gone\n++=======\n+ theirs\n\\ No newline at end of file\n';
+
+test("a file in conflict shows git's diff of both sides, and its lines are counted in the file as it is", async () => {
+  const [block] = blocksOf(splitDiff(CONFLICT), 'split', '');
+  assert.equal(block?.path, 'c.unknown');
+  assert.deepEqual(
+    block.rows.map((row) => [row.changed, row.line]),
+    [
+      [false, 1],
+      [false, 1],
+      [true, 2],
+      [true, 3],
+      [true, 4],
+      [true, 4],
+      [true, 5],
+    ],
+  );
+  const screen = await draw(<DiffView diff={`${CONFLICT}diff --combined d.unknown\n@@@ -1 -1 +1 @@@\n  same\n`} focused />, 80, 20);
+  assertInOrder(await screen.frame(), 'c.unknown', '@@@ -1,2', '++<<<<<<< HEAD', '+mine', '- gone', '+ theirs', 'd.unknown', 'same');
+  await screen.press(']');
+  assert.match(await screen.frame(), /›\s*\+\+<<<<<<< HEAD/);
+  await screen.destroy();
+});
+
+test('a file with no line to show says what changed of it, else what its diff says', async () => {
+  const renamed = 'diff --git a/old.unknown b/new.unknown\nsimilarity index 100%\nrename from old.unknown\nrename to new.unknown\n';
+  const odd = 'diff --git a/odd.unknown b/odd.unknown\n* Unmerged path odd.unknown\n';
+  const screen = await draw(<DiffView diff={`${renamed}${odd}diff --git a/e.unknown b/e.unknown\n`} focused />, 80, 20);
+  const frame = await screen.frame();
+  assertInOrder(frame, 'new.unknown', 'Renamed from old.unknown', 'odd.unknown', '* Unmerged path', 'e.unknown');
+  assert.doesNotMatch(frame, /similarity|rename to/);
+  await screen.destroy();
+});
+
+test('the place in front is the change at or below the top, else the last one', () => {
+  const blocks = blocksOf(splitDiff(TWO), 'unified', '');
+  assert.deepEqual(placeAt(blocks, 0), { path: 'a.unknown', line: 11 });
+  assert.deepEqual(placeAt(blocks, 20), { path: 'a.unknown', line: 31 });
+  assert.deepEqual(placeAt(blocks, 10_000), { path: 'b.unknown', line: 21 });
+  assert.deepEqual(placeAt(blocksOf(splitDiff('diff --git a/p b/p\nBinary files differ\n'), 'unified', ''), 0), { path: 'p', line: 1 });
+  assert.equal(placeAt([], 0), null);
+});
+
+test('a view adds keys of its own, which learn the file and line in front', async () => {
+  const places: (DiffPlace | null)[] = [];
+  const keys = (place: () => DiffPlace | null) => [{ key: 'e', label: 'open', run: () => places.push(place()) }];
+  const screen = await draw(<DiffView diff={TWO} focused keys={keys} />);
+  await screen.press('e', ']', ']', 'e');
+  // Scrolled by hand since: the change below what is on screen.
+  await screen.press(...Array.from({ length: 13 }, () => 'down'), 'e');
+  assert.deepEqual(
+    places.map((place) => place?.line),
+    [11, 31, 21],
+  );
+  assert.ok(screen.hints().some((hint) => hint.label === 'open'));
+  await screen.destroy();
+  const empty = await draw(<DiffView diff="" focused keys={keys} />);
+  await empty.press('e');
+  assert.equal(places.at(-1), null);
+  await empty.destroy();
+});
+
+test('a name git quoted is read as the name of the file', () => {
+  const [changed] = splitDiff('--- "a/caf\\303\\251 x.unknown"\n+++ "b/caf\\303\\251 x.unknown"\n@@ -1 +1 @@\n-a\n+b\n');
+  assert.equal(changed?.path, 'caf\u00e9 x.unknown');
+  const [gone] = splitDiff('--- "a/say \\"no\\""\n+++ /dev/null\n@@ -1 +0,0 @@\n-a\n');
+  assert.equal(gone?.path, 'say "no"');
+});
+
+test('a deleted file says so where it is in front, with lines or with none', () => {
+  const diff = 'diff --git a/p b/p\ndeleted file mode 100644\n--- a/p\n+++ /dev/null\n@@ -1 +0,0 @@\n-x\n';
+  assert.deepEqual(placeAt(blocksOf(splitDiff(diff), 'unified', ''), 0), { path: 'p', line: 1, deleted: true });
+  const empty = blocksOf(splitDiff('diff --git a/q b/q\ndeleted file mode 100644\n'), 'unified', '');
+  assert.deepEqual(placeAt(empty, 0), { path: 'q', line: 1, deleted: true });
+});
+
+test("no escape sequence or control character of a file's lines reaches the screen", async () => {
+  const screen = await draw(<DiffView diff={'--- a/x.unknown\n+++ b/x.unknown\n@@ -1 +1 @@\n-one\u001b[31mred\n+two\u0007b\rc\n'} focused />, 80, 12);
+  assertInOrder(await screen.frame(), 'onered', 'twobc');
   await screen.destroy();
 });

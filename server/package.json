@@ -61,7 +61,7 @@
     "esbuild": true
   },
   "overrides": {
-    "minimatch@^10.0.0": "^11.0.31",
+    "minimatch@^10.0.0": "^11.0.33",
     "glob@^13.0.0": "^15.0.20"
   }
 }

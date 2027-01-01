@@ -370,9 +370,9 @@
   "overrides": {
     "@electron/asar": "^4.3.4",
     "katex": "^0.18.2",
-    "minimatch@^9.0.0": "^11.0.31",
-    "minimatch@^10.0.0": "^11.0.31",
-    "tar": "^8.2.3",
+    "minimatch@^9.0.0": "^11.0.33",
+    "minimatch@^10.0.0": "^11.0.33",
+    "tar": "^8.2.4",
     "temp": {
       "rimraf": "^6.1.3"
     },

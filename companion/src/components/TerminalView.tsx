@@ -32,6 +32,7 @@ import { TERMINAL_HTML } from '@/terminal/terminal-html.generated';
 import { chrome, colorScheme, colors, fixed, spacing } from '@/theme';
 import { ON_COMPUTER } from '@/shell/words';
 import { refreshTerminal } from '@/terminal/refresh';
+import { useTrouble } from '@/terminal/trouble';
 import { buildSearchRegExp } from '@axiboard/shared/text-search';
 
 // react-native-webview types its class as WebView<P = undefined>, which makes
@@ -124,7 +125,7 @@ export function TerminalView({
   const [fitToPhone, setFitToPhone] = useState(FIT_BY_DEFAULT);
   const [size, setSize] = useState({ cols: 0, rows: 0, width: 0 });
   const [viewWidth, setViewWidth] = useState(0);
-  const [error, setError] = useState('');
+  const { error, answered, heard, failed } = useTrouble();
   const [page, setPage] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [ownFind, setOwnFind] = useState(false);
@@ -252,9 +253,11 @@ export function TerminalView({
           plain.current = !!meta?.plain;
           if (fit.sized(meta?.cols, meta?.rows)) takenBack();
           run(`ax.reset(${JSON.stringify(data)}, ${meta?.cols || 0}, ${meta?.rows || 0})`);
+          heard();
         } else if (event === 'terminal-data') {
           lastSeq.current = args[2];
           run(`ax.write(${JSON.stringify(args[1])})`);
+          heard();
         } else if (event === 'terminal-size') {
           if (fit.sized(args[1], args[2])) takenBack();
           run(`ax.resize(${args[1]}, ${args[2]})`);
@@ -264,7 +267,7 @@ export function TerminalView({
           request('attach-terminal', [idRef.current]).catch(() => {});
         }
       }),
-    [run, fit, takenBack],
+    [run, fit, takenBack, heard],
   );
 
   // Detached (background, offline): the computer has its own size back, so
@@ -288,17 +291,17 @@ export function TerminalView({
     attachTerminal(idRef, lastSeq.current)
       .then(() => {
         if (cancelled) return;
-        setError('');
+        answered();
         if (fitRef.current) run('ax.measure()');
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message);
+        if (!cancelled) failed(err);
       });
     return () => {
       cancelled = true;
       detachTerminal(idRef, fitRef.current);
     };
-  }, [attached, run]);
+  }, [attached, run, answered, failed]);
 
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {
@@ -366,10 +369,7 @@ export function TerminalView({
   );
 
   const refresh = () => {
-    refreshTerminal({ id: () => idRef.current, size: () => sizeRef.current, plain: () => plain.current, fitted: () => fitRef.current, fit }).then(
-      () => setError(''),
-      (err: Error) => setError(err.message),
-    );
+    refreshTerminal({ id: () => idRef.current, size: () => sizeRef.current, plain: () => plain.current, fitted: () => fitRef.current, fit }).then(answered, failed);
   };
 
   const changeFont = (delta: number) => {

@@ -112,11 +112,12 @@ function BarKey({ button, lit, sheet, low, onAction }: { button: BarButton; lit?
       onAccessibilityAction={onAccessibilityAction}
     >
       {button.up ? (
-        <Text style={[styles.upText, { fontSize: look.swipeText.size, opacity: press === 'up' ? 1 : look.swipeText.opacity }, press === 'up' && styles.upActive, lit && styles.litText]} numberOfLines={1}>
+        <Text style={[styles.upText, { fontSize: look.swipeText.size, opacity: press === 'up' ? 1 : look.swipeText.opacity }, press === 'up' && styles.upActive, lit && styles.litText]} numberOfLines={1} adjustsFontSizeToFit>
           {button.up.label}
         </Text>
       ) : null}
-      <Text style={[styles.keyText, { fontSize: look.keyText }, press === 'up' && styles.faded, lit && styles.litText]} numberOfLines={1}>
+      {/* Eight keys share a phone's width: with larger text a word like PASTE is made smaller, not cut. */}
+      <Text style={[styles.keyText, { fontSize: look.keyText }, press === 'up' && styles.faded, lit && styles.litText]} numberOfLines={1} adjustsFontSizeToFit>
         {button.label}
       </Text>
     </View>

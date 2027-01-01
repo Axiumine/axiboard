@@ -78,6 +78,15 @@ test('a CLI the shell does not find stops, unless the folder runs something that
   assert.deepEqual(await of('unknown'), []);
 });
 
+test('a CLI the shell does not find is said of any session, and nothing where that cannot be told', async () => {
+  const of = (presence, folder, cli = 'codex') => setUp({ presence: async () => presence, folder: folderOf(folder) }).check.missingCli(cli, 'p1', PROJECT);
+  assert.match(await of('missing'), /^Codex is not installed, or your shell does not find it\./);
+  for (const [presence, folder] of [['found'], ['unknown'], ['broken'], ['missing', { hasPreLaunch: true }], ['missing', { envFiles: ['/work/local.sh'] }]]) {
+    assert.equal(await of(presence, folder), null, presence);
+  }
+  assert.equal(await of('missing', {}, 'not-a-cli'), null);
+});
+
 test('a shell that cannot carry the instructions is said, and that OpenCode cannot be read-only there', async () => {
   const { check } = setUp({ folder: folderOf({ shell: '/usr/bin/fish' }) });
   const textOf = async (more) => (await check.check(requestOf(more))).problems.find((one) => one.code === 'instructions-fallback')?.text;

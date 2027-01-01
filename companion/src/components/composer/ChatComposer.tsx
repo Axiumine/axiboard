@@ -137,7 +137,8 @@ export function ChatComposer({
               value={draft.text}
               onChangeText={(text) => setDraftText(sessionId, text)}
               onSelectionChange={({ nativeEvent }) => cursorMoved(sessionId, nativeEvent.selection.end)}
-              placeholder={doubtHint(doubt) ?? `Message ${cli}…`}
+              placeholder={`Message ${cli}…`}
+              note={doubtHint(doubt)}
               minHeight={44}
               onSend={submit}
               accessibilityLabel={`Message ${cli}`}

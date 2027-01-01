@@ -5,7 +5,7 @@ import { Alert, type AlertButton } from 'react-native';
 
 import { ConnectionError, TimeoutError, UnansweredError } from '@/remote/client';
 import { doubtOf, getDraft, lineOf, moveLine, setDraftText, updateDraftAttachments, useDrafts } from '../drafts';
-import { doubtHint, sendOrAsk, tellNotTyped, typeIn, typeLine } from '../type-in';
+import { doubtHint, sendOrAsk, tellNotTyped, typeCommand, typeIn, typeLine } from '../type-in';
 
 // A send whose answer does not come: the computer may have it, so nothing is typed twice without a question.
 
@@ -66,7 +66,7 @@ describe('a line whose text got no answer', () => {
     call.answer();
     await settle();
     expect(line('a2')).toBe('');
-    expect(doubtHint(doubtOf('a2'))).toBe('Typed, not run: Send runs it');
+    expect(doubtHint(doubtOf('a2'))).toBe('Not run yet');
     const send = jest.fn();
     sendOrAsk('a2', empty('a2'), send);
     await settle();
@@ -205,6 +205,76 @@ describe('what else may get no answer', () => {
     await settle();
     expect(line('b7')).toBe('');
     expect(doubtOf('b7')).toBeUndefined();
+  });
+});
+
+describe('a command typed with no field to hold it', () => {
+  const write = (id: string) => (data: string) => mockRequest('terminal-input', [id, data]);
+  const run = (id: string, text: string, done?: () => void) => typeCommand(id, text, write(id), { button: 'Run it', failed: 'Could not run it', done });
+  /** The Enter comes a moment after the text. */
+  const entered = () => new Promise<void>((done) => setTimeout(done, 150));
+
+  it('goes with its Enter, and says when it got there', async () => {
+    const done = jest.fn();
+    run('c1', '/agents', done);
+    await entered();
+    expect(written()).toEqual(['/agents', '\r']);
+    expect(done).toHaveBeenCalledTimes(1);
+    expect(doubtOf('c1')).toBeUndefined();
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('leaves the doubt a Send leaves when it gets no answer, and the next Send asks', async () => {
+    const call = noAnswer();
+    mockRequest.mockRejectedValueOnce(call.error);
+    const done = jest.fn();
+    run('c2', '/agents', done);
+    await settle();
+    expect(question()[0]).toBe('No answer');
+    expect(done).not.toHaveBeenCalled();
+    expect(doubtHint(doubtOf('c2'))).toBe('No answer');
+    const send = jest.fn();
+    setDraftText(lineOf('c2'), 'say R1');
+    sendOrAsk('c2', empty('c2'), send);
+    expect(choices()).toEqual(['Cancel', 'Press Enter only', 'Send the field']);
+    expect(send).not.toHaveBeenCalled();
+    call.answer();
+    await settle();
+    expect(doubtHint(doubtOf('c2'))).toBe('Not run yet');
+  });
+
+  it('is asked about itself while a write may wait at the prompt', async () => {
+    await unanswered('c3', 'make');
+    run('c3', '/agents');
+    expect(choices()).toEqual(['Cancel', 'Press Enter only', 'Run it']);
+    expect(written()).toEqual([]);
+    await choose('Run it');
+    await entered();
+    expect(written()).toEqual(['/agents', '\r']);
+    expect(doubtOf('c3')).toBeUndefined();
+  });
+
+  it('says that it did not go while an Enter alone is on its way', async () => {
+    await unanswered('c5', 'make');
+    mockRequest.mockImplementationOnce(() => new Promise(() => {}));
+    sendOrAsk('c5', empty('c5'), jest.fn());
+    await choose('Press Enter only');
+    alert.mockClear();
+    mockRequest.mockClear();
+    run('c5', '/agents');
+    await settle();
+    expect(written()).toEqual([]);
+    expect(question()).toEqual(['Could not run it', 'Something else is on its way to this session.']);
+  });
+
+  it('holds the next one back while it is on its way', async () => {
+    mockRequest.mockImplementationOnce(() => new Promise(() => {}));
+    run('c4', '/agents');
+    run('c4', '/help');
+    await settle();
+    expect(written()).toEqual(['/agents']);
+    expect(question()).toEqual(['Could not run it', 'Something else is on its way to this session.']);
+    expect(getDraft('c4').sending).toBe(true);
   });
 });
 

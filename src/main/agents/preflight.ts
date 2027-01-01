@@ -6,7 +6,7 @@
 // no window (another session, a scheduled task, the phone) asks `refusal`. Only an agent's start is ever checked.
 
 import type { AgentCli, AgentProfile } from '../../../shared/src/agent-profile';
-import { agentEffortFits } from '../../../shared/src/agent-profile';
+import { AGENT_CLIS, agentEffortFits } from '../../../shared/src/agent-profile';
 import type { AgentPreflight, AgentStartRequest } from '../../common/ipc/agents-api';
 import type { AgentPresence } from '../installation/agents';
 import type { ReadUsage, UsageReading } from '../launch-quota';
@@ -53,6 +53,8 @@ export interface AgentStartCheck {
   check: (request: PreflightRequest) => Promise<AgentPreflight>;
   /** Why the start must not happen, for a launch with nobody to ask; null when it may. */
   refusal: (request: PreflightRequest) => Promise<string | null>;
+  /** Why a session of a CLI, an agent's or not, cannot start in a folder: its shell does not find it. Else null. */
+  missingCli: (cli: string, projectId: string | null, projectPath: string) => Promise<string | null>;
 }
 
 type Problem = AgentPreflight['problems'][number];
@@ -115,7 +117,7 @@ function effortProblems(deps: PreflightDeps, { profile, cli }: Start): Problem[]
   return [warn('effort-not-listed', `Codex does not list the effort "${effort}" for ${model}. You can change it in the agent's Settings.`)];
 }
 
-async function presenceProblems(deps: PreflightDeps, { cli, request }: Start, folder: PreflightFolder): Promise<Problem[]> {
+async function presenceProblems(deps: PreflightDeps, { cli, request }: Pick<Start, 'cli'> & { request: Pick<PreflightRequest, 'projectPath'> }, folder: PreflightFolder): Promise<Problem[]> {
   const presence = await deps.presence(cli, request.projectPath);
   const name = NAMES[cli];
   if (presence === 'broken') return [warn('cli-broken', `Your shell finds ${name}, but it does not start. Check it in Settings › Application › Installation.`)];
@@ -227,8 +229,17 @@ async function checked(deps: PreflightDeps, request: PreflightRequest, waitMs: n
   return cliProblems(deps, start, waitMs);
 }
 
+async function missingCli(deps: PreflightDeps, cli: string, projectId: string | null, projectPath: string): Promise<string | null> {
+  const known = AGENT_CLIS.find((one) => one === cli);
+  if (!known) return null;
+  const folder = await deps.folder(projectId, projectPath);
+  const [problem] = await presenceProblems(deps, { cli: known, request: { projectPath } }, folder);
+  return problem?.level === 'stop' ? problem.text : null;
+}
+
 export function createAgentStartCheck(deps: PreflightDeps): AgentStartCheck {
   return {
+    missingCli: (cli, projectId, projectPath) => missingCli(deps, cli, projectId, projectPath),
     check: (request) => checked(deps, request, ASKED_QUOTA_MS),
     async refusal(request) {
       const { problems } = await checked(deps, request, LAUNCH_QUOTA_MS);

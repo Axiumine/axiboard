@@ -64,7 +64,7 @@ jest.mock('../TerminalKeys', () => ({ TerminalKeys: () => null }));
 jest.mock('../ComposerField', () => {
   const { TextInput } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
-    ComposerField: ({ value, onChangeText, onSend, placeholder }: { value: string; onChangeText: (t: string) => void; onSend: () => void; placeholder: string }) => <TextInput value={value} placeholder={placeholder} onChangeText={onChangeText} onSubmitEditing={onSend} />,
+    ComposerField: ({ value, onChangeText, onSend, note }: { value: string; onChangeText: (t: string) => void; onSend: () => void; note?: string }) => <TextInput value={value} accessibilityHint={note} onChangeText={onChangeText} onSubmitEditing={onSend} />,
   };
 });
 jest.mock('../SendButton', () => {
@@ -234,7 +234,7 @@ describe('Send in the terminal composer', () => {
     expect(field().value).toBe('look');
     await act(async () => answer());
     expect(field().value).toBe('');
-    expect(field().placeholder).toBe('Typed, not run: Send runs it');
+    expect(field().accessibilityHint).toBe('Not run yet');
     expect(shut()).toBe(false);
     await enter();
     expect(sent()).toEqual(['look', '\r']);

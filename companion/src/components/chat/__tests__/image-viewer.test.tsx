@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { act, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import { createRoot } from 'test-renderer';
 
+import { fixed } from '@/theme';
 import { ImageViewer, openImages } from '../ImageViewer';
 
 type Event = Record<string, number>;
@@ -15,6 +17,7 @@ type Gestures = {
 let mockGestures: Gestures;
 let mockStyle: () => { transform: object[] };
 let mockOnComputer = false;
+let mockInsets = { top: 0, right: 0, bottom: 0, left: 0 };
 
 jest.mock('react-native-gesture-handler', () => {
   const Through = ({ children }: { children: ReactNode }) => children;
@@ -61,7 +64,7 @@ jest.mock('@/shell/words', () => ({
     return mockOnComputer;
   },
 }));
-jest.mock('@/layout/bottomInset', () => ({ useWindowInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
+jest.mock('@/layout/bottomInset', () => ({ useWindowInsets: () => mockInsets }));
 jest.mock('expo-image', () => ({ Image: jest.requireActual<typeof import('react-native')>('react-native').View }));
 jest.mock('expo-file-system', () => ({}));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: async () => false }));
@@ -103,6 +106,7 @@ const pinch = (x: number, y: number, by: number) =>
 
 afterEach(async () => {
   mockOnComputer = false;
+  mockInsets = { top: 0, right: 0, bottom: 0, left: 0 };
   await act(async () => renderer.unmount());
 });
 
@@ -121,6 +125,17 @@ describe("the chat's image viewer", () => {
     expect(shown()).toEqual({ translateX: -150, translateY: -70, scale: 2.5 });
     await act(async () => mockGestures.doubleTap.onActivate({ x: 10, y: 10 }));
     expect(shown()).toEqual({ translateX: 0, translateY: 0, scale: 1 });
+  });
+
+  it("keeps a zoomed picture between the system's bars, and what is over it on a dark ground", async () => {
+    mockInsets = { top: 48, right: 0, bottom: 48, left: 0 };
+    await open();
+    const styled = (test: (style: ViewStyle) => boolean) => renderer.container.queryAll((node) => test((StyleSheet.flatten(node.props.style as ViewStyle) ?? {}) as ViewStyle));
+    expect(styled((style) => style.position === 'absolute' && style.top === 48 && style.bottom === 48)).toHaveLength(1);
+    const close = renderer.container.queryAll((node) => node.props.accessibilityLabel === 'Close')[0]!;
+    expect(StyleSheet.flatten(close.props.style as ViewStyle).backgroundColor).toBe(fixed.scrim);
+    const words = renderer.container.queryAll((node) => node.type === 'Text');
+    expect(words.map((word) => StyleSheet.flatten(word.props.style as ViewStyle).backgroundColor)).toEqual([fixed.scrim, fixed.scrim]);
   });
 
   it('is no picture the browser drags by itself, as the mouse moves it once zoomed', async () => {

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { createRoot } from 'test-renderer';
 
 import { pressLabel, pressText, textsOf } from '@/activity/testing/press';
+import { TimeoutError } from '@/remote/client';
 import { MIN_FIT_ROWS } from '@/terminal/defaults';
 import { takeFit } from '@/terminal/fit-turn';
 import { TerminalView } from '../TerminalView';
@@ -198,6 +199,44 @@ describe('Refresh', () => {
   it('is not in a card without a connection', async () => {
     mockStatus = { state: 'rejected', message: REMOVED };
     expect(await pressLabel(await show({ card: true }), REFRESH)).toBe(false);
+  });
+});
+
+describe('a terminal the computer did not answer in time', () => {
+  const SLOW = 'The computer took too long to answer.';
+
+  /** On screen with an attach that gave up waiting, and what lets its answer come after all. */
+  async function unanswered() {
+    let answer!: () => void;
+    const late = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    mockRequest.mockImplementationOnce(() => Promise.reject(new TimeoutError(SLOW, late)));
+    const renderer = await show();
+    expect(textsOf(renderer)).toContain(SLOW);
+    return { renderer, answer };
+  }
+
+  it('says so no longer once the answer comes late', async () => {
+    const { renderer, answer } = await unanswered();
+    await act(async () => answer());
+    expect(textsOf(renderer)).not.toContain(SLOW);
+  });
+
+  it.each([
+    ['output', () => hear('terminal-data', 's1', 'got: hello', 5)],
+    ['a replay', () => hear('terminal-reset', 's1', 'text', 4, { cols: 80, rows: 24 })],
+  ])('says so no longer once it is live: %s', async (_name, arrives) => {
+    const { renderer } = await unanswered();
+    await arrives();
+    expect(textsOf(renderer)).not.toContain(SLOW);
+  });
+
+  it('goes on saying what the computer refused while output arrives', async () => {
+    mockRequest.mockImplementationOnce(() => Promise.reject(new Error('This session is not running')));
+    const renderer = await show();
+    await hear('terminal-data', 's1', 'more', 6);
+    expect(textsOf(renderer)).toContain('This session is not running');
   });
 });
 

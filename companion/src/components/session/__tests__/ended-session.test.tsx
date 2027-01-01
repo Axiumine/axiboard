@@ -7,7 +7,7 @@ import { textsOf } from '@/activity/testing/press';
 import { desktop, hook, newDesktop, settle, show, unmountAll } from '@/agents/testing/desktop';
 import { queryClient } from '@/remote/query';
 import { NotRunningCard } from '../NotRunningCard';
-import { useSessionData } from '../useSessionData';
+import { useSessionData, wasTerminal } from '../useSessionData';
 
 // A session that is over: a plain terminal, which the computer takes out of its list at once, and one it has nothing of.
 
@@ -44,6 +44,16 @@ describe('a session that is over', () => {
     sessions = [];
     await listAgain();
     expect(data.current).toMatchObject({ isTerminal: true, gone: true, unsaved: false, session: { sessionId: 't1' } });
+  });
+
+  it('still says what it was on a page that shows it again', async () => {
+    sessions = [row('t2', 'terminal')];
+    await hook(() => useSessionData('t2'));
+    await unmountAll();
+    sessions = [];
+    const again = await hook(() => useSessionData('t2'));
+    expect(again.current).toMatchObject({ isTerminal: true, gone: true, unsaved: false, session: { sessionId: 't2' } });
+    expect([wasTerminal('t2'), wasTerminal('x1')]).toEqual([true, false]);
   });
 
   it('has nothing to resume when the computer knows nothing of it', async () => {

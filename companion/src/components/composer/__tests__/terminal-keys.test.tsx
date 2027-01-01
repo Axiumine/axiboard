@@ -52,6 +52,15 @@ describe('the rows of the key bar', () => {
     expect([has(renderer, 'Esc'), has(renderer, 'Tab')]).toEqual([true, false]);
   });
 
+  it('make a long word smaller rather than cut it, as with larger text', async () => {
+    const renderer = await show(915);
+    const words = renderer.container.queryAll((node) => node.type === 'Text' && ['PASTE', 'COPY'].includes(node.children.join('')));
+    expect(words.map((word) => [word.props.numberOfLines, word.props.adjustsFontSizeToFit])).toEqual([
+      [1, true],
+      [1, true],
+    ]);
+  });
+
   it('say when a lit modifier waits in the other row', async () => {
     const renderer = await show(385, { ctrl: true });
     expect(find(renderer, 'Other keys')?.props.accessibilityState).toEqual({ selected: true });

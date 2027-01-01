@@ -119,7 +119,7 @@ export function TerminalComposer({
         {commands.button}
         {improve}
         {touchKeys && low ? <KeysButton shown={keysOpen} onPress={toggleKeys} /> : null}
-        <ComposerField value={text} onChangeText={onChangeText} placeholder={doubtHint(doubt) ?? placeholder} minHeight={48} onSend={submit} />
+        <ComposerField value={text} onChangeText={onChangeText} placeholder={placeholder} note={doubtHint(doubt)} minHeight={48} onSend={submit} />
         <SendButton onPress={submit} disabled={!canSend} busy={busy || uploading} />
       </View>
     </View>

@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { expect, test } from '@jest/globals';
 
-import { hasCommandCatalog, runCommand } from '@/catalog/queries';
+import { hasCommandCatalog } from '@/catalog/queries';
+import { sendText } from '@/sessions/drafts';
 import { appendToLine, applyToDraft, canRun, insertionFor, suggestionsFor, typedCommand, type CommandDoc } from '@axiboard/shared/command-catalog-model';
 
 const compact: CommandDoc = { id: 'claude:slash:compact', cli: 'claude', kind: 'slash', command: '/compact', name: 'compact', description: 'Summarize', source: 'official-docs' };
@@ -21,11 +22,12 @@ test('the "/" button shows for a session whose CLI has a catalog, and for a plai
 test('Run writes the command, waits, then Enter on its own', async () => {
   const writes: string[] = [];
   const waits: number[] = [];
-  await runCommand(
-    (data) => {
+  await sendText(
+    'run1',
+    '/compact',
+    async (data) => {
       writes.push(data);
     },
-    '/compact ',
     async (ms) => {
       waits.push(ms);
     },

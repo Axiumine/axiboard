@@ -4,7 +4,7 @@ import { Alert, type AlertButton } from 'react-native';
 
 import { ConnectionError, UnansweredError } from '@/remote/client';
 import { request } from '@/store/connection';
-import { doubtOf, idNow, promptDone, sendEnter, sendLine, type Doubt, type LineFailure } from './drafts';
+import { doubtOf, idNow, promptDone, sendEnter, sendLine, sendText, type Doubt, type LineFailure } from './drafts';
 
 // What is typed at a session's prompt: key by key, or a field's text. A call
 // that got no answer may still get there, so nothing is typed again after one
@@ -85,9 +85,9 @@ function pressEnter(sessionId: string): void {
 /**
  * Send, when a write may wait at the session's prompt: Enter alone where it is known to be there and that is all
  * there is to do, a question where typing could type it twice. `send` types what the field holds; `empty` says that
- * it holds nothing.
+ * it holds nothing; `label` names the button of the question that types, when no field holds what is typed.
  */
-export function sendOrAsk(sessionId: string, empty: () => boolean, send: () => void): void {
+export function sendOrAsk(sessionId: string, empty: () => boolean, send: () => void, label?: string): void {
   const doubt = doubtOf(sessionId);
   if (!doubt) return send();
   if (doubt.pressing) return;
@@ -100,14 +100,48 @@ export function sendOrAsk(sessionId: string, empty: () => boolean, send: () => v
     // The answer may have come while the question was up: then it is decided again. The doubt stays until a send
     // gets through: this one may not even leave.
     const again = () => {
-      if (doubtOf(sessionId) !== doubt) return sendOrAsk(sessionId, empty, send);
+      if (doubtOf(sessionId) !== doubt) return sendOrAsk(sessionId, empty, send, label);
       send();
     };
-    buttons.push({ text: doubt.text || doubt.ids.length ? 'Send it again' : 'Send the field', onPress: again });
+    buttons.push({ text: label ?? (doubt.text || doubt.ids.length ? 'Send it again' : 'Send the field'), onPress: again });
   }
   const [title, message] = doubt.arrived ? ARRIVED : UNSURE;
   Alert.alert(title, message, buttons);
 }
 
-/** What the empty field says while something may wait at the prompt. */
-export const doubtHint = (doubt: Doubt | undefined): string | undefined => doubt && (doubt.arrived ? 'Typed, not run: Send runs it' : 'No answer: Send asks first');
+type Write = (data: string) => Promise<unknown>;
+
+type Typed = {
+  /** What the question calls typing it while something may wait at the prompt. */
+  button: string;
+  /** The title when it did not get there. */
+  failed: string;
+  done?: () => void;
+};
+
+/**
+ * Type, then Enter, what no field holds: a command of the Commands panel, an installer's prompt, the message of an
+ * agent's interface. As a Send, it asks first while a write may wait at the prompt.
+ */
+export function typeCommand(sessionId: string, text: string, write: Write, { button, failed, done }: Typed): void {
+  const busy = () => Alert.alert(failed, 'Something else is on its way to this session.');
+  const type = async () => {
+    try {
+      if (await sendText(sessionId, text, write)) done?.();
+      else busy();
+    } catch (error) {
+      tellNotTyped(failed, error);
+    }
+  };
+  // While an Enter alone is on its way sendOrAsk does nothing: a composer's Send is shut then, these buttons are not.
+  if (doubtOf(sessionId)?.pressing) return busy();
+  sendOrAsk(
+    sessionId,
+    () => false,
+    () => void type(),
+    button,
+  );
+}
+
+/** What the field says while something may wait at the prompt: short, as a phone's field has one line of it. */
+export const doubtHint = (doubt: Doubt | undefined): string | undefined => doubt && (doubt.arrived ? 'Not run yet' : 'No answer');

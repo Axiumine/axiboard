@@ -40,6 +40,7 @@ import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
 import { SessionList } from '@/components/sessions/SessionList';
 import { useCardsPage } from '@/components/sessions/useCardsPage';
 import { useProjectTab } from '@/components/project/useProjectTab';
+import { wasTerminal } from '@/components/session/useSessionData';
 import { RenamePrompt } from '@/components/project/RenamePrompt';
 import { Sheet } from '@/components/Sheet';
 import { dropEdit } from '@/overview/edit/open-edits';
@@ -122,7 +123,7 @@ export default function ProjectScreen() {
 
   const refresh = useCallback(() => Promise.all([refetch(), plan.refetch()]), [refetch, plan]);
   const { remember } = useOpeningView(sessionId ?? '', nav.view, id);
-  const plainSession = !!project && projectSessions(project).find((x) => x.sessionId === sessionId)?.type === 'terminal';
+  const plainSession = !!project && (projectSessions(project).find((x) => x.sessionId === sessionId)?.type === 'terminal' || wasTerminal(sessionId ?? ''));
   // The folders button's chips: the branch git reports, else the one the project stored (what is cached is enough here).
   const gitInfo = useGitInfo(id, false);
   const chips = useMemo(() => (project ? folderChips(project, gitInfo.data?.repositories) : []), [project, gitInfo.data?.repositories]);

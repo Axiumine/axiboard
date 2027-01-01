@@ -22,7 +22,7 @@ export type AttachmentItem = PendingAttachment & {
 export type Draft = {
   text: string;
   attachments: AttachmentItem[];
-  /** A Send on its way: a terminal's line (sendLine), or in a session's own draft the chat's (sendDraft). */
+  /** A Send on its way: a terminal's line (sendLine), or in a session's own draft the chat's (sendDraft) or sendText's. */
   sending?: boolean;
   /** In a session's own draft: what may wait at its prompt, for the chat and the terminal alike. */
   doubt?: Doubt;
@@ -237,6 +237,22 @@ export async function sendDraft(sessionId: string, write: Write, { attach = true
   setSending(sessionId, true);
   try {
     const failed = await deliver({ session: sessionId, line: false, text: draft.text, sent, wire: sentAs(draft.text) }, write, wait);
+    if (failed) throw failed.error;
+    return true;
+  } finally {
+    setSending(sessionId, undefined);
+  }
+}
+
+/**
+ * Types what no field holds (a command of the Commands panel, an agent's interface's message), then Enter, as a Send:
+ * the composers' Send waits for it, and with no answer it is in doubt. False while a Send is on its way.
+ */
+export async function sendText(sessionId: string, text: string, write: Write, wait: Wait = pause): Promise<boolean> {
+  if (getDraft(sessionId).sending || getDraft(lineOf(sessionId)).sending) return false;
+  setSending(sessionId, true);
+  try {
+    const failed = await deliver({ session: sessionId, line: false, text: '', sent: [], wire: text }, write, wait);
     if (failed) throw failed.error;
     return true;
   } finally {

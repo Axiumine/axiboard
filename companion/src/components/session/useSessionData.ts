@@ -12,16 +12,23 @@ import { elapsedLabel, sessionState, type Session } from '@/sessions/model';
 import { typeIn } from '@/sessions/type-in';
 import { onDesktopEvent, request, useConnection } from '@/store/connection';
 
+// The plain terminals seen in the list, by id. The computer takes one out of the list as soon as it ends, and a page
+// may still show it, or show it again: a project page remembers the session it had open.
+const terminals = new Map<string, Session>();
+
+/** Whether a session was seen to be a plain terminal, listed or not any more. */
+export const wasTerminal = (sessionId: string): boolean => terminals.has(sessionId);
+
 /**
- * The session as the list has it. The computer takes a plain terminal out of the
- * list as soon as it ends: one seen there goes on being one on its open page,
+ * The session as the list has it. A plain terminal seen there goes on being one,
  * and `gone` says that the list no longer has it.
  */
 function useKeptTerminal(listed: Session | undefined, sessionId: string): { session: Session | undefined; gone: boolean } {
-  const [terminal, setTerminal] = useState<Session>();
-  if (listed?.type === 'terminal' && listed !== terminal) setTerminal(listed);
-  const gone = !listed && terminal?.sessionId === sessionId;
-  return { session: gone ? terminal : listed, gone };
+  useEffect(() => {
+    if (listed?.type === 'terminal') terminals.set(sessionId, listed);
+  }, [listed, sessionId]);
+  const kept = listed ? undefined : terminals.get(sessionId);
+  return { session: kept ?? listed, gone: !!kept };
 }
 
 /**

@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.3] - 2027-01-01
+
+This version brings all of 2.1.2, 2.1.1 and of the versions below them which were not published.
+
+### Fixed
+
+- Two tests of the main page no longer run out of time on a busy build machine.
+
 ## [2.1.2] - 2027-01-01
 
 This version brings all of 2.1.1 and of the versions below it which were not published.

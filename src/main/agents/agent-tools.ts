@@ -59,10 +59,11 @@ const withoutAgents = (tools: readonly Tool[]): Tool[] => tools.filter(({ name }
 
 /** What the server's instructions say of the agents. A CLI may show the tools by their names alone, so this says when to look at them. */
 const INSTRUCTION = [
-  '- The user has agents in Axiboard, and squads of them. Call list_agents when the user asks which agents there are, asks for an agent to do something, or writes @name; tell the user what each one is for, not only its name.',
-  '- An agent the user names, also as @name, is used at once. When the user asks for an agent and names none, propose the two or three that fit best, each with what it is for, and wait for the choice. Use no agent that neither the user nor your own instructions ask for.',
-  '- When the user or your prompt names a squad, also as @name, call list_agents with "squad": you lead it, and it says how. Propose a squad only for work that needs several agents, and say how many sessions it may start.',
-  '- start_session with "agent" gives it work, on files too, in a session of its own; ask_agent asks it one question, and it sees only what you pass; agent_brief gives you its text for a subagent of yours, for short work.',
+  "- The user has agents in Axiboard, and squads of them. A message that asks for an agent, or names one as @name, wants that agent's work and not yours: do not do the task, or read its files, in its place, however small it is.",
+  '- @name of an agent: start it at once with start_session and "agent", on files too; for one question about a text, ask_agent, which sees only what you pass. agent_brief gives you its text for a subagent of yours, for short work.',
+  '- @name of a squad: call list_agents with "squad" before anything else. You lead it, and it says how. Propose a squad only for work that needs several agents, and say how many sessions it may start.',
+  '- "Have an agent do this", with no name, is a choice for the user: first call list_agents with "search", then propose the two or three that fit best, each with what it is for, and stop there until they choose. Use no agent that neither the user nor your own instructions ask for.',
+  '- Asked which agents there are, call list_agents and say what each one is for, not only its name.',
 ].join('\n');
 
 /** What a session limited in its tools cannot be let start later, or go on with: it would not keep the limit. */

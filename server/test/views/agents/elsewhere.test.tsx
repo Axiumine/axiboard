@@ -167,6 +167,6 @@ test('every channel of the agents that the terminal calls has a handler in the e
 
 test('the menu of a session offers no question to an engine without agents', () => {
   const ids = (missing: readonly 'get-agents'[]) => menuOf(fakeDeps({}, [], { missing }), run, { running: false, unread: false, projects: [], later: undefined, pulls: [], changed: false }).map((item) => item.id);
-  assert.ok(ids([]).includes('ask'));
-  assert.ok(!ids(['get-agents']).includes('ask'));
+  assert.ok(ids([]).includes('ask-agent'));
+  assert.ok(!ids(['get-agents']).includes('ask-agent'));
 });

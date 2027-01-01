@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The side bar, the main area, the status line and the palette, and which of them has the keyboard.
 import { useTerminalDimensions } from '@opentui/react';
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAgentCommands } from './agent-commands';
 import type { AppHosts, AppProps } from './app-types';
 import { useCommands, useOfferedCommands, useOpenMenu } from './command-registry';
@@ -113,7 +113,7 @@ function Panes({ data, places, shell }: Body): ReactNode {
 
 /** What each area offers of what is in front (ViewDefinition.front): it draws nothing. */
 function Fronts({ views, target, data }: Readonly<{ views: readonly ViewDefinition[]; target: ViewTarget; data: LiveSessions }>): ReactNode {
-  return views.map(({ id, front: Front }) => (Front ? <Front key={id} target={target} data={data} /> : null));
+  return views.map(({ id, front: Front }) => (Front ? createElement(Front, { key: id, target, data }) : null));
 }
 
 /** Offers the shell's own commands, and reads every command offered now with the keys the user gave them. */

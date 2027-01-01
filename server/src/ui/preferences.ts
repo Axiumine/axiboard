@@ -4,7 +4,7 @@
 // what a screen chooses to remember. A screen declares its key next to itself, with its default, and reads it with
 // usePreference:
 //
-//   const COLUMNS = preference('git.columns', 3, (stored) => (typeof stored === 'number' ? stored : undefined));
+//   const COLUMNS = preference('columns.git', 3, (stored) => (typeof stored === 'number' ? stored : undefined));
 //   const [columns, setColumns] = usePreference(COLUMNS);
 //
 // A change is on screen at once, and in the file after a short pause or when the program ends. A value that is an object

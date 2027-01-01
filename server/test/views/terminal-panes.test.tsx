@@ -3,7 +3,7 @@
 // Several terminals on one screen: splitting, the pane in front, sizes, the saved layout and two boxes of one session.
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
-import { useState, type ReactNode } from 'react';
+import { createElement, useState, type ReactNode } from 'react';
 import { App, createAppHosts } from '../../src/ui/app';
 import type { ViewTarget } from '../../src/ui/contract';
 import { keyOf } from '../../src/ui/navigation';
@@ -55,12 +55,11 @@ function NoPane({ hosts }: Readonly<{ hosts: Hosts }>): null {
 
 /** The view as the shell keeps it: drawn for where the navigation is. */
 function Routed({ hosts }: Readonly<{ hosts: Hosts }>): ReactNode {
-  const View = view.component;
   const { top } = useStore(hosts.navigation.places);
   return (
     <>
       <NoPane hosts={hosts} />
-      <View key={keyOf(top)} target={top.target} focused />
+      {createElement(view.component, { key: keyOf(top), target: top.target, focused: true })}
     </>
   );
 }

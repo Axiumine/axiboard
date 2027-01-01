@@ -39,9 +39,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In a window of its own, a project's Worktrees and Pull Requests and a repository's changes are read again when they are shown.
 - The key numbers of Overview say “1 open todo”, “1 needs you”, “1 open PR” and “1 check failed”; on the phone, “Nothing needs you” stays inside its card and the name of an open file takes two lines.
 
-## [3.0.4] - 2027-01-01
+## [2.1.0] - 2027-01-01
 
-This version brings all of 3.0.3, 3.0.2, 3.0.1 and 3.0.0 below, which were not published.
+This version brings all of 2.0.4, 2.0.3, 2.0.2, 2.0.1 and 2.0.0 below, which were not published.
+
+### Changed
+
+- The versions 3.0.0 to 3.0.4, which were never published, are now 2.0.0 to 2.0.4: the number went up by one too many. A computer or a phone that has one of them installs this version over it, and keeps its data.
+
+## [2.0.4] - 2027-01-01
+
+This version brings all of 2.0.3, 2.0.2, 2.0.1 and 2.0.0 below, which were not published.
 
 ### Added
 
@@ -61,25 +69,25 @@ This version brings all of 3.0.3, 3.0.2, 3.0.1 and 3.0.0 below, which were not p
 
 - Sessions see the agents of Axiboard also when you have none of your own yet: `list_agents` gives the ready agents of the catalog by area, and OpenCode's sessions are told of the agents as the others are.
 
-## [3.0.3] - 2027-01-01
+## [2.0.3] - 2027-01-01
 
-This version brings all of 3.0.2, 3.0.1 and 3.0.0 below, which were not published.
+This version brings all of 2.0.2, 2.0.1 and 2.0.0 below, which were not published.
 
 ### Changed
 
 - On the phone, the figures of the **Task Manager** and **Stats** are in the thin line under the title, beside the computer's name, and no longer in a row of their own: an icon each for the CPU, the free memory and the free disk, and the marks of Claude and Codex with what is left of the week (**w**) and of the 5 hours (**h**).
 
-## [3.0.2] - 2026-12-31
+## [2.0.2] - 2026-12-31
 
-This version brings all of 3.0.1 and 3.0.0 below, which were not published.
+This version brings all of 2.0.1 and 2.0.0 below, which were not published.
 
 ### Added
 
 - The **Task Manager** and **Stats** are back in sight on the phone: under the title of each page, one press away, with the computer's CPU, its free memory and its free disk, and what is left of the week of Claude and Codex (and of their 5 hours, for an account that has that limit). The computer is measured every 10 seconds while the page is on screen, the quotas every 5 minutes; pulling a page down reads them again.
 
-## [3.0.1] - 2026-12-31
+## [2.0.1] - 2026-12-31
 
-This version brings all of 3.0.0 below, which was not published: a check stopped its release.
+This version brings all of 2.0.0 below, which was not published: a check stopped its release.
 
 ### Added
 
@@ -92,7 +100,7 @@ This version brings all of 3.0.0 below, which was not published: a check stopped
 - The Overview of Axiboard Mobile no longer fails to open on Android and iOS.
 - A phone that lets a terminal go gives it back the size it had, also when no window of the computer has shown it yet.
 
-## [3.0.0] - 2026-12-31
+## [2.0.0] - 2026-12-31
 
 ### Added
 

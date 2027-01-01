@@ -15,7 +15,8 @@ vi.mock('../../editor/MergeView', () => ({
   ),
 }));
 
-import { agent, fakeApi, project, type FakeApi } from '../../../../testing/agent-page-kit';
+import { agent, type FakeApi } from '../../../../testing/agent-page-kit';
+import { button, endTab, flush, press, spiedPage } from '../../../../testing/agent-tab-kit';
 import { callsOf, must } from '../../../../testing/must';
 import type { AgentMemory } from '../../../../shared/src/agent-knowledge';
 import { app, sessionMap } from '../../app/shell/state';
@@ -50,28 +51,14 @@ const entry = (over: Partial<AgentMemory> = {}): AgentMemory => ({
 });
 
 beforeEach(() => {
-  page = fakeApi();
-  alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
-  confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-  app.cachedProjectTree = { projects: [project('p1', 'Fernwood Shop')] };
+  ({ page, alert, confirm } = spiedPage());
   app.cachedProjectTreeAll = app.cachedProjectTree;
   setLearnDialogOpener(learn);
   learn.mockClear();
 });
 
-afterEach(() => {
-  sessionMap().clear();
-  vi.restoreAllMocks();
-});
+afterEach(endTab);
 
-const flush = (): Promise<void> => act(async () => {});
-const press = async (element: Element): Promise<void> => {
-  await act(() => {
-    fireEvent.click(element);
-    return Promise.resolve();
-  });
-};
-const button = (name: string | RegExp, scope: HTMLElement = document.body): HTMLElement => within(scope).getByRole('button', { name });
 const row = (id: string): HTMLElement => must(document.querySelector<HTMLElement>(`[data-memory-id="${id}"]`));
 const type = (label: string, value: string): void => {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });

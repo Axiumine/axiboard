@@ -15,11 +15,12 @@ vi.mock('../../editor/MergeView', () => ({
   ),
 }));
 
-import { agent, fakeApi, project, type FakeApi } from '../../../../testing/agent-page-kit';
+import { agent, type FakeApi } from '../../../../testing/agent-page-kit';
+import { button, endTab, flush, press, spiedPage } from '../../../../testing/agent-tab-kit';
 import { must } from '../../../../testing/must';
 import { AGENT_SKILL_BODY_MAX, AGENT_SKILL_DESCRIPTION_MAX, type AgentSkill } from '../../../../shared/src/agent-knowledge';
 import type { AgentProfile } from '../../../../shared/src/agent-profile';
-import { app, sessionMap } from '../../app/shell/state';
+import { sessionMap } from '../../app/shell/state';
 import { setLearnDialogOpener } from './learn-dialog';
 import { skillProblem, sourceText, usedText } from '../../../../shared/src/agents-knowledge-skills';
 import { SkillsTab } from './SkillsTab';
@@ -50,27 +51,13 @@ const skill = (over: Partial<AgentSkill> = {}): AgentSkill => ({
 });
 
 beforeEach(() => {
-  page = fakeApi();
-  alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
-  confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
-  app.cachedProjectTree = { projects: [project('p1', 'Fernwood Shop')] };
+  ({ page, alert, confirm } = spiedPage());
   setLearnDialogOpener(learn);
   learn.mockClear();
 });
 
-afterEach(() => {
-  sessionMap().clear();
-  vi.restoreAllMocks();
-});
+afterEach(endTab);
 
-const flush = (): Promise<void> => act(async () => {});
-const press = async (element: Element): Promise<void> => {
-  await act(() => {
-    fireEvent.click(element);
-    return Promise.resolve();
-  });
-};
-const button = (name: string | RegExp, scope: HTMLElement = document.body): HTMLElement => within(scope).getByRole('button', { name });
 const row = (id: string): HTMLElement => must(document.querySelector<HTMLElement>(`[data-skill-id="${id}"]`));
 const type = (label: string, value: string): void => {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });

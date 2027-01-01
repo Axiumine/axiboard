@@ -12,8 +12,7 @@ export function pageGlobal(name: string): unknown {
   if (win && win[name] !== undefined) return win[name];
   try {
     // Indirect eval runs in the global scope, where a classic script's lexical globals are.
-    const found: unknown = globalThis.eval(`typeof ${name} === 'undefined' ? undefined : ${name}`);
-    return found;
+    return globalThis.eval(`typeof ${name} === 'undefined' ? undefined : ${name}`) as unknown;
   } catch {
     return undefined;
   }

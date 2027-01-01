@@ -140,16 +140,19 @@ test.each([
   expect(page.api.onOpenAgentPage).not.toHaveBeenCalled();
 });
 
-function mainWindow(): HTMLSelectElement {
+async function mainWindow(): Promise<HTMLSelectElement> {
   document.body.innerHTML = '<div id="agents-content"></div><div id="agent-viewer-body"></div><select id="agents-order-select"><option value="recent">r</option><option value="name">n</option></select>';
   localStorage.setItem('agentsOrder', 'name');
   localStorage.setItem('agentInstructionDrafts', JSON.stringify({ a1: { text: 't', base: 'b' } }));
-  act(() => installAgentProfiles());
+  await act(() => {
+    installAgentProfiles();
+    return Promise.resolve();
+  });
   return must(document.querySelector('select'));
 }
 
-test('the main window gets the tab: its list, its page, its tabs, the kept order and drafts', () => {
-  const combo = mainWindow();
+test('the main window gets the tab: its list, its page, its tabs, the kept order and drafts', async () => {
+  const combo = await mainWindow();
   expect(document.getElementById('agents-content')).toHaveTextContent('the list');
   expect(document.getElementById('agent-viewer-body')).toHaveTextContent('the page');
   expect(agentTabs.get().map((tab) => tab.id)).toEqual(['overview', 'instructions', 'memory', 'skills', 'actions', 'trials', 'sessions', 'settings']);
@@ -161,17 +164,17 @@ test('the main window gets the tab: its list, its page, its tabs, the kept order
   expect(agentsOrder.get()).toBe('recent');
 });
 
-test('a notification about an agent opens its page on the tab it names', () => {
-  mainWindow();
+test('a notification about an agent opens its page on the tab it names', async () => {
+  await mainWindow();
   page.emit('onOpenAgentPage', 'summary');
   expect(openAgentPage).not.toHaveBeenCalled();
   page.emit('onOpenAgentPage', 'a1/memory');
   expect(openAgentPage).toHaveBeenLastCalledWith('a1', 'memory');
 });
 
-test('the rows of the sessions are read again when an agent is renamed or deleted, not when the list is first read', () => {
+test('the rows of the sessions are read again when an agent is renamed or deleted, not when the list is first read', async () => {
   vi.mocked(loadProjects).mockClear();
-  mainWindow();
+  await mainWindow();
   ready();
   expect(loadProjects).not.toHaveBeenCalled();
   agentsData.set({ status: 'ready', rows: [agentRow({ name: 'Renamed' })], error: '' });

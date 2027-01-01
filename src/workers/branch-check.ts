@@ -10,8 +10,7 @@ const port = threads.parentPort;
 
 try {
   const { folder } = fieldsOf(Reflect.get(threads, 'workerData'));
-  if (typeof folder !== 'string') throw new Error('No folder to read.');
-  port.postMessage({ read: readBranch(folder) });
+  port.postMessage(typeof folder === 'string' ? { read: readBranch(folder) } : { error: 'No folder to read.' });
 } catch (err) {
   port.postMessage({ error: messageOf(err) });
 }

@@ -37,7 +37,10 @@ async function boot(more = {}) {
     ...more,
   };
   const ctx = await h.bootMain({ before: () => db().setSetting('global', { disabledHarnesses: ['codex'] }), stubs });
-  /** @param {string} name @param {string} key */
+  /**
+   * @param {string} name
+   * @param {string} key
+   */
   const of = (name, key) => ctx.first(name, key).args.at(-1);
   return { ctx, given, of };
 }

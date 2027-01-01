@@ -99,10 +99,7 @@ function waitHandlers(deps: UnattendedDeps): Pick<UnattendedHandlers, 'getUnatte
 function nightHandlers({ night, nightApp }: UnattendedDeps): Pick<UnattendedHandlers, 'getHandOverChoices' | 'handOverTonight' | 'changeNightItem' | 'cancelNightItem'> {
   const answer = (why: string | null): { ok: true } | { error: string } => (why ? { error: why } : { ok: true });
   return {
-    getHandOverChoices: (projectId) => {
-      const found = choicesOf(nightApp, night, string(projectId));
-      return found;
-    },
+    getHandOverChoices: (projectId) => choicesOf(nightApp, night, string(projectId)),
     handOverTonight: (request) => handOver(nightApp, night, request),
     changeNightItem: (id, change) => {
       const asked = nightChangeOf(change);

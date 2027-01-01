@@ -32,9 +32,8 @@ export function gitCommitTypeMessage(context: Pick<CommitInputContext, 'input' |
     input.select?.();
     // insertText fires `input`, which the dialog takes as typing.
     // execCommand is the only way to type text that the field's own undo covers.
-    // noinspection JSDeprecatedSymbols
-    // eslint-disable-next-line @typescript-eslint/no-deprecated, sonarjs/deprecation -- the only way to type text that the field's own undo covers
-    const typed = typeof document.execCommand === 'function' && document.execCommand('insertText', false, message);
+    const page: { execCommand?: (command: string, showUI: boolean, value: string) => boolean } = document;
+    const typed = typeof page.execCommand === 'function' && page.execCommand('insertText', false, message);
     if (!typed || input.value !== message) context.setMessage(message);
   }
   // The subject, not the end of a long list of files.

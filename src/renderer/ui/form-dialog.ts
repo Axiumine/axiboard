@@ -14,6 +14,7 @@ import { listenOnBothWindows } from '../views/sidebar/owner-document';
 import { present } from '../../common/present';
 import type { Optional } from '../../common/maybe';
 import { elementOf } from './event-target';
+import { isImeComposing } from '../terminal/terminal-input';
 import { saidOr } from '../views/git-graph/view-values';
 
 export interface FormDialogOptions {
@@ -63,9 +64,8 @@ export function formDialogHtml({ title, bodyHtml, primaryLabel = 'OK', cancelLab
 export function isSubmitKey(e: KeyboardEvent, modifierEnterOnly = false): boolean {
   if (e.key !== 'Enter') return false;
   // keyCode 229 is how Safari and Chromium mark the Enter that ends an IME composition: no other event field says it.
-  // noinspection JSDeprecatedSymbols
-  // eslint-disable-next-line @typescript-eslint/no-deprecated, sonarjs/deprecation -- only keyCode 229 marks the Enter that ends a composition where isComposing is already false
-  if (e.isComposing || e.keyCode === 229) return false;
+  // Only keyCode 229 marks the Enter that ends a composition where isComposing is already false.
+  if (isImeComposing(e)) return false;
   const chorded = e.metaKey || e.ctrlKey;
   if (modifierEnterOnly && !chorded) return false;
   // Without Cmd/Ctrl, Enter in a textarea is a new line.

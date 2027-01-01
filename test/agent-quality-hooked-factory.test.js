@@ -28,7 +28,12 @@ function engine() {
 
 test('a merge the factory makes alone is left to the person while the review is missing', async () => {
   const asked = [];
-  connectQuality({ landingRefusal: async (request) => (asked.push(request), 'No pass yet.') });
+  connectQuality({
+    landingRefusal: async (request) => {
+      asked.push(request);
+      return 'No pass yet.';
+    },
+  });
   const h = engine();
   await h.settle();
   assert.equal(h.stage('001-job'), 'pr-ready');

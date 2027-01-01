@@ -15,9 +15,9 @@ const statuses = (read) => read.changes.map((one) => `${one.status} ${one.path}`
 const TEST = "const assert = require('node:assert');\nassert.ok(a);\nassert.ok(b);\n";
 
 test('committed, uncommitted and untracked changes are all read, from the top of the repository', () => {
-  const root = repository({ 'src/a.js': 'a\n', 'test/a.test.js': TEST, 'src/é.ts': 'x\n' });
+  const root = repository({ 'src/a.js': 'a\n', 'test/a.test.js': TEST, 'src/\u00e9.ts': 'x\n' });
   commit(root, 'work', { 'test/a.test.js': TEST.replace('assert.ok(b);\n', '') });
-  write(root, { 'src/é.ts': '// @ts-ignore\ny\n', 'src/auth/nuovo è.ts': '// eslint-disable\n', 'notes.md': 'x\n' });
+  write(root, { 'src/\u00e9.ts': '// @ts-ignore\ny\n', 'src/auth/nuovo \u00e8.ts': '// eslint-disable\n', 'notes.md': 'x\n' });
   const read = readBranch(path.join(root, 'src'));
   assert.equal(read.root, root);
   assert.deepEqual(statuses(read), ['A notes.md', 'A src/auth/nuovo è.ts', 'M src/é.ts', 'M test/a.test.js']);

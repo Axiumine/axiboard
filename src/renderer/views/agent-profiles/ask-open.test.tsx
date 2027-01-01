@@ -2,103 +2,29 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Opening the Ask dialog: what the request does not say is taken from where the user is, an agent that cannot start
 // is not swapped for another, and an older request that is read late opens nothing.
-import { act, cleanup, fireEvent } from '@testing-library/react';
+import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
+// First: it doubles what the dialog works with.
+import { agents, button, click, dialog, endAsk, open, question, sent, startAsk, text } from '../../../../testing/ask-kit';
 
-vi.mock('../../app/shell/open-session', () => ({ launchNewSession: vi.fn() }));
-vi.mock('../dialogs/session-launch', () => ({ resolveDefaultSessionOptions: vi.fn() }));
-vi.mock('./agents-page', () => ({ openAgentPage: vi.fn(), pickAgent: vi.fn() }));
-vi.mock('../split/session-split', () => ({ splitSourceSession: vi.fn(), splitTargetFor: vi.fn(), defaultSplitPlace: vi.fn() }));
-vi.mock('../../app/nav/current-place', () => ({ currentPlace: vi.fn() }));
-vi.mock('../../app/shortcuts/new-here', () => ({ projectOf: vi.fn() }));
-
-import { agentRow, fakeApi, project, type FakeApi } from '../../../../testing/agent-page-kit';
+import { agentRow, project, type FakeApi } from '../../../../testing/agent-page-kit';
 import { callArg, must } from '../../../../testing/must';
 import { currentPlace } from '../../app/nav/current-place';
 import { projectOf } from '../../app/shortcuts/new-here';
-import { launchNewSession } from '../../app/shell/open-session';
 import { app } from '../../app/shell/state';
-import { setProjectWindowInfo, setSessionWindowInfo } from '../../app/shell/window-mode';
-import { claudeAccounts } from '../../state/claude-accounts';
-import { closeContextMenu } from '../../ui/context-menu';
-import { resolveDefaultSessionOptions } from '../dialogs/session-launch';
-import { defaultSplitPlace, splitSourceSession, splitTargetFor } from '../split/session-split';
 import { agentsData } from './agents-view-state';
 import { openAsk } from './ask-open';
-import type { AskDialogRequest } from './ask-dialog';
-import { partly, unchecked } from '../../../../testing/stand-in';
-import type { LaunchTarget } from '../split/launch-specs';
+import { partly } from '../../../../testing/stand-in';
 import type { PProject } from '../projects/types';
 
 let page: FakeApi;
 let alert: MockInstance<typeof window.alert>;
-const placed = vi.fn();
-
-const agents = [agentRow({ id: 'a1', name: 'Reviewer' }), agentRow({ id: 'a2', name: 'Tester', cli: 'codex', model: '' })];
-const preview = (over: Record<string, unknown> = {}) => ({ selection: 'masked text', masked: 1, provider: 'Anthropic', fromProvider: 'Anthropic', fromTitle: 'Fix the login', canRead: true, ...over });
-const ready = { options: { runtime: 'claude', initialPrompt: 'Question: Why does it fail?\n\nmore', agentReadOnly: true }, masked: 0, provider: 'Anthropic', fileUsed: false };
-
-/** `run` inside act, with what it starts on the promises let through. */
-const later = (run: () => unknown): Promise<void> =>
-  act(async () => {
-    run();
-    await Promise.resolve();
-  });
 
 beforeEach(() => {
-  page = fakeApi();
-  must(page.api.getAgentProfiles).mockResolvedValue(agents);
-  must(page.api.getAgentExperience).mockResolvedValue({});
-  must(page.api.previewAgentAsk).mockResolvedValue(preview());
-  must(page.api.prepareAgentAsk).mockResolvedValue(ready);
-  alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
-  app.cachedProjectTree = { projects: [project('p1', 'Fernwood Shop'), project('p2', 'Tidewater API', { defaultCwd: '/work/p2/api' })] };
-  agentsData.set({ status: 'ready', rows: agents, error: '' });
-  claudeAccounts.set([]);
-  setProjectWindowInfo(null);
-  setSessionWindowInfo(null);
-  vi.mocked(launchNewSession).mockReset().mockResolvedValue('new1');
-  vi.mocked(resolveDefaultSessionOptions).mockReset().mockResolvedValue({ worktree: true, worktreeName: 'x', permissionMode: 'plan' });
-  vi.mocked(splitSourceSession).mockReset().mockReturnValue(null);
-  vi.mocked(splitTargetFor)
-    .mockReset()
-    .mockReturnValue(partly<LaunchTarget>({ projectPath: '/work/p1', projectId: 'p1' }));
-  vi.mocked(defaultSplitPlace).mockReset().mockReturnValue(placed);
-  placed.mockClear();
-  vi.mocked(currentPlace).mockReset().mockReturnValue(null);
-  vi.mocked(projectOf).mockReset().mockReturnValue(null);
+  ({ page, alert } = startAsk());
 });
-
-afterEach(async () => {
-  await later(() => {
-    fireEvent.keyDown(document, { key: 'Escape' });
-  });
-  closeContextMenu();
-  cleanup();
-  document.body.innerHTML = '';
-  vi.restoreAllMocks();
-});
-
-const open = async (request: AskDialogRequest): Promise<void> => {
-  await act(async () => {
-    await openAsk(request);
-  });
-};
-const click = async (element: Element): Promise<void> => {
-  await later(() => {
-    fireEvent.click(element);
-  });
-};
-const dialog = (): Element | null => document.querySelector('.agp-askdlg');
-const text = (): string => dialog()?.textContent ?? '';
-const button = (label: string): HTMLButtonElement =>
-  must(
-    [...document.querySelectorAll('button')].find((one) => one.textContent.trim() === label),
-    label,
-  );
-const question = (): HTMLTextAreaElement => must(document.querySelector<HTMLTextAreaElement>('#agp-ask-question'), 'question');
-const sent = (): Record<string, unknown> => unchecked(callArg(must(page.api.prepareAgentAsk), 0, 0));
+afterEach(endAsk);
 
 describe('the place the user is in', () => {
   const inSession = (projectId: string): void => {

@@ -207,7 +207,10 @@ test('a look that is still going is not doubled', async () => {
   const w = world();
   let reads = 0;
   let open;
-  w.check = () => (reads++, new Promise((resolve) => (open = resolve)));
+  w.check = () => {
+    reads++;
+    return new Promise((resolve) => (open = resolve));
+  };
   w.add('s1', ci);
   const look = w.waits.tick();
   await w.waits.tick();

@@ -15,7 +15,7 @@ ownGitConfig();
 function world({ profiles, rules = [{ pattern: '', profileId: 'a' }] } = {}) {
   const base = qualityWorld(profiles);
   const repo = branchRepo();
-  commit(repo.root, { 'src/auth/é.ts': 'x\n' });
+  commit(repo.root, Object.fromEntries([['src/auth/é.ts', 'x\n']]));
   base.store.setRules('p1', rules);
   const deps = { store: base.store, git: runGit, profile: base.profile, now: base.now, newId: base.newId };
   const asked = () => ({ projectId: 'p1', folder: repo.root, commit: head(repo.root) });
@@ -121,7 +121,10 @@ test('a window’s request must be a whole commit of a project', async () => {
   }
   assert.equal(w.store.reviewsOfCommit('p1', good.commit).length, 0);
   const folders = [];
-  const folderOf = (id, folder) => (folders.push([id, folder]), folder);
+  const folderOf = (id, folder) => {
+    folders.push([id, folder]);
+    return folder;
+  };
   assert.deepEqual(await landing.checkLanding(w.deps, folderOf, good), { ok: false, reason: await refusal(w) });
   w.verdict('pass');
   assert.deepEqual(await landing.checkLanding(w.deps, folderOf, good), { ok: true });

@@ -19,7 +19,13 @@ const nobody = { landingRefusal: async () => null, projectAgent: () => null };
 test('land refuses a commit a rule of the project has not seen, and sends nothing', async () => {
   const w = fixerWorld();
   const asked = [];
-  connectQuality({ ...nobody, landingRefusal: async (request) => (asked.push(request), 'No pass yet.') });
+  connectQuality({
+    ...nobody,
+    landingRefusal: async (request) => {
+      asked.push(request);
+      return 'No pass yet.';
+    },
+  });
   w.work(w.one, 'b.txt');
   const answer = await w.call('s1', 'land');
   assert.deepEqual([answer.ok, answer.error], [false, 'No pass yet.']);
@@ -31,7 +37,13 @@ test('land refuses a commit a rule of the project has not seen, and sends nothin
 
 test('the fixer is the project’s fixer agent, on its CLI', async () => {
   const asked = [];
-  connectQuality({ ...nobody, projectAgent: (projectId, role) => (asked.push([projectId, role]), { id: 'agent-fix', cli: 'codex' }) });
+  connectQuality({
+    ...nobody,
+    projectAgent: (projectId, role) => {
+      asked.push([projectId, role]);
+      return { id: 'agent-fix', cli: 'codex' };
+    },
+  });
   const w = fixerWorld();
   const id = await w.rejected();
   w.close('s1');
@@ -55,7 +67,10 @@ test('with no fixer agent the fixer starts as before', async () => {
 test('a fixer that would start by itself waits for quota and says so once, one the user starts does not', async (t) => {
   connectQuality({ ...nobody, projectAgent: () => ({ id: 'agent-fix', cli: 'codex' }) });
   const asked = [];
-  t.mock.method(quotaReserve, 'holdStart', async (start) => (asked.push(start), 'Quota reserve: 90% is used.'));
+  t.mock.method(quotaReserve, 'holdStart', async (start) => {
+    asked.push(start);
+    return 'Quota reserve: 90% is used.';
+  });
   const w = fixerWorld();
   const id = await w.rejected();
   w.close('s1');

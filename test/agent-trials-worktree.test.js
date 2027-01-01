@@ -40,7 +40,7 @@ test('the changes hold new and changed files, and never one that may hold secret
   assert.equal(await changesOf(git, dir, commit), '');
   write(dir, { '.env': 'PASSWORD=hunter2\n' });
   assert.equal(await changesOf(git, dir, commit), '');
-  write(dir, { 'src/new file é.js': 'export const added = 1;\n', 'src/cart.js': 'export const total = 3;\n' });
+  write(dir, { 'src/new file \u00e9.js': 'export const added = 1;\n', 'src/cart.js': 'export const total = 3;\n' });
   const diff = await changesOf(git, dir, commit);
   assert.match(diff, /\+export const added = 1;/);
   assert.match(diff, /new file é\.js/);

@@ -154,7 +154,7 @@ test('lessons are drawn from the items and the sessions of a closed phase, with 
   for (const entry of proposalsOf(world)) assert.deepEqual([entry.kind, entry.projectId, entry.sourceSessionId], ['lesson', 'p1', null]);
   const [{ question }] = world.questions;
   assert.equal(question.askedFor, 's2');
-  assert.match(question.user, /Phase: Checkout\n- \[x\] Add the payment page\n- \[ \] Send the receipt/);
+  assert.match(question.user, /Phase: Checkout\n- \[x] Add the payment page\n- \[ ] Send the receipt/);
   assert.match(question.user, /### Session: Fix the cart/);
   assert.match(question.user, /### Session: Use /);
   assert.ok(!question.user.includes(TOKEN));

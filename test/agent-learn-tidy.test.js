@@ -32,7 +32,7 @@ test('pinned and waiting entries are not sent, places are numbers, and no id or 
   made.said({ changes: [] });
   await made.learning.send(jobId);
   const { user, askedFor } = made.questions[0].question;
-  assert.match(user, /\n1\. \[place 1, fact\] one everywhere\n2\. \[place 1, fact\] two everywhere\n3\. \[place 1, fact\] three everywhere\n4\. \[place 2, fact\] four of p1\n5\. \[place 3, fact\] five of repo\n/);
+  assert.match(user, /\n1\. \[place 1, fact] one everywhere\n2\. \[place 1, fact] two everywhere\n3\. \[place 1, fact] three everywhere\n4\. \[place 2, fact] four of p1\n5\. \[place 3, fact] five of repo\n/);
   for (const hidden of ['pinned stays', 'still waiting', ' p1,', '-id', '"repo"']) assert.ok(!user.includes(hidden), hidden);
   assert.equal(askedFor, undefined);
 });

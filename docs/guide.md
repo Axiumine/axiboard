@@ -1758,7 +1758,7 @@ A terminal of a session gets every key but `ctrl+]`. The key after it is for the
 
 The last line shows the keys that work where you are. Where they do not all fit, it ends in `…`: a click on it, or `?` outside a text field and a terminal, lists every one of them, and runs the one you choose. From a terminal it is `ctrl+]` then `?`.
 
-`k` and `j` go to the previous and next open session, in the side bar's order. `d` is **New, for where you are**: in a session, a new one like it, with its CLI, model and permissions, in its folder, project and track; with no session in front, the project's usual session, or a new project.
+`k` and `j` go to the previous and next open session, in the side bar's order. `d` is **New, for where you are**: in a session, a new one like it, with its CLI, model and permissions, in its folder, project and track; with no session in front, the project's usual session, or a new project. On a project's **Plan**, **Todos** and **Files** tabs it makes a phase, a todo or a file instead.
 
 A capital letter after `ctrl+]` is one of the everyday commands: `K` stop, `R` rename, `F` fork, `P` pin, `A` archive, `U` read or unread, `C` commands, `Q` ask an agent, `B` improve the prompt, `M` view messages, `H` from the Chat to the terminal and back, `N` the New menu, `T` new terminal, `W` notifications, `X` Task Manager, `S` Settings, and `O`, `L`, `I`, `D`, `E`, `G` for the project's Overview, Sessions, Plan, Todos, Files and Git.
 
@@ -1778,7 +1778,7 @@ In **Needs you** the cursor stays on the need you chose while the list changes, 
 
 ### Around a session
 
-A line over a session's terminal and Chat has its agent, name, CLI, context used (with a warning near its end), project, branch and state. `⋯`, or a right click on the line, opens its actions. The status bar, over the line of the keys, has the sessions, folders and projects, the memory and the disk (a click opens the Task Manager), the limits of Claude and Codex with their reset (a click opens Stats), the phone access while it is on, with how many of the paired devices are connected (a click opens **Phone access**), and what the program is doing. On a narrow screen what matters least goes first.
+A line over a session's terminal and Chat has its agent, name, CLI, context used (with a warning near its end), project, branch and state. `⋯`, or a right click on the line, opens its actions. The status bar, over the line of the keys, has the sessions, folders and projects, the memory and the disk (a click opens the Task Manager), the limits of Claude and Codex with their reset (a click opens Stats), the phone access while it is on, with how many of the paired devices are connected (a click opens **Phone access**), what the program is doing, and the version that runs (a click opens **Settings**). On a narrow screen what matters least goes first.
 
 **Improve prompt** (`ctrl+]` then `shift+b`) reads what is typed in the CLI's box from the terminal on screen, and opens a window over the page: correct the text, choose the context for this run, and press **Improve** (`ctrl+s`). The original stands under the rewrite, with **Try again**, **Copy**, **Insert** and **Replace in terminal** (`ctrl+s` again). Nothing is sent, and Replace is held where the desktop holds it. With no terminal on screen, write or paste the prompt in the window.
 

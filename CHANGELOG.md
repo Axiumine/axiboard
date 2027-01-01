@@ -37,7 +37,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server's Settings have the desktop's pages in its order, with their search: Editor (Vim Mode, Usages, Language Servers), Claude Code's accounts, **While you are away**, Agents & Squads and the pages beside them.
 - In Axiboard Server **Accent Color** applies to the Axiboard theme, dark and light.
 - In Axiboard Server the switches **Show agent questions as cards** and **Syntax highlighting** work in the Chat.
-- Axiboard Server's status bar shows the version that runs.
 - Axiboard Server installed by `install-server.sh` downloads a new version and restarts into it from inside, after checking its SHA-256 (and its build provenance, where `gh` can) and asking; **Settings › Application › Updates** has Check for Updates and the release notes.
 - Axiboard Server guides the first start: the agents installed and how to get one, notifications to try, a phone to pair and a first project, each to skip. **Settings › Application › Set up Axiboard** opens the steps again.
 - Axiboard Server has **Quit and Stop All Sessions** in the command palette.
@@ -61,7 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server draws PNG, JPEG, GIF and WebP pictures in Files.
 - Axiboard Server finds text in a diff, goes to the next and previous change and file, and shows a diff side by side on a wide screen.
 - Axiboard Server has a header over a session's terminal and Chat, with its state, CLI, context used, project and branch, and its actions.
-- Axiboard Server has a status bar with the sessions, memory, disk, the limits of Claude and Codex, the phone access with the devices connected, and what it is doing.
+- Axiboard Server has a status bar with the sessions, memory, disk, the limits of Claude and Codex, the phone access with the devices connected, what it is doing and the version that runs.
 - Axiboard Server's side bar has the desktop's marks and the menus of sessions and projects, folds projects, and can be resized and hidden.
 - In Axiboard Server `ctrl+]` then `k` or `j` goes to the previous or next open session, and `d` does the desktop's **New, for where you are**.
 - Axiboard Server's **Needs you** lists what waits in every project, on the side bar too, and answers it there.
@@ -117,7 +116,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server's file tree has the desktop's menu (`.`): add to a chat, Open With, compare, open to the side, Find in Folder and Move files here.
 - Axiboard Server's Opened files pins and orders files and projects, opens several at once or a file by its path, and lists the unsaved changes first.
 - Axiboard Server's Timeline opens a file at a version, shows a commit in History, and copies its ID and message.
-- `axiboard-server file…` opens those files.
+- `axiboard-server file…` adds those files to Opened files and opens them.
 - Axiboard Server shows the conflicts of a pull request or merge request: choose the lines of each or write your own, then commit and push, or ask an agent.
 - Axiboard Server starts a session on a GitHub or GitLab issue or a merge request, shows the sessions that worked on it, and can give a GitHub issue to the factory or to two agents.
 - Axiboard Server's issues have the forge's search, filter menus and sort.

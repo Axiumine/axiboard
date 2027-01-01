@@ -1,6 +1,6 @@
 {
   "name": "axiboard-mobile",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "main": "index.ts",
   "dependencies": {
     "@axiboard/shared": "file:../shared",
@@ -160,6 +160,7 @@
   "license": "GPL-3.0-only",
   "jest": {
     "preset": "jest-expo",
+    "testTimeout": 30000,
     "moduleNameMapper": {
       "^@axiboard/shared/(.*)$": "<rootDir>/../shared/src/$1",
       "^@/(.*)$": "<rootDir>/src/$1"

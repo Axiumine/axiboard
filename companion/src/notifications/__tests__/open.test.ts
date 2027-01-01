@@ -72,9 +72,9 @@ describe("a session's notification", () => {
   });
 });
 
-describe('the question of an app outside Axiboard', () => {
-  it('opens the questions: there is no session', () => {
-    openAlert({ sessionId: 'client:c1', kind: 'attention', title: 'Claude web', body: '' });
+describe('the question of an app outside Axiboard, or of the voice', () => {
+  it.each(['client:c1', 'user:voice'])('opens the questions: there is no session (%s)', (sessionId) => {
+    openAlert({ sessionId, kind: 'attention', title: 'Claude web', body: '' });
     expect(jest.mocked(router.push).mock.calls).toEqual([['/confirmations']]);
   });
 });

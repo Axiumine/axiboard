@@ -440,16 +440,16 @@ const { stopSessions } = createStopSessions(sessionHost, tools);
 
 const remoteAuth = createRemoteAuth({ nacl, getSetting, setSetting });
 // --- The voice, dictation for the phones, what sessions see of the screen and Axiboard's mouse and keyboard (app/voice-boot.ts) ---
-const { voice, phoneDictations, screenControl } = createVoiceAndScreen({
+const { voice, phoneDictations } = createVoiceAndScreen({
   ...{ ipcMain, addSink, mainWindow: () => state.mainWindow, isPlace, bringForward, windows: { createPageWindow, toolWindowSettings }, contextOf: cliRunContext, newOpencodeId, hideSession, isCliEnabled: harnessEnabled, getSetting },
   ...{ setSetting, sessionTools, launcher: sessionLauncher, log, db: dbModule, saveSettings: (patch) => settingsPatcher.patch('global', patch), sessionOf: (id) => activeSessions.get(id), inChat: insertInChat },
-  ...{ inTerminal: (request) => promptImproverWindows.apply(request), notifications: userNotifications, currentId: sessionControl.shared.live.currentId },
+  ...{ inTerminal: (request) => promptImproverWindows.apply(request), notifications: userNotifications },
 });
 
 // --- Remote access, the apps outside Axiboard and the check of the installation (app/remote-boot.ts) ---
 const { remoteServer, remoteTunnels, remoteAccessSettings, startRemoteAccess } = createRemoteBoot({
   ...{ ipcMain, createRemoteTunnels, nacl, qrcode, remoteAuth, database: dbModule.database, sessionTools, getSetting, setSetting, emit, addSink, log, getHandler, localMethods: remoteLocalMethods },
-  ...{ isScreenOpenTo: (id) => screenControl.isOpenTo(activeSessions.get(id)?.realSessionId || id), onClientClosed: remoteClientClosed, desktopName, launcher: sessionLauncher },
+  ...{ onClientClosed: remoteClientClosed, desktopName, launcher: sessionLauncher },
   isWorking: () => [...activeSessions.values()].some((s) => !s.exited && s._cliBusy),
   installation: { wrappers: { guardedEvent }, isCliEnabled: harnessEnabled, effectiveShellProfileId, cleanPtyEnv, dataDir: dbModule.DATA_DIR, terminalEngine: () => state.terminalEngineStatus, configuredCbm, speech: voice.speech },
 });

@@ -110,6 +110,13 @@ describe('the questions of sessions', () => {
     expect(mockRequest).toHaveBeenLastCalledWith('answer-confirmation', ['one', false]);
   });
 
+  it('have their answers under all that they say: who reaches Allow has had the whole of it before them', async () => {
+    mockRequest.mockResolvedValue([{ ...question('one'), details: Array.from({ length: 40 }, (_, index) => ({ label: `Part ${index}`, value: 'line\n'.repeat(30) })) }]);
+    const shown = (await draw(<ConfirmationsScreen />)).texts();
+    expect(shown.indexOf('Allow')).toBeGreaterThan(shown.lastIndexOf('Part 39'));
+    expect(shown.slice(-2)).toEqual(["Don't allow", 'Allow']);
+  });
+
   it('do not take a second tap of Allow just after an answer, but a no at once', async () => {
     const { press } = await draw(<ConfirmationsScreen />);
     await press('Allow');

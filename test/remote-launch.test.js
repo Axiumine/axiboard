@@ -9,7 +9,7 @@ const { createSessionLauncher } = require(srcPaths.file('remote-launch'));
 const { postCreatePrefix } = require(srcPaths.file('worktree-setup'));
 
 /** A launcher over a recorded openTerminal and a small session cache. */
-function setup({ active = new Map(), openResult = { ok: true } } = {}) {
+function setup({ active = new Map(), openResult = { ok: true }, settings = { mcpEmulation: true } } = {}) {
   const opened = [];
   const launched = [];
   const launcher = createSessionLauncher({
@@ -17,7 +17,7 @@ function setup({ active = new Map(), openResult = { ok: true } } = {}) {
       opened.push(args);
       return openResult;
     },
-    effectiveSettings: () => ({ permissionMode: 'acceptEdits', model: 'opus', mcpEmulation: true, unrelated: 'x' }),
+    effectiveSettings: () => ({ permissionMode: 'acceptEdits', model: 'opus', unrelated: 'x', ...settings }),
     sessionConfig,
     getCachedSession: (id) =>
       ({
@@ -44,7 +44,7 @@ test('a new session gets a fresh id, the folder defaults and its project', async
   assert.equal(options.unrelated, undefined, 'only options a CLI reads');
   assert.equal(options.initialPrompt, 'Fix the login');
   assert.deepEqual([options.projectId, options.trackId], ['proj', 'track']);
-  assert.equal(options.mcpEmulation, false, 'no IDE diff waiting on the desktop');
+  assert.equal(options.mcpEmulation, false, 'no IDE diff waiting for nobody');
   assert.equal(options.unattended, true, 'no question about trusting folders waiting on the desktop');
   assert.deepEqual(launched, [result.sessionId]);
 });
@@ -61,6 +61,28 @@ test('where the user starts a session from is said by the main process alone, an
     opened.map((call) => call[3].origin),
     ['phone', undefined, 'phone', undefined, undefined],
   );
+});
+
+test('a session started from a device has its changes reviewed as Settings say, and a scheduled one never', async () => {
+  const modes = [
+    [{ mode: 'new', projectPath: '/p/app', options: { model: 'opus', mcpEmulation: false } }, { origin: 'phone' }],
+    [{ mode: 'new', projectPath: '/p/app' }, { origin: 'terminal' }],
+    [{ mode: 'resume', sessionId: 'claude-1' }, { origin: 'phone' }],
+    [{ mode: 'new', projectPath: '/p/app' }, { origin: 'voice' }],
+    [{ mode: 'new', projectPath: '/p/app', scheduleId: 's1' }, { origin: 'phone' }],
+  ];
+  for (const [settings, wanted] of [
+    [{ mcpEmulation: true }, [true, true, true, false, false]],
+    [{ mcpEmulation: false }, [false, false, false, false, false]],
+    [{}, [false, false, false, false, false]],
+  ]) {
+    const { launcher, opened } = setup({ settings });
+    for (const [spec, trusted] of modes) await launcher.launch(spec, trusted);
+    assert.deepEqual(
+      opened.map((call) => call[3].mcpEmulation),
+      wanted,
+    );
+  }
 });
 
 test('a plain terminal can be started too', async () => {

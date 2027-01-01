@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { isClientId } from '@axiboard/shared/client-id';
+import { originOf } from '@axiboard/shared/session-origin';
 import type { NotificationAction, NotificationBox, NotificationChange, NotificationCounts, NotificationPage, UserNotification } from '@axiboard/shared/notifications-model';
 
 import { openAgentNotice } from '@/agents/notices';
@@ -92,7 +93,7 @@ export function openNotification(item: UserNotification): void {
   router.push(placeOf(item, (diffId) => diffId in diffs));
 }
 
-/** An alert was tapped, in the system's list or on the banner: opens the session, the change to review, what another device sent, or the questions when an app outside Axiboard asks. */
+/** An alert was tapped, in the system's list or on the banner: opens the session, the change to review, what another device sent, or the questions when an app outside Axiboard or the voice asks. */
 export function openAlert({ notificationId, diffId, sessionId, sent, setup, agent }: CenterAlert): void {
   if (notificationId !== undefined) readNotification(notificationId);
   if (sent) useCenterDialogs.getState().openSent(sent);
@@ -100,6 +101,6 @@ export function openAlert({ notificationId, diffId, sessionId, sent, setup, agen
   else if (agent && openAgentNotice(agent)) return;
   else if (!sessionId) router.push('/notifications');
   else if (diffId) router.push({ pathname: '/ide-diff', params: { diffId } });
-  else if (isClientId(sessionId)) router.push('/confirmations');
+  else if (isClientId(sessionId) || originOf(sessionId) === 'voice') router.push('/confirmations');
   else router.push({ pathname: '/session/[id]', params: { id: sessionId } });
 }

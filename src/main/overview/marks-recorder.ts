@@ -12,7 +12,7 @@
 //
 // While the database is compacted what is heard waits, with its time, and is written after (maintenance/held-writes.ts).
 import { messageOf } from '../../common/unknown-values';
-import { CONFIRM_PREFIX } from '../alert-words';
+import { isConfirmWords } from '../alert-words';
 import { FINISHED_DELAY_MS } from '../session-alerts';
 import { askedKindOf } from './asked-kind';
 import { liveSessionIn } from './project-sessions';
@@ -130,7 +130,7 @@ class Recorder implements MarksRecorder {
   #noticed(id: string, words: string, said: unknown): void {
     const session = this.#cliOf(id);
     // One of Axiboard's own is no question of the CLI's, which may have one open at the same time.
-    if (!session || words.startsWith(CONFIRM_PREFIX)) return;
+    if (!session || isConfirmWords(words)) return;
     const isAnswer = said === 'answered';
     if (asksItself(session)) {
       if (!isAnswer) this.#asked(id, session, words, said === 'attention');

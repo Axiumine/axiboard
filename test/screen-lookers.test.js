@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Who may look at the screen (src/main/screen/lookers.ts): a session the user
-// started, after a yes on the computer.
+// started, after a yes of theirs, from the computer or a paired phone.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
@@ -68,8 +68,8 @@ test('a drawing is signed with the name the user gave, else the title of the con
   assert.equal(nameOf(null, null), null);
 });
 
-test("a session of the user's asks them, on the computer alone and with a click", async () => {
-  const { allow, confirmations } = world();
+test("a session of the user's asks them, wherever they are, and a click answers", async () => {
+  const { allow } = world();
   const { title, from, tool, where, answers, details, sessionId } = await allow(FIREFOX);
   assert.deepEqual(
     { title, from, tool, where, answers, sessionId },
@@ -77,7 +77,7 @@ test("a session of the user's asks them, on the computer alone and with a click"
       title: 'Look at "Firefox" on your screen for 10 minutes',
       from: '"Fix the parser"',
       tool: 'look_at_screen',
-      where: 'computer',
+      where: undefined,
       answers: undefined,
       sessionId: 's1',
     },
@@ -87,7 +87,6 @@ test("a session of the user's asks them, on the computer alone and with a click"
   assert.match(said['It goes to'], /The model of Codex.*The session can tell the others of its squad what it saw\.$/);
   assert.match(said['It may draw'], /30 seconds/);
   assert.match(said['To end it'], /^Press Ctrl\+Shift\+Backspace, or turn it off in Settings › Features\.$/);
-  assert.deepEqual(confirmations.forPhones(), []);
 });
 
 test('keys that another program has are not named in the question', async () => {
@@ -112,12 +111,22 @@ test('the question of the whole screen, and of what the user picks, say what is 
   );
 });
 
-test('no phone hears that a session waits for such a question, or answers it', async () => {
-  const { lookerOf, confirmations } = world();
+test('a paired phone hears of it, and its yes counts as one on the computer', async () => {
+  const { lookerOf, confirmations, consents } = world();
   const allowed = lookerOf('s1').allow(FIREFOX, { signal: new AbortController().signal, code: null });
   await settled();
+  const [{ id }] = confirmations.forPhones();
+  assert.equal(confirmations.answerFromPhone(id, true), true);
+  await allowed;
+  assert.equal(consents.has('s1', 'Firefox'), true);
+});
+
+test('where the Mac asks for Touch ID too, only the computer hears of it: the code is for who is there', async () => {
+  const { lookerOf, confirmations } = world();
+  const allowed = lookerOf('s1').allow(FIREFOX, { signal: new AbortController().signal, code: '417' });
+  await settled();
   const [{ id }] = confirmations.list();
-  assert.equal(confirmations.answerFromPhone(id, true), false);
+  assert.deepEqual([confirmations.forPhones(), confirmations.answerFromPhone(id, true)], [[], false]);
   confirmations.answer(id, false);
   await assert.rejects(allowed, saying(/The user said no/));
 });
@@ -187,40 +196,39 @@ test('a stop closes the question, and a yes given at that very moment is none', 
   }
 });
 
-test('a session that waits for the answer counts as one that may see the screen: until the no, and with no gap before the yes', async () => {
+test('there is something to end from the moment a session asks: until the no, and with no gap before the yes', async () => {
   const { lookerOf, confirmations, consents } = world();
   const ask = async (signal = new AbortController().signal) => {
     const allowed = lookerOf('s1').allow(FIREFOX, { signal, code: null });
-    assert.equal(consents.isOpenTo('s1'), true, 'from the moment it asks');
+    assert.equal(consents.isAny, true, 'from the moment it asks');
     await settled();
-    assert.deepEqual([consents.isOpenTo('s1'), consents.isOpenTo('s2'), consents.hasSome('s1')], [true, false, false]);
+    assert.deepEqual([consents.isAny, consents.hasSome('s1')], [true, false]);
     return { allowed, answer: (yes) => confirmations.answer(confirmations.list()[0].id, yes) };
   };
   const closed = new AbortController();
   const stopped = await ask(closed.signal);
   closed.abort();
   await assert.rejects(stopped.allowed, Refusal);
-  assert.equal(consents.isOpenTo('s1'), false);
+  assert.equal(consents.isAny, false);
 
   const said = await ask();
   // Its id changes while the user thinks about it: the yes is for the one it has now.
   consents.rekey('s1', 's2');
-  assert.deepEqual([consents.isOpenTo('s1'), consents.isOpenTo('s2')], [false, true]);
   const seen = [];
   const { give } = Consents.prototype;
   consents.give = (...args) => {
-    seen.push(consents.isOpenTo('s2'));
+    seen.push(consents.isAny);
     give.apply(consents, args);
   };
   said.answer(true);
   await said.allowed;
-  assert.deepEqual([...seen, consents.isOpenTo('s2')], [true, true]);
+  assert.deepEqual([...seen, consents.isAny, consents.hasSome('s1'), consents.hasSome('s2')], [true, true, false, true]);
 
   consents.endAll();
   const refused = await ask();
   refused.answer(false);
   await assert.rejects(refused.allowed, Refusal);
-  assert.equal(consents.isOpenTo('s1'), false);
+  assert.equal(consents.isAny, false);
 });
 
 test('a yes may be taken back, and says whether it still lasts', async () => {

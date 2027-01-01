@@ -169,14 +169,14 @@ test('a session of the plan that is at something else has the board said again, 
   plans.stop();
 });
 
-test('what the board asks is for the computer: a paired phone does not hear of it, and its answer is for nothing', async (t) => {
+test('what the board asks reaches a paired phone too, and its yes is one', async (t) => {
   const app = thinking(t, []);
   await app.say('Aiutami a ragionare su come aggiungere i test');
   const [question] = app.confirmations.list();
-  assert.deepEqual([question.where, app.confirmations.forPhones()], ['computer', []]);
-  assert.equal(app.confirmations.answerFromPhone(question.id, true), false);
+  assert.deepEqual([question.where, app.confirmations.forPhones()], [undefined, [question]]);
+  assert.equal(app.confirmations.answerFromPhone(question.id, true), true);
   await settled();
-  assert.deepEqual([app.confirmations.list().length, app.saved.has('voiceThinkersAllowed'), app.asked.length], [1, false, 0]);
+  assert.deepEqual([app.confirmations.list().length, app.saved.get('voiceThinkersAllowed')], [0, [question.title.includes('Claude') ? 'claude' : 'codex']]);
 });
 
 test('a CLI is no longer let think: what it thinks of ends, and the next time it is asked about again', async (t) => {

@@ -140,8 +140,11 @@ function markFormChoices(deps: SessionLauncherDeps, options: SessionOptions, pro
   options.agentShown = sent;
 }
 
+/** Whether the user starts it from a paired device or from Axiboard Server, and not a task of theirs. */
+const isFromDevice = (spec: LaunchSpec, trusted: TrustedLaunch | null): boolean => (trusted?.origin === 'phone' || trusted?.origin === 'terminal') && !spec.scheduleId;
+
 /** The options of a client's form, or null: a task's own are its choices, not a form's. */
-const formOf = (spec: LaunchSpec, trusted: TrustedLaunch | null): SessionOptions | null => ((trusted?.origin === 'phone' || trusted?.origin === 'terminal') && !spec.scheduleId ? (spec.options ?? null) : null);
+const formOf = (spec: LaunchSpec, trusted: TrustedLaunch | null): SessionOptions | null => (isFromDevice(spec, trusted) ? (spec.options ?? null) : null);
 
 function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string | undefined): boolean {
   for (const [key, session] of activeSessions) {
@@ -212,14 +215,18 @@ function finishOptions(options: SessionOptions, spec: LaunchSpec, trusted: Trust
   if (spec.initialPrompt && options.type !== 'terminal') options.initialPrompt = spec.initialPrompt;
   applyTrusted(options, trusted, isNew);
 
-  // Nobody may be at the desktop to review a diff: Claude asks for
-  // permission in the terminal instead, where the phone can answer.
-  // Nor to answer the desktop's question about trusting attached folders:
-  // Claude's own question shows in the terminal the phone sees.
-  if (options.type !== 'terminal') {
-    options.mcpEmulation = false;
-    options.unattended = true;
-  }
+  // Nobody may be at the desktop to answer its question about trusting
+  // attached folders: Claude's own shows in the terminal the phone sees.
+  if (options.type !== 'terminal') options.unattended = true;
+}
+
+/**
+ * Whether Claude shows its changes in Axiboard, to review. A device reviews
+ * them too, so a session started there goes by the setting, as one of the
+ * window does. Any other has Claude ask in its terminal: nobody may be there.
+ */
+function chooseReview(deps: SessionLauncherDeps, options: SessionOptions, projectPath: string, isReviewed: boolean): void {
+  if (options.type !== 'terminal') options.mcpEmulation = isReviewed && deps.effectiveSettings(projectPath)?.['mcpEmulation'] === true;
 }
 
 /** The id of the open session: another launch may have been faster, and its session may have another id by now. */
@@ -253,6 +260,7 @@ export function createSessionLauncher(deps: SessionLauncherDeps): {
     if ('result' in plan) return plan.result;
     const { sessionId, projectPath, isNew, options } = plan;
     finishOptions(options, spec, trusted, isNew);
+    chooseReview(deps, options, projectPath, isFromDevice(spec, trusted));
     markFormChoices(deps, options, projectPath, formOf(spec, trusted));
 
     const openBefore = new Set(activeSessions.values());

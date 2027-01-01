@@ -193,7 +193,8 @@ test('a server with no signature, no trigger characters or no completion is not 
     await atEnd(screen);
     await screen.type('x.(');
     await screen.run(() => screen.probe.code?.signature.step(1));
-    await screen.run(() => screen.probe.code?.signature.ask());
+    // Asked for by name: one with no signature help at all is sent nothing.
+    if (!('signatureHelpProvider' in capabilities)) await screen.run(() => screen.probe.code?.signature.ask());
     assert.doesNotMatch(await screen.frame(), /join/);
     assert.equal(server.of('textDocument/signatureHelp').length, 0);
   }

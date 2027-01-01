@@ -324,7 +324,7 @@ test('folding says how many lines each one hides', async () => {
   await answer(screen, null);
 });
 
-test('delete goes at every cursor, and a key read with the one that drops them goes to the one left', async () => {
+test('delete goes at every cursor, and a key after the one that drops them goes to the one left', async () => {
   const screen = await open('ab\ncd');
   await screen.press('ctrl+alt+down', 'delete');
   assert.equal(await screen.saved(), 'b\nd');

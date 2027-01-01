@@ -69,7 +69,6 @@ export function useCursors(area: RefObject<TextareaRenderable | null>, live: boo
     return true;
   };
   useTextKeys(live && many.ranges.length > 1, (key) => {
-    if (now.current.ranges.length < 2) return false;
     if (key.name === 'escape') {
       keep(NONE);
       return true;

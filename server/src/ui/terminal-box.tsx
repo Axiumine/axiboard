@@ -2,13 +2,30 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A terminal inside the interface, with OpenTUI's embedded terminal: what a program wrote goes in, what the user types
 // and what the terminal answers come out.
-import { EmbeddedTerminalRenderable, type EmbeddedTerminalDataSource } from '@opentui/core';
+import { EmbeddedTerminalRenderable, type EmbeddedTerminalDataSource, type KeyEvent } from '@opentui/core';
 import { extend } from '@opentui/react';
 import { useEffect, useImperativeHandle, useRef, type ReactNode, type Ref } from 'react';
 import { useShell } from './hooks';
 import { useTheme } from './theme';
 
-extend({ 'embedded-terminal': EmbeddedTerminalRenderable });
+/** A key with shift alone, as a program that turned on modifyOtherKeys is sent it, starts so. */
+const SHIFTED = '\u001b[27;2;';
+
+/** The key wrote one character of its own, as 'H' or '!' do and Enter does not. */
+const isTyped = ({ sequence }: KeyEvent): boolean => sequence >= ' ' && sequence !== '\u007f' && Array.from(sequence).length === 1;
+
+/**
+ * A printable key with shift alone goes as its character, as from tmux and from the desktop's terminal: OpenTUI's sends
+ * the escape sequence, which the program then shows as keys it does not know.
+ */
+class ProgramTerminal extends EmbeddedTerminalRenderable {
+  override encodeKey(key: KeyEvent): Uint8Array {
+    const encoded = super.encodeKey(key);
+    return isTyped(key) && new TextDecoder().decode(encoded).startsWith(SHIFTED) ? new TextEncoder().encode(key.sequence) : encoded;
+  }
+}
+
+extend({ 'embedded-terminal': ProgramTerminal });
 
 declare module '@opentui/react' {
   interface OpenTUIComponents {

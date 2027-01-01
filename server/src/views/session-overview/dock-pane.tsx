@@ -22,7 +22,7 @@ export function DockPane({ sessionId, name, front, focused, onPress, onMenu, onM
   return (
     <>
       <PaneTitle name={name} front={front} onPress={onPress} onMenu={onMenu} onMaximize={onMaximize} onClose={onRemove} />
-      <SessionTerminal sessionId={sessionId} front={front} focused={focused} onPress={onPress} onResumed={onResumed} />
+      <SessionTerminal sessionId={sessionId} front={front} focused={focused} onPress={onPress} onResumed={onResumed} card />
       {front ? null : <PaneNote sessionId={sessionId} onPress={onPress} />}
     </>
   );

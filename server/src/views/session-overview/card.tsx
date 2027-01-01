@@ -85,7 +85,7 @@ export function LiveCard(props: LiveCardProps): ReactNode {
   return (
     <>
       <CardTitle {...props} />
-      <SessionTerminal sessionId={card.id} front={selected} focused={focused} onPress={onPress} onResumed={onResumed} />
+      <SessionTerminal sessionId={card.id} front={selected} focused={focused} onPress={onPress} onResumed={onResumed} card />
     </>
   );
 }

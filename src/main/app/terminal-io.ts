@@ -12,6 +12,8 @@ interface IoSession {
   realSessionId?: string;
   remoteFit?: unknown;
   desktopSize?: { cols: number; rows: number };
+  /** A card of Axiboard Server has it small: who, and the size to give back when the card goes. */
+  underCard?: { client: unknown; size: { cols: number; rows: number } };
   isPlainTerminal?: boolean;
   /** No window has sized it since it was started or picked up (terminal-size.ts). */
   firstResize?: boolean;
@@ -27,6 +29,21 @@ export interface RemoteTerminalsDeps<S extends IoSession = IoSession> {
 
 /** How long before the program is asked to draw again, and how long its terminal is a column wider: a window's times (terminal-size.ts). */
 const DRAW_AGAIN_MS = 50;
+
+/** The size of a terminal that never said one. */
+const USUAL_SIZE = { cols: 120, rows: 30 };
+
+/**
+ * The size Axiboard Server's own interface gives a program: it is what the window is there, so a phone gives that size
+ * back. A `card` is a look in passing: what the program had before it is kept, for when the card lets go.
+ */
+function fitAsWindow(session: IoSession, client: unknown, size: { cols: number; rows: number }, card: boolean): void {
+  const { cols, rows } = session.pty;
+  const before = session.underCard?.size ?? session.desktopSize ?? (cols && rows ? { cols, rows } : USUAL_SIZE);
+  delete session.underCard;
+  if (card) session.underCard = { client, size: before };
+  session.desktopSize = size;
+}
 
 export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerminalsDeps<S>) {
   /** A live session, by the id the caller has for it. */
@@ -52,14 +69,20 @@ export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerm
 
   /** Give a PTY the window's size back, if this phone had fitted it to its screen. */
   function releaseRemoteFit(session: S, client: unknown): { cols: number; rows: number } | null {
+    // A card goes: the size from before it is the window's again, also for a phone that has the terminal now.
+    const { underCard } = session;
+    if (underCard && underCard.client === client) {
+      session.desktopSize = underCard.size;
+      delete session.underCard;
+    }
     if (session.remoteFit !== client) return null;
     session.remoteFit = null;
-    const { cols, rows } = session.desktopSize || { cols: 120, rows: 30 };
+    const { cols, rows } = session.desktopSize || USUAL_SIZE;
     resizeForRemote(session, cols, rows);
     return { cols, rows };
   }
 
-  return { liveSession, resizeForRemote, releaseRemoteFit };
+  return { liveSession, resizeForRemote, fitAsWindow, releaseRemoteFit };
 }
 
 /**

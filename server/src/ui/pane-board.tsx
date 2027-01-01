@@ -10,7 +10,7 @@ import type { BoxRenderable } from '@opentui/core';
 import { setTileRatio, tileIsSplit } from '@axiboard/shared/tile-layout';
 import type { TileNode, TileRect } from '@axiboard/shared/tile-layout-types';
 import { useRef, useState, type ReactNode } from 'react';
-import { draggedRatio, paneRects, type Divider } from './pane-geometry';
+import { draggedRatio, paneRects, type Divider, type Size } from './pane-geometry';
 import { useTheme } from './theme';
 
 export interface PaneBoardProps {
@@ -23,11 +23,8 @@ export interface PaneBoardProps {
   readonly onResize: (tree: TileNode | null) => void;
   /** What the cards leaf of a tree shows (the Session Overview's dock). */
   readonly cards?: ReactNode;
-}
-
-interface Size {
-  readonly width: number;
-  readonly height: number;
+  /** The room the panes have, each time it is measured. */
+  readonly onMeasure?: ((room: Size) => void) | undefined;
 }
 
 const FILL = { left: 0, top: 0, width: '100%', height: '100%' } as const;
@@ -64,6 +61,7 @@ export function PaneBoard(props: PaneBoardProps): ReactNode {
     if (board.current) {
       setWidth(board.current.width);
       setHeight(board.current.height);
+      props.onMeasure?.({ width: board.current.width, height: board.current.height });
     }
   };
   const drag = (divider: Divider, x: number, y: number): void => {

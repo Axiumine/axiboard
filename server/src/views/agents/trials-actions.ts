@@ -69,7 +69,7 @@ export const calibrate = (host: TrialHost, projects: readonly Project[]): Promis
     if (!place) return;
     const plan = await request(link, 'plan-agent-calibration', agent.id, place.projectId, place.folder);
     const text = plainText(calibrationText(agent.name, CLI_NAMES[agent.cli], plan));
-    if (!(await dialogs.confirm({ title: `Calibrate on ${plainText(place.folder)}`, text, yes: 'Calibrate', danger: true }))) return;
+    if (!(await dialogs.confirm({ title: `Calibrate on ${plainText(place.folder)}`, text, yes: 'Calibrate', danger: true, allows: true }))) return;
     await request(link, 'start-agent-calibration', agent.id, place.projectId, place.folder);
   });
 
@@ -77,7 +77,7 @@ export const calibrate = (host: TrialHost, projects: readonly Project[]): Promis
 export const decideTrials = (host: TrialHost, run: TrialRun, adopt: boolean): Promise<void> =>
   change(host, async () => {
     const [before, after] = run.labels;
-    const asked: Parameters<Dialogs['confirm']>[0] = adopt ? { title: `Adopt ${after}?`, text: `The instructions are ${after} from now on.`, yes: 'Adopt' } : { title: `Discard ${after}?`, text: `${after} is dropped and the instructions are ${before}.`, yes: 'Discard', danger: true };
+    const asked: Parameters<Dialogs['confirm']>[0] = adopt ? { title: `Adopt ${after}?`, text: `The instructions are ${after} from now on.`, yes: 'Adopt', allows: true } : { title: `Discard ${after}?`, text: `${after} is dropped and the instructions are ${before}.`, yes: 'Discard', danger: true };
     if (!(await host.dialogs.confirm(asked))) return;
     await request(host.link, 'decide-agent-trials', host.agent.id, adopt);
   });

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A field to write in: one line, many, or a secret that shows as dots.
-import { decodePasteBytes, type TextareaRenderable } from '@opentui/core';
+import { decodePasteBytes, type InputRenderable, type TextareaRenderable } from '@opentui/core';
 import { useKeyboard, usePaste } from '@opentui/react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useShell, useTyping } from './hooks';
 import { useTheme } from './theme';
 
@@ -14,6 +14,8 @@ export interface TextFieldProps {
   readonly secret?: boolean | undefined;
   readonly multiline?: boolean | undefined;
   readonly placeholder?: string | undefined;
+  /** For a field of one line: with each new number, what is written is selected, so that typing replaces it. */
+  readonly selected?: number | undefined;
 }
 
 /** OpenTUI's input takes 1000 characters unless told: a field takes what is pasted into it. */
@@ -92,13 +94,29 @@ function ManyLines(props: TextFieldProps): ReactNode {
   );
 }
 
+/** By its characters: OpenTUI's own selectAll goes by places on the screen, which a field just made has not yet. */
+function selectAllOf(field: InputRenderable): void {
+  field.gotoBufferEnd();
+  field.setSelection(0, field.cursorOffset);
+}
+
+/** The input of one line, with what is written in it selected when asked. */
+function useSelected(selected: number | undefined): RefObject<InputRenderable | null> {
+  const input = useRef<InputRenderable>(null);
+  useEffect(() => {
+    if (selected !== undefined && input.current) selectAllOf(input.current);
+  }, [selected]);
+  return input;
+}
+
 export function TextField(props: TextFieldProps): ReactNode {
   const theme = useTheme();
   const { keysFree } = useShell();
   const live = props.focused && keysFree;
   useTyping(live);
   const written = useWritten(props);
+  const input = useSelected(props.selected);
   if (props.secret) return <SecretField {...props} focused={live} />;
   if (props.multiline) return <ManyLines {...props} focused={live} />;
-  return <input flexGrow={1} focused={live} maxLength={MOST_CHARACTERS} value={props.value} placeholder={props.placeholder ?? ''} onInput={written} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} />;
+  return <input ref={input} flexGrow={1} focused={live} maxLength={MOST_CHARACTERS} value={props.value} placeholder={props.placeholder ?? ''} onInput={written} textColor={theme.text} focusedTextColor={theme.text} backgroundColor={theme.surface} focusedBackgroundColor={theme.surface} />;
 }

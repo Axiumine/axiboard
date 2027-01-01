@@ -54,6 +54,7 @@ const ASKED: Readonly<Record<string, (controls: PaneControls) => void>> = {
   down: (controls) => controls.split('down'),
   add: (controls) => controls.add(),
   remove: (controls) => controls.close(),
+  maximize: (controls) => controls.maximize(),
 };
 
 /** What the menu of a session asked of its split, done once: the target then says it no more. */
@@ -87,5 +88,5 @@ export function LiveTerminal({ target, focused }: ViewProps): ReactNode {
       </>
     );
   };
-  return <PaneBoard tree={panes.tree} front={panes.front} maximized={panes.maximized} pane={pane} onResize={panes.save} />;
+  return <PaneBoard tree={panes.tree} front={panes.front} maximized={panes.maximized} pane={pane} onResize={panes.save} onMeasure={panes.measured} />;
 }

@@ -79,6 +79,8 @@ test('closed sessions show when asked, with their last message, and are resumed 
   await screen.press('.');
   assert.match(await screen.frame(), /Export to Markdown[\s\S]*Open in project/);
   await screen.press('escape');
+  // As the computer answers: the session that was resumed.
+  screen.link.answer('launch-session', { sessionId: 's4' });
   await screen.click('+1 earlier');
   assert.match(await screen.frame(), /Resume an earlier session[\s\S]*Older export/);
   await screen.press('return');

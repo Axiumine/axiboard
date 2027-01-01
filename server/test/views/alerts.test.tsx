@@ -26,6 +26,9 @@ test('a question is answered yes only after a moment, and no at once', async () 
   assert.equal(link.callsOf('answer-confirmation').length, 0);
   await screen.run(() => wait(1100));
   await screen.press('y');
+  assert.match(await screen.frame(), /Allow it\? Enter allows it, any other key goes back/);
+  assert.equal(link.callsOf('answer-confirmation').length, 0);
+  await screen.press('return');
   assert.deepEqual(link.callsOf('answer-confirmation'), [['c1', true]]);
   link.answer('answer-confirmation', { ok: false });
   await screen.press('n');
@@ -71,7 +74,7 @@ test('a command on one long line is wrapped: its end is read before a yes', asyn
   await screen.press('end');
   await screen.run(() => wait(200));
   assert.match(await screen.frame(), /THE-END/);
-  await screen.press('y');
+  await screen.press('y', 'return');
   assert.deepEqual(link.callsOf('answer-confirmation'), [['c1', true]]);
   await screen.destroy();
 });
@@ -98,6 +101,9 @@ test('a change is accepted, rejected or edited', async () => {
   assert.equal(link.callsOf('mcp-diff-response').length, 0);
   await screen.run(() => wait(1100));
   await screen.press('a');
+  assert.match(await screen.frame(), /Accept the change of a\.ts\? Enter allows it, any other key goes back/);
+  assert.equal(link.callsOf('mcp-diff-response').length, 0);
+  await screen.press('return');
   await screen.press('r');
   assert.deepEqual(link.callsOf('mcp-diff-response'), [
     ['s1', 'd1', 'accept'],
@@ -111,7 +117,7 @@ test('a change is accepted, rejected or edited', async () => {
   assert.equal(link.callsOf('mcp-diff-accept-edited').length, 1);
   assert.match(await screen.frame(), /answered this change first/);
   await screen.press('e', 'escape');
-  await screen.press('tab', 'down', 'tab', 'a');
+  await screen.press('tab', 'down', 'tab', 'a', 'return');
   assert.equal(link.callsOf('mcp-diff-response').at(-1)?.[1], 'd2');
   await screen.destroy();
 });

@@ -26,7 +26,7 @@ interface WaitingChange {
 /** After a yes, and with the proposal that was read: the computer refuses when another one waits now. */
 export async function decideSkill(deps: Deps, { id, proposal }: WaitingChange, accept: boolean): Promise<boolean> {
   const name = plainText(proposal.name);
-  const asked = accept ? { title: `Accept “${name}”?`, text: 'The sessions of the agent read it from now on.', yes: 'Accept' } : { title: `Reject “${name}”?`, text: 'The proposal is removed.', yes: 'Reject', danger: true };
+  const asked = accept ? { title: `Accept “${name}”?`, text: 'The sessions of the agent read it from now on.', yes: 'Accept', allows: true } : { title: `Reject “${name}”?`, text: 'The proposal is removed.', yes: 'Reject', danger: true };
   if (!(await deps.dialogs.confirm(asked))) return false;
   return changeSkill(deps, () => ask(deps.link, 'decide-agent-skill', id, accept, proposal));
 }

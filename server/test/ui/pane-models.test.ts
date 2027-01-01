@@ -4,8 +4,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TileNode, TileSplit } from '@axiboard/shared/tile-layout-types';
-import { paneCommands, type PaneControls } from '../../src/ui/pane-commands';
-import { draggedRatio, evened, nudged, paneRects, siblingsOf } from '../../src/ui/pane-geometry';
+import { createDialogHost } from '../../src/ui/dialog-store';
+import { askWay, paneCommands, type PaneControls, type Room, type SplitDirection } from '../../src/ui/pane-commands';
+import { draggedRatio, evened, nudged, paneRects, siblingsOf, splitFits, usualSide } from '../../src/ui/pane-geometry';
 import { layoutsIn } from '../../src/ui/pane-layouts';
 import { createPreferences } from '../../src/ui/preferences';
 
@@ -100,4 +101,41 @@ test('even sizes give each half the share of the panes it holds, and the cards l
   assert.deepEqual(evened(leaf('a')), leaf('a'));
   assert.deepEqual(paneRects(row(leaf('a'), { cards: true }), AREA).cards, paneRects(row(leaf('a'), leaf('b')), AREA).panes[1]?.rect);
   assert.equal(paneRects(row(leaf('a'), leaf('b')), AREA).cards, null);
+});
+
+test('a split fits where both halves can hold a terminal, and one with no way of its own goes across the one over it', () => {
+  const least = { width: 20, height: 6 };
+  const fits = (side: SplitDirection, width: number, height: number): boolean => splitFits(leaf('a'), 'a', side, { room: { width, height }, least });
+  assert.deepEqual([fits('right', 41, 6), fits('right', 40, 6), fits('right', 41, 5)], [true, false, false]);
+  assert.deepEqual([fits('down', 20, 13), fits('down', 20, 12), fits('down', 19, 13)], [true, false, false]);
+  // Nothing is refused of a board not measured yet, nor of a session the layout does not hold.
+  assert.equal(fits('right', 0, 0), true);
+  assert.equal(splitFits(leaf('a'), 'b', 'right', { room: { width: 10, height: 10 }, least }), true);
+  // The pane asked about is its own half of the board.
+  assert.equal(splitFits(row(leaf('a'), leaf('b')), 'b', 'right', { room: { width: 81, height: 21 }, least }), false);
+  assert.deepEqual([usualSide(leaf('a'), 'a'), usualSide(row(leaf('a'), leaf('b')), 'b'), usualSide(col(leaf('a'), leaf('b')), 'a')], ['right', 'down', 'right']);
+});
+
+test('where there is no room as asked, no small pane is made: what fits is offered', async () => {
+  const host = createDialogHost();
+  const asked = () => {
+    const [one] = host.asked.get();
+    assert.ok(one?.kind === 'pick');
+    return one;
+  };
+  const room = (...fitting: SplitDirection[]): Room => ({ fits: (side) => fitting.includes(side), needs: '20×5' });
+  const offered = () => [asked().title, asked().choices.map((choice) => choice.id)];
+  assert.equal(await askWay(host.dialogs, 'right', room('right')), 'right');
+  const turned = askWay(host.dialogs, 'right', room('down'));
+  assert.deepEqual(offered(), ['No room on the right for 20×5', ['down', 'maximized']]);
+  asked().answer('down');
+  assert.equal(await turned, 'down');
+  const alone = askWay(host.dialogs, 'down', room());
+  assert.deepEqual(offered(), ['No room below for 20×5', ['maximized']]);
+  asked().answer('maximized');
+  assert.equal(await alone, 'maximized');
+  const left = askWay(host.dialogs, 'down', room('right'));
+  assert.deepEqual(offered(), ['No room below for 20×5', ['right', 'maximized']]);
+  asked().answer(null);
+  assert.equal(await left, null);
 });

@@ -1,20 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Hears what agents propose and open, whatever view is on screen, and answers what the computer asks of its window; and
-// a plain terminal that ends leaves its split (pane-state.ts). It draws nothing. open_in_axiboard is asked only while
+// a session that ends with nothing to come back to leaves (gone-sessions.ts). It draws nothing. open_in_axiboard is asked only while
 // somebody looks at the session that wants it (manage/open-in-app); here it also never takes the keyboard from a terminal
 // that is being typed in.
 import { diffsFrom } from '@axiboard/shared/ide-diffs';
 import { sessionTitle } from '@axiboard/shared/session-rows';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ask, diffEvent, inUse, knownDiffs, showFile, type Asked } from '../../ui/agent-shows';
+import type { Link } from '../../link/link';
 import type { FrontProps, ViewTarget } from '../../ui/contract';
 import { useEngineEvent, useShell } from '../../ui/hooks';
 import { isRecord } from '../../ui/record';
 import { sessionsOf } from '../../ui/sidebar-model';
 import { keepOutput } from './last-output';
-import { useGonePanes } from './pane-state';
+import { useGoneSessions } from './gone-sessions';
 import { useKeptTabs } from './panel-tabs';
+import { createQuietFiles, type QuietFiles } from './quiet-files';
 
 /** The tabs open_in_axiboard names, and the views that are them here. */
 const TABS: Readonly<Record<string, { viewId: string; title: string }>> = {
@@ -60,15 +62,25 @@ function useKnownDiffs(): void {
   }, [link]);
 }
 
+/** The files that wait for their terminal to be quiet. */
+function useQuietFiles(link: Link): QuietFiles {
+  const [quiet] = useState(() => createQuietFiles(link));
+  useEffect(() => quiet.stop, [quiet]);
+  return quiet;
+}
+
 export function TerminalFront({ target, data }: FrontProps): null {
   const { link, navigation } = useShell();
   useKnownDiffs();
   useKeptTabs();
-  useGonePanes(target, data);
+  useGoneSessions(target, data);
+  const quiet = useQuietFiles(link);
   const opened = ([sessionId, file]: readonly unknown[]): void => {
     if (typeof sessionId !== 'string' || !isRecord(file) || typeof file['filePath'] !== 'string') return;
     const { line, column } = file;
-    showFile(link, sessionId, { filePath: file['filePath'], line: typeof line === 'number' ? line : undefined, column: typeof column === 'number' ? column : undefined });
+    const shown = { filePath: file['filePath'], line: typeof line === 'number' ? line : undefined, column: typeof column === 'number' ? column : undefined };
+    if (inUse(link, sessionId)) quiet.hold(sessionId, shown);
+    else showFile(link, sessionId, shown);
   };
   /** The one who asks is the session in front: the computer asks only while it is looked at. */
   const goTo = (request: unknown): void => {
@@ -81,12 +93,16 @@ export function TerminalFront({ target, data }: FrontProps): null {
   const ended = ([sessionId, output]: readonly unknown[]): void => {
     if (typeof sessionId === 'string') keepOutput(link, sessionId, typeof output === 'string' ? output : null);
   };
+  const renamed = ([from, to]: readonly unknown[]): void => {
+    if (typeof from === 'string' && typeof to === 'string') quiet.rekey(from, to);
+  };
   const answerPlace = (id: unknown): void => {
     if (typeof id !== 'number') return;
     // Unanswered, the computer takes it that nothing is in front.
     link.computer('answer-place-folder', id, target.folder ?? null, placeOfTarget(target)).catch(() => undefined);
   };
   useEngineEvent(({ event, args }) => {
+    if (event === 'session-detected' || event === 'session-forked') renamed(args);
     if (event === 'mcp-open-file') opened(args);
     else if (event === 'open-in-app') goTo(args[0]);
     else if (event === 'place-folder-asked') answerPlace(args[0]);

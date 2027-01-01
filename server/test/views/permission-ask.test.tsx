@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEWS } from '../../src/views/sessions/index';
 import { createFakeLink, type Answers } from '../support/fake-link';
+import { pressKey } from '../support/keys';
 import { viewIn, wait } from './support/pick';
 import { renderView } from './support/screens';
 
@@ -39,6 +40,9 @@ test('the command is read whole, and n and y answer it only after a moment', asy
   // A message is written, and nothing of it is typed into the prompt: it would answer it.
   await screen.press('i');
   await screen.type('yes please');
+  // Said once, over the box, and the keys of the answer are not offered meanwhile.
+  assert.match(await screen.frame(), /Claude is asking: what you write is kept/);
+  assert.match(await screen.frame(), /Leave the message \(esc\) to answer/);
   await screen.press('ctrl+s');
   await screen.run(() => wait(100));
   assert.match(await screen.frame(), /Not sent: Claude is asking something in the terminal/);
@@ -47,7 +51,64 @@ test('the command is read whole, and n and y answer it only after a moment', asy
   await screen.press('escape');
   await screen.run(() => wait(750));
   await screen.press('y');
+  assert.match(await screen.frame(), /Allow it\? Enter allows it, any other key goes back/);
+  assert.equal(link.callsOf('answer-permission').length, 0);
+  await screen.press('return');
   assert.deepEqual(link.callsOf('answer-permission'), [['s1', 'call1', true]]);
+  await screen.destroy();
+});
+
+test('a letter typed for something else allows nothing: every key but Enter goes back, and does nothing else', async () => {
+  const link = createFakeLink(session({ attention: true }));
+  const screen = await draw(link);
+  await screen.run(() => wait(750));
+  // The rest of a word: "y" only prepares, and the next letter takes it back.
+  await screen.press('y', 'n');
+  assert.doesNotMatch(await screen.frame(), /Enter allows it/);
+  assert.equal(link.callsOf('answer-permission').length, 0);
+  // Nor does that letter do what it does by itself: "i" writes no message, Enter after it gives nothing.
+  await screen.press('y', 'i', 'return');
+  assert.equal(link.callsOf('answer-permission').length, 0);
+  await screen.press('escape');
+  // A fast line, with its Enter before anything was drawn.
+  await screen.run(() => {
+    pressKey(screen.setup.mockInput, 'y');
+    pressKey(screen.setup.mockInput, 'return');
+  });
+  assert.equal(link.callsOf('answer-permission').length, 0);
+  // A paste takes it back too.
+  await screen.press('y');
+  await screen.paste('return');
+  assert.doesNotMatch(await screen.frame(), /Enter allows it/);
+  assert.equal(link.callsOf('answer-permission').length, 0);
+  await screen.destroy();
+});
+
+test('"i" and what is typed with it answer nothing, also before the box is drawn', async () => {
+  const link = createFakeLink(session({ attention: true }));
+  const screen = await draw(link);
+  await screen.run(() => wait(750));
+  await screen.run(() => {
+    pressKey(screen.setup.mockInput, 'i');
+    pressKey(screen.setup.mockInput, 'n');
+    pressKey(screen.setup.mockInput, 'y');
+  });
+  assert.doesNotMatch(await screen.frame(), /Enter allows it/);
+  assert.equal(link.callsOf('answer-permission').length, 0);
+  await screen.destroy();
+});
+
+test('a prepared yes is for that request alone: another one drops it', async () => {
+  const link = createFakeLink(session({ attention: true }));
+  const screen = await draw(link);
+  await screen.run(() => wait(750));
+  await screen.press('y');
+  link.answer('get-asked-permission', call('rm -rf build', 'call2'));
+  await screen.run(() => wait(2200));
+  assert.match(await screen.frame(), /rm -rf build/);
+  assert.doesNotMatch(await screen.frame(), /Enter allows it/);
+  await screen.press('return', 'escape');
+  assert.equal(link.callsOf('answer-permission').length, 0);
   await screen.destroy();
 });
 
@@ -59,7 +120,7 @@ test('what the computer refuses is said, and n denies', async () => {
   assert.deepEqual(link.callsOf('answer-permission'), [['s1', 'call1', false]]);
   assert.match(await screen.frame(), /does not ask this any more/);
   link.answer('answer-permission', () => Promise.reject(new Error('no terminal')));
-  await screen.press('y');
+  await screen.press('y', 'return');
   assert.match(await screen.frame(), /no terminal/);
   await screen.destroy();
 });
@@ -75,7 +136,7 @@ test('a long command is allowed only once its end was seen', async () => {
   await screen.press(']', ']', ']', ']', ']');
   await screen.run(() => wait(200));
   assert.match(await screen.frame(), /echo line-29/);
-  await screen.press('y');
+  await screen.press('y', 'return');
   assert.equal(link.callsOf('answer-permission').length, 1);
   await screen.press('[');
   await screen.destroy();
@@ -126,7 +187,7 @@ test('a command on one long line is wrapped, and allowed only once its last part
   await screen.press(']', ']', ']');
   await screen.run(() => wait(200));
   assert.match(await screen.frame(), /THE-END/);
-  await screen.press('y');
+  await screen.press('y', 'return');
   assert.equal(link.callsOf('answer-permission').length, 1);
   await screen.destroy();
 });

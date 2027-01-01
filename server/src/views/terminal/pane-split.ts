@@ -11,9 +11,10 @@ import { terminalFolders, type TerminalFolder } from '@axiboard/shared/terminal-
 import { act } from '../../ui/act';
 import type { Choice, ViewTarget } from '../../ui/contract';
 import type { Shell } from '../../ui/hooks';
-import type { SplitDirection } from '../../ui/pane-commands';
+import type { Way } from '../../ui/pane-commands';
 import type { Preferences } from '../../ui/preferences';
 import { sessionsOf } from '../../ui/sidebar-model';
+import { starting } from '../session-overview/holding';
 import { rememberStart } from '../sessions/start-again';
 import { launchOf } from './launch-memory';
 import { launchedId } from './session-terminal';
@@ -27,7 +28,9 @@ export interface SplitAsked {
   readonly beside: string;
   /** Where the view is, for a session the list does not hold. */
   readonly target: ViewTarget;
-  readonly side: SplitDirection;
+  readonly side: Way;
+  /** Where it goes once it is chosen, when there may be no room as asked; null leaves the split. */
+  readonly way?: (() => Promise<Way | null>) | undefined;
   /** The Session Overview that docks what is split, by its scope; none for the terminal view. */
   readonly dock?: string | undefined;
 }
@@ -101,12 +104,14 @@ export async function askSplit(shell: Shell, preferences: Preferences, asked: Sp
   const { source, choices } = await read(shell, asked);
   const chosen = await shell.dialogs.pick({ title: asked.title, choices });
   if (chosen === null) return null;
+  const side = asked.way ? await asked.way() : asked.side;
+  if (side === null) return null;
   if (chosen.startsWith('configure:')) {
-    configure(shell, preferences, chosen.slice('configure:'.length), { source, asked });
+    configure(shell, preferences, chosen.slice('configure:'.length), { source, asked: { ...asked, side } });
     return null;
   }
   const spec = specOf(chosen, preferences, { source, asked });
-  const sessionId = launchedId(await act(shell.link, 'launch-session', spec));
+  const sessionId = await starting(shell.link, async () => launchedId(await act(shell.link, 'launch-session', spec)));
   // One that never saves a message is started again by this.
   if (sessionId) rememberStart(preferences, sessionId, spec);
   const { projectId } = source.place;

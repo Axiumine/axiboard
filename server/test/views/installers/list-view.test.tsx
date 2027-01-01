@@ -39,12 +39,16 @@ test('Insert, Run and Run in background', async (t) => {
   assert.equal(view.place().viewId, 'terminal.live');
   await view.press('r');
   assert.ok((await view.frame()).includes('Run the install of Alpha?'));
+  const typed = link.callsOf('terminal-input').length;
   await view.press('y');
+  // A command runs: one letter does not start it.
+  assert.equal(link.callsOf('terminal-input').length, typed);
+  await view.press('return');
   await view.run(() => delay(150));
   assert.equal(link.callsOf('terminal-input').length, 3);
   await view.press('b');
   assert.ok((await view.frame()).includes('Install Alpha in the background?'));
-  await view.press('y');
+  await view.press('y', 'return');
   assert.deepEqual(link.callsOf('run-installer'), [['a', { sessionId: 'live', cli: 'codex' }]]);
 });
 

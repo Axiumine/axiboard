@@ -252,8 +252,8 @@ type Statements = ReturnType<typeof prepareAll>;
 
 export class ActivityStore {
   readonly #stmts: Statements;
-  readonly #commit: (file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[], subagent: ActivityAgent | null) => void;
-  readonly #forget: (sessionIds: readonly string[]) => void;
+  readonly #commit: Database.Transaction<(file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[], subagent: ActivityAgent | null) => void>;
+  readonly #forget: Database.Transaction<(sessionIds: readonly string[]) => void>;
 
   constructor(db: Database.Database) {
     db.exec(SCHEMA);
@@ -287,7 +287,8 @@ export class ActivityStore {
 
   /** What was found in a part of a transcript, and where the next part starts: all of it or none. */
   commit(file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[], subagent: ActivityAgent | null = null): void {
-    this.#commit(file, facts, events, subagent);
+    // Immediate, as forget: it reads before it writes, and the main process writes while the indexing worker reads.
+    this.#commit.immediate(file, facts, events, subagent);
   }
 
   /** The session a subagent's transcript was filed under, when it was read. */
@@ -302,7 +303,7 @@ export class ActivityStore {
 
   /** Deletes what is known of some sessions; their transcripts are read again from the start, if they are ever read. */
   forget(sessionIds: readonly string[]): void {
-    this.#forget(sessionIds);
+    this.#forget.immediate(sessionIds);
   }
 
   /** Deletes the sizes of the answers of some sessions; the actions stay. */

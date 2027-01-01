@@ -23,7 +23,7 @@ export interface ProposalProps extends Pick<TabProps, 'agent' | 'focused' | 'rel
 
 export const proposedBy = (proposal: InstructionProposal, nameOf: (sessionId: string) => string): string => (proposal.sourceSessionId ? `proposed by “${nameOf(proposal.sourceSessionId)}”` : 'yours, to try first');
 
-const ACCEPT = { title: 'Accept this change of the instructions?', text: 'It becomes a new revision, used by the sessions started from then on.', yes: 'Accept' };
+const ACCEPT = { title: 'Accept this change of the instructions?', text: 'It becomes a new revision, used by the sessions started from then on.', yes: 'Accept', allows: true };
 const DISCARD = { title: 'Discard this change of the instructions?', text: 'The proposed text is removed. The instructions in use stay.', yes: 'Discard', danger: true };
 
 function useDecide({ agent, proposal, reload, close }: ProposalProps): (accept: boolean) => Promise<void> {

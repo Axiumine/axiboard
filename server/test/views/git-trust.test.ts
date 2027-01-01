@@ -40,6 +40,9 @@ test('asks before the settings a repository shares are applied, and keeps a yes'
   assert.match(asked, /Repository-Defined Settings/);
   assert.match(asked, /Display name: Shop/);
   await keys(opened, 'y');
+  // It lets the repository's settings in: one letter does not.
+  assert.deepEqual(trusted(opened), []);
+  await keys(opened, 'return');
   assert.deepEqual(trusted(opened), [true]);
   assert.equal(opened.link.callsOf('get-project-git-graph').length, 2);
   await opened.destroy();
@@ -73,7 +76,7 @@ test('asks nothing with no file, one that cannot be read, a trusted repository o
 
 test('a refusal to keep the answer is said', async () => {
   const opened = await view('/work/trust-refused', { 'trust-git-graph-repo-config': { error: 'read only' } });
-  assert.match(await keys(opened, 'y'), /read only/);
+  assert.match(await keys(opened, 'y', 'return'), /read only/);
   await opened.destroy();
 });
 

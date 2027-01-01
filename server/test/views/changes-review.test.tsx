@@ -45,7 +45,7 @@ test('a text saved to the file answers nothing, and is what an accept sends afte
   assert.equal(notice(screen), 'Saved!');
   assert.match(await screen.frame(), /Saved with your edits: a sends them\./);
   assert.deepEqual([link.callsOf('mcp-diff-response'), link.callsOf('mcp-diff-accept-edited')], [[], []]);
-  await screen.press('a');
+  await screen.press('a', 'return');
   assert.deepEqual(link.callsOf('mcp-diff-accept-edited'), [['s1', 'd1', text]]);
   await screen.destroy();
 });

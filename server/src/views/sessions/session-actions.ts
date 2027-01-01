@@ -10,6 +10,7 @@ import { act } from '../../ui/act';
 import type { Preferences } from '../../ui/preferences';
 import type { Link } from '../../link/link';
 import { attempt } from '../attempt';
+import { starting } from '../session-overview/holding';
 import { optionsProblem } from './options-form';
 import { launch, rememberStart, resumeSession } from './start-again';
 
@@ -38,7 +39,7 @@ function show(deps: Deps, sessionId: string): void {
 
 export async function start(deps: Deps, spec: object, failed: string): Promise<void> {
   await attempt(deps.dialogs, async () => {
-    const sessionId = await launch(deps.link, spec, failed);
+    const sessionId = await starting(deps.link, () => launch(deps.link, spec, failed));
     rememberStart(deps.preferences, sessionId, spec);
     show(deps, sessionId);
   });

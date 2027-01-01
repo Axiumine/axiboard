@@ -41,7 +41,7 @@ interface ActiveSession {
   formerTrackName?: string;
   exited?: boolean;
   stopRequested?: boolean;
-  pty: { kill(): void };
+  pty: { kill(): void; relabel?(labels: Record<string, string>): void };
 }
 
 /** The folder picker's options: with no folder to start in, Electron takes an undefined one as missing. */
@@ -198,15 +198,13 @@ function assignSession(ctx: ProjectsDeps, sessionId: string, projectId: string |
   const cleanProjectId = projectId || null;
   const cleanTrackId = trackId || null;
   const result = projects.assignSession(sessionId, cleanProjectId, cleanTrackId);
-  // Raw terminals have no transcript to rehydrate this relationship from.
-  // Keep the live PTY metadata aligned with the durable renderer descriptor so
-  // a renderer reload cannot put a moved terminal back in its old location.
-  if (!result.error) {
-    const session = activeSessions.get(sessionId);
-    if (session?.isPlainTerminal) {
-      session.projectId = cleanProjectId;
-      session.trackId = cleanProjectId ? cleanTrackId : null;
-    }
+  // The live session follows: a terminal, and a CLI that has said nothing yet, are listed where this says. So are they
+  // after a restart, which reads the labels herdr-core keeps first (hc-adopt.ts).
+  const session = result.error ? undefined : activeSessions.get(sessionId);
+  if (session) {
+    session.projectId = cleanProjectId;
+    session.trackId = cleanProjectId ? cleanTrackId : null;
+    session.pty.relabel?.({ projectId: cleanProjectId ?? '', trackId: session.trackId ?? '' });
   }
   return result;
 }

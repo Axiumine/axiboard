@@ -37,7 +37,8 @@ function optionsShown(runtime: string, { resume = false, without = [], accounts 
 /** A choice's id in a form: null, "no choice of its own", is the empty one. */
 const idOf = (value: string | null): string => value ?? '';
 
-const helpOf = (description: string | undefined, suggestions: readonly string[] = []): string => [description, suggestions.length ? `Such as ${suggestions.join(', ')}.` : ''].filter(Boolean).join(' ');
+/** A description has no full stop of its own: it gets one where suggestions follow it. */
+const helpOf = (description: string | undefined, suggestions: readonly string[] = []): string => (suggestions.length ? [description && `${description}.`, `Such as ${suggestions.join(', ')}.`].filter(Boolean).join(' ') : (description ?? ''));
 
 /** The effort levels the chosen model of Codex takes; null when the catalog does not say, and every level stays. */
 function effortsOf({ modelField }: Option, values: Values, codex: readonly CodexModel[]): ReadonlySet<string> | null {

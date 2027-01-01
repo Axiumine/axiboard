@@ -75,6 +75,10 @@ test('a phone attaches to a live session terminal, fits it to its screen and giv
   methods['fit-terminal'](own, 'live', 136, 46);
   methods['fit-terminal'](client, 'live', 50, 20);
   assert.deepEqual(methods['unfit-terminal'](client, 'live'), { cols: 136, rows: 46 });
+  // A card of it is a look in passing: the program gets back what it had before.
+  methods['fit-terminal'](own, 'live', 52, 17, true);
+  assert.deepEqual(methods['unfit-terminal'](own, 'live'), { cols: 136, rows: 46 });
+  assert.deepEqual(resized.at(-1), [136, 46]);
   sessionsOf(ctx).set('nopty', { exited: false });
   assert.equal(methods['unfit-terminal'](client, 'nopty'), null);
   session.remoteFit = client;
@@ -167,8 +171,10 @@ test('the notices and the alerts a phone reads and marks go to the session notic
 test('a phone runs a schedule, lists and makes folders, and edits the plan through main', async () => {
   const ctx = await fresh({ 'projects.changePlanLine': (/** @type {unknown[]} */ ...args) => ({ planLine: args }), 'projects.addProjectFileBytes': (/** @type {unknown[]} */ ...args) => ({ added: args }) });
   const methods = methodsOf(ctx);
-  Object.assign(ctx.first('createSessionLauncher').result, { runSchedule: (/** @type {string} */ id) => ({ ran: id }) });
-  assert.deepEqual(methods['run-schedule'](client, 'sched-1'), { ran: 'sched-1' });
+  Object.assign(ctx.first('createSessionLauncher').result, { runSchedule: (/** @type {string} */ id, /** @type {unknown} */ trusted) => ({ ran: id, trusted }) });
+  assert.deepEqual(methods['run-schedule'](client, 'sched-1'), { ran: 'sched-1', trusted: undefined });
+  // Run now at Axiboard Server's interface is a person's start: its session is attended like any other of theirs.
+  assert.deepEqual(methods['run-schedule']({ device: { id: 'desktop' } }, 'sched-1'), { ran: 'sched-1', trusted: { origin: 'terminal' } });
   const base = tmpDir('folders');
   fs.mkdirSync(path.join(base, 'visible'));
   fs.mkdirSync(path.join(base, '.hidden'));

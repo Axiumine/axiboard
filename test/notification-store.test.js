@@ -5,6 +5,10 @@
 // between the boxes, and what goes by age.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
 const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
@@ -26,6 +30,43 @@ test('a notification as it was added', () => {
   });
   assert.deepEqual(store.get(id), store.page('unread').items[0]);
   assert.equal(store.get(id + 1), null);
+});
+
+test('a notification is kept when another connection writes while it is added', (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-notifications-'));
+  const file = path.join(dir, 'axiboard.db');
+  const db = memoryDatabase(file);
+  db.exec('PRAGMA journal_mode = WAL');
+  db.exec('CREATE TABLE indexed (id INTEGER)');
+  // The indexing worker's connection. It writes as soon as the store has read, before the store writes.
+  const worker = new DatabaseSync(file);
+  // Closed before the folder goes, which Windows asks.
+  t.after(() => {
+    worker.close();
+    db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const refused = [];
+  const prepare = db.prepare;
+  db.prepare = (sql) => {
+    const statement = prepare(sql);
+    if (!sql.includes('SELECT id FROM notifications')) return statement;
+    const read = statement.get.bind(statement);
+    statement.get = (...args) => {
+      const row = read(...args);
+      try {
+        worker.exec('INSERT INTO indexed VALUES (1)');
+      } catch (err) {
+        refused.push(err.message);
+      }
+      return row;
+    };
+    return statement;
+  };
+  const store = new NotificationStore(db);
+  const id = store.add(alert('a'));
+  assert.equal(store.get(id).sessionId, 'a');
+  assert.deepEqual(refused, ['database is locked'], 'the worker waits for its turn instead');
 });
 
 test('one without a project or a change has neither', () => {

@@ -8,6 +8,7 @@ import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { Link } from '../../link/link';
 import { preference, type Preferences } from '../../ui/preferences';
 import { isRecord } from '../../ui/record';
+import { starting } from '../session-overview/holding';
 
 type Spec = Readonly<Record<string, unknown>>;
 
@@ -36,8 +37,11 @@ export function rememberStart(preferences: Preferences | undefined, sessionId: s
   preferences.set(STARTS, Object.fromEntries([...others, [sessionId, again] as const].slice(-MOST)));
 }
 
+/** What a session started here was started with, while it may have saved nothing. */
+export const keptStart = (preferences: Preferences, sessionId: string): Spec | undefined => preferences.get(STARTS)[sessionId];
+
 /** Whether the computer has a conversation of it. Where that cannot be told, it has. */
-async function isSaved(link: Link, sessionId: string): Promise<boolean> {
+export async function isSaved(link: Link, sessionId: string): Promise<boolean> {
   const folders = await link.request('get-projects', true).catch(() => null);
   return folders === null || folders.some(({ sessions }) => sessions.some((session) => session.sessionId === sessionId));
 }
@@ -77,7 +81,7 @@ export function resumeSession(link: Link, preferences: Preferences | undefined, 
   const { sessionId } = asked;
   const running = onTheWay.get(sessionId);
   if (running) return running;
-  const started = goOn(link, preferences, asked).finally(() => onTheWay.delete(sessionId));
+  const started = starting(link, () => goOn(link, preferences, asked)).finally(() => onTheWay.delete(sessionId));
   onTheWay.set(sessionId, started);
   return started;
 }

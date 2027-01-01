@@ -5,7 +5,7 @@
 // outside Axiboard started it (`launchedFrom`). The phone app and Axiboard Server read it.
 
 import type { Folder, Session } from './remote/dto';
-import { originWords } from './session-origin';
+import { originWords, type SessionOrigin } from './session-origin';
 import { cleanDisplayName, sessionTitle } from './session-rows';
 
 type LaunchGroup = { key: string; label: string; last?: boolean };
@@ -58,17 +58,20 @@ function childCount(session: Session, byId: ReadonlyMap<string, Session>): numbe
   return counts.get(session.sessionId) ?? 0;
 }
 
+/** Where the user started a session from; nothing for one started where it is read (`here`), which is no news there. */
+const awayFrom = (origin: Session['origin'], here: SessionOrigin | undefined): Session['origin'] => (origin === here ? undefined : origin);
+
 /**
  * The Sessions list's chip: who started a session and its name in the squad, or how many it started when nobody started
- * it, or where the user started it from, when not at the computer; null otherwise.
+ * it, or where the user started it from, when not at the computer nor `here`; null otherwise.
  */
-function launchChip(session: Session, byId: ReadonlyMap<string, Session>): string | null {
+function launchChip(session: Session, byId: ReadonlyMap<string, Session>, here?: SessionOrigin): string | null {
   const launcher = launcherOf(session, byId);
   const started = startedChip(launcher ? shortTitle(launcher) : cut(session.launchedFrom ?? ''), session);
   if (started) return started;
   const count = childCount(session, byId);
   if (count) return `⇢ ${count}`;
-  const origin = originWords(session.origin);
+  const origin = originWords(awayFrom(session.origin, here));
   return origin && `↳ ${origin.name}`;
 }
 
@@ -83,10 +86,10 @@ function originGroup(origin: Session['origin']): LaunchGroup | null {
  * launcher that is itself in another group have one of their own, and so have those of an app outside Axiboard, and those
  * the user started from the phone or by voice; the others are together, last.
  */
-function launchGroupOf(session: Session, byId: ReadonlyMap<string, Session>): LaunchGroup {
+function launchGroupOf(session: Session, byId: ReadonlyMap<string, Session>, here?: SessionOrigin): LaunchGroup {
   if (session.launchedFrom) return { key: String(session.launchedBy), label: `Started from ${session.launchedFrom}` };
   const head = launcherOf(session, byId) || (childCount(session, byId) ? session : null);
-  if (!head) return originGroup(session.origin) ?? { key: 'none', label: 'Not started by a session', last: true };
+  if (!head) return originGroup(awayFrom(session.origin, here)) ?? { key: 'none', label: 'Not started by a session', last: true };
   const title = shortTitle(head);
   return { key: head.sessionId, label: launcherOf(head, byId) ? `Started by ${title}` : `${title} and the sessions it started` };
 }

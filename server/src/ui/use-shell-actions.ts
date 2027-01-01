@@ -29,6 +29,8 @@ export interface ShellActionParts {
   readonly places: Places;
   readonly quit: () => void;
   readonly openPalette: () => void;
+  /** Opens the list of the keys that work now (key-list.ts). */
+  readonly listKeys: () => void;
   readonly reload: () => void;
   readonly update: Update | null;
 }
@@ -64,7 +66,7 @@ const command = (id: CommandId, run: () => void): Command => ({ id, label: title
 const updateCommands = (update: Update | null): Command[] => (update ? [{ id: 'update', label: `Update to ${update.version}: the command`, group: 'Shell', run: update.show }] : []);
 
 export function useShellActions(parts: ShellActionParts): ShellState {
-  const { places, openPalette, reload, update } = parts;
+  const { places, openPalette, listKeys, reload, update } = parts;
   const [area, setArea] = useState<Area>('sidebar');
   const [zoomed, setZoomed] = useState(false);
   const { confirmQuit, changePrefix, keys } = useAsks(parts);
@@ -87,6 +89,7 @@ export function useShellActions(parts: ShellActionParts): ShellState {
     command('reload', reload),
     command('prefix', changePrefix),
     command('shortcuts', keys),
+    command('view-keys', listKeys),
     command('quit', confirmQuit),
   ];
   // A zoomed view has no side bar beside it: giving the side bar the keyboard ends the zoom.

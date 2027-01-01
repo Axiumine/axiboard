@@ -33,7 +33,7 @@ function useMoveKeys({ entry, reload, close }: MoveProps, move: AgentMemoryMove 
   };
   const write = async (): Promise<void> => {
     // The focus is on No: a file is written and the entry leaves the memory.
-    if (!(await dialogs.confirm({ title: MEMORY_WORDS.move, text: changeOf(move), yes: 'Write', danger: true }))) return;
+    if (!(await dialogs.confirm({ title: MEMORY_WORDS.move, text: changeOf(move), yes: 'Write', danger: true, allows: true }))) return;
     const done = await attempt(dialogs, () => request(link, 'move-agent-memory', entry.id, move.file, move.before));
     reload();
     if (done) close();

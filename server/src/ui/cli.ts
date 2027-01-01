@@ -14,8 +14,8 @@ sessions, and it closes when the first one ends.
 Sessions kept by herdr-core go on when it stops; schedules, notifications and
 phone access do not.
 
-In the program, ctrl+] is the prefix key: ctrl+] then space opens the palette,
-ctrl+] then q quits.
+In the program, a prefix key leads to the shell: ctrl+], until you choose
+another. Then space opens the palette, and q quits.
 
   --attach       a second window on the Axiboard Server that runs
   -h, --help     shows this text

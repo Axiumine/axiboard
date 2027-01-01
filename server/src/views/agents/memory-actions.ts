@@ -21,7 +21,7 @@ export const saveMemory = (deps: MemoryDeps, agentId: string, fields: MemoryFiel
 
 export const pinMemory = (deps: MemoryDeps, entry: AgentMemory): Promise<boolean> => change(deps, () => ask(deps.link, 'change-agent-memory', entry.id, { pinned: !entry.pinned }));
 
-const ACCEPT = { title: 'Accept this proposal?', text: 'It changes what every new session of the agent is given.', yes: 'Accept' };
+const ACCEPT = { title: 'Accept this proposal?', text: 'It changes what every new session of the agent is given.', yes: 'Accept', allows: true };
 const REJECT = { title: 'Reject this proposal?', text: 'The proposal is removed.', yes: 'Reject', danger: true };
 
 /** False when the user says no, or the computer does. */
@@ -44,7 +44,7 @@ export async function verifyMemory(deps: MemoryDeps, entry: AgentMemory): Promis
       deps.dialogs.notice('It holds again');
       return;
     }
-    const yes = await deps.dialogs.confirm({ title: 'Still not valid', text: `Still ${plainText(first.stale)}.\n\n${MEMORY_WORDS.verifyNote}`, yes: 'Give it anyway' });
+    const yes = await deps.dialogs.confirm({ title: 'Still not valid', text: `Still ${plainText(first.stale)}.\n\n${MEMORY_WORDS.verifyNote}`, yes: 'Give it anyway', allows: true });
     if (yes) await request(deps.link, 'verify-agent-memory', entry.id, true);
   });
 }

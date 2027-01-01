@@ -5,7 +5,7 @@ import type { Choice, Dialogs } from './contract';
 import { createStore, type Store } from './store';
 
 export type Asked =
-  | { readonly id: number; readonly kind: 'confirm'; readonly title: string; readonly text: string; readonly yes: string; readonly danger: boolean; readonly answer: (yes: boolean) => void }
+  | { readonly id: number; readonly kind: 'confirm'; readonly title: string; readonly text: string; readonly yes: string; readonly danger: boolean; readonly allows: boolean; readonly answer: (yes: boolean) => void }
   | { readonly id: number; readonly kind: 'prompt'; readonly title: string; readonly label: string; readonly initial: string; readonly multiline: boolean; readonly secret: boolean; readonly answer: (text: string | null) => void }
   | {
       readonly id: number;
@@ -71,7 +71,7 @@ export function createDialogHost(): DialogHost {
   const notice = createStore<Notice | null>(null);
   const ask = queue(asked);
   const dialogs: Dialogs = {
-    confirm: ({ title, text, yes = 'Yes', danger = false }) => ask<boolean>((id, answer) => ({ id, answer, kind: 'confirm', title, text, yes, danger })),
+    confirm: ({ title, text, yes = 'Yes', danger = false, allows = false }) => ask<boolean>((id, answer) => ({ id, answer, kind: 'confirm', title, text, yes, danger, allows })),
     prompt: ({ title, label = '', initial = '', multiline = false, secret = false }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'prompt', title, label, initial, multiline, secret })),
     pick: ({ title, choices, initial, typed }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'pick', title, choices, initial, typed })),
     notice: notices(notice),

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Alerts where the person sits. The engine decides what is told and when, as the desktop app does (Settings ›
 // Notifications): a session that needs the person or has finished while nobody looked at it, one that went quiet, an
-// agent's message. Here the terminal is asked to show each one (over SSH too, where the terminal can), its bell rings,
-// and the window's title says how many sessions wait.
+// agent's message. Here the terminal is asked to show each one (over SSH too, where the terminal can; through tmux, where
+// it passes them on), its bell rings, and the window's title says how many sessions wait.
 //
 // A screen has nothing to do for this but to say which session it shows (views/terminal/seen.ts): that one is not told
 // of while the terminal has the focus.
@@ -24,10 +24,20 @@ interface AlertTerminal {
 const oneLine = (text: string): string => plainText(text).replace(/\s+/g, ' ').trim();
 
 /**
- * Keeps the person told until the answered function is called. Call it before `stdout` is guarded: the bell is the one
- * thing written past the guard.
+ * Inside tmux, as in the Docker image, OpenTUI cannot tell which terminal is outside and chooses no sequence. OSC 9 is
+ * the one most of them take; wrapped so, with each of its escapes doubled, tmux passes it on (allow-passthrough). Words
+ * that begin with a digit would be one of OSC 9's own commands (a progress bar, a macro): a space goes before them.
  */
-export function tellAlerts(engine: Engine, terminal: AlertTerminal, stdout: { write: (text: string) => unknown }): () => void {
+function throughTmux(title: string, body: string): string {
+  const said = `${title}: ${body}`.replace(/^(?=\d)/, ' ');
+  return `\u001bPtmux;\u001b\u001b]9;${said}\u0007\u001b\\`;
+}
+
+/**
+ * Keeps the person told until the answered function is called. Call it before `stdout` is guarded: the bell, and a
+ * notification sent through tmux, are written past the guard.
+ */
+export function tellAlerts(engine: Engine, terminal: AlertTerminal, stdout: { write: (text: string) => unknown }, env: NodeJS.ProcessEnv): () => void {
   const write = stdout.write.bind(stdout);
   // The marks of the desktop app: the sessions that need the person, and those that finished unseen.
   const title = (notices: unknown): void => {
@@ -36,7 +46,9 @@ export function tellAlerts(engine: Engine, terminal: AlertTerminal, stdout: { wr
     terminal.setTerminalTitle(waiting ? `(${waiting}) ${TITLE}` : TITLE);
   };
   const offAlert = engine.onAlert?.((alert) => {
-    terminal.triggerNotification(oneLine(alert.body), oneLine(alert.title));
+    const [heading, body] = [oneLine(alert.title), oneLine(alert.body)];
+    // False: the terminal has no way that OpenTUI knows of.
+    if (terminal.triggerNotification(body, heading) === false && env['TMUX']) write(throughTmux(heading, body));
     write(BELL);
   });
   // False once an event says more than what is read at the start, or all is over.

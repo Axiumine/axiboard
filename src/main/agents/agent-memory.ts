@@ -182,10 +182,12 @@ export class AgentMemoryBook {
   decide(id: string, accept: boolean): AgentMemory {
     const proposal = this.get(id);
     if (proposal.state !== 'proposed') throw new Refusal('This memory is in use already.');
-    this.#deps.db.transaction(() => {
-      if (accept) this.#accept(proposal);
-      else this.#delete(id);
-    })();
+    this.#deps.db
+      .transaction(() => {
+        if (accept) this.#accept(proposal);
+        else this.#delete(id);
+      })
+      .immediate(); // a change of an entry reads it before it writes
     return proposal;
   }
 

@@ -6,7 +6,7 @@ import { isList } from '@axiboard/shared/is-record';
 import type { ViewTarget } from '../../../src/ui/contract';
 import { keyOf } from '../../../src/ui/navigation';
 import { createShellStores } from '../../../src/ui/shell-stores';
-import { useStore } from '../../../src/ui/store';
+import { createStore, useStore, type Store } from '../../../src/ui/store';
 import { useSessionRename } from '../../../src/ui/use-places';
 import { OverviewFront } from '../../../src/views/session-overview/front';
 import { VIEWS } from '../../../src/views/session-overview/index';
@@ -66,14 +66,15 @@ function Renamed({ hosts }: Readonly<{ hosts: Hosts }>): null {
 }
 
 /** The view as the shell keeps it: drawn for where the navigation is, beside what is offered whatever view is on screen. */
-function Routed({ hosts }: Readonly<{ hosts: Hosts }>): ReactNode {
+function Routed({ hosts, focus }: Readonly<{ hosts: Hosts; focus: Store<boolean> }>): ReactNode {
   const { top } = useStore(hosts.navigation.places);
+  const focused = useStore(focus);
   const view = VIEWS.find((one) => one.id === top.viewId);
   return (
     <>
       <Renamed hosts={hosts} />
       <OverviewFront target={top.target} />
-      {view ? createElement(view.component, { key: keyOf(top), target: top.target, focused: true }) : <text>{`went to ${top.viewId}`}</text>}
+      {view ? createElement(view.component, { key: keyOf(top), target: top.target, focused }) : <text>{`went to ${top.viewId}`}</text>}
     </>
   );
 }
@@ -84,6 +85,8 @@ export interface Overview extends Rendered {
   readonly command: (id: string) => Promise<void>;
   /** The session that got the last keys. */
   readonly typedIn: () => Promise<unknown>;
+  /** False when the side bar takes the keyboard from the view. */
+  readonly focus: (has: boolean) => Promise<void>;
   readonly change: (prefs: Partial<PagePrefs>, scope?: string) => Promise<void>;
 }
 
@@ -99,7 +102,8 @@ interface Options {
 export async function show({ link = engine(), viewId = all.id, target = {}, width = 100, height = 30, prefs }: Options = {}): Promise<Overview> {
   const hosts = { ...createHosts(link, viewId, target), stores: createShellStores(null) };
   if (prefs) hosts.stores.preferences.set(prefsOf('all'), { ...DEFAULT_PAGE, ...prefs });
-  const screen = toClose(await renderInShell(<Routed hosts={hosts} />, hosts, { width, height }));
+  const focus = createStore(true);
+  const screen = toClose(await renderInShell(<Routed hosts={hosts} focus={focus} />, hosts, { width, height }));
   const offered = () => hosts.stores.commands.offered.get().flat();
   const command = (id: string) =>
     screen.run(() =>
@@ -112,6 +116,7 @@ export async function show({ link = engine(), viewId = all.id, target = {}, widt
     link,
     offered: () => offered().map((one) => one.id),
     command,
+    focus: (has) => screen.run(() => focus.set(() => has)),
     typedIn: async () => {
       await screen.type('q');
       return link.callsOf('terminal-input').at(-1)?.[0];

@@ -95,7 +95,7 @@ async function mayType({ link, dialogs }: Typist, into: Into): Promise<Leave> {
   const waits = await waitsNow(link, into.current);
   if (waits === null) return 'free';
   if (waits !== 'marked') return held(waits);
-  if (!(await dialogs.confirm({ title: 'Is it still asking?', text: staleText(cli), yes: 'Type anyway', danger: true }))) return 'held';
+  if (!(await dialogs.confirm({ title: 'Is it still asking?', text: staleText(cli), yes: 'Type anyway', danger: true, allows: true }))) return 'held';
   // A question may have opened, or the session ended, while this one was read.
   const now = await waitsNow(link, into.current);
   return now === 'gone' || now === 'asking' ? held(now) : 'overruled';

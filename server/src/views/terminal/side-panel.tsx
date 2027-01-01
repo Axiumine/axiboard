@@ -44,14 +44,28 @@ function useReading(round: number, own: Unsaved): number {
   return read.key;
 }
 
-/** One opened file. Closing it, by the editor's Escape, takes its tab away and goes nowhere. */
-function FileTab({ sessionId, file, focused }: Readonly<{ sessionId: string; file: ShownFile; focused: boolean }>): ReactNode {
+interface FileTabProps {
+  readonly sessionId: string;
+  readonly file: ShownFile;
+  readonly focused: boolean;
+  readonly leave: () => void;
+}
+
+/**
+ * One opened file. Closing it, by the editor's Escape, takes its tab away and gives the keyboard back to the terminal:
+ * nothing is then typed into the file that comes in front.
+ */
+function FileTab({ sessionId, file, focused, leave }: Readonly<FileTabProps>): ReactNode {
   const shell = useShell();
   const own = useTabUnsaved();
   const reading = useReading(file.round ?? 0, own);
   const { filePath, line, column } = file;
   const target = useMemo(() => ({ sessionId, focusOn: placeFocus({ filePath, ...(line ? { line } : {}), ...(column ? { column } : {}) }) }), [sessionId, filePath, line, column]);
-  const close = (): void => leaving(own, shell.dialogs, () => closeFile(shell.link, sessionId, filePath));
+  const close = (): void =>
+    leaving(own, shell.dialogs, () => {
+      closeFile(shell.link, sessionId, filePath);
+      leave();
+    });
   return (
     <UnsavedContext.Provider value={own}>
       <ShellContext.Provider value={{ ...shell, navigation: { ...shell.navigation, close } }}>
@@ -62,7 +76,7 @@ function FileTab({ sessionId, file, focused }: Readonly<{ sessionId: string; fil
 }
 
 /** Every tab stays drawn, so that what is typed in one is kept while another, or a change, is in front. */
-function Files({ sessionId, focused, visible }: Readonly<{ sessionId: string; focused: boolean; visible: boolean }>): ReactNode {
+function Files({ sessionId, focused, visible, leave }: Readonly<PanelProps & { visible: boolean }>): ReactNode {
   const { link } = useShell();
   const { files, active } = sessionShows(useShows(link), sessionId);
   const paths = files.map((file) => file.filePath);
@@ -78,7 +92,7 @@ function Files({ sessionId, focused, visible }: Readonly<{ sessionId: string; fo
       <Tabs tabs={paths.map((filePath) => ({ id: filePath, title: basename(filePath) }))} active={front} onChange={(filePath) => selectFile(link, sessionId, filePath)} />
       {files.map((file) => (
         <box key={file.filePath} visible={file.filePath === front} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
-          <FileTab sessionId={sessionId} file={file} focused={focused && file.filePath === front} />
+          <FileTab sessionId={sessionId} file={file} focused={focused && file.filePath === front} leave={leave} />
         </box>
       ))}
     </box>
@@ -91,7 +105,7 @@ export function SidePanel({ show, sessionId, focused, leave }: PanelProps & { re
   const target = useMemo(() => ({ sessionId }), [sessionId]);
   return (
     <>
-      {hasFiles ? <Files sessionId={sessionId} focused={focused && show === 'files'} visible={show === 'files'} /> : null}
+      {hasFiles ? <Files sessionId={sessionId} focused={focused && show === 'files'} visible={show === 'files'} leave={leave} /> : null}
       {show === 'changes' ? <ChangesView target={target} focused={focused} leave={leave} /> : null}
     </>
   );

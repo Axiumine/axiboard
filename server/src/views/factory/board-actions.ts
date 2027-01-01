@@ -81,5 +81,5 @@ export async function askFactory({ link, dialogs }: Asked, projectId: string): P
   }
   const { title, message } = proposalConfirmation(proposal);
   const { action } = proposal;
-  if (isAction(action) && (await dialogs.confirm({ title, text: `${answer}\n\n${message}`, yes: 'Run it', danger: true }))) await send(link, projectId, action);
+  if (isAction(action) && (await dialogs.confirm({ title, text: `${answer}\n\n${message}`, yes: 'Run it', danger: true, allows: true }))) await send(link, projectId, action);
 }

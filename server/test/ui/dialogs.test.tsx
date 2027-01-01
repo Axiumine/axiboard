@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createDialogHost, NOTICE_MS } from '../../src/ui/dialog-store';
 import { createFakeLink } from '../support/fake-link';
+import { pressKey } from '../support/keys';
 import { createHosts, renderInShell, type Rendered } from '../support/render-view';
 
 async function open(): Promise<Rendered> {
@@ -47,6 +48,46 @@ test('yes or no: y, n, escape, the arrows and a click; what cannot be undone sta
     assert.equal(await state.answer, yes);
   }
   assert.doesNotMatch(await screen.frame(), /Shall it go on/);
+  await screen.destroy();
+});
+
+test('a yes that runs something is never one letter: "y" moves to it, Enter gives it, any other key goes back', async () => {
+  const screen = await renderInShell(<text>behind</text>, createHosts(createFakeLink(), 'x.y', {}), { width: 120, height: 24 });
+  const { dialogs } = screen.hosts.dialogs;
+  const allows = () => dialogs.confirm({ title: 'Run', text: 'npm test', yes: 'Run it', allows: true });
+  const state: { answer?: Promise<boolean> } = {};
+  const ask = (): Promise<void> =>
+    screen.run(() => {
+      state.answer = allows();
+    });
+  assert.equal(await answered(screen, allows, ['return'], /\[› No ‹]/), false);
+  await ask();
+  await screen.press('y');
+  assert.match(await screen.frame(), /Run it\? Enter allows it, any other key goes back/);
+  assert.match(await screen.frame(), /\[› Run it ‹]/);
+  // "n" after "y" is the next letter of a word: back to No, and the dialog stays.
+  await screen.press('n');
+  assert.match(await screen.frame(), /npm test[\s\S]*\[› No ‹]/);
+  await screen.press('y', 'return');
+  assert.equal(await state.answer, true);
+  // The Enter typed with the letter gives nothing.
+  await ask();
+  await screen.run(() => {
+    pressKey(screen.setup.mockInput, 'y');
+    pressKey(screen.setup.mockInput, 'return');
+  });
+  assert.match(await screen.frame(), /npm test/);
+  await screen.press('escape');
+  assert.equal(await state.answer, false);
+  // Moving to Yes with tab or an arrow says the same, and what is typed next goes back.
+  await ask();
+  await screen.press('tab');
+  assert.match(await screen.frame(), /Run it\? Enter allows it, any other key goes back/);
+  await screen.press('x', 'return');
+  assert.equal(await state.answer, false);
+  await ask();
+  await screen.press('left', 'return');
+  assert.equal(await state.answer, true);
   await screen.destroy();
 });
 

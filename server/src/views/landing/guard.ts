@@ -32,7 +32,7 @@ async function checkOf(link: Link, request: AgentLandingRequest): Promise<AgentL
 async function asked({ link, dialogs }: Asking, request: AgentLandingRequest): Promise<string | null> {
   const check = await checkOf(link, request);
   if (!('reason' in check)) return request.commit;
-  if (!(await dialogs.confirm({ title: 'Merge without the review?', text: plainText(mergeAnywayQuestion(check.reason)), yes: 'Merge anyway', danger: true }))) {
+  if (!(await dialogs.confirm({ title: 'Merge without the review?', text: plainText(mergeAnywayQuestion(check.reason)), yes: 'Merge anyway', danger: true, allows: true }))) {
     dialogs.notice(REVIEW_MISSING, 'error');
     return null;
   }

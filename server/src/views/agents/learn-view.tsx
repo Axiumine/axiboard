@@ -29,7 +29,7 @@ function Preview({ request, preview, job, focused }: PreviewProps): ReactNode {
   const { dialogs } = useShell();
   const { cli, clis, text, provider } = preview;
   const send = async (): Promise<void> => {
-    const asked = { title: `Send this to ${provider}?`, text: `${askedWithText(preview)} ${sentSizeText(preview)}`, yes: 'Send', danger: true };
+    const asked = { title: `Send this to ${provider}?`, text: `${askedWithText(preview)} ${sentSizeText(preview)}`, yes: 'Send', danger: true, allows: true };
     if (await dialogs.confirm(asked)) job.send(preview);
   };
   const another = async (): Promise<void> => {

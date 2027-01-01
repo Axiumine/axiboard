@@ -203,6 +203,11 @@ test('a question and a plan are answered from the chat', async () => {
   const planned = engine({ 'read-session-tail': { entries: [plan], cursor: 1 } });
   const second = await renderView(view('sessions.chat'), { sessionId: 's1' }, planned, { width: 100, height: 40 });
   await second.press('y');
+  assert.match(await second.frame(), /Approve the plan above\? Enter allows it, any other key goes back/);
+  assert.equal(planned.callsOf('terminal-input').length, 0);
+  await second.press('x', 'return');
+  assert.equal(planned.callsOf('terminal-input').length, 0);
+  await second.press('escape', 'y', 'return');
   assert.equal(planned.callsOf('terminal-input').length, 1);
   await second.press('c');
   await second.type('x');

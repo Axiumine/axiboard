@@ -241,9 +241,12 @@ class NotificationStore implements NotificationStoreLike {
     });
   }
 
-  /** In one transaction. */
+  /**
+   * In one transaction, which waits for its turn to write before it reads: one that began by reading is refused at once
+   * ("database is locked") when the indexing worker has written meanwhile, and the notification would be lost.
+   */
   #once<T>(change: () => T): T {
-    return this.#db.transaction(change)();
+    return this.#db.transaction(change).immediate();
   }
 
   /** So too, and then the files whose last notification went. */

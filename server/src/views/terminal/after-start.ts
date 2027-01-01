@@ -27,6 +27,9 @@ function placeBeside(preferences: Preferences, focusOn: Readonly<Record<string, 
   else splitBeside(layoutsIn(preferences), { beside, added, direction: side });
 }
 
+/** A pane there is no room for beside the others is shown alone (pane-commands.ts, Way). */
+const shownAs = (at: ViewTarget, { side }: Readonly<Record<string, string>>): ViewTarget => (side === 'maximized' ? { ...at, focusOn: { ...at.focusOn, split: 'maximize' } } : at);
+
 /** The navigation the form goes on with once the session starts. */
 export function afterStart(navigation: Navigation, preferences: Preferences, { focusOn = {} }: ViewTarget): Navigation {
   const { beside, stay } = focusOn;
@@ -35,7 +38,7 @@ export function afterStart(navigation: Navigation, preferences: Preferences, { f
     const { sessionId } = at;
     if (sessionId) placeBeside(preferences, focusOn, sessionId);
     if (!sessionId || !stay) {
-      navigation.open(viewId, at);
+      navigation.open(viewId, shownAs(at, focusOn));
       return;
     }
     // A session resumed with options keeps its card's place; a new one goes on top.

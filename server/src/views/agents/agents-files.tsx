@@ -93,7 +93,7 @@ function ImportPreview({ preview, focused, done }: Readonly<{ preview: AgentsImp
   const changes = importChanges(preview);
   const write = async (): Promise<void> => {
     const names = namesOf(changes.map(({ name }) => plainText(name)));
-    if (!(await dialogs.confirm({ title: 'Import what is shown?', text: `${importSummary(preview)}: ${names}`, yes: 'Import' }))) return;
+    if (!(await dialogs.confirm({ title: 'Import what is shown?', text: `${importSummary(preview)}: ${names}`, yes: 'Import', allows: true }))) return;
     await attempt(dialogs, async () => done(importedAgentsText(accepted(await link.request('import-agents-file', preview.token)))));
   };
   const importing = changes.length ? [{ key: 'i', label: 'import', run: () => void write() }] : [];

@@ -154,6 +154,19 @@ test('turns the diff side by side, goes to it and back', async () => {
   await opened.destroy();
 });
 
+test('f and shift+f in the diff go to the next and previous file of the list, around it', async () => {
+  const opened = await view();
+  await keys(opened, 'down', 'down', 'down', 'down', 'return');
+  assert.ok(opened.hints().some((hint) => hint.label === 'next file' && hint.keys === 'f'));
+  await keys(opened, 'f');
+  assert.deepEqual(sent(opened, 'get-project-git-diff'), ['new.txt', 'unstaged']);
+  await keys(opened, 'f');
+  assert.deepEqual(sent(opened, 'get-project-git-diff'), ['src/a.ts', 'staged']);
+  await keys(opened, 'shift+f');
+  assert.deepEqual(sent(opened, 'get-project-git-diff'), ['new.txt', 'unstaged']);
+  await opened.destroy();
+});
+
 test('a diff that is cut short says so, and one that fails too', async () => {
   const cut = await view({ 'get-project-git-diff': { ok: true, diff: DIFF, truncated: true } });
   assert.match(await keys(cut, 'down', 'down'), /cut short/);

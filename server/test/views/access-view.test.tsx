@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { VIEWS } from '../../src/views/access/index';
 import type { ViewDefinition } from '../../src/ui/contract';
+import { PREFIX } from '../../src/ui/prefix';
 import { createFakeLink } from '../support/fake-link';
 import { renderView } from './support/screens';
 
@@ -204,4 +205,14 @@ test('a window too small for the code says so, above it', async () => {
   await large.press('a');
   assert.doesNotMatch(await large.frame(), /does not fit here/);
   await large.destroy();
+});
+
+test('the keys that give the code the whole screen are those of the prefix and of the zoom as the user set them', async () => {
+  const screen = await renderView(view('access.phone'), {}, phoneLink(), { width: 100, height: 12 });
+  await screen.run(() => screen.hosts.stores.preferences.set(PREFIX, 'ctrl+a'));
+  await screen.press('a');
+  const frame = await screen.frame();
+  assert.match(frame, /press\s+ctrl\+a\s+z\s+when/);
+  assert.doesNotMatch(frame, /ctrl\+\]/);
+  await screen.destroy();
 });

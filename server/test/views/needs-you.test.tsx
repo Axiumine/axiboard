@@ -79,6 +79,11 @@ test('the buttons, the words, the place and the side bar rows of a need', () => 
   assert.equal(needKey(need('plan:s:', null)), ':Sessions:plan:s:');
   const many = blockRows(Array.from({ length: LISTED + 2 }, (_, at) => need(`attention:s${at}:`, 'web')));
   assert.deepEqual([many.length, many[0]?.title, many[0]?.detail, many.at(-1)?.title], [LISTED + 2, 'Needs you', String(LISTED + 2), '+2 more']);
+  // Who waits, then under it what it asks, which leads to the same place and takes no cursor.
+  const [, who, asks] = blockRows([{ ...need('attention:s1:', 'web'), project: 'Web', row: row('permission:s1:c', { text: 'Fix the login of the shop', detail: 'Which one?' }) }]);
+  assert.deepEqual([who?.title, who?.detail, who?.heading], ['Fix the login of the shop', undefined, undefined]);
+  assert.deepEqual([asks?.title, asks?.heading, asks?.below, asks?.target, asks?.viewId], ['Web · Which one?', true, true, who?.target, who?.viewId]);
+  assert.deepEqual([who?.search, asks?.search], ['Fix the login of the shop Web · Which one?', 'Fix the login of the shop Web · Which one?']);
   assert.deepEqual(
     blockRows([]).map(({ title, detail }) => [title, detail]),
     [['Nothing needs you', undefined]],
@@ -99,6 +104,9 @@ test('a permission is read whole, and allowed only once the list has been still'
   assert.equal(link.callsOf('answer-permission').length, 0);
   await screen.run(() => wait(900));
   await screen.press('y');
+  assert.match(await screen.frame(), /Allow it\? Enter allows it, any other key goes back/);
+  assert.equal(link.callsOf('answer-permission').length, 0);
+  await screen.press('return');
   assert.deepEqual(link.callsOf('answer-permission'), [['s1', 'call1', true]]);
   link.answer('answer-permission', { error: 'The session does not ask this any more.' });
   await screen.press('n');
@@ -119,14 +127,17 @@ test('a permission of a session in no project is answered too', async () => {
   await screen.destroy();
 });
 
-test("a question of Axiboard's asks once more before its yes, with all of it", async () => {
+test('a question of Axiboard\'s is allowed by "y" and then Enter, with all of it in sight', async () => {
   const link = createFakeLink(answers());
   const screen = await open(link, 'web:Sessions:confirmation:c1');
   assert.match(await screen.frame(), /Command: npm run deploy/);
   await screen.run(() => wait(1100));
   await screen.press('y');
-  assert.match(await screen.frame(), /Allow this\?/);
-  await screen.press('y');
+  // Prepared here, with all of it above: Enter gives it, and no dialog asks once more.
+  assert.match(await screen.frame(), /Allow it\? Enter allows it/);
+  assert.equal(link.callsOf('answer-confirmation').length, 0);
+  await screen.press('return');
+  assert.equal(screen.hosts.dialogs.asked.get().length, 0);
   assert.deepEqual(link.callsOf('answer-confirmation'), [['c1', true]]);
   await screen.press('n');
   assert.deepEqual(link.callsOf('answer-confirmation')[1], ['c1', false]);
@@ -144,7 +155,11 @@ test('an open question is answered in its session or dismissed; a change, the qu
   assert.equal(screen.place().target.sessionId, 's3');
   await screen.press('down', 'return');
   assert.deepEqual([screen.place().viewId, screen.place().target.focusOn], ['alerts.changes', { diffId: 'd1' }]);
+  // A fixer is a session that runs: "b" alone starts none.
   await screen.press('down', 'b');
+  assert.match(await screen.frame(), /Fixer\? Enter allows it, any other key goes back/);
+  assert.deepEqual(link.callsOf('merge-queue-action'), []);
+  await screen.press('return');
   assert.deepEqual(link.callsOf('merge-queue-action'), [['web', { op: 'start-fixer', entryId: 'e1' }]]);
   await screen.press('return');
   assert.equal(screen.place().viewId, 'merge-queue.queue');

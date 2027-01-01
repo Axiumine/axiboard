@@ -14,6 +14,7 @@ import { buildOverviewGroups, overviewPlaces, type OverviewCard, type OverviewCo
 import { folderOf, projectOf, type PlaceProject } from '@axiboard/shared/session-places';
 import type { Notices } from '@axiboard/shared/session-rows';
 import type { ListContext, Place, SessionView } from '@axiboard/shared/session-view-model';
+import { HERE } from '../../ui/sidebar-marks';
 
 /** What the Sessions list says on its rows beyond what every list of sessions knows. */
 export interface RowExtras {
@@ -108,7 +109,7 @@ export function contextOf(facts: ListFacts, { inProject, searchIds, now }: Pick<
     },
     folderOf: (session) => folderOf(session, projects),
     projectOf: (session) => projectOf(session, projects),
-    launchGroupOf: (session) => launchGroupOf(session, launches),
+    launchGroupOf: (session) => launchGroupOf(session, launches, HERE),
     pullRequestsOf: (id) => pullRequests[id] ?? [],
   };
 }

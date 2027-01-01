@@ -26,7 +26,7 @@ import { DockPane } from './dock-pane';
 import { chipsOf } from './filters';
 import { PageHeader, SearchLine, type Action } from './header';
 import { NOTHING_PLACED, type Arranged, type Cell, type Heading as Headed } from './layout';
-import { pageMemory, rekeyPages, resort, resumedOnPage, showPage, showSession } from './memory';
+import { pageMemory, putAside, rekeyPages, resort, resumedOnPage, showPage, showSession } from './memory';
 import { groupMenuOf, openCardMenu } from './menu';
 import { emptyText, isGrouped, type Card } from './model';
 import { pageCommands, pageKeys, turn, type Front, type Page } from './page-keys';
@@ -232,19 +232,28 @@ function useMenus(context: PageContext): Pick<Page, 'menu' | 'groupMenu'> {
 }
 
 /** While this page is on screen, what is started from the palette or the keys stays on it. */
-function useOnScreen({ scope }: Asked): void {
+function useOnScreen({ scope }: Asked, focused: boolean): void {
   const preferences = useContext(PreferencesContext);
   useEffect(() => {
     showPage(preferences, scope);
     return () => showPage(preferences, null);
   }, [preferences, scope]);
+  // With the keyboard on the side bar, what is typed is the side bar's (holding.ts).
+  useEffect(() => {
+    putAside(preferences, !focused);
+    return () => putAside(preferences, false);
+  }, [preferences, focused]);
 }
 
-/** Opened about a session, as from its tabs: its card is the one in front. */
+/**
+ * Opened about a session, as from its tabs: its card is the one in front. Not while one started from here is on its way:
+ * back from its form, the page still says the session that was in front before.
+ */
 function useOpenedOn({ scope }: Asked, { sessionId }: ViewTarget): void {
   const preferences = useContext(PreferencesContext);
   useState(() => {
-    if (sessionId) pageMemory(preferences, scope).state.set((was) => ({ ...was, front: sessionId }));
+    const page = pageMemory(preferences, scope);
+    if (sessionId && !page.places.pending.size) page.state.set((was) => ({ ...was, front: sessionId }));
   });
 }
 
@@ -262,7 +271,7 @@ function OverviewPage(props: ViewProps & Asked): ReactNode {
   const search = useTypedSearch(context);
   const page: Page = { context, front, drawn, ...menus, search: search.open };
   useFront(overview, front, { target, focused });
-  useOnScreen({ scope, projectId });
+  useOnScreen({ scope, projectId }, focused);
   useCommands(pageCommands(page));
   // While the search is written the field has the keys: no card and no key of the page takes them.
   const cardsFocused = focused && search.typed === null;

@@ -81,7 +81,7 @@ function Preview({ preview, focused, back }: Readonly<{ preview: AgentImportPrev
   const make = async (): Promise<void> => {
     const text = asItWas ? PACKAGE_WORDS.asItWasNote : PACKAGE_WORDS.arrives;
     // As it was it comes approved, with what it may do: that yes starts on No.
-    if (!(await dialogs.confirm({ title: `Import ${plainText(preview.name)}?`, text, yes: PACKAGE_WORDS.importButton, danger: asItWas }))) return;
+    if (!(await dialogs.confirm({ title: `Import ${plainText(preview.name)}?`, text, yes: PACKAGE_WORDS.importButton, danger: asItWas, allows: true }))) return;
     await attempt(dialogs, async () => {
       const made = accepted(await link.request('import-agent', preview.token, asItWas));
       navigation.open('agents.page', { focusOn: { id: made.id, tab: 'overview' } });

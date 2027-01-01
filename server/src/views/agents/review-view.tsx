@@ -82,7 +82,7 @@ function useActs({ request, reload }: Reviewing) {
     reviewsAsked.set((count) => count + 1);
   };
   const ask = async (sent: AgentReviewPreview): Promise<void> => {
-    if (!(await dialogs.confirm({ title: 'Ask a review', text: reviewSentText(sent), yes: 'Ask for the review' }))) return;
+    if (!(await dialogs.confirm({ title: 'Ask a review', text: reviewSentText(sent), yes: 'Ask for the review', allows: true }))) return;
     // Busy from the yes on: before it nothing is reviewed.
     await asking.run(async () => {
       await attempt(dialogs, async () => accepted(await link.request('ask-agent-review', request)));
@@ -90,7 +90,7 @@ function useActs({ request, reload }: Reviewing) {
     });
   };
   const letLand = async ({ reason, projectId, folderPath, commit }: NonNullable<AgentReviewPreview['landing']>): Promise<void> => {
-    if (!(await dialogs.confirm({ title: 'Let it land anyway', text: passOverQuestion(plainText(reason)), yes: 'Let it land', danger: true }))) return;
+    if (!(await dialogs.confirm({ title: 'Let it land anyway', text: passOverQuestion(plainText(reason)), yes: 'Let it land', danger: true, allows: true }))) return;
     await attempt(dialogs, async () => accepted(await link.request('allow-agent-landing', { projectId, folderPath, commit })));
     judged();
   };

@@ -46,7 +46,7 @@ async function sendBack({ link, dialogs }: Asking, { session, agent, number, url
   }
   // Held from the question on: two presses must not both get past it.
   sending.add(sessionId);
-  if (await dialogs.confirm({ title: `Send back to ${line(agent)}?`, text: `${line(sessionTitle(session))}\n\n${words(number)}`, yes: 'Send back' })) {
+  if (await dialogs.confirm({ title: `Send back to ${line(agent)}?`, text: `${line(sessionTitle(session))}\n\n${words(number)}`, yes: 'Send back', allows: true })) {
     await attempt(dialogs, async () => {
       accepted(await link.request('send-back-pull-request', sessionId, url));
       dialogs.notice(AWAY_WORDS.sent);

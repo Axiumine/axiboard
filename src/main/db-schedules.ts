@@ -95,7 +95,8 @@ export function scheduleEdits(db: Database.Database, stmts: Statements) {
   });
 
   function deleteSchedule(id: string): void {
-    deleteScheduleTx(id);
+    // Immediate: it reads before it writes (db-launches.ts, rekeySessionLaunch).
+    deleteScheduleTx.immediate(id);
   }
 
   return { updateSchedule, deleteSchedule };
@@ -121,7 +122,7 @@ export function scheduleRuns(db: Database.Database, stmts: Statements) {
   });
 
   function rekeyScheduleSession(fromId: string, toId: string): void {
-    rekeyScheduleSessionTx(fromId, toId);
+    rekeyScheduleSessionTx.immediate(fromId, toId); // immediate: it reads before it writes
   }
 
   return { recordScheduleRun, rekeyScheduleSession };

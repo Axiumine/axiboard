@@ -91,6 +91,7 @@ const question = ({ type, before }: AgentLearnChange) => ({
   title: type === 'merge' ? 'Merge these entries?' : 'Remove these entries?',
   text: plainText(before.map((entry) => entry.text).join(' · ')),
   yes: 'Accept',
+  allows: true,
   danger: true,
 });
 

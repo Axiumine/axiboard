@@ -17,7 +17,7 @@ export async function projectName({ link }: Asked, projectId: string): Promise<s
 export async function askConsent(asked: Asked, projectId: string, what: ConsentWhat): Promise<boolean> {
   const { title, intro, points, typed } = CONSENT_TEXT[what];
   const text = [intro, ...points.map((point) => `• ${point}`)].join('\n');
-  if (!(await asked.dialogs.confirm({ title, text, yes: AGREE_LABEL, danger: true }))) return false;
+  if (!(await asked.dialogs.confirm({ title, text, yes: AGREE_LABEL, danger: true, allows: true }))) return false;
   let name = '';
   if (typed) {
     const written = await asked.dialogs.prompt({ title, label: TYPED_LABEL });

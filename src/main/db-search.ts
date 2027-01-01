@@ -58,7 +58,8 @@ export function searchWrites(db: Database.Database, stmts: Statements) {
   }
 
   function upsertSearchEntries(entries: SearchEntryInput[]): void {
-    upsertSearchEntriesBatch(entries);
+    // Immediate: it reads before it writes, and both the main process and the indexing worker come here.
+    upsertSearchEntriesBatch.immediate(entries);
   }
 
   function updateSearchTitle(id: string, type: string, title: string): void {

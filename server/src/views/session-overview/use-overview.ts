@@ -55,13 +55,18 @@ export interface Overview extends Asked {
   readonly dock: TileNode | null;
 }
 
+/**
+ * One that runs and has its card is awaited no longer. Until then it keeps the front, and no other card takes its keys.
+ */
+function settle({ places }: Page, data: Data, shown: readonly string[]): void {
+  for (const id of shown) if (isRunning(data.facts, id)) places.pending.delete(id);
+}
+
 /** The sessions that run keep their card once they end; the places taken are kept until a re-sort. */
 function remember({ page, data, model }: Pick<Overview, 'page' | 'data' | 'model'>, docked: readonly Session[]): void {
   const { places } = page;
   for (const session of docked.filter((one) => isRunning(data.facts, one.sessionId))) places.held.set(session.sessionId, session);
   for (const card of runningCards(model.groups)) places.held.set(card.id, card.session);
-  // One that runs is awaited no longer.
-  for (const id of [...places.pending].filter((one) => isRunning(data.facts, one))) places.pending.delete(id);
   // Nothing read yet is no place to keep.
   if (data.loading || !model.total) return;
   places.order = overviewPlaces(model.groups);
@@ -102,5 +107,6 @@ export function useOverview({ scope, projectId }: Asked): Overview {
   });
   remember({ page, data, model }, docked);
   const groups = shownGroups(model.groups, view, prefs.collapsed);
+  settle(page, data, [...groups.flatMap((group) => group.items.map((item) => item.key)), ...inDock]);
   return { scope, projectId, preferences, prefs, save, page, state, data, sessions, view, names: namesOf(sessions, data.facts.projects), model, groups, dock };
 }

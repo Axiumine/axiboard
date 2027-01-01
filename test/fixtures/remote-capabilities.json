@@ -368,7 +368,7 @@
   "kind": "run"
  },
  "fit-terminal": {
-  "params": 3,
+  "params": 4,
   "kind": "local"
  },
  "force-stop-owner": {

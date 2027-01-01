@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the files of docker/ must say for the image: a login shell, which every session runs, finds what the image's PATH
-// adds, and tmux passes on what the program copies.
+// adds, tmux passes on what the program copies and its window title, and a program that was killed leaves a terminal
+// where Enter works.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -26,4 +29,28 @@ test('every folder that the image adds to PATH is in the PATH of a login shell t
 
 test('tmux passes on to the terminal what the program copies', () => {
   assert.match(read('tmux.conf'), /^set -g allow-passthrough on$/m);
+});
+
+test('tmux gives your terminal the title of the program, with its number of sessions that wait', () => {
+  assert.match(read('tmux.conf'), /^set -g set-titles on$/m);
+  assert.match(read('tmux.conf'), /^set -g set-titles-string '#T'$/m);
+});
+
+test('after a program that was killed, the terminal is given back before Enter is waited for', (context) => {
+  const bin = mkdtempSync(path.join(os.tmpdir(), 'axiboard-run-'));
+  context.after(() => rmSync(bin, { recursive: true, force: true }));
+  // Stand-ins: a program that ends as one killed does, and a stty that says what it was asked.
+  const stub = (name, script) => {
+    writeFileSync(path.join(bin, name), `#!/bin/sh\n${script}\n`);
+    chmodSync(path.join(bin, name), 0o755);
+  };
+  stub('axiboard-server', 'exit 137');
+  stub('stty', 'echo "stty $*"');
+  const run = fileURLToPath(new URL('../../docker/run.sh', import.meta.url));
+  const said = execFileSync('/bin/sh', [run], { encoding: 'utf8', input: '\n', env: { PATH: `${bin}:/usr/bin:/bin` } });
+  assert.match(said, /^stty sane\n/);
+  // The screen before the program's, the mouse let go, the cursor back; then what happened, to be read there.
+  for (const back of ['[?1047l', '[?1000l', '[?1006l', '[?25h']) assert.ok(said.indexOf(`\u001b${back}`) >= 0 && said.indexOf(`\u001b${back}`) < said.indexOf('ended with status 137'), back);
+  // 1049 would put the cursor back over what a program that left by itself had written.
+  assert.ok(!said.includes('[?1049'));
 });

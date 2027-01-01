@@ -6,6 +6,7 @@
 // of the mouse in the terminal takes the keys from the find bar, which stays as the desktop's does, and closes the list
 // of links.
 import type { EmbeddedTerminalRenderable, MouseEvent } from '@opentui/core';
+import { useRenderer } from '@opentui/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCommands } from '../../ui/command-registry';
 import { titleOf, type CommandId } from '../../ui/commands';
@@ -68,6 +69,8 @@ const SCROLL_KEYS: readonly { key: string; label: string; motion: Motion }[] = [
   { key: 'down', label: 'line', motion: 'line-down' },
   { key: 'pageup', label: 'page', motion: 'page-up' },
   { key: 'pagedown', label: 'page', motion: 'page-down' },
+  { key: '[', label: 'page', motion: 'page-up' },
+  { key: ']', label: 'page', motion: 'page-down' },
   { key: 'home', label: 'top', motion: 'top' },
   { key: 'end', label: 'bottom', motion: 'bottom' },
 ];
@@ -83,6 +86,8 @@ interface Tools {
   readonly setMode: (mode: Mode) => void;
   readonly screen: () => TerminalScreen | null;
   readonly find: TerminalFind;
+  /** How many times the find was asked for. */
+  readonly opened: number;
   readonly move: (motion: Motion) => void;
   readonly openFind: () => void;
   /** Leaves the find bar, the list or the history. */
@@ -104,6 +109,8 @@ function useModes(parts: ToolParts): Tools {
   const [mode, setMode] = useState<Mode>('off');
   const [away, setAway] = useState(false);
   const [place, setPlace] = useState('');
+  const [opened, setOpened] = useState(0);
+  const renderer = useRenderer();
   const screen = (): TerminalScreen | null => {
     const terminal = parts.terminal();
     return terminal ? screenOf(terminal) : null;
@@ -118,7 +125,10 @@ function useModes(parts: ToolParts): Tools {
   };
   const openFind = (): void => {
     const seed = seedOf(parts.terminal());
+    // The mouse's selection goes before the search: the bar selects its own text, and that would take the mark with it.
+    renderer.clearSelection();
     setAway(false);
+    setOpened((times) => times + 1);
     setMode('find');
     find.change(seed ? { query: seed } : {});
   };
@@ -126,7 +136,7 @@ function useModes(parts: ToolParts): Tools {
     if (mode === 'find') find.close();
     setMode('off');
   };
-  return { mode, away, setAway, place, setPlace, setMode, screen, find, move, openFind, leave };
+  return { mode, away, setAway, place, setPlace, setMode, screen, find, opened, move, openFind, leave };
 }
 
 /**
@@ -223,11 +233,15 @@ function HistoryLine({ place }: Readonly<{ place: string }>): ReactNode {
 
 function Bar({ parts, tools }: Readonly<{ parts: ToolParts; tools: Tools }>): ReactNode {
   const { sessionId, focused, marks } = parts;
-  const { mode, away, setAway, place, screen, find, move, leave } = tools;
+  const { mode, away, setAway, place, screen, find, opened, move, leave } = tools;
   const open = useOpenLink(sessionId);
-  const page = (direction: 1 | -1): void => move(direction > 0 ? 'page-down' : 'page-up');
+  const page = (direction: 1 | -1): void => {
+    move(direction > 0 ? 'page-down' : 'page-up');
+    // The current match may now be where the bar stands, or no longer.
+    find.refresh();
+  };
   if (mode === 'scroll') return <HistoryLine place={place} />;
-  if (mode === 'find') return <FindLine sessionId={sessionId} find={find} focused={focused && !away} take={() => setAway(false)} close={leave} page={page} />;
+  if (mode === 'find') return <FindLine sessionId={sessionId} find={find} focused={focused && !away} opened={opened} take={() => setAway(false)} close={leave} page={page} />;
   if (mode !== 'links') return null;
   return (
     <LinkList

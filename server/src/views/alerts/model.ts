@@ -63,14 +63,18 @@ function headRow(count: number): SidebarRow {
   return { key: 'needs', title: waits ? 'Needs you' : 'Nothing needs you', detail: waits ? String(count) : undefined, mark: waits ? '!' : '✓', tone: waits ? 'warning' : 'muted', indent: 0, target: {}, viewId: 'alerts.needs' };
 }
 
-function needRow(need: EveryNeed): SidebarRow {
+/** Two lines, so that both are read: who waits, and under it what it asks, which the cursor passes over. */
+function needRows(need: EveryNeed): SidebarRow[] {
   const key = needKey(need);
-  return { key: `need:${key}`, title: need.row.text, detail: needSub(need), mark: '!', tone: 'warning', indent: 2, target: { focusOn: { need: key } }, viewId: 'alerts.needs' };
+  const asks = needSub(need);
+  const leads = { target: { focusOn: { need: key } }, viewId: 'alerts.needs', search: `${need.row.text} ${asks}` };
+  const row: SidebarRow = { key: `need:${key}`, title: need.row.text, mark: '!', tone: 'warning', indent: 2, ...leads };
+  return asks ? [row, { key: `need-asks:${key}`, title: asks, tone: 'muted', indent: 4, heading: true, below: true, ...leads }] : [row];
 }
 
 /** "Needs you" on top of the side bar: how many, and the first of them. */
 export function blockRows(needs: readonly EveryNeed[]): SidebarRow[] {
   const more = needs.length - LISTED;
   const rest: SidebarRow[] = more > 0 ? [{ key: 'needs-more', title: `+${more} more`, indent: 2, tone: 'muted', target: {}, viewId: 'alerts.needs' }] : [];
-  return [headRow(needs.length), ...needs.slice(0, LISTED).map(needRow), ...rest];
+  return [headRow(needs.length), ...needs.slice(0, LISTED).flatMap(needRows), ...rest];
 }

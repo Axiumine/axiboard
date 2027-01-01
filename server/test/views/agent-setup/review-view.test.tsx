@@ -27,7 +27,7 @@ test('the changes, and marking them after a yes', async (t) => {
   await view.press('n');
   assert.deepEqual(link.callsOf('accept-agent-setup'), []);
   await view.run(() => view.hosts.navigation.navigation.open('other.view', {}));
-  await view.press('m', 'y');
+  await view.press('m', 'y', 'return');
   assert.deepEqual(link.callsOf('accept-agent-setup'), [['p1', 'h1']]);
   assert.equal(view.place().viewId, 'agent-setup.review');
 });
@@ -35,11 +35,11 @@ test('the changes, and marking them after a yes', async (t) => {
 test('a setup that changed is read again, and a refusal is said', async (t) => {
   const link = createFakeLink({ 'get-agent-setup-changes': CHANGES, 'accept-agent-setup': { ok: false, error: 'CHANGED' } });
   const view = await open(t, link);
-  await view.press('m', 'y');
+  await view.press('m', 'y', 'return');
   assert.ok((await view.frame()).includes('It changed again'));
   assert.equal(link.callsOf('get-agent-setup-changes').length, 2);
   link.answer('accept-agent-setup', { ok: false, error: 'Read only.' });
-  await view.press('m', 'y');
+  await view.press('m', 'y', 'return');
   assert.ok((await view.frame()).includes('Not marked as reviewed: Read only.'));
 });
 

@@ -77,6 +77,9 @@ test('local methods get the calling phone first, and need an implementation', as
   assert.deepEqual(calls, [['phone', 's1', 3]]);
   assert.match((await api.call('detach-terminal', ['s1'], { name: 'phone' })).error, /Not available on this desktop/);
   assert.match((await api.call('fit-terminal', ['s1', 10, 30], { name: 'phone' })).error, /Wrong parameter 2/);
+  // The fourth is a card's word for itself, which may be left out.
+  assert.deepEqual(await api.call('fit-terminal', ['s1', 50, 20, true], { name: 'phone' }), { result: true });
+  assert.match((await api.call('fit-terminal', ['s1', 50, 20, 'card'], { name: 'phone' })).error, /Wrong parameter 4/);
   assert.ok(api.capabilities().includes('attach-terminal'));
   assert.ok(!api.capabilities().includes('detach-terminal'));
 });

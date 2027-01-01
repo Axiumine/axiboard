@@ -80,6 +80,43 @@ test('a block is there for as long as who publishes it, and the side bar draws i
   }
 });
 
+const SEARCH = 'A session with a long name of its own Web · wants to run';
+const ASKS = { key: 'need-asks:x', title: 'Web · wants to run', indent: 4, heading: true, below: true, search: SEARCH, target: { focusOn: { need: 'x' } }, viewId: 'alerts.needs' };
+const NEED = { key: 'need:x', title: 'A session with a long name of its own', mark: '!', indent: 2, search: SEARCH, target: ASKS.target, viewId: ASKS.viewId };
+
+const HEAD = { key: 'needs', title: 'Who wants you', indent: 1, heading: true, target: {} };
+
+function Asked() {
+  useBlock([HEAD, NEED, ASKS]);
+  return null;
+}
+
+test('a need has two lines of the side bar, and a left click on the second leads where the first does', async () => {
+  const shell = hosts();
+  const opened: string[] = [];
+  const screen = await renderInShell(
+    <>
+      <Asked />
+      <Sidebar data={data} focused current={{}} onOpen={(row) => opened.push(row.key)} onMenu={() => undefined} width={46} columns={46} view={PLAIN_VIEW} onFold={() => undefined} onOlder={() => undefined} />
+    </>,
+    shell,
+    { width: 46, height: 12 },
+  );
+  assert.match(await screen.frame(), /! A session with a long name of its own[^\n]*\n\s+Web · wants to run/);
+  await screen.press('down', 'return');
+  await screen.rightClick('wants to run');
+  assert.deepEqual(opened, ['need:x']);
+  await screen.click('wants to run');
+  assert.deepEqual(opened, ['need:x', 'need-asks:x']);
+  // The filter finds a need by its name or by what it asks, and shows both its lines.
+  await screen.press('/');
+  await screen.type('wants');
+  assert.match(await screen.frame(), /! A session with a long name of its own[^\n]*\n\s+Web · wants to run/);
+  // A heading alone is never what is looked for.
+  assert.doesNotMatch(await screen.frame(), /Who wants you/);
+  await screen.destroy();
+});
+
 function Chipped({ press }: Readonly<{ press: () => void }>) {
   const [on, setOn] = useState(true);
   useKeys(true, [{ key: 'q', run: () => setOn(false) }]);
@@ -94,7 +131,7 @@ test('a part of the status line is there while it has words, and a click does wh
     <>
       <box flexGrow={1} />
       <Chipped press={() => pressed.push(1)} />
-      <StatusLine keys={shell.keys} prefixKey="ctrl+]" after={null} area="view" update={null} />
+      <StatusLine keys={shell.keys} prefixKey="ctrl+]" after={null} area="view" update={null} onMore={() => undefined} />
     </>,
     shell,
   );

@@ -15,6 +15,17 @@ function asked(copy: () => boolean): boolean {
   }
 }
 
+/** Answers what sends a text to the clipboard with no word said, as the desktop does with what a program copies. */
+export function useProgramCopy(): (text: string) => void {
+  const renderer = useRenderer();
+  return useCallback(
+    (text) => {
+      asked(() => renderer.copyToClipboardOSC52(text));
+    },
+    [renderer],
+  );
+}
+
 /** Answers a function that sends a text to the terminal's clipboard, and whether it could be sent. */
 export function useCopy(): (text: string) => boolean {
   const renderer = useRenderer();

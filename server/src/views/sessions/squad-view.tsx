@@ -4,12 +4,16 @@
 import { squadStartNote } from '@axiboard/shared/agent-squads';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { SquadPresets } from '@axiboard/shared/remote/dto-squad';
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
+import { PreferencesContext } from '../../ui/preferences';
 import { attempt, useBusy } from '../attempt';
+import { starting } from '../session-overview/holding';
+import { squadStarted } from '../session-overview/memory';
+import { launchedId } from '../terminal/session-terminal';
 import { useEdits } from './options-form';
 import { projectOf } from '../../ui/target';
 
@@ -57,8 +61,9 @@ function fieldsOf(sources: Sources, project: Project | undefined, values: FormVa
 }
 
 /** Starts the squad; what did not start is said, and what started keeps running. */
-function useStart(projectId: string) {
+function useStart(projectId: string, stay: string | undefined) {
   const { link, dialogs, navigation } = useShell();
+  const preferences = useContext(PreferencesContext);
   return async (sources: Sources, filled: FormValues): Promise<void> => {
     const presetId = String(filled['preset']);
     const goal = String(filled['goal']).trim();
@@ -67,12 +72,17 @@ function useStart(projectId: string) {
       return;
     }
     const clis = Object.fromEntries((sources.presets[presetId] ?? []).map((member) => [member.name, String(filled[`cli:${member.name}`])]));
-    await attempt(dialogs, async () => {
+    const ask = async (): Promise<string | undefined> => {
       const result = await link.request('start-squad', { projectId, trackId: String(filled['track']) || null, presetId, goal, clis });
       if (!result.sessions?.length && result.error) throw new Error(result.error);
+      const started = (result.sessions ?? []).flatMap((one) => launchedId(one) ?? []);
+      // Asked from a page of cards: they are on it, the lead in front.
+      if (stay) squadStarted(preferences, stay, started);
       navigation.close();
       if (result.error) dialogs.notice(`Not all of the squad started: ${result.error}`, 'error');
-    });
+      return started[0];
+    };
+    await attempt(dialogs, () => starting(link, ask));
   };
 }
 
@@ -80,8 +90,8 @@ export function SquadView({ target, focused }: ViewProps): ReactNode {
   const projectId = projectOf(target);
   const loaded = useSources();
   const project = useLiveSessions().projects.find((one) => one.id === projectId);
-  const start = useStart(projectId);
-  const starting = useBusy();
+  const start = useStart(projectId, target.focusOn?.['stay']);
+  const busy = useBusy();
   const { navigation } = useShell();
   // Only what the user changed is kept: another preset has its own CLI for each member.
   const { values, keep } = useEdits();
@@ -93,8 +103,8 @@ export function SquadView({ target, focused }: ViewProps): ReactNode {
       {(sources) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           <Message text={project ? `New squad — ${project.name}` : 'New squad'} tone="accent" />
-          {starting.busy ? <Message text="Starting…" tone="info" /> : null}
-          <Form fields={fieldsOf(sources, project, { ...asked, ...values })} focused={focused} onChange={keep} onSubmit={(filled) => void starting.run(() => start(sources, filled))} onCancel={() => navigation.close()} submitLabel="Start squad" />
+          {busy.busy ? <Message text="Starting…" tone="info" /> : null}
+          <Form fields={fieldsOf(sources, project, { ...asked, ...values })} focused={focused} onChange={keep} onSubmit={(filled) => void busy.run(() => start(sources, filled))} onCancel={() => navigation.close()} submitLabel="Start squad" />
         </box>
       )}
     </State>

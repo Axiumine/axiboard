@@ -121,7 +121,8 @@ allow('attach-terminal', [isId, optional(isInt(0, Number.MAX_SAFE_INTEGER))], { 
 allow('detach-terminal', [isId], { local: true });
 allow('terminal-input', [isId, isString(65536)]);
 // Resizing reflows the desktop's view too, so only on an explicit request.
-allow('fit-terminal', [isId, isInt(20, 500), isInt(5, 300)], { local: true });
+// The fourth says that it is a card of Axiboard Server, which gives the size back when it goes.
+allow('fit-terminal', [isId, isInt(20, 500), isInt(5, 300), optional(isBool)], { local: true });
 allow('unfit-terminal', [isId], { local: true });
 
 // Projects

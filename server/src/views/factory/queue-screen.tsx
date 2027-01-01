@@ -111,14 +111,14 @@ async function start({ link, dialogs }: Shell, { projectId, state, one, onBack }
   }
   const titles = titlesOf(lists);
   const text = keys.map((key) => `• ${String(titles.get(key))}`).join('\n');
-  if (!(await dialogs.confirm({ title: one ? RUN_TEXT.one : RUN_TEXT.queue, text, yes: runLabel(one, keys.length), danger: true }))) return;
+  if (!(await dialogs.confirm({ title: one ? RUN_TEXT.one : RUN_TEXT.queue, text, yes: runLabel(one, keys.length), danger: true, allows: true }))) return;
   await send(link, projectId, enqueueRequest(keys, chosen.level, chosen.folder));
   onBack();
 }
 
 /** A bot whose label starts work by itself from now on: asked first. */
 async function trust({ link, dialogs }: Shell, projectId: string, bot: string): Promise<void> {
-  if (await dialogs.confirm({ title: TRUST_BUTTON, text: trustQuestion(bot), yes: TRUST_BUTTON, danger: true })) await send(link, projectId, trustRequest(bot));
+  if (await dialogs.confirm({ title: TRUST_BUTTON, text: trustQuestion(bot), yes: TRUST_BUTTON, danger: true, allows: true })) await send(link, projectId, trustRequest(bot));
 }
 
 function queueKeys(shell: Shell, props: QueueProps, on: { work: ReturnType<typeof useWork>; picks: ReturnType<typeof usePicks>; choice: Choosing; row: QueueRow | undefined }): KeyBinding[] {

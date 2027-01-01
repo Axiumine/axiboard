@@ -7,6 +7,7 @@ import type { Track } from '@axiboard/shared/remote/dto';
 import { launchGroupOf, type launchIndex } from '@axiboard/shared/session-launches';
 import { NEXT_STEPS, nextStepOf, type SessionPullRequest } from '@axiboard/shared/session-next-step';
 import type { RowState, Session } from '@axiboard/shared/session-rows';
+import { HERE } from './sidebar-marks';
 
 export interface RowGroup {
   readonly key: string;
@@ -63,13 +64,13 @@ function trackGroups(sessions: readonly Session[], { tracks }: GroupFacts): RowG
 
 /** In the order of their first session, those no session launched last. */
 function launcherGroups(sessions: readonly Session[], { launches }: GroupFacts): RowGroup[] {
-  const groups = sessions.map((session) => launchGroupOf(session, launches));
+  const groups = sessions.map((session) => launchGroupOf(session, launches, HERE));
   const known = [...new Map(groups.map((group) => [group.key, group])).values()];
   const ordered = [...known.filter((group) => !group.last), ...known.filter((group) => group.last)];
   return banded(
     sessions,
     ordered.map((group) => [group.key, group.label] as const),
-    (session) => launchGroupOf(session, launches).key,
+    (session) => launchGroupOf(session, launches, HERE).key,
   );
 }
 

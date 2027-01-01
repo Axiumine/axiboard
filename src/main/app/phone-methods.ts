@@ -33,7 +33,7 @@ export interface PhoneMethodsDeps {
   terminalFanout: ReturnType<typeof import('../terminal-fanout').createTerminalFanout>;
   sessionNotices: ReturnType<NoticesModule['createSessionNotices']>;
   sessionAlerts: { opened: (sessionId: string) => unknown; snapshot: () => unknown };
-  launcher: () => { runSchedule: (scheduleId: string) => unknown };
+  launcher: () => { runSchedule: (scheduleId: string, trusted?: { origin: 'terminal' }) => unknown };
   projects: {
     changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
     addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
@@ -46,7 +46,7 @@ export interface PhoneMethodsDeps {
 
 // The terminal a phone watches, and the size its screen gives it.
 function terminalMethods({ activeSessions, terminals, terminalFanout }: PhoneMethodsDeps) {
-  const { liveSession, resizeForRemote, releaseRemoteFit } = terminals;
+  const { liveSession, resizeForRemote, fitAsWindow, releaseRemoteFit } = terminals;
   return {
     'attach-terminal': (client: ClientHandle, sessionId: string, sinceSeq?: number | null) => {
       const session = liveSession(sessionId);
@@ -63,12 +63,12 @@ function terminalMethods({ activeSessions, terminals, terminalFanout }: PhoneMet
       return true;
     },
     // The desktop reflows too while a phone has the PTY at its size.
-    'fit-terminal': (client: ClientHandle, sessionId: string, cols: number, rows: number) => {
+    'fit-terminal': (client: ClientHandle, ...[sessionId, cols, rows, card]: [sessionId: string, cols: number, rows: number, card?: boolean]) => {
       const session = liveSession(sessionId);
       if (!session) throw new Error('This session is not running');
       session.remoteFit = client;
-      // Axiboard Server's own interface is what the desktop's window is there: a phone gives this size back.
-      if (originOfClient(client) === 'terminal') session.desktopSize = { cols, rows };
+      // Axiboard Server's own interface is what the desktop's window is there.
+      if (originOfClient(client) === 'terminal') fitAsWindow(session, client, { cols, rows }, card === true);
       resizeForRemote(session, cols, rows);
       return { cols, rows };
     },
@@ -95,7 +95,8 @@ function sessionMethods({ sessionNotices, sessionAlerts, launcher }: PhoneMethod
     },
     'get-session-alerts': () => sessionAlerts.snapshot(),
     'list-pending-diffs': () => listPendingDiffs(),
-    'run-schedule': (_client: ClientHandle, scheduleId: string) => launcher().runSchedule(scheduleId),
+    // From Axiboard Server's own interface a person started it, and is there to answer for it (remote-launch.ts).
+    'run-schedule': (client: ClientHandle, scheduleId: string) => launcher().runSchedule(scheduleId, originOfClient(client) === 'terminal' ? { origin: 'terminal' } : undefined),
     'mcp-diff-response': (_client: ClientHandle, sessionId: string, diffId: string, action: string) => ({ ok: resolvePendingDiff(sessionId, diffId, action, null) }),
     'mcp-diff-accept-edited': (_client: ClientHandle, sessionId: string, diffId: string, content: string) => ({ ok: resolvePendingDiff(sessionId, diffId, 'accept-edited', content) }),
   };

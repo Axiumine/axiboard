@@ -87,6 +87,81 @@ test('a session no window has sized gets its own size back from a phone, not 120
   assert.deepEqual(calls.at(-2), ['resize', 'kept', 180, 50]);
 });
 
+/** A PTY that keeps the size it is given, as the program in it has it. */
+function sizedAt({ session }, cols, rows) {
+  const s = session('s');
+  Object.assign(s.pty, {
+    cols,
+    rows,
+    resize: (c, r) => Object.assign(s.pty, { cols: c, rows: r }),
+  });
+  return s;
+}
+
+/** What fit-terminal does for Axiboard Server's interface (app/phone-methods.ts). */
+function fit({ io, s }, client, size, card = false) {
+  s.remoteFit = client;
+  io.fitAsWindow(s, client, size, card);
+  io.resizeForRemote(s, size.cols, size.rows);
+}
+
+const SMALL = { cols: 52, rows: 17 };
+
+test('a card that lets go gives the program the size it had before the cards, also after it was sized twice', () => {
+  const all = load();
+  const { io } = all;
+  const client = { id: 'desktop' };
+  const s = sizedAt(all, 120, 30);
+  fit({ io, s }, client, { cols: 106, rows: 36 });
+  io.releaseRemoteFit(s, client);
+  fit({ io, s }, client, SMALL, true);
+  fit({ io, s }, client, { cols: 20, rows: 17 }, true);
+  assert.deepEqual({ ...io.releaseRemoteFit(s, client) }, { cols: 106, rows: 36 });
+  assert.deepEqual([s.pty.cols, s.pty.rows, s.underCard], [106, 36, undefined]);
+});
+
+test('a card of a session no window has sized gives back the size its program had', () => {
+  const all = load();
+  const client = { id: 'desktop' };
+  const s = sizedAt(all, 180, 50);
+  fit({ io: all.io, s }, client, SMALL, true);
+  assert.deepEqual({ ...all.io.releaseRemoteFit(s, client) }, { cols: 180, rows: 50 });
+});
+
+test('a card of a program with no size gives back the usual one', () => {
+  const all = load();
+  const client = { id: 'desktop' };
+  const s = sizedAt(all, 0, 0);
+  fit({ io: all.io, s }, client, SMALL, true);
+  assert.deepEqual({ ...all.io.releaseRemoteFit(s, client) }, { cols: 120, rows: 30 });
+});
+
+test('a phone that holds a session whose card goes gives back the size from before the card', () => {
+  const all = load();
+  const { io } = all;
+  const client = { id: 'desktop' };
+  const phone = { id: 'phone' };
+  const s = sizedAt(all, 100, 40);
+  fit({ io, s }, client, SMALL, true);
+  s.remoteFit = phone;
+  io.resizeForRemote(s, 45, 30);
+  assert.equal(io.releaseRemoteFit(s, client), null);
+  assert.deepEqual([s.pty.cols, s.pty.rows], [45, 30], 'the phone keeps its size');
+  assert.deepEqual({ ...io.releaseRemoteFit(s, phone) }, { cols: 100, rows: 40 });
+});
+
+test('a size that is no card stays, and ends what a card had kept', () => {
+  const all = load();
+  const { io } = all;
+  const client = { id: 'desktop' };
+  const other = { id: 'second window' };
+  const s = sizedAt(all, 100, 40);
+  fit({ io, s }, client, SMALL, true);
+  fit({ io, s }, other, { cols: 150, rows: 45 });
+  assert.equal(io.releaseRemoteFit(s, client), null);
+  assert.deepEqual({ ...io.releaseRemoteFit(s, other) }, { cols: 150, rows: 45 });
+});
+
 /** A session picked up again, whose PTY keeps the size it is given. */
 function pickedUp({ session, calls }, name, extra = {}) {
   const kept = session(name, { firstResize: true, ...extra });

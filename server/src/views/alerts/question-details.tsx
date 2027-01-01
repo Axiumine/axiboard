@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One question of Axiboard's own, with what the computer says of it: what would happen, each command and path in full,
-// and until when. A yes waits, as on the desktop, for the question to have stood there and for its end to be seen.
+// and until when. A yes waits, as on the desktop, for the question to have stood there and for its end to be seen; then
+// it is "y" and Enter (ui/prepared.tsx).
 import type { Confirmation } from '@axiboard/shared/remote/dto';
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { useRef, type ReactNode, type RefObject } from 'react';
 import { useReadToEnd, useSettled } from '../../ui/guards';
 import { useShell } from '../../ui/hooks';
 import { Scroll, useTheme } from '../../ui/kit';
+import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
 import { attempt, useNow } from '../attempt';
 
 /** A time shorter than this is told in seconds. */
@@ -27,13 +29,16 @@ export interface Allowing {
   readonly read: boolean;
   /** A yes is taken now. */
   readonly may: boolean;
+  /** The yes that waits for Enter. */
+  readonly prepared: Yes;
 }
 
-export function useAllowing(id: string): Allowing {
+export function useAllowing(id: string, focused: boolean): Allowing {
   const box = useRef<ScrollBoxRenderable>(null);
   const read = useReadToEnd(box, id);
   const settled = useSettled(id);
-  return { box, read, may: settled && read };
+  const prepared = usePrepared(id, focused);
+  return { box, read, may: settled && read, prepared };
 }
 
 function hintOf({ read, may }: Allowing): string {
@@ -50,6 +55,7 @@ interface DetailsProps {
 export function QuestionDetails({ question, allowing, focused }: DetailsProps): ReactNode {
   const theme = useTheme();
   const now = useNow(1000);
+  const hintColor = allowing.may ? theme.ok : theme.muted;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Scroll key={question.id} focused={focused} box={allowing.box} wrap>
@@ -71,7 +77,7 @@ export function QuestionDetails({ question, allowing, focused }: DetailsProps): 
         </box>
       </Scroll>
       <box flexShrink={0} paddingLeft={1}>
-        <text fg={allowing.may ? theme.ok : theme.muted}>{hintOf(allowing)}</text>
+        {allowing.prepared.asks === null ? <text fg={hintColor}>{hintOf(allowing)}</text> : <Prepared yes={allowing.prepared} />}
       </box>
     </box>
   );

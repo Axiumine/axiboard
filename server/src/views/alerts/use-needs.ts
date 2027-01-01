@@ -32,10 +32,8 @@ const CLOCK_MS = 30_000;
 // A project marked as done is not read: only its sessions can ask.
 const wantedOf = (projects: readonly Project[]): Wanted[] => [[EVERYWHERE, WAITING], ...projects.map(({ id, status }): Wanted => [id, status === 'done' ? [] : PROJECT_NEEDS])];
 
-interface Read {
-  readonly key: string;
-  readonly answers: readonly WidgetInput['sources'][];
-}
+/** The answers of each store, by the project's id. */
+type Read = ReadonlyMap<string, WidgetInput['sources']>;
 
 /** The answers of the stores of the projects, and the stores, for as long as the caller is there. */
 function useStores(projects: readonly Project[] | null) {
@@ -43,7 +41,9 @@ function useStores(projects: readonly Project[] | null) {
   const [viewer] = useState(() => Symbol('needs'));
   const [read, setRead] = useState<Read | null>(null);
   const held = useRef<readonly Held[]>([]);
-  const key = projects === null ? null : projects.map(({ id, status }) => `${id}:${status === 'done'}`).join();
+  // Which projects are read, and not their order: one that becomes the most recent is the same to read.
+  const named = projects?.map(({ id, status }) => `${id}:${status === 'done'}`).sort((a, b) => a.localeCompare(b));
+  const key = named ? named.join() : null;
   // The effect reads them through their key, which says all it takes of them.
   const latest = useRef(projects);
   latest.current = projects;
@@ -53,7 +53,7 @@ function useStores(projects: readonly Project[] | null) {
     const all = storesOf(link);
     const mine: Held[] = [];
     const ends: (() => void)[] = [];
-    const draw = (): void => setRead({ key, answers: mine.map(({ store }) => store.answers()) });
+    const draw = (): void => setRead(new Map(mine.map(({ id, store }) => [id, store.answers()])));
     for (const [id, names] of wantedOf(listed)) {
       const store = all.of(id);
       mine.push({ id, names, store });
@@ -81,8 +81,8 @@ function useStores(projects: readonly Project[] | null) {
   const readAgain = async (): Promise<void> => {
     await Promise.all(held.current.map(({ store, names }) => store.readAgain(names)));
   };
-  const isCurrent = read !== null && read.key === key;
-  return { answers: isCurrent ? read.answers : null, readAgain };
+  // The last answers stand while other projects are read: what waits never goes away for a moment.
+  return { answers: read, readAgain };
 }
 
 export interface Needs {
@@ -98,9 +98,9 @@ export function useEveryNeed(projects: readonly Project[] | null): Needs {
   const { answers, readAgain } = useStores(projects);
   const now = useNow(CLOCK_MS);
   if (projects === null || answers === null) return { needs: null, error: null, readAgain };
-  const [everywhere, ...each] = answers;
-  const { waiting } = present(everywhere, 'the store of all the projects');
-  const read = projects.map(({ id, name }, at) => ({ id, name, sources: present(each[at], 'the store of the project') }));
+  const { waiting } = present(answers.get(EVERYWHERE), 'the store of all the projects');
+  // A project that has just appeared has nothing read yet.
+  const read = projects.map(({ id, name }) => ({ id, name, sources: answers.get(id) ?? {} }));
   const error = waiting?.state === 'error' && !waiting.last ? waiting.message : null;
   return { needs: waiting && isKnown(read, waiting) ? everyNeed(read, waiting, now) : null, error, readAgain };
 }

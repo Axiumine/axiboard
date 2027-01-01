@@ -140,7 +140,7 @@ type CoreMethods = {
   'duplicate-project-entry': { params: [p1: string, p2: string]; result: unknown };
   'edit-plan-item': { params: [p1: string, p2: 'plan' | 'todos', p3: number, p4: string, p5: string]; result: unknown };
   'exclude-project-env-file': { params: [p1: string, p2: string]; result: unknown };
-  'fit-terminal': { params: [p1: string, p2: number, p3: number]; result: { cols: number; rows: number } };
+  'fit-terminal': { params: [p1: string, p2: number, p3: number, p4?: boolean]; result: { cols: number; rows: number } };
   'get-active-sessions': { params: []; result: unknown };
   'get-active-terminals': { params: []; result: unknown };
   'get-app-version': { params: []; result: unknown };

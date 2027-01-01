@@ -49,13 +49,13 @@ function blockedBy(id: InstallId, { entry, data }: EntryJob, chosen: SessionRow)
 }
 
 async function inBackground({ link, dialogs }: Tools, { entry, data }: EntryJob, chosen: SessionRow): Promise<void> {
-  if (await dialogs.confirm({ ...backgroundQuestion(entry, data, chosen.cli), danger: true })) await runInBackground(link, entry.id, chosen);
+  if (await dialogs.confirm({ ...backgroundQuestion(entry, data, chosen.cli), danger: true, allows: true })) await runInBackground(link, entry.id, chosen);
 }
 
 /** Insert and Run type in the session, whose terminal then shows; nothing moves when the session holds what was typed. */
 async function inTerminal({ link, dialogs, navigation }: Tools, id: 'insert' | 'run', { entry, wait }: EntryJob, chosen: SessionRow): Promise<void> {
   const typist = { link, dialogs };
-  if (id === 'run' && !(await dialogs.confirm({ ...runHereQuestion(entry, chosen.cli), danger: true }))) return;
+  if (id === 'run' && !(await dialogs.confirm({ ...runHereQuestion(entry, chosen.cli), danger: true, allows: true }))) return;
   const typed = id === 'insert' ? await insertPrompt(typist, entry.id, chosen) : await runPrompt(typist, entry.id, chosen, wait);
   if (typed) openTerminal(navigation, chosen);
 }

@@ -101,7 +101,7 @@ function entryKeys(cursor: Cursor, context: ActionContext, origin: Origin): KeyB
   return [
     ...openKeys(cursor, context, origin),
     ...(check ? [{ key: 'space', label: 'tick', run: run(() => runAction(context, check, origin)) }] : []),
-    ...(buttons?.length ? [{ key: 'b', label: buttons.map((button) => button.label.toLowerCase()).join(' / '), run: run(() => pressButtons(context, buttons, origin)) }] : []),
+    ...(buttons?.length ? [{ key: 'b', label: buttons.map((button) => button.label.toLowerCase()).join(' / '), run: run(() => pressButtons(context, buttons, { ...origin, asks: cursor.entry?.detail })) }] : []),
   ];
 }
 

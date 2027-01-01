@@ -68,7 +68,7 @@ test('the options of a CLI are fields of a form, and come back as options', () =
   assert.equal(byId.get('permissionMode')?.kind, 'choice');
   assert.equal(byId.get('worktree')?.kind, 'switch');
   assert.equal(byId.get('model')?.kind, 'text');
-  assert.match(byId.get('model')?.help ?? '', /Such as/);
+  assert.equal(byId.get('model')?.help, "Blank uses Claude's default. An alias or a full model name. Such as fable, opus, sonnet.");
   assert.equal(byId.get('appendSystemPrompt')?.kind, 'text');
   assert.equal(byId.get('claudeConfigDir')?.kind, 'choice');
   assert.ok(!byId.has('mcpEmulation'));

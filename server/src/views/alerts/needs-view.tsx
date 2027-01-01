@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "Needs you": everything that waits for the user, from every project, as the desktop lists it. Under the list, all of
-// what the one under the cursor asks, and the keys that answer it.
+// what the one under the cursor asks, and the keys that answer it. A deny is one key; what allows or runs something is
+// its key and then Enter (ui/prepared.tsx).
 import type { EveryNeed } from '@axiboard/shared/overview/everywhere';
 import { needSub } from '@axiboard/shared/overview/need-words';
 import type { RowButton } from '@axiboard/shared/overview/types';
@@ -13,6 +14,7 @@ import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useOneAnswer, useReadToEnd, useSettled } from '../../ui/guards';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message, Scroll, useTheme, type ListRow } from '../../ui/kit';
+import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
 import { attempt, useBusy } from '../attempt';
 import { pressButtons, runAction, type ActionContext, type Origin } from '../overview/actions';
 import { rowEntries } from '../overview/entries';
@@ -36,7 +38,9 @@ function useActions(read: Needs) {
   // A session opens on its terminal, as a need opens its session page on the desktop.
   const contextOf = (need: EveryNeed): ActionContext => ({ shell, projectId: need.projectId ?? '', readAgain: read.readAgain, sessionView: 'terminal.live' });
   const press = (need: EveryNeed, button: RowButton): void => void busy.run(() => runAction(contextOf(need), button.action, { button, sources: SOURCES }));
-  const others = (need: EveryNeed, buttons: readonly RowButton[]): void => void busy.run(() => pressButtons(contextOf(need), buttons, { sources: SOURCES }));
+  // Said to be allowed here, with all of it in sight: it is not asked once more.
+  const allow = (need: EveryNeed, { action }: RowButton): void => void busy.run(() => runAction(contextOf(need), action, { sources: SOURCES }));
+  const others = (need: EveryNeed, buttons: readonly RowButton[]): void => void busy.run(() => pressButtons(contextOf(need), buttons, { asks: need.row.detail, sources: SOURCES }));
   // A row with no place of its own has what its widget opens.
   const open = (need: EveryNeed): void => {
     const place = placeOf(need.row);
@@ -47,7 +51,7 @@ function useActions(read: Needs) {
     await attempt(shell.dialogs, () => shell.link.request('dismiss-open-question', callId));
     await read.readAgain();
   };
-  return { press, others, open, dismiss };
+  return { press, allow, others, open, dismiss };
 }
 
 type Actions = ReturnType<typeof useActions>;
@@ -58,16 +62,38 @@ interface Asking {
   readonly may: boolean;
   /** One press answers one need (ui/guards.ts). */
   readonly once: ReturnType<typeof useOneAnswer>;
+  /** The answer that waits for Enter. */
+  readonly prepared: Yes;
+}
+
+/** The buttons that are neither yes nor no. A lone one that does more than open a page runs something: Enter gives it. */
+function otherKeys(need: EveryNeed, others: readonly RowButton[], { actions, prepared }: Asking): KeyBinding[] {
+  const [first] = others;
+  if (!first) return [];
+  const runs = others.length === 1 && !first.action.op.startsWith('open-');
+  const pressed = (): void => actions.others(need, others);
+  const label = others.map(({ label: one }) => one.toLowerCase()).join(' / ');
+  return [{ key: 'b', label, run: runs ? () => prepared.prepare(`${first.label}?`, pressed) : pressed }];
 }
 
 /** What may be done to the need on screen: a yes only once the list is still and all it asks was seen. */
-function answerKeys(need: EveryNeed, { actions, may, once }: Asking): KeyBinding[] {
+function answerKeys(need: EveryNeed, asking: Asking): KeyBinding[] {
+  const { actions, may, once, prepared } = asking;
   const { yes, no, others } = answersOf(need.row);
   const call = questionOf(need.row);
   const keys: KeyBinding[] = [];
-  if (yes && may) keys.push({ key: 'y', label: 'allow', run: once(() => actions.press(need, yes)) });
+  if (yes && may)
+    keys.push({
+      key: 'y',
+      label: 'allow',
+      run: () =>
+        prepared.prepare(
+          'Allow it?',
+          once(() => actions.allow(need, yes)),
+        ),
+    });
   if (no) keys.push({ key: 'n', label: no.label.toLowerCase(), run: once(() => actions.press(need, no)) });
-  if (others.length) keys.push({ key: 'b', label: others.map(({ label }) => label.toLowerCase()).join(' / '), run: () => actions.others(need, others) });
+  keys.push(...otherKeys(need, others, asking));
   if (call !== null) keys.push({ key: 'x', label: 'dismiss', run: once(() => void actions.dismiss(call)) });
   return keys;
 }
@@ -91,9 +117,10 @@ interface DetailProps {
   readonly focused: boolean;
   readonly box: RefObject<ScrollBoxRenderable | null>;
   readonly hint: string;
+  readonly prepared: Yes;
 }
 
-function Detail({ need, focused, box, hint }: DetailProps): ReactNode {
+function Detail({ need, focused, box, hint, prepared }: DetailProps): ReactNode {
   const theme = useTheme();
   const from = [need.from, agoText(need.at, Date.now())].filter(Boolean).join(' · ');
   return (
@@ -111,30 +138,52 @@ function Detail({ need, focused, box, hint }: DetailProps): ReactNode {
           <text fg={theme.muted}>{from}</text>
         </box>
       </Scroll>
-      <Message text={hint} tone="accent" />
+      {prepared.asks === null ? <Message text={hint} tone="accent" /> : <Prepared yes={prepared} />}
     </box>
   );
 }
 
-/** The need under the cursor: the one asked for, kept by its key while the list is read again. */
-function useChosen(needs: readonly EveryNeed[], asked: string | undefined) {
-  const [selected, setSelected] = useState(asked);
-  useEffect(() => setSelected((was) => asked ?? was), [asked]);
-  const shown = needs.find((need) => needKey(need) === selected) ?? needs[0];
-  return { shown, choose: (need: EveryNeed) => setSelected(needKey(need)) };
+interface Choice {
+  readonly key: string | undefined;
+  /** Where it stood: the neighbour that takes its place once it is gone. */
+  readonly at: number;
 }
 
-function Board({ read, needs, asked, focused }: Readonly<{ read: Needs; needs: readonly EveryNeed[]; asked: string | undefined; focused: boolean }>): ReactNode {
-  const { shown, choose } = useChosen(needs, asked);
+/**
+ * The need under the cursor, followed by its id over every new order and read of the list. While the list is away the
+ * choice is kept; once the need is gone from a list there is, its neighbour is chosen.
+ */
+function useChosen(needs: readonly EveryNeed[] | null, asked: string | undefined) {
+  const [held, setHeld] = useState<Choice>({ key: asked, at: 0 });
+  useEffect(() => setHeld((was) => (asked ? { key: asked, at: 0 } : was)), [asked]);
+  const list = needs ?? [];
+  const found = list.findIndex((need) => needKey(need) === held.key);
+  const at = found >= 0 ? found : Math.max(0, Math.min(held.at, list.length - 1));
+  const shown = list[at];
+  if (shown && (needKey(shown) !== held.key || at !== held.at)) setHeld({ key: needKey(shown), at });
+  return { shown, choose: (need: EveryNeed) => setHeld({ key: needKey(need), at: list.indexOf(need) }) };
+}
+
+interface BoardProps {
+  readonly read: Needs;
+  readonly needs: readonly EveryNeed[];
+  readonly chosen: ReturnType<typeof useChosen>;
+  readonly focused: boolean;
+}
+
+function Board({ read, needs, chosen, focused }: BoardProps): ReactNode {
+  const { shown, choose } = chosen;
   const actions = useActions(read);
   const [pane, setPane] = useState<'list' | 'details'>('list');
   const key = shown ? needKey(shown) : '';
   const box = useRef<ScrollBoxRenderable>(null);
-  const seen = useReadToEnd(box, `${key}\n${shown ? bodyOf(shown.row) : ''}`);
+  const asks = `${key}\n${shown ? bodyOf(shown.row) : ''}`;
+  const seen = useReadToEnd(box, asks);
   const settled = useSettled(`${needs.map(needKey).join()}\n${key}`);
   const once = useOneAnswer(key);
+  const prepared = usePrepared(asks, focused);
   const inDetails = pane === 'details';
-  const keys: KeyBinding[] = shown ? [{ key: 'tab', label: 'list or details', run: () => setPane(inDetails ? 'list' : 'details') }, ...answerKeys(shown, { actions, may: settled && seen, once })] : [];
+  const keys: KeyBinding[] = shown ? [{ key: 'tab', label: 'list or details', run: () => setPane(inDetails ? 'list' : 'details') }, ...answerKeys(shown, { actions, may: settled && seen, once, prepared })] : [];
   if (shown && inDetails) keys.push({ key: 'return', label: 'open', run: () => actions.open(shown) });
   useKeys(focused, keys);
   if (!shown) return <Message text="Nothing needs you" />;
@@ -143,7 +192,7 @@ function Board({ read, needs, asked, focused }: Readonly<{ read: Needs; needs: r
       <box flexDirection="column" height={Math.min(needs.length, LIST_ROWS)} flexShrink={0}>
         <List items={needs} keyOf={needKey} row={needRow} focused={focused && !inDetails} selected={key} onSelect={choose} onOpen={actions.open} />
       </box>
-      <Detail need={shown} focused={focused && inDetails} box={box} hint={hintOf(answersOf(shown.row), { settled, read: seen })} />
+      <Detail need={shown} focused={focused && inDetails} box={box} hint={hintOf(answersOf(shown.row), { settled, read: seen })} prepared={prepared} />
     </>
   );
 }
@@ -151,13 +200,15 @@ function Board({ read, needs, asked, focused }: Readonly<{ read: Needs; needs: r
 export function NeedsView({ target, focused }: ViewProps): ReactNode {
   const tree = useLoaded('needs-projects', (link) => link.request('get-project-tree', false), ['projects-changed']);
   const read = useEveryNeed(tree.data?.projects ?? null);
+  // Held here: the board goes while the list is away.
+  const chosen = useChosen(read.needs, target.focusOn?.['need']);
   const error = tree.error ?? read.error;
   const loading = read.needs === null && !error;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       {error ? <Message text={`Error: ${error}`} tone="danger" /> : null}
       {loading ? <Message text="Loading…" /> : null}
-      {read.needs ? <Board read={read} needs={read.needs} asked={target.focusOn?.['need']} focused={focused} /> : null}
+      {read.needs ? <Board read={read} needs={read.needs} chosen={chosen} focused={focused} /> : null}
     </box>
   );
 }

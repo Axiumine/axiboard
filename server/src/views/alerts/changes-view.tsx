@@ -3,6 +3,7 @@
 // A change a session started with IDE emulation wants to make to a file: accept it, as it is or with its text edited,
 // take some of its changes alone, reject it, or save a text to the file and answer later. The first answer wins, here,
 // on a phone or in a window. The one view of a change: the panel beside a terminal draws it too (side-panel.tsx).
+// An accept is "a" and then Enter (ui/prepared.tsx).
 import { lineDiff } from '@axiboard/shared/git-line-diff';
 import { diffsFrom, type PendingDiff } from '@axiboard/shared/ide-diffs';
 import { useState, type ReactNode } from 'react';
@@ -12,6 +13,7 @@ import { useSettled } from '../../ui/guards';
 import { escapeIsHeld, useKeys, useLoaded, useShell, type Shell } from '../../ui/hooks';
 import { DiffView, List, Message, State, type DiffViewProps, type ListRow } from '../../ui/kit';
 import { asRead } from '../../ui/line-endings';
+import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
 import { attempt } from '../attempt';
 import { createKept } from '../files/kept';
 import { ChunkPicker } from '../terminal/chunk-picker';
@@ -122,15 +124,17 @@ interface Acting {
   readonly choose: () => void;
   /** A key takes it now. */
   readonly settled: boolean;
+  /** The accept that waits for Enter. */
+  readonly prepared: Yes;
 }
 
 /** What may be done to the change on screen: nothing for a moment after it came or slid under the keys. */
-function answerKeys({ diff, answer, choose, settled }: Acting): KeyBinding[] {
+function answerKeys({ diff, answer, choose, settled, prepared }: Acting): KeyBinding[] {
   const once = (run: () => unknown) => (): void => {
     if (settled) run();
   };
   return [
-    { key: 'a', label: 'accept', run: once(() => void answer.accept(diff)) },
+    { key: 'a', label: 'accept', run: once(() => prepared.prepare(`Accept the change of ${diff.tabName}?`, () => void answer.accept(diff))) },
     { key: 'r', label: 'reject', run: once(() => void answer.reject(diff)) },
     { key: 'e', label: 'edit', run: once(() => void answer.edit(diff)) },
     { key: 'c', label: 'choose changes', run: once(choose) },
@@ -159,10 +163,11 @@ interface ShownProps {
   /** The list of the files has the arrows, not the diff. */
   readonly listed: boolean;
   readonly select: (diffId: string) => void;
+  readonly prepared: Yes;
 }
 
 /** The files that wait, and the change of the one chosen. */
-function Shown({ diffs, diff, text, focused, listed, select }: ShownProps): ReactNode {
+function Shown({ diffs, diff, text, focused, listed, select, prepared }: ShownProps): ReactNode {
   const many = diffs.length > 1;
   // `f` in the diff goes to the next change that waits.
   const step = (direction: 1 | -1): void => {
@@ -175,6 +180,7 @@ function Shown({ diffs, diff, text, focused, listed, select }: ShownProps): Reac
         <List items={diffs} keyOf={(one) => one.diffId} row={diffRow} focused={focused && listed} selected={diff.diffId} onSelect={(one) => select(one.diffId)} />
       </box>
       {text === diff.newContent ? null : <Message text="Saved with your edits: a sends them." />}
+      <Prepared yes={prepared} />
       <Change key={diff.diffId} diff={{ ...diff, newContent: text }} focused={focused && !listed} onFile={many ? step : undefined} />
     </box>
   );
@@ -194,7 +200,9 @@ export function ChangesView({ target, focused, leave }: ChangesProps): ReactNode
   const settled = useSettled(diffs.map(({ diffId }) => diffId).join('\n'));
   const chosen = diffs.find(({ diffId }) => diffId === choosing);
   useLeave(focused && !chosen, leave);
-  const keys: KeyBinding[] = diff ? answerKeys({ diff, answer, choose: () => setChoosing(diff.diffId), settled }) : [];
+  // The change on screen, with the text an accept sends.
+  const prepared = usePrepared(diff ? `${diff.diffId}\n${answer.textOf(diff)}` : '', focused && !chosen);
+  const keys: KeyBinding[] = diff ? answerKeys({ diff, answer, choose: () => setChoosing(diff.diffId), settled, prepared }) : [];
   const many = diffs.length > 1;
   if (many) keys.push({ key: 'tab', label: 'files or diff', run: () => setPane(pane === 'diff' ? 'list' : 'diff') });
   if (chosen) return <ChunkPicker key={chosen.diffId} diff={chosen} text={answer.textOf(chosen)} focused={focused} close={() => setChoosing(null)} />;
@@ -205,7 +213,7 @@ export function ChangesView({ target, focused, leave }: ChangesProps): ReactNode
         diff ? (
           <>
             <AnswerKeys focused={focused} bindings={keys} />
-            <Shown diffs={diffs} diff={diff} text={answer.textOf(diff)} focused={focused} listed={listed} select={select} />
+            <Shown diffs={diffs} diff={diff} text={answer.textOf(diff)} focused={focused} listed={listed} select={select} prepared={prepared} />
           </>
         ) : (
           <Message text="No change waits for your answer." />

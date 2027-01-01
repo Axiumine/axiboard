@@ -6,7 +6,8 @@
 // line says there is something, and the command shows it over the terminal, whose size stays.
 import type { BoxRenderable, MouseEvent } from '@opentui/core';
 import { useRef, useState, type ReactNode } from 'react';
-import { ask, closePanel, diffsOf, sessionShows, useShows, type Asked } from '../../ui/agent-shows';
+import { basename } from 'node:path';
+import { ask, closePanel, diffsOf, dropHeld, sessionShows, showHeld, useShows, type Asked, type ShownFile } from '../../ui/agent-shows';
 import { useCommands } from '../../ui/command-registry';
 import { titleOf, type CommandId } from '../../ui/commands';
 import { useShell } from '../../ui/hooks';
@@ -42,7 +43,7 @@ interface PanelState {
 }
 
 interface Waiting {
-  readonly asked: Asked | null;
+  readonly asked: Pick<Asked, 'label'> | null;
   readonly changes: number;
   readonly files: number;
 }
@@ -67,7 +68,16 @@ function Banner({ text }: Readonly<{ text: string }>): ReactNode {
   );
 }
 
+/** What the line says of the files that wait for the terminal to be quiet. */
+function heldAsk(held: readonly ShownFile[]): Pick<Asked, 'label'> | null {
+  const [first] = held;
+  if (!first) return null;
+  return { label: held.length === 1 ? basename(first.filePath) : counted(held.length, 'file') };
+}
+
 interface Facts extends Waiting {
+  readonly asked: Asked | null;
+  readonly held: readonly ShownFile[];
   /** There is something to draw in the panel. */
   readonly has: boolean;
   readonly closed: boolean;
@@ -76,9 +86,9 @@ interface Facts extends Waiting {
 function useFacts(sessionId: string): Facts {
   const { link } = useShell();
   const shows = useShows(link);
-  const { files, asked, closed } = sessionShows(shows, sessionId);
+  const { files, asked, closed, held } = sessionShows(shows, sessionId);
   const changes = diffsOf(shows, sessionId).length;
-  return { asked, closed, changes, files: files.length, has: changes > 0 || files.length > 0 };
+  return { asked, closed, held, changes, files: files.length, has: changes > 0 || files.length > 0 };
 }
 
 interface Visibility {
@@ -156,11 +166,14 @@ function toggled({ changes }: Facts, { keys, show }: Visibility): PanelContent |
 /** The commands of the panel, offered by the box in front. */
 function usePanelCommands({ sessionId, front }: PanelParts, { facts, seen, size }: Hold): void {
   const { link, navigation, dialogs } = useShell();
-  const { has, asked } = facts;
+  const { has, asked, held } = facts;
   const toggle = (): void => {
     if (asked) {
       ask(link, sessionId, null);
       navigation.open(asked.viewId, asked.target);
+    } else if (held.length) {
+      showHeld(link, sessionId);
+      seen.hold('files');
     } else if (has) {
       closePanel(link, sessionId, false);
       seen.hold(toggled(facts, seen));
@@ -168,12 +181,13 @@ function usePanelCommands({ sessionId, front }: PanelParts, { facts, seen, size 
   };
   const close = (): void => {
     ask(link, sessionId, null);
+    dropHeld(link, sessionId);
     closePanel(link, sessionId);
     seen.hold(null);
   };
   const command = (id: CommandId, run: () => void): Command => ({ id, label: titleOf(id), group: 'Session', run });
   const sizes = [command('terminal-panel-wider', () => size.step(1)), command('terminal-panel-narrower', () => size.step(-1))];
-  useCommands(front ? [command('terminal-panel', toggle), ...(has || asked ? [command('terminal-panel-close', close)] : []), ...(has && size.beside ? sizes : [])] : []);
+  useCommands(front ? [command('terminal-panel', toggle), ...(has || asked || held.length ? [command('terminal-panel-close', close)] : []), ...(has && size.beside ? sizes : [])] : []);
 }
 
 interface FrameProps {
@@ -213,7 +227,8 @@ export function useSidePanel(parts: PanelParts, width: number): PanelState {
   const { keys, shown, drawn, show, hold } = seen;
   const toTerminal = (): void => hold(null);
   // A change behind the files is out of sight.
-  const text = front ? bannerText(facts, shown && (show === 'changes' || !facts.changes)) : null;
+  const said = { ...facts, asked: facts.asked ?? heldAsk(facts.held) };
+  const text = front ? bannerText(said, shown && (show === 'changes' || !facts.changes)) : null;
   return {
     keys,
     banner: text === null ? null : <Banner text={text} />,

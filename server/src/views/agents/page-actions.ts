@@ -33,6 +33,6 @@ export function handOverTo({ dialogs, navigation }: Pick<Shell, 'dialogs' | 'nav
 
 /** An agent that was not written here starts only after this yes: the key alone approves nothing. */
 export async function approve(deps: AgentDeps, agent: AgentProfile): Promise<void> {
-  const yes = await deps.dialogs.confirm({ title: `Approve ${plainText(agent.name)}?`, text: 'It may then start sessions, with the instructions and settings it has now.', yes: 'Approve', danger: true });
+  const yes = await deps.dialogs.confirm({ title: `Approve ${plainText(agent.name)}?`, text: 'It may then start sessions, with the instructions and settings it has now.', yes: 'Approve', danger: true, allows: true });
   if (yes) await approveAgent(deps, agent.id);
 }

@@ -45,7 +45,7 @@ function useStart(agents: readonly AgentProfileRow[], starting: Busy): (asked: A
           .join(''),
       );
     const text = `${plainText(asked.title)}\n\n${nameOf(first)} and ${nameOf(second)}, in ${plainText(asked.folder)}.\n\n${DUEL_COST_NOTE}`;
-    if (!(await dialogs.confirm({ title: 'Try with two agents', text, yes: 'Start both' }))) return;
+    if (!(await dialogs.confirm({ title: 'Try with two agents', text, yes: 'Start both', allows: true }))) return;
     await starting.run(async () => {
       if (!(await attempt(dialogs, async () => accepted(await link.request('start-agent-duel', asked))))) return;
       dialogs.notice('Both started. Open either session to compare them.');

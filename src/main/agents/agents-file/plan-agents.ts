@@ -86,8 +86,8 @@ function shownOf(entry: AgentEntry, { profile, now }: Found, { skills }: Changes
 
 const isShipped = (shipped: CatalogAgent | null, { name, role, instructions }: AgentEntry): boolean => shipped !== null && shipped.name === name && shipped.role === role && shipped.instructions === instructions;
 
-/** Whether an agent of the user's will say what the user has not approved. */
-const isToApprove = (entry: AgentEntry, { profile, shipped }: Found, { draft }: Changes): boolean => profile !== null && !isShipped(shipped, entry) && (['name', 'role', 'instructions'] as const).some((key) => draft[key] !== undefined);
+/** Whether an agent that is here will say what the user has not approved. */
+const isToApprove = (entry: AgentEntry, { now, shipped }: Found, { draft }: Changes): boolean => now !== null && !isShipped(shipped, entry) && (['name', 'role', 'instructions'] as const).some((key) => draft[key] !== undefined);
 
 /** What the user reads beside the texts. */
 function notesOf(entry: AgentEntry, found: Found, changes: Changes): string[] {
@@ -106,12 +106,16 @@ function notesOf(entry: AgentEntry, found: Found, changes: Changes): string[] {
   return notes.flatMap(([isSo, note]) => (isSo ? [note] : []));
 }
 
-function planAgent({ entry, notes }: ReadAgent, agents: AgentProfiles, known: KnownAgents): PlannedAgent {
-  const found = find(agents, known, entry.id);
+/** An agent that is here keeps what the file does not say of it. */
+const completed = ({ entry, unsaid }: ReadAgent, { now }: Found): AgentEntry => unsaid.reduce((whole, key) => ({ ...whole, [key]: now?.[key] ?? whole[key] }), entry);
+
+function planAgent(read: ReadAgent, agents: AgentProfiles, known: KnownAgents): PlannedAgent {
+  const found = find(agents, known, read.entry.id);
+  const entry = completed(read, found);
   const changes = changesOf(entry, found);
   const status = statusOf(entry, found, changes);
   const shown = status === 'same' ? { files: [], warnings: [] } : shownOf(entry, found, changes, agents.defaultCli());
-  const item: AgentsImportItem = { what: 'agent', id: entry.id, name: entry.name, status, ...shown, notes: [...notes, ...notesOf(entry, found, changes)] };
+  const item: AgentsImportItem = { what: 'agent', id: entry.id, name: entry.name, status, ...shown, notes: [...read.notes, ...notesOf(entry, found, changes)] };
   const { profile, shipped } = found;
   return { item, entry, ...changes, profileId: profile && profile.id, catalogId: profile ? null : shipped && shipped.id };
 }

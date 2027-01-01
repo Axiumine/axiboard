@@ -84,7 +84,7 @@ const SEARCH = 'A session with a long name of its own Web · wants to run';
 const ASKS = { key: 'need-asks:x', title: 'Web · wants to run', indent: 4, heading: true, below: true, search: SEARCH, target: { focusOn: { need: 'x' } }, viewId: 'alerts.needs' };
 const NEED = { key: 'need:x', title: 'A session with a long name of its own', mark: '!', indent: 2, search: SEARCH, target: ASKS.target, viewId: ASKS.viewId };
 
-const HEAD = { key: 'needs', title: 'Who wants you', indent: 1, heading: true, target: null };
+const HEAD = { key: 'needs', title: 'Who wants you', indent: 1, heading: true, target: {} };
 
 function Asked() {
   useBlock([HEAD, NEED, ASKS]);

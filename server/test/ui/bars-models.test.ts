@@ -203,3 +203,11 @@ test('the next and the previous session are the open ones of the side bar, aroun
 test('the side bar is never narrower than it reads, nor over half of the screen', () => {
   assert.deepEqual([clampWidth(5, 200), clampWidth(45, 200), clampWidth(90, 200), clampWidth(90, 80), clampWidth(30, 20)], [20, 45, 60, 40, 20]);
 });
+
+test('the version that runs is the first to go where the line is short, and leads to Settings', () => {
+  const parts = statusParts({ ...figures, counts: null, quotas: [], unread: '', activity: '', version: '4.5.6' });
+  assert.deepEqual(
+    parts.map(({ text, keep, opens }) => [text, keep, opens]),
+    [['v4.5.6', 5, 'settings.settings']],
+  );
+});

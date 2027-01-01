@@ -29,6 +29,17 @@ export function writeLauncher(root, kind = 'archive') {
   fs.writeFileSync(path.join(root, 'install-kind'), `${kind}\n`);
 }
 
+/**
+ * What a copy needs to get a new version from inside (src/electron/updater.ts): the installer, which the running version
+ * uses for the next one, and the file by which the desktop's code takes the copy for one that looks for releases.
+ */
+export function writeUpdater(root) {
+  const resources = path.join(root, 'resources');
+  fs.mkdirSync(resources, { recursive: true });
+  fs.copyFileSync(path.join(HERE, '..', 'install-server.sh'), path.join(resources, 'install-server.sh'));
+  fs.writeFileSync(path.join(resources, 'app-update.yml'), '# This copy looks for new releases of Axiboard Server.\n');
+}
+
 /** Node's program and its licence, from a Node distribution unpacked in `nodeDir`. */
 export function copyNode(nodeDir, root) {
   const node = path.join(root, 'node', 'bin', 'node');

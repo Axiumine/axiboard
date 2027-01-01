@@ -1,55 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The settings of the unattended work, and the cards of the week and of the night on an agent's page.
+// What a setting of the unattended work may be, and the cards of the week and of the night on an agent's page.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { UnattendedSettings } from '@axiboard/shared/remote/dto-agents-unattended';
 import { AwayCard } from '../../../src/views/away/card';
-import { VIEWS } from '../../../src/views/away/index';
-import { settingsOf, unattendedFields } from '../../../src/views/away/settings-model';
+import { settingsOf } from '../../../src/views/away/settings-model';
 import { createHosts, renderInShell } from '../../support/render-view';
 import { agent, engine } from '../agents/fixtures';
-import { notice } from '../screen';
-import { viewIn } from '../support/pick';
-import { renderView } from '../support/screens';
 import { night } from './fixtures';
 
-const SETTINGS: UnattendedSettings = { reserveDay: 80, reserveNight: 0, nightFrom: '22:00', nightTo: '07:00', unread: 'hold', morningAt: '' };
 const filled = { reserveDay: '80', reserveNight: '', nightFrom: '22:00', nightTo: '07:00', unread: 'start', morningAt: '08:30' };
 
-test('what the form holds is read as settings, and what cannot be one says why', () => {
-  assert.equal(unattendedFields(SETTINGS).length, 6);
+test('what is written is read as settings, and what cannot be one says why', () => {
   assert.deepEqual(settingsOf(filled), { settings: { reserveDay: 80, reserveNight: 0, nightFrom: '22:00', nightTo: '07:00', unread: 'start', morningAt: '08:30' } });
   assert.deepEqual(settingsOf({ ...filled, unread: 'hold', morningAt: '' }), { settings: { reserveDay: 80, reserveNight: 0, nightFrom: '22:00', nightTo: '07:00', unread: 'hold', morningAt: '' } });
   for (const wrong of [{ reserveDay: '101' }, { reserveNight: 'some' }]) assert.deepEqual(settingsOf({ ...filled, ...wrong }), { error: 'A percent is a number from 0 to 100.' });
   for (const wrong of [{ nightFrom: '25:00' }, { nightTo: '' }, { morningAt: '8' }]) assert.deepEqual(settingsOf({ ...filled, ...wrong }), { error: 'Write a time as HH:MM.' });
-});
-
-async function settings(over: Record<string, unknown> = {}) {
-  const link = engine({}, { 'get-unattended-settings': SETTINGS, 'save-unattended-settings': SETTINGS, ...over });
-  const screen = await renderView(viewIn(VIEWS, 'away.settings'), {}, link, { width: 120, height: 40 });
-  return { link, screen };
-}
-
-test('the settings are saved with ctrl+s, and a wrong value is said and not sent', async () => {
-  const { screen, link } = await settings();
-  assert.match(await screen.frame(), /Stop automatic work by day at/);
-  await screen.type('x');
-  await screen.press('ctrl+s');
-  assert.equal(notice(screen), 'A percent is a number from 0 to 100.');
-  assert.equal(link.callsOf('save-unattended-settings').length, 0);
-  await screen.press('backspace', 'ctrl+s');
-  assert.equal(link.callsOf('save-unattended-settings').length, 1);
-  assert.equal(notice(screen), 'Saved');
-  await screen.press('ctrl+o');
-  assert.equal(screen.place().viewId, 'away.main');
-  await screen.press('escape');
-});
-
-test('a setting the computer refuses is said', async () => {
-  const { screen } = await settings({ 'save-unattended-settings': { error: 'No.' } });
-  await screen.press('ctrl+s');
-  assert.equal(notice(screen), 'No.');
 });
 
 const USAGE = { tokens: 1200, costUsd: 1.5, isPartial: true, sessions: 1, weeklyTokens: 5000 };

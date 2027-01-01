@@ -20,9 +20,10 @@ const BATCH_MS = 5;
 /**
  * The events only the computer hears that the interface shows: what the app says it is doing; a file an agent's IDE tool
  * or open_in_axiboard opened, shown beside the session's terminal; a session or a project's tab open_in_axiboard asks for;
- * a file on screen that was written to; a session that continues another one.
+ * a file on screen that was written to; a session that continues another one; where an update of the program is; a
+ * Claude account that came or went; an app outside Axiboard that changed.
  */
-const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app', 'file-changed', 'handoffs-changed']);
+const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['status-update', 'mcp-open-file', 'open-in-app', 'file-changed', 'handoffs-changed', 'updater-event', 'claude-accounts-changed', 'external-apps-changed']);
 
 /** What a second window does not hear: open_in_axiboard moves the first window alone, as it moves the desktop's main one. */
 const FIRST_WINDOW_ONLY: ReadonlySet<string> = new Set<ComputerEvent>(['open-in-app', 'place-folder-asked']);
@@ -33,7 +34,7 @@ const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-a
 /** As for a phone: 'projects-changed' comes several times a minute for each running session. */
 const PROJECTS_CHANGED_MS = 1000;
 
-export interface LinkParts extends Pick<LocalClientParts, 'api' | 'onClientClosed' | 'desktopName'>, Pick<Desktop, 'addSink' | 'getHandler' | 'forPhones'> {
+export interface LinkParts extends Pick<LocalClientParts, 'api' | 'onClientClosed' | 'desktopName'>, Pick<Desktop, 'addSink' | 'getHandler' | 'forPhones' | 'firstSteps'> {
   log: { error: (...data: unknown[]) => void };
   /** Answers the next dialog for a file (electron/dialog.ts). */
   choosing: <T>(file: string, run: () => T) => T;
@@ -130,6 +131,12 @@ function computerClient(name: string, emit: Emit, bufferedAmount: () => number) 
 
 type Handler = NonNullable<ReturnType<LinkParts['getHandler']>>;
 
+/** Their handlers take only a page of the window, which the terminal is not: what is behind them is asked. */
+const BEHIND: ReadonlyMap<string, (parts: LinkParts) => unknown> = new Map<ComputerMethod, (parts: LinkParts) => unknown>([
+  ['get-first-steps', ({ firstSteps }) => firstSteps().show()],
+  ['end-first-steps', ({ firstSteps }) => firstSteps().end()],
+]);
+
 /**
  * What a handler answers, called with the event of no window: one that asks which page calls it (isAppPage) refuses, as
  * it must. A synchronous channel of the window (ipcMain.on, sendSync) answers through that event.
@@ -141,7 +148,10 @@ function answerOf({ kind, fn }: Handler, params: unknown[]): unknown {
 }
 
 /** One of the computer's own handlers, by its channel. */
-function callHandler({ getHandler, choosing }: LinkParts, method: string, params: unknown[]): unknown {
+function callHandler(parts: LinkParts, method: string, params: unknown[]): unknown {
+  const behind = BEHIND.get(method);
+  if (behind) return behind(parts);
+  const { getHandler, choosing } = parts;
   const handler = Object.hasOwn(COMPUTER, method) ? getHandler(method) : null;
   if (!handler) throw new Error(`Not available on this computer: ${method}`);
   if (!ASKS_FOR_A_FILE.has(method)) return answerOf(handler, params);

@@ -1722,9 +1722,23 @@ docker stop axiboard && docker rm axiboard
 docker run -d --name axiboard --stop-timeout 30 -v axiboard:/home/axiboard ghcr.io/axiumine/axiboard-server   # with --network host, if you had it
 ```
 
+### First start and Settings
+
+The first start opens **Set up Axiboard**: the agents installed, what you are told of (with an alert to try), your phone and a first project, each to skip with `tab`; `esc` closes it, and **Settings › Application › Set up Axiboard** opens it again.
+
+**Settings** has the desktop's pages, in its order, as tabs (the left and right arrows), with one search over them all (`/`). A change is saved as it is made. Some pages, or parts of one, open a view of their own: phone access, the check of the installation, the database, **Agents & Squads**, **Prompt Improver**, **Node Knowledge** and **Installers**; **Shortcuts** opens the list of the keys. What differs from the desktop app:
+
+- There is no **Voice** page.
+- The fonts and the mouse's back button are the window's alone. The editor has no minimap, sticky scroll or marks for spaces, so their switches are not shown.
+- **Accent Color** applies to the Axiboard theme alone, made lighter or darker as far as it must to be read.
+
+**Settings › Application** also has **About & licenses**, **Support** and the check of the installation, where `l` shows the log.
+
 ### It runs only while it is open
 
 Closing the program, or losing the SSH connection, stops the schedules, the notifications and the access from your phone. The sessions go on in herdr-core, and the next start finds them. Work handed over for tonight does not start either: the question of quitting says how many items wait, and from when. To keep all of it on, run it inside `tmux` (`tmux new -s axiboard axiboard-server`; leave with `ctrl+b d`, come back with `tmux attach -t axiboard`) or in Docker. There is no systemd unit: a program drawn in a terminal has none there.
+
+**Quit and Stop All Sessions**, in the command palette, stops the running sessions first, after a question that counts them. While a phone can see a working session, or the software factory works, the program keeps the computer from going to sleep on its own, with `systemd-inhibit`; a computer without it sleeps as it is set to.
 
 If the network goes without the SSH connection closing, `sshd` keeps the program running until it notices, and the next start says which process holds the data folder. `kill <process id>` stops it in order, and its sessions are picked up. To have `sshd` notice by itself, set `ClientAliveInterval` in its configuration.
 
@@ -1918,7 +1932,15 @@ Dictation, the voice, the use of the screen, the camera, photos and the phone's 
 
 ### New versions
 
-It says when a newer release is out, with the command that installs it for the way this copy was installed. It never updates itself. `AXIBOARD_UPDATES=off` switches the check off.
+It looks for a new release after the start and every four hours, and says so: a notice, and `↑ X.Y.Z is out` in the status line. **Settings › Application › Updates** has the version that runs, **Check for Updates** (also in the command palette), and the new version's **Release notes**. Nothing is downloaded or installed by itself. `AXIBOARD_UPDATES=off` switches the check off.
+
+A copy that `install-server.sh` installed gets the new version from inside. **Download** takes the archive of the release and checks its SHA-256; where `gh` is installed and signed in, it also verifies the build provenance (`gh attestation verify`), and says when it could not. A download that does not pass, breaks or does not fit on the disk changes nothing. **Restart to Update** says what it does and asks: the installer of the running version unpacks the new one beside it, switches to it in one step and keeps the running one, then the program starts again in the same terminal. The sessions herdr-core keeps go on; those that run inside the program stop, and the question counts them. A second window closes: open it again with `--attach`. A paired phone loses the connection for a moment and comes back; it can ask for the download and the restart too, and the window on the server asks about text that is not saved. If the new version does not start, this goes back to the one before (the question and the restart say it):
+
+```bash
+sh ~/.local/share/axiboard-server/<the version before>/resources/install-server.sh --back
+```
+
+A deb, a Docker container, a copy unpacked by hand and one run as root are not replaced from inside: **Copy the command** gives the command for that install, to run on the server (the Docker one once the image is published).
 
 ### Building it
 

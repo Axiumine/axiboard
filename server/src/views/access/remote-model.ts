@@ -5,6 +5,7 @@
 import { relativeTime } from '@axiboard/shared/session-rows';
 import type { RemoteDevice, RemoteStatus, RemoteTunnel } from '../../../../src/common/ipc/p3-answers';
 import { fieldsOf, isList } from '../../../../src/common/unknown-values';
+import { plainText } from '../../ui/plain-text';
 
 export interface Pairing {
   readonly link: string;
@@ -49,10 +50,11 @@ export function statusOf(raw: unknown): RemoteStatus {
   };
 }
 
+/** A phone names itself: its name is taken as text here, for every screen and dialog that shows it. */
 export function devicesOf(raw: unknown): RemoteDevice[] {
   return listOf(raw).map((device) => {
     const seen = device['lastSeenAt'];
-    const known: RemoteDevice = { id: textOr(device['id']), name: textOr(device['name']), pairedAt: numberOr(device['pairedAt']) };
+    const known: RemoteDevice = { id: textOr(device['id']), name: plainText(textOr(device['name'])), pairedAt: numberOr(device['pairedAt']) };
     return typeof seen === 'number' ? { ...known, lastSeenAt: seen } : known;
   });
 }

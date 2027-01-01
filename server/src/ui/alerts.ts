@@ -8,7 +8,7 @@
 // A screen has nothing to do for this but to say which session it shows (views/terminal/seen.ts): that one is not told
 // of while the terminal has the focus.
 import { noticesFrom } from '@axiboard/shared/session-rows';
-import type { Engine } from '../link/link';
+import type { Alert, Engine } from '../link/link';
 import { plainText } from './plain-text';
 
 export const TITLE = 'Axiboard Server';
@@ -34,23 +34,29 @@ function throughTmux(title: string, body: string): string {
 }
 
 /**
- * Keeps the person told until the answered function is called. Call it before `stdout` is guarded: the bell, and a
- * notification sent through tmux, are written past the guard.
+ * Shows one alert on the terminal: its notification, where it can show one, and the bell. Make it before `stdout` is
+ * guarded: the bell, and a notification sent through tmux, are written past the guard.
  */
-export function tellAlerts(engine: Engine, terminal: AlertTerminal, stdout: { write: (text: string) => unknown }, env: NodeJS.ProcessEnv): () => void {
+export function alertTeller(terminal: Pick<AlertTerminal, 'triggerNotification'>, stdout: { write: (text: string) => unknown }, env: NodeJS.ProcessEnv): (alert: Alert) => void {
   const write = stdout.write.bind(stdout);
+  return (alert) => {
+    const [heading, body] = [oneLine(alert.title), oneLine(alert.body)];
+    // False: the terminal has no way that OpenTUI knows of.
+    if (terminal.triggerNotification(body, heading) === false && env['TMUX']) write(throughTmux(heading, body));
+    write(BELL);
+  };
+}
+
+/** Keeps the person told until the answered function is called. Call it before `stdout` is guarded (alertTeller). */
+export function tellAlerts(engine: Engine, terminal: AlertTerminal, stdout: { write: (text: string) => unknown }, env: NodeJS.ProcessEnv): () => void {
+  const tell = alertTeller(terminal, stdout, env);
   // The marks of the desktop app: the sessions that need the person, and those that finished unseen.
   const title = (notices: unknown): void => {
     const { ready, attention } = noticesFrom(notices);
     const waiting = new Set([...ready, ...attention]).size;
     terminal.setTerminalTitle(waiting ? `(${waiting}) ${TITLE}` : TITLE);
   };
-  const offAlert = engine.onAlert?.((alert) => {
-    const [heading, body] = [oneLine(alert.title), oneLine(alert.body)];
-    // False: the terminal has no way that OpenTUI knows of.
-    if (terminal.triggerNotification(body, heading) === false && env['TMUX']) write(throughTmux(heading, body));
-    write(BELL);
-  });
+  const offAlert = engine.onAlert?.(tell);
   // False once an event says more than what is read at the start, or all is over.
   let first = true;
   const offEvent = engine.link.onEvent(({ event, args }) => {

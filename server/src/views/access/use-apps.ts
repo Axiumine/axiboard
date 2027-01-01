@@ -5,13 +5,17 @@
 import type { ExternalAppsState, ExternalClient, NewClient } from '../../../../src/common/external-apps';
 import { useState } from 'react';
 import { useLoaded, useShell } from '../../ui/hooks';
-import { attempt } from '../attempt';
+import { attempt, useEvery } from '../attempt';
 import { askSpec, NEW_APP } from './app-form';
 import { appsOf, newClientOf } from './apps-model';
 
+/** The addresses are the tunnels', which come and go with no event: they are read again. */
+const TUNNELS_READ_MS = 5000;
+
 export function useApps() {
   const { link, dialogs } = useShell();
-  const apps = useLoaded('external-apps', async (engine) => appsOf(await engine.computer('external-apps-state')));
+  const apps = useLoaded('external-apps', async (engine) => appsOf(await engine.computer('external-apps-state')), ['external-apps-changed']);
+  useEvery(TUNNELS_READ_MS, apps.reload);
   const [made, setMade] = useState<NewClient | null>(null);
   const act = async (ask: () => unknown): Promise<void> => {
     await attempt(dialogs, async () => {

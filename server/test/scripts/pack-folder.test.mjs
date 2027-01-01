@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { appManifest, checkNative, copyBuild, copyNode, installPackages, loadCheck, NATIVE, prunePackages, writeLauncher } from '../../scripts/pack/folder.mjs';
+import { appManifest, checkNative, copyBuild, copyNode, installPackages, loadCheck, NATIVE, prunePackages, writeLauncher, writeUpdater } from '../../scripts/pack/folder.mjs';
 
 function temp(t) {
   const folder = mkdtempSync(join(tmpdir(), 'axiboard-pack-'));
@@ -39,6 +39,13 @@ test('the launcher starts the carried Node, and the folder says how it was insta
   const said = execFileSync(link, ['--x'], { env, encoding: 'utf8' });
   assert.equal(said, `deb --disable-sigusr1 --experimental-ffi --disable-warning=ExperimentalWarning ${root}/app/dist/out/tui/index.mjs --x\n`);
   assert.match(execFileSync(link, [], { env: { ...env, AXIBOARD_SERVER_INSTALL: 'docker' }, encoding: 'utf8' }), /^docker /);
+});
+
+test('the folder carries the installer and what makes it look for releases', (t) => {
+  const root = temp(t);
+  writeUpdater(root);
+  assert.equal(read(root, 'resources', 'install-server.sh'), read(import.meta.dirname, '..', '..', 'scripts', 'install-server.sh'));
+  assert.match(read(root, 'resources', 'app-update.yml'), /^# /);
 });
 
 test('Node and its licence are copied', (t) => {

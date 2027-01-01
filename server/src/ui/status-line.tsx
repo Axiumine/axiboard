@@ -51,7 +51,8 @@ export function StatusLine({ keys, prefixKey, after, area, update, onMore }: Sta
   const hints = hintsOf(useStore(keys.shown));
   const { width } = useTerminalDimensions();
   const where = ` ${after ? keyLabel(prefixKey) : area} `;
-  const news = update ? ` ↑ ${update.version} is out ` : '';
+  const chip = update?.news ? update : null;
+  const news = chip ? ` ${chip.news} ` : '';
   const menu = ` ${keyLabel(prefixKey)} menu `;
   const chips = useChips();
   const taken = chips.reduce((sum, [, chip]) => sum + chip.text.length + 2, 0);
@@ -68,8 +69,8 @@ export function StatusLine({ keys, prefixKey, after, area, update, onMore }: Sta
           <text fg={theme.warning}>{` ${chip.text} `}</text>
         </box>
       ))}
-      {update ? (
-        <box flexShrink={0} onMouseDown={update.show}>
+      {chip ? (
+        <box flexShrink={0} onMouseDown={chip.show}>
           <text fg={theme.warning}>{news}</text>
         </box>
       ) : null}

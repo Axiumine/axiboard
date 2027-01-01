@@ -9,7 +9,8 @@ import { keyLabel } from './key-store';
 import type { Command } from './palette-model';
 import { PreferencesContext, usePreference } from './preferences';
 import { asPrefix, PREFIX } from './prefix';
-import { quitText } from './quit-text';
+import { quitStoppingSessions } from './quit-stop';
+import { lostText, quitText } from './quit-text';
 import { showShortcuts } from './shortcuts-dialog';
 import { unsavedOf } from './unsaved';
 import type { Update } from './update';
@@ -35,16 +36,16 @@ export interface ShellActionParts {
   readonly update: Update | null;
 }
 
-function useAsks({ quit }: ShellActionParts): { confirmQuit: () => void; changePrefix: () => void; keys: () => void } {
+const command = (id: CommandId, run: () => void): Command => ({ id, label: titleOf(id), group: 'Shell', run });
+
+function useAsks({ quit }: ShellActionParts): { confirmQuit: () => void; stopAll: Command[]; changePrefix: () => void; keys: () => void } {
   const { dialogs, link } = useShell();
   const unsaved = useContext(UnsavedContext);
   const preferences = useContext(PreferencesContext);
   const [prefixKey, savePrefix] = usePreference(PREFIX);
   const confirmQuit = async (): Promise<void> => {
     const stops = await quitText(link);
-    const lost = unsavedOf(unsaved);
-    const named = lost.length ? ` Not saved, and lost: ${lost.join(', ')}.` : '';
-    const yes = await dialogs.confirm({ title: 'Quit Axiboard Server', text: `${stops}${named}`, yes: 'Quit', danger: true });
+    const yes = await dialogs.confirm({ title: 'Quit Axiboard Server', text: `${stops}${lostText(unsavedOf(unsaved))}`, yes: 'Quit', danger: true });
     if (yes) quit();
   };
   const changePrefix = async (): Promise<void> => {
@@ -58,18 +59,19 @@ function useAsks({ quit }: ShellActionParts): { confirmQuit: () => void; changeP
     savePrefix(key);
     dialogs.notice(`The prefix is now ${keyLabel(key)}`);
   };
-  return { confirmQuit: () => void confirmQuit(), changePrefix: () => void changePrefix(), keys: () => void showShortcuts(dialogs, preferences, prefixKey) };
+  const quitStopping = (): Promise<void> => quitStoppingSessions({ link, dialogs, lost: unsavedOf(unsaved), quit, plain: confirmQuit });
+  // A second window takes nothing with it: the sessions are the first one's.
+  const stopAll = link.second ? [] : [command('quit-stop-all', () => void quitStopping())];
+  return { confirmQuit: () => void confirmQuit(), stopAll, changePrefix: () => void changePrefix(), keys: () => void showShortcuts(dialogs, preferences, prefixKey) };
 }
 
-const command = (id: CommandId, run: () => void): Command => ({ id, label: titleOf(id), group: 'Shell', run });
-
-const updateCommands = (update: Update | null): Command[] => (update ? [{ id: 'update', label: `Update to ${update.version}: the command`, group: 'Shell', run: update.show }] : []);
+const updateCommands = (update: Update | null): Command[] => (update ? [{ id: 'update', label: update.label, group: 'Shell', run: update.show }] : []);
 
 export function useShellActions(parts: ShellActionParts): ShellState {
   const { places, openPalette, listKeys, reload, update } = parts;
   const [area, setArea] = useState<Area>('sidebar');
   const [zoomed, setZoomed] = useState(false);
-  const { confirmQuit, changePrefix, keys } = useAsks(parts);
+  const { confirmQuit, stopAll, changePrefix, keys } = useAsks(parts);
   const focus = (): void => {
     setZoomed(false);
     setArea((was) => (was === 'main' ? 'sidebar' : 'main'));
@@ -91,6 +93,7 @@ export function useShellActions(parts: ShellActionParts): ShellState {
     command('shortcuts', keys),
     command('view-keys', listKeys),
     command('quit', confirmQuit),
+    ...stopAll,
   ];
   // A zoomed view has no side bar beside it: giving the side bar the keyboard ends the zoom.
   const goTo = (next: Area): void => {

@@ -68,9 +68,11 @@ test('a choice and a colour are picked, a colour from elsewhere among them', asy
   const choice = await edit('agents', 'permissionMode', ['plan']);
   assert.deepEqual([choice.saved, choice.shown[0]?.initial], [[['permissionMode', 'plan']], '']);
   const preset = await edit('application', 'accentColor', ['#5b9dff']);
-  assert.equal(preset.shown[0]?.choices?.length, 9);
+  assert.deepEqual([preset.saved, preset.shown[0]?.choices?.length], [[['accentColor', '#5b9dff']], 10]);
   const custom = await edit('application', 'accentColor', [null], { values: { accentColor: '#010203' } });
-  assert.deepEqual([custom.note, custom.saved, custom.shown[0]?.choices?.at(-1)?.title], [null, [], 'Custom #010203']);
+  assert.deepEqual([custom.note, custom.saved, custom.shown[0]?.choices?.at(-2)?.title], [null, [], 'Custom #010203']);
+  const written = await edit('application', 'accentColor', ['any', '#112233']);
+  assert.deepEqual([written.saved, written.shown[1]?.initial], [[['accentColor', '#112233']], '#8088ff']);
 });
 
 test('a text is asked, the guard rules on several lines', async () => {
@@ -94,6 +96,15 @@ test('what was not saved says why, and nothing else follows', async () => {
   const values = { workSessionsProvider: 'codex', workSessionsModel: 'gpt-a', workSessionsEffort: 'high' };
   const { note, saved } = await edit('agents', 'workSessionsModel', ['gpt-b'], { values, result: { saved: false, error: 'No.' } });
   assert.deepEqual([note, saved.length], [{ error: 'No.' }, 1]);
+});
+
+test('the IDE settings say what keeps them as they were, once saved', async () => {
+  const emulation = await edit('application', 'mcpEmulation', []);
+  assert.deepEqual(emulation.notices, ['IDE Emulation setting changed. New sessions will use the updated setting — running sessions are not affected.']);
+  const port = await edit('application', 'ideBasePort', ['5000']);
+  assert.deepEqual(port.notices, ['IDE port changed. New sessions start from it — running sessions keep their port.']);
+  const refused = await edit('application', 'ideBasePort', ['1'], { result: { saved: false, error: 'Too low.' } });
+  assert.deepEqual(refused.notices, []);
 });
 
 test('a row that is only shown, or a CLI row without its CLI, does nothing', async () => {

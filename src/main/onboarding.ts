@@ -22,6 +22,19 @@ function stepsToShow({ getSetting, env = process.env }: OnboardingDeps): FirstSt
   return kept === 'new' ? 'all' : 'voice';
 }
 
+/**
+ * The same two for Axiboard Server, whose interface is no page of a window: the handlers below refuse it.
+ * @public Axiboard Server asks (server/src/engine/desktop.cjs), by a path knip does not follow.
+ */
+export function firstStepsOf(deps: OnboardingDeps): { show: () => FirstSteps | null; end: () => void } {
+  return {
+    show: () => stepsToShow(deps),
+    end: () => {
+      deps.setSetting(KEY, 'done');
+    },
+  };
+}
+
 export function registerOnboarding(ipcMain: IpcMainLike, { guardedEvent }: Pick<Wrappers, 'guardedEvent'>, deps: OnboardingDeps): void {
   ipcMain.handle(
     'get-first-steps',

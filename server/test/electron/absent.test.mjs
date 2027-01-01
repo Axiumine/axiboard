@@ -15,16 +15,13 @@ test('the screen, pictures and helper processes refuse', async () => {
 });
 
 test('no key, no microphone, no power of the computer', async () => {
-  const { globalShortcut, systemPreferences, powerMonitor, powerSaveBlocker } = electron;
+  const { globalShortcut, systemPreferences, powerMonitor } = electron;
   assert.equal(globalShortcut.register(), false);
   globalShortcut.unregister();
   assert.equal(globalShortcut.isRegistered(), false);
   assert.equal(systemPreferences.getMediaAccessStatus(), 'denied');
   assert.equal(await systemPreferences.askForMediaAccess(), false);
   assert.deepEqual([powerMonitor.getSystemIdleTime(), powerMonitor.getSystemIdleState()], [0, 'active']);
-  assert.equal(powerSaveBlocker.start(), 0);
-  powerSaveBlocker.stop();
-  assert.equal(powerSaveBlocker.isStarted(), false);
 });
 
 test('menus, protocols, sessions, the clipboard and the sheets take what they are told', async () => {

@@ -7,7 +7,7 @@ import type { ComputerMethod, ComputerParams, ComputerResult } from './computer-
 import type { AskListener } from './window-wire';
 
 /** An event only the computer hears (an `on` member of window.api): the engine's link forwards those it lists. */
-export type ComputerEvent = 'status-update' | 'mcp-open-file' | 'open-in-app' | 'place-folder-asked' | 'file-changed' | 'session-last-output' | 'handoffs-changed';
+export type ComputerEvent = 'status-update' | 'mcp-open-file' | 'open-in-app' | 'place-folder-asked' | 'file-changed' | 'session-last-output' | 'handoffs-changed' | 'updater-event' | 'claude-accounts-changed' | 'external-apps-changed';
 
 /** An event of the engine, as a phone gets it or as the computer does: its name and its arguments. */
 export interface LinkEvent {
@@ -34,6 +34,23 @@ export interface Alert {
   readonly body: string;
 }
 
+/** The new version is in place: what this program becomes (ui/restart.ts). */
+export interface Restart {
+  readonly version: string;
+  readonly launcher: string;
+  /** The command that goes back to the version before, for a shell. */
+  readonly goBack: string;
+}
+
+/** A restart into a new version that was asked for, here or on a paired device. */
+export interface RestartAsk {
+  readonly version: string;
+  /** Puts it in place; null when it could not, which the update's state says. */
+  readonly install: () => Promise<Restart | null>;
+  /** Not now: it stays ready. */
+  readonly stay: () => void;
+}
+
 /** The engine, as server/src/engine/start.ts gives it to the interface. */
 export interface Engine {
   readonly link: Link;
@@ -49,6 +66,8 @@ export interface Engine {
    * alone has it. Answers how to stop.
    */
   readonly onWindowAsk?: (listener: AskListener) => () => void;
+  /** Hears the restart into a new version, which the first window does. Answers how to stop. */
+  readonly onRestart?: (listener: (asked: RestartAsk) => void) => () => void;
   /** Hears that the first window ended: a second one then ends too. */
   readonly onEnd?: (listener: () => void) => void;
   /** Stops in order, as the desktop app does when it quits: herdr-core keeps the sessions. Resolves when the database is closed. */

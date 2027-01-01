@@ -90,6 +90,9 @@ test('the removal takes the versions, their links and the command, and nothing o
   for (const version of ['1.0.0', '1.1.0', '1.2.0']) installed(version);
   mkdirSync(join(home, '.axiboard'));
   writeFileSync(join(home, '.axiboard', 'axiboard.db'), 'data');
+  // As an update that was cut short leaves them.
+  mkdirSync(join(base, '.download-cut'));
+  writeFileSync(join(base, 'current.new'), '');
   // Of this test's home alone, whatever data folder the computer's variables name.
   const removal = sh({ HOME: home, PATH: '/usr/bin:/bin' }, ['--uninstall']);
   assert.equal(removal.status, 0);

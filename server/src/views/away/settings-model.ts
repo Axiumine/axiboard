@@ -1,26 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The settings of the unattended work as fields of a form, and what the form holds as settings to save. The words and the
-// order are the desktop's.
-import { AWAY_WORDS } from '@axiboard/shared/agents-away-unattended';
+// What a value of the unattended work's settings may be, and the settings to save from what was written. The words are
+// the desktop's.
 import type { UnattendedSettings } from '@axiboard/shared/remote/dto-agents-unattended';
-import type { Field, FormValues } from '../../ui/kit';
+import type { FormValues } from '../../ui/kit';
 import { isClock } from './clock';
-
-export function unattendedFields(settings: UnattendedSettings): Field[] {
-  const unread = [
-    { id: 'start', title: AWAY_WORDS.unreadStart },
-    { id: 'hold', title: AWAY_WORDS.unreadHold },
-  ];
-  return [
-    { kind: 'text', id: 'reserveDay', label: `${AWAY_WORDS.byDay} (${AWAY_WORDS.byDayLabel})`, value: String(settings.reserveDay), help: AWAY_WORDS.byDayText },
-    { kind: 'text', id: 'reserveNight', label: `${AWAY_WORDS.atNight} (${AWAY_WORDS.atNightLabel})`, value: String(settings.reserveNight), help: AWAY_WORDS.atNightText },
-    { kind: 'text', id: 'nightFrom', label: AWAY_WORDS.nightBegins, value: settings.nightFrom, help: `${AWAY_WORDS.nightHours}: HH:MM` },
-    { kind: 'text', id: 'nightTo', label: AWAY_WORDS.nightEnds, value: settings.nightTo },
-    { kind: 'choice', id: 'unread', label: AWAY_WORDS.unread, value: settings.unread, choices: unread },
-    { kind: 'text', id: 'morningAt', label: AWAY_WORDS.morningLabel, value: settings.morningAt, placeholder: 'off', help: AWAY_WORDS.morningText },
-  ];
-}
 
 const PERCENT = /^\d{0,3}$/;
 
@@ -30,7 +14,7 @@ function percentOf(text: string): number | null {
   return PERCENT.test(text) && value <= 100 ? value : null;
 }
 
-/** `values` holds every field shown (Form gives them all). The words of what is wrong, where something is. */
+/** `values` holds every setting as text, under its name. The words of what is wrong, where something is. */
 export function settingsOf(values: FormValues): { settings: UnattendedSettings } | { error: string } {
   const text = (id: string): string => String(values[id]).trim();
   const reserveDay = percentOf(text('reserveDay'));

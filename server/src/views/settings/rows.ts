@@ -2,10 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A tab of Settings as a list of rows: each setting with its name, its help and its value in words.
 import type { GlobalSettingsInfo, HarnessOption } from '@axiboard/shared/remote/dto-review';
-import { KEPT_ON, TEMPLATES, TEMPLATES_AFTER, choiceKey, choicesFor, harnessHelp, lastHarnessOn, savedValue, terminalEngineNow, type SettingsField } from '@axiboard/shared/settings-fields';
+import { KEPT_ON, TEMPLATES, TEMPLATES_AFTER, choiceKey, choicesFor, harnessHelp, lastHarnessOn, savedValue, terminalEngineNow, type SaveNote, type SettingsField } from '@axiboard/shared/settings-fields';
 import { ACCENT_PRESETS } from '@axiboard/shared/settings-model';
 import { textOf } from '@axiboard/shared/text-of';
 import type { UpdateAction } from '@axiboard/shared/update-text';
+import type { Link } from '../../link/link';
+import type { Dialogs, Navigation } from '../../ui/contract';
+import type { Preferences } from '../../ui/preferences';
 import { sectionsOf, type CatalogTab, type SettingsTabKey } from './sections';
 
 /** Where the shared words speak of the window: a terminal tells of no click (ui/alerts.ts). */
@@ -14,7 +17,20 @@ const HELP_HERE: Readonly<Record<string, string>> = {
   visibleSessionCount: 'In the side bar, the Sessions list, the Session Overview and the Cards, show up to this many closed sessions of a group before "+ N older".',
   sessionMaxAgeDays: 'In the side bar, the Sessions list, the Session Overview and the Cards, closed sessions older than this are behind "+ N older".',
   notificationsNumber: 'Show the unread notifications, and how many, in the side bar.',
+  accentColor: 'The color of selections, active tabs and highlights across the app. It changes as you pick it. Only the Axiboard theme takes it: the others have their own.',
+  'editorPrefs.usageHints': "Beside each function, class and type, how many symbols use and implement it, from the project's code graph (Node Knowledge).",
 };
+
+/** What a row that is no setting of the catalog is pressed with. */
+export interface PressDeps {
+  readonly link: Link;
+  readonly dialogs: Dialogs;
+  readonly navigation: Navigation;
+  readonly preferences: Preferences;
+  readonly prefixKey: string;
+  /** Sends a text to the clipboard, and says it did. */
+  readonly copy: (text: string) => boolean;
+}
 
 /** What Enter does on a row: 'info' shows its value only, 'action' presses it, 'open' leads elsewhere. */
 export type SettingRowKind = 'switch' | 'choice' | 'text' | 'info' | 'action' | 'open';
@@ -35,8 +51,11 @@ export interface SettingRow {
   readonly locked?: boolean;
   /** What an 'action' row presses. */
   readonly action?: UpdateAction;
-  /** The view an 'open' row leads to. */
+  /** The view an 'open' row leads to, and what it is asked to show there. */
   readonly opens?: string;
+  readonly focus?: Readonly<Record<string, string>>;
+  /** What an 'action' row of its own does: the note to show under it, or null. */
+  readonly press?: (deps: PressDeps) => Promise<SaveNote | null>;
 }
 
 export const onOff = (on: unknown): string => (on ? 'On' : 'Off');

@@ -96,12 +96,13 @@ function uiBlock(key: string, ui: GenUiRef): Block {
   return { key, tone: ui.error === null ? 'info' : 'danger', text: [`◇ Interactive UI: ${ui.title}`, ...failed].join('\n'), ui };
 }
 
-function cardBlock(item: ToolItem, open: boolean, expanded: boolean): Block {
+/** `cards`: a question of the agent shows with its options; else it is a tool row like any other. */
+function cardBlock(item: ToolItem, open: boolean, { expanded, cards }: Shown): Block {
   const ui = genUiOf(item);
   if (ui) return uiBlock(item.id, ui);
   const plan = planOf(item);
   if (plan) return planBlock(item.id, plan, open);
-  const questions = questionsOf(item);
+  const questions = cards ? questionsOf(item) : null;
   return questions ? questionBlock(item, questions, open) : toolBlock(item, expanded);
 }
 
@@ -118,21 +119,28 @@ function quietBlock(item: Quiet, expanded: boolean): Block {
   return block([expanded ? `∴ ${item.text}` : '∴ thinking']);
 }
 
-function plainBlock(item: ChatItem, open: boolean, expanded: boolean): Block {
+/** How one item is drawn: with more of it, and a question as a card or not. */
+interface Shown {
+  readonly expanded: boolean;
+  readonly cards: boolean;
+}
+
+function plainBlock(item: ChatItem, open: boolean, shown: Shown): Block {
   if (item.kind === 'user') return { key: item.id, tone: 'accent', text: userText(item.text, item.images?.length ?? 0), images: item.images };
   if (item.kind === 'assistant') return { key: item.id, tone: 'text', text: item.text, markdown: true, images: item.images };
-  if (item.kind === 'tool') return cardBlock(item, open, expanded);
-  return quietBlock(item, expanded);
+  if (item.kind === 'tool') return cardBlock(item, open, shown);
+  return quietBlock(item, shown.expanded);
 }
 
 /** What is unfolded: everything, or the rows opened one by one. */
 interface Unfolded {
   readonly all: boolean;
   readonly opened: ReadonlySet<string>;
+  readonly cards: boolean;
 }
 
-function itemBlock(item: ChatItem, open: boolean, { all, opened }: Unfolded): Block {
-  return { ...plainBlock(item, open, all || opened.has(item.id)), items: [item] };
+function itemBlock(item: ChatItem, open: boolean, { all, opened, cards }: Unfolded): Block {
+  return { ...plainBlock(item, open, { expanded: all || opened.has(item.id), cards }), items: [item] };
 }
 
 /** A run of tools is one line; opened, the line stays over its steps, so that they can be folded again. */
@@ -152,7 +160,7 @@ function rowBlocks(row: ChatRow, unfolded: Unfolded): Block[] {
 
 const NONE: ReadonlySet<string> = new Set();
 
-export const blocksOf = (rows: readonly ChatRow[], expanded: boolean, opened: ReadonlySet<string> = NONE): Block[] => rows.flatMap((row) => rowBlocks(row, { all: expanded, opened }));
+export const blocksOf = (rows: readonly ChatRow[], expanded: boolean, opened: ReadonlySet<string> = NONE, cards = true): Block[] => rows.flatMap((row) => rowBlocks(row, { all: expanded, opened, cards }));
 
 export function findBlocks(blocks: readonly Block[], query: string): Block[] {
   const wanted = query.toLowerCase();

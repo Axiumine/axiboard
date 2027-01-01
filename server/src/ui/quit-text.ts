@@ -15,9 +15,17 @@ const stopped = (count: number): string => {
   return count === 1 ? 'The running session is stopped: it runs inside this program.' : `The ${count} running sessions are stopped: they run inside this program.`;
 };
 
-async function sessionsText(link: Link): Promise<string> {
+/** Whether the sessions run inside this program, and so stop with it. */
+async function runInside(link: Link): Promise<boolean> {
   const { options } = await link.request('get-global-settings');
-  if (options.terminalEngine.engine !== 'inside') return 'Sessions go on running.';
+  return options.terminalEngine.engine === 'inside';
+}
+
+const whatPlainQuitDoes = (inside: boolean): string => (inside ? 'Quitting stops them either way.' : 'A plain Quit leaves them running in herdr-core, to pick up on the next start.');
+
+/** What stopping the program does to the sessions that run. */
+export async function sessionsText(link: Link): Promise<string> {
+  if (!(await runInside(link))) return 'Sessions go on running.';
   const active = await link.request('get-active-sessions');
   return stopped(isList(active) ? active.length : 0);
 }
@@ -38,4 +46,14 @@ export async function quitText(link: Link): Promise<string> {
   if (link.second) return 'This window closes. Axiboard Server goes on in the first one.';
   const [sessions, night] = await Promise.all([sessionsText(link).catch(() => 'Running sessions may be stopped.'), nightText(link).catch(() => '')]);
   return `${sessions} ${AWAY}${night}`;
+}
+
+/** What was written and not saved, which is lost with the program; '' with nothing. */
+export const lostText = (lost: readonly string[]): string => (lost.length ? ` Not saved, and lost: ${lost.join(', ')}.` : '');
+
+/** What "Quit and Stop All Sessions" asks, in the desktop app's words (src/main/app/app-menu.ts). */
+export async function stopAllText(link: Link, count: number): Promise<string> {
+  const question = `Stop ${count} running session${count === 1 ? '' : 's'} and quit?`;
+  const [plain, night] = await Promise.all([runInside(link).then(whatPlainQuitDoes, () => ''), nightText(link).catch(() => '')]);
+  return `${[question, plain, AWAY].filter(Boolean).join(' ')}${night}`;
 }

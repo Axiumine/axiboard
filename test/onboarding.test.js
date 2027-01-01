@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 const { appPageEvent } = require('../testing/app-page-event');
-const { registerOnboarding } = require(paths.file('src/main/onboarding'));
+const { firstStepsOf, registerOnboarding } = require(paths.file('src/main/onboarding'));
 
 const PAGE = appPageEvent();
 const guardedEvent = (fn) => fn;
@@ -60,4 +60,13 @@ test('without an environment of its own it reads the one of the process', (t) =>
   assert.equal(handlers['get-first-steps'](PAGE), null);
   process.env.AXIBOARD_ONBOARDING = '';
   assert.equal(handlers['get-first-steps'](PAGE), 'all');
+});
+
+test("Axiboard Server's interface, which is no page, asks and ends them behind the handlers", () => {
+  const store = new Map([['onboarding', 'new']]);
+  const steps = firstStepsOf({ getSetting: (key) => store.get(key) ?? null, setSetting: (key, value) => store.set(key, value), env: {} });
+  assert.equal(steps.show(), 'all');
+  steps.end();
+  assert.equal(store.get('onboarding'), 'done');
+  assert.equal(steps.show(), null);
 });

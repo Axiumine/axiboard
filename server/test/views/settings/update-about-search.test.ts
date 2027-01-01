@@ -2,55 +2,19 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aboutRows, licenceChoices, licenceDocuments, licenceText } from '../../../src/views/settings/about';
+import { licenceChoices, licenceDocuments, licenceRows, licenceText, sourceRow, versionRow } from '../../../src/views/settings/about';
 import { findSettings, rowsOfTab, whereOf } from '../../../src/views/settings/search';
-import { readUpdate, readVersion, runUpdate, updateRows } from '../../../src/views/settings/update';
 import { createFakeLink } from '../../support/fake-link';
-import { answering, infoWith } from './fixtures';
+import { infoWith } from './fixtures';
 
 const available = { state: { mode: 'auto', phase: 'available', version: '2.0.0' }, version: '1.0.0' } as const;
 
-test('the update is read with the version in use, and not at all from an engine without it', async () => {
-  const link = createFakeLink({ 'updater-state': available.state, 'get-app-version': '1.0.0' });
-  assert.deepEqual(await readUpdate(link), available);
-  assert.equal(await readUpdate(createFakeLink({}, { missing: ['updater-state'] })), null);
-  assert.equal(await readVersion(createFakeLink({ 'get-app-version': 7 })), null);
-});
-
-test('the rows of an update: the version, what can be pressed, the pages', () => {
+test('the version, the source code and the licences are rows of Application', async () => {
+  assert.deepEqual([versionRow('1.0.0').value, versionRow(null).value, sourceRow().value], ['v1.0.0', 'unknown', 'github.com/Axiumine/axiboard']);
   assert.deepEqual(
-    updateRows(available).map((row) => [row.title, row.kind, row.action]),
-    [
-      ['Version', 'info', undefined],
-      ['Download', 'action', 'download'],
-      ['Release notes', 'info', undefined],
-    ],
+    licenceRows().map(({ opens, section }) => [opens, section]),
+    [['settings.licences', 'About & licenses']],
   );
-  const manual = updateRows({ state: { mode: 'manual', phase: 'current' }, version: null });
-  assert.match(manual[0]?.help ?? '', /download page/);
-});
-
-test('an action is sent to the engine; a restart asks first', async () => {
-  const link = createFakeLink({ 'updater-check': null, 'updater-download': null, 'updater-install': null });
-  const no = answering(false);
-  const yes = answering(true);
-  assert.deepEqual(await runUpdate('check', link, no.dialogs), { saved: true });
-  assert.deepEqual(await runUpdate('download', link, no.dialogs), { saved: true });
-  assert.equal(await runUpdate('install', link, no.dialogs), null);
-  assert.deepEqual(await runUpdate('install', link, yes.dialogs), { saved: true });
-  assert.equal(yes.shown[0]?.title, 'Restart to update?');
-  assert.deepEqual(
-    link.calls.map(({ method, params }) => [method, ...params]),
-    [['updater-check'], ['updater-download'], ['updater-install', true]],
-  );
-});
-
-test('About has the version, the source code and the licences', async () => {
-  assert.deepEqual(
-    aboutRows('1.0.0').map((row) => row.value),
-    ['version 1.0.0', 'github.com/Axiumine/axiboard', ''],
-  );
-  assert.equal(aboutRows(null)[0]?.value, 'unknown');
   const documents = [
     { id: 'product', title: 'Axiboard', kind: 'text', available: true },
     { id: 'gh', title: 'GitHub CLI', kind: 'text', available: false },
@@ -83,13 +47,18 @@ test('what the engine says of the licences is taken only in its own shape', asyn
 test('each tab has its rows, only as far as they are read', () => {
   assert.deepEqual(
     rowsOfTab('agents', {}).map(({ opens }) => opens),
-    ['away.settings'],
+    ['access.apps'],
+  );
+  // In the desktop's order, after its settings.
+  assert.deepEqual(
+    rowsOfTab('application', {}).map(({ title }) => title),
+    ['Set up Axiboard', 'Phone access', 'Licenses', 'Check of the installation', 'Version', 'Source code', 'Space on disk', 'Donate'],
   );
   assert.deepEqual(
-    rowsOfTab('application', {}).map(({ opens }) => opens),
-    ['installers.check', 'database.upkeep', 'knowledge.program', 'prompt-improver.settings', 'agents.settings'],
+    (['squads', 'improver', 'knowledge', 'installers', 'shortcuts'] as const).flatMap((tab) => rowsOfTab(tab, {}).map(({ id }) => id)),
+    ['agents.settings:squads', 'agents.settings:agents', 'agents.settings:files', 'prompt-improver.settings', 'knowledge.program', 'installers.list', 'shortcuts'],
   );
-  assert.equal(rowsOfTab('about', {}).length, 3);
+  assert.deepEqual([rowsOfTab('claude', {}), rowsOfTab('editor', {}), rowsOfTab('features', {})], [[], [], []]);
   const application = rowsOfTab('application', { info: infoWith(), update: available });
   assert.ok(application.some(({ id }) => id === 'appTheme') && application.some(({ id }) => id === 'update-download'));
   assert.ok(!rowsOfTab('notifications', { info: infoWith(), update: available }).some(({ section }) => section === 'Updates'));

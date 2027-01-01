@@ -3,7 +3,6 @@
 // The terminal interface: the engine, the dialogs, the places and the keys, and the workspace they are drawn in.
 import { useSelectionHandler, useRenderer } from '@opentui/react';
 import { useState, type ReactNode } from 'react';
-import type { UpdateNotice } from '../engine/updates';
 import type { WindowAsk } from '../link/window-wire';
 import { AnswerLayer } from './answer-layer';
 import type { AppHosts, AppProps } from './app-types';
@@ -31,7 +30,6 @@ export function createAppHosts(views: readonly ViewDefinition[], stores: ShellSt
     unsaved,
     navigation: createNavigationHost(first, (go) => leaving(unsaved, dialogs.dialogs, go)),
     keys: createKeyStore(),
-    update: createStore<UpdateNotice | null>(null),
     windows: createStore<WindowAsk | null>(null),
   };
 }

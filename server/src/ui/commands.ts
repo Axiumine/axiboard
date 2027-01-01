@@ -28,6 +28,7 @@ const NAMES = [
   { id: 'zoom', title: 'Zoom the view', where: 'everywhere', key: 'z', hint: 'zoom' },
   { id: 'back', title: 'Back to the previous screen', where: 'everywhere', key: 'b', hint: 'back' },
   { id: 'quit', title: 'Quit', where: 'everywhere', key: 'q', hint: 'quit' },
+  { id: 'quit-stop-all', title: 'Quit and Stop All Sessions…', where: 'everywhere' },
   { id: 'session-menu', title: 'Session actions…', where: 'session', key: 'm', hint: 'session' },
   { id: 'previous-session', title: 'Previous session', where: 'everywhere', key: 'k', hint: 'other session' },
   { id: 'next-session', title: 'Next session', where: 'everywhere', key: 'j', hint: 'other session' },

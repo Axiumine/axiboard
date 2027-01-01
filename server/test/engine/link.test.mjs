@@ -32,6 +32,7 @@ function setup({ results = {}, handlers = {}, synchronous = [], buffered } = {})
       return run();
     },
     ...(buffered ? { buffered } : {}),
+    firstSteps: () => ({ show: () => 'all', end: () => seen.closed.push('first steps') }),
   };
   const { link, raw, close } = createLink(parts);
   const events = [];
@@ -202,4 +203,11 @@ test('a second window is not moved by open_in_axiboard, and says what waits to b
   assert.equal(seen.client.bufferedAmount(), 42);
   assert.deepEqual(raw.methods(), ['get-projects']);
   window.destroy();
+});
+
+test('the first steps are asked and ended behind the handlers that take only a page', async () => {
+  const { link, seen } = setup({ handlers: { 'get-first-steps': () => null } });
+  assert.equal(await link.computer('get-first-steps'), 'all');
+  await link.computer('end-first-steps');
+  assert.deepEqual(seen.closed, ['first steps']);
 });

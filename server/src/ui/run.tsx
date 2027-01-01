@@ -5,25 +5,25 @@ import type { CliRenderer, CliRendererConfig } from '@opentui/core';
 import { createRoot } from '@opentui/react';
 import os from 'node:os';
 import path from 'node:path';
-import type { WatchOptions } from '../engine/updates';
 import type { Engine } from '../link/link';
 import { inSession } from '../link/window-wire';
-import { tellAlerts } from './alerts';
+import { alertTeller, tellAlerts } from './alerts';
 import { App, createAppHosts } from './app';
 import type { AppHosts } from './app-types';
 import { INSIDE_SESSION, parseArgs, sayYes, terminalProblem, USAGE, type Asked } from './cli';
 import type { ViewDefinition } from './contract';
 import { messageOf } from './hooks';
+import { HostContext } from './host';
 import { firstPlace, keepLastPlace } from './last-place';
 import { createLifecycle, type Lifecycle, type ProcessLike } from './lifecycle';
 import { guardOutput, openLog, type Output } from './output-guard';
 import { createPreferences } from './preferences';
+import { askedToRestart, becomeNew, type Replaceable } from './restart';
 import { createShellStores, flushStores } from './shell-stores';
 import { offeredViews } from './tabs-model';
 import { askInto } from './window-ask';
 
-export interface Program extends ProcessLike, Output {
-  readonly argv: readonly string[];
+export interface Program extends ProcessLike, Output, Pick<Replaceable, 'argv' | 'execve'> {
   readonly env: NodeJS.ProcessEnv;
   readonly arch: string;
   readonly stdin: { readonly isTTY?: boolean | undefined; on: (event: 'error' | 'end', listener: () => void) => unknown };
@@ -39,8 +39,6 @@ export interface RunDeps {
   readonly attach: (dataDir: string, version: string, asked: (code: string) => void) => Promise<Engine>;
   readonly createRenderer: (config: CliRendererConfig) => Promise<CliRenderer>;
   readonly views: readonly ViewDefinition[];
-  /** Looks for newer versions (engine/updates.ts); answers how to stop. */
-  readonly watchUpdates: (options: WatchOptions) => () => void;
 }
 
 export const RENDERER: CliRendererConfig = {
@@ -73,20 +71,25 @@ function answered({ proc, version }: RunDeps, asked: Asked): number | null {
   return 1;
 }
 
-/** Tells of a newer version while the interface is up. Answers how to stop looking. */
-function followUpdates({ watchUpdates, proc }: RunDeps, engine: Engine, hosts: AppHosts): () => void {
-  return watchUpdates({
-    current: engine.version,
-    env: proc.env,
-    arch: proc.arch,
-    tell: (notice) => {
-      hosts.update.set(() => notice);
-      hosts.dialogs.dialogs.notice(`Axiboard Server ${notice.version} is out: the status line says how to have it`);
-    },
+/** What a restart into a new version needs: this process, with what it was started with. */
+interface Leaving {
+  readonly proc: Program;
+  readonly env: NodeJS.ProcessEnv;
+  readonly lifecycle: Lifecycle;
+}
+
+/** Restarts into a new version when the engine asks: the screen is given back and the engine stops first. */
+function followRestarts(engine: Engine, hosts: AppHosts, { proc, env, lifecycle }: Leaving): (() => void) | undefined {
+  return engine.onRestart?.((asked) => {
+    void askedToRestart(asked, hosts).then((restart) => {
+      if (!restart) return;
+      lifecycle.parts.last = () => becomeNew(proc, env, restart);
+      void lifecycle.shutdown(0);
+    });
   });
 }
 
-async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promise<AppHosts> {
+async function draw(deps: RunDeps, engine: Engine, { lifecycle, proc, env }: Leaving): Promise<AppHosts> {
   const log = openLog(path.join(engine.dataDir, 'server', 'logs', 'interface.log'));
   // From the moment it makes a renderer, OpenTUI writes Node's warnings to stderr: the log takes them.
   const giveErrors = guardOutput([deps.proc.stderr], log);
@@ -94,6 +97,7 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
   const renderer = await deps.createRenderer(RENDERER);
   // Before stdout is guarded: the bell of an alert is written past the guard.
   const stopAlerts = tellAlerts(engine, renderer, deps.proc.stdout, deps.proc.env);
+  const ring = alertTeller(renderer, deps.proc.stdout, deps.proc.env);
   // OpenTUI has its own way to stdout by now: whatever else writes goes to the log.
   const giveOutput = guardOutput([deps.proc.stdout], log);
   const root = createRoot(renderer);
@@ -102,11 +106,11 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
   // A second window does not open where the first is: it would take the size of that session from under it.
   const hosts = createAppHosts(views, stores, firstPlace(views, engine.link.second ? createPreferences(null) : stores.preferences));
   keepLastPlace(hosts.navigation, views, stores.preferences);
-  const stopUpdates = followUpdates(deps, engine, hosts);
+  const stopRestarts = followRestarts(engine, hosts, { proc, env, lifecycle });
   const stopAsks = engine.onWindowAsk?.(askInto(hosts.windows));
   lifecycle.parts.restore = async () => {
     stopAsks?.();
-    stopUpdates();
+    stopRestarts?.();
     stopAlerts();
     // Unmounting first lets the views go of what they hold, as the terminals they are attached to.
     root.unmount();
@@ -117,7 +121,11 @@ async function draw(deps: RunDeps, engine: Engine, lifecycle: Lifecycle): Promis
     giveOutput();
     giveErrors();
   };
-  root.render(<App link={engine.link} views={views} hosts={hosts} quit={() => void lifecycle.shutdown(0)} />);
+  root.render(
+    <HostContext.Provider value={{ dataDir: engine.dataDir, ring }}>
+      <App link={engine.link} views={views} hosts={hosts} quit={() => void lifecycle.shutdown(0)} />
+    </HostContext.Provider>,
+  );
   return hosts;
 }
 
@@ -174,6 +182,8 @@ export async function run(deps: RunDeps): Promise<void> {
     proc.exit(code);
     return;
   }
+  // Before the engine changes it: a restart starts the program as it was started.
+  const env = { ...proc.env };
   const lifecycle = createLifecycle(proc);
   lifecycle.listen();
   // A terminal that is gone (its window closed, the connection lost) may say so only by failing to be read.
@@ -186,7 +196,7 @@ export async function run(deps: RunDeps): Promise<void> {
     const engine = await (asked.kind === 'attach' ? attached(deps) : deps.startEngine());
     followFirst(engine, lifecycle, proc);
     eraseLine(proc);
-    const hosts = await draw(deps, engine, lifecycle);
+    const hosts = await draw(deps, engine, { lifecycle, proc, env });
     lifecycle.parts.report = (error) => {
       // console goes to the log: the guard of stderr takes it.
       console.error(error);

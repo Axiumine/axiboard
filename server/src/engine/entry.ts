@@ -4,7 +4,8 @@
 import { app, dialog } from '../electron';
 import { choosing, onDialog } from '../electron/dialog';
 import { onAlert } from '../electron/notification';
+import { autoUpdater } from '../electron/updater';
 import { boot } from './boot';
 import desktop from './desktop.cjs';
 
-export const start = (): ReturnType<typeof boot> => boot({ desktop, app, dialog, onDialog, choosing, onAlert });
+export const start = (): ReturnType<typeof boot> => boot({ desktop, app, dialog, onDialog, choosing, onAlert, onRestart: autoUpdater.onRestart });

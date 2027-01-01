@@ -73,7 +73,8 @@ export function AwayView({ focused }: ViewProps): ReactNode {
   useKeys(focused, [
     // The key of "Hand over tonight" on the plan and on an agent's page.
     { key: 'h', label: AWAY_WORDS.handOver.toLowerCase(), run: () => navigation.open('away.hand-over', {}) },
-    { key: 'o', label: 'settings', run: () => navigation.open('away.settings', {}) },
+    // The desktop's only place for them: Settings › CLIs › While you are away.
+    { key: 'o', label: 'settings', run: () => navigation.open('settings.settings', { focusOn: { tab: 'agents', row: 'away:reserveDay' } }) },
     { key: 'r', label: 'read again', run: reload },
   ]);
   return (

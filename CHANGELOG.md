@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Axiboard Server's Settings have the desktop's pages in its order, with their search: Editor (Vim Mode, Usages, Language Servers), Claude Code's accounts, **While you are away**, Agents & Squads and the pages beside them.
+- In Axiboard Server **Accent Color** applies to the Axiboard theme, dark and light.
+- In Axiboard Server the switches **Show agent questions as cards** and **Syntax highlighting** work in the Chat.
+- Axiboard Server's status bar shows the version that runs.
+- Axiboard Server installed by `install-server.sh` downloads a new version and restarts into it from inside, after checking its SHA-256 (and its build provenance, where `gh` can) and asking; **Settings › Application › Updates** has Check for Updates and the release notes.
+- Axiboard Server guides the first start: the agents installed and how to get one, notifications to try, a phone to pair and a first project, each to skip. **Settings › Application › Set up Axiboard** opens the steps again.
+- Axiboard Server has **Quit and Stop All Sessions** in the command palette.
+- Axiboard Server shows its log from the check of the installation (`l`): followed and searched, its last lines copied, a copy saved to send.
+- While a phone can see a working session, or the software factory works, Axiboard Server keeps the computer from going to sleep on its own, where `systemd-inhibit` is there.
+- Axiboard Server has **Settings › Application › Support**, and after an hour of use asks for a star on GitHub under the side bar.
 - Axiboard Server's History and Changes do what the desktop's Git menus do, with their dialogs and defaults: merge, rebase (interactive in a terminal), push with its remotes and force, tags, stashes, resets, cherry-pick and revert (Graft and Backout in Mercurial), issue and pull request links, and a terminal in the repository (`shift+o`).
 - A commit made in Axiboard Server shows what its hooks print while it runs, and `esc` stops it; its Merge queue tab counts what waits for you and saves a rejected commit as a trial.
 - Axiboard Server's History has the desktop's Branches list (`b`): branches and tags by repository with Show Remote, sort, search, All, None and Invert, and applies the graph's columns, dates, muted commits, combined labels and what opens at the start.
@@ -111,6 +121,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A question of Axiboard's names the session that asks as the lists do, also before its first message, instead of by its id or as "A session".
 - A new session shows in the lists, with what it asks, within seconds also while other sessions write all the time.
+- In Axiboard Server a pairing code past its time is taken off the screen, and the name a paired device gives itself can no longer send control sequences to your terminal.
+- Axiboard Server's offer to continue in another CLI at a limit follows a CLI that is turned on or off.
 - In Axiboard Server, a word ending in `y` followed by `enter`, a `tab` sent with its `enter`, or a click before `enter` allows nothing, and a long question is read to its end before it can be allowed.
 - Axiboard Server no longer types into a session that asks something or does not run: a message, a command or an install prompt is held, and its text is kept.
 - In Axiboard Server the text of a file can no longer send control sequences to your terminal from a diff.

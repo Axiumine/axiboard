@@ -22,7 +22,8 @@ function cliOf(session: Session | undefined): Limited | null {
 }
 
 function useOffer(sessionId: string, cli: Limited | null) {
-  const offer = useLoaded(`limit:${cli ?? ''}:${sessionId}`, (link) => (cli ? readOffer(link, cli, sessionId) : Promise.resolve(null)), ['unattended-changed', 'global-settings-changed']);
+  // A CLI that comes or goes changes which other one is offered.
+  const offer = useLoaded(`limit:${cli ?? ''}:${sessionId}`, (link) => (cli ? readOffer(link, cli, sessionId) : Promise.resolve(null)), ['unattended-changed', 'global-settings-changed', 'harnesses-changed']);
   const waits = useLoaded('waits', (link) => (link.has('get-unattended-state') ? link.request('get-unattended-state') : Promise.resolve({ waits: [], night: [] })), ['unattended-changed']);
   useEvery(LOOK_MS, offer.reload);
   const reload = (): void => {

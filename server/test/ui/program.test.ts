@@ -185,3 +185,26 @@ test('a screen or an engine that does not let go does not keep the program', asy
   assert.match(failing.errors.join(''), /did not stop in order: database busy/);
   assert.deepEqual([failing.exits, errors], [[0], []]);
 });
+
+test('what takes the place of the exit runs last, unless a signal asks the program to be gone', async () => {
+  const restart = fakeProcess();
+  const lifecycle = createLifecycle(restart.proc);
+  const order: string[] = [];
+  lifecycle.parts.stop = () => {
+    order.push('stop');
+    return Promise.resolve();
+  };
+  lifecycle.parts.last = (code) => {
+    order.push(`last ${code}`);
+    return 7;
+  };
+  await lifecycle.shutdown(0);
+  assert.deepEqual([order, restart.exits], [['stop', 'last 0'], [7]]);
+
+  const signalled = fakeProcess();
+  const other = createLifecycle(signalled.proc);
+  other.listen();
+  other.parts.last = () => assert.fail('no restart after a signal');
+  await signalled.send('SIGTERM');
+  assert.deepEqual(signalled.exits, [0]);
+});

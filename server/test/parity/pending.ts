@@ -60,7 +60,7 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
   // Work
   9: ['list-tasks-for-projects', 'project-tasks-changed', 'task-resize'],
   // Settings
-  10: ['get-github-star', 'claude-accounts-changed', 'harnesses-changed', 'external-apps-changed', 'get-shortcuts', 'set-shortcut', 'reset-shortcuts', 'shortcuts-changed', 'show-log', 'get-first-steps', 'end-first-steps', 'updater-event'],
+  10: ['get-shortcuts', 'set-shortcut', 'reset-shortcuts', 'shortcuts-changed'],
   // Voice
   11: [
     'patch-setting',

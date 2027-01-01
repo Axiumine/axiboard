@@ -11,6 +11,7 @@ import { useEngineEvent, useLoaded, type Loaded } from './hooks';
 import type { LiveSessions } from './live-sessions';
 import { isOpen } from './sidebar-model';
 import type { Figures, Resources } from './status-model';
+import { readVersion } from './update';
 
 const RESOURCES_MS = 15_000;
 const QUOTA_MS = 5 * 60_000;
@@ -111,5 +112,6 @@ export function useStatusFigures(data: LiveSessions, front: string): Figures {
   const resources = useResources();
   const { quotas, unread } = useQuotaGroups(front);
   const activity = useActivity();
-  return { counts, resources, quotas, unread, activity };
+  const version = useLoaded('status-version', readVersion);
+  return { counts, resources, quotas, unread, activity, version: version.data };
 }

@@ -36,6 +36,8 @@ export default {
   tempDirName: '.stryker-tmp',
   cleanTempDir: true,
   ignorePatterns: ['out', 'dist', 'reports', 'coverage', '.git', 'playwright-report', 'test-results'],
+  // Only our own code gets `// @ts-nocheck`: the scripts of the catalog's skills are texts, marked as read (test/agent-catalog-files.test.js).
+  disableTypeChecks: '{src,shared,test,testing,scripts}/**/*.{js,jsx,ts,tsx,mjs,mts,cjs,cts}',
   // The preprocessor that switches type checks off parses every file of the project.
   warnings: { preprocessorErrors: false },
   reporters: ['clear-text', 'progress', 'html'],

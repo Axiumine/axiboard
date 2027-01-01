@@ -8,10 +8,11 @@ import { DuoTabs } from '../DuoTabs';
 
 // The two panes side by side: a sidebar and the tab beside it.
 
-const mockNames = ['projects', 'index'];
 jest.mock('expo-router', () => ({ TabRouter: {}, withLayoutContext: (navigator: unknown) => navigator }));
 jest.mock('expo-router/react-navigation', () => {
-  const routes = mockNames.map((name) => ({ key: name, name }));
+  // Made here: the navigator is made while the file's imports are read, before any constant of this file.
+  const routeNames = ['projects', 'index'];
+  const routes = routeNames.map((name) => ({ key: name, name }));
   return {
     CommonActions: { preload: () => ({}) },
     TabActions: { jumpTo: () => ({}) },
@@ -20,7 +21,7 @@ jest.mock('expo-router/react-navigation', () => {
     Header: () => null,
     useNavigationState: () => true,
     useNavigationBuilder: () => ({
-      state: { index: 1, routeNames: mockNames, routes },
+      state: { index: 1, routeNames, routes },
       navigation: { dispatch: () => {} },
       descriptors: Object.fromEntries(routes.map((route) => [route.key, { route, options: { headerShown: false }, render: () => null }])),
       NavigationContent: ({ children }: { children: React.ReactNode }) => children,

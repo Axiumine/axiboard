@@ -21,12 +21,8 @@ jest.mock('expo-clipboard', () => ({}));
 jest.mock('expo-router', () => ({ router: {}, useIsFocused: () => true }));
 jest.mock('expo-router/react-navigation', () => ({ useNavigationState: () => false, useRoute: () => ({ key: 'r' }) }));
 jest.mock('@/store/connection', () => ({ ...jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection, onDesktopEvent: () => () => {} }));
-jest.mock('@/shell/words', () => ({
-  ...jest.requireActual<object>('@/shell/words'),
-  get ON_COMPUTER() {
-    return mockComputer;
-  },
-}));
+// Defined on the copy: a getter written after a spread is read once, when the two are put together.
+jest.mock('@/shell/words', () => Object.defineProperty({ ...jest.requireActual<object>('@/shell/words') }, 'ON_COMPUTER', { get: () => mockComputer }));
 jest.mock('@/layout/size', () => ({ ...jest.requireActual<object>('@/layout/size'), useWindowWidth: () => mockWidth, useWindowHeight: () => mockHeight }));
 jest.mock('@/layout/hinge', () => ({ useHinge: () => null, isDuoModel: () => false }));
 jest.mock('@/components/session/useSessionData', () => ({ ...jest.requireActual<object>('@/components/session/useSessionData'), useSessionData: () => mockData }));
@@ -62,7 +58,7 @@ jest.mock('@/components/agents/RunsAs', () => {
   const react = jest.requireActual<typeof import('react')>('react');
   return { RunsAs: () => react.createElement('line', { accessibilityLabel: 'Agent line' }) };
 });
-jest.mock('@/components/session/SessionHeader', () => {
+jest.mock('@/components/session/LaunchedBy', () => {
   const react = jest.requireActual<typeof import('react')>('react');
   return { LaunchedBy: () => react.createElement('line', { accessibilityLabel: 'Launched line' }) };
 });

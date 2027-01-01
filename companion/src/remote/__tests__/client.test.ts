@@ -220,10 +220,11 @@ async function stalled(desktop: FakeDesktop) {
   return { client, wake };
 }
 
-const lateness = (client: RemoteClient) =>
-  client.request('get-usage').then(
+/** The error of a call that got no answer in its time. Not its `late` promise alone: an await would wait for that too. */
+const unanswered = (client: RemoteClient, method: 'get-usage' | 'get-stats') =>
+  client.request(method).then(
     () => null,
-    (error: unknown) => (error as TimeoutError).late ?? null,
+    (error: unknown) => error as TimeoutError,
   );
 
 test('the answer that comes after the time of a call says what became of it', async () => {
@@ -233,23 +234,21 @@ test('the answer that comes after the time of a call says what became of it', as
     throw new Error('stats-cache.json is missing');
   };
   const { client, wake } = await stalled(desktop);
-  const done = await lateness(client);
-  const refused = await client.request('get-stats').then(
-    () => null,
-    (error: unknown) => (error as TimeoutError).late,
-  );
+  const done = await unanswered(client, 'get-usage');
+  const refused = await unanswered(client, 'get-stats');
+  expect([done, refused]).toEqual([expect.any(TimeoutError), expect.any(TimeoutError)]);
   wake();
-  await expect(done).resolves.toBe(7);
-  await expect(refused).rejects.toThrow('stats-cache.json is missing');
+  await expect(done?.late).resolves.toBe(7);
+  await expect(refused?.late).rejects.toThrow('stats-cache.json is missing');
   client.stop();
 });
 
 test('an answer that can no longer come leaves it unknown', async () => {
   const desktop = new FakeDesktop();
   const { client } = await stalled(desktop);
-  const late = await client.request('get-usage').catch((error: unknown) => (error as TimeoutError).late);
+  const error = await unanswered(client, 'get-usage');
   client.stop();
-  await expect(late).rejects.toBeInstanceOf(UnansweredError);
+  await expect(error?.late).rejects.toBeInstanceOf(UnansweredError);
   // What never left is not in doubt.
   const never = await client.request('get-usage').catch((error: unknown) => error);
   expect(never).toBeInstanceOf(ConnectionError);

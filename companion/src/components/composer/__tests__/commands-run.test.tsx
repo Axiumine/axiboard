@@ -22,7 +22,7 @@ jest.mock('@/components/ModalKeyboard', () => ({ ModalKeyboard: () => null }));
 jest.mock('@/agents/queries', () => ({ useSessionAgents: () => [] }));
 jest.mock('@/catalog/installers', () => ({ useInstallersSupported: () => true, useSkillUsage: () => undefined }));
 jest.mock('@/catalog/queries', () => {
-  const data = { cli: 'claude', target: 'agent', docs: {}, entries: [{ id: 'c', cli: 'claude', kind: 'slash', command: '/compact', name: 'compact', description: 'Summarize', source: 'official-docs' }] };
+  const data = { cli: 'claude', target: 'agent', version: {}, docs: {}, entries: [{ id: 'c', cli: 'claude', kind: 'slash', command: '/compact', name: 'compact', description: 'Summarize', source: 'official-docs' }] };
   return { useCommandCatalog: () => ({ data, isLoading: false, error: null }) };
 });
 jest.mock('@/components/composer/InstallersPanel', () => ({

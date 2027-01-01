@@ -148,9 +148,10 @@ test('a job of the factory that is over offers only to open it', async (t) => {
   const made = job({ id: 'made', title: 'Add it', stage: 'merged', folder: '/work/repo', prNumber: 5 });
   const { screen, h } = await show(t, { answers: { 'get-factory-state': state({ jobs: [made] }) }, said: [null] });
   await screen.press('.');
-  assert.ok(h.asked[0]?.titles?.includes('Open the job'));
-  assert.ok(!h.asked[0].titles.includes('Send feedback'));
-  assert.ok(!h.asked[0].titles.includes('Reject'));
+  const titles = h.asked[0]?.titles ?? [];
+  assert.ok(titles.includes('Open the job'));
+  assert.ok(!titles.includes('Send feedback'));
+  assert.ok(!titles.includes('Reject'));
 });
 
 test('a file with no patch is read when it is opened among all differences, and an answer without text is said', async (t) => {

@@ -24,15 +24,21 @@ export function ContextFact({ sessionId }: Readonly<{ sessionId: () => string }>
 
 type FactsSession = Parameters<typeof cliLabel>[0];
 
+/** Takes them out of `parent`. */
+export function clearSessionFacts(parent: Element): void {
+  const host = parent.querySelector(`:scope > .${HOST}`);
+  if (!host) return;
+  unmountIsland(host, { sync: true });
+  host.remove();
+}
+
 /** Draws them in `parent`, before `before`; a plain terminal, and null, have none. */
 export function paintSessionFacts(parent: Element, before: Element | null, session: FactsSession, sessionId: () => string): void {
-  let host = parent.querySelector(`:scope > .${HOST}`);
   if (!session || session.type === 'terminal') {
-    if (!host) return;
-    unmountIsland(host, { sync: true });
-    host.remove();
+    clearSessionFacts(parent);
     return;
   }
+  let host = parent.querySelector(`:scope > .${HOST}`);
   if (!host) {
     host = parent.ownerDocument.createElement('span');
     host.className = HOST;

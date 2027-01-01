@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AsideForKeyboard } from '@/components/AsideForKeyboard';
 import { AskReturn } from '@/components/agents/ask/AskReturn';
 import { ContinueAt } from '@/components/agents/away/ContinueAt';
 import { QualityBar, QualityButtons } from '@/components/agents/quality/QualityBar';
@@ -137,7 +138,7 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
         <Stack.Screen options={{ title, headerShown: false }} />
         <AreaWidth.Provider value={hinge.x}>
           <View style={{ width: hinge.x }}>
-            <SessionHeader title={title} subtitle={subtitle} state={state} onMore={session ? () => setActions(session) : undefined} onFind={() => setFinding(!finding)} finding={finding} tab="chat" onTab={() => {}} showTabs={false} session={session} />
+            <SessionHeader title={title} subtitle={subtitle} state={state} onMore={session && !data.gone ? () => setActions(session) : undefined} onFind={() => setFinding(!finding)} finding={finding} tab="chat" onTab={() => {}} showTabs={false} session={session} />
             <DiffBanner data={data} />
             <ContinueAt sessionId={sessionId} />
             <QualityBar sessionId={sessionId} noteOnly={ON_COMPUTER} />
@@ -185,23 +186,25 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
   return (
     <View style={styles.screen} {...onTouch(touched)}>
       <Stack.Screen options={{ title, headerShown: false }} />
-      <SessionSwipe sessionId={sessionId} onStep={stepTo} beside={ON_COMPUTER ? null : <QualityButtons sessionId={sessionId} small />}>
-        <SessionHeader
-          title={title}
-          subtitle={subtitle}
-          state={state}
-          onMore={session ? () => setActions(session) : undefined}
-          onFind={canFind ? () => setFinding(!finding) : undefined}
-          finding={finding}
-          tab={isTerminal ? 'terminal' : view}
-          onTab={(next) => {
-            remember(next);
-            showView(next);
-          }}
-          showTabs={!isTerminal}
-          session={session}
-        />
-      </SessionSwipe>
+      <AsideForKeyboard top>
+        <SessionSwipe sessionId={sessionId} onStep={stepTo} beside={ON_COMPUTER ? null : <QualityButtons sessionId={sessionId} small />}>
+          <SessionHeader
+            title={title}
+            subtitle={subtitle}
+            state={state}
+            onMore={session && !data.gone ? () => setActions(session) : undefined}
+            onFind={canFind ? () => setFinding(!finding) : undefined}
+            finding={finding}
+            tab={isTerminal ? 'terminal' : view}
+            onTab={(next) => {
+              remember(next);
+              showView(next);
+            }}
+            showTabs={!isTerminal}
+            session={session}
+          />
+        </SessionSwipe>
+      </AsideForKeyboard>
       <SessionBody banded data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
       {splitMenu.sheet}
       <SessionActions session={actions} onClose={() => setActions(null)} extra={[...splitOption, ...besideMenu.options, ...splitMenu.options]} />

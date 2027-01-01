@@ -13,6 +13,8 @@ import { FileView } from '../FileView';
 const mockSave = jest.fn<(source: unknown, text: string, version?: string) => Promise<unknown>>();
 /** What is in the file now, as another app may have left it. */
 let mockText = 'read';
+/** What is read instead of the text. */
+let mockPicture: object | null = null;
 jest.mock('expo-router', () => ({ Stack: { Screen: ({ options }: { options: { headerRight: () => React.ReactNode } }) => options.headerRight() } }));
 jest.mock('expo-sharing', () => ({}));
 jest.mock('@/components/composer/ScreenKeyboardSpacer', () => ({ ScreenKeyboardSpacer: () => null }));
@@ -36,6 +38,10 @@ jest.mock('@/components/files/DocumentView', () => {
 });
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
 jest.mock('@/components/files/FontSizeButtons', () => ({ FontSizeButtons: () => null }));
+jest.mock('@/components/files/ImagePreview', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { ImagePreview: ({ uri }: { uri: string }) => <Text>{`picture ${uri}`}</Text> };
+});
 jest.mock('@/components/files/MarkdownPreview', () => ({ MarkdownPreview: () => null }));
 jest.mock('@/components/files/ShareButton', () => ({ ShareButton: () => null }));
 jest.mock('@/components/HeaderButton', () => {
@@ -48,7 +54,7 @@ jest.mock('@/files/file-source', () => ({
   sourceKey: () => ['local-file', 'content://a/1'],
   sourceName: () => 'a.txt',
   sourcePlace: () => ({ root: '', path: 'a.txt' }),
-  readSource: async () => ({ ok: true, previewType: 'text', content: mockText, version: mockText }),
+  readSource: async () => mockPicture ?? { ok: true, previewType: 'text', content: mockText, version: mockText },
   saveSource: (source: unknown, text: string, version?: string) => mockSave(source, text, version),
 }));
 jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false }));
@@ -60,6 +66,7 @@ const mounted: ReturnType<typeof createRoot>[] = [];
 
 beforeEach(() => {
   mockText = 'read';
+  mockPicture = null;
   mockSave.mockReset();
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
@@ -151,5 +158,12 @@ describe('opening a file of this phone again', () => {
     expect(textsOf(renderer)).not.toContain('shows read');
     await settle();
     expect(textsOf(renderer)).toContain('shows theirs');
+  });
+});
+
+describe('a picture', () => {
+  it('is drawn by the view that zooms it', async () => {
+    mockPicture = { ok: true, previewType: 'image', mimeType: 'image/png', base64: 'QUJD' };
+    expect(textsOf(await open())).toContain('picture data:image/png;base64,QUJD');
   });
 });

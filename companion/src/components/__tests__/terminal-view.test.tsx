@@ -5,15 +5,19 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { createRoot } from 'test-renderer';
 
 import { pressLabel, pressText, textsOf } from '@/activity/testing/press';
+import { MIN_FIT_ROWS } from '@/terminal/defaults';
+import { takeFit } from '@/terminal/fit-turn';
 import { TerminalView } from '../TerminalView';
 
-// The terminal's screen: "Fit to phone" as the computer takes its size back, and what it says without a connection.
-// The page in the WebView is stood in for: it takes what is injected and sends its messages.
+// The terminal's screen: "Fit to phone" as the computer takes its size back, through a turn of the phone and in a low
+// window, and what it says without a connection. The page in the WebView is stood in for: it takes what is injected and sends its messages.
 
 const mockInjected: string[] = [];
 const mockRequest = jest.fn((method: string, ..._params: unknown[]) => Promise.resolve(method === 'unfit-terminal' ? null : {}));
 const mockListeners = new Set<(event: string, args: unknown[]) => void>();
 let mockStatus: { state: string; message?: string };
+let mockHeight = 915;
+let mockKeyboard = false;
 let mockMessage: (event: { nativeEvent: { data: string } }) => void;
 
 jest.mock('react-native-webview', () => {
@@ -40,8 +44,8 @@ jest.mock('@/store/connection', () => ({
 }));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('expo-router', () => ({ router: { push: () => {} } }));
-jest.mock('react-native-keyboard-controller', () => ({ useKeyboardState: () => false }));
-jest.mock('@/layout/size', () => ({ useLayoutClass: () => 'compact' }));
+jest.mock('react-native-keyboard-controller', () => ({ useKeyboardState: () => mockKeyboard }));
+jest.mock('@/layout/size', () => ({ ...jest.requireActual<typeof import('@/layout/size')>('@/layout/size'), useLayoutClass: () => 'compact', useWindowHeight: () => mockHeight }));
 jest.mock('@/components/chat/OpenFile', () => ({ useFileOpener: () => ({ can: false, sheet: null }) }));
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
 jest.mock('@/terminal/app-active', () => ({ useAppActive: () => true }));
@@ -87,8 +91,20 @@ async function fitted() {
   return renderer;
 }
 
+/** The page goes, as it does when a turn of the phone builds it again. */
+async function close(renderer: ReturnType<typeof createRoot>) {
+  mounted.splice(mounted.indexOf(renderer), 1);
+  await act(async () => renderer.unmount());
+  mockInjected.length = 0;
+  mockRequest.mockClear();
+}
+
+const checked = (renderer: ReturnType<typeof createRoot>) => fitSwitch(renderer).props.accessibilityState.checked;
+
 beforeEach(() => {
   mockStatus = { state: 'online' };
+  mockHeight = 915;
+  mockKeyboard = false;
   mockInjected.length = 0;
   mockRequest.mockClear();
 });
@@ -97,6 +113,8 @@ afterEach(async () => {
   await act(async () => {
     for (const renderer of mounted.splice(0)) renderer.unmount();
   });
+  // A switch left on would be taken by the next test's terminal.
+  takeFit('s1');
 });
 
 describe('Fit to phone', () => {
@@ -195,5 +213,86 @@ describe('a terminal without a connection', () => {
   ])('leaves it to what is around it: %s', async (_name, props) => {
     mockStatus = { state: 'rejected', message: REMOVED };
     expect(textsOf(await show(props))).not.toContain(REMOVED);
+  });
+});
+
+describe('Fit to phone on a phone that is turned', () => {
+  it('asks for no fewer rows than a program can work with', async () => {
+    await fitted();
+    await message({ type: 'measure', cols: 90, rows: 5 });
+    expect(mockRequest).toHaveBeenCalledWith('fit-terminal', ['s1', 90, MIN_FIT_ROWS]);
+  });
+
+  it('stays on through the turn, and takes the new size', async () => {
+    await close(await fitted());
+    mockHeight = 411;
+    const turned = await show();
+    expect(mockInjected).toContain('ax.measure();true;');
+    await message({ type: 'measure', cols: 90, rows: 20 });
+    expect(mockRequest).toHaveBeenCalledWith('fit-terminal', ['s1', 90, 20]);
+    expect(await pressLabel(turned, 'Show the terminal tools')).toBe(true);
+    expect(checked(turned)).toBe(true);
+  });
+
+  it('stays off after a turn when it was switched off', async () => {
+    const renderer = await fitted();
+    await pressText(renderer, 'Fit to phone');
+    await close(renderer);
+    expect(checked(await show())).toBe(false);
+    expect(mockInjected).not.toContain('ax.measure();true;');
+  });
+
+  it.each([
+    ['a card of the overview', { card: true }],
+    ['a view built out of sight', { visible: false }],
+  ])('is left for the view that is seen by %s, built before it', async (_name, props) => {
+    await close(await fitted());
+    await show(props);
+    expect(mockInjected).not.toContain('ax.measure();true;');
+    await show();
+    expect(mockInjected).toContain('ax.measure();true;');
+  });
+
+  it('goes off when the turned page has no connection', async () => {
+    await close(await fitted());
+    mockStatus = { state: 'rejected', message: REMOVED };
+    expect(checked(await show())).toBe(false);
+  });
+});
+
+describe('the terminal in a low window', () => {
+  it('has its tools and the note behind a button', async () => {
+    mockHeight = 411;
+    const renderer = await show();
+    expect(fitSwitch(renderer)).toBeUndefined();
+    expect(await pressLabel(renderer, 'Show the terminal tools')).toBe(true);
+    expect(await pressText(renderer, 'Fit to phone')).toBe(true);
+    expect(textsOf(renderer)).toContain(BANNER);
+    expect(await pressLabel(renderer, 'Hide the terminal tools')).toBe(true);
+    expect(fitSwitch(renderer)).toBeUndefined();
+    expect(textsOf(renderer)).not.toContain(BANNER);
+  });
+
+  it('puts the tools away for the find bar', async () => {
+    mockHeight = 411;
+    const renderer = await show();
+    await pressLabel(renderer, 'Show the terminal tools');
+    expect(await pressLabel(renderer, 'Find in terminal')).toBe(true);
+    expect(fitSwitch(renderer)).toBeUndefined();
+    expect(await pressLabel(renderer, 'Show the terminal tools')).toBe(true);
+    expect(fitSwitch(renderer)).toBeDefined();
+  });
+
+  it('has no button while the keyboard is open', async () => {
+    mockHeight = 411;
+    mockKeyboard = true;
+    const renderer = await show();
+    expect(await pressLabel(renderer, 'Show the terminal tools')).toBe(false);
+  });
+
+  it('has no button in a window that is not low', async () => {
+    const renderer = await show();
+    expect(await pressLabel(renderer, 'Show the terminal tools')).toBe(false);
+    expect(fitSwitch(renderer)).toBeDefined();
   });
 });

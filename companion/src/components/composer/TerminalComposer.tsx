@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { isLowWindow, useWindowHeight } from '@/layout/size';
-import { terminalSend, uploadHint } from '@/sessions/attachments';
+import { uploadHint } from '@/sessions/attachments';
+import { getDraft, lineOf, setDraftText, useDraft } from '@/sessions/drafts';
 import type { Session, SessionState } from '@/sessions/model';
+import { typeLine } from '@/sessions/type-in';
 import { appendToLine, applyToDraft } from '@axiboard/shared/command-catalog-model';
 import { useTouchKeys } from '@/shell/touch';
-import { useCapability, useConnection } from '@/store/connection';
+import { request, useCapability, useConnection } from '@/store/connection';
 import { encode, holdsAny, insertedText, type Modifiers } from '@/terminal/keys';
 import { TERMINAL_BUTTONS } from '@/terminal/terminal-buttons.generated';
 import { colors, spacing } from '@/theme';
@@ -26,7 +28,8 @@ import { useAttachments } from './useAttachments';
 /**
  * The terminal's bottom block: the key bar, the attachments, then a field
  * whose Send types the text, pastes the attachments' paths on the computer
- * and presses Enter. While a modifier of the bar is lit, the next character
+ * and presses Enter; what does not get to the computer stays in the field, and
+ * the user is told. While a modifier of the bar is lit, the next character
  * typed in the field goes straight to the terminal with it (Ctrl and c is
  * Ctrl+C) instead of into the field. "/" beside Attach lists the CLI's
  * commands: a pick fills the field (at the end of a shell's line); in a CLI's
@@ -49,12 +52,10 @@ export function TerminalComposer({
   state?: SessionState;
   placeholder?: string;
 }) {
-  const [text, setText] = useState('');
-  // The field now, for an improvement that comes back after it changed.
-  const textNow = useRef(text);
-  useEffect(() => {
-    textNow.current = text;
-  }, [text]);
+  // Kept with the drafts: the composer leaves the page while the computer is away.
+  const line = lineOf(sessionId);
+  const { text, sending } = useDraft(line);
+  const setText = (next: string) => setDraftText(line, next);
   const [held, setHeld] = useState<Modifiers>({});
   // A computer's keyboard has them all.
   const touchKeys = useTouchKeys();
@@ -68,24 +69,20 @@ export function TerminalComposer({
   const paths = canAttach ? attachments.paths : [];
   // Only what is shown holds Send back.
   const uploading = canAttach && attachments.uploading;
-  const canSend = (!!text || paths.length > 0) && !uploading && !(canAttach && attachments.failed);
+  const canSend = !sending && (!!text || paths.length > 0) && !uploading && !(canAttach && attachments.failed);
   const commands = useCommandsPanel({
     sessionId,
     session,
     state,
-    write: send,
-    onInsert: (pick) => setText((prev) => (session?.type === 'terminal' ? appendToLine(prev, pick) : applyToDraft(prev, pick))),
+    // Waited for: a command that does not run says so.
+    write: (data) => request('terminal-input', [sessionId, data]),
+    onInsert: (pick) => setText(session?.type === 'terminal' ? appendToLine(getDraft(line).text, pick) : applyToDraft(getDraft(line).text, pick)),
   });
 
-  const improve = useImproveButton({ sessionId, session, text, getText: () => textNow.current, setText });
+  const improve = useImproveButton({ sessionId, session, text, getText: () => getDraft(line).text, setText });
 
   const submit = () => {
-    if (!canSend) return;
-    const { writes, enterAfterMs } = terminalSend(text, paths);
-    for (const data of writes) send(data);
-    setTimeout(() => send('\r'), enterAfterMs);
-    setText('');
-    if (canAttach) attachments.clear();
+    if (canSend) void typeLine(sessionId, canAttach);
   };
 
   // A modifier lit in a bar that is gone would change the next letter with no word.
@@ -117,7 +114,7 @@ export function TerminalComposer({
         {improve}
         {touchKeys && low ? <KeysButton shown={keysOpen} onPress={toggleKeys} /> : null}
         <ComposerField value={text} onChangeText={onChangeText} placeholder={placeholder} minHeight={48} onSend={submit} />
-        <SendButton onPress={submit} disabled={!canSend} busy={uploading} />
+        <SendButton onPress={submit} disabled={!canSend} busy={sending || uploading} />
       </View>
     </View>
   );

@@ -6,6 +6,7 @@ import { useNavigationState, useRoute } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AsideForKeyboard } from '@/components/AsideForKeyboard';
 import { QualityButtons } from '@/components/agents/quality/QualityBar';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { BandActions, BandTitle } from '@/components/project/tabs/SessionBand';
@@ -161,18 +162,20 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
           <BandTitle sessionId={shownId} session={session} state={state} about={subtitle} />
         </SessionsSwitchBar>
       ) : (
-        <SessionSwipe sessionId={shownId} onStep={stepTo} beside={<QualityButtons sessionId={shownId} small />}>
-          <SessionsSwitchBar {...bar}>
-            <PhoneTitle session={session} state={state} subtitle={subtitle} />
-            <ContextMeter usage={context} />
-            {splitMenu.add && view === 'terminal' ? <BarButton icon="albums-outline" label="Add to split" onPress={splitMenu.add} /> : null}
-            {canFind ? <BarButton icon={finding ? 'close' : 'search-outline'} label={finding ? 'Close find' : 'Find'} onPress={() => setFinding(!finding)} /> : null}
-            {onOpenActions ? <BarButton icon="ellipsis-horizontal" label="Session actions" onPress={onOpenActions} /> : null}
-          </SessionsSwitchBar>
-        </SessionSwipe>
+        <AsideForKeyboard>
+          <SessionSwipe sessionId={shownId} onStep={stepTo} beside={<QualityButtons sessionId={shownId} small />}>
+            <SessionsSwitchBar {...bar}>
+              <PhoneTitle session={session} state={state} subtitle={subtitle} />
+              <ContextMeter usage={context} />
+              {splitMenu.add && view === 'terminal' ? <BarButton icon="albums-outline" label="Add to split" onPress={splitMenu.add} /> : null}
+              {canFind ? <BarButton icon={finding ? 'close' : 'search-outline'} label={finding ? 'Close find' : 'Find'} onPress={() => setFinding(!finding)} /> : null}
+              {onOpenActions ? <BarButton icon="ellipsis-horizontal" label="Session actions" onPress={onOpenActions} /> : null}
+            </SessionsSwitchBar>
+          </SessionSwipe>
+          <RunsAs session={session} />
+          <LaunchedBy session={session} />
+        </AsideForKeyboard>
       )}
-      {ON_COMPUTER ? null : <RunsAs session={session} />}
-      {ON_COMPUTER ? null : <LaunchedBy session={session} />}
       <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} banded />
       {splitMenu.sheet}
       {besideMenu.sheet}

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AskSelectionButton } from '@/components/agents/ask/AskSelectionButton';
 import { WhoChangedButton } from '@/components/agents/quality/WhoChangedButton';
@@ -16,6 +16,7 @@ import { CursorBar } from '@/components/files/CursorBar';
 import { DocumentView } from '@/components/files/DocumentView';
 import { FindBar } from '@/components/files/FindBar';
 import { FontSizeButtons } from '@/components/files/FontSizeButtons';
+import { ImagePreview } from '@/components/files/ImagePreview';
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
 import { ShareButton } from '@/components/files/ShareButton';
 import { HeaderButton } from '@/components/HeaderButton';
@@ -25,8 +26,9 @@ import { usePaletteHere } from '@/palette/here';
 import { downloadSupported, type KnownContent } from '@/files/download';
 import { initialRaw, rememberRaw } from '@/files/markdown-mode';
 import { readSource, saveLocalCopy, saveSource, sourceKey, sourceName, sourcePlace, type FileSource } from '@/files/file-source';
+import { useLayoutClass } from '@/layout/size';
 import { useConnection } from '@/store/connection';
-import { colors, spacing } from '@/theme';
+import { chrome, colors, spacing } from '@/theme';
 import { DEVICE } from '@/shell/words';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -74,6 +76,8 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   const [findOpen, setFindOpen] = useState(false);
   const [found, setFound] = useState<FindResult | null>(null);
   const name = sourceName(source) || 'File';
+  // On a phone the header's buttons leave the name a few letters of the navigator's own title.
+  const isNarrow = useLayoutClass() === 'compact';
   const data = file.data;
   const isText = data?.previewType === 'text' || data?.previewType === 'html';
   const isMarkdown = /\.(md|markdown)$/i.test(name);
@@ -223,11 +227,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   if (file.isLoading || (source.kind === 'local' && !file.isFetchedAfterMount)) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
   else if (!data?.ok) body = <Text style={styles.error}>{failureText(name, data)}</Text>;
   else if (data.previewType === 'image' && data.base64) {
-    body = (
-      <ScrollView maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={styles.imageBox}>
-        <Image source={{ uri: `data:${data.mimeType};base64,${data.base64}` }} style={styles.image} resizeMode="contain" />
-      </ScrollView>
-    );
+    body = <ImagePreview uri={`data:${data.mimeType};base64,${data.base64}`} />;
   } else if (isText && isMarkdown && !raw) {
     body = <MarkdownPreview root={root} path={path} content={data.content || ''} section={section} />;
   } else if (isText) {
@@ -267,7 +267,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
           {buttons()}
         </View>
       ) : (
-        <Stack.Screen options={{ title: name, headerRight: buttons }} />
+        <Stack.Screen options={{ title: name, headerTitle: isNarrow ? () => <HeaderName name={name} /> : undefined, headerRight: buttons }} />
       )}
       {body}
       {/* Over the keyboard while editing: VS Code's multiple cursors. */}
@@ -278,8 +278,18 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   );
 }
 
+/** The file's name in a phone's header: smaller, and on two lines before it is cut. */
+function HeaderName({ name }: { name: string }) {
+  return (
+    <Text style={styles.headerName} numberOfLines={2} accessibilityRole="header">
+      {name}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  headerName: { color: chrome.header.text, fontSize: 14, lineHeight: 18, fontWeight: '600' },
   notice: { color: colors.textDim, fontSize: 13, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   screen: { flex: 1, backgroundColor: colors.background },
   editorBox: { flex: 1 },
@@ -292,7 +302,5 @@ const styles = StyleSheet.create({
   headerButton: { color: colors.accent, fontSize: 17, fontWeight: '600' },
   headerButtonDim: { color: colors.textDim, fontSize: 17 },
   off: { opacity: 0.4 },
-  imageBox: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  image: { width: '100%', aspectRatio: 1 },
   error: { color: colors.textDim, padding: spacing.lg },
 });

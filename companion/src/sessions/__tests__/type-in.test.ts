@@ -4,7 +4,8 @@ import { beforeEach, expect, it, jest } from '@jest/globals';
 import { Alert } from 'react-native';
 
 import { ConnectionError } from '@/remote/client';
-import { typeIn } from '../type-in';
+import { getDraft, lineOf, setDraftText, useDrafts } from '../drafts';
+import { typeIn, typeLine } from '../type-in';
 
 const mockRequest = jest.fn<(method: string, params: unknown[]) => Promise<unknown>>();
 jest.mock('@/store/connection', () => ({ request: (method: string, params: unknown[]) => mockRequest(method, params) }));
@@ -43,4 +44,33 @@ it('says nothing of a connection that is lost, which shows by itself', async () 
   mockRequest.mockRejectedValue(new ConnectionError('The connection was lost'));
   await typeIn('s3', 'a');
   expect(alert).not.toHaveBeenCalled();
+});
+
+it('says that the line of the field was not sent, and keeps it', async () => {
+  useDrafts.setState({ bySession: {} });
+  setDraftText(lineOf('s5'), 'make');
+  mockRequest.mockRejectedValue(new ConnectionError('Not connected to the computer'));
+  await typeLine('s5', false);
+  expect(alert.mock.calls).toEqual([['Not sent', 'The computer cannot be reached.\nIt is still in the field. Look at the terminal before you send it again.']]);
+  expect(getDraft(lineOf('s5')).text).toBe('make');
+});
+
+it('says that the line was typed and not run when Enter was refused', async () => {
+  useDrafts.setState({ bySession: {} });
+  setDraftText(lineOf('s6'), 'make');
+  mockRequest.mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('No such session'));
+  await typeLine('s6', false);
+  expect(alert.mock.calls).toEqual([['Not run', 'No such session\nIt was typed, but Enter may not have got there. Look at the terminal, then press Enter there.']]);
+  expect(getDraft(lineOf('s6')).text).toBe('');
+});
+
+it('says nothing of a line that got there', async () => {
+  useDrafts.setState({ bySession: {} });
+  setDraftText(lineOf('s7'), 'make');
+  await typeLine('s7', false);
+  expect(alert).not.toHaveBeenCalled();
+  expect(mockRequest.mock.calls).toEqual([
+    ['terminal-input', ['s7', 'make']],
+    ['terminal-input', ['s7', '\r']],
+  ]);
 });

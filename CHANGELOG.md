@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- On Android, an image opened in Files of Axiboard Mobile can be zoomed, as on an iPhone: pinch, drag to move around it, double tap to zoom in where you tapped and back. On both it is fitted to the whole view.
+
+### Changed
+
+- On a phone held on its side, the terminal keeps more room: its tools are behind a button in its corner, the keys show one row at a time (a key shows the other), and while you type the bars over the terminal step aside.
+- A phone that pairs proposes its model's name (iPhone or iPad on iOS) instead of “Device”.
+
+### Fixed
+
+- In Axiboard Mobile and Axiboard Remote, a command sent from a terminal's field while the computer cannot be reached is no longer lost: it stays in the field with its attachments, and you are told it was not sent. It is never sent later by itself.
+- What you typed in a terminal's field is kept when the computer goes away or you leave the session, and Run in the Commands panel of a terminal says when the command did not reach the computer.
+- A terminal that has ended keeps its name and says that it has ended, and a session with no saved conversation says so, instead of offering Resume and Fork, which could not work.
+- On Android, typing in a terminal or a chat with the phone on its side no longer opens a field that fills the screen.
+- “Fit to phone” stays on when you turn the phone, and with the phone on its side it no longer makes the computer's terminal only a few rows high.
+- On the phone, a scheduled task you save, pause or delete shows at once in the list and in its calendar; pull the list down to read it again.
+- On the phone, the Git tab reads the changes again when you come back to it, and Commit in its dialog works at the first tap while the keyboard is open.
+- The key numbers of Overview say “1 open todo”, “1 needs you”, “1 open PR” and “1 check failed”; on the phone, “Nothing needs you” stays inside its card and the name of an open file takes two lines.
+
 ## [3.0.4] - 2027-01-01
 
 This version brings all of 3.0.3, 3.0.2, 3.0.1 and 3.0.0 below, which were not published.

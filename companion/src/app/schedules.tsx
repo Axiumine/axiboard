@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { scheduleAgentName } from '@/agents/schedules';
 import { InfoRow, Section, SectionLink } from '@/components/project/Section';
+import { usePullRefresh } from '@/components/PullRefresh';
 import { ScheduleCalendar } from '@/components/schedules/ScheduleCalendar';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { scheduleSummary, type Schedule } from '@/projects/model';
 import { usePickedFolders } from '@/projects/picked';
 import { act, useProjectTree } from '@/projects/queries';
+import { refreshSchedules } from '@/projects/refresh-schedules';
 import { shortProjectPath } from '@/sessions/model';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -30,7 +32,9 @@ export default function SchedulesScreen() {
   const [adding, setAdding] = useState(false);
   // Set while the folder picker is open for a new task.
   const wantsFolder = useRef(false);
-  const list = useQuery({ queryKey: ['schedules'], queryFn: () => request<Schedule[]>('list-schedules'), enabled: online && focused });
+  const client = useQueryClient();
+  // Read again at each opening: the project's page changes tasks too.
+  const list = useQuery({ queryKey: ['schedules'], queryFn: () => request<Schedule[]>('list-schedules'), enabled: online && focused, refetchOnMount: 'always' });
   const projects = tree.data?.projects || [];
   const schedules = (list.data || []).filter((s) => !projectId || s.projectId === projectId);
 
@@ -43,9 +47,10 @@ export default function SchedulesScreen() {
     } catch (err: any) {
       Alert.alert('That did not work', err.message);
     }
-    list.refetch();
+    void refreshSchedules(client);
     tree.refetch();
   };
+  const pull = usePullRefresh(() => (online ? Promise.all([refreshSchedules(client), tree.refetch()]) : undefined));
 
   const picked = usePickedFolders((s) => s.paths);
   useEffect(() => {
@@ -94,7 +99,7 @@ export default function SchedulesScreen() {
   ];
 
   return (
-    <ScrollView style={styles.screen}>
+    <ScrollView style={styles.screen} refreshControl={pull}>
       <Section title="Scheduled tasks" action="New" onAction={() => (projectId ? add(projectId) : setAdding(true))}>
         {list.isLoading ? <ActivityIndicator color={colors.accent} /> : null}
         {list.data && !schedules.length ? <Text style={styles.note}>No scheduled tasks.</Text> : null}

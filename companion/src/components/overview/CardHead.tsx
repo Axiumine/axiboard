@@ -30,6 +30,9 @@ type HeadProps = {
 
 const END = 4;
 
+/** The room at the end of the line: a button has its own around it, a text alone has only this. */
+const endOf = ({ opens, act, trouble }: Pick<HeadProps, 'opens' | 'act' | 'trouble'>): number => (opens || act || trouble ? END : CARD_PADDING);
+
 /** What is said beside the title: “4 open · as of 14:05”. */
 const besideText = ({ count, time }: Pick<HeadProps, 'count' | 'time'>): string => [count, time].filter(Boolean).join(' · ');
 
@@ -37,7 +40,7 @@ const besideText = ({ count, time }: Pick<HeadProps, 'count' | 'time'>): string 
 export function hasRoomBeside(head: Pick<HeadProps, 'title' | 'count' | 'time' | 'opens' | 'act' | 'trouble' | 'width'>, { widthOf }: CardScale): boolean {
   const buttons = [head.opens ? 'Open' : null, head.act?.label ?? null].filter((text) => text !== null);
   const taken = buttons.reduce((sum, text) => sum + Math.max(BUTTON_AREA, widthOf(text, 14) + 2 * spacing.sm), head.trouble ? BUTTON_AREA : 0);
-  return widthOf(head.title, 15) + spacing.sm + widthOf(besideText(head), 13) <= head.width - CARD_PADDING - END - taken;
+  return widthOf(head.title, 15) + spacing.sm + widthOf(besideText(head), 13) <= head.width - CARD_PADDING - endOf(head) - taken;
 }
 
 /** “4 open · as of 14:05”: the time comes after a moment, as what is read again is mostly there before that. */
@@ -45,7 +48,7 @@ export function CardHead(props: HeadProps) {
   const { title, count, isCountLast, time, opens, act, trouble, onAction } = props;
   const scale = useCardScale();
   return (
-    <View style={styles.head}>
+    <View style={[styles.head, { paddingRight: endOf(props) }]}>
       <CardText style={styles.title} numberOfLines={1} accessibilityRole="header">
         {title}
       </CardText>
@@ -74,7 +77,7 @@ export function CardHead(props: HeadProps) {
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', height: 48, paddingLeft: CARD_PADDING, paddingRight: END },
+  head: { flexDirection: 'row', alignItems: 'center', height: 48, paddingLeft: CARD_PADDING },
   title: { flexShrink: 1, minWidth: 48, color: colors.text, fontSize: 15, fontWeight: '700' },
   beside: { flex: 1, marginLeft: spacing.sm },
   count: { color: colors.textDim, fontSize: 13, fontVariant: ['tabular-nums'] },

@@ -15,13 +15,15 @@ const PADDING = 12;
  * The text field of a composer: rounded, at least `minHeight` tall, growing
  * with its text up to five lines and scrolling after that. Return makes a
  * new line; the composer's Send button sends. On a computer Enter sends too
- * (`onSend`), and Shift+Enter makes the new line.
+ * (`onSend`), and Shift+Enter makes the new line. As the fields of form.tsx, it
+ * never takes the screen over on Android.
  */
 export function ComposerField({ minHeight = 44, style, ref, onSend, ...props }: TextInputProps & { minHeight?: number; ref?: Ref<TextInputInstance>; onSend?: () => void }) {
   return (
     <TextInput
       ref={ref}
       multiline
+      disableFullscreenUI
       {...GROWING_FIELD}
       autoCorrect
       placeholderTextColor={chrome.input.placeholder}

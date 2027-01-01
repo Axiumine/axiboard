@@ -70,7 +70,7 @@ export function SessionColumn({
         title={session ? sessionTitle(session) : 'Session'}
         subtitle={session ? sessionSubtitle(session, { track, state, working }) : ''}
         state={state}
-        onMore={session ? () => setActions(true) : undefined}
+        onMore={session && !data.gone ? () => setActions(true) : undefined}
         onFind={(isTerminal ? 'terminal' : view) === 'chat' || running ? () => setFinding(!finding) : undefined}
         finding={finding}
         tab={isTerminal ? 'terminal' : view}

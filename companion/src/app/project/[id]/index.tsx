@@ -4,6 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
+import { AsideForKeyboard } from '@/components/AsideForKeyboard';
 import { PhoneHeader } from '@/components/project/PhoneHeader';
 import { FolderChips } from '@/components/project/FolderChips';
 import type { Rename } from '@/components/project/actions';
@@ -200,33 +201,35 @@ export default function ProjectScreen() {
           headerShown: false,
         }}
       />
-      {ON_COMPUTER ? (
-        <ProjectHeader project={project} now={now} chips={chips} dot={running ? colors.running : undefined} onAttach={attachFolder} onActions={() => setActions(true)} />
-      ) : (
-        <PhoneHeader
-          project={project}
-          onFolders={() => setFolderSheet(true)}
-          onNewSession={tab === 'session' ? () => router.push({ pathname: '/new', params: { target: `p:${project.id}` } }) : undefined}
-          onSessionActions={tab === 'session' && !cards ? () => setSessionActions(true) : undefined}
-          onActions={() => setActions(true)}
+      <AsideForKeyboard top>
+        {ON_COMPUTER ? (
+          <ProjectHeader project={project} now={now} chips={chips} dot={running ? colors.running : undefined} onAttach={attachFolder} onActions={() => setActions(true)} />
+        ) : (
+          <PhoneHeader
+            project={project}
+            onFolders={() => setFolderSheet(true)}
+            onNewSession={tab === 'session' ? () => router.push({ pathname: '/new', params: { target: `p:${project.id}` } }) : undefined}
+            onSessionActions={tab === 'session' && !cards ? () => setSessionActions(true) : undefined}
+            onActions={() => setActions(true)}
+          />
+        )}
+        <ProjectTabBar
+          tabs={tabs}
+          active={tab}
+          onChange={selectTab}
+          meta={meta}
+          dots={sessionState === 'idle' ? undefined : { session: STATE_COLORS[sessionState] }}
+          // As on the desktop, every tab but Session opens in a window of its own (DeX, a tablet).
+          popOut={WINDOW_TABS}
+          onPopOut={
+            canPopOut
+              ? (key) => {
+                  if (key !== 'session') openWindow({ kind: 'project', projectId: project.id, tab: key }, project.name);
+                }
+              : undefined
+          }
         />
-      )}
-      <ProjectTabBar
-        tabs={tabs}
-        active={tab}
-        onChange={selectTab}
-        meta={meta}
-        dots={sessionState === 'idle' ? undefined : { session: STATE_COLORS[sessionState] }}
-        // As on the desktop, every tab but Session opens in a window of its own (DeX, a tablet).
-        popOut={WINDOW_TABS}
-        onPopOut={
-          canPopOut
-            ? (key) => {
-                if (key !== 'session') openWindow({ kind: 'project', projectId: project.id, tab: key }, project.name);
-              }
-            : undefined
-        }
-      />
+      </AsideForKeyboard>
       <ProjectSessionContext.Provider value={nav.openSession}>
         <SwipeTabs tabs={tabs} active={tab} onChange={selectTab}>
           {tabs

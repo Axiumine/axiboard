@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { StyleSheet, type ViewStyle } from 'react-native';
 
 import { CardScaleContext, cardScaleFor } from '@/overview/fit';
 import { hearAlerts } from '@/overview/testing/page';
@@ -131,6 +132,17 @@ describe('a card where there is little room', () => {
     // With a text of twice the size there is no room beside the title: under it.
     await card({ state: 'empty', text: 'No open pull requests in these two repositories' }, { grows: true, width: 330, size: 2 });
     expect(screen.texts()).toEqual(['Pull requests', 'Open', 'No open pull requests in these two repositories']);
+  });
+
+  it('keeps a text that ends its line as far from the edge as its title', async () => {
+    const heads = () => screen.all(({ props }) => StyleSheet.flatten(props.style as ViewStyle)?.height === 48 && StyleSheet.flatten(props.style as ViewStyle)?.paddingLeft === 12);
+    const end = () => StyleSheet.flatten(heads()[0]?.props.style as ViewStyle)?.paddingRight;
+    // “Needs you” is in no tab: nothing stands after its text.
+    await card({ state: 'empty', text: 'Nothing needs you' }, { id: 'needs', grows: true });
+    expect(end()).toBe(12);
+    // A button has its own room around it.
+    await card({ state: 'empty', text: 'Nothing waits' }, { grows: true });
+    expect(end()).toBe(4);
   });
 
   it('reads whole a text that is cut, with a long press', async () => {

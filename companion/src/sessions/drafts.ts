@@ -18,7 +18,12 @@ export type AttachmentItem = PendingAttachment & {
   retryable?: boolean;
 };
 
-export type Draft = { text: string; attachments: AttachmentItem[] };
+export type Draft = {
+  text: string;
+  attachments: AttachmentItem[];
+  /** A terminal line on its way (sendLine). */
+  sending?: boolean;
+};
 
 const EMPTY: Draft = { text: '', attachments: [] };
 
@@ -42,6 +47,17 @@ export function updateDraftAttachments(sessionId: string, change: (items: Attach
 
 export function clearDraft(sessionId: string) {
   update(sessionId, () => EMPTY);
+}
+
+/** The key of what is in a session's terminal field, apart from the chat's draft. */
+export const lineOf = (sessionId: string) => `terminal:${sessionId}`;
+
+/** A session that got another id (a fork, Codex's own) keeps what is in its terminal field. */
+export function moveLine(from: string, to: string) {
+  const { text } = getDraft(lineOf(from));
+  if (!text) return;
+  setDraftText(lineOf(to), text);
+  setDraftText(lineOf(from), '');
 }
 
 /** A session's draft, kept up to date. */
@@ -88,4 +104,52 @@ export async function sendDraft(sessionId: string, write: (data: string) => Prom
   await wait(enterAfterMs);
   await write('\r');
   return true;
+}
+
+/** What did not get to the computer of a terminal's line: all of it, a part of it, or its Enter alone. */
+export type LineFailure = { at: 'all' | 'part' | 'enter'; error: unknown };
+
+// What was typed in the field meanwhile stays after what was sent; a line changed otherwise stays whole.
+function dropSentText(key: string, sent: string) {
+  update(key, (draft) => ({ ...draft, text: draft.text.startsWith(sent) ? draft.text.slice(sent.length) : draft.text }));
+}
+
+function setSending(key: string, sending: boolean) {
+  update(key, (draft) => ({ ...draft, sending }));
+}
+
+/**
+ * Send a session's terminal line and attachments, as sendDraft does a draft,
+ * but what the computer has leaves the field write by write: sending again never
+ * types it twice. Null when all got there, or when the line is on its way already.
+ */
+export async function sendLine(sessionId: string, write: (data: string) => Promise<unknown>, { attach = true, wait = pause }: { attach?: boolean; wait?: (ms: number) => Promise<void> } = {}): Promise<LineFailure | null> {
+  const key = lineOf(sessionId);
+  const { text, sending } = getDraft(key);
+  if (sending) return null;
+  const sent = attach ? getDraft(sessionId).attachments : [];
+  const sentIds = new Set(sent.map((item) => item.id));
+  const { writes, enterAfterMs } = terminalSend(
+    text,
+    sent.flatMap((item) => (item.path ? [item.path] : [])),
+  );
+  let at: LineFailure['at'] = 'all';
+  setSending(key, true);
+  try {
+    for (const [index, data] of writes.entries()) {
+      await write(data);
+      // The text goes first, the paths last.
+      if (index === 0 && text) dropSentText(key, text);
+      if (index === writes.length - 1) updateDraftAttachments(sessionId, (items) => items.filter((item) => !sentIds.has(item.id)));
+      at = 'part';
+    }
+    at = 'enter';
+    await wait(enterAfterMs);
+    await write('\r');
+    return null;
+  } catch (error) {
+    return { at, error };
+  } finally {
+    setSending(key, false);
+  }
 }

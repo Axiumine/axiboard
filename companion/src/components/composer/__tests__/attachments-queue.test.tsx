@@ -3,6 +3,7 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { createRoot } from 'test-renderer';
+import { Alert } from 'react-native';
 
 import { getDraft } from '@/sessions/drafts';
 import { TerminalComposer } from '../TerminalComposer';
@@ -14,6 +15,11 @@ type Upload = { name: string; done: (path: string) => void; fail: (error: Error)
 let mockUploads: Upload[] = [];
 let mockCanAttach = true;
 const mockStarted: string[] = [];
+// What the terminal composers' Send typed, and in which session.
+let mockSent: [string, string][] = [];
+let mockLost = false;
+// What the Commands panel was given to type with.
+let mockWrite: (data: string) => unknown = () => {};
 
 jest.mock('@/photos/editing', () => ({ canEdit: () => false, editPhotos: jest.fn() }));
 jest.mock('@/sessions/attachments', () => ({
@@ -28,12 +34,24 @@ jest.mock('@/sessions/attachments', () => ({
       mockUploads.push({ name: item.name, done, fail });
     }),
 }));
-jest.mock('@/store/connection', () => ({ useCapability: () => mockCanAttach, useConnection: () => 'computer' }));
+jest.mock('@/store/connection', () => ({
+  useCapability: () => mockCanAttach,
+  useConnection: () => 'computer',
+  request: async (_method: string, typed: [string, string]) => {
+    if (mockLost) throw new Error('The connection was lost');
+    mockSent.push(typed);
+  },
+}));
 jest.mock('@/shell/touch', () => ({ useTouchKeys: () => false }));
 jest.mock('@/terminal/terminal-buttons.generated', () => ({ TERMINAL_BUTTONS: { fn: {} } }), { virtual: true });
 jest.mock('../AttachButton', () => ({ AttachButton: () => null }));
 jest.mock('../AttachmentStrip', () => ({ AttachmentStrip: () => null }));
-jest.mock('../CommandsButton', () => ({ useCommandsPanel: () => ({ dock: null, button: null }) }));
+jest.mock('../CommandsButton', () => ({
+  useCommandsPanel: ({ write }: { write: (data: string) => unknown }) => {
+    mockWrite = write;
+    return { dock: null, button: null };
+  },
+}));
 jest.mock('../CommandSuggestions', () => ({ CommandSuggestions: () => null }));
 jest.mock('../ImproveButton', () => ({ useImproveButton: () => null }));
 jest.mock('../TerminalKeys', () => ({ TerminalKeys: () => null }));
@@ -65,6 +83,8 @@ beforeEach(() => {
   // A session of its own: drafts and the upload queue live as long as the app.
   id = `s${++session}`;
   mockUploads = [];
+  mockSent = [];
+  mockLost = false;
   mockStarted.length = 0;
   mockCanAttach = true;
 });
@@ -139,10 +159,9 @@ describe('useAttachments', () => {
 describe('Send in the terminal composer', () => {
   async function composer() {
     const attachments = await hook();
-    const sent: string[] = [];
     const renderer = createRoot();
     await act(async () => {
-      renderer.render(<TerminalComposer sessionId={id} send={(data) => sent.push(data)} />);
+      renderer.render(<TerminalComposer sessionId={id} send={() => {}} />);
     });
     const node = (test: (props: any) => boolean) => renderer.container.queryAll((n) => test(n.props))[0]!.props as any;
     const field = () => node((p) => typeof p.onChangeText === 'function');
@@ -151,7 +170,10 @@ describe('Send in the terminal composer', () => {
     });
     return {
       attachments,
-      sent,
+      renderer,
+      field,
+      // The Enter of an earlier test may still come: only this session's.
+      sent: () => mockSent.filter(([to]) => to === id).map(([, data]) => data),
       shut: () => node((p) => p.testID === 'send').accessibilityState.disabled,
       // Enter on a keyboard goes the same way as the button.
       enter: () =>
@@ -169,19 +191,41 @@ describe('Send in the terminal composer', () => {
     });
     expect(shut()).toBe(true);
     await enter();
-    expect(sent).toEqual([]);
+    expect(sent()).toEqual([]);
     await refuse('Not connected');
     expect(shut()).toBe(true);
     await enter();
-    expect(sent).toEqual([]);
+    expect(sent()).toEqual([]);
     await act(async () => {
       attachments().retry(getDraft(id).attachments[0]!.id);
     });
     await answer('/up/a');
     expect(shut()).toBe(false);
     await enter();
-    expect(sent[0]).toBe('look /up/a');
+    expect(sent()[0]).toBe('look /up/a');
     expect(getDraft(id).attachments).toEqual([]);
+  });
+
+  it('keeps what was not sent, says so, and shows it again after the composer left the page', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockLost = true;
+    const first = await composer();
+    await first.enter();
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(first.field().value).toBe('look');
+    await act(async () => first.renderer.unmount());
+    const renderer = createRoot();
+    await act(async () => {
+      renderer.render(<TerminalComposer sessionId={id} send={() => {}} />);
+    });
+    expect(renderer.container.queryAll((n) => typeof n.props.onChangeText === 'function')[0]!.props.value).toBe('look');
+    alert.mockRestore();
+  });
+
+  it('lets a command of the Commands panel know that it did not get there', async () => {
+    await composer();
+    mockLost = true;
+    await expect(mockWrite('/help')).rejects.toThrow('The connection was lost');
   });
 
   it('is not held by what a computer too old for files does not show', async () => {
@@ -192,7 +236,7 @@ describe('Send in the terminal composer', () => {
     });
     expect(shut()).toBe(false);
     await enter();
-    expect(sent[0]).toBe('look');
+    expect(sent()[0]).toBe('look');
     await answer('/up/a');
   });
 });

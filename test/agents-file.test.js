@@ -168,6 +168,17 @@ test('what an agent of the file would be is shown with what to look at', async (
   );
 });
 
+test('a ready agent that nobody has called yet waits for a yes when the file changes its words, and keeps what the file does not say', async (t) => {
+  const world = setup(t);
+  const [ready] = world.agents.catalog.list().agents;
+  const { preview } = await brought(world, { agents: [{ id: ready.id, name: 'Another name' }] });
+  assert.deepEqual(itemOf(preview, ready.id).notes, ['It changes: name.', 'Its words change: it waits for your approval before it starts again.']);
+  const mine = bySlug(world, 'another-name');
+  const { role, instructions, icon, color } = world.agents.catalog.agent(ready.id);
+  assert.equal(mine.approved, false);
+  assert.deepEqual([mine.catalogId, mine.role, mine.instructions, mine.icon, mine.color], [ready.id, role, instructions, icon, color]);
+});
+
 test('an agent that is here takes the words and the settings of the file, and keeps its memory, what it may do and its skills', async (t) => {
   const world = setup(t);
   const { agents } = world;

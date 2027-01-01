@@ -21,9 +21,13 @@ const MOST = 2000;
 const MOST_SKILLS = 100;
 const ID = /^[a-z\d][a-z\d-]{0,79}$/;
 
+const MAY_BE_UNSAID = ['role', 'instructions', 'icon', 'color'] as const;
+
 /** An agent of the file, with what the user should know of how it was read. */
 export interface ReadAgent {
   entry: AgentEntry;
+  /** What the file does not say of it, which the entry has as a new agent would. */
+  unsaid: (typeof MAY_BE_UNSAID)[number][];
   notes: string[];
 }
 
@@ -114,6 +118,7 @@ function agentOf(value: unknown, reader: Reader): ReadAgent {
       ...limitsOf(given, notes),
       ...{ skills: skillsOf(given.skills, catalog, notes), instructions: textOf('instructions') },
     },
+    unsaid: MAY_BE_UNSAID.filter((key) => given[key] === undefined),
     notes,
   };
 }

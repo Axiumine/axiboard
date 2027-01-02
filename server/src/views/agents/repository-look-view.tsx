@@ -5,7 +5,7 @@
 // its page.
 import { importedAgentsText } from '@axiboard/shared/agents-squads-text';
 import { REPOSITORY_WORDS, type RepositoryItemKind } from '@axiboard/shared/agents-repository';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { RepositoryLook } from '../../../../src/common/ipc/agents-repository-api';
 import { attempt } from '../../ui/attempt';
 import type { KeyBinding, ViewProps, ViewTarget } from '../../ui/contract';
@@ -54,7 +54,10 @@ function Shown({ look, asked, replace, focused, again }: ShownProps): ReactNode 
     if (!done) again();
   };
   const title = nameText(`${asked.name}, from ${asked.from}`);
-  return <Preview title={title} text={lookPage(look, { what: asked.what, mine: asked.mine, replace })} yes="Import" focused={focused} onYes={() => void importing.run(take)} onNo={() => navigation.close()} setIn />;
+  const { what, mine } = asked;
+  // Made once: it is every text of every file.
+  const text = useMemo(() => lookPage(look, { what, mine, replace }), [look, what, mine, replace]);
+  return <Preview title={title} text={text} yes="Import" focused={focused} onYes={() => void importing.run(take)} onNo={() => navigation.close()} setIn />;
 }
 
 export function RepositoryLookView({ target, focused }: ViewProps): ReactNode {

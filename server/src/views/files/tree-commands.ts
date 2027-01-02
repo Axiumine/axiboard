@@ -42,7 +42,9 @@ async function reporting(dialogs: Dialogs, run: () => Promise<boolean>): Promise
 export function createEntry({ link, dialogs, root }: Explorer, at: FileEntry | null, kind: 'file' | 'folder'): Promise<boolean> {
   const folder = pasteTarget(at);
   return reporting(dialogs, async () => {
-    const name = await dialogs.prompt({ title: kind === 'file' ? 'New file' : 'New folder', label: folder ? `In ${folder}/` : 'In the root folder' });
+    const where = folder ? `In ${folder}/` : 'In the root folder';
+    const [title, example] = kind === 'file' ? (['New file', 'notes.md'] as const) : (['New folder', 'docs'] as const);
+    const name = await dialogs.prompt({ title, label: `${where}. A name such as ${example}`, verb: 'create' });
     if (!name?.trim()) return false;
     await act(link, 'create-project-entry', root, folder, name.trim(), kind);
     return true;
@@ -66,7 +68,7 @@ export async function moveEntry({ link, root, preferences }: Explorer, from: str
 export function renameEntry(explorer: Explorer, entry: FileEntry): Promise<boolean> {
   const { dialogs } = explorer;
   return reporting(dialogs, async () => {
-    const name = await dialogs.prompt({ title: 'Rename', initial: entry.name });
+    const name = await dialogs.prompt({ title: 'Rename', label: 'New name', verb: 'rename', initial: entry.name });
     if (!name?.trim() || name.trim() === entry.name) return false;
     await renameTo(explorer, entry.relativePath, name.trim());
     return true;

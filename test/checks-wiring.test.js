@@ -28,6 +28,10 @@ function setup({ states = [], rows = {}, metas = {}, blocked = null } = {}) {
   const DATA_DIR = tempDir();
   const links = { gone: { profileId: 'p-gone', profileName: 'Old name' }, kept: { profileId: 'p1', profileName: 'Before' } };
   const pty = { write: (data) => written.push(data) };
+  const activeSessions = new Map([
+    ['key', { exited: false, realSessionId: 'live', pty }],
+    ['done', { exited: true, pty }],
+  ]);
   wireChecks({
     ipcMain: { handle: (channel, run) => handlers.set(channel, run) },
     db: {
@@ -40,10 +44,7 @@ function setup({ states = [], rows = {}, metas = {}, blocked = null } = {}) {
       listProjectFolders: () => [],
     },
     agents: { store: { links: { linkOf: (id) => links[id] ?? null }, get: (id) => (id === 'p1' ? { name: 'Reviewer' } : null) } },
-    activeSessions: new Map([
-      ['key', { exited: false, realSessionId: 'live', pty }],
-      ['done', { exited: true, pty }],
-    ]),
+    activeSessions,
     states: () => states,
     delivery: { canSendNow: () => blocked, onUserInput: (id, data) => inputs.push([id, data]) },
     contextOf: async (id, cli) => {
@@ -53,7 +54,7 @@ function setup({ states = [], rows = {}, metas = {}, blocked = null } = {}) {
     onQuit: (stop) => quit.push(stop),
     log: { error: (...args) => errors.push(args) },
   });
-  return { invoke: (channel, ...args) => handlers.get(channel)({}, ...args), database, DATA_DIR, quit, errors, inputs, written, contexts };
+  return { invoke: (channel, ...args) => handlers.get(channel)({}, ...args), database, DATA_DIR, quit, errors, inputs, written, contexts, activeSessions };
 }
 
 const state = (sessionId, more = {}) => ({ sessionId, type: 'cli', exited: false, startedAt: Date.parse('2026-05-01T10:00:00Z'), projectPath: '/srv/shop', ...more });
@@ -108,7 +109,13 @@ test('the comments on a diff go to a running session of the project, with its na
 
 test('a session the app knows nothing of has no folder, and is Claude', async () => {
   const world = setup({ states: [state('new', { projectId: 'p1', projectPath: null, startedAt: null })] });
-  assert.deepEqual(await world.invoke('get-diff-comment-sessions', 'p1', '/srv/shop'), [{ sessionId: 'new', title: 'Untitled', cli: 'claude', isHere: false, state: 'idle' }]);
+  assert.deepEqual(await world.invoke('get-diff-comment-sessions', 'p1', '/srv/shop'), [{ sessionId: 'new', title: 'New session', cli: 'claude', isHere: false, state: 'idle' }]);
+});
+
+test('a session with no transcript yet is named by the title of its terminal, as in the side bar', async () => {
+  const world = setup({ states: [state('live', { projectId: 'p1' })] });
+  world.activeSessions.get('live')._cliTitle = 'Task 1 of alpha';
+  assert.equal((await world.invoke('get-diff-comment-sessions', 'p1', '/srv/shop'))[0].title, 'Task 1 of alpha');
 });
 
 test('the proof asks for the shell of the CLI of the session', async () => {
@@ -141,8 +148,8 @@ test('two running sessions are told of a file both wrote since they started, and
   addWrite(world.database, 'three', '/srv/shop/before.ts', { at: '2020-01-01T00:00:00.000Z' });
   const found = await world.invoke('get-file-conflicts');
   const told = (id) => found[id].map((one) => `${one.file} ${one.how} ${one.by}`).sort();
-  assert.deepEqual(told('one'), ['a.ts changed Second', 'a.ts changed Untitled', 'x.md claimed Second']);
-  assert.deepEqual(told('two'), ['a.ts changed First', 'a.ts changed Untitled', 'x.md changed First']);
+  assert.deepEqual(told('one'), ['a.ts changed New session', 'a.ts changed Second', 'x.md claimed Second']);
+  assert.deepEqual(told('two'), ['a.ts changed First', 'a.ts changed New session', 'x.md changed First']);
   assert.deepEqual(Object.keys(found).sort(), ['one', 'three', 'two']);
 });
 
@@ -157,7 +164,7 @@ test('who changed a file names the agent as it is now, or as it was when it is g
     addWrite(world.database, id, 'a.ts', { at: `2026-05-0${id.length}` });
   }
   const found = await world.invoke('get-file-sessions', '/srv/shop/a.ts');
-  assert.deepEqual(Object.fromEntries(found.map((one) => [one.sessionId, [one.title, one.cli, one.agent, one.canAsk]])), { kept: ['Fix the cart', 'codex', { id: 'p1', name: 'Reviewer' }, true], gone: ['Untitled', 'claude', { id: 'p-gone', name: 'Old name' }, false], plain: ['Untitled', 'claude', null, true] });
+  assert.deepEqual(Object.fromEntries(found.map((one) => [one.sessionId, [one.title, one.cli, one.agent, one.canAsk]])), { kept: ['Fix the cart', 'codex', { id: 'p1', name: 'Reviewer' }, true], gone: ['New session', 'claude', { id: 'p-gone', name: 'Old name' }, false], plain: ['New session', 'claude', null, true] });
   assert.deepEqual(await world.invoke('get-agent-experience', 'kept'), {});
 });
 

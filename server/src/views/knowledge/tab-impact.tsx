@@ -73,7 +73,7 @@ function useImpactKeys({ projectId, folder }: TabProps, listing: boolean, { form
     });
   const steps = (): void =>
     task(async () => {
-      const written = await dialogs.prompt({ title: 'Steps', label: '1 to 8', initial: String(form.depth) });
+      const written = await dialogs.prompt({ title: 'Steps', label: '1 to 8', verb: 'set', initial: String(form.depth) });
       if (written !== null) change({ depth: Math.max(1, Math.min(8, Number(written) || 2)) });
     });
   const ref = form.ref.trim();

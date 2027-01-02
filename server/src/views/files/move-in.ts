@@ -49,7 +49,7 @@ export function droppedPaths(written: string): string[] {
 /** Asks the paths and moves them, one after the other. Answers whether the tree has to be read again. */
 export async function moveFilesHere(explorer: Explorer, folder: string): Promise<boolean> {
   const { dialogs } = explorer;
-  const written = await dialogs.prompt({ title: 'Move files here', label: `Paths on this computer, moved into ${plainText(folder) || 'the root folder'}` });
+  const written = await dialogs.prompt({ title: 'Move files here', verb: 'move', label: `Paths on this computer, moved into ${plainText(folder) || 'the root folder'}` });
   const paths = droppedPaths(written ?? '');
   const failed: string[] = [];
   for (const one of paths) {

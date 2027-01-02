@@ -62,9 +62,9 @@ async function instructionsOf(link: Link, { key }: ListedAgent): Promise<string>
 }
 
 async function rename(deps: Deps, one: ListedAgent): Promise<void> {
-  const name = (await deps.dialogs.prompt({ title: SQUADS_WORDS.name, initial: editableText(one.name) }))?.trim();
+  const name = (await deps.dialogs.prompt({ title: SQUADS_WORDS.name, label: 'The name of the agent', verb: 'rename', initial: editableText(one.name) }))?.trim();
   if (!name) return;
-  const role = await deps.dialogs.prompt({ title: SQUADS_WORDS.purpose, initial: editableText(one.role) });
+  const role = await deps.dialogs.prompt({ title: SQUADS_WORDS.purpose, label: 'What the agent does, in a line', verb: 'save', initial: editableText(one.role) });
   if (role !== null) await save(deps, one, () => ({ name, role }));
 }
 

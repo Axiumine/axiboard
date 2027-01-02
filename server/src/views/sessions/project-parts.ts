@@ -16,12 +16,12 @@ import { chooseDefaultAgent } from '../projects/default-agent';
 import { copyRepoPage } from '../projects/repo-page';
 
 export async function newTrack(deps: Deps, project: Project): Promise<void> {
-  const name = (await deps.dialogs.prompt({ title: 'New track' }))?.trim();
+  const name = (await deps.dialogs.prompt({ title: 'New track', label: 'Name, such as Build', verb: 'create' }))?.trim();
   if (name) await change(deps, 'create-track', project.id, { name });
 }
 
 async function renameTrack(deps: Deps, track: Track): Promise<void> {
-  const name = (await deps.dialogs.prompt({ title: 'Rename track', initial: track.name }))?.trim();
+  const name = (await deps.dialogs.prompt({ title: 'Rename track', label: 'Name', verb: 'rename', initial: track.name }))?.trim();
   if (name && name !== track.name) await change(deps, 'update-track', track.id, { name });
 }
 
@@ -98,7 +98,9 @@ export async function attachFolder(deps: Deps, project: Project): Promise<void> 
     await change(deps, 'attach-project-folder', project.id, { path });
     return;
   }
-  const branch = await deps.dialogs.prompt({ title: 'Branch (optional)' });
+  // Where every worktree has the project's branch none is asked, as on the desktop: what is typed would not be used.
+  const asked = { title: 'Branch (optional)', label: "Name, such as feature/my-change; empty: the project's own", verb: 'attach' as const };
+  const branch = project.sharedBranch === false ? await deps.dialogs.prompt(asked) : '';
   if (branch === null) return;
   const env = await askCopyEnv(deps, path);
   if (env) await attachWorktree(deps, project.id, { path, mode: 'worktree', ...(branch.trim() ? { branch: branch.trim() } : {}), ...env });

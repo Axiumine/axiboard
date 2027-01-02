@@ -26,7 +26,7 @@ export async function askAnswer(dialogs: Dialogs, question: Question): Promise<A
     if (picked === null) return null;
     if (picked === DONE) return answer;
     if (picked === OWN) {
-      const text = await dialogs.prompt({ title: question.text, multiline: true });
+      const text = await dialogs.prompt({ title: question.text, verb: 'answer', multiline: true });
       if (text === null) return null;
       return writeAnswer(question, answer, text);
     }
@@ -65,6 +65,6 @@ export async function answerQuestions(link: Link, dialogs: Dialogs, sessionId: s
 export const approvePlan = (link: Link, dialogs: Dialogs, sessionId: string, id: string): Promise<void> => answerIn(link, dialogs, { sessionId, id }, APPROVE_PLAN_KEYS);
 
 export async function changePlan(link: Link, dialogs: Dialogs, sessionId: string, id: string): Promise<void> {
-  const text = (await dialogs.prompt({ title: 'Ask for changes to the plan', multiline: true }))?.trim();
+  const text = (await dialogs.prompt({ title: 'Ask for changes to the plan', verb: 'send', multiline: true }))?.trim();
   if (text) await answerIn(link, dialogs, { sessionId, id }, changePlanKeys(text));
 }

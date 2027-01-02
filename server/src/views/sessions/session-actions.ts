@@ -80,7 +80,7 @@ export const fork = (deps: Deps, session: Session): Promise<void> => start(deps,
 
 export async function rename(deps: Deps, session: Session): Promise<void> {
   const title = sessionTitle(session);
-  const name = (await deps.dialogs.prompt({ title: 'Rename session', initial: title }))?.trim();
+  const name = (await deps.dialogs.prompt({ title: 'Rename session', label: 'Name', verb: 'rename', initial: title }))?.trim();
   if (!name || name === title) return;
   // Typing the session's own title back clears the custom name, as on the desktop.
   const custom = name === cleanDisplayName(session.aiTitle || session.summary) ? null : name;
@@ -131,7 +131,7 @@ export async function move(deps: Deps, session: Session, projects: readonly Proj
 }
 
 export async function linkPull(deps: Deps, session: Session): Promise<void> {
-  const url = (await deps.dialogs.prompt({ title: 'Link a pull request', label: 'Address on GitHub. The pull requests that the CLI makes are linked by themselves.' }))?.trim();
+  const url = (await deps.dialogs.prompt({ title: 'Link a pull request', label: 'Address on GitHub, such as https://github.com/owner/repo/pull/12. The pull requests that the CLI makes are linked by themselves.', verb: 'link' }))?.trim();
   if (url) await change(deps, 'link-pull-request', session.sessionId, url);
 }
 

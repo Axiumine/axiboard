@@ -73,7 +73,7 @@ export async function commentMr(context: MrContext): Promise<void> {
 async function retitle(context: MrContext): Promise<void> {
   if (!context.change.ready()) return;
   const { dialogs, head } = context;
-  const title = await dialogs.prompt({ title: 'Edit title', initial: head.title });
+  const title = await dialogs.prompt({ title: 'Edit title', label: 'Title', verb: 'save', initial: head.title });
   if (title === null || title.trim() === head.title) return;
   const problem = titleProblem(title);
   if (problem) {
@@ -85,7 +85,7 @@ async function retitle(context: MrContext): Promise<void> {
 
 async function describe(context: MrContext): Promise<void> {
   if (!context.change.ready()) return;
-  const description = await context.dialogs.prompt({ title: 'Edit description', initial: context.head.description, multiline: true });
+  const description = await context.dialogs.prompt({ title: 'Edit description', verb: 'save', initial: context.head.description, multiline: true });
   if (description !== null) await editMr(context, { kind: 'description', iid: context.head.iid, description });
 }
 
@@ -129,7 +129,7 @@ async function reply(context: MrContext, discussionId: string, about: readonly M
 
 async function editNote(context: MrContext, note: MrNote): Promise<void> {
   if (!context.change.ready()) return;
-  const body = await context.dialogs.prompt({ title: 'Edit comment', initial: note.body, multiline: true });
+  const body = await context.dialogs.prompt({ title: 'Edit comment', verb: 'save', initial: note.body, multiline: true });
   if (body !== null) await editMr(context, { kind: 'note-edit', iid: context.head.iid, noteId: note.id, body });
 }
 

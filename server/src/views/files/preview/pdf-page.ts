@@ -4,11 +4,12 @@
 // another line and a space where it jumps along it. Columns and tables come out as the file orders them.
 import { bytesOf, isDict, isList, nameOf, numberOf, readValue, wordOf, type PdfDict, type PdfValue } from './pdf-syntax';
 import { fontOf, type Font } from './pdf-font';
+import { Pieces } from './pieces';
 import type { PdfFile } from './pdf-file';
 
 /** The text written so far, and where the writing is. */
 class Writer {
-  private out = '';
+  private readonly out = new Pieces();
   private size = 12;
   private scale = 1;
   private x = 0;
@@ -41,9 +42,11 @@ class Writer {
     const height = this.size * this.scale;
     const before = this.shownY;
     const sameLine = before !== undefined && Math.abs(this.y - before) <= height * 0.5;
-    if (before !== undefined && !sameLine) this.out = `${this.out.trimEnd()}\n`;
-    else if (sameLine && this.x - this.shownEnd > height * 0.15 && !this.out.endsWith(' ')) this.out += ' ';
-    this.out += text;
+    if (before !== undefined && !sameLine) {
+      this.out.trimEnd();
+      this.out.add('\n');
+    } else if (sameLine && this.x - this.shownEnd > height * 0.15) this.gap();
+    this.out.add(text);
     // Half its height a character: the widths of the font are not read.
     this.shownEnd = (sameLine ? Math.max(this.shownEnd, this.x) : this.x) + text.length * height * 0.5;
     this.shownY = this.y;
@@ -51,11 +54,11 @@ class Writer {
 
   /** A space between the parts of one string, where its letters are set far apart. */
   gap(): void {
-    if (!this.out.endsWith(' ')) this.out += ' ';
+    if (!this.out.endsWith(' ')) this.out.add(' ');
   }
 
   text(): string {
-    return this.out.trim();
+    return this.out.take().trim();
   }
 }
 

@@ -59,10 +59,11 @@ async function popOutCurrentFile(panel: EditorTab['panel'] | undefined): Promise
 
 /**
  * The editor's Save: as the file panel does, over the version that was read. save-memory holds to none, so an agent
- * file goes to it only when no version was read: an agent writes those files while they are open here.
+ * file goes to it only when no version was read: an agent writes those files while they are open here. It says nothing
+ * of a line end the user picked either: that save goes as the panel's.
  */
-function saveFile(env: EditorEnv, filePath: string, text: string, options?: { create?: boolean; expectedVersion?: string }): Promise<unknown> {
-  const unread = !options?.create && options?.expectedVersion === undefined;
+function saveFile(env: EditorEnv, filePath: string, text: string, options?: { create?: boolean; expectedVersion?: string; eolChosen?: boolean }): Promise<unknown> {
+  const unread = !options?.create && options?.expectedVersion === undefined && !options?.eolChosen;
   return unread && env.isAgentFile(filePath) && /\.md$/i.test(filePath) ? window.api.saveMemory(filePath, text) : window.api.saveFileForPanel(filePath, text, options);
 }
 

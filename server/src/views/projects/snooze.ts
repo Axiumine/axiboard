@@ -11,7 +11,7 @@ export async function pickWakeTime(dialogs: Dialogs, name: string, now: Date): P
   const suggested = new Date(now.getTime() + HOUR_MS);
   suggested.setMinutes(0, 0, 0);
   const label = 'Wake up at (YYYY-MM-DD HH:MM). The project moves to the Snoozed shelf until then. Its sessions keep running.';
-  const written = await dialogs.prompt({ title: `Snooze ${name}`, label, initial: inField(suggested) });
+  const written = await dialogs.prompt({ title: `Snooze ${name}`, label, verb: 'snooze', initial: inField(suggested) });
   if (written === null) return null;
   const wake = timeOf(written);
   if (wake && wake.getTime() > now.getTime()) return wake.toISOString();

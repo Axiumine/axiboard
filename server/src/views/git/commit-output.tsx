@@ -7,6 +7,7 @@ import { isRecord } from '@axiboard/shared/is-record';
 import { textOf } from '@axiboard/shared/text-of';
 import { useRef, useState, type ReactNode } from 'react';
 import { useEngineEvent, useKeys } from '../../ui/hooks';
+import { PlainWords } from '../../ui/long-text';
 import { plainText } from '../../ui/plain-text';
 import { Scroll } from '../../ui/scroll';
 import { useTheme } from '../../ui/theme';
@@ -55,7 +56,7 @@ export function CommitFailure({ text, focused }: Readonly<{ text: string; focuse
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={3}>
       <Scroll box={box} focused={false} wrap>
-        <text fg={theme.danger}>{text}</text>
+        <PlainWords text={text} color={theme.danger} />
       </Scroll>
     </box>
   );

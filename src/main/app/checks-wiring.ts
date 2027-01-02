@@ -20,9 +20,10 @@ import { foldersOfProject, projectIdOfSession, repositoriesOf, type ProjectDb } 
 import { agentExperience, writesOf } from '../checks/write-history';
 import { requireGitFolder } from '../projects-git-folders';
 import type { SessionState } from '../session-states';
-import { sessionTitle } from '../session-title';
+import { askerName } from '../session-title';
 import { createSquadStore } from '../squad-store';
 import { createDraftInto, type DraftIntoDeps } from './draft-into';
+import { liveSessionOf } from './terminal-io';
 
 /** How far back the writes of a session count when it is not known when it started. */
 const LATELY_MS = 12 * 60 * 60 * 1000;
@@ -39,8 +40,9 @@ export interface ChecksWiringDeps {
   log: { error(...args: unknown[]): void };
 }
 
-function titleOf({ db }: ChecksWiringDeps, sessionId: string): string {
-  return sessionTitle({ meta: db.getMeta(sessionId), row: db.getCachedSessionInfo(sessionId), live: undefined }) || 'Untitled';
+/** As the side bar names it: one with no transcript yet has the title of its terminal. */
+function titleOf({ db, activeSessions }: ChecksWiringDeps, sessionId: string): string {
+  return askerName({ meta: db.getMeta(sessionId), row: db.getCachedSessionInfo(sessionId), live: liveSessionOf(activeSessions, sessionId) });
 }
 
 function folderOf({ db, states }: ChecksWiringDeps, sessionId: string): string | null {

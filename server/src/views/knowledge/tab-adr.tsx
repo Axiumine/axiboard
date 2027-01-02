@@ -25,7 +25,7 @@ interface Editing {
 
 /** Asks for the record until it is saved or left: what was written stays when a save fails. */
 async function editRecord(editing: Editing, draft: string): Promise<boolean> {
-  const text = await editing.dialogs.prompt({ title: 'Decision record', label: `At most ${ADR_MAX_BYTES.toLocaleString('en-US')} bytes`, initial: draft, multiline: true });
+  const text = await editing.dialogs.prompt({ title: 'Decision record', verb: 'save', label: `At most ${ADR_MAX_BYTES.toLocaleString('en-US')} bytes`, initial: draft, multiline: true });
   if (text === null) return false;
   try {
     await saveAdr(editing.link, editing.at, text);

@@ -51,7 +51,7 @@ async function agreed(asked: Asked, projectId: string, { from, to }: { from: Fac
   const change = levelText(from, to, name);
   if (!(await asked.dialogs.confirm({ title: change.title, text: change.text, yes: 'Apply', danger: true }))) return null;
   if (!change.typed) return { typed: undefined };
-  const typed = await asked.dialogs.prompt({ title: change.title, label: `Type ${name} to confirm` });
+  const typed = await asked.dialogs.prompt({ title: change.title, label: `Type ${name} to confirm`, verb: 'confirm' });
   return typed !== null && applyState({ typed: true, text: typed, projectName: name, busy: false, error: null }).ready ? { typed } : null;
 }
 
@@ -72,7 +72,7 @@ const isAction = (value: unknown): value is FactoryRemoteAction => typeof value 
 
 /** A question in plain words; the action it proposes runs only when the user confirms it. */
 export async function askFactory({ link, dialogs }: Asked, projectId: string): Promise<void> {
-  const question = (await dialogs.prompt({ title: 'Ask the factory', label: 'What do you want to know or do?' }))?.trim();
+  const question = (await dialogs.prompt({ title: 'Ask the factory', label: 'What do you want to know or do?', verb: 'ask' }))?.trim();
   if (!question) return;
   const { answer, proposal } = accepted(await link.request('ask-factory', projectId, question));
   if (!proposal) {

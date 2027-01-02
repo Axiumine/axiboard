@@ -7,8 +7,11 @@
 // line, Send now, the Chat) or 300 ms (the Chat, with files). The session still looks idle in between, and a draft
 // pasted there would leave with that Enter. So the draft waits until nothing was written in that terminal for longer
 // than that, and only then the session is looked at again: with the message sent it is at work, and the draft refused.
+// A message that has begun and whose Enter has not come, as from a phone far away, is waited for too, and what was put
+// is kept, for a Chat to show before it sends (prompt-line.ts).
 import { paste } from '../../../shared/src/chat/answer-keys';
 import type { DraftInto, DraftPut } from '../draft-put';
+import { holdDraft, isMessageComing, wouldBeAlone } from './prompt-line';
 import { lastWriteAt, writePty } from './pty-guard';
 import { liveSessionOf, type TypeIntoSessionDeps } from './terminal-io';
 
@@ -19,6 +22,8 @@ const QUIET_AFTER_TEXT_MS = 1200;
 const MOST_MS = 2000;
 /** A wait that ends this much later than it should: the process was held, and may have an Enter it has not read yet. */
 const LATE_MS = 100;
+/** How often a message on its way is looked at for its Enter. */
+const LOOK_MS = 100;
 
 export interface DraftIntoDeps {
   activeSessions: TypeIntoSessionDeps['activeSessions'];
@@ -36,13 +41,16 @@ export function createDraftInto({ activeSessions, delivery }: DraftIntoDeps): Dr
   /** How long the terminal must still be left alone; `held`: when this process last started to run again. */
   function msLeft(id: string, session: object, held: number): number {
     const quiet = delivery.canSendNow(id) === 'has-draft' ? QUIET_AFTER_TEXT_MS : QUIET_MS;
-    return Math.ceil(quiet - (performance.now() - Math.max(held, lastWriteAt(session))));
+    const left = Math.ceil(quiet - (performance.now() - Math.max(held, lastWriteAt(session))));
+    return isMessageComing(session) ? Math.max(left, LOOK_MS) : left;
   }
 
   function put(id: string, session: Parameters<typeof writePty>[0], text: string): DraftPut {
     const isAdded = delivery.canSendNow(id) === 'has-draft';
+    const isAlone = wouldBeAlone(session);
     const data = paste(text);
     if (!writePty(session, data)) return 'not-ready';
+    holdDraft(session, text, isAlone);
     // It is a draft now: a squad's line must not join it (send-now.ts).
     delivery.onUserInput(id, data);
     return isAdded ? 'added' : 'put';

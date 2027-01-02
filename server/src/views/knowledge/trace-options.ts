@@ -22,7 +22,7 @@ export async function askDirection(dialogs: Dialogs, asked: TraceAsked): Promise
 
 /** How many steps the lists go: 1 to 10, 3 for what is no number. */
 export async function askDepth(dialogs: Dialogs, asked: TraceAsked): Promise<Partial<TraceAsked>> {
-  const written = await dialogs.prompt({ title: 'Steps', label: '1 to 10', initial: String(asked.depth) });
+  const written = await dialogs.prompt({ title: 'Steps', label: '1 to 10', verb: 'set', initial: String(asked.depth) });
   return written === null ? {} : { depth: Math.max(1, Math.min(10, Number(written) || 3)) };
 }
 

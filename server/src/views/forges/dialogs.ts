@@ -42,6 +42,6 @@ export async function pickMany(dialogs: Dialogs, title: string, choices: readonl
 
 /** A text the user writes, or null: nothing written is no answer either. `label` says what it is written to. */
 export async function written(dialogs: Dialogs, title: string, initial = '', label = ''): Promise<string | null> {
-  const text = await dialogs.prompt({ title, initial, multiline: true, ...(label ? { label } : {}) });
+  const text = await dialogs.prompt({ title, verb: 'send', initial, multiline: true, ...(label ? { label } : {}) });
   return text?.trim() ? text : null;
 }

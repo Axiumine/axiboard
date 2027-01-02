@@ -21,7 +21,7 @@ async function pick(dialogs: Dialogs, asked: { title: string; choices: readonly 
 }
 
 async function hour(dialogs: Dialogs, asked: { title: string; initial: string }, take: (time: string) => void): Promise<void> {
-  const typed = (await dialogs.prompt({ ...asked, label: 'HH:MM, 24 hours' }))?.trim();
+  const typed = (await dialogs.prompt({ ...asked, label: 'HH:MM, 24 hours', verb: 'set' }))?.trim();
   if (typed === undefined) return;
   if (isClock(typed)) take(typed);
   else dialogs.notice('Write the time as HH:MM.', 'error');

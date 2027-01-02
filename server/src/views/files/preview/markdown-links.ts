@@ -19,16 +19,34 @@ interface Found extends DocLink {
 /** The reference definitions of the document: '[id]: address'. */
 export type Definitions = ReadonlyMap<string, string>;
 
-/** Where the bracket opened at `at` closes, those inside it counted; -1 when it does not. */
-function closing(line: string, at: number, [open, close]: readonly [string, string]): number {
-  let depth = 0;
-  for (let index = at; index < line.length; index += 1) {
+/** Where each '[' and '(' of a line closes, those inside it counted. Read once: a look from each would be the line again. */
+function pairsOf(line: string): ReadonlyMap<number, number> {
+  const pairs = new Map<number, number>();
+  const squares: number[] = [];
+  const rounds: number[] = [];
+  for (let index = 0; index < line.length; index += 1) {
     const char = line.charAt(index);
     if (char === '\\') index += 1;
-    else if (char === open) depth += 1;
-    else if (char === close && (depth -= 1) === 0) return index;
+    else if (char === '[') squares.push(index);
+    else if (char === '(') rounds.push(index);
+    else if (char === ']' || char === ')') {
+      const from = (char === ']' ? squares : rounds).pop();
+      if (from !== undefined) pairs.set(from, index);
+    }
   }
-  return -1;
+  return pairs;
+}
+
+/** How deep a link is looked for in the label of a link: a badge is one deep. */
+const MOST_NESTED = 3;
+
+/** The line being read, and what is known of it. */
+interface Read {
+  readonly line: string;
+  readonly pairs: ReadonlyMap<number, number>;
+  readonly definitions: Definitions;
+  /** The labels it is inside. */
+  readonly nested: number;
 }
 
 /** The address of '(…)': without its angle brackets or its title. */
@@ -53,10 +71,10 @@ interface Bracket {
 }
 
 /** What the label that closes at `close` points at; undefined when it is no link. */
-function target(line: string, label: string, close: number, definitions: Definitions): Bracket | undefined {
+function target({ line, pairs, definitions }: Read, label: string, close: number): Bracket | undefined {
   const after = line.charAt(close + 1);
   if (after === '(') {
-    const end = closing(line, close + 1, ['(', ')']);
+    const end = pairs.get(close + 1) ?? -1;
     return end < 0 ? undefined : { href: destinationOf(line.slice(close + 2, end)), end: end + 1 };
   }
   if (after === '[') {
@@ -70,15 +88,16 @@ function target(line: string, label: string, close: number, definitions: Definit
 }
 
 /** A link or a picture in brackets at `at`, with those its label holds, as a badge does. */
-function bracketed(line: string, at: number, definitions: Definitions): { found: Found[]; end: number } | undefined {
+function bracketed(read: Read, at: number): { found: Found[]; end: number } | undefined {
+  const { line, pairs, definitions, nested } = read;
   const picture = line.charAt(at) === '!';
   const open = at + Number(picture);
-  const close = closing(line, open, ['[', ']']);
+  const close = pairs.get(open) ?? -1;
   if (close < 0) return undefined;
   const label = line.slice(open + 1, close);
-  const to = target(line, label, close, definitions);
+  const to = target(read, label, close);
   if (!to) return undefined;
-  const inner = picture ? [] : linksIn(label, definitions).map((one) => ({ ...one, start: one.start + open + 1, end: one.end + open + 1 }));
+  const inner = picture || nested >= MOST_NESTED ? [] : linksWithin(label, definitions, nested + 1).map((one) => ({ ...one, start: one.start + open + 1, end: one.end + open + 1 }));
   const text = inner.length ? inner.map((one) => one.text).join(' ') : label;
   return { found: [{ text, href: to.href, picture, start: at, end: to.end }, ...inner], end: to.end };
 }
@@ -108,22 +127,26 @@ function htmlLinks(line: string): Found[] {
   });
 }
 
-function at(line: string, index: number, definitions: Definitions): { found: Found[]; end: number } | undefined {
+function at(read: Read, index: number): { found: Found[]; end: number } | undefined {
+  const { line } = read;
   const char = line.charAt(index);
   if (char === '`') return { found: [], end: pastCode(line, index) };
-  if (char === '[' || (char === '!' && line.charAt(index + 1) === '[')) return bracketed(line, index, definitions);
+  if (char === '[' || (char === '!' && line.charAt(index + 1) === '[')) return bracketed(read, index);
   if (char !== '<' && char !== 'h') return undefined;
   const one = addressAt(line, index);
   return one ? { found: [one], end: one.end } : undefined;
 }
 
-export function linksIn(line: string, definitions: Definitions): Found[] {
+function linksWithin(line: string, definitions: Definitions, nested: number): Found[] {
+  const read = { line, pairs: pairsOf(line), definitions, nested };
   const found: Found[] = [];
   let index = 0;
   while (index < line.length) {
-    const here = line.charAt(index) === '\\' ? undefined : at(line, index, definitions);
+    const here = line.charAt(index) === '\\' ? undefined : at(read, index);
     if (here) found.push(...here.found);
     index = here ? here.end : index + 1 + Number(line.charAt(index) === '\\');
   }
   return [...found, ...htmlLinks(line)];
 }
+
+export const linksIn = (line: string, definitions: Definitions): Found[] => linksWithin(line, definitions, 0);

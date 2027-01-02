@@ -8,7 +8,7 @@ import { ask as askComputer } from '../agents/data';
 import { attempt } from '../attempt';
 import { idOf, moveChange, startOf, textOf, doneOf, type PlanPart, type PlanRow } from './model';
 import { deletedKey, notesOf, setDeleted } from './notes';
-import { sendText, type Lost, type PlanWriting } from './send-text';
+import { LABELS, sendText, type Lost, type PlanWriting } from './send-text';
 
 export interface PlanActions {
   readonly toggle: (row: PlanRow) => void;
@@ -91,7 +91,8 @@ interface Asked {
 /** Asks for a text and makes a change of it; nothing for an empty one. */
 function askFor(writing: PlanWriting) {
   return async ({ title, initial = '', change, kind, gone = '' }: Asked): Promise<void> => {
-    const text = (await writing.dialogs.prompt({ title, initial }))?.trim();
+    const asked = initial ? { label: 'Its new text', verb: 'save' as const } : { label: LABELS[kind], verb: 'add' as const };
+    const text = (await writing.dialogs.prompt({ title, initial, ...asked }))?.trim();
     if (text && text !== initial) await sendText(writing, [change(text)], { kind, gone, text });
   };
 }

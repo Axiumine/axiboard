@@ -9,6 +9,7 @@ import type { FormValues } from '../../ui/form-model';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { Form, Message, plainText, Scroll, useTheme } from '../../ui/kit';
+import { PlainWords } from '../../ui/long-text';
 import { useStillHere } from '../forges/hooks';
 import type { ActionDialog, Acts } from './action-dialog';
 import { lastLines } from './failure';
@@ -112,7 +113,7 @@ function Failure({ text, focused }: Readonly<{ text: string; focused: boolean }>
   return (
     <box height={SHORT} flexShrink={0} flexDirection="column">
       <Scroll box={box} focused={false} wrap>
-        <text fg={theme.danger}>{text}</text>
+        <PlainWords text={text} color={theme.danger} />
       </Scroll>
     </box>
   );
@@ -124,7 +125,7 @@ function Reading({ text, focused, onClose }: Readonly<{ text: string; focused: b
   useKeys(focused, [{ key: 'escape', label: 'close', run: onClose }]);
   return (
     <Scroll focused={focused} wrap>
-      <text fg={theme.text}>{text}</text>
+      <PlainWords text={text} color={theme.text} />
     </Scroll>
   );
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A shown interface used with the keys and the mouse, and the view of one opened by its id.
+import { TextRenderable } from '@opentui/core';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createElement } from 'react';
@@ -170,4 +171,32 @@ test('an interface opens by its id, and one that is gone says so', async () => {
   assert.match(await waiting.frame(), /Loading…/);
   const failed = await renderView(view, { sessionId: 's1', focusOn: { id: 'x' } }, createFakeLink());
   assert.match(await failed.frame(), /No answer for get-gen-ui/);
+});
+
+test('an interface with too many lines or problems is cut with a word, and no button of a cut one is pressed', async (t) => {
+  const buttons = Array.from({ length: 1010 }, (_, index) => `Button("B${index}")`).join(', ');
+  const many = await show({ source: `root = Stack([Buttons([${buttons}])])` });
+  t.after(many.screen.destroy);
+  await many.screen.press('return');
+  assert.match(await many.screen.frame(), /Not all of this interface can be shown here/);
+  assert.deepEqual(many.link.callsOf('terminal-input'), []);
+  await many.screen.press(...Array.from({ length: 30 }, () => 'pagedown'));
+  assert.match(await many.screen.frame(), /10 more lines are not shown here/);
+  const names = Array.from({ length: 60 }, (_, index) => `x${index}`);
+  const defined = names.map((name, index) => `${name} = Nope${index}()`).join('\n');
+  const wrong = await show({ source: `root = Stack([${names.join(', ')}])\n${defined}` });
+  t.after(wrong.screen.destroy);
+  await wrong.screen.press(...Array.from({ length: 30 }, () => 'pagedown'));
+  assert.match(await wrong.screen.frame(), /… 10 more problems/);
+});
+
+test('a line of an interface with very many lines of its own is drawn by its rows on screen, not as one text', async (t) => {
+  const { screen } = await show({ source: `root = Stack([Callout("info", "Long", "${'row\\n'.repeat(1500)}last")])` });
+  t.after(screen.destroy);
+  assert.match(await screen.frame(), /info: Long: row/);
+  const line = screen.setup.renderer.root.findDescendantById('ui-0');
+  assert.deepEqual(
+    line?.getChildren().map((child) => child instanceof TextRenderable),
+    [false],
+  );
 });

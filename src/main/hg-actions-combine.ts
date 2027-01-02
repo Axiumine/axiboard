@@ -29,7 +29,7 @@ async function mergeNode(ctx: HgCtx, node: string, { noFastForward, noCommit, me
     return;
   }
   await hg(ctx, ['merge', `--rev=${node}`]);
-  if (!noCommit) await hg(ctx, ['commit', `--message=${message}`]);
+  if (!noCommit) await hg(ctx, ['commit', `--message=${message}`], { hooked: true });
 }
 
 const merge: HgAction = async (ctx, params) => {

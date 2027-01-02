@@ -3,7 +3,7 @@
 // Saving the file a viewer panel shows (ViewerPanel._save): what the host is asked, and what its answer
 // does to the panel.
 import type { ViewerPanel, ViewerPanelOptions, ViewerSaveResult } from './viewer-panel';
-import { eolChosenFields } from '../../editor/factories';
+import { eolChosen, eolChosenFields } from '../../editor/factories';
 
 /** The member of window.api the save calls; a window may lack it. */
 const api = (): { removeDraft?(filePath: string): unknown } => window.api;
@@ -14,6 +14,8 @@ interface Saving {
   content: string;
   version: number;
   kept: boolean;
+  /** The user had picked its kind of line end: once written, the file has that one alone. */
+  picked: boolean;
 }
 
 /** After a save: nothing is kept for what is on disk; text typed meanwhile stays kept. */
@@ -34,6 +36,7 @@ function saved(panel: ViewerPanel, saving: Saving, quiet: boolean, written: stri
     // A host that opened other text while saving (the project's brief) set what is saved.
     if (version === panel._openVersion && typeof panel._savedContent === 'string') {
       panel._savedContent = content;
+      panel._mixed &&= !saving.picked;
       panel._diskVersion = written;
       panel._missing = false;
       panel._hideNotice();
@@ -106,7 +109,7 @@ export async function saveViewerPanel(panel: ViewerPanel, quiet: boolean): Promi
   if (!onSave || !panel.filePath || panel._isMedia()) return;
   clearTimeout(panel._autosaveTimer ?? undefined);
   panel._saving = true;
-  const saving: Saving = { filePath: panel.filePath, content: panel.getContent(), version: panel._openVersion, kept: panel._draftStored };
+  const saving: Saving = { filePath: panel.filePath, content: panel.getContent(), version: panel._openVersion, kept: panel._draftStored, picked: eolChosen(panel.editorView) };
   try {
     await answered(panel, saving, await ask(panel, onSave, saving), quiet);
   } finally {

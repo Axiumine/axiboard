@@ -190,3 +190,19 @@ test('a file that cannot be compared, too large or read as a picture, is written
   assert.deepEqual(link.callsOf('save-file-for-panel').at(-1), ['/w/a.ts', 'one\nthree\n']);
   await screen.destroy();
 });
+
+test('a change that cannot be shown to its end takes no accept, whole or by its changes', async () => {
+  const added = { ...diff, oldContent: '', newContent: 'line\n'.repeat(6000) };
+  const apart = (word: string) => Array.from({ length: 2000 }, (_, index) => `${word}${index}`).join('\n');
+  const far = { ...diff, oldContent: apart('a'), newContent: apart('b') };
+  for (const waiting of [added, far]) {
+    const { link, screen } = await open(waiting);
+    await pause(screen, 1100);
+    await screen.press('a', 'return');
+    assert.equal(notice(screen), 'That yes is not taken: the change is too large to be shown whole. Press e to read the proposed file and accept it.');
+    await screen.press('c');
+    assert.doesNotMatch(await screen.frame(), /to accept/);
+    assert.deepEqual([link.callsOf('mcp-diff-response'), link.callsOf('mcp-diff-accept-edited')], [[], []]);
+    await screen.destroy();
+  }
+});

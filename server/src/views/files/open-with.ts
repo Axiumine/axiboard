@@ -64,6 +64,6 @@ export async function openWith(deps: TerminalDeps, file: OpenedWith, editor: () 
     editor();
     return;
   }
-  const program = picked === 'other' ? (await deps.dialogs.prompt({ title, label: 'A program that runs in a terminal, such as vim or less' }))?.trim() : picked.slice('run:'.length);
+  const program = picked === 'other' ? (await deps.dialogs.prompt({ title, label: 'A program that runs in a terminal, such as vim or less', verb: 'open' }))?.trim() : picked.slice('run:'.length);
   if (program) await runOn(deps, file, program);
 }

@@ -49,7 +49,7 @@ async function ask({ screen, now }: Shown, initial = '', label = ''): Promise<(s
   const got: (string | null)[] = [];
   await screen.run(() => {
     void now()
-      .dialogs.prompt({ title: 'Comment', multiline: true, ...(initial ? { initial } : {}), ...(label ? { label } : {}) })
+      .dialogs.prompt({ title: 'Comment', verb: 'send', multiline: true, ...(initial ? { initial } : {}), ...(label ? { label } : {}) })
       .then((text) => got.push(text));
   });
   return got;
@@ -59,7 +59,7 @@ const answer = (said: Changed) => (): Promise<Changed> => Promise.resolve(said);
 
 test('a short question goes to the dialog, as before', async (t) => {
   const shown = await show(t, ['title']);
-  assert.equal(await shown.now().dialogs.prompt({ title: 'Edit title' }), 'title');
+  assert.equal(await shown.now().dialogs.prompt({ title: 'Edit title', verb: 'save' }), 'title');
   assert.equal(shown.h.asked[0]?.title, 'Edit title');
 });
 
@@ -126,7 +126,7 @@ test('a form that holds the text itself is told so, and no draft of it stays', a
     screen.run(() => {
       void seen
         .at(-1)
-        ?.dialogs.prompt({ title: 'Description', multiline: true })
+        ?.dialogs.prompt({ title: 'Description', verb: 'set', multiline: true })
         .then((text) => got.push(text));
     });
   await write();

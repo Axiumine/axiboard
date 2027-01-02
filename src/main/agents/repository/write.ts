@@ -15,7 +15,7 @@ import type { KnownFolder } from '../agent-package-mask';
 import { shippedTexts } from '../agents-file/entry';
 import { repositoryName } from '../repository-key';
 import { agentPieces, checkPieces, squadPieces, type Checked } from './check';
-import { agentFolder, isTeamId, NOTICE, noticeText, placeOf, printsOf, squadText, teamEntries, type TeamChange, type TeamEntry } from './disk';
+import { agentFolder, isTeamId, NOTICE, noticeText, overLimits, placeOf, printsOf, squadText, teamEntries, type TeamChange, type TeamEntry } from './disk';
 import type { TeamHere } from './here';
 import { agentFiles, agentIn, hashOf, squadFile, squadIn, strictestOnly, type TeamAgent } from './layout';
 import type { RepositoryLink } from './links';
@@ -109,10 +109,10 @@ export class TeamWriting {
     const wanted: Wanted = { kind: 'agent', localId: profile.id, name: profile.name, id: this.#here.known.fileIdOfProfile(profile), hash: hashOf(agent), localHash };
     const { fileId, there } = this.#target(wanted);
     const folder = placeOf('agent', fileId);
-    this.#compare(
-      agentFiles(agent, catalog.notice(textsFrom)).map(({ path, text }) => ({ path: `${folder}/${path}`, text })),
-      there,
-    );
+    const files = agentFiles(agent, catalog.notice(textsFrom)).map(({ path, text }) => ({ path: `${folder}/${path}`, text }));
+    this.#compare(files, there);
+    // What the list would refuse to read is not written.
+    this.#stops.push(...overLimits(folder, files));
     const names = catalog.texts(
       null,
       agent.skills.map(({ name }) => name),

@@ -10,14 +10,18 @@ import { CODE_LINES_MAX, CODE_MAX } from '../../../common/diff-comments';
 import { must } from '../../../../testing/must';
 import { anchorAt, beyondOf, hunkOf, place, placeIn, spanOf, type CommentSide, type SideDiffs } from './anchor';
 
-/** A diff with one hunk for each list of lines, each hunk from the line given on both sides. */
-function diffOf(...hunks: [number, string[]][]): ParsedDiff {
-  const body = hunks.flatMap(([start, lines]) => {
+type Hunk = [start: number, lines: string[], section?: string];
+
+function bodyOf(hunks: Hunk[]): string[] {
+  return hunks.flatMap(([start, lines, section = '']) => {
     const count = (signs: string): number => lines.filter((line) => signs.includes(line.charAt(0))).length;
-    return [`@@ -${start},${count(' -')} +${start},${count(' +')} @@`, ...lines];
+    return [`@@ -${start},${count(' -')} +${start},${count(' +')} @@ ${section}`, ...lines];
   });
-  return parseUnifiedDiff(['diff --git a/f b/f', '--- a/f', '+++ b/f', ...body, ''].join('\n'));
 }
+/** A diff with one hunk for each list of lines, each hunk from the line given on both sides. */
+const diffOf = (...hunks: Hunk[]): ParsedDiff => parseUnifiedDiff(['diff --git a/f b/f', '--- a/f', '+++ b/f', ...bodyOf(hunks), ''].join('\n'));
+/** The same, which names the blobs of its two versions as git does. */
+const named = (blobs: string, ...hunks: Hunk[]): ParsedDiff => parseUnifiedDiff(['diff --git a/f b/f', `index ${blobs} 100644`, '--- a/f', '+++ b/f', ...bodyOf(hunks), ''].join('\n'));
 /** The comment on the lines of `diff` that start and end with these texts. */
 function on(diff: ParsedDiff, first: string, last = first) {
   const at = (text: string): number => must(diff.hunks.flatMap((hunk) => hunk.lines).find((line) => line.text === text)).index;
@@ -26,9 +30,10 @@ function on(diff: ParsedDiff, first: string, last = first) {
 const DIFF = diffOf([10, [' start', '-old', '+new', '+more', ' end']]);
 
 test('a comment keeps its lines with their signs, the lines beside them and the numbers on both sides', () => {
-  expect(on(DIFF, 'new')).toEqual({ old: null, new: [11, 11], code: '+new', more: 0, before: 'old', after: 'more', nth: [0, 1] });
-  expect(on(DIFF, 'old')).toEqual({ old: [11, 11], new: null, code: '-old', more: 0, before: 'start', after: 'new', nth: [0, 1] });
-  expect(on(DIFF, 'start', 'end')).toEqual({ old: [10, 12], new: [10, 13], code: ' start\n-old\n+new\n+more\n end', more: 0, before: null, after: null, nth: [0, 1] });
+  const proof = (at: number, up: string[], down: string[], hasAdded: boolean) => ({ base: '', file: '', at, up, down, within: [], hasAdded, isAtAlone: true, isSole: true });
+  expect(on(DIFF, 'new')).toEqual({ old: null, new: [11, 11], code: '+new', more: 0, before: 'old', after: 'more', nth: [0, 1], proof: proof(11, ['start'], ['more', 'end'], true) });
+  expect(on(DIFF, 'old')).toEqual({ old: [11, 11], new: null, code: '-old', more: 0, before: 'start', after: 'new', nth: [0, 1], proof: proof(10, ['start'], ['new', 'more', 'end'], false) });
+  expect(on(DIFF, 'start', 'end')).toEqual({ old: [10, 12], new: [10, 13], code: ' start\n-old\n+new\n+more\n end', more: 0, before: null, after: null, nth: [0, 1], proof: proof(9, [], [], true) });
   // Picked from the last to the first, they are the same lines.
   expect(on(DIFF, 'end', 'start')).toEqual(on(DIFF, 'start', 'end'));
 });
@@ -63,7 +68,7 @@ test('a comment follows its line when lines are added above it', () => {
   expect(moved.lines[found.last]).toBe('+new');
 });
 
-test('a brace that is everywhere is matched by the line beside it, and by which one it was of those that are the same', () => {
+test('a brace that is everywhere is matched by the line beside it, and told from those that are the same by what is around it', () => {
   const body = (start: number, text: string): [number, string[]] => [start, [' {', `+${text}`, ' }', ' ']];
   const before = diffOf(body(10, 'a();'), body(50, 'b();'));
   const second = must(anchorAt(before, must(before.hunks[1]?.lines[2]).index, must(before.hunks[1]?.lines[2]).index));
@@ -71,11 +76,11 @@ test('a brace that is everywhere is matched by the line beside it, and by which 
   // Its own line went away with the one above it: none of the other braces is taken, though the line under them is the same.
   const gone = diffOf([10, [' {', '+a();', ' }', '+x']], [50, [' {', '+c();', ' }', '+y']]);
   expect(place(second, gone)).toBeNull();
-  // As many as there were: it is the second still, however far they went.
-  expect(must(place(second, diffOf(body(20, 'b();'), body(90, 'b();')))).new).toEqual([92, 92]);
-  // One more, or one less: which of them it was cannot be told.
+  // As many as there were, but both like its own: which of them it was cannot be told.
+  expect(place(second, diffOf(body(20, 'b();'), body(90, 'b();')))).toBeNull();
   expect(place(second, diffOf(body(20, 'b();'), body(50, 'b();'), body(90, 'b();')))).toBeNull();
-  expect(place(second, diffOf(body(50, 'b();')))).toBeNull();
+  // One alone with all that was around it is the one.
+  expect(must(place(second, diffOf(body(50, 'b();')))).new).toEqual([52, 52]);
   // Lines taken away too, by their old numbers.
   const removed = (...starts: number[]): ParsedDiff => diffOf(...starts.map((start): [number, string[]] => [start, [' {', '-x();', ' }']]));
   expect(must(place(on(removed(30), 'x();'), removed(28))).old).toEqual([29, 29]);
@@ -95,14 +100,15 @@ test('among functions that start alike a comment stays in its own, however many 
   const comment = must(anchorAt(before, line.index, line.index));
   expect(comment).toMatchObject({ code: '+    return null;', nth: [1, 3] });
   for (const added of [0, 1, 3, 4, 5, 7, 40]) expect(must(place(comment, guarded(added, 'a', 'b', 'c'))).new, `${added} lines`).toEqual([11 + added, 11 + added]);
-  // The function it was in is gone, or there is another like it.
+  // The function it was in is gone.
   expect(place(comment, guarded(0, 'a', 'c'))).toBeNull();
-  expect(place(comment, guarded(0, 'a', 'b', 'c', 'd'))).toBeNull();
+  // One more like it is no trouble: its own is still told by its name.
+  expect(must(place(comment, guarded(0, 'a', 'b', 'c', 'd'))).new).toEqual([11, 11]);
 });
 
 test('a comment kept before it was known which of its like it was is where there is one such place, and nowhere when there are more', () => {
-  const { nth, ...comment } = on(DIFF, 'new');
-  expect(nth).toEqual([0, 1]);
+  const { nth, proof, ...comment } = on(DIFF, 'new');
+  expect([nth, proof?.at]).toEqual([[0, 1], 11]);
   expect(must(place(comment, DIFF)).new).toEqual([11, 11]);
   // Nor is it anywhere with numbers that no one wrote.
   expect(place({ ...comment, nth: [3, 1] }, DIFF)).toBeNull();
@@ -211,12 +217,12 @@ test('a comment does not go to a function that is like its own on the other side
   expect(nowAt(comment, sides(b, a))).toEqual(['unstaged', 22]);
   // The guard of its function goes away, and that of the one that is staged is not taken.
   expect(nowAt(comment, sides(diffOf([20, [' top', ...added('b', false)]]), a))).toBeNull();
-  // Its function is there still, with another like it under it.
-  expect(nowAt(comment, sides(diffOf([20, [' top', ...added('b'), ...added('c')]]), a))).toBeNull();
-  // Its function is staged, and then another is written: there is one on its side, as before, and it is not its own.
+  // Its function is there still, with another like it under it: its own is told by its name.
+  expect(nowAt(comment, sides(diffOf([20, [' top', ...added('b'), ...added('c')]]), a))).toEqual(['unstaged', 22]);
+  // Its function is staged, and then another is written: it goes with its own, and not to the one on its side.
   const alone = onGuard('unstaged', sides(b, null));
   const another = sides(diffOf([40, added('c')]), b);
-  expect(nowAt(alone, another)).toBeNull();
+  expect(nowAt(alone, another)).toEqual(['staged', 22]);
   // Nor is it taken when it was not known how many were on the other side.
   const { beyond, ...older } = alone;
   expect(beyond).toBe(0);
@@ -237,7 +243,7 @@ test('a comment stays in its function when what changes is another, and goes wit
   // All those alike go together: it is the second of them there too.
   const second = onGuard('unstaged', sidesOf([], [], [...a, ...b]));
   expect(nowAt(second, sidesOf([], [...a, ...b], [...a, ...b]))).toEqual(['staged', 6]);
-  expect(nowAt(second, sidesOf([], [...a, ...b, ...c], [...a, ...b, ...c]))).toBeNull();
+  expect(nowAt(second, sidesOf([], [...a, ...b, ...c], [...a, ...b, ...c]))).toEqual(['staged', 6]);
 });
 
 test('a comment written before the other side was read never goes there, and stays while nothing there is like it', () => {
@@ -248,4 +254,88 @@ test('a comment written before the other side was read never goes there, and sta
   expect(placeIn(comment, sidesOf([], b, b))).toBeNull();
   // Nor can it be told how many are there while it is being read.
   expect(beyondOf(comment, { ...sidesOf([], [], b), staged: undefined })).toBeUndefined();
+});
+
+/** Two blocks with the same lines all around: nothing but their numbers tells them apart. */
+const block = (start: number): Hunk => [start, [' top', '+new', ' end']];
+/** The comment on a line of a hunk, by their places. */
+function onBlock(diff: ParsedDiff, which = 0, at = 1) {
+  const line = must(diff.hunks[which]?.lines[at]);
+  return must(anchorAt(diff, line.index, line.index));
+}
+const lineIn = (comment: ReturnType<typeof onBlock>, diff: ParsedDiff): number | null => place(comment, diff)?.new?.[0] ?? null;
+
+test('in the same version of the file a line is the one with its numbers, and without it none', () => {
+  const comment = onBlock(named('aaaaaaa..bbbbbbb', block(10), block(30)), 1);
+  // Git gives a longer name to a blob as the repository grows: it is the same one.
+  expect(lineIn(comment, named('aaaaaaa1..bbbbbbb1', block(10), block(30)))).toBe(31);
+  expect(lineIn(comment, named('ccccccc..bbbbbbb', block(10), block(50)))).toBeNull();
+  // In other versions nothing tells two alike apart, and the one left is not taken for it.
+  expect(lineIn(comment, named('ccccccc..ddddddd', block(10), block(30)))).toBeNull();
+  expect(lineIn(comment, named('ccccccc..ddddddd', block(30)))).toBeNull();
+});
+
+test('over the same old version how far down it is tells two alike apart', () => {
+  const comment = onBlock(named('aaaaaaa..bbbbbbb', block(10), block(30)), 1);
+  expect(lineIn(comment, named('aaaaaaa..ddddddd', block(30)))).toBe(31);
+  expect(lineIn(comment, named('aaaaaaa..ddddddd', block(10)))).toBeNull();
+  // Two written in one place of the old version have nothing of it to go by: the first gone, the second is not it.
+  const added = (...lines: string[]): Hunk => [10, [' top', ...lines, ' end']];
+  const one = ['+x', '+new', '+y'];
+  const first = onBlock(named('aaaaaaa..bbbbbbb', added(...one, ...one)), 0, 2);
+  expect(first).toMatchObject({ nth: [0, 2], proof: { isAtAlone: false } });
+  expect(lineIn(first, named('aaaaaaa..ddddddd', added(...one)))).toBeNull();
+});
+
+test('lines of the old version are told by their numbers while it is the same, whatever is around them now', () => {
+  const before = named('aaaaaaa..bbbbbbb', [10, [' start', '-old', '+new', ' end']]);
+  const removed = on(before, 'old');
+  const after = named('aaaaaaa..ddddddd', [10, [' start', '-old', '+other', '+more', ' end']]);
+  expect(must(place(removed, after)).old).toEqual([11, 11]);
+});
+
+test('what a hunk is in, as git names it, tells two alike apart where the lines that hold them are out of sight', () => {
+  const indented = (start: number, section: string): Hunk => [start, ['   top', '+  new', '   end'], section];
+  const comment = onBlock(diffOf(indented(10, 'class Cart {'), indented(30, 'class Order {')));
+  expect(comment.proof).toMatchObject({ within: ['class Cart {'], isSole: true });
+  expect(place(comment, diffOf(indented(12, 'class Cart {'), indented(32, 'class Order {')))?.new).toEqual([13, 13]);
+  expect(place(comment, diffOf(indented(32, 'class Order {')))).toBeNull();
+});
+
+test('a line with nothing around it, and an empty one, have what proof there is', () => {
+  const alone = diffOf([1, ['+']]);
+  const comment = onBlock(alone, 0, 0);
+  expect(comment.proof).toMatchObject({ up: [], down: [], within: [] });
+  expect(place(comment, alone)?.new).toEqual([1, 1]);
+  const { nth, ...uncounted } = onBlock(diffOf(block(10)));
+  expect(nth).toEqual([0, 1]);
+  expect(place(uncounted, diffOf(block(20)))?.new).toEqual([21, 21]);
+});
+
+test('of two sides that may have it, the one told by its numbers wins; two told no better are none', () => {
+  const comment = { ...onBlock(named('1111111..2222222', block(10))), where: 'unstaged' as const, beyond: 0 };
+  const at = (unstaged: ParsedDiff, staged: ParsedDiff): unknown => {
+    const found = placeIn(comment, { unstaged, staged, branch: undefined });
+    return found && [found.side, found.new?.[0]];
+  };
+  expect(at(named('3333333..4444444', block(30)), named('5555555..2222222', block(10)))).toEqual(['staged', 11]);
+  expect(at(named('1111111..2222222', block(10)), named('5555555..3333333', block(30)))).toEqual(['unstaged', 11]);
+  expect(at(named('3333333..4444444', block(30)), named('5555555..6666666', block(50)))).toBeNull();
+});
+
+test('where the old version is the file a comment was written on, only its own numbers there are it', () => {
+  const comment = onBlock(named('aaaaaaa..bbbbbbb', block(10)));
+  const after = (lines: string[]): ParsedDiff => named('bbbbbbb..ccccccc', [10, lines]);
+  expect(lineIn(comment, after([' top', ' new', '+more', ' end']))).toBe(11);
+  expect(lineIn(comment, named('bbbbbbb..ccccccc', block(30)))).toBeNull();
+  // What it saw taken away is not in that file, so nothing taken away since is it.
+  const gone = on(named('aaaaaaa..bbbbbbb', [10, [' top', '-old', '+new', ' end']]), 'old', 'new');
+  expect(lineIn(gone, after([' top', '-old', '+new', ' end']))).toBeNull();
+});
+
+test('a name of what a hunk is in that only begins like another is another, unless git cut it', () => {
+  const indented = (section: string): Hunk => [10, ['   top', '+  new', '   end'], section];
+  expect(place(onBlock(diffOf(indented('def pay'))), diffOf(indented('def pay_later')))).toBeNull();
+  const long = `def ${'pay_the_invoice_of_the_month_'.repeat(3)}`;
+  expect(place(onBlock(diffOf(indented(long))), diffOf(indented(long.slice(0, 80))))?.new).toEqual([11, 11]);
 });

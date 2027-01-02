@@ -11,7 +11,7 @@ type Asked = Pick<Shell, 'link' | 'dialogs' | 'navigation'>;
 
 /** Asks for the folder and adds it; a folder with other files asks once more. Answers its account, null when left. */
 export async function addAccount({ link, dialogs }: Pick<Asked, 'link' | 'dialogs'>): Promise<string | null> {
-  const folder = (await dialogs.prompt({ title: 'Add a Claude account folder', label: 'Claude folder, such as ~/.claude-work' }))?.trim();
+  const folder = (await dialogs.prompt({ title: 'Add a Claude account folder', label: 'Claude folder, such as ~/.claude-work', verb: 'add' }))?.trim();
   if (!folder) return null;
   let answer = await link.request('add-claude-folder', folder, false);
   if (answer.confirm) {

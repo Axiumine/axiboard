@@ -7,6 +7,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { CommentPane, type CommentPaneProps } from '../../src/views/git/comment-pane';
 import { createFakeLink, type Answers, type FakeLink } from '../support/fake-link';
 import { createHosts, renderInShell, type Rendered } from '../support/render-view';
+import { yesClock } from '../../src/ui/prepared';
 import { answer, notice, titleOfDialog } from './screen';
 import { answers, keep, kept, keptIn, REPO, TWO_HUNKS } from './git-comments-fixtures';
 import { assertInOrder } from '../support/in-order';
@@ -45,6 +46,12 @@ async function readAgain(pane: Opened, value: unknown): Promise<void> {
     return sleep(220);
   });
   await pane.settle();
+}
+
+/** As after the moment in which an Enter is not taken. */
+function later(t: TestContext): void {
+  const at = yesClock.now() + 2000;
+  t.mock.method(yesClock, 'now', () => at);
 }
 
 /** The rows marked as picked, alone. */
@@ -331,8 +338,30 @@ test('lines picked with Shift that a new diff puts in two hunks take no comment'
   await pane.press('return');
   assert.equal(notice(pane), CHANGED);
   assert.doesNotMatch(await pane.frame(), /ctrl\+s/);
+  later(t);
   await pane.press('return');
   assert.match(await pane.frame(), /Comment on line 10/);
+});
+
+test('the highlight goes with its line, and an Enter right after the change does nothing', async (t) => {
+  const pane = await open(t);
+  await pane.press(...toAdded);
+  const head = TWO_HUNKS.slice(0, TWO_HUNKS.indexOf('@@'));
+  await readAgain(pane, { ok: true, diff: `${head}@@ -1,3 +1,5 @@\n+zero\n+half\n one\n-two\n+TWO\n three\n@@ -10,1 +12,3 @@\n ten\n+eleven\n+twelve\n` });
+  assert.ok((await pane.frame()).split('\n').some((line) => line.includes('›') && line.includes('+ TWO')));
+  await pane.press('return');
+  assert.doesNotMatch(await pane.frame(), /ctrl\+s/);
+  later(t);
+  await pane.press('return');
+  assert.match(await pane.frame(), /Comment on line 4/);
+});
+
+test('the same diff read again changes nothing, and Enter is taken at once', async (t) => {
+  const pane = await open(t);
+  await pane.press(...toAdded);
+  await readAgain(pane, { ok: true, diff: TWO_HUNKS });
+  await pane.press('return');
+  assert.match(await pane.frame(), /Comment on line 2/);
 });
 
 test('a field that was canceled does not open again when the diff comes back', async (t) => {

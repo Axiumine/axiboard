@@ -21,11 +21,10 @@ import { INSTALLERS_TAB, InstallersController } from './installers-controller';
 import { actOnPalette, openPaletteWindow } from './palette-act';
 import { isShell, type OtherCli } from '../../../../shared/src/other-cli';
 import { catalogApi, readPalette, showNewerCatalog } from './palette-catalog';
+import { sendCommand } from './palette-send';
 import { paletteKey } from './palette-keys';
 import { unusedOnly } from './skill-usage';
 import type { SkillUsageMap } from '../../../common/ipc/commands-api';
-
-const ENTER_AFTER_MS = 80;
 const COMMAND_PALETTE_PIN_KEY = 'commandPalette.pinned';
 
 export type Session = { sessionId?: string; runtime?: string | undefined; type?: string | undefined; otherCli?: OtherCli; name?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string };
@@ -435,8 +434,7 @@ export class CommandPaletteController {
 
   /** Type a picked command into a session; with `run`, press Enter a moment later. */
   send(sessionId: string, text: string, { run = false } = {}): void {
-    catalogApi().sendInput(sessionId, text);
-    if (run) window.setTimeout(() => catalogApi().sendInput(sessionId, '\r'), ENTER_AFTER_MS);
+    sendCommand(this.host.inWindow, sessionId, text, run);
   }
 
   /** Newer docs were read (palette-catalog.ts). */

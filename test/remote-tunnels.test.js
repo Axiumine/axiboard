@@ -222,14 +222,22 @@ test('an agent that stops is started again while access is on, and not after', a
   assert.equal(children.length, 2, 'not started after stop');
 });
 
-test('without the program installed, the status says how to install it', async () => {
-  const { tunnels, children } = setup({ binaries: {} });
-  await tunnels.setupNgrok({ authtoken: 't' });
-  tunnels.start();
-  await settle();
-  assert.equal(children.length, 0);
-  assert.match(tunnels.status().ngrok.error, /brew install ngrok/);
-  tunnels.stop();
+test('without the program installed, the status says how to get it on the system it runs on', async (t) => {
+  const system = Object.getOwnPropertyDescriptor(process, 'platform');
+  t.after(() => Object.defineProperty(process, 'platform', system));
+  for (const [platform, how] of [
+    ['darwin', /Install it with: brew install ngrok$/],
+    ['linux', /Get it from https:\/\/ngrok\.com\/download$/],
+  ]) {
+    Object.defineProperty(process, 'platform', { value: platform, configurable: true });
+    const { tunnels, children } = setup({ binaries: {} });
+    await tunnels.setupNgrok({ authtoken: 't' });
+    tunnels.start();
+    await settle();
+    assert.equal(children.length, 0);
+    assert.match(tunnels.status().ngrok.error, how);
+    tunnels.stop();
+  }
 });
 
 test('findBinary looks in PATH and in Homebrew, which an app opened from the Finder does not have in PATH', async () => {

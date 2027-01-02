@@ -64,7 +64,7 @@ function useListKeys({ context, filters, choose, focused, onNew, reload, more }:
     if (next) choose(next);
   };
   const search = async (): Promise<void> => {
-    const text = await context.dialogs.prompt({ title: 'Search merge requests', label: 'Words of the title or the description', initial: filters.search });
+    const text = await context.dialogs.prompt({ title: 'Search merge requests', verb: 'find', label: 'Words of the title or the description', initial: filters.search });
     if (text !== null) choose({ ...filters, search: text.trim() });
   };
   useKeys(focused, [

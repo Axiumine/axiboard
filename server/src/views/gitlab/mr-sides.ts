@@ -38,7 +38,7 @@ export const candidates = async (context: GitlabContext, kind: Kind, query = '')
 export async function offeredOf(context: GitlabContext, kind: 'users' | 'labels', title: string): Promise<Choice[] | null> {
   const first = await pageOf(context, kind);
   if (!first.more) return first.choices;
-  const name = await context.dialogs.prompt({ title, label: 'Type a name, or nothing for the first ones' });
+  const name = await context.dialogs.prompt({ title, label: 'Type a name, or nothing for the first ones', verb: 'find' });
   if (name === null) return null;
   return name.trim() ? candidates(context, kind, name.trim()) : first.choices;
 }

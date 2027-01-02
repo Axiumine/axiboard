@@ -18,7 +18,7 @@ export interface ShortcutAsked {
 /** Asks the key of one command and keeps it; a key that something has already is said, and not taken. */
 export async function askShortcut(dialogs: Dialogs, preferences: Preferences, { id, prefixKey, title = titleOf(id) }: ShortcutAsked): Promise<void> {
   const changes = preferences.get(SHORTCUTS);
-  const typed = await dialogs.prompt({ title: `Key of "${title}"`, label: `Pressed after ${keyLabel(prefixKey)}: such as s or alt+s. Empty for none.`, initial: keyOf(id, changes) ?? '' });
+  const typed = await dialogs.prompt({ title: `Key of "${title}"`, verb: 'set', label: `Pressed after ${keyLabel(prefixKey)}: such as s or alt+s. Empty for none.`, initial: keyOf(id, changes) ?? '' });
   if (typed === null) return;
   const text = typed.trim();
   const key = asKey(text);
@@ -42,7 +42,7 @@ export async function askShortcut(dialogs: Dialogs, preferences: Preferences, { 
 
 /** Asks the prefix key and keeps it. `outerKey` is the one of the tmux around the program (host.ts). */
 export async function askPrefix(dialogs: Dialogs, preferences: Preferences, outerKey?: string | null): Promise<void> {
-  const typed = (await dialogs.prompt({ title: 'Prefix key', label: 'ctrl or alt with one key, such as ctrl+] or ctrl+a', initial: preferences.get(PREFIX) }))?.trim();
+  const typed = (await dialogs.prompt({ title: 'Prefix key', verb: 'set', label: 'ctrl or alt with one key, such as ctrl+] or ctrl+a', initial: preferences.get(PREFIX) }))?.trim();
   if (!typed) return;
   const key = asPrefix(typed);
   if (key === null) {

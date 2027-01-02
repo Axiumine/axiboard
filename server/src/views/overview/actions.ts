@@ -32,7 +32,7 @@ type ChangeOp = Exclude<keyof ActionMap, OpenOp>;
 type Changes = { [K in ChangeOp]: (action: ActionMap[K], context: ActionContext, origin: Origin) => Promise<unknown> };
 
 async function addTodo({ text }: ActionMap['add-todo'], { shell, projectId }: ActionContext): Promise<boolean> {
-  const words = text || (await shell.dialogs.prompt({ title: 'Add a todo' }))?.trim();
+  const words = text || (await shell.dialogs.prompt({ title: 'Add a todo', label: 'What is left to do?', verb: 'add' }))?.trim();
   if (!words) return false;
   await act(shell.link, 'apply-plan-ops', projectId, [{ op: 'add_todo', text: words }]);
   return true;

@@ -281,6 +281,7 @@ describe('composer', () => {
     fireEvent.keyDown(field(), { key: 'Enter', shiftKey: true });
     expect(api.sendInput).not.toHaveBeenCalled();
     fireEvent.keyDown(field(), { key: 'Enter' });
+    await flush();
     expect(api.sendInput).toHaveBeenCalledTimes(1);
     expect(api.sendInput).toHaveBeenCalledWith('s1', 'hello');
     vi.advanceTimersByTime(79);
@@ -348,6 +349,7 @@ describe('generative UI', () => {
     await screen.findByTestId('chat-genui');
     vi.useFakeTimers();
     fireEvent.click(screen.getByRole('button', { name: 'approve' }));
+    await flush();
     expect(api.sendInput).toHaveBeenCalledWith('s1', 'Approve it');
     vi.advanceTimersByTime(80);
     expect(api.sendInput).toHaveBeenLastCalledWith('s1', '\r');

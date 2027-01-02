@@ -12,7 +12,7 @@ import { typeInto } from '../../ui/session-input';
 import { attempt } from '../attempt';
 
 export async function attachFile(link: Link, dialogs: Dialogs, sessionId: string): Promise<void> {
-  const path = (await dialogs.prompt({ title: 'Attach a file', label: 'The path of a file on this computer' }))?.trim();
+  const path = (await dialogs.prompt({ title: 'Attach a file', verb: 'attach', label: 'The path of a file on this computer' }))?.trim();
   if (!path) return;
   await attempt(dialogs, async () => {
     const { size } = await stat(path);

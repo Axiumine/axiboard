@@ -75,7 +75,7 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 export const WINDOW_SCENARIOS: Record<string, { url: string; results: Results }> = {
   agent: {
     url: 'http://localhost/commands.html?session=s1&runtime=claude&title=Fix%20the%20cart',
-    results: { getCommandCatalogClis: ok(['claude', 'codex']), getCommandCatalog: ok(agentCatalog), getSessionAgents: ok([]), writeClipboard: ok(undefined) },
+    results: { getCommandCatalogClis: ok(['claude', 'codex']), getCommandCatalog: ok(agentCatalog), getSessionAgents: ok([]), writeClipboard: ok(undefined), claimPrompt: ok({ waiting: null }) },
   },
   terminal: {
     url: 'http://localhost/commands.html?session=t1&type=terminal&title=Shell&cli=codex',

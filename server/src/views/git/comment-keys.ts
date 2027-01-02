@@ -100,7 +100,11 @@ export function useCommentKeys(focused: boolean, state: CommentState, parsed: Pa
   const onRow = (run: (at: CommentRow) => unknown) => (): void => {
     if (row) run(row);
   };
-  useKeys(focused, [{ key: 'return', label: row?.kind === 'card' ? 'edit' : 'comment', lead: true, run: onRow((at) => open(state, parsed, at)) }, ...cardKeys(state), ...moveKeys(state), { key: '.', label: 'more', run: onRow(menu) }, ...leaveKeys(state, ways)]);
+  /** A press of the mouse is on purpose; an Enter may have been pressed for the line that was there a moment ago. */
+  const enter = onRow((at) => {
+    if (at.kind !== 'line' || !state.isEnterHeld()) open(state, parsed, at);
+  });
+  useKeys(focused, [{ key: 'return', label: row?.kind === 'card' ? 'edit' : 'comment', lead: true, run: enter }, ...cardKeys(state), ...moveKeys(state), { key: '.', label: 'more', run: onRow(menu) }, ...leaveKeys(state, ways)]);
   /** The line the button went down on, while it is held. */
   const held = useRef<number | null>(null);
   const pick = (from: number, to: number): void => {

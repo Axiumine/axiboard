@@ -35,7 +35,7 @@ const WORDS: ReadonlyMap<string, (on: VimActsOn) => unknown> = new Map<string, (
 ]);
 
 async function commandLine(on: VimActsOn): Promise<void> {
-  const typed = (await on.dialogs.prompt({ title: 'Vim', label: 'w, q, wq, x, q! or a line number' }))?.trim() ?? '';
+  const typed = (await on.dialogs.prompt({ title: 'Vim', label: 'w, q, wq, x, q! or a line number', verb: 'run' }))?.trim() ?? '';
   const line = Number(typed);
   const act = WORDS.get(typed);
   if (Number.isInteger(line) && line > 0) withBox(on.area(), (box) => box.gotoLine(Math.min(line, 1_000_000_000) - 1));

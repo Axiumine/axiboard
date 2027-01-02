@@ -17,6 +17,8 @@ interface IoSession {
   underCard?: { client: unknown; size: { cols: number; rows: number } };
   isPlainTerminal?: boolean;
   otherCli?: OtherCli;
+  /** The title its CLI shows in the terminal. */
+  _cliTitle?: string | null;
   /** No window has sized it since it was started or picked up (terminal-size.ts). */
   firstResize?: boolean;
   /** Its program was asked to draw its screen again for a phone. */

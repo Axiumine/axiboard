@@ -15,11 +15,14 @@ export interface Draft {
   readonly content: string;
   /** The file's text the edits started from. */
   readonly base: string;
+  /** The user picked the kind of line end the content has, and no save has written it. */
+  readonly eolChosen?: true | undefined;
 }
 
 const draftFrom = (given: unknown): Draft | null => {
-  const { content, base } = isRecord(given) ? given : {};
-  return typeof content === 'string' && typeof base === 'string' ? { content, base } : null;
+  const { content, base, eolChosen } = isRecord(given) ? given : {};
+  if (typeof content !== 'string' || typeof base !== 'string') return null;
+  return { content, base, ...(eolChosen === true ? { eolChosen } : {}) };
 };
 
 export const readDraft = async (link: Link, path: string): Promise<Draft | null> => draftFrom(await link.computer('draft-get', path));
@@ -123,11 +126,12 @@ function drop({ link, path }: KeeperDeps, state: State, content: string): void {
   link.computer('draft-remove', path, sent).catch(() => undefined);
 }
 
-function write({ link, path, failed }: KeeperDeps, state: State, { content, base }: Draft): void {
+function write({ link, path, failed }: KeeperDeps, state: State, { content, base, eolChosen }: Draft): void {
   const before = { shared: state.shared, mine: state.mine };
-  const sent = { content, base, over: state.shared ?? base };
+  const kept = { content, base, ...(eolChosen ? { eolChosen } : {}) };
+  const sent = { ...kept, over: state.shared ?? base };
   state.stored = true;
-  state.known = { content, base };
+  state.known = kept;
   state.shared = content;
   state.mine = content;
   told(state, content);
@@ -151,6 +155,9 @@ function write({ link, path, failed }: KeeperDeps, state: State, { content, base
   );
 }
 
+/** Whether the engine has this draft as it is. */
+const isKept = (held: Draft, known: Draft | null): boolean => known !== null && held.content === known.content && held.base === known.base && held.eolChosen === known.eolChosen;
+
 function flush(deps: KeeperDeps, state: State): void {
   clearTimeout(state.timer);
   state.due = 0;
@@ -161,7 +168,7 @@ function flush(deps: KeeperDeps, state: State): void {
     state.mine = null;
     drop(deps, state, held.base);
     deps.failed(null);
-  } else if (held.content !== state.known?.content || held.base !== state.known.base) write(deps, state, held);
+  } else if (!isKept(held, state.known)) write(deps, state, held);
 }
 
 const same = (one: string, other: string): boolean => withLf(one) === withLf(other);

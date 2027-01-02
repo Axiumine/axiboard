@@ -25,6 +25,8 @@ export interface Lost {
 type Changes = [PlanChange, ...PlanChange[]];
 
 const TITLES = { phase: 'New phase', item: 'New item', todo: 'New todo' } as const;
+/** What is asked of each of the three. */
+export const LABELS = { phase: 'The step, such as: Move the data', item: 'What to do in this step', todo: 'What is left to do?' } as const;
 /** The choice of a phase that is not there yet; an id of the plan is never empty. */
 const NEW_PHASE = '';
 
@@ -55,7 +57,7 @@ async function inPhase(dialogs: Dialogs, data: ProjectPlan, text: string): Promi
     if (picked === null) return null;
     const phase = phases.find((one) => one.id === picked);
     if (phase) return { changes: [{ op: 'add_item', phase: phase.id, text }], gone: `The phase “${phase.title}”` };
-    const title = (await dialogs.prompt({ title: TITLES.phase }))?.trim();
+    const title = (await dialogs.prompt({ title: TITLES.phase, label: LABELS.phase, verb: 'add' }))?.trim();
     // Left, it is back to the choice: the text is not gone yet.
     if (title)
       return {
@@ -70,7 +72,7 @@ async function inPhase(dialogs: Dialogs, data: ProjectPlan, text: string): Promi
 
 async function offerAgain(writing: PlanWriting, data: ProjectPlan, { kind, gone, text }: Lost): Promise<void> {
   const label = `${plainText(gone)} was deleted meanwhile. Your text is here.`;
-  const next = (await writing.dialogs.prompt({ title: TITLES[kind], label, initial: text }))?.trim();
+  const next = (await writing.dialogs.prompt({ title: TITLES[kind], label, verb: 'add', initial: text }))?.trim();
   if (!next) return;
   if (kind !== 'item') {
     await sendText(writing, [{ op: kind === 'todo' ? 'add_todo' : 'add_phase', text: next }], { kind, gone, text: next });

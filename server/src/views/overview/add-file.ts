@@ -8,7 +8,7 @@ import { expandHome } from '../activity/history';
 
 /** Asks which file and copies it; false when the user leaves it. What was not copied is thrown, in the engine's words. */
 export async function addFile({ link, dialogs }: Pick<Shell, 'link' | 'dialogs'>, projectId: string): Promise<boolean> {
-  const asked = (await dialogs.prompt({ title: 'Add a file to the project', label: 'Path of the file. It is copied into added-files/.' }))?.trim();
+  const asked = (await dialogs.prompt({ title: 'Add a file to the project', verb: 'add', label: 'Path of the file. It is copied into added-files/.' }))?.trim();
   if (!asked) return false;
   const { errors = [] } = accepted(await link.computer('add-project-files', projectId, [expandHome(asked)]));
   if (errors.length) throw new Error(errors.join('; '));

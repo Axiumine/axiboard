@@ -23,7 +23,7 @@ async function editMessage(context: MessageContext, message: PullRequestMessage)
   const { dialogs, change, link, ref, head } = context;
   if (!change.ready()) return;
   const description = message.kind === 'description';
-  const body = await dialogs.prompt({ title: description ? 'Edit description' : 'Edit comment', initial: message.body, multiline: true });
+  const body = await dialogs.prompt({ title: description ? 'Edit description' : 'Edit comment', verb: 'save', initial: message.body, multiline: true });
   if (body === null) return;
   const params = description ? { kind: 'body' as const, pullRequestId: head.id, body } : { kind: 'comment-edit' as const, type: commentType(message), id: message.id, body };
   const failed = description ? 'GitHub did not take the description.' : 'GitHub did not take the change.';

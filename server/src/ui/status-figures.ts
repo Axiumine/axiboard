@@ -49,6 +49,8 @@ interface Quota {
   readonly failed?: boolean;
   /** The session has not said yet which account it is on. */
   readonly pending?: boolean;
+  /** The account it is of, where there are several. */
+  readonly account?: string;
 }
 
 const NONE: Quota = { group: null, unread: '' };
@@ -83,7 +85,8 @@ async function claudeOf(link: Link, sessionId: string): Promise<Quota> {
   // A session that has just started has no bars until its account is known: never another's.
   if (answer.pending) return { ...NONE, pending: true };
   const usage = await link.request('get-usage', answer.current);
-  return quotaOfAccount(usage, answer.accounts.find((account) => account.id === answer.current)?.label ?? answer.current);
+  const label = answer.accounts.find((account) => account.id === answer.current)?.label ?? answer.current;
+  return { ...quotaOfAccount(usage, label), account: answer.current };
 }
 
 /** The desktop hears which account a new session is on; here it is asked again until the session has one. */
@@ -96,21 +99,21 @@ function useAskAgain({ data, reload }: Loaded<Quota>): void {
   }, [data, reload]);
 }
 
-/** One more reading a minute after Claude Code gave none; the next round of the bar may have another. */
+/** One more reading a minute after Claude Code gave an account none; the next round of the bar may have another. */
 function useOnceMore({ data, reload }: Loaded<Quota>): () => void {
-  const done = useRef(false);
+  // The accounts asked once more in this round: each has its own one more.
+  const done = useRef(new Set<string>());
   useEffect(() => {
-    if (!data?.failed || done.current) return undefined;
+    const account = data?.account ?? '';
+    if (!data?.failed || done.current.has(account)) return undefined;
     const timer = setTimeout(() => {
-      done.current = true;
+      done.current.add(account);
       reload();
     }, AGAIN_MS);
     timer.unref();
     return () => clearTimeout(timer);
   }, [data, reload]);
-  return () => {
-    done.current = false;
-  };
+  return () => done.current.clear();
 }
 
 function useQuotaGroups(front: string): Pick<Figures, 'quotas' | 'unread'> {

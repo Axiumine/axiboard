@@ -86,6 +86,9 @@ test('the rows of the side bar say what it awaits, or what still runs, and nothi
   assert.match(detail({ ...QUIET, awaiting: AWAITING }) ?? '', /^Awaiting the checks of pull request #204 · 1m/);
   assert.match(detail({ ...QUIET, background: BACKGROUND }) ?? '', /^Background task running · 1m/);
   assert.match(detail({ ...QUIET, awaiting: AWAITING, background: BACKGROUND }) ?? '', /^Awaiting/);
+  // What a narrow row never cuts.
+  const whole = (state: LiveState): string | undefined => sidebarRows(data({ a: state }), new Set(), [], PLAIN_VIEW).find((row) => row.key === 'session:a')?.whole;
+  assert.deepEqual([whole({ ...QUIET, awaiting: AWAITING }), whole({ ...QUIET, background: BACKGROUND }), whole({ ...QUIET, background: { count: 2, since: NOW } }), whole(QUIET)], ['Awaiting', 'Background', '2 background', undefined]);
   for (const hidden of [detail({ ...QUIET, busy: true, awaiting: AWAITING }), detail({ ...QUIET, subagents: true, background: BACKGROUND }), detail({ ...QUIET, awaiting: AWAITING }, ['a'])]) assert.equal(hidden, 'Claude');
 });
 

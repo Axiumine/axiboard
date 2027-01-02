@@ -48,6 +48,6 @@ export async function askWhere(dialogs: Dialogs, prefs: Where): Promise<Where | 
   const where = SEARCH_WHERE.find(([id]) => id === chosen)?.[0];
   if (!where) return undefined;
   if (where === 'titles' || where === 'all') return { where, messages: prefs.messages };
-  const many = await dialogs.prompt({ title: `How many of the ${where} messages`, initial: String(prefs.messages) });
+  const many = await dialogs.prompt({ title: `How many of the ${where} messages`, label: 'A number, such as 5', verb: 'set', initial: String(prefs.messages) });
   return many === null ? undefined : { where, messages: clamped(Number.parseInt(many, 10), OVERVIEW_LIMITS.n, prefs.messages) };
 }

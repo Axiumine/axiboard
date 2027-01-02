@@ -110,8 +110,8 @@ export function openMenu(tools: Tools, job: EntryJob): void {
 }
 
 const FILES = {
-  [EXPORT_ID]: { failed: 'Not exported', write: exportInstallers, asked: { title: 'Export installers', label: 'Path of the file to write', initial: '~/installers.json' } },
-  [IMPORT_ID]: { failed: 'Not imported', write: importInstallers, asked: { title: 'Import installers', label: 'Path of the file to read' } },
+  [EXPORT_ID]: { failed: 'Not exported', write: exportInstallers, asked: { title: 'Export installers', label: 'Path of the file to write', verb: 'export' as const, initial: '~/installers.json' } },
+  [IMPORT_ID]: { failed: 'Not imported', write: importInstallers, asked: { title: 'Import installers', label: 'Path of the file to read', verb: 'import' as const } },
 };
 
 /** The desktop app's dialog asks before it replaces a file: here the path is written, so the question is this one. */

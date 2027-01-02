@@ -38,7 +38,8 @@ async function pickOne({ dialogs, filters, change }: Filtering, key: 'status' | 
 }
 
 async function writeOne({ dialogs, filters, change }: Filtering, key: 'ref' | 'username', title: string): Promise<void> {
-  const text = await dialogs.prompt({ title, initial: filters[key] });
+  const label = key === 'ref' ? 'A branch or tag, such as main; empty: all' : 'A GitLab username; empty: everyone';
+  const text = await dialogs.prompt({ title, label, verb: 'filter', initial: filters[key] });
   if (text !== null) change({ ...filters, [key]: text.trim() });
 }
 

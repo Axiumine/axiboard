@@ -4,7 +4,7 @@
 // the folder and the branch they go to and what stops it, before anything is written. The files go in the working copy;
 // git is the user's, whose changes of that folder are opened afterwards.
 import { placeText, writtenText, REPOSITORY_WORDS, type RepositoryAgents, type RepositoryItemKind, type RepositoryWritePreview } from '@axiboard/shared/agents-repository';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { RepositoryWritten } from '../../../../src/common/ipc/agents-repository-api';
 import { present } from '../../../../src/common/present';
 import { attempt } from '../../ui/attempt';
@@ -114,7 +114,7 @@ function Shown({ title, repository, preview, focused, onWritten, again }: ShownP
   const { link, dialogs, navigation } = useShell();
   const writing = useBusy();
   const { token: seen, branch } = preview;
-  const text = sharePage(repository, preview);
+  const text = useMemo(() => sharePage(repository, preview), [repository, preview]);
   const close = (): void => navigation.close();
   if (seen === null) return <PlainDetail title={title} text={text} focused={focused} close={close} setIn />;
   const write = async (): Promise<void> => {

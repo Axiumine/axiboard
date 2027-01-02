@@ -49,7 +49,7 @@ export async function folderChoices({ dialogs, update }: Editing, folder: NewFol
 
 /** A text of the form, asked; left as it was when the dialog is left. */
 async function askText({ dialogs }: Editing, asked: { title: string; label: string; initial: string }, take: (text: string) => void): Promise<void> {
-  const written = await dialogs.prompt(asked);
+  const written = await dialogs.prompt({ ...asked, verb: 'set' });
   if (written !== null) take(written.trim());
 }
 

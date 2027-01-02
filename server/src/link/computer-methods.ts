@@ -214,6 +214,8 @@ export const COMPUTER = {
   'get-branch-diff': true,
   'get-diff-comment-sessions': true,
   'draft-diff-comments': true,
+  // Before the Chat types a message: what waits unsent in the session's prompt, and its turn to be typed.
+  'claim-prompt': true,
 } as const satisfies Channels;
 
 export type ComputerMethod = keyof typeof COMPUTER;

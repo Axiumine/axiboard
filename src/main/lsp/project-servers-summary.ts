@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Every language server as a project's Settings tab shows it (project-servers.ts).
 
-import { SERVERS } from './servers';
+import { installLine, SERVERS } from './servers';
 import type { ServerDef } from './servers';
 import type { FoundEntry } from './detect';
 import { savedFor, type LspConfig } from './project-servers-choices';
@@ -43,7 +43,7 @@ async function summarize(server: ServerDef, current: LspConfig, locate: Locate |
     installed: !!located,
     path: located ? located.path : null,
     command: located ? located.bin : preferred.bin,
-    install: server.install,
+    install: installLine(server.install),
     runsProjectCode: server.runsProjectCode,
     weight: server.weight,
   };

@@ -23,7 +23,7 @@ async function reading<T>({ dialogs }: GitlabContext, read: () => Promise<T>): P
 
 export const pickBranch = (context: GitlabContext, title: string): Promise<string | null> =>
   reading(context, async () => {
-    const query = await context.dialogs.prompt({ title, label: 'Find a branch' });
+    const query = await context.dialogs.prompt({ title, label: 'Find a branch', verb: 'find' });
     if (query === null) return null;
     const choices = await candidates(context, 'branches', query.trim());
     const initial = choices.find((choice) => choice.detail === 'default')?.id;

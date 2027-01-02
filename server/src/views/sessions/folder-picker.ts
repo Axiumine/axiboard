@@ -18,7 +18,7 @@ const choicesOf = ({ path, parent, folders }: FolderListing): Choice[] => [{ id:
 
 /** Makes a folder inside `parent`; its path, or `parent` when it was not made. */
 async function makeFolder(link: Link, dialogs: Dialogs, parent: string): Promise<string> {
-  const name = (await dialogs.prompt({ title: 'New folder', label: `Inside ${parent}` }))?.trim();
+  const name = (await dialogs.prompt({ title: 'New folder', label: `Inside ${parent}. A name such as docs`, verb: 'create' }))?.trim();
   if (!name) return parent;
   let made = parent;
   await attempt(dialogs, async () => {

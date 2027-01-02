@@ -77,7 +77,7 @@ export function usePhoneAccess() {
     ...code,
     toggle: (status: RemoteStatus) => act(() => link.computer('remote-access-set-enabled', !status.enabled)),
     setPort: async (status: RemoteStatus): Promise<void> => {
-      const typed = await dialogs.prompt({ title: 'Port', initial: String(status.port ?? '') });
+      const typed = await dialogs.prompt({ title: 'Port', label: 'A port from 1024 to 65535', verb: 'set', initial: String(status.port ?? '') });
       if (typed === null) return;
       const port = portOf(typed);
       if (typeof port === 'string') dialogs.notice(port, 'error');

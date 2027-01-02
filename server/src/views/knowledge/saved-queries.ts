@@ -45,7 +45,7 @@ const savedNow = async (link: Link, projectId: string): Promise<Saved> => (await
 
 /** Keeps the query under the name written; whether it was kept. */
 export async function saveQuery(dialogs: Dialogs, link: Link, projectId: string, text: string): Promise<boolean> {
-  const name = await dialogs.prompt({ title: 'Save query', label: 'Name of the query (empty: the start of its text)' });
+  const name = await dialogs.prompt({ title: 'Save query', verb: 'save', label: 'Name of the query (empty: the start of its text)' });
   if (name === null) return false;
   await saveSettings(link, projectId, { savedQueries: queriesWith(await savedNow(link, projectId), name, text) });
   return true;

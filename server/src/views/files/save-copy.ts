@@ -17,7 +17,7 @@ export const folderOf = (written: string, home = os.homedir()): string => path.r
 
 /** null when the user leaves the question. */
 export async function askDestination(dialogs: Dialogs): Promise<string | null> {
-  const written = await dialogs.prompt({ title: 'Save a copy', label: 'Folder on this computer', initial: path.join(os.homedir(), 'Downloads') });
+  const written = await dialogs.prompt({ title: 'Save a copy', verb: 'save', label: 'Folder on this computer', initial: path.join(os.homedir(), 'Downloads') });
   return written?.trim() ? folderOf(written.trim()) : null;
 }
 

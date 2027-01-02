@@ -22,7 +22,7 @@ const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Me
 
 beforeEach(() => {
   // The composer reads the Attachments switch.
-  Object.assign(window, { api: { getSetting: () => Promise.resolve(null), onGlobalSettingsChanged: () => {} } });
+  Object.assign(window, { api: { getSetting: () => Promise.resolve(null), onGlobalSettingsChanged: () => {}, claimPrompt: () => Promise.resolve({ waiting: null }) } });
   for (const id of ['a', 'b', 'new']) dropChatDraft(id);
 });
 afterEach(cleanup);
@@ -89,10 +89,11 @@ describe('the composer', () => {
     expect(field()).toHaveValue('for a');
   });
 
-  test('forgets the text when it is sent', () => {
+  test('forgets the text when it is sent', async () => {
     setChatDraft('a', 'send me  ');
     render(composer('a'));
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await act(async () => {});
     expect(sendLine).toHaveBeenCalledWith('a', 'send me');
     expect(getChatDraft('a')).toBe('');
     expect(field()).toHaveValue('');

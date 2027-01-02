@@ -10,13 +10,13 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 
-import { run, runRaw } from './git-exec';
+import { run, runHooked, runRaw } from './git-exec';
 import { asItEnded, resolveText, sidesAtEnd } from './pull-conflict-parse';
 import { pushTarget, type PushTarget } from './pull-conflict-push';
 import { byHand, failureOf, mergeOf, requestOf, sidesOf, MAX_FILE_BYTES, MAX_FILES, type Merge } from './pull-request-conflicts';
 import { present } from '../common/present';
 import type { BlockChoice, FileChoice, ResolveAnswer } from '../common/pull-conflicts';
-import { fieldsIn, isList, messageOf } from '../common/unknown-values';
+import { fieldsIn, isList } from '../common/unknown-values';
 
 const MOVED = { error: 'The branches moved since the conflicts were read. Read them again.', code: 'moved' };
 // What git says of a push that is not on top of the branch (not of one a hook or the server refuses).
@@ -121,9 +121,10 @@ async function commitOf(dir: string, { commits, branch }: Merge, tree: string, i
  */
 async function pushed(dir: string, { source, branch }: Exclude<PushTarget, { failure: unknown }>, commit: string): Promise<ResolveAnswer> {
   try {
-    await run(['push', '--', source, `${commit}:refs/heads/${branch}`], dir);
+    await runHooked(['push', '--', source, `${commit}:refs/heads/${branch}`], dir);
   } catch (err) {
-    if (BEHIND.test(messageOf(err))) return MOVED;
+    // Git's own words are on stderr: what a hook writes to stdout is not read for them.
+    if (BEHIND.test(String(fieldsIn(err).stderr))) return MOVED;
     throw err;
   }
   return { ok: true, branch, commit };

@@ -44,11 +44,11 @@ async function askColor(field: SettingsField, { dialogs, info }: EditContext): P
   const choices = ACCENT_PRESETS.map(({ color, label }) => ({ id: color, title: label, detail: color }));
   if (!choices.some(({ id }) => id === current)) choices.push({ id: current, title: `Custom ${current}`, detail: current });
   const picked = await dialogs.pick({ title: field.label, choices: [...choices, { id: ANY_COLOR, title: 'Write another color…', detail: '#rrggbb' }], initial: current });
-  return picked === ANY_COLOR ? dialogs.prompt({ title: field.label, label: 'A color as #rrggbb', initial: current }) : picked;
+  return picked === ANY_COLOR ? dialogs.prompt({ title: field.label, label: 'A color as #rrggbb', verb: 'save', initial: current }) : picked;
 }
 
 function writeText(field: SettingsField, { dialogs, info }: EditContext): Promise<string | null> {
-  return dialogs.prompt({ title: field.label, label: field.help, initial: fieldText(field, info), multiline: field.multiline ?? false });
+  return dialogs.prompt({ title: field.label, label: field.help, verb: 'save', initial: fieldText(field, info), multiline: field.multiline ?? false });
 }
 
 async function pickName(field: SettingsField, names: readonly WorkName[], context: EditContext): Promise<string | null> {

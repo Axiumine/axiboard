@@ -97,12 +97,14 @@ test('a yes that runs something is never one letter: "y" moves to it, Enter give
 test('a text: one line goes with enter, many with ctrl+s, a secret stays dots, escape leaves', async () => {
   const screen = await open();
   const { dialogs } = screen.hosts.dialogs;
-  const line = () => dialogs.prompt({ title: 'Name', label: 'Call it', initial: 'ab' });
-  assert.equal(await answered(screen, line, ['c', 'return'], /Call it[\s\S]*ab[\s\S]*enter sends/), 'abc');
-  assert.equal(await answered(screen, () => dialogs.prompt({ title: 'Name' }), ['escape']), null);
-  const many = () => dialogs.prompt({ title: 'Message', multiline: true });
+  const line = () => dialogs.prompt({ title: 'Name', label: 'Call it', verb: 'create', initial: 'ab' });
+  // The keys say the act of this dialog, under the field and on the status line.
+  assert.equal(await answered(screen, line, ['c', 'return'], /Call it[\s\S]*ab[\s\S]*enter creates/), 'abc');
+  assert.equal(await answered(screen, () => dialogs.prompt({ title: 'Name', verb: 'rename' }), ['escape'], /enter renames/), null);
+  assert.equal(await answered(screen, () => dialogs.prompt({ title: 'A file', verb: 'attach' }), ['escape'], /enter attaches ·/), null);
+  const many = () => dialogs.prompt({ title: 'Message', verb: 'send', multiline: true });
   assert.equal(await answered(screen, many, ['a', 'return', 'b', 'ctrl+s'], /ctrl\+s sends/), 'a\nb');
-  const secret = () => dialogs.prompt({ title: 'Token', secret: true });
+  const secret = () => dialogs.prompt({ title: 'Token', verb: 'save', secret: true });
   // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- two letters the test types, not a secret
   assert.equal(await answered(screen, secret, ['x', 'y', 'return'], /Token/), 'xy');
   await screen.destroy();
@@ -171,7 +173,7 @@ test('dialogs wait their turn', async () => {
   const state: { first?: Promise<boolean>; second?: Promise<string | null> } = {};
   await screen.run(() => {
     state.first = dialogs.confirm({ title: 'First', text: 'one' });
-    state.second = dialogs.prompt({ title: 'Second' });
+    state.second = dialogs.prompt({ title: 'Second', verb: 'set' });
   });
   assert.match(await screen.frame(), /First/);
   assert.doesNotMatch(await screen.frame(), /Second/);
@@ -223,7 +225,7 @@ test('a notice shows above the rest', async () => {
 test('closing answers no to whatever waits', async () => {
   const host = createDialogHost();
   const yes = host.dialogs.confirm({ title: 'a', text: 'b' });
-  const text = host.dialogs.prompt({ title: 'c' });
+  const text = host.dialogs.prompt({ title: 'c', verb: 'set' });
   const one = host.dialogs.pick({ title: 'd', choices: [] });
   host.close();
   assert.deepEqual([await yes, await text, await one], [false, null, null]);

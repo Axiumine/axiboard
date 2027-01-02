@@ -40,7 +40,7 @@ async function askWhen(dialogs: Dialogs, session: Session, before: SetAsideDto |
     initial: before ? OTHER : tomorrow,
   });
   if (picked !== OTHER) return picked;
-  const typed = await dialogs.prompt({ title: 'Comes back', label: 'As year-month-day hour:minute', initial: inField(before ? before.until : tomorrow) });
+  const typed = await dialogs.prompt({ title: 'Comes back', verb: 'set', label: 'As year-month-day hour:minute', initial: inField(before ? before.until : tomorrow) });
   if (typed === null) return null;
   const at = timeOf(typed);
   if (at && at.getTime() > now.getTime()) return at.toISOString();
@@ -52,7 +52,7 @@ async function askWhen(dialogs: Dialogs, session: Session, before: SetAsideDto |
 export async function setAside(deps: Deps, session: Session, { running, before, now = new Date() }: { running: boolean; before?: SetAsideDto | undefined; now?: Date }): Promise<void> {
   const when = await askWhen(deps.dialogs, session, before, now);
   if (when === null) return;
-  const note = await deps.dialogs.prompt({ title: 'Why (optional)', label: ABOUT, initial: before?.note ?? '' });
+  const note = await deps.dialogs.prompt({ title: 'Why (optional)', verb: 'set', label: ABOUT, initial: before?.note ?? '' });
   if (note === null) return;
   const stops = running && (await deps.dialogs.confirm({ title: 'Stop the session too?', text: sessionTitle(session), yes: 'Stop', danger: true }));
   if (!(await change(deps, 'set-session-later', session.sessionId, { until: when, note: note.slice(0, MAX_NOTE) }))) return;

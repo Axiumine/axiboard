@@ -3,16 +3,18 @@
 // A change a session started with IDE emulation wants to make to a file: accept it, as it is or with its text edited,
 // take some of its changes alone, reject it, or save a text to the file and answer later. The first answer wins, here,
 // on a phone or in a window. The one view of a change: the panel beside a terminal draws it too (side-panel.tsx).
-// An accept is "a" and then Enter (ui/prepared.tsx).
+// An accept is "a" and then Enter (ui/prepared.tsx), and is not taken of a change that cannot be shown to its end.
 import { lineDiff } from '@axiboard/shared/git-line-diff';
 import type { PendingDiff } from '@axiboard/shared/ide-diffs';
 import type { BoxRenderable } from '@opentui/core';
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
+import { cutDiff } from '../../ui/diff-split';
 import { inSight, useSettled } from '../../ui/guards';
 import { escapeIsHeld, useKeys, useLoaded, useShell, type Shell } from '../../ui/hooks';
 import { DiffView, List, Message, State, type DiffViewProps, type ListRow } from '../../ui/kit';
 import { asTyped } from '../../ui/line-endings';
+import { sourceText } from '../../ui/plain-text';
 import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
 import { attempt } from '../attempt';
 import { createKept } from '../files/kept';
@@ -25,6 +27,15 @@ export function unifiedDiff({ oldFilePath, oldContent, newContent }: Pick<Pendin
   const lines = lineDiff(oldContent, newContent).filter((line) => line.kind !== 'meta');
   if (!lines.length) return '';
   return [`--- a/${oldFilePath}`, `+++ b/${oldFilePath}`, ...lines.map((line) => line.text)].join('\n') + '\n';
+}
+
+/** Said where an accept is not taken because not all of the change can be read here. */
+const NOT_WHOLE = 'That yes is not taken: the change is too large to be shown whole. Press e to read the proposed file and accept it.';
+
+/** Whether the diff on screen has all of the change: not one cut at its end, nor one with too many changes to draw. */
+function shownWhole(diff: PendingDiff): boolean {
+  if (lineDiff(diff.oldContent, diff.newContent).some((line) => line.kind === 'meta')) return false;
+  return cutDiff(sourceText(unifiedDiff(diff))).word === null;
 }
 
 const diffRow = (diff: PendingDiff): ListRow => ({ title: diff.oldFilePath, detail: diff.tabName, mark: '±', tone: 'warning' });
@@ -66,12 +77,12 @@ function useAnswer(reload: () => void): Answering {
     reload();
   };
   // A field holds lines with LF alone: a file with CRLF keeps its own, and a text left as it was keeps every end.
-  const asked = async (diff: PendingDiff, asking: { title: string; initial?: string; saves?: boolean }): Promise<string | null> => {
+  const asked = async (diff: PendingDiff, asking: { title: string; verb: 'save' | 'accept'; initial?: string }): Promise<string | null> => {
     const text = await dialogs.prompt({ initial: textOf(diff), ...asking, multiline: true });
     return text === null ? null : asTyped(text, textOf(diff));
   };
   const save = async (diff: PendingDiff, initial: string): Promise<void> => {
-    const text = await asked(diff, { title: 'Save to the file, without answering', initial, saves: true });
+    const text = await asked(diff, { title: 'Save to the file, without answering', initial, verb: 'save' });
     if (text === null) return;
     const keep = (): void => setEdited((was) => ({ ...was, [diff.diffId]: text }));
     if (await trySave(shell, diff, { text, base: edited[diff.diffId] ?? diff.oldContent, keep })) await save(diff, text);
@@ -82,7 +93,7 @@ function useAnswer(reload: () => void): Answering {
     accept: (diff) => done(diff, textOf(diff)),
     reject: (diff) => done(diff, null),
     edit: async (diff) => {
-      const text = await asked(diff, { title: 'Edit the proposed file, and accept it' });
+      const text = await asked(diff, { title: 'Edit the proposed file, and accept it', verb: 'accept' });
       if (text !== null) await done(diff, text);
     },
     save: (diff) => save(diff, textOf(diff)),
@@ -119,6 +130,8 @@ interface Acting {
   readonly diff: PendingDiff;
   readonly answer: Answering;
   readonly choose: () => void;
+  /** Says why a yes is not taken. */
+  readonly refuse: (why: string) => void;
   /** A key takes it now. */
   readonly settled: boolean;
   /** The accept that waits for Enter. */
@@ -126,15 +139,20 @@ interface Acting {
 }
 
 /** What may be done to the change on screen: nothing for a moment after it came or slid under the keys. */
-function answerKeys({ diff, answer, choose, settled, prepared }: Acting): KeyBinding[] {
+function answerKeys({ diff, answer, choose, refuse, settled, prepared }: Acting): KeyBinding[] {
   const once = (run: () => unknown) => (): void => {
     if (settled) run();
   };
+  // What says yes to the change is run only when all of it can be read here.
+  const ifWhole = (yes: () => void): void => {
+    if (shownWhole({ ...diff, newContent: answer.textOf(diff) })) yes();
+    else refuse(NOT_WHOLE);
+  };
   return [
-    { key: 'a', label: 'accept', run: once(() => prepared.prepare(`Accept the change of ${diff.tabName}?`, () => void answer.accept(diff))) },
+    { key: 'a', label: 'accept', run: once(() => ifWhole(() => prepared.prepare(`Accept the change of ${diff.tabName}?`, () => void answer.accept(diff)))) },
     { key: 'r', label: 'reject', run: once(() => void answer.reject(diff)) },
     { key: 'e', label: 'edit', run: once(() => void answer.edit(diff)) },
-    { key: 'c', label: 'choose changes', run: once(choose) },
+    { key: 'c', label: 'choose changes', run: once(() => ifWhole(choose)) },
     { key: 's', label: 'save only', run: once(() => void answer.save(diff)) },
   ];
 }
@@ -204,7 +222,9 @@ export function ChangesView({ target, focused, leave }: ChangesProps): ReactNode
   // The change on screen, with the text an accept sends.
   const change = useRef<BoxRenderable>(null);
   const prepared = usePrepared(diff ? `${diff.diffId}\n${answer.textOf(diff)}` : '', focused && !chosen, () => inSight(change.current, LEAST_DIFF));
-  const keys: KeyBinding[] = diff ? answerKeys({ diff, answer, choose: () => setChoosing(diff.diffId), settled, prepared }) : [];
+  const { dialogs } = useShell();
+  const refuse = (why: string): void => dialogs.notice(why, 'error');
+  const keys: KeyBinding[] = diff ? answerKeys({ diff, answer, choose: () => setChoosing(diff.diffId), refuse, settled, prepared }) : [];
   const many = diffs.length > 1;
   if (many) keys.push({ key: 'tab', label: 'files or diff', run: () => setPane(pane === 'diff' ? 'list' : 'diff') });
   if (chosen) return <ChunkPicker key={chosen.diffId} diff={chosen} text={answer.textOf(chosen)} focused={focused} close={() => setChoosing(null)} />;

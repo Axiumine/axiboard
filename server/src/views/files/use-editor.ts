@@ -55,10 +55,13 @@ interface Opening {
 
 const withEol = (text: string, eol: string): string => (eol === '\r\n' ? withLf(text).replaceAll('\n', '\r\n') : text);
 
+/** Whether a draft says something else than the file: another text, or line ends the user picked. */
+const differs = ({ content, eolChosen }: Draft, file: string): boolean => (eolChosen ? content !== file : withLf(content) !== withLf(file));
+
 /** The draft to put back: one that says something else than the file. */
 function restored({ opened, draft }: Opening): { draft: Draft | null; conflict: Text | null; saved: Saved } {
   const saved = { content: opened.content, version: opened.version, missing: opened.missing ?? false, mixed: isMixed(opened.content) };
-  if (!draft || withLf(draft.content) === withLf(opened.content)) return { draft: null, conflict: null, saved };
+  if (!draft || !differs(draft, opened.content)) return { draft: null, conflict: null, saved };
   // The file moved on since the edits began: which stays is asked, and a save before that asks too.
   if (saved.missing || withLf(draft.base) === withLf(opened.content)) return { draft, conflict: null, saved };
   return { draft, conflict: opened, saved: { ...saved, version: UNREAD_VERSION, base: draft.base } };
@@ -72,7 +75,7 @@ function useWritten(opening: Opening) {
   const latest = useRef(withLf(first));
   const eol = useRef(detectEol(first));
   /** The user picked that kind: the save says so. */
-  const chosen = useRef(false);
+  const chosen = useRef(start.draft?.eolChosen === true);
   // In a file of more than one kind, the kind picked changes it whatever it is.
   const isOtherKind = (): boolean => eol.current !== detectEol(saved.current.content) || (chosen.current && saved.current.mixed);
   const isDirty = (): boolean => latest.current !== withLf(saved.current.content) || isOtherKind();
@@ -83,7 +86,7 @@ function useWritten(opening: Opening) {
     setDirty(isDirty());
   };
   // Until the user says which stays, the draft keeps the text its edits started from.
-  const held = (): Draft & { dirty: boolean } => ({ content: withEol(latest.current, eol.current), base: saved.current.base ?? saved.current.content, dirty: isDirty() });
+  const held = (): Draft & { dirty: boolean } => ({ content: withEol(latest.current, eol.current), base: saved.current.base ?? saved.current.content, ...(chosen.current ? { eolChosen: true } : {}), dirty: isDirty() });
   const endings = (next: string, isChosen = false): void => {
     eol.current = next;
     chosen.current = isChosen;

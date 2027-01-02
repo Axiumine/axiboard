@@ -18,7 +18,7 @@ import { usePreference } from './preferences';
 import { Rows } from './rows';
 import type { SidebarView } from './sidebar-marks';
 import { foundRows, rowOfTarget, sidebarRows, type SidebarRow } from './sidebar-model';
-import { SidebarRowText, WIDE_COLUMNS } from './sidebar-row';
+import { SidebarRowText } from './sidebar-row';
 import { SIDE_GROUP } from './sidebar-view';
 import { Message } from './state';
 import { useTheme } from './theme';
@@ -136,10 +136,10 @@ function useSidebarCursor({ data, focused, current, onOpen, view, onFold, onOlde
 }
 
 /** The second line of a row: the cursor passes over it, and a click on it leads where the row over it does. */
-function Below({ row, wide, onOpen }: Readonly<{ row: SidebarRow; wide: boolean; onOpen: (row: SidebarRow) => void }>): ReactNode {
+function Below({ row, columns, onOpen }: Readonly<{ row: SidebarRow; columns: number; onOpen: (row: SidebarRow) => void }>): ReactNode {
   return (
     <box flexDirection="row" flexGrow={1} flexShrink={1} flexBasis={0} onMouseDown={(event) => (event.button === RIGHT_BUTTON ? undefined : onOpen(row))}>
-      <SidebarRowText row={row} selected={false} wide={wide} />
+      <SidebarRowText row={row} selected={false} columns={columns} />
     </box>
   );
 }
@@ -164,7 +164,7 @@ export function Sidebar(props: SidebarProps): ReactNode {
       {data.error ? <Message text={`Error: ${data.error}`} tone="danger" /> : null}
       {data.loading ? <Message text="Loading…" /> : null}
       <Rows cursor={cursor} focused={focused} keyOf={(row) => row.key} openOnClick onMenu={onMenu}>
-        {(row, isSelected) => (row.below ? <Below row={row} wide={columns >= WIDE_COLUMNS} onOpen={props.onOpen} /> : <SidebarRowText row={row} selected={isSelected} wide={columns >= WIDE_COLUMNS} />)}
+        {(row, isSelected) => (row.below ? <Below row={row} columns={columns} onOpen={props.onOpen} /> : <SidebarRowText row={row} selected={isSelected} columns={columns} />)}
       </Rows>
     </box>
   );

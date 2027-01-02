@@ -3,7 +3,7 @@
 // Insert of the Commands palette for a session in Chat mode: into the chat's box and not into its hidden terminal,
 // from the palette of the main window and from the one in a window of its own. Run stays as it was.
 // Run: npx vitest run src/renderer/views/commands/chat-insert.test.tsx
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { CommandCatalog } from '../../../../shared/src/command-catalog-model';
 import type { InstallersState } from '../../../common/installers/state';
@@ -11,6 +11,7 @@ import { DEFAULT_SETTINGS } from '../../../common/installers/prompt';
 import { partly } from '../../../../testing/stand-in';
 import { dropChatDraft, getChatDraft } from '../chat/chat-drafts';
 import { chatModeSource } from '../chat/chat-insert';
+import { getAsking } from '../chat/prompt-waiting';
 import type { ChatInsertKind } from '../chat/chat-insert';
 import { setupCommandsMain } from './CommandPalette';
 import { CommandPaletteController } from './controller';
@@ -34,6 +35,7 @@ const installers: InstallersState = {
 let asked: (request: Request) => void;
 const api = {
   sendInput: vi.fn<(sessionId: string, data: string) => void>(),
+  claimPrompt: vi.fn<() => Promise<{ waiting: { text: string; canDrop: boolean } | null }>>(() => Promise.resolve({ waiting: null })),
   getCommandCatalog: vi.fn(() => Promise.resolve(catalog)),
   getInstallers: vi.fn(() => Promise.resolve(installers)),
   onInstallersChanged: () => () => {},
@@ -102,6 +104,43 @@ describe('a command', () => {
     expect(api.sendInput).toHaveBeenCalledWith('s1', '/compact ');
     expect(terminalFocus).toHaveBeenCalled();
   });
+});
+
+test('Run in a Chat types once the prompt may be written, and not when the user says not now', async () => {
+  const controller = await palette(() => false);
+  vi.useFakeTimers();
+  controller.send('s1', '/compact', { run: true });
+  await act(async () => {});
+  act(() => {
+    vi.advanceTimersByTime(80);
+  });
+  expect(api.sendInput.mock.calls).toEqual([
+    ['s1', '/compact'],
+    ['s1', '\r'],
+  ]);
+  api.sendInput.mockClear();
+  api.claimPrompt.mockResolvedValueOnce({ waiting: { text: 'the review', canDrop: false } });
+  controller.send('s1', '/compact', { run: true });
+  await act(async () => {});
+  expect(getAsking('s1')?.text).toBe('the review');
+  await act(() => {
+    getAsking('s1')?.answer('no');
+    return Promise.resolve();
+  });
+  expect(api.sendInput).not.toHaveBeenCalled();
+});
+
+test('Run from a window of its own, which shows no prompt, asks in a dialog first', async () => {
+  const controller = await palette(() => false, true);
+  api.claimPrompt.mockResolvedValueOnce({ waiting: { text: 'the review', canDrop: false } });
+  controller.send('s1', '/compact', { run: true });
+  await act(async () => {});
+  expect(document.body.textContent).toContain('not sent: “the review”');
+  await act(() => {
+    screen.getByRole('button', { name: 'Cancel' }).click();
+    return Promise.resolve();
+  });
+  expect(api.sendInput).not.toHaveBeenCalled();
 });
 
 describe('an installer', () => {

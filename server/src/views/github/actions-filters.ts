@@ -40,7 +40,7 @@ async function setOne({ dialogs }: ActionsContext, { query, change }: Filtering,
 /** The computer gives the first 50 branches that hold what is typed. */
 async function setBranch(context: ActionsContext, filtering: Filtering): Promise<void> {
   const { dialogs, link, ref } = context;
-  const query = await dialogs.prompt({ title: 'Filter by branch', label: 'Find a branch (empty lists the first)' });
+  const query = await dialogs.prompt({ title: 'Filter by branch', label: 'Find a branch (empty lists the first)', verb: 'find' });
   if (query === null) return;
   const asked = query.trim() ? { query: query.trim() } : {};
   const refs = answered(await link.request('get-actions-refs', ref.projectId, ref.folder, withRemote(ref, asked)), 'The branches could not be read.');
@@ -48,7 +48,7 @@ async function setBranch(context: ActionsContext, filtering: Filtering): Promise
 }
 
 async function search({ dialogs }: ActionsContext, { query, change }: Filtering): Promise<void> {
-  const text = await dialogs.prompt({ title: 'Search runs', initial: query });
+  const text = await dialogs.prompt({ title: 'Search runs', label: 'Words of a run, such as its title or branch', verb: 'find', initial: query });
   if (text !== null) change(text.trim());
 }
 

@@ -45,9 +45,9 @@ export interface SkillWords {
 
 /** The name and the description of a skill being written; null when the user leaves. */
 export async function askWords(deps: Deps, was: SkillWords): Promise<SkillWords | null> {
-  const name = (await deps.dialogs.prompt({ title: 'Name of the skill', label: 'Lower case words joined by -', initial: was.name }))?.trim();
+  const name = (await deps.dialogs.prompt({ title: 'Name of the skill', label: 'Lower case words joined by -, such as release-notes', verb: 'set', initial: was.name }))?.trim();
   if (!name) return null;
-  const description = (await deps.dialogs.prompt({ title: 'When is it used?', initial: was.description }))?.trim();
+  const description = (await deps.dialogs.prompt({ title: 'When is it used?', label: SKILL_WORDS.descriptionPlaceholder, verb: 'set', initial: was.description }))?.trim();
   return description ? { name, description } : null;
 }
 

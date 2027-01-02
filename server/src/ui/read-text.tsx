@@ -12,6 +12,7 @@ import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { present } from '../../../src/common/present';
 import { atEnd, canBeRead, TOO_SMALL, useReadToEnd } from './guards';
 import { useShell } from './hooks';
+import { isLong, LongWords, PlainWords } from './long-text';
 import { Scroll } from './scroll';
 import { useTheme } from './theme';
 
@@ -68,19 +69,25 @@ const SET_IN = /^[ +-] /;
 
 /** A text whose long lines go on set in as they began, so that no part of one passes for a line of the page. */
 export function SetInText({ text, color }: Readonly<{ text: string; color: string }>): ReactNode {
-  return text.split('\n').map((line, at) => {
-    const indent = SET_IN.test(line) ? line.slice(0, 2) : '';
-    return (
-      <box key={at} flexDirection="row" flexShrink={0}>
-        <text flexShrink={0} fg={color}>
-          {indent}
-        </text>
-        <text flexGrow={1} flexShrink={1} flexBasis={0} wrapMode="word" fg={color}>
-          {line.slice(indent.length) || ' '}
-        </text>
-      </box>
-    );
-  });
+  // A long one is not a box for each line: its rows on screen alone are drawn.
+  if (isLong(text)) return <LongWords text={text} color={color} setIn />;
+  return (
+    <>
+      {text.split('\n').map((line, at) => {
+        const indent = SET_IN.test(line) ? line.slice(0, 2) : '';
+        return (
+          <box key={at} flexDirection="row" flexShrink={0}>
+            <text flexShrink={0} fg={color}>
+              {indent}
+            </text>
+            <text flexGrow={1} flexShrink={1} flexBasis={0} wrapMode="word" fg={color}>
+              {line.slice(indent.length) || ' '}
+            </text>
+          </box>
+        );
+      })}
+    </>
+  );
 }
 
 interface ReadTextProps {
@@ -112,11 +119,7 @@ function Words({ keep, text, color, anywhere, setIn }: WordsProps): ReactNode {
         <SetInText text={text} color={color} />
       </box>
     );
-  return (
-    <text ref={keep} flexShrink={0} fg={color} wrapMode={anywhere ? 'char' : 'word'}>
-      {text}
-    </text>
-  );
+  return <PlainWords keep={keep} text={text} color={color} wrap={anywhere ? 'char' : 'word'} />;
 }
 
 export function ReadText({ text, reading, focused, rows, color, anywhere = false, quiet = false, setIn = false }: ReadTextProps): ReactNode {

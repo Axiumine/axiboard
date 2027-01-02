@@ -43,7 +43,7 @@ export async function importIcon(link: Deps['link'], projectId: string, path: st
 }
 
 export async function chooseIcon(deps: Deps, project: Project): Promise<void> {
-  const path = (await deps.dialogs.prompt({ title: 'Icon from a file', label: 'The path of a PNG, JPEG, GIF or WebP image on this computer, at most 1024 × 1024 pixels and 1 MB' }))?.trim();
+  const path = (await deps.dialogs.prompt({ title: 'Icon from a file', verb: 'set', label: 'The path of a PNG, JPEG, GIF or WebP image on this computer, at most 1024 × 1024 pixels and 1 MB' }))?.trim();
   if (!path) return;
   const problem = pictureProblem(path);
   if (problem) {

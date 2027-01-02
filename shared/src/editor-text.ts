@@ -100,6 +100,11 @@ function detectEol(text?: string | null): string {
   return crlf >= lf ? '\r\n' : '\n';
 }
 
+/** Whether a text has more than one kind of line end. */
+function isMixedEol(text?: string | null): boolean {
+  return new Set((text ?? '').match(/\r\n|\r|\n/g)).size > 1;
+}
+
 /** `line` without the spaces and tabs at its end. */
 function withoutEndBlanks(line: string): string {
   let end = line.length;
@@ -113,4 +118,4 @@ function titleCase(text: string): string {
 }
 
 export type { IndentationSetting, DetectedIndentation };
-export { DRAFT_DELAY_MS, DRAFT_MAX_WAIT_MS, DEFAULT_INDENT, leadingBlanks, leadingColumns, indentOf, detectIndentation, detectEol, withoutEndBlanks, titleCase };
+export { DRAFT_DELAY_MS, DRAFT_MAX_WAIT_MS, DEFAULT_INDENT, leadingBlanks, leadingColumns, indentOf, detectIndentation, detectEol, isMixedEol, withoutEndBlanks, titleCase };

@@ -264,6 +264,18 @@ test('a kind of line end picked with no edit is saved, and once', async () => {
   Reflect.deleteProperty(window, 'cmEolChosen');
 });
 
+test('in a file of more than one kind of line end a pick is unsaved, also of the kind most lines have', async () => {
+  const { store, edit, calls } = await started({ read: { ok: true, version: 'v1', base: 'base text', content: 'a\r\nb\n' } });
+  const { gitEditState } = await import('./edit-mode');
+  expect(gitEditState(edit)).toBe('clean');
+  Reflect.set(window, 'cmEolChosen', () => true);
+  expect(gitEditState(edit)).toBe('dirty');
+  await gitSaveEdit(store, repo, item(), { session: edit });
+  expect(calls.filter((call) => call[0] === 'save')).toHaveLength(1);
+  expect(gitEditState(edit)).toBe('clean');
+  Reflect.deleteProperty(window, 'cmEolChosen');
+});
+
 test('a file that changed on disk is overwritten when the user agrees, and left alone when not', async () => {
   const { store, edit, viewer, calls } = await started({ save: { ok: false, code: 'CHANGED' } });
   viewer.text = 'edited';

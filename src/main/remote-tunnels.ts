@@ -157,10 +157,14 @@ interface Tunnels extends TunnelOptions, ReturnType<typeof createConfig> {
   tokenOf: (name: keyof TunnelSettings) => Promise<string>;
 }
 
-function binaryOf({ findBinary: find }: Tunnels, name: string): string {
+/** Where each program is got from where there is no Homebrew. */
+const PAGES = { cloudflared: 'https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/', ngrok: 'https://ngrok.com/download' };
+
+function binaryOf({ findBinary: find }: Tunnels, name: keyof typeof PAGES): string {
   const found = find(name);
-  if (!found) throw new Error(`${name} is not installed. Install it with: brew install ${name}`);
-  return found;
+  if (found) return found;
+  const how = process.platform === 'darwin' ? `Install it with: brew install ${name}` : `Get it from ${PAGES[name]}`;
+  throw new Error(`${name} is not installed. ${how}`);
 }
 
 /** What a line of cloudflared's says after "ERR", the first one with no line end after it; null without one. */

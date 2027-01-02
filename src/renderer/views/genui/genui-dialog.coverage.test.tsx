@@ -20,6 +20,7 @@ import { instance, must } from '../../../../testing/must';
 interface Api {
   getGenUi: ReturnType<typeof vi.fn>;
   writeClipboard: ReturnType<typeof vi.fn>;
+  claimPrompt: ReturnType<typeof vi.fn>;
 }
 const settle = (): Promise<void> =>
   new Promise((resolve) => {
@@ -29,7 +30,7 @@ let api: Api;
 let store: GenUiStore;
 
 beforeEach(() => {
-  api = { getGenUi: vi.fn(), writeClipboard: vi.fn(() => Promise.resolve()) };
+  api = { getGenUi: vi.fn(), writeClipboard: vi.fn(() => Promise.resolve()), claimPrompt: vi.fn(() => Promise.resolve({ waiting: null })) };
   Object.assign(window, { api });
   store = new GenUiStore();
 });

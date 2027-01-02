@@ -28,6 +28,8 @@ interface Box {
 /** Placeholders that say nothing of the slide: its number, date, header and footer. */
 const FURNITURE: ReadonlySet<string> = new Set(['sldNum', 'dt', 'ftr', 'hdr', 'sldImg']);
 const TITLES: ReadonlySet<string> = new Set(['title', 'ctrTitle']);
+/** The deepest level of a bullet PowerPoint has. */
+const MOST_LEVEL = 8;
 /** Text boxes and subtitles are no list. */
 const PLAIN: ReadonlySet<string | undefined> = new Set([undefined, 'subTitle']);
 
@@ -67,7 +69,7 @@ class Reader {
     if (!this.paragraph) return;
     if (name === 'a:t') this.written = true;
     else if (name === 'a:br') this.paragraph.text += ' ';
-    else if (name === 'a:pPr') this.paragraph.level = Number(attributes.get('lvl') ?? 0);
+    else if (name === 'a:pPr') this.paragraph.level = Math.min(MOST_LEVEL, Math.max(0, Number(attributes.get('lvl') ?? 0)));
     else if (name === 'a:buNone') this.paragraph.bullet = false;
     else if (name === 'a:buChar' || name === 'a:buAutoNum') this.paragraph.bullet = true;
   }

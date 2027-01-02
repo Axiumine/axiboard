@@ -387,6 +387,13 @@ test('Claude Code that gave no limits is asked once more a minute later, and no 
   assert.equal(link.callsOf('get-usage').length, asked + 1);
   await shell.run(() => t.mock.timers.tick(60_000));
   assert.equal(link.callsOf('get-usage').length, asked + 1);
+  // Another account that gives none in the same round has its own one more.
+  link.answer('get-usage', { _error: true });
+  await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 's1' }));
+  assert.match(await shell.frame(), /Claude \(Work\) n\/a/);
+  const again = link.callsOf('get-usage').length;
+  await shell.run(() => t.mock.timers.tick(60_000));
+  assert.equal(link.callsOf('get-usage').length, again + 1);
   await shell.destroy();
 });
 

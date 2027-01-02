@@ -7,7 +7,7 @@
 // it on (lsp/project-servers.js). Each entry: the languages it serves (the
 // LSP languageId, the file extensions and names that map to it), the
 // commands to try in order (the first one installed wins), the files that
-// mark a workspace's root (shown in Settings), how to install it, whether it
+// mark a workspace's root (shown in Settings), how to install it on each system, whether it
 // runs the project's own code when it starts (build scripts, Gradle, MSBuild…)
 // and how heavy it is. `settings` answers the server's workspace/configuration
 // requests; `initializationOptions` goes with initialize; `timeout` is how
@@ -42,13 +42,26 @@ export interface ServerLanguage {
 
 export type ServerWeight = 'light' | 'medium' | 'heavy';
 
+/**
+ * How a server is installed: one line for every system, or the line of each system that has one, and for the others the
+ * program's page.
+ */
+export type Install = string | { page: string; darwin?: string; linux?: string; win32?: string };
+
+/** The line, or the page, for a system: by default the one the app runs on, where the server would be installed. */
+export function installLine(install: Install, platform: string = process.platform): string {
+  if (typeof install === 'string') return install;
+  const lines: Readonly<Record<string, string | undefined>> = install;
+  return lines[platform] ?? install.page;
+}
+
 export interface ServerDef {
   id: string;
   label: string;
   languages: ServerLanguage[];
   commands: [ServerCommand, ...ServerCommand[]];
   roots: string[];
-  install: string;
+  install: Install;
   runsProjectCode: boolean;
   weight: ServerWeight;
   timeout?: number;
@@ -138,7 +151,7 @@ export const SERVERS: ServerDef[] = [
     ],
     commands: [{ bin: 'clangd', args: ['--background-index'] }],
     roots: ['compile_commands.json', 'compile_flags.txt', '.clangd'],
-    install: 'brew install llvm   (on macOS it comes with the Xcode tools)',
+    install: { darwin: 'brew install llvm   (on macOS it comes with the Xcode tools)', win32: 'winget install LLVM.LLVM', page: 'https://clangd.llvm.org/installation' },
     runsProjectCode: false,
     weight: 'medium',
     timeout: 15000,
@@ -211,7 +224,7 @@ export const SERVERS: ServerDef[] = [
     // A data folder of its own for each project, as the README asks.
     commands: [{ bin: 'jdtls', args: ({ root, dataDir }) => ['-data', path.join(dataDir, 'jdtls', folderKey(root))] }],
     roots: ['pom.xml', 'build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts', 'build.xml'],
-    install: 'brew install jdtls   (needs Java 21 or later)',
+    install: { darwin: 'brew install jdtls   (needs Java 21 or later)', page: 'https://github.com/eclipse-jdtls/eclipse.jdt.ls' },
     runsProjectCode: true,
     weight: 'heavy',
     timeout: 60000,
@@ -225,7 +238,7 @@ export const SERVERS: ServerDef[] = [
       { bin: 'kotlin-language-server', args: [] },
     ],
     roots: ['settings.gradle.kts', 'settings.gradle', 'build.gradle.kts', 'build.gradle', 'pom.xml'],
-    install: 'brew install JetBrains/utils/kotlin-lsp',
+    install: { darwin: 'brew install JetBrains/utils/kotlin-lsp', page: 'https://github.com/Kotlin/kotlin-lsp' },
     runsProjectCode: true,
     weight: 'heavy',
     timeout: 60000,
@@ -278,7 +291,7 @@ export const SERVERS: ServerDef[] = [
     languages: [{ id: 'lua', extensions: ['.lua'] }],
     commands: [{ bin: 'lua-language-server', args: [] }],
     roots: ['.luarc.json', '.luarc.jsonc', 'stylua.toml'],
-    install: 'brew install lua-language-server',
+    install: { darwin: 'brew install lua-language-server', page: 'https://github.com/LuaLS/lua-language-server' },
     runsProjectCode: false,
     weight: 'medium',
   },
@@ -288,7 +301,7 @@ export const SERVERS: ServerDef[] = [
     languages: [{ id: 'swift', extensions: ['.swift'] }],
     commands: [{ bin: 'sourcekit-lsp', args: [] }],
     roots: ['Package.swift', 'buildServer.json'],
-    install: 'comes with Xcode and the swift.org toolchains',
+    install: { darwin: 'comes with Xcode and the swift.org toolchains', page: 'https://www.swift.org/install/' },
     runsProjectCode: true,
     weight: 'medium',
     timeout: 30000,
@@ -299,7 +312,8 @@ export const SERVERS: ServerDef[] = [
     languages: [{ id: 'dart', extensions: ['.dart'] }],
     commands: [{ bin: 'dart', args: ['language-server', '--protocol=lsp'] }],
     roots: ['pubspec.yaml'],
-    install: 'install the Dart SDK (or Flutter)',
+    // It comes with the Dart SDK, and with Flutter.
+    install: 'https://dart.dev/get-dart',
     runsProjectCode: false,
     weight: 'medium',
     timeout: 30000,
@@ -310,7 +324,7 @@ export const SERVERS: ServerDef[] = [
     languages: [{ id: 'zig', extensions: ['.zig', '.zon'] }],
     commands: [{ bin: 'zls', args: [] }],
     roots: ['build.zig', 'zls.json'],
-    install: 'brew install zls',
+    install: { darwin: 'brew install zls', page: 'https://github.com/zigtools/zls' },
     runsProjectCode: true,
     weight: 'light',
   },
@@ -327,7 +341,7 @@ export const SERVERS: ServerDef[] = [
       { bin: 'elixir-ls', args: [] },
     ],
     roots: ['mix.exs'],
-    install: 'brew install expert',
+    install: { darwin: 'brew install expert', page: 'https://github.com/expert-lsp/expert' },
     runsProjectCode: true,
     weight: 'heavy',
     timeout: 60000,
@@ -338,7 +352,7 @@ export const SERVERS: ServerDef[] = [
     languages: [{ id: 'scala', extensions: ['.scala', '.sc', '.sbt'] }],
     commands: [{ bin: 'metals', args: [] }],
     roots: ['build.sbt', 'build.sc', 'build.mill'],
-    install: 'cs install metals   (or: brew install metals)',
+    install: { darwin: 'cs install metals   (or: brew install metals)', linux: 'cs install metals', win32: 'cs install metals', page: 'https://scalameta.org/metals/' },
     runsProjectCode: true,
     weight: 'heavy',
     timeout: 60000,
@@ -374,7 +388,7 @@ export const SERVERS: ServerDef[] = [
     ],
     commands: [{ bin: 'terraform-ls', args: ['serve'] }],
     roots: ['.terraform'],
-    install: 'brew install hashicorp/tap/terraform-ls',
+    install: { darwin: 'brew install hashicorp/tap/terraform-ls', page: 'https://github.com/hashicorp/terraform-ls' },
     runsProjectCode: false,
     weight: 'light',
   },
@@ -397,7 +411,7 @@ export const SERVERS: ServerDef[] = [
     languages: [{ id: 'toml', extensions: ['.toml'] }],
     commands: [{ bin: 'taplo', args: ['lsp', 'stdio'] }],
     roots: ['.taplo.toml', 'taplo.toml'],
-    install: 'brew install taplo',
+    install: { darwin: 'brew install taplo', page: 'https://taplo.tamasfe.dev/' },
     runsProjectCode: false,
     weight: 'light',
   },
@@ -407,7 +421,7 @@ export const SERVERS: ServerDef[] = [
     languages: [{ id: 'markdown', extensions: ['.md', '.markdown'] }],
     commands: [{ bin: 'marksman', args: ['server'] }],
     roots: ['.marksman.toml'],
-    install: 'brew install marksman',
+    install: { darwin: 'brew install marksman', page: 'https://github.com/artempyanykh/marksman' },
     runsProjectCode: false,
     weight: 'light',
   },

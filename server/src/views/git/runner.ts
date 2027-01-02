@@ -56,7 +56,7 @@ export interface Runner {
 /** As many of the lines a run said as are kept, for why it did not go through. */
 const MOST_HEARD = 500;
 
-/** The engine keeps so many of the last lines in the error of a push, a pull or a fetch (git-actions.ts). */
+/** The engine keeps so many of the last lines in the error of a push, a pull or a fetch (git-said.ts). */
 const CUT_AT = 10;
 
 /**

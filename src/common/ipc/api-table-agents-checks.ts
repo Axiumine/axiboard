@@ -14,6 +14,7 @@ export const AGENTS_CHECKS_TABLE = {
   getFileConflicts: { kind: 'invoke', channel: 'get-file-conflicts', args: [] },
   getDiffCommentSessions: { kind: 'invoke', channel: 'get-diff-comment-sessions', args: ['projectId', 'repo'] },
   draftDiffComments: { kind: 'invoke', channel: 'draft-diff-comments', args: ['sessionId', 'how', 'request'] },
+  claimPrompt: { kind: 'invoke', channel: 'claim-prompt', args: ['sessionId', 'seen', 'drop'] },
   getBranchChanges: { kind: 'invoke', channel: 'get-branch-changes', args: ['projectId', 'repo'] },
   getBranchDiff: { kind: 'invoke', channel: 'get-branch-diff', args: ['projectId', 'repo', 'file'] },
 } as const;

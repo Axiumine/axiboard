@@ -91,7 +91,7 @@ function useWriteKeys({ focused, status, projectId, reload }: TabProps, { at, ed
   const saved = status.settings.savedQueries;
   const edit = (): void =>
     task(async () => {
-      const text = await dialogs.prompt({ title: 'Cypher query', initial: editing.text, multiline: true });
+      const text = await dialogs.prompt({ title: 'Cypher query', label: 'Such as MATCH (f:Function) RETURN f.name LIMIT 20', verb: 'set', initial: editing.text, multiline: true });
       if (text !== null) change({ text, picked: null });
     });
   const save = (): void =>

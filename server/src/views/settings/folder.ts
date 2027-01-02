@@ -68,7 +68,7 @@ async function ask(field: SettingsField, value: unknown, { dialogs, data }: Fold
     return picked === choiceKey(value) ? null : picked;
   }
   const initial = [value].join('');
-  const typed = await dialogs.prompt({ title: field.label, label: field.help, initial });
+  const typed = await dialogs.prompt({ title: field.label, label: field.help, verb: 'save', initial });
   const text = typed?.trim();
   return text === undefined || text === initial ? null : text;
 }

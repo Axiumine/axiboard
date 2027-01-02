@@ -10,7 +10,7 @@ import { folderOf } from './save-copy';
 
 /** Asks the paths and opens the files. Answers whether any was added to the list. */
 export async function openAskedPath(host: { link: Link; dialogs: Dialogs; navigation: Pick<Navigation, 'open'> }): Promise<boolean> {
-  const written = await host.dialogs.prompt({ title: 'Open File by Path', label: 'A path on this computer' });
+  const written = await host.dialogs.prompt({ title: 'Open File by Path', label: 'A path on this computer, such as ~/notes.md', verb: 'open' });
   const paths = droppedPaths(written ?? '').map((one) => folderOf(one));
   return paths.length > 0 && openGiven(host, paths);
 }

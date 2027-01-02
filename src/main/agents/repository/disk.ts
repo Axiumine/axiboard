@@ -25,6 +25,13 @@ const MOST_TEXT = 100_000;
 export const NOTICE = 'NOTICE.txt';
 const SQUAD_END = '.json';
 const TOO_LARGE = 'It is too large to be read, alone or with the others of this folder.';
+/** What one agent's folder holds at most: more than an agent is, and little enough to be read before a yes. */
+const MOST_FOLDER_BYTES = 5_000_000;
+const MOST_FOLDER_FILES = 500;
+const MOST_FILE_LINES = 20_000;
+const MOST_FOLDER_LINES = 100_000;
+const MANY_BYTES = 'more than 5 MB';
+const MANY_FILES = `more than ${MOST_FOLDER_FILES} files`;
 
 const KINDS = { agent: 'agents', squad: 'squads' } as const;
 
@@ -78,15 +85,62 @@ export function teamEntries(root: string): TeamEntry[] {
   return [...kindIn(root, 'agent'), ...kindIn(root, 'squad')];
 }
 
-/** The size of a folder with all that is in it. It stops as soon as that is more than `most`. */
-function sizeUnder(dir: string, most: number): number {
-  let size = 0;
+/** What a folder holds: `cost` is what it takes of what is left to read of the repository. */
+interface Weight {
+  cost: number;
+  bytes: number;
+  files: number;
+}
+
+/** Adds all that is in a folder to `weight`. It stops as soon as that is more than is read. */
+function weigh(dir: string, most: number, weight: Weight = { cost: 0, bytes: 0, files: 0 }): Weight {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const at = path.join(dir, entry.name);
-    size += ENTRY_COST + (entry.isDirectory() ? sizeUnder(at, most - size) : fs.lstatSync(at).size);
-    if (size > most) throw new Refusal(TOO_LARGE);
+    weight.cost += ENTRY_COST;
+    if (entry.isDirectory()) weigh(at, most, weight);
+    else {
+      const { size } = fs.lstatSync(at);
+      weight.cost += size;
+      weight.bytes += size;
+      weight.files += 1;
+    }
+    if (weight.cost > most) throw new Refusal(TOO_LARGE);
+    if (weight.bytes > MOST_FOLDER_BYTES) throw new Refusal(`It is too large: it has ${MANY_BYTES}.`);
+    if (weight.files > MOST_FOLDER_FILES) throw new Refusal(`It has ${MANY_FILES}: it is not read.`);
   }
-  return size;
+  return weight;
+}
+
+function linesOf(text: string): number {
+  let ends = 0;
+  for (let at = text.indexOf('\n'); at >= 0; at = text.indexOf('\n', at + 1)) ends += 1;
+  return text.endsWith('\n') ? ends : ends + 1;
+}
+
+/** What of the files of an agent is more than is read of one from a repository, by file; `folder` for all of them. */
+export function overLimits(folder: string, files: readonly AgentPackageFile[]): { file: string; what: string; count: number }[] {
+  const over: { file: string; what: string; count: number }[] = [];
+  const found = (file: string, what: string): void => {
+    over.push({ file, what, count: 1 });
+  };
+  let lines = 0;
+  let bytes = 0;
+  for (const { path: file, text } of files) {
+    const own = linesOf(text);
+    if (own > MOST_FILE_LINES) found(file, `more than ${MOST_FILE_LINES} lines`);
+    lines += own;
+    bytes += Buffer.byteLength(text);
+  }
+  if (lines > MOST_FOLDER_LINES) found(folder, `more than ${MOST_FOLDER_LINES} lines in all its files`);
+  if (bytes > MOST_FOLDER_BYTES) found(folder, MANY_BYTES);
+  if (files.length > MOST_FOLDER_FILES) found(folder, MANY_FILES);
+  return over;
+}
+
+/** Refuses what has too many lines to be read before a yes, with the file and why. */
+function checkLength(folder: string, files: readonly AgentPackageFile[]): void {
+  const [over] = overLimits(folder, files);
+  if (over) throw new Refusal(`${over.file} has ${over.what}: it is too long to be read.`);
 }
 
 /** The marks that git leaves in a file when two changes meet. Both are asked for: one alone can be a text about git. */
@@ -102,20 +156,25 @@ function plain(text: string, shown: string): string {
 /** The folder of an agent that `teamEntries` gave. */
 export function agentFolder(root: string, id: string, left: Budget = budget()): PackageFolder {
   const dir = inside(root, placeOf('agent', id));
-  left.left -= sizeUnder(dir, left.left);
+  left.left -= weigh(dir, left.left).cost;
   const folder = readPackageFolder(dir);
-  return {
+  const read = {
     ...folder,
     manifest: plain(folder.manifest, 'agent.json'),
     instructions: plain(folder.instructions, 'INSTRUCTIONS.md'),
     skills: folder.skills.map(({ name, text, files }) => ({ name, text: plain(text, `skills/${name}/SKILL.md`), files: files.map((file) => ({ path: file.path, text: plain(file.text, `skills/${name}/${file.path}`) })) })),
   };
+  checkLength(id, [{ path: 'agent.json', text: read.manifest }, { path: 'INSTRUCTIONS.md', text: read.instructions }, ...read.skills.flatMap(({ name, text, files }) => [{ path: `skills/${name}/SKILL.md`, text }, ...files.map((file) => ({ path: `skills/${name}/${file.path}`, text: file.text }))])]);
+  return read;
 }
 
 /** The notice of a licence that is beside an agent; none when there is none. */
 export function noticeText(root: string, id: string): string[] {
   const file = inside(root, `${placeOf('agent', id)}/${NOTICE}`);
-  return fs.existsSync(file) ? [plain(readPlainFile(file, MOST_TEXT, NOTICE), NOTICE)] : [];
+  if (!fs.existsSync(file)) return [];
+  const text = plain(readPlainFile(file, MOST_TEXT, NOTICE), NOTICE);
+  checkLength(id, [{ path: NOTICE, text }]);
+  return [text];
 }
 
 /** The text of a squad that `teamEntries` gave. */

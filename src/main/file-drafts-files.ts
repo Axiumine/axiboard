@@ -12,6 +12,8 @@ interface Draft {
   filePath: string;
   content: string;
   base: string;
+  /** The user picked the kind of line end the content has, and no save has written it. */
+  eolChosen?: true;
   updatedAt?: string;
 }
 
@@ -22,9 +24,9 @@ function isFilePath(value: unknown): value is string {
 /** The draft a file's text holds, or null when it is not one. */
 function parseDraft(text: string): Draft | null {
   try {
-    const { filePath, content, base, updatedAt } = fieldsOf(JSON.parse(text));
+    const { filePath, content, base, eolChosen, updatedAt } = fieldsOf(JSON.parse(text));
     if (!isFilePath(filePath) || typeof content !== 'string' || typeof base !== 'string') return null;
-    return { filePath, content, base, ...(typeof updatedAt === 'string' ? { updatedAt } : {}) };
+    return { filePath, content, base, ...(eolChosen === true ? { eolChosen } : {}), ...(typeof updatedAt === 'string' ? { updatedAt } : {}) };
   } catch {
     return null;
   }

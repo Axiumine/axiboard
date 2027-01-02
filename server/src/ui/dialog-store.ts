@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Dialogs of the contract: what was asked waits its turn, one dialog on screen at a time; notices go by themselves.
-import type { Choice, Dialogs } from './contract';
+import type { Choice, Dialogs, PromptVerb } from './contract';
 import { createStore, type Store } from './store';
 
 export type Asked =
   | { readonly id: number; readonly kind: 'confirm'; readonly title: string; readonly text: string; readonly yes: string; readonly danger: boolean; readonly allows: boolean; readonly answer: (yes: boolean) => void }
-  | { readonly id: number; readonly kind: 'prompt'; readonly title: string; readonly label: string; readonly initial: string; readonly multiline: boolean; readonly secret: boolean; readonly saves: boolean; readonly answer: (text: string | null) => void }
+  | { readonly id: number; readonly kind: 'prompt'; readonly title: string; readonly label: string; readonly initial: string; readonly multiline: boolean; readonly secret: boolean; readonly verb: PromptVerb; readonly answer: (text: string | null) => void }
   | {
       readonly id: number;
       readonly kind: 'pick';
@@ -72,7 +72,7 @@ export function createDialogHost(): DialogHost {
   const ask = queue(asked);
   const dialogs: Dialogs = {
     confirm: ({ title, text, yes = 'Yes', danger = false, allows = false }) => ask<boolean>((id, answer) => ({ id, answer, kind: 'confirm', title, text, yes, danger, allows })),
-    prompt: ({ title, label = '', initial = '', multiline = false, secret = false, saves = false }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'prompt', title, label, initial, multiline, secret, saves })),
+    prompt: ({ title, verb, label = '', initial = '', multiline = false, secret = false }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'prompt', title, label, initial, multiline, secret, verb })),
     pick: ({ title, choices, initial, typed }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'pick', title, choices, initial, typed })),
     notice: notices(notice),
   };

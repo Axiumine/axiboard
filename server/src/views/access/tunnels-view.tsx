@@ -14,7 +14,7 @@ import { useAccess } from './use-phone-access';
 async function ask(dialogs: Dialogs, title: string, fields: readonly TunnelField[]): Promise<Record<string, string> | null> {
   const values: Record<string, string> = {};
   for (const field of fields) {
-    const value = await dialogs.prompt({ title, label: field.hint ? `${field.label}. ${field.hint}` : field.label, secret: field.secret === true });
+    const value = await dialogs.prompt({ title, label: field.hint ? `${field.label}. ${field.hint}` : field.label, verb: 'set', secret: field.secret === true });
     if (value === null) return null;
     values[field.key] = value.trim();
   }

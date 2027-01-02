@@ -152,7 +152,7 @@ test('the menu of the page offers what the account may do', async (t) => {
   await screen.press('escape');
 
   await choose(screen, 'Edit title');
-  assert.match(await screen.frame(), /enter sends/);
+  assert.match(await screen.frame(), /enter saves/);
   await screen.press('escape');
 
   await choose(screen, 'Edit description');

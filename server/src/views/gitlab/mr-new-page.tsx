@@ -79,11 +79,11 @@ function useTextRows({ context, templates, draft, update }: Asked): FieldRow[] {
     if (name !== null) update({ target: name });
   };
   const title = async (): Promise<void> => {
-    const text = await dialogs.prompt({ title: 'Title', initial: draft.title });
+    const text = await dialogs.prompt({ title: 'Title', label: 'The title of the merge request', verb: 'set', initial: draft.title });
     if (text !== null) update({ title: text.trim() });
   };
   const describe = async (): Promise<void> => {
-    const text = await context.dialogs.prompt({ title: 'Describe the merge request', initial: draft.description, multiline: true });
+    const text = await context.dialogs.prompt({ title: 'Describe the merge request', verb: 'set', initial: draft.description, multiline: true });
     if (text !== null) update({ description: text });
   };
   const list = templates.flatMap((one) => one.items ?? []);

@@ -31,6 +31,8 @@ export interface GitEditSession {
   busy: boolean;
   /** The kind of line end the user picked in this editor is in the file: nothing more to save for it. */
   eolSaved?: boolean;
+  /** The file read has more than one kind of line end: a kind picked changes it, also the one most lines have. */
+  mixed?: boolean;
   filePath: string;
   kept: string | null;
   draftTimer: ReturnType<typeof setTimeout> | null;

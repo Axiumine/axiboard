@@ -21,14 +21,14 @@ vi.mock('../chat/send-line', () => ({ sendLine: (...args: unknown[]) => (sendLin
 import { GenUiDialog, GenUiStore } from './genui-dialog';
 import * as dialog from './genui-dialog';
 
-type Api = { getGenUi: ReturnType<typeof vi.fn>; writeClipboard: ReturnType<typeof vi.fn> };
+type Api = { getGenUi: ReturnType<typeof vi.fn>; writeClipboard: ReturnType<typeof vi.fn>; claimPrompt: ReturnType<typeof vi.fn<(id: string, seen: string | null, drop?: boolean) => Promise<{ waiting: { text: string; canDrop: boolean } | null }>>> };
 let api: Api;
 let store: GenUiStore;
 
 const RECORD = { id: 'aB3dE6gH9j', sessionId: 'session-of-record', projectId: null, title: 'Release plan', source: 'root = Card()', createdAt: 1 };
 
 beforeEach(() => {
-  api = { getGenUi: vi.fn(), writeClipboard: vi.fn(() => Promise.resolve()) };
+  api = { getGenUi: vi.fn(), writeClipboard: vi.fn(() => Promise.resolve()), claimPrompt: vi.fn(() => Promise.resolve({ waiting: null })) };
   Object.assign(window, { api: api });
   sendLine.mockClear();
   store = new GenUiStore();
@@ -115,18 +115,32 @@ describe('GenUiDialog', () => {
     expect(screen.getByTestId('genui-view')).toHaveTextContent('other');
   });
 
-  test('an action goes to the session it was opened from', () => {
+  test('an action goes to the session it was opened from', async () => {
     mount();
     act(() => store.open({ title: 'T', source: 's', sessionId: 'terminal-session' }));
-    fireEvent.click(screen.getByRole('button', { name: 'send' }));
+    await actSettled(() => fireEvent.click(screen.getByRole('button', { name: 'send' })));
     expect(sendLine).toHaveBeenCalledWith('terminal-session', 'Approve the plan');
+  });
+
+  test('with text in the prompt that was not sent, it is shown and the action is sent only on Continue', async () => {
+    api.claimPrompt.mockImplementation((_id: string, seen: string | null) => Promise.resolve({ waiting: seen === null ? { text: 'the review', canDrop: true } : null }));
+    mount();
+    act(() => store.open({ title: 'T', source: 's', sessionId: 's1' }));
+    await actSettled(() => fireEvent.click(screen.getByRole('button', { name: 'send' })));
+    expect(screen.getByText(/not sent: “the review”/)).toBeInTheDocument();
+    await actSettled(() => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })));
+    expect(sendLine).not.toHaveBeenCalled();
+    await actSettled(() => fireEvent.click(screen.getByRole('button', { name: 'send' })));
+    await actSettled(() => fireEvent.click(screen.getByRole('button', { name: 'Continue' })));
+    expect(api.claimPrompt).toHaveBeenLastCalledWith('s1', 'the review', false);
+    expect(sendLine).toHaveBeenCalledWith('s1', 'Approve the plan');
   });
 
   test("an action falls back to the record's session when the opener has none", async () => {
     api.getGenUi.mockResolvedValue(RECORD);
     mount();
     await actSettled(() => store.open({ id: RECORD.id, sessionId: null }));
-    fireEvent.click(screen.getByRole('button', { name: 'send' }));
+    await actSettled(() => fireEvent.click(screen.getByRole('button', { name: 'send' })));
     expect(sendLine).toHaveBeenCalledWith('session-of-record', 'Approve the plan');
   });
 

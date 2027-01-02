@@ -41,7 +41,7 @@ import { CopyButton } from './CopyButton';
 import { PlanCard } from './PlanCard';
 import { partly, unchecked } from '../../../../testing/stand-in';
 
-type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged', ReturnType<typeof vi.fn>>;
+type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput' | 'claimPrompt' | 'getSetting' | 'onGlobalSettingsChanged', ReturnType<typeof vi.fn>>;
 let api: Api;
 
 beforeEach(() => {
@@ -49,6 +49,7 @@ beforeEach(() => {
     openExternal: vi.fn(() => Promise.resolve()),
     writeClipboard: vi.fn(() => Promise.resolve()),
     sendInput: vi.fn(),
+    claimPrompt: vi.fn(() => Promise.resolve({ waiting: null })),
     // The composer reads the Attachments switch.
     getSetting: vi.fn(() => Promise.resolve(null)),
     onGlobalSettingsChanged: vi.fn(),
@@ -149,10 +150,11 @@ describe('GenUiCard', () => {
     expect(openGenUiDialog).toHaveBeenCalledWith({ id: undefined, title: 'Plan', source: 'root = Card()', sessionId: null });
   });
 
-  test('sends what the interface answers into the session', () => {
+  test('sends what the interface answers into the session', async () => {
     vi.useFakeTimers();
     render(<GenUiCard ui={ui()} sessionId="s1" />);
     fireEvent.click(screen.getByText('approve'));
+    await act(async () => {});
     act(() => {
       vi.advanceTimersByTime(100);
     });

@@ -12,7 +12,7 @@ const isDate = (text: string): boolean => DATE.test(text) && !Number.isNaN(Date.
 
 /** Asks the date; an empty one takes it away. */
 async function dueDate(dialogs: Dialogs, number: number, current: string): Promise<Record<string, unknown> | null> {
-  const typed = await dialogs.prompt({ title: 'Due date', label: 'YYYY-MM-DD; empty takes it away', initial: current });
+  const typed = await dialogs.prompt({ title: 'Due date', verb: 'set', label: 'YYYY-MM-DD; empty takes it away', initial: current });
   const date = typed?.trim();
   if (date === undefined || date === current) return null;
   if (date === '') return { kind: 'due-date', number };

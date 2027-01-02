@@ -14,12 +14,18 @@ interface Asked {
   readonly here?: ViewTarget;
 }
 
+/** What is asked for each of the two. */
+const ASKED = {
+  selection: { title: 'The text it is about', label: 'What {{selection}} stands for in its prompt' },
+  branch: { title: 'Which branch?', label: 'A branch name, such as feature/my-change' },
+};
+
 /** A terminal has no selection and no folder yet: what the prompt needs is asked. null when the user leaves. */
 async function valuesFor(prompt: string, { dialogs }: Asked, project: Project | undefined): Promise<AgentPromptValues | null> {
   const values: AgentPromptValues = { project: project?.name ?? '' };
   for (const name of ['selection', 'branch'] as const) {
     if (!prompt.includes(`{{${name}}}`)) continue;
-    const typed = await dialogs.prompt({ title: name === 'branch' ? 'Which branch?' : 'The text it is about', multiline: name === 'selection' });
+    const typed = await dialogs.prompt({ ...ASKED[name], verb: 'set', multiline: name === 'selection' });
     if (typed === null) return null;
     values[name] = typed;
   }

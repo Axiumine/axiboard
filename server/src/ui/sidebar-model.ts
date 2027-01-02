@@ -10,7 +10,7 @@ import { projectOf } from '@axiboard/shared/session-places';
 import { cliLabel, sessionTitle, shortProjectPath, shownState, type Session, type ShownState } from '@axiboard/shared/session-rows';
 import { quietShort } from '@axiboard/shared/session-quiet-text';
 import type { Project } from '@axiboard/shared/remote/dto';
-import { awaitedWords } from './awaited';
+import { awaitedWords, isAwaitingNow } from './awaited';
 import type { ViewTarget } from './contract';
 import type { LiveSessions } from './live-sessions';
 import { modifiedOf, rowGroups, type GroupFacts } from './sidebar-groups';
@@ -21,6 +21,8 @@ export interface SidebarRow extends RowMarks {
   readonly key: string;
   readonly title: string;
   readonly detail?: string | undefined;
+  /** The first words of a detail that says a state, never cut: 'Awaiting', 'Background', '2 background'. */
+  readonly whole?: string | undefined;
   /** The detail only names the CLI: the first to go where a row is narrow. */
   readonly bare?: boolean | undefined;
   /** "12 msgs", said where a row is wide. */
@@ -79,9 +81,12 @@ export function isOpen(data: Pick<LiveSessions, 'live'>, sessionId: string): boo
 export type Kept = ReadonlySet<string>;
 
 /** That it went quiet, as on the desktop's row, or what it goes on with after its turn; none where nothing is told. */
-function newsOf(session: Session, data: LiveSessions): string | undefined {
+function newsOf(session: Session, data: LiveSessions): Pick<SidebarRow, 'detail' | 'whole'> | undefined {
   const quiet = data.live[session.sessionId]?.quiet;
-  return quiet ? quietShort(quiet, Date.now()) : awaitedWords(session.sessionId, data, Date.now());
+  if (quiet) return { detail: quietShort(quiet, Date.now()) };
+  const detail = awaitedWords(session.sessionId, data, Date.now());
+  if (detail === undefined) return undefined;
+  return { detail, whole: isAwaitingNow(session.sessionId, data) ? 'Awaiting' : detail.split(' task', 1).join('') };
 }
 
 const runsIt = (session: Session): string => (session.agentName ? `◇ ${session.agentName}` : cliLabel(session));
@@ -125,7 +130,8 @@ function sessionRow(session: Session, head: Head, facts: Facts): SidebarRow {
   return {
     key: `session:${id}`,
     title: sessionTitle(session),
-    detail: news ?? runsIt(session),
+    detail: news?.detail ?? runsIt(session),
+    whole: news?.whole,
     bare: !session.agentName && news === undefined,
     messages,
     mark: state.mark,

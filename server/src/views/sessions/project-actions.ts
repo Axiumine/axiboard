@@ -12,7 +12,7 @@ import { change, type Deps } from './session-actions';
 export const update = (deps: Deps, project: Project, fields: Record<string, unknown>): Promise<boolean> => change(deps, 'update-project', project.id, fields);
 
 export async function renameProject(deps: Deps, project: Project): Promise<void> {
-  const name = (await deps.dialogs.prompt({ title: 'Rename project', initial: project.name }))?.trim();
+  const name = (await deps.dialogs.prompt({ title: 'Rename project', label: 'Name; the folder on disk keeps its own', verb: 'rename', initial: project.name }))?.trim();
   if (name && name !== project.name) await update(deps, project, { name });
 }
 
@@ -49,7 +49,7 @@ export async function chooseBranch(deps: Deps, project: Project): Promise<void> 
   });
   if (picked === 'own') await update(deps, project, { sharedBranch: false });
   if (picked !== 'shared') return;
-  const branch = (await deps.dialogs.prompt({ title: 'Branch', initial: projectBranchName({ ...project, sharedBranch: true }) ?? '' }))?.trim();
+  const branch = (await deps.dialogs.prompt({ title: 'Branch', label: "The branch of every new worktree; empty: the project's own", verb: 'set', initial: projectBranchName({ ...project, sharedBranch: true }) ?? '' }))?.trim();
   if (branch !== undefined) await update(deps, project, { sharedBranch: true, branchName: branch || null });
 }
 
@@ -67,7 +67,7 @@ async function goOnToRemove(deps: Deps, project: Project, title: string): Promis
 export async function removeProject(deps: Deps, project: Project): Promise<void> {
   const { title, message } = removeProjectQuestion(project);
   if (deps.link.has('prepare-history-download') && !(await goOnToRemove(deps, project, title))) return;
-  const typed = await deps.dialogs.prompt({ title, label: message });
+  const typed = await deps.dialogs.prompt({ title, label: message, verb: 'confirm' });
   if (typed === null) return;
   if (!isRemoveProjectWord(typed)) {
     deps.dialogs.notice(`Type ${REMOVE_PROJECT_WORD} to confirm`, 'error');

@@ -25,7 +25,7 @@ const runnerRow = (runner: Runner): ListRow => {
 
 async function editLabels(context: ActionsContext, runner: Runner): Promise<void> {
   const own = runner.labels.filter((label) => label.custom).map((label) => label.name);
-  const text = await context.dialogs.prompt({ title: plainText(`Labels of ${runner.name}`), label: 'Separated by commas', initial: own.join(', ') });
+  const text = await context.dialogs.prompt({ title: plainText(`Labels of ${runner.name}`), label: 'Separated by commas', verb: 'save', initial: own.join(', ') });
   if (text === null) return;
   const labels = text
     .split(',')

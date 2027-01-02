@@ -46,7 +46,7 @@ const linesOf = (settings: UnattendedSettings): Line[] => [
 
 function ask(dialogs: Dialogs, { key, title, help }: Line, settings: UnattendedSettings): Promise<string | null> {
   const initial = String(settings[key]);
-  if (key !== 'unread') return dialogs.prompt({ title, label: help, initial });
+  if (key !== 'unread') return dialogs.prompt({ title, label: help, verb: 'save', initial });
   const choices = Object.entries(UNREAD).map(([id, words]) => ({ id, title: words }));
   return dialogs.pick({ title, choices, initial });
 }

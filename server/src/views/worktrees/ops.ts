@@ -84,7 +84,7 @@ export async function lock(ops: Ops, wt: Worktree): Promise<void> {
     await run(ops, `Unlocking ${worktreeLabel(wt)}…`, { call: () => ops.link.request('worktree-unlock', ops.id, wt.path), ok: `Unlocked ${worktreeLabel(wt)}` });
     return;
   }
-  const reason = await ops.dialogs.prompt({ title: `Lock ${worktreeLabel(wt)}`, label: 'Why (optional): a locked worktree is not pruned, moved or removed until unlocked' });
+  const reason = await ops.dialogs.prompt({ title: `Lock ${worktreeLabel(wt)}`, label: 'Why (optional), such as: on the USB drive. A locked worktree is not pruned, moved or removed until unlocked', verb: 'lock' });
   if (reason === null) return;
   await run(ops, `Locking ${worktreeLabel(wt)}…`, { call: () => ops.link.request('worktree-lock', ops.id, wt.path, reason.trim()), ok: `Locked ${worktreeLabel(wt)}` });
 }
@@ -94,7 +94,7 @@ export async function move(ops: Ops, wt: Worktree): Promise<void> {
     ops.dialogs.notice('Unlock it first: a locked worktree is not moved.', 'error');
     return;
   }
-  const target = (await ops.dialogs.prompt({ title: `Move ${worktreeLabel(wt)}`, label: 'New folder', initial: wt.path }))?.trim();
+  const target = (await ops.dialogs.prompt({ title: `Move ${worktreeLabel(wt)}`, label: 'New folder', verb: 'move', initial: wt.path }))?.trim();
   if (!target) return;
   if (target === wt.path) {
     ops.dialogs.notice('Choose a different folder.', 'error');
@@ -108,7 +108,7 @@ export const repair = (ops: Ops, repo: WorktreeRepository, paths: string[]): Pro
 
 /** Git finds again a worktree that was moved by hand. */
 export async function repairMoved(ops: Ops, repo: WorktreeRepository): Promise<void> {
-  const folder = (await ops.dialogs.prompt({ title: 'Repair a moved folder', label: `The full path of the folder a worktree of ${repo.name} was moved to` }))?.trim();
+  const folder = (await ops.dialogs.prompt({ title: 'Repair a moved folder', label: `The full path of the folder a worktree of ${repo.name} was moved to`, verb: 'repair' }))?.trim();
   if (!folder) return;
   if (!folder.startsWith('/')) {
     ops.dialogs.notice(`Write the full path of the folder, as ${repo.mainPath}.`, 'error');

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The file a viewer panel shows and its editor: made, filled, marked, moved with a rename and emptied.
 import { editorGlobal, requireEditorGlobal } from '../../editor/factories';
+import { isMixedEol } from '../../../../shared/src/editor-text';
 import { setToolbarButton } from './viewer-toolbar';
 import { api, clearTimer, storedPreview } from './viewer-bridge';
 import type { EditorHost, ViewerEditorView, ViewerFileResult, ViewerOpenPreview } from './viewer-bridge';
@@ -107,6 +108,7 @@ export abstract class ViewerEditing extends ViewerControls {
     // Create or update editor
     clearTimer(this._autosaveTimer);
     this._savedContent = content;
+    this._mixed = isMixedEol(content);
     if (!this.editorView) {
       this._createEditor(content, filePath);
     } else {
@@ -202,6 +204,8 @@ export abstract class ViewerEditing extends ViewerControls {
     // to a binary preview. Reopening later uses the new file type normally.
     const preview = this.editorView && ['image', 'pdf', 'pptx'].includes(String(result.previewType)) ? { ...result, previewType: 'text' } : result;
     this.open(title, this.filePath, this.editorView ? this.getContent() : result.content, { ...preview, fresh: true });
+    // The buffer kept has one kind of line end: the file says how many it has.
+    this._mixed = isMixedEol(result.content);
     if (unsaved && this.editorView) {
       this._savedContent = unsaved.saved;
       this._base = unsaved.base;

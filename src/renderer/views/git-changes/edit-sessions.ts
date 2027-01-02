@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The files in edit mode in this window, and what ends one: below both the editing (edit-mode.ts) and the store of the
 // Changes (changes-store.ts), which drops a session whose file has no change left.
-import { editorGlobal } from '../../editor/factories';
+import { editorGlobal, eolChosen } from '../../editor/factories';
 import { pageDeps } from './page-deps';
 import type { GitEditSession } from './changes-model';
 import type { EditorView } from '@codemirror/view';
@@ -40,9 +40,9 @@ export function gitEditText(view: EditorView): string {
   return get ? get(view) : view.state.doc.toString();
 }
 
-/** Whether a file in edit mode has text that is not saved. */
+/** Whether a file in edit mode has text that is not saved, or a pick of its line ends that changes it all the same. */
 export function gitEditDirty(session: GitEditSession): boolean {
-  return gitEditText(session.view) !== session.saved;
+  return gitEditText(session.view) !== session.saved || (!!session.mixed && !session.eolSaved && eolChosen(session.view));
 }
 
 export function shareViewerDraft(change: Parameters<typeof pageDeps.shareViewerDraft>[0]): void {

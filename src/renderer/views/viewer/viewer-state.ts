@@ -4,7 +4,7 @@
 // (ViewerPanel, viewer-panel.ts, is made of this and the classes over it).
 import { createElement } from 'react';
 import { mountIsland } from '../../app/mount';
-import { editorGlobal, requireEditorGlobal } from '../../editor/factories';
+import { editorGlobal, eolChosen, requireEditorGlobal } from '../../editor/factories';
 import type { PageEditor } from '../../app/page-vendors';
 import type { JsonReaderState } from './json-reader';
 import { ViewerPanelView } from './ViewerPanelView';
@@ -48,6 +48,8 @@ export abstract class ViewerState {
   declare _diskVersion: string | undefined;
   declare _conflictVersion: string | undefined;
   declare _savedContent: string | null;
+  /** The file on disk has more than one kind of line end: a kind picked changes it, also the one most lines have. */
+  declare _mixed: boolean | undefined;
   declare _autosaveTimer: Timer | null;
   declare _openedContent: string | null;
   declare _savedMarkBase: string | null;
@@ -167,9 +169,11 @@ export abstract class ViewerState {
     return editorGlobal('cmGetText') ? requireEditorGlobal('cmGetText')(this.editorView) : this.editorView.state.doc.toString();
   }
 
-  /** The text differs from what is on disk. */
+  /** The text differs from what is on disk, or a pick of its line ends would change a file of more than one kind. */
   isDirty(): boolean {
-    return !!this.editorView && !!this.filePath && this._savedContent !== null && ((this._missing && !!this._savedContent) || this.getContent() !== this._savedContent);
+    if (!this.editorView || !this.filePath || this._savedContent === null) return false;
+    if (this._missing && !!this._savedContent) return true;
+    return this.getContent() !== this._savedContent || (!!this._mixed && eolChosen(this.editorView));
   }
 
   /**

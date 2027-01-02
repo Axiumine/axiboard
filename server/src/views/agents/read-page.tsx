@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { Message, plainText, Scroll, useTheme } from '../../ui/kit';
+import { PlainWords } from '../../ui/long-text';
 import { plainLines, sourceText } from '../../ui/plain-text';
 import { SetInText } from '../../ui/read-text';
 import { StyledLines, type Line } from '../../ui/styled-lines';
@@ -30,13 +31,7 @@ export function PlainDetail({ title, text, focused, close, setIn = false }: Read
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={plainText(title)} tone="accent" />
       <Scroll focused={focused} wrap>
-        {setIn ? (
-          <SetInText text={sourceText(text)} color={theme.text} />
-        ) : (
-          <text fg={theme.text} flexShrink={0} wrapMode="word">
-            {sourceText(text)}
-          </text>
-        )}
+        {setIn ? <SetInText text={sourceText(text)} color={theme.text} /> : <PlainWords text={sourceText(text)} color={theme.text} />}
       </Scroll>
     </box>
   );

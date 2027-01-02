@@ -742,6 +742,7 @@
   "getDiffCommentSessions": "invoke get-diff-comment-sessions",
   "getOtherClis": "invoke get-other-clis",
   "draftDiffComments": "invoke draft-diff-comments",
+  "claimPrompt": "invoke claim-prompt",
   "getBranchChanges": "invoke get-branch-changes",
   "getBranchDiff": "invoke get-branch-diff"
 }

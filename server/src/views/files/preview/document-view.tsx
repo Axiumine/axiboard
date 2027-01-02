@@ -4,10 +4,12 @@
 // says what they say. A document it cannot read shows what it is instead.
 import { useEffect, useState, type ReactNode } from 'react';
 import { messageOf } from '../../../ui/hooks';
+import { PlainWords } from '../../../ui/long-text';
 import { MarkdownText } from '../../../ui/markdown-text';
 import { Picture } from '../../../ui/picture';
 import { plainText } from '../../../ui/plain-text';
 import { Message } from '../../../ui/state';
+import { useTheme } from '../../../ui/theme';
 import { readDeck, type Slide } from './deck';
 import { Pages } from './pages-view';
 import { readPdf, type Pdf } from './pdf';
@@ -34,8 +36,9 @@ function open(kind: DocumentPreviewProps['kind'], base64: string): Opened {
 }
 
 function PdfPage({ pdf, page }: Readonly<{ pdf: Pdf; page: number }>): ReactNode {
+  const theme = useTheme();
   const text = plainText(pdf.text(page));
-  return text ? <text>{text}</text> : <Message text="This page has no text the terminal can read: it may be a scan or a picture." />;
+  return text ? <PlainWords text={text} color={theme.text} /> : <Message text="This page has no text the terminal can read: it may be a scan or a picture." />;
 }
 
 function SlidePage({ slide }: Readonly<{ slide: Slide }>): ReactNode {

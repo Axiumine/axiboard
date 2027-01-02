@@ -20,7 +20,7 @@ export async function askConsent(asked: Asked, projectId: string, what: ConsentW
   if (!(await asked.dialogs.confirm({ title, text, yes: AGREE_LABEL, danger: true, allows: true }))) return false;
   let name = '';
   if (typed) {
-    const written = await asked.dialogs.prompt({ title, label: TYPED_LABEL });
+    const written = await asked.dialogs.prompt({ title, label: TYPED_LABEL, verb: 'confirm' });
     if (written === null) return false;
     name = written;
   }

@@ -9,6 +9,7 @@ import { useRef, type ReactNode, type RefObject } from 'react';
 import { canBeRead, useReadToEnd, useSettled } from '../../ui/guards';
 import { useShell } from '../../ui/hooks';
 import { Scroll, useTheme } from '../../ui/kit';
+import { PlainWords } from '../../ui/long-text';
 import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
 import { attempt, useNow } from '../attempt';
 
@@ -68,9 +69,7 @@ export function QuestionDetails({ question, allowing, focused }: DetailsProps): 
             <box key={at} flexDirection="column" flexShrink={0}>
               <text fg={theme.muted}>{detail.label}</text>
               {/* A command or a path breaks anywhere: cut at the side it would never be seen. */}
-              <text fg={theme.text} wrapMode="char">
-                {detail.value}
-              </text>
+              <PlainWords text={detail.value} color={theme.text} wrap="char" />
             </box>
           ))}
           <text fg={theme.muted}>{untilText(question.expiresAt, now)}</text>

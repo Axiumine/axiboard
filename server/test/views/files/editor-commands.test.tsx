@@ -188,6 +188,51 @@ test('a kind of line end picked in a mixed file is a change, also the kind most 
   assert.doesNotMatch(await screen.frame(), /● Not saved/);
 });
 
+/** A link that keeps the draft it is given, as the engine does: what a file opened again finds. */
+function keeping(content: string): FakeLink {
+  let draft: unknown = null;
+  const computer = {
+    'watch-file': { ok: true },
+    'unwatch-file': { ok: true },
+    'get-file-change-base': { base: null },
+    'save-file-for-panel': { ok: true, version: V2 },
+    'draft-get': () => draft,
+    'draft-set': (_path: string, given: unknown) => {
+      draft = given;
+      return { ok: true };
+    },
+  };
+  return createFakeLink({ 'read-project-file': { ok: true, previewType: 'text', content, version: V1 }, 'get-global-settings': { values: {} } }, { computer });
+}
+
+async function opened(link: FakeLink): Promise<Rendered> {
+  const screen = await renderView(viewOf(VIEWS, 'files.editor'), { projectId: 'p1', folder: '/w', focusOn: { path: 'a.txt' } }, link, { width: 140, height: 40 });
+  await screen.settle();
+  return screen;
+}
+
+test('a kind of line end picked and not saved is there when the file is opened again', async () => {
+  // In a mixed file the kind most lines have, alone and with a text typed, and in a file of one kind the other one.
+  for (const [content, kind, typed, sent] of [
+    ['a\r\nb\r\nc\n', '\r\n', '', 'a\r\nb\r\nc\r\n'],
+    ['a\r\nb\r\nc\n', '\r\n', 'x', 'xa\r\nb\r\nc\r\n'],
+    ['a\r\nb\r\n', '\n', '', 'a\nb\n'],
+  ] as const) {
+    const link = keeping(content);
+    const first = await opened(link);
+    await first.press('alt+m');
+    await answer(first, 'line-endings');
+    await answer(first, kind);
+    if (typed) await first.type(typed);
+    await first.destroy();
+    const again = await opened(link);
+    assert.match(await again.frame(), /● Not saved/, content);
+    await again.press('ctrl+s');
+    assert.deepEqual(link.callsOf('save-file-for-panel').at(-1), ['/w/a.txt', sent, { expectedVersion: V1, eolChosen: true }]);
+    await again.destroy();
+  }
+});
+
 test('a save with no kind picked leaves a file mixed: the kind most lines have is still a change, said by one save alone', async () => {
   const screen = await open('a\r\nb\r\nc\n');
   screen.link.answer('save-file-for-panel', { ok: true, version: V2 });

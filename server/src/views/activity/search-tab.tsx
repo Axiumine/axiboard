@@ -48,7 +48,7 @@ export function SearchTab({ projectId, tools, found, onFound, period, focused, s
   const since = sinceOf(period, now);
   const from = useActions(projectId, actionSearch({ text, tool, errorsOnly, agent, signal, ...(since ? { since } : {}) }));
   const write = async (): Promise<void> => {
-    const words = await dialogs.prompt({ title: 'Search the actions', label: 'A command, a file, a tool…', initial: editableText(text) });
+    const words = await dialogs.prompt({ title: 'Search the actions', label: 'A command, a file, a tool…', verb: 'find', initial: editableText(text) });
     if (words !== null) onFound({ ...found, text: words });
   };
   const byTool = async (): Promise<void> => {

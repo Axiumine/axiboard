@@ -90,10 +90,13 @@ interface Wake {
 const ESCAPES = /\x1b(?:\[[0-?]*[ -/]*[@-~]|O.|[^[O])/g;
 const CLOSES_DRAFT = new Set(['\r', '\x03', '\x15']);
 
+/** What was written, but for what keys send that is not text. */
+export const typedText = (data: string): string => data.replace(ESCAPES, '');
+
 /** Is a draft open after the user typed `data`? */
 function draftAfter(isOpen: boolean, data: unknown): boolean {
   let open = isOpen;
-  for (const char of String(data).replace(ESCAPES, '')) {
+  for (const char of typedText(String(data))) {
     if (CLOSES_DRAFT.has(char)) open = false;
     else if (char >= ' ' && char !== '\x7f') open = true;
   }

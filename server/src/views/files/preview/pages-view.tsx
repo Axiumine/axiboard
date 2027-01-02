@@ -19,7 +19,7 @@ export function Pages({ count, unit, focused, children }: PagesProps): ReactNode
   const [page, setPage] = useState(0);
   const go = (to: number): void => setPage(Math.max(0, Math.min(count - 1, to)));
   const ask = async (): Promise<void> => {
-    const written = await dialogs.prompt({ title: `Go to ${unit.toLowerCase()}`, label: `1 to ${count}` });
+    const written = await dialogs.prompt({ title: `Go to ${unit.toLowerCase()}`, label: `1 to ${count}`, verb: 'jump' });
     const number = Number(written);
     if (Number.isInteger(number) && number > 0) go(number - 1);
   };

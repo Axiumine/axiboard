@@ -134,6 +134,10 @@ describe('the editor of the main area', () => {
       ['/h/data.json', '{}', undefined],
       ['/other/x.md', 'x', undefined],
     ]);
+    // save-memory says nothing of a kind of line end the user picked: an agent's file opened with no version keeps it.
+    await made.onSave?.('/h/CLAUDE.md', 'picked', { eolChosen: true });
+    expect(callsOf(api.saveFileForPanel).at(-1)).toEqual(['/h/CLAUDE.md', 'picked', { eolChosen: true }]);
+    expect(api.saveMemory).toHaveBeenCalledTimes(1);
   });
 
   test("a panel's pop-out saves what is typed first, and a panel with no file does nothing", async () => {

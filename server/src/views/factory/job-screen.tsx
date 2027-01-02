@@ -66,7 +66,8 @@ export async function say({ link, dialogs }: Pick<Shell, 'link' | 'dialogs'>, { 
   let label = asked;
   let initial = '';
   for (;;) {
-    const text = await dialogs.prompt({ title: composer.title, label, initial, multiline: true });
+    const verb = mode === 'reject' ? 'reject' : 'send';
+    const text = await dialogs.prompt({ title: composer.title, label, verb, initial, multiline: true });
     if (!text?.trim()) return;
     try {
       await send(link, projectId, wordsRequest(job, mode, text));

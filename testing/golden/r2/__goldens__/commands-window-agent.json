@@ -851,6 +851,14 @@
     "storage": {},
     "calls": [
       {
+        "method": "claimPrompt",
+        "args": [
+          "s1",
+          null,
+          false
+        ]
+      },
+      {
         "method": "sendInput",
         "args": [
           "s1",

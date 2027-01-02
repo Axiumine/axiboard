@@ -284,16 +284,24 @@ test('folders are walked, attached and detached', async () => {
   assert.equal(await pickFolder(createFakeLink({ 'list-folders': { error: 'denied' } }), denied), null);
   assert.deepEqual(denied.notices, ['denied']);
   const attach = fakeDeps({ 'list-folders': listing, 'attach-project-folder': ok }, ['here', 'in-place', 'here', 'worktree', 'feat', 'here', 'worktree', '', null, 'here', null, 'here', 'worktree', null]);
-  for (let at = 0; at < 6; at += 1) await attachFolder(attach, project);
+  // Each worktree names its own branch here, so one is asked.
+  for (let at = 0; at < 6; at += 1) await attachFolder(attach, { ...project, sharedBranch: false });
   assert.deepEqual(
     attach.link.callsOf('attach-project-folder').map((params) => params[1]),
     [{ path: '/code' }, { path: '/code', mode: 'worktree', branch: 'feat' }, { path: '/code', mode: 'worktree' }],
+  );
+  // Where they share one, none is asked.
+  const shared = fakeDeps({ 'list-folders': listing, 'attach-project-folder': ok }, ['here', 'worktree']);
+  await attachFolder(shared, project);
+  assert.deepEqual(
+    shared.link.callsOf('attach-project-folder').map((params) => params[1]),
+    [{ path: '/code', mode: 'worktree' }],
   );
 });
 
 test('a worktree that is there although its hook failed is attached, and that is said', async () => {
   const listing = { path: '/code', parent: '/', folders: [] };
-  const deps = fakeDeps({ 'list-folders': listing, 'attach-project-folder': { ok: true, warning: 'The worktree is there, but a hook of it failed: \u001b[31mno' } }, ['here', 'worktree', 'feat']);
+  const deps = fakeDeps({ 'list-folders': listing, 'attach-project-folder': { ok: true, warning: 'The worktree is there, but a hook of it failed: \u001b[31mno' } }, ['here', 'worktree']);
   await attachFolder(deps, project);
   assert.deepEqual(deps.dialogs.notices, ['The worktree is there, but a hook of it failed: no']);
 });

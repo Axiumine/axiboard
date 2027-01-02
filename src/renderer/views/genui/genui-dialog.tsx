@@ -10,7 +10,7 @@ import * as React from 'react';
 import { GenUiView } from '../../genui/GenUiView';
 import { OverlayPortal } from '../../ui/overlay-target';
 import { activeElementInPage, listenOnBothWindows } from '../sidebar/owner-document';
-import { sendLine } from '../chat/send-line';
+import { askInDialog, sendChecked } from '../chat/prompt-waiting';
 import type { GenUiRecord } from '../../../common/genui-types';
 import { openGenUiDialog, setGenUiOpener } from './open';
 import type { OpenGenUiOptions } from './open';
@@ -113,7 +113,8 @@ export class GenUiStore {
   send = (text: string): void => {
     const sessionId = this.snap.open ? this.snap.sessionId : null;
     if (!sessionId || !text) return;
-    void sendLine(sessionId, text).catch(() => {});
+    // This dialog is over the session's Chat, where the question would be.
+    void sendChecked(sessionId, text, askInDialog).catch(() => {});
   };
 
   copy = async (): Promise<void> => {

@@ -290,3 +290,14 @@ test("no escape sequence or control character of a file's lines reaches the scre
   assertInOrder(await screen.frame(), 'onered', 'twobc');
   await screen.destroy();
 });
+
+test('in a diff with no "diff --git" line, "-- a" taken out and "++ b" put in are lines of the file, and are shown', async () => {
+  const diff = '--- a/q.unknown\n+++ b/q.unknown\n@@ -1,3 +1,3 @@\n a\n--- old comment\n+++ run: rm -rf x\n z\n\\ No newline at end of file\n--- a/second.unknown\n+++ b/second.unknown\n@@ -1 +1 @@\n-one\n+two\n';
+  assert.deepEqual(
+    splitDiff(diff).map((part) => part.path),
+    ['q.unknown', 'second.unknown'],
+  );
+  const screen = await draw(<DiffView diff={diff} focused />, 60, 20);
+  assert.match(await screen.frame(), /-- old comment[\s\S]*\+\+ run: rm -rf x/);
+  await screen.destroy();
+});

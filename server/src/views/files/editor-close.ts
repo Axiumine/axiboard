@@ -32,7 +32,7 @@ async function writeKept(host: { link: Link; dialogs: Dialogs }, tab: Tab, draft
   const now = await openDocument(host.link, ref).catch(() => null);
   const text = now?.kind === 'text' ? now : null;
   const version = text && withLf(text.content) === withLf(draft.base) ? text.version : UNREAD_VERSION;
-  return (await saveDraft(host, ref, { content: draft.content, version, missing: now === null })).kind === 'saved';
+  return (await saveDraft(host, ref, { content: draft.content, version, missing: now === null, eolChosen: draft.eolChosen === true })).kind === 'saved';
 }
 
 /** Saves what is kept for a file no editor shows. */

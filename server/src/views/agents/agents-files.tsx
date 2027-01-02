@@ -49,7 +49,7 @@ async function exportFile({ link, dialogs }: Asking, kind: AgentsFileKind): Prom
   const { text, count } = accepted(await link.request('get-agents-file', kind, null));
   const folder = await pickFolder(link, dialogs);
   if (folder === null) return '';
-  const name = (await dialogs.prompt({ title: 'Name of the file', initial: `axiboard-${kind}.json` }))?.trim();
+  const name = (await dialogs.prompt({ title: 'Name of the file', label: 'A file name that ends in .json', verb: 'export', initial: `axiboard-${kind}.json` }))?.trim();
   if (!name) return '';
   const path = join(folder, name);
   const holds = `${plural(count, KINDS[kind])}, ${text.length} characters. ${SQUADS_WORDS.exportNote}`;
@@ -66,7 +66,7 @@ async function chosenText({ link, dialogs }: Asking): Promise<string | null> {
       { id: 'paste', title: SQUADS_WORDS.paste },
     ],
   });
-  if (from === 'paste') return dialogs.prompt({ title: SQUADS_WORDS.paste, multiline: true });
+  if (from === 'paste') return dialogs.prompt({ title: SQUADS_WORDS.paste, label: 'The text of a file that an export wrote', verb: 'import', multiline: true });
   if (from !== 'file') return null;
   const file = await pickFile(link, dialogs, SQUADS_WORDS.chooseFile);
   if (file === null) return null;

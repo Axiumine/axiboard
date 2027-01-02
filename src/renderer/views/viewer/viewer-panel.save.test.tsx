@@ -35,6 +35,19 @@ function opened(options: PanelOptions = {}, name = 'a.txt', text = 'disk'): View
   return panel;
 }
 
+test('in a file of more than one kind of line end a pick is unsaved, also of the kind the text reads with, until a save writes it', async () => {
+  const onSave = vi.fn().mockResolvedValue({ ok: true, version: 'v2' });
+  const panel = opened({ onSave }, 'a.txt', 'a\r\nb\n');
+  expect(panel.isDirty()).toBe(false);
+  Reflect.set(window, 'cmEolChosen', () => true);
+  expect(panel.isDirty()).toBe(true);
+  await panel._save();
+  expect(onSave).toHaveBeenCalledTimes(1);
+  // The file has one kind now: the pick that stays in the editor changes nothing more.
+  expect(panel.isDirty()).toBe(false);
+  Reflect.deleteProperty(window, 'cmEolChosen');
+});
+
 describe('a save that did not happen', () => {
   test('says that it was not saved and why, and the text stays unsaved with its draft', async () => {
     const onSave = vi.fn().mockResolvedValue({ ok: false, error: 'EACCES: permission denied' });

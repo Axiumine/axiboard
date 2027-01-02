@@ -24,7 +24,7 @@ const COPY_NAME = 'axiboard-server-log.txt';
 
 /** The whole file to a path that holds nothing yet. */
 async function saveCopy(dialogs: Dialogs, file: string): Promise<void> {
-  const asked = (await dialogs.prompt({ title: 'Save a copy of the log to', label: 'A file that is not there yet', initial: path.join('~', COPY_NAME) }))?.trim();
+  const asked = (await dialogs.prompt({ title: 'Save a copy of the log to', label: 'A file that is not there yet', verb: 'save', initial: path.join('~', COPY_NAME) }))?.trim();
   if (!asked) return;
   const target = expandHome(asked);
   await attempt(dialogs, async () => {

@@ -20,6 +20,8 @@
 
 import cp from 'child_process';
 import { codeOf } from '../common/unknown-values';
+import { bothOutputs } from './git-said';
+import type { Output } from './git-said';
 
 /** The room git's answer gets in memory. */
 const MAX_BUFFER = 4 * 1024 * 1024;
@@ -109,17 +111,32 @@ interface ExecOptions {
   encoding?: 'latin1';
   /** What its environment has besides, or in place of, the app's. */
   env?: NodeJS.ProcessEnv;
+  /** Hears both outputs as their pieces come, in that order. */
+  onOutput?: (from: Output, chunk: Buffer | string) => void;
 }
 
-/** Starts git with `args`, and gives it its input. */
-function startGit(args: string[], cwd: string | undefined, { maxBuffer = MAX_BUFFER, input, env, encoding }: ExecOptions, done: Done): cp.ChildProcess | undefined {
-  // A stand-in for execFile (a test's) may give no child.
-  // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
-  const child = cp.execFile('git', args, { cwd, maxBuffer, env: { ...gitEnv(), ...env }, ...(encoding && { encoding }) }, done) as cp.ChildProcess | undefined;
+/** `onOutput` hears both outputs of the child as their pieces come. */
+function hearOutput(child: cp.ChildProcess | undefined, onOutput: ExecOptions['onOutput']): void {
+  if (!onOutput) return;
+  child?.stdout?.on('data', (chunk: Buffer | string) => onOutput('stdout', chunk));
+  child?.stderr?.on('data', (chunk: Buffer | string) => onOutput('stderr', chunk));
+}
+
+/** Gives the child its input, and then the end of it. */
+function feed(child: cp.ChildProcess | undefined, input: ExecOptions['input']): void {
   // A git that ends before it has read its input says why through `done`, not here.
   if (input !== undefined) child?.stdin?.on('error', () => {});
   // No git waits for what nobody will type: a hook that reads its input gets the end of it.
   child?.stdin?.end(input);
+}
+
+/** Starts git with `args`, and gives it its input. */
+function startGit(args: string[], cwd: string | undefined, { maxBuffer = MAX_BUFFER, input, env, encoding, onOutput }: ExecOptions, done: Done): cp.ChildProcess | undefined {
+  // A stand-in for execFile (a test's) may give no child.
+  // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
+  const child = cp.execFile('git', args, { cwd, maxBuffer, env: { ...gitEnv(), ...env }, ...(encoding && { encoding }) }, done) as cp.ChildProcess | undefined;
+  hearOutput(child, onOutput);
+  feed(child, input);
   return child;
 }
 
@@ -164,6 +181,28 @@ function run(args: string[], cwd?: string, options?: ExecOptions): Promise<strin
         resolve(stdout.trim());
       },
       options,
+    );
+  });
+}
+
+/** A git that runs the user's hooks: when it fails, the message is the end of both outputs, as they came. */
+function runHooked(args: string[], cwd: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const said = bothOutputs();
+    execGit(
+      args,
+      cwd,
+      (err, stdout, stderr) => {
+        if (!err) {
+          resolve(stdout.trim());
+          return;
+        }
+        const error = gitError(args, err, stderr);
+        // Of a git that did not end by itself, what it wrote is not why: the error says that.
+        if (typeof err.code === 'number') error.message = said.lines() || error.message;
+        reject(error);
+      },
+      { onOutput: said.add },
     );
   });
 }
@@ -318,5 +357,5 @@ async function readStatus(read: StatusReader, args: string[], cwd: string): Prom
   return (await readStatusList(read, args, cwd)).text;
 }
 
-export { run, runRaw, runCapture, runWithInput, runEachRecord, readStatus, readStatusList, gitEnv };
+export { run, runHooked, runRaw, runCapture, runWithInput, runEachRecord, readStatus, readStatusList, gitEnv };
 export type { GitError, StatusReader };

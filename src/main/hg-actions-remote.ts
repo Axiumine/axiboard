@@ -27,7 +27,7 @@ function byLines(sink: (line: string) => void): (text: string) => void {
 export async function network(ctx: HgCtx, args: readonly string[]): Promise<void> {
   const progress = ctx.onProgress && byLines(ctx.onProgress);
   try {
-    await hg(ctx, ['--config=ui.message-output=stderr', ...args], { allowExitCodes: [1], ...(progress && { onProgress: progress }) });
+    await hg(ctx, ['--config=ui.message-output=stderr', ...args], { allowExitCodes: [1], hooked: true, ...(progress && { onProgress: progress }) });
   } catch (err) {
     const lines = messageOf(err)
       .split(/\r\n|\r|\n/)

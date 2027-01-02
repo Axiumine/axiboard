@@ -78,7 +78,7 @@ function rowsOf({ context, draft, describe, submit }: Doing): Row[] {
   const { dialogs, service } = context;
   const { picks } = draft;
   const retitle = async (): Promise<void> => {
-    const title = await dialogs.prompt({ title: 'New issue', label: 'Title', initial: draft.title });
+    const title = await dialogs.prompt({ title: 'New issue', label: 'Title', verb: 'set', initial: draft.title });
     if (title !== null) draft.setTitle(title);
   };
   const confidential: Row = { id: 'confidential', title: 'Confidential', detail: draft.confidential ? 'This issue is confidential' : 'No', run: draft.flip };
@@ -143,7 +143,7 @@ function Written({ context: given, templates, focused, onMade }: Readonly<{ cont
   const draft = useNewDraft(context);
   const [started, setStarted] = useState(false);
   const describe = async (): Promise<void> => {
-    const body = await context.dialogs.prompt({ title: 'Description', initial: draft.body, multiline: true });
+    const body = await context.dialogs.prompt({ title: 'Description', verb: 'set', initial: draft.body, multiline: true });
     if (body !== null) draft.setBody(body);
   };
   // A template is a file of the repository: no control character of it reaches a field.

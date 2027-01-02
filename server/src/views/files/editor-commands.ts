@@ -123,7 +123,7 @@ function jump(on: CommandsOn, line: number, column = 0): void {
 }
 
 async function goToLine(on: CommandsOn): Promise<void> {
-  const typed = await on.dialogs.prompt({ title: 'Go to Line', label: 'line:column' });
+  const typed = await on.dialogs.prompt({ title: 'Go to Line', label: 'line:column, such as 12:4', verb: 'jump' });
   const line = /^\s*(\d+)/.exec(typed ?? '')?.[1];
   const column = /^\s*\d+:(\d+)/.exec(typed ?? '')?.[1] ?? '1';
   if (line !== undefined) jump(on, Math.max(0, Number(line) - 1), Math.max(0, Number(column) - 1));

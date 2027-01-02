@@ -57,7 +57,7 @@ export function CiFile({ repo, focused }: Readonly<{ repo: RepoRef; focused: boo
   const file = useLoaded(`ci-file ${ref}`, async (link) => gitlabAnswer(await link.request('get-gitlab-ci-file', repo.projectId, repo.folder, withRemote(repo, ref ? { ref } : {}))));
   const read = file.data && 'path' in file.data ? file.data : null;
   const pickRef = async (): Promise<void> => {
-    const typed = await dialogs.prompt({ title: 'Branch or tag', initial: read?.ref ?? ref });
+    const typed = await dialogs.prompt({ title: 'Branch or tag', label: 'The one whose CI file is read, such as main', verb: 'open', initial: read?.ref ?? ref });
     if (typed?.trim()) setRef(typed.trim());
   };
   useKeys(focused, [

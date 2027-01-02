@@ -56,7 +56,7 @@ const isDay = (day: string): boolean => DAY.test(day) && dayStart(day) !== undef
 
 /** A day of the range, '' for an open end; null when left, or when it is no day. */
 async function askDay(dialogs: Dialogs, title: string): Promise<string | null> {
-  const typed = await dialogs.prompt({ title, label: 'A day as YYYY-MM-DD, or nothing' });
+  const typed = await dialogs.prompt({ title, label: 'A day as YYYY-MM-DD, or nothing', verb: 'set' });
   if (typed === null) return null;
   const day = typed.trim();
   if (day === '' || isDay(day)) return day;
@@ -100,7 +100,7 @@ export async function downloadHistory({ link, dialogs }: Pick<Shell, 'link' | 'd
   const request = await askRequest(dialogs, settings);
   if (!request) return;
   const made = accepted(await link.request('prepare-history-download', projectId, request), 'The history was not written.');
-  const asked = await dialogs.prompt({ title: 'Save the history to', initial: path.join('~', made.name) });
+  const asked = await dialogs.prompt({ title: 'Save the history to', label: 'Path of the file', verb: 'save', initial: path.join('~', made.name) });
   if (!asked?.trim()) {
     void link.request('discard-download', made.download).catch(() => {});
     return;

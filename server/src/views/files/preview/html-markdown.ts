@@ -3,6 +3,7 @@
 // An HTML page as Markdown with its structure: headings, lists, links, tables, code and pictures' words. A terminal has
 // no engine for HTML: no style is applied and no script is run.
 import { tokensOf, type Token } from './markup';
+import { Pieces } from './pieces';
 
 type Open = Extract<Token, { kind: 'open' }>;
 
@@ -11,6 +12,10 @@ const SKIPPED: ReadonlySet<string> = new Set(['head', 'script', 'style', 'templa
 const BLOCKS: ReadonlySet<string> = new Set(['p', 'div', 'section', 'article', 'header', 'footer', 'nav', 'main', 'aside', 'figure', 'figcaption', 'form', 'dl', 'dt', 'dd', 'details', 'summary', 'address', 'fieldset', 'body', 'html', 'caption']);
 const MARKS: ReadonlyMap<string, string> = new Map(Object.entries({ strong: '**', b: '**', em: '*', i: '*', code: '`', kbd: '`', del: '~~', s: '~~' }));
 const HEADING = /^h[1-6]$/;
+/** Lists and quotes are set in no deeper than this: each line of a very deep one would be mostly its indent. */
+const MOST_DEEP = 20;
+/** A table that padded to its widest row would have more cells than this has each row as long as it is. */
+const MOST_PADDED = 100_000;
 
 export const escaped = (text: string): string => text.replace(/[\\`*_[\]<>|]/g, '\\$&');
 const address = (href: string): string => href.replace(/ /g, '%20').replace(/\(/g, '%28').replace(/\)/g, '%29');
@@ -23,7 +28,7 @@ interface ListLevel {
 /** The text being written: blocks, and the line of the one not closed yet. */
 class Page {
   private readonly blocks: string[] = [];
-  private line = '';
+  private readonly line = new Pieces();
   private quotes = 0;
   private skipped = 0;
   private preformatted = 0;
@@ -40,13 +45,13 @@ class Page {
   text(written: string): void {
     if (this.skipped) return;
     if (this.preformatted) {
-      this.line += written;
+      this.line.add(written);
       return;
     }
     const words = written.replace(/\s+/g, ' ');
-    const start = this.line === '' || this.line.endsWith(' ');
+    const start = this.line.count === 0 || this.line.endsWith(' ');
     const kept = start ? words.trimStart() : words;
-    this.line += this.verbatim ? kept : escaped(kept);
+    this.line.add(this.verbatim ? kept : escaped(kept));
   }
 
   open(token: Open): void {
@@ -56,7 +61,7 @@ class Page {
     if (SKIPPED.has(name) && !token.closed) this.skipped += 1;
     if (this.skipped) return;
     if (this.preformatted) {
-      if (name === 'br') this.line += '\n';
+      if (name === 'br') this.line.add('\n');
       return;
     }
     this.start(name, token);
@@ -85,7 +90,7 @@ class Page {
     [
       'a',
       ({ attributes }) => {
-        this.links.push({ href: attributes.get('href') ?? '', start: this.line.length });
+        this.links.push({ href: attributes.get('href') ?? '', start: this.line.count });
       },
     ],
     ['img', ({ attributes }) => this.picture(attributes)],
@@ -117,7 +122,7 @@ class Page {
     else if (mark === undefined) this.startBlock(name);
     else {
       this.verbatim += Number(mark === '`');
-      this.line += mark;
+      this.line.add(mark);
     }
   }
 
@@ -132,7 +137,7 @@ class Page {
     if (name === 'pre') this.preformatted += 1;
     else if (name === 'blockquote') this.quotes += 1;
     else if (name === 'hr') this.blocks.push('---');
-    else if (HEADING.test(name)) this.line = `${'#'.repeat(Number(name.slice(1)))} `;
+    else if (HEADING.test(name)) this.line.add(`${'#'.repeat(Number(name.slice(1)))} `);
   }
 
   private startTable(): void {
@@ -150,7 +155,7 @@ class Page {
     const row = this.table?.at(-1);
     if (!row) return;
     this.cell = row;
-    this.line = '';
+    this.line.take();
   }
 
   private startRow(): void {
@@ -178,7 +183,8 @@ class Page {
     const closer = this.closers.get(name);
     if (mark !== undefined) {
       this.verbatim = Math.max(0, this.verbatim - Number(mark === '`'));
-      this.line = `${this.line.trimEnd()}${mark}`;
+      this.line.trimEnd();
+      this.line.add(mark);
     } else if (closer) closer();
     else if (HEADING.test(name) || BLOCKS.has(name)) this.flush();
   }
@@ -186,17 +192,16 @@ class Page {
   private picture(attributes: ReadonlyMap<string, string>): void {
     const alt = attributes.get('alt') ?? '';
     const source = attributes.get('src') ?? '';
-    if (source && !source.startsWith('data:')) this.line += `![${escaped(alt)}](${address(source)})`;
-    else if (alt) this.line += escaped(`[picture: ${alt}]`);
+    if (source && !source.startsWith('data:')) this.line.add(`![${escaped(alt)}](${address(source)})`);
+    else if (alt) this.line.add(escaped(`[picture: ${alt}]`));
   }
 
   private endLink(): void {
     const link = this.links.pop();
     if (!link?.href) return;
     // A link around blocks: what was written before its end is gone into one.
-    const start = Math.min(link.start, this.line.length);
-    const words = this.line.slice(start).trim() || escaped(link.href);
-    this.line = `${this.line.slice(0, start)}[${words}](${address(link.href)})`;
+    const words = this.line.take(link.start).trim() || escaped(link.href);
+    this.line.add(`[${words}](${address(link.href)})`);
   }
 
   private startList(ordered: boolean): void {
@@ -215,14 +220,13 @@ class Page {
     const list = this.lists.at(-1) ?? { ordered: false, count: 0 };
     list.count += 1;
     const mark = list.ordered ? `${list.count}.` : '-';
-    this.line = `${'   '.repeat(Math.max(0, this.lists.length - 1))}${mark} `;
+    this.line.add(`${'   '.repeat(Math.min(MOST_DEEP, Math.max(0, this.lists.length - 1)))}${mark} `);
   }
 
   private endCell(): void {
     if (!this.cell) return;
-    this.cell.push(this.line.trim());
+    this.cell.push(this.line.take().trim());
     this.cell = null;
-    this.line = '';
   }
 
   private endTable(): void {
@@ -231,9 +235,20 @@ class Page {
     this.table = null;
     const [head] = rows;
     if (!head) return;
-    const width = Math.max(...rows.map((row) => row.length));
-    const written = (row: readonly string[]): string => `| ${Array.from({ length: width }, (_, at) => row[at] ?? '').join(' | ')} |`;
-    this.blocks.push([written(head), written(Array.from({ length: width }, () => '---')), ...rows.slice(1).map(written)].join('\n'));
+    // Not spread into a call: a table of very many rows would be too many arguments.
+    const width = rows.reduce((most, row) => Math.max(most, row.length), 0);
+    const padded = rows.length * width > MOST_PADDED ? 0 : width;
+    const written = (row: readonly string[], least: number): string => `| ${Array.from({ length: Math.max(row.length, least) }, (_, at) => row[at] ?? '').join(' | ')} |`;
+    this.blocks.push(
+      [
+        written(head, width),
+        written(
+          Array.from({ length: width }, () => '---'),
+          width,
+        ),
+        ...rows.slice(1).map((row) => written(row, padded)),
+      ].join('\n'),
+    );
   }
 
   private endQuote(): void {
@@ -243,21 +258,19 @@ class Page {
 
   private endPre(): void {
     this.preformatted = 0;
-    this.blocks.push(`\`\`\`\n${this.line.replace(/^\n/, '').replace(/\n$/, '')}\n\`\`\``);
-    this.line = '';
+    this.blocks.push(`\`\`\`\n${this.line.take().replace(/^\n/, '').replace(/\n$/, '')}\n\`\`\``);
   }
 
   private flush(): void {
     // A cell's text stays until the cell ends, its parts a space apart.
     if (this.cell) {
-      if (this.line && !this.line.endsWith(' ')) this.line += ' ';
+      if (this.line.count && !this.line.endsWith(' ')) this.line.add(' ');
       return;
     }
-    const written = this.line.trimEnd();
-    this.line = '';
+    const written = this.line.take().trimEnd();
     // An item or a heading with nothing in it is not one.
     if (written === '' || /^\s*(?:-|\d+\.|#+)$/.test(written)) return;
-    this.blocks.push(`${'> '.repeat(this.quotes)}${written}`);
+    this.blocks.push(`${'> '.repeat(Math.min(MOST_DEEP, this.quotes))}${written}`);
   }
 }
 

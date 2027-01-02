@@ -99,7 +99,7 @@ const heldByDiff = (link: Link, path: string): boolean => Object.values(showsOf(
 
 /** Asks the new name and gives it: false when it keeps its own. */
 async function renamed(explorer: Explorer, one: FileEntry): Promise<boolean> {
-  const name = await explorer.dialogs.prompt({ title: `Rename ${one.name}`, label: 'Name', initial: one.name });
+  const name = await explorer.dialogs.prompt({ title: `Rename ${one.name}`, label: 'Name', verb: 'rename', initial: one.name });
   if (!name || name === one.name) return false;
   await renameTo(explorer, one.relativePath, name);
   return true;

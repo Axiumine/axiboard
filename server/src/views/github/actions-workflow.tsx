@@ -55,7 +55,7 @@ interface Badge {
 /** "Create status badge": its Markdown for a branch and an event, copied. */
 async function createBadge({ dialogs, copy }: ActionsContext, { repo, workflow, form }: Badge): Promise<void> {
   const title = 'Create status badge';
-  const branch = await dialogs.prompt({ title, label: 'Branch (empty: Default branch)' });
+  const branch = await dialogs.prompt({ title, label: 'Branch (empty: Default branch)', verb: 'set' });
   if (branch === null) return;
   const events = form?.events.length ? form.events : DEFAULT_EVENTS;
   const event = await dialogs.pick({ title, choices: [{ id: '', title: 'Default' }, ...events.map((one) => ({ id: one, title: plainText(one) }))] });

@@ -190,6 +190,20 @@ test("a fork's branch is pushed to the fork, and a push it refuses is told", { s
   assert.match(refusal.error, /nobody/);
 });
 
+test('a push that a pre-push hook refuses on standard output says what the hook said', { skip: skip || (process.platform === 'win32' && 'the hook is a shell script') }, async () => {
+  const { repo, bare } = await diverged(SIMPLE);
+  const before = await git.run(['rev-parse', 'feature'], bare);
+  const hooks = path.join(repo, '.git', 'hooks');
+  fs.mkdirSync(hooks, { recursive: true });
+  fs.writeFileSync(path.join(hooks, 'pre-push'), '#!/bin/sh\necho "the checks failed: fetch first"\nexit 1\n', { mode: 0o755 });
+  await git.run(['config', 'core.hooksPath', hooks], repo);
+  const answer = await resolve(repo, pick('ours'));
+  // The hook's own words are not read as git's: it is not a branch that moved.
+  assert.equal(answer.code, 'git-failed');
+  assert.match(answer.error, /the checks failed/);
+  assert.equal(await git.run(['rev-parse', 'feature'], bare), before);
+});
+
 test('a branch that moved before the ref of the request did is not overwritten, and the answer says to read again', { skip }, async () => {
   const { repo, bare } = await diverged(SIMPLE);
   await git.run(['checkout', '-q', 'feature'], repo);

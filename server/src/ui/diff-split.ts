@@ -99,11 +99,38 @@ export function cutDiff(diff: string): { readonly shown: string; readonly word: 
   return { shown: `${lines.slice(0, MOST_LINES).join('\n')}${CUT_MARK}\n`, word: `The diff is large: only its first ${MOST_LINES} lines are shown.` };
 }
 
+/** A hunk's head: where the lines of the old file and of the new one begin, and how many follow it. */
+const HUNK = /^@@ -([\d,]+) \+([\d,]+) @@/;
+
+/** How many lines a range of the head says: one where it says no number. */
+const counted = (range = ''): number => Number(range.split(',')[1] ?? 1);
+
+function announced(line: string): { readonly old: number; readonly now: number } {
+  const head = HUNK.exec(line);
+  return head ? { old: counted(head[1]), now: counted(head[2]) } : { old: 0, now: 0 };
+}
+
+/**
+ * The files of a diff with no `diff --git` line: one starts at "--- " before "+++ ", outside the lines a hunk says it
+ * has. Among those the two are lines of the file, as "-- a" taken out and "++ b" put in.
+ */
+function plainParts(diff: string): string[] {
+  const lines = diff.split('\n');
+  const parts: string[] = [];
+  let from = 0;
+  let left = announced('');
+  for (const [at, line] of lines.entries()) {
+    if (left.old > 0 || left.now > 0) left = { old: left.old - Number(!/^[+\\]/.test(line)), now: left.now - Number(!/^[-\\]/.test(line)) };
+    else if (at > 0 && line.startsWith('--- ') && lines[at + 1]?.startsWith('+++ ')) {
+      parts.push(`${lines.slice(from, at).join('\n')}\n`);
+      from = at;
+    } else left = announced(line);
+  }
+  return [...parts, lines.slice(from).join('\n')];
+}
+
 export function splitDiff(diff: string): FileDiffPart[] {
   if (!diff.trim()) return [];
-  const starts = /^diff --(?:git|cc|combined) /m.test(diff) ? /^(?=diff --(?:git|cc|combined) )/m : /^(?=--- [^\n]*\n\+\+\+ )/m;
-  return diff
-    .split(starts)
-    .filter((part) => part.trim())
-    .map((part) => ({ path: pathOf(part), diff: mended(part) }));
+  const parts = /^diff --(?:git|cc|combined) /m.test(diff) ? diff.split(/^(?=diff --(?:git|cc|combined) )/m) : plainParts(diff);
+  return parts.filter((part) => part.trim()).map((part) => ({ path: pathOf(part), diff: mended(part) }));
 }

@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Starts src/main in this process, on the stand-in for Electron, and gives back the engine. The order is the desktop app's
 // (src/main/app/entry.ts): the data folder, the log, the handlers of errors, then main.ts.
+import { isRecord } from '@axiboard/shared/is-record';
+import { textOf } from '@axiboard/shared/text-of';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { ServerApp } from '../electron/app';
@@ -126,6 +128,18 @@ function stopper(app: ServerApp, close: () => void): () => Promise<void> {
     }));
 }
 
+/**
+ * The sessions that run, or null where that cannot be told: herdr-core did not start (session-pty-boot.ts), so what it
+ * kept from before may still run, and its marks stay.
+ */
+async function runningSessions(getHandler: Desktop['getHandler']): Promise<unknown> {
+  // It answers once the kept sessions are picked up: what the terminal engine says is then final.
+  const states = await getHandler('get-session-states')?.fn({});
+  const terminals = await getHandler('get-terminal-engine')?.fn({});
+  const isDown = isRecord(terminals) && textOf(terminals['reason']).startsWith('herdr-core could not start');
+  return isDown ? null : states;
+}
+
 export async function boot(deps: BootDeps): Promise<Engine> {
   const { desktop, app, process: proc = process } = deps;
   // Before anything opens the database.
@@ -147,7 +161,7 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   const parts = { ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing, runs: createGitRuns(), firstSteps: desktop.firstSteps, bypassNotice: desktop.bypassNotice, stopUpdate: deps.stopUpdate };
   const { link, close } = createLink(parts);
   startDueSchedules({ addSink, launcher: client.launcher, log });
-  keepNotices({ addSink, publish: (notices) => getHandler('session-notices')?.fn({}, notices), file: path.join(own, 'notices.json'), log });
+  keepNotices({ addSink, publish: (notices) => getHandler('session-notices')?.fn({}, notices), states: () => runningSessions(getHandler), file: path.join(own, 'notices.json'), log });
   const version = app.getVersion();
   const asker = createAsker();
   const stopWindows = serveWindows({ dataDir, version, open: (buffered) => createLink({ ...parts, buffered }), onAlert: deps.onAlert, log, asker: asker.current });

@@ -173,6 +173,8 @@ test('the palette makes a project, a track in the project in front and a schedul
   assert.deepEqual([outside.viewId, outside.target.focusOn], ['schedules.edit', { cwd: '/work/loose' }]);
   await shell.run(() => shell.hosts.navigation.navigation.open('sessions.project', { projectId: 'notes' }));
   await palette('New track');
+  // What to type, with an example, and the word of the act.
+  assert.match(await shell.frame(), /Name, such as Build[\s\S]*enter creates/);
   await reply('API');
   assert.deepEqual(link.callsOf('create-track'), [['notes', { name: 'API' }]]);
   await palette('New scheduled task');

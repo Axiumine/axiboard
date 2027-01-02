@@ -24,7 +24,7 @@
 // network actions and the commit with all they started (git-stop.ts).
 // `ctx.onProgress` is only meaningful for the six network actions
 // (fetchRemote, fetchAllRemotes, fetchIntoLocalBranch, pullBranch,
-// pullCurrentBranch, pushBranch), which alone run via spawn with a streamed stderr instead of
+// pullCurrentBranch, pushBranch), which alone run via spawn with their lines streamed instead of
 // execFile — everything else is a quick local operation.
 //
 // GIT_TERMINAL_PROMPT is always '0': Axiboard never prompts for
@@ -39,6 +39,7 @@ import cp from 'child_process'; // not destructured: tests stub cp.execFile/cp.s
 
 import { maybe } from '../common/maybe';
 import { heardLines } from './heard-lines';
+import { bothOutputs, inOrder, lastLines, linesTold } from './git-said';
 import { startStoppable } from './git-stop';
 import { gitCtx, useRunners } from './git-actions-run';
 import type { ActionContext, ActionDefinition, GitCommandOptions, GitSpawnOptions } from './git-actions-run';
@@ -76,7 +77,10 @@ function execGit(args: string[], { cwd, signal }: GitCommandOptions = {}): Promi
       },
       (err, stdout, stderr) => {
         if (err) {
-          const message = (stderr || err.message || '').trim() || `git ${args[0]} failed`;
+          // A merge that conflicts says so on standard output alone. Of a git that did not end by itself (stopped, or with
+          // too much to answer), what it wrote is no reason.
+          const said = typeof err.code === 'number' ? lastLines(stdout) : '';
+          const message = (stderr || said || err.message || '').trim() || `git ${args[0]} failed`;
           reject(Object.assign(new Error(message), { stderr: stderr || '' }));
           return;
         }
@@ -86,20 +90,11 @@ function execGit(args: string[], { cwd, signal }: GitCommandOptions = {}): Promi
   });
 }
 
-/** The last lines of what git wrote to stderr: why it failed. */
-function lastLines(stderr: string): string {
-  return stderr
-    .trim()
-    .split(/\r\n|\r|\n/)
-    .filter(Boolean)
-    .slice(-10)
-    .join('\n');
-}
-
 /**
- * Like execGit, but via spawn with stderr streamed line-by-line to
+ * Like execGit, but via spawn with the lines of both outputs streamed to
  * onProgress — git writes its fetch/push/pull progress meter to stderr with
- * \r-terminated lines. Used only by the six network actions.
+ * \r-terminated lines, and a pre-push hook may write to stdout. A failure says
+ * the last lines of both, as they came. Used only by the network actions.
  */
 function spawnGit(args: string[], { cwd, signal, onProgress }: GitSpawnOptions = {}): Promise<string> {
   return new Promise<string>((resolve, reject) => {
@@ -113,33 +108,30 @@ function spawnGit(args: string[], { cwd, signal, onProgress }: GitSpawnOptions =
     // What spawn throws rejects the promise, as whatever else this throws.
     const { child, unstop } = startStoppable({ args, cwd, env: GIT_ENV, signal });
     let stdoutBuf = '';
-    let stderrTail = '';
-    let lineBuf = '';
+    const said = bothOutputs();
+    const told = { stdout: linesTold(onProgress), stderr: linesTold(onProgress) };
     // A spawn that fails for want of file descriptors gives no pipes, and says so in 'error'.
     maybe(child.stdout)?.on('data', (chunk: Buffer | string) => {
       stdoutBuf += String(chunk);
+      said.add('stdout', chunk);
+      told.stdout.hear(chunk);
     });
     maybe(child.stderr)?.on('data', (chunk: Buffer | string) => {
       const text = chunk.toString('utf8');
-      stderrTail = (stderrTail + text).slice(-16000);
-      if (typeof onProgress !== 'function') return;
-      lineBuf += text;
-      const parts = lineBuf.split(/\r\n|\r|\n/);
-      lineBuf = parts.pop() || '';
-      for (const part of parts) {
-        const trimmed = part.trim();
-        if (trimmed) onProgress(trimmed);
-      }
+      said.add('stderr', text);
+      told.stderr.hear(text);
     });
     child.on('error', (err) => settle(() => reject(err)));
     child.on('close', (code) =>
       settle(() => {
         unstop();
+        told.stdout.end();
+        told.stderr.end();
         if (code === 0) {
           resolve(stdoutBuf);
           return;
         }
-        reject(new Error(lastLines(stderrTail) || `git ${args[0]} failed with code ${code}`));
+        reject(new Error(said.lines() || `git ${args[0]} failed with code ${code}`));
       }),
     );
   });
@@ -182,7 +174,7 @@ function withGap(head: string, tail: string, lines: number): string {
   return `${first}${gap}\n${last}`;
 }
 
-/** What a commit writes to one of its streams: all of it, or its first and its last lines. */
+/** What a commit writes: all of it, or its first and its last lines. */
 function keptOutput(): { add: (chunk: Buffer | string) => void; text: () => string } {
   let head = '';
   let tail = '';
@@ -213,8 +205,8 @@ function commitFromStdin(message: string, { cwd, signal, onProgress }: GitSpawnO
   return new Promise<void>((resolve, reject) => {
     // Its hooks end with it.
     const { child, unstop } = startStoppable({ args: ['commit', '-F', '-'], cwd, env: { GIT_TERMINAL_PROMPT: '0', LC_MESSAGES: 'C' }, signal });
-    const stdout = keptOutput();
-    const stderr = keptOutput();
+    const said = keptOutput();
+    const add = inOrder(said.add);
     let settled = false;
     let drain: NodeJS.Timeout | undefined;
     // Done or stopped, let go of the output: a hook may still hold it open.
@@ -234,15 +226,15 @@ function commitFromStdin(message: string, { cwd, signal, onProgress }: GitSpawnO
           return;
         }
         // Hooks write to stderr; "nothing to commit" and the like go to stdout.
-        reject(new Error(stderr.text().trim() || stdout.text().trim() || `git commit failed with code ${code}`));
+        reject(new Error(said.text().trim() || `git commit failed with code ${code}`));
       });
     const heard = heardLines(onProgress);
     maybe(child.stdout)?.on('data', (chunk: Buffer | string) => {
-      stdout.add(chunk);
+      add('stdout', chunk);
       heard(chunk);
     });
     maybe(child.stderr)?.on('data', (chunk: Buffer | string) => {
-      stderr.add(chunk);
+      add('stderr', chunk);
       heard(chunk);
     });
     child.on('error', (err) => settle(() => reject(err)));

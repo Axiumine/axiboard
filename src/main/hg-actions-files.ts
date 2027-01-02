@@ -68,7 +68,7 @@ function messageArg(value: unknown): string {
 async function commit(ctx: HgCtx, message: string, files: readonly string[] | null, amend: boolean): Promise<void> {
   const args = ['commit', '--logfile=-', ...(amend ? ['--amend'] : [])];
   // What the hooks print on stderr comes as progress.
-  const run = (rest: string[]): Promise<string> => hg(ctx, [...args, ...rest], { input: message, onProgress: heardLines(ctx.onProgress) });
+  const run = (rest: string[]): Promise<string> => hg(ctx, [...args, ...rest], { input: message, onProgress: heardLines(ctx.onProgress), hooked: true });
   if (files === null) await run([]);
   else if (files.length) await withPatterns(files, (list) => run(['--', list]));
   else await run(['--exclude=glob:**']);

@@ -22,7 +22,7 @@ async function savedHost(link: Link, { id, folder }: Place): Promise<string> {
 
 async function askHost(link: Link, dialogs: Dialogs, place: Place): Promise<void> {
   const current = await savedHost(link, place);
-  const typed = await dialogs.prompt({ title: 'Self-hosted GitLab host for avatars', label: 'Host name; empty clears it', initial: current });
+  const typed = await dialogs.prompt({ title: 'Self-hosted GitLab host for avatars', verb: 'save', label: 'Host name; empty clears it', initial: current });
   if (typed === null || typed.trim() === current) return;
   const host = typed.trim();
   if (host && !(await dialogs.confirm({ title: 'Confirm Self-Hosted GitLab Host', text: question(host), yes: 'Confirm', allows: true }))) return;

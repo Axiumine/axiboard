@@ -15,6 +15,7 @@ let paths: Map<File, string>;
 let settingsChanged: (change: SettingsChange) => void;
 const api = {
   sendInput: vi.fn<(sessionId: string, data: string) => void>(),
+  claimPrompt: vi.fn(() => Promise.resolve({ waiting: null })),
   getSetting: vi.fn<() => Promise<unknown>>(),
   onGlobalSettingsChanged: vi.fn((callback: (change: SettingsChange) => void) => {
     settingsChanged = callback;
@@ -87,6 +88,7 @@ describe('choosing files', () => {
     fireEvent.change(field(), { target: { value: 'read this ' } });
     vi.useFakeTimers();
     fireEvent.click(send());
+    await act(async () => {});
     act(() => {
       vi.advanceTimersByTime(299);
     });
@@ -108,6 +110,7 @@ describe('choosing files', () => {
     expect(send()).toBeEnabled();
     vi.useFakeTimers();
     fireEvent.keyDown(field(), { key: 'Enter' });
+    await act(async () => {});
     act(() => {
       vi.advanceTimersByTime(300);
     });
@@ -304,6 +307,7 @@ describe('the Attachments switch', () => {
     fireEvent.change(field(), { target: { value: 'go' } });
     vi.useFakeTimers();
     fireEvent.click(send());
+    await act(async () => {});
     act(() => {
       vi.advanceTimersByTime(80);
     });

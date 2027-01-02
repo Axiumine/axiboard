@@ -8,7 +8,7 @@ import { useState } from 'react';
 import type { GenUiRef } from '../../../../shared/src/chat/genui';
 import { GenUiView } from '../../genui/GenUiView';
 import { openGenUiDialog } from '../genui/genui-dialog';
-import { sendLine } from './send-line';
+import { sendChecked } from './prompt-waiting';
 
 /** The first argument of a header component of the library, as the source writes it. */
 const HEADER_TITLE = /\b(?:CardHeader|InlineHeader)\(\s*("(?:[^"\\\n]|\\.)*")/g;
@@ -61,7 +61,7 @@ function cardBody(ui: GenUiRef, sessionId: string | null) {
         onSend={
           sessionId
             ? (text) => {
-                void sendLine(sessionId, text);
+                void sendChecked(sessionId, text);
               }
             : undefined
         }

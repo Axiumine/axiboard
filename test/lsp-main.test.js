@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { encodeMessage, MessageReader, SERVERS, serverById, serverForFile, commandArgs, createProjectServers, fakeDb, makeManager, tick } = require('./helpers/lsp-main-world');
+const { encodeMessage, MessageReader, SERVERS, serverById, serverForFile, commandArgs, installLine, createProjectServers, fakeDb, makeManager, tick } = require('./helpers/lsp-main-world');
 const { parseLoginPath, readLoginPath, searchDirs, findExecutable, locateServer } = require(srcPaths.file('lsp/locate'));
 const { countLanguages, detectLanguages, mergeFound } = require(srcPaths.file('lsp/detect'));
 
@@ -56,6 +56,22 @@ test('the table: unique ids, a command and an install hint each, every extension
   }
   assert.ok(SERVERS.length >= 28, `${SERVERS.length} servers`);
   for (const id of ['typescript', 'python', 'go', 'rust', 'clangd', 'java', 'kotlin', 'csharp', 'php', 'ruby', 'swift', 'dart']) assert.ok(serverById(id), id);
+});
+
+test('how to install a server is the line of the system it runs on, or the program page', () => {
+  const marksman = serverById('markdown').install;
+  assert.equal(installLine(marksman, 'darwin'), 'brew install marksman');
+  assert.equal(installLine(marksman, 'linux'), 'https://github.com/artempyanykh/marksman');
+  assert.equal(installLine(serverById('clangd').install, 'win32'), 'winget install LLVM.LLVM');
+  assert.equal(installLine(marksman), installLine(marksman, process.platform));
+  for (const server of SERVERS) {
+    for (const platform of ['linux', 'win32', 'freebsd']) {
+      const line = installLine(server.install, platform);
+      // Homebrew and Xcode are of a Mac.
+      assert.ok(line && !/brew|Xcode/.test(line), `${server.id} on ${platform}: ${line}`);
+    }
+    assert.ok(installLine(server.install, 'darwin'), server.id);
+  }
 });
 
 test('a file finds its server and languageId by extension or by name', () => {
@@ -186,6 +202,10 @@ test('the summary lists every server, the ones found first, with whether each is
   );
   assert.equal(rows[0].path, '/go/bin/gopls');
   assert.equal(rows[1].install, serverById('python').install);
+  assert.ok(
+    rows.every((row) => typeof row.install === 'string' && row.install),
+    'each row has a line, or a page',
+  );
 });
 
 test('why there is no server: no language, outside a project, off, not installed', async () => {

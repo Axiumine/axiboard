@@ -6,7 +6,7 @@ import { pathToFiletype, type ScrollBoxRenderable } from '@opentui/core';
 import { parseUnifiedDiff } from '@axiboard/shared/git-diff-model';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { turnDiffLayout, useDiffLayout, type DiffLayout } from '../../ui/diff-layout';
-import { MOST_LINES } from '../../ui/diff-split';
+import { cutDiff, MOST_LINES, splitDiff } from '../../ui/diff-split';
 import { useKeys, useLoaded } from '../../ui/hooks';
 import { Message, plainText, Scroll } from '../../ui/kit';
 import { nameText, sourceText } from '../../ui/plain-text';
@@ -68,12 +68,24 @@ function openable(files: readonly DiffFile[]): ReadonlySet<number> {
 function Hunks({ text, path, note, layout }: Readonly<{ text: string; path: string; note: string; layout: DiffLayout }>): ReactNode {
   const theme = useTheme();
   const style = useSyntaxStyle();
-  // A file's lines and names are others' words: plain text alone reaches the screen.
-  const shown = sourceText(text);
+  // A file's lines and names are others' words: plain text alone reaches the screen. A very long one is cut, as in the
+  // diff view: every line of it is made, on screen or not.
+  const { shown: cut, word } = cutDiff(sourceText(text));
+  const shown =
+    word === null
+      ? cut
+      : splitDiff(cut)
+          .map((part) => part.diff)
+          .join('');
   if (!parseUnifiedDiff(shown).hunks.length) return <Message text={note} />;
   const filetype = pathToFiletype(path);
   const highlight = filetype ? { filetype } : {};
-  return <diff flexShrink={0} diff={shown} view={layout} syntaxStyle={style} {...highlight} fg={theme.text} addedBg={theme.addedBg} removedBg={theme.removedBg} addedSignColor={theme.ok} removedSignColor={theme.danger} lineNumberFg={theme.muted} showLineNumbers wrapMode="none" />;
+  return (
+    <>
+      <diff flexShrink={0} diff={shown} view={layout} syntaxStyle={style} {...highlight} fg={theme.text} addedBg={theme.addedBg} removedBg={theme.removedBg} addedSignColor={theme.ok} removedSignColor={theme.danger} lineNumberFg={theme.muted} showLineNumbers wrapMode="none" />
+      {word === null ? null : <Message text={word} tone="warning" />}
+    </>
+  );
 }
 
 function Lazy({ file, read, layout }: Readonly<{ file: DiffFile; read: () => Promise<ReadPatch>; layout: DiffLayout }>): ReactNode {

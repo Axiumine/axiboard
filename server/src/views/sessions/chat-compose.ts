@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the message box does, as the desktop's Chat composer: its draft and its files, what completes it, what was sent
-// before, and Send, which types into the session only when nothing there would take it for an answer.
+// before, and Send, which types into the session only when nothing there would take it for an answer, and asks first
+// when its prompt holds text that was not sent.
 import { withAgentRequests, type MentionAgent } from '@axiboard/shared/agent-mentions';
 import { useState } from 'react';
 import type { KeyBinding } from '../../ui/contract';
 import { chatDraft, useDraft, useDrafts } from '../../ui/drafts';
 import { useKeys, useShell } from '../../ui/hooks';
-import { messageLine, sendInto, typeInto, type Into } from '../../ui/session-input';
+import { sendMessage } from '../../ui/prompt-waiting';
+import { messageLine, typeInto, type Into } from '../../ui/session-input';
 import { useBusy } from '../attempt';
 import { pickFile, useAttachments, type Attachments } from './chat-files';
 import { useImprove } from './chat-improve';
@@ -125,7 +127,7 @@ function useSend({ into, stopWriting }: Composing, { read, write, files, agents 
       if (files.saving || (!written.trim() && !paths.length)) return;
       // A message that names an agent with @ also asks the CLI to call it.
       const line = messageLine(withAgentRequests(written.trimEnd(), agents), paths);
-      if (!(await sendInto({ link, dialogs }, into, line))) return;
+      if (!(await sendMessage({ link, dialogs }, into, line))) return;
       const now = read();
       if (now.startsWith(written)) write(now.slice(written.length));
       for (const path of paths) files.remove(path);

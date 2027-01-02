@@ -76,6 +76,40 @@ const STOPPERS = (world) => [
   ['<<<<<<< ours\na\n>>>>>>> theirs', 'marks of a conflict of git'],
 ];
 
+test('an agent with more than is read of one from a repository is not written, and what is over is told', async (t) => {
+  const world = computer(t);
+  const { id } = reviewer(world);
+  const { skillBook } = world.agents.knowledge;
+  const files = Array.from({ length: 5 }, (_, index) => ({ path: `lines-${index}.txt`, text: 'y\n'.repeat(20_001) }));
+  skillBook.install(id, { name: 'long', description: 'Long', body: 'Read.', files }, 'me');
+  const { token, stops } = await previewed(world, 'agent', id);
+  const folder = `${TEAM}/agents/reviewer`;
+  assert.equal(token, null);
+  assert.deepEqual(
+    stops.map(({ file, what }) => [file, what]),
+    [...files.map((file) => [`${folder}/skills/long/${file.path}`, 'more than 20000 lines']), [folder, 'more than 100000 lines in all its files']],
+  );
+});
+
+test('an agent with more bytes or files than is read of one from a repository is not written either', async (t) => {
+  const world = computer(t);
+  const { id } = reviewer(world);
+  const { skillBook } = world.agents.knowledge;
+  const large = 'y'.repeat(250_000);
+  const files = Array.from({ length: 60 }, (_, index) => ({ path: `f-${index}.txt`, text: index < 3 ? large : 'y' }));
+  for (let at = 0; at < 9; at += 1) skillBook.install(id, { name: `many-${at}`, description: 'Many', body: 'Read.', files }, 'me');
+  const { token, stops } = await previewed(world, 'agent', id);
+  const folder = `${TEAM}/agents/reviewer`;
+  assert.equal(token, null);
+  assert.deepEqual(
+    stops.map(({ file, what }) => [file, what]),
+    [
+      [folder, 'more than 5 MB'],
+      [folder, 'more than 500 files'],
+    ],
+  );
+});
+
 test('a secret, a folder of the computer or an address of the tailnet stops the write, in any text and in a script', async (t) => {
   const world = computer(t);
   const { agents } = world;

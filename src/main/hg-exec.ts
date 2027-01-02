@@ -8,6 +8,7 @@
 
 import cp from 'child_process';
 import { findBinary } from './find-binary';
+import { lastLines } from './git-said';
 
 /** The room hg's answer gets in memory. */
 const MAX_BUFFER = 16 * 1024 * 1024;
@@ -34,6 +35,8 @@ export interface HgOptions {
   onProgress?: (text: string) => void;
   /** A time limit in ms; 0 for none. */
   timeoutMs?: number;
+  /** It runs the user's hooks: its error says what they wrote on standard output too. */
+  hooked?: boolean;
   /** Give back the bytes' text untouched; by default the answer is trimmed. */
   raw?: boolean;
 }
@@ -42,10 +45,13 @@ function hgEnv(): NodeJS.ProcessEnv {
   return { ...process.env, HGPLAIN: '1', HGENCODING: 'utf-8' };
 }
 
-function hgFailure(args: readonly string[], failure: cp.ExecFileException, stdout: string, stderr: string): HgError {
+function hgFailure(args: readonly string[], failure: cp.ExecFileException, { stdout, stderr, hooked }: { stdout: string; stderr: string; hooked: boolean }): HgError {
   const name = args.find((arg) => !arg.startsWith('-')) ?? '';
   // Some of hg's answers go to standard output ("nothing changed"); a command that was stopped says nothing.
-  const said = (stderr || stdout || failure.message).trim().replace(/^abort: /, '');
+  const own = (stderr || stdout || failure.message).trim().replace(/^abort: /, '');
+  // A hook's words stay on standard output, beside hg's "abort" on standard error: their end goes first.
+  const hooks = hooked && stderr ? lastLines(stdout) : '';
+  const said = [hooks, own].filter(Boolean).join('\n');
   const error: HgError = new Error(said || `hg ${name} failed`);
   error.code = failure.code ?? null;
   error.stderr = stderr;
@@ -55,7 +61,7 @@ function hgFailure(args: readonly string[], failure: cp.ExecFileException, stdou
 
 /** Run hg in `cwd` and give its standard output. */
 function runHg(args: readonly string[], cwd: string | undefined, options: HgOptions = {}): Promise<string> {
-  const { allowExitCodes = [], input, signal, onProgress, timeoutMs = 0, raw = false } = options;
+  const { allowExitCodes = [], input, signal, onProgress, timeoutMs = 0, raw = false, hooked = false } = options;
   const binary = findBinary(process.platform === 'win32' ? 'hg.exe' : 'hg');
   if (!binary) return Promise.reject(Object.assign(new Error(HG_MISSING), { code: 'hg-missing' }));
   return new Promise((resolve, reject) => {
@@ -63,7 +69,7 @@ function runHg(args: readonly string[], cwd: string | undefined, options: HgOpti
     const child = cp.execFile(binary, [...HG_GLOBAL, ...args], settings, (err, stdout, stderr) => {
       const code = err ? (err.code ?? null) : 0;
       if (!err || (typeof code === 'number' && allowExitCodes.includes(code))) resolve(raw ? stdout : stdout.trim());
-      else reject(hgFailure(args, err, stdout, stderr));
+      else reject(hgFailure(args, err, { stdout, stderr, hooked }));
     }) as cp.ChildProcess | undefined;
     if (onProgress) child?.stderr?.on('data', (chunk: Buffer | string) => onProgress(String(chunk)));
     child?.stdin?.end(input);

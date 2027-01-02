@@ -178,19 +178,59 @@ test('what is large is not read: a file, a folder with many files, a folder with
   assert.match(byId.get('agent larger'), /too large/);
   assert.match(byId.get('squad large'), /too large/);
   const together = computer(t);
-  for (const id of ['a', 'b']) {
+  for (const id of ['a', 'b', 'c', 'd', 'e']) {
     reader(together, id);
     fs.writeFileSync(at(together, `agents/${id}/movie.bin`), '');
-    fs.truncateSync(at(together, `agents/${id}/movie.bin`), 19_990_000);
+    fs.truncateSync(at(together, `agents/${id}/movie.bin`), 4_990_000);
   }
   put(together, 'squads/team.json', `${JSON.stringify(squad())}${' '.repeat(90_000)}`);
   const reasons = (await listed(together)).items.map(({ id, reason }) => [id, /too large/.test(reason)]);
-  assert.equal(reasons.filter(([, isLarge]) => !isLarge).length, 1, 'one is read, and then no more');
+  assert.equal(reasons.filter(([, isLarge]) => !isLarge).length, 4, 'four are read, and then no more');
   assert.deepEqual(reasons.at(-1), ['team', true]);
   const many = computer(t);
   fs.mkdirSync(at(many, 'agents'), { recursive: true });
   for (let index = 0; index <= 500; index += 1) fs.mkdirSync(at(many, `agents/a${index}`));
   assert.match((await listed(many)).problem, /more than 500 entries/);
+});
+
+test('what has too much for one agent is not read: lines in a file or in all of them, bytes and files', async (t) => {
+  const world = computer(t);
+  const skill = (id, files) => {
+    reader(world, id);
+    put(world, `agents/${id}/skills/big/SKILL.md`, '---\nname: big\ndescription: Big\n---\n\nRead.\n');
+    for (const [name, content] of files) put(world, `agents/${id}/skills/big/${name}`, content);
+  };
+  skill('long', [['lines.txt', 'y\n'.repeat(20_001)]]);
+  skill('last', [['lines.txt', `${'y\n'.repeat(20_000)}y`]]);
+  skill('fits', [['lines.txt', 'y\n'.repeat(20_000)]]);
+  skill(
+    'many-lines',
+    Array.from({ length: 5 }, (_, index) => [`lines-${index}.txt`, 'y\n'.repeat(20_000)]),
+  );
+  skill(
+    'many-files',
+    Array.from({ length: 500 }, (_, index) => [`note-${index}.txt`, 'y\n']),
+  );
+  reader(world, 'heavy');
+  fs.writeFileSync(at(world, 'agents/heavy/movie.bin'), '');
+  fs.truncateSync(at(world, 'agents/heavy/movie.bin'), 5_000_001);
+  const byId = new Map((await listed(world)).items.map((item) => [item.id, item]));
+  assert.match(byId.get('long').reason, /^skills\/big\/lines\.txt has more than 20000 lines: it is too long to be read\.$/);
+  assert.match(byId.get('last').reason, /more than 20000 lines/);
+  assert.equal(byId.get('fits').state, 'new', byId.get('fits').reason);
+  assert.match(byId.get('many-lines').reason, /^many-lines has more than 100000 lines in all its files/);
+  assert.match(byId.get('many-files').reason, /more than 500 files/);
+  assert.match(byId.get('heavy').reason, /too large: it has more than 5 MB/);
+  assert.match((await looked(world, 'agent', 'long')).error, /lines\.txt has more than 20000 lines/);
+  assert.equal(counted(world), 0);
+});
+
+test('a notice of a licence that is too long to be read stops a write', async (t) => {
+  const world = computer(t);
+  reader(world);
+  const { id } = await taken(world, 'agent', 'reader');
+  put(world, 'agents/reader/NOTICE.txt', 'y\n'.repeat(20_001));
+  assert.match((await previewed(world, 'agent', id)).error, /NOTICE\.txt has more than 20000 lines/);
 });
 
 test('an agent that another one claims to be takes nothing of it, and two folders that claim one address are one row with its folder', async (t) => {

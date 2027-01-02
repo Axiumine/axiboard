@@ -6,6 +6,7 @@ import type { GenUiRef } from '@axiboard/shared/chat/genui';
 import type { ChatImage } from '@axiboard/shared/chat/transcript';
 import type { MouseEvent } from '@opentui/core';
 import { useMemo, type ReactNode } from 'react';
+import { isLong, LongWords } from '../../ui/long-text';
 import { MarkdownText } from '../../ui/markdown-text';
 import { RIGHT_BUTTON } from '../../ui/mouse';
 import { Prose } from '../../ui/sideways';
@@ -48,6 +49,8 @@ function Words({ block }: Readonly<{ block: Block }>): ReactNode {
   const text = useMemo(() => sourceText(block.text), [block.text]);
   if (block.changes) return <Changes block={{ ...block, text }} />;
   if (block.markdown) return <MarkdownText content={block.text} focused={false} inline />;
+  // A pasted log or a long command: only its rows on screen are drawn.
+  if (isLong(text)) return <LongWords text={text} color={colorOf(theme, block.tone)} />;
   return <Prose fg={colorOf(theme, block.tone)}>{text}</Prose>;
 }
 

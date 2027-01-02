@@ -22,7 +22,7 @@ export function useReadingChoices() {
   const [query, setQuery] = useState('');
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const find = async (): Promise<void> => {
-    const typed = await dialogs.prompt({ title: 'Find in the chat', initial: query });
+    const typed = await dialogs.prompt({ title: 'Find in the chat', label: 'Words of a message', verb: 'find', initial: query });
     if (typed !== null) setQuery(typed.trim());
   };
   const unfold = (key: string): void =>

@@ -12,6 +12,7 @@ import { previewKind } from '../../../src/views/files/preview/kind';
 import { readMarkdown } from '../../../src/views/files/preview/markdown-doc';
 import { destinationOf, linksIn } from '../../../src/views/files/preview/markdown-links';
 import { tokensOf } from '../../../src/views/files/preview/markup';
+import { Pieces } from '../../../src/views/files/preview/pieces';
 import { readPdf } from '../../../src/views/files/preview/pdf';
 import { readValue } from '../../../src/views/files/preview/pdf-syntax';
 import { readSlide } from '../../../src/views/files/preview/slide';
@@ -302,4 +303,35 @@ test('a PDF written oddly gives what can be read', () => {
   assert.equal(text('BT /a /b Td (d) Tj ET'), 'd');
   assert.equal(text('BT (e) Tj ET BI /W 1 ID zz'), 'e');
   assert.equal(readPdf(pdfOf(catalog, '4 0 obj [1] stream\n(f) Tj\nendstream endobj\n')).text(0), '');
+});
+
+test('a text written in pieces says how it ends, loses the spaces at its end, and gives its parts back', () => {
+  const pieces = new Pieces();
+  pieces.trimEnd();
+  assert.equal(pieces.endsWith(' '), false);
+  for (const piece of ['a ', '', 'b ', ' ', '\n']) pieces.add(piece);
+  assert.equal(pieces.count, 4);
+  assert.equal(pieces.endsWith('\n'), true);
+  pieces.trimEnd();
+  assert.deepEqual([pieces.count, pieces.take(1), pieces.take(), pieces.count], [2, 'b', 'a ', 0]);
+});
+
+test('a "<" outside quotes ends the look for the end of a tag', () => {
+  assert.deepEqual(
+    tokensOf('<a <b>').map((token) => (token.kind === 'text' ? token.text : token.name)),
+    ['<a ', 'b'],
+  );
+});
+
+test('a page made to be slow or huge is read: very many rows, a very wide one, lists and quotes very deep', () => {
+  assert.equal(htmlToMarkdown(`<table>${'<tr><td>x'.repeat(200_000)}`).split('\n').length, 200_001);
+  const wide = htmlToMarkdown(`<table><tr>${'<td>a'.repeat(400)}${'<tr><td>b'.repeat(400)}`).split('\n');
+  assert.deepEqual([wide[1]?.split('---').length, wide.at(-1)], [401, '| b |']);
+  assert.equal(htmlToMarkdown(`${'<ul>'.repeat(30)}<li>x`), `${' '.repeat(60)}- x`);
+  assert.equal(htmlToMarkdown(`${'<blockquote>'.repeat(30)}<p>x`), `${'> '.repeat(20)}x`);
+});
+
+test('a bullet of a slide is no deeper than PowerPoint has them', () => {
+  const at = (level: string): string => readSlide(`<p:sp><p:ph type="body"/><a:p><a:pPr lvl="${level}"/><a:r><a:t>x</a:t></a:r></a:p></p:sp>`).markdown;
+  assert.deepEqual([at('1000000000'), at('-1'), at('2')], [`${'  '.repeat(8)}- x`, '- x', '    - x']);
 });

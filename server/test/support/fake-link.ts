@@ -51,6 +51,8 @@ const NO_AGENTS = {
   'get-chosen-remotes': [],
   // No CLI was added.
   'get-other-clis': [],
+  // Nothing waits unsent in a prompt: a message has its turn.
+  'claim-prompt': { waiting: null },
 };
 
 const isAnswer = (value: unknown): value is (...given: readonly unknown[]) => unknown => typeof value === 'function';

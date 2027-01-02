@@ -57,9 +57,15 @@ export function readComments(request: unknown): DiffCommentsRequest {
   return { repo: folder, comments: comments.map(commentOf) };
 }
 
+/**
+ * What the screen shows as nothing, or turns the text around it: marks of direction and of no width, and the line ends
+ * that are not one to a terminal. From the files, each is written as its number, so that it is read and not obeyed.
+ */
+const marked = (value: string): string => value.replace(/[\p{Cf}\p{Zl}\p{Zp}]/gu, (one) => `<U+${Number(one.codePointAt(0)).toString(16).toUpperCase().padStart(4, '0')}>`);
+
 /** A path on one line: a file's name may hold any character, those that only some programs break a line at too. */
 // eslint-disable-next-line no-control-regex -- the control characters are what it takes out
-const inLine = (value: string): string => value.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ');
+const inLine = (value: string): string => marked(value).replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ');
 
 const lines = ([first, last]: LineRange): string => (first === last ? `line ${first}` : `lines ${first}-${last}`);
 
@@ -78,7 +84,7 @@ function linesOf({ where, old, new: now, code, isOutdated }: SentDiffComment): s
 
 function quoted({ code, more }: SentDiffComment, envelope: string): string[] {
   const left = more ? [`… ${more} more ${more === 1 ? 'line' : 'lines'}`] : [];
-  return [`----- BEGIN QUOTE ${envelope} -----`, plainText(code), ...left, `----- END QUOTE ${envelope} -----`];
+  return [`----- BEGIN QUOTE ${envelope} -----`, marked(plainText(code)), ...left, `----- END QUOTE ${envelope} -----`];
 }
 
 function entryOf(comment: SentDiffComment, index: number, envelope: string): string {

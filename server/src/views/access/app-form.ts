@@ -48,7 +48,7 @@ async function askProjects(dialogs: Dialogs, spec: ClientSpec, projects: Externa
 
 /** The app as the user wants it, or null when they leave. */
 export async function askSpec(dialogs: Dialogs, first: ClientSpec, projects: ExternalAppsState['projects']): Promise<ClientSpec | null> {
-  const name = await dialogs.prompt({ title: first.name ? 'Edit the app' : 'Add an app', label: 'Name. Its questions to you, and the sessions it starts, carry it.', initial: first.name });
+  const name = await dialogs.prompt({ title: first.name ? 'Edit the app' : 'Add an app', verb: first.name ? 'save' : 'add', label: 'Name, such as Claude on my phone. Its questions to you, and the sessions it starts, carry it.', initial: first.name });
   if (name === null) return null;
   const named = await askLevel(dialogs, { ...first, name: name.trim().slice(0, NAME_MAX) });
   if (!named) return null;

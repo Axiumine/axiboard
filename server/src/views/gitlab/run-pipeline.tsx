@@ -25,9 +25,9 @@ const fieldOf = (variable: RunVariable): Field => {
 
 /** A variable of one's own: its name, its value and whether it is a file. */
 async function ask({ dialogs }: GitlabContext): Promise<Variable | null> {
-  const key = await dialogs.prompt({ title: 'Add a variable', label: 'Name' });
+  const key = await dialogs.prompt({ title: 'Add a variable', label: 'Name, such as DEPLOY_TARGET', verb: 'set' });
   if (!key?.trim()) return null;
-  const value = await dialogs.prompt({ title: key.trim(), label: 'Value' });
+  const value = await dialogs.prompt({ title: key.trim(), label: 'Value', verb: 'add' });
   if (value === null) return null;
   const type = await dialogs.pick({
     title: 'Type',
@@ -83,7 +83,7 @@ export function RunPipeline({ repo, focused, onDone }: Readonly<{ repo: RepoRef;
   const pickRef = async (): Promise<void> => {
     if (!data) return;
     // The engine lists the first branches and tags only: the others are found by their name.
-    const query = (await context.dialogs.prompt({ title: 'Branch or tag', label: 'Search by name (empty for the first ones)' }))?.trim();
+    const query = (await context.dialogs.prompt({ title: 'Branch or tag', label: 'Search by name (empty for the first ones)', verb: 'find' }))?.trim();
     if (query === undefined) return;
     const found = gitlabAnswer(await context.link.request('get-gitlab-run-form', repo.projectId, repo.folder, withRemote(repo, { ref: data.ref, ...(query ? { query } : {}) })));
     const choices = [...found.branches.map((name) => ({ id: name, title: name })), ...found.tags.map((name) => ({ id: name, title: name, detail: 'tag' }))];

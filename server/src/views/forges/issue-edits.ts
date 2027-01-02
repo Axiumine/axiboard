@@ -50,14 +50,14 @@ export async function editText(context: IssueContext, what: string, body: string
   if (!context.change.ready()) return;
   // Others may have written it: no control character of theirs reaches the field.
   const shown = editableText(body);
-  const next = await context.dialogs.prompt({ title: `Edit ${what}`, initial: shown, multiline: true });
+  const next = await context.dialogs.prompt({ title: `Edit ${what}`, verb: 'save', initial: shown, multiline: true });
   if (next !== null && next !== shown) await send(context, change(next), 'Saved.');
 }
 
 export async function retitle(context: IssueContext, issue: IssueRead): Promise<void> {
   if (!issue.title) return;
   if (!context.change.ready()) return;
-  const title = await context.dialogs.prompt({ title: 'Edit title', initial: issue.page.title });
+  const title = await context.dialogs.prompt({ title: 'Edit title', label: 'Title', verb: 'save', initial: issue.page.title });
   if (title === null || title.trim() === issue.page.title) return;
   const problem = titleProblem(title);
   if (problem) {
@@ -81,7 +81,7 @@ export async function runAction(context: IssueContext, action: IssueAction, gone
 
 /** What an issue can be given of a kind, by name; asks a name where the forge has more than it gives at once. */
 function optionsOf({ dialogs, service, link, ref }: IssueContext, kind: IssueSide['kind'], title: string): Promise<Option[]> {
-  return service.options(link, ref, kind, () => dialogs.prompt({ title, label: 'Type a name' }));
+  return service.options(link, ref, kind, () => dialogs.prompt({ title, label: 'Type a name', verb: 'find' }));
 }
 
 /** Several of the options, or one only; null when left. */

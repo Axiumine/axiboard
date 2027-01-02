@@ -18,7 +18,7 @@ export interface Acting {
 
 /** A new start time for a queued item: the end keeps its clock time. */
 export async function changeStart({ link, dialogs, reload }: Acting, item: NightItemView): Promise<void> {
-  const typed = (await dialogs.prompt({ title: `Start of “${line(item.text)}”`, label: 'HH:MM, 24 hours', initial: clockOf(item.startAt) }))?.trim();
+  const typed = (await dialogs.prompt({ title: `Start of “${line(item.text)}”`, label: 'HH:MM, 24 hours', verb: 'set', initial: clockOf(item.startAt) }))?.trim();
   if (!typed || typed === clockOf(item.startAt)) return;
   if (!isClock(typed)) {
     dialogs.notice('Write the time as HH:MM.', 'error');

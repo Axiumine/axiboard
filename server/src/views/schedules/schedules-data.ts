@@ -196,6 +196,6 @@ export async function pickPlace(dialogs: Dialogs, projects: readonly Project[]):
   });
   if (choice === null) return null;
   if (choice) return { projectId: choice };
-  const cwd = await dialogs.prompt({ title: 'Folder of the task', label: 'A full path on this computer' });
+  const cwd = await dialogs.prompt({ title: 'Folder of the task', label: 'A full path on this computer, such as /path/to/folder', verb: 'set' });
   return cwd?.trim() ? { focusOn: { cwd: cwd.trim() } } : null;
 }

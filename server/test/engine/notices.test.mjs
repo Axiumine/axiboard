@@ -8,7 +8,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { keepNotices } from '../../src/engine/notices.ts';
 
-function setup(t, kept) {
+function setup(t, kept, states = () => Promise.resolve(null)) {
   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-notices-'));
   t.after(() => fs.rmSync(made, { recursive: true, force: true }));
   const file = path.join(made, 'notices.json');
@@ -16,7 +16,7 @@ function setup(t, kept) {
   const published = [];
   const warnings = [];
   let sink;
-  keepNotices({ addSink: (add) => (sink = add), publish: (notices) => published.push(notices), file, log: { warn: (...data) => warnings.push(data) } });
+  keepNotices({ addSink: (add) => (sink = add), publish: (notices) => published.push(notices), states, file, log: { warn: (...data) => warnings.push(data) } });
   const emit = (channel, ...args) => sink(channel, args);
   return { emit, published, warnings, file, last: () => published.at(-1) };
 }
@@ -124,4 +124,60 @@ test('as many are kept as the desktop app keeps, and a file that cannot be writt
   emit('remote-mark-read', 'one-more', false);
   assert.equal(warnings.length, 1);
   assert.equal(last().ready.at(-1), 'one-more');
+});
+
+/** What the sessions that run are, answered when the test says. */
+function later() {
+  const asked = { times: 0 };
+  let give;
+  let fail;
+  const answer = new Promise((resolve, reject) => {
+    give = resolve;
+    fail = reject;
+  });
+  const states = () => {
+    asked.times += 1;
+    return answer;
+  };
+  /** Once the answer is read: what follows a promise runs before a timer does. */
+  const answered = async (settle) => {
+    settle();
+    await new Promise((resolve) => setImmediate(resolve));
+  };
+  return { states, asked, give: (value) => answered(() => give(value)), fail: (error) => answered(() => fail(error)) };
+}
+
+test('after a restart a session that no longer runs waits for nobody; its unread answer stays', async (t) => {
+  const running = later();
+  const { last, published, file, emit } = setup(t, '{"ready":["dead","kept"],"attention":["dead","over","kept"]}', running.states);
+  assert.deepEqual(last().attention, ['dead', 'over', 'kept']);
+  // One that asks before the sessions are read keeps its mark: it is not of before.
+  emit('terminal-notification', 'new', '', 'attention');
+  await running.give([{ sessionId: 'kept', exited: false }, { sessionId: 'over', exited: true }, { sessionId: 7 }, null]);
+  assert.deepEqual(last(), { ready: ['dead', 'kept'], attention: ['kept', 'new'] });
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), last());
+  assert.equal(published.length, 3);
+});
+
+test('a mark is kept where the sessions that run cannot be told, which is said', async (t) => {
+  for (const [settle, warned] of [
+    [(running) => running.give(undefined), 0],
+    [(running) => running.fail(new Error('no engine')), 1],
+  ]) {
+    const running = later();
+    const { last, published, warnings } = setup(t, '{"attention":["a"]}', running.states);
+    await settle(running);
+    assert.deepEqual(last().attention, ['a']);
+    assert.equal(published.length, 1);
+    assert.equal(warnings.length, warned);
+  }
+});
+
+test('with nothing that waits nobody is asked, and a process that ends waits no more', (t) => {
+  const running = later();
+  const { emit, last } = setup(t, '{"ready":["a"]}', running.states);
+  assert.equal(running.asked.times, 0);
+  emit('terminal-notification', 'a', '', 'attention');
+  emit('process-exited', 'a', 0);
+  assert.deepEqual(last(), { ready: ['a'], attention: [] });
 });

@@ -5,7 +5,8 @@ import { withAgentEntries, type MentionAgent } from '@axiboard/shared/agent-ment
 import type { CommandCatalog } from '@axiboard/shared/command-catalog-model';
 import type { SkillUsageMap } from '../../../../src/common/ipc/commands-api';
 import type { Link } from '../../link/link';
-import { sendInto, typedLine, typeInto, type Into, type Typist } from '../../ui/session-input';
+import { sendMessage } from '../../ui/prompt-waiting';
+import { typedLine, typeInto, type Into, type Typist } from '../../ui/session-input';
 import { sleep, type Wait } from '../installers/data';
 
 export interface CatalogAsk {
@@ -46,4 +47,4 @@ export function readUsage(link: Link, sessionId: string, cli: string): Promise<S
 /** Puts a command in the session's input, without Enter. False when the session holds it. */
 export const insertCommand = (typist: Typist, into: Into, text: string): Promise<boolean> => typeInto(typist, into, (write) => write(text));
 
-export const runEntry = (typist: Typist, into: Into, text: string, wait: Wait = sleep): Promise<boolean> => sendInto(typist, into, typedLine(text), wait);
+export const runEntry = (typist: Typist, into: Into, text: string, wait: Wait = sleep): Promise<boolean> => sendMessage(typist, into, typedLine(text), wait);

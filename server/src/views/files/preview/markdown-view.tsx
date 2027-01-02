@@ -8,7 +8,7 @@ import { parseMarkdownLink } from '@axiboard/shared/markdown-links';
 import { useProgramCopy } from '../../../ui/clipboard';
 import type { ViewTarget } from '../../../ui/contract';
 import { messageOf, useKeys, useLoaded, useShell } from '../../../ui/hooks';
-import { MarkdownText } from '../../../ui/markdown-text';
+import { AsWritten, MarkdownText, tooMuchForMarkdown } from '../../../ui/markdown-text';
 import { Picture } from '../../../ui/picture';
 import { plainText } from '../../../ui/plain-text';
 import { Scroll } from '../../../ui/scroll';
@@ -28,6 +28,14 @@ interface MarkdownPreviewProps {
 
 /** The rows a picture of the document takes. */
 const PICTURE_ROWS = 12;
+/** The pictures of a document drawn at most: each is read and held on its own, up to 8 MB of it. */
+const MOST_PICTURES = 20;
+
+/** The pictures of the computer after those, by the id of their part. */
+function leftOut(parts: readonly Part[]): ReadonlySet<string> {
+  const local = parts.filter((part) => part.kind === 'picture' && parseMarkdownLink(part.href).kind === 'file');
+  return new Set(local.slice(MOST_PICTURES).map(({ id }) => id));
+}
 
 async function pictureOf(link: Parameters<typeof resolveLink>[0], href: string, from: string): Promise<string> {
   const found = await resolveLink(link, href, from);
@@ -45,12 +53,13 @@ function LocalPicture({ href, name, from }: Readonly<{ href: string; name: strin
   );
 }
 
-function PartView({ part, path }: Readonly<{ part: Part; path: string }>): ReactNode {
+function PartView({ part, path, left }: Readonly<{ part: Part; path: string; left: boolean }>): ReactNode {
   if (part.kind === 'text') return <MarkdownText content={part.source} focused={false} inline />;
   const name = plainText(part.alt || part.href);
   const to = parseMarkdownLink(part.href);
   // A picture of the web is not fetched.
-  return to.kind === 'file' ? <LocalPicture href={to.path} name={name} from={path} /> : <Message text={`Picture: ${name} (not loaded)`} />;
+  if (to.kind !== 'file') return <Message text={`Picture: ${name} (not loaded)`} />;
+  return left ? <Message text={`Picture: ${name} (not drawn: only the first ${MOST_PICTURES} of a document are)`} /> : <LocalPicture href={to.path} name={name} from={path} />;
 }
 
 const choiceOf = (link: DocLink, at: number) => ({ id: String(at), title: plainText(`${link.picture ? 'Picture: ' : ''}${link.text || link.href}`), detail: plainText(link.href) });
@@ -86,10 +95,19 @@ function useFollow({ path, about }: MarkdownPreviewProps, doc: MarkdownDoc, box:
   return { section, pick: () => void pick() };
 }
 
-export function MarkdownPreview(props: Readonly<MarkdownPreviewProps>): ReactNode {
+/** A document too long to be drawn: all of its source. */
+function LongPreview({ source, focused }: Readonly<{ source: string; focused: boolean }>): ReactNode {
+  return (
+    <Scroll focused={focused} wrap>
+      <AsWritten text={source} />
+    </Scroll>
+  );
+}
+
+function DrawnPreview(props: Readonly<MarkdownPreviewProps>): ReactNode {
   const { source, path, about, focused } = props;
-  // A file's control characters are not drawn.
-  const doc = useMemo(() => readMarkdown(plainText(source)), [source]);
+  const doc = useMemo(() => readMarkdown(source), [source]);
+  const left = useMemo(() => leftOut(doc.parts), [doc]);
   const box = useRef<ScrollBoxRenderable>(null);
   const { section, pick } = useFollow(props, doc, box);
   const anchor = about.focusOn?.['anchor'] ?? '';
@@ -105,10 +123,18 @@ export function MarkdownPreview(props: Readonly<MarkdownPreviewProps>): ReactNod
       <box flexDirection="column" flexShrink={0} paddingLeft={1} paddingRight={1}>
         {doc.parts.map((part) => (
           <box key={part.id} id={part.id} flexDirection="column" flexShrink={0}>
-            <PartView part={part} path={path} />
+            <PartView part={part} path={path} left={left.has(part.id)} />
           </box>
         ))}
       </box>
     </Scroll>
   );
+}
+
+export function MarkdownPreview(props: Readonly<MarkdownPreviewProps>): ReactNode {
+  const { source, focused } = props;
+  // A file's control characters are not drawn.
+  const plain = useMemo(() => plainText(source), [source]);
+  // Judged whole: each of its parts is drawn.
+  return tooMuchForMarkdown(plain) ? <LongPreview source={plain} focused={focused} /> : <DrawnPreview {...props} source={plain} />;
 }

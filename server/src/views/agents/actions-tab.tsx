@@ -44,9 +44,9 @@ type Words = Pick<AgentAction, 'name' | 'prompt' | 'opens'>;
 
 /** What the user writes of an action; null when they leave. */
 async function askWords({ dialogs }: Deps, was: Words): Promise<Words | null> {
-  const name = (await dialogs.prompt({ title: 'Name of the action', initial: was.name }))?.trim();
+  const name = (await dialogs.prompt({ title: 'Name of the action', label: 'A short name, such as Review', verb: 'set', initial: was.name }))?.trim();
   if (!name) return null;
-  const prompt = (await dialogs.prompt({ title: 'Its prompt', label: '{{selection}}, {{project}} and {{branch}} are filled when it runs', initial: was.prompt, multiline: true }))?.trim();
+  const prompt = (await dialogs.prompt({ title: 'Its prompt', label: '{{selection}}, {{project}} and {{branch}} are filled when it runs', verb: 'set', initial: was.prompt, multiline: true }))?.trim();
   if (!prompt) return null;
   const picked = await dialogs.pick({ title: 'Where it opens', choices: OPENS, initial: was.opens });
   const opens = OPENS.find((one) => one.id === picked)?.id;

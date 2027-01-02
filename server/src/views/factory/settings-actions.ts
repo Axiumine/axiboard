@@ -71,7 +71,7 @@ async function offer(asked: Asked, { projectId, state }: SettingsAsked): Promise
 }
 
 async function setKey({ link, dialogs }: Asked, { projectId }: SettingsAsked): Promise<void> {
-  const key = await dialogs.prompt({ title: KEY_TEXT.label, label: KEY_TEXT.hint, secret: true });
+  const key = await dialogs.prompt({ title: KEY_TEXT.label, label: KEY_TEXT.hint, verb: 'save', secret: true });
   if (key?.trim()) await send(link, projectId, keyAction(key));
 }
 

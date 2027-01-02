@@ -49,7 +49,7 @@ async function write(link: Link, path: string, content: string, options: { creat
 
 /** Asks where to save an untitled file and writes it there; answers the path, or null when nothing was saved. */
 export async function saveAs({ link, dialogs }: { link: Link; dialogs: Dialogs }, path: string, content: string): Promise<string | null> {
-  const typed = await dialogs.prompt({ title: 'Save As', label: 'Path of the file', initial: path });
+  const typed = await dialogs.prompt({ title: 'Save As', label: 'Path of the file', verb: 'save', initial: path });
   if (!typed?.trim()) return null;
   const target = typedPath(typed, dirname(path));
   let written = await write(link, target, content, { create: true });

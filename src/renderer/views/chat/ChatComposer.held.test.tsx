@@ -12,7 +12,7 @@ import { dropChatDraft, getChatDraft } from './chat-drafts';
 import { takeChatFocus, wantChatFocus } from './chat-focus';
 
 type Entry = typeof openSessions extends Map<string, infer E> ? E : never;
-const api = { sendInput: vi.fn(), getSetting: vi.fn(() => Promise.resolve(null)), onGlobalSettingsChanged: vi.fn() };
+const api = { sendInput: vi.fn(), claimPrompt: vi.fn(() => Promise.resolve({ waiting: null })), getSetting: vi.fn(() => Promise.resolve(null)), onGlobalSettingsChanged: vi.fn() };
 const onOpenTerminal = vi.fn();
 
 const show = (rows: string[], inMenu = false) => openSessions.set('s1', unchecked<Entry>({ terminal: codexScreen(rows, inMenu) }));
@@ -47,10 +47,28 @@ test('with a menu on screen Enter keeps the message and says why; with the promp
   expect(onOpenTerminal).toHaveBeenCalled();
   show(PROMPT);
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+  await act(async () => {});
   expect(api.sendInput).toHaveBeenCalledWith('s1', 'hello');
   expect(screen.queryByRole('alert')).toBeNull();
   // Not left pending: it would fire with the page gone.
   await vi.waitFor(() => expect(api.sendInput).toHaveBeenLastCalledWith('s1', '\r'));
+});
+
+test('a menu that came while the prompt was looked at holds the message too', async () => {
+  show(PROMPT);
+  await view();
+  api.claimPrompt.mockImplementationOnce(() => {
+    show(MENU, true);
+    return Promise.resolve({ waiting: null });
+  });
+  fireEvent.change(field(), { target: { value: 'hello' } });
+  await act(() => {
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    return Promise.resolve();
+  });
+  expect(api.sendInput).not.toHaveBeenCalled();
+  expect(getChatDraft('s1')).toBe('hello');
+  expect(screen.getByRole('alert').textContent).toContain('Codex is asking something in the terminal');
 });
 
 test('the notice goes when the message changes', async () => {

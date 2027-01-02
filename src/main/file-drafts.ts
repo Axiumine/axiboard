@@ -24,7 +24,7 @@ interface DraftListEntry {
 type DraftSetResult = { ok: true } | { ok: false; error: string };
 interface DraftStore {
   get(filePath: unknown): Draft | null;
-  set(filePath: unknown, input?: { content?: unknown; base?: unknown }): DraftSetResult;
+  set(filePath: unknown, input?: { content?: unknown; base?: unknown; eolChosen?: unknown }): DraftSetResult;
   remove(filePath: unknown): void;
   list(): Promise<DraftListEntry[]>;
   move(from: string, to: unknown): void;
@@ -43,14 +43,15 @@ function createDraftStore({ dir, lookup = fileLookup }: { dir: string; lookup?: 
     return isFilePath(filePath) ? readDraft(fileFor(filePath)) : null;
   }
 
-  /** `content` is the unsaved text, `base` the file's text the edits started from. */
-  function set(filePath: unknown, { content, base }: { content?: unknown; base?: unknown } = {}): DraftSetResult {
+  /** `content` is the unsaved text, `base` the file's text the edits started from, `eolChosen` a pick of its line ends. */
+  function set(filePath: unknown, { content, base, eolChosen }: { content?: unknown; base?: unknown; eolChosen?: unknown } = {}): DraftSetResult {
     if (!isFilePath(filePath) || typeof content !== 'string') return { ok: false, error: 'Invalid draft' };
     const target = fileFor(filePath);
     const temp = `${target}.${process.pid}.tmp`;
     try {
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-      const draft = { filePath, content, base: typeof base === 'string' ? base : '', updatedAt: new Date().toISOString() };
+      const picked = eolChosen === true ? { eolChosen } : {};
+      const draft = { filePath, content, base: typeof base === 'string' ? base : '', ...picked, updatedAt: new Date().toISOString() };
       fs.writeFileSync(temp, JSON.stringify(draft), { mode: 0o600 });
       // In one step: a crash leaves the old draft or the new one, never half of one.
       fs.renameSync(temp, target);

@@ -131,7 +131,7 @@ export const TUNNELS: readonly Tunnel[] = [
     setup: [
       { key: 'apiToken', label: 'API token', secret: true, hint: 'It needs Cloudflare Tunnel › Edit and DNS › Edit. It is used now and not kept.' },
       { key: 'domain', label: 'Domain, such as example.com' },
-      { key: 'name', label: 'Name', hint: 'The address becomes name.domain.' },
+      { key: 'name', label: 'Name, such as axiboard', hint: 'The address becomes name.domain.' },
     ],
     remove: [{ key: 'apiToken', label: 'API token', secret: true, hint: 'To delete the tunnel and its DNS record on Cloudflare too. Leave it empty to only stop using it here.' }],
   },

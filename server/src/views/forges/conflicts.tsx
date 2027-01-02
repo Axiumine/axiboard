@@ -62,7 +62,7 @@ function useChoices({ row, base, folder, chosen, choose }: Choosing): Offered[] 
   const edit = async (): Promise<void> => {
     // What was typed before is gone on with; else both sides, to cut from.
     const initial = typeof chosen === 'object' ? chosen.text : blocks.flatMap((block) => [...block.ours, ...block.theirs]).join('\n');
-    const text = await dialogs.prompt({ title: `Text for the conflict at line ${linesOf(blocks)}`, initial, multiline: true });
+    const text = await dialogs.prompt({ title: `Text for the conflict at line ${linesOf(blocks)}`, label: 'The lines that take the place of both sides', verb: 'set', initial, multiline: true });
     if (text !== null) choose({ text });
   };
   return [{ key: 't', title: base, run: () => choose('ours') }, { key: 'b', title: 'This branch', run: () => choose('theirs') }, { key: 'a', title: 'Both', run: () => choose('both') }, ...(file.editable === true ? [{ key: 'e' as const, title: 'Edit', run: edit }] : [])];

@@ -29,14 +29,14 @@ export function useOpenRow(projectId: string, folder: string): (row: Row) => voi
 }
 
 async function reviewAsked(dialogs: Dialogs, defaults: { change: string; baseBranch: string }): Promise<Asked | null> {
-  const change = await dialogs.prompt({ title: 'Review the change with an agent', label: 'The change', initial: defaults.change });
+  const change = await dialogs.prompt({ title: 'Review the change with an agent', label: 'The change', verb: 'set', initial: defaults.change });
   if (change === null) return null;
-  const baseBranch = await dialogs.prompt({ title: 'Review the change with an agent', label: 'Base branch (empty: main or master)', initial: defaults.baseBranch });
+  const baseBranch = await dialogs.prompt({ title: 'Review the change with an agent', label: 'Base branch (empty: main or master)', verb: 'set', initial: defaults.baseBranch });
   return baseBranch === null ? null : { kind: 'review', change, baseBranch };
 }
 
 async function exploreAsked(dialogs: Dialogs): Promise<Asked | null> {
-  const question = await dialogs.prompt({ title: 'Ask an agent about the code', label: 'How does a request reach the database?', multiline: true });
+  const question = await dialogs.prompt({ title: 'Ask an agent about the code', label: 'Your question, such as: How does a request reach the database?', verb: 'ask', multiline: true });
   return question === null ? null : { kind: 'explore', question };
 }
 

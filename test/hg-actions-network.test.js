@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const srcPaths = require('../testing/paths');
 const w = require('../testing/hg-actions-world');
 
 const skip = !w.haveHg && 'hg is not installed';
+const { hgChoose } = require(srcPaths.file('hg-status'));
 
 /** A server with the bookmark `main` on one commit, and a clone of it on that bookmark. */
 function pair() {
@@ -125,4 +127,15 @@ test('pullCurrentBranch follows a named branch, and says when there is no upstre
   w.hg(dir, 'bookmark', 'unshared');
   await w.fails(dir, 'pullCurrentBranch', {}, /^Nothing was pulled: 'unshared' has no upstream branch\.$/);
   await w.fails(w.repo(), 'pullCurrentBranch', {}, /^Nothing was pulled: 'default' has no upstream branch\.$/);
+});
+
+test('a hook that stops a push or a commit, and writes to standard output, is heard', { skip: skip || (process.platform === 'win32' && 'the hooks are shell commands') }, async () => {
+  const { server, dir, base } = pair();
+  w.commit(dir, 'mine');
+  w.write(dir, '.hg/hgrc', `${w.read(dir, '.hg/hgrc')}\n[hooks]\npre-push = echo "the checks say no"; exit 1\nprecommit = echo "the files say no"; exit 1\n`);
+  await w.fails(dir, 'pushBranch', { branch: 'main' }, /^the checks say no\n[\s\S]*pre-push hook exited with status 1$/);
+  assert.equal(w.marks(server).main, base);
+  w.write(dir, 'mine', 'changed');
+  hgChoose(dir, ['mine'], true);
+  await w.fails(dir, 'commitStaged', { message: 'm' }, /^the files say no\n[\s\S]*precommit hook exited with status 1$/);
 });

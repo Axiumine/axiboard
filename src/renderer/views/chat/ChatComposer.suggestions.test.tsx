@@ -17,6 +17,7 @@ type SettingsChange = { settings: Record<string, unknown> | null; changed: strin
 let settingsChanged: ((change: SettingsChange) => void)[] = [];
 const api = {
   sendInput: vi.fn<(sessionId: string, data: string) => void>(),
+  claimPrompt: vi.fn(() => Promise.resolve({ waiting: null })),
   getSetting: vi.fn<() => Promise<unknown>>(),
   onGlobalSettingsChanged: vi.fn((callback: (change: SettingsChange) => void) => {
     settingsChanged.push(callback);
@@ -103,6 +104,7 @@ describe('the list', () => {
     expect(list()).toBeNull();
     expect(api.sendInput).not.toHaveBeenCalled();
     press('Enter');
+    await act(async () => {});
     expect(api.sendInput).toHaveBeenCalledWith('s1', '/config');
     // Its Enter follows a moment later: a test that ends before it leaves a timer that fires with the page gone.
     await vi.waitFor(() => expect(api.sendInput).toHaveBeenLastCalledWith('s1', '\r'));
@@ -197,6 +199,7 @@ describe('nothing to suggest', () => {
     expect(list()).toBeNull();
     expect(field().hasAttribute('aria-autocomplete')).toBe(false);
     press('Enter');
+    await act(async () => {});
     expect(api.sendInput).toHaveBeenCalledWith('s1', '/compact');
     await vi.waitFor(() => expect(api.sendInput).toHaveBeenLastCalledWith('s1', '\r'));
   });

@@ -127,6 +127,15 @@ describe('a kind of line end picked in the status bar', () => {
     expect(editorEolChosen(view)).toBe(false);
   });
 
+  test('is heard as a change, though the lines stay, and a cursor move is not', () => {
+    let heard = 0;
+    const view = track(createCodeEditor(host(), { doc: 'a\r\nb\n', onChange: () => (heard += 1) }));
+    view.dispatch({ selection: { anchor: 1 } });
+    expect(heard).toBe(0);
+    view.dispatch({ effects: chooseEol.of('\r\n') });
+    expect(heard).toBe(1);
+  });
+
   test('is that of the edited side of a side by side view, and none without an editor', () => {
     const merge = track(createMergeViewer(host(), 'a', 'b'));
     merge.b.dispatch({ effects: chooseEol.of('\r\n') });

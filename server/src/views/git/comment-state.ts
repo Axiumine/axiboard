@@ -10,6 +10,7 @@ import type { Dialogs } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
 import { nameText } from '../../ui/plain-text';
 import { addComment, cancelComment, editComment, removeComment, type Commenting } from './comment-acts';
+import { useFollowing } from './comment-follow';
 import { cardKey, lineKey, rowsOf, spanAt, type CommentRow, type Range } from './comment-model';
 import { useComments, type Comments } from './comments-data';
 
@@ -91,6 +92,16 @@ function useOpenAtStart(open: OpenAt | undefined, start: (first: number, last: n
   });
 }
 
+/** The highlight goes with its line; true when an Enter is not to be taken, as the diff just changed under it. */
+function useHeldEnter(parsed: CommentedDiff['parsed'], cursor: ReturnType<typeof useCursorState>): () => boolean {
+  const now = useFollowing(parsed, { selected: cursor.selected, setSelected: cursor.setSelected, hasRange: cursor.range !== null, dropRange: () => cursor.setRange(null) });
+  return () => {
+    const found = now();
+    if (found === 'picked') cursor.changed();
+    return found !== 'free';
+  };
+}
+
 export function useCommentState(id: string, target: CommentedDiff, open: OpenAt | undefined) {
   const { dialogs } = useShell();
   const comments = useComments(id);
@@ -99,6 +110,7 @@ export function useCommentState(id: string, target: CommentedDiff, open: OpenAt 
   const shown = placedOn(comments.all, target);
   const rows = rowsOf(target.parsed, shown, width - BEFORE_WORDS);
   const cursor = useCursorState(open, () => rows);
+  const isEnterHeld = useHeldEnter(target.parsed, cursor);
   const row = rows.find((one) => one.key === cursor.selected);
   const written = comments.all.find((one) => one.id === writing) ?? null;
   const commenting: Commenting = { store: comments.store, dialogs };
@@ -124,6 +136,7 @@ export function useCommentState(id: string, target: CommentedDiff, open: OpenAt 
     count: comments.kept.filter((one) => one.repo === target.repo).length,
     chosen: chosenOf(target, written, row, cursor.range),
     cursor,
+    isEnterHeld,
     setWidth,
     start,
     write: (comment: KeptComment, draft: string): void => {

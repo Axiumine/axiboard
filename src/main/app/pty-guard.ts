@@ -5,6 +5,7 @@
 // a throw in an ipcMain listener or a timer is an uncaught exception of the main
 // process. These are the one place that says so and goes on.
 import { messageIn } from '../../common/unknown-values';
+import { noteWrite } from './prompt-line';
 
 /** The session's PTY, as written to. */
 interface WritableSession {
@@ -36,7 +37,9 @@ export const lastWriteAt = (session: object): number => lastWrites.get(session) 
 /** Write to the session's PTY. False when the PTY refused it. */
 export function writePty(session: WritableSession, data: string): boolean {
   lastWrites.set(session, performance.now());
-  return attempt('write', () => session.pty.write(data));
+  const written = attempt('write', () => session.pty.write(data));
+  if (written) noteWrite(session, data);
+  return written;
 }
 
 /** Resize the session's PTY. False when the PTY refused it. */

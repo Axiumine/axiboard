@@ -63,7 +63,7 @@ export function Dispatch({ repo, workflow, focused, onDone }: Readonly<{ repo: R
   const form = useLoaded(`dispatch ${workflow.id} ${ref ?? ''}`, async (link) => answered(await link.request('get-actions-dispatch-form', repo.projectId, repo.folder, withRemote(repo, { workflowId: workflow.id, ...(ref ? { ref } : {}) })), 'The workflow could not be read.'));
   const pickRef = async (): Promise<void> => {
     // The computer gives the first 50 that hold what is typed.
-    const query = await context.dialogs.prompt({ title: 'Use workflow from', label: 'Find a branch or tag (empty lists the first)' });
+    const query = await context.dialogs.prompt({ title: 'Use workflow from', label: 'Find a branch or tag (empty lists the first)', verb: 'find' });
     if (query === null) return;
     const refs = answered(await context.link.request('get-actions-refs', repo.projectId, repo.folder, withRemote(repo, query.trim() ? { query: query.trim() } : {})), 'The branches could not be read.');
     const chosen = await context.dialogs.pick({ title: 'Use workflow from', choices: [...choicesOf(refs.branches), ...refs.tags.map((tag) => ({ id: tag, title: tag, detail: 'tag' }))] });
@@ -92,7 +92,7 @@ export function Dispatch({ repo, workflow, focused, onDone }: Readonly<{ repo: R
  */
 async function lastWord({ dialogs, change }: ActionsContext, environments: string, state: 'approved' | 'rejected'): Promise<string | null> {
   if (!change.ready()) return null;
-  const comment = await dialogs.prompt({ title: 'Leave a comment (empty sends none)', multiline: true });
+  const comment = await dialogs.prompt({ title: 'Leave a comment (empty sends none)', verb: 'send', multiline: true });
   if (comment === null) return null;
   const yes = state === 'approved' ? 'Approve and deploy' : 'Reject';
   return (await dialogs.confirm({ title: `${yes}?`, text: environments, yes, danger: true, allows: state === 'approved' })) ? comment.trim() : null;

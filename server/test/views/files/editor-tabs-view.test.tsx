@@ -174,6 +174,17 @@ test('tabs not read yet close with their questions: their drafts are saved or dr
   ]);
 });
 
+test('Close All writes the kind of line end picked in a tab not read yet', async () => {
+  const draft = { content: 'the b.txt\r\n', base: 'the b.txt', eolChosen: true };
+  const link = engine({ 'draft-get': (path: string) => (path === '/w/b.txt' ? draft : null), 'list-drafts': [{ filePath: '/w/b.txt' }] });
+  const screen = await open(link, at('a.txt'), [tab('b.txt', 1)]);
+  await screen.menu('close-all');
+  await answer(screen, true);
+  await answer(screen, 'save');
+  assert.deepEqual(link.callsOf('save-file-for-panel'), [['/w/b.txt', 'the b.txt\r\n', { expectedVersion: V1, eolChosen: true }]]);
+  assert.deepEqual(screen.kept(), []);
+});
+
 test('saving a draft of a file that changed asks, and keeps the tab when the answer is to keep', async () => {
   const link = createFakeLink(
     { 'read-project-file': (_root: string, path: string) => text(`new ${path}`), 'save-project-file': { ok: false, code: 'CHANGED', version: V2 } },

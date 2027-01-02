@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ChatComposer } from './ChatComposer';
 
-type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput' | 'getSetting' | 'onGlobalSettingsChanged' | 'onTerminalNotification' | 'getAskedPermission', ReturnType<typeof vi.fn>>;
+type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput' | 'claimPrompt' | 'getSetting' | 'onGlobalSettingsChanged' | 'onTerminalNotification' | 'getAskedPermission', ReturnType<typeof vi.fn>>;
 let api: Api;
 
 beforeEach(() => {
@@ -16,6 +16,7 @@ beforeEach(() => {
     openExternal: vi.fn(() => Promise.resolve()),
     writeClipboard: vi.fn(() => Promise.resolve()),
     sendInput: vi.fn(),
+    claimPrompt: vi.fn(() => Promise.resolve({ waiting: null })),
     // The composer reads the Attachments switch.
     getSetting: vi.fn(() => Promise.resolve(null)),
     onGlobalSettingsChanged: vi.fn(),
@@ -34,7 +35,7 @@ describe('ChatComposer', () => {
   const composer = (extra: Partial<React.ComponentProps<typeof ChatComposer>> = {}) => render(<ChatComposer sessionId="s1" cli="Claude" running activity="idle" onOpenTerminal={vi.fn()} {...extra} />);
   const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message Claude' });
 
-  test('Enter sends the text and its Enter, Shift+Enter and an input method composing do not', () => {
+  test('Enter sends the text and its Enter, Shift+Enter and an input method composing do not', async () => {
     vi.useFakeTimers();
     composer();
     fireEvent.change(field(), { target: { value: 'hello  \n' } });
@@ -43,6 +44,7 @@ describe('ChatComposer', () => {
     fireEvent.keyDown(field(), { key: 'a' });
     expect(api.sendInput).not.toHaveBeenCalled();
     fireEvent.keyDown(field(), { key: 'Enter' });
+    await act(async () => {});
     act(() => {
       vi.advanceTimersByTime(100);
     });
@@ -65,12 +67,13 @@ describe('ChatComposer', () => {
     expect(api.sendInput).not.toHaveBeenCalled();
   });
 
-  test('the Send button sends what is written', () => {
+  test('the Send button sends what is written', async () => {
     vi.useFakeTimers();
     composer();
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
     fireEvent.change(field(), { target: { value: 'go' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await act(async () => {});
     act(() => {
       vi.advanceTimersByTime(100);
     });

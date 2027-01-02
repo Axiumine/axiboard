@@ -25,7 +25,7 @@ export function promptTrouble(typed: string): string | null {
 
 /** Asks for the prompt until it can be saved or is left. */
 async function write(asking: Asking, draft: string): Promise<void> {
-  const typed = await asking.dialogs.prompt({ title: 'Install prompt', label: HOW, initial: draft, multiline: true });
+  const typed = await asking.dialogs.prompt({ title: 'Install prompt', label: HOW, verb: 'save', initial: draft, multiline: true });
   if (typed === null) return;
   const trouble = promptTrouble(typed);
   if (trouble === null) {

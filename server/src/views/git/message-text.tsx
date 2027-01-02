@@ -4,6 +4,7 @@
 // web addresses as links, and everything else as it is written.
 import { TextAttributes } from '@opentui/core';
 import type { ReactNode } from 'react';
+import { isLong, LongWords } from '../../ui/long-text';
 import { plainText } from '../../ui/plain-text';
 import { useTheme } from '../../ui/theme';
 
@@ -50,6 +51,8 @@ const ATTRIBUTES: Readonly<Record<Run['mark'], number>> = { plain: TextAttribute
 export function MessageText({ text, markdown }: Readonly<{ text: string; markdown: boolean }>): ReactNode {
   const theme = useTheme();
   const written = plainText(text);
+  // A very long message is drawn as it is: no marks and no links.
+  if (isLong(written)) return <LongWords text={written} color={theme.text} />;
   if (!markdown) return <text fg={theme.text}>{linked(written)}</text>;
   return (
     <text fg={theme.text}>

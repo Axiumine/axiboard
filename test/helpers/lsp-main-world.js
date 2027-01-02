@@ -7,7 +7,7 @@ const { EventEmitter } = require('node:events');
 const { PassThrough } = require('node:stream');
 
 const { encodeMessage, MessageReader } = require(srcPaths.file('lsp/framing'));
-const { SERVERS, serverForFile, serverById, commandArgs } = require(srcPaths.file('lsp/servers'));
+const { SERVERS, serverForFile, serverById, commandArgs, installLine } = require(srcPaths.file('lsp/servers'));
 const { createProjectServers } = require(srcPaths.file('lsp/project-servers'));
 const { createLspManager, completeInitialize, answerServerRequest, settingsSection, IDLE_MS, MAX_SERVERS } = require(srcPaths.file('lsp/manager'));
 
@@ -95,4 +95,4 @@ function makeManager({ enabled = true, located = { bin: 'gopls', path: '/bin/gop
   return { manager, children, sent, timers };
 }
 
-module.exports = { encodeMessage, MessageReader, SERVERS, serverById, serverForFile, commandArgs, createProjectServers, settingsSection, answerServerRequest, IDLE_MS, MAX_SERVERS, completeInitialize, createLspManager, fakeDb, fakeChild, tick, makeManager };
+module.exports = { encodeMessage, MessageReader, SERVERS, serverById, serverForFile, commandArgs, installLine, createProjectServers, settingsSection, answerServerRequest, IDLE_MS, MAX_SERVERS, completeInitialize, createLspManager, fakeDb, fakeChild, tick, makeManager };

@@ -97,7 +97,7 @@ export async function changeBase(context: PullContext, pr: PullRequest): Promise
     return;
   }
   if (!change.ready()) return;
-  const query = await dialogs.prompt({ title: `Change base of #${pr.number}`, label: 'Find a branch' });
+  const query = await dialogs.prompt({ title: `Change base of #${pr.number}`, label: 'Find a branch', verb: 'find' });
   if (query === null) return;
   const names = await branchesOf(context, query.trim(), pr);
   if (!names) return;

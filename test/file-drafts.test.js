@@ -37,6 +37,15 @@ test('a draft is found again by a new store, as after a restart', async (t) => {
   assert.deepEqual(await again.list(), []);
 });
 
+test('a draft says that the user picked its kind of line end, and says nothing of it otherwise', (t) => {
+  const { home, dir, store } = setup(t);
+  const filePath = path.join(home, 'a.txt');
+  store.set(filePath, { content: 'a\r\n', base: 'a\n', eolChosen: true });
+  assert.equal(createDraftStore({ dir }).get(filePath).eolChosen, true);
+  store.set(filePath, { content: 'a\r\n', base: 'a\n', eolChosen: 'yes' });
+  assert.equal('eolChosen' in store.get(filePath), false);
+});
+
 test('drafts are readable by their owner alone', { skip: process.platform === 'win32' }, (t) => {
   const { home, dir, store } = setup(t);
   store.set(path.join(home, 'local.sh'), { content: 'x', base: '' });

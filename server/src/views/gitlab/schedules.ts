@@ -6,7 +6,7 @@ import { editPipelines, type GitlabContext } from './gitlab-data';
 
 const QUESTIONS = [
   { key: 'description', label: 'Description' },
-  { key: 'ref', label: 'Branch or tag' },
+  { key: 'ref', label: 'Branch or tag, such as main' },
   { key: 'cron', label: 'Cron (five fields)' },
   { key: 'timezone', label: 'Time zone' },
 ] as const;
@@ -19,7 +19,7 @@ const fieldsOf = (schedule: PipelineSchedule | null): Fields => (schedule ? { de
 async function ask(context: GitlabContext, title: string, before: Fields): Promise<Fields | null> {
   const fields = { ...before };
   for (const { key, label } of QUESTIONS) {
-    const value = await context.dialogs.prompt({ title, label, initial: before[key] });
+    const value = await context.dialogs.prompt({ title, label, verb: 'set', initial: before[key] });
     if (value === null) return null;
     fields[key] = value.trim();
   }

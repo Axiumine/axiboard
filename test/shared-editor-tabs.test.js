@@ -101,6 +101,13 @@ test('the indentation and the line endings of a file are guessed from its text',
   assert.ok(text.DRAFT_DELAY_MS < text.DRAFT_MAX_WAIT_MS);
 });
 
+test('a text with more than one kind of line end is told, a lone CR a kind of its own', () => {
+  assert.deepEqual(
+    ['a\r\nb\n', 'a\rb\n', 'a\nb\n', 'a\r\n', 'a', null, undefined].map((one) => text.isMixedEol(one)),
+    [true, true, false, false, false, false, false],
+  );
+});
+
 test('a file has the language of its name, then of its extension, else Markdown', () => {
   assert.equal(languages.fileLanguage('a/b.ts'), 'TypeScript');
   assert.equal(languages.fileLanguage('Dockerfile'), 'Dockerfile');

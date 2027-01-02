@@ -32,7 +32,7 @@ async function pickAlways({ agents, rules, dialogs, save }: Editing, saved: stri
 }
 
 async function addPath({ agents, rules, dialogs, save }: Editing): Promise<void> {
-  const pattern = (await dialogs.prompt({ title: 'Paths, as a glob', label: 'such as src/api/**' }))?.trim();
+  const pattern = (await dialogs.prompt({ title: 'Paths, as a glob', label: 'such as src/api/**', verb: 'add' }))?.trim();
   if (!pattern) return;
   const profileId = await dialogs.pick({ title: 'Reviewer of these paths', choices: agentChoices(agents, '', 'Nobody') });
   if (profileId) await save([...rules, { pattern, profileId }]);

@@ -4,6 +4,7 @@
 import { present } from '../../../common/present';
 import { elementOf } from '../../ui/event-target';
 import { editorGlobal, requireEditorGlobal } from '../../editor/factories';
+import { isMixedEol } from '../../../../shared/src/editor-text';
 import { VIEWER_DRAFT_DELAY_MS, VIEWER_DRAFT_MAX_WAIT_MS, api, clearTimer, readForPanel, sameViewerText } from './viewer-bridge';
 import type { ViewerDraftChange, ViewerOpenPreview } from './viewer-bridge';
 import { ViewerActions } from './viewer-actions';
@@ -182,6 +183,7 @@ export abstract class ViewerDrafts extends ViewerActions {
     if (wasMissing) this._hideNotice();
     if (sameViewerText(newContent, this.getContent())) {
       // On disk is what the editor has (the save just made, or the same edit).
+      this._mixed = isMixedEol(newContent);
       this._savedContent = this.getContent();
       this._base = this._savedContent;
       this._diskVersion = result.version;
@@ -204,6 +206,7 @@ export abstract class ViewerDrafts extends ViewerActions {
     this._hideConflict();
     clearTimer(this._draftTimer);
     this._applyShared(content);
+    this._mixed = isMixedEol(content);
     this._savedContent = this.getContent();
     this._base = this._savedContent;
     this._updateDirty();

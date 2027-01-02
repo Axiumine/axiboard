@@ -5,7 +5,7 @@
 // gives its actions the context `useWriter` answers: a many-lined prompt of theirs opens this instead. A form that holds
 // the text itself until it is submitted (a new issue, a new merge request) says so: ctrl+s then sends nothing.
 import { useRef, useState, type ReactNode } from 'react';
-import type { Dialogs } from '../../ui/contract';
+import type { Dialogs, PromptVerb } from '../../ui/contract';
 import { useDrafts } from '../../ui/drafts';
 import { useHoldsEscape, useKeys } from '../../ui/hooks';
 import { MarkdownText, Message, plainText, TextField } from '../../ui/kit';
@@ -18,6 +18,7 @@ interface Writing {
   readonly title: string;
   readonly label: string;
   readonly initial: string;
+  readonly verb: PromptVerb;
   /** The view holds the text itself: nothing is sent from here, and no draft of it stays. */
   readonly holds: boolean;
   /** null keeps the draft and sends nothing. */
@@ -46,8 +47,9 @@ function WriteBox({ writing, focused, dialogs }: Readonly<{ writing: Writing; fo
   };
   // The page under it keeps its escape to itself while this is there.
   useHoldsEscape(focused);
+  const says = writing.holds ? 'keeps the text' : `${writing.verb}s`;
   useKeys(focused, [
-    { key: 'ctrl+s', label: writing.holds ? 'done' : 'send', run: () => writing.answer(text) },
+    { key: 'ctrl+s', label: writing.holds ? 'done' : writing.verb, run: () => writing.answer(text) },
     { key: 'ctrl+p', label: preview ? 'write' : 'preview', run: () => setPreview((was) => !was) },
     { key: 'ctrl+r', label: 'start over', run: () => void startOver() },
     { key: 'escape', label: 'keep the draft', run: () => writing.answer(null) },
@@ -63,7 +65,7 @@ function WriteBox({ writing, focused, dialogs }: Readonly<{ writing: Writing; fo
           <TextField value={text} onChange={write} focused={focused} multiline />
         </box>
       )}
-      <Message text={`ctrl+s ${writing.holds ? 'keeps the text' : 'sends'} · ctrl+p previews · ctrl+r starts over · esc keeps the draft`} />
+      <Message text={`ctrl+s ${says} · ctrl+p previews · ctrl+r starts over · esc keeps the draft`} />
     </box>
   );
 }
@@ -103,7 +105,7 @@ export function useWriter<C extends Writes>(context: C, scope: string, focused: 
         else if (text?.trim()) toSend.current = key;
         resolve(text);
       };
-      setWriting({ key, title, label, initial, holds, answer });
+      setWriting({ key, title, label, initial, verb: asked.verb, holds, answer });
     });
   };
   const send: Change['send'] = async (run, done, failed) => {

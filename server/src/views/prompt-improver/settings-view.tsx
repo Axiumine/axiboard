@@ -19,7 +19,7 @@ import type { Edit, ImproverRow } from './rows';
 
 /** Asks for the improver prompt until it can be saved or is left. */
 async function template(dialogs: Dialogs, edit: Extract<Edit, { kind: 'template' }>, draft: string): Promise<SettingsChanges | null> {
-  const typed = await dialogs.prompt({ title: 'Improver prompt', initial: draft, multiline: true });
+  const typed = await dialogs.prompt({ title: 'Improver prompt', verb: 'save', initial: draft, multiline: true });
   if (typed === null) return null;
   const trouble = templateTrouble(typed);
   if (!trouble) return edit.changes(typed);
@@ -35,7 +35,7 @@ async function changesOf(dialogs: Dialogs, { title, edit }: ImproverRow): Promis
     const picked = await dialogs.pick({ title, choices: edit.choices, initial: edit.current });
     return picked === null ? null : edit.changes(picked);
   }
-  const text = await dialogs.prompt({ title, initial: String(edit.current) });
+  const text = await dialogs.prompt({ title, label: 'A whole number', verb: 'save', initial: String(edit.current) });
   if (text === null) return null;
   const changes = edit.changes(text);
   if (!changes) dialogs.notice('Write a whole number', 'error');

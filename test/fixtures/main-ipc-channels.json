@@ -37,6 +37,7 @@
   "handle check-installation-part",
   "handle choose-claude-folder",
   "handle choose-files-to-send",
+  "handle claim-prompt",
   "handle clear-git-graph-avatar-cache",
   "handle clipboard-write-text",
   "handle close-microphone",

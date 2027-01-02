@@ -6,7 +6,8 @@ import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import type { DeviceInstallers, DeviceInstallerSettings } from '@axiboard/shared/remote/dto-installers';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
-import { insertText, sendInto, typedLine, type Typist } from '../../ui/session-input';
+import { sendMessage } from '../../ui/prompt-waiting';
+import { insertText, typedLine, type Typist } from '../../ui/session-input';
 
 export type Wait = (ms: number) => Promise<unknown>;
 
@@ -63,5 +64,5 @@ export async function insertPrompt(typist: Typist, id: string, { sessionId, cli,
 /** Types the install prompt in the session and sends it. False when the session holds it. */
 export async function runPrompt(typist: Typist, id: string, { sessionId, cli, label }: InstallSession, wait: Wait = sleep): Promise<boolean> {
   const prompt = await installPrompt(typist.link, id, cli);
-  return sendInto(typist, { current: sessionId, cli: label }, typedLine(prompt), wait);
+  return sendMessage(typist, { current: sessionId, cli: label }, typedLine(prompt), wait);
 }

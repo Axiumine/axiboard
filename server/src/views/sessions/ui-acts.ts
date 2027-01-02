@@ -8,7 +8,8 @@ import { fieldsOf } from '../../../../src/common/unknown-values';
 import { useCopy } from '../../ui/clipboard';
 import type { Dialogs } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
-import { messageLine, sendInto } from '../../ui/session-input';
+import { sendMessage } from '../../ui/prompt-waiting';
+import { messageLine } from '../../ui/session-input';
 import { isChosen, shownValue } from './ui-forms';
 import { press, type Shown } from './ui-model';
 import { list, str, valueKey, valueOf, type Button, type Control, type Field, type Option, type UiState } from './ui-types';
@@ -53,7 +54,7 @@ async function ask(dialogs: Dialogs, field: Field, value: unknown): Promise<unkn
     const choices = field.options.map((option) => ({ id: option.value, title: option.label, disabled: option.off }));
     return (await dialogs.pick({ title: field.label, choices, initial: str(value) })) ?? undefined;
   }
-  const text = await dialogs.prompt({ title: field.label, label: field.placeholder, initial: started(value, field), multiline: field.kind === 'area', secret: field.kind === 'secret' });
+  const text = await dialogs.prompt({ title: field.label, label: field.placeholder, verb: 'set', initial: started(value, field), multiline: field.kind === 'area', secret: field.kind === 'secret' });
   return text === null ? undefined : read(dialogs, field, text);
 }
 
@@ -75,7 +76,7 @@ export function useUiState({ sessionId, declarations }: Acting) {
   const [state, setState] = useState<UiState>({ vars: declarations, values: {}, picked: {} });
   const send = async (text: string): Promise<void> => {
     if (!sessionId) dialogs.notice('Not sent: there is no session to send it to.', 'error');
-    else if (await sendInto({ link, dialogs }, { current: sessionId }, messageLine(text))) dialogs.notice('The answer was sent to the session.');
+    else if (await sendMessage({ link, dialogs }, { current: sessionId }, messageLine(text))) dialogs.notice('The answer was sent to the session.');
   };
   const openLink = async (url: string): Promise<void> => {
     const said = `${url}\nA terminal opens no browser: the address goes to your clipboard.`;

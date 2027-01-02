@@ -53,7 +53,7 @@ async function labelNames(choosing: Choosing): Promise<string[] | null> {
   const first = await candidates(choosing, 'labels');
   const found = namesOf(first);
   const more = (first.totalCount ?? 0) > found.length;
-  const typed = more ? await choosing.dialogs.prompt({ title: 'Labels', label: 'Type a name, or nothing for the first ones' }) : '';
+  const typed = more ? await choosing.dialogs.prompt({ title: 'Labels', label: 'Type a name, or nothing for the first ones', verb: 'find' }) : '';
   if (typed === null) return null;
   const wanted = typed.trim();
   return wanted ? namesOf(await candidates(choosing, 'labels', { query: wanted })) : found;
@@ -101,7 +101,7 @@ async function edited(choosing: Choosing): Promise<string | null> {
 }
 
 async function searched(dialogs: Dialogs, query: string): Promise<string | null> {
-  const typed = await dialogs.prompt({ title: 'Search issues', label: SEARCH_HELP, initial: query });
+  const typed = await dialogs.prompt({ title: 'Search issues', label: SEARCH_HELP, verb: 'find', initial: query });
   if (typed === null) return null;
   const next = typed.trim();
   if (validQuery(next)) return next;

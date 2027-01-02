@@ -44,12 +44,21 @@ function isPlaced({ where, old, new: now, before, after, more }: Readonly<Record
   return (where === 'unstaged' || where === 'staged' || where === 'branch') && isRange(old) && isRange(now) && (old !== null || now !== null) && isTextOrNull(before) && isTextOrNull(after) && isWhole(more);
 }
 
+const isTexts = (value: unknown): boolean => isList(value) && value.every((one) => typeof one === 'string');
+
+function isProof(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!isRecord(value) || !holdsTexts(value, ['base', 'file']) || !isWhole(value['at'])) return false;
+  const { up, down, within, hasAdded, isAtAlone, isSole } = value;
+  return [up, down, within].every(isTexts) && [hasAdded, isAtAlone, isSole].every((one) => typeof one === 'boolean');
+}
+
 const isPut = (value: unknown): boolean => value === undefined || (isRecord(value) && holdsTexts(value, ['sessionId', 'title']) && typeof value['at'] === 'number');
 
 function isComment(value: unknown): value is KeptComment {
   if (!isRecord(value) || !holdsTexts(value, ['id', 'repo', 'path', 'code', 'text']) || !isPlaced(value)) return false;
-  const { at, from, draft, put, nth, beyond } = value;
-  return typeof at === 'number' && isTextOrNone(from) && isTextOrNone(draft) && isPairOrNone(nth) && isWholeOrNone(beyond) && isPut(put);
+  const { at, from, draft, put, nth, beyond, proof } = value;
+  return typeof at === 'number' && isTextOrNone(from) && isTextOrNone(draft) && isPairOrNone(nth) && isWholeOrNone(beyond) && isProof(proof) && isPut(put);
 }
 
 /** What is kept: the comments, and what this version does not know, as a later one may have written it. */

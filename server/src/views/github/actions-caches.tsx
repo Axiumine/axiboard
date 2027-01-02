@@ -45,7 +45,7 @@ async function askSort({ dialogs }: ActionsContext, wanted: Wanted, change: Chan
 }
 
 async function askText({ dialogs }: ActionsContext, asked: { title: string; label: string; initial: string }, put: (text: string) => void): Promise<void> {
-  const text = await dialogs.prompt(asked);
+  const text = await dialogs.prompt({ ...asked, verb: 'filter' });
   if (text !== null) put(text.trim());
 }
 

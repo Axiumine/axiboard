@@ -62,6 +62,8 @@ function tagEnd(source: string, at: number): number {
   while (index < source.length) {
     const char = source.charAt(index);
     if (char === '>') return index;
+    // A tag has no '<' outside its quotes: without this each '<' would read all that follows it.
+    if (char === '<') return -1;
     const close = char === '"' || char === "'" ? source.indexOf(char, index + 1) : index;
     if (close < 0) return -1;
     index = close + 1;

@@ -3,13 +3,16 @@
 // A program's output as plain text: without the escape sequences, which would be drawn as text or change the screen.
 import { stripVTControlCharacters } from 'node:util';
 
+/** What is not drawn: with none of these a text is drawn as it is, and a long one is not taken apart. */
+const CONTROLS = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g; // eslint-disable-line no-control-regex -- control characters are what it removes
+
 /** One line: a sequence never reaches past its line, so an opening in one line and an end in another hide nothing. */
 function plainLine(line: string): string {
   const stripped = stripVTControlCharacters(line);
   let end = stripped.length;
   while (stripped[end - 1] === '\r') end -= 1;
   const written = stripped.slice(0, end);
-  return written.slice(written.lastIndexOf('\r') + 1).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, ''); // eslint-disable-line no-control-regex -- control characters are what it removes
+  return written.slice(written.lastIndexOf('\r') + 1).replace(CONTROLS, '');
 }
 
 /**
@@ -17,7 +20,7 @@ function plainLine(line: string): string {
  * character is left but the tab and the new line.
  */
 export function editableText(text: string): string {
-  return text.split('\n').map(plainLine).join('\n');
+  return text.search(CONTROLS) >= 0 ? text.split('\n').map(plainLine).join('\n') : text;
 }
 
 /**

@@ -4,6 +4,9 @@
 // main.ts, which tells the phones; a server has no page, so they are kept here, by the same rules. "Seen" is what a
 // client has on its screen: the terminal interface or a phone, both through 'set-viewing'. A turn that ends while the
 // session awaits something (src/main/session-awaiting.ts) is no end: its answer is unread once it awaits nothing more.
+// One rule is the server's own: a question ends with its process, as a restart of the computer ends them all, so the
+// mark of what waits for you goes with it. An answer that was not read stays.
+import { isList, isRecord } from '@axiboard/shared/is-record';
 import fs from 'node:fs';
 import type { AddSink } from './desktop.cjs';
 
@@ -18,13 +21,13 @@ export interface NoticesDeps {
   publish: (notices: Notices) => void;
   /** Where the marks are kept, so that they outlive the program. */
   file: string;
+  /** The engine's sessions, once those kept running across a restart are picked up (get-session-states). */
+  states: () => Promise<unknown>;
   log: { warn: (...data: unknown[]) => void };
 }
 
 /** As many as the desktop app keeps. */
 const MOST = 200;
-
-const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 
 const textIds = (value: unknown): string[] => (isList(value) ? value.filter((id) => typeof id === 'string') : []);
 
@@ -86,9 +89,10 @@ class Marks {
     if (hasEnded && !this.seen.has(id)) this.ready.add(id);
   }
 
-  /** Its process is over, and what it awaited with it: that is no turn that ended. */
+  /** Its process is over, and what it asked and awaited with it: that is no turn that ended. */
   exited(id: string): void {
     this.awaiting.delete(id);
+    this.attention.delete(id);
   }
 
   notice(id: string, kind: unknown): void {
@@ -160,12 +164,27 @@ function heard(marks: Marks, channel: string, args: unknown[]): boolean {
   return true;
 }
 
-export function keepNotices({ addSink, publish, file, log }: NoticesDeps): void {
+/** The ids of the sessions whose process runs, of what get-session-states answers; null when it says none of that. */
+function runningIn(states: unknown): ReadonlySet<string> | null {
+  if (!isList(states)) return null;
+  return new Set(states.flatMap((state) => (isRecord(state) && state['exited'] !== true ? textIds([state['sessionId']]) : [])));
+}
+
+/** Of the needs-you marks kept from before, those of what runs no more go. */
+async function dropEnded(marks: Marks, states: NoticesDeps['states'], tell: () => void): Promise<void> {
+  const kept = [...marks.attention];
+  if (!kept.length) return;
+  const running = runningIn(await states());
+  if (!running) return;
+  for (const id of kept) if (!running.has(id)) marks.attention.delete(id);
+  tell();
+}
+
+export function keepNotices({ addSink, publish, states, file, log }: NoticesDeps): void {
   const marks = new Marks(saved(file));
   let written = JSON.stringify(marks.snapshot());
-  publish(marks.snapshot());
-  addSink((channel, args) => {
-    if (!heard(marks, channel, args)) return;
+  /** Saves the marks and says them, when they are not those said last. */
+  const tell = (): void => {
     const notices = marks.snapshot();
     const text = JSON.stringify(notices);
     if (text === written) return;
@@ -176,5 +195,10 @@ export function keepNotices({ addSink, publish, file, log }: NoticesDeps): void 
       log.warn('[notices] could not be saved', err);
     }
     publish(notices);
+  };
+  publish(marks.snapshot());
+  addSink((channel, args) => {
+    if (heard(marks, channel, args)) tell();
   });
+  dropEnded(marks, states, tell).catch((err: unknown) => log.warn('[notices] the running sessions could not be read', err));
 }

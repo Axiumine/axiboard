@@ -12,7 +12,7 @@ import { boot } from '../../src/engine/boot.ts';
 import { attachWindow } from '../../src/link/window-client.ts';
 import { SESSION_MARK, windowSocket } from '../../src/link/window-wire.ts';
 
-function setup(t, { held = null, load = () => undefined, offers = true, failed = false, env = {} } = {}) {
+function setup(t, { held = null, load = () => undefined, offers = true, failed = false, env = {}, states = null, terminals = null } = {}) {
   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-boot-'));
   t.after(() => fs.rmSync(made, { recursive: true, force: true }));
   fs.writeFileSync(path.join(made, 'package.json'), '{"version":"1.2.3"}');
@@ -55,7 +55,11 @@ function setup(t, { held = null, load = () => undefined, offers = true, failed =
       seen.sinks.push(sink);
       return () => seen.steps.push('sink removed');
     },
-    getHandler: (channel) => (channel === 'session-notices' ? { fn: (_event, notices) => seen.published.push(notices) } : null),
+    getHandler: (channel) => {
+      if (channel === 'session-notices') return { fn: (_event, notices) => seen.published.push(notices) };
+      if (channel === 'get-terminal-engine' && terminals) return { fn: () => terminals };
+      return channel === 'get-session-states' && states ? { fn: states } : null;
+    },
     forPhones: (_channel, args) => args,
   };
   const deps = { desktop, app, dialog: {}, onDialog: (listener) => (heard = listener), choosing: (_file, run) => run(), onAlert: () => () => undefined, onRestart: () => () => undefined, stopUpdate: () => undefined, process: proc };
@@ -82,6 +86,30 @@ test('the engine: what Electron would know, the Link, the marks and the quit', a
   await stopped;
   assert.deepEqual(seen.steps, ['guard', 'sink removed', 'client closed']);
   assert.deepEqual(exits, [], 'the interface ends the process');
+});
+
+test('what was kept as waiting is checked against the sessions that run', async (t) => {
+  const { deps, dataDir, seen } = setup(t, { states: () => Promise.resolve([{ sessionId: 'kept', exited: false }]) });
+  fs.writeFileSync(path.join(dataDir, 'server', 'notices.json'), '{"attention":["kept","gone"]}');
+  const engine = await boot(deps);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(seen.published.at(-1), { ready: [], attention: ['kept'] });
+  await engine.stop();
+});
+
+test('what was kept as waiting stays where herdr-core did not start, as its sessions may still run', async (t) => {
+  for (const [terminals, attention] of [
+    [{ engine: 'inside', reason: 'herdr-core could not start: no answer' }, ['kept', 'gone']],
+    [{ engine: 'inside', reason: 'Turned off in settings' }, []],
+    [{ engine: 'hc' }, []],
+  ]) {
+    const { deps, dataDir, seen } = setup(t, { states: () => Promise.resolve([]), terminals });
+    fs.writeFileSync(path.join(dataDir, 'server', 'notices.json'), '{"attention":["kept","gone"]}');
+    const engine = await boot(deps);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(seen.published.at(-1), { ready: [], attention }, JSON.stringify(terminals));
+    await engine.stop();
+  }
 });
 
 test('a package says where its programs are', async (t) => {

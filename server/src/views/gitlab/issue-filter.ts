@@ -84,7 +84,7 @@ async function labelNames(choosing: Choosing): Promise<string[] | null> {
   const first = await candidates(choosing, 'labels');
   const found = namesOf(first);
   const more = first.totalCount > found.length;
-  const typed = more ? await choosing.dialogs.prompt({ title: 'Labels', label: 'Type a name, or nothing for the first ones' }) : '';
+  const typed = more ? await choosing.dialogs.prompt({ title: 'Labels', label: 'Type a name, or nothing for the first ones', verb: 'find' }) : '';
   if (typed === null) return null;
   const wanted = typed.trim();
   return wanted ? namesOf(await candidates(choosing, 'labels', { query: wanted })) : found;
@@ -153,7 +153,7 @@ async function edited(choosing: Choosing): Promise<GitlabIssueFilter | null> {
 }
 
 async function searched(dialogs: Dialogs, filter: GitlabIssueFilter): Promise<GitlabIssueFilter | null> {
-  const typed = await dialogs.prompt({ title: 'Search issues', label: 'Words of the title or the description', initial: filter.search });
+  const typed = await dialogs.prompt({ title: 'Search issues', verb: 'find', label: 'Words of the title or the description', initial: filter.search });
   if (typed === null) return null;
   const search = typed.trim();
   if (validText(search)) return { ...filter, search };

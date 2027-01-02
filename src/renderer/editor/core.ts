@@ -33,7 +33,8 @@ import { findSupport, findKeymap, frameKeys } from './find';
 import { changeMarks } from './change-marks';
 import { symbolKeymap } from './symbols';
 import { textCommandsKeymap, foldChordsKeymap } from './text-commands';
-import { detectIndentation, detectEol, eolField, eolChosenField, setEol, textOf, normalizeEol, indentCompartment, indentationConfig, indentGuides } from './indentation';
+import { effectsOf } from './effects';
+import { detectIndentation, detectEol, eolField, eolChosenField, setEol, chooseEol, textOf, normalizeEol, indentCompartment, indentationConfig, indentGuides } from './indentation';
 import { prefExtensions, firstPrefExtensions, vimMode } from './prefs';
 import type { EditorContext, EditorHooks } from './prefs';
 import { navigationSupport } from './navigation';
@@ -75,11 +76,14 @@ const lazyLanguage = ViewPlugin.fromClass(
   },
 );
 
-/** Calls `onChange` after every edit of the text (typing, undo, a reload), not on cursor moves. */
+/** Whether the user picked the file's line ends: it changes what a save writes, though the lines stay. */
+const picksEol = ({ transactions }: ViewUpdate): boolean => transactions.some((tr) => effectsOf(tr).some((effect) => effect.is(chooseEol)));
+
+/** Calls `onChange` after every edit of the text (typing, undo, a reload) and pick of its line ends, not on cursor moves. */
 function docChangeListener(onChange?: ChangeHandler | null): Extension {
   return onChange
     ? EditorView.updateListener.of((update) => {
-        if (update.docChanged) onChange(update);
+        if (update.docChanged || picksEol(update)) onChange(update);
       })
     : [];
 }

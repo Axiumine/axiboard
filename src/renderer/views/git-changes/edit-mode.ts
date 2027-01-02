@@ -14,6 +14,7 @@
 // The tab draws through the store (the React view), so a change of the edit
 // state is a change to the shared tab state followed by store.emit().
 import { editor, editorGlobal, eolChosen, eolChosenArgs } from '../../editor/factories';
+import { isMixedEol } from '../../../../shared/src/editor-text';
 import { pageDeps } from './page-deps';
 import { gitDiffKey, gitEditKey, pathBasename } from './changes-model';
 import { api, gitAddEditSession, gitDropEditDraft, gitDropEditSession, gitEditDirty, gitEditSessions, gitEditText, gitStopDraftTimer, shareViewerDraft } from './edit-sessions';
@@ -169,7 +170,7 @@ export async function gitStartEdit(store: GitTabStore, repo: GitRepo, item: Item
       if (gitEditSessions.has(session)) session.draftTimer = setTimeout(() => gitKeepEdit(session), GIT_DRAFT_DELAY_MS);
     },
   });
-  const session: GitEditSession = { host, view, version: result.version, saved: content, busy: false, filePath, kept: null, draftTimer: null };
+  const session: GitEditSession = { host, view, version: result.version, saved: content, mixed: isMixedEol(content), busy: false, filePath, kept: null, draftTimer: null };
   // What an edit differs from: the text as the editor gives it back, its line breaks made one kind.
   session.saved = gitEditText(session.view);
   gitAddEditSession(session);

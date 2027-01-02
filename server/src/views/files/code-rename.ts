@@ -100,7 +100,7 @@ export async function renameSymbol(renaming: Renaming): Promise<void> {
   const now = text();
   const word = nameToRename(renaming, now);
   if (word === null) return;
-  const name = (await dialogs.prompt({ title: 'Rename Symbol', label: 'New name', initial: word }))?.trim();
+  const name = (await dialogs.prompt({ title: 'Rename Symbol', label: 'New name', verb: 'rename', initial: word }))?.trim();
   if (!name || name === word) return;
   const version = await versionToRename(renaming);
   if (version === null) return;

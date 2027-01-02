@@ -29,8 +29,10 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const PROOF = { base: 'aaaaaaa', file: 'bbbbbbb', at: 3, up: ['a'], down: [], within: ['f() {'], hasAdded: true, isAtAlone: true, isSole: false };
+
 test('a comment is there after the window was closed and opened again', () => {
-  const kept = comment('one', { nth: [1, 3], beyond: 2, from: 'b.ts', draft: 'half a', put: { sessionId: 's1', title: 'Fix the cart', at: 5 } });
+  const kept = comment('one', { nth: [1, 3], beyond: 2, from: 'b.ts', draft: 'half a', put: { sessionId: 's1', title: 'Fix the cart', at: 5 }, proof: PROOF });
   expect(commentsStore('p1').save(kept)).toBe(true);
   resetStores();
   expect(commentsStore('p1').list()).toEqual([kept]);
@@ -112,6 +114,12 @@ test('what is no list of comments is read as what can be read of it', () => {
     { ...comment('x'), put: { sessionId: 's' } },
     { ...comment('x'), put: { sessionId: 's', title: 't' } },
     { ...comment('x'), put: 7 },
+    { ...comment('x'), proof: 7 },
+    { ...comment('x'), proof: { ...PROOF, base: 7 } },
+    { ...comment('x'), proof: { ...PROOF, at: 1.5 } },
+    { ...comment('x'), proof: { ...PROOF, up: [7] } },
+    { ...comment('x'), proof: { ...PROOF, within: 'a' } },
+    { ...comment('x'), proof: { ...PROOF, isSole: 'no' } },
   ];
   elsewhere(JSON.stringify([...wrong, comment('good'), comment('branch', { where: 'branch' })]));
   expect(ids()).toEqual(['good', 'branch']);

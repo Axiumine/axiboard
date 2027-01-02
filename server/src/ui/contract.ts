@@ -69,6 +69,9 @@ export interface KeyBinding {
   readonly run: () => void;
 }
 
+/** What the key of a written text does, said as "enter creates" (dialog-prompt.tsx). */
+export type PromptVerb = 'accept' | 'add' | 'answer' | 'ask' | 'attach' | 'confirm' | 'create' | 'export' | 'filter' | 'find' | 'import' | 'jump' | 'link' | 'lock' | 'move' | 'open' | 'reject' | 'rename' | 'repair' | 'run' | 'save' | 'send' | 'set' | 'snooze';
+
 /** A choice of a pick dialog, or a row of a list. */
 export interface Choice {
   readonly id: string;
@@ -83,8 +86,11 @@ export interface Dialogs {
    * in, so it is never one letter.
    */
   confirm(asked: { title: string; text: string; yes?: string; danger?: boolean; allows?: boolean }): Promise<boolean>;
-  /** One line, or many with `multiline`. null when the user leaves it. `saves`: the key saves a file and sends nothing. */
-  prompt(asked: { title: string; label?: string; initial?: string; multiline?: boolean; secret?: boolean; saves?: boolean }): Promise<string | null>;
+  /**
+   * One line, or many with `multiline`. null when the user leaves it. `label` says what to type, with an example, where
+   * the title does not; `verb` is what the key does.
+   */
+  prompt(asked: { title: string; verb: PromptVerb; label?: string; initial?: string; multiline?: boolean; secret?: boolean }): Promise<string | null>;
   /** One of a list, with a filter. null when the user leaves it. */
   pick(asked: {
     title: string;

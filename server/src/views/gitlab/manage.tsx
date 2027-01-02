@@ -137,7 +137,7 @@ async function pickFilter(context: GitlabContext, section: Section, { filter, ch
     if (state !== null) change({ ...filter, state });
     return;
   }
-  const environment = await context.dialogs.prompt({ title: 'Environment', initial: filter.environment });
+  const environment = await context.dialogs.prompt({ title: 'Environment', label: 'The name of an environment; empty: all', verb: 'filter', initial: filter.environment });
   if (environment !== null) change({ ...filter, environment: environment.trim() });
 }
 

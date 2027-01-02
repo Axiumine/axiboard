@@ -199,8 +199,21 @@ describe('the demo computer', () => {
     expect(answer.plan.plan).toMatchObject({ done: 1, total: 2 });
     await ask('apply-plan-ops', 'weather', [{ op: 'delete', id: 'w-1' }]);
     expect((await ask('get-project-plan', 'weather')).plan.phases[0].items.map((i: any) => i.id)).toEqual(['w-2']);
-    expect(await ask('apply-plan-ops', 'weather', [{ op: 'move', id: 'w-2' }])).toEqual({ error: 'Not in the demo' });
-    expect(await ask('apply-plan-ops', 'nobody', [{ op: 'set_done', id: 'x' }])).toEqual({ error: 'Not in the demo' });
+    expect(await ask('apply-plan-ops', 'weather', [{ op: 'archive', id: 'w-p1' }])).toEqual({ error: 'Not in the demo' });
+    for (const op of ['set_done', 'restore']) expect(await ask('apply-plan-ops', 'nobody', [{ op, id: 'x' }])).toEqual({ error: 'Not in the demo' });
+  });
+
+  it('moves, renames and deletes in a plan, and brings back what was deleted', async () => {
+    const phases = async () => (await ask('get-project-plan', 'trail')).plan.phases.map((p: any) => p.id);
+    const change = (...ops: object[]) => ask('apply-plan-ops', 'trail', ops);
+    await change({ op: 'move', id: 't-p1', after: 't-p3' }, { op: 'move', id: 't-p3', after: null }, { op: 'set_text', id: 't-p2', text: 'Maps' });
+    expect(await phases()).toEqual(['t-p3', 't-p2', 't-p1']);
+    expect((await change({ op: 'delete', id: 't-p2' })).plan.plan.total).toBe(2);
+    const { plan } = await change({ op: 'restore', id: 't-p2' });
+    expect(await phases()).toEqual(['t-p3', 't-p2', 't-p1']);
+    expect(plan.plan.phases[1].title).toBe('Maps');
+    await change({ op: 'move', id: 't-t1' });
+    expect((await ask('get-project-plan', 'trail')).todos.map((t: any) => t.id)).toEqual(['t-t2', 't-t3', 't-t1']);
   });
 
   it('lists folders first and finds text in files', async () => {

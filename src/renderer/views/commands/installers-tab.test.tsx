@@ -11,6 +11,19 @@ import { api, attention, busy, button, controller, DESIGN, MINE, POWERS, RUN, an
 
 installersWorld();
 
+/**
+ * The prompt goes first, with no Enter of its own; the Enter is a send of its own, set for a moment later. Said without
+ * counting on how fast the computer gets from the click to here.
+ */
+async function enterFollows(later: { mock: { calls: unknown[][] } }): Promise<void> {
+  expect(sent[0]?.[1]).not.toContain('\r');
+  await vi.waitFor(() => {
+    expect(sent).toHaveLength(2);
+  });
+  expect(sent[1]).toEqual(['s1', '\r']);
+  expect(later.mock.calls.map((call) => call[1])).toContain(80);
+}
+
 test('the last tab has the list on one side, and the one selected on the other', async () => {
   await openTab();
   expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Commands', 'Shortcuts', 'Installers']);
@@ -67,21 +80,19 @@ test('Run asks first, then types the prompt and presses Enter', async () => {
   await user.click(button('Run'));
   expect(sent).toEqual([]);
   expect(dialog()).toHaveTextContent(/Install superpowers in this session\?.*Claude Code follows the steps of https:\/\/github.com\/obra\/superpowers.*in the terminal/);
+  const later = vi.spyOn(window, 'setTimeout');
   await user.click(answer('Run'));
-  expect(sent).toHaveLength(1);
-  await vi.waitFor(() => {
-    expect(sent[1]).toEqual(['s1', '\r']);
-  });
+  await enterFollows(later);
+  later.mockRestore();
 });
 
 test('with the question turned off in Settings, Run goes at once', async () => {
   state.settings.confirm = false;
   const user = await openTab();
+  const later = vi.spyOn(window, 'setTimeout');
   await user.click(button('Run'));
-  expect(sent).toHaveLength(1);
-  await vi.waitFor(() => {
-    expect(sent[1]).toEqual(['s1', '\r']);
-  });
+  await enterFollows(later);
+  later.mockRestore();
 });
 
 test('the keys choose, insert and run, as in the other tabs', async () => {

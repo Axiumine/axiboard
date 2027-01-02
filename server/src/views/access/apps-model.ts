@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The apps outside Axiboard, as the computer answers them (src/main/ipc/external-apps.ts) and as Settings words them.
 import { relativeTime } from '@axiboard/shared/session-rows';
-import { CLIENT_LEVELS, isClientLevel, type ExternalAddress, type ExternalAppsState, type ExternalClient, type NewClient } from '../../../../src/common/external-apps';
+import { CLIENT_LEVELS, isClientLevel, type ExternalAddress, type ExternalAppsState, type ExternalClient, type NewClient } from '@axiboard/shared/external-apps';
 import { fieldsOf, isList } from '../../../../src/common/unknown-values';
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');

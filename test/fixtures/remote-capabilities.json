@@ -993,6 +993,10 @@
   "params": 0,
   "kind": "local"
  },
+ "get-overlapping-pulls": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-overview-layout": {
   "params": 1,
   "kind": "channel"
@@ -1106,6 +1110,10 @@
   "kind": "channel"
  },
  "get-pull-request-job-log": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-texts": {
   "params": 3,
   "kind": "channel"
  },

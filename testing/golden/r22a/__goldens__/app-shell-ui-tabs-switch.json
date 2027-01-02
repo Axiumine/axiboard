@@ -1144,6 +1144,10 @@
           ]
         },
         {
+          "method": "getScreenPhones",
+          "args": []
+        },
+        {
           "method": "onVoiceThinkersChanged",
           "args": [
             "[fn]"

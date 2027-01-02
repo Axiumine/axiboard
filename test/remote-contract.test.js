@@ -75,7 +75,7 @@ desktop('remote-handoff').offerContinuation({ plan: async () => ({ error: '' }),
 desktop('remote-dictation').offerDictation({ open: () => null, isReady: async () => false });
 desktop('remote-speech').offerEngines({}, {});
 desktop('remote-local-model').offerLocalModels({});
-desktop('remote-voice').offerVoice({ board: { view: () => null }, plans: {}, turns: () => [], onListening() {}, addSink() {} });
+desktop('remote-voice').offerVoice({ board: { view: () => null }, plans: {}, turns: () => [], onListening() {}, addSink() {}, thinkers: {} });
 const protocol = desktop('shared/src/remote-protocol');
 
 const FIXTURES = path.join(__dirname, 'fixtures');

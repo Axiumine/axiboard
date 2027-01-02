@@ -37,6 +37,8 @@ type RemoteEvents = {
   'mcp-diff-resolved': unknown[];
   'mcp-open-diff': unknown[];
   /** What the dashboard a device opened draws, and that it ended. Only that device hears them. */
+  /** A download of a local model of the computer started or ended. Read them again. */
+  'local-models-changed': [];
   'merge-queue-dashboard-data': [id: string, data: string];
   'merge-queue-dashboard-exit': [id: string];
   /** A project's merge queue changed: its id. Read its state again. */
@@ -116,6 +118,7 @@ const REMOTE_EVENTS = [
   'harnesses-changed',
   'installers-changed',
   'knowledge-changed',
+  'local-models-changed',
   'mcp-close-all-diffs',
   'mcp-close-tab',
   'mcp-diff-resolved',

@@ -57,6 +57,7 @@ export function createVoiceModel(deps: VoiceModelDeps): { model: LocalModel; con
     log,
     changed: (state) => {
       host.app.screen.send('local-model-changed', state);
+      tellDevices(state);
     },
     understand: (said) =>
       model.step(
@@ -71,6 +72,6 @@ export function createVoiceModel(deps: VoiceModelDeps): { model: LocalModel; con
       ),
   });
   registerLocalModel(ipcMain, setup);
-  offerLocalModels(setup);
+  const tellDevices = offerLocalModels(setup, log);
   return { model, control, thinking: new Thinking({ model, control, now: () => Date.now(), log }) };
 }

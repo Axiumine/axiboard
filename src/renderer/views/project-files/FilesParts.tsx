@@ -9,6 +9,8 @@
 // their own elements by <Html>.
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { KeyboardEvent, MouseEvent, ReactElement, ReactNode } from 'react';
+import { present } from '../../../common/present';
+import { OneRow } from '../../ui/OneRow';
 import { Html } from './HtmlNodes';
 
 export interface RootTab {
@@ -124,9 +126,9 @@ const PROJECT_HINT = 'CLAUDE.md is the brief every session reads. The plan and t
 export function FilesTabView({ roots, onRoot, view, root, isProject, head }: Readonly<FilesTabViewProps>) {
   return (
     <>
-      <div className="ws-files-roots" role="tablist" aria-label="Folders">
+      <OneRow name={`files:${present(roots[0], 'project folder').path}`} className="ws-files-roots" itemClassName="ws-files-root" role="tablist" label="Folders">
         <RootTabs roots={roots} onPick={onRoot} />
-      </div>
+      </OneRow>
       <div className="ws-files">
         <div className="ws-files-side" data-view={view}>
           <div className="ws-files-head">

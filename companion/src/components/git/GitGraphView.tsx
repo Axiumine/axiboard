@@ -3,21 +3,21 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { Fragment, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Animated, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CommitDetails, type FileView } from '@/components/git/CommitDetails';
 import { CHECK_WIDTH, CommitRow, ROW_LEFT, ROW_RIGHT, TEXT_GAP, TableHeader } from '@/components/git/CommitRow';
 import { GitBar } from '@/components/git/GitBar';
 import { FindBar, GraphTools, PhoneGitBar } from '@/components/git/GraphTools';
+import { useGraphActions } from '@/components/git/useGraphActions';
 import { openRepoTerminal, useBranchChoice, useBranchNames, useGraphFind } from '@/components/git/useGraphCommands';
 import { useReadOnReturn } from '@/components/git/useReadOnReturn';
 import { UncommittedPanel } from '@/components/git/UncommittedPanel';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
-import { TextPrompt } from '@/components/TextPrompt';
 import { COMPARE_MAX, compareBase, compareLabel, compareOrder, compareParams } from '@/git/compare';
-import { forceRetry, pushAction, rowActions, usesNetwork, type GraphAction } from '@/git/actions';
+import { pushAction, rowActions } from '@/git/actions';
 import { graphOptions, useRepoConfigs } from '@/git/graph-settings';
 import { copyOptions } from '@/git/copy-options';
 import { refExtras } from '@/git/ref-extras';
@@ -33,8 +33,6 @@ import { ON_COMPUTER } from '@/shell/words';
 import { onDesktopEvent, request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
-// A push or a fetch may take the computer up to two minutes (a pull: PULL_TIMEOUT_MS, the same).
-const ACTION_TIMEOUT_MS = 130_000;
 // The narrowest page the columns of the desktop's table fit in beside the subject.
 const TABLE_FROM = 760;
 
@@ -86,9 +84,7 @@ export function GitGraphView({
   // How many commits each folder is asked for: Load more grows only the folders the merge needs more of.
   const [limits, setLimits] = useState<Record<string, number>>({});
   const [selected, setSelected] = useState<RepoRow | null>(null);
-  const [naming, setNaming] = useState<{ action: GraphAction; folder: string } | null>(null);
   const [toolbar, setToolbar] = useState(false);
-  const [running, setRunning] = useState<{ label: string; actionId: string; folder: string; progress: string } | null>(null);
   // The row whose details are open under it, as on the desktop; the files as a tree or a list (for that row
   // only: the next one opens in the desktop's default again); the file opened last.
   const [expanded, setExpanded] = useState<string | null>(commit ?? null);
@@ -138,9 +134,11 @@ export function GitGraphView({
   });
   const { datas, errors, loading, fetching } = graphs;
   const refetchFolder = useCallback((folder: string) => queryClient.invalidateQueries({ queryKey: ['git-graph', projectId, folder] }), [projectId, queryClient]);
+  const actions = useGraphActions(projectId, folders, refetchFolder);
+  const { running, run } = actions;
   const prefs = useQuery({
     queryKey: ['git-graph-preferences'],
-    queryFn: () => request<{ preferences?: { graphColours?: string[]; fileViewType?: FileView; compactFolders?: boolean } }>('get-git-graph-global-preferences'),
+    queryFn: () => request<{ preferences?: { graphColours?: string[]; fileViewType?: FileView; compactFolders?: boolean; dialogDefaults?: unknown } }>('get-git-graph-global-preferences'),
     enabled: online,
   });
   // The repository watcher does not see the git config, where remotes live: read them when a menu opens. The
@@ -205,16 +203,13 @@ export function GitGraphView({
   // The viewport too: the open row's details are laid out by its width.
   const extraData = useMemo(() => ({ open, view, lastViewed, ticked, selecting, repoTags, viewport }), [open, view, lastViewed, ticked, selecting, repoTags, viewport]);
 
-  // The repository changed (here, on the computer, or from a terminal), and the progress of a network action.
+  // The repository changed: here, on the computer, or from a terminal.
   useEffect(
     () =>
       onDesktopEvent((event, args) => {
         if (event === 'git-graph-repo-changed' && folders.includes(args[0])) {
           // Only that folder is read again.
           refetchFolder(args[0]);
-        }
-        if (event === 'git-graph-action-progress' && folders.includes(args[0]?.folderPath)) {
-          setRunning((r) => (r && r.actionId === args[0].actionId && r.folder === args[0].folderPath ? { ...r, progress: args[0].text } : r));
         }
       }),
     [folders, projectId, queryClient, refetchFolder],
@@ -305,47 +300,13 @@ export function GitGraphView({
     });
   }
 
-  // Fetch, Pull and Push one at a time: off while anything runs, as on the desktop. Reading the history again never is.
-  const waits = (action: Pick<GraphAction, 'actionId'>) => !!running && usesNetwork(action);
-
-  async function run(action: GraphAction, folder: string) {
-    if (waits(action)) return;
-    setRunning({ label: action.label, actionId: action.actionId, folder, progress: '' });
-    try {
-      const result = await request<{ ok?: boolean; error?: string }>('run-git-graph-action', [projectId, folder, action.actionId, action.params], { timeoutMs: ACTION_TIMEOUT_MS });
-      if (result?.error) {
-        const retry = forceRetry(action, result.error);
-        if (retry) confirmThen(retry, (item) => run(item, folder));
-        else Alert.alert(action.label, result.error);
-      }
-    } catch (err: any) {
-      Alert.alert(action.label, err.message);
-    } finally {
-      setRunning(null);
-      refetchFolder(folder);
-    }
-  }
-
   /** Pull the checked-out branch of a folder from its upstream, with the same progress and Cancel as the actions. */
   async function pull(folder: string, branch: string) {
     if (running) return;
-    setRunning({ label: 'Pull', actionId: PULL_ACTION_ID, folder, progress: '' });
-    try {
-      const error = await pullBranch(projectId, folder, branch);
-      if (error) Alert.alert('Pull', error);
-    } catch (err: any) {
-      Alert.alert('Pull', err.message);
-    } finally {
-      setRunning(null);
-      // The graph, and the branch's ahead and behind.
-      refreshRepo(queryClient, projectId, folder).catch(() => {});
-    }
+    await actions.track({ label: 'Pull', actionId: PULL_ACTION_ID, folder }, async () => ({ error: (await pullBranch(projectId, folder, branch)) ?? undefined }));
+    // The graph, and the branch's ahead and behind.
+    refreshRepo(queryClient, projectId, folder).catch(() => {});
   }
-
-  const choose = (action: GraphAction, folder: string) => {
-    if (action.prompt) setNaming({ action, folder });
-    else confirmThen(action, (item) => run(item, folder));
-  };
 
   // "On main", one per repository in its color with several shown (the desktop's HEAD chips), and a Pull after
   // each branch that has an upstream.
@@ -398,7 +359,7 @@ export function GitGraphView({
           ]
         : []),
       { label: ticked.has(row.hash) ? 'Unselect for Compare' : 'Select for Compare', onPress: () => toggleCheck(row.hash) },
-      ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams, hg }).map((action) => ({ label: action.label, destructive: action.destructive, disabled: waits(action), onPress: () => choose(action, row.folder) })),
+      ...rowActions(plainRow(row), { ...info, remotes: remoteNames, hg, defaults: prefs.data?.preferences?.dialogDefaults }).map((action) => ({ label: action.label, destructive: action.destructive, disabled: actions.waits(action), onPress: () => actions.choose(action, row.folder, rowName(row)) })),
       ...copyOptions(plainRow(row), history.filter((one) => one.folder === row.folder).map(plainRow), info.currentBranch),
       ...(canArchive ? refExtras(projectId, row.folder, plainRow(row)) : []),
     ];
@@ -436,7 +397,7 @@ export function GitGraphView({
   const branchesShown = { names: branchNames, chosen: branchChoice.chosen[primary] ?? ('all' as const), onChoose: (next: string[] | 'all') => branchChoice.choose(primary, next) };
   const tools = <GraphTools push={pushCurrent ? () => void run(pushCurrent, primary) : null} busy={!!running || !online} {...branchesShown} />;
   const chooser = <GraphTools push={null} busy={!!running || !online} {...branchesShown} />;
-  const actions = (
+  const headerButtons = (
     <View style={styles.headerButtons}>
       {selecting ? <Text style={styles.selectedCount}>{ticked.size} selected</Text> : null}
       <Pressable
@@ -495,7 +456,7 @@ export function GitGraphView({
         />
       ) : (
         <>
-          <Stack.Screen options={{ title: shortProjectPath(primary || ''), headerRight: () => actions }} />
+          <Stack.Screen options={{ title: shortProjectPath(primary || ''), headerRight: () => headerButtons }} />
           <View style={styles.branch}>
             {hasBranch ? <View style={styles.branchInRow}>{branchLine}</View> : <View style={styles.fill} />}
             {tools}
@@ -509,7 +470,7 @@ export function GitGraphView({
           <Text style={styles.runningText} numberOfLines={2}>
             {running.progress || `${running.label}…`}
           </Text>
-          <Pressable onPress={() => request('cancel-git-graph-action', [projectId, running.folder, running.actionId]).catch(() => {})} hitSlop={10}>
+          <Pressable onPress={actions.stop} hitSlop={10}>
             <Text style={styles.cancel}>Cancel</Text>
           </Pressable>
         </View>
@@ -629,34 +590,15 @@ export function GitGraphView({
           </Pressable>
         </View>
       ) : null}
-      <Sheet visible={!!selected} title={selected ? `${multi ? `${repoLabel(selected.folder, repos)} · ` : ''}${selected.shortHash ? `${selected.shortHash} · ` : ''}${selected.subject}` : ''} options={selected ? rowOptions(selected) : []} onClose={() => setSelected(null)} />
+      <Sheet visible={!!selected} title={selected ? `${multi ? `${repoLabel(selected.folder, repos)} · ` : ''}${rowName(selected)}` : ''} options={selected ? rowOptions(selected) : []} onClose={() => setSelected(null)} />
       <Sheet visible={toolbar} title={[shortProjectPath(primary || ''), primaryInfo.currentBranch].filter(Boolean).join(' · ')} options={toolbarOptions} onClose={() => setToolbar(false)} />
-      <TextPrompt
-        visible={!!naming}
-        title={naming?.action.prompt?.title || ''}
-        initialValue={naming?.action.prompt?.initial || ''}
-        confirm="OK"
-        onClose={() => setNaming(null)}
-        onSubmit={(value) => {
-          const { action, folder } = naming ?? {};
-          if (action?.prompt && folder && value && value !== action.prompt.initial) run({ ...action, params: { ...action.params, [action.prompt.key]: value } }, folder);
-        }}
-      />
+      {actions.sheet}
     </View>
   );
 }
 
-/** Ask "Are you sure?" first when the desktop does. */
-function confirmThen(action: GraphAction, run: (action: GraphAction) => void) {
-  if (!action.confirm) {
-    run(action);
-    return;
-  }
-  Alert.alert('Are you sure?', action.confirm, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Continue', style: action.destructive ? 'destructive' : 'default', onPress: () => run(action) },
-  ]);
-}
+/** A row by its short hash and its subject. */
+const rowName = (row: RepoRow): string => [row.shortHash, row.subject].filter(Boolean).join(' · ');
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },

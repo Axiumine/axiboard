@@ -27,7 +27,7 @@ jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('expo-clipboard', () => ({ setStringAsync: async () => true }));
 jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, router: { back: () => mockBack(), push: () => {} }, useLocalSearchParams: () => ({ projectId: 'p', folder: '/demo/shop', number: '7' }) }));
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
-jest.mock('@/store/connection', () => ({ useConnection: (pick: (state: object) => unknown) => pick({ status: { state: 'online' } }), useCapability: () => false }));
+jest.mock('@/store/connection', () => ({ useConnection: (pick: (state: object) => unknown) => pick({ status: { state: 'online' } }), useCapability: () => false, onComputerChange: () => () => {} }));
 jest.mock('@/layout/size', () => ({ useAreaWidth: () => 400 }));
 jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }));
 jest.mock('@/components/Sheet', () => ({ Sheet: () => null }));

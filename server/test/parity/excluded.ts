@@ -168,6 +168,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-code-symbol': CODE,
   'rename-code-symbol': CODE,
   'get-pull-conflicts': CONFLICTS,
+  'resolve-pull-conflicts': CONFLICTS,
   'get-overlapping-pulls': OVERLAP,
   'get-pull-request-texts': TEXTS,
   'get-computer-shortcuts': WINDOWS,

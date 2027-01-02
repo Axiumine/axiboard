@@ -4,17 +4,12 @@
 // the choices under each conflict.
 import type { ReactElement } from 'react';
 import type { ConflictBlock, ConflictFile, Conflicts } from '../../../common/pull-conflicts';
+import { CONFLICT_NOTES } from '../../../../shared/src/pull-conflicts';
 import { BlockChoices, SideChoices, type Hand } from './conflict-choices';
 import { blockKey } from './conflict-model';
 
 // Files are drawn open when they are few enough to scroll through.
 const OPEN_FILES = 10;
-
-const NOTES: Record<NonNullable<ConflictFile['note']>, string> = {
-  binary: 'A binary file: there are no lines to show.',
-  'too-large': 'The file is too large to show here.',
-  'no-text': 'No lines to show for this conflict.',
-};
 
 function Lines({ lines, side }: Readonly<{ lines: string[]; side?: string }>): ReactElement[] {
   const tone = side ? ` pr-conflict-${side}` : '';
@@ -65,7 +60,7 @@ function File({ file, base, open, hand }: FileProps): ReactElement {
           {message}
         </div>
       ))}
-      {file.note ? <div className="pr-muted">{NOTES[file.note]}</div> : null}
+      {file.note ? <div className="pr-muted">{CONFLICT_NOTES[file.note]}</div> : null}
       {file.blocks.map((block, at) => (
         <div key={block.line}>
           <Block block={block} base={base} />

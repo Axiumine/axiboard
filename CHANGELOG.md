@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Mobile and Axiboard Remote a session that ended before its first message starts again with the options and the message it had, or with other options, and **Restart** works for a session with no conversation yet.
 - **Improve the prompt** in Axiboard Mobile and Axiboard Remote opens a dialog: correct the prompt, choose its context, compare the rewrite with the original, correct it, or ask for another. With “Ask before improving” off it still rewrites at once, and a long press opens the dialog.
 - The **View** menu of the sessions' cards in Axiboard Remote and on a tablet sets the width and the height of a card, the way the carousels go (across or down) and whether their cards fit or scroll, and **Reset view** puts the sizes back.
+- The Git Graph of Axiboard Mobile and Axiboard Remote has every option of the computer's dialogs: merge or rebase onto a commit, merge a remote's branch as it is, annotated tags, what to do with a merge commit in a cherry-pick or a revert, no fast-forward and no commit, a soft reset, the message of a stash, a push to several remotes, a remote's branch under another name. They start from the same defaults and ask the same confirmations. Axiboard Server asks them too.
 - What you type in a file on Axiboard Mobile or Axiboard Remote and do not save is kept, on the computer and, while there is no connection, on the device: the app can close, and the file opens with it again, there, on another device or at the computer. Leaving the file asks first, and the Files page lists the files with **Unsaved changes**.
 - The pull requests of Axiboard Mobile and Axiboard Remote are searched by title, description, comment and changed file, and filtered by author (**People**), and **Prompt** copies a prompt about those shown. A check opens in the Actions view, and the page of a pull request or a merge request says which other open ones change the same files.
 - A file open on Axiboard Mobile or Axiboard Remote is shown again by itself when it changes on the computer, where you are in it, and bars beside the line numbers mark what differs from git's copy of it, as on the computer.
@@ -42,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Remote and on a tablet several files stay open in tabs beside the tree, and a second group opens at their side (**Open to the side**). The tabs are there again the next time.
 - **New untitled file** in Axiboard Mobile and Axiboard Remote: write first, and choose the folder and the name when you save it. Until then the text is kept on the device, under **Unsaved changes**.
 - In Axiboard Remote a file, and the changes of one, open in a window of their own.
+- The conflicts of a pull request or a merge request are resolved from Axiboard Mobile and Axiboard Remote too: **Resolve by hand** takes a choice for each conflict, or a text of yours, then commits the merge and pushes it to the request's branch after you confirm; **Resolve with an agent** starts a session that does it.
 
 ### Changed
 

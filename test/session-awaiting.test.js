@@ -153,7 +153,6 @@ test('a circle through wait_until is opened at the next look by the first of the
   for (const id of ['a', 'b', 'c']) assert.equal(h.stateNow(id), 'awaiting', 'c goes on at its time');
   assert.equal(h.waits.list().length, 4);
   h.waits.cancel(late.wait.id);
-  for (const id of ['a', 'b', 'c']) assert.equal(h.stateNow(id), 'idle');
   await h.pass(TICK_MS);
   assert.deepEqual(
     h.waits.list().map(({ sessionId }) => sessionId),

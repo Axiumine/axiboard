@@ -56,6 +56,8 @@ export interface SquadDeliveryOptions {
   /** Resolves 'found', 'missing' or 'unknown'. */
   findPrompt: (id: string, messageId: string | null) => Promise<string>;
   newMessageId: () => string;
+  /** The user sent something to the session. */
+  onSent?: ((id: string) => void) | undefined;
   setTimer?: (callback: () => void, ms: number) => Timer;
   clearTimer?: (timer: Timer | null) => void;
 }
@@ -218,7 +220,7 @@ function createGiver(options: SquadDeliveryOptions, { queue, drafts, setTimer, c
 
 // --- What happens to the session ---
 
-function createSessionEvents({ stateOf }: SquadDeliveryOptions, { queue, drafts, clearTimer }: Giving, later: (wake: Wake) => void) {
+function createSessionEvents({ stateOf, onSent }: SquadDeliveryOptions, { queue, drafts, clearTimer }: Giving, later: (wake: Wake) => void) {
   const { waiting, drop } = queue;
 
   function onStateChange(sessionId: string): void {
@@ -248,16 +250,14 @@ function createSessionEvents({ stateOf }: SquadDeliveryOptions, { queue, drafts,
   }
 
   function onUserInput(sessionId: string, data: unknown): void {
+    if (String(data).includes('\r')) onSent?.(sessionId);
     const wasOpen = drafts.has(sessionId);
     const isOpen = draftAfter(wasOpen, data);
     if (isOpen === wasOpen) return;
-    if (isOpen) {
-      drafts.add(sessionId);
-      return;
-    }
-    drafts.delete(sessionId);
+    if (isOpen) drafts.add(sessionId);
+    else drafts.delete(sessionId);
     const wake = waiting.get(sessionId);
-    if (wake?.wasReady) later(wake);
+    if (!isOpen && wake?.wasReady) later(wake);
   }
 
   function rekey(from: string, to: string): void {
@@ -284,6 +284,7 @@ function joined(before: readonly string[] = [], said: string, keep: boolean): { 
  *   sendPrompt(id, line, messageId)  resolves 'sent', 'failed' or 'unknown'
  *   findPrompt(id, messageId)        resolves 'found', 'missing' or 'unknown'
  *   newMessageId()     a new id for a message in OpenCode
+ *   onSent(id)         the user sent something to the session, from the window, a phone or the voice
  *   setTimer, clearTimer  setTimeout and clearTimeout, unless a test says otherwise
  * Returns:
  *   enqueue(id, line)        the wake of a message

@@ -10,7 +10,7 @@ import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { ReorderHandle } from '@/components/reorder/Reorder';
 import { LeaveOutButton } from '@/components/SearchStopBar';
 import { dotOf, LaunchChip, RamText, StarButton, STATE_COLORS, StopButton } from '@/components/SessionRow';
-import { AwaitingMark } from '@/components/session-extras/AwaitingMark';
+import { AwaitingMark, useAwaitingWords } from '@/components/session-extras/AwaitingMark';
 import { markTint, projectInitials, trackTint, type DrawerGroup } from '@/projects/drawer';
 import type { Project, RowStat } from '@/projects/model';
 import { useProjectIcon } from '@/projects/queries';
@@ -257,7 +257,8 @@ export function FolderHead({ projectPath, count, open, top, onPress, onPlus }: {
   );
 }
 
-const STATE_WORDS: Partial<Record<ShownState, string>> = { attention: 'waiting for you', busy: 'working', subagent: 'a subagent is working', awaiting: 'awaiting', unread: 'unread', running: 'running' };
+/** Not of one that awaits: its mark says what, and so does the row aloud (useAwaitingWords). */
+const STATE_WORDS: Partial<Record<ShownState, string>> = { attention: 'waiting for you', busy: 'working', subagent: 'a subagent is working', unread: 'unread', running: 'running' };
 
 /**
  * A session of a project, as the desktop's rows of a project (drawer, track
@@ -298,7 +299,8 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
   const track = project && session.trackId ? (project.tracks.find((t) => t.id === session.trackId) ?? null) : null;
   const tint = project ? trackTint(project, track) : null;
   const when = relativeTime(session.modified || session.created);
-  const words = [STATE_WORDS[state], showTrack && project ? (track?.name ?? 'General') : null, cliLabel(session), when, session.messageCount ? `${session.messageCount} msgs` : null, session.agentName ? `agent ${session.agentName}` : null];
+  const awaited = useAwaitingWords(session.sessionId);
+  const words = [awaited, STATE_WORDS[state], showTrack && project ? (track?.name ?? 'General') : null, cliLabel(session), when, session.messageCount ? `${session.messageCount} msgs` : null, session.agentName ? `agent ${session.agentName}` : null];
   const lit = state !== 'idle';
   const context = useContextUsage(session.sessionId);
   return (
@@ -326,7 +328,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
             </Text>
           ) : null}
           <Text style={[styles.sessionMetaText, (state === 'attention' || state === 'unread') && { color: STATE_COLORS[state] }]} numberOfLines={1}>
-            {[lit && state !== 'awaiting' ? STATE_WORDS[state] : null, cliLabel(session), when].filter(Boolean).join(' · ')}
+            {[STATE_WORDS[state], cliLabel(session), when].filter(Boolean).join(' · ')}
             {session.messageCount ? ` · ${session.messageCount} msgs` : ''}
           </Text>
           <ContextMeter usage={context} />

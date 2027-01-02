@@ -23,7 +23,7 @@ import { tellBusyChange } from './busy-changes';
 import { setActiveSession } from './core';
 import { pollActiveSessions } from './running';
 import { rekeySessionContext, seedSessionContext, setSessionContext } from '../../state/session-context';
-import { isAwaiting, rekeySessionAwaiting } from '../../state/session-awaiting';
+import { holdsItsEnd, rekeySessionAwaiting } from '../../state/session-awaiting';
 import { rekeySessionQuiet, seedSessionQuiet, setSessionQuiet } from '../../state/session-quiet';
 import { refreshSidebar } from './sidebar-controls';
 import { destroySession, rekeyTerminalHistory, wasIntentionalExit } from '../../terminal/terminal-manager';
@@ -72,7 +72,7 @@ function onNotice(sessionId: string, message: string, kind: unknown): void {
     // Active sessions are already being viewed, so they only need to go idle.
     // One that awaits something has not finished: setAwaiting says when it has.
     setActivity(sessionId, false);
-    if (!isSessionSeen(sessionId) && !isAwaiting(sessionId)) markUnread(sessionId);
+    if (!isSessionSeen(sessionId) && !holdsItsEnd(sessionId)) markUnread(sessionId);
   }
 
   // Show in header if active

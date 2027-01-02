@@ -10,7 +10,8 @@ export type WaitSpec = { kind: 'time'; at: number } | { kind: 'continue'; at: nu
 export type CheckState = 'pending' | 'success' | 'failure' | 'none' | 'unknown';
 
 export interface WaitProbes {
-  sessionState: (sessionId: string) => UnattendedState;
+  /** `waiterId`: the session that waits for it. */
+  sessionState: (sessionId: string, waiterId?: string) => UnattendedState;
   checks: (folder: string, ref: { branch?: string; pullRequest?: number }) => Promise<CheckState>;
   /** The size and time of a file, '' when there is none. */
   stampOf: (path: string) => string;
@@ -41,17 +42,20 @@ async function checksNews(spec: Extract<WaitSpec, { kind: 'ci' }>, probes: WaitP
   return state === 'none' && age >= NO_CHECKS_AFTER_MS ? `There are no checks on ${checkName(spec)}.` : null;
 }
 
-function sessionNews(sessionId: string, probes: WaitProbes, age: number): string | null {
-  const state = probes.sessionState(sessionId);
+/** What an open session's state says to the one that waits for it, once it has had the time to begin. */
+const NEWS_LATER: Partial<Record<UnattendedState, string>> = { idle: 'has finished its turn.', circle: 'waits for you in turn: neither would have gone on.' };
+
+function sessionNews(sessionId: string, state: UnattendedState, age: number): string | null {
   if (state === 'ended') return `Session ${sessionId} has ended.`;
   if (state === 'waiting') return `Session ${sessionId} waits for the user.`;
-  return state === 'idle' && age >= IDLE_AFTER_MS ? `Session ${sessionId} has finished its turn.` : null;
+  const news = NEWS_LATER[state];
+  return news && age >= IDLE_AFTER_MS ? `Session ${sessionId} ${news}` : null;
 }
 
 /** What to tell the session that waits, or null while it is not time. */
-export async function waitNews(spec: WaitSpec, probes: WaitProbes, { createdAt, now }: { createdAt: number; now: number }): Promise<string | null> {
+export async function waitNews(spec: WaitSpec, probes: WaitProbes, { sessionId, createdAt, now }: { sessionId: string; createdAt: number; now: number }): Promise<string | null> {
   if (spec.kind === 'time' || spec.kind === 'continue') return now >= spec.at ? `It is ${clockOf(now)}.` : null;
-  if (spec.kind === 'session') return sessionNews(spec.sessionId, probes, now - createdAt);
+  if (spec.kind === 'session') return sessionNews(spec.sessionId, probes.sessionState(spec.sessionId, sessionId), now - createdAt);
   if (spec.kind === 'ci') return checksNews(spec, probes, now - createdAt);
   return probes.stampOf(spec.path) === spec.stamp ? null : `${spec.path} has changed.`;
 }

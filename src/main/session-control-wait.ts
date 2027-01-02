@@ -18,6 +18,12 @@ const IN_CIRCLE = 'It was waiting for a session that waits for it in turn: neith
 /** What a session waits for, for the tools: without the names of the sessions, which the caller may not read. */
 export const awaitingNote = (awaiting: SessionAwaiting): Omit<AwaitingNote, 'sessionId'> => ({ for: awaitedText(awaiting, Date.now(), false), until: new Date(awaiting.until).toISOString() });
 
+/**
+ * A session as the one that waits for it has it: when the two are in a circle, what would hold the caller for ever is
+ * done for it. For any other it still waits, as the circle opens by itself once one of its calls returns.
+ */
+const seenBy = <T extends Look>(isInCircle: boolean, session: T): T & { note?: string } => (isInCircle && session.inCircle && session.state === 'awaiting' ? { ...session, state: 'idle', note: IN_CIRCLE } : session);
+
 /** Is a session, as `look` sees it, what a wait is for? A question asked before any work is not. */
 function isDone({ state, hasWorked }: Look, until: string | undefined): boolean {
   if (state === 'exited' || state === 'closed') return true;
@@ -114,10 +120,18 @@ function createServiceCheck(sources: WaitSources, until: string | undefined, rec
 
 type ServiceCheck = ReturnType<typeof createServiceCheck>;
 
+interface Checked {
+  look: WaitSessions['look'];
+  until: string | undefined;
+  caller: FollowedSession | undefined;
+  service: ServiceCheck;
+}
+
 /** Where the sessions of a wait are now. */
-function checkWait(targets: FollowedSession[], { look, until, service }: { look: WaitSessions['look']; until: string | undefined; service: ServiceCheck }, isFinal: boolean): WaitResult {
+function checkWait(targets: FollowedSession[], { look, until, caller, service }: Checked, isFinal: boolean): WaitResult {
   const currentIds = [...new Set(targets.map((target) => target.id))];
-  const sessions = currentIds.map((sessionId) => ({ sessionId, ...look(sessionId) }));
+  const isInCircle = !!caller && !!look(caller.id).inCircle;
+  const sessions = currentIds.map((sessionId) => seenBy(isInCircle, { sessionId, ...look(sessionId) }));
   const done = sessions
     .filter((session) => isDone(session, until))
     .map((session) => service.confirmed(session, isFinal))
@@ -126,7 +140,7 @@ function checkWait(targets: FollowedSession[], { look, until, service }: { look:
   const pending = sessions.filter((session) => !isDoneId.has(session.sessionId));
   const awaiting = pending.flatMap(({ sessionId, state, awaiting: what }) => (state === 'awaiting' && what ? [{ sessionId, ...awaitingNote(what) }] : []));
   return {
-    done: done.map(({ sessionId, state, awaiting: what }) => ({ sessionId, state, ...(what && { note: IN_CIRCLE }) })),
+    done: done.map(({ sessionId, state, note }) => ({ sessionId, state, ...(note && { note }) })),
     pending: pending.map((session) => session.sessionId),
     timedOut: done.length === 0,
     ...(awaiting.length && { awaiting }),
@@ -163,7 +177,7 @@ function createEnding(check: (isFinal: boolean) => WaitResult, release: () => vo
  * { done: [{ sessionId, state }], pending: [id], timedOut }, with current ids
  * and each session once. Resolves null when `signal` is aborted.
  */
-export function waitForDone(sources: WaitSources, { follow, look, rechecks }: WaitSessions, ids: string[], { until, seconds, signal }: WaitOptions): Promise<WaitResult | null> {
+export function waitForDone(sources: WaitSources, { follow, look, rechecks }: WaitSessions, ids: string[], { until, seconds, signal, caller }: WaitOptions): Promise<WaitResult | null> {
   const { setTimer, clearTimer } = sources;
   const targets = ids.map((id) => follow(id));
   let recheck = () => {};
@@ -180,7 +194,7 @@ export function waitForDone(sources: WaitSources, { follow, look, rechecks }: Wa
       rechecks.delete(afterEvent);
       for (const target of targets) target.release();
     };
-    const ending = createEnding((isFinal) => checkWait(targets, { look, until, service }, isFinal), release, { resolve, reject });
+    const ending = createEnding((isFinal) => checkWait(targets, { look, until, caller, service }, isFinal), release, { resolve, reject });
     recheck = () => {
       ending.endIf((result) => result.done.length > 0);
     };

@@ -59,10 +59,13 @@ function sessionsOf(emit) {
 }
 
 /** wait_until as app/unattended-wiring.ts makes it: looked at every half a minute, its end typed into the session. */
-function waitsOf({ db, sessions, emit, wiring, log }) {
+function waitsOf({ db, sessions, emit, wiring, log, woken }) {
   let ids = 0;
-  const probes = { sessionState: (id) => stateOf(runningSession(sessions, id)), checks: async () => 'pending', stampOf: () => '' };
-  const wake = ({ sessionId }) => wiring.delivery.enqueue(sessionId, wakeLine(1, 'axiboard'));
+  const probes = { sessionState: (id, waiterId) => stateOf(runningSession(sessions, id), runningSession(sessions, waiterId)), checks: async () => 'pending', stampOf: () => '' };
+  const wake = ({ sessionId }, news) => {
+    woken.push([sessionId, news]);
+    wiring.delivery.enqueue(sessionId, wakeLine(1, 'axiboard'));
+  };
   const waits = new Waits({ db, probes, wake, changed: () => emit('unattended-changed'), now: () => Date.now(), newId: () => `w${++ids}`, log });
   wiring.awaitings.serveRows(() => waits.list());
   return waits;
@@ -120,7 +123,8 @@ function world(t, { settings = new Map(), db = database(), now = START } = {}) {
     activeSessions: sessions,
     sessionStates,
   });
-  const waits = waitsOf({ db, sessions, emit, wiring, log });
+  const woken = [];
+  const waits = waitsOf({ db, sessions, emit, wiring, log, woken });
   const ticking = setInterval(() => void waits.tick(), TICK_MS);
 
   /** Time goes by, a step at a time, as what one timer starts may start another. */
@@ -143,8 +147,15 @@ function world(t, { settings = new Map(), db = database(), now = START } = {}) {
     heard,
     errors,
     said,
+    /** What each wait_until that ended told its session. */
+    woken,
     pass,
     stateNow,
+    /** The computer sleeps, where the clock goes on and the timers do not: they are of the mocked time, which stays. */
+    sleep(ms) {
+      const { now: awake } = Date;
+      t.mock.method(Date, 'now', () => awake.call(Date) + ms);
+    },
     /** The looks of the waits stop, as when one of them never answers. */
     hang: () => clearInterval(ticking),
     title: (id, name) => names.set(id, name),

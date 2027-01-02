@@ -6,7 +6,7 @@ import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { SessionAwaiting, SessionBackground } from '../../../shared/src/remote/dto';
 import { setSessionAwaiting } from '../state/session-awaiting';
-import { AwaitingMark } from './AwaitingMark';
+import { AwaitingMark, AwaitingSentence } from './AwaitingMark';
 
 const MINUTE = 60_000;
 const NOON = Date.UTC(2026, 0, 9, 12);
@@ -64,15 +64,18 @@ test('where there is no room, what it waits for is cut and for how long stays', 
   expect(container.textContent).toBe('Awaiting 12:05');
 });
 
-test('says the whole sentence where there is room, and never a time before what it says', () => {
-  const { container } = render(<AwaitingMark sessionId={() => 'b'} className="chat-context" sentence />);
+test('says the whole sentence over the chat, announces what is awaited in a place that was there before, and never the minutes that pass', () => {
+  const { container, getByRole } = render(<AwaitingSentence sessionId={() => 'b'} />);
+  const status = getByRole('status');
   say('a', onCart(NOON));
-  expect(container.innerHTML).toBe('');
+  expect(container.textContent).toBe('');
   say('b', onCart(NOON));
-  expect(container.firstElementChild?.className).toBe('awaiting-mark chat-context');
+  expect(getByRole('status')).toBe(status);
+  expect(status.firstElementChild?.className).toBe('awaiting-mark chat-context');
   expect(container.textContent).toMatch(/^Awaiting Fix the cart since 12:00, until 12:10 at most\./);
   // What it says changes while the mark stays: a time the last minute does not know yet.
   passes(MINUTE / 2);
   say('b', null, { count: 1, since: NOON + MINUTE / 2 });
   expect(container.textContent).toBe('Background task running · 0m. The session itself has finished its turn.');
+  expect(status.textContent).toBe('');
 });

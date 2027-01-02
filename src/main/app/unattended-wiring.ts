@@ -81,7 +81,7 @@ function sessionOf({ activeSessions, dbModule, getCachedSession }: SessionHost, 
 function sessionsOf(host: SessionHost, { sessionTools, launcher }: UnattendedWiring): SessionsAccess {
   return {
     session: (id) => sessionOf(host, id),
-    state: (id) => stateOf(runningSession(host.activeSessions, id)),
+    state: (id, waiterId) => stateOf(runningSession(host.activeSessions, id), waiterId === undefined ? null : runningSession(host.activeSessions, waiterId)),
     type: (id, line) => {
       sessionTools.delivery.enqueue(id, line, { keep: true });
     },

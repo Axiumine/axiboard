@@ -325,6 +325,7 @@ export class SessionControlWiring {
       sendPrompt: (id, line, messageId) => this.opencode.prompt(id, line, messageId),
       findPrompt: (id, messageId) => this.opencode.findPrompt(id, messageId),
       newMessageId,
+      onSent: (id) => this.awaitings.wrote(id),
     };
     return withSendNow(make.createSquadDelivery(options), options);
   }

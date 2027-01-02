@@ -24,6 +24,9 @@ export const isHeard = (sessionId: string): boolean => known.has(sessionId);
 /** Also while it works, which is for who asks to look at. */
 export const isAwaiting = (sessionId: string): boolean => !!known.get(sessionId)?.awaiting;
 
+/** Whether the end of its turn is no end, as it awaits something: the end of an answer to the user is one. */
+export const holdsItsEnd = (sessionId: string): boolean => isAwaiting(sessionId) && !known.get(sessionId)?.awaiting?.answering;
+
 /** A fork or a detection: main says nothing when the value is the same under the new id. */
 export function rekeySessionAwaiting(oldId: string, newId: string): void {
   const awaited = known.get(oldId);

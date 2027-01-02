@@ -113,7 +113,7 @@ function sessionRoutes(on: AlertEvents): [string, Route][] {
     [
       'session-awaiting',
       (id, args) => {
-        on.awaitingChanged(id, !!args[1]);
+        on.awaitingChanged(id, !!args[1], fieldsOf(args[1]).answering === true);
       },
     ],
     // Of an app outside Axiboard (app/confirmation-wiring.ts).
@@ -336,16 +336,18 @@ type States = ReturnType<typeof createStates>;
 
 /**
  * A turn that ended while the session waits for another, a time, checks or a file (session-awaiting.ts) is said once the
- * session does not wait any more, unless another turn began.
+ * session does not wait any more, unless another turn began. The answer to what the user wrote meanwhile is said at once:
+ * the end of the wait is then another end.
  */
 function createHold(stateOf: States['stateOf'], finished: (id: string) => void) {
-  return (id: string, isAwaiting: boolean): void => {
+  return (id: string, isAwaiting: boolean, isAnswering: boolean): void => {
     const state = stateOf(id);
-    const wasHeld = state.isHeld;
-    state.isAwaiting = isAwaiting;
+    const { isHeld: wasHeld, isAnswering: hasAnswered } = state;
     // One that is found waiting, after a restart, ended its turn before.
-    state.isHeld = isAwaiting && !state.busy;
-    if (wasHeld && !isAwaiting && !state.busy) finished(id);
+    Object.assign(state, { isAwaiting, isAnswering, isHeld: isAwaiting && !state.busy });
+    if (!wasHeld || isAwaiting || state.busy) return;
+    if (hasAnswered) state.said = false;
+    finished(id);
   };
 }
 
@@ -371,7 +373,7 @@ function createTurns({ sessions, stateOf, read, schedule, quoting }: States, now
     const state = stateOf(id);
     state.busy = false;
     state.isHeld = !!state.isAwaiting;
-    if (state.isHeld || state.said || asks(latest(state))) return;
+    if ((state.isHeld && !state.isAnswering) || state.said || asks(latest(state))) return;
     state.said = true;
     schedule(state, { sessionId: id, kind: 'finished', body: FINISHED_BODY }, FINISHED_DELAY_MS);
   }
@@ -408,7 +410,7 @@ function createEndings({ sessions, read }: States, voice: Voice) {
     if (!state) return;
     // A question nobody can answer any more goes; "finished" stays true.
     if (latest(state)?.kind === 'attention') read(id);
-    Object.assign(state, { busy: false, over: true, said: false, isAwaiting: false, isHeld: false });
+    Object.assign(state, { busy: false, over: true, said: false, isAwaiting: false, isHeld: false, isAnswering: false });
   }
 
   function rekey(oldId: string, newId: unknown): void {

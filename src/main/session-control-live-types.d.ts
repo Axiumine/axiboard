@@ -27,8 +27,9 @@ export type SessionStateName = 'starting' | 'working' | 'waiting' | 'awaiting' |
 export interface Look {
   state: SessionStateName;
   hasWorked: boolean;
-  /** What it waits for: of one that is 'awaiting', and of one that is idle as it waits in a circle. */
+  /** What it waits for, and whether that waits for it in turn. */
   awaiting?: SessionAwaiting;
+  inCircle?: boolean;
 }
 
 export type Timer = ReturnType<typeof setTimeout>;
@@ -47,6 +48,8 @@ export interface AwaitingNote {
 }
 
 export interface WaitOptions {
+  /** The session that waits: none for the app's own waits. */
+  caller?: FollowedSession | undefined;
   until?: string | undefined;
   seconds: number;
   signal?: AbortSignal | undefined;

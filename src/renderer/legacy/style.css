@@ -11486,12 +11486,14 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
   white-space: nowrap;
   font-size: 10px;
   font-variant-numeric: tabular-nums;
-  color: var(--axc-plain-9a9ab1);
+  color: var(--axc-plain-bdbdd0);
 }
 .awaiting-mark > svg { flex-shrink: 0; }
 .awaiting-mark-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* A title it waits for can be long: the line stays in the row, and the mark gives way, not the chip beside it. */
-.session-item .session-footer .session-meta:has(> .awaiting-mark) { flex-shrink: 1; min-width: 0; }
+/* A title it waits for can be long: the line stays in the row, and the mark gives way, not the chip beside it. With many
+   marks it takes a second line, before its words are gone. */
+.session-item .session-footer .session-meta:has(> .awaiting-mark) { flex-shrink: 1; min-width: 0; flex-wrap: wrap; row-gap: 2px; }
+.session-meta > .awaiting-mark { flex: 1 1 110px; max-width: max-content; }
 .session-meta:has(> .awaiting-mark) > .session-launch-chip { flex-shrink: 0; max-width: 60px; }
 .session-item.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .session-status-dot,
 .session-item.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .session-status-dot.running,
@@ -11579,6 +11581,8 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .grid-card-footer > span:nth-child(2) { order: 2; }
 /* The chat's header: one quiet line over the conversation. */
 .quiet-mark.chat-context { padding: 4px 18px 0; text-align: right; }
+/* What is announced (ui/AwaitingMark.tsx) keeps its place in the line while it is empty. */
+.awaiting-status { display: flex; flex-direction: column; }
 .awaiting-mark.chat-context { padding: 4px 18px 0; justify-content: flex-end; white-space: normal; }
 
 /* --- The project's Queue tab (views/merge-queue): the lists of commits, the output of a check and the live dashboard.

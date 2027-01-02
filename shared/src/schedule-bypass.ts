@@ -11,13 +11,16 @@ function writtenByOthers(condition: Pick<ScheduleCondition, 'pulls' | 'command'>
   return pulls || command ? JSON.stringify([pulls, command]) : null;
 }
 
+/** The same in Custom Arguments: of Claude Code, of Codex (--yolo is its short form) and of OpenCode. */
+const ASKS_NOTHING = /--dangerously-skip-permissions|bypassPermissions|--dangerously-bypass-approvals-and-sandbox|danger-full-access|(?:^|\s)--(?:yolo|auto)(?:\s|$)/;
+
 /**
  * Whether a session with these options runs everything without asking. Codex with no sandbox does, whatever its
  * approval says: it asks to leave the sandbox, and there is none.
  */
 function asksNothing({ permissionMode, dangerouslySkipPermissions, codexSandbox, customArgs }: Readonly<Record<string, unknown>>): boolean {
   if (dangerouslySkipPermissions === true || permissionMode === 'bypassPermissions' || codexSandbox === 'danger-full-access') return true;
-  return typeof customArgs === 'string' && /--dangerously-skip-permissions|bypassPermissions/.test(customArgs);
+  return typeof customArgs === 'string' && ASKS_NOTHING.test(customArgs);
 }
 
 /** Why such a task did not start, in its skipped starts. */

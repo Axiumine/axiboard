@@ -74,6 +74,10 @@ interface Kept {
   worked: boolean;
   /** A wait_until closed while it worked: its message comes after the turn, and starts another. */
   isOwed: boolean;
+  /** The user wrote to it, and no turn has begun since. */
+  isAsked: boolean;
+  /** The turn at work, or the last one, began after the user wrote. */
+  isAnswering: boolean;
   /** Its last call that ended, to go on counting from it. */
   ended?: { sessions: string[]; since: number; at: number };
 }
@@ -137,6 +141,14 @@ export class SessionAwaitings {
     };
   }
 
+  /** The user wrote to a session: one that awaits answers, and the end of that turn is told though it goes on awaiting. */
+  wrote(sessionId: string): void {
+    const session = this.#open().get(sessionId);
+    if (!session?._awaiting || asksUser(session)) return;
+    this.#keptOf(session).isAsked = true;
+    this.look();
+  }
+
   /**
    * After a restart, once the sessions are picked up: the calls are gone, the rows still hold, and who was waiting with
    * neither has a moment to go on, then is finished.
@@ -161,7 +173,8 @@ export class SessionAwaitings {
     const now = Date.now();
     const open = this.#open();
     const waits = this.#waits();
-    const counted = waits.filter((wait) => now < wait.until);
+    // A call that is open closes by itself: after a sleep its timer may come long after its time.
+    const counted = waits.filter((wait) => wait.row === undefined || now < wait.until);
     const circle = circleOf(open, counted);
     const changed = [...open].filter(([id, session]) => {
       const before = [session._awaiting, session._inCircle];
@@ -170,7 +183,7 @@ export class SessionAwaitings {
       else delete session._inCircle;
       return !isSame(before, [session._awaiting, session._inCircle]);
     });
-    this.#lookAgainAt(Math.min(...counted.map((wait) => wait.until)));
+    this.#lookAgainAt(Math.min(...counted.filter((wait) => wait.row !== undefined).map((wait) => wait.until)));
     if (!changed.length) return;
     this.#save();
     for (const [id, session] of changed) sayAwaiting(this.#deps.emit, id, session);
@@ -187,7 +200,7 @@ export class SessionAwaitings {
   }
 
   #keptOf(session: AwaitingSession): Kept {
-    const kept = this.#kept.get(session) ?? { rows: [], worked: false, isOwed: false };
+    const kept = this.#kept.get(session) ?? { rows: [], worked: false, isOwed: false, isAsked: false, isAnswering: false };
     this.#kept.set(session, kept);
     return kept;
   }
@@ -211,7 +224,7 @@ export class SessionAwaitings {
       this.#clear(session, kept);
     } else if (counted.length) {
       this.#stopSettling(kept);
-      session._awaiting = this.#said(counted);
+      session._awaiting = { ...this.#said(counted), ...((kept.isAsked || kept.isAnswering) && { answering: true }) };
     } else if (session._awaiting && isWorking(session)) {
       // A call that closes gives its result to the turn that goes on; the message of a wait_until comes after it.
       if (waits.length || kept.isOwed) this.#stopSettling(kept);
@@ -224,7 +237,7 @@ export class SessionAwaitings {
   #noteRows(session: AwaitingSession, kept: Kept, waits: readonly OneWait[]): void {
     const rows = waits.flatMap(({ row }) => (row === undefined ? [] : [row]));
     const works = isWorking(session);
-    if (works && !kept.worked) kept.isOwed = false;
+    if (works && !kept.worked) Object.assign(kept, { isOwed: false, isAnswering: kept.isAsked, isAsked: false });
     if (works && kept.rows.some((row) => !rows.includes(row))) kept.isOwed = true;
     Object.assign(kept, { rows, worked: works });
   }
@@ -268,7 +281,7 @@ export class SessionAwaitings {
     kept.settling = { timer, isLate };
   }
 
-  /** When the time of the next wait is over, should nothing close it. */
+  /** When the time of the next row is over, should nothing close it. */
   #lookAgainAt(at: number): void {
     clearTimeout(this.#next);
     if (!Number.isFinite(at)) return;

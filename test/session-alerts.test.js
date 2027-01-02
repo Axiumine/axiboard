@@ -439,6 +439,25 @@ test('a turn that ends while the session awaits something is not said, and is sa
   );
 });
 
+test('the answer to what the user wrote meanwhile is said when it ends, once, and the end of the wait is another end', () => {
+  const h = harness();
+  const ANSWERS = { ...AWAITS, answering: true };
+  h.send('cli-busy-state', 'a', true);
+  h.send('session-awaiting', 'a', AWAITS, null);
+  h.send('cli-busy-state', 'a', false);
+  h.send('session-awaiting', 'a', ANSWERS, null);
+  h.send('cli-busy-state', 'a', true);
+  h.send('cli-busy-state', 'a', false);
+  h.advance(FINISHED_DELAY_MS);
+  assert.equal(h.said().length, 1);
+  h.send('terminal-notification', 'a', 'Claude is waiting for your input', 'idle');
+  h.advance(60_000);
+  assert.equal(h.said().length, 1);
+  h.send('session-awaiting', 'a', null, null);
+  h.advance(FINISHED_DELAY_MS);
+  assert.equal(h.said().length, 2);
+});
+
 test('a session that goes on by itself is finished only at the end of its last turn', () => {
   const h = harness();
   h.send('cli-busy-state', 'a', true);

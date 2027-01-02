@@ -17,11 +17,11 @@ const WORK = new Set(['cli-busy-state', 'cli-subagent-state']);
 const FOLLOWED = new Set([...ID_CHANGES, ...WORK, 'terminal-notification', 'process-exited', 'session-awaiting']);
 const isId = (value: unknown): value is string => typeof value === 'string' && value !== '';
 
-/** What one that runs is doing. What waits for a session that waits for it in turn is idle: nothing else would open the circle. */
-function doingOf({ attention, busy, subagents, awaiting, inCircle }: LiveSessionState, hasWorked: boolean): SessionStateName {
+/** What one that runs is doing. */
+function doingOf({ attention, busy, subagents, awaiting }: LiveSessionState, hasWorked: boolean): SessionStateName {
   if (attention) return 'waiting';
   if (busy || subagents) return 'working';
-  if (awaiting && !inCircle) return 'awaiting';
+  if (awaiting) return 'awaiting';
   return hasWorked ? 'idle' : 'starting';
 }
 
@@ -45,10 +45,10 @@ function createWorkLog(liveState: LiveSessionsOptions['liveState']) {
     const session = liveState(id);
     if (!session) return { state: 'closed', hasWorked: true };
     if (session.exited) return { state: 'exited', hasWorked: true };
-    const { awaiting } = session;
+    const { awaiting, inCircle } = session;
     if (session.busy || session.subagents || awaiting) worked.add(id);
     const hasWorked = worked.has(id) || !(started.has(id) || session.starting);
-    return { state: doingOf(session, hasWorked), hasWorked, ...(awaiting && { awaiting }) };
+    return { state: doingOf(session, hasWorked), hasWorked, ...(awaiting && { awaiting }), ...(inCircle && { inCircle }) };
   }
 
   return {

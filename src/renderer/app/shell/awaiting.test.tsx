@@ -89,6 +89,27 @@ test('it is unread once it awaits nothing more and has not gone back to work', (
   expect([isUnread(), isAwaitingNow('a'), rows()]).toEqual([true, false, [false, false]]);
 });
 
+test('the end of an answer to the user leaves it unread, though it goes on awaiting, and so does the end of all', () => {
+  endsItsTurnAwaiting();
+  const isAnswering = (answering: boolean) => fire('onSessionAwaiting', 'a', { ...ON_B, answering }, null);
+  isAnswering(true);
+  fire('onCliBusyState', 'a', true);
+  fire('onCliBusyState', 'a', false);
+  expect([isUnread(), isAwaitingNow('a')]).toEqual([true, true]);
+  responseReadySessions.clear();
+  // A turn too quick for a busy state is said by the notice alone.
+  fire('onTerminalNotification', 'a', 'Claude is waiting for your input', 'idle');
+  expect(isUnread()).toBe(true);
+  responseReadySessions.clear();
+  // The next turn answers nobody.
+  fire('onCliBusyState', 'a', true);
+  isAnswering(false);
+  fire('onCliBusyState', 'a', false);
+  expect(isUnread()).toBe(false);
+  fire('onSessionAwaiting', 'a', null, null);
+  expect(isUnread()).toBe(true);
+});
+
 test('one that went back to work, or that the user looks at, is not', () => {
   endsItsTurnAwaiting();
   fire('onCliBusyState', 'a', true);

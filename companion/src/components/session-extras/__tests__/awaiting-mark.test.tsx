@@ -93,7 +93,14 @@ describe('a session that awaits', () => {
     desktop.state.live = { s1: { awaiting } };
     const renderer = await show(element);
     expect(textsOf(renderer).filter((text) => /awaiting/i.test(text))).toEqual([SHORT]);
-    expect(labels(renderer).some((label) => label.startsWith('Ship it') && label.includes('awaiting'))).toBe(true);
+    expect(labels(renderer).filter((label) => label.startsWith('Ship it'))).toEqual([expect.stringMatching(/awaiting/i)]);
+  });
+
+  it.each(rows.slice(0, 2))('says aloud what it waits for and until when, in place of the word, on %s', async (_name, element) => {
+    desktop.state.live = { s1: { awaiting } };
+    const [label] = labels(await show(element)).filter((one) => one.startsWith('Ship it'));
+    expect(label).toMatch(/^Ship it, Awaiting Fix the cart since \d\d:\d\d, until \d\d:\d\d at most\. It goes on by itself: nothing is asked of you, \w/);
+    expect(label).not.toMatch(/, awaiting/);
   });
 
   it('has a dot of its own: an outline, where the other states are full', async () => {

@@ -85,10 +85,11 @@ export type SessionQuiet = { workingSince: number; since: number; command?: stri
 /**
  * What a session whose turn is over waits for, in get-session-states (`awaiting`) and the session-awaiting event: it goes
  * on by itself, and nothing is asked of the user. `until` is when the last of its waits ends at most. None from an older
- * desktop. A kind this app does not know is left out of the words.
+ * desktop. A kind this app does not know is left out of the words. `answering`: the user wrote to it meanwhile, so the end
+ * of that turn is told, though it goes on awaiting.
  */
 export type AwaitedThing = { kind: 'session'; sessionId: string; title?: string; asks?: boolean } | { kind: 'time'; at: number } | { kind: 'ci'; checks: string } | { kind: 'file'; name: string };
-export type SessionAwaiting = { since: number; until: number; for: AwaitedThing[] };
+export type SessionAwaiting = { since: number; until: number; for: AwaitedThing[]; answering?: boolean };
 
 /** What the CLI of a session still runs in the background, with its turn over or not. The session may be finished all the same. */
 export type SessionBackground = { count: number; since: number; titles?: string[] };

@@ -34,7 +34,17 @@ test('others write the pull requests and what a command prints, not the commits 
 });
 
 test('each CLI has its own way to ask nothing', () => {
-  const asks = [{}, { permissionMode: null }, { permissionMode: 'auto' }, { permissionMode: 'dontAsk' }, { dangerouslySkipPermissions: false }, { codexSandbox: 'workspace-write', codexApproval: 'never' }, { customArgs: '--allow-dangerously-skip-permissions' }];
+  const asks = [
+    {},
+    { permissionMode: null },
+    { permissionMode: 'auto' },
+    { permissionMode: 'dontAsk' },
+    { dangerouslySkipPermissions: false },
+    { codexSandbox: 'workspace-write', codexApproval: 'never' },
+    { customArgs: '--allow-dangerously-skip-permissions' },
+    { customArgs: '--full-auto --auto-review --yolo-mode' },
+    { customArgs: '-s workspace-write' },
+  ];
   for (const options of asks) assert.equal(asksNothing(options), false, JSON.stringify(options));
   const silent = [
     { permissionMode: 'bypassPermissions' },
@@ -42,6 +52,11 @@ test('each CLI has its own way to ask nothing', () => {
     { codexSandbox: 'danger-full-access', codexApproval: 'on-request' },
     { permissionMode: 'default', customArgs: '--verbose --dangerously-skip-permissions' },
     { customArgs: '--permission-mode bypassPermissions' },
+    { customArgs: '--search --dangerously-bypass-approvals-and-sandbox' },
+    { customArgs: '--yolo' },
+    { customArgs: '-s danger-full-access' },
+    { customArgs: '-c sandbox_mode="danger-full-access"' },
+    { customArgs: '--print-logs --auto' },
   ];
   for (const options of silent) assert.equal(asksNothing(options), true, JSON.stringify(options));
 });

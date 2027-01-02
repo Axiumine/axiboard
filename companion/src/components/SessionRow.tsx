@@ -6,6 +6,7 @@ import { Alert, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-
 
 import { AgentMark } from '@/components/agents/AgentBadge';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
+import { useAwaitingWords } from '@/components/session-extras/AwaitingMark';
 import { SessionMarks } from '@/components/session-extras/SessionMarks';
 import { memoryFigure } from '@/processes/session-memory';
 import { cliLabel, relativeTime, sessionTitle, type Session, type ShownState } from '@/sessions/model';
@@ -161,8 +162,9 @@ export const SessionRow = memo(function SessionRow({ session, state, onPress, on
   const extra = !!preview || !!earlier || !!onResume;
   const meta = [cliLabel(session), relativeTime(session.modified || session.created)];
   if (session.messageCount) meta.push(`${session.messageCount} msgs`);
-  if (STATE_LABELS[state]) meta.unshift(STATE_LABELS[state]);
-  // What it awaits is said whole by its mark (SessionMarks), so the line leaves the word out.
+  // What it awaits is said whole by its mark (SessionMarks), and aloud with the row: the word alone would say less.
+  if (STATE_LABELS[state] && state !== 'awaiting') meta.unshift(STATE_LABELS[state]);
+  const awaited = useAwaitingWords(session.sessionId);
   const middle = !!project || !!folder || !!memoryFigure(ram);
   const where = [project ? `project ${project}` : null, folder ?? null].filter(Boolean);
   return (
@@ -171,7 +173,7 @@ export const SessionRow = memo(function SessionRow({ session, state, onPress, on
       onLongPress={() => onLongPress(session)}
       style={({ pressed }) => [styles.row, inset && styles.inset, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${sessionTitle(session)}, ${[...where, ...meta, ...(session.agentName ? [`agent ${session.agentName}`] : []), ...(context ? [contextText(context)] : [])].join(', ')}${session.starred ? ', pinned' : ''}`}
+      accessibilityLabel={`${sessionTitle(session)}, ${[...where, ...(awaited ? [awaited] : []), ...meta, ...(session.agentName ? [`agent ${session.agentName}`] : []), ...(context ? [contextText(context)] : [])].join(', ')}${session.starred ? ', pinned' : ''}`}
     >
       <View style={styles.text}>
         <View style={styles.line}>
@@ -202,7 +204,7 @@ export const SessionRow = memo(function SessionRow({ session, state, onPress, on
         <View style={styles.line}>
           {lit ? <View style={[styles.dot, dotOf(state)]} /> : closed ? <View style={[styles.dot, styles.closedDot]} /> : null}
           <Text style={[styles.meta, (state === 'attention' || state === 'unread') && { color: STATE_COLORS[state] }]} numberOfLines={1}>
-            {meta.slice(state === 'awaiting' ? 1 : 0).join(' · ')}
+            {meta.join(' · ')}
           </Text>
           <ContextMeter usage={context} />
           <SessionMarks sessionId={session.sessionId} />

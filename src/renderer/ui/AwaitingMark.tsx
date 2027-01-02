@@ -15,9 +15,6 @@ const MINUTE = 60_000;
 
 interface MarkProps {
   sessionId: string | (() => string);
-  className?: string;
-  /** The whole sentence in place of the short one, where there is room for it. */
-  sentence?: boolean;
 }
 
 /** The short words and the whole sentence, as of the last minute: what they say can be newer, as a mark stays while it changes. */
@@ -38,7 +35,7 @@ function Short({ text }: Readonly<{ text: string }>): ReactElement {
   );
 }
 
-function Mark({ awaited, className, sentence }: Readonly<{ awaited: Awaited; className: string | undefined; sentence: boolean }>): ReactElement {
+function Mark({ awaited, className = '' }: Readonly<{ awaited: Awaited; className?: string }>): ReactElement {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -52,12 +49,29 @@ function Mark({ awaited, className, sentence }: Readonly<{ awaited: Awaited; cla
   return (
     <span className={className ? `awaiting-mark ${className}` : 'awaiting-mark'} title={text}>
       {awaited.awaiting ? <Icon svg={PICONS.hourglass(10)} /> : null}
-      {sentence ? text : <Short text={short} />}
+      {className ? text : <Short text={short} />}
     </span>
   );
 }
 
-export function AwaitingMark({ sessionId, className, sentence = false }: Readonly<MarkProps>): ReactElement | null {
+export function AwaitingMark({ sessionId }: Readonly<MarkProps>): ReactElement | null {
   const awaited = useAwaitingNow(sessionId);
-  return awaited ? <Mark awaited={awaited} className={className} sentence={sentence} /> : null;
+  return awaited ? <Mark awaited={awaited} /> : null;
+}
+
+/**
+ * The whole sentence, over the conversation. What is awaited is announced: its place is always there, as one that comes
+ * with its words is not read. What runs in the background is not: its minutes would be read one by one.
+ */
+export function AwaitingSentence({ sessionId }: Readonly<MarkProps>): ReactElement {
+  const awaited = useAwaitingNow(sessionId);
+  const mark = awaited ? <Mark awaited={awaited} className="chat-context" /> : null;
+  return (
+    <>
+      <div className="awaiting-status" role="status">
+        {awaited?.awaiting ? mark : null}
+      </div>
+      {awaited?.awaiting ? null : mark}
+    </>
+  );
 }

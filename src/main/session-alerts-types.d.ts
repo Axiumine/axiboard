@@ -56,6 +56,8 @@ export interface AlertState {
   /** It waits for something else than the user (session-awaiting.ts): its turn's end is held until it does not. */
   isAwaiting?: boolean;
   isHeld?: boolean;
+  /** The user wrote to it meanwhile: the end of its answer is told, and it goes on awaiting. */
+  isAnswering?: boolean;
   /** When the CLI last began to work: what it says from then on is this turn's. */
   since?: number;
   pending: { alert: SessionAlert; timer: Timer } | null;
@@ -71,6 +73,6 @@ export interface AlertEvents {
   answered: (id: string) => void;
   diffGone: (id: string, diffId?: string) => void;
   exited: (id: string) => void;
-  awaitingChanged: (id: string, isAwaiting: boolean) => void;
+  awaitingChanged: (id: string, isAwaiting: boolean, isAnswering: boolean) => void;
   rekey: (id: string, newId: unknown) => void;
 }

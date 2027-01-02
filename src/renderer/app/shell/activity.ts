@@ -18,7 +18,7 @@ import { SESSION_NOTICES_KEY, app, attentionSessions, projectWindow, responseRea
 import { activityPage } from './seams';
 import { projectHelpers } from '../../views/projects/helpers-island';
 import type { SessionAwaiting, SessionBackground } from '../../../../shared/src/remote/dto';
-import { isAwaiting, isHeard, setSessionAwaiting } from '../../state/session-awaiting';
+import { holdsItsEnd, isAwaiting, isHeard, setSessionAwaiting } from '../../state/session-awaiting';
 
 // --- Activity tracking ---
 //
@@ -131,10 +131,10 @@ function pinRow(sessionId: string): void {
   if (session) sessionEventTimes.set(sessionId, sessionEventTime(session));
 }
 
-/** A turn ended: the row moves, and the session is response-ready if the user isn't looking at it and it awaits nothing more. */
+/** A turn ended: the row moves, and the session is response-ready if the user isn't looking at it and it awaits nothing more, or answered the user. */
 function endTurn(sessionId: string): void {
   bumpSessionEvent(sessionId);
-  if (!isSessionSeen(sessionId) && !isAwaiting(sessionId)) responseReadySessions.add(sessionId);
+  if (!isSessionSeen(sessionId) && !holdsItsEnd(sessionId)) responseReadySessions.add(sessionId);
 }
 
 // Central activity dispatcher

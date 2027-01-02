@@ -215,7 +215,7 @@ function createWaitAndStop({ stopSession, stopEnded = () => null, beginWait = ()
     const ids = sessionIds.map((id) => reachableId(caller, id));
     // The CLI may end the turn with the call still open: the session then waits for these, and is not finished.
     const end = beginWait(caller.id, ids, timeoutSeconds);
-    const result = await live.waitFor(ids, { until, seconds: timeoutSeconds, signal }).finally(end);
+    const result = await live.waitFor(ids, { until, seconds: timeoutSeconds, signal, caller }).finally(end);
     return result ?? refuse(CANCELLED);
   }
 

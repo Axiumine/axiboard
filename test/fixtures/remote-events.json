@@ -32,6 +32,7 @@
  "overview-source-changed",
  "process-exited",
  "project-plan-changed",
+ "project-plan-straggler",
  "projects-changed",
  "prompt-improver-settings-changed",
  "session-alert",

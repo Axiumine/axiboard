@@ -27,6 +27,10 @@
   "params": 1,
   "kind": "local"
  },
+ "add-project": {
+  "params": 1,
+  "kind": "local"
+ },
  "add-project-file-bytes": {
   "params": 3,
   "kind": "local"
@@ -1145,6 +1149,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-session-launch": {
+  "params": 1,
+  "kind": "run"
+ },
  "get-session-map": {
   "params": 2,
   "kind": "channel"
@@ -1457,6 +1465,14 @@
   "params": 2,
   "kind": "local"
  },
+ "move-pinned-file": {
+  "params": 2,
+  "kind": "local"
+ },
+ "move-pinned-files-project": {
+  "params": 2,
+  "kind": "local"
+ },
  "open-lens": {
   "params": 3,
   "kind": "run"
@@ -1653,6 +1669,10 @@
   "params": 1,
   "kind": "local"
  },
+ "remove-project": {
+  "params": 1,
+  "kind": "local"
+ },
  "remove-project-icon": {
   "params": 1,
   "kind": "channel",
@@ -1729,6 +1749,10 @@
  "restore-memory": {
   "params": 3,
   "kind": "channel"
+ },
+ "retry-plan-migration": {
+  "params": 1,
+  "kind": "local"
  },
  "review-activity": {
   "params": 1,
@@ -1898,6 +1922,10 @@
   "params": 2,
   "kind": "local"
  },
+ "set-files-project-pinned": {
+  "params": 2,
+  "kind": "local"
+ },
  "set-folder-settings": {
   "params": 2,
   "kind": "channel",
@@ -2003,6 +2031,10 @@
  "start-memory-update": {
   "params": 1,
   "kind": "channel"
+ },
+ "start-session-again": {
+  "params": 1,
+  "kind": "run"
  },
  "start-squad": {
   "params": 1,

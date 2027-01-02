@@ -15,6 +15,9 @@ import '../remote-folder-files';
 import { lensGone } from '../remote-lens';
 import { createRemoteTasks } from '../remote-tasks';
 import { createRepoPage } from '../remote-repo-page';
+import { createPinnedFiles, type PinChannel } from '../remote-pinned-files';
+import { createPlanMove } from '../remote-plan-move';
+import { createSessionFolders, type FolderChannel } from '../remote-session-folders';
 import { createCodeMethods } from '../remote-code';
 import { drawForRemote } from './terminal-io';
 import type { CodeHost } from '../lsp/device-code';
@@ -44,7 +47,7 @@ export interface PhoneMethodsDeps {
     changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
     addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
   };
-  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files') => { fn: (event: null, ...args: unknown[]) => unknown } | null;
+  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files' | 'retry-plan-migration' | PinChannel | FolderChannel) => { fn: (event: null, ...args: unknown[]) => unknown } | null;
   describeOpenedFilesState: () => unknown;
   notificationMethods: object;
   dictations: () => { clientClosed: (client: ClientHandle) => unknown };
@@ -127,6 +130,7 @@ function listedFileMethods({ files, getHandler, describeOpenedFilesState }: Phon
     // The text of the opened files is not read again for the search index, which only the computer's own tab refreshes.
     'get-opened-files': () => describeOpenedFilesState(),
     'remove-opened-file': (_client: ClientHandle, filePath: string) => listedFiles.change(null, () => present(getHandler('remove-opened-file'), 'handler of remove-opened-file').fn(null, filePath)),
+    ...createPinnedFiles({ inTurn: (apply) => listedFiles.change(null, apply), change: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args) }),
     'add-opened-file': async (_client: ClientHandle, filePath: string) => saidOfAdded((await listedFiles.change(null, () => present(getHandler('add-opened-files'), 'handler of add-opened-files').fn(null, [filePath]))) as Added),
     'read-listed-file': (_client: ClientHandle, filePath: string) => listedFiles.read(filePath),
     'save-listed-file': (_client: ClientHandle, filePath: string, content: string, expectedVersion?: string) => listedFiles.save(filePath, content, expectedVersion),
@@ -151,6 +155,12 @@ function projectEntryMethods({ files }: PhoneMethodsDeps) {
   };
 }
 
+// The folders of the lists of sessions, and the move of a plan into the database.
+function folderMethods({ getHandler }: PhoneMethodsDeps) {
+  const change = (channel: 'retry-plan-migration' | FolderChannel, asked: string) => present(getHandler(channel), `handler of ${channel}`).fn(null, asked);
+  return { ...createSessionFolders({ change }), ...createPlanMove({ change }) };
+}
+
 export function createPhoneMethods(deps: PhoneMethodsDeps) {
   const { ipcMain, attachmentsDir, files, taskManager, projects, sessionNotices, terminalFanout, activeSessions, terminals } = deps;
   const isSessionFolder = (folder: string): boolean => deps.hasSessionsIn(folder) || [...activeSessions.values()].some((session) => session.projectPath === folder);
@@ -172,6 +182,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...sessionMethods(deps),
     ...listedFileMethods(deps),
     ...projectEntryMethods(deps),
+    ...folderMethods(deps),
     ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots }),
     ...createRepoPage({ roots: files.phoneRoots }),
     // plan.md, plan-tracker.md and todos.md of a project whose plan is in the

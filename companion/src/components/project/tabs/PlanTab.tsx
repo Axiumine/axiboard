@@ -6,6 +6,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { usePullRefresh } from '@/components/PullRefresh';
 import type { Project, ProjectPlan } from '@/projects/model';
 import { colors, spacing } from '@/theme';
+import { PlanBanners } from '../PlanBanners';
 import { PlanSection, type PlanPart } from '../PlanSection';
 import { StartSheet, type StartRequest } from '../StartSheet';
 import { UndoDelete } from '../UndoDelete';
@@ -30,6 +31,7 @@ export function PlanTab({ project, part, plan, loading, onChanged, onRefresh }: 
       <ScrollView {...scroll} refreshControl={pull}>
         {plan && !plan.error ? (
           <View ref={content} collapsable={false}>
+            <PlanBanners project={project} plan={plan} onChanged={onChanged} />
             <PlanSection projectId={project.id} data={plan} part={part} onChanged={onChanged} onStart={setStart} onReveal={reveal} onDeleted={setDeleted} />
           </View>
         ) : plan?.error ? (

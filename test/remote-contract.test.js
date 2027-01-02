@@ -65,6 +65,9 @@ const REMOTE_MODULES = [
   'remote-new-project',
   'remote-code',
   'remote-overview',
+  'remote-pinned-files',
+  'remote-plan-move',
+  'remote-session-folders',
   'remote-repo-page',
   'remote-schedules',
   'remote-screen-yes',
@@ -77,6 +80,7 @@ const REMOTE_MODULES = [
 for (const name of REMOTE_MODULES) desktop(name);
 // Its methods come with what main gives it (app/handoff-wiring.ts).
 desktop('remote-handoff').offerContinuation({ plan: async () => ({ error: '' }), write: async () => ({ error: '' }), launch: async () => ({ error: '' }), links: () => ({}) });
+desktop('remote-restart').offerRestart({ launchKept: () => null });
 desktop('remote-squad').offerSquadMessages(() => ({ error: '' }));
 // And these with the app's dictation (main.ts).
 desktop('remote-dictation').offerDictation({ open: () => null, isReady: async () => false });
@@ -205,7 +209,9 @@ if (process.env.REMOTE_CONTRACT_UPDATE) {
   });
 
   test('the remote contract gives each method the parameters the desktop checks', () => {
-    const source = ['contract.ts', 'contract-forges.ts', 'contract-computer.ts', 'contract-agents.ts', ...['ask', 'catalog', 'knowledge', 'profiles', 'quality', 'squads', 'unattended'].map((part) => `contract-agents-${part}.ts`)].map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8')).join('\n');
+    const source = ['contract.ts', 'contract-files.ts', 'contract-forges.ts', 'contract-computer.ts', 'contract-agents.ts', ...['ask', 'catalog', 'knowledge', 'profiles', 'quality', 'squads', 'unattended'].map((part) => `contract-agents-${part}.ts`)]
+      .map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8'))
+      .join('\n');
     // Where each method's parameters begin; they end at the first `]; result:` after that.
     const heads = [...source.matchAll(/^ {2}'?([\w-]+)'?: \{\s*params: \[/gm)];
     for (const [method, { params }] of Object.entries(read(CAPABILITIES))) {

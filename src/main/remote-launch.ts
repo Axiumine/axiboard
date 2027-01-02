@@ -7,6 +7,7 @@
 
 import crypto from 'crypto';
 import { fieldsOf } from '../common/unknown-values';
+import type { LaunchAgain } from './app/session-launches';
 import { agentCliOf } from './schedules/agent';
 import { findOpenSession } from './session-launch';
 import { withSetup, type WorktreeSetup } from './worktree-setup';
@@ -55,6 +56,8 @@ export interface TrustedLaunch {
   setup?: WorktreeSetup;
   /** A task run now from a phone or Axiboard Server: nothing of its session is shown there, so one that cannot start is said. */
   unseen?: boolean;
+  /** What a session with no conversation yet is started again with, once it was stopped for that (remote-restart.ts). */
+  again?: LaunchAgain;
 }
 
 export interface LaunchResult {
@@ -90,6 +93,8 @@ interface SessionLauncherDeps {
   onLaunched?: (sessionId: string) => void;
   resolveScheduleLaunch?: (scheduleId: string) => ScheduleLaunch | null | undefined;
   /** Why a CLI cannot start in a folder, as its shell does not find it (agents/preflight.ts); null when it may. */
+  /** What a session that never wrote a conversation was started with (app/session-launches.ts). */
+  launchKept?: (sessionId: string) => LaunchAgain | null;
   missingCli?: (cli: string, projectId: string | null, projectPath: string) => Promise<string | null>;
 }
 
@@ -168,7 +173,7 @@ const isFromDevice = (spec: LaunchSpec, trusted: TrustedLaunch | null): boolean 
 /** The options of a client's form, or null: a task's own are its choices, not a form's. */
 const formOf = (spec: LaunchSpec, trusted: TrustedLaunch | null): SessionOptions | null => (isFromDevice(spec, trusted) ? (spec.options ?? null) : null);
 
-function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string | undefined): boolean {
+export function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string | undefined): boolean {
   for (const [key, session] of activeSessions) {
     if (!session.exited && (key === sessionId || session.realSessionId === sessionId)) return true;
   }
@@ -181,11 +186,22 @@ type Planned = { sessionId: string; projectPath: string; isNew: boolean; options
 /** Said of a session that cannot be resumed or forked. */
 const NOTHING_SAVED = 'This session has no saved conversation to go on from. Start a new session.';
 
+/**
+ * A session whose program ended before it wrote a conversation: started again under its own id with what it was started
+ * with, its first prompt too, and over that what was chosen now. As its window does (renderer/app/shell/open-session.ts).
+ */
+function startingAgain(deps: SessionLauncherDeps, { mode, sessionId, options }: LaunchSpec, trusted: TrustedLaunch | null): Planned {
+  const kept = sessionId !== undefined && mode === 'resume' ? (trusted?.again ?? deps.launchKept?.(sessionId)) : null;
+  // As after a plain terminal: there is nothing to go on from.
+  if (!kept || sessionId === undefined) return { result: { error: NOTHING_SAVED } };
+  if (isRunning(deps.activeSessions, sessionId)) return { result: { sessionId, alreadyRunning: true } };
+  return { sessionId, projectPath: kept.projectPath, isNew: false, options: { ...kept.options, ...options } };
+}
+
 /** A session gone on with: resumed under its own id, or forked under a new one. */
-function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
+function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec, trusted: TrustedLaunch | null): Planned {
   const row = deps.getCachedSession(spec.sessionId);
-  // As after a program that never started, or a plain terminal: there is no transcript to go on from.
-  if (!row || spec.sessionId === undefined) return { result: { error: NOTHING_SAVED } };
+  if (!row || spec.sessionId === undefined) return startingAgain(deps, spec, trusted);
   const projectPath = row.projectPath;
   const options = overFolder(deps, spec.options, projectPath, true);
   if (row.runtime) options.runtime = row.runtime;
@@ -226,8 +242,8 @@ function startingNew(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
   return { sessionId, projectPath, isNew: true, options };
 }
 
-function planned(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
-  if (spec.mode === 'resume' || spec.mode === 'fork') return goingOn(deps, spec);
+function planned(deps: SessionLauncherDeps, spec: LaunchSpec, trusted: TrustedLaunch | null): Planned {
+  if (spec.mode === 'resume' || spec.mode === 'fork') return goingOn(deps, spec, trusted);
   if (spec.mode === 'new') return startingNew(deps, spec);
   return { result: { error: `Unknown launch mode: ${spec.mode}` } };
 }
@@ -284,7 +300,7 @@ export function createSessionLauncher(deps: SessionLauncherDeps): {
    * make a session look like another's child.
    */
   async function launch(spec: LaunchSpec, trusted: TrustedLaunch | null = {}): Promise<LaunchResult> {
-    const plan = planned(deps, spec);
+    const plan = planned(deps, spec, trusted);
     if ('result' in plan) return plan.result;
     const { sessionId, projectPath, isNew, options } = plan;
     finishOptions(options, spec, trusted, isNew);

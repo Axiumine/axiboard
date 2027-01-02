@@ -13,9 +13,9 @@ import { TerminalView } from '@/components/TerminalView';
 import { SIDE_BACKGROUND } from '@/computer/look';
 import { groupOptions } from '@/sessions/archive-many';
 import { shownState, sessionTitle, type Session } from '@/sessions/model';
-import { NO_CHOICE, overviewShape, parseOverviewView, useOverviewView } from '@/sessions/overview-view';
+import { NO_CHOICE, overviewShape, parseOverviewView, sharedLength, useOverviewView } from '@/sessions/overview-view';
 import { loadPrefs } from '@/store/prefs';
-import { attachedIds, cardWidth, CARD_GAP, columnsFor, rowsOf } from '@/sessions/overview-layout';
+import { attachedIds, CARD_GAP, columnsFor, rowsOf } from '@/sessions/overview-layout';
 import { previewText, useSessionPreviews } from '@/sessions/previews';
 import { askToStopOne } from '@/sessions/stop';
 import { useWholeCard } from '@/sessions/turn';
@@ -27,6 +27,7 @@ import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
 import { OlderRow } from './OlderRow';
 import { OverviewCard } from './OverviewCard';
+import { OverviewColumns } from './OverviewColumns';
 import { OverviewHeader } from './OverviewHeader';
 import { OverviewViewButton } from './OverviewViewButton';
 import { useStateChips } from './StateChips';
@@ -84,9 +85,9 @@ export function OverviewPage({
   const inner = page.width - 2 * spacing.lg;
   // A phone has one card under another, whatever was chosen on a wider screen.
   const wide = columnsFor(inner) > 1;
-  const { columns, cardHeight } = overviewShape(wide ? view : NO_CHOICE, inner, page.height - TOOLBAR_ROOM);
+  const { columns, width: size, cardHeight } = overviewShape(wide ? view : NO_CHOICE, inner, page.height - TOOLBAR_ROOM);
   const carousels = wide && view.carousels;
-  const size = cardWidth(inner, columns);
+  const down = carousels && view.axis === 'down';
   const onLayout = useCallback(({ nativeEvent: { layout } }: LayoutChangeEvent) => setPage({ width: layout.width, height: layout.height }), []);
 
   const byState = useStateChips(list.groups, data.facts);
@@ -109,6 +110,7 @@ export function OverviewPage({
     onShown?.(order);
   }, [order, onShown]);
   const [inView, setInView] = useState<ReadonlySet<string>>(() => new Set());
+  const showInView = useCallback((ids: ReadonlySet<string>) => setInView((before) => (before.size === ids.size && [...ids].every((id) => before.has(id)) ? before : ids)), []);
   // One function for the list's life: React Native refuses a new one later.
   const [onViewable] = useState((): OnViewable => ({ viewableItems }) => {
     const ids = new Set<string>();
@@ -116,7 +118,7 @@ export function OverviewPage({
       const item = token.item as Item | undefined;
       if (item?.kind === 'row') for (const card of item.cards) ids.add(card.id);
     }
-    setInView((before) => (before.size === ids.size && [...ids].every((id) => before.has(id)) ? before : ids));
+    showInView(ids);
   });
   const attached = useMemo(() => attachedIds(order, inView), [order, inView]);
 
@@ -146,34 +148,42 @@ export function OverviewPage({
     resort();
   });
 
+  const renderCard = useCallback(
+    (card: Card, width: number, height: number) => {
+      const session = card.session;
+      const folder = folderOf(session, projects).label;
+      const project = projectOf(session, projects)?.name;
+      return (
+        <OverviewCard
+          key={card.id}
+          session={session}
+          state={reviewing?.has(session.sessionId) ? 'attention' : shownState(session.sessionId, live[session.sessionId], notices)}
+          live={card.live}
+          width={width}
+          height={height}
+          attach={attached.has(card.id)}
+          folder={folder}
+          project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
+          preview={card.live ? null : previewText(previews, session)}
+          earlier={card.earlier.length}
+          onOpen={press}
+          onMaximize={maximize}
+          onMore={showActions}
+          onStop={askToStopOne}
+          onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
+        />
+      );
+    },
+    [projects, reviewing, live, notices, attached, inProject, applied.group.by, previews, press, maximize, showActions, resumable],
+  );
+
+  const renderOlder = useCallback((groupKey: string, cards: readonly Card[]) => <OlderRow cards={cards} inset={false} onShow={() => setExpanded((set) => new Set(set).add(groupKey))} />, [setExpanded]);
+
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
-      if (item.kind === 'older') return <OlderRow cards={item.cards} inset={false} onShow={() => setExpanded((set) => new Set(set).add(item.groupKey))} />;
-      const cards = item.cards.map((card) => {
-        const session = card.session;
-        const folder = folderOf(session, projects).label;
-        const project = projectOf(session, projects)?.name;
-        return (
-          <OverviewCard
-            key={card.id}
-            session={session}
-            state={reviewing?.has(session.sessionId) ? 'attention' : shownState(session.sessionId, live[session.sessionId], notices)}
-            live={card.live}
-            width={size}
-            height={cardHeight}
-            attach={attached.has(card.id)}
-            folder={folder}
-            project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
-            preview={card.live ? null : previewText(previews, session)}
-            earlier={card.earlier.length}
-            onOpen={press}
-            onMaximize={maximize}
-            onMore={showActions}
-            onStop={askToStopOne}
-            onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
-          />
-        );
-      });
+      if (item.kind === 'older') return renderOlder(item.groupKey, item.cards);
+      const width = carousels && view.fit ? sharedLength(inner, item.cards.length, 'across') : size;
+      const cards = item.cards.map((card) => renderCard(card, width, cardHeight));
       return carousels ? (
         <ScrollView horizontal contentContainerStyle={styles.row}>
           {cards}
@@ -182,8 +192,9 @@ export function OverviewPage({
         <View style={styles.row}>{cards}</View>
       );
     },
-    [projects, reviewing, live, notices, size, cardHeight, carousels, attached, inProject, applied.group.by, previews, press, maximize, showActions, resumable, setExpanded],
+    [renderCard, renderOlder, size, cardHeight, carousels, view.fit, inner],
   );
+  const renderInColumn = useCallback((card: Card, height: number) => renderCard(card, size, height), [renderCard, size]);
 
   const chips = filterChips(applied.filters, projects);
   const running = selected ? !!live[selected.sessionId] && !live[selected.sessionId].exited : false;
@@ -210,6 +221,29 @@ export function OverviewPage({
     );
   }
 
+  const heading = (group: ListGroup) => (grouped ? <GroupHeader group={group} background={background} collapsed={applied.group.collapsed.includes(group.key)} onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), group.key)] } })} onMenu={() => setGroupMenu(group)} /> : null);
+  const columnOf = (key: string, group: ListGroup, items: readonly Item[]) => ({
+    key,
+    header: heading(group),
+    cards: items.flatMap((item) => (item.kind === 'row' ? item.cards : [])),
+    footer: items.map((item) => (item.kind === 'older' ? <View key={keyOf(item)}>{renderOlder(item.groupKey, item.cards)}</View> : null)),
+  });
+  const empty = (
+    <View style={styles.emptyBox}>
+      <Text style={styles.empty}>{!online ? '' : data.loading || !data.ready ? 'Loading sessions…' : emptyLabel(applied, search.searching)}</Text>
+      {online && data.ready && !search.searching && !includesClosed(applied) ? (
+        <Pressable onPress={() => update({ includeClosed: true })} style={styles.emptyAction} accessibilityRole="button">
+          <Text style={styles.emptyActionText}>Include closed</Text>
+        </Pressable>
+      ) : null}
+      {online && data.ready && !search.searching && chips.length ? (
+        <Pressable onPress={() => update({ filters: resetFilters() })} style={styles.emptyAction} accessibilityRole="button">
+          <Text style={styles.emptyActionText}>Reset filters</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+
   return (
     <View style={styles.fill} onLayout={onLayout}>
       {byChips ? byState.chips : null}
@@ -220,35 +254,23 @@ export function OverviewPage({
           <OverviewViewButton />
         </View>
       ) : null}
-      <SectionList
-        sections={sections}
-        keyExtractor={keyOf}
-        renderItem={renderItem}
-        renderSectionHeader={({ section }) =>
-          grouped ? <GroupHeader group={section.group} background={background} collapsed={applied.group.collapsed.includes(section.group.key)} onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), section.group.key)] } })} onMenu={() => setGroupMenu(section.group)} /> : null
-        }
-        stickySectionHeadersEnabled
-        contentContainerStyle={[styles.content, byChips && { paddingBottom: FAB_ROOM }]}
-        onViewableItemsChanged={onViewable}
-        viewabilityConfig={VIEWABILITY}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={pull}
-        ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Text style={styles.empty}>{!online ? '' : data.loading || !data.ready ? 'Loading sessions…' : emptyLabel(applied, search.searching)}</Text>
-            {online && data.ready && !search.searching && !includesClosed(applied) ? (
-              <Pressable onPress={() => update({ includeClosed: true })} style={styles.emptyAction} accessibilityRole="button">
-                <Text style={styles.emptyActionText}>Include closed</Text>
-              </Pressable>
-            ) : null}
-            {online && data.ready && !search.searching && chips.length ? (
-              <Pressable onPress={() => update({ filters: resetFilters() })} style={styles.emptyAction} accessibilityRole="button">
-                <Text style={styles.emptyActionText}>Reset filters</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        }
-      />
+      {down && sections.length ? (
+        <OverviewColumns columns={sections.map(({ key, group, data: items }) => columnOf(key, group, items))} width={size} cardHeight={cardHeight} fit={view.fit} renderCard={renderInColumn} onInView={showInView} refreshControl={pull} />
+      ) : (
+        <SectionList
+          sections={sections}
+          keyExtractor={keyOf}
+          renderItem={renderItem}
+          renderSectionHeader={({ section }) => heading(section.group)}
+          stickySectionHeadersEnabled
+          contentContainerStyle={[styles.content, byChips && { paddingBottom: FAB_ROOM }]}
+          onViewableItemsChanged={onViewable}
+          viewabilityConfig={VIEWABILITY}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={pull}
+          ListEmptyComponent={empty}
+        />
+      )}
       <SessionActions session={selected} onClose={() => setSelected(null)} extra={rowOptions} trailing={groupOptions(list.groups, selected)} />
       <GroupMenu group={groupMenu} sessions={data.sessions} inProject={inProject} onClose={() => setGroupMenu(null)} />
     </View>

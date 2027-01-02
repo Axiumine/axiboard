@@ -33,7 +33,7 @@ import type { OverviewLayout } from '../overview/types';
 import type { ChooseRemoteAnswer, ChosenRemote, OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from './dto-overview';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
 import type { SessionMapAnswer } from '../session-map/types';
-import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionLinksDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
+import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionLaunchDto, SessionLinksDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import type { Maybe } from './maybe';
 
 type ComputerMethods = {
@@ -106,6 +106,8 @@ type ComputerMethods = {
   'get-session-changes': { params: [p1: string]; result: SessionChangeDto[] };
   'undo-session-change': { params: [p1: string, p2: number]; result: { ok: true } | { ok: false; error: string } };
   // remote-handoff.js: a new session that carries on the work of another and may read it.
+  'get-session-launch': { params: [p1: string]; result: SessionLaunchDto | null };
+  'start-session-again': { params: [p1: string]; result: { sessionId?: string; error?: string } };
   'get-handoffs': { params: []; result: SessionLinksDto };
   'plan-continuation': { params: [p1: string]; result: ContinuationPlanDto | { error: string } };
   'continue-session': { params: [p1: string, p2: { runtime: string; options: Record<string, unknown>; instructions: string }]; result: { sessionId?: string; error?: string } };

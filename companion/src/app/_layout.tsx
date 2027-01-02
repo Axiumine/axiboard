@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import '@/remote/random';
+import '@/projects/plan-writers';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';

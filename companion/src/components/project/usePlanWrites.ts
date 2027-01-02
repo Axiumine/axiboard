@@ -48,6 +48,8 @@ export function usePlanWrites({ projectId, data, onChanged, onDeleted }: { proje
     apply,
     /** Whether phases and items are added, moved and deleted here: each goes by an id, which a plan in its files has not. */
     canArrange: byId && data.store === 'db',
+    /** A plan the computer could not move into its database: it shows the files, and changes nothing. */
+    isReadOnly: data.store === 'files',
     tick: (file: File, item: Line, done: boolean) => (byId && item.id ? apply({ op: 'set_done', id: item.id, done }) : byLine('set-plan-item', [file, item.line, done, item.text])),
     rewrite: (file: File, item: Line, text: string) => (byId && item.id ? apply({ op: 'set_text', id: item.id, text }) : byLine('edit-plan-item', [file, item.line, text, item.text])),
     addTodo: (text: string) => (byId ? apply({ op: 'add_todo', text }) : byLine('append-plan-item', ['todos', text])),

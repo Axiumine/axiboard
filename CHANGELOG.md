@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote add phases to a project's plan, and items to the phase you choose, move phases, items and todos up and down, rename a phase, and delete with **Undo**.
 - Axiboard Mobile and Axiboard Remote snooze a project until a time you write, and snooze again one that is snoozed.
 - Beside each folder of a project, Axiboard Mobile and Axiboard Remote have the button that opens its repository's page (on GitHub, GitLab…) in the browser.
+- The plans of Axiboard Mobile and Axiboard Remote are filtered by folder, date and session too, and the search of their Files looks inside the plans and the files, not at their names alone.
+- In the Files of Axiboard Mobile and Axiboard Remote the pinned files go up and down, a project is pinned to the top, and several files are pinned, unpinned or taken off the list together.
+- A plan that Axiboard could not move into its database yet can be moved again from Axiboard Mobile and Axiboard Remote, which say why it was not and only read it meanwhile. They also name the sessions that still write the old plan files.
+- Axiboard Mobile and Axiboard Remote add a folder to the lists of sessions (New session, **Choose a folder…**), and hide one: a folder from its settings, a worktree from the menu of its group.
 - Axiboard Mobile and Axiboard Remote change the keyboard shortcuts of the computer, in Settings › **Shortcuts**, and read its log, in Settings › Application › Installation. Axiboard Remote records the keys; on a phone you choose what is held and the key from lists, for the microphone of the computer and the actions of an agent too.
 - Axiboard Mobile and Axiboard Remote have **Apps outside Axiboard** whole, in Settings › CLIs: turn them on, add one, change what it may do, give it a new token, remove it. A token is shown once, on the device that made it, and no other device gets it. The tunnel they come through is still set up at the computer.
 - **Set up Axiboard** opens from Axiboard Mobile and Axiboard Remote too: from a notice over the projects while a new install has not been set up, and in Settings › Application at any time. Pairing a phone is still done at the computer.
@@ -24,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Mobile and Axiboard Remote, **Move to project…** makes a new track for the session (**New track from here…**), the button beside “+ N older” archives them all, and the menu of a closed session archives every session of its conversation.
 - A project's page in Axiboard Mobile and Axiboard Remote says why a scheduled task did not start: **Skipped starts…** in the task's menu, which only the Schedules page had.
 - The **Lens** of Node Knowledge, with its 3D map of the code, is in Axiboard Mobile and Axiboard Remote too. It comes through the encrypted connection with the computer, which opens no port for it.
+- In Axiboard Mobile and Axiboard Remote a session that ended before its first message starts again with the options and the message it had, or with other options, and **Restart** works for a session with no conversation yet.
+- **Improve the prompt** in Axiboard Mobile and Axiboard Remote opens a dialog: correct the prompt, choose its context, compare the rewrite with the original, correct it, or ask for another. With “Ask before improving” off it still rewrites at once, and a long press opens the dialog.
+- The **View** menu of the sessions' cards in Axiboard Remote and on a tablet sets the width and the height of a card, the way the carousels go (across or down) and whether their cards fit or scroll, and **Reset view** puts the sizes back.
 
 ### Changed
 

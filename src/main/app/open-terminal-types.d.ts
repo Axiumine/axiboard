@@ -196,7 +196,7 @@ export interface OpenTerminalDeps {
   launchedSessionError(sessionOptions: Options): string | null;
   launchedSessionSettings(harnessId: string, sessionOptions: Options, projectPath: string, sessionId: string): unknown;
   guardAgain: (shell: string, sessionOptions: Options, sessionId: string, settings: unknown) => string;
-  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: 'hc' | 'inside' }): void;
+  recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: 'hc' | 'inside'; projectPath?: string }): void;
   endFailedStart(sessionId: string, session: LaunchedSession, error: unknown): OpenResult;
   mainWindow: unknown;
   sessionsReady: PromiseLike<unknown> | null;

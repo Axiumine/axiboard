@@ -69,8 +69,6 @@ type PushBranch = FormDefaults & {
   to?: string | null | undefined;
   /** Mercurial has no upstream to set, and no lease. */
   hg?: boolean | undefined;
-  /** Whether a push that replaces the remote's branch asks once more. */
-  asksForce?: boolean | undefined;
 };
 
 /** What a forced push asks, or null for one that replaces nothing. */
@@ -79,7 +77,7 @@ function forceQuestion(force: string): string | null {
   return force === 'lease' ? LEASED : REPLACES;
 }
 
-function pushBranchForm({ name, remotes, to, given, hg = false, asksForce = false }: PushBranch): ActionForm {
+function pushBranchForm({ name, remotes, to, given, hg = false }: PushBranch): ActionForm {
   const defaults = defaultsFor('pushBranch', given);
   const upstream: CheckField = { kind: 'check', id: 'upstream', label: 'Set Upstream', value: defaults.setUpstream };
   return {
@@ -90,7 +88,7 @@ function pushBranchForm({ name, remotes, to, given, hg = false, asksForce = fals
     check: remoteCheck,
     run: async (values, io) => {
       const force = textIn(values, 'force');
-      const question = asksForce ? forceQuestion(force) : null;
+      const question = forceQuestion(force);
       if (question && !(await io.confirm(question))) return null;
       return io.runEach(
         'pushBranch',

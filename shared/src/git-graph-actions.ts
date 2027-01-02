@@ -108,7 +108,7 @@ function pushesTo(name: string, { upstreams, remotes, hg }: Known): string | nul
 function headActions(name: string, known: Known): GraphAction[] {
   const { currentBranch, given, hg, remotes, remoteBranches } = known;
   const actions = otherBranchActions(name, known);
-  if (remotes.length) actions.push(asking(`Push ${name}`, 'pushBranch', pushBranchForm({ name, remotes, to: pushesTo(name, known), hg, asksForce: true, ...given('pushBranch') })));
+  if (remotes.length) actions.push(asking(`Push ${name}`, 'pushBranch', pushBranchForm({ name, remotes, to: pushesTo(name, known), hg, ...given('pushBranch') })));
   actions.push(asking(`Rename ${name}`, 'renameBranch', renameBranchForm({ oldName: name, ...given('') })));
   const there = remoteBranches.filter((branch) => branch.name === name).map((branch) => branch.remote);
   if (name !== currentBranch) actions.push(asking(`Delete ${name}`, 'deleteBranch', deleteBranchForm({ name, remotes: there, ...given('deleteBranch') })));

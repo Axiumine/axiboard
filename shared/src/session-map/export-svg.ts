@@ -146,7 +146,7 @@ function thingCard(pen: Pen, card: PlacedCard, { thing }: Kind<'thing'>): string
   return [
     box(card, { stroke: palette.border, fill: palette.card, dashes: seen.isDimmed ? DASHES : '' }),
     pen.write(pen.lines(thing.name, title).join(''), { x: x + 12, y: y + 23 }, title),
-    pen.write(pen.lines([thing.place, ...thingFacts(thing, words)].join(' · '), small).join(''), { x: x + 12, y: y + 42 }, small),
+    pen.write(pen.lines([thing.place, ...thingFacts(thing, words)].filter(Boolean).join(' · '), small).join(''), { x: x + 12, y: y + 42 }, small),
   ].join('');
 }
 

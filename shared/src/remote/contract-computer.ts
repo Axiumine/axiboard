@@ -26,6 +26,7 @@ import type { SourceAnswer } from '../overview/sources';
 import type { OverviewLayout } from '../overview/types';
 import type { ChooseRemoteAnswer, ChosenRemote, OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from './dto-overview';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
+import type { SessionMapAnswer } from '../session-map/types';
 import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import type { Maybe } from './maybe';
 
@@ -80,6 +81,8 @@ type ComputerMethods = {
   'set-knowledge-config': { params: [p1: unknown, p2: string]; result: Partial<KnowledgeConfig> & { error?: string } };
   // remote-session-extras.js. A session set aside until later, by its id; null brings it back.
   'get-sessions-later': { params: []; result: SessionsLaterAnswer };
+  // What the map of the sessions needs beside the lists: for these sessions, and for those that started some and are in no list.
+  'get-session-map': { params: [p1: readonly string[], p2: readonly string[]]; result: SessionMapAnswer };
   'get-session-pull-requests': { params: []; result: SessionPullRequestsAnswer };
   'link-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
   'unlink-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };

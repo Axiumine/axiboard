@@ -799,6 +799,7 @@ contextBridge.exposeInMainWorld('api', {
   onHandoffsChanged: (callback) => {
     ipcRenderer.on('handoffs-changed', () => callback());
   },
+  getSessionMap: (sessionIds, missing) => ipcRenderer.invoke('get-session-map', sessionIds, missing),
   getSessionPullRequests: () => ipcRenderer.invoke('get-session-pull-requests'),
   linkPullRequest: (sessionId, address) => ipcRenderer.invoke('link-pull-request', sessionId, address),
   unlinkPullRequest: (sessionId, url) => ipcRenderer.invoke('unlink-pull-request', sessionId, url),

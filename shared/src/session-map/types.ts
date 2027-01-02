@@ -46,9 +46,10 @@ interface MapQuestion {
 interface MapThing {
   id: string;
   sessionId: string;
-  kind: 'file' | 'document' | 'page';
+  /** 'more' stands for the files left out of a session that wrote many. */
+  kind: 'file' | 'document' | 'page' | 'more';
   name: string;
-  /** The path of the file, or the address of the page. */
+  /** The path of the file, or the address of the page; '' for 'more'. */
   place: string;
   note: string;
   at: number | null;
@@ -56,4 +57,15 @@ interface MapThing {
 
 type MapNode = { kind: 'session'; id: string; owner: MapSession; children: MapNode[] } | { kind: 'question'; id: string; owner: MapSession; question: MapQuestion; children: MapNode[] } | { kind: 'thing'; id: string; owner: MapSession; thing: MapThing; children: MapNode[] };
 
-export type { MapLink, MapNode, MapOrigin, MapQuestion, MapSession, MapThing };
+/** What the lists of sessions do not say, by the id of the session. */
+interface SessionMapAnswer {
+  questions: MapQuestion[];
+  things: MapThing[];
+  /** What a session came from, when no session started it: the one it continues, or the one it was asked from. */
+  from: Record<string, { sessionId: string; link: MapLink }>;
+  models: Record<string, string>;
+  /** The titles of the sessions that are in no list any more. */
+  titles: Record<string, string>;
+}
+
+export type { MapLink, MapNode, MapOrigin, MapQuestion, MapSession, MapThing, SessionMapAnswer };

@@ -10,7 +10,7 @@ import { ATTENTION_BODY } from './alert-words';
 import { getHandler } from './ipc-registry';
 import { agentWordsStayHere } from './remote-agent-words';
 import { allow, allowEvent } from './remote-api';
-import { type Check, fields, isBool, isInt, isString, isText, optional } from './remote-checks';
+import { arrayOf, type Check, fields, isBool, isInt, isString, isText, optional } from './remote-checks';
 
 const isId = isString(200);
 /** The reason is optional, and a form that has none sends it empty. */
@@ -21,6 +21,10 @@ const isLater: Check = (value) => value === null || isSetAside(value);
 allow('get-sessions-later');
 allow('set-session-later', [isId, isLater]);
 allowEvent('sessions-later-changed');
+
+// The map of the sessions (ipc/session-map.ts): who asked which agent, and what each session made.
+const areIds = arrayOf(isId, 5000);
+allow('get-session-map', [areIds, areIds]);
 
 // Linking takes a GitHub address, which the handler checks; unlinking only forgets the link.
 allow('get-session-pull-requests');

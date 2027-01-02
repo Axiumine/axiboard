@@ -61,6 +61,15 @@ describe('the list', () => {
   });
 });
 
+describe('the files left out', () => {
+  const MANY = seenMap(mapRoots({ sessions: [session('a', 1)], questions: [], things: [thing('more', 'a', { kind: 'more', name: '4 more files', place: '', note: 'Written by the session' })] }), { ...NO_FILTERS, showsAlone: true, chosen: { ...NO_FILTERS.chosen, kind: ['file'] } });
+
+  it('have a card that is no path, and is of the files for the filters', () => {
+    assert.match(mapMarkdown(MANY, words), /\n {2}- 4 more files \(Written by the session\)\n/);
+    assert.ok(texts(svg(MANY)).includes('Written by the session'));
+  });
+});
+
 describe('the drawing', () => {
   it('has every card, with its texts made safe', () => {
     const drawing = svg(seen());

@@ -106,6 +106,18 @@ const SCHEMA = `
     sortOrder INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX IF NOT EXISTS idx_agent_profile_actions ON agent_profile_actions(profileId);
+  CREATE TABLE IF NOT EXISTS agent_asks (
+    id TEXT PRIMARY KEY,
+    sessionId TEXT NOT NULL,
+    projectId TEXT,
+    profileId TEXT NOT NULL,
+    profileName TEXT NOT NULL,
+    cli TEXT NOT NULL,
+    question TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    askedAt TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_agent_asks ON agent_asks(askedAt);
   CREATE TABLE IF NOT EXISTS agent_profile_defaults (
     scope TEXT NOT NULL,
     scopeId TEXT NOT NULL,
@@ -116,7 +128,7 @@ const SCHEMA = `
 `;
 
 /** What a project has in these tables, by its projectId. */
-const OF_PROJECT = ['agent_profile_memory', 'agent_profile_sessions', 'agent_profile_defaults', 'agent_waits', 'agent_night_items', ...TRIALS_OF_PROJECT];
+const OF_PROJECT = ['agent_profile_memory', 'agent_profile_sessions', 'agent_profile_defaults', 'agent_asks', 'agent_waits', 'agent_night_items', ...TRIALS_OF_PROJECT];
 
 /** The agents that were used before the first use was kept: their first session that is still known. */
 const FIRST_USES = 'UPDATE agent_profiles SET firstUsedAt = (SELECT MIN(startedAt) FROM agent_profile_sessions WHERE profileId = agent_profiles.id)';

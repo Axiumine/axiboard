@@ -56,12 +56,18 @@ const agentOf = (node: MapNode) => (node.kind === 'question' ? node.question.age
 /** An agent is known by its id, or by its name when it was deleted; '' for none. */
 const agentKey = (agent: { id: string | null; name: string } | null): string => (agent ? (agent.id ?? agent.name) : '');
 
+/** The card of the files left out is one of the files. */
+function kindOf(node: MapNode): string {
+  if (node.kind !== 'thing') return node.kind;
+  return node.thing.kind === 'more' ? 'file' : node.thing.kind;
+}
+
 const VALUES: Readonly<Record<FilterKey, (node: MapNode) => string>> = {
   project: ({ owner }) => owner.project.id ?? '',
   state: ({ owner }) => owner.state,
   agent: (node) => agentKey(agentOf(node)),
   cli: (node) => (node.kind === 'question' ? node.question.cli : node.owner.cli),
-  kind: (node) => (node.kind === 'thing' ? node.thing.kind : node.kind),
+  kind: kindOf,
 };
 
 interface FilterChoice {

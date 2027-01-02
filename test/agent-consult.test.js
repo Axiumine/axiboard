@@ -20,7 +20,7 @@ const asked = (more = {}) => ({ profile: PROFILE, callerId: 's', speaker: { sess
 const live = () => new AbortController().signal;
 
 function setup({ answer = 'Yes.', memory = [], allowed = true, enabled = true, withinMs } = {}) {
-  const world = { questions: [], yes: [], learnt: [], lost: [], answer };
+  const world = { questions: [], yes: [], learnt: [], lost: [], kept: [], answer };
   world.consult = new Consultations({
     ask: async (question, signal) => {
       world.questions.push({ question, signal });
@@ -32,6 +32,10 @@ function setup({ answer = 'Yes.', memory = [], allowed = true, enabled = true, w
     },
     memory: (profileId, projectId) => (profileId === 'p1' && projectId === 'app' ? memory.map((text) => ({ text })) : []),
     isCliEnabled: () => enabled,
+    asked: ({ question }) => {
+      const index = world.kept.push([question, 'waiting']) - 1;
+      return (outcome) => (world.kept[index][1] = outcome);
+    },
     answered: ({ profile, projectId }, learnt) => {
       world.learnt.push([profile.id, projectId, learnt]);
       return learnt.filter((text) => world.lost.includes(text));
@@ -211,4 +215,22 @@ test('a question that fails is not a use of the agent', async () => {
   });
   await refusedWith(world.consult.ask(asked(), live()), /not signed in/);
   assert.deepEqual(world.learnt, []);
+});
+
+test('a question is kept from when it is asked, and with how it ended; one refused at once is not', async () => {
+  const world = setup({ answer: () => new Promise((resolve, reject) => (world.end = { resolve, reject })) });
+  const first = world.consult.ask(asked({ question: 'One?' }), live());
+  await new Promise(setImmediate);
+  assert.deepEqual(world.kept, [['One?', 'waiting']]);
+  world.end.resolve('Yes.');
+  await first;
+  const second = world.consult.ask(asked({ question: 'Two?' }), live());
+  await new Promise(setImmediate);
+  world.end.reject(new ReasoningProblem('It broke.'));
+  await refusedWith(second, /It broke/);
+  await refusedWith(setup({ enabled: false }).consult.ask(asked(), live()), /turned off/);
+  assert.deepEqual(world.kept, [
+    ['One?', 'answered'],
+    ['Two?', 'failed'],
+  ]);
 });

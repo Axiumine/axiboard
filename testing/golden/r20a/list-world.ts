@@ -151,6 +151,8 @@ export function plainMenu(items: unknown): unknown[] {
     if (!entry) return entry === undefined ? '<undefined>' : entry;
     const { onClick, submenu, side, icon, ...rest } = entry as Json & { side?: Json; submenu?: unknown; onClick?: unknown; icon?: unknown };
     const out: Json = { ...rest };
+    // The legacy rows had no words that are read once they are drawn.
+    delete out.hintLater;
     if (icon) out.icon = hash(textOf(icon));
     if (onClick !== undefined) out.click = typeof onClick === 'function' ? 'fn' : onClick;
     if (side) {

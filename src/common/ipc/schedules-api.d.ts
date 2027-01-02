@@ -5,10 +5,8 @@ import type { ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch } from './p3-
 
 export interface SchedulesApi {
   listSchedules(): Promise<unknown>;
-  createSchedule(spec?: unknown): Promise<{ error?: string; schedule?: { id: string } } | null | undefined>;
+  createSchedule(spec?: unknown): Promise<{ error?: string } | null | undefined>;
   updateSchedule(id?: unknown, patch?: unknown): Promise<{ error?: string } | null | undefined>;
-  /** The user's yes to a start in Bypass by itself, for the condition they were shown. Only a page of the app may give it. */
-  allowScheduleBypass(id: string, condition: unknown, allowed: boolean): Promise<{ error?: string } | null | undefined>;
   deleteSchedule(id?: unknown): Promise<{ error?: string } | null | undefined>;
   resolveScheduleLaunch(id?: unknown): Promise<ScheduleLaunch | null | undefined>;
   getScheduleContext(spec?: unknown): Promise<ScheduleContext>;

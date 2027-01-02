@@ -89,6 +89,7 @@ function makeResults(/** @type {AppConfig} */ cfg, /** @type {() => PageWindow} 
     getActiveTerminals: () => Promise.resolve(copy(cfg.terminals)),
     getSetting: (/** @type {string} */ key) => Promise.resolve(copy(key in cfg.settings ? cfg.settings[key] : null)),
     setSetting: () => Promise.resolve(true),
+    saveSidebarWidth: () => Promise.resolve({ ok: true }),
     getEffectiveSettings: () => Promise.resolve(copy(cfg.effective)),
     getAppVersion: () => Promise.resolve('1.11.0'),
     getShellProfiles: () => Promise.resolve([]),

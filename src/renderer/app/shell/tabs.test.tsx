@@ -76,7 +76,7 @@ vi.mock('@xterm/addon-fit', () => ({ FitAddon: vi.fn() }));
 import * as tabs from './tabs';
 import { app, ELEMENT_IDS, LAST_TAB_KEY, openSessions, SIDEBAR_MIN_WIDTH } from './state';
 
-const api = { getSetting: vi.fn(), setSetting: vi.fn() };
+const api = { getSetting: vi.fn(), setSetting: vi.fn(), saveSidebarWidth: vi.fn() };
 
 const named = (name: keyof typeof ELEMENT_IDS): HTMLElement => byId(ELEMENT_IDS[name]);
 const tabButton = (tab: string): HTMLElement => first(document, `.sidebar-tab[data-tab="${tab}"]`);
@@ -351,36 +351,34 @@ describe('the sidebar', () => {
     expect(byId('sidebar').style.width).toBe(`${SIDEBAR_MIN_WIDTH}px`);
     drag(900);
     expect(byId('sidebar').style.width).toBe('600px');
-    api.getSetting.mockResolvedValue(null);
     drop();
     expect(byId('sidebar-resize-handle').classList.contains('dragging')).toBe(false);
     expect(document.body.style.cursor).toBe('');
     expect(document.body.style.userSelect).toBe('');
   });
 
-  it('saves the width in the global settings, next to what they hold, and refits the active terminal', async () => {
+  it('saves the width alone, as the settings may change meanwhile, and refits the active terminal', () => {
     app.activeSessionId = 'a';
     const entry = terminalEntry();
     openSessions.set('a', entry);
-    api.getSetting.mockResolvedValue({ theme: 'dark' });
     byId('sidebar-resize-handle').dispatchEvent(new MouseEvent('mousedown'));
     drag(420);
     drop();
     expect(doubles.safeFit).toHaveBeenCalledWith(entry);
-    await vi.waitFor(() => expect(api.setSetting).toHaveBeenCalledWith('global', { theme: 'dark', sidebarWidth: 420 }));
-    expect(api.getSetting).toHaveBeenCalledWith('global');
+    expect(api.saveSidebarWidth.mock.calls).toEqual([[420]]);
+    expect(api.getSetting).not.toHaveBeenCalled();
+    expect(api.setSetting).not.toHaveBeenCalled();
   });
 
-  it('saves the width even when there are no settings yet, and refits nothing in the grid or for a closed session', async () => {
+  it('saves the width and refits nothing in the grid or for a closed session', () => {
     app.gridViewActive = true;
     app.activeSessionId = 'a';
     openSessions.set('a', terminalEntry());
-    api.getSetting.mockResolvedValue(null);
     byId('sidebar-resize-handle').dispatchEvent(new MouseEvent('mousedown'));
     drag(430);
     drop();
     drop();
-    await vi.waitFor(() => expect(api.setSetting).toHaveBeenCalledWith('global', { sidebarWidth: 430 }));
+    expect(api.saveSidebarWidth.mock.calls).toEqual([[430]]);
     expect(doubles.safeFit).not.toHaveBeenCalled();
 
     app.gridViewActive = false;
@@ -390,20 +388,11 @@ describe('the sidebar', () => {
     expect(doubles.safeFit).not.toHaveBeenCalled();
   });
 
-  it('leaves a stored setting that is no object as it is', async () => {
-    api.getSetting.mockResolvedValue('garbled');
-    byId('sidebar-resize-handle').dispatchEvent(new MouseEvent('mousedown'));
-    drag(420);
-    drop();
-    await Promise.resolve();
-    expect(api.setSetting).not.toHaveBeenCalled();
-  });
-
   it('saves nothing when the sidebar has no width of its own yet', () => {
     byId('sidebar-resize-handle').dispatchEvent(new MouseEvent('mousedown'));
     byId('sidebar').style.width = '';
     drop();
-    expect(api.getSetting).not.toHaveBeenCalled();
+    expect(api.saveSidebarWidth).not.toHaveBeenCalled();
   });
 });
 

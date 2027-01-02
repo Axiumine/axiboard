@@ -349,19 +349,9 @@
           ]
         },
         {
-          "method": "getSetting",
+          "method": "saveSidebarWidth",
           "args": [
-            "global"
-          ]
-        },
-        {
-          "method": "setSetting",
-          "args": [
-            "global",
-            {
-              "theme": "dark",
-              "sidebarWidth": 600
-            }
+            600
           ]
         }
       ],

@@ -202,7 +202,17 @@
       "addProjectOverlays": 0,
       "popoverHtml": null,
       "popovers": 0,
-      "calls": [],
+      "calls": [
+        {
+          "args": [
+            "global",
+            {
+              "permissionMode": "acceptEdits"
+            }
+          ],
+          "method": "patchSetting"
+        }
+      ],
       "effects": [
         {
           "fn": "launchNewSession",

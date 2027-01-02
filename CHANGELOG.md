@@ -44,9 +44,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
 - An agent with permissions of its own waits for your approval again when an import changes its CLI: a permission is for one CLI, and without it the agent would get those of the folder.
 - When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
-- A scheduled task that waits for a command or for updated pull or merge requests no longer starts by itself in Bypass until you say yes in its dialog, once for that task. On OpenCode it always needs the yes, as OpenCode has no mode that asks. Run now always works, and the tasks you already have stay as they are. Axiboard Mobile and Axiboard Remote show why a task did not start.
+- Axiboard Mobile and Axiboard Remote show why a scheduled task did not start.
 - On a phone held on its side, the terminal keeps more room: its tools are behind a button in its corner, the keys show one row at a time (a key shows the other), and while you type the bars over the terminal step aside.
 - A phone that pairs proposes its model's name (iPhone or iPad on iOS) instead of “Device”.
+- The permissions you choose for Claude Code or Codex in **Configure…** are kept: your next sessions, scheduled tasks and night work start with them too. A folder with a mode of its own keeps it. The menus that start a session say the mode, and the dialogs of a scheduled task, of **Hand over tonight** and of a squad say when it is Bypass.
 
 ### Fixed
 
@@ -91,6 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saving a file with more than one kind of line end from an editor (the desktop's, Axiboard Server's or a phone's) keeps the line end of every line you did not touch, and a line holding a lone carriage return is no longer split. Choosing a line ending for the whole file still changes it.
 - Of a long output of a commit's hooks, the first lines are kept too, with how many were left out, not only the last.
 - A file of the computer saved from Axiboard Mobile or Axiboard Remote keeps its line ends, as does a proposed change accepted with edits there: one with Windows (CRLF) or lone CR line ends no longer becomes LF on every line, and **Save** is no longer offered for such a file that nobody touched.
+- Dragging the edge of the sidebar saves its width alone. It could put back the old value of a setting that was changed at the same moment.
 
 ## [2.1.8] - 2027-01-02
 

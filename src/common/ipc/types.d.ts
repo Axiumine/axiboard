@@ -257,6 +257,7 @@ export interface WindowApi
   getSetting(key?: unknown): Promise<unknown>;
   setSetting(key?: unknown, value?: unknown): Promise<unknown>;
   patchSetting(key?: unknown, patch?: unknown): Promise<PatchSettingAnswer | null>;
+  saveSidebarWidth(width: number): Promise<unknown>;
   onGlobalSettingsChanged(callback: (payload: { settings?: Record<string, unknown> | null; changed?: string[] | null }) => void): Unsubscribe;
   deleteSetting(key?: unknown): Promise<unknown>;
   getEffectiveSettings(projectPath?: unknown): Promise<{ shellProfile?: string; [key: string]: unknown }>;

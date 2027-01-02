@@ -13,6 +13,7 @@ import { loadProjects } from '../../app/shell/projects';
 import { openContinueDialog, type LaunchContinuation } from './continue-dialog';
 import { startChecked } from './agent-launch-checks';
 import { switchedOnClis } from './agent-fields';
+import { readFolderSettings, saveLastPermissions } from './last-permissions';
 import { formOf, NewSessionDialog } from './new-session-dialog';
 import { readStartableAgents } from '../agent-profiles/agent-start';
 import { openInBody } from './open-in-body';
@@ -99,13 +100,14 @@ export interface NewSessionOptions {
   agentId?: string | undefined;
 }
 
-/** New session in `project`: with the settings of a CLI, or with an agent. */
+/** New session in `project`: with the settings of a CLI, or with an agent. The permissions chosen in it are the next sessions' too. */
 export async function showNewSessionDialog(project: LaunchProject, runtime = 'claude', { overrides, onStart, agentId = '' }: NewSessionOptions = {}): Promise<void> {
-  const [folder, agents, clis] = await Promise.all([window.api.getEffectiveSettings(project.projectPath), readStartableAgents(), switchedOnClis({ id: runtime, label: runtimeLabel(runtime) })]);
-  const start = (options: Values): void => {
+  const [{ effective: folder, own }, agents, clis] = await Promise.all([readFolderSettings(project.projectPath), readStartableAgents(), switchedOnClis({ id: runtime, label: runtimeLabel(runtime) })]);
+  const start = (options: Values, permissions: Values | null): void => {
+    void saveLastPermissions(permissions);
     startChecked(project, options, () => (onStart ? onStart(options) : launchNewSession(project, options)));
   };
-  const shown = { project, runtime, folder, overrides, agents };
+  const shown = { project, runtime, folder, own, overrides, agents };
   const first = formOf(shown, agentId);
   openInBody((close) => <NewSessionDialog {...shown} first={first} clis={clis} onClose={close} onSubmit={start} />);
 }

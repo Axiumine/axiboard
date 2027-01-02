@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The dialog of a scheduled task says when Claude would stop to ask with nobody there, by the mode the task really gets.
+// The dialog of a scheduled task says when Claude would stop to ask with nobody there, and when nothing would stop it, by
+// the mode the task really gets.
 import { act, cleanup, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { instance, must } from '../../../../testing/must';
@@ -9,7 +10,7 @@ vi.mock('./schedules-model', async (orig) => ({ ...(await orig<object>()), refre
 
 import { showScheduleDialog } from './ScheduleDialog';
 
-const api = { getHarnesses: vi.fn(), getScheduleContext: vi.fn(), getEffectiveSettings: vi.fn(), getAgentProfiles: vi.fn(), getAgentActions: vi.fn() };
+const api = { getHarnesses: vi.fn(), getScheduleContext: vi.fn(), getEffectiveSettings: vi.fn(), getAgentProfiles: vi.fn(), getAgentActions: vi.fn(), getSetting: vi.fn() };
 const flush = () => act(() => new Promise<void>((resolve) => setImmediate(resolve)));
 const select = (selector: string): HTMLSelectElement => instance(must(document.querySelector(selector), selector), HTMLSelectElement);
 const note = (): string => document.querySelector('.asking-mode')?.textContent ?? '';
@@ -40,6 +41,7 @@ beforeEach(() => {
   api.getEffectiveSettings.mockResolvedValue({ permissionMode: 'default' });
   api.getAgentProfiles.mockResolvedValue([{ id: 'a1', name: 'Reviewer', cli: 'claude', status: 'active', approved: true, permissions: { permissionMode: 'auto' } }]);
   api.getAgentActions.mockResolvedValue([]);
+  api.getSetting.mockResolvedValue({});
   Object.assign(window, { api });
 });
 afterEach(() => {
@@ -81,4 +83,41 @@ test('nothing is said while the folder is being read, or when it cannot be', asy
   await choose('#sd-agent', 'a1');
   await choose('#sd-agent', '');
   expect(note()).toBe('');
+});
+
+const bypass = (): string => document.querySelector('.bypass-mode')?.textContent ?? '';
+const click = async (what: Element | null | undefined): Promise<void> => {
+  fireEvent.click(must(what));
+  await flush();
+};
+const button = (name: string) => [...document.querySelectorAll('button')].find((one) => one.textContent === name);
+
+test('a task in Bypass is told; a mode of its own changes it at once', async () => {
+  api.getEffectiveSettings.mockResolvedValue({ permissionMode: 'bypassPermissions' });
+  await open();
+  expect(bypass()).toBe('Claude starts in Bypass: it runs everything without asking.');
+  expect(note()).toBe('');
+  await choose('#sd-config-mode', 'custom');
+  await pickMode('auto');
+  expect(bypass()).toBe('');
+  await pickMode('dangerous-skip');
+  expect(bypass()).toContain('in Bypass');
+});
+
+test('one that starts from what others write is told that too, and can be saved with nothing more to say', async () => {
+  const OTHERS = 'Others can write what this task starts from';
+  api.getEffectiveSettings.mockResolvedValue({ permissionMode: 'bypassPermissions' });
+  await open();
+  await click(button('Only when something changed'));
+  expect(bypass(), 'new commits alone').not.toContain(OTHERS);
+  await click(document.getElementById('sd-on-pulls'));
+  expect(bypass()).toContain(OTHERS);
+  await click(document.getElementById('sd-on-pulls'));
+  expect(bypass()).not.toContain(OTHERS);
+  fireEvent.change(must(document.getElementById('sd-command')), { target: { value: 'tickets check' } });
+  await flush();
+  expect(bypass()).toContain(OTHERS);
+  await click(button('Every time'));
+  expect(bypass()).toBe('Claude starts in Bypass: it runs everything without asking.');
+  expect(document.querySelectorAll('.bypass-mode input, .bypass-mode button')).toHaveLength(0);
 });

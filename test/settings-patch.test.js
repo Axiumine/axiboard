@@ -309,3 +309,16 @@ test('nobody turns on what is not on this computer yet, and the answer says why;
   const tried = setup({ global: {} }, { here: { platform: 'linux', execPath: 'axiboard' } });
   assert.equal((await tried.patcher.patch('global', { axiboardUsesScreen: true })).settings.axiboardUsesScreen, true);
 });
+
+test('the width of the sidebar goes beside what is saved by then, in one transaction, and is told to nobody', () => {
+  const { patcher, store, events, state } = setup({ global: { permissionMode: 'auto', sidebarWidth: 340 } });
+  store.global.permissionMode = 'bypassPermissions';
+  assert.deepEqual(patcher.saveSidebarWidth(420), { ok: true });
+  assert.deepEqual(store.global, { permissionMode: 'bypassPermissions', sidebarWidth: 420 });
+  assert.deepEqual([state.transactions, state.outside, events], [1, [], []]);
+  for (const wrong of [0, -5, 1.5, '420', null, undefined, { sidebarWidth: 1 }]) assert.deepEqual(patcher.saveSidebarWidth(wrong), { ok: false, error: 'Not a width' });
+  assert.equal(store.global.sidebarWidth, 420);
+  const empty = setup({});
+  empty.patcher.saveSidebarWidth(300);
+  assert.deepEqual(empty.store.global, { sidebarWidth: 300 }, 'the first setting that is saved');
+});

@@ -7,6 +7,7 @@
   "factory.css",
   "activity.css",
   "workboard.css",
+  "workboard-board.css",
   "web-page.css",
   "command-catalog.css",
   "session-overview.css",
@@ -1997,6 +1998,38 @@
   "--axc-plain-e0e0ea": {
    "kind": "plain",
    "text": "#e0e0ea"
+  },
+  "--axc-plain-c7a33c": {
+   "kind": "plain",
+   "text": "#c7a33c"
+  },
+  "--axc-plain-d0813c": {
+   "kind": "plain",
+   "text": "#d0813c"
+  },
+  "--axc-plain-d4626f": {
+   "kind": "plain",
+   "text": "#d4626f"
+  },
+  "--axc-plain-c968a8": {
+   "kind": "plain",
+   "text": "#c968a8"
+  },
+  "--axc-plain-8f84dd": {
+   "kind": "plain",
+   "text": "#8f84dd"
+  },
+  "--axc-plain-4e92cc": {
+   "kind": "plain",
+   "text": "#4e92cc"
+  },
+  "--axc-plain-4faa7c": {
+   "kind": "plain",
+   "text": "#4faa7c"
+  },
+  "--axc-plain-77778f": {
+   "kind": "plain",
+   "text": "#77778f"
   },
   "--axc-plain-1a1a26": {
    "kind": "plain",

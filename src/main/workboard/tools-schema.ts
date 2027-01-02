@@ -23,6 +23,7 @@ export const READ_WORKBOARD: Tool = {
     deleted: { type: 'boolean', description: 'List what was deleted and can be restored.' },
     widgets: { type: 'boolean', description: 'The catalogue of widgets.' },
     widget: text("A widget's fields and an example."),
+    format: { ...words('markdown', 'svg'), description: 'The board, or what you ask of it, as a text to keep in a file.' },
     cursor: text('To read on, as an answer says.'),
   }),
   annotations: READS,

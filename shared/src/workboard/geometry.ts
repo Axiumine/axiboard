@@ -13,6 +13,9 @@ const isIn = ([x, y, w, h]: Box, [px, py]: Point): boolean => px >= x && px <= x
 const grown = ([x, y, w, h]: Box, by: number): Box => [x - by, y - by, w + by * 2, h + by * 2];
 const moved = ([x, y, w, h]: Box, dx: number, dy: number): Box => [x + dx, y + dy, w, h];
 
+/** The box, if there is one, as a list to spread: a flatMap of boxes would take them apart. */
+const listed = (box: Box | null | undefined): Box[] => (box ? [box] : []);
+
 /** The box around all of them, or null for none. */
 function around(boxes: readonly Box[]): Box | null {
   const [first, ...rest] = boxes;
@@ -46,4 +49,4 @@ function turned(box: Box, degrees = 0): Box {
 const rounded = (value: number): number => Math.round(value) + 0;
 const roundedBox = ([x, y, w, h]: Box): Box => [rounded(x), rounded(y), rounded(w), rounded(h)];
 
-export { around, aroundPoints, centerOf, encloses, grown, isIn, moved, rounded, roundedBox, touches, turned };
+export { around, aroundPoints, centerOf, encloses, grown, isIn, listed, moved, rounded, roundedBox, touches, turned };

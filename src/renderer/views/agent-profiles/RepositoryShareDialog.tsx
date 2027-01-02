@@ -139,8 +139,8 @@ function ShareDialog({ shared, given, onClose }: Readonly<{ shared: SharedOne; g
 }
 
 interface ShareFrom {
-  /** The button that has the focus back: that of the menu, or of the row. */
-  opener: HTMLElement;
+  /** The button that has the focus back: that of the menu, or of the row. None for the menu of a right click. */
+  opener: HTMLElement | null;
   /** The one to write in; else the user chooses it. */
   repository?: RepositoryAgents;
   onClosed?: () => void;

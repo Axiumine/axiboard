@@ -289,6 +289,23 @@ test('ask_agent runs a closed question for the caller, with a yes kept apart for
   assert.deepEqual([app.world.questions[0].title, app.world.questions[0].from], ['Let “Critic” answer with Claude Code?', 'Parser work']);
   assert.deepEqual(app.settings.get('agentThinkersAllowed'), ['claude']);
   assert.equal(app.events.at(-1)[0], 'voice-thinkers-changed');
+  assert.deepEqual(
+    app.agents.store.asks.list().map(({ sessionId, text, outcome }) => [sessionId, text, outcome]),
+    [
+      ['lead', 'Is it right?', 'answered'],
+      ['lead', 'Again?', 'answered'],
+    ],
+  );
+});
+
+test('a question that cannot be kept for the map is answered all the same', async () => {
+  const app = setup();
+  app.cli.answer = 'Yes.';
+  app.add({ name: 'Critic', cli: 'claude' });
+  app.agents.store.asks.add = () => {
+    throw new Error('disk full');
+  };
+  assert.equal((await app.use('ask_agent', { agent: 'critic', question: 'q' })).answer, 'Yes.');
 });
 
 test('who asks is named by its squad name or "A session", and a session with no known CLI is Claude', async () => {

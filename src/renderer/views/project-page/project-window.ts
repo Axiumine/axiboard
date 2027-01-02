@@ -18,9 +18,11 @@ import { wrapSelectSession } from '../stopped-session/stopped-session';
 import { startFailedElsewhere, wrapOpenRawTerminalSession } from '../dialogs/session-launch';
 import { isOverviewUnsaved, leaveOverview } from '../overview/edit/leave';
 import { projectsUi } from '../projects/helpers-island';
+import { windowSession } from './window-session';
 import { optionalApi } from '../../state/optional-api';
 import type { ShellProject } from './shell-state';
 import { present } from '../../../common/present';
+import { isMapWindow } from '../../../common/session-map-window';
 import { fieldsOf, isRecord } from '../../../common/unknown-values';
 
 /** With `compare` ({ repo, hashes, labels, subjects }), the window shows only the comparison of those commits (main.js openGitCompareWindow). */
@@ -49,11 +51,11 @@ export type ProjectWindowInfo = {
 };
 
 /** Every tab but Session, whose terminal stays in the main window. */
-export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', hg: 'Mercurial', factory: 'Factory', activity: 'Activity', knowledge: 'Node Knowledge', env: 'Preload', queue: 'Queue', settings: 'Settings' };
-export const PROJECT_WINDOW_TAB_ORDER: readonly string[] = ['overview', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings'];
+export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = { overview: 'Overview', sessions: 'Sessions', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', hg: 'Mercurial', factory: 'Factory', activity: 'Activity', knowledge: 'Node Knowledge', env: 'Preload', queue: 'Queue', settings: 'Settings' };
+export const PROJECT_WINDOW_TAB_ORDER: readonly string[] = ['overview', 'sessions', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings'];
 
 /** What the main window does for this one (main.js PROJECT_WINDOW_RUN). */
-export const PROJECT_WINDOW_RUN: readonly string[] = ['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openAgentPage', 'openTrialDraft', 'openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction'];
+export const PROJECT_WINDOW_RUN: readonly string[] = ['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openAgentPage', 'openTrialDraft', 'openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction', 'goToMapTarget'];
 
 /** `name` run in the main window with what it is given: it stands for the function of that name, whose answer is the main window's. */
 function relay(name: string): (...args: unknown[]) => never;
@@ -98,6 +100,12 @@ export function projectWindow(): Record<string, unknown> | null {
   return stateProjectWindow(); // what installProjectWindow gave it
 }
 
+/** The window of the session map, which shows one project or another beside it: its address says so, whatever project it is on. */
+export function isMapOwnWindow(): boolean {
+  const query = new URLSearchParams(location.search);
+  return isMapWindow(query.get('projectWindow'), query.get('tab'));
+}
+
 /** project-window.js as it loaded: the window's own state, and the main window's functions sent there once every script has run. */
 export function installProjectWindow(): ProjectWindowInfo | null {
   const info = parseProjectWindow(location.search);
@@ -134,6 +142,11 @@ export async function switchProjectWindowTab(project: ShellProject, tab: string)
   const win = projectWindow();
   if (!win || win.tab === tab || !PROJECT_WINDOW_TAB_LABELS[tab]) return;
   if (isOverviewUnsaved() && !(await leaveOverview())) return;
+  // Every window of a project is under its tab in main; the map's stays the map's.
+  if (isMapOwnWindow()) {
+    drawTab(win, project, tab);
+    return;
+  }
   let result: unknown;
   try {
     result = await window.api.switchProjectWindowTab(tab);
@@ -141,7 +154,6 @@ export async function switchProjectWindowTab(project: ShellProject, tab: string)
     return;
   }
   if (!fieldsOf(result).switched) return;
-  win.tab = tab;
   // A reload of the window shows the tab it is on now.
   try {
     const url = new URL(location.href);
@@ -150,8 +162,26 @@ export async function switchProjectWindowTab(project: ShellProject, tab: string)
   } catch {
     /* the address is a nicety */
   }
+  drawTab(win, project, tab);
+}
+
+function drawTab(win: ProjectWindowInfo, project: ShellProject, tab: string): void {
+  win.projectId = project.id;
+  win.tab = tab;
+  projectsUi().selectedProjectId = project.id;
   call.setProjectTab(project, tab);
-  own.renderOverview();
+  // The map's own window has no page until something is opened beside the map.
+  if (isMapOwnWindow()) own.showProjectOverview();
+  else own.renderOverview();
+}
+
+/** In the window of a project, its tab, and in Sessions one of its sessions. The map's own window moves to any project. */
+export async function showProjectHere(project: ShellProject, tab: string, sessionId?: string): Promise<void> {
+  const win = projectWindow();
+  if (!win) return;
+  if (sessionId) windowSession.set(sessionId);
+  if (isOverviewUnsaved() && !(await leaveOverview())) return;
+  if (win.projectId !== project.id || win.tab !== tab) drawTab(win, project, tab);
 }
 
 /** A tab of the project in a window of its own; the Files one shows what this page shows (project-files-view.js). */
@@ -192,6 +222,11 @@ export function showProjectWindow(): void {
   const note = placeholder.querySelector('p');
   if (note) note.textContent = 'This project is not in Axiboard any more.';
   const win = present(projectWindow(), 'project window');
+  if (isMapOwnWindow()) {
+    document.title = 'Session map';
+    tellReady();
+    return;
+  }
   const project = call.findTreeProject(win.projectId);
   if (!project) {
     document.title = 'Project not found';

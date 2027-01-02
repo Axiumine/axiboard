@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The typed window.api: every member the preload exposes, in step with API_TABLE (api-table.ts). Arguments and results are unknown
 // until typed; what is checked is that a member exists and how it is called (an on* takes a callback and returns its unsubscribe).
+import type { FoundSessions, TextSearch } from '../../../shared/src/list-search';
 import type { Plan } from '../../../shared/src/plans-list-model';
 import type { GenUiRecord } from '../genui-types';
 import type { GithubStar } from '../repository';
@@ -20,7 +21,7 @@ import type { CommandsApi } from './commands-api';
 import type { ExternalAppsApi } from './external-apps-api';
 import type { FactoryApi } from './factory-api';
 import type { ForgeApi } from './forge-api';
-import type { HandoffApi } from './handoff-answers';
+import type { SessionLinksApi, ShownInWindow } from './session-map-api';
 import type { SessionLaterApi } from './session-later-api';
 import type { SessionPullRequestsApi } from './session-pull-requests-api';
 import type { SessionQuietApi } from './session-quiet-api';
@@ -131,7 +132,7 @@ export interface WindowApi
     ExternalAppsApi,
     FactoryApi,
     ForgeApi,
-    HandoffApi,
+    SessionLinksApi,
     InstallationApi,
     ListeningApi,
     LocalModelApi,
@@ -197,7 +198,7 @@ export interface WindowApi
   closeSidebarWindow(): Promise<unknown>;
   focusSidebarWindow(): Promise<unknown>;
   getSidebarWindowOnTop(): Promise<unknown>;
-  openProjectWindow(projectId?: unknown, tab?: unknown): Promise<unknown>;
+  openProjectWindow(projectId?: unknown, tab?: unknown, show?: ShownInWindow): Promise<unknown>;
   focusProjectWindow(projectId?: unknown, tab?: unknown): Promise<unknown>;
   switchProjectWindowTab(tab?: unknown): Promise<unknown>;
   openGitCompareWindow(projectId?: unknown, repoPath?: unknown, hashes?: unknown, labels?: unknown, subjects?: unknown): Promise<unknown>;
@@ -231,6 +232,7 @@ export interface WindowApi
   forgetSessionLaunch(sessionId?: unknown): Promise<unknown>;
   search(type?: unknown, query?: unknown, titleOnly?: unknown): Promise<{ id: string }[]>;
   searchSessionIds(query?: unknown, sessionIds?: unknown): Promise<unknown>;
+  findSessions(query: string, options?: TextSearch): Promise<FoundSessions>;
   searchSessions(query?: unknown, options?: unknown): Promise<string[] | null | undefined>;
   getSessionPreviews(sessionIds?: unknown): Promise<Record<string, string> | null | undefined>;
   readSessionJsonl(sessionId?: unknown): Promise<TranscriptReply>;

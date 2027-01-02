@@ -4,15 +4,11 @@
 
 /* ---- Search field and order ---- */
 #agents-order-select { display: none; }
-#search-bar.with-order { display: flex; align-items: flex-start; gap: 6px; }
-#search-bar.with-order #search-input { flex: 1; min-width: 0; width: auto; }
-#search-bar.with-order #search-clear { right: calc(34px + 74px); }
-#search-bar.with-order #search-titles-toggle { right: calc(16px + 74px); }
 #search-bar.with-order #agents-order-select {
   display: block;
   flex: none;
-  width: 68px;
-  align-self: stretch;
+  width: 74px;
+  height: 30px;
   padding: 0 6px;
   background: var(--axc-plain-ffffff0a);
   border: 1px solid var(--axc-border-ffffff0f);

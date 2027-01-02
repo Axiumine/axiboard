@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The sidebar of the main page's containers (Containers.tsx, which says how the markup is kept).
 import { ListSwitch } from './ListSwitch';
+import { SearchBar } from './SearchBar';
 import { SearchActions } from './SearchActions';
 import { SidebarStrip } from './SidebarStrip';
 
@@ -98,47 +99,6 @@ function SidebarHeader() {
     <div id="sidebar-header">
       {'\n      '}
       <SidebarStrip />
-      {'\n    '}
-    </div>
-  );
-}
-
-/** The search field and what goes with it. */
-function SearchBar() {
-  return (
-    <div id="search-bar">
-      {'\n      '}
-      <input id="search-input" type="text" placeholder="Search sessions..." />
-      {'\n      '}
-      <button id="search-clear" type="button" aria-label="Clear search">
-        {'×'}
-      </button>
-      {'\n      '}
-      <button id="search-titles-toggle" type="button" title="Search titles only" aria-label="Search titles only">
-        Tt
-      </button>
-      {'\n      '}
-      <select id="projects-group-select" title="Group each project's sessions by" aria-label="Group sessions by">
-        {'\n        '}
-        <option value="time">Time</option>
-        {'\n        '}
-        <option value="track">Track</option>
-        {'\n        '}
-        <option value="state">State</option>
-        {'\n        '}
-        <option value="next">Next step</option>
-        {'\n        '}
-        <option value="launcher">Launched by</option>
-        {'\n      '}
-      </select>
-      {'\n      '}
-      <select id="agents-order-select" title="Order the agents by" aria-label="Order agents by">
-        {'\n        '}
-        <option value="recent">Recent</option>
-        {'\n        '}
-        <option value="name">Name</option>
-        {'\n      '}
-      </select>
       {'\n    '}
     </div>
   );

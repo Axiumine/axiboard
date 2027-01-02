@@ -105,22 +105,6 @@ test('a session that ends takes its yes and its images with it, and one that cha
   assert.equal((await app.call('look_at_screen', {}, 's2')).asked, 0);
 });
 
-test('the app knows which session may look now: by the id it has, until its yes ends', async () => {
-  const app = world();
-  assert.equal(app.screen.isOpenTo('s1'), false);
-  const whileAsked = [];
-  app.sinks.push((channel, [list]) => {
-    if (channel === 'confirmations-changed' && list.length) whileAsked.push(app.screen.isOpenTo('s1'));
-  });
-  await app.draw();
-  assert.deepEqual(whileAsked, [true], 'also while its question is open');
-  assert.deepEqual([app.screen.isOpenTo('s1'), app.screen.isOpenTo('s2')], [true, false]);
-  app.tell('session-forked', 's1', 's2');
-  assert.deepEqual([app.screen.isOpenTo('s1'), app.screen.isOpenTo('s2')], [false, true]);
-  app.held.get('Control+Shift+Backspace')();
-  assert.equal(app.screen.isOpenTo('s2'), false);
-});
-
 test('a session that is forked keeps them too', async () => {
   const app = world();
   const shot = await app.draw();
@@ -212,7 +196,7 @@ test('a drawing keeps the keys a little longer than the yes it was made with', a
   await app.draw();
   now += 10 * 60 * 1000;
   t.mock.timers.tick(1000);
-  assert.deepEqual([app.screen.isOpenTo('s1'), app.drawnNow(), app.held.size], [false, 1, 1]);
+  assert.deepEqual([app.drawnNow(), app.held.size], [1, 1]);
   t.mock.timers.tick(30_000);
   assert.deepEqual([app.drawnNow(), app.held.size], [0, 0]);
 });
@@ -228,13 +212,13 @@ test('when the system can no longer tell of a lock, a yes that was given ends so
     for (let turn = 0; turn < 5; turn += 1) await settled();
   };
   await wait(60_000);
-  assert.equal(app.screen.isOpenTo('s1'), true);
+  assert.equal((await app.call('look_at_screen', {})).asked, 0);
   app.state.hint = '';
   await wait(5000);
   await wait(3 * 60 * 1000 - 1);
-  assert.equal(app.screen.isOpenTo('s1'), true, 'for three minutes more');
+  assert.equal((await app.call('look_at_screen', {})).asked, 0, 'for three minutes more');
   now += 1;
-  assert.equal(app.screen.isOpenTo('s1'), false);
+  assert.equal((await app.call('look_at_screen', {})).asked, 1);
 });
 
 test('on Linux a lock that nobody tells of ends it within seconds, also with no session asking', async (t) => {
@@ -338,7 +322,7 @@ test('a session that changes its id while the Mac asks leaves no yes behind when
   });
   app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start, isDebugged: () => false } });
   assert.match((await app.call('look_at_screen', {})).error, /did not unlock it/);
-  assert.deepEqual([app.screen.isOpenTo('s1'), app.screen.isOpenTo('s2')], [false, false]);
+  assert.equal(app.held.size, 0, 'nothing is left to end');
 });
 
 test('a Mac app without that program has no such tools', () => {

@@ -15,6 +15,9 @@ export function setSessionContext(sessionId: string, context: ContextUsage | nul
   else known.delete(sessionId);
 }
 
+/** The tokens in a session's context; null when they are not known. */
+export const contextTokensOf = (sessionId: string): number | null => known.get(sessionId)?.tokens ?? null;
+
 /** What a snapshot says (get-session-states), unless an event already said something newer. */
 export function seedSessionContext(sessionId: string, context: ContextUsage): void {
   if (!known.has(sessionId)) setSessionContext(sessionId, context);

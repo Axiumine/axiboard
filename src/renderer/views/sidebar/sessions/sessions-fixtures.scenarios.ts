@@ -31,6 +31,8 @@ export interface FakeEnv {
   isDismissibleSession: ((sessionId: string) => boolean) | undefined;
   scheduleChipHtml: ((session: SidebarSession, options?: { compact?: boolean }) => string) | undefined;
   launchChipHtml: Launch | undefined;
+  trackTagHtml: ReturnType<typeof vi.fn<(session: SidebarSession) => string>>;
+  sessionActivity: ReturnType<typeof vi.fn<(session: SidebarSession) => string>>;
   grouping: ReturnType<typeof vi.fn<() => null>>;
   getExpandedSlugs: ReturnType<typeof vi.fn<() => Set<string>>>;
   saveExpandedSlugs: ReturnType<typeof vi.fn>;
@@ -76,6 +78,8 @@ export const fakeEnv: FakeEnv = {
   isDismissibleSession: undefined,
   scheduleChipHtml: undefined,
   launchChipHtml: undefined,
+  trackTagHtml: vi.fn(),
+  sessionActivity: vi.fn(),
   grouping: vi.fn(),
   getExpandedSlugs: vi.fn(),
   saveExpandedSlugs: vi.fn(),
@@ -127,6 +131,8 @@ export const fakeEnv: FakeEnv = {
       return element;
     });
     this.paintSessionMemory.mockReset();
+    this.trackTagHtml.mockReset().mockReturnValue('');
+    this.sessionActivity.mockReset().mockReturnValue('');
     this.currentLaunchIndex.mockReset().mockReturnValue('launch-index');
     this.schedulesForFolder.mockReset().mockReturnValue([]);
     this.createProjectTaskButton.mockReset().mockReturnValue(null);
@@ -160,7 +166,6 @@ export function rowData(sessionId: string, extra: Partial<SessionRowData> = {}):
     starHtml: '<svg data-star="outline"></svg>',
     markTitle: 'Claude session',
     markIconHtml: '<svg data-mark="claude"></svg>',
-    dotRunning: false,
     leaveOut: false,
     timeTitle: sessionId,
     timeText: '1h ago',
@@ -173,9 +178,9 @@ export function rowData(sessionId: string, extra: Partial<SessionRowData> = {}):
     unreadIconHtml: '<svg data-unread="mark"></svg>',
     dismissible: false,
     stopTitle: 'Stop session',
-    middleClass: 'session-middle session-middle--bare',
     owner: null,
     folder: null,
+    trackHtml: '',
     ram: { props: { className: 'session-ram' }, text: '' },
     ...extra,
   };

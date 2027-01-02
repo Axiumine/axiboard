@@ -271,7 +271,6 @@ describe('the running marks', () => {
     const item = document.createElement('div');
     item.className = ['session-item', ...classes].join(' ');
     item.dataset.sessionId = id;
-    item.append(child('span', 'session-status-dot'));
     document.body.append(item);
     return item;
   }
@@ -289,7 +288,6 @@ describe('the running marks', () => {
     sessionBusyState.set('idle', true);
     running.updateRunningIndicators();
     expect(live.classList.contains('has-running-pty')).toBe(true);
-    expect(live.querySelector('.session-status-dot')?.classList.contains('running')).toBe(true);
     expect(idle.classList.contains('has-running-pty')).toBe(false);
     expect(idle.classList.contains('cli-busy')).toBe(false);
     expect(idle.classList.contains('needs-attention')).toBe(true);

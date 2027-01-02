@@ -178,6 +178,12 @@
           ]
         },
         {
+          "method": "onTabWindowAction",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onOverviewCloseAsked",
           "args": [
             "[fn]"

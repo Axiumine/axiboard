@@ -72,6 +72,7 @@ const SETUP = `
     remember.run('m-' + id, 'a', id, 'fact', 'Of a project.', 'active', 'user', 'c', 'c');
     agents.links.linkSession({ sessionId: 'agent-' + id, profileId: 'a', profileName: 'Reviewer', revision: 1, how: 'started', fromSessionId: null, projectId: id, choices: null, toolLimit: null, startedAt: at(0) });
     agents.defaults.set({ scope: 'project', scopeId: id, projectId: id }, 'a');
+    agents.asks.add({ profile: { id: 'a', name: 'Reviewer', cli: 'claude' }, callerId: 'agent-' + id, projectId: id, question: 'q' });
     changes.record({ sessionId: 'x', projectId: id, tool: 't', op: 'o', targetType: 'project', targetId: id, targetProjectId: id, before: {}, after: {} });
   }
   did('in-folder', '/work/p1/api', 12001);

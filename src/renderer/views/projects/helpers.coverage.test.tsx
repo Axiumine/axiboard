@@ -15,8 +15,8 @@ const mocks = vi.hoisted(() => ({
   stars: new WeakMap<object, string>(),
 }));
 
+vi.mock('../../state/session-status', () => ({ bumpSessionRowStatus: mocks.bumpSessionRowStatus }));
 vi.mock('./session-row', () => ({
-  bumpSessionRowStatus: mocks.bumpSessionRowStatus,
   createSessionRowViews: () => mocks.views,
   isReactOwned: mocks.isReactOwned,
   keepStarColor: (pin: object, color: string) => mocks.stars.set(pin, color),
@@ -225,7 +225,7 @@ describe('updateProjectStatusDots', () => {
     document.body.replaceChildren(...new DOMParser().parseFromString(html, 'text/html').body.childNodes);
   }
 
-  test('leaves alone a row or a card with no dot, a row React draws, a card of a track the project lacks, and a row of no session', () => {
+  test('leaves alone a card with no dot, a row React draws, a card of a track the project lacks, and a row of no session', () => {
     const p1 = project('p1', { sessions: [session('s1')], tracks: [{ id: 't1', sessions: undefined }] });
     const env = makeEnv({ cachedProjectTree: { projects: [p1] }, cachedProjectTreeAll: undefined });
     const h = make(env);
@@ -233,15 +233,14 @@ describe('updateProjectStatusDots', () => {
       <div class="proj-row" data-project-id="gone"></div>
       <div class="tcard" data-track-key="t1" data-project-id="p1"></div><div class="tcard" data-track-key="general" data-project-id="p1"><div class="tcard-h"><i class="proj-dot"></i></div></div>
       <div class="tcard" data-track-key="x" data-project-id="gone"></div>
-      <div class="pane-session" data-session-id="unknown"><i class="session-status-dot"></i></div>
-      <div class="pane-session" id="react" data-session-id="s1"><i class="session-status-dot"></i></div>`);
+      <div class="pane-session" data-session-id="unknown"></div><div class="pane-session" id="react" data-session-id="s1"></div>`);
     mocks.isReactOwned.mockImplementation((el: Element) => el.id === 'owned' || el.id === 'react');
     h.updateProjectStatusDots();
     expect(env.syncProjectSide).toHaveBeenCalledTimes(2);
     expect(env.applyProjectSubline).toHaveBeenCalledTimes(2);
     expect(env.refreshProjectDrawers).toHaveBeenCalledTimes(1);
     expect(mocks.bumpSessionRowStatus).toHaveBeenCalledTimes(1);
-    expect(first(document.body, '#react .session-status-dot').classList.contains('running')).toBe(false);
+    expect(first(document.body, '#react').className).toBe('pane-session');
   });
 
   test('renders the list again when the snoozed projects changed, and wakes the sessions bar when the page has one', () => {

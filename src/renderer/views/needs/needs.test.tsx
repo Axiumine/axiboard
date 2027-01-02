@@ -9,6 +9,7 @@ import { mountIsland, unmountIsland } from '../../app/mount';
 import { app } from '../../app/shell/state';
 import { installNeeds } from './install';
 import { NeedCard } from './NeedCard';
+import { setNeedsFolded } from './needs-fold';
 import { NeedsYou } from './NeedsYou';
 
 const doubles = vi.hoisted(() => ({ openInApp: vi.fn(), runAction: vi.fn(() => Promise.resolve(true)), selectProject: vi.fn(), confirm: vi.fn(() => true), alert: vi.fn(), tree: vi.fn((id: string) => (id === 'p1' ? { id, name: 'Fernwood Shop' } : null)) }));
@@ -127,6 +128,22 @@ test('a keyboard that went elsewhere is left where it is when the last one goes'
     other.blur();
   });
   expect(document.body).toHaveFocus();
+});
+
+test('the title folds the list: it keeps the number and says what comes first', async () => {
+  items = [PERMISSION, EDIT];
+  await mount();
+  await vi.waitFor(() => expect(host().querySelectorAll('.need')).toHaveLength(2));
+  const title = must(host().querySelector<HTMLElement>('.needs-toggle'));
+  expect([title.getAttribute('aria-expanded'), title.title]).toEqual(['true', 'Fold what needs you']);
+  await press(title);
+  expect(host().querySelectorAll('.need')).toHaveLength(0);
+  expect([title.getAttribute('aria-expanded'), title.title, host().querySelector('.needs-count')?.textContent]).toEqual(['false', 'Show what needs you', '2']);
+  expect(host().querySelector('.needs-first')?.textContent).not.toBe('');
+  await press(title);
+  expect(host().querySelectorAll('.need')).toHaveLength(2);
+  expect(host().querySelector('.needs-first')).toBeNull();
+  setNeedsFolded(false);
 });
 
 test('a permission shows its whole command, and Allow waits a moment', async () => {

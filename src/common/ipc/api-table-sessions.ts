@@ -25,6 +25,8 @@ export const SESSIONS_TABLE = {
   planHandoff: { kind: 'invoke', channel: 'plan-handoff', args: ['sessionId'] },
   writeHandoff: { kind: 'invoke', channel: 'write-handoff', args: ['sessionId'] },
   onHandoffsChanged: { kind: 'on', channel: 'handoffs-changed', args: [] },
+  // The map of the sessions (src/main/ipc/session-map.ts, src/common/ipc/session-map-api.d.ts).
+  getSessionMap: { kind: 'invoke', channel: 'get-session-map', args: ['sessionIds', 'missing'] },
   // The pull requests of the sessions (src/main/app/session-pull-requests-wiring.ts, src/common/ipc/session-pull-requests-api.d.ts).
   getSessionPullRequests: { kind: 'invoke', channel: 'get-session-pull-requests', args: [] },
   linkPullRequest: { kind: 'invoke', channel: 'link-pull-request', args: ['sessionId', 'address'] },

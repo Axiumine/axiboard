@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // ask_agent: one question to an agent, as a closed question (reasoning/cli-question.ts). The agent gets its
 // instructions, its memory, the question and the text passed with it: no tool and no file. It runs on the account of the
-// project of the session that asks, and the first time it goes to another provider the user says yes on the computer.
+// project of the session that asks, and the first time it goes to another provider the user says yes first.
 // Secrets of a known shape are masked both ways, and the answer is content, never an instruction.
 
 import { AGENT_MEMORY_BUDGET, type AgentMemory } from '../../../shared/src/agent-knowledge';
@@ -42,6 +42,8 @@ export interface ConsultDeps {
   isCliEnabled: (cli: string) => boolean;
   /** It answered: `learnt` is what it would remember of the question, for the user to accept. What cannot be kept is returned. */
   answered: (asked: Consultation, learnt: readonly string[]) => readonly string[];
+  /** A question is on its way: what is returned hears how it ended. */
+  asked: (asked: Consultation) => (outcome: 'answered' | 'failed') => void;
   /** For how long an answer is waited for; left out, four minutes. */
   withinMs?: number;
 }
@@ -115,9 +117,13 @@ export class Consultations {
     if (this.#waiting.filter((id) => id === callerId).length >= AT_ONCE_EACH) refuse(`Wait for an answer first: ${AT_ONCE_EACH} questions to agents at once are the most of one session.`);
     if (this.#waiting.length >= AT_ONCE) refuse(`Agents are answering ${AT_ONCE} questions now. Try again in a moment.`);
     this.#waiting.push(callerId);
+    const ended = this.#deps.asked(asked);
     try {
-      return await this.#answer(asked, signal);
+      const answer = await this.#answer(asked, signal);
+      ended('answered');
+      return answer;
     } catch (err) {
+      ended('failed');
       // Its message is a sentence for who reads it.
       if (err instanceof ReasoningProblem) refuse(err.message);
       throw err;

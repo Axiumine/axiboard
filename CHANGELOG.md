@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Projects shows the sessions **By agent** too, between By project and All sessions, on the computer, in Axiboard Mobile and in Axiboard Remote.
+- The search of projects and sessions has the buttons of an editor: match case, match whole word and regular expression, beside "titles only". Axiboard Mobile and Axiboard Remote have them too, with a computer on this version.
+- **Session map**, the button before New project: who started whom, the questions asked to agents, and the files and web pages that came out of each session, as a map with arrows or as a tree, with a small map of the whole in a corner. Each card opens in a new window, beside the map or where it lives, and has its usual right-click menu; filters dim or hide the rest, and what is in sight is saved as SVG, PNG or Markdown. It is in Axiboard Mobile and Axiboard Remote too.
+- A project's own window has a **Sessions** tab, with the conversation of the session you pick.
+- A web page that a session serves on this computer opens in Axiboard's web view, apart from the other pages.
+- **Needs you** folds to one line with a click on its heading, and opens with another, in Axiboard Mobile and Axiboard Remote too.
 - [Game-Anything](https://github.com/HKUDS/Game-Anything) comes with the installers: your agent turns a topic you want to learn into a game for the browser.
 - **Manual**, a permission mode in which Claude asks before most edits, commands and network use. With Manual, update Axiboard Mobile and Axiboard Remote too: up to 2.1.8 they cannot open Hand over tonight and the duel of two agents.
 - **Set up Axiboard** has a step for the permissions of Claude Code, with Auto suggested at the first start. It is saved only with Continue.
@@ -26,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The controls over the list of projects take two rows: a search field that widens when you use it, the grouping and New project, then the views as icons and the projects without sessions as a checkbox with their number. In Axiboard Mobile each icon has a word beside it.
+- A session's row in the sidebar, in Axiboard Mobile and in Axiboard Remote has three lines: its title, then what it is doing in words, its track, its agent and who started it, then its figures. More of it is in sight.
+- The question before a session asks an agent of another provider is answered on Axiboard Mobile and Axiboard Remote too.
+- The questions of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. One about the screen is answered at the computer, and its notification on a phone says so.
+- A paired phone writes to a session that may look at the screen as to any other, and answers its permissions and its changes: before, it could only stop it.
+- A session that cannot look at the screen because it is locked says what to do: unlock the computer by hand, as no phone can.
+- With IDE Emulation on, the sessions started from Axiboard Mobile, Axiboard Remote and Axiboard Server show Claude's changes to review too, there and on the computer.
 - **Needs you** is in the sidebar only while something waits for you. It no longer says “Nothing needs you”.
 - A new install, of Axiboard Server too, no longer starts Claude sessions in Bypass: until you choose a mode, Claude Code's own setting holds. An existing install keeps its mode.
 - The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
@@ -38,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The guide that sessions read no longer says that a new or changed agent is approved at the computer only: a paired phone approves it as well.
 - A session that waits for other sessions, a time, checks or a file no longer counts as finished: you get no notification for it, and the sessions that wait for it go on waiting.
 - The permission mode once called "Default" is described as what it is, Claude Code's own setting, also in the question before a session starts.
 - A session started from a phone or Axiboard Remote before the settings of its folder were read there starts with the folder's permission mode, and no longer with none. In a folder in Bypass it still starts with none.

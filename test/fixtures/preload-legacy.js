@@ -80,7 +80,7 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('sidebar-window-close-requested', () => callback());
   },
   // A project's tab in a window of its own, and what that window asks the main window to do.
-  openProjectWindow: (projectId, tab) => ipcRenderer.invoke('open-project-window', projectId, tab),
+  openProjectWindow: (projectId, tab, show) => ipcRenderer.invoke('open-project-window', projectId, tab, show),
   focusProjectWindow: (projectId, tab) => ipcRenderer.invoke('focus-project-window', projectId, tab),
   switchProjectWindowTab: (tab) => ipcRenderer.invoke('switch-project-window-tab', tab),
   openGitCompareWindow: (projectId, repoPath, hashes, labels, subjects) => ipcRenderer.invoke('open-git-compare-window', projectId, repoPath, hashes, labels, subjects),
@@ -134,6 +134,7 @@ contextBridge.exposeInMainWorld('api', {
   forgetSessionLaunch: (sessionId) => ipcRenderer.invoke('forget-session-launch', sessionId),
   search: (type, query, titleOnly) => ipcRenderer.invoke('search', type, query, titleOnly),
   searchSessionIds: (query, sessionIds) => ipcRenderer.invoke('search-session-ids', query, sessionIds),
+  findSessions: (query, options) => ipcRenderer.invoke('find-sessions', query, options),
   searchSessions: (query, options) => ipcRenderer.invoke('search-sessions', query, options),
   getSessionPreviews: (sessionIds) => ipcRenderer.invoke('get-session-previews', sessionIds),
   readSessionJsonl: (sessionId) => ipcRenderer.invoke('read-session-jsonl', sessionId),
@@ -802,6 +803,7 @@ contextBridge.exposeInMainWorld('api', {
   onHandoffsChanged: (callback) => {
     ipcRenderer.on('handoffs-changed', () => callback());
   },
+  getSessionMap: (sessionIds, missing) => ipcRenderer.invoke('get-session-map', sessionIds, missing),
   getSessionPullRequests: () => ipcRenderer.invoke('get-session-pull-requests'),
   linkPullRequest: (sessionId, address) => ipcRenderer.invoke('link-pull-request', sessionId, address),
   unlinkPullRequest: (sessionId, url) => ipcRenderer.invoke('unlink-pull-request', sessionId, url),

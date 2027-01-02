@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Who may look at the screen, and with which yes of the user's: a session they
 // started themselves, which asks on the computer for each app and for some
-// minutes. Where the system then has a question of its own, this one says the
+// minutes: a device says who it is with what any program of the user can write
+// (remote-auth.ts). Where the system then has a question of its own, this one says the
 // code that one will show (unlock.ts): it is asked again each time the system is.
 
 import { starterIdOf } from '../../../shared/src/session-origin';

@@ -10,7 +10,7 @@ import { useContextUsage } from '@/components/ContextMeter';
 import { RunsAs } from '@/components/agents/RunsAs';
 import { QualityButtons } from '@/components/agents/quality/QualityBar';
 import { LaunchedBy } from '@/components/session/LaunchedBy';
-import { STATE_COLORS } from '@/components/SessionRow';
+import { STATE_COLORS } from '@/components/SessionFacts';
 import { cliLabel, sessionTitle, type Session, type SessionState } from '@/sessions/model';
 import { request } from '@/store/connection';
 import { rowColors, colors, spacing } from '@/theme';

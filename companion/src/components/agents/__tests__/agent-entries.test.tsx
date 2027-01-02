@@ -32,7 +32,6 @@ jest.mock('@/shell/words', () => ({
     return mockOnComputer;
   },
 }));
-jest.mock('@/computer/SideAction', () => ({ SideAction: ({ label, onPress }: { label: string; onPress: () => void }) => jest.requireActual<typeof import('react')>('react').createElement('side', { accessibilityLabel: `side ${label}`, onPress }) }));
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('../../Sheet', () => ({ Sheet: () => null }));
 jest.mock('@/components/ComputersLoading', () => ({ ComputersLoading: () => null }));

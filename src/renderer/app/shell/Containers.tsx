@@ -288,6 +288,8 @@ export function AppContainers() {
         {'\n  '}
         <Main />
         {'\n  '}
+        <div id="session-map" />
+        {'\n  '}
       </div>
       {'\n  '}
       <UpdateToast />

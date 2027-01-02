@@ -12,6 +12,7 @@
 // An alert carries the agent's words (its question, the end of its last
 // message), unless the user keeps them off the computer or the phone.
 
+import { originOf } from '../../shared/src/session-origin';
 import type { Optional } from '../common/maybe';
 import { present } from '../common/present';
 import { fieldsOf, textOr } from '../common/unknown-values';
@@ -116,7 +117,7 @@ function sessionRoutes(on: AlertEvents): [string, Route][] {
         on.awaitingChanged(id, !!args[1], fieldsOf(args[1]).answering === true);
       },
     ],
-    // Of an app outside Axiboard (app/confirmation-wiring.ts).
+    // Of an app outside Axiboard, or of the voice (app/confirmation-wiring.ts).
     [
       'client-question',
       (id, args) => {
@@ -177,10 +178,13 @@ function createVoice({ emit, titleOf, isLooking, onPhone, show, close, wanted = 
   // Whether a quiet session is told of is a setting of its own, read before this.
   const audible = (alert: SessionAlert): boolean => (alert.quiet !== undefined || wanted(alert.kind)) && !onPhone(alert.sessionId) && !isLooking(alert.sessionId);
 
+  // The voice's own window shows what it asks, and nothing said to it is kept: the phones alone are told.
+  const isOfVoice = ({ sessionId }: SessionAlert): boolean => originOf(sessionId) === 'voice';
+
   function publish(state: AlertState, alert: SaidAlert): void {
     state.alert = alert;
     emit('session-alert', forPhone(alert));
-    show(wordedAs(alert, quotes('computer')));
+    if (!isOfVoice(alert)) show(wordedAs(alert, quotes('computer')));
   }
 
   function announce(state: AlertState, alert: SessionAlert): void {
@@ -188,7 +192,7 @@ function createVoice({ emit, titleOf, isLooking, onPhone, show, close, wanted = 
     const said = { ...alert, title: titleOf(alert.sessionId) || 'A session', at: now() };
     publish(state, said);
     // As it is: the centre words it for each who lists it.
-    record(said);
+    if (!isOfVoice(said)) record(said);
   }
 
   function takeBack(id: string): void {

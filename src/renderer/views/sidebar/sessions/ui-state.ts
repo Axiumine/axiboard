@@ -39,6 +39,10 @@ export function initialsOf(model: ShownModel): Initials {
   };
   addList(model.flat);
   addList(model.later);
+  for (const agent of model.agents ?? []) {
+    collapsed.set('ph-' + agent.id, agent.collapsed);
+    addList(agent.list);
+  }
   for (const folder of model.folders || []) {
     addList(folder.list);
     for (const wt of folder.worktrees) addList(wt.list);

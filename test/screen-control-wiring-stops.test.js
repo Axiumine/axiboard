@@ -182,19 +182,6 @@ test("the board says before the yes why such a step is the user's", async (t) =>
   }
 });
 
-test('no phone writes in a session that looks at the screen, nor in one of the step that uses it', async (t) => {
-  const world = using(t);
-  world.isOpen.add('looks');
-  t.mock.method(world.app.voice.sessions, 'startedFor', () => [{ sessionId: 's1' }]);
-  const open = () => ['looks', 's1 now', 's1', 'other'].map((id) => world.made.isOpenTo(id));
-  assert.deepEqual(open(), [true, false, false, false]);
-  await world.start();
-  if (world.question()) await world.yes();
-  t.mock.method(world.made.control, 'now', () => null);
-  assert.deepEqual(open(), world.isUsed() ? [true, true, false, false] : [true, false, false, false]);
-  assert.ok(world.isUsed());
-});
-
 test('on Windows it asks the system whether the frame is on another desktop', async (t) => {
   const world = using(t, { platform: 'win32' });
   await world.allowed();

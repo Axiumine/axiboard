@@ -6,6 +6,7 @@
 // where they were. A session's window comes back only when one of its sessions
 // still runs (herdr-core kept it): none is started for it.
 import type { BrowserWindow } from 'electron';
+import { isMapWindow } from '../common/session-map-window';
 import { fieldsOf, isList } from '../common/unknown-values';
 
 export const MAX_WINDOWS = 24;
@@ -98,6 +99,7 @@ const isShortId = (value: unknown): value is string => typeof value === 'string'
 function projectWindow(entry: Partial<SavedWindow>, { projectTabs, projectExists }: RestoreRules): WindowToRestore | null {
   const { projectId } = entry;
   const tab = entry.tab && (MOVED_TABS[entry.tab] ?? entry.tab);
+  if (isMapWindow(projectId, tab)) return { kind: 'project', projectId, tab };
   if (!isShortId(projectId) || !projectTabs.has(tab)) return null;
   try {
     return projectExists(projectId) ? { kind: 'project', projectId, tab } : null;

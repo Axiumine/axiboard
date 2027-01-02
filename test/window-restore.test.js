@@ -46,6 +46,8 @@ test('the saved list opens again what still can be, each window once', () => {
     { kind: 'project', projectId: 'p1', tab: 'files' },
     { kind: 'project', projectId: 'p1', tab: 'git' },
     { kind: 'project', projectId: 'gone', tab: 'git' },
+    { kind: 'project', projectId: '*', tab: 'map' },
+    { kind: 'project', projectId: 'p1', tab: 'map' },
     { kind: 'project', projectId: 'p1', tab: 'session' },
     { kind: 'something-else' },
     { kind: 'project', projectId: '', tab: 'plan' },
@@ -56,6 +58,7 @@ test('the saved list opens again what still can be, each window once', () => {
     { kind: 'task-manager', bounds: { x: 10, y: 20, width: 640, height: 560 } },
     { kind: 'project', projectId: 'p1', tab: 'git', bounds: { x: 100, y: 120, width: 1000, height: 760 } },
     { kind: 'project', projectId: 'p1', tab: 'files' },
+    { kind: 'project', projectId: '*', tab: 'map' },
   ]);
 });
 

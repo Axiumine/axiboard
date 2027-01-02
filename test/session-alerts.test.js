@@ -418,6 +418,15 @@ test('the question of an app outside Axiboard is told of, and taken back with it
   assert.equal(h.shown.has('client:c1'), false);
 });
 
+test('what the voice asks goes to the phones alone: its window shows it on the computer, and nothing said to it is kept', () => {
+  const h = harness();
+  h.send('client-question', 'user:voice', 'Waits for your answer: Start a Claude session');
+  h.advance(ATTENTION_DELAY_MS);
+  const said = h.said().map(({ sessionId, body }) => [sessionId, body]);
+  h.send('client-question-over', 'user:voice');
+  assert.deepEqual([said, h.shown.size, h.recorded, h.events.at(-1)], [[['user:voice', 'Waits for your answer: Start a Claude session']], 0, [], ['session-alert-cleared', 'user:voice']]);
+});
+
 // --- A session whose turn is over and that waits for others (session-awaiting.ts) ---
 
 const AWAITS = { since: 1, until: 2, for: [] };

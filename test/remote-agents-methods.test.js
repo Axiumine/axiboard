@@ -406,22 +406,3 @@ test('export and import of a device say so while the agents are not ready', asyn
 test('a phone hears that the work with nobody there changed', () => {
   assert.equal(every.forwardsEvent('unattended-changed'), true);
 });
-
-test('a session that may use the screen gets no words the computer would write for a device', async () => {
-  const api = createRemoteApi({ getHandler, isScreenOpenTo: (id) => id === 's1' });
-  calls.length = 0;
-  for (const [method, args] of [
-    ['continue-at-reset', ['s1']],
-    ['send-back-pull-request', ['s1', 'https://example.com/fernwood/shop/pull/1']],
-  ]) {
-    assert.match((await api.call(method, args)).error, /may use the screen of the computer now, so nothing is sent to it/, method);
-    assert.deepEqual(await api.call(method, ['s2', ...args.slice(1)]), { result: { reached: method } });
-  }
-  // What a device takes into its own box is not typed, and waiting can always be called off.
-  assert.deepEqual(await api.call('insert-agent-answer', ['s1', 'copy']), { result: { reached: 'insert-agent-answer' } });
-  assert.deepEqual(await api.call('cancel-session-wait', ['s1']), { result: { reached: 'cancel-session-wait' } });
-  assert.deepEqual(
-    calls.map(([channel]) => channel),
-    ['continue-at-reset', 'send-back-pull-request', 'insert-agent-answer', 'cancel-session-wait'],
-  );
-});

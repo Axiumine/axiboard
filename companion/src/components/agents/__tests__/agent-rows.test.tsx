@@ -45,6 +45,6 @@ describe("a project's session row with its track and messages", () => {
     [undefined, 'General'],
   ])('says them with the agent: track %s', async (trackId, track) => {
     const row = <ProjectSessionRow session={{ sessionId: 's', projectPath: '/demo/shop', trackId, messageCount: 3, agentName: 'Reviewer' }} project={project} showTrack state="running" onPress={nothing} onLongPress={nothing} />;
-    expect(spoken(await show(row))).toMatch(new RegExp(`${track}.*3 msgs, agent Reviewer`));
+    expect(spoken(await show(row))).toMatch(new RegExp(`Open, ${track}, agent Reviewer, .*3 msgs`));
   });
 });

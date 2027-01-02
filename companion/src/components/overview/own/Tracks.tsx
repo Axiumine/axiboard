@@ -19,7 +19,6 @@ import { trackTint } from '@/projects/drawer';
 import type { Project, Track } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { useSessionsLater } from '@/session-extras/later';
-import { launchLabel } from '@/sessions/launches';
 import { shownState, type Session } from '@/sessions/model';
 import { useLaunchIndex } from '@/sessions/useLaunchIndex';
 import { useCapability, useConnection } from '@/store/connection';
@@ -31,9 +30,9 @@ import type { OwnProps } from './index';
 
 // The tracks of the project with their latest sessions, in the rows the Projects tab has: as many as fit.
 
-/** A session's row with a text of the usual size, and its two lines of text, which grow with the system's. */
-const ROW = 60;
-const ROW_TEXT = 34;
+/** A session's row with a text of the usual size, and its three lines of text, which grow with the system's. */
+const ROW = 76;
+const ROW_TEXT = 50;
 
 type HeadProps = { group: ShownTrack; project: Project; height: number; onNew: () => void; onMenu: () => void };
 
@@ -85,7 +84,7 @@ function TrackGroupRows({ heights, launches, memory, onPress, onLongPress, ...he
       <TrackHead {...head} height={heights.head} />
       {head.group.shown.map((session) => (
         <View key={session.sessionId} style={[styles.row, { height: heights.row }]}>
-          <ProjectSessionRow session={session} project={head.project} state={shownState(session.sessionId, live[session.sessionId], notices)} showTrack={false} ram={memory.get(session.sessionId)} launch={launchLabel(session, launches)} onPress={onPress} onLongPress={onLongPress} />
+          <ProjectSessionRow session={session} project={head.project} state={shownState(session.sessionId, live[session.sessionId], notices)} showTrack={false} ram={memory.get(session.sessionId)} launches={launches} onPress={onPress} onLongPress={onLongPress} />
         </View>
       ))}
     </>

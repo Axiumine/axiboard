@@ -133,3 +133,7 @@ export const PICONS = {
 };
 
 export type IconName = keyof typeof ICONS;
+
+/** The session map: a card with an arrow to two others. Not in PICONS, which a golden pins as projects-view.js had it. */
+export const mapIcon = (s = 14): string =>
+  `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="8.5" width="7" height="7" rx="1.5"/><rect x="14.5" y="3" width="7" height="6" rx="1.5"/><rect x="14.5" y="15" width="7" height="6" rx="1.5"/><path d="M9.5 12H12M14.5 6H12v12h2.5"/></svg>`;

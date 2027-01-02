@@ -111,7 +111,7 @@ test('without the permission of macOS the system is asked for it, and the user t
 
 test('what the program refuses is told in words', async () => {
   for (const [why, words] of [
-    ['screen-locked', /screen is locked/],
+    ['screen-locked', /screen is locked.*has to be unlocked by hand/],
     ['not-unlocked', /locked again/],
     ['not-allowed', /never uses/],
     ['debugged', /started for debugging/],

@@ -20,6 +20,8 @@ export interface SidebarSession {
   messageCount?: number;
   scheduleId?: string | null;
   scheduledAt?: string | null;
+  agentId?: string | null;
+  agentName?: string | null;
   [key: string]: unknown;
 }
 

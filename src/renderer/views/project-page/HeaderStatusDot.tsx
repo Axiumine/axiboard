@@ -6,7 +6,7 @@
 // hand under React makes the next draw of the page fail (removeChild) and leaves the header unreadable.
 import { useRef } from 'react';
 import type { ReactElement } from 'react';
-import { useSessionStatusVersion } from '../projects/session-row';
+import { useSessionStatusVersion } from '../../state/session-status';
 import { htmlElements } from './html-elements';
 import { call } from './shell-page';
 import type { ShellProject } from './shell-state';

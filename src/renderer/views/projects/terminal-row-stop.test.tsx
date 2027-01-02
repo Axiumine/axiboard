@@ -4,7 +4,8 @@
 // Archive, a terminal that runs has Stop, which asks first (confirmAndStopSession).
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { bumpSessionRowStatus, createSessionRowViews } from './session-row';
+import { bumpSessionRowStatus } from '../../state/session-status';
+import { createSessionRowViews } from './session-row';
 import { pageHelpersEnv } from './env';
 import type { HelpersEnv } from './env';
 import type { HoverPreview } from './hover-preview';
@@ -38,7 +39,7 @@ const env = partly<HelpersEnv>({
   selectSession: selected,
 });
 const helpers = partly<RowHelpers>({
-  sessionState: () => 'running',
+  sessionActivity: () => 'running',
   trackTagHtml: () => '',
   cliLabel: () => 'Terminal',
   cliIcon: () => '',

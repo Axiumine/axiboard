@@ -3,7 +3,7 @@
 // What the user is asked as Axiboard is about to use the screen for a step of
 // the plan they approved. The plan's own yes is enough only where the pictures
 // stay on this computer, the step is not marked, and the system asks nothing.
-// Otherwise they are asked each time a control begins, on the computer alone.
+// Otherwise they are asked, on the computer alone, each time a control begins.
 
 import { providerLabel, type WorkChoice } from '../../../shared/src/settings-work';
 import { quoted, visible } from '../manage/confirm-text';
@@ -85,6 +85,7 @@ export async function allowControl(confirmations: Pick<Confirmations, 'request'>
       title: `Let Axiboard use ${quoted(asked.app)} for ${asked.minutes} minutes?`,
       answers: answersOf(asked),
       details: detailsOf(asked),
+      where: 'computer',
     },
     { timeoutMs: ANSWER_MS, signal },
   );

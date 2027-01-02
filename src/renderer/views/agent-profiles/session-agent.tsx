@@ -47,6 +47,22 @@ function useShownAgent(id: string, name: string) {
   return { title: isGone ? `${name} (deleted agent)` : `Agent: ${name}`, icon: 'sparkle', color: 'indigo', isThere: false, isGone };
 }
 
+export interface AgentNow {
+  name: string;
+  /** What the agent is for; '' when it is not known. */
+  role: string;
+  title: string;
+}
+
+/** The agent over its sessions: the name and the role it has now, else the name they kept. Null is the group of the sessions of no agent. */
+export function useAgentNow(id: string | null, name: string): AgentNow {
+  const { rows, status } = useValue(agentsData);
+  if (id === null) return { name, role: '', title: 'Sessions that no agent works in' };
+  const agent = rows.find((row) => row.id === id);
+  if (agent) return { name: agent.name, role: agent.role, title: `Agent: ${agent.name}` };
+  return { name, role: '', title: status === 'ready' ? `${name} (deleted agent)` : `Agent: ${name}` };
+}
+
 function Mark({ id, name, size }: Readonly<{ id: string; name: string; size: number }>): ReactElement {
   const { title, icon, color, isThere, isGone } = useShownAgent(id, name);
   const look = <AgentMark icon={icon} color={color} size={size} />;

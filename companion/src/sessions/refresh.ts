@@ -27,6 +27,8 @@ export const listRefresh = atMostEvery({
     void refreshSessionLists();
     // Worktree changes reach phones only through projects-changed (remote-worktrees.js).
     void queryClient.invalidateQueries({ queryKey: ['worktrees'] });
+    // Who came from whom, and what came out, is read again while the session map is open.
+    void queryClient.invalidateQueries({ queryKey: ['session-map'] });
   },
   restMs: LISTS_REST_MS,
   timers: { setTimeout: (fn, ms) => setTimeout(fn, ms), clearTimeout: (timer) => clearTimeout(timer) },

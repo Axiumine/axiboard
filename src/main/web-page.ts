@@ -14,6 +14,8 @@
 
 export const WEB_PARTITION = 'persist:github-web';
 export const LENS_PARTITION = 'persist:cbm-lens';
+/** The pages that the sessions' programs serve on this computer: what they keep goes when the app quits. */
+export const LOCAL_PARTITION = 'local-pages';
 const LENS_HOSTS = new Set(['127.0.0.1', 'localhost']);
 export const WEB_URL_MAX = 2048;
 // GitHub's "Copy" buttons write the clipboard; a video may go full screen.
@@ -42,10 +44,22 @@ export function isLensUrl(url: unknown): boolean {
   }
 }
 
+/** A page served on this computer: http or https to localhost or 127.0.0.1, with no name and password in it. */
+export function isLocalPageUrl(url: unknown): boolean {
+  if (typeof url !== 'string' || !url || url.length > WEB_URL_MAX) return false;
+  try {
+    const { protocol, hostname, username, password } = new URL(url);
+    return ['http:', 'https:'].includes(protocol) && LENS_HOSTS.has(hostname) && !username && !password;
+  } catch {
+    return false;
+  }
+}
+
 /** Whether a page of this partition may load `url`. */
 function allowedIn(partition: unknown, url: unknown): boolean {
   if (partition === WEB_PARTITION) return isWebPageUrl(url);
   if (partition === LENS_PARTITION) return isLensUrl(url);
+  if (partition === LOCAL_PARTITION) return isLocalPageUrl(url);
   return false;
 }
 
@@ -165,6 +179,11 @@ export function setupWebPages({ app, session, shell, clipboard, Menu, log }: Web
   const openExternal = (url: string) => {
     if (/^https?:\/\//i.test(url)) shell.openExternal(url).catch(() => {});
   };
+  const own = new Map<unknown, (url: string) => boolean>([
+    [session.fromPartition(LENS_PARTITION), isLensUrl],
+    [session.fromPartition(LOCAL_PARTITION), isLocalPageUrl],
+  ]);
+  const mayLoad = (contents: WebPageContents, url: string): boolean => (own.get(contents.session) ?? isWebPageUrl)(url);
   app.on('web-contents-created', (_event, contents) => {
     contents.on('will-attach-webview', (event, webPreferences, params) => {
       if (guardWebviewAttach(webPreferences, params)) return;
@@ -176,16 +195,16 @@ export function setupWebPages({ app, session, shell, clipboard, Menu, log }: Web
       openExternal(url);
       return { action: 'deny' };
     });
-    // A GitHub page stays on https and the Lens on this computer; any other
-    // address goes to the browser.
+    // A GitHub page stays on https, the Lens and a session's page on this computer;
+    // any other address goes to the browser.
     contents.on('will-navigate', (event, url) => {
-      if (contents.session === lensSession ? isLensUrl(url) : isWebPageUrl(url)) return;
+      if (mayLoad(contents, url)) return;
       event.preventDefault();
       openExternal(url);
     });
     // A server that redirects elsewhere is held to the same rule.
     contents.on('will-redirect', (event, url) => {
-      if (contents.session === lensSession ? isLensUrl(url) : isWebPageUrl(url)) return;
+      if (mayLoad(contents, url)) return;
       event.preventDefault();
     });
     contents.on('context-menu', (_e, params) => {
@@ -196,15 +215,13 @@ export function setupWebPages({ app, session, shell, clipboard, Menu, log }: Web
   const ses = session.fromPartition(WEB_PARTITION);
   ses.setPermissionRequestHandler((_contents, permission, callback) => callback(webPagePermission(permission)));
   ses.setPermissionCheckHandler((_contents, permission) => webPagePermission(permission));
-  const lens = session.fromPartition(LENS_PARTITION);
-  lensSession = lens;
-  lens.setPermissionRequestHandler((_contents, permission, callback) => callback(lensPermission(permission)));
-  lens.setPermissionCheckHandler((_contents, permission) => lensPermission(permission));
+  for (const ownSession of [LENS_PARTITION, LOCAL_PARTITION].map((partition) => session.fromPartition(partition))) {
+    ownSession.setPermissionRequestHandler((_contents, permission, callback) => callback(lensPermission(permission)));
+    ownSession.setPermissionCheckHandler((_contents, permission) => lensPermission(permission));
+  }
 }
 
-let lensSession: WebPageSession | null = null;
-
-/** The Lens may copy to the clipboard; nothing else (no camera, location, notifications). */
+/** The Lens, and a session's page, may copy to the clipboard; nothing else (no camera, location, notifications). */
 export function lensPermission(permission: string): boolean {
   return permission === 'clipboard-sanitized-write';
 }

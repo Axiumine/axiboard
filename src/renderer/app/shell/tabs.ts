@@ -25,12 +25,14 @@ import { renderProjectList } from '../../views/projects/list-render';
 import { loadFiles, restoreFilesEditor } from '../../views/files/files-view';
 import { handleSessionNavKey, initGridObservers, isSessionNavKey, isTextEditingTarget, toggleGridView } from '../../views/grid/grid-view';
 import { refreshSidebar, resetSearchExclusions, updateSearchActions } from './sidebar-controls';
+import { forgetSearch } from './sidebar-search';
 import { loadProjects } from './projects';
 import { isShortcut, sessionStep } from '../shortcuts/bindings';
 import { overviewPanel, showOverviewTab } from '../../views/overview/panel';
 import { isListTab, paintListSwitch, wireListSwitch } from './list-switch';
 import { withReveal } from '../../views/sidebar/reveal';
 import { loadStats } from '../../views/stats/island';
+import { showNewProjectDialog } from '../../views/new-project/NewProjectDialog';
 import { restoreTerminalArea } from './terminal-area';
 import { hideAgentViewer } from './agent-viewer';
 import { showAgentPage, showAgentsList } from '../../views/agent-profiles/agents-page';
@@ -84,6 +86,7 @@ function clearTabSearch(): void {
   el('searchBar').classList.remove('has-query');
   app.searchMatchIds = null;
   app.searchMatchProjectPaths = null;
+  forgetSearch();
   resetSearchExclusions();
   updateSearchActions();
 }
@@ -245,7 +248,7 @@ function wireList(): void {
   el('projectsContent').addEventListener('click', leaveTerminalsOnPick, true);
   // After the combo's own listener, which keeps the grouping: the sessions are grouped by it too.
   queryInPage('#projects-group-select')?.addEventListener('change', () => refreshSidebar());
-  wireListSwitch({ redraw: () => refreshSidebar(), newSession: (anchor) => overviewPanel().showOverviewNewSession(anchor) });
+  wireListSwitch({ redraw: () => refreshSidebar(), newProject: () => void showNewProjectDialog(), newSession: (anchor) => overviewPanel().showOverviewNewSession(anchor) });
 }
 
 function wireSidebarToggle(): void {

@@ -374,8 +374,9 @@ test('a phone follows a file of the Files tab, and is told of the draft the comp
   const opened = path.join(tmpDir('followed'), 'opened.md');
   fs.writeFileSync(opened, 'text');
   void ctx.first('register', 'ipc/app').args[1].saveOpenedFilesState({ opened: [{ filePath: opened, openedAt: new Date().toISOString() }], pinned: [], pinnedProjects: [] });
-  const { draftId } = require(h.src('remote-drafts.ts'));
-  const id = draftId(opened);
+  /** @type {typeof import('../../src/main/remote-drafts')} */
+  const remoteDrafts = require(h.src('remote-drafts.ts'));
+  const id = remoteDrafts.draftId(opened);
   assert.deepEqual(await methods['watch-open-file'](client, { listed: opened }), { ok: true, id });
   assert.equal(await methods['unwatch-open-file'](client, id), true);
   assert.equal(h.record(await methods['watch-open-file'](client, { listed: `${opened}.other` })).ok, false);

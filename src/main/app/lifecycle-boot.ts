@@ -13,6 +13,7 @@ import { handlePreviewAssetRequest, PREVIEW_SCHEME } from '../preview-assets';
 import { stopUsage } from '../usage-source';
 import { showWindow } from '../window-lifecycle';
 import { createOverview } from './overview-wiring';
+import { createDocuments } from './documents-wiring';
 import { createWorkboard } from './workboard-wiring';
 import { watchPages } from './page-crash';
 import { createSchedules } from './schedule-wiring';
@@ -292,6 +293,7 @@ export function bootLifecycle(host: LifecycleHost) {
   const scheduleClock = bootScheduleClock(host);
   const background = { scheduleClock, ...bootFactory(host) };
   bootOverview(host);
+  createDocuments(host.ipcMain, host.dbModule);
   createWorkboard(host.ipcMain, { db: host.dbModule, wrappers: { guarded: host.guarded }, emit: host.emit });
   bootReady(host, steps, background);
   bootQuit(host, background);

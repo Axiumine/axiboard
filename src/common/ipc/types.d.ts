@@ -32,6 +32,7 @@ import type { LocalModelApi } from './local-model-api';
 import type { MaintenanceApi } from './maintenance-api';
 import type { MergeQueueApi } from './merge-queue-api';
 import type { NotificationsApi } from './notifications-api';
+import type { DocumentsApi } from './documents-api';
 import type { OpenedFilesApi } from './opened-files-api';
 import type { OtherClisApi } from './other-clis-api';
 import type { OverviewApi } from './overview-api';
@@ -141,6 +142,7 @@ export interface WindowApi
     MaintenanceApi,
     MergeQueueApi,
     NotificationsApi,
+    DocumentsApi,
     OpenedFilesApi,
     OtherClisApi,
     OverviewApi,

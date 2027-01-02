@@ -51,15 +51,17 @@ export function FolderBrowser({ start, pickLabel, onPick, other }: { start: stri
       <View style={styles.footer}>
         <Text style={styles.hiddenLabel}>Hidden folders</Text>
         <Switch value={hidden} onValueChange={setHidden} trackColor={{ true: colors.accent }} accessibilityLabel="Hidden folders" />
-        <View style={styles.flex} />
-        {other ? (
-          <Pressable onPress={() => here && other.onPick(here)} disabled={!here} style={[styles.other, !here && { opacity: 0.5 }]} accessibilityRole="button">
-            <Text style={styles.otherText}>{other.label}</Text>
+        {/* On a narrow screen they go to a line of their own together. */}
+        <View style={styles.actions}>
+          {other ? (
+            <Pressable onPress={() => here && other.onPick(here)} disabled={!here} style={[styles.other, !here && { opacity: 0.5 }]} accessibilityRole="button">
+              <Text style={styles.otherText}>{other.label}</Text>
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => here && onPick(here)} disabled={!here} style={[styles.pick, !here && { opacity: 0.5 }]} accessibilityRole="button">
+            <Text style={styles.pickText}>{pickLabel}</Text>
           </Pressable>
-        ) : null}
-        <Pressable onPress={() => here && onPick(here)} disabled={!here} style={[styles.pick, !here && { opacity: 0.5 }]} accessibilityRole="button">
-          <Text style={styles.pickText}>{pickLabel}</Text>
-        </Pressable>
+        </View>
       </View>
     </View>
   );
@@ -76,7 +78,7 @@ const styles = StyleSheet.create({
   empty: { color: colors.textFaint, fontSize: 13, padding: spacing.md },
   footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   hiddenLabel: { color: colors.textDim, fontSize: 13 },
-  flex: { flex: 1 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginLeft: 'auto' },
   other: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.sm },
   otherText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
   pick: { minHeight: 44, justifyContent: 'center', backgroundColor: chrome.button.background, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, ...chrome.button.frame },

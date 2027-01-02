@@ -62,6 +62,7 @@ const REMOTE_MODULES = [
   'remote-new-project',
   'remote-code',
   'remote-overview',
+  'remote-repo-page',
   'remote-schedules',
   'remote-screen-yes',
   'remote-session-extras',

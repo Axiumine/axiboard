@@ -13,6 +13,7 @@ import { deviceDownloadsGone } from '../remote-downloads';
 import { createFolder, listFoldersForPhone } from '../remote-files';
 import '../remote-folder-files';
 import { createRemoteTasks } from '../remote-tasks';
+import { createRepoPage } from '../remote-repo-page';
 import { createCodeMethods } from '../remote-code';
 import { drawForRemote } from './terminal-io';
 import type { CodeHost } from '../lsp/device-code';
@@ -171,6 +172,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...listedFileMethods(deps),
     ...projectEntryMethods(deps),
     ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots }),
+    ...createRepoPage({ roots: files.phoneRoots }),
     // plan.md, plan-tracker.md and todos.md of a project whose plan is in the
     // database are read (and plan.md saved) there (remote-plan.ts withPlanFiles).
     ...files.phonePlanFiles,

@@ -9,7 +9,7 @@ export type ProjectMenuEntry = { action: ProjectMenuAction; label: string; destr
 /**
  * A project's actions, in the order of its menu: the sheet the ⋯ of the
  * project page opens, and a long press on the project in the Projects list.
- * A snoozed project wakes instead of snoozing; a done one has neither.
+ * A snoozed project wakes, or snoozes again; a done one has neither.
  * `canEditOverview` says whether the computer saves an Overview composed here.
  */
 export function projectMenu(project: Pick<Project, 'status' | 'snoozedUntil' | 'starred'>, now: number, canEditOverview = false): ProjectMenuEntry[] {
@@ -26,7 +26,8 @@ export function projectMenu(project: Pick<Project, 'status' | 'snoozedUntil' | '
     ...(canEditOverview ? [{ action: 'edit-overview', label: 'Edit overview' } as const] : []),
     { action: 'star', label: project.starred ? 'Unstar' : 'Star' },
   ];
-  if (!done) entries.push(projectSnoozed(project, now) ? { action: 'wake', label: 'Wake now' } : { action: 'snooze', label: 'Snooze…' });
+  if (!done && projectSnoozed(project, now)) entries.push({ action: 'wake', label: 'Wake now' }, { action: 'snooze', label: 'Snooze again…' });
+  else if (!done) entries.push({ action: 'snooze', label: 'Snooze…' });
   entries.push({ action: 'remove-icon', label: 'Remove icon' }, { action: 'stop-all', label: 'Stop all sessions' }, { action: 'done', label: done ? 'Reopen' : 'Mark as done' }, { action: 'settings', label: 'Settings' }, { action: 'remove', label: 'Remove project…', destructive: true });
   return entries;
 }

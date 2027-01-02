@@ -192,6 +192,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-project-icon': PICTURE,
   'get-git-graph-avatar-url': PICTURE,
   'set-git-graph-avatars-gitlab-host': PICTURE,
+  'get-folder-repo-url': PAGE,
   'get-gen-ui-page': PAGE,
   'get-gen-ui': PAGE,
   'look-at-prompt': "the terminal version attaches the session's own terminal, where a menu is seen: its Chat sends no message",

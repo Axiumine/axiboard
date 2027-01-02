@@ -728,6 +728,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-folder-repo-url": {
+  "params": 1,
+  "kind": "local"
+ },
  "get-folder-settings": {
   "params": 1,
   "kind": "channel",

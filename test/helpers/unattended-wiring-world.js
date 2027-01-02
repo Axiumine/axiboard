@@ -140,7 +140,7 @@ function wiringOf(h) {
         h.launched.push([spec, trusted]);
         return h.launch(spec);
       },
-      defaultOptions: () => ({ permissionMode: 'default' }),
+      defaultOptions: (root) => h.defaults(root),
     },
   };
 }
@@ -174,6 +174,8 @@ function world(t) {
     worktrees: [],
     sinks: [],
     launch: () => ({ sessionId: 'new-session' }),
+    /** The settings of a folder, as the launcher reads them. */
+    defaults: () => ({ permissionMode: 'default' }),
     worktree: (spec) => ({ worktree: { path: path.join(spec.repoPath, 'wt'), branch: spec.branch, mainPath: spec.repoPath } }),
   };
   agentLaunches.checkWith(async () => h.refusal ?? null);

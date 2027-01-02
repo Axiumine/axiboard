@@ -43,6 +43,7 @@ function settingsRig(over = {}) {
     SETTING_DEFAULTS: { theme: 'light' },
     SettingsModel: { effectiveGlobalValues: (global, defaults) => ({ ...defaults, ...global }) },
     settingsPatcher: {
+      saveSidebarWidth: (width) => ({ width }),
       patch: async (key, patch) => {
         if (patch === 'throw') throw new Error('patch failed');
         return { patched: [key, patch] };

@@ -162,6 +162,7 @@ contextBridge.exposeInMainWorld('api', {
   setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
   // One field saved at a time: ({ ok: true, settings } | { ok: false, error }).
   patchSetting: (key, patch) => ipcRenderer.invoke('patch-setting', key, patch),
+  saveSidebarWidth: (width) => ipcRenderer.invoke('save-sidebar-width', width),
   onGlobalSettingsChanged: (callback) => {
     const handler = (_event, payload) => callback(payload);
     ipcRenderer.on('global-settings-changed', handler);
@@ -362,7 +363,6 @@ contextBridge.exposeInMainWorld('api', {
   listSchedules: () => ipcRenderer.invoke('list-schedules'),
   createSchedule: (spec) => ipcRenderer.invoke('create-schedule', spec),
   updateSchedule: (id, patch) => ipcRenderer.invoke('update-schedule', id, patch),
-  allowScheduleBypass: (id, condition, allowed) => ipcRenderer.invoke('allow-schedule-bypass', id, condition, allowed),
   deleteSchedule: (id) => ipcRenderer.invoke('delete-schedule', id),
   resolveScheduleLaunch: (id) => ipcRenderer.invoke('resolve-schedule-launch', id),
   getScheduleContext: (spec) => ipcRenderer.invoke('get-schedule-context', spec),

@@ -114,6 +114,13 @@ test('a switch that is not for this computer yet is off, whatever is saved, cann
   expect(disabled(container)).toBe(others + 1);
 });
 
+test('the permissions of a folder follow the last choice, and say so; its other fields follow the global default', async () => {
+  const container = await draw(data({ isProject: true }));
+  const named = (words: string) => [...container.querySelectorAll<HTMLInputElement>('.use-global-cb')].filter((box) => box.closest('label')?.textContent.trim() === words).map((box) => box.dataset.field);
+  expect(named('Use my last choice')).toEqual(['permissionMode', 'codexSandbox', 'codexApproval']);
+  expect(named('Use global default')).toHaveLength(container.querySelectorAll('.use-global-cb').length - 3);
+});
+
 test('a folder\'s form has the CLIs sections alone, each field with its "Use global default"', async () => {
   const container = await draw(data({ isProject: true, current: { chrome: true } }));
   expect(container.querySelector('.settings-tabs')).toBeNull();

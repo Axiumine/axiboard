@@ -112,6 +112,12 @@ export function useScheduleCondition(schedule: Schedule | null) {
 
 export type Run = ReturnType<typeof useScheduleCondition>;
 
+/** Whether what starts the task, and its session then reads, can be written by others: a pull request, or what a command prints. */
+export function startsFromOthers(run: Run, every: string): boolean {
+  const wanted = run.forSave(every).patch?.condition;
+  return !!wanted && (wanted.pulls || !!wanted.command?.trim());
+}
+
 function Choice({ run, changed, label }: Readonly<{ run: Run; changed: boolean; label: string }>): ReactElement {
   const selected = run.changed === changed;
   return (

@@ -177,6 +177,13 @@ describe('where a split runs and what it launches', () => {
     expect(fallback.options.runtime).toBe('claude');
   });
 
+  test('a session like this one has the permissions this one started with, whatever was chosen since', async () => {
+    mocks.resolveDefaults.mockResolvedValue({ permissionMode: 'bypassPermissions' });
+    split.rememberLaunchSpec('S1', { projectPath: APP }, { permissionMode: 'plan' });
+    expect((await split.splitSpecFor({ sessionId: 'S1', projectPath: APP })).options.permissionMode).toBe('plan');
+    expect((await split.splitSpecFor({ sessionId: 'S2', projectPath: APP })).options.permissionMode).toBe('bypassPermissions');
+  });
+
   test('splitTargetFor takes the folder of the launch when the session has none', () => {
     split.rememberLaunchSpec('S1', { projectPath: APP }, {});
     expect(split.splitTargetFor({ sessionId: 'S1', projectId: 'p' })).toEqual({ projectPath: APP, projectId: 'p', trackId: null });
@@ -367,6 +374,16 @@ describe('the split menus', () => {
     expect(itemOf(items, 'Like this session').hint).toBe('Claude');
     for (const item of items) item.onClick?.();
     expect(start.mock.calls.map((call) => call[0])).toEqual([null, { runtime: 'claude' }, { runtime: 'codex' }, { runtime: 'opencode' }, { terminal: true }, { runtime: 'claude', configure: true }, { runtime: 'codex', configure: true }, { runtime: 'opencode', configure: true }]);
+  });
+
+  test("each CLI says the permissions it starts with in the session's folder; what goes on as the session is says none", async () => {
+    const getEffectiveSettings = vi.fn(() => Promise.resolve({ permissionMode: 'auto' }));
+    window.api = partly<typeof window.api>({ getEffectiveSettings, getSetting: () => Promise.resolve(null) });
+    const items = split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start);
+    expect(getEffectiveSettings).not.toHaveBeenCalled();
+    expect(await Promise.all(items.map(async (item) => item.hintLater?.()))).toEqual([undefined, undefined, 'Auto', '', '', undefined, undefined, undefined, undefined, undefined]);
+    expect(getEffectiveSettings).toHaveBeenCalledExactlyOnceWith(APP);
+    expect(split.splitKindItems(null, start).every((item) => item.hintLater === undefined)).toBe(true);
   });
 
   test('a terminal of a CLI the user added names it', () => {

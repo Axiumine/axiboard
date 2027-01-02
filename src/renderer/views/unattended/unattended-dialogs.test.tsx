@@ -215,6 +215,16 @@ describe('Hand over tonight', () => {
 
   const asks = (): string => document.querySelector('.asking-mode')?.textContent ?? '';
 
+  test("says when nothing would stop the sessions, by the project's mode or the agent's", async () => {
+    const line = (): string => document.querySelector('.bypass-mode')?.textContent ?? '';
+    api.getEffectiveSettings.mockResolvedValue({ permissionMode: 'bypassPermissions' });
+    api.getAgentProfiles.mockResolvedValue([agent('a1'), agent('a2', { permissions: { permissionMode: 'auto' } })]);
+    await run(() => openHandOver({ projectId: 'p1' }));
+    expect(line()).toBe('Claude starts in Bypass: it runs everything without asking.');
+    await run(() => fireEvent.change(selectIn('Agent'), { target: { value: 'a2' } }));
+    expect(line()).toBe('');
+  });
+
   test("says when the sessions would wait for a yes, by the project's mode or the agent's", async () => {
     api.getEffectiveSettings.mockImplementation((root: string) => Promise.resolve({ permissionMode: root === '/work/p1' ? 'auto' : 'default' }));
     api.getAgentProfiles.mockResolvedValue([agent('a1'), agent('a2', { permissions: { permissionMode: 'plan' } })]);

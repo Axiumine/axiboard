@@ -112,6 +112,22 @@ export interface ViewerEditorHooks {
   forward: () => boolean;
 }
 
+/** A picture or a document has no text: what was read of it goes with it. */
+const isMedia = (result: ViewerFileResult): boolean => result.base64 !== undefined || !!result.unreadable;
+
+/** The file as read to be shown here, or null once it was said why it cannot be. */
+async function readToShow(filePath: string): Promise<ViewerFileResult | null> {
+  let result: ViewerFileResult | { ok: false; error: string; content?: undefined } | null | undefined;
+  try {
+    result = maybe(await readForPanel(filePath));
+  } catch (err) {
+    result = { ok: false, error: messageOf(err) };
+  }
+  if (result?.ok && (isMedia(result) || typeof result.content === 'string')) return result;
+  alertOnTarget(result?.error || `Could not open ${filePath}`);
+  return null;
+}
+
 abstract class ViewerNavigation extends ViewerEditing {
   /** What the editor calls to open another file here and to step back and forth. */
   _editorHooks(): ViewerEditorHooks {
@@ -149,17 +165,11 @@ abstract class ViewerNavigation extends ViewerEditing {
   /** Open `filePath` in this viewer, at { line, column }, after Save / Don't Save for unsaved changes. */
   async openHere(filePath: string, { line, column }: { line?: number | undefined; column?: number | undefined } = {}): Promise<ViewerEditorView | null> {
     if (!(await this.confirmLeave())) return null;
-    let result: ViewerFileResult | { ok: false; error: string; content?: undefined } | null | undefined;
-    try {
-      result = maybe(await readForPanel(filePath));
-    } catch (err) {
-      result = { ok: false, error: messageOf(err) };
-    }
-    if (!result?.ok || typeof result.content !== 'string') {
-      alertOnTarget(result?.error || `Could not open ${filePath}`);
-      return null;
-    }
-    this.open(String(filePath.split(/[\\/]/).pop()), filePath, result.content, { line, column, version: result.version });
+    const result = await readToShow(filePath);
+    if (!result) return null;
+    const name = String(filePath.split(/[\\/]/).pop());
+    if (isMedia(result)) this.open(name, filePath, result.content, result);
+    else this.open(name, filePath, result.content, { line, column, version: result.version });
     this.editorView?.focus();
     return this.editorView;
   }

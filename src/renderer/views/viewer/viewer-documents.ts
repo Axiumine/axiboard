@@ -26,10 +26,7 @@ async function showOther(panel: ViewerPanel, filePath: string, notice: Parameter
   const opened = panel.opts.openFile ? await panel.opts.openFile(filePath, {}) : false;
   let target = panel;
   if (opened !== false && opened?.filePath !== undefined) target = opened;
-  else if (opened === false) {
-    const result = await readForPanel(filePath);
-    if (result.ok) panel.open(String(filePath.split(/[\\/]/).pop()), filePath, '', result);
-  }
+  else if (opened === false) await panel.openHere(filePath);
   if (target.filePath === filePath) target._setUi({ documentNotice: notice });
 }
 

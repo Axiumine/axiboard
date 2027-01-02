@@ -11,6 +11,7 @@ import type { Point } from '../screen/coordinates';
 import { DEBUGGED } from '../screen/debugged';
 import { missingFor, turnOn } from '../screen/mac-permissions';
 import { ANSWER_MS, whyOf, type MacAnswer, type MacCommand, type MacProgram } from '../screen/mac-program';
+import { UNLOCK_BY_HAND } from '../screen/not-seen';
 import { CANCELLED, refuse } from '../session-control-messages';
 import type { HandAct } from './acts';
 import type { Hands, Permit, Thing } from './hands';
@@ -24,7 +25,7 @@ const ACT_MS = MOST_MS + 2 * ANSWER_MS;
 const FAILED = 'Axiboard could not use the mouse and the keyboard.';
 const STILL_DOWN = 'A key or the mouse button may still be down. Press and release it, then try again.';
 const WHY = new Map<string, string>([
-  ['screen-locked', 'The screen is locked, so nothing was done.'],
+  ['screen-locked', `The screen is locked, so nothing was done. ${UNLOCK_BY_HAND}`],
   ['not-unlocked', 'It was locked again meanwhile, so nothing was done.'],
   ['debugged', DEBUGGED],
   ['not-allowed', 'It is an app that Axiboard never uses, or that you did not let it use.'],

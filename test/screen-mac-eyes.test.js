@@ -221,7 +221,7 @@ test('what the program refuses is told to the agent in words', async () => {
   await assert.rejects(open('often'), refusal(/Wait a minute/));
   const look = (why) => world({ look: { why } }).eyes.lookAt({ id: '7' });
   await assert.rejects(look('private'), refusal(/password manager/));
-  await assert.rejects(look('screen-locked'), refusal(/locked/));
+  await assert.rejects(look('screen-locked'), refusal(/locked.*no phone can unlock it: the computer has to be unlocked by hand/));
   await assert.rejects(look('not-allowed'), refusal(/yes of the user has ended/));
   await assert.rejects(look('something-new'), refusal(/could not look/));
   await assert.rejects(world({ hello: { why: 'version' } }).eyes.windows(), refusal(/could not look/));

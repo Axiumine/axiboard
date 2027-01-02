@@ -29,8 +29,11 @@ const server = json('server/package.json').dependencies;
 const locked = json('package-lock.json').packages;
 const own = json('server/package-lock.json').packages;
 const hidden = json('knip.json').workspaces.server.ignoreDependencies;
-/** The packages of server/ that are its own, not the engine's. */
-const INTERFACE = /^(?:@axiboard\/|@opentui\/|react$)/;
+/**
+ * The packages of server/ that are its own, not the engine's: its interface's, and the headless terminal that draws a
+ * session's screen for the engine (server/src/engine/screen-rows.ts), which the desktop app has no use for.
+ */
+const INTERFACE = /^(?:@axiboard\/|@opentui\/|@xterm\/headless$|react$)/;
 
 test('a package of the engine is at the version the desktop app locks', () => {
   for (const [name, version] of Object.entries(server)) {

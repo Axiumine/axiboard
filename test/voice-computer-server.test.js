@@ -230,7 +230,12 @@ test('what is typed for a session reaches it once the user pressed yes, where it
       setImmediate(resolve);
     });
   app.confirmations.answer(app.confirmations.list()[0].id, true);
+  // It is over once the question is there: what is sent after the yes is waited for.
   await saying;
+  for (const end = performance.now() + 60_000; !app.sent.length && performance.now() < end;)
+    await new Promise((resolve) => {
+      setImmediate(resolve);
+    });
   assert.deepEqual(app.sent, [['page', 'vada avanti']]);
 
   const blind = writing([]);

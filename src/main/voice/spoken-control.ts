@@ -114,20 +114,22 @@ export class SpokenControl {
   async hear(said: string, startedAt: number, by: SaidBy): Promise<Heard | null> {
     const control = controlIn(said);
     if (!control) return this.#think(said, planWordsIn(said, this.#onBoard()), by);
+    const refused = this.#refused(control, by);
+    if (refused !== undefined) return refused;
+    if (control.kind === 'undo') return this.#deps.changes.undoLast();
+    if (control.kind === 'pick') return this.#pick(control.place, startedAt);
+    if (control.kind === 'pause') return this.#pause(control.orNo === true, startedAt);
+    if (control.kind === 'remove-step') return this.#removeStep(control.step, startedAt);
+    if (control.kind === 'explain-step') return this.#explainStep(control.step);
+    return this.#decisions[control.kind](startedAt);
+  }
+
+  /** What a word that is not to be carried out is answered with; undefined for one that is. */
+  #refused(control: Control, by: SaidBy): Heard | null | undefined {
     // Whoever asks, and before who may is looked at: nobody can be shown a place there.
     if (control.kind === 'show-where' && this.#deps.isServer) return { did: 'no-screen' };
     if (!mayDecide(control.kind, by) && !this.#beginsNothing(control)) return this.#notByWords(control, by);
-    return this.#carryOut(control, startedAt);
-  }
-
-  /** A word that may decide is carried out. */
-  async #carryOut(control: Control, at: number): Promise<Heard | null> {
-    if (control.kind === 'undo') return this.#deps.changes.undoLast();
-    if (control.kind === 'pick') return this.#pick(control.place, at);
-    if (control.kind === 'pause') return this.#pause(control.orNo === true, at);
-    if (control.kind === 'remove-step') return this.#removeStep(control.step, at);
-    if (control.kind === 'explain-step') return this.#explainStep(control.step);
-    return this.#decisions[control.kind](at);
+    return undefined;
   }
 
   readonly #decisions: Readonly<Record<Exclude<Word, 'undo' | 'pause'>, (at: number) => Heard | null>> = {

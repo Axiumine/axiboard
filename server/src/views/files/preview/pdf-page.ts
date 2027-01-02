@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The text of one page: what its content shows, in the order it is written, with a new line where the writing goes to
-// another line and a space where it jumps along it. Columns and tables come out as the file orders them.
+// another line and a space where it jumps along it. Columns and tables come out as the file orders them. A page has a
+// limit on what is unpacked, read and written for it, and says when something was left out.
 import { bytesOf, isDict, isList, nameOf, numberOf, readValue, wordOf, type PdfDict, type PdfValue } from './pdf-syntax';
-import { fontOf, type Font } from './pdf-font';
+import { fontOf, MOST_TEXT, type Font } from './pdf-font';
 import { Pieces } from './pieces';
-import type { PdfFile } from './pdf-file';
+import type { Kept, PdfFile } from './pdf-file';
 
 /** The text written so far, and where the writing is. */
 class Writer {
@@ -17,6 +18,10 @@ class Writer {
   /** Where the last string was, and about how far it went. */
   private shownY: number | undefined;
   private shownEnd = 0;
+  /** How many characters there is still room for. */
+  private room = MOST_TEXT;
+  /** Something was shown that there was no room for. */
+  cut = false;
 
   font(size: number): void {
     this.size = size || this.size;
@@ -37,7 +42,16 @@ class Writer {
     this.y -= this.size * this.scale;
   }
 
-  show(text: string): void {
+  /** As much of a text as there is room for. */
+  private taken(text: string): string {
+    const kept = text.slice(0, this.room);
+    this.room -= kept.length;
+    this.cut ||= kept.length < text.length;
+    return kept;
+  }
+
+  show(shown: string): void {
+    const text = this.taken(shown);
     if (text === '') return;
     const height = this.size * this.scale;
     const before = this.shownY;
@@ -65,13 +79,37 @@ class Writer {
 /** A jump inside a string this wide, in thousandths of the size, is a space between words. */
 const WORD_GAP = -180;
 const MOST_FORMS = 4;
+/** The most of a page's content that is read, what is drawn again counted again. */
+const MOST_CONTENT = 16 * 1024 * 1024;
+/** The most that is unpacked to read one page. */
+const MOST_UNPACKED = 32 * 1024 * 1024;
+
+/** What may still be read for a page, and whether something was left out. */
+interface Allowed {
+  readonly kept: Kept;
+  content: number;
+  cut: boolean;
+}
 
 interface Reading {
   readonly file: PdfFile;
   readonly writer: Writer;
   readonly resources: PdfDict;
-  readonly fonts: Map<string, Font>;
+  /** The fonts of the page, each read once: by what its name stands for. */
+  readonly fonts: Map<PdfValue | undefined, Font>;
+  readonly allowed: Allowed;
   readonly deep: number;
+}
+
+/** The bytes of a stream, when the page may still read them. */
+function streamOf({ file, allowed }: Reading, value: PdfValue | undefined): string {
+  const held = file.stream(value, allowed.kept);
+  if (held === null || held.length > allowed.content) {
+    allowed.cut = true;
+    return '';
+  }
+  allowed.content -= held.length;
+  return held;
 }
 
 function entryOf(file: PdfFile, resources: PdfDict, kind: string, name: string): PdfValue | undefined {
@@ -80,8 +118,9 @@ function entryOf(file: PdfFile, resources: PdfDict, kind: string, name: string):
 }
 
 function setFont(reading: Reading, [name, size]: readonly PdfValue[]): Font {
-  const key = nameOf(name);
-  const font = reading.fonts.get(key) ?? fontOf(reading.file, entryOf(reading.file, reading.resources, 'Font', key));
+  const entry = entryOf(reading.file, reading.resources, 'Font', nameOf(name));
+  const key = reading.file.follow(entry);
+  const font = reading.fonts.get(key) ?? fontOf(reading.file, entry, (value) => streamOf(reading, value));
   reading.fonts.set(key, font);
   reading.writer.font(numberOf(size));
   return font;
@@ -102,7 +141,7 @@ function drawForm(reading: Reading, [name]: readonly PdfValue[]): void {
   if (reading.deep >= MOST_FORMS || !isDict(form) || nameOf(form.get('Subtype')) !== 'Form') return;
   const own = reading.file.follow(form.get('Resources'));
   const resources = isDict(own) ? own : reading.resources;
-  readContent({ ...reading, resources, fonts: isDict(own) ? new Map<string, Font>() : reading.fonts, deep: reading.deep + 1 }, reading.file.stream(reference));
+  readContent({ ...reading, resources, deep: reading.deep + 1 }, streamOf(reading, reference));
 }
 
 type Operator = (reading: Reading, operands: readonly PdfValue[], font: Font) => void;
@@ -136,7 +175,7 @@ function pastImage(source: string, from: number): number {
 function readContent(reading: Reading, source: string): void {
   let operands: PdfValue[] = [];
   // What is shown before a font is chosen is read as Latin-1.
-  let font = fontOf(reading.file, undefined);
+  let font = fontOf(reading.file, undefined, () => '');
   for (let at = 0; at < source.length;) {
     const { value, end } = readValue(source, at);
     at = end;
@@ -157,11 +196,19 @@ export interface Page {
   readonly contents: PdfValue | undefined;
 }
 
-export function pageText(file: PdfFile, { resources, contents }: Page): string {
+export interface PageRead {
+  readonly text: string;
+  /** Not all of the page is in it. */
+  readonly cut: boolean;
+}
+
+export function readPage(file: PdfFile, { resources, contents }: Page): PageRead {
   const writer = new Writer();
+  const allowed: Allowed = { kept: { streams: new Map(), room: MOST_UNPACKED }, content: MOST_CONTENT, cut: false };
+  const reading: Reading = { file, writer, resources, fonts: new Map(), allowed, deep: 0 };
   const followed = file.follow(contents);
   const streams = isList(followed) ? followed : [contents];
   // The parts of a page's content are one content, cut anywhere between two words.
-  readContent({ file, writer, resources, fonts: new Map(), deep: 0 }, streams.map((one) => file.stream(one)).join('\n'));
-  return writer.text();
+  readContent(reading, streams.map((one) => streamOf(reading, one)).join('\n'));
+  return { text: writer.text(), cut: allowed.cut || writer.cut || !file.whole };
 }

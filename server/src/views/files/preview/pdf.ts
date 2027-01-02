@@ -2,13 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A PDF as the text of its pages, each read when it is asked for. Pictures, layout and scans are not read.
 import { openPdf, type PdfFile } from './pdf-file';
-import { pageText, type Page } from './pdf-page';
+import { readPage, type Page, type PageRead } from './pdf-page';
 import { isDict, isList, nameOf, type PdfDict, type PdfValue } from './pdf-syntax';
 
 export interface Pdf {
   readonly pages: number;
   /** The text of a page, counted from 0; '' for one with none, as a scan. */
-  readonly text: (page: number) => string;
+  readonly read: (page: number) => PageRead;
 }
 
 const MOST_PAGES = 5000;
@@ -41,9 +41,9 @@ export function readPdf(bytes: Buffer): Pdf {
   if (!found.pages.length) throw new Error('The pages of this PDF cannot be read.');
   return {
     pages: found.pages.length,
-    text: (at) => {
+    read: (at) => {
       const page = found.pages[at];
-      return page ? pageText(file, page) : '';
+      return page ? readPage(file, page) : { text: '', cut: false };
     },
   };
 }

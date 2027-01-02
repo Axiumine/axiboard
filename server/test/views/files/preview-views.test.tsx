@@ -10,7 +10,7 @@ import { useStore } from '../../../src/ui/store';
 import { EditorTabsView } from '../../../src/views/files/editor-tabs-view';
 import { EditorView } from '../../../src/views/files/editor-view';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
-import { deck, helloPdf, plainDeck } from '../../support/documents';
+import { deck, helloPdf, pdfObject, pdfOf, plainDeck, zip } from '../../support/documents';
 import { png } from '../../support/png';
 import { createHosts, renderInShell, type Hosts, type Rendered } from '../../support/render-view';
 import { V1, V2 } from '../fixtures';
@@ -270,4 +270,22 @@ test('a presentation shows its slides with their pictures and notes', async () =
 test('a slide with no title starts with its text', async () => {
   const screen = await openRead(documentOf('pptx', plainDeck()), at('b.pptx'));
   assert.match(await screen.frame(), /Slide 1 of 1[\s\S]*only text/);
+});
+
+test('what a document holds too much of is said to be left out', async () => {
+  const pages = pdfObject(1, '<< /Type /Catalog /Pages 2 0 R >>') + pdfObject(2, '<< /Type /Pages /Kids [3 0 R] >>') + pdfObject(3, '<< /Type /Page /Contents 4 0 R >>');
+  const pdf = await openRead(documentOf('pdf', pdfOf(pages, pdfObject(4, '', 'x'.repeat(33 * 1024 * 1024), true))), at('a.pdf'));
+  assert.match(await pdf.frame(), /Not all of this page is shown/);
+  assert.doesNotMatch(await pdf.frame(), /may be a scan/);
+  await pdf.destroy();
+  const slides = zip({
+    'ppt/presentation.xml': '<p:sldId r:id="a"/>'.repeat(501),
+    'ppt/_rels/presentation.xml.rels': '<Relationship Id="a" Target="slides/a.xml"/>',
+    'ppt/slides/a.xml': '<a:blip r:embed="p"/>'.repeat(13),
+    'ppt/slides/_rels/a.xml.rels': '<Relationship Id="p" Target="../media/a.png"/>',
+    'ppt/media/a.png': Buffer.from(png(4, 4), 'base64'),
+  });
+  const shown = await openRead(documentOf('pptx', slides), at('c.pptx'));
+  assert.match(await shown.frame(), /Only the first 500 of 501 slides are shown\.[\s\S]*Pictures of this slide that are not shown: 1\./);
+  await shown.destroy();
 });

@@ -165,7 +165,7 @@ test('the rows of a JSON tree open, page and mark repeated keys', () => {
 });
 
 test('a presentation gives its slides with their titles, text, tables, pictures and notes', () => {
-  const [first, second, ...others] = readDeck(deck(Buffer.from('image')));
+  const [first, second, ...others] = readDeck(deck(Buffer.from('image'))).slides;
   assert.equal(others.length, 0);
   assert.ok(first);
   assert.equal(first.title, 'Tides & waves');
@@ -190,7 +190,7 @@ test('a slide’s title reads as written, and what is drawn as Markdown is escap
     'ppt/_rels/presentation.xml.rels': '<Relationship Id="rId1" Target="slides/slide1.xml"/>',
     'ppt/slides/slide1.xml': '<p:sld/>',
   });
-  assert.equal(readDeck(bare).length, 1);
+  assert.equal(readDeck(bare).slides.length, 1);
 });
 
 test('a zip gives its files, and says when it is damaged or packed another way', () => {
@@ -232,12 +232,12 @@ function rich(): Buffer {
 test('a PDF gives the text of each page, with the fonts’ own characters', () => {
   const pdf = readPdf(rich());
   assert.equal(pdf.pages, 2);
-  assertInOrder(pdf.text(0), 'Hello\nWorld (x) A', 'Ti des!', 'far', 'off');
-  assert.doesNotMatch(pdf.text(0), /gone/);
-  assertInOrder(pdf.text(1), 'ABabcX', 'AAAA', '“hi”');
-  assert.equal(pdf.text(9), '');
+  assertInOrder(pdf.read(0).text, 'Hello\nWorld (x) A', 'Ti des!', 'far', 'off');
+  assert.doesNotMatch(pdf.read(0).text, /gone/);
+  assertInOrder(pdf.read(1).text, 'ABabcX', 'AAAA', '“hi”');
+  assert.equal(pdf.read(9).text, '');
   const hello = readPdf(helloPdf());
-  assert.deepEqual([hello.pages, hello.text(0), hello.text(1)], [2, 'Hello', '']);
+  assert.deepEqual([hello.pages, hello.read(0).text, hello.read(1).text], [2, 'Hello', '']);
 });
 
 test('a PDF that cannot be read says why', () => {
@@ -251,7 +251,7 @@ test('a PDF that cannot be read says why', () => {
 test('streams with no length, no end or a packing of another kind', () => {
   const catalog = pdfObject(1, '<< /Type /Catalog /Pages 2 0 R >>') + pdfObject(2, '<< /Kids [3 0 R] >>');
   const page = (contents: string): string => pdfObject(3, `<< /Contents ${contents} >>`);
-  const text = (...objects: readonly string[]): string => readPdf(pdfOf(catalog, ...objects)).text(0);
+  const text = (...objects: readonly string[]): string => readPdf(pdfOf(catalog, ...objects)).read(0).text;
   assert.equal(text(page('4 0 R'), '4 0 obj << >> stream\r\n(a) Tj\nendstream endobj\n'), 'a');
   assert.equal(text(page('4 0 R'), '4 0 obj << >> stream\n(b) Tj'), 'b');
   assert.equal(text(page('4 0 R'), pdfObject(4, '/Filter /DCTDecode', '(c) Tj')), '');
@@ -297,12 +297,12 @@ test('links, attributes and headings that are not quite whole', () => {
 
 test('a PDF written oddly gives what can be read', () => {
   const catalog = pdfObject(1, '<< /Type /Catalog /Pages 2 0 R >>') + pdfObject(2, '<< /Kids [3 0 R] >>') + pdfObject(3, '<< /Contents 4 0 R >>');
-  const text = (content: string): string => readPdf(pdfOf(catalog, pdfObject(4, '', content))).text(0);
+  const text = (content: string): string => readPdf(pdfOf(catalog, pdfObject(4, '', content))).read(0).text;
   assert.equal(text('BT 0 700 Td (a) Tj 200 0 Td (b) Tj ET'), 'a b');
   assert.equal(text('BT (x) TJ (c) Tj ET'), 'c');
   assert.equal(text('BT /a /b Td (d) Tj ET'), 'd');
   assert.equal(text('BT (e) Tj ET BI /W 1 ID zz'), 'e');
-  assert.equal(readPdf(pdfOf(catalog, '4 0 obj [1] stream\n(f) Tj\nendstream endobj\n')).text(0), '');
+  assert.equal(readPdf(pdfOf(catalog, '4 0 obj [1] stream\n(f) Tj\nendstream endobj\n')).read(0).text, '');
 });
 
 test('a text written in pieces says how it ends, loses the spaces at its end, and gives its parts back', () => {

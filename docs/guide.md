@@ -2200,7 +2200,7 @@ Where it differs from the desktop app:
 - JavaScript, TypeScript, Markdown and Zig are coloured by their grammar, the other languages word by word.
 - A problem is marked in the margin and said on its line, not underlined.
 - A rename needs the file saved, and writes every file it names after a yes.
-- A PDF and a presentation show their text alone, with the pictures of the slides: a scanned or locked PDF says so. HTML keeps no styles and runs no script.
+- A PDF and a presentation show their text alone, with the pictures of the slides: a scanned or locked PDF says so. HTML keeps no styles and runs no script. A presentation gives its first 500 slides and 12 pictures of each, and a file that unpacks to more than the terminal reads shows what it can and says what is not shown.
 - A terminal without the keys of kitty may not send `ctrl+space` or `shift+f8`: the menu runs the same commands.
 
 ### Session Overview

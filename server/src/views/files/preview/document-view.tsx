@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A PDF or a PowerPoint presentation as its text, page by page or slide by slide: the desktop draws them, a terminal
 // says what they say. A document it cannot read shows what it is instead.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { messageOf } from '../../../ui/hooks';
 import { PlainWords } from '../../../ui/long-text';
 import { MarkdownText } from '../../../ui/markdown-text';
@@ -10,7 +10,7 @@ import { Picture } from '../../../ui/picture';
 import { plainText } from '../../../ui/plain-text';
 import { Message } from '../../../ui/state';
 import { useTheme } from '../../../ui/theme';
-import { readDeck, type Slide } from './deck';
+import { readDeck, type Deck, type Slide } from './deck';
 import { Pages } from './pages-view';
 import { readPdf, type Pdf } from './pdf';
 
@@ -22,7 +22,7 @@ interface DocumentPreviewProps {
   readonly fallback: (reason: string) => ReactNode;
 }
 
-type Opened = { readonly pdf: Pdf } | { readonly deck: readonly Slide[] } | { readonly error: string };
+type Opened = { readonly pdf: Pdf } | { readonly deck: Deck } | { readonly error: string };
 
 const PICTURE_ROWS = 10;
 
@@ -35,15 +35,29 @@ function open(kind: DocumentPreviewProps['kind'], base64: string): Opened {
   }
 }
 
+const NO_TEXT = 'This page has no text the terminal can read: it may be a scan or a picture.';
+
 function PdfPage({ pdf, page }: Readonly<{ pdf: Pdf; page: number }>): ReactNode {
   const theme = useTheme();
-  const text = plainText(pdf.text(page));
-  return text ? <PlainWords text={text} color={theme.text} /> : <Message text="This page has no text the terminal can read: it may be a scan or a picture." />;
-}
-
-function SlidePage({ slide }: Readonly<{ slide: Slide }>): ReactNode {
+  // Read once for a page, not at each draw.
+  const { text, cut } = useMemo(() => pdf.read(page), [pdf, page]);
+  const words = plainText(text);
   return (
     <>
+      {cut ? <Message text="Not all of this page is shown: it unpacks to too much." tone="warning" /> : null}
+      {words ? <PlainWords text={words} color={theme.text} /> : null}
+      {words || cut ? null : <Message text={NO_TEXT} />}
+    </>
+  );
+}
+
+function SlidePage({ slide, more }: Readonly<{ slide: Slide; more: string | null }>): ReactNode {
+  return (
+    <>
+      {more ? <Message text={more} tone="warning" /> : null}
+      {slide.leftOut.map((word) => (
+        <Message key={word} text={word} tone="warning" />
+      ))}
       {slide.title ? <Message text={plainText(slide.title)} tone="accent" /> : null}
       <MarkdownText content={plainText(slide.markdown)} focused={false} inline />
       {slide.pictures.map((picture, at) => (
@@ -73,10 +87,10 @@ export function DocumentPreview({ kind, base64, focused, fallback }: DocumentPre
       </Pages>
     );
   }
-  const slides = opened.deck;
+  const { slides, more } = opened.deck;
   return (
     <Pages count={slides.length} unit="Slide" focused={focused}>
-      {(page) => slides.slice(page, page + 1).map((slide) => <SlidePage key={page} slide={slide} />)}
+      {(page) => slides.slice(page, page + 1).map((slide) => <SlidePage key={page} slide={slide} more={more} />)}
     </Pages>
   );
 }

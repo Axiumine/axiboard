@@ -23,6 +23,10 @@
   "params": 1,
   "kind": "run"
  },
+ "add-opened-file": {
+  "params": 1,
+  "kind": "local"
+ },
  "add-project-file-bytes": {
   "params": 3,
   "kind": "local"
@@ -737,6 +741,10 @@
   "kind": "channel",
   "channel": "get-setting"
  },
+ "get-gen-ui": {
+  "params": 1,
+  "kind": "run"
+ },
  "get-gen-ui-page": {
   "params": 0,
   "kind": "run"
@@ -1317,6 +1325,14 @@
   "params": 1,
   "kind": "run"
  },
+ "list-folder-files": {
+  "params": 2,
+  "kind": "run"
+ },
+ "list-folder-tasks": {
+  "params": 1,
+  "kind": "local"
+ },
  "list-folders": {
   "params": 2,
   "kind": "local"
@@ -1356,6 +1372,10 @@
  "locate-file": {
   "params": 2,
   "kind": "local"
+ },
+ "look-at-prompt": {
+  "params": 1,
+  "kind": "run"
  },
  "lsp-detect": {
   "params": 1,
@@ -2073,6 +2093,10 @@
   "kind": "local"
  },
  "use-knowledge-program": {
+  "params": 1,
+  "kind": "run"
+ },
+ "use-knowledge-program-file": {
   "params": 1,
   "kind": "run"
  },

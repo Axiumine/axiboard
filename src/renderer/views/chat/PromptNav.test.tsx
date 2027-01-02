@@ -18,7 +18,7 @@ import { resetKeymapForTests } from '../../app/keymap/keymap';
 import { ChatView } from './ChatView';
 import { PromptList } from './PromptList';
 import { promptSteps } from './prompt-steps';
-import { promptsOf } from './prompts';
+import { promptsOf } from '../../../../shared/src/chat/prompts';
 import type { ChatScroll } from './useChatScroll';
 import { usePromptNav } from './usePromptNav';
 

@@ -8,6 +8,7 @@ const { cleanText, stripAnsi, isCompactSummary, Transcript } = require('../share
 const { inputObject, diffLines, commandOf } = require('../shared/src/chat/tool-details.ts');
 const { looksLikePath, localLinkPath, planOf } = require('../shared/src/chat/file-refs.ts');
 const { withSeparators } = require('../shared/src/chat/chat-groups.ts');
+const { promptsOf } = require('../shared/src/chat/prompts.ts');
 
 test('stripAnsi drops colour codes and keeps the text', () => {
   assert.equal(stripAnsi('\u001b[31mred\u001b[0m and plain'), 'red and plain');
@@ -214,4 +215,24 @@ test('an id, a name or a time that is not text reads as its text', () => {
   const result = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 5, content: 'done' }] } };
   const [item] = new Transcript().add([entry, result]);
   assert.deepEqual([item.id, item.name, item.time, item.result], ['5', '9', '2026', 'done']);
+});
+
+test('the prompts of a conversation: what was typed and the commands, on one line, without what the CLI wrote', () => {
+  const image = { uri: 'data:image/png;base64,0', mediaType: 'image/png' };
+  const items = [
+    { kind: 'user', id: 'u1', text: 'one\n  two', time: '2026-03-01T10:00:00Z' },
+    { kind: 'assistant', id: 'a1', text: 'ok' },
+    { kind: 'command', id: 'c1', text: '/review src' },
+    { kind: 'user', id: 'u2', text: '[Request interrupted by user]' },
+    { kind: 'user', id: 'u3', text: '', images: [image] },
+    { kind: 'user', id: 'u4', text: ' ', images: [image, image] },
+    { kind: 'user', id: 'u5', text: '' },
+  ];
+  assert.deepEqual(promptsOf(items), [
+    { id: 'u1', label: 'one two', time: Date.parse('2026-03-01T10:00:00Z') },
+    { id: 'c1', label: '/review src', time: undefined },
+    { id: 'u3', label: 'Image', time: undefined },
+    { id: 'u4', label: '2 images', time: undefined },
+    { id: 'u5', label: '0 images', time: undefined },
+  ]);
 });

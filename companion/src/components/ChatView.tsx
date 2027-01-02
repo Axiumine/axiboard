@@ -388,7 +388,7 @@ export function ChatView({
                     <Text style={styles.jumpText}>Jump to latest</Text>
                   </Pressable>
                 ) : null}
-                <PromptArrows list={list} rows={rows} shown={shownRows} />
+                <PromptArrows list={list} rows={rows} shown={shownRows} now={now} earlier={earlier} loadingEarlier={loadingEarlier} onLoadEarlier={onLoadEarlier} />
                 <ImageViewer />
                 <Sheet
                   visible={menu !== null}

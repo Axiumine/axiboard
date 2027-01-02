@@ -92,11 +92,26 @@ export function readFile(root: string, relative: string, most: number): FileRead
 
 /** Writes over a file that still has the bytes of `version`; otherwise nothing is written. */
 export function rewriteFile(root: string, relative: string, bytes: string | Buffer, version: string): Rewritten {
-  const { resolved } = resolveProjectEntry(root, relative);
+  const { root: real, resolved } = resolveProjectEntry(root, relative);
+  // A link could point at a file that is not written from a board, whatever its own name says.
+  if (resolved !== path.resolve(real, relative)) throw new WorkboardError(`${relative} is a link: nothing is written through it.`);
   const now = sha1Hex(fs.readFileSync(resolved));
   if (now !== version) return { ok: false, changed: true, version: now };
   writeFileThrough(resolved, bytes);
   return { ok: true, version: sha1Hex(Buffer.from(bytes)) };
+}
+
+/**
+ * Writes over a file that was read, and gives what puts the old bytes back, should what this was done for fail. A file
+ * that has changed since is left as it is.
+ */
+export function replaceFile(root: string, relative: string, bytes: string | Buffer, version: string): () => void {
+  const before = fs.readFileSync(resolveProjectEntry(root, relative).resolved);
+  const written = rewriteFile(root, relative, bytes, version);
+  if (!written.ok) throw new WorkboardError(`${relative} has changed since it was read: read it again and send the new "version".`);
+  return () => {
+    rewriteFile(root, relative, before, written.version);
+  };
 }
 
 /** Takes away a file that was just made, when what it was made for failed. */

@@ -6,13 +6,14 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { WidgetProps } from '../types';
+import { diagram, layout } from './drawings';
 import { file, markdown } from './files';
 import type { WidgetData, WidgetDef } from './widget';
 
-const WIDGET_IDS = ['markdown', 'file'] as const;
+const WIDGET_IDS = ['markdown', 'file', 'diagram', 'layout'] as const;
 type WidgetId = (typeof WIDGET_IDS)[number];
 
-const WIDGETS: Readonly<{ [Id in WidgetId]: WidgetDef<Id> }> = { markdown, file };
+const WIDGETS: Readonly<{ [Id in WidgetId]: WidgetDef<Id> }> = { markdown, file, diagram, layout };
 
 const isWidgetId = (id: unknown): id is WidgetId => WIDGET_IDS.some((known) => known === id);
 

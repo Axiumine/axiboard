@@ -29,4 +29,9 @@ export interface WidgetPart {
   act?(place: WidgetPlace, data: WidgetData, action: Fields): unknown;
   list?(place: WidgetPlace, query: string): Promise<WidgetChoice[]>;
   make?(place: WidgetPlace, fields: Fields): MadeWidget;
+  /**
+   * Changes what it shows, for an agent: `fields` has the new content and the `version` that was read. The answer takes
+   * the change back.
+   */
+  rewrite?(place: WidgetPlace, data: WidgetData, fields: Fields): () => void;
 }

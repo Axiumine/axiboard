@@ -19,6 +19,7 @@ export interface WorkboardDeps {
   store: WorkboardStore;
   projects: {
     getProject(id: string): { id: string; root: string } | null | undefined;
+    listProjects(): { id: string; name: string }[];
     listProjectFolders(projectId: string): { path: string }[];
   };
   listFiles: (folders: string[]) => Promise<FolderFiles[]>;
@@ -60,6 +61,12 @@ export class WorkboardService {
     const project = this.#deps.projects.getProject(projectId) ?? fail('There is no such project.');
     const folders = this.#deps.projects.listProjectFolders(projectId).map(({ path }) => path);
     return { project: { id: project.id, root: project.root }, folders, by, listFiles: this.#deps.listFiles };
+  }
+
+  /** The id of the project an agent named, by id or by name; null when there is none. */
+  projectNamed(given: string): string | null {
+    const rows = this.#deps.projects.listProjects();
+    return (rows.find(({ id }) => id === given) ?? rows.find(({ name }) => name.toLowerCase() === given.toLowerCase()))?.id ?? null;
   }
 
   /** Keeps a picture in the project's folder, and gives its path from there. */

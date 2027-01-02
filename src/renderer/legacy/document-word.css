@@ -1,0 +1,10 @@
+/* The page of the Word editor (document-word.html), in its own frame, over the editor's own sheet. The paper keeps its
+   colours in every theme; what is around it takes the app's. */
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--axc-plain-18181f); color: var(--axc-plain-e0e0e0); font: 13px system-ui, sans-serif; }
+#root { display: flex; flex-direction: column; }
+.word-editor { flex: 1; min-height: 0; }
+.word-tracked { margin: 0; padding: 6px 12px; background: var(--axc-plain-eaa5491f); color: var(--axc-plain-f0d8b0); }
+.word-message { display: flex; align-items: center; justify-content: center; height: 100%; margin: 0; }
+.word-link { padding: 6px 12px; border-bottom: 1px solid var(--axc-border-ffffff14); }
+.word-link input { width: 360px; max-width: 100%; padding: 4px 6px; border: 1px solid var(--axc-border-ffffff26); border-radius: 6px; background: var(--axc-plain-ffffff0a); color: inherit; font: inherit; }

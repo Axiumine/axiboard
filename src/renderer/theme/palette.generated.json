@@ -6,6 +6,9 @@
   "actions.css",
   "factory.css",
   "activity.css",
+  "workboard.css",
+  "workboard-board.css",
+  "workboard-data.css",
   "web-page.css",
   "command-catalog.css",
   "session-overview.css",
@@ -18,6 +21,8 @@
   "sidebar-nav.css",
   "session-map.css",
   "pptx-preview.css",
+  "document-pdf.css",
+  "document-word.css",
   "voice.css",
   "voice-board.css",
   "chat.css",
@@ -1989,6 +1994,62 @@
    "kind": "plain",
    "text": "#111"
   },
+  "--axc-plain-ffffff0d-2": {
+   "kind": "plain",
+   "text": "#ffffff0d"
+  },
+  "--axc-plain-e0e0ea": {
+   "kind": "plain",
+   "text": "#e0e0ea"
+  },
+  "--axc-plain-8088ff33": {
+   "kind": "plain",
+   "text": "#8088ff33"
+  },
+  "--axc-border-8088ff": {
+   "kind": "border",
+   "text": "#8088ff"
+  },
+  "--axc-plain-c7a33c": {
+   "kind": "plain",
+   "text": "#c7a33c"
+  },
+  "--axc-plain-d0813c": {
+   "kind": "plain",
+   "text": "#d0813c"
+  },
+  "--axc-plain-d4626f": {
+   "kind": "plain",
+   "text": "#d4626f"
+  },
+  "--axc-plain-c968a8": {
+   "kind": "plain",
+   "text": "#c968a8"
+  },
+  "--axc-plain-8f84dd": {
+   "kind": "plain",
+   "text": "#8f84dd"
+  },
+  "--axc-plain-4e92cc": {
+   "kind": "plain",
+   "text": "#4e92cc"
+  },
+  "--axc-plain-4faa7c": {
+   "kind": "plain",
+   "text": "#4faa7c"
+  },
+  "--axc-plain-77778f": {
+   "kind": "plain",
+   "text": "#77778f"
+  },
+  "--axc-border-e36a78": {
+   "kind": "border",
+   "text": "#e36a78"
+  },
+  "--axc-border-6a6a80": {
+   "kind": "border",
+   "text": "#6a6a80"
+  },
   "--axc-plain-1a1a26": {
    "kind": "plain",
    "text": "#1a1a26"
@@ -2044,10 +2105,6 @@
   "--axc-border-f0a050": {
    "kind": "border",
    "text": "#f0a050"
-  },
-  "--axc-border-8088ff": {
-   "kind": "border",
-   "text": "#8088ff"
   },
   "--axc-plain-00000059": {
    "kind": "plain",
@@ -2149,10 +2206,6 @@
    "kind": "plain",
    "text": "#00000080"
   },
-  "--axc-plain-ffffff0d-2": {
-   "kind": "plain",
-   "text": "#ffffff0d"
-  },
   "--axc-plain-262633": {
    "kind": "plain",
    "text": "#262633"
@@ -2229,6 +2282,54 @@
    "kind": "plain",
    "text": "#f1b1b1"
   },
+  "--axc-plain-00000059-3": {
+   "kind": "plain",
+   "text": "rgba(0, 0, 0, 0.35)"
+  },
+  "--axc-plain-4682ff59": {
+   "kind": "plain",
+   "text": "rgba(70, 130, 255, 0.35)"
+  },
+  "--axc-plain-ffbe0066": {
+   "kind": "plain",
+   "text": "rgba(255, 190, 0, 0.4)"
+  },
+  "--axc-plain-ff820099": {
+   "kind": "plain",
+   "text": "rgba(255, 130, 0, 0.6)"
+  },
+  "--axc-plain-e0392b": {
+   "kind": "plain",
+   "text": "#e0392b"
+  },
+  "--axc-plain-ffbe002e": {
+   "kind": "plain",
+   "text": "rgba(255, 190, 0, 0.18)"
+  },
+  "--axc-plain-4682ff26": {
+   "kind": "plain",
+   "text": "rgba(70, 130, 255, 0.15)"
+  },
+  "--axc-border-4682ff73": {
+   "kind": "border",
+   "text": "rgba(70, 130, 255, 0.45)"
+  },
+  "--axc-plain-eef3ff": {
+   "kind": "plain",
+   "text": "#eef3ff"
+  },
+  "--axc-border-4682ff": {
+   "kind": "border",
+   "text": "#4682ff"
+  },
+  "--axc-plain-ffffffe6": {
+   "kind": "plain",
+   "text": "rgba(255, 255, 255, 0.9)"
+  },
+  "--axc-border-e8a030": {
+   "kind": "border",
+   "text": "#e8a030"
+  },
   "--axc-border-f08098": {
    "kind": "border",
    "text": "#f08098"
@@ -2264,10 +2365,6 @@
   "--axc-plain-00000073-2": {
    "kind": "plain",
    "text": "rgb(0 0 0 / 0.45)"
-  },
-  "--axc-plain-00000059-3": {
-   "kind": "plain",
-   "text": "rgba(0, 0, 0, 0.35)"
   },
   "--axc-border-d0d0e8": {
    "kind": "border",

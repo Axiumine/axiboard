@@ -21,7 +21,7 @@ export const refKey = (ref: FileRef): string => ('filePath' in ref ? ref.filePat
 export const refPath = (ref: FileRef): string => ('filePath' in ref ? ref.filePath : `${ref.root}/${ref.path}`);
 export const refName = (ref: FileRef): string => refPath(ref).split('/').pop() || refPath(ref);
 
-const TYPES: Readonly<Record<string, string>> = { image: 'Picture', pdf: 'PDF document', pptx: 'PowerPoint presentation' };
+const TYPES: Readonly<Record<string, string>> = { image: 'Picture', pdf: 'PDF document', pptx: 'PowerPoint presentation', docx: 'Word document', xlsx: 'Excel workbook' };
 
 /** The size of a project's file, from the listing of its folder: a refused read does not say it. */
 async function sizeOf(link: Link, ref: FileRef): Promise<number | null> {

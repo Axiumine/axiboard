@@ -10,7 +10,7 @@ export const OPEN_TOOL: Tool = {
   inputSchema: schema(
     {
       op: choice('Show.', ['project_tab', 'session', 'file']),
-      tab: choice('project_tab: the tab.', ['overview', 'plan', 'todos', 'files', 'git', 'settings']),
+      tab: choice('project_tab: the tab.', ['overview', 'workboard', 'plan', 'todos', 'files', 'git', 'settings']),
       project: text('project_tab: yours if left out.', { maxLength: 200 }),
       sessionId: text('session: which.', { maxLength: 200 }),
       path: text('file: full path, or from yours.', { maxLength: 4096 }),

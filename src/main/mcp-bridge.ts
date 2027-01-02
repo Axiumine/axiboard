@@ -21,7 +21,7 @@ import os from 'os';
 import { emit } from './broadcast';
 import { createIdeBridgeClient } from './ide-bridge-client';
 import { messageOf } from '../common/unknown-values';
-import { readForIde } from './ide-file';
+import { readDocumentForIde, readForIde } from './ide-file';
 import { keepLineEnds } from './text-line-ends';
 import type { BridgeServerInfo } from './ide-bridge-protocol';
 
@@ -249,6 +249,14 @@ function diffAnswer(result: DiffResult) {
 
 async function handleOpenFile(entry: ServerEntry, callId: number, args: ToolArgs): Promise<void> {
   const { filePath, preview, startText, endText } = args;
+
+  // A document is not text: it is read as its preview takes it, and shown by its editor.
+  const document = filePath === undefined ? null : readDocumentForIde(filePath);
+  if (document) {
+    emit('mcp-open-file', entry.sessionId, document);
+    sendResult(entry, callId, { content: [{ type: 'text', text: 'ok' }] });
+    return;
+  }
 
   const content = await readForIde(
     filePath,

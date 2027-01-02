@@ -5,7 +5,7 @@
 // (entries.ts) worked out; it draws and changes nothing else. The toggles and
 // the full screen image act on the DOM, as the legacy handlers did, because the
 // message search opens collapsed sections the same way.
-import { Fragment } from 'react';
+import { createContext, Fragment, useContext, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import type { MouseEvent, ReactElement } from 'react';
@@ -14,6 +14,32 @@ import { formatDuration } from './text';
 import { pageBody } from '../../ui/overlay-target';
 import { usePainter } from '../../theme/react';
 import { ZoomableImage } from '../../ui/ZoomableImage';
+import { onMarkdownClick } from '../chat/ChatMarkdown';
+import { openFileRef } from '../chat/open-file';
+import { markCodePaths, usePathLinks } from '../chat/path-links';
+
+/** The session whose conversation is shown: its folder resolves the paths a click opens. */
+const SessionContext = createContext<string | null>(null);
+
+/** A message's text, with the files it names as links, as in the chat. */
+function Text({ html }: Readonly<{ html: string }>): ReactElement {
+  const sessionId = useContext(SessionContext);
+  const marked = useMemo(() => markCodePaths(html), [html]);
+  const linked = usePathLinks(marked, sessionId);
+  const markup = useMemo(() => ({ __html: linked }), [linked]);
+  // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- renderJsonlText sanitizes it, or escapes the text when marked is not there
+  return <div className="jsonl-text" onClick={(event) => onMarkdownClick(event, sessionId)} dangerouslySetInnerHTML={markup} />;
+}
+
+function OpenFile({ file }: Readonly<{ file: string }>): ReactElement | null {
+  const sessionId = useContext(SessionContext);
+  if (!sessionId) return null;
+  return (
+    <button type="button" className="chat-link" onClick={(event) => void openFileRef(sessionId, file, { x: event.clientX, y: event.clientY })}>
+      Open {file.split(/[\\/]/).pop()}
+    </button>
+  );
+}
 
 /** Show an image over the page; a click on the overlay takes it away. */
 export function openScreenshot(src: string): void {
@@ -95,6 +121,7 @@ function ToolBlock({ block }: Readonly<{ block: ToolBlockView }>): ReactElement 
         <span className="jsonl-tool-name">{block.label}</span>
         {/* nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- tool-views.ts escapes every value it puts in a summary */}
         {block.summary ? <span className="jsonl-tool-summary" dangerouslySetInnerHTML={{ __html: block.summary }} /> : null}
+        {block.file ? <OpenFile file={block.file} /> : null}
       </div>
       {block.content ? (
         <div className="jsonl-tool-content">
@@ -112,8 +139,7 @@ function Item({ item }: Readonly<{ item: ItemView }>): ReactElement {
     case 'collapsible':
       return <Collapsible view={item} />;
     case 'text':
-      // nosemgrep: typescript.react.security.audit.react-dangerouslysetinnerhtml.react-dangerouslysetinnerhtml -- renderJsonlText sanitizes it, or escapes the text when marked is not there
-      return <div className="jsonl-text" dangerouslySetInnerHTML={{ __html: item.html }} />;
+      return <Text html={item.html} />;
     case 'image':
       return <img className="jsonl-tool-screenshot jsonl-clickable-img" src={item.src} onClick={(event) => openScreenshot(event.currentTarget.src)} />;
     case 'tool':
@@ -187,12 +213,12 @@ function Entry({ view }: Readonly<{ view: EntryView }>): ReactElement {
 }
 
 /** The viewer's body: one element for each entry. */
-export function Transcript({ entries }: Readonly<{ entries: EntryView[] }>): ReactElement {
+export function Transcript({ entries, sessionId = null }: Readonly<{ entries: EntryView[]; sessionId?: string | null }>): ReactElement {
   return (
-    <>
+    <SessionContext.Provider value={sessionId}>
       {entries.map((view, i) => (
         <Entry key={i} view={view} />
       ))}
-    </>
+    </SessionContext.Provider>
   );
 }

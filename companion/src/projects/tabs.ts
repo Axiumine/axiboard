@@ -5,7 +5,8 @@ import { GIT_VIEW_LABELS, gitViewFor, gitViewsFor, isGitView, type Forges, type 
 import type { VcsTabs } from '@/git/vcs';
 import { parseGitlabView } from '@/gitlab/model';
 
-export type ProjectTab = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'hg' | 'queue' | 'factory' | 'activity' | 'knowledge' | 'env' | 'settings';
+/** `workboard` is the computer's only: it is not in PROJECT_TABS, so nothing here shows it yet. */
+export type ProjectTab = 'overview' | 'session' | 'workboard' | 'plan' | 'todos' | 'files' | 'git' | 'hg' | 'queue' | 'factory' | 'activity' | 'knowledge' | 'env' | 'settings';
 
 /**
  * The project page's tabs, in the desktop's order. Sessions shows the session

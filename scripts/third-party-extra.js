@@ -38,6 +38,9 @@ SOFTWARE.
 `;
 
 module.exports = {
+  // Licences accepted for one named component alone.
+  exceptions: { ...require('./pdfium-licenses').exceptions, ...require('./folio-licenses').exceptions },
+
   // The licence the app uses a package under, where the package offers several.
   choices: {
     dompurify: 'Apache-2.0',
@@ -53,6 +56,10 @@ module.exports = {
     'isarray@1.0.0': mit('Copyright (c) 2013 Julian Gruber <julian@juliangruber.com>'),
     // The native part of koffi for each computer the app is built on or for: koffi's own text, which these leave out.
     ...Object.fromEntries(['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-arm64', 'win32-x64'].map((system) => [`@koromix/koffi-${system}@3.5.1`, read('..', 'node_modules', 'koffi', 'LICENSE.txt')])),
+    // From https://github.com/lddubeau/saxes/blob/master/LICENSE
+    'saxes@6.0.0': read('licenses', 'saxes.txt'),
+    // The same repository and licence as folio-core, which the package leaves out.
+    '@stll/template-conditions@0.7.2': read('..', 'node_modules', '@stll', 'folio-core', 'LICENSE'),
     // Neither the package nor its repository has a licence file: the licence
     // and the author are the ones its package.json names.
     'lazy-val@1.0.5': mit('Copyright (c) Vladimir Krivosheev'),
@@ -68,9 +75,11 @@ module.exports = {
     'remark-math@6.0.0': mit('Copyright (c) Junyoung Choi <fluke8259@gmail.com>'),
   },
 
-  // Work copied into the code, what is compiled into git-mq and for dictation, and the skills and texts of the agent catalog.
+  // Work copied into the code, what is compiled into git-mq, for dictation and into the PDF engine, and the skills and texts of the agent catalog.
   copied: [
     ...require('./git-mq-licenses').components(),
+    ...require('./pdfium-licenses').components(),
+    ...require('./folio-licenses').components(),
     ...require('./agent-catalog-licenses').components(),
     {
       name: 'TinyASR',

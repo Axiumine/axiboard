@@ -169,8 +169,8 @@ type LiveRead = (id: string) => { projectId?: string | null; runtime?: string } 
 const projectFrom = (db: SessionControlWiringDeps['db'], live: LiveRead) => (id: string) => db.getMeta(id)?.projectId ?? live(id)?.projectId ?? null;
 
 /** What the agents' tools are made of: they go over every other set, with the limit of an agent's session. */
-function agentToolsOf({ agents, consult, db, emit, isCliEnabled, log }: SessionControlWiringDeps, confirmations: () => Confirmations, live: LiveRead): Parameters<typeof withAgents>[1] {
-  return { agents, consult, db, emit, isCliEnabled, log, confirmations, projectOf: projectFrom(db, live), runtimeOf: (id) => live(id)?.runtime };
+function agentToolsOf({ agents, consult, db, emit, isCliEnabled, log }: SessionControlWiringDeps, own: Pick<Parameters<typeof withAgents>[1], 'confirmations' | 'changes'>, live: LiveRead): Parameters<typeof withAgents>[1] {
+  return { agents, consult, db, emit, isCliEnabled, log, ...own, projectOf: projectFrom(db, live), runtimeOf: (id) => live(id)?.runtime };
 }
 
 function sessionAgentsOf({ agents, preflight, db }: SessionControlWiringDeps, live: LiveRead): ReturnType<typeof createSessionAgents> {
@@ -235,10 +235,10 @@ export class SessionControlWiring {
     this.awaitings = awaitingsOf(deps, () => this.control.shared.live);
     this.host = this.controlDeps();
     const withQueue = withQueueTools(make.createSessionControl(this.host), () => this.queueSessions);
-    const [asks, live] = [() => this.confirmations, (id: string) => this.liveStateOf(id)];
+    const [own, live] = [{ confirmations: () => this.confirmations, changes: () => this.changes() }, (id: string) => this.liveStateOf(id)];
     this.control = withAgents(
       withScreenTools(withQueue, () => this.screenTools),
-      agentToolsOf(deps, asks, live),
+      agentToolsOf(deps, own, live),
     );
     this.changeView = changeViewOf(
       db,

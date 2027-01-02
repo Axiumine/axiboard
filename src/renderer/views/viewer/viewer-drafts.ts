@@ -5,8 +5,9 @@ import { present } from '../../../common/present';
 import { elementOf } from '../../ui/event-target';
 import { editorGlobal, requireEditorGlobal } from '../../editor/factories';
 import { VIEWER_DRAFT_DELAY_MS, VIEWER_DRAFT_MAX_WAIT_MS, api, clearTimer, readForPanel, sameViewerText } from './viewer-bridge';
-import type { ViewerDraftChange, ViewerOpenPreview } from './viewer-bridge';
+import type { ViewerDraftChange, ViewerFileResult, ViewerOpenPreview } from './viewer-bridge';
 import { ViewerActions } from './viewer-actions';
+import { decodeBase64 } from './viewer-documents';
 
 export abstract class ViewerDrafts extends ViewerActions {
   abstract _shareDraft(change: ViewerDraftChange): void;
@@ -41,6 +42,7 @@ export abstract class ViewerDrafts extends ViewerActions {
     this._updateDirty();
     if (this._applyingShared) return;
     this._discarded = false;
+    this._draftHeld = false;
     if (this._draftsOn()) {
       clearTimer(this._draftTimer);
       this._draftDue ||= Date.now() + VIEWER_DRAFT_MAX_WAIT_MS;
@@ -57,7 +59,7 @@ export abstract class ViewerDrafts extends ViewerActions {
   /** Save now what is not saved yet (closing, moving to a window): resolves when it is written. */
   async flush(): Promise<void> {
     clearTimer(this._autosaveTimer);
-    if (this.isDirty()) await this._save({ quiet: true });
+    if (this.isDirty() && !this._draftHeld) await this._save({ quiet: true });
   }
 
   _draftsOn(): boolean {
@@ -86,7 +88,8 @@ export abstract class ViewerDrafts extends ViewerActions {
     this._updateDirty();
     // The file moved on since the edits began: asked, as for a change on disk.
     if (!this._missing && !sameViewerText(this._base, disk)) this._showConflict(present(disk, 'text on disk'), this._diskVersion);
-    if (this.opts.autosaveMs) this._edited();
+    if (this.opts.keepDraftUntilTyped) this._draftHeld = true;
+    else if (this.opts.autosaveMs) this._edited();
   }
 
   /** Write what is unsaved to the draft now, or drop the draft when nothing is. False when it could not be written. */
@@ -131,6 +134,7 @@ export abstract class ViewerDrafts extends ViewerActions {
 
   /** Don't Save: the draft goes, and is not written again unless something more is typed. */
   discardDraft(): void {
+    this._document?.discard();
     clearTimer(this._draftTimer);
     this._discarded = true;
     this._dropDraft();
@@ -171,7 +175,7 @@ export abstract class ViewerDrafts extends ViewerActions {
     if (version !== this._openVersion) return;
     if (!result.ok) return;
     if (this._isMedia()) {
-      this.open(this.toolbar.titleEl.textContent, this.filePath, result.content, result);
+      this._reloadMedia(result);
       return;
     }
 
@@ -196,6 +200,15 @@ export abstract class ViewerDrafts extends ViewerActions {
       return;
     }
     this._applyDiskContent(newContent, result.version);
+  }
+
+  /** An image or a deck is shown again; a document's editor takes the file, or asks (viewer-documents.ts). */
+  _reloadMedia(result: ViewerFileResult): void {
+    if (!this._document) {
+      this.open(this.toolbar.titleEl.textContent, this.filePath, result.content, result);
+    } else if (result.base64 !== undefined && !result.unreadable) {
+      this._document.diskChanged({ bytes: decodeBase64(result.base64), version: result.version });
+    }
   }
 
   /** The file as it is on disk in the editor (only what changed), as the text an edit differs from. */

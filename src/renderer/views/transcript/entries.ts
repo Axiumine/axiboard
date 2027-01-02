@@ -4,6 +4,7 @@
 // the entries merged, their tool calls matched with their results, and each
 // entry turned into a plain description (EntryView) that Transcript.tsx renders.
 // No DOM here: the strings of `summary` and `html` are markup (tool calls: tool-views.ts).
+import { isFolderPath, toolFilePath } from '../../../../shared/src/chat/file-refs';
 import type { JsonlEntry, LocalCommand } from '../../../common/ipc/p3-answers';
 import { present } from '../../../common/present';
 import { isObject } from '../../../common/unknown-values';
@@ -54,6 +55,8 @@ export interface ToolBlockView {
   /** null: no content area at all (an empty one is [] ). */
   content: ContentView[] | null;
   isFound?: true; // the call the viewer was opened for
+  /** The file the call read or changed, to be opened from its row. */
+  file?: string;
 }
 
 export type ItemView = CollapsibleView | { kind: 'text'; html: string } | { kind: 'image'; src: string } | { kind: 'tool'; block: ToolBlockView };
@@ -279,7 +282,9 @@ function toolItem(block: JsonlBlock, toolResultMap?: ToolResultMap | null, wante
     toolResultMap.delete(block.id); // mark as claimed
     tool.content = [...(tool.content || []), ...toolResultParts(resultData)];
   }
-  return { kind: 'tool', block: wanted && block.id === wanted ? { ...tool, isFound: true } : tool };
+  const file = toolFilePath(block.name ?? '', block.input);
+  const marks = { ...(wanted && block.id === wanted && { isFound: true as const }), ...(file && !isFolderPath(file) && { file }) };
+  return { kind: 'tool', block: { ...tool, ...marks } };
 }
 
 /** A result on its own; null when a call above has claimed it. */

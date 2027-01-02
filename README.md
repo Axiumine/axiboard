@@ -105,6 +105,10 @@ docs/       the guide
 
 A contribution needs the [Contributor License Agreement](CLA.md) accepted first. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Acknowledgements
+
+Workboard takes ideas from [MRNote](https://github.com/mrnote-ai/MRNote) ([mr-note.com](https://mr-note.com)). It contains none of its code.
+
 ## License
 
 GNU General Public License, version 3. See [LICENSE](LICENSE). It covers everything in this repository: the desktop app, Axiboard Server, Axiboard Mobile and Axiboard Remote. Every build carries the licences of the software it includes: Settings › About & licenses in Axiboard, Settings › Computer › Licenses in Axiboard Mobile and Axiboard Remote.

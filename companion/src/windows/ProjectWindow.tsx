@@ -72,6 +72,7 @@ export function ProjectWindow({ projectId, nav, file }: { projectId: string; nav
         <SessionsPane project={project} nav={nav} active={tab === 'session'} actionsOpen={menu === 'session'} onCloseActions={() => setMenu((open) => (open === 'session' ? null : open))} onProjectActions={() => setMenu('project')} onOpenActions={() => setMenu('session')} />
       </ProjectSessionContext.Provider>
     ),
+    workboard: null,
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,

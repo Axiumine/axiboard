@@ -10,7 +10,11 @@
 // not on the main one.
 
 import fs from 'fs';
+import path from 'path';
 import { narrowed } from '../common/narrow';
+import { isDocumentType } from './documents/file-types';
+import { previewType, readPreviewFile } from './project-files';
+import type { PreviewFileResult } from './project-files';
 
 const MAX_IDE_FILE_BYTES = 32 * 1024 * 1024;
 
@@ -45,4 +49,14 @@ export async function readForIde(filePath: string | undefined, unreadable: (err:
     return null;
   }
   return read.content;
+}
+
+/** A document the CLI named, as its preview takes it; null for a file that is not one, or cannot be read. */
+export function readDocumentForIde(filePath: unknown): PreviewFileResult | null {
+  if (typeof filePath !== 'string' || !isDocumentType(previewType(filePath))) return null;
+  try {
+    return readPreviewFile(filePath, path.dirname(filePath));
+  } catch {
+    return null;
+  }
 }

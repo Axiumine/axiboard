@@ -118,6 +118,8 @@ export const call = {
   renderEnvTab: lazy<(project: PProject, body: HTMLElement) => void>(() => views.env.renderEnvTab),
   renderFactoryTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderFactoryTab),
   renderMergeQueueTab: lazy<(project: PProject, body: HTMLElement) => void>(() => views.mergeQueue.renderMergeQueueTab),
+  renderWorkboardTab: lazy<(project: PProject, body: HTMLElement) => void>(() => views.workboard.renderWorkboardTab),
+  leaveWorkboardTab: lazy<() => void>(() => views.workboard.leaveWorkboardTab),
   renderActivityTab: lazy<(project: PProject, body: HTMLElement, onLeave: () => void) => void>(() => renderActivityTab),
   loadProjectFiles: lazy<(project: PProject) => Promise<unknown>>(() => loadProjectFiles),
   fileContent: lazy<(project: PProject, name: string) => string | null>(() => fileContent),

@@ -25,7 +25,7 @@ export interface ProjectWindowsDeps {
 // and whether it stays on top. They close with the main window. A tab's
 // window can move to another tab (switch-project-window-tab). 'note' is the
 // project's note.md (src/renderer/views/files/note-panel.tsx), in a smaller window.
-export const PROJECT_WINDOW_TABS = new Set(['overview', 'sessions', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings', 'note']);
+export const PROJECT_WINDOW_TABS = new Set(['overview', 'sessions', 'workboard', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings', 'note']);
 // webview: the Git tab's Pull Requests can open a pull request's page in a panel.
 export const PROJECT_WINDOW_SPEC = { title: 'Axiboard', width: 1000, height: 760, minWidth: 520, minHeight: 360, onTop: false, webview: true };
 export const MAP_WINDOW_SPEC = { title: 'Session map', width: 1320, height: 860, minWidth: 640, minHeight: 420, onTop: false, webview: true };
@@ -70,6 +70,8 @@ export const PROJECT_WINDOW_EVENTS = new Set([
   'sessions-later-changed',
   'confirmations-changed',
   'overview-layout-changed',
+  'workboard-changed',
+  'workboard-tables-changed',
   'overview-source-changed',
   'chosen-remote-changed',
   'agent-profiles-changed',

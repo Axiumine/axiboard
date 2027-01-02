@@ -14,11 +14,14 @@ import { GITLAB_TABLE } from './api-table-gitlab';
 import { INSTALLATION_TABLE } from './api-table-installation';
 import { LISTENING_TABLE } from './api-table-listening';
 import { MERGE_QUEUE_TABLE } from './api-table-merge-queue';
+import { DOCUMENTS_TABLE } from './api-table-documents';
+import { OPENED_FILES_TABLE } from './api-table-opened-files';
 import { OVERVIEW_TABLE } from './api-table-overview';
 import { SCREEN_CONTROL_TABLE } from './api-table-screen-control';
 import { SESSIONS_TABLE } from './api-table-sessions';
 import { VOICE_TABLE } from './api-table-voice';
 import { VOICE_PLAN_TABLE } from './api-table-voice-plan';
+import { WORKBOARD_TABLE } from './api-table-workboard';
 
 export type IpcKind = 'invoke' | 'send' | 'sendSync' | 'on';
 
@@ -47,14 +50,8 @@ export const API_TABLE = {
   getMemories: { kind: 'invoke', channel: 'get-memories', args: [] },
   readMemory: { kind: 'invoke', channel: 'read-memory', args: ['filePath'] },
   saveMemory: { kind: 'invoke', channel: 'save-memory', args: ['filePath', 'content'] },
-  getOpenedFiles: { kind: 'invoke', channel: 'get-opened-files', args: [] },
-  addOpenedFiles: { kind: 'invoke', channel: 'add-opened-files', args: ['paths'] },
-  removeOpenedFile: { kind: 'invoke', channel: 'remove-opened-file', args: ['filePath'] },
-  setFilePinned: { kind: 'invoke', channel: 'set-file-pinned', args: ['filePath', 'pinned'] },
-  movePinnedFile: { kind: 'invoke', channel: 'move-pinned-file', args: ['filePath', 'toIndex'] },
-  setFilesProjectPinned: { kind: 'invoke', channel: 'set-files-project-pinned', args: ['key', 'pinned'] },
-  movePinnedFilesProject: { kind: 'invoke', channel: 'move-pinned-files-project', args: ['key', 'toIndex'] },
-  openFileWindow: { kind: 'invoke', channel: 'open-file-window', args: ['filePath'] },
+  ...DOCUMENTS_TABLE,
+  ...OPENED_FILES_TABLE,
   getProjects: { kind: 'invoke', channel: 'get-projects', args: ['showArchived'] },
   getHarnesses: { kind: 'invoke', channel: 'get-harnesses', args: [] },
   getCodexModels: { kind: 'invoke', channel: 'get-codex-models', args: [] },
@@ -464,7 +461,6 @@ export const API_TABLE = {
   unwatchFile: { kind: 'invoke', channel: 'unwatch-file', args: ['filePath'] },
   onFileChanged: { kind: 'on', channel: 'file-changed', args: ['filePath'] },
   // A file opened with Axiboard from the system went into the opened files (app/open-with.ts).
-  onOpenedFilesChanged: { kind: 'on', channel: 'opened-files-changed', args: [] },
   // The activity of the agents (src/main/activity/ipc.ts, src/common/ipc/activity-api.d.ts).
   getActivity: { kind: 'invoke', channel: 'get-activity', args: ['projectId', 'options'] },
   searchActivity: { kind: 'invoke', channel: 'search-activity', args: ['projectId', 'search'] },
@@ -492,6 +488,7 @@ export const API_TABLE = {
   ...VOICE_PLAN_TABLE,
   ...LISTENING_TABLE,
   ...SCREEN_CONTROL_TABLE,
+  ...WORKBOARD_TABLE,
   // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
   /* c8 ignore next */
 } as const satisfies Record<string, IpcMember>;

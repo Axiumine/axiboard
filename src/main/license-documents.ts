@@ -4,7 +4,8 @@
 // licenses, and Licenses… in the app menu): its own and those of the
 // software it ships. scripts/after-pack-licenses.js puts the files in the app.
 //
-// The credits of the speech models, which it downloads, are written here.
+// The credits of the speech models, which it downloads, and the thanks to the
+// projects that gave an idea are written here.
 //
 // The window asks for a document by its id, one of the list below: it never
 // names a file. They are shown as text, except Chromium's 19 MB page, which
@@ -12,6 +13,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { INSPIRED_BY, INSPIRED_BY_TITLE } from '../../shared/src/inspired-by';
 import { modelNotices } from './speech/notices';
 
 // The About panel's text: the copyright of the packed app (package.json, build.copyright).
@@ -56,6 +58,8 @@ function documentsOf({ packaged, platform, arch = 'x64', resourcesPath, execDir,
     [
       { id: 'product', title: 'Axiboard', file: packaged ? licenses('LICENSE.txt') : source('LICENSE') },
       { id: 'third-party', title: 'Third-party software', file: packaged ? licenses('THIRD-PARTY-NOTICES.txt') : source('build', 'licenses', 'THIRD-PARTY-NOTICES.txt') },
+      // Thanks, not a licence: none of their code is here.
+      { id: 'inspired-by', title: INSPIRED_BY_TITLE, file: '', text: INSPIRED_BY },
       // herdr-core has no build for Windows on Arm, so that app does not carry it (scripts/after-pack-herdr.js).
       ...(platform === 'win32' && arch !== 'x64'
         ? []

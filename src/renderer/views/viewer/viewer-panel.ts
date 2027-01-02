@@ -53,12 +53,13 @@
  */
 
 import { saveViewerPanel } from './viewer-save';
+import { documentPreview } from './viewer-documents';
 import type { ViewerHistory } from './history';
 import type { ViewerPreviewContent } from './ViewerPanelView';
 import { VIEWER_FONT_STEP_EVENT, VIEWER_FONT_STEP_KEY, readViewerFontStep } from './viewer-font-step';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { elementOf } from '../../ui/event-target';
-import { parseMarkdownLink } from '../../../../shared/src/markdown-links';
+import { followLink } from './follow-link';
 import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { messageIn, messageOf } from '../../../common/unknown-values';
@@ -86,6 +87,8 @@ export interface ViewerPanelOptions {
   onClose?: () => void;
   onPopOut?: () => void;
   autosaveMs?: number;
+  /** With `autosaveMs`: a draft that was there is shown, and saved only once something is typed. */
+  keepDraftUntilTyped?: boolean;
   copyPath?: boolean;
   copyContent?: boolean;
   language?: string;
@@ -109,6 +112,22 @@ export interface ViewerEditorHooks {
   edits: ViewerHistory['edits'];
   back: () => boolean;
   forward: () => boolean;
+}
+
+/** A picture or a document has no text: what was read of it goes with it. */
+const isMedia = (result: ViewerFileResult): boolean => result.base64 !== undefined || !!result.unreadable;
+
+/** The file as read to be shown here, or null once it was said why it cannot be. */
+async function readToShow(filePath: string): Promise<ViewerFileResult | null> {
+  let result: ViewerFileResult | { ok: false; error: string; content?: undefined } | null | undefined;
+  try {
+    result = maybe(await readForPanel(filePath));
+  } catch (err) {
+    result = { ok: false, error: messageOf(err) };
+  }
+  if (result?.ok && (isMedia(result) || typeof result.content === 'string')) return result;
+  alertOnTarget(result?.error || `Could not open ${filePath}`);
+  return null;
 }
 
 abstract class ViewerNavigation extends ViewerEditing {
@@ -148,17 +167,11 @@ abstract class ViewerNavigation extends ViewerEditing {
   /** Open `filePath` in this viewer, at { line, column }, after Save / Don't Save for unsaved changes. */
   async openHere(filePath: string, { line, column }: { line?: number | undefined; column?: number | undefined } = {}): Promise<ViewerEditorView | null> {
     if (!(await this.confirmLeave())) return null;
-    let result: ViewerFileResult | { ok: false; error: string; content?: undefined } | null | undefined;
-    try {
-      result = maybe(await readForPanel(filePath));
-    } catch (err) {
-      result = { ok: false, error: messageOf(err) };
-    }
-    if (!result?.ok || typeof result.content !== 'string') {
-      alertOnTarget(result?.error || `Could not open ${filePath}`);
-      return null;
-    }
-    this.open(String(filePath.split(/[\\/]/).pop()), filePath, result.content, { line, column, version: result.version });
+    const result = await readToShow(filePath);
+    if (!result) return null;
+    const name = String(filePath.split(/[\\/]/).pop());
+    if (isMedia(result)) this.open(name, filePath, result.content, result);
+    else this.open(name, filePath, result.content, { line, column, version: result.version });
     this.editorView?.focus();
     return this.editorView;
   }
@@ -171,39 +184,16 @@ abstract class ViewerNavigation extends ViewerEditing {
     this.openLink(link.getAttribute('href')).catch((err: unknown) => alertOnTarget(messageIn(err) || 'Could not open the link.'));
   }
 
-  /**
-   * What the link `href` of the shown file does. A file with no preview is
-   * shown in the file manager, never launched: a Markdown file may be
-   * somebody else's text.
-   */
+  /** What the link `href` of the shown file does (follow-link.ts). */
   async openLink(href: string | null): Promise<void> {
-    const link = parseMarkdownLink(href);
-    if (link.kind === 'anchor') {
-      this.showAnchor(link.anchor);
-      return;
-    }
-    // The main process opens web addresses only.
-    if (link.kind === 'external') {
-      await api().openExternal(link.url);
-      return;
-    }
-    if (link.kind !== 'file') return;
     const from = this.filePath;
-    const target = await api().resolveDocumentLink(link.path, from);
-    if (this.filePath !== from) return;
-    if (!target) {
-      alertOnTarget(`${link.path} was not found`);
-      return;
-    }
-    if (target.directory) {
-      await api().openPath(target.filePath);
-      return;
-    }
-    if (!target.viewable) {
-      await api().revealFile(target.filePath);
-      return;
-    }
-    await this._openLinked(target, link.anchor, from);
+    await followLink(href, from, {
+      anchor: (anchor) => this.showAnchor(anchor),
+      open: (target, anchor) => this._openLinked(target, anchor, from),
+      isStale: () => this.filePath !== from,
+      missing: (path) => alertOnTarget(`${path} was not found`),
+      api: api(),
+    });
   }
 
   /** A file a link names that the viewer shows: gone to here when it is the shown one, else opened. */
@@ -286,6 +276,14 @@ export class ViewerPanel extends ViewerNavigation {
       if (e.key === VIEWER_FONT_STEP_KEY) this._applyFontStep(readViewerFontStep());
     };
     window.addEventListener('storage', this._onStorage);
+  }
+
+  _panel(): this {
+    return this;
+  }
+
+  _documentPreview(key: number, name: string): ViewerPreviewContent {
+    return documentPreview(this, key, name);
   }
 
   _pptxPreview(key: number, name: string): ViewerPreviewContent {

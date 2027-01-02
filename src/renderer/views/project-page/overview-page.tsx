@@ -58,7 +58,7 @@ function ProjectPage({ project, tabName, tabSession, showSessionTab, running, st
 /** The page's draws: the key of a body that is new at each draw. */
 let draws = 0;
 /** The tabs whose body is drawn in place by this package (their trees reconcile). */
-const IN_PLACE_TABS = new Set(['overview', 'settings', 'sessions']);
+const IN_PLACE_TABS = new Set(['overview', 'settings', 'sessions', 'workboard']);
 
 /** The window a project window is, or nothing in the main window. */
 type Win = ProjectWindowInfo | null;
@@ -102,6 +102,7 @@ const TAB_BODIES = new Map<string, TabBody>([
   ['knowledge', (project, body) => call.renderKnowledgeTab(project, body)],
   ['env', (project, body) => call.renderEnvTab(project, body)],
   ['queue', (project, body) => call.renderMergeQueueTab(project, body)],
+  ['workboard', (project, body) => call.renderWorkboardTab(project, body)],
 ]);
 
 /** Fill `#ws-body` with the tab on screen, or with the note in a note's window. */
@@ -143,6 +144,7 @@ export function renderOverview(): void {
   mountIsland(viewer, <ProjectPage project={project} tabName={tabName} {...header} tabsScroll={tabsScroll} windowHeader={windowHeader} bodyKey={bodyKey} draw={draws} />, { sync: true });
   leaveOverviewBody();
   leaveWindowSessions();
+  call.leaveWorkboardTab();
   followVisit();
   if (!win) paintFolderChipLabels(project, present(viewer.querySelector('.ws-chips'), 'folder chips'));
   maybe.bindRepoWebLinks?.(viewer.querySelector('.ws-chips'));

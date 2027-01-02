@@ -6,7 +6,8 @@
 // stays text. What the computer said is kept for a minute, so a chat drawn
 // again does not read the disk again.
 import { useEffect, useMemo, useState } from 'react';
-import { pathsInText, stripLocation } from '../../../../shared/src/chat/file-refs';
+import { isDocumentName, looksLikePath, pathsInText, stripLocation } from '../../../../shared/src/chat/file-refs';
+import { unescapeHtml } from './code-blocks';
 import { fileContextOf } from './session-source';
 
 type Context = ReturnType<typeof fileContextOf>;
@@ -34,17 +35,29 @@ const keyOf = (context: Context, path: string): string => JSON.stringify([contex
 /** The HTML with every stretch of running text passed through `change`: not tags, links or code. */
 function mapText(html: string, change: (text: string) => string): string {
   let inside = 0;
-  return html
-    .split(BETWEEN_TEXT)
+  const parts = html.split(BETWEEN_TEXT);
+  return parts
     .map((part, at) => {
       if (at % 2) {
         const tag = SKIPPED.exec(part);
         if (tag) inside += tag[1] ? -1 : 1;
         return part;
       }
-      return inside > 0 ? part : change(part);
+      if (inside > 0) return part;
+      // A document's name between quotes is one name, blanks and all: it is read with its quotes, then given back without.
+      const quoted = parts[at - 1] === '&quot;' && parts[at + 1] === '&quot;' && isDocumentName(part);
+      return quoted ? change(`"${part}"`).slice(1, -1) : change(part);
     })
     .join('');
+}
+
+/** The HTML with `code` that names a file marked as a path to click. */
+export function markCodePaths(html: string): string {
+  // eslint-disable-next-line security/detect-unsafe-regex -- linear: the blanks can only be followed by "<code>", and the code holds no "<"
+  return html.replace(/(<pre>\s*)?<code>([^<]*)<\/code>/g, (whole, pre: string | undefined, inner: string) => {
+    if (pre) return whole;
+    return looksLikePath(unescapeHtml(inner).trim()) ? `<code class="chat-path" data-path="${inner.trim()}">${inner}</code>` : whole;
+  });
 }
 
 /** The paths a message's running text names. */

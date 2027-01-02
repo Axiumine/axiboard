@@ -9,6 +9,7 @@ import type * as Plans from '../plans/controller';
 import type * as EnvIsland from '../project-env/env-island';
 import type * as SessionsTab from '../sessions-tab/sessions-tab';
 import type * as TaskRunner from '../task-runner/task-runner';
+import type * as Workboard from '../workboard/workboard-island';
 import type * as Worktrees from '../worktrees/worktrees-tab';
 import type * as FolderGit from './folder-git';
 import type * as Inline from './InlineEdit';
@@ -54,6 +55,7 @@ export interface ShellPageViews {
   sessionsTab: typeof SessionsTab;
   settings: typeof Settings;
   taskRunner: typeof TaskRunner;
+  workboard: typeof Workboard;
   worktrees: typeof Worktrees;
 }
 export const [shellPageViews, setShellPageViews] = seam<ShellPageViews>('the views of the project page shell');

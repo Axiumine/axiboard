@@ -147,9 +147,13 @@ function keepInView(found: Element): void {
   show();
 }
 
+/** Whose conversation the viewer shows. */
+let shownSession: string | null = null;
+
 /** The whole conversation ("View messages"), at its end or at one of its calls. A stopped session's last messages: stopped-session. */
 export async function showJsonlViewer(session: TranscriptSession, call?: WantedCall): Promise<void> {
   const request = openJsonlViewer(session);
+  shownSession = session.sessionId;
 
   let result: TranscriptReply | { error: string | undefined; entries?: never };
   try {
@@ -188,5 +192,5 @@ export function renderJsonlEntries(rawEntries: JsonlEntry[], toolId?: string): v
     setBodyMessage('No messages found in this session.');
     return;
   }
-  mountIsland(el('jsonlViewerBody'), <Transcript entries={views} />, { sync: true });
+  mountIsland(el('jsonlViewerBody'), <Transcript entries={views} sessionId={shownSession} />, { sync: true });
 }

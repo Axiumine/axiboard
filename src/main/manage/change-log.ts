@@ -10,8 +10,11 @@ import type Database from 'better-sqlite3';
 
 const KEPT_MS = 90 * 24 * 60 * 60 * 1000;
 
-/** 'screen': an app, by its name, which a step of an approved plan used. Such a change is always `confirmed`. */
-export type TargetType = 'session' | 'project' | 'track' | 'task' | 'schedule' | 'screen';
+/**
+ * 'screen': an app, by its name, which a step of an approved plan used. Such a change is always `confirmed`.
+ * 'workboard': a change of a board, by the id it has there (workboard/store.ts).
+ */
+export type TargetType = 'session' | 'project' | 'track' | 'task' | 'schedule' | 'screen' | 'workboard';
 export type Values = Record<string, unknown>;
 
 export interface NewChange {
@@ -81,6 +84,7 @@ function prepareAll(database: Database.Database) {
     ofSession: database.prepare<[string], ChangeRow>('SELECT * FROM session_changes WHERE sessionId = ? ORDER BY id DESC LIMIT 200'),
     sessions: database.prepare<[], { sessionId: string }>('SELECT DISTINCT sessionId FROM session_changes'),
     markUndone: database.prepare<[number, number]>('UPDATE session_changes SET undoneAt = ? WHERE id = ?'),
+    markTargetUndone: database.prepare<[number, string, string]>('UPDATE session_changes SET undoneAt = ? WHERE targetType = ? AND targetId = ? AND undoneAt IS NULL'),
     rekeyMaker: database.prepare<[string, string]>('UPDATE session_changes SET sessionId = ? WHERE sessionId = ?'),
     rekeyTarget: database.prepare<[string, string]>("UPDATE session_changes SET targetId = ? WHERE targetType = 'session' AND targetId = ?"),
     prune: database.prepare<[number]>('DELETE FROM session_changes WHERE at < ?'),
@@ -133,6 +137,11 @@ export class ChangeLog {
   last(sessionId: string): Change | null {
     const row = this.stmts.last.get(sessionId);
     return row ? changeOf(row) : null;
+  }
+
+  /** What was done to something was undone elsewhere, as on the board itself. */
+  markTargetUndone(type: TargetType, id: string): void {
+    if (this.stmts.markTargetUndone.run(this.now(), type, id).changes) this.changed();
   }
 
   markUndone(id: number): void {

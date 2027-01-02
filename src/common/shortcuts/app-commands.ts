@@ -34,6 +34,7 @@ const HARMLESS = [
   'edit-overview',
   'project-overview',
   'project-sessions',
+  'project-workboard',
   'project-plan',
   'project-todos',
   'project-files',
@@ -98,7 +99,7 @@ export const SETTINGS_PAGES = {
 export type SettingsPage = keyof typeof SETTINGS_PAGES;
 
 /** The tabs of a project's page. */
-export const PROJECT_TABS = ['overview', 'session', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings'] as const;
+export const PROJECT_TABS = ['overview', 'session', 'workboard', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings'] as const;
 export type ProjectTab = (typeof PROJECT_TABS)[number];
 
 export type AppCommand =

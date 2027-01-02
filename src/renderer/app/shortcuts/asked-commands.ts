@@ -210,6 +210,7 @@ async function go(asked: AppCommand): Promise<AppCommandDone> {
 const TAB_OF: Partial<Record<CommandId, ProjectTab>> = {
   'project-overview': 'overview',
   'project-sessions': 'session',
+  'project-workboard': 'workboard',
   'project-plan': 'plan',
   'project-todos': 'todos',
   'project-files': 'files',

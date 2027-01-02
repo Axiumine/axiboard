@@ -10,7 +10,7 @@ import { learnMenuItems } from '../agent-profiles/learn-menu';
 import { CATALOG_WORDS } from '../../../../shared/src/agents-catalog-list';
 import { otherClis } from '../../state/other-clis';
 import { hasSessionChanges } from '../../state/session-changes';
-import { ICONS, PICONS } from '../../ui/icons';
+import { ICONS, PICONS, workboardIcon } from '../../ui/icons';
 import { maybe } from '../../../common/maybe';
 import { START_ONLY } from '../../../common/other-clis';
 import { present } from '../../../common/present';
@@ -218,6 +218,7 @@ export function projectMenuItems(project: PProject, { fromPage = false }: { from
       },
     },
     { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => E.showScheduleDialog({ projectId: project.id, trackId: null, project }) },
+    standIn('projectTabMenuItem', projectTabMenuItem)(project, 'workboard', workboardIcon(14)),
     standIn('projectTabMenuItem', projectTabMenuItem)(project, 'files', PICONS.file(14)),
     ...vcsMenuItems(project, standIn('projectTabMenuItem', projectTabMenuItem)),
     standIn('projectTabMenuItem', projectTabMenuItem)(project, 'settings', ICONS.gear(14)),

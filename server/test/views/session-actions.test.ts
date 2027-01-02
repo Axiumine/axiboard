@@ -260,4 +260,8 @@ test('"new session like this one" is filed where its session is now: a project a
   await newLikeThis(deps, { ...plain, sessionId: 't1', name: 'Filed', projectId: 'p1', trackId: 'k1' });
   await newLikeThis(deps, { ...plain, sessionId: 't2', name: 'Loose' });
   assert.deepEqual(deps.link.callsOf('launch-session'), [[{ mode: 'new', projectPath: '/code/app', projectId: 'p1', trackId: 'k1', runtime: 'terminal' }], [{ mode: 'new', projectPath: '/code/app', runtime: 'terminal' }]]);
+  assert.deepEqual(deps.dialogs.notices, []);
+  // A CLI the user added is not started here yet: it is said, and a plain terminal does not pass for it.
+  await newLikeThis(deps, { ...plain, sessionId: 't3', name: 'Mine', otherCli: { id: 'mine', name: 'Mine' } });
+  assert.deepEqual(deps.dialogs.notices, ['This is a plain terminal: only the desktop app starts Mine for now.']);
 });

@@ -38,14 +38,14 @@ jest.mock('expo-router', () => ({
 jest.mock('expo-sharing', () => ({}));
 jest.mock('@/components/composer/ScreenKeyboardSpacer', () => ({ ScreenKeyboardSpacer: () => null }));
 
-type Editor = { text: string; type(text: string): void };
-type MockProps = { ref: Ref<unknown>; text: string; editable: boolean; unsaved: () => string | null; onChange: () => void; onState: (state: unknown) => void };
+type Editor = { text: string; marksBase: string | null; type(text: string): void };
+type MockProps = { ref: Ref<unknown>; text: string; marksBase: string | null; editable: boolean; unsaved: () => string | null; onChange: () => void; onState: (state: unknown) => void };
 /** The editor on screen, with the text a person sees in it. */
 let mockEditor: Editor | null = null;
 jest.mock('@/components/files/CodeEditor', () => {
   const react = jest.requireActual<typeof import('react')>('react');
   return {
-    CodeEditor: ({ ref, text, editable, unsaved, onChange, onState }: MockProps) => {
+    CodeEditor: ({ ref, text, marksBase, editable, unsaved, onChange, onState }: MockProps) => {
       const page = react.useRef({ original: text, text: unsaved() ?? text });
       const tell = () => onState({ dirty: page.current.text !== page.current.original, canUndo: false, canRedo: false, cursors: 1 });
       const put = (next: string) => {
@@ -69,6 +69,7 @@ jest.mock('@/components/files/CodeEditor', () => {
       }));
       react.useEffect(() => {
         mockEditor = {
+          marksBase,
           get text() {
             return page.current.text;
           },
@@ -113,11 +114,17 @@ const mockListeners = new Set<(event: string, args: unknown[]) => void>();
 const mockStatus = () => ({ status: { state: mockOnline ? 'online' : 'offline' }, desktop: { deviceId: 'pc' } });
 const mockVersion = (text: string) => `v:${text}`;
 const mockSaved: string[] = [];
+/** Git's staged copy of the file, null for one it does not have; and the watches let go of. */
+let mockStaged: string | null = null;
+const mockLetGo: string[] = [];
 async function mockRequest(method: string, params: any[]): Promise<unknown> {
   if (!mockOnline) throw new Error('Not connected');
   if (method === 'get-file-draft') return mockComputer.link.read(params[0]);
   if (method === 'save-file-draft') return mockComputer.link.save(params[0], params[1]);
   if (method === 'drop-file-draft') return mockComputer.link.drop(params[0], params[1]);
+  if (method === 'watch-open-file') return { ok: true, id: 'watched' };
+  if (method === 'unwatch-open-file') return mockLetGo.push(params[0]) > 0;
+  if (method === 'get-file-change-base') return { base: mockStaged };
   if (method === 'create-project-entry') {
     mockFile.text = '';
     return { ok: true };
@@ -135,7 +142,7 @@ async function mockRequest(method: string, params: any[]): Promise<unknown> {
 }
 jest.mock('@/store/connection', () => ({
   useConnection: Object.assign((pick: (state: unknown) => unknown) => pick(mockStatus()), { getState: () => mockStatus() }),
-  useCapability: () => false,
+  useCapability: () => mockOnline,
   hasCapability: () => mockOnline,
   onComputerChange: () => () => {},
   request: (method: string, params: unknown[]) => mockRequest(method, params),
@@ -208,6 +215,8 @@ beforeEach(() => {
   mockComputer = new ComputerDraft();
   mockOnline = true;
   mockSaved.length = 0;
+  mockLetGo.length = 0;
+  mockStaged = null;
   jest.restoreAllMocks();
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 });
@@ -311,6 +320,47 @@ describe('leaving a file with text that is not saved', () => {
     await pressText(screen, 'Edit cart.ts');
     expect(mockEditor!.text).toBe('typed on the computer');
     expect(mockComputer.draft?.content).toBe('typed on the computer');
+  });
+});
+
+describe('a file open on the device', () => {
+  it('is shown as it is now when it changes on the computer, and is let go of when it closes', async () => {
+    await openFile();
+    mockFile.text = 'by an agent';
+    await tell('open-file-changed', 'another');
+    await settle();
+    expect(mockEditor!.text).toBe('one');
+    await tell('open-file-changed', 'watched');
+    await settle();
+    expect(mockEditor!.text).toBe('by an agent');
+    await endApp();
+    expect(mockLetGo).toEqual(['watched']);
+  });
+
+  it('keeps what is typed when it changes, and asks which text stays', async () => {
+    const screen = await openFile();
+    await pressText(screen, 'Edit cart.ts');
+    await type('mine');
+    mockFile.text = 'by an agent';
+    await tell('open-file-changed', 'watched');
+    await settle();
+    expect(mockEditor!.text).toBe('mine');
+    expect(textsOf(screen)).toContain('Keep mine');
+  });
+
+  it('has its lines marked from git’s copy, or from the text it was opened with', async () => {
+    mockStaged = 'staged';
+    await openFile();
+    expect(mockEditor!.marksBase).toBe('staged');
+    await endApp();
+    mockStaged = null;
+    await openFile();
+    expect(mockEditor!.marksBase).toBe('one');
+    mockFile.text = 'two';
+    await tell('open-file-changed', 'watched');
+    await settle();
+    expect(mockEditor!.text).toBe('two');
+    expect(mockEditor!.marksBase).toBe('one');
   });
 });
 

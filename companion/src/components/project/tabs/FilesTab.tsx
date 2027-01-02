@@ -538,7 +538,7 @@ export function FilesTab({ project }: { project: Project }) {
       });
       options.push({ label: `Add ${kind} to New Chat`, onPress: () => addToNewChat(entry) });
       if (can.timeline) {
-        options.push({ label: 'Open Timeline', onPress: () => router.push({ pathname: '/timeline', params: { root, path: rel, name: entry.name, dir: isDir ? '1' : '' } }) });
+        options.push({ label: 'Open Timeline', onPress: () => router.push({ pathname: '/timeline', params: { root, path: rel, name: entry.name, dir: isDir ? '1' : '', projectId: project.id } }) });
       }
       if (can.paste) {
         options.push({ label: 'Cut', onPress: () => useFilesClipboard.setState({ clip: { mode: 'cut', root, rel, name: entry.name } }) }, { label: 'Copy', onPress: () => useFilesClipboard.setState({ clip: { mode: 'copy', root, rel, name: entry.name } }) });

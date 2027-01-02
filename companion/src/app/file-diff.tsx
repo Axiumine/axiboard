@@ -3,11 +3,13 @@
 import { DiffBody } from '@/components/git/DiffBody';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CodeEditor } from '@/components/files/CodeEditor';
 import { useOnFront } from '@/components/git/useReadOnReturn';
+import { HeaderButton } from '@/components/HeaderButton';
 import { lineDiff } from '@/git/history';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -15,9 +17,12 @@ import type { FileTimelineDiff as Change } from '@axiboard/shared/remote/dto-git
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
-/** What one commit of a file's Timeline changed in it (no hash: the uncommitted changes). */
+/**
+ * What one commit of a file's Timeline changed in it (no hash: the uncommitted changes), and the file as that commit left
+ * it, to read: the button of the header goes from one to the other, and `view` says which opens.
+ */
 export default function FileDiffScreen() {
-  const { root, path, title, hash, repoPath, oldPath, detail } = useLocalSearchParams<{
+  const { root, path, title, hash, repoPath, oldPath, detail, view } = useLocalSearchParams<{
     root: string;
     path: string;
     title?: string;
@@ -25,7 +30,9 @@ export default function FileDiffScreen() {
     repoPath?: string;
     oldPath?: string;
     detail?: string;
+    view?: string;
   }>();
+  const [isWhole, setWhole] = useState(view === 'file');
   const online = useConnection((s) => s.status.state === 'online');
   const insets = useSafeAreaInsets();
   const change = useQuery({
@@ -43,6 +50,7 @@ export default function FileDiffScreen() {
   let body;
   if (change.isLoading) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
   else if (!change.data?.ok) body = <Text style={styles.note}>{change.data?.error || 'Could not read this change.'}</Text>;
+  else if (isWhole) body = <CodeEditor text={change.data.newContent || ''} filename={title || path} editable={false} />;
   else {
     body = (
       <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: insets.bottom }}>
@@ -53,7 +61,12 @@ export default function FileDiffScreen() {
 
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: title || path }} />
+      <Stack.Screen
+        options={{
+          title: title || path,
+          headerRight: () => (change.data?.ok ? <HeaderButton icon={isWhole ? 'git-compare-outline' : 'document-text-outline'} accessibilityLabel={isWhole ? 'Show the changes' : 'Show the file at this version'} onPress={() => setWhole(!isWhole)} /> : null),
+        }}
+      />
       {detail ? (
         <Text style={styles.detail} numberOfLines={2}>
           {detail}

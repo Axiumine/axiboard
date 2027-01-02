@@ -362,7 +362,7 @@ export function FileView({ source, line, section, inline = false, isFront = true
   else if (data?.previewType === 'image' && data.base64) {
     body = <ImagePreview uri={`data:${data.mimeType};base64,${data.base64}`} />;
   } else if (isText && isHtml && !raw) {
-    body = <HtmlPreview content={data?.content || ''} name={name} />;
+    body = <HtmlPreview content={data?.content || ''} name={name} root={source.kind === 'project' ? root : null} path={path} />;
   } else if (isText && isJson && !raw) {
     body = (
       <JsonTree

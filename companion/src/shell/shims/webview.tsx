@@ -16,9 +16,13 @@ type Props = {
   source: { html: string } | { uri: string };
   /** The page runs the scripts it makes itself, as blobs: the Lens does. */
   makesParts?: boolean;
+  /** The page shows an HTML file of a project: a page of the web (desktop/src/addresses.ts, FILE_POLICY). */
+  isFile?: boolean;
   ref?: Ref<Handle>;
   style?: StyleProp<ViewStyle>;
   onMessage?: (event: { nativeEvent: { data: string } }) => void;
+  /** Of a page that shows a file: where it goes by itself. It stays where it is, whatever this answers. */
+  onShouldStartLoadWithRequest?: (request: { url: string }) => boolean;
   onNavigationStateChange?: (state: NavState) => void;
   onLoadProgress?: (event: { nativeEvent: { progress: number } }) => void;
   renderError?: (domain: string | undefined, code: number, description: string) => ReactNode;
@@ -27,9 +31,9 @@ type Props = {
 
 // The addresses of the app's pages, asked for once each.
 const served = new Map<string, Promise<string>>();
-function addressOf(html: string, makesParts: boolean): Promise<string> {
+function addressOf(html: string, makesParts: boolean, isFile: boolean): Promise<string> {
   let address = served.get(html);
-  if (!address) served.set(html, (address = needShell().servePage(html, makesParts)));
+  if (!address) served.set(html, (address = needShell().servePage(html, makesParts, isFile)));
   return address;
 }
 
@@ -40,7 +44,7 @@ export function WebView(props: Props) {
   return 'html' in props.source ? <OwnPage {...props} html={props.source.html} /> : <WebPage {...props} uri={props.source.uri} />;
 }
 
-function OwnPage({ html, makesParts = false, ref, style, onMessage, accessibilityLabel }: Props & { html: string }) {
+function OwnPage({ html, makesParts = false, isFile = false, ref, style, onMessage, onShouldStartLoadWithRequest, accessibilityLabel }: Props & { html: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [address, setAddress] = useState<string | null>(null);
   const heard = useRef(onMessage);
@@ -49,7 +53,7 @@ function OwnPage({ html, makesParts = false, ref, style, onMessage, accessibilit
   }, [onMessage]);
   useEffect(() => {
     let current = true;
-    addressOf(html, makesParts).then(
+    addressOf(html, makesParts, isFile).then(
       (url) => {
         if (current) setAddress(url);
       },
@@ -58,7 +62,7 @@ function OwnPage({ html, makesParts = false, ref, style, onMessage, accessibilit
     return () => {
       current = false;
     };
-  }, [html, makesParts]);
+  }, [html, makesParts, isFile]);
   useEffect(() => {
     const listen = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return;
@@ -68,6 +72,11 @@ function OwnPage({ html, makesParts = false, ref, style, onMessage, accessibilit
     window.addEventListener('message', listen);
     return () => window.removeEventListener('message', listen);
   }, []);
+  const goes = useRef(onShouldStartLoadWithRequest);
+  useEffect(() => {
+    goes.current = onShouldStartLoadWithRequest;
+  }, [onShouldStartLoadWithRequest]);
+  useEffect(() => (isFile ? needShell().onPageGoes((url) => void goes.current?.({ url })) : undefined), [isFile]);
   useImperativeHandle(
     ref,
     () => ({
@@ -80,7 +89,7 @@ function OwnPage({ html, makesParts = false, ref, style, onMessage, accessibilit
     }),
     [],
   );
-  return <View style={[styles.fill, style]}>{address ? <iframe ref={frame} src={address} sandbox="allow-scripts" title={accessibilityLabel || 'Page'} style={FILL} /> : null}</View>;
+  return <View style={[styles.fill, style]}>{address ? <iframe ref={frame} src={address} sandbox={isFile ? 'allow-scripts allow-forms' : 'allow-scripts'} title={accessibilityLabel || 'Page'} style={FILL} /> : null}</View>;
 }
 
 /** What is used of Electron's <webview> element. */

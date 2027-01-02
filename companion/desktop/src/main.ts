@@ -14,7 +14,7 @@ import { WebSocket } from 'ws';
 import { screenLock } from '../../../src/main/screen/lock';
 import { createSecretBoxFor, isReleaseBuild } from '../../../src/main/secret-box';
 import type { FileRef, MessageBox, ShellCommand, ShellNotification } from '../../src/shell/contract';
-import { APP_POLICY, APP_URL, bundleFile, isBundled, linkAmong, PAGE_POLICY, PARTS_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
+import { APP_POLICY, APP_URL, bundleFile, FILE_POLICY, isBundled, linkAmong, PAGE_POLICY, PARTS_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
 import { CHANNEL, type ShellInfo, type SyncAnswer } from './channels';
 import { createFiles } from './files';
 import { watchLock } from './lock';
@@ -201,6 +201,12 @@ function start() {
       view.leaving = 'no';
       if (asks) askToLeave(view);
       else event.preventDefault();
+    });
+    // A frame holds a page of the app's own: the one of an HTML file can send itself to another page of its project, which the app shows.
+    contents.on('will-frame-navigate', (event) => {
+      if (event.isMainFrame || event.url.startsWith(`${SCHEME}://page/`)) return;
+      event.preventDefault();
+      send(view, CHANNEL.pageGoes, event.url);
     });
     contents.on('did-finish-load', () => contents.setZoomFactor(factor()));
     contents.on('render-process-gone', (_event, details) => {
@@ -468,9 +474,10 @@ function start() {
     }
   });
 
-  handle(CHANNEL.servePage, (_view, html: unknown, makesParts: unknown) => {
+  handle(CHANNEL.servePage, (_view, html: unknown, makesParts: unknown, isFile: unknown) => {
     if (typeof html !== 'string' || html.length > 16 * 1024 * 1024) throw new Error('Not a page');
-    const policy = makesParts === true ? PARTS_POLICY : PAGE_POLICY;
+    const ours = makesParts === true ? PARTS_POLICY : PAGE_POLICY;
+    const policy = isFile === true ? FILE_POLICY : ours;
     const id = createHash('sha256').update(policy).update(html).digest('hex');
     if (!pages.has(id)) pages.set(id, { html: withBridge(html), policy });
     return `${SCHEME}://page/${id}`;

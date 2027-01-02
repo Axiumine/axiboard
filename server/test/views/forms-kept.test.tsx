@@ -31,8 +31,9 @@ test('another preset of a squad starts with its own CLI for each member, also af
 });
 
 test('a squad says of each CLI that would start with nothing to stop it in the folder of its track', async () => {
+  // The preset the view opens on.
   const presets = {
-    one: [
+    pair: [
       { name: 'lead', cli: 'claude' },
       { name: 'reviewer', cli: 'codex' },
     ],

@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { StyleSheet, View } from 'react-native';
 
+import { modelProblem } from '@axiboard/shared/voice-setting-words';
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { ErrorText, Hint } from '@/components/form';
 import { LocalModels } from '@/components/settings/LocalModels';
-import { modelProblem, type useLocalModels } from '@/settings/local-model';
+import type { useLocalModels } from '@/settings/local-model';
 import { spacing } from '@/theme';
 
 /** Under the model for commands: what there is to download and to try, and what is wrong on the computer, to look at again once it was put right there. */

@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import type { LocalModelDto, LocalModelsDto } from '@axiboard/shared/remote/dto-local-model';
+import { modelSize, sizeText } from '@axiboard/shared/voice-setting-words';
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { ErrorText, Hint } from '@/components/form';
-import { bringModel, modelSize, tryModel } from '@/settings/local-model';
-import { sizeText } from '@/settings/speech';
+import { bringModel, tryModel } from '@/settings/local-model';
 import { colors, spacing } from '@/theme';
 
 type Download = NonNullable<LocalModelsDto['download']>;

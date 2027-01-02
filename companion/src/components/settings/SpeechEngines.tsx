@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
 import type { SpeechEngineDto } from '@axiboard/shared/remote/dto-speech';
+import { deleteLoses, isComing, sizeText, stateText, stoppedText } from '@axiboard/shared/voice-setting-words';
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { ErrorText, Hint } from '@/components/form';
-import { askEngine, isComing, sizeText, stateText, stoppedText, useSpeechEngines, type EngineMethod } from '@/settings/speech';
+import { askEngine, useSpeechEngines, type EngineMethod } from '@/settings/speech';
 import { colors, spacing } from '@/theme';
 
 const open = (url: string) => {
@@ -25,10 +26,9 @@ function askToDownload({ name, totalBytes, bytes, license }: SpeechEngineDto, do
 }
 
 /** Said before one goes. `isLast`: Always listening is on, and no other engine is there for it. */
-function askToDelete({ name, state, bytes }: SpeechEngineDto, isLast: boolean, remove: () => void): void {
-  const lost = state === 'partial' ? `The ${sizeText(bytes)} that came are lost, and a download starts from the beginning.` : 'It can be downloaded again.';
+function askToDelete(engine: SpeechEngineDto, isLast: boolean, remove: () => void): void {
   const off = isLast ? '\n\nAlways listening turns off with it.' : '';
-  Alert.alert(`Delete ${name} from the computer?`, `${lost}${off}`, [
+  Alert.alert(`Delete ${engine.name} from the computer?`, `${deleteLoses(engine)}${off}`, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: remove },
   ]);

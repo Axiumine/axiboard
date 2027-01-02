@@ -31,12 +31,22 @@ interface Listing {
 type Method = 'start-task' | 'stop-task' | 'restart-task' | 'stop-all-tasks';
 
 /**
- * The tasks of a project (.vscode/tasks.json of each of its folders), as the
- * desktop's task menu lists them: run, stop and restart them, and open the
- * output of one. Read again every 3 s while on screen.
+ * The tasks of a project (.vscode/tasks.json of each of its folders), or of
+ * one folder that is in no project, as the desktop's task menu lists them:
+ * run, stop and restart them, and open the output of one. Read again every
+ * 3 s while on screen.
  */
 export default function TasksScreen() {
-  const { projectId } = useLocalSearchParams<{ projectId: string }>();
+  const { projectId, folder } = useLocalSearchParams<{ projectId?: string; folder?: string }>();
+  if (!folder) return <ProjectTasks projectId={projectId ?? ''} />;
+  return (
+    <ScrollView style={styles.screen}>
+      <FolderTasks projectPath={folder} isAlone />
+    </ScrollView>
+  );
+}
+
+function ProjectTasks({ projectId }: { projectId: string }) {
   const { project, isLoading } = useProject(projectId);
   if (!project) {
     return <View style={styles.center}>{isLoading ? <ActivityIndicator color={colors.accent} /> : <Text style={styles.note}>This project is gone.</Text>}</View>;
@@ -51,13 +61,14 @@ export default function TasksScreen() {
   );
 }
 
-function FolderTasks({ projectPath }: { projectPath: string }) {
+/** `isAlone`: the folder is in no project, which a computer from before refuses. */
+function FolderTasks({ projectPath, isAlone = false }: { projectPath: string; isAlone?: boolean }) {
   const online = useConnection((s) => s.status.state === 'online');
   const focused = useIsFocused();
   const [busy, setBusy] = useState(false);
   const listing = useQuery({
     queryKey: ['project-tasks', projectPath],
-    queryFn: () => request<Listing & { error?: string | null }>('list-project-tasks', [projectPath]),
+    queryFn: () => request<Listing & { error?: string | null }>(isAlone ? 'list-folder-tasks' : 'list-project-tasks', [projectPath]),
     enabled: online,
     refetchInterval: focused ? 3000 : false,
     // It polls: no SyncBar for it.

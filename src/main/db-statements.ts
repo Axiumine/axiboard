@@ -67,6 +67,7 @@ function cacheStatements(db: Database.Database) {
     FROM session_cache c LEFT JOIN session_meta m ON m.sessionId = c.sessionId
     WHERE c.slug IS NOT NULL AND c.slug != ''
   `),
+    cacheGetOneIn: db.prepare<[string], { sessionId: string }>('SELECT sessionId FROM session_cache WHERE projectPath = ? LIMIT 1'),
     cacheGetByFolder: db.prepare<[string], SessionCacheFolderRow>('SELECT sessionId, fileMtime, indexedBytes FROM session_cache WHERE folder = ?'),
     cacheGetSession: db.prepare<[string], SessionCacheRow>('SELECT * FROM session_cache WHERE sessionId = ?'),
     // The same without textContent, the session's whole text: copying megabytes at each look stops the main thread.

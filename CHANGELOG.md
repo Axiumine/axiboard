@@ -44,6 +44,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Resolving the conflicts of a pull or merge request: a file that one branch renamed is taken as that branch has it. A binary one was deleted when the branch that had not renamed it was chosen, and a side with no line end at its end got one.
 - Solving a pull request's conflicts no longer adds a final newline neither side had, and where a line holds a carriage return a side is taken instead of a typed text, which would have split it.
 - A file that is not UTF-8 (latin-1, Windows-1252) is no longer damaged: staging and unstaging lines keep its bytes, the editors refuse to save over it and say why, and the app's own changes (ignore lists, the brief, hgrc) leave every other byte as it was.
+- Staging or unstaging a line added after a last line that had no line end no longer glues the two into one line: the index holds exactly the lines you picked.
+- Saving a file with more than one kind of line end from an editor (the desktop's, Axiboard Server's or a phone's) keeps the line end of every line you did not touch, and a line holding a lone carriage return is no longer split. Choosing a line ending for the whole file still changes it.
+- Of a long output of a commit's hooks, the first lines are kept too, with how many were left out, not only the last.
 
 ## [2.1.7] - 2027-01-02
 

@@ -7,6 +7,7 @@ import fs from 'fs';
 import { writeFileThrough } from './atomic-write';
 import { sha1Hex } from './project-files';
 import { NOT_UTF8 } from './text-bytes';
+import { keepLineEnds } from './text-line-ends';
 
 export interface SaveFailure {
   ok: false;
@@ -33,8 +34,9 @@ export function saveText(resolved: string, content: string, expectedVersion?: st
   const current = fs.readFileSync(resolved);
   if (expectedVersion !== undefined && sha1Hex(current) !== expectedVersion) return changedAnswer(current);
   if (!isUtf8(current)) return { ok: false, error: NOT_UTF8 };
+  const text = keepLineEnds(current.toString('utf8'), content);
   // Whole or not at all: a full disk leaves the old text. A file with other names (hard links) is written where it is, so they all stay it.
-  if (stat.nlink > 1) fs.writeFileSync(resolved, content, 'utf8');
-  else writeFileThrough(resolved, content);
-  return { ok: true, version: sha1Hex(Buffer.from(content, 'utf8')) };
+  if (stat.nlink > 1) fs.writeFileSync(resolved, text, 'utf8');
+  else writeFileThrough(resolved, text);
+  return { ok: true, version: sha1Hex(Buffer.from(text, 'utf8')) };
 }

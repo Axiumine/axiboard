@@ -153,6 +153,16 @@ test('lines are not discarded from a file that holds other lines than its diff, 
   const edited = textOf(['secret', 'a', 'B']);
   fs.writeFileSync(path.join(repo, 'f.txt'), edited);
   const diff = await side(repo);
+  // A discard of the whole file would lose the line the filter takes away: it is not advised.
+  await assert.rejects(git.stageLines(repo, 'f.txt', 'discard', diff.diffId, changed(diff.diff)), (err) => /a filter of the repository \(“strip”\) changes this file/.test(err.message) && !/whole file/.test(err.message));
+  assert.deepEqual(onDisk(repo), edited);
+});
+
+test('with no filter, a file that holds other lines than its diff is still left to a whole discard', { skip }, async () => {
+  const repo = await repoWith({ 'f.txt': textOf(['$Id$', 'b']), '.gitattributes': 'f.txt ident\n' });
+  const edited = textOf(['$Id: 1234 $', 'B']);
+  fs.writeFileSync(path.join(repo, 'f.txt'), edited);
+  const diff = await side(repo);
   await assert.rejects(git.stageLines(repo, 'f.txt', 'discard', diff.diffId, changed(diff.diff)), /Discard the whole file instead/);
   assert.deepEqual(onDisk(repo), edited);
 });

@@ -6,6 +6,7 @@
 import { isUtf8 } from 'node:buffer';
 import { messageIn } from '../../common/unknown-values';
 import { NOT_UTF8 } from '../text-bytes';
+import { keepLineEnds } from '../text-line-ends';
 import type { AppDeps, MdFile } from './app-types';
 import type { IpcMainLike, Saved } from './handler-types';
 
@@ -192,8 +193,9 @@ function saveMemory(ctx: AppDeps, filePath: string, content: string): Saved {
     const resolved = path.resolve(filePath);
     if (!resolved.endsWith('.md')) return { ok: false, error: 'not a .md file' };
     if (!fs.existsSync(resolved)) return { ok: false, error: 'file does not exist' };
-    if (!isUtf8(fs.readFileSync(resolved))) return { ok: false, error: NOT_UTF8 };
-    fs.writeFileSync(resolved, content, 'utf8');
+    const current = fs.readFileSync(resolved);
+    if (!isUtf8(current)) return { ok: false, error: NOT_UTF8 };
+    fs.writeFileSync(resolved, keepLineEnds(current.toString('utf8'), content), 'utf8');
     return { ok: true };
   } catch (err) {
     console.error('Error saving memory file:', err);

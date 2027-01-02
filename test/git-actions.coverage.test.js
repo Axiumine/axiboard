@@ -175,3 +175,47 @@ test('a hook that stops a commit with its words on stdout, or with none, is the 
     await assert.rejects(run('commitStaged', repo, { message: 'second' }), { message: reason });
   }
 });
+
+/** A repository whose pre-commit hook is `script`, with a change staged. */
+async function withHook(script) {
+  const repo = await makeRepo();
+  const hook = path.join(repo, '.git', 'hooks', 'pre-commit');
+  await git.run(['config', 'core.hooksPath', path.dirname(hook)], repo);
+  fs.mkdirSync(path.dirname(hook), { recursive: true });
+  fs.writeFileSync(hook, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+  fs.appendFileSync(path.join(repo, 'README.md'), 'more\n');
+  await git.run(['add', 'README.md'], repo);
+  return repo;
+}
+
+const commitError = (repo) =>
+  run('commitStaged', repo, { message: 'second' }).then(
+    () => assert.fail('the hook stops the commit'),
+    (err) => err.message,
+  );
+
+const posixHooks = process.platform === 'win32' && 'POSIX hooks';
+
+test('a long output of a hook keeps its first and its last lines, and says how many are left out', { skip: posixHooks }, async () => {
+  const repo = await withHook(`i=1\nwhile [ $i -le 4000 ]; do echo "hook line $i"; i=$((i + 1)); done\nexit 1`);
+  const lines = (await commitError(repo)).split('\n');
+  assert.equal(lines[0], 'hook line 1');
+  assert.equal(lines.at(-1), 'hook line 4000');
+  const gap = lines.findIndex((line) => line.includes('lines left out'));
+  const left = Number(/^… (\d+) lines left out …$/.exec(lines[gap])[1]);
+  assert.ok(left > 0);
+  // Every other line is whole and in its place, on both sides of the gap.
+  assert.equal(lines.length - 1 + left, 4000);
+  assert.equal(lines[gap - 1], `hook line ${gap}`);
+  assert.equal(lines[gap + 1], `hook line ${gap + left + 1}`);
+});
+
+test('one very long line of a hook is cut in its middle, which is said', { skip: posixHooks }, async () => {
+  const repo = await withHook(`head -c 40000 /dev/zero | tr '\\0' a >&2\nexit 1`);
+  const lines = (await commitError(repo)).split('\n');
+  assert.deepEqual(
+    lines.map((line) => line.length),
+    [4000, lines[1].length, 12_000],
+  );
+  assert.equal(lines[1], '… part of a long line left out …');
+});

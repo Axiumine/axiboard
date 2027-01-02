@@ -17,6 +17,9 @@ const body = (line: string): string => (line.endsWith('\n') ? line.slice(0, -1) 
 /** Whether the file's line is the diff's: as it is, or with the carriage return git took out of what it showed. */
 const isLine = (line: string, { text }: DiffLine): boolean => body(line) === text || body(line) === `${text}\r`;
 
+/** The end for a line that is no longer the last: that of the line before it, or the file's. */
+const endAfter = (before: string): string => (before.includes('\r\n') ? '\r\n' : '\n');
+
 /** A line the diff took away, with its end; `converted`: git showed this file's lines without their carriage returns. */
 function restored(text: string, { converted, bare }: { converted: boolean; bare: boolean }): string {
   // The line the note of a missing newline follows has no end of its own.
@@ -50,6 +53,16 @@ function undone(lines: readonly string[], hunk: DiffHunk, chosen: ReadonlySet<nu
   return { from, count: shown.length, put: putBack(hunk, there, { chosen, converted }) };
 }
 
+/**
+ * Why the lines were not taken out, by what `git check-attr filter` says of the file. A filter of the repository changes
+ * the file: a discard of the whole file would lose what the filter takes away, so it is not advised there.
+ */
+export function notTakenOut(attribute: string): string {
+  const filter = String(attribute.split('\0')[2]);
+  if (['unspecified', 'unset', 'set'].includes(filter)) return 'Could not discard these lines: the file does not hold them as the diff shows them. Discard the whole file instead.';
+  return `Could not discard these lines: a filter of the repository (“${filter}”) changes this file, so it does not hold them as the diff shows them. Change them in an editor.`;
+}
+
 /** `file` without what the picked lines of `hunks` did to it; null when it does not hold their lines. */
 export function withoutLines(file: string, hunks: readonly DiffHunk[], chosen: ReadonlySet<number>): string | null {
   // Each line with its end.
@@ -61,8 +74,6 @@ export function withoutLines(file: string, hunks: readonly DiffHunk[], chosen: R
     if (!change) return null;
     lines = [...lines.slice(0, change.from), ...change.put, ...lines.slice(change.from + change.count)];
   }
-  // A line that is no longer the last needs an end, as the ones around it have.
-  const end = file.includes('\r\n') ? '\r\n' : '\n';
   const last = lines.length - 1;
-  return lines.map((line, at) => (at < last && !line.endsWith('\n') ? `${line}${end}` : line)).join('');
+  return lines.map((line, at) => (at < last && !line.endsWith('\n') ? `${line}${endAfter(lines[at - 1] ?? file)}` : line)).join('');
 }

@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { haveGit, makeRepo, rmrf } = require('./helpers/git-actions-rig');
 
-const { keepLineEnds } = require(srcPaths.file('text-line-ends'));
+const { keepLineEnds, savingFor } = require(srcPaths.file('text-line-ends'));
 const { saveText } = require(srcPaths.file('versioned-save'));
 const { savePanelFile } = require(srcPaths.file('panel-save'));
 const { writeBrief } = require(srcPaths.file('brief-save'));
@@ -31,6 +31,28 @@ test('a file of one kind of line end, or of none, gets the text as the editor se
     assert.equal(keepLineEnds(disk, 'a\nb\nc\n'), 'a\nb\nc\n');
     assert.equal(keepLineEnds(disk, 'a\r\nb'), 'a\r\nb');
   }
+});
+
+test('a phone keeps the line ends of a file with one kind of them, which its editor cannot have', () => {
+  const onPhone = (disk, edited) => savingFor('phone', () => keepLineEnds(disk, edited));
+  const lines = (end, ...texts) => texts.map((text) => `${text}${end}`).join('');
+  for (const end of ['\r\n', '\r', '\n']) {
+    const disk = lines(end, 'a', 'b', 'c');
+    assert.equal(onPhone(disk, 'a\nb\nc\n'), disk, 'nothing touched');
+    assert.equal(onPhone(disk, 'a\nB\nc\n'), lines(end, 'a', 'B', 'c'), 'one line changed');
+    assert.equal(onPhone(disk, 'a\nb\nc\nd\ne\n'), lines(end, 'a', 'b', 'c', 'd', 'e'), 'lines added at the end');
+    assert.equal(onPhone(disk, 'a\nb\nc'), lines(end, 'a', 'b').concat('c'), 'the last line end taken away');
+    assert.equal(onPhone(disk, ''), '');
+  }
+  assert.equal(onPhone('', 'a\nb\n'), 'a\nb\n');
+  assert.equal(onPhone('one line', 'one line\ntwo'), 'one line\ntwo');
+  assert.equal(onPhone('\uFEFFa\r\nb\r\n', '\uFEFFa\nB\n'), '\uFEFFa\r\nB\r\n');
+  // Who can have the other kinds still sends what is written.
+  for (const who of ['terminal', 'voice'])
+    assert.equal(
+      savingFor(who, () => keepLineEnds('a\r\nb\r\n', 'a\nb\n')),
+      'a\nb\n',
+    );
 });
 
 test('each line that was not touched keeps its line end, a lone carriage return too', () => {
@@ -151,6 +173,10 @@ test('a phone writes LF whatever the file has: its save of a text it did not tou
   // The terminal calls as the computer and offers LF and CRLF: LF over a text left as it was is the user's choice.
   assert.equal((await saveAs('desktop')).result.ok, true);
   assert.equal(read(file), asEditor(mostly, '\n'));
+  // One kind of line end, the phone's save leaves too.
+  fs.writeFileSync(file, 'a\r\nb\r\n');
+  assert.equal((await api.call('save-listed-file', [file, 'a\nB\n'], { device: { id: 'a-phone' } })).result.ok, true);
+  assert.equal(read(file), 'a\r\nB\r\n');
 });
 
 test('the window keeps them too: the panel with no version, a memory, a plan', (t) => {

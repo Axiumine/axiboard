@@ -6,8 +6,9 @@ import type { ProcessUsage } from '@axiboard/shared/process-usage';
 import { usageNotes } from '@axiboard/shared/process-usage';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { useKeys, useLoaded } from '../../ui/hooks';
-import { Message, Table } from '../../ui/kit';
-import { toggled, type Mark, type Marks } from './marks';
+import { Message } from '../../ui/kit';
+import { FoldTable } from './fold-table';
+import type { Mark, Marks } from './marks';
 import { listStatus, memoryCard, type MemoryCard } from './memory';
 import { taskLines } from './owner-lines';
 import { readProjects, readSessions } from './reads';
@@ -51,16 +52,7 @@ export function TasksTab({ data, marks, mark, focused, failed, reload }: TasksTa
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <MemoryHead card={memoryCard(data, sessions)} />
       <Message text={`By RAM · ${listStatus(data, failed)}`} tone="accent" />
-      <Table
-        items={lines}
-        keyOf={(line) => line.key}
-        columns={TASK_COLUMNS}
-        focused={focused}
-        onSelect={(line) => setSelected(line.key)}
-        onOpen={(line) => {
-          if (line.kind === 'owner') setOpen((was) => toggled(was, line.key));
-        }}
-      />
+      <FoldTable items={lines} columns={TASK_COLUMNS} focused={focused} folds="owner" onSelect={setSelected} setOpen={setOpen} />
       <Message text={detailText(current)} />
       {usageNotes(data).map((note) => (
         <Message key={note} text={note} />

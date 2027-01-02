@@ -5,6 +5,7 @@
 import { LOCK_REASONS } from '@axiboard/shared/issues-model';
 import type { GithubIssueHead } from '@axiboard/shared/remote/dto-issues';
 import type { Dialogs } from '../../ui/contract';
+import { deletingIssue, now } from '../forges/issue-deleting';
 import type { IssueAction } from '../forges/issue-service';
 
 const NO_REASON = '';
@@ -16,22 +17,13 @@ async function lock(dialogs: Dialogs, issueId: string): Promise<Record<string, u
   return { kind: 'lock', issueId, ...(reason === NO_REASON ? {} : { reason }) };
 }
 
-const now = (params: Record<string, unknown>) => (): Promise<Record<string, unknown>> => Promise.resolve(params);
-
 function writing(head: GithubIssueHead): IssueAction[] {
   const issueId = head.id;
   const locking: IssueAction = head.locked ? { title: 'Unlock conversation', ask: now({ kind: 'unlock', issueId }) } : { title: 'Lock conversation…', ask: (dialogs) => lock(dialogs, issueId) };
   return [locking, { title: head.pinned ? 'Unpin issue' : 'Pin issue', ask: now({ kind: head.pinned ? 'unpin' : 'pin', issueId }) }];
 }
 
-function deleting(head: GithubIssueHead): IssueAction {
-  const text = `Delete issue #${head.number}? It goes from GitHub for good, with its comments.`;
-  return {
-    title: 'Delete issue…',
-    gone: true,
-    ask: async (dialogs) => ((await dialogs.confirm({ title: 'Delete issue', text, yes: 'Delete', danger: true })) ? { kind: 'delete', issueId: head.id, confirmed: true } : null),
-  };
-}
+const deleting = ({ number, id }: GithubIssueHead): IssueAction => deletingIssue({ forge: 'GitHub', number, change: { kind: 'delete', issueId: id, confirmed: true } });
 
 export function githubActions(head: GithubIssueHead): IssueAction[] {
   return [...(head.can.write ? writing(head) : []), ...(head.can.delete ? [deleting(head)] : [])];

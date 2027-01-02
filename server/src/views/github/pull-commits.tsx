@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Commits tab, by the day they were made, with the hash and the address of one to copy, and the files of one commit.
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import { commitDays } from '@axiboard/shared/pulls-detail-model';
 import type { PullRequestCommit, PullRequestFile } from '@axiboard/shared/remote/dto-review';
 import { useCopy } from '../../ui/clipboard';
-import { useKeys, useLoaded, useShell } from '../../ui/hooks';
+import { useLoaded, useShell } from '../../ui/hooks';
 import { List, plainText, State, type ListRow } from '../../ui/kit';
+import { useCommitKeys } from '../forges/commit-keys';
 import { withRemote } from '../forges/repo';
 import { answered, joined } from '../forges/text';
 import { copyAddress } from './pull-actions';
@@ -33,18 +34,8 @@ function Listed({ commits, focused, onOpen }: ListedProps): ReactNode {
   const { dialogs } = useShell();
   const copy = useCopy();
   const rows: Row[] = commitDays([...commits]).flatMap(({ day, commits: list }) => list.map((commit) => ({ day, commit })));
-  const [selected, setSelected] = useState<string>();
-  const at = Math.max(
-    0,
-    rows.findIndex((row) => row.commit.oid === selected),
-  );
-  const here = rows.slice(at, at + 1);
-  const keys = here.flatMap(({ commit }) => [
-    { key: 'y', label: 'copy hash', run: () => copy(commit.oid) },
-    { key: 'shift+y', label: 'copy address', run: () => copyAddress({ copy, dialogs }, commit) },
-  ]);
-  useKeys(focused, keys);
-  return <List items={rows} keyOf={(row) => row.commit.oid} row={(row) => rowOf(row.day, row.commit)} focused={focused} onSelect={(row) => setSelected(row.commit.oid)} onOpen={(row) => onOpen(row.commit)} filterable empty="No commits." />;
+  const select = useCommitKeys({ items: rows, focused, hashOf: (row) => row.commit.oid, copyAddress: (row) => copyAddress({ copy, dialogs }, row.commit) });
+  return <List items={rows} keyOf={(row) => row.commit.oid} row={(row) => rowOf(row.day, row.commit)} focused={focused} onSelect={select} onOpen={(row) => onOpen(row.commit)} filterable empty="No commits." />;
 }
 
 export function PullCommits({ repo, number, focused, onOpen }: Readonly<{ repo: RepoRef; number: number; focused: boolean; onOpen: (commit: PullRequestCommit) => void }>): ReactNode {

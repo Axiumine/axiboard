@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Node Knowledge views keep while the program runs, so that reading a symbol and coming back loses neither
 // what was asked nor what was answered; and what another view asks them to show, taken once.
-import type { Link } from '../../link/link';
 import type { ViewTarget } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
 import { useOrder } from '../../ui/orders';
+import { perLink } from '../../ui/store';
 
 /** One kept value. It is written also after its view is gone, as by an answer that comes late. */
 export interface Cell<T> {
@@ -15,11 +15,10 @@ export interface Cell<T> {
 
 /** Makes the hook that gives one kind of kept value, by engine and key. */
 export function createCells<T>(): (key: string) => Cell<T> {
-  const all = new WeakMap<Link, Map<string, T | undefined>>();
+  const all = perLink(() => new Map<string, T | undefined>());
   return function useCell(key) {
     const { link } = useShell();
-    const mine = all.get(link) ?? new Map<string, T | undefined>();
-    all.set(link, mine);
+    const mine = all(link);
     const set = (value: T | undefined): void => {
       mine.set(key, value);
     };

@@ -20,7 +20,7 @@ import { SectionList, useSectionCursor, wrap } from './section-list';
 import { choiceSections, rawSections, traceSections, treeSections } from './sections-code';
 import type { TabProps } from './tab-props';
 import { askDepth, askDirection, askMode, expanded, howTraced } from './trace-options';
-import { createAsks, useAsked, useRun } from './use-actions';
+import { createAsks, useKeptAsk, useRun } from './use-actions';
 import { useOpenRow } from './use-open';
 
 const EMPTY: TraceAsked = { name: '', label: '', mode: 'calls', direction: 'both', depth: 3, tests: false, show: 'graph' };
@@ -35,23 +35,18 @@ function sectionsOf(traced: Traced, { direction }: TraceAsked): Section[] {
   return traced.tree ? treeSections(traced.tree, direction) : traceSections(traced.sides, direction);
 }
 
-function useTrace({ projectId, folder, focusOn }: TabProps) {
-  const { link } = useShell();
-  const at = { projectId, folder: folder.path };
-  const key = `${projectId}\n${folder.path}`;
-  const [form, keep] = useKeptForm(key, () => EMPTY);
-  const traced = useAsked(useKeptTraced(key));
+function useTrace(props: TabProps) {
+  const { link, at, key, form, change, result: traced } = useKeptAsk(props, useKeptForm, EMPTY, useKeptTraced);
   const run = (asked: TraceAsked): void => {
     const name = asked.name.trim();
     if (name) traced.ask(() => traceSymbol(link, at, { ...asked, name }));
   };
-  const change = (patch: Partial<TraceAsked>): void => keep((was) => ({ ...was, ...patch }));
   /** Traces another function, with the same options. */
   const from = (name: string, label: string): void => {
     change({ name, label });
     run({ ...form, name, label });
   };
-  useRequest(focusOn, 'trace', ({ name, label = '' }) => {
+  useRequest(props.focusOn, 'trace', ({ name, label = '' }) => {
     if (name) from(name, label);
   });
   return { at, key, form, change, traced, run, from };

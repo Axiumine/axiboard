@@ -8,9 +8,10 @@ import type { SetAsideDto } from '@axiboard/shared/remote/dto-session-extras';
 import { pullRequestText, type SessionPullRequest } from '@axiboard/shared/session-next-step';
 import { canFork, sessionTitle } from '@axiboard/shared/session-rows';
 import { snoozeWakeDescription } from '@axiboard/shared/snooze';
+import { pickAndRun } from '../../ui/pick-and-run';
 import { agentItems, learnItems, type AgentFacts } from '../agents/session-agent-menu';
 import { sendBackItems } from '../away/send-back';
-import { markRestarting } from '../session-overview/memory';
+import { markRestarting } from '../../../../src/common/restarting';
 import { attachFile } from './attach';
 import { newLikeThis } from './like-this';
 import { restart } from './restart';
@@ -182,7 +183,5 @@ export const menuOf = (deps: Deps, session: Session, facts: MenuFacts): MenuItem
 
 /** Asks which of the items, and runs it; `more` are the entries of the list the session is on. */
 export async function openMenu(deps: Deps, session: Session, facts: MenuFacts, more: readonly MenuItem[] = []): Promise<void> {
-  const items = [...menuOf(deps, session, facts), ...more];
-  const picked = await deps.dialogs.pick({ title: sessionTitle(session), choices: items.map(({ id, title, detail }) => ({ id, title, ...(detail ? { detail } : {}) })) });
-  await items.find(({ id }) => id === picked)?.run();
+  await pickAndRun(deps.dialogs, sessionTitle(session), [...menuOf(deps, session, facts), ...more]);
 }

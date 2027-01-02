@@ -34,13 +34,8 @@
 // where the TUI wrapped them for width.
 //
 // Shared with the terminal version (@axiboard/shared): no DOM, no Node.
+import { present } from './present';
 import { textOf } from './text-of';
-
-/** A value the reader has found to be there; a throw says it was not, and the reader finds no box. */
-function present<T>(value: T | null | undefined, what: string): T {
-  if (value === null || value === undefined) throw new TypeError(`No ${what}`);
-  return value;
-}
 
 /** A row of the screen: one entry per character, with its marks. */
 type Row = { chars: string[]; dim: boolean[]; bold: boolean[]; inverse: boolean[]; fg: (number | null)[] };
@@ -247,6 +242,7 @@ function readTuiPrompt(rows: Row[], cli: string, options: { cols?: number | unde
   try {
     res = read(rows, options.cols || 0);
   } catch {
+    // `present` throws where a value a reader counted on is not there: no box is found then.
     res = null;
   }
   return res || { text: '', confident: false, reason: 'The input box was not found.' };

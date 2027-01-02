@@ -16,7 +16,7 @@ import type { Row, Section } from './rows';
 import { SectionList, useSectionCursor, wrap } from './section-list';
 import { impactSections, testSections } from './sections-graph';
 import type { TabProps } from './tab-props';
-import { createAsks, useAsked, useRun } from './use-actions';
+import { createAsks, useKeptAsk, useRun } from './use-actions';
 import { useAskAgent, useOpenRow } from './use-open';
 
 const EMPTY: ImpactForm = { against: 'uncommitted', ref: '', scope: 'impact', depth: 2, fixpoint: false };
@@ -35,13 +35,9 @@ function sectionsOf(result: Analysed): Section[] {
   return result.kind === 'tests' ? testSections(result.tests) : impactSections(result.impact);
 }
 
-function useImpact({ projectId, folder, focusOn }: TabProps) {
-  const { link } = useShell();
-  const key = `${projectId}\n${folder.path}`;
-  const [form, keep] = useKeptForm(key, () => EMPTY);
-  const result = useAsked(useKeptResult(key));
-  const run = (asked: ImpactForm, prev: Impact | null): void => result.ask(() => analyse(link, { projectId, folder: folder.path }, asked, prev));
-  const change = (patch: Partial<ImpactForm>): void => keep((was) => ({ ...was, ...patch }));
+function useImpact(props: TabProps) {
+  const { link, at, key, form, change, result } = useKeptAsk(props, useKeptForm, EMPTY, useKeptResult);
+  const run = (asked: ImpactForm, prev: Impact | null): void => result.ask(() => analyse(link, at, asked, prev));
   /** Asks at once for what was picked, as another view does. */
   const restart = (patch: Partial<ImpactForm>): void => {
     const asked = { ...form, ...patch };
@@ -49,7 +45,7 @@ function useImpact({ projectId, folder, focusOn }: TabProps) {
     result.clear();
     run(asked, null);
   };
-  useRequest(focusOn, 'impact', ({ against, ref = '' }) => {
+  useRequest(props.focusOn, 'impact', ({ against, ref = '' }) => {
     if (against) restart({ against, ref, scope: 'impact' });
   });
   return { key, form, change, restart, result, run };
@@ -61,16 +57,13 @@ function useImpactKeys({ projectId, folder }: TabProps, listing: boolean, { form
   const { dialogs } = useShell();
   const task = useRun();
   const ask = useAskAgent(projectId, folder.path);
-  const pickFrom = (): void =>
+  const pickOf = (asking: Parameters<typeof dialogs.pick>[0], take: (id: string) => void) => (): void =>
     task(async () => {
-      const against = await dialogs.pick({ title: 'Compare with', choices: FROM, initial: form.against });
-      if (against !== null) change({ against });
+      const id = await dialogs.pick(asking);
+      if (id !== null) take(id);
     });
-  const pickScope = (): void =>
-    task(async () => {
-      const scope = await dialogs.pick({ title: 'Show', choices: SCOPES, initial: form.scope });
-      if (scope !== null) restart({ scope });
-    });
+  const pickFrom = pickOf({ title: 'Compare with', choices: FROM, initial: form.against }, (against) => change({ against }));
+  const pickScope = pickOf({ title: 'Show', choices: SCOPES, initial: form.scope }, (scope) => restart({ scope }));
   const steps = (): void =>
     task(async () => {
       const written = await dialogs.prompt({ title: 'Steps', label: '1 to 8', verb: 'set', initial: String(form.depth) });

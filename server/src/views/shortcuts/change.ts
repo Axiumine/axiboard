@@ -3,8 +3,8 @@
 // Changing the keys of a command, with the desktop's rules and words: a key something has already is asked about, one
 // that cannot be used says why. A key after the prefix stays on this terminal; one on its own is the desktop's, which the
 // computer keeps for both.
-import { COMMANDS as DESKTOP, firstKeys, holderOf as holderAlone, keysFor, type CommandId, type ShortcutChanges } from '@axiboard/shared/agents-actions-commands';
-import { refusal, showKeys, usedByTerminal } from '@axiboard/shared/agents-actions-keys';
+import { firstKeys, holderOf as holderAlone, keysFor, takingKeys, type CommandId, type ShortcutChanges } from '@axiboard/shared/agents-actions-commands';
+import { refusal, showKeys } from '@axiboard/shared/agents-actions-keys';
 import { asKey, holderOf, isActionCommand, keyOf, sameAs, SHORTCUTS, titleOf, withShortcut } from '../../ui/commands';
 import type { Dialogs } from '../../ui/contract';
 import { desktopKeysOf } from '../../ui/desktop-keys';
@@ -48,11 +48,7 @@ export async function setAfterPrefix({ dialogs, preferences }: KeysDeps, row: Co
 }
 
 /** What to know before a desktop key is taken, as the desktop says it; '' when there is nothing. */
-function questionFor(keys: string, holder: CommandId | null): string {
-  const shown = showKeys(keys, false);
-  const other = DESKTOP.find(({ id }) => id === holder);
-  return [usedByTerminal(keys) ? `In a terminal ${shown} goes to the program: Claude Code, Codex, OpenCode or the shell would no longer get it.` : '', other ? `${shown} is the shortcut of “${other.label}”.` : ''].filter(Boolean).join(' ');
-}
+const questionFor = (keys: string, holder: CommandId | null): string => takingKeys(keys, holder, false);
 
 interface Saved {
   readonly id: CommandId;

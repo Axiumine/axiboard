@@ -3,7 +3,7 @@
 // Share in a repository…, and Write… in the list: which repository, every file that would be new, changed or taken out,
 // the folder and the branch they go to and what stops it, before anything is written. The files go in the working copy;
 // git is the user's, whose changes of that folder are opened afterwards.
-import { placeText, writtenText, REPOSITORY_WORDS, type RepositoryAgents, type RepositoryItemKind, type RepositoryWritePreview } from '@axiboard/shared/agents-repository';
+import { chosenOf, placeText, writtenText, REPOSITORY_WORDS, type RepositoryAgents, type RepositoryItemKind, type RepositoryWritePreview } from '@axiboard/shared/agents-repository';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { RepositoryWritten } from '../../../../src/common/ipc/agents-repository-api';
 import { present } from '../../../../src/common/present';
@@ -28,14 +28,6 @@ function askedOf({ focusOn }: ViewTarget): Asked {
   const of = (key: string): string => focusOn?.[key] ?? '';
   const what: RepositoryItemKind = of('what') === 'squad' ? 'squad' : 'agent';
   return { shared: { what, id: of('id'), name: of('name') }, given: of('repository') };
-}
-
-const isFollowed = ({ items }: RepositoryAgents, { what, id }: SharedOne): boolean => items.some((item) => item.what === what && item.state !== 'another' && item.here?.id === id);
-
-/** The one the user picked, else the only one there is, else the one that has it already. */
-function chosenOf(all: readonly RepositoryAgents[], picked: string, shared: SharedOne): RepositoryAgents | undefined {
-  if (picked) return all.find(({ repository }) => repository === picked);
-  return all.length === 1 ? all[0] : all.find((one) => isFollowed(one, shared));
 }
 
 interface Share {

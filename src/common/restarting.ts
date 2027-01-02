@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The sessions being restarted (restart-session.ts), which are not over for good when their process ends: the listener of
-// the processes (ipc.ts) reads it without the code around it.
+// The sessions being restarted, which are not over for good when their process ends: the renderer and the terminal mark
+// one when they restart it, and what hears of the processes reads it without the code around it.
 
 const restarting = new Set<string>();
 

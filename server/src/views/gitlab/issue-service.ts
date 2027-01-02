@@ -8,7 +8,7 @@ import { fieldsOf } from '@axiboard/shared/quota-bars';
 import type { IssueAnswer, IssueCandidatesAnswer, IssueHead, IssueMessage as Note } from '@axiboard/shared/remote/dto-gitlab';
 import { defaultFilter } from '@axiboard/shared/gitlab-issue-filter';
 import type { Link } from '../../link/link';
-import type { ChoiceKind, IssueMessage, IssueRead, IssueService, IssueSide, Option, ReactionChoice, RelatedRequest } from '../forges/issue-service';
+import { listChanges, type ChoiceKind, type IssueMessage, type IssueRead, type IssueService, type IssueSide, type Option, type ReactionChoice, type RelatedRequest } from '../forges/issue-service';
 import { picturesInMarkdown } from '../forges/pictures';
 import { withRemote } from '../forges/repo';
 import { answered, type Succeeded } from '../forges/text';
@@ -41,9 +41,8 @@ function sidesOf(head: IssueHead): IssueSide[] {
   const people = head.assignees.map((one) => ({ id: one.id, title: one.login }));
   const current = head.milestone ? [{ id: head.milestone.id, title: head.milestone.title }] : [];
   const changeLabels = (next: readonly string[]) => {
-    const add = next.filter((name) => !labels.includes(name));
-    const remove = labels.filter((name) => !next.includes(name));
-    return add.length || remove.length ? { kind: 'labels', number, add, remove } : null;
+    const difference = listChanges(labels, next);
+    return difference && { kind: 'labels', number, ...difference };
   };
   const same = (next: readonly string[]): boolean => next.length === assignees.length && next.every((id) => assignees.includes(id));
   return [

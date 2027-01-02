@@ -3,7 +3,7 @@
 // When a task runs next, ran last, and why its checks did not start it, in the words of the desktop.
 import type { Project, Schedule } from '@axiboard/shared/remote/dto';
 import { relativeTime } from '@axiboard/shared/session-rows';
-import { describeNextRun, nextDueAt, type Timing } from '../../../../src/common/schedule-timing';
+import { checkTime, describeNextRun, nextDueAt, type Timing } from '../../../../src/common/schedule-timing';
 import { plainText } from '../../ui/kit';
 
 /** Why a task does not start now, or '' when it does. A done project or track pauses its tasks. */
@@ -23,14 +23,6 @@ export function nextRunLabel(schedule: Timing, now: number): string {
 }
 
 export const lastRunLabel = (schedule: Schedule, now: number): string => relativeTime(schedule.lastRunAt, now) || 'never';
-
-/** "10:15", with the date when it was not today. */
-export function checkTime(at: string, now: number): string {
-  const date = new Date(at);
-  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  const day = date.toDateString() === new Date(now).toDateString() ? '' : `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `;
-  return `${day}${time}`;
-}
 
 /** "Last check 10:15: nothing new", or '' with none, and while conditions are off. */
 export function lastCheckLabel({ lastCheck, conditionsOff }: Schedule, now: number): string {

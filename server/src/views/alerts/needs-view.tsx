@@ -11,7 +11,7 @@ import type { BoxRenderable, ScrollBoxRenderable } from '@opentui/core';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { present } from '../../../../src/common/present';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
-import { canBeRead, endShows, notRead, useOneAnswer, useReadToEnd, useSettled } from '../../ui/guards';
+import { canBeRead, useOneAnswer, useReadBeforeYes, useSettled } from '../../ui/guards';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message, Scroll, useTheme, type ListRow } from '../../ui/kit';
 import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
@@ -187,12 +187,7 @@ function Board({ read, needs, chosen, focused }: BoardProps): ReactNode {
   const box = useRef<ScrollBoxRenderable>(null);
   const end = useRef<BoxRenderable>(null);
   const asks = `${key}\n${shown ? bodyOf(shown.row) : ''}`;
-  const seen = useReadToEnd(box, asks, end);
-  const { dialogs } = useShell();
-  const whenRead = (run: () => void): void => {
-    if (seen || endShows(box.current, end.current)) run();
-    else dialogs.notice(notRead(box.current), 'hint');
-  };
+  const { read: seen, whenRead } = useReadBeforeYes(box, asks, end);
   const settled = useSettled(`${needs.map(needKey).join()}\n${key}`);
   const once = useOneAnswer(key);
   const prepared = usePrepared(asks, focused, () => canBeRead(box.current));

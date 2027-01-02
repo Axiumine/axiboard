@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "From the Internet": the Cloudflare and ngrok tunnels, set up or removed.
 import type { RemoteStatus } from '../../../../src/common/ipc/p3-answers';
+import { tunnelState } from '@axiboard/shared/remote-tunnel-state';
 import { useState, type ReactNode } from 'react';
 import type { Dialogs, KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message, State, type ListRow } from '../../ui/kit';
 import { attempt } from '../attempt';
-import { tunnelState, TUNNELS, type Tunnel, type TunnelField } from './remote-model';
+import { TUNNELS, type Tunnel, type TunnelField } from './remote-model';
 import { useAccess } from './use-phone-access';
 
 /** Asks each field in turn; null as soon as one is left. */

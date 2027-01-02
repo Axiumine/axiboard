@@ -5,18 +5,18 @@ import { EmbeddedTerminalRenderable, type KeyEvent } from '@opentui/core';
 import { useRenderer } from '@opentui/react';
 import { useEffect, useRef } from 'react';
 
-/** `back` while the main area has the keyboard and nothing above it: a terminal gets its escape, and keeps it. */
-export function useEscapeBack(enabled: boolean, back: () => void): void {
+/** Calls `run` for a key that `takes` answers true for, when no terminal and no handler used it. */
+export function useUntakenKey(takes: (event: KeyEvent) => boolean, run: () => void): void {
   const renderer = useRenderer();
-  const latest = useRef({ enabled, back });
-  latest.current = { enabled, back };
+  const latest = useRef({ takes, run });
+  latest.current = { takes, run };
   useEffect(() => {
     const heard = (event: KeyEvent): void => {
-      if (event.name !== 'escape' || !latest.current.enabled) return;
+      if (!latest.current.takes(event)) return;
       if (renderer.currentFocusedRenderable instanceof EmbeddedTerminalRenderable) return;
       // Once every handler of this key has had it: one that used it said so.
       queueMicrotask(() => {
-        if (!event.defaultPrevented) latest.current.back();
+        if (!event.defaultPrevented) latest.current.run();
       });
     };
     renderer.keyInput.on('keypress', heard);
@@ -24,4 +24,9 @@ export function useEscapeBack(enabled: boolean, back: () => void): void {
       renderer.keyInput.off('keypress', heard);
     };
   }, [renderer]);
+}
+
+/** `back` while the main area has the keyboard and nothing above it: a terminal gets its escape, and keeps it. */
+export function useEscapeBack(enabled: boolean, back: () => void): void {
+  useUntakenKey((event) => event.name === 'escape' && enabled, back);
 }

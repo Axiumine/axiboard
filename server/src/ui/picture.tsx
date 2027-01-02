@@ -16,6 +16,7 @@ import { crc32, inflateSync } from 'node:zlib';
 import { byteSize } from '@axiboard/shared/files-tree';
 import { wholePicture, type PictureCheck } from '../../../src/common/picture-whole';
 import { codeOf } from '../../../src/common/unknown-values';
+import { PICTURE_FORMATS } from './picture-formats';
 import { Message } from './state';
 import { createStore, useStore, type Store } from './store';
 
@@ -59,17 +60,9 @@ export function WholeImage({ bytes, instead = null, ...box }: Readonly<Drawn & {
   return off || !source ? instead : <image source={source} fit="fit" {...box} />;
 }
 
-/** The first bytes of each format that is drawn. */
-const FORMATS = [
-  { format: 'PNG', starts: /^\u0089PNG/ },
-  { format: 'JPEG', starts: /^\u00ff\u00d8\u00ff/ },
-  { format: 'GIF', starts: /^GIF8/ },
-  { format: 'WebP', starts: /^RIFF[\s\S]{4}WEBP/ },
-] as const;
-
 const formatOf = (bytes: Uint8Array): string | undefined => {
   const head = String.fromCharCode(...bytes.subarray(0, 12));
-  return FORMATS.find(({ starts }) => starts.test(head))?.format;
+  return PICTURE_FORMATS.find(({ starts }) => starts.test(head))?.format;
 };
 
 /** 'PNG picture'; for a format that is not drawn, the name's extension. */

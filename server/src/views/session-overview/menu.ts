@@ -5,10 +5,10 @@
 import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle } from '@axiboard/shared/session-rows';
 import type { Navigation } from '../../ui/contract';
+import { pickAndRun } from '../../ui/pick-and-run';
 import type { Handoffs } from '../../../../src/common/ipc/handoff-answers';
 import { readAgentFacts } from '../agents/session-agent-menu';
-import { isRunning } from '../sessions/list-model';
-import { kinOf } from '../sessions/session-kin';
+import { knownOf } from '../sessions/session-kin';
 import { groupActions } from '../sessions/place-menu';
 import { menuOf, type MenuFacts, type MenuItem } from '../sessions/session-menu';
 import type { Deps } from '../sessions/session-actions';
@@ -32,10 +32,7 @@ export interface CardFacts {
 }
 
 function menuFacts({ overview }: PageContext, session: Session, { projects, changed, handoffs, agentic }: CardFacts): MenuFacts {
-  const { facts } = overview.data;
-  const sessionId = session.sessionId;
-  const kin = kinOf(session, { launches: facts.launches, handoffs, running: (id) => isRunning(facts, id) });
-  return { running: isRunning(facts, sessionId), unread: facts.notices.ready.has(sessionId), later: facts.later[sessionId], laterOff: !!facts.laterOff, pulls: facts.pullRequests[sessionId] ?? [], projects, changed: changed.includes(sessionId), kin, agentic };
+  return { ...knownOf(overview.data.facts, session, handoffs), projects, changed: changed.includes(session.sessionId), agentic };
 }
 
 function splitItems(context: PageContext, id: string, running: boolean): MenuItem[] {
@@ -98,6 +95,5 @@ export function cardItems(context: PageContext, session: Session, extra: CardFac
 
 export async function openCardMenu(context: PageContext, session: Session, extra: CardFacts): Promise<void> {
   const items = cardItems(context, session, { ...extra, agentic: await readAgentFacts(context.shell.link, session) });
-  const picked = await context.shell.dialogs.pick({ title: sessionTitle(session), choices: items.map(({ id, title, detail }) => ({ id, title, ...(detail ? { detail } : {}) })) });
-  await items.find(({ id }) => id === picked)?.run();
+  await pickAndRun(context.shell.dialogs, sessionTitle(session), items);
 }

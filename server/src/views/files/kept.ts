@@ -3,16 +3,15 @@
 // What a view was showing, kept while the program runs: a view is drawn anew each time the user comes back to it, and
 // going into a file and back must not close the folders or lose the search.
 import { useState } from 'react';
-import type { Link } from '../../link/link';
 import { useShell } from '../../ui/hooks';
+import { perLink } from '../../ui/store';
 
 /** Keeps one kind of value, by engine and key: `useState` that starts where it was left. */
 export function createKept<T>(): (key: string, first: () => T) => [T, (next: (was: T) => T) => void] {
-  const all = new WeakMap<Link, Map<string, T>>();
+  const all = perLink(() => new Map<string, T>());
   return function useKept(key, first) {
     const { link } = useShell();
-    const mine = all.get(link) ?? new Map<string, T>();
-    all.set(link, mine);
+    const mine = all(link);
     const [value, setValue] = useState<T>(() => mine.get(key) ?? first());
     const set = (next: (was: T) => T): void =>
       setValue((was) => {

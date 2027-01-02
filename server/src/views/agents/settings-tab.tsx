@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Settings: what it runs with, what it may do, how it looks and its weekly limit. Saved with ctrl+s.
 import { BILLING_WORDS } from '@axiboard/shared/agents-roster-settings';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useLoaded, useShell, useUnsaved } from '../../ui/hooks';
 import { Form, Message, State, type FormValues } from '../../ui/kit';
 import { attempt } from '../../ui/attempt';
 import { CliProblem } from '../sessions/cli-check';
 import { useCodexModels } from '../sessions/codex-models';
+import { useEdits } from '../sessions/options-form';
 import { ask, CHANGES, request } from './data';
 import { useLogin } from './reads';
 import { changeOf, settingsFields, type FormSources } from './settings-form';
@@ -26,7 +27,7 @@ function Account({ agent }: Readonly<Pick<TabProps, 'agent'>>): ReactNode {
 
 function SettingsForm({ agent, focused, reload, sources }: Readonly<TabProps & { sources: FormSources }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
-  const [values, setValues] = useState<FormValues>({});
+  const { values, keep, clear } = useEdits();
   const changed = Object.keys(values).length > 0;
   useUnsaved(changed ? 'the settings of the agent' : null);
   const save = (filled: FormValues): Promise<boolean> =>
@@ -35,12 +36,11 @@ function SettingsForm({ agent, focused, reload, sources }: Readonly<TabProps & {
       if (tokens === null) throw new Error('That is not a number of tokens.');
       await ask(link, 'update-agent-profile', agent.id, changeOf(filled));
       if ('weeklyLimit' in values) await request(link, 'set-agent-weekly-limit', agent.id, tokens);
-      setValues({});
+      clear();
       dialogs.notice('Saved');
       reload();
     });
   const fields = settingsFields(agent, values, sources);
-  const keep = (all: FormValues, id: string): void => setValues((was) => ({ ...was, ...Object.fromEntries(Object.entries(all).filter(([key]) => key === id)) }));
   return (
     <>
       <CliProblem runtime={String(values['cli'] ?? agent.cli)} />

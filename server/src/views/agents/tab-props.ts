@@ -3,6 +3,8 @@
 // What every section of an agent's page is given.
 import type { AgentProfile, AgentProfileRow } from '@axiboard/shared/agent-profile';
 import { useEffect } from 'react';
+import { useShell } from '../../ui/hooks';
+import type { AgentDeps } from './list-actions';
 
 export interface TabProps {
   readonly agent: AgentProfile;
@@ -21,4 +23,17 @@ export function useDiffKeys(onDiff: TabProps['onDiff']): void {
     onDiff(true);
     return () => onDiff(false);
   }, [onDiff]);
+}
+
+/** What a section's changes are made with: after one, its own list and the page are read again. */
+export function useTabDeps(loaded: { readonly reload: () => void }, reload: () => void): Pick<AgentDeps, 'link' | 'dialogs' | 'reload'> {
+  const { link, dialogs } = useShell();
+  return {
+    link,
+    dialogs,
+    reload: () => {
+      loaded.reload();
+      reload();
+    },
+  };
 }

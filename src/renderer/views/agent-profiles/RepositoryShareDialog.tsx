@@ -5,6 +5,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { removedLines } from '../../../../shared/src/agents-learn-package';
+import { chosenOf } from '../../../../shared/src/agents-repository';
 import type { RepositoryAgents, RepositoryItemKind, RepositoryWritePreview, RepositoryWritten } from '../../../common/ipc/agents-repository-api';
 import { present } from '../../../common/present';
 import { FormDialog } from '../../ui/FormDialog';
@@ -20,14 +21,6 @@ export interface SharedOne {
   what: RepositoryItemKind;
   id: string;
   name: string;
-}
-
-const isFollowed = ({ items }: RepositoryAgents, { what, id }: SharedOne): boolean => items.some((item) => item.what === what && item.state !== 'another' && item.here?.id === id);
-
-/** The one the user picked, else the only one there is, else the one that has it already. */
-function chosenOf(repositories: readonly RepositoryAgents[], picked: string, shared: SharedOne): RepositoryAgents | undefined {
-  if (picked) return repositories.find(({ repository }) => repository === picked);
-  return repositories.length === 1 ? repositories[0] : repositories.find((one) => isFollowed(one, shared));
 }
 
 /** The repositories, and the one to write in. */

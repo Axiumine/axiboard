@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { deadOf, isDead, keepDead } from '../../src/ui/dead-sessions';
 import type { LiveSessions } from '../../src/ui/live-sessions';
-import { markRestarting } from '../../src/views/session-overview/memory';
+import { markRestarting } from '../../../src/common/restarting';
 import { rememberStart } from '../../src/views/sessions/start-again';
 import { TerminalFront } from '../../src/views/terminal/agent-events';
 import { keepOutput } from '../../src/views/terminal/last-output';

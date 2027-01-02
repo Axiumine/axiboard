@@ -2,10 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Running what the user asks for: an error of an action shows as a notice, and a late answer to a question is dropped.
 import { useCallback } from 'react';
-import type { Link } from '../../link/link';
 import { messageOf, useShell } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
-import { createStore, useStore, type Store } from '../../ui/store';
+import { createStore, perLink, useStore, type Store } from '../../ui/store';
 
 /** What failed, as text: what codebase-memory-mcp and Git say comes from a repository. */
 const saidOf = (error: unknown): string => plainText(messageOf(error));
@@ -34,11 +33,10 @@ const nothing = (asked: number): Answered<never> => ({ data: undefined, error: n
 
 /** Makes the hook that gives a question its answers, by engine and key: they are kept while the program runs. */
 export function createAsks<T>(): (key: string) => Asks<T> {
-  const all = new WeakMap<Link, Map<string, Asks<T>>>();
+  const all = perLink(() => new Map<string, Asks<T>>());
   return function useAsks(key) {
     const { link } = useShell();
-    const mine = all.get(link) ?? new Map<string, Asks<T>>();
-    all.set(link, mine);
+    const mine = all(link);
     const asks = mine.get(key) ?? createStore<Answered<T>>(nothing(0));
     mine.set(key, asks);
     return asks;
@@ -70,4 +68,25 @@ export function useAsked<T>(asks: Asks<T>): Asking<T> {
   };
   const clear = (): void => asks.set((was) => nothing(was.asked + 1));
   return { ...state, ask, clear, put };
+}
+
+interface Asked {
+  readonly projectId: string;
+  readonly folder: { readonly path: string };
+}
+
+type UseForm<F> = (key: string, first: () => F) => [F, (next: (was: F) => F) => void];
+
+/**
+ * What a tab that keeps what it asked and what was answered starts with, both kept by the folder it asks about: the
+ * form, how to change it, and the answers.
+ */
+export function useKeptAsk<F extends object, R>({ projectId, folder }: Asked, useKeptForm: UseForm<F>, first: F, useKeptResult: (key: string) => Asks<R>) {
+  const { link } = useShell();
+  const at = { projectId, folder: folder.path };
+  const key = `${projectId}\n${folder.path}`;
+  const [form, keep] = useKeptForm(key, () => first);
+  const result = useAsked(useKeptResult(key));
+  const change = (patch: Partial<F>): void => keep((was) => ({ ...was, ...patch }));
+  return { link, at, key, form, change, result };
 }

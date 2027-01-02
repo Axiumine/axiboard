@@ -10,8 +10,8 @@ import { Message, plainText, State } from '../../ui/kit';
 import type { Line } from '../../ui/styled-lines';
 import { accepted, attempt } from '../../ui/attempt';
 import { pickFolder } from '../sessions/folder-picker';
-import { namesOf, titled } from './package-lines';
-import { ReadPage, type Readable } from './read-page';
+import { fileLines, namesOf, readableFiles, titled } from './package-lines';
+import { ReadPage } from './read-page';
 
 interface Choice {
   readonly whole: boolean;
@@ -27,19 +27,8 @@ function choiceLines({ whole, memory }: Choice): Line[] {
 function linesOf(preview: AgentExportPreview, choice: Choice): Line[] {
   const removed = removedLines(preview.removed);
   const nothing = choice.whole ? PACKAGE_WORDS.nothingSecret : PACKAGE_WORDS.nothingTaken;
-  return [
-    ...choiceLines(choice),
-    ...titled(
-      'Files',
-      preview.files.map(({ path }) => path),
-      'muted',
-    ),
-    ...(removed.length ? titled(PACKAGE_WORDS.takenOut, removed, 'warning') : [{ text: nothing, tone: 'muted' as const }]),
-    ...titled(PACKAGE_WORDS.leftOut, preview.leftOut, 'muted'),
-  ];
+  return [...choiceLines(choice), ...fileLines(preview.files), ...(removed.length ? titled(PACKAGE_WORDS.takenOut, removed, 'warning') : [{ text: nothing, tone: 'muted' as const }]), ...titled(PACKAGE_WORDS.leftOut, preview.leftOut, 'muted')];
 }
-
-const filesOf = ({ files }: AgentExportPreview): Readable[] => files.map(({ path, text }) => ({ id: path, title: path, read: () => text }));
 
 /** The folder is picked, and the yes names it and what goes in it. A refused save reads the preview again. */
 function useSave(id: string, scope: AgentExportScope, reload: () => void) {
@@ -70,7 +59,7 @@ function Export({ id, name, focused }: Readonly<{ id: string; name: string; focu
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={plainText(exportTitle(name))} tone="accent" />
-      <State of={loaded}>{(preview) => <ReadPage lines={linesOf(preview, choice)} files={filesOf(preview)} focused={focused} />}</State>
+      <State of={loaded}>{(preview) => <ReadPage lines={linesOf(preview, choice)} files={readableFiles(preview.files)} focused={focused} />}</State>
     </box>
   );
 }

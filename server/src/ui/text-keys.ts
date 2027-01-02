@@ -4,7 +4,7 @@
 // OpenTUI's own: whoever draws <textarea> or <input> imports this file. Home, End and undo are then the desktop's.
 // useTextKeys is for keys a view takes before them: for what a textarea lacks (several cursors, Vim's modes,
 // indentation). A view's own keys are useKeys (hooks.ts), which leaves the keys of a text alone.
-import { InputRenderable, TextareaRenderable, type KeyEvent } from '@opentui/core';
+import { InputRenderable, TextareaRenderable, type KeyEvent, type RenderContext } from '@opentui/core';
 import { extend, useKeyboard } from '@opentui/react';
 import { useRef } from 'react';
 import { keyName, useShell } from './hooks';
@@ -77,43 +77,32 @@ export function showText(area: TextareaRenderable, text: string): void {
   putCaret(area, keptCursor(was, area.plainText, at));
 }
 
-class TextArea extends TextareaRenderable {
-  override handleKeyPress(key: KeyEvent): boolean {
-    const selecting: Selecting = (shift, before) => this.updateSelectionForMovement(shift, before);
-    return edited({ area: this, selecting, smart: true }, key) || super.handleKeyPress(key);
-  }
+/** A class of text fields, by the options it is made with. */
+type FieldClass<Options> = new (ctx: RenderContext, options: Options) => TextareaRenderable;
 
-  override insertText(text: string): void {
-    writeOver(this, () => super.insertText(text));
-  }
+/** The class with the keys of a text; `smart` is for a field of many lines. */
+function withTextKeys<Options>(Field: FieldClass<Options>, smart: boolean): FieldClass<Options> {
+  return class extends Field {
+    override handleKeyPress(key: KeyEvent): boolean {
+      const selecting: Selecting = (shift, before) => this.updateSelectionForMovement(shift, before);
+      return edited({ area: this, selecting, smart }, key) || super.handleKeyPress(key);
+    }
 
-  override undo(): boolean {
-    return wholeStep(this, 'after', () => super.undo());
-  }
+    override insertText(text: string): void {
+      writeOver(this, () => super.insertText(text));
+    }
 
-  override redo(): boolean {
-    return wholeStep(this, 'before', () => super.redo());
-  }
+    override undo(): boolean {
+      return wholeStep(this, 'after', () => super.undo());
+    }
+
+    override redo(): boolean {
+      return wholeStep(this, 'before', () => super.redo());
+    }
+  };
 }
 
-class TextInput extends InputRenderable {
-  override handleKeyPress(key: KeyEvent): boolean {
-    const selecting: Selecting = (shift, before) => this.updateSelectionForMovement(shift, before);
-    return edited({ area: this, selecting, smart: false }, key) || super.handleKeyPress(key);
-  }
-
-  override insertText(text: string): void {
-    writeOver(this, () => super.insertText(text));
-  }
-
-  override undo(): boolean {
-    return wholeStep(this, 'after', () => super.undo());
-  }
-
-  override redo(): boolean {
-    return wholeStep(this, 'before', () => super.redo());
-  }
-
+class KeptCaretInput extends InputRenderable {
   override get value(): string {
     return super.value;
   }
@@ -127,4 +116,4 @@ class TextInput extends InputRenderable {
   }
 }
 
-extend({ textarea: TextArea, input: TextInput });
+extend({ textarea: withTextKeys(TextareaRenderable, true), input: withTextKeys(KeptCaretInput, false) });

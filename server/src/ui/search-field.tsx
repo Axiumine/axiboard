@@ -4,7 +4,7 @@
 // Escape ends it, Tab chooses where it looks.
 import type { ReactNode } from 'react';
 import { useHoldsEscape, useKeys } from './hooks';
-import { TextField } from './text-field';
+import { TextField, type TextFieldProps } from './text-field';
 import { useTheme } from './theme';
 
 export interface SearchFieldProps {
@@ -20,6 +20,28 @@ export interface SearchFieldProps {
   readonly onWhere: () => void;
 }
 
+/** The line of a search: its label, then what the search puts after it. */
+export function SearchRow({ children }: Readonly<{ children: ReactNode }>): ReactNode {
+  const theme = useTheme();
+  return (
+    <box height={1} flexShrink={0} flexDirection="row" paddingLeft={1}>
+      <text flexShrink={0} fg={theme.accent}>
+        {'Search '}
+      </text>
+      {children}
+    </box>
+  );
+}
+
+/** A field that takes what is left of the line. */
+export function WideField(props: Readonly<Pick<TextFieldProps, 'value' | 'onChange' | 'focused' | 'placeholder'>>): ReactNode {
+  return (
+    <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row">
+      <TextField {...props} />
+    </box>
+  );
+}
+
 export function SearchField({ query, where, placeholder = 'Search sessions...', focused, onType, onKeep, onEnd, onWhere }: SearchFieldProps): ReactNode {
   const theme = useTheme();
   useHoldsEscape(focused);
@@ -29,14 +51,9 @@ export function SearchField({ query, where, placeholder = 'Search sessions...', 
     { key: 'tab', label: 'search in', run: onWhere },
   ]);
   return (
-    <box height={1} flexShrink={0} flexDirection="row" paddingLeft={1}>
-      <text flexShrink={0} fg={theme.accent}>
-        {'Search '}
-      </text>
-      <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row">
-        <TextField value={query} onChange={onType} focused={focused} placeholder={placeholder} />
-      </box>
+    <SearchRow>
+      <WideField value={query} onChange={onType} focused={focused} placeholder={placeholder} />
       <text flexShrink={1} wrapMode="none" truncate fg={theme.muted}>{` · ${where}`}</text>
-    </box>
+    </SearchRow>
   );
 }

@@ -15,7 +15,7 @@ import { useLiveSessions, type LiveSessions } from '../../ui/live-sessions';
 import { PreferencesContext } from '../../ui/preferences';
 import { sessionsOf } from '../../ui/sidebar-model';
 import { useNow } from '../attempt';
-import { isRunning } from './list-model';
+import { isRunning, lastActivity } from './list-model';
 import { markOf } from './list-rows';
 import { openSession, resume, type Deps } from './session-actions';
 
@@ -30,19 +30,12 @@ function stateOf(id: string, data: { live: Readonly<Record<string, LiveState>>; 
   return state?.awaiting ? 'awaiting' : 'open';
 }
 
-/** When the last thing happened in it: the start of the turn at work, else its last message. */
-function timeOf(session: Session, { live }: LiveSessions): number {
-  const state = live[session.sessionId];
-  if (state?.busy && state.busySince !== undefined) return state.busySince;
-  return Date.parse(session.modified || session.created || '') || 0;
-}
-
 const folderName = (session: Session, projects: readonly Project[]): string => projectOf(session, projects)?.name ?? session.projectPath.split('/').findLast(Boolean) ?? '';
 
 function latestRow(session: Session, data: LiveSessions, now: number): StartRow {
   const id = session.sessionId;
   const state = stateOf(id, data);
-  const says = startSays(state, relativeTime(new Date(timeOf(session, data)).toISOString(), now));
+  const says = startSays(state, relativeTime(new Date(lastActivity(session, data.live)).toISOString(), now));
   const detail = [startAction(state, session.type === 'terminal'), folderName(session, data.projects), says].filter(Boolean).join(' · ');
   const { mark, tone } = markOf(shownState(id, data.live[id], data.notices));
   return { kind: 'latest', key: id, session, list: { title: sessionTitle(session), detail, mark, tone, indent: 1 } };
@@ -57,7 +50,7 @@ const START: readonly StartRow[] = [
 function rowsOf(data: LiveSessions, now: number): StartRow[] {
   const sessions = sessionsOf(data).filter((session) => !session.archived);
   const asks = (session: Session): boolean => stateOf(session.sessionId, data) === 'attention';
-  const latest = latestFirst(sessions, asks, (session) => timeOf(session, data)).map((session) => latestRow(session, data, now));
+  const latest = latestFirst(sessions, asks, (session) => lastActivity(session, data.live)).map((session) => latestRow(session, data, now));
   const head: StartRow[] = latest.length ? [{ kind: 'heading', key: 'latest', label: 'Pick up where you left off' }] : [];
   return [...head, ...latest, ...START];
 }

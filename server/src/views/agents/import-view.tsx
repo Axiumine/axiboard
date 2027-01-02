@@ -18,8 +18,8 @@ import { pickFolder } from '../sessions/folder-picker';
 import { pickProject } from './project-pick';
 import { pickFile } from './file-pick';
 import { cliName } from './model';
-import { titled } from './package-lines';
-import { ReadPage, type Readable } from './read-page';
+import { fileLines, readableFiles, titled } from './package-lines';
+import { ReadPage } from './read-page';
 
 type Source = 'folder' | 'file' | 'project';
 
@@ -57,23 +57,8 @@ async function previewFrom(asking: Asking, source: Source, projects: readonly Pr
 function linesOf(preview: AgentImportPreview, asItWas: boolean): Line[] {
   const whole: Line[] = preview.isWhole ? [{ text: `${asItWas ? '[x]' : '[ ]'} ${PACKAGE_WORDS.asItWas}` }, { text: PACKAGE_WORDS.asItWasNote, tone: 'muted' }] : [];
   const arrives: Line[] = asItWas ? [] : [{ text: PACKAGE_WORDS.arrives, tone: 'muted' }];
-  return [
-    { text: preview.name, strong: true },
-    { text: preview.role },
-    { text: importedRunsWith(cliName(preview.cli), preview), tone: 'muted' },
-    ...titled(PACKAGE_WORDS.warnings, preview.warnings, 'warning'),
-    ...titled(PACKAGE_WORDS.notes, preview.notes, 'muted'),
-    ...titled(
-      'Files',
-      preview.files.map(({ path }) => path),
-      'muted',
-    ),
-    ...whole,
-    ...arrives,
-  ];
+  return [{ text: preview.name, strong: true }, { text: preview.role }, { text: importedRunsWith(cliName(preview.cli), preview), tone: 'muted' }, ...titled(PACKAGE_WORDS.warnings, preview.warnings, 'warning'), ...titled(PACKAGE_WORDS.notes, preview.notes, 'muted'), ...fileLines(preview.files), ...whole, ...arrives];
 }
-
-const filesOf = ({ files }: AgentImportPreview): Readable[] => files.map(({ path, text }) => ({ id: path, title: path, read: () => text }));
 
 function Preview({ preview, focused, back }: Readonly<{ preview: AgentImportPreview; focused: boolean; back: () => void }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
@@ -89,7 +74,7 @@ function Preview({ preview, focused, back }: Readonly<{ preview: AgentImportPrev
   };
   const whole = preview.isWhole ? [{ key: 'b', label: 'as it was', run: () => setAsItWas(!asItWas) }] : [];
   const keys = [{ key: 'i', label: 'import', run: () => void make() }, ...whole, { key: 'escape', label: PACKAGE_WORDS.another.toLowerCase(), run: back }];
-  return <ReadPage lines={linesOf(preview, asItWas)} files={filesOf(preview)} focused={focused} keys={keys} />;
+  return <ReadPage lines={linesOf(preview, asItWas)} files={readableFiles(preview.files)} focused={focused} keys={keys} />;
 }
 
 export function AgentImportView({ focused }: ViewProps): ReactNode {

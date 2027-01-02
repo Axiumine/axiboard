@@ -63,12 +63,25 @@ function NotePage({ projectId, root, file, focused }: Readonly<{ projectId: stri
   );
 }
 
-export function NoteView({ target, focused }: ViewProps): ReactNode {
+interface RootFileProps {
+  readonly view: ViewProps;
+  /** Tells what is read apart from the other file. */
+  readonly kind: 'note' | 'brief';
+  readonly read: (link: Link, projectId: string, root: string) => Promise<ProjectFile>;
+  /** What draws the file once it is read. */
+  readonly Page: (props: Readonly<{ projectId: string; root: string; file: ProjectFile; focused: boolean }>) => ReactNode;
+}
+
+/** A file of the project's own folder: read first, then drawn by `Page`. */
+function RootFile({ view: { target, focused }, kind, read, Page }: RootFileProps): ReactNode {
   const projectId = projectOf(target);
-  const project = useLiveSessions().projects.find((one) => one.id === projectId);
-  const root = project?.root ?? '';
-  const loaded = useLoaded(`note:${root}`, (link) => (root ? readNote(link, projectId, root) : Promise.resolve(null)));
-  return <State of={loaded}>{(file) => (file ? <NotePage key={root} projectId={projectId} root={root} file={file} focused={focused} /> : <Message text="Loading…" />)}</State>;
+  const root = useLiveSessions().projects.find((one) => one.id === projectId)?.root ?? '';
+  const loaded = useLoaded(`${kind}:${root}`, (link) => (root ? read(link, projectId, root) : Promise.resolve(null)));
+  return <State of={loaded}>{(file) => (file ? <Page key={root} projectId={projectId} root={root} file={file} focused={focused} /> : <Message text="Loading…" />)}</State>;
+}
+
+export function NoteView(view: ViewProps): ReactNode {
+  return <RootFile view={view} kind="note" read={readNote} Page={NotePage} />;
 }
 
 export const BRIEF_FILE = 'CLAUDE.md';
@@ -137,9 +150,6 @@ function BriefForm({ projectId, root, file, focused }: Readonly<{ projectId: str
 }
 
 /** The project's brief: what every session of it is told. The computer writes CLAUDE.md and AGENTS.md alike. */
-export function BriefView({ target, focused }: ViewProps): ReactNode {
-  const projectId = projectOf(target);
-  const root = useLiveSessions().projects.find((one) => one.id === projectId)?.root ?? '';
-  const loaded = useLoaded(`brief:${root}`, (link) => (root ? readBrief(link, root) : Promise.resolve(null)));
-  return <State of={loaded}>{(file) => (file ? <BriefForm key={root} projectId={projectId} root={root} file={file} focused={focused} /> : <Message text="Loading…" />)}</State>;
+export function BriefView(view: ViewProps): ReactNode {
+  return <RootFile view={view} kind="brief" read={(link, _projectId, root) => readBrief(link, root)} Page={BriefForm} />;
 }

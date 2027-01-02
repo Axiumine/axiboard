@@ -6,22 +6,17 @@ import type { SourceName } from '@axiboard/shared/overview/sources';
 import type { WidgetInput } from '@axiboard/shared/overview/widget';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { messageOf, useEngineEvent, useShell } from '../../ui/hooks';
-import type { Link } from '../../link/link';
+import { perLink } from '../../ui/store';
 
-const STORES = new WeakMap<Link, SourceStores>();
-
-export function storesOf(link: Link): SourceStores {
-  const made = STORES.get(link);
-  if (made) return made;
-  const stores = new SourceStores({
-    // As the window reads them: a phone's answer has no word of an agent where the user keeps them off the phones.
-    ask: (projectId, name, force) => link.computer('read-overview-source', projectId, name, { force }),
-    isInSight: () => true,
-    textIn: messageOf,
-  });
-  STORES.set(link, stores);
-  return stores;
-}
+export const storesOf = perLink(
+  (link) =>
+    new SourceStores({
+      // As the window reads them: a phone's answer has no word of an agent where the user keeps them off the phones.
+      ask: (projectId, name, force) => link.computer('read-overview-source', projectId, name, { force }),
+      isInSight: () => true,
+      textIn: messageOf,
+    }),
+);
 
 const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
 

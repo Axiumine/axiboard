@@ -6,12 +6,11 @@ import type { Repository } from '@axiboard/shared/remote/dto-git';
 import { useEffect, useState } from 'react';
 import type { BranchChanges } from '../../../../src/common/ipc/branch-diff-api';
 import type { Link } from '../../link/link';
-import { useLoaded, type Loaded } from '../../ui/hooks';
+import type { Loaded } from '../../ui/hooks';
 import { branchRows, type BranchRow } from './branch-rows';
 import type { OpenAt } from './comment-state';
-import { useFolderChanges } from './repos';
 import { askedComment, tookComment } from './scope';
-import { useSlowLook } from './slow-look';
+import { useWatched } from './watched';
 
 /** The files that differ from the base, read again when the repository changes. */
 function useListing(projectId: string, repo: string): Loaded<BranchChanges> {
@@ -20,10 +19,7 @@ function useListing(projectId: string, repo: string): Loaded<BranchChanges> {
     if ('error' in answer) throw new Error(answer.error);
     return answer;
   };
-  const loaded = useLoaded(`branch-changes:${projectId}\n${repo}`, read);
-  useFolderChanges([repo], loaded.reload);
-  useSlowLook(loaded, read);
-  return loaded;
+  return useWatched(`branch-changes:${projectId}\n${repo}`, repo, read);
 }
 
 export interface BranchPlace {

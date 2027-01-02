@@ -9,13 +9,12 @@ import { splitVcsId } from '@axiboard/shared/vcs-id';
 import type { ReactNode } from 'react';
 import type { Link } from '../../link/link';
 import { DiffView, type DiffViewProps } from '../../ui/diff-view';
-import { useLoaded, type Loaded } from '../../ui/hooks';
+import type { Loaded } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
 import { Message, State } from '../../ui/state';
 import { useDiffFileKeys } from '../files/diff-keys';
 import { FileComments } from './file-comments';
-import { useFolderChanges } from './repos';
-import { useSlowLook } from './slow-look';
+import { useWatched } from './watched';
 
 /** Which file: its repository, its path and which side of it ('staged', 'unstaged', or none for a file in conflict). */
 export interface FileAsked {
@@ -31,10 +30,7 @@ export function useSideDiff({ id, folder, path, side }: FileAsked): Loaded<SideD
     if (answer.error) throw new Error(answer.error);
     return answer;
   };
-  const loaded = useLoaded(`git-diff:${id}\n${folder}\n${path}\n${side}`, read);
-  useFolderChanges([folder], loaded.reload);
-  useSlowLook(loaded, read);
-  return loaded;
+  return useWatched(`git-diff:${id}\n${folder}\n${path}\n${side}`, folder, read);
 }
 
 export interface DiffPaneProps {

@@ -17,6 +17,7 @@ import { startResolving, type Conflicted } from '../forges/conflict-state';
 import type { MenuEntry } from '../forges/dialogs';
 import { useRepoDialogs } from '../forges/repo-name';
 import { overlapLine, useOverlap } from '../forges/overlap';
+import { conflictsExtra, overlapExtra } from '../forges/page-extras';
 import type { MessageContext } from './message-actions';
 
 /** One of the things over the page: its line, its key and what the page's menu offers. */
@@ -35,22 +36,17 @@ function conflictsOf({ head, ref, repo }: MessageContext, places: ExtraPlaces, s
   // The repository's name is in what an agent is asked: nothing is offered until it is read.
   if (!repo || head.state !== 'OPEN' || head.mergeable !== 'CONFLICTING') return { entries: [] };
   const asked: Conflicted = { ref, forge: 'github', number: head.number, base: head.base, branch: head.head, head: head.headOid, project: repo.nameWithOwner };
-  const show = (): void => places.conflicts(asked);
-  return {
-    line: { text: `This branch has conflicts with ${plainText(head.base)} · x shows them`, tone: 'warning' },
-    key: { key: 'x', label: 'conflicts', run: show },
-    entries: [
-      { title: 'Show conflicts', run: show },
-      { title: 'Resolve with an agent', run: () => startResolving(shell, asked) },
-    ],
-  };
+  return conflictsExtra(
+    head.base,
+    () => places.conflicts(asked),
+    () => startResolving(shell, asked),
+  );
 }
 
 function useOverlapExtra({ head, ref }: MessageContext, places: ExtraPlaces): Extra {
   const found = useOverlap({ ref, forge: 'github', number: head.number, open: head.state === 'OPEN' });
   if (!found) return { entries: [] };
-  const show = (): void => places.overlap(found);
-  return { line: { text: `${overlapLine(found, 'github')} · w shows them`, tone: 'muted' }, key: { key: 'w', label: 'same files', run: show }, entries: [{ title: 'Pull requests changing the same files', run: show }] };
+  return overlapExtra(overlapLine(found, 'github'), 'Pull requests changing the same files', () => places.overlap(found));
 }
 
 /** The factory's job that made this pull request, while the factory is on. */

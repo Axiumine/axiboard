@@ -31,6 +31,15 @@ export async function readVersionSide(read: Promise<string>): Promise<WorkingFil
   }
 }
 
+/** A file's diff in the History: its older side, then its newer one, which is read only when the older one can be shown. */
+export async function diffSides(older: Promise<string>, newer: () => Promise<WorkingFile>) {
+  const before = await readVersionSide(older);
+  if ('error' in before) return { ok: false, error: before.error };
+  const after = await newer();
+  if ('error' in after) return { ok: false, error: after.error };
+  return { ok: true, oldContent: before.content, newContent: after.content };
+}
+
 /** For a file asked for at a version: one too long to be read is said in the viewer's words, any other failure as it is. */
 export function refuseTooLong(err: unknown): never {
   throw isTooLong(err) ? new Error(TOO_LARGE, { cause: err }) : err;

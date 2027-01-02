@@ -8,11 +8,11 @@ import { baseName } from '@axiboard/shared/overview/paths';
 import type { KnowledgeFolder, KnowledgeStatus } from '@axiboard/shared/remote/dto-review';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
-import { Message } from '../../ui/state';
 import { indexFolder } from './actions';
 import { readCycles, readOverview } from './data';
 import type { Overview } from './data';
 import { createCells, keptData } from './kept';
+import { Readings } from './readings';
 import type { Row, Section } from './rows';
 import { SectionList, useSectionCursor } from './section-list';
 import { architectureSections, cycleSection, schemaSection } from './sections-graph';
@@ -84,10 +84,7 @@ export function OverviewTab(props: TabProps): ReactNode {
   const open = useOpen(props);
   return (
     <>
-      {read.loading && !data ? <Message text="Reading the architecture…" /> : null}
-      {cycles.loading ? <Message text="Looking…" /> : null}
-      {read.error ? <Message text={plainText(read.error)} tone="danger" /> : null}
-      {cycles.error ? <Message text={cycles.error} tone="danger" /> : null}
+      <Readings first={read} shown={!!data} firstText="Reading the architecture…" after={cycles} thenText="Looking…" />
       <SectionList cursor={cursor} focused={focused} onOpen={open} />
     </>
   );

@@ -7,7 +7,7 @@
 // it is none: a comment never goes to a line it was not written for.
 //
 // Shared with the desktop app and Axiboard Server: no DOM, no Node.
-import { blockOf, isSameName, namingAt, type Naming } from './diff-comment-names';
+import { blockOf, hunkOf, isSameName, namingAt, type Naming } from './diff-comment-names';
 import type { DiffComment, LineRange } from './diff-comments';
 import type { ParsedDiff } from './git-diff-model';
 import { present } from './present';
@@ -88,10 +88,7 @@ function withinOf(chosen: readonly Line[], above: readonly Line[], section: stri
 }
 
 function marksAt(parsed: ParsedDiff, { first, last }: Ends): Marks {
-  const hunk = present(
-    parsed.hunks.find((one) => one.lines.some((line) => line.index === first)),
-    'hunk of the place',
-  );
+  const hunk = hunkOf(parsed, first);
   const lines = hunk.lines.filter((line) => line.kind !== 'eof');
   const from = lines.findIndex((line) => line.index === first);
   const to = lines.findIndex((line) => line.index === last);

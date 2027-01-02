@@ -107,23 +107,43 @@ function markRemoval(marks: Map<number, LineMark>, doc: Lines, line: number): vo
   else markOf(marks, line).deletedAbove = true;
 }
 
+/** What a walk through a change finds, each by the place of a new line among them. */
+interface ChangeWalk {
+  added(j: number): void;
+  changed(j: number): void;
+  /** Lines were taken out just before it; one past the last for those after it. */
+  removed(j: number): void;
+}
+
+/** Goes through the new lines of a change against its old ones. */
+function walkChange(before: readonly string[], after: readonly string[], found: ChangeWalk): void {
+  let next = 0; // the first old line not yet accounted for
+  // One pair for each new line.
+  for (const [j, i] of alignLines(before, after).entries()) {
+    if (i < 0) {
+      found.added(j);
+      continue;
+    }
+    if (i > next) found.removed(j);
+    next = i + 1;
+    if (before[i] !== after[j]) found.changed(j);
+  }
+  if (next < before.length) found.removed(after.length);
+}
+
 /** The marks of one change: its new lines against its old ones. */
 function markChunk(marks: Map<number, LineMark>, base: Lines, doc: Lines, chunk: Change): void {
   const before = chunkLines(base, chunk.fromA, chunk.toA).lines;
   const { first, lines: after } = chunkLines(doc, chunk.fromB, chunk.toB);
-  const pairs = alignLines(before, after);
-  let next = 0; // the first old line not yet accounted for
-  // One pair for each new line.
-  for (const [j, i] of pairs.entries()) {
-    if (i < 0) {
+  walkChange(before, after, {
+    added: (j) => {
       markOf(marks, first + j).kind = 'added';
-      continue;
-    }
-    if (i > next) markRemoval(marks, doc, first + j);
-    next = i + 1;
-    if (before[i] !== after[j]) markOf(marks, first + j).kind = 'changed';
-  }
-  if (next < before.length) markRemoval(marks, doc, first + after.length);
+    },
+    changed: (j) => {
+      markOf(marks, first + j).kind = 'changed';
+    },
+    removed: (j) => markRemoval(marks, doc, first + j),
+  });
 }
 
 /**
@@ -164,5 +184,5 @@ function barEnds(marks: Map<number, LineMark>, first: number, last: number, { ki
   };
 }
 
-export { alignLines, barEnds, blockMark, chunkLines, lineMarks };
+export { alignLines, barEnds, blockMark, chunkLines, lineMarks, walkChange };
 export type { LineKind, LineMark };

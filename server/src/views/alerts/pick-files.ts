@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "Choose files…" for a terminal: a walk over the folders of the computer that ticks files, several of them, as the
 // desktop's dialog takes them.
-import { stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { DirEntryAnswer } from '../../../../src/common/ipc/window-answers';
 import type { Link } from '../../link/link';
 import type { Choice, Dialogs } from '../../ui/contract';
+import { followed } from '../agents/file-pick';
 
 const DONE = 'done';
 const UP = 'up';
@@ -22,14 +22,6 @@ interface Walk {
   readonly folder: string;
   readonly entries: readonly DirEntryAnswer[];
   readonly at: string;
-}
-
-/** A link is 'other' to the engine: what it leads to says whether it is a folder or a file, as a file dialog shows it. */
-async function followed(folder: string, entry: DirEntryAnswer): Promise<DirEntryAnswer> {
-  if (entry.type !== 'other') return entry;
-  const found = await stat(join(folder, entry.name)).catch(() => null);
-  if (found?.isDirectory()) return { ...entry, type: 'directory' };
-  return found?.isFile() ? { ...entry, type: 'file' } : entry;
 }
 
 async function entriesOf({ link, dialogs }: Asking, folder: string): Promise<readonly DirEntryAnswer[] | null> {

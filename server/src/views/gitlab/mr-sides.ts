@@ -46,6 +46,12 @@ export async function offeredOf(context: GitlabContext, kind: 'users' | 'labels'
 /** With what is held already, so that it shows and can be taken off though it was not offered. */
 export const withHeld = (offered: readonly Choice[], held: readonly Choice[]): Choice[] => [...held.filter((one) => !offered.some((other) => other.id === one.id)), ...offered];
 
+/** One of the milestones offered, or none ('0'), with `initial` under the cursor; null when left. */
+export function pickMilestone({ dialogs }: GitlabContext, offered: readonly Choice[], initial: string): Promise<string | null> {
+  const choices = [{ id: '0', title: 'No milestone' }, ...offered.map((one) => ({ ...one, title: plainText(one.title) }))];
+  return dialogs.pick({ title: 'Milestone', choices, initial });
+}
+
 /** Runs a change of the sidebar, saying why it could not read the choices. */
 async function trying(context: GitlabContext, run: () => Promise<void>): Promise<void> {
   try {
@@ -84,7 +90,6 @@ export const editMilestone = (context: MrContext): Promise<void> =>
   trying(context, async () => {
     const current = String(context.head.milestone?.id ?? 0);
     const offered = await candidates(context, 'milestones');
-    const choices = [{ id: '0', title: 'No milestone' }, ...offered.map((one) => ({ ...one, title: plainText(one.title) }))];
-    const chosen = await context.dialogs.pick({ title: 'Milestone', choices, initial: current });
+    const chosen = await pickMilestone(context, offered, current);
     if (chosen !== null && chosen !== current) await editMr(context, { kind: 'milestone', iid: context.head.iid, milestoneId: Number(chosen) });
   });

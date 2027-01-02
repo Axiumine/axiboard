@@ -4,9 +4,9 @@
 // places at once. And the filters that hide sessions, as the chips over the list that take each one off.
 import type { Session } from '@axiboard/shared/remote/dto';
 import { folderOf, projectOf, type PlaceProject } from '@axiboard/shared/session-places';
-import { CLIS, CLI_LABELS, defaults, groupChoices, PERIODS, PIN_FILTERS, STATUS_FILTERS, type SessionFilters, type SessionView } from '@axiboard/shared/session-view-model';
+import { CLIS, CLI_LABELS, defaults, groupChoices, type SessionFilters, type SessionView } from '@axiboard/shared/session-view-model';
 import type { Choice, Dialogs } from '../../ui/contract';
-import { placeFrom, placeName, placeValue, type Names } from '../session-overview/filters';
+import { filterChips, placeChoices, placeFrom, placeName, placeValue, type Names } from '../session-overview/filters';
 import type { ListChoices } from './list-choices';
 import { agentChoices, settingsOf } from './view-choices';
 
@@ -91,12 +91,10 @@ function groupSetting(choices: ListChoices, inProject: boolean): ListSetting {
 const withGone = (options: readonly Choice[], chosen: readonly string[], title: (id: string) => string): Choice[] => [...options, ...chosen.filter((id) => !options.some((option) => option.id === id)).map((id) => ({ id, title: title(id) }))];
 
 function placeSetting(choices: ListChoices, names: Names, inProject: boolean): ListSetting {
-  const projects = inProject ? [] : names.projects.map(([id, name]) => ({ id: `project:${id}`, title: `Project: ${name}` }));
-  const folders = names.folders.map(([path, name]) => ({ id: `folder:${path}`, title: `Folder: ${name}` }));
   const chosen = choices.places.map(placeValue);
   const goneName = (id: string): string => choices.places.flatMap((place) => (placeValue(place) === id ? [placeName(place, names)] : [])).join('');
   const set = (ids: readonly string[]): ListChoices => ({ ...choices, places: ids.map(placeFrom).filter((place) => place !== null) });
-  return many({ title: 'Place', all: inProject ? 'All folders' : 'All places', options: withGone([...projects, ...folders], chosen, goneName), chosen, set });
+  return many({ title: 'Place', all: inProject ? 'All folders' : 'All places', options: withGone(placeChoices(names, inProject), chosen, goneName), chosen, set });
 }
 
 function agentSetting(choices: ListChoices, names: Names): ListSetting[] {
@@ -123,16 +121,9 @@ export interface ListChip {
   readonly off: ListChoices;
 }
 
-const labelIn = (list: readonly (readonly [string, string])[], value: string): string => String(Object.fromEntries(list)[value]);
-
 function viewChips(choices: ListChoices): ListChip[] {
-  const { status, pinned, period, clis } = choices.view.filters;
-  return [
-    ...(status === 'all' ? [] : [{ label: labelIn(STATUS_FILTERS, status), off: filtered(choices, { status: 'all' }) }]),
-    ...(pinned === 'all' ? [] : [{ label: labelIn(PIN_FILTERS, pinned), off: filtered(choices, { pinned: 'all' }) }]),
-    ...(period === 'any' ? [] : [{ label: labelIn(PERIODS, period), off: filtered(choices, { period: 'any' }) }]),
-    ...clis.map((cli) => ({ label: CLI_LABELS[cli], off: filtered(choices, { clis: clis.filter((other) => other !== cli) }) })),
-  ];
+  const { states, period, clis } = filterChips(choices.view.filters, (part) => filtered(choices, part));
+  return [...states, ...period, ...clis];
 }
 
 /** The filters that hide sessions, as chips. */

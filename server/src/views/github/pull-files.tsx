@@ -9,6 +9,7 @@ import type { RepoRef } from '@axiboard/shared/issues-model';
 import { DEFAULT_FILE_VIEW, fileRows, type FileView } from '@axiboard/shared/pulls-detail-model';
 import { needsTextDiff, noPatchText, fileLetter } from '@axiboard/shared/pulls-list-model';
 import type { FileDiffAnswer, PullRequestFile } from '@axiboard/shared/remote/dto-review';
+import type { Link } from '../../link/link';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { DiffView, List, Message, plainText, State, type ListRow, type Tone } from '../../ui/kit';
 import { createStore, useStore } from '../../ui/store';
@@ -20,6 +21,12 @@ export type DiffOf = { readonly number: number } | { readonly sha: string };
 
 const gitDiff = (file: PullRequestFile, patch: string): string => `--- a/${file.oldPath ?? file.path}\n+++ b/${file.path}\n${patch}`;
 
+/** The diff of a file GitHub gave no patch for. */
+export async function readFileDiff(link: Link, repo: RepoRef, of: DiffOf, file: PullRequestFile) {
+  const asked = withRemote(repo, { ...of, path: file.path, oldPath: file.oldPath, status: file.status });
+  return answered(await link.request('get-pull-request-file-diff', repo.projectId, repo.folder, asked), 'The file could not be read.');
+}
+
 interface OneFileProps {
   readonly file: PullRequestFile;
   readonly repo: RepoRef;
@@ -30,7 +37,7 @@ interface OneFileProps {
 }
 
 function Read({ file, repo, of, focused, onFile }: OneFileProps): ReactNode {
-  const read = useLoaded<FileDiffAnswer>(`diff ${file.path}`, async (link) => answered(await link.request('get-pull-request-file-diff', repo.projectId, repo.folder, withRemote(repo, { ...of, path: file.path, oldPath: file.oldPath, status: file.status })), 'The file could not be read.'));
+  const read = useLoaded<FileDiffAnswer>(`diff ${file.path}`, (link) => readFileDiff(link, repo, of, file));
   return <State of={read}>{(answer) => (answer.patch ? <DiffView diff={gitDiff(file, answer.patch)} path={file.path} focused={focused} onFile={onFile} /> : <Message text={noPatchText(file, answer)} />)}</State>;
 }
 

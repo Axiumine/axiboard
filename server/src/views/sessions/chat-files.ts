@@ -14,6 +14,7 @@ import { act } from '../../ui/act';
 import type { Dialogs } from '../../ui/contract';
 import { attempt } from '../../ui/attempt';
 import { chatFiles, useDrafts, type Drafts } from '../../ui/drafts';
+import { PICTURE_FORMATS } from '../../ui/picture-formats';
 import { useStore } from '../../ui/store';
 
 const isText = (value: unknown): value is string => typeof value === 'string';
@@ -106,13 +107,6 @@ export interface Pasted {
   readonly bytes: Buffer;
 }
 
-const MAGIC = [
-  { extension: 'png', starts: /^\u0089PNG/ },
-  { extension: 'jpg', starts: /^\u00ff\u00d8\u00ff/ },
-  { extension: 'gif', starts: /^GIF8/ },
-  { extension: 'webp', starts: /^RIFF[\s\S]{4}WEBP/ },
-] as const;
-
 const DATA_PICTURE = /^data:image\/(?:png|jpeg|gif|webp);base64,/;
 
 /** The picture a paste holds, as bytes or as a data address; null for any other paste. */
@@ -122,7 +116,7 @@ export function pastedPicture(bytes: Uint8Array): Pasted | null {
   const address = DATA_PICTURE.exec(head)?.[0];
   const data = address === undefined ? raw : Buffer.from(raw.subarray(address.length).toString('latin1'), 'base64');
   const start = data.subarray(0, 12).toString('latin1');
-  const found = MAGIC.find(({ starts }) => starts.test(start));
+  const found = PICTURE_FORMATS.find(({ starts }) => starts.test(start));
   return found ? { name: `pasted-image.${found.extension}`, bytes: data } : null;
 }
 

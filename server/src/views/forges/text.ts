@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Small words the views of GitHub, GitLab and the merge queue share.
+// Small words and marks the views of GitHub, GitLab and the merge queue share.
 import { relativeTime } from '@axiboard/shared/session-rows';
 import { plainText } from '../../ui/plain-text';
+import type { Tone } from '../../ui/tone';
+
+/** The mark of a pull request or a merge request in a list, by its state. */
+export const REQUEST_MARKS: Record<'open' | 'draft' | 'merged' | 'closed', { mark: string; tone: Tone }> = { open: { mark: '●', tone: 'ok' }, draft: { mark: '○', tone: 'muted' }, merged: { mark: '◆', tone: 'accent' }, closed: { mark: '✕', tone: 'danger' } };
 
 /** "3m ago", "yesterday"; '' for no date. */
 export const when = (iso: string | null | undefined, now = Date.now()): string => relativeTime(iso, now);

@@ -80,12 +80,15 @@ export async function changeState({ dialogs, change, link, ref }: PullContext, p
   await change.send(() => runPullAction(link, ref, { number: pr.number, action }), `${copy.title}: done.`, 'GitHub did not do it.');
 }
 
-async function branchesOf({ link, ref, dialogs }: PullContext, query: string, pr: PullRequest): Promise<string[] | null> {
+export async function readBranches({ link, ref }: PullContext, query: string) {
+  return answered(await link.request('get-pull-request-branches', ref.projectId, ref.folder, withRemote(ref, query ? { query } : {})), 'The branches could not be read.');
+}
+
+async function branchesOf(context: PullContext, query: string, pr: PullRequest): Promise<string[] | null> {
   try {
-    const answer = answered(await link.request('get-pull-request-branches', ref.projectId, ref.folder, withRemote(ref, query ? { query } : {})), 'The branches could not be read.');
-    return baseChoices(answer, pr);
+    return baseChoices(await readBranches(context, query), pr);
   } catch (error) {
-    dialogs.notice(messageOf(error), 'error');
+    context.dialogs.notice(messageOf(error), 'error');
     return null;
   }
 }

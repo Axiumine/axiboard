@@ -6,7 +6,7 @@
 import { applyDiffEvent, type PendingDiff, type PendingDiffs } from '@axiboard/shared/ide-diffs';
 import type { Link } from '../link/link';
 import type { ViewTarget } from './contract';
-import { createStore, useStore, type Store } from './store';
+import { createStore, perLink, useStore } from './store';
 
 export interface ShownFile {
   readonly filePath: string;
@@ -41,16 +41,9 @@ export interface Shows {
 
 export const NONE: SessionShows = { files: [], active: null, asked: null, closed: false, held: [] };
 
-const stores = new WeakMap<Link, Store<Shows>>();
 const typed = new WeakMap<Link, Map<string, number>>();
 
-export function showsOf(link: Link): Store<Shows> {
-  const known = stores.get(link);
-  if (known) return known;
-  const made = createStore<Shows>({ diffs: {}, sessions: {} });
-  stores.set(link, made);
-  return made;
-}
+export const showsOf = perLink(() => createStore<Shows>({ diffs: {}, sessions: {} }));
 
 export const useShows = (link: Link): Shows => useStore(showsOf(link));
 

@@ -2,9 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What is done to a merge request, its notes and its threads, asked in the phone app's words.
 import { mergeAdvice, mrActions, MR_ACTION_COPY, mrEditParams, type MrAction } from '@axiboard/shared/gitlab-model';
-import { titleProblem } from '@axiboard/shared/pulls-detail-model';
 import type { MergeRequestHead, MrApprovals, MrNote } from '@axiboard/shared/remote/dto-gitlab';
-import { menu, pickMany, written, type MenuEntry } from '../forges/dialogs';
+import { askTitle, menu, pickMany, written, type MenuEntry } from '../forges/dialogs';
 import { withRemote } from '../forges/repo';
 import { oneLine } from '../forges/text';
 import { plainText } from '../../ui/plain-text';
@@ -73,14 +72,8 @@ export async function commentMr(context: MrContext): Promise<void> {
 async function retitle(context: MrContext): Promise<void> {
   if (!context.change.ready()) return;
   const { dialogs, head } = context;
-  const title = await dialogs.prompt({ title: 'Edit title', label: 'Title', verb: 'save', initial: head.title });
-  if (title === null || title.trim() === head.title) return;
-  const problem = titleProblem(title);
-  if (problem) {
-    dialogs.notice(problem, 'error');
-    return;
-  }
-  await editMr(context, { kind: 'title', iid: head.iid, title: title.trim() });
+  const title = await askTitle(dialogs, head.title);
+  if (title !== null) await editMr(context, { kind: 'title', iid: head.iid, title });
 }
 
 async function describe(context: MrContext): Promise<void> {

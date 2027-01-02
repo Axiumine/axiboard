@@ -4,21 +4,29 @@
 import { TRACE_DIRECTIONS } from '@axiboard/shared/knowledge-ask';
 import { expandTrace, TRACE_MODES } from '@axiboard/shared/knowledge-model';
 import type { KnowledgeSymbol } from '@axiboard/shared/knowledge-model';
-import type { Dialogs } from '../../ui/contract';
+import type { Choice, Dialogs } from '../../ui/contract';
 import type { TraceAsked, Traced } from './data';
 
 const MODES = TRACE_MODES.map((m) => ({ id: m.id, title: m.label, detail: String(m.hint) }));
 const DIRECTIONS = TRACE_DIRECTIONS.map(([id, title]) => ({ id, title }));
 
-export async function askMode(dialogs: Dialogs, asked: TraceAsked): Promise<Partial<TraceAsked>> {
-  const mode = await dialogs.pick({ title: 'What to follow', choices: MODES, initial: asked.mode });
-  return mode === null ? {} : { mode };
+interface Chosen {
+  readonly title: string;
+  readonly choices: readonly Choice[];
+  readonly initial: string;
+  /** What the choice changes. */
+  readonly change: (id: string) => Partial<TraceAsked>;
 }
 
-export async function askDirection(dialogs: Dialogs, asked: TraceAsked): Promise<Partial<TraceAsked>> {
-  const direction = await dialogs.pick({ title: 'Direction', choices: DIRECTIONS, initial: asked.direction });
-  return direction === null ? {} : { direction };
+/** Asks one of the choices; nothing changes when the user leaves it. */
+async function askOne(dialogs: Dialogs, { change, ...asking }: Chosen): Promise<Partial<TraceAsked>> {
+  const id = await dialogs.pick(asking);
+  return id === null ? {} : change(id);
 }
+
+export const askMode = (dialogs: Dialogs, asked: TraceAsked): Promise<Partial<TraceAsked>> => askOne(dialogs, { title: 'What to follow', choices: MODES, initial: asked.mode, change: (mode) => ({ mode }) });
+
+export const askDirection = (dialogs: Dialogs, asked: TraceAsked): Promise<Partial<TraceAsked>> => askOne(dialogs, { title: 'Direction', choices: DIRECTIONS, initial: asked.direction, change: (direction) => ({ direction }) });
 
 /** How many steps the lists go: 1 to 10, 3 for what is no number. */
 export async function askDepth(dialogs: Dialogs, asked: TraceAsked): Promise<Partial<TraceAsked>> {

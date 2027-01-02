@@ -6,15 +6,17 @@ import { sessionTitle } from '@axiboard/shared/session-rows';
 import { useContext } from 'react';
 import { useCopy } from '../../ui/clipboard';
 import type { KeyBinding } from '../../ui/contract';
-import { useLoaded, useShell } from '../../ui/hooks';
+import { useShell } from '../../ui/hooks';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { useLayouts } from '../../ui/pane-layouts';
 import { PreferencesContext } from '../../ui/preferences';
 import { useHandoffs } from '../../ui/session-marks';
+import { useChangedSessions } from './changed-sessions';
 import { isRunning, movedPinned, type ListGroup, type SessionRowItem } from './list-model';
+import { moveKeys } from './move-keys';
 import { archiveOlder, groupActions } from './place-menu';
 import { archiveEach, change, openSession, stopFound, type Deps } from './session-actions';
-import { kinOf } from './session-kin';
+import { knownOf } from './session-kin';
 import { openMenu, type MenuFacts, type MenuItem } from './session-menu';
 import { readAgentFacts } from '../agents/session-agent-menu';
 import type { ListPage } from './use-list-page';
@@ -32,13 +34,10 @@ function useMenuFacts(page: ListPage): (session: Session) => MenuFacts {
   const { projects } = useLiveSessions();
   const layouts = useLayouts();
   const handoffs = useHandoffs();
-  const changed = useLoaded('changed-sessions', (engine) => (engine.has('get-changed-sessions') ? engine.request('get-changed-sessions') : Promise.resolve([])), ['session-changes-changed']);
-  const { facts } = page;
-  const running = (id: string): boolean => isRunning(facts, id);
+  const changed = useChangedSessions();
   return (session) => {
     const id = session.sessionId;
-    const kin = kinOf(session, { launches: facts.launches, handoffs, running });
-    return { running: running(id), unread: facts.notices.ready.has(id), later: facts.later[id], laterOff: !!facts.laterOff, pulls: facts.pullRequests[id] ?? [], projects, changed: !!changed.data?.includes(id), inSplit: !!layouts.layoutOf(id), kin };
+    return { ...knownOf(page.facts, session, handoffs), projects, changed: !!changed.data?.includes(id), inSplit: !!layouts.layoutOf(id) };
   };
 }
 
@@ -86,10 +85,10 @@ function foldKeys(page: ListPage, row: SessionRowItem | undefined): KeyBinding[]
 /** Shift and an arrow move a pinned session among the pinned ones of its project. */
 function orderKeys(page: ListPage, deps: Deps, row: SessionRowItem | undefined): KeyBinding[] {
   if (!page.inProject || row?.kind !== 'session') return [];
-  return ([-1, 1] as const).flatMap((step): KeyBinding[] => {
-    const ids = movedPinned(page.list.rows, row.card.id, step);
-    return ids ? [{ key: step < 0 ? 'shift+up' : 'shift+down', label: 'move', run: () => void change(deps, 'set-pinned-order', ids) }] : [];
-  });
+  return moveKeys(
+    (step) => movedPinned(page.list.rows, row.card.id, step),
+    (ids) => change(deps, 'set-pinned-order', ids),
+  );
 }
 
 /** While a search is on: leave a row out, bring them back, stop the running ones it shows. */

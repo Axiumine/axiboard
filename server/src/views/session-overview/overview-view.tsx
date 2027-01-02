@@ -9,7 +9,7 @@ import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } 
 import { useCopy } from '../../ui/clipboard';
 import { useCommands } from '../../ui/command-registry';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
-import { useKeys, useLoaded, useShell } from '../../ui/hooks';
+import { useKeys, useShell } from '../../ui/hooks';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { PaneBoard } from '../../ui/pane-board';
 import { PreferencesContext } from '../../ui/preferences';
@@ -17,6 +17,7 @@ import { SearchField } from '../../ui/search-field';
 import { useHandoffs } from '../../ui/session-marks';
 import { Message } from '../../ui/state';
 import { agentMarks } from '../agents/session-agent-menu';
+import { useChangedSessions } from '../sessions/changed-sessions';
 import { isRunning } from '../sessions/list-model';
 import { askEarlier, change, dismiss, dock, endSearch, expand, filterAndView, fold, maximize, newSession, restore, resume, select, stop, stopResults, undock, type PageContext } from './actions';
 import { Board } from './board';
@@ -222,7 +223,7 @@ function useMenus(context: PageContext): Pick<Page, 'menu' | 'groupMenu'> {
   const { projects } = useLiveSessions();
   const handoffs = useHandoffs();
   const copy = useCopy();
-  const changed = useLoaded('changed-sessions', (engine) => (engine.has('get-changed-sessions') ? engine.request('get-changed-sessions') : Promise.resolve([])), ['session-changes-changed']);
+  const changed = useChangedSessions();
   const menu = (sessionId: string): void => {
     const session = context.overview.sessions.find((one) => one.sessionId === sessionId);
     select(context, sessionId);

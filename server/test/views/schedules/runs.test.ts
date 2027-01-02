@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Project, Schedule } from '@axiboard/shared/remote/dto';
-import { checkTime, lastCheckLabel, lastRunLabel, nextRunLabel, pausedText, skipLines } from '../../../src/views/schedules/runs';
+import { checkTime } from '../../../../src/common/schedule-timing';
+import { lastCheckLabel, lastRunLabel, nextRunLabel, pausedText, skipLines } from '../../../src/views/schedules/runs';
 import { PROJECT } from '../fixtures';
 import { SCHEDULE } from './fixtures';
 

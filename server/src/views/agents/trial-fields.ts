@@ -7,6 +7,7 @@ import { CHECK_KINDS, TRIAL_WORDS, checkKindOf } from '@axiboard/shared/agents-a
 import type { Choice } from '../../ui/contract';
 import { plainText, type Field, type FormValues } from '../../ui/kit';
 import { editableText } from '../../ui/plain-text';
+import { textOf } from './ask-form';
 
 export interface TrialSources {
   readonly projects: readonly Choice[];
@@ -15,11 +16,6 @@ export interface TrialSources {
   /** The agents that may judge a case. */
   readonly reviewers: readonly Choice[];
 }
-
-const textOf = (values: FormValues, id: string, otherwise: string): string => {
-  const value = values[id];
-  return typeof value === 'string' ? value : otherwise;
-};
 
 export const projectOfForm = (start: TrialCaseDraft, values: FormValues): string => textOf(values, 'project', start.projectId);
 

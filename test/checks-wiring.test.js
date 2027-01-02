@@ -73,6 +73,11 @@ test('the branch of a live or a saved session is read in its folder; a shell has
   quit[0]();
 });
 
+test('the changes of a branch are read only in a folder of the project', async () => {
+  const { invoke } = setup();
+  assert.match((await invoke('get-branch-changes', 'no such project', repository({ 'a.js': 'x\n' }))).error, /[Pp]roject/);
+});
+
 test('the findings are typed into the terminal of the running session and counted as input of the user', async () => {
   const root = weakened();
   const world = setup({ states: [state('live', { projectPath: root })], blocked: 'has-draft' });

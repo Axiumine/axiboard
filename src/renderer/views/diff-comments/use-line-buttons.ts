@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The + of the lines of a diff: one stop of Tab for all of them, the arrows from one to the next, Page Up and Page Down
-// from hunk to hunk, Home and End, Shift with them for more lines of a hunk, and Esc for one line again. One handler for
+// from hunk to hunk, or by some lines where there is no other, Home and End, Shift with them for more lines of a hunk, and Esc for one line again. One handler for
 // the diff, as it may have thousands of lines.
 import { useMemo, useState } from 'react';
 import type { FocusEvent, KeyboardEvent, MouseEvent, SyntheticEvent } from 'react';
@@ -38,12 +38,15 @@ const hunkBy =
   ({ starts }: Lines, line: number): number | undefined =>
     starts[starts.findLastIndex((one) => one <= line) + step];
 
+/** How far Page Up and Page Down go in the first and in the last hunk, which may be all of a new file. */
+const PAGE = 20;
+
 /** Where each key goes from a line; undefined where there is none further. */
 const MOVES: Partial<Record<string, (lines: Lines, line: number) => number | undefined>> = {
   ArrowUp: lineBy(-1),
   ArrowDown: lineBy(1),
-  PageUp: (lines, line) => hunkBy(-1)(lines, line) ?? lines.order[0],
-  PageDown: (lines, line) => hunkBy(1)(lines, line) ?? lines.order.at(-1),
+  PageUp: (lines, line) => hunkBy(-1)(lines, line) ?? lineBy(-PAGE)(lines, line) ?? lines.order[0],
+  PageDown: (lines, line) => hunkBy(1)(lines, line) ?? lineBy(PAGE)(lines, line) ?? lines.order.at(-1),
   Home: ({ order }) => order[0],
   End: ({ order }) => order.at(-1),
 };

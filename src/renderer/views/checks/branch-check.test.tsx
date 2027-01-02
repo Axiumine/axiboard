@@ -13,6 +13,10 @@ import { partly } from '../../../../testing/stand-in';
 
 const ask = vi.hoisted(() => ({ putInSession: vi.fn() }));
 vi.mock('../agent-profiles/ask-insert', () => ask);
+const branch = vi.hoisted(() => ({ openBranch: vi.fn() }));
+vi.mock('../git-changes/branch-asked', () => branch);
+const projects = vi.hoisted(() => ({ projectForSession: vi.fn() }));
+vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => projects }));
 
 import { installBranchCheck } from './install';
 
@@ -165,6 +169,29 @@ describe('the dialog of the branch', () => {
     expect(dialog()).not.toBeNull();
     await escape();
     expect(dialog()).toBeNull();
+  });
+
+  test('the changes are one click away when the project of the session has the repository', async () => {
+    const project = { id: 'p1', root: '/home/board', folders: [{ path: '/srv/shop' }] };
+    for (const [found, repository] of [
+      [null, '/srv/shop'],
+      [{ project }, '/srv/shop/inner'],
+      [{ project: { id: 'p1', root: '/home/board' } }, '/srv/shop'],
+    ] as const) {
+      projects.projectForSession.mockReturnValue(found);
+      await openDialog(report({ ...risky, repository }));
+      expect(all('button').map((one) => one.textContent)).not.toContain('See the changes');
+      await escape();
+      await front(null);
+    }
+    projects.projectForSession.mockReturnValue({ project });
+    for (const repository of ['/srv/shop', '/home/board']) {
+      await openDialog(report({ ...risky, repository }));
+      await press('See the changes');
+      expect(branch.openBranch).toHaveBeenLastCalledWith('p1', repository);
+      expect(dialog()).toBeNull();
+      await front(null);
+    }
   });
 
   test('the message about weaker tests is put in the prompt of its repository, not sent, or copied', async () => {

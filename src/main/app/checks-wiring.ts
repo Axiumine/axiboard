@@ -10,6 +10,7 @@ import type { IpcMainLike } from '../ipc/handler-types';
 import { runAtLowPriority } from '../low-priority';
 import type { DbModule } from '../main-types';
 import { createBranchCheck } from '../checks/branch-check';
+import { registerBranchDiff } from '../checks/branch-diff';
 import { registerDiffComments, type RunningForComments } from '../checks/comments-draft';
 import { fileConflicts, type RunningSession } from '../checks/conflicts';
 import { fileSessions } from '../checks/file-sessions';
@@ -17,6 +18,7 @@ import { registerChecks } from '../checks/ipc';
 import { sweepRedProofs, type ProofContext } from '../checks/red-proof';
 import { foldersOfProject, projectIdOfSession, repositoriesOf, type ProjectDb } from '../checks/repositories';
 import { agentExperience, writesOf } from '../checks/write-history';
+import { requireGitFolder } from '../projects-git-folders';
 import type { SessionState } from '../session-states';
 import { sessionTitle } from '../session-title';
 import { createSquadStore } from '../squad-store';
@@ -104,6 +106,7 @@ export function wireChecks(deps: ChecksWiringDeps): void {
   const squads = createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
   const draft = createDraftInto({ activeSessions, delivery });
   registerDiffComments(ipcMain, { sessions: () => runningForComments(deps), draft, randomId: randomUUID });
+  registerBranchDiff(ipcMain, { git: runGit, folderOf: (projectId, repo) => requireGitFolder(projectId, repo).path });
   const stop = registerChecks(ipcMain, {
     check: createBranchCheck(),
     folderOf: (id) => folderOf(deps, id),

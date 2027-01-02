@@ -158,7 +158,12 @@ test('a refusal keeps the comments and says why, and they can still be copied', 
   expect(within(dialog()).getByRole('combobox')).toHaveTextContent('Title s1 (waiting for you)');
   await press('Copy');
   expect(writeClipboard).toHaveBeenCalledWith('s1: text of a');
+  const copied = within(dialog()).getByRole('status').textContent;
+  expect(copied).toBe('Copied.');
+  await press('Copy');
+  // Told again, as it was done again.
   expect(within(dialog()).getByRole('status')).toHaveTextContent('Copied.');
+  expect(within(dialog()).getByRole('status').textContent).not.toBe(copied);
 });
 
 test('with no session running they can be copied only, and sessions that could not be read are said', async () => {
@@ -248,7 +253,7 @@ test('one that was being written is added from the list, and any is removed ther
 
 test('Show puts the diff of a comment on screen with the focus on it; one that is outdated has no diff to show', async () => {
   const other = DIFF.replaceAll('f.ts', 'a.ts');
-  await open([kept('a', { path: 'a.ts' }), kept('b', { code: '+gone' })], { changes: [changed(), changed({ path: 'a.ts', indexStatus: 'M', worktreeStatus: ' ' })], diffs: { unstaged: { 'f.ts': DIFF }, staged: { 'a.ts': other } } });
+  await open([kept('a', { path: 'a.ts', beyond: 0 }), kept('b', { code: '+gone' })], { changes: [changed(), changed({ path: 'a.ts', indexStatus: 'M', worktreeStatus: ' ' })], diffs: { unstaged: { 'f.ts': DIFF }, staged: { 'a.ts': other } } });
   expect(within(dialog()).getAllByRole('button', { name: 'Show' })).toHaveLength(1);
   fireEvent.click(within(dialog()).getByRole('button', { name: 'Show' }));
   expect(screen.queryByRole('dialog')).toBeNull();

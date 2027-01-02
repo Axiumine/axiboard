@@ -8,10 +8,10 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import * as DiffModel from '../../../../shared/src/git-diff-model';
 import * as ChangeActions from '../../../../shared/src/git-change-actions';
 import { GICONS, htmlNodes } from './changes-html';
-import { gitDiffKey, gitDiffNote, gitDiffSideLabel, gitEditKey, gitStagesLines, gitVcsOf } from './changes-model';
+import { gitDiffKey, gitDiffNote, gitEditKey, gitStagesLines, gitVcsOf } from './changes-model';
 import type { DiffEntry, EditSession, GitChange, GitEditSession, GitRepo, GitTabState, Item, Side } from './changes-model';
 import type { gitEditState, gitWatchEdit } from './edit-mode';
-import { FolderPane, entryNoun, isFolderEntry } from './folder-entry';
+import { FolderPane, entryNoun, isFolderEntry, sideLabel } from './folder-entry';
 import { tellHeadHeight } from './head-height';
 import { Hunks } from './diff-lines';
 import { present } from '../../../common/present';
@@ -81,6 +81,7 @@ function EditActions({ actions, item, session }: Readonly<{ actions: DiffActions
 
 interface HeadProps {
   actions: DiffActions;
+  repo: GitRepo;
   item: Item;
   /** Null while there is none to show. */
   diff: ShownDiff | null;
@@ -132,7 +133,7 @@ function fileActionIcon(side: Side): string {
   return side === 'merge' ? GICONS.check(12) : GICONS.plus(12);
 }
 
-function StageActions({ actions, item, diff }: Readonly<HeadProps>): React.ReactElement {
+function StageActions({ actions, item, diff }: Readonly<Omit<HeadProps, 'repo'>>): React.ReactElement {
   const { side, change } = item;
   const fileLabel = side === 'merge' ? 'Mark as Resolved' : `${verbOf(side)} ${entryNoun(change.path)}`;
   return (
@@ -153,13 +154,13 @@ function StageActions({ actions, item, diff }: Readonly<HeadProps>): React.React
 }
 
 function DiffHead({ edit, ...head }: Readonly<HeadProps & { edit: EditSession | null }>): React.ReactElement {
-  const { actions, item } = head;
+  const { actions, repo, item } = head;
   const { side, change } = item;
   const renamed = change.oldPath ? `${change.oldPath} → ${change.path}` : change.path;
   let buttons: React.ReactNode = null;
   if (edit) buttons = <EditActions actions={actions} item={item} session={edit} />;
   else if (actions.canStage) buttons = <StageActions {...head} />;
-  const label = edit ? 'Editing' : gitDiffSideLabel(side, change);
+  const label = edit ? 'Editing' : sideLabel(repo, side, change);
   return (
     <div className="git-diff-title" ref={tellHeadHeight}>
       <span className="git-diff-file mono" title={renamed}>
@@ -193,7 +194,7 @@ function editBody({ actions, projectId, repo, item, editing }: Editing): React.R
   const note = ChangeActions.editNote(item.change, gitVcsOf(projectId));
   return (
     <>
-      <DiffHead actions={actions} item={item} diff={null} edit={editing} />
+      <DiffHead actions={actions} repo={repo} item={item} diff={null} edit={editing} />
       <div className="git-diff-note">{note}</div>
       <div
         className="git-edit-slot"
@@ -212,7 +213,7 @@ function editBody({ actions, projectId, repo, item, editing }: Editing): React.R
 const staleNote = (text: string): React.ReactElement | null => (text ? <div className="git-diff-note is-warning">{text}</div> : null);
 
 /** A diff that is not there to show: still loading, or one Git could not give. */
-function unreadBody(actions: DiffActions, item: Item, stale: React.ReactElement | null, cached: DiffEntry | undefined): React.ReactElement {
+function unreadBody({ actions, repo }: PaneProps, item: Item, stale: React.ReactElement | null, cached: DiffEntry | undefined): React.ReactElement {
   if (cached)
     return (
       <>
@@ -227,7 +228,7 @@ function unreadBody(actions: DiffActions, item: Item, stale: React.ReactElement 
         <div className="git-diff-empty">Loading diff…</div>
       </>
     );
-  return <FolderPane head={<DiffHead actions={actions} item={item} diff={null} edit={null} />} />;
+  return <FolderPane head={<DiffHead actions={actions} repo={repo} item={item} diff={null} edit={null} />} />;
 }
 
 /** Picked lines belong to one exact diff; a new one starts with none. */
@@ -240,9 +241,10 @@ function pickedOf(state: GitTabState, key: string, diffId: string | null | undef
   return entry.lines;
 }
 
-function DiffNote({ note, truncated }: Readonly<{ note: string | null | undefined; truncated: boolean | undefined }>): React.ReactElement | null {
-  if (!note && !truncated) return null;
-  const tail = truncated ? ' · too long to stage in parts' : '';
+/** `cut`: what a diff that was cut is too long for, or '' for a whole one. */
+function DiffNote({ note, cut }: Readonly<{ note: string; cut: string }>): React.ReactElement | null {
+  if (!note && !cut) return null;
+  const tail = cut ? ` · too long to ${cut}` : '';
   return (
     <div className="git-diff-note">
       {note ? (
@@ -251,7 +253,7 @@ function DiffNote({ note, truncated }: Readonly<{ note: string | null | undefine
           {tail}
         </>
       ) : (
-        'Too long to stage in parts'
+        `Too long to ${cut}`
       )}
     </div>
   );
@@ -270,7 +272,7 @@ function commentTarget({ actions, state, repo, item }: PaneProps): CommentTarget
   const { path, oldPath } = item.change;
   const parsed = state.diffs.get(gitDiffKey(repo, item.side, path))?.parsed;
   if (!parsed || !DiffModel.canCommentLines(parsed)) return null;
-  return { repo: repo.path, path, from: oldPath ?? undefined, where: item.side, parsed, sides: actions.sides(path) };
+  return { repo: repo.path, path, from: oldPath ?? undefined, where: repo.base ? 'branch' : item.side, parsed, sides: actions.sides(path) };
 }
 
 interface PaneProps {
@@ -283,27 +285,29 @@ interface PaneProps {
   staleText: string;
 }
 
-/** The comments of the diff on screen; when there are some, the other side of its file is read too. */
+/** The comments of the diff on screen; the other side of its file is read too, as a comment must know what is like its lines there. A branch has none. */
 function usePaneComments(props: PaneProps, pane: React.RefObject<HTMLDivElement | null>): LineComments | null {
   const { actions, projectId } = props;
   const target = commentTarget(props);
   const comments = useLineComments(splitVcsId(projectId).projectId, target, pane);
   useEffect(() => {
-    if (target && comments?.isAny) actions.requestSides(target.path);
+    if (target && target.where !== 'branch') actions.requestSides(target.path);
   });
   return comments;
 }
 
+const cutOf = (repo: GitRepo): string => (repo.base ? 'show in full' : 'stage in parts');
+
 /** The diff of a file as it was read: its head, its notes, the comments whose lines are gone, and its lines. */
-function readBody({ actions, projectId, state }: PaneProps, item: Item, { key, cached, stale, comments }: { key: string; cached: DiffEntry; stale: React.ReactElement | null; comments: LineComments | null }) {
+function readBody({ actions, projectId, state, repo }: PaneProps, item: Item, { key, cached, stale, comments }: { key: string; cached: DiffEntry; stale: React.ReactElement | null; comments: LineComments | null }) {
   const parsed = present(cached.parsed, 'parsed diff');
-  const pickable = gitStagesLines(projectId) && DiffModel.canPickLines(parsed) && !cached.truncated;
+  const pickable = !repo.base && gitStagesLines(projectId) && DiffModel.canPickLines(parsed) && !cached.truncated;
   const diff: ShownDiff = { item, cached, picked: pickedOf(state, key, cached.diffId), pickable, comments };
   const body = (
     <>
       {stale}
-      <DiffHead actions={actions} item={item} diff={diff} edit={null} />
-      <DiffNote note={gitDiffNote(parsed)} truncated={cached.truncated} />
+      <DiffHead actions={actions} repo={repo} item={item} diff={diff} edit={null} />
+      <DiffNote note={gitDiffNote(parsed)} cut={cached.truncated ? cutOf(repo) : ''} />
       {comments ? <LooseComments comments={comments} /> : null}
       {diffContent(actions, diff, key)}
     </>
@@ -329,7 +333,7 @@ export function DiffPane(props: Readonly<PaneProps>): React.ReactElement {
   const key = gitDiffKey(repo, side, change.path);
   const cached = state.diffs.get(key);
   const stale = staleNote(staleText);
-  if (!cached || cached.error) return paneDiv(at, unreadBody(actions, item, stale, cached));
+  if (!cached || cached.error) return paneDiv(at, unreadBody(props, item, stale, cached));
   const { body, handlers } = readBody(props, item, { key, cached, stale, comments });
   return paneDiv(at, body, handlers);
 }

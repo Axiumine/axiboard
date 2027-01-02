@@ -29,7 +29,7 @@ export function useListed(projectId: string, repo: string, source: DiffSource): 
   useSyncExternalStore(source.subscribe, source.version, source.version);
   const here = all.filter((one) => one.repo === repo);
   useEffect(() => {
-    for (const path of new Set(here.map((one) => one.path))) source.request(path);
+    for (const { path, where } of here) source.request(path, where);
   });
   const listed = here.map((comment) => ({ comment, at: placeIn(comment, source.sides(comment.path)) }));
   listed.sort(inOrder);

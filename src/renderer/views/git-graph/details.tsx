@@ -26,6 +26,7 @@ import { gitGraphQueueAvatarFetch } from './avatar-fetch';
 import { gitGraphAvatarsEnabled, gitGraphAvatarUrlFor } from './table-holds';
 import { gitGraphFileStatusGlyph, gitGraphFormatFullDate, gitGraphIcon, gitGraphPlainHash, gitGraphLinkifyBody, gitGraphRepoKey, gitGraphSignatureBadgeHtml, gitGraphSplitKey } from './render';
 import { dropKeptFileView, gitGraphPlaceFileView, gitGraphOpenFileIn, gitGraphOpenFileWindow, gitGraphExpandOpenFile, gitGraphCloseOpenFile } from './file-view';
+import { leaveBranch } from '../git-changes/branch-view';
 import { GitChangesEmbedded } from '../git-changes/GitChangesView';
 import { GgFileRowView, GgFolderRowView, uniqueKeys, type GgFileListOpts, type GgTreeRow } from './details-file-rows';
 import { GgCommitFields, GgCommitPeople, GgLoading, GgFileViewButtons, GgOpenFileView, GgParentLinks, GgRecordGrid, GgSubjectLinks, GgUncommittedView, gitGraphOpenFileFor, type GgIssueLinking } from './details-parts';
@@ -61,6 +62,7 @@ export function gitGraphOpenDetails(project: GgProject, state: GgState, body: Gg
   // The Uncommitted Changes open as the Changes of their repository
   // (GgUncommittedPanel), which reads them itself.
   if (row.kind === 'uncommitted') {
+    if (found) leaveBranch(project.id, found.path);
     state.detailsLoading = false;
     state.codeReview = null;
     gitGraphPaintDetailsOnly(project, state, body);

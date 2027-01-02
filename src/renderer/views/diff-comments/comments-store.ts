@@ -5,6 +5,7 @@
 import { COMMENTS_MAX, type DiffComment } from '../../../common/diff-comments';
 import { holdsTexts, isList, isRecord, isWhole } from '../../../common/unknown-values';
 import type { Anchor } from './anchor';
+import { toldAgain } from './comment-words';
 
 export interface KeptComment extends DiffComment, Anchor {
   id: string;
@@ -25,18 +26,19 @@ const isPair = (value: unknown): boolean => isList(value) && value.length === 2 
 const isTextOrNull = (value: unknown): boolean => value === null || typeof value === 'string';
 const isRange = (value: unknown): boolean => value === null || isPair(value);
 const isPairOrNone = (value: unknown): boolean => value === undefined || isPair(value);
+const isWholeOrNone = (value: unknown): boolean => value === undefined || isWhole(value);
 const isTextOrNone = (value: unknown): boolean => value === undefined || typeof value === 'string';
 
 function isPlaced({ where, old, new: now, before, after, more }: Record<string, unknown>): boolean {
-  return (where === 'unstaged' || where === 'staged') && isRange(old) && isRange(now) && (old !== null || now !== null) && isTextOrNull(before) && isTextOrNull(after) && isWhole(more);
+  return (where === 'unstaged' || where === 'staged' || where === 'branch') && isRange(old) && isRange(now) && (old !== null || now !== null) && isTextOrNull(before) && isTextOrNull(after) && isWhole(more);
 }
 
 const isPut = (value: unknown): boolean => value === undefined || (isRecord(value) && holdsTexts(value, ['sessionId', 'title']) && typeof value.at === 'number');
 
 function isComment(value: unknown): value is KeptComment {
   if (!isRecord(value) || !holdsTexts(value, ['id', 'repo', 'path', 'code', 'text']) || !isPlaced(value)) return false;
-  const { at, from, draft, put, nth } = value;
-  return typeof at === 'number' && isTextOrNone(from) && isTextOrNone(draft) && isPairOrNone(nth) && isPut(put);
+  const { at, from, draft, put, nth, beyond } = value;
+  return typeof at === 'number' && isTextOrNone(from) && isTextOrNone(draft) && isPairOrNone(nth) && isWholeOrNone(beyond) && isPut(put);
 }
 
 /** What is kept: the comments, and what this version does not know, as a later one may have written it. */
@@ -100,7 +102,7 @@ export class CommentsStore {
   told = (repo: string): string => (this.note.repo === repo ? this.note.text : '');
 
   tellDone(repo: string, text: string): void {
-    this.note = { repo, text };
+    this.note = { repo, text: toldAgain(this.told(repo), text) };
     this.tell();
   }
 

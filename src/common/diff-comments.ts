@@ -17,7 +17,8 @@ export interface DiffComment {
   path: string;
   /** What a renamed file was called. */
   from?: string;
-  where: 'unstaged' | 'staged';
+  /** The diff it is on: one of the two of what is not committed, or that of all the branch. */
+  where: 'unstaged' | 'staged' | 'branch';
   /** Null when no line of it is on that side. */
   old: LineRange | null;
   new: LineRange | null;

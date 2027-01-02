@@ -346,18 +346,52 @@ test('the page drawn again leaves the focus where the user took it, and where no
   expect(field(view)).toHaveFocus();
 });
 
-test('the other side of a file is read for its comments alone: without any, nothing more is asked of git', async () => {
+test('the other side of a file is read with it, as a comment must know how many places there are like its own, and nothing more when it has none', async () => {
   const both = changed({ indexStatus: 'M' });
   const getProjectGitDiff = vi.fn<(...asked: string[]) => Promise<unknown>>(() => Promise.resolve({ ok: true, diff: DIFF, diffId: 'd' }));
   const sides = (): (string | undefined)[] => getProjectGitDiff.mock.calls.map((call) => call[3]);
   const view = await mountChanges({ changes: [both], api: { getProjectGitDiff } });
-  expect(new Set(sides()).size).toBe(1);
+  expect(new Set(sides())).toEqual(new Set(['staged', 'unstaged']));
   act(() => {
     commentsStore(view.projectId).save(kept('a'));
   });
   await settle();
-  expect(new Set(sides())).toEqual(new Set(['staged', 'unstaged']));
   expect(sides()).toHaveLength(2);
+  getProjectGitDiff.mockClear();
+  await mountChanges({ changes: [changed()], api: { getProjectGitDiff } });
+  expect(sides()).toEqual(['unstaged']);
+});
+
+test('in a file that is in part staged a comment does not go to the function like its own that is staged', async () => {
+  const both = changed({ indexStatus: 'M' });
+  const body = (start: number, ...lines: string[]): string => ['diff --git a/f.ts b/f.ts', '--- a/f.ts', '+++ b/f.ts', `@@ -${start - 1},1 +${start - 1},${lines.length + 1} @@`, ' top', ...lines.map((line) => `+${line}`), ''].join('\n');
+  const [a, b] = [body(5, 'a(x) {', 'if (!x) {', 'return;'), body(20, 'b(x) {', 'if (!x) {', 'return;')];
+  const view = await mountChanges({ changes: [both], diffs: { unstaged: b, staged: a } });
+  fireEvent.click(must(qa(view.body, '.git-file-row').find((row) => row.dataset.key?.startsWith('unstaged'))));
+  await settle();
+  write(view, 6, 'On the guard of b');
+  expect(list(view)).toMatchObject([{ nth: [0, 1], beyond: 1, new: [21, 21] }]);
+  await view.change({ unstaged: body(20, 'b(x) {', 'return;'), staged: a }, [both]);
+  expect(q(view.body, '.git-comments-outdated .git-comment').textContent).toContain('On the guard of b');
+});
+
+test('a comment is under its line while the other side is still being read', async () => {
+  const both = changed({ indexStatus: 'M' });
+  const answers = new Map<string, (answer: unknown) => void>();
+  const getProjectGitDiff = (...[, , , side]: string[]): Promise<unknown> => new Promise((resolve) => answers.set(String(side), resolve));
+  const view = await mountChanges({ changes: [both], api: { getProjectGitDiff } });
+  const [shown = ''] = answers.keys();
+  answers.get(shown)?.({ ok: true, diff: DIFF, diffId: 'd' });
+  await settle();
+  write(view, 6, 'On TWO');
+  expect(above(view)).toBe('6');
+  expect(plus(view, 6)).toHaveFocus();
+  expect(list(view)[0]).not.toHaveProperty('beyond');
+  act(() => {
+    commentsStore(view.projectId).save(kept('gone', { where: shown === 'staged' ? 'staged' : 'unstaged', code: '+gone', draft: 'half' }));
+  });
+  // One that is not there stays in sight only while it is being written: the other side may have it.
+  expect(q(view.body, '.git-comments-outdated textarea')).toHaveValue('half');
 });
 
 test('a line that is staged takes its comment to the other side, and is looked for there before it is called outdated', async () => {

@@ -136,6 +136,8 @@
   "handle get-agent-experience",
   "handle get-agent-skill-file",
   "handle get-agent-usage",
+  "handle get-branch-changes",
+  "handle get-branch-diff",
   "handle get-branch-report",
   "handle get-catalog-agent",
   "handle get-catalog-skill",

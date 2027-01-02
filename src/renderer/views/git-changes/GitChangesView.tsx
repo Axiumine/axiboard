@@ -25,6 +25,9 @@ import { DiffPane } from './diff-pane';
 import type { DiffActions } from './diff-pane';
 import { CommentsButton, CommentsTold } from '../diff-comments/CommentsButton';
 import { splitVcsId } from '../../../../shared/src/vcs-id';
+import { takeAskedBranch } from './branch-asked';
+import { branchRepo, branchView, stateOf } from './branch-view';
+import { BranchNote, ScopeToggle, useBranch } from './BranchScope';
 import { diffSource, requestSides, sideDiffs } from './comment-diffs';
 import { useKeptFocus } from './kept-focus';
 import { ChangesList } from './change-rows';
@@ -52,11 +55,11 @@ function openRowMenu(event: React.MouseEvent, store: GitTabStore, repo: GitRepo,
 
 /** What the list's rows ask of the tab: their module may import neither the store nor the page. */
 function rowActions(store: GitTabStore, repo: GitRepo): RowActions {
-  const state = tabState(store.project.id);
+  const state = stateOf(store.project.id, repo);
   return {
     state,
     body: store.body,
-    canStage: gitCanStage(),
+    canStage: !repo.base && gitCanStage(),
     canDiscard: gitCanDiscard(),
     canCommit: gitCanCommit(),
     fileIcon,
@@ -90,7 +93,7 @@ function rowActions(store: GitTabStore, repo: GitRepo): RowActions {
 /** What the diff pane asks of the store and of the page. */
 function diffActions(store: GitTabStore, repo: GitRepo): DiffActions {
   return {
-    canStage: gitCanStage(),
+    canStage: !repo.base && gitCanStage(),
     canEdit: gitCanEdit,
     startEdit: (item) => {
       void gitStartEdit(store, repo, item);
@@ -112,15 +115,15 @@ function diffActions(store: GitTabStore, repo: GitRepo): DiffActions {
     redraw: () => store.emit(),
     diffHtml: gitDiffLines,
     handlers: (diff, key) => diffHandlers({ store, repo, ...diff }, key),
-    sides: (path) => sideDiffs(tabState(store.project.id), repo.path, path),
-    requestSides: (path) => requestSides(store, repo.path, path),
+    sides: (path) => sideDiffs(store.project.id, repo.path, path),
+    requestSides: (path) => requestSides(store, repo, path),
   };
 }
 
 // --- The tab ---
 
 function ViewToggle({ store, repo }: Readonly<{ store: GitTabStore; repo: GitRepo }>): React.ReactElement {
-  const state = tabState(store.project.id);
+  const state = stateOf(store.project.id, repo);
   const mode = gitChangesViewMode();
   const button = (view: 'list' | 'tree', label: string, icon: string): React.ReactElement => (
     <button
@@ -166,48 +169,61 @@ function RefreshButton({ store }: Readonly<{ store: GitTabStore }>): React.React
   );
 }
 
-/** What the Changes heading says: how many files changed. */
-function changedNote(changed: number): string {
-  if (!changed) return 'Working tree clean';
+/** What the Changes heading says: how many files changed. A branch with none says it under the heading. */
+function changedNote(changed: number, isBranch: boolean): string {
+  if (!changed) return isBranch ? '' : 'Working tree clean';
   return `${changed} file${changed === 1 ? '' : 's'}`;
 }
 
-function ChangesSection({ store, repo }: Readonly<{ store: GitTabStore; repo: GitRepo }>): React.ReactElement {
-  const state = tabState(store.project.id);
-  const focus = useKeptFocus(store.project.id);
+/** The files that changed, of what is not committed or of the branch, and the diff of the one selected. */
+function ChangedFiles({ store, repo }: Readonly<{ store: GitTabStore; repo: GitRepo }>): React.ReactElement {
+  const state = stateOf(store.project.id, repo);
+  const selected = gitSelectedItem(state, repo, gitSideItems(repo.changes));
+  return (
+    <div className="git-changes">
+      <ChangesList actions={rowActions(store, repo)} repo={repo} selected={selected} tree={gitChangesViewMode() === 'tree'} />
+      <DiffPane actions={diffActions(store, repo)} projectId={store.project.id} state={state} repo={repo} item={selected} staleText={repo.base ? '' : store.staleNote} />
+    </div>
+  );
+}
+
+/** What is right of the title, `shown` being what has files to list. */
+function HeadingRight({ store, repo, shown, isBranch }: Readonly<{ store: GitTabStore; repo: GitRepo; shown: GitRepo | null; isBranch: boolean }>): React.ReactElement {
   const { projectId } = splitVcsId(store.project.id);
-  const changed = repo.changes.length;
-  const attached = (): boolean => !!changed && pageDeps.knIsAttached(store.project, repo.path);
-  const impact = attached() ? htmlNodes(pageDeps.knImpactButtonHtml()) : null;
-  const selected = changed ? gitSelectedItem(state, repo, gitSideItems(repo.changes)) : null;
+  const attached = (): boolean => pageDeps.knIsAttached(store.project, repo.path);
+  return (
+    <span
+      className="git-heading-right"
+      onClick={(event) => {
+        const target = elementOf(event.target)?.closest('[data-kn-act="git-impact"]');
+        if (target && attached()) pageDeps.knOpenImpact(store.project, repo.path, 'uncommitted');
+      }}
+    >
+      {!isBranch && shown && attached() ? htmlNodes(pageDeps.knImpactButtonHtml()) : null}
+      <CommentsTold projectId={projectId} repo={repo.path} />
+      <CommentsButton projectId={projectId} repo={repo.path} source={() => diffSource(store, repo.path)} />
+      {shown ? <ViewToggle store={store} repo={shown} /> : null}
+      <RefreshButton store={store} />
+      <span className="git-section-meta">{changedNote(shown?.changes.length ?? 0, isBranch)}</span>
+    </span>
+  );
+}
+
+function ChangesSection({ store, repo }: Readonly<{ store: GitTabStore; repo: GitRepo }>): React.ReactElement {
+  const focus = useKeptFocus(store.project.id);
+  const branch = useBranch(store, repo);
+  const read = branch ? branchRepo(branch) : repo;
+  const shown = read?.changes.length ? read : null;
+  const nothing = branch ? null : <div className="git-empty-row">There are no staged, unstaged, or untracked files.</div>;
   return (
     <section className="git-section" {...focus}>
       <div className="git-section-heading">
         <span>Changes</span>
-        <span
-          className="git-heading-right"
-          onClick={(event) => {
-            const target = elementOf(event.target)?.closest('[data-kn-act="git-impact"]');
-            if (target && pageDeps.knIsAttached(store.project, repo.path)) pageDeps.knOpenImpact(store.project, repo.path, 'uncommitted');
-          }}
-        >
-          {impact}
-          <CommentsTold projectId={projectId} repo={repo.path} />
-          <CommentsButton projectId={projectId} repo={repo.path} source={() => diffSource(store, repo.path)} />
-          {changed ? <ViewToggle store={store} repo={repo} /> : null}
-          <RefreshButton store={store} />
-          <span className="git-section-meta">{changedNote(changed)}</span>
-        </span>
+        <ScopeToggle store={store} repo={repo} />
+        <HeadingRight store={store} repo={repo} shown={shown} isBranch={!!branch} />
       </div>
-      <FoldedNote repo={repo} />
-      {changed ? (
-        <div className="git-changes">
-          <ChangesList actions={rowActions(store, repo)} repo={repo} selected={selected} tree={gitChangesViewMode() === 'tree'} />
-          <DiffPane actions={diffActions(store, repo)} projectId={store.project.id} state={state} repo={repo} item={selected} staleText={store.staleNote} />
-        </div>
-      ) : (
-        <div className="git-empty-row">There are no staged, unstaged, or untracked files.</div>
-      )}
+      {branch ? <BranchNote view={branch} /> : <FoldedNote repo={repo} />}
+      {shown ? <ChangedFiles store={store} repo={shown} /> : nothing}
     </section>
   );
 }
@@ -359,6 +375,7 @@ export function renderProjectGitTab(project: { id: string; [key: string]: unknow
   body.className = 'git-workspace-view git-tab-body';
   const store = storeFor(project, body);
   store.fixedRepo = repoPath;
+  if (repoPath && takeAskedBranch(project.id, repoPath)) branchView(project.id, repoPath).isShown = true;
   primeStore(store);
   mountIsland(body, <GitTab store={store} />, { sync: true });
   loadRepositories(store);

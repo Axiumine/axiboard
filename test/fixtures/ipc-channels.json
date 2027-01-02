@@ -729,5 +729,7 @@
   "getAgentExperience": "invoke get-agent-experience",
   "getFileConflicts": "invoke get-file-conflicts",
   "getDiffCommentSessions": "invoke get-diff-comment-sessions",
-  "draftDiffComments": "invoke draft-diff-comments"
+  "draftDiffComments": "invoke draft-diff-comments",
+  "getBranchChanges": "invoke get-branch-changes",
+  "getBranchDiff": "invoke get-branch-diff"
 }

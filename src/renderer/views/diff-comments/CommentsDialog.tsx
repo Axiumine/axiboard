@@ -8,7 +8,7 @@ import type { DiffCommentsRequest } from '../../../common/diff-comments';
 import type { DiffCommentSession } from '../../../common/ipc/diff-comments-api';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import type { CommentSide } from './anchor';
-import { removedNote, savedNote } from './comment-words';
+import { removedNote, savedNote, toldAgain } from './comment-words';
 import { CommentRow } from './CommentRow';
 import { commentsStore, type KeptComment } from './comments-store';
 import type { DiffSource } from './diff-source';
@@ -214,6 +214,7 @@ export function CommentsDialog(props: Readonly<Props>): ReactElement {
   const { listed, elsewhere } = useListed(projectId, repo, source);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(() => new Set(listed.filter(isNew).map((one) => one.comment.id)));
   const [said, setSaid] = useState('');
+  const say = (text: string): void => setSaid((before) => toldAgain(before, text));
   const choose = (id: string, isChosen: boolean): void => setChosen((before) => new Set(isChosen ? [...before, id] : [...before].filter((one) => one !== id)));
   useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape') onClose();
@@ -231,8 +232,8 @@ export function CommentsDialog(props: Readonly<Props>): ReactElement {
         <h3>{title}</h3>
         <div className="agp-dim">Repository: {repo}</div>
         {elsewhere ? <div className="agp-dim">{elsewhere} more in other repositories of this project.</div> : null}
-        <CommentList props={props} listed={listed} chosen={chosen} onChoose={choose} onSay={setSaid} />
-        <Message projectId={projectId} repo={repo} listed={listed} chosen={listed.filter((one) => chosen.has(one.comment.id) && one.comment.text)} said={said} onSay={setSaid} />
+        <CommentList props={props} listed={listed} chosen={chosen} onChoose={choose} onSay={say} />
+        <Message projectId={projectId} repo={repo} listed={listed} chosen={listed.filter((one) => chosen.has(one.comment.id) && one.comment.text)} said={said} onSay={say} />
         <div className="new-session-actions">
           <button type="button" className="new-session-cancel-btn" onClick={onClose}>
             Close

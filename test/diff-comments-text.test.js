@@ -53,6 +53,12 @@ test('where a comment is names the side, one line or more, and both sides when l
   assert.equal(placeOf({ isOutdated: true, new: null, old: [2, 2] }), 'src/shop/cart.ts, line 2 (from an earlier version)');
 });
 
+test('the lines a branch took away are those it started from, which are not in the last commit', () => {
+  assert.equal(placeOf({ where: 'branch', new: [3, 3], code: '+a' }), 'src/shop/cart.ts, line 3 (new version)');
+  assert.equal(placeOf({ where: 'branch', new: null, old: [7, 9], code: '-a\n-b\n-c' }), 'src/shop/cart.ts, lines 7-9 (version before the branch, removed lines)');
+  assert.equal(placeOf({ where: 'branch', new: [5, 5], old: [4, 4], code: '-a\n+b' }), 'src/shop/cart.ts, line 5 (new version), line 4 (version before the branch)');
+});
+
 test('the repository is named when the session is somewhere else, and not when nobody was chosen', () => {
   assert.match(textOf(request(comment()), { folder: '/srv/board' }), /^In the repository \/srv\/shop:\nReview comments/);
   assert.match(textOf(request(comment()), { folder: null }), /^Review comments/);
@@ -115,7 +121,7 @@ test('a comment, the message and their number have a limit, which is said and ne
 test('what is no list of comments is refused', () => {
   const bad = [null, {}, { repo: 'shop', comments: [comment()] }, { repo: '/srv/shop', comments: 'x' }, { repo: '/srv/shop', comments: [] }, { repo: `/${'x'.repeat(4096)}`, comments: [comment()] }];
   for (const asked of bad) assert.throws(() => readComments(asked), /not a valid request/, JSON.stringify(asked)?.slice(0, 80));
-  const wrong = [{ path: '' }, { path: 7 }, { from: 7 }, { where: 'branch' }, { new: [1] }, { new: [1, 'a'] }, { new: [3, 2] }, { new: null, old: null }, { code: 7 }, { more: -1 }, { more: 'a' }, { text: ' \n ' }, { text: 7 }, { isOutdated: 'no' }];
+  const wrong = [{ path: '' }, { path: 7 }, { from: 7 }, { where: 'commit' }, { new: [1] }, { new: [1, 'a'] }, { new: [3, 2] }, { new: null, old: null }, { code: 7 }, { more: -1 }, { more: 'a' }, { text: ' \n ' }, { text: 7 }, { isOutdated: 'no' }];
   for (const one of wrong) assert.throws(() => readComments(request(comment(one))), /not a valid request/, JSON.stringify(one));
   assert.throws(() => readComments(request(null)), /not a valid request/);
 });

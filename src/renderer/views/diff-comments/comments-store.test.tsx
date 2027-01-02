@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 test('a comment is there after the window was closed and opened again', () => {
-  const kept = comment('one', { nth: [1, 3], from: 'b.ts', draft: 'half a', put: { sessionId: 's1', title: 'Fix the cart', at: 5 } });
+  const kept = comment('one', { nth: [1, 3], beyond: 2, from: 'b.ts', draft: 'half a', put: { sessionId: 's1', title: 'Fix the cart', at: 5 } });
   expect(commentsStore('p1').save(kept)).toBe(true);
   resetStores();
   expect(commentsStore('p1').list()).toEqual([kept]);
@@ -97,9 +97,11 @@ test('what is no list of comments is read as what can be read of it', () => {
     7,
     {},
     { ...comment('x'), id: 7 },
-    { ...comment('x'), where: 'branch' },
+    { ...comment('x'), where: 'commit' },
     { ...comment('x'), nth: 1 },
     { ...comment('x'), nth: null },
+    { ...comment('x'), beyond: 0.5 },
+    { ...comment('x'), beyond: '1' },
     { ...comment('x'), new: [1] },
     { ...comment('x'), old: null, new: null },
     { ...comment('x'), more: 'a' },
@@ -111,12 +113,12 @@ test('what is no list of comments is read as what can be read of it', () => {
     { ...comment('x'), put: { sessionId: 's', title: 't' } },
     { ...comment('x'), put: 7 },
   ];
-  elsewhere(JSON.stringify([...wrong, comment('good')]));
-  expect(ids()).toEqual(['good']);
+  elsewhere(JSON.stringify([...wrong, comment('good'), comment('branch', { where: 'branch' })]));
+  expect(ids()).toEqual(['good', 'branch']);
 });
 
 test('what this version does not know, as a later one may write, is kept as it is through every change', () => {
-  const later = { ...comment('later'), where: 'branch', base: 'main' };
+  const later = { ...comment('later'), where: 'commit', base: 'main' };
   elsewhere(JSON.stringify([later, comment('one'), 7]));
   const store = commentsStore('p1');
   expect(ids()).toEqual(['one']);

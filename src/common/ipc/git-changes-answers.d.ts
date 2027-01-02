@@ -11,6 +11,12 @@ export interface GitChange {
   oldPath?: string;
 }
 
+/** The commit a branch started from, and the main branch that says so. */
+export interface BranchBase {
+  ref: string;
+  commit: string;
+}
+
 export interface GitCommit {
   subject: string;
   shortHash: string;
@@ -34,6 +40,8 @@ export interface GitRepo {
   changes: GitChange[];
   /** Too many untracked files to list: each untracked folder is one change, its path ending in "/". */
   untrackedFolded?: boolean;
+  /** The changes are all those of its branch, from here to the files on disk: they are only read. */
+  base?: BranchBase;
   /** Why the desktop could not read this repository; the fields above are then empty. */
   error?: string;
 }

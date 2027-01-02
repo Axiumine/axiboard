@@ -43,7 +43,7 @@ function codeOf(value: unknown, more: unknown): { code: string; more: number } {
 
 function commentOf(value: unknown): SentDiffComment {
   const { path: file, from, where, old, new: now, code, more, text, isOutdated } = fieldsOf(value);
-  if ((where !== 'unstaged' && where !== 'staged') || typeof isOutdated !== 'boolean') throw invalid();
+  if ((where !== 'unstaged' && where !== 'staged' && where !== 'branch') || typeof isOutdated !== 'boolean') throw invalid();
   const ranges = { old: rangeOf(old), new: rangeOf(now) };
   if (!ranges.old && !ranges.new) throw invalid();
   return { path: pathOf(file), ...(from !== undefined && { from: pathOf(from) }), where, ...ranges, ...codeOf(code, more), text: textOf(text), isOutdated };
@@ -63,13 +63,17 @@ const inLine = (value: string): string => value.replace(/[\u0000-\u001f\u007f-\u
 
 const lines = ([first, last]: LineRange): string => (first === last ? `line ${first}` : `lines ${first}-${last}`);
 
-/** Which lines of which version; those taken away are named too when they are among new ones. */
+/**
+ * Which lines of which version; those taken away are named too when they are among new ones. The old version of a
+ * branch is not the last commit, but the one it started from.
+ */
 function linesOf({ where, old, new: now, code, isOutdated }: SentDiffComment): string {
   const range = present(now ?? old, 'lines of the comment');
   if (isOutdated) return `${lines(range)} (from an earlier version)`;
-  if (!now) return `${lines(range)} (old version, removed ${range[0] === range[1] ? 'line' : 'lines'})`;
+  const before = where === 'branch' ? 'version before the branch' : 'old version';
+  if (!now) return `${lines(range)} (${before}, removed ${range[0] === range[1] ? 'line' : 'lines'})`;
   const shown = `${lines(now)} (${where === 'staged' ? 'staged' : 'new'} version)`;
-  return old && /^-/m.test(code) ? `${shown}, ${lines(old)} (old version)` : shown;
+  return old && /^-/m.test(code) ? `${shown}, ${lines(old)} (${before})` : shown;
 }
 
 function quoted({ code, more }: SentDiffComment, envelope: string): string[] {

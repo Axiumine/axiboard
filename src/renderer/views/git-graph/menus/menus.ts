@@ -154,12 +154,15 @@ export function gitGraphBuildUncommittedMenu(ctx: MenuCtx): GgMenuItem[] {
 
 // --- Local branch label ---
 
+/** The changes of a branch are read from the files on disk: only the one that is checked out has them. */
+const seeChangesItems = (ctx: MenuCtx, isCurrent: boolean): GgMenuItem[] => (isCurrent && ctx.onSeeBranchChanges ? [{ id: 'seeBranchChanges', label: 'See Branch Changes', icon: gitGraphMenuIcon('popOut'), onClick: ctx.onSeeBranchChanges }] : []);
+
 export function gitGraphBuildLocalBranchMenu(ctx: MenuCtx): GgMenuItem[] {
   const branch: Partial<NonNullable<MenuCtx['localBranch']>> = ctx.localBranch || {};
   const isCurrent = !!(ctx.head && ctx.head.branch === branch.name);
   const key = branch.name;
   const selected = gitGraphIsBranchSelected(ctx.selectedBranchKeys, key);
-  const items: GgMenuItem[] = [];
+  const items = seeChangesItems(ctx, isCurrent);
   if (!isCurrent) items.push({ id: 'checkout', label: 'Checkout Branch', onClick: () => gitGraphRunImmediateAction(ctx, 'checkoutBranchImmediate', { name: branch.name }) });
   items.push({ id: 'rename', label: 'Rename Branch…', onClick: () => dialog('gitGraphShowRenameBranchDialog', dialogParams(ctx, { oldName: branch.name })) });
   if (!isCurrent)

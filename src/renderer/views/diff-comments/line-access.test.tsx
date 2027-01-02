@@ -50,6 +50,31 @@ test('Page Up and Page Down go to the hunk before and after, Home and End to the
   }
 });
 
+test('in a diff of one long hunk Page Up and Page Down go by twenty lines, and then to its end', async () => {
+  const lines = Array.from({ length: 50 }, (_, i) => `+line ${i}`);
+  const view = await mountChanges({ diffs: { unstaged: `diff --git a/f.ts b/f.ts\n--- a/f.ts\n+++ b/f.ts\n@@ -0,0 +1,50 @@\n${lines.join('\n')}\n` } });
+  plus(view, 4).focus();
+  const went = ['PageDown', 'PageDown', 'PageDown', 'PageUp', 'PageUp', 'PageUp'].map((key) => {
+    fireEvent.keyDown(must(document.activeElement), { key });
+    return must(document.activeElement).getAttribute('aria-label');
+  });
+  expect(went).toEqual([21, 41, 50, 30, 10, 1].map((line) => `Comment on added line ${line}`));
+});
+
+test('the same thing done twice is told twice', async () => {
+  const view = await mountChanges();
+  const told = (): string => q(view.body, '.git-section-heading [role="status"]').textContent;
+  act(() => commentsStore(view.projectId).tellDone('/work/shop', 'Comment canceled.'));
+  const first = told();
+  act(() => commentsStore(view.projectId).tellDone('/work/shop', 'Comment canceled.'));
+  expect(told()).not.toBe(first);
+  expect(told().trim()).toBe('Comment canceled.');
+  // Nothing to tell is nothing, however many times.
+  act(() => commentsStore(view.projectId).tellDone('/work/shop', ''));
+  act(() => commentsStore(view.projectId).tellDone('/work/shop', ''));
+  expect(told()).toBe('');
+});
+
 test('what was done is told to who does not see it: added, saved, canceled and removed are not the same words', async () => {
   const view = await mountChanges();
   const told = (): string | null => q(view.body, '.git-section-heading [role="status"]').textContent;

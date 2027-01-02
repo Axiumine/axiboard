@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Where a comment on a diff is. A comment keeps the lines it is on and the two beside them; when the diff changes it is
 // looked for again by those: a place with the same lines and at least one of the two beside them, as a lone "}" is
-// everywhere. Code repeats itself, so it also keeps how many such places there were and which one was its own: with
-// another number of them nobody can tell, and the wrong function is worse than none. One that is in no place stays with
-// the lines it kept, and is out of date.
+// everywhere. Code repeats itself, so it also keeps how many such places there were, on the other side of the file too,
+// and which one was its own: with another number of them nobody can tell, and the wrong function is worse than none. One
+// that is in no place stays with the lines it kept, and is out of date.
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import { present } from '../../../common/present';
 import { clipCode, clipLine, type DiffComment, type LineRange } from '../../../common/diff-comments';
@@ -19,6 +19,8 @@ export interface Anchor extends Pick<DiffComment, 'old' | 'new' | 'code' | 'more
   after: string | null;
   /** Which one it was of the places that are alike in the diff, from 0, and how many they were. None in a comment kept by a version that did not count them. */
   nth?: readonly [which: number, of: number];
+  /** How many more there were on the other side of the file. None in a comment written before that side was read, which never goes there. */
+  beyond?: number;
 }
 
 /** Where a comment is in a diff: the indexes of its first and last line there, and their numbers. */
@@ -114,14 +116,43 @@ export function place(anchor: Anchor, parsed: ParsedDiff): Place | null {
 /** The diffs of a file by side: null when that side has no change, undefined while it is being read. */
 export type SideDiffs = Record<CommentSide, ParsedDiff | null | undefined>;
 
-/** Where a comment is among the diffs of its file, on its own side first; null when it is in none, undefined while one that may tell is being read. */
+/**
+ * Where the lines of a comment go when they are staged, or not any more. The diff of a branch is another thing, with
+ * other numbers and lines that are in both: a comment never goes from it or to it.
+ */
+const OTHER: Record<CommentSide, CommentSide | null> = { unstaged: 'staged', staged: 'unstaged', branch: null };
+
+/** The numbers of a place in what is staged, which both sides of a file have: the one before its changes, the other after. */
+const stagedLines = (side: CommentSide, { old, new: now }: Place): string => String(side === 'staged' ? now : old);
+
+/** The places like those of a comment on its own side, and those that are only on the other one; undefined while one is being read. */
+function bothSides(comment: Anchor & Pick<DiffComment, 'where'>, diffs: SideDiffs): { own: Place[]; others: Place[] } | undefined {
+  const { where } = comment;
+  const other = OTHER[where];
+  const [here, there] = [diffs[where], other && diffs[other]];
+  if (here === undefined || there === undefined) return undefined;
+  const own = here ? placesLike(comment, here) : [];
+  // A line that is staged is in the other diff too, near one that is not: it is one place.
+  const known = new Set(own.map((one) => stagedLines(where, one)));
+  const others = other && there ? placesLike(comment, there).filter((one) => !known.has(stagedLines(other, one))) : [];
+  return { own, others };
+}
+
+/** What a comment keeps of the other side of its file when it is written; undefined while that is being read. */
+export const beyondOf = (comment: Anchor & Pick<DiffComment, 'where'>, diffs: SideDiffs): number | undefined => bothSides(comment, diffs)?.others.length;
+
+/**
+ * Where a comment is among the diffs of its file. It stays on its side while there are as many places like its own and no
+ * more on the other, and goes there only with all of them, when there were none. Null when it is in none or it cannot be
+ * told, undefined while a diff that may tell is being read.
+ */
 export function placeIn(comment: Anchor & Pick<DiffComment, 'where'>, diffs: SideDiffs): (Place & { side: CommentSide }) | null | undefined {
-  const sides: CommentSide[] = comment.where === 'staged' ? ['staged', 'unstaged'] : ['unstaged', 'staged'];
-  for (const side of sides) {
-    const parsed = diffs[side];
-    if (parsed === undefined) return undefined;
-    const found = parsed && place(comment, parsed);
-    if (found) return { ...found, side };
-  }
-  return null;
+  const { where, nth: [which, of] = [0, 1], beyond } = comment;
+  const both = bothSides(comment, diffs);
+  if (!both) return undefined;
+  const { own, others } = both;
+  const other = own.length || beyond !== 0 ? null : OTHER[where];
+  const [side, places] = other ? [other, others] : [where, others.length > (beyond ?? 0) ? [] : own];
+  const found = places.length === of && places[which];
+  return found ? { ...found, side } : null;
 }

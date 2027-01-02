@@ -6,7 +6,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { RefObject } from 'react';
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import { present } from '../../../common/present';
-import { anchorAt, placeIn, type CommentSide, type Place, type SideDiffs } from './anchor';
+import { anchorAt, beyondOf, place, placeIn, type CommentSide, type Place, type SideDiffs } from './anchor';
 import { removedNote, savedNote } from './comment-words';
 import { commentsStore, type KeptComment } from './comments-store';
 
@@ -18,7 +18,7 @@ export interface CommentTarget {
   from: string | undefined;
   where: CommentSide;
   parsed: ParsedDiff;
-  /** Both sides of the file: a comment may have gone to the other one. */
+  /** The diffs of the file: a comment may have gone to the other side. */
   sides: SideDiffs;
 }
 
@@ -56,14 +56,22 @@ export function added(comment: KeptComment, text: string): KeptComment {
   return next;
 }
 
+/** Where a comment is shown: while the other side of its file is being read, where it would be without it. */
+function shownAt(comment: KeptComment, sides: SideDiffs): ReturnType<typeof placeIn> {
+  const at = placeIn(comment, sides);
+  const own = sides[comment.where];
+  const found = at === undefined && own ? place(comment, own) : null;
+  return found ? { ...found, side: comment.where } : at;
+}
+
 const ANY_PLUS = '.git-dl-add[tabindex="0"]';
 
 function placed(comments: readonly KeptComment[], { repo, path, where, sides }: CommentTarget): Pick<LineComments, 'isAny' | 'under' | 'outdated'> {
   const under = new Map<number, PlacedComment[]>();
   const outdated: KeptComment[] = [];
-  const here = comments.filter((one) => one.repo === repo && one.path === path);
+  const here = comments.filter((one) => one.repo === repo && one.path === path && (one.where === 'branch') === (where === 'branch'));
   for (const comment of here) {
-    const at = placeIn(comment, sides);
+    const at = shownAt(comment, sides);
     // One being written stays in sight while the other side is read.
     if (at === null || (!at && comment.draft !== undefined)) outdated.push(comment);
     else if (at?.side === where) under.set(at.last, [...(under.get(at.last) ?? []), { comment, at }]);
@@ -104,7 +112,7 @@ type FocusNext = (...selectors: string[]) => void;
 /** What the buttons of a comment that is there already do. */
 function changesOf({ store }: Comments, { sides }: CommentTarget, focusNext: FocusNext): Pick<LineComments, 'write' | 'add' | 'cancel' | 'edit' | 'remove'> {
   const backToLine = (comment: KeptComment): void => {
-    const at = placeIn(comment, sides);
+    const at = shownAt(comment, sides);
     focusNext(...(at ? [plusOf(at.last)] : []), ANY_PLUS);
   };
   const drop = (comment: KeptComment, note: () => string): void => {
@@ -120,7 +128,7 @@ function changesOf({ store }: Comments, { sides }: CommentTarget, focusNext: Foc
       const text = comment.draft?.trim();
       if (!text || !store.save(added(comment, text), comment)) return;
       backToLine(comment);
-      store.tellDone(comment.repo, savedNote({ ...comment, ...placeIn(comment, sides) }, store.addedIn(comment.repo)));
+      store.tellDone(comment.repo, savedNote({ ...comment, ...shownAt(comment, sides) }, store.addedIn(comment.repo)));
     },
     cancel: (comment) => {
       if (!comment.text) {
@@ -150,7 +158,7 @@ export function useLineComments(projectId: string, target: CommentTarget | null,
   const wanted = useFocusAfterDraw(pane);
   if (!target) return null;
   const { store, all, loose, problem } = comments;
-  const { repo, path, from, where, parsed } = target;
+  const { repo, path, from, where, parsed, sides } = target;
   const shown = placed(all, target);
   const focusNext: FocusNext = (...selectors) => {
     wanted.current = selectors;
@@ -171,7 +179,8 @@ export function useLineComments(projectId: string, target: CommentTarget | null,
         return;
       }
       const anchor = present(anchorAt(parsed, first, last), 'lines of one hunk');
-      const next: KeptComment = { id: crypto.randomUUID(), repo, path, ...(from !== undefined && { from }), where, ...anchor, text: '', draft: '', at: Date.now() };
+      const beyond = beyondOf({ ...anchor, where }, sides);
+      const next: KeptComment = { id: crypto.randomUUID(), repo, path, ...(from !== undefined && { from }), where, ...anchor, ...(beyond !== undefined && { beyond }), text: '', draft: '', at: Date.now() };
       focusNext(fieldOf(next));
       store.open(next);
     },

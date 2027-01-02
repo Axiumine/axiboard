@@ -27,6 +27,9 @@ export const savedNote = (before: Pick<DiffComment, 'old' | 'new' | 'text'>, add
 
 export const removedNote = (left: number): string => `Comment removed, ${left || 'none'} left.`;
 
+/** What to tell after `before`. A region whose words do not change is not read out: the same ones get a space that is not seen. */
+export const toldAgain = (before: string, text: string): string => (text && text === before ? `${text}\u00a0` : text);
+
 export const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const countOf = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;

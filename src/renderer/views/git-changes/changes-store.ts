@@ -17,7 +17,7 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import { editorGlobal } from '../../editor/factories';
 import { gitTabState } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
-import type { GitActionAnswer, GitInfoAnswer } from '../../../common/ipc/git-changes-answers';
+import type { GitActionAnswer, GitDiffAnswer, GitInfoAnswer } from '../../../common/ipc/git-changes-answers';
 import { saidOr } from '../git-graph/view-values';
 import { messageOf } from '../../../common/unknown-values';
 import { maybe } from '../../../common/maybe';
@@ -140,6 +140,11 @@ function liveStores(projectId: string): GitTabStore[] {
 /** The view of a project on the page now, for what `store` was asked by: the page may have been drawn again since. */
 export const shownStore = (store: GitTabStore): GitTabStore => liveStores(store.project.id).at(-1) ?? store;
 
+/** Draws every view of a project on the page again. */
+export function drawViews(projectId: string): void {
+  for (const store of liveStores(projectId)) store.emit();
+}
+
 export const existingStore = (body: HTMLElement): GitTabStore | undefined => stores.get(body);
 
 /** The repository the tab shows: the selected one, else the first Git one that was read, else the first Git one, else the first. */
@@ -148,6 +153,12 @@ export function currentRepo(state: GitTabState): GitRepo | null {
   const [first] = repositories;
   if (!first) return null;
   return repositories.find((item) => item.path === state.selectedRepo) || repositories.find((item) => item.git && !item.error) || repositories.find((item) => item.git) || first;
+}
+
+/** The diff of a file as main reads it: of what is not committed, or of all the branch. */
+function readDiff(projectId: string, { path: folder, base }: GitRepo, { side, change: { path, oldPath } }: Item): Promise<GitDiffAnswer | null | undefined> {
+  if (!base) return window.api.getProjectGitDiff(projectId, folder, path, gitDiffSide(side));
+  return window.api.getBranchDiff(projectId, folder, { base: base.commit, path, ...(oldPath !== undefined && { from: oldPath }) });
 }
 
 // --- What a paint decides (the non-DOM half of paintGitRepository / paintGitChanges / paintGitDiff) ---
@@ -178,7 +189,7 @@ export function requestDiff(store: GitTabStore, state: GitTabState, repo: GitRep
     store.emit();
     body.scrollTop = scroll;
   };
-  Promise.resolve(window.api.getProjectGitDiff(project.id, repo.path, change.path, gitDiffSide(side)))
+  Promise.resolve(readDiff(project.id, repo, item))
     .then((result) => {
       if (result?.ok) {
         const diff = result.diff || '';
@@ -454,8 +465,9 @@ function ignoreItems(store: GitTabStore, repo: GitRepo, { side, target }: Readon
   return items;
 }
 
-/** The right-click menu of a file or folder row on one side of the list. */
+/** The right-click menu of a file or folder row on one side of the list; none in a branch, which is only read. */
 export function rowMenuItems(store: GitTabStore, repo: GitRepo, { side, target }: { side: Side; target: ChangeTarget }, icons: MenuIcons): MenuItem[] {
+  if (repo.base) return [];
   const inside = (maybe(gitSideLists(repo.changes)[side]) ?? []).filter((change) => ChangeActions.inTarget(change.path, target));
   const items: MenuItem[] = [];
   if (gitCanStage() && inside.length) items.push(stageItem(store, repo, { side, inside, icons }));

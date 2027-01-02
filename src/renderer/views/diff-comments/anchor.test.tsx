@@ -8,7 +8,7 @@ import { parseUnifiedDiff } from '../../../../shared/src/git-diff-model';
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import { CODE_LINES_MAX, CODE_MAX } from '../../../common/diff-comments';
 import { must } from '../../../../testing/must';
-import { anchorAt, hunkOf, place, placeIn, spanOf } from './anchor';
+import { anchorAt, beyondOf, hunkOf, place, placeIn, spanOf, type CommentSide, type SideDiffs } from './anchor';
 
 /** A diff with one hunk for each list of lines, each hunk from the line given on both sides. */
 function diffOf(...hunks: [number, string[]][]): ParsedDiff {
@@ -143,15 +143,109 @@ test('lines that are too many or too long to keep are still found by those kept'
 });
 
 test('a comment is looked for on its own side first, then on the other, where staging its line took it', () => {
-  const comment = { ...on(DIFF, 'new'), where: 'unstaged' as const };
+  const comment = { ...on(DIFF, 'new'), where: 'unstaged' as const, beyond: 0 };
   const without = diffOf([30, [' x', '+y']]);
-  expect(placeIn(comment, { unstaged: DIFF, staged: DIFF })).toMatchObject({ side: 'unstaged' });
-  expect(placeIn(comment, { unstaged: without, staged: DIFF })).toMatchObject({ side: 'staged', new: [11, 11] });
-  expect(placeIn(comment, { unstaged: null, staged: DIFF })).toMatchObject({ side: 'staged' });
-  expect(placeIn({ ...comment, where: 'staged' }, { unstaged: DIFF, staged: DIFF })).toMatchObject({ side: 'staged' });
-  expect(placeIn(comment, { unstaged: without, staged: null })).toBeNull();
-  expect(placeIn(comment, { unstaged: null, staged: null })).toBeNull();
+  const branch = undefined;
+  expect(placeIn(comment, { unstaged: DIFF, staged: without, branch })).toMatchObject({ side: 'unstaged' });
+  expect(placeIn(comment, { unstaged: without, staged: DIFF, branch })).toMatchObject({ side: 'staged', new: [11, 11] });
+  expect(placeIn(comment, { unstaged: null, staged: DIFF, branch })).toMatchObject({ side: 'staged' });
+  expect(placeIn({ ...comment, where: 'staged' }, { unstaged: DIFF, staged: without, branch })).toMatchObject({ side: 'unstaged' });
+  expect(placeIn(comment, { unstaged: without, staged: null, branch })).toBeNull();
+  expect(placeIn(comment, { unstaged: null, staged: null, branch })).toBeNull();
   // A side that is still being read may have it.
-  expect(placeIn(comment, { unstaged: without, staged: undefined })).toBeUndefined();
-  expect(placeIn(comment, { unstaged: undefined, staged: DIFF })).toBeUndefined();
+  expect(placeIn(comment, { unstaged: without, staged: undefined, branch })).toBeUndefined();
+  expect(placeIn(comment, { unstaged: undefined, staged: DIFF, branch })).toBeUndefined();
+});
+
+test('a comment on the diff of a branch is looked for there alone, and no other is', () => {
+  const comment = { ...on(DIFF, 'new'), where: 'branch' as const };
+  expect(placeIn(comment, { unstaged: null, staged: null, branch: DIFF })).toMatchObject({ side: 'branch', new: [11, 11] });
+  expect(placeIn(comment, { unstaged: DIFF, staged: DIFF, branch: null })).toBeNull();
+  expect(placeIn(comment, { unstaged: DIFF, staged: DIFF, branch: undefined })).toBeUndefined();
+  for (const where of ['unstaged', 'staged'] as const) expect(placeIn({ ...comment, where }, { unstaged: null, staged: null, branch: DIFF })).toBeNull();
+});
+
+/** The two diffs of a file between three versions of it: what is staged, then what is not. Each is one hunk that holds all of it. */
+function sidesOf(committed: string[], index: string[], disk: string[]): SideDiffs {
+  const diff = (before: string[], after: string[]): ParsedDiff | null => {
+    if (before.join() === after.join()) return null;
+    const lines: string[] = [];
+    let at = 0;
+    for (const line of after) {
+      const same = before.indexOf(line, at);
+      if (same < 0) lines.push(`+${line}`);
+      else {
+        lines.push(...before.slice(at, same).map((gone) => `-${gone}`), ` ${line}`);
+        at = same + 1;
+      }
+    }
+    return diffOf([1, [...lines, ...before.slice(at).map((gone) => `-${gone}`)]]);
+  };
+  return { unstaged: diff(index, disk), staged: diff(committed, index), branch: undefined };
+}
+const fn = (name: string, hasGuard = true): string[] => [`${name}(x) {`, ...(hasGuard ? [`if (!x) {`, 'return null;'] : []), `} // ${name}`];
+/** The comment on the guard of a function, which is the last one on its side of these diffs. */
+function onGuard(where: CommentSide, sides: SideDiffs) {
+  const line = must(
+    must(sides[where])
+      .hunks.flatMap((hunk) => hunk.lines)
+      .findLast((one) => one.kind === 'add' && one.text === 'if (!x) {'),
+  );
+  const comment = { ...must(anchorAt(must(sides[where]), line.index, line.index)), where };
+  return { ...comment, beyond: must(beyondOf(comment, sides)) };
+}
+/** Where it is now: its side and its number there. */
+const nowAt = (comment: ReturnType<typeof onGuard>, sides: SideDiffs): unknown => {
+  const at = placeIn(comment, sides);
+  return at ? [at.side, at.new?.[0]] : at;
+};
+
+const added = (name: string, hasGuard = true): string[] => fn(name, hasGuard).map((line) => `+${line}`);
+
+test('a comment does not go to a function that is like its own on the other side, and says it is outdated', () => {
+  const sides = (unstaged: ParsedDiff | null, staged: ParsedDiff | null): SideDiffs => ({ unstaged, staged, branch: undefined });
+  const a = diffOf([1, added('a')]);
+  const b = diffOf([20, [' top', ...added('b')]]);
+  const comment = onGuard('unstaged', sides(b, a));
+  expect(comment).toMatchObject({ nth: [0, 1], beyond: 1 });
+  expect(nowAt(comment, sides(b, a))).toEqual(['unstaged', 22]);
+  // The guard of its function goes away, and that of the one that is staged is not taken.
+  expect(nowAt(comment, sides(diffOf([20, [' top', ...added('b', false)]]), a))).toBeNull();
+  // Its function is there still, with another like it under it.
+  expect(nowAt(comment, sides(diffOf([20, [' top', ...added('b'), ...added('c')]]), a))).toBeNull();
+  // Its function is staged, and then another is written: there is one on its side, as before, and it is not its own.
+  const alone = onGuard('unstaged', sides(b, null));
+  const another = sides(diffOf([40, added('c')]), b);
+  expect(nowAt(alone, another)).toBeNull();
+  // Nor is it taken when it was not known how many were on the other side.
+  const { beyond, ...older } = alone;
+  expect(beyond).toBe(0);
+  expect(placeIn(older, another)).toBeNull();
+});
+
+test('a comment stays in its function when what changes is another, and goes with it to the other side and back', () => {
+  const [a, b, c] = [fn('a'), fn('b'), fn('c')];
+  const comment = onGuard('unstaged', sidesOf([], a, [...a, ...b]));
+  // The other one is committed.
+  expect(nowAt(comment, sidesOf(a, a, [...a, ...b]))).toEqual(['unstaged', 6]);
+  const alone = onGuard('unstaged', sidesOf(['top'], ['top'], ['top', ...b]));
+  expect(nowAt(alone, sidesOf(['top'], ['top', ...b], ['top', ...b]))).toEqual(['staged', 3]);
+  // With more of its file to stage, its lines are in both diffs: they are one place, on the side it was written on.
+  expect(nowAt(alone, sidesOf(['top'], ['top', ...b], ['top', ...b, 'later']))).toEqual(['unstaged', 3]);
+  const back = onGuard('staged', sidesOf(['top'], ['top', ...b], ['top', ...b]));
+  expect(nowAt(back, sidesOf(['top'], ['top'], ['top', ...b]))).toEqual(['unstaged', 3]);
+  // All those alike go together: it is the second of them there too.
+  const second = onGuard('unstaged', sidesOf([], [], [...a, ...b]));
+  expect(nowAt(second, sidesOf([], [...a, ...b], [...a, ...b]))).toEqual(['staged', 6]);
+  expect(nowAt(second, sidesOf([], [...a, ...b, ...c], [...a, ...b, ...c]))).toBeNull();
+});
+
+test('a comment written before the other side was read never goes there, and stays while nothing there is like it', () => {
+  const b = fn('b');
+  const { beyond, ...comment } = onGuard('unstaged', sidesOf([], [], b));
+  expect(beyond).toBe(0);
+  expect(placeIn(comment, sidesOf([], [], b))).toMatchObject({ side: 'unstaged' });
+  expect(placeIn(comment, sidesOf([], b, b))).toBeNull();
+  // Nor can it be told how many are there while it is being read.
+  expect(beyondOf(comment, { ...sidesOf([], [], b), staged: undefined })).toBeUndefined();
 });

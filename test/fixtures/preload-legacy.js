@@ -926,6 +926,8 @@ contextBridge.exposeInMainWorld('api', {
   getFileConflicts: () => ipcRenderer.invoke('get-file-conflicts'),
   getDiffCommentSessions: (projectId, repo) => ipcRenderer.invoke('get-diff-comment-sessions', projectId, repo),
   draftDiffComments: (sessionId, how, request) => ipcRenderer.invoke('draft-diff-comments', sessionId, how, request),
+  getBranchChanges: (projectId, repo) => ipcRenderer.invoke('get-branch-changes', projectId, repo),
+  getBranchDiff: (projectId, repo, file) => ipcRenderer.invoke('get-branch-diff', projectId, repo, file),
   getAgentMemory: (id) => ipcRenderer.invoke('get-agent-memory', id),
   getAgentRepositories: () => ipcRenderer.invoke('get-agent-repositories'),
   checkAgentMemory: (id) => ipcRenderer.invoke('check-agent-memory', id),

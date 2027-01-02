@@ -24,7 +24,8 @@ function branchTitle(count: number): string {
 /** How many files of a risk are named; the others are counted. */
 const BRANCH_FILES_SHOWN = 8;
 
-const branchComparedText = ({ ref, commit }: BranchReport['base']): string => `Compared with ${ref} (${commit}), uncommitted changes too. Read with git alone, no model.`;
+const branchBaseText = ({ ref, commit }: BranchReport['base']): string => `Compared with ${ref} (${commit}), uncommitted changes too.`;
+const branchComparedText = (base: BranchReport['base']): string => `${branchBaseText(base)} Read with git alone, no model.`;
 const BRANCH_PARTIAL = 'The change is too large to read every line of it.';
 
 const RED_PROOF_OUTCOMES: Readonly<Record<RedProofResult['outcome'], string>> = {
@@ -58,4 +59,4 @@ function experienceNote(experience: Experience, id: string): string {
 }
 
 export type { Experience };
-export { findingsCount, findingsText, branchTitle, BRANCH_FILES_SHOWN, branchComparedText, BRANCH_PARTIAL, RED_PROOF_OUTCOMES, redProofIntro, WHO_CHANGED, WHO_CHANGED_NOTE, NO_SESSION_CHANGED, whyChangedQuestion, changedFileName, editsText, conflictSentence, experiencedFirst, experienceNote };
+export { findingsCount, findingsText, branchTitle, BRANCH_FILES_SHOWN, branchBaseText, branchComparedText, BRANCH_PARTIAL, RED_PROOF_OUTCOMES, redProofIntro, WHO_CHANGED, WHO_CHANGED_NOTE, NO_SESSION_CHANGED, whyChangedQuestion, changedFileName, editsText, conflictSentence, experiencedFirst, experienceNote };

@@ -33,6 +33,7 @@ export function CommentRow({ listed: { comment, at }, isChosen, onChoose, onAdd,
       <label id={head} className="git-comment-head">
         <input type="checkbox" checked={isChosen} disabled={!text} onChange={(event) => onChoose(event.target.checked)} />
         <span>{capitalized(rangeName(at ?? comment))}</span>
+        {comment.where === 'branch' ? <span className="git-comment-mark">Branch</span> : null}
         {note ? <span className="git-comment-mark is-outdated">{note}</span> : null}
         <CommentMarks comment={comment} isOutdated={at === null} />
       </label>

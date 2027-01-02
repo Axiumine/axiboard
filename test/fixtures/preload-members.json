@@ -732,5 +732,7 @@
   "getAgentExperience": "function",
   "getFileConflicts": "function",
   "getDiffCommentSessions": "function",
-  "draftDiffComments": "function"
+  "draftDiffComments": "function",
+  "getBranchChanges": "function",
+  "getBranchDiff": "function"
 }

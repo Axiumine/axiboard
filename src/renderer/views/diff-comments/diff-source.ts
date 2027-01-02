@@ -7,8 +7,8 @@ export interface DiffSource {
   subscribe: (listener: () => void) => () => void;
   /** Another number whenever a diff changed. */
   version: () => number;
-  /** Reads the diffs of a file that are not read yet. */
-  request: (path: string) => void;
+  /** Reads the diffs of a file that are not read yet, of those a comment of this side may be in. */
+  request: (path: string, side: CommentSide) => void;
   sides: (path: string) => SideDiffs;
   /** Puts the diff of a file on screen; the answer is the element it is drawn in. */
   show: (path: string, side: CommentSide) => HTMLElement;

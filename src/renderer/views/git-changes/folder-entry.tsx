@@ -74,13 +74,16 @@ export interface RowParts {
   title: string;
 }
 
-/** What a row of the list says, `treeName` being the one a tree gives it. */
-export function rowParts(change: GitChange, side: Side, treeName: string | undefined): RowParts {
+/** What a change is of: a side of what is not committed, or the branch. */
+export const sideLabel = (repo: GitRepo, side: Side, change: GitChange): string => (repo.base && change.status !== 'untracked' ? 'Branch' : gitDiffSideLabel(side, change));
+
+/** What a row of the list says, `label` being what its change is of and `treeName` the name a tree gives it. */
+export function rowParts(change: GitChange, label: string, treeName: string | undefined): RowParts {
   const base = treeName || pathBasename(change.path) || change.path;
   const bare = change.path.replace(/\/$/, '');
   const parent = bare.includes('/') ? bare.slice(0, bare.lastIndexOf('/')) : '';
   const renamed = change.oldPath ? `${change.oldPath} → ${change.path}` : change.path;
-  const title = `${renamed}\n${gitDiffSideLabel(side, change)}`;
+  const title = `${renamed}\n${label}`;
   if (!isFolderEntry(change.path)) return { folder: '', name: base, shown: treeName || change.path, dir: parent, title };
   return {
     folder: base,

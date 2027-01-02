@@ -220,7 +220,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-gen-ui': PAGE,
   'get-handoffs': LINKS,
   'get-session-launch': LAUNCH,
-  'restart-session': LAUNCH,
+  'start-session-again': LAUNCH,
   'read-squad-messages': LINKS,
   'look-at-prompt': "the terminal version attaches the session's own terminal, where a menu is seen: its Chat sends no message",
   'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',

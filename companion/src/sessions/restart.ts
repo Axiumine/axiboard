@@ -35,8 +35,8 @@ async function restart(project: Project, sessionId: string): Promise<void> {
   if (!(await isRunning(sessionId))) throw new SessionOver('This session is not running any more.');
   // With no conversation yet there is nothing to resume: the computer starts it again with what it was started with.
   if (!projectSessions(project).some((session) => session.sessionId === sessionId)) {
-    if (!hasCapability(useConnection.getState().status, 'restart-session')) throw new Error('This session has no conversation to go back to yet: restart it on the computer.');
-    const again = await request('restart-session', [sessionId], { timeoutMs: STOP_STEP_MS * STOP_STEPS + 20_000 });
+    if (!hasCapability(useConnection.getState().status, 'start-session-again')) throw new Error('This session has no conversation to go back to yet: restart it on the computer.');
+    const again = await request('start-session-again', [sessionId], { timeoutMs: STOP_STEP_MS * STOP_STEPS + 20_000 });
     if (again.error) throw new Error(again.error);
     return;
   }

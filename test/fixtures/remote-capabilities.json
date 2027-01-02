@@ -1706,10 +1706,6 @@
   "params": 1,
   "kind": "channel"
  },
- "restart-session": {
-  "params": 1,
-  "kind": "run"
- },
  "restart-task": {
   "params": 3,
   "kind": "local"
@@ -2023,6 +2019,10 @@
  "start-memory-update": {
   "params": 1,
   "kind": "channel"
+ },
+ "start-session-again": {
+  "params": 1,
+  "kind": "run"
  },
  "start-squad": {
   "params": 1,

@@ -99,20 +99,20 @@ test('it is not forked, nor started twice, nor started when nothing is known of 
 
 test('one that runs is stopped, waited for and started again with what it had', async () => {
   const { ask, opened, waits } = world({ running: true });
-  assert.deepEqual(await ask('restart-session', 's1'), { sessionId: 's1' });
+  assert.deepEqual(await ask('start-session-again', 's1'), { sessionId: 's1' });
   assert.deepEqual([opened[0][0], opened[0][3].initialPrompt, waits], ['s1', PROMPT, []]);
   const ended = world();
-  assert.deepEqual(await ended.ask('restart-session', 's1'), { sessionId: 's1' });
+  assert.deepEqual(await ended.ask('start-session-again', 's1'), { sessionId: 's1' });
 });
 
 test('one that does not stop is not started a second time, and the device is told why', async () => {
   const refused = world({ running: true, ends: false, stops: { ok: false, error: 'It is not responding.' } });
-  assert.deepEqual(await refused.ask('restart-session', 's1'), { error: 'It is not responding.' });
+  assert.deepEqual(await refused.ask('start-session-again', 's1'), { error: 'It is not responding.' });
   const stuck = world({ running: true, ends: false });
-  assert.deepEqual(await stuck.ask('restart-session', 's1'), { error: 'The session did not stop, so it was not started again.' });
+  assert.deepEqual(await stuck.ask('start-session-again', 's1'), { error: 'The session did not stop, so it was not started again.' });
   assert.equal(stuck.waits.length, 20);
   const unknown = world({ running: true, launched: false });
-  assert.match((await unknown.ask('restart-session', 's1')).error, /no longer has what this session was started with/);
+  assert.match((await unknown.ask('start-session-again', 's1')).error, /no longer has what this session was started with/);
   assert.deepEqual([refused.opened, stuck.opened, unknown.opened, unknown.active.size], [[], [], [], 1]);
 });
 

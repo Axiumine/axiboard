@@ -24,7 +24,7 @@ jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-na
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/layout/size', () => ({ ...jest.requireActual<object>('@/layout/size'), useWindowHeight: () => mockHeight }));
 jest.mock('@/store/connection', () => jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection);
-jest.mock('@/windows/open', () => ({ useCanOpenWindows: () => mockWindows }));
+jest.mock('@/windows/open', () => ({ useBesideSidebar: () => mockWindows, useCanOpenWindows: () => mockWindows }));
 jest.mock('@/windows/session-windows', () => ({ useShownSessions: () => ({ onShown: () => {}, toOpen: [] }) }));
 jest.mock('@/components/sessions/OverviewPage', () => ({ OverviewPage: () => null }));
 jest.mock('@/components/page/PageHeader', () => {

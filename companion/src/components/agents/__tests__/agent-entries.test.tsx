@@ -42,7 +42,7 @@ jest.mock('@/components/page/NewSessionFab', () => ({ NewSessionFab: () => null,
 jest.mock('@/components/projects/OneListControls', () => ({ OneListControls: () => null }));
 jest.mock('@/components/sessions/SessionList', () => ({ SessionList: () => null }));
 jest.mock('@/components/needs/SideNeeds', () => ({ SideNeeds: () => null }));
-jest.mock('@/windows/open', () => ({ useCanOpenWindows: () => false }));
+jest.mock('@/windows/open', () => ({ useBesideSidebar: () => false, useCanOpenWindows: () => false }));
 jest.mock('@/components/DonateBox', () => ({ DonateBox: () => null }));
 jest.mock('@/components/project/ProjectActions', () => ({ ProjectActions: () => null }));
 jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }));

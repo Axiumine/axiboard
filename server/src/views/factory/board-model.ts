@@ -37,11 +37,10 @@ export type BoardItem = {
   detail?: string;
   mark?: string;
   tone?: Tone;
-  jobId?: string;
+  /** The job the row is of; '' for a heading and for the count of what is left out: the cursor passes over those. */
+  jobId: string;
   /** A row of what waits for the user. */
   asks?: true;
-  /** A heading, or the count of what is left out: the cursor passes over it. */
-  heading?: true;
 };
 
 const jobDetail = (row: JobRow): string => [row.source, row.stage, row.risk, row.round, row.reason, row.waiting, ...row.chips.map((chip) => chip.text), row.cost, row.age, row.pr, row.active ? 'Active' : null].filter(Boolean).join(' · ');
@@ -59,7 +58,7 @@ function plainItem(item: BoardItem): BoardItem {
 
 function inboxItems(state: FullState): BoardItem[] {
   return inboxOf(state.jobs).flatMap((part) => [
-    { key: `part:${part.key}`, title: `${part.label} · ${part.rows.length}`, tone: 'warning' as const, heading: true as const },
+    { key: `part:${part.key}`, title: `${part.label} · ${part.rows.length}`, tone: 'warning' as const, jobId: '' },
     ...part.rows.map((row) => ({ key: `ask:${row.id}`, jobId: row.id, asks: true as const, mark: '!', tone: 'warning' as const, title: row.title, detail: [row.source, row.reason, row.question, row.pr ? `PR #${row.pr.number}` : ''].filter(Boolean).join(' · ') })),
   ]);
 }
@@ -67,9 +66,9 @@ function inboxItems(state: FullState): BoardItem[] {
 /** What waits for the user first, then the columns of the board; a heading over each. */
 export function boardItems(state: FullState, now: number, showAll: boolean): BoardItem[] {
   const columns = boardOf(state, now, showAll).flatMap((column): BoardItem[] => [
-    { key: `column:${column.key}`, title: `${column.label} · ${column.rows.length + column.more}`, tone: 'accent', heading: true },
+    { key: `column:${column.key}`, title: `${column.label} · ${column.rows.length + column.more}`, tone: 'accent', jobId: '' },
     ...column.rows.map((row) => ({ key: row.id, jobId: row.id, mark: row.active ? '●' : ' ', tone: toneOf(row), title: row.title, detail: jobDetail(row) })),
-    ...(column.more > 0 ? [{ key: 'more', title: `${column.more} more finished jobs: press z`, tone: 'muted' as const, heading: true as const }] : []),
+    ...(column.more > 0 ? [{ key: 'more', title: `${column.more} more finished jobs: press z`, tone: 'muted' as const, jobId: '' }] : []),
   ]);
   return [...inboxItems(state), ...columns].map(plainItem);
 }

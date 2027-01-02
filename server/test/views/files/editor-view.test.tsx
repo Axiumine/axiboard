@@ -105,7 +105,7 @@ test('escape goes back with no question: the edits are kept as a draft', async (
   assert.equal(screen.hosts.dialogs.asked.get().length, 0);
   assert.equal(screen.place().viewId, 'files.editor');
   await screen.destroy();
-  assert.deepEqual(link.callsOf('draft-set'), [['/w/notes.txt', { content: 'Zbody', base: 'body' }]]);
+  assert.deepEqual(link.callsOf('draft-set'), [['/w/notes.txt', { content: 'Zbody', base: 'body', over: 'body' }]]);
 });
 
 /** The editor as the shell draws it: with the target of the place on top. */

@@ -336,6 +336,17 @@ test('an edit of what was deleted meanwhile is offered as a new entry of its kin
   }
 });
 
+test('a phase deleted under its edit is added again as a new phase', async () => {
+  const fake = deleted('p1');
+  const screen = await renderView(view('plan.plan'), { projectId: 'w' }, fake);
+  await screen.press('e');
+  await screen.type(' now');
+  await screen.press('return');
+  await reply(screen, 'Set up now');
+  assert.deepEqual(changes(fake).at(-1), { op: 'add_phase', text: 'Set up now' });
+  await screen.destroy();
+});
+
 test('a todo deleted under its edit is added again, and an item left at the choice of phase goes nowhere', async () => {
   const todo = deleted('t1');
   const todos = await renderView(view('plan.todos'), { projectId: 'w' }, todo);

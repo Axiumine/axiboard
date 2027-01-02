@@ -79,8 +79,8 @@ export function BoardScreen(props: BoardProps): ReactNode {
         keyOf={(item: BoardItem) => item.key}
         row={(item: BoardItem) => ({ title: item.title, detail: item.detail, mark: item.mark, tone: item.tone })}
         focused={focused}
-        skips={(item: BoardItem) => item.heading === true}
-        onOpen={(item: BoardItem) => (item.jobId ? onJob(item.jobId, item.asks === true) : undefined)}
+        skips={(item: BoardItem) => item.jobId === ''}
+        onOpen={(item: BoardItem) => onJob(item.jobId, item.asks === true)}
         empty={emptyJobsText(true)}
       />
     </box>

@@ -23,6 +23,9 @@ test('coverage: attach a repository left out, delete a graph inside, see the ign
   await screen.press('return', 'd', 'n', 'd', 'y');
   assert.deepEqual(screen.link.callsOf('knowledge-delete-inner-graph'), [['p1', '/work/demo', 'deep']]);
   await select(screen, 'lib');
+  // "d" deletes a graph inside, and nothing else.
+  await screen.press('d');
+  assert.equal(screen.hosts.dialogs.asked.get().length, 0);
   await screen.press('return');
   assert.deepEqual(screen.link.callsOf('attach-project-folder'), [['p1', { path: '/work/demo/lib', mode: 'in-place' }]]);
   await screen.press('o');

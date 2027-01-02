@@ -10,8 +10,10 @@ import { readTasks, runCall, stopCall, taskCommand, taskItems, taskRow, type Fol
 
 type Task = Extract<TaskItem, { readonly task: unknown }>;
 
+const isTask = (item: TaskItem): item is Task => 'task' in item;
+
 interface Actions {
-  readonly open: (item: TaskItem) => void;
+  readonly open: (item: Task) => void;
   readonly send: (call: TaskCall) => void;
 }
 
@@ -47,7 +49,6 @@ function useActions(projectId: string | undefined, reload: () => void): Actions 
   return {
     send,
     open: (item) => {
-      if (!('task' in item)) return;
       const { folder } = item;
       const { label, run, supported } = item.task;
       const focusOn = { label };
@@ -75,10 +76,15 @@ function Tasks({ folders, target, focused, reload }: Readonly<TasksProps>): Reac
   const items = taskItems(folders);
   const current = items.find((item) => item.key === selected) ?? items[0];
   const actions = useActions(target.projectId, reload);
+  const tasks = items.filter(isTask);
   // The keys are those of the row the cursor is on.
-  const ofCurrent = items.flatMap((item) => (item === current && 'task' in item ? taskKeys(item, actions) : []));
+  const ofCurrent = tasks.flatMap((item) => (item === current ? taskKeys(item, actions) : []));
+  // A folder's line takes no cursor: what is opened is a task.
+  const open = (item: TaskItem): void => {
+    for (const task of tasks.filter((one) => one === item)) actions.open(task);
+  };
   useKeys(focused, [...ofCurrent, ...stopAll(folders, actions), { key: 'shift+r', run: reload }]);
-  return <List items={items} keyOf={(item) => item.key} row={taskRow} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={actions.open} focused={focused} skips={(item) => !('task' in item)} filterable />;
+  return <List items={items} keyOf={(item) => item.key} row={taskRow} selected={selected} onSelect={(item) => setSelected(item.key)} onOpen={open} focused={focused} skips={(item) => !isTask(item)} filterable />;
 }
 
 export function TasksView({ target, focused }: ViewProps): ReactNode {

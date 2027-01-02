@@ -8,7 +8,7 @@
 import { canCommitWith, clearCommitDraft, commitDoneText, commitDraft, commitErrorText, commitOutcome, expectedBranch, setCommitDraft } from '@axiboard/shared/git-commit';
 import type { Repository } from '@axiboard/shared/remote/dto-git';
 import { isStaged } from '@axiboard/shared/git-staging';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { changesOf, repoName } from './changes-rows';
 import { CommitFailure, CommitLines, useCommitOutput } from './commit-output';
 import { lastLines } from './failure';
@@ -58,7 +58,10 @@ function useRunningHere({ id, repo, onDone }: CommitPanelProps, own: string | nu
     waited.current = false;
   });
   const here = running?.find((run) => run.folder === repo.path && run.actionId === 'commitStaged');
-  if (here) waited.current = true;
+  // Once for each read of what runs: a draw between a commit's end and the next read must not wait for it again.
+  useEffect(() => {
+    if (here) waited.current = true;
+  }, [here]);
   return here;
 }
 

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { NotificationBox, NotificationCounts, UserNotification } from '../../../../shared/src/notifications-model';
 import { setProjectWindowInfo } from '../../app/shell/window-mode';
 import { tabFigures } from '../sidebar/tab-figures';
-import { bubblePlace } from './NotificationsBubble';
+import { bubbleBeside, bubblePlace } from './NotificationsBubble';
 import { installNotifications, installNotificationsWindow, startNotifications } from './install';
 import { must } from '../../../../testing/must';
 
@@ -378,4 +378,25 @@ test('its window has the same center with a pin, and stays when a session opens'
   await click(el('.notif-open'));
   expect(api.openNotification).toHaveBeenCalledWith(1);
   expect(texts('.notif-title')).toEqual(['Session 2']);
+});
+
+test('beside a compact sidebar the bubble is as wide as the whole one, and reaches down to the bell its tail points at', () => {
+  const column = { left: 0, right: 48, top: 0, bottom: 800 };
+  expect(bubbleBeside({ left: 8, right: 40, top: 100, bottom: 130 }, column, 344)).toEqual({ left: 58, top: 78, width: 328, minHeight: 59, maxHeight: 714, tail: 37 });
+  // A bell low in the column: the bubble keeps its height, and the tail goes down to the bell.
+  expect(bubbleBeside({ left: 8, right: 40, top: 740, bottom: 770 }, column, 344)).toMatchObject({ top: 372, tail: 383 });
+});
+
+test('in the column of a compact sidebar the bubble opens beside it, with the width the sidebar was left at', async () => {
+  for (const [style, width] of [
+    ['', '328px'],
+    ['width: 400px', '384px'],
+  ] as const) {
+    document.body.innerHTML = '<div id="sidebar" class="collapsed"><button id="notifications-btn" class="sidebar-tab" aria-label="Notifications"></button></div>';
+    el('#sidebar').style.cssText = style;
+    await openBubble();
+    expect(el('.notif-bubble').classList.contains('is-beside')).toBe(true);
+    expect(el('.notif-bubble').style.width).toBe(width);
+    await click(button('Close'));
+  }
 });

@@ -3,8 +3,7 @@
 // How many entries and messages the conversation of a transcript has, up to a place in the file. A transcript only grows,
 // so what was counted is kept and the next time only the lines added are read: counting one of hundreds of megabytes from
 // its start at every look took as long as reading it.
-import { isConversationEntry, isMessageEntry, readTranscriptSince } from './transcript-reader';
-import type { TranscriptEntry } from './transcript-reader';
+import { isConversationEntry, isEntry, isMessageEntry, readTranscriptSince } from './transcript-reader';
 
 interface Counted {
   /** The place in the file counted up to. */
@@ -32,7 +31,7 @@ export class ConversationCounts {
 
   async #count(path: string, from: Counted, cursor: number): Promise<Counted> {
     const read = await readTranscriptSince(path, from.cursor, cursor);
-    const conversation = (read.entries as TranscriptEntry[]).filter(isConversationEntry);
+    const conversation = read.entries.filter(isEntry).filter(isConversationEntry);
     const start = read.reset ? NOTHING : from;
     return { cursor: read.cursor, conversation: start.conversation + conversation.length, messages: start.messages + conversation.filter(isMessageEntry).length };
   }

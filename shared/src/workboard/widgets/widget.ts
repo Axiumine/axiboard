@@ -29,8 +29,11 @@ interface WidgetDef<Id extends string = string> {
   summary(data: WidgetData): string;
   /** What it is in the Markdown of its board. */
   markdown(data: WidgetData): string;
-  /** What an agent may put in an `add` of it, and an example. */
-  agent: { fields: string; example: Readonly<Record<string, unknown>> };
+  /**
+   * What an agent may put in an `add` of it, in words and by name; `changes` are those of them that change what it shows
+   * once it is on a board; and an example.
+   */
+  agent: { fields: string; keys: readonly string[]; changes: readonly string[]; example: Readonly<Record<string, unknown>> };
   /** Where a double click writes in it: where it stands, or beside the board; null for one that only shows. */
   edits: 'place' | 'beside' | null;
 }

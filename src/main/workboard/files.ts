@@ -101,6 +101,19 @@ export function rewriteFile(root: string, relative: string, bytes: string | Buff
   return { ok: true, version: sha1Hex(Buffer.from(bytes)) };
 }
 
+/**
+ * Writes over a file that was read, and gives what puts the old bytes back, should what this was done for fail. A file
+ * that has changed since is left as it is.
+ */
+export function replaceFile(root: string, relative: string, bytes: string | Buffer, version: string): () => void {
+  const before = fs.readFileSync(resolveProjectEntry(root, relative).resolved);
+  const written = rewriteFile(root, relative, bytes, version);
+  if (!written.ok) throw new WorkboardError(`${relative} has changed since it was read: read it again and send the new "version".`);
+  return () => {
+    rewriteFile(root, relative, before, written.version);
+  };
+}
+
 /** Takes away a file that was just made, when what it was made for failed. */
 export function dropFile(root: string, relative: string): void {
   fs.rmSync(path.join(fs.realpathSync(root), relative), { force: true });

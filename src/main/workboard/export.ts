@@ -5,15 +5,13 @@
 // When neither takes them the project is not deleted.
 import fs from 'fs';
 import path from 'path';
+import { writeBoardFile } from '../../../shared/src/workboard/file';
+import { BOARD_EXT } from '../../../shared/src/workboard/paths';
 import { messageOf } from '../../common/unknown-values';
 import { fileNameOf } from './files';
 import type { WorkboardStore } from './store';
 
 const BACKUP_DIR = '.axiboard-backup';
-export const BOARD_EXT = '.workboard.json';
-/** The version of a board as a file. */
-export const BOARD_FORMAT = 1;
-
 export interface ExportedProject {
   id: string;
   name: string;
@@ -25,7 +23,7 @@ const stampOf = (now: Date): string => now.toISOString().slice(0, 19).replace(/[
 /** A board as a file: what anyone with Axiboard can open again. */
 export function boardFile(store: Pick<WorkboardStore, 'read'>, projectId: string, boardId: string): string {
   const { board, elements } = store.read(projectId, boardId);
-  return `${JSON.stringify({ format: 'axiboard-workboard', version: BOARD_FORMAT, name: board.name, paper: board.paper, elements }, null, 1)}\n`;
+  return writeBoardFile({ name: board.name, paper: board.paper, elements });
 }
 
 /** The boards with something on them, by the names of their files. */

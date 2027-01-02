@@ -11,4 +11,7 @@ const projectPath: Check = (value, at) => {
   return isInside ? null : `${at} must be a path inside the project's folder`;
 };
 
-export { projectPath };
+/** What a board, a diagram or a layout kept as a file ends in (file.ts). */
+const BOARD_EXT = '.workboard.json';
+
+export { BOARD_EXT, projectPath };

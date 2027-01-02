@@ -25,7 +25,7 @@ const markdown: WidgetDef<'markdown'> = {
   check: (data) => fileCheck(data, 'markdown') ?? (/\.(?:md|mdx|markdown)$/i.test(textOf(data, 'path')) ? null : 'markdown.path must be a .md file'),
   summary: nameOf,
   markdown: linked,
-  agent: { fields: 'name and text for a new file, or path of one that is there', example: { add: 'markdown', name: 'brief', text: '# Brief\n- [ ] Logo' } },
+  agent: { fields: 'name and text for a new file, or path of one that is there', keys: ['name', 'text', 'path', 'root'], changes: ['text'], example: { add: 'markdown', name: 'brief', text: '# Brief\n- [ ] Logo' } },
   edits: 'place',
 };
 
@@ -41,7 +41,7 @@ const file: WidgetDef<'file'> = {
   check: (data) => fileCheck(data, 'file'),
   summary: nameOf,
   markdown: linked,
-  agent: { fields: 'path of a file that is there', example: { add: 'file', path: 'docs/flow.html' } },
+  agent: { fields: 'path of a file that is there', keys: ['path', 'root'], changes: [], example: { add: 'file', path: 'docs/flow.html' } },
   edits: 'beside',
 };
 

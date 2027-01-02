@@ -3,7 +3,7 @@
 // The filters of the list are the shared module's, which the phone app has too; here are the tabs over it.
 import type { MrState } from './model';
 
-export { DRAFTS, FILTERS, FILTER_CHOICES, SORTS, anyOn, cleared, isOn, listOptions, type FilterKey } from '../../../../../shared/src/gitlab-mr-filter';
+export { DRAFTS, FILTERS, SORTS, anyOn, cleared, isOn, listOptions, type FilterKey } from '../../../../../shared/src/gitlab-mr-filter';
 
 export const STATE_TABS: readonly [state: MrState, label: string][] = [
   ['opened', 'Open'],

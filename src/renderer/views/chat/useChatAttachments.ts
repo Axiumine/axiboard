@@ -109,7 +109,6 @@ export function useChatAttachments(sessionId: string, running: boolean) {
     saving: items.some((item) => !item.path),
     addFiles,
     remove: (id: string) => setChatFiles(sessionId, { ...kept, items: kept.items.filter((item) => item.id !== id) }),
-    clear: () => setChatFiles(sessionId, { items: [], error: '' }),
     onPaste,
     drop,
   };

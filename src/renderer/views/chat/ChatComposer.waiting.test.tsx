@@ -9,7 +9,7 @@ import { callsOf } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 import { openSessions } from '../../app/shell/state';
 import { ChatComposer } from './ChatComposer';
-import { dropChatDraft, getChatDraft, setChatDraft } from './chat-drafts';
+import { dropChatDraft, getChatDraft, getChatFiles, setChatDraft, setChatFiles } from './chat-drafts';
 import { getAsking, mayMessage } from './prompt-waiting';
 
 type Claimed = { waiting: { text: string; canDrop: boolean } | null };
@@ -112,4 +112,26 @@ test('an answer counts only for what is still in the box: a message changed or a
   expect(api.sendInput).not.toHaveBeenCalled();
   expect(getChatDraft('s1')).toBe('list the files');
   openSessions.clear();
+});
+
+test('a box changed while the prompt is looked at keeps what it holds now, once the message went', async () => {
+  api.claimPrompt.mockImplementationOnce(() => {
+    setChatDraft('s1', 'another thing');
+    return Promise.resolve({ waiting: null });
+  });
+  setChatDraft('s1', 'hi');
+  render(<ChatComposer sessionId="s1" cli="Claude" running activity="idle" onOpenTerminal={vi.fn()} />);
+  await press('Send');
+  expect(callsOf(api.sendInput)[0]).toEqual(['s1', 'hi']);
+  expect(getChatDraft('s1')).toBe('another thing');
+  await vi.waitFor(() => expect(api.sendInput).toHaveBeenLastCalledWith('s1', '\r'));
+});
+
+test('with files attached, an answer counts while they are all still there', async () => {
+  setChatFiles('s1', { items: [{ id: 'one', name: 'a.png', path: '/srv/a.png' }], error: '' });
+  await asked();
+  await press('Send both');
+  expect(callsOf(api.sendInput).length).toBeGreaterThan(0);
+  expect(getChatFiles('s1').items).toEqual([]);
+  await vi.waitFor(() => expect(api.sendInput).toHaveBeenLastCalledWith('s1', '\r'));
 });

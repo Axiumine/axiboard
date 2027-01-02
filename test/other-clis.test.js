@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 
 const { createOtherClis, labelsOf, labelledCli } = require(srcPaths.file('other-clis'));
 const { registerOtherClis } = require(srcPaths.file('src/main/ipc/other-clis.ts'));
-const { NAME_MAX, COMMAND_MAX, START_ONLY, START_ONLY_MEANS, CHECK_COMMAND } = require(srcPaths.file('src/common/other-clis.ts'));
+const { NAME_MAX, COMMAND_MAX, COMMAND_HELP, START_ONLY, START_ONLY_MEANS, CHECK_COMMAND } = require(srcPaths.file('src/common/other-clis.ts'));
 const { isShell } = require(srcPaths.file('shared/src/other-cli.ts'));
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
 
@@ -117,4 +117,8 @@ test('a phone reads, adds and removes none: not by its channels, and not as a se
 test('what such a CLI can do is said the same way everywhere, and where its command is', () => {
   assert.ok(START_ONLY_MEANS.startsWith(`${START_ONLY}. `), START_ONLY_MEANS);
   assert.match(CHECK_COMMAND, /Settings › CLIs › Other CLIs/);
+});
+
+test('the field of a command says what goes in it, and that Axiboard adds nothing', () => {
+  assert.match(COMMAND_HELP.join(' '), /local\.sh.*Axiboard adds no options and sets no permissions/);
 });

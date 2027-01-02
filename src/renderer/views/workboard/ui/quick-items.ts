@@ -7,7 +7,7 @@ import { isEmpty, joined } from '../../../../../shared/src/workboard/rich';
 import type { BoardElement, ElementWith, Rich } from '../../../../../shared/src/workboard/types';
 import { lineUp, order, setLock, spread } from '../board/commands/edit';
 import { elementMenu } from '../board/commands/menus';
-import { openWidget } from '../board/hands/double';
+import { openWidget, partOf } from '../board/commands/open';
 import type { Kit } from '../board/kit';
 import { chosen } from '../board/session/select';
 import { startWriting } from '../board/session/writing';
@@ -109,9 +109,17 @@ function drawingItems(kit: Kit, elements: readonly BoardElement[]): QuickItem[] 
   return items;
 }
 
+function widgetItems(kit: Kit, element: ElementWith<'widget'>): QuickItem[] {
+  if (partOf(element)) return [{ icon: 'open', label: 'Open full', onClick: () => openWidget(kit, element) }];
+  return [
+    { icon: 'layout', label: 'Open beside', onClick: () => openWidget(kit, element, 'beside') },
+    { icon: 'open', label: 'Open in a window', onClick: () => openWidget(kit, element, 'window') },
+  ];
+}
+
 function kindItems(kit: Kit, elements: readonly BoardElement[]): QuickItem[] {
   const [first, more] = elements;
-  if (first?.kind === 'widget' && !more) return [{ icon: 'open', label: 'Open', onClick: () => openWidget(kit, first) }];
+  if (first?.kind === 'widget' && !more) return widgetItems(kit, first);
   if (first?.kind === 'connector' && !more) return wireItems(kit, first);
   return drawingItems(kit, elements);
 }

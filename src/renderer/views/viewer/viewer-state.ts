@@ -51,6 +51,8 @@ export abstract class ViewerState {
   declare _conflictVersion: string | undefined;
   declare _savedContent: string | null;
   declare _autosaveTimer: Timer | null;
+  /** The editor shows a draft nobody has typed in yet: it is not saved by itself. */
+  _draftHeld = false;
   declare _openedContent: string | null;
   declare _savedMarkBase: string | null;
   declare _changeBaseRequest: number;

@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A project's Workboard: its boards and its tables, one at a time, with the switch between them. It asks everything of its
 // hosts, so that the page of a paired device shows the same.
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import type { KeyboardEvent, ReactElement } from 'react';
 import { Board } from './board';
 import { Tables } from './data/Tables';
 import type { TablesHost } from './data/host';
-import type { WorkboardHost } from './host';
+import type { AppHost, PartTarget, WorkboardHost } from './host';
 
 const PARTS = [
   { id: 'canvas', label: 'Canvas' },
@@ -61,17 +61,32 @@ function Switch({ part, onShow }: Readonly<{ part: Part; onShow: (part: Part) =>
 }
 
 interface Props {
-  host: WorkboardHost;
+  host: AppHost;
   tables: TablesHost;
   projectId: string;
 }
 
 export function Workboard({ host, tables, projectId }: Readonly<Props>): ReactElement {
   const [part, show] = usePart(projectId);
+  // What a widget of the board opened in full; the switch goes back to what each part shows first.
+  const [asked, setAsked] = useState<PartTarget | null>(null);
+  const whole = useMemo<WorkboardHost>(() => {
+    const open = (target: PartTarget): void => {
+      setAsked(target);
+      show(target.part);
+    };
+    return { ...host, tables, show: open };
+  }, [host, tables, show]);
   return (
     <div className="wb-tab-root">
-      <Switch part={part} onShow={show} />
-      {part === 'canvas' ? <Board host={host} projectId={projectId} /> : <Tables host={tables} projectId={projectId} />}
+      <Switch
+        part={part}
+        onShow={(next) => {
+          setAsked(null);
+          show(next);
+        }}
+      />
+      {part === 'canvas' ? <Board host={whole} projectId={projectId} /> : <Tables key={asked?.id} host={tables} projectId={projectId} initial={asked?.id} />}
     </div>
   );
 }

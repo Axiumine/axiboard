@@ -46,7 +46,7 @@ export const ElementView = memo(function ElementView({ element, rank, isSelected
   const classes = `wb-el wb-${kind}${auto}${isSelected ? ' is-selected' : ''}${isEditing ? ' is-writing' : ''}${mark === undefined ? '' : ' is-new'}`;
   return (
     <div ref={register} id={`wb-el-${id}`} className={classes} data-id={id} role="group" aria-label={spokenName(element, engine.doc.get)} style={{ zIndex: rank + 1, ...colorsOf(element) }}>
-      <Contents element={element} isEditing={isEditing} />
+      <Contents element={element} isEditing={isEditing} isSelected={isSelected} />
       {lock ? (
         <span className="wb-lock">
           <Icon name="lock" size={12} />

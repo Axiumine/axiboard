@@ -42,6 +42,7 @@ export abstract class ViewerDrafts extends ViewerActions {
     this._updateDirty();
     if (this._applyingShared) return;
     this._discarded = false;
+    this._draftHeld = false;
     if (this._draftsOn()) {
       clearTimer(this._draftTimer);
       this._draftDue ||= Date.now() + VIEWER_DRAFT_MAX_WAIT_MS;
@@ -58,7 +59,7 @@ export abstract class ViewerDrafts extends ViewerActions {
   /** Save now what is not saved yet (closing, moving to a window): resolves when it is written. */
   async flush(): Promise<void> {
     clearTimer(this._autosaveTimer);
-    if (this.isDirty()) await this._save({ quiet: true });
+    if (this.isDirty() && !this._draftHeld) await this._save({ quiet: true });
   }
 
   _draftsOn(): boolean {
@@ -87,7 +88,8 @@ export abstract class ViewerDrafts extends ViewerActions {
     this._updateDirty();
     // The file moved on since the edits began: asked, as for a change on disk.
     if (!this._missing && !sameViewerText(this._base, disk)) this._showConflict(present(disk, 'text on disk'), this._diskVersion);
-    if (this.opts.autosaveMs) this._edited();
+    if (this.opts.keepDraftUntilTyped) this._draftHeld = true;
+    else if (this.opts.autosaveMs) this._edited();
   }
 
   /** Write what is unsaved to the draft now, or drop the draft when nothing is. False when it could not be written. */

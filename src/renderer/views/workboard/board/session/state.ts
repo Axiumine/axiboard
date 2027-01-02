@@ -52,6 +52,8 @@ export interface UiState {
   isMinimapShown: boolean;
   popup: Popup | null;
   toast: { text: string; at: number } | null;
+  /** The widget whose editor is open, in place or beside the board. */
+  editor: { id: string; where: 'here' | 'beside' } | null;
   conflict: Conflict | null;
   /** The names over what an agent has just added or changed. */
   marks: ReadonlyMap<string, string>;
@@ -82,6 +84,7 @@ export const createUi = (): Ui =>
     isMinimapShown: true,
     popup: null,
     toast: null,
+    editor: null,
     conflict: null,
     marks: new Map<string, string>(),
     away: null,

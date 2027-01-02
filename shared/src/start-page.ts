@@ -5,7 +5,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 
-type StartState = 'attention' | 'ready' | 'busy' | 'open' | 'closed';
+type StartState = 'attention' | 'ready' | 'busy' | 'awaiting' | 'open' | 'closed';
 type StartAction = 'Answer' | 'Read' | 'Open' | 'Resume';
 
 /** How many are offered. */
@@ -15,11 +15,12 @@ const WORDS: Record<StartState, (when: string) => string> = {
   attention: () => 'waits for your answer',
   ready: (when) => `finished ${when}`,
   busy: () => 'working',
+  awaiting: () => 'awaiting',
   open: (when) => `open, ${when}`,
   closed: (when) => `closed, ${when}`,
 };
 
-const ACTIONS: Record<StartState, StartAction> = { attention: 'Answer', ready: 'Read', busy: 'Open', open: 'Open', closed: 'Resume' };
+const ACTIONS: Record<StartState, StartAction> = { attention: 'Answer', ready: 'Read', busy: 'Open', awaiting: 'Open', open: 'Open', closed: 'Resume' };
 
 /** What a row says of its session; `when` is the time of its last event, in words. */
 const startSays = (state: StartState, when: string): string => WORDS[state](when);

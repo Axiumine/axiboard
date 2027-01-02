@@ -6,13 +6,14 @@ const { test } = require('node:test');
 const { startSays, startAction, latestFirst } = require('../shared/src/start-page.ts');
 
 test('what each state says and offers', () => {
-  const states = ['attention', 'ready', 'busy', 'open', 'closed'];
+  const states = ['attention', 'ready', 'busy', 'awaiting', 'open', 'closed'];
   assert.deepEqual(
     states.map((state) => [startSays(state, 'now'), startAction(state, false)]),
     [
       ['waits for your answer', 'Answer'],
       ['finished now', 'Read'],
       ['working', 'Open'],
+      ['awaiting', 'Open'],
       ['open, now', 'Open'],
       ['closed, now', 'Resume'],
     ],

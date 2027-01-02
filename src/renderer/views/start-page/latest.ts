@@ -5,6 +5,7 @@ import { latestFirst, startAction, startSays, type StartAction, type StartState 
 import { textOr } from '../../../common/unknown-values';
 import { sessionEventTime } from '../../app/shell/activity';
 import { type AppSession, app, attentionSessions, responseReadySessions, sessionBusyState, sessionSubagentState } from '../../app/shell/state';
+import { isAwaiting } from '../../state/session-awaiting';
 import { cleanDisplayName, formatDate } from '../../ui/utils';
 import { projectHelpers } from '../projects/helpers-island';
 import { isSessionRunning } from '../sidebar/sessions/model';
@@ -24,7 +25,8 @@ function stateOf(id: string): StartState {
   if (attentionSessions.has(id)) return 'attention';
   if (responseReadySessions.has(id)) return 'ready';
   if (sessionBusyState.get(id) || sessionSubagentState.get(id)) return 'busy';
-  return isSessionRunning(id) ? 'open' : 'closed';
+  if (!isSessionRunning(id)) return 'closed';
+  return isAwaiting(id) ? 'awaiting' : 'open';
 }
 
 function projectName(session: AppSession): string {

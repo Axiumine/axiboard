@@ -29,16 +29,13 @@ import { createConfirmations } from './confirmation-wiring';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { UserUndo } from '../manage/change-control';
 import { ChangeLog } from '../manage/change-log';
-import { carryClaudeAnswers, changeViewOf, taskSources } from './session-control-parts';
+import { awaitingsOf, carryClaudeAnswers, changeViewOf, launchQuotaOf, taskSources } from './session-control-parts';
 import { createSessionAgents, holdTaskLimit, withAgents, type ConsultHost, type SessionAgentsDeps } from './agent-tools-wiring';
 import type { createChangeView } from '../manage/change-view';
 import { createSessionTextIndex } from '../manage/session-text-index';
 import { restoreStarPlace } from '../manage/star-place';
 import { newMessageId } from '../opencode-sessions';
 import type { createOpencodeTools } from '../opencode-tools';
-import { fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
-import { createLaunchQuota } from '../launch-quota';
-import { claudeUsage } from '../usage-cache';
 import { lastMessages, type createSessionControl } from '../session-control';
 import { withScreenTools, type ScreenTools } from '../screen/screen-tools';
 import { withQueueTools, type QueueSessions } from '../merge-queue/session-bridge';
@@ -48,6 +45,7 @@ import type { createMcpHttpServer, createRpcHandler } from '../session-control-m
 import type { ControlTokens, createControlTokens } from '../session-control-tokens';
 import type { ProjectSessionRow } from '../session-control-types';
 import type { SessionAlert } from '../session-alerts';
+import type { SessionAwaitings } from '../session-awaiting';
 import { awaitsPostCreate } from '../worktree-setup';
 import { withSendNow, type WithSendNow } from '../send-now';
 import type { createSquadDelivery, SquadDeliveryOptions } from '../squad-delivery';
@@ -196,6 +194,7 @@ function taskMarks(deps: SessionControlWiringDeps): Pick<ManageSources, 'markAge
 export class SessionControlWiring {
   readonly squads: SquadStore;
   readonly delivery: ReturnType<typeof createSquadDelivery> & WithSendNow;
+  readonly awaitings: SessionAwaitings;
   readonly control: ReturnType<typeof withQueueTools> & WithMentions;
   /** What the core is made from, for the tools of the apps outside Axiboard too (external-apps-wiring.ts). */
   readonly host: ControlDeps & { app: ManageSources };
@@ -225,6 +224,7 @@ export class SessionControlWiring {
     this.squads = make.createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
     this.delivery = this.makeDelivery();
     this.confirmations = createConfirmations(deps);
+    this.awaitings = awaitingsOf(deps, () => this.control.shared.live);
     this.host = this.controlDeps();
     const withQueue = withQueueTools(make.createSessionControl(this.host), () => this.queueSessions);
     const [asks, live] = [() => this.confirmations, (id: string) => this.liveStateOf(id)];
@@ -241,6 +241,7 @@ export class SessionControlWiring {
     registerSessionAgents(deps.ipcMain, this.control, (id) => this.sessionHasTools(id));
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
+    addSink((channel) => this.awaitings.onEvent(channel)); // after it, as it knows the ids the sessions have now
     addSink((channel, args) => {
       this.wakeOn(channel, args);
     });
@@ -316,6 +317,7 @@ export class SessionControlWiring {
       sendPrompt: (id, line, messageId) => this.opencode.prompt(id, line, messageId),
       findPrompt: (id, messageId) => this.opencode.findPrompt(id, messageId),
       newMessageId,
+      onSent: (id) => this.awaitings.wrote(id),
     };
     return withSendNow(make.createSquadDelivery(options), options);
   }
@@ -349,7 +351,8 @@ export class SessionControlWiring {
       isCliEnabled,
       log,
       notify,
-      usage: this.launchQuota(),
+      usage: launchQuotaOf(this.deps),
+      beginWait: (callerId, ids, seconds) => this.awaitings.begin(callerId, ids, seconds),
       newId: () => randomUUID(),
       squads: this.squads,
       wake: (id, line) => {
@@ -363,11 +366,6 @@ export class SessionControlWiring {
       agents: sessionAgentsOf(this.deps, (id) => this.liveStateOf(id)),
       app: this.sources(),
     };
-  }
-
-  private launchQuota(): ReturnType<typeof createLaunchQuota> {
-    const { claudeAccounts, projects } = this.deps;
-    return createLaunchQuota({ claudeUsage: claudeUsage.raw, codexUsage: fetchCodexUsage, codexAuthMode: getAuthMode, accounts: claudeAccounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() });
   }
 
   /** What the tools that look at Axiboard itself read of it (manage/). */

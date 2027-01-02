@@ -68,6 +68,22 @@ test('the first resize of an agent is shaken once, a column wider and back, to m
   assert.equal(s.timers.length, 2, 'only the first resize is shaken');
 });
 
+test('a CLI the user added is shaken as the known ones, where a shell is not', () => {
+  const s = setup();
+  s.add('mine', { firstResize: true, isPlainTerminal: true, otherCli: { id: 'mine', name: 'Mine' } });
+  s.add('shell', { firstResize: true, isPlainTerminal: true });
+  s.handlers.get('terminal-resize')({}, 'mine', 80, 24);
+  assert.equal(s.timers.length, 1);
+  assert.equal(s.sessions.get('mine')._suppressBuffer, undefined, 'what it draws is kept');
+  s.handlers.get('terminal-resize')({}, 'shell', 80, 24);
+  assert.equal(s.sessions.get('mine').firstResize, false);
+  assert.equal(
+    s.timers.some(({ ms }, index) => index > 0 && ms === 50),
+    false,
+    'no shake for the shell',
+  );
+});
+
 test('a pty that is gone while the shake runs is let be', () => {
   const first = setup();
   first.add('a1', { firstResize: true, failOn: 2 });

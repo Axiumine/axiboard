@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The second step: dictation. The engine is the one a dictation would take now (src/main/speech/catalog.ts chooses it), so
+// The third step: dictation. The engine is the one a dictation would take now (src/main/speech/catalog.ts chooses it), so
 // that who has one downloads nothing. The field to try it in is a field like any other: the microphone on it is the floating
 // one (views/listening).
 import * as React from 'react';

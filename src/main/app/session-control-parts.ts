@@ -1,16 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Small parts of app/session-control-wiring.ts: the tasks of a folder, Claude Code's answers carried to a new session's
-// folder, and the log of changes as the window shows it.
+// folder, the log of changes as the window shows it, the quota a launch looks at, and who awaits.
 
 import { spawn } from 'node:child_process';
+import { getAuthMode } from '../codex-auth';
 import { signalTree } from '../kill-tree';
+import { createLaunchQuota } from '../launch-quota';
 import type { DbModule } from '../main-types';
 import type { UserUndo } from '../manage/change-control';
 import type { ChangeLog } from '../manage/change-log';
 import { createChangeView } from '../manage/change-view';
 import type { ManageSources } from '../manage/manage-types';
+import { SessionAwaitings, type AwaitingDeps } from '../session-awaiting';
+import { sessionTitle } from '../session-title';
 import { loadProjectTasks } from '../task-config';
+import { claudeUsage, codexUsage } from '../usage-cache';
 import type { SessionControlWiringDeps } from './session-control-wiring';
 
 /** A folder's tasks as the task manager reads them, and the end of one that does not stop. */
@@ -50,4 +55,14 @@ export function changeViewOf(db: DbModule, log: () => ChangeLog, undo: UserUndo)
     },
     undo,
   });
+}
+
+export function launchQuotaOf({ claudeAccounts, projects }: SessionControlWiringDeps): ReturnType<typeof createLaunchQuota> {
+  return createLaunchQuota({ claudeUsage: claudeUsage.raw, codexUsage: codexUsage.raw, codexAuthMode: getAuthMode, accounts: claudeAccounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() });
+}
+
+/** Who waits for something else than the user (session-awaiting.ts). `live` is there once the tools are made. */
+export function awaitingsOf({ activeSessions, db, emit, getSetting, setSetting }: SessionControlWiringDeps, live: AwaitingDeps['live']): SessionAwaitings {
+  const titleOf = (id: string): string => sessionTitle({ meta: db.getMeta(id), row: db.getCachedSessionInfo(id), live: activeSessions.get(id) });
+  return new SessionAwaitings({ sessions: () => activeSessions, live, titleOf, emit, getSetting, setSetting });
 }

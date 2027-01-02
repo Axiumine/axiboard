@@ -12,12 +12,13 @@ import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import { gitDiffKey, gitDiffSide, gitEditKey, gitSelectedItem, gitSelectionKey, gitSideItems, gitSideLists, gitVcsOf } from './changes-model';
 import type { DiffEntry, GitChange, GitRepo, GitTabState, Item, Side } from './changes-model';
 import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-sessions';
+import { outdateDiffs, startRead } from './diff-reads';
 import { canDiscardTarget, ignoreAsking, ignoreLabel, isFolderEntry } from './folder-entry';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { editorGlobal } from '../../editor/factories';
 import { gitTabState } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
-import type { GitActionAnswer, GitInfoAnswer } from '../../../common/ipc/git-changes-answers';
+import type { GitActionAnswer, GitDiffAnswer, GitInfoAnswer } from '../../../common/ipc/git-changes-answers';
 import { saidOr } from '../git-graph/view-values';
 import { messageOf } from '../../../common/unknown-values';
 import { maybe } from '../../../common/maybe';
@@ -60,6 +61,17 @@ export const gitTrashName = (): string => (typeof window !== 'undefined' && mayb
 
 type Mode = 'loading' | 'repos' | 'error';
 
+/** Who follows every view of the Changes, as what outlives one does: the page is drawn again, and its views with it. */
+const followers = new Set<() => void>();
+let drawn = 0;
+export const drawnTimes = (): number => drawn;
+export function followViews(listener: () => void): () => void {
+  followers.add(listener);
+  return () => {
+    followers.delete(listener);
+  };
+}
+
 /** What a tab body shows, and who is listening for it to change. */
 export class GitTabStore {
   version = 0;
@@ -72,6 +84,8 @@ export class GitTabStore {
   fixedRepo: string | null = null;
   /** Drawn inside another view (the History's Uncommitted Changes): no repository header, no overview. */
   embedded = false;
+  /** The diffs whose reading draws the view again though their file is not the selected one: comments are looked for there. */
+  readonly awaited = new Set<string>();
   /** Reads asked for with Refresh still running (its icon turns meanwhile). */
   refreshing = 0;
   private readonly listeners = new Set<() => void>();
@@ -96,8 +110,9 @@ export class GitTabStore {
   /** Draw again now, as the legacy code did when it repainted. */
   emit(): void {
     this.version++;
+    drawn++;
     flushSync(() => {
-      for (const listener of [...this.listeners]) listener();
+      for (const listener of [...this.listeners, ...followers]) listener();
     });
   }
 }
@@ -123,6 +138,14 @@ function liveStores(projectId: string): GitTabStore[] {
   return [...live].filter((store) => store.project.id === projectId);
 }
 
+/** The view of a project on the page now, for what `store` was asked by: the page may have been drawn again since. */
+export const shownStore = (store: GitTabStore): GitTabStore => liveStores(store.project.id).at(-1) ?? store;
+
+/** Draws every view of a project on the page again. */
+export function drawViews(projectId: string): void {
+  for (const store of liveStores(projectId)) store.emit();
+}
+
 export const existingStore = (body: HTMLElement): GitTabStore | undefined => stores.get(body);
 
 /** The repository the tab shows: the selected one, else the first Git one that was read, else the first Git one, else the first. */
@@ -133,35 +156,35 @@ export function currentRepo(state: GitTabState): GitRepo | null {
   return repositories.find((item) => item.path === state.selectedRepo) || repositories.find((item) => item.git && !item.error) || repositories.find((item) => item.git) || first;
 }
 
+/** The diff of a file as main reads it: of what is not committed, or of all the branch. */
+function readDiff(projectId: string, { path: folder, base }: GitRepo, { side, change: { path, oldPath } }: Item): Promise<GitDiffAnswer | null | undefined> {
+  if (!base) return window.api.getProjectGitDiff(projectId, folder, path, gitDiffSide(side));
+  return window.api.getBranchDiff(projectId, folder, { base: base.commit, path, ...(oldPath !== undefined && { from: oldPath }) });
+}
+
 // --- What a paint decides (the non-DOM half of paintGitRepository / paintGitChanges / paintGitDiff) ---
 
-/** Read a diff of `item` unless it is already held; the pane draws what state.diffs has. */
+/** Read a diff of `item` unless it is already held, or on its way; the pane draws what state.diffs has. */
 export function requestDiff(store: GitTabStore, state: GitTabState, repo: GitRepo, item: Item | null): void {
   // A folder's row has no diff to read.
   if (!item || isFolderEntry(item.change.path)) return;
   const { side, change } = item;
-  if (state.editors.get(gitEditKey(repo, change.path))) return;
-  const project = store.project;
-  const body = store.body;
   const key = gitDiffKey(repo, side, change.path);
-  const cached = state.diffs.get(key);
+  if (!store.awaited.has(key) && state.editors.get(gitEditKey(repo, change.path))) return;
+  const { project, body } = store;
   const selectedKey = gitSelectionKey(side, change.path);
-  const stillSelected = (): boolean => body.isConnected && state.selectedRepo === repo.path && (state.selectedFiles.get(repo.path) === selectedKey || state.selectedFiles.get(repo.path) === change.path);
+  const stillSelected = (): boolean => body.isConnected && state.selectedRepo === repo.path && (store.awaited.has(key) || state.selectedFiles.get(repo.path) === selectedKey || state.selectedFiles.get(repo.path) === change.path);
   // A diff read before the last refresh stays on screen while it is read
   // again, and is drawn again only if it changed.
-  if (cached && !(cached.stale && !cached.refreshing)) return;
-  if (cached) cached.refreshing = true;
+  const keep = startRead(state, key);
+  if (!keep) return;
   const settle = (next: DiffEntry): void => {
-    const prev = state.diffs.get(key);
-    state.diffs.set(key, next);
-    if (!stillSelected()) return;
-    if (prev && prev !== cached) return; // a newer read already landed
-    if (prev && !prev.error && !next.error && prev.diff === next.diff) return;
+    if (!keep(next) || !stillSelected()) return;
     const scroll = body.scrollTop;
     store.emit();
     body.scrollTop = scroll;
   };
-  Promise.resolve(window.api.getProjectGitDiff(project.id, repo.path, change.path, gitDiffSide(side)))
+  Promise.resolve(readDiff(project.id, repo, item))
     .then((result) => {
       if (result?.ok) {
         const diff = result.diff || '';
@@ -217,7 +240,7 @@ function announceRead(store: GitTabStore, projectId: string): void {
 
 /** Keep the repositories just read, and draw them when the tab is still on screen, at the scroll it was at. */
 function showRead(store: GitTabStore, state: GitTabState, repositories: GitInfoAnswer['repositories'], scroll: number): void {
-  for (const entry of state.diffs.values()) entry.stale = true;
+  outdateDiffs(state);
   state.repositories = repositories || [];
   if (!store.body.isConnected) return;
   if (store.fixedRepo) state.selectedRepo = store.fixedRepo;
@@ -437,8 +460,9 @@ function ignoreItems(store: GitTabStore, repo: GitRepo, { side, target }: Readon
   return items;
 }
 
-/** The right-click menu of a file or folder row on one side of the list. */
+/** The right-click menu of a file or folder row on one side of the list; none in a branch, which is only read. */
 export function rowMenuItems(store: GitTabStore, repo: GitRepo, { side, target }: { side: Side; target: ChangeTarget }, icons: MenuIcons): MenuItem[] {
+  if (repo.base) return [];
   const inside = (maybe(gitSideLists(repo.changes)[side]) ?? []).filter((change) => ChangeActions.inTarget(change.path, target));
   const items: MenuItem[] = [];
   if (gitCanStage() && inside.length) items.push(stageItem(store, repo, { side, inside, icons }));

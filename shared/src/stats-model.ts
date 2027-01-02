@@ -7,7 +7,7 @@
 // Shared with Axiboard Server (@axiboard/shared): no DOM, no Node.
 
 import { isList } from './is-record';
-import { fieldsOf } from './quota-bars';
+import { fieldsOf, readTime } from './quota-bars';
 
 interface HeatDay {
   /** YYYY-MM-DD. */
@@ -169,15 +169,22 @@ function summaryCards(stats: unknown, counts: Readonly<Record<string, number>>):
   return [{ value: sessions.toLocaleString(), label: 'Total Sessions' }, { value: messages.toLocaleString(), label: 'Total Messages' }, { value: `${current}d`, label: 'Current Streak' }, { value: `${longest}d`, label: 'Longest Streak' }, ...modelCards(modelUsage)];
 }
 
-/** Plan, credit balance and reset credits, as one line. */
+/** The credit balance, as one fact; none for unlimited credits and for a balance of zero. */
+function creditFacts(credits: unknown): string[] {
+  const { unlimited, balance } = fieldsOf(credits);
+  // The service answers the balance as a number or as its text.
+  return !unlimited && (typeof balance === 'number' || typeof balance === 'string') && balance !== '0' ? [`Credits: ${balance}`] : [];
+}
+
+/** Plan, credit balance, reset credits and when it was all read, as one line. */
 function accountFacts(usage: unknown): string[] {
   const { planType, credits, resetCredits } = fieldsOf(usage);
-  const { unlimited, balance } = fieldsOf(credits);
   const facts: string[] = [];
   if (typeof planType === 'string' && planType) facts.push(`Plan: ${planType}`);
-  // The service answers the balance as a number or as its text.
-  if (!unlimited && (typeof balance === 'number' || typeof balance === 'string') && balance !== '0') facts.push(`Credits: ${balance}`);
+  facts.push(...creditFacts(credits));
   if (typeof resetCredits === 'number' && resetCredits) facts.push(`${resetCredits} limit reset${resetCredits !== 1 ? 's' : ''} available`);
+  const time = readTime(usage);
+  if (time) facts.push(`Read at ${time}`);
   return facts;
 }
 

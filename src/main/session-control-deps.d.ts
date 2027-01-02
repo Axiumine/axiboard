@@ -53,6 +53,8 @@ export interface SessionControlDeps {
   liveStates: () => ControlLiveState[];
   readTail: (id: string, n: number) => Promise<{ messages?: Message[]; error?: string }>;
   stopSession: (id: string) => Promise<StopResult>;
+  /** A wait_for_sessions of a session begins (session-awaiting.ts); what it returns ends it. */
+  beginWait?: (callerId: string, sessionIds: readonly string[], seconds: number) => () => void;
   agentState?: (id: string) => Promise<string | null | undefined> | null | undefined;
   stopEnded?: (id: string, folder?: string | null) => Promise<{ stopped: boolean; automations?: unknown } | null> | null;
   settingsFor: (folder: string) => FolderSettings;

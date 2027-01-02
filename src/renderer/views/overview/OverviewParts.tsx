@@ -16,6 +16,7 @@
 // and footer are drawn once.
 import { ContextFact } from '../session-header/session-facts';
 import type { MouseEvent } from 'react';
+import { AwaitingMark } from '../../ui/AwaitingMark';
 import { ContextMeter } from '../../ui/ContextMeter';
 import { Icon } from '../../ui/Icon';
 import { ICONS } from '../../ui/icons';
@@ -221,7 +222,7 @@ export function OverviewCardHeader(props: Readonly<OverviewCardHeaderProps>) {
 
 /**
  * The children of a card's `.grid-card-footer`: the status span (the shell fills it), the time span (the page does) and
- * the session's context, silence and pull request. The footer is drawn once: `sessionId` says the id the card's session has now.
+ * the session's context, silence, what it awaits and pull request. The footer is drawn once: `sessionId` says the id the card's session has now.
  */
 export function OverviewCardFooter({ sessionId }: Readonly<{ sessionId: () => string }>) {
   return (
@@ -230,6 +231,7 @@ export function OverviewCardFooter({ sessionId }: Readonly<{ sessionId: () => st
       <span />
       <ContextMeter sessionId={sessionId} />
       <QuietMark sessionId={sessionId} />
+      <AwaitingMark sessionId={sessionId} />
       <PullRequestMark sessionId={sessionId} />
       <LaterMark sessionId={sessionId} />
     </>

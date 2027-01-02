@@ -81,6 +81,13 @@ test('overview: each open project with what is not zero', async () => {
   assert.equal((await createManageApp(world).part('overview')).length, 2, 'and without the plans');
 });
 
+test('overview: who awaits something else than the user is counted apart, and is neither at work nor waiting', async () => {
+  const world = createWorld();
+  Object.assign(world.live.get('child'), { awaiting: { since: 1, until: 2, for: [{ kind: 'session', sessionId: 'lead' }] } });
+  const [app] = await createManageApp(world).part('overview');
+  assert.deepEqual(app, { project: 'App', projectId: 'app', openSessions: 3, awaiting: 1 });
+});
+
 test('waiting: the sessions that wait for the user and what kind of thing each asks; of others only how many', async () => {
   const world = createWorld();
   for (const id of ['neighbour', 'stranger', 'child']) world.live.get(id).attention = true;
@@ -165,12 +172,12 @@ test("quota: what is used of the session's own Claude account and of Codex, or w
       current: id === 'lead' ? 'work' : 'default',
     }),
     'get-usage': (account) => ({ limits: [{ label: `Session of ${account}`, percent: 40, reset: '7am (CET)', severity: 'normal' }] }),
-    'get-codex-usage': () => ({ _rateLimited: true, retryAfterSeconds: 90 }),
+    'get-codex-usage': () => ({ _error: true, message: 'Codex did not answer in time.' }),
   };
   const app = createManageApp(world);
   assert.deepEqual(await app.part('quota'), {
     claude: { account: '~/.claude-work', limits: [{ what: 'Session of work', usedPercent: 40, resets: '7am (CET)' }] },
-    codex: { problem: 'It was asked too often. Try again in 90 seconds.' },
+    codex: { problem: 'Codex did not answer in time.' },
   });
   await app.part('quota');
   assert.equal(world.asked.filter(([channel]) => channel === 'get-codex-usage').length, 1, 'Codex is asked once a minute at most');
@@ -179,13 +186,8 @@ test("quota: what is used of the session's own Claude account and of Codex, or w
   assert.deepEqual((await app.part('quota')).claude, { problem: 'Not signed in' });
   world.handlers['get-usage'] = { limits: [{ label: 'Weekly', percent: 0, reset: null }] };
   assert.deepEqual((await app.part('quota')).claude, { limits: [{ what: 'Weekly', usedPercent: 0 }] });
-  for (const [answer, problem] of [
-    [{ _error: true }, 'It could not be read.'],
-    [{ _rateLimited: true }, 'It was asked too often. Try again in 60 seconds.'],
-  ]) {
-    world.handlers['get-usage'] = answer;
-    assert.deepEqual((await app.part('quota')).claude, { problem });
-  }
+  world.handlers['get-usage'] = { _error: true };
+  assert.deepEqual((await app.part('quota')).claude, { problem: 'It could not be read.' });
   world.handlers['get-usage'] = {};
   assert.deepEqual((await app.part('quota')).claude, { problem: 'Nothing is known: the CLI is turned off, or not signed in.' });
 });

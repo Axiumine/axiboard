@@ -29,6 +29,7 @@ function sourcesOver(world, more = {}) {
     log: {},
     db: { DATA_DIR: '/data', database: world.database },
     addSink: (sink) => sinks.push(sink),
+    activeSessions: new Map(),
     getSetting: () => null,
     setSetting: nothing,
     projects: {

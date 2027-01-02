@@ -109,6 +109,18 @@ test('an agent stricter than the folder stays so for a session, an app and a tas
   }
 });
 
+test('an agent’s mode is stricter than a bypass of the folder’s, for a session too', () => {
+  const folder = { permissionMode: null, codexSandbox: '', codexApproval: '', dangerouslySkipPermissions: true };
+  for (const permissionMode of ['plan', 'default', null, 'acceptEdits', 'auto']) {
+    const { options } = run({ profile: profile({ permissions: { permissionMode } }), starter: session, options: folder });
+    assert.deepEqual([options.permissionMode, options.dangerouslySkipPermissions], [permissionMode, false], String(permissionMode));
+  }
+  const codex = run({ cli: 'codex', profile: profile({ cli: 'codex', permissions: { codexSandbox: 'workspace-write' } }), starter: session, options: folder }).options;
+  assert.deepEqual([codex.codexSandbox, codex.dangerouslySkipPermissions], ['workspace-write', false]);
+  const wide = run({ profile: profile({ permissions: { permissionMode: 'bypassPermissions' } }), starter: session, options: folder }).options;
+  assert.deepEqual([wide.permissionMode, wide.dangerouslySkipPermissions], [null, true], 'nothing stricter: the folder’s stays');
+});
+
 test('the bypass asked of the agent’s own CLI does not go to a start on another one', () => {
   const agent = profile({ cli: 'claude', permissions: { dangerouslySkipPermissions: true } });
   const task = starterOf({ scheduleId: 'job' }, { by: 'user', permissions: agent.permissions, toolLimit: null });

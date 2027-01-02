@@ -210,6 +210,14 @@ test('nothing is drawn again for a shell, a session a window has sized, one of n
   assert.deepEqual(all.calls, [['resize', 'gone', 181, 50]]);
 });
 
+test('a CLI the user added draws its screen again, as the known ones', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const all = load();
+  drawForRemote(pickedUp(all, 'mine', { isPlainTerminal: true, otherCli: { id: 'mine', name: 'Mine' } }));
+  t.mock.timers.tick(50);
+  assert.deepEqual(all.calls, [['resize', 'mine', 181, 50]]);
+});
+
 test('a size that comes meanwhile stays', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const all = load();

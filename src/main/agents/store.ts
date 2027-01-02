@@ -9,6 +9,7 @@ import { AgentDefaultsStore } from './defaults';
 import { deleteQualityOfAgent } from './quality/schema';
 import { deleteKnowledge, forgetLearnt, knowledgeCounts, type KnowledgeCounts } from './knowledge-store';
 import { AgentLinks } from './links';
+import { forgetLink } from './repository/links';
 import { createAgentTables } from './schema';
 import { forgetTrials } from './trials/schema';
 
@@ -138,6 +139,7 @@ export class AgentStore {
       deleteKnowledge(this.#db, id);
       forgetTrials(this.#db, id);
       deleteQualityOfAgent(this.#db, id);
+      forgetLink(this.#db, 'agent', id);
       this.defaults.forgetProfile(id);
       this.links.forgetProfile(id);
       paused = this.#db.prepare<[string]>('UPDATE schedules SET enabled = 0 WHERE agentProfileId = ? AND enabled = 1').run(id).changes;

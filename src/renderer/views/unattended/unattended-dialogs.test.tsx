@@ -21,7 +21,7 @@ import { nightWindow, whenText } from '../../../../shared/src/agents-away-unatte
 import { openHandOver, openUnattended } from './open';
 
 const settings: UnattendedSettings = { reserveDay: 0, reserveNight: 0, nightFrom: '23:00', nightTo: '07:00', unread: 'start', morningAt: '' };
-const agent = (id: string, extra: Partial<AgentProfileRow> = {}): AgentProfileRow => partly<AgentProfileRow>({ id, name: `Agent ${id}`, status: 'active', approved: true, ...extra });
+const agent = (id: string, extra: Partial<AgentProfileRow> = {}): AgentProfileRow => partly<AgentProfileRow>({ id, name: `Agent ${id}`, cli: 'claude', permissions: {}, status: 'active', approved: true, ...extra });
 const choices = {
   entries: [
     { kind: 'todo' as const, id: 't1', text: 'Call Fernwood', phase: null, taken: '' },
@@ -35,6 +35,7 @@ const api = {
   getAgentProfiles: vi.fn(),
   getUnattendedSettings: vi.fn(),
   getHandOverChoices: vi.fn(),
+  getEffectiveSettings: vi.fn(),
   handOverTonight: vi.fn(),
   getUnattendedState: vi.fn(),
   getMorningSummary: vi.fn(),
@@ -47,7 +48,7 @@ const api = {
   },
 };
 const setProjects = (...names: string[]): void => {
-  app.cachedProjectTree = partly<typeof app.cachedProjectTree>({ projects: names.map((name, index) => partly<(typeof app.cachedProjectTree.projects)[number]>({ id: `p${index + 1}`, name, status: 'active', folders: [] })) });
+  app.cachedProjectTree = partly<typeof app.cachedProjectTree>({ projects: names.map((name, index) => partly<(typeof app.cachedProjectTree.projects)[number]>({ id: `p${index + 1}`, name, root: `/work/p${index + 1}`, status: 'active', folders: [] })) });
 };
 const settle = () => act(() => new Promise<void>((resolve) => setImmediate(resolve)));
 const dialog = (): HTMLElement | null => document.querySelector('.agp-un-dialog');
@@ -93,6 +94,7 @@ beforeEach(() => {
   api.getAgentProfiles.mockResolvedValue([agent('a1'), agent('a2'), agent('a3', { approved: false }), agent('a4', { status: 'archived' })]);
   api.getUnattendedSettings.mockResolvedValue(settings);
   api.getHandOverChoices.mockResolvedValue(choices);
+  api.getEffectiveSettings.mockResolvedValue({ permissionMode: 'auto' });
   api.handOverTonight.mockResolvedValue({ ok: true, queued: 1 });
   api.getUnattendedState.mockResolvedValue({ waits: [], night: [] });
   api.getMorningSummary.mockResolvedValue([]);
@@ -209,6 +211,29 @@ describe('Hand over tonight', () => {
     expect(api.getHandOverChoices).toHaveBeenLastCalledWith('p2');
     await run(() => fireEvent.change(selectIn('Agent'), { target: { value: 'a2' } }));
     expect(selectIn('Agent').value).toBe('a2');
+  });
+
+  const asks = (): string => document.querySelector('.asking-mode')?.textContent ?? '';
+
+  test("says when the sessions would wait for a yes, by the project's mode or the agent's", async () => {
+    api.getEffectiveSettings.mockImplementation((root: string) => Promise.resolve({ permissionMode: root === '/work/p1' ? 'auto' : 'default' }));
+    api.getAgentProfiles.mockResolvedValue([agent('a1'), agent('a2', { permissions: { permissionMode: 'plan' } })]);
+    await run(() => openHandOver({ projectId: 'p1' }));
+    expect(asks()).toBe('');
+    await run(() => fireEvent.change(selectIn('Agent'), { target: { value: 'a2' } }));
+    expect(asks()).toBe("Claude asks for permission here (Plan Mode). With nobody at the computer, the session waits for you. Choose another mode in the agent's permissions.");
+    await run(() => fireEvent.change(selectIn('Agent'), { target: { value: 'a1' } }));
+    await run(() => fireEvent.change(selectIn('Project'), { target: { value: 'p2' } }));
+    expect(asks()).toContain("(Manual). With nobody at the computer, the session waits for you. Choose another mode in the agent's permissions.");
+  });
+
+  test('a mode that cannot be read says nothing, and a late answer for the project that was left neither', async () => {
+    let late: (settings: object) => void = () => {};
+    api.getEffectiveSettings.mockImplementationOnce(() => new Promise((resolve) => (late = resolve))).mockRejectedValue(new Error('gone'));
+    await run(() => openHandOver({ projectId: 'p1' }));
+    await run(() => fireEvent.change(selectIn('Project'), { target: { value: 'p2' } }));
+    await run(() => late({ permissionMode: 'default' }));
+    expect(asks()).toBe('');
   });
 
   test('a project with nothing open says so, and one that cannot be read says why', async () => {

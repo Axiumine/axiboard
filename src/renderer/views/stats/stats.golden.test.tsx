@@ -109,9 +109,9 @@ export const SCENARIOS: Record<string, Results> = {
     getStats: ok(typicalStats),
     getCodexUsage: ok({ _error: true, message: 'Codex is signed out.' }),
   },
-  limited: {
-    refreshStats: ok({ stats: null, statsError: 'Timed out.', usage: { _rateLimited: true, retryAfterSeconds: 90 } }),
-    getCodexUsage: ok({ _rateLimited: true }),
+  unread: {
+    refreshStats: ok({ stats: null, statsError: 'Timed out.', usage: { _error: true, message: 'Claude Code did not answer in time.' } }),
+    getCodexUsage: ok({ _error: true }),
   },
   pending: { refreshStats: () => new Promise(() => {}), getCodexUsage: ok({}) },
   nothing: { refreshStats: ok({ stats: null, statsError: 'No CLI.', usage: {} }), getCodexUsage: fail('offline') },

@@ -317,7 +317,7 @@ registerSessionsIpc(ipcMain, {
 const messageSearch = createMessageSearch(() => dbModule.database.name);
 
 // --- IPC: settings, and what follows a CLI switched on or off (app/settings-wiring.ts) ---
-const { settingsPatcher } = createSettingsWiring({
+const { settingsPatcher, otherClis } = createSettingsWiring({
   ipcMain,
   state: { allHarnesses, deleteSetting, disabledHarnessIds, effectiveSettings, getHarness, getSetting, shellProfileChoices, keepOneHarnessOn, log, projects, setSetting, SETTING_DEFAULTS, SettingsModel },
   late: () => ({ opencodeTools, terminalEngineStatus: state.terminalEngineStatus }),
@@ -468,7 +468,7 @@ const { wireSessionPty, startIdeBridge, isKeptRunning, claimKnownClaudeId, spawn
 const launch = bootLaunch({
   ...{ ipcMain, state, getMeta, projects, log, activeSessions, sessionWindows, getCachedSession, sessionMcpDir, effectiveSettings, activity, DEFAULT_HARNESS, getHarness, confirmFolderTrust, renewFolderTrust, effectiveShellProfileId, PROJECTS_DIR },
   ...{ endTools, closeMcpServer, opencodeTools, cleanPtyEnv, shellEnvWrapperDir, spawnSessionPty, knowledge, CLIS_WITH_TOOLS, startMcpServer, giveTools, claimKnownClaudeId, startTerminalActivitySweep, wireSessionPty },
-  ...{ claudeAccounts, accountWatch },
+  ...{ claudeAccounts, accountWatch, otherClis },
 });
 
 // "Squad messages" in a session's menu: its squad's story.md, written now (ipc/squads.ts).

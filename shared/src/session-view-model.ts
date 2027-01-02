@@ -11,7 +11,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { NEXT_STEPS, nextStepOf } from './session-next-step';
-import type { StatusFilter, PinFilter, Period, Cli, SortBy, GroupBy, LiveStateKey, Place, SessionFilters, SessionView, ViewSession, StatusContext, FilterContext, CardContext, GroupContext, ListContext, SessionCard, SessionGroup, Choices } from './session-view-types';
+import type { StatusFilter, PinFilter, Period, Cli, SortBy, GroupBy, LiveStateKey, Place, SessionFilters, SessionView, ViewSession, StatusContext, DoingContext, FilterContext, CardContext, GroupContext, ListContext, SessionCard, SessionGroup, Choices } from './session-view-types';
 
 export type { StatusFilter, PinFilter, Period, Cli, SortBy, SortDir, GroupBy, LiveStateKey, Place, SessionFilters, SessionView, ViewSession, StatusContext, FilterContext, CardContext, GroupContext, ListContext, SessionCard, SessionGroup, Choices } from './session-view-types';
 
@@ -70,6 +70,7 @@ const PERIOD_BUCKETS: Choices<string> = [
 const STATUS_BUCKETS: Choices<LiveStateKey> = [
   ['attention', 'Needs you'],
   ['working', 'Working'],
+  ['awaiting', 'Awaiting'],
   ['ready', 'Unread'],
   ['idle', 'Idle'],
   ['stopped', 'Closed'],
@@ -246,10 +247,11 @@ function passesPeriod(time: number, period: Period, now: number): boolean {
   }
 }
 
-/** A session's state right now: needs input, else working, else response ready, else idle when running, else not running. */
-function liveStateOf(id: string, ctx: StatusContext & { isBusy(id: string): boolean; isResponseReady(id: string): boolean }): LiveStateKey {
+/** A session's state right now: needs input, else working, else awaiting something else, else response ready, else idle when running, else not running. */
+function liveStateOf(id: string, ctx: DoingContext): LiveStateKey {
   if (ctx.needsInput(id)) return 'attention';
   if (ctx.isBusy(id)) return 'working';
+  if (ctx.isAwaiting?.(id) && ctx.isRunning(id)) return 'awaiting';
   if (ctx.isResponseReady(id)) return 'ready';
   return ctx.isRunning(id) ? 'idle' : 'stopped';
 }

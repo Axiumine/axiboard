@@ -5,6 +5,7 @@
 // dates as strings. Kept by hand, from the phone app's models; the desktop's
 // handlers are to be checked against them when they become TypeScript.
 
+import type { OtherCli } from '../other-cli';
 import type { SessionOrigin } from '../session-origin';
 
 /** A session as get-projects returns it. */
@@ -43,6 +44,8 @@ export type Session = {
   /** The agent it is a session of, with the name it has or had; none for any other session, and from an older desktop. */
   agentId?: string;
   agentName?: string;
+  /** The CLI the user added that this terminal runs (other-cli.ts); none for any other session, and from an older desktop. */
+  otherCli?: OtherCli;
 };
 
 /** A folder as get-projects returns it. */
@@ -82,6 +85,18 @@ export type ContextUsage = { tokens: number; window: number | null };
 export type SessionQuiet = { workingSince: number; since: number; command?: string };
 
 /**
+ * What a session whose turn is over waits for, in get-session-states (`awaiting`) and the session-awaiting event: it goes
+ * on by itself, and nothing is asked of the user. `until` is when the last of its waits ends at most. None from an older
+ * desktop. A kind this app does not know is left out of the words. `answering`: the user wrote to it meanwhile, so the end
+ * of that turn is told, though it goes on awaiting.
+ */
+export type AwaitedThing = { kind: 'session'; sessionId: string; title?: string; asks?: boolean } | { kind: 'time'; at: number } | { kind: 'ci'; checks: string } | { kind: 'file'; name: string };
+export type SessionAwaiting = { since: number; until: number; for: AwaitedThing[]; answering?: boolean };
+
+/** What the CLI of a session still runs in the background, with its turn over or not. The session may be finished all the same. */
+export type SessionBackground = { count: number; since: number; titles?: string[] };
+
+/**
  * A live PTY, from get-session-states and the events that follow.
  * `busySince` is when this phone saw it start working (ms); unknown when it
  * was already working when the phone connected. `subagents` is set while a
@@ -89,7 +104,7 @@ export type SessionQuiet = { workingSince: number; since: number; command?: stri
  * busy; an older desktop never says, which reads as false. `context` is absent
  * while unknown or switched off, and from an older desktop.
  */
-export type LiveState = { busy: boolean; attention: boolean; exited: boolean; starting: boolean; busySince?: number; subagents?: boolean; context?: ContextUsage; quiet?: SessionQuiet };
+export type LiveState = { busy: boolean; attention: boolean; exited: boolean; starting: boolean; busySince?: number; subagents?: boolean; context?: ContextUsage; quiet?: SessionQuiet; awaiting?: SessionAwaiting; background?: SessionBackground };
 
 export type Track = { id: string; name: string; status: 'active' | 'done'; cwd: string | null; cli: string | null; sessions: Session[] };
 export type ProjectFolder = { path: string; mode: 'in-place' | 'worktree'; sourcePath?: string | null; branch?: string | null };
@@ -117,8 +132,10 @@ export type Schedule = {
   condition?: ScheduleCondition | null;
   lastCheck?: { at: string; text: string } | null;
   conditionsOff?: boolean;
-  /** The checks that did not start it, the latest first; left out where there are none. `times`: how many in a row said it. */
+  /** The starts that did not happen, the latest first, `times` of them in a row with the same reason; left out where there are none. */
   skips?: { at: string; text: string; times: number; held?: boolean }[];
+  /** The user let it start by itself in Bypass, for what it waits for now. */
+  bypassAllowed?: boolean;
   /** The old schedule-*.md file it came from, which stays the source of truth. */
   sourceFile?: string | null;
   /** The agent it runs as: a device shows it and does not change it. `agentNote`: it runs with the folder's permissions, or the agent may now do more than was approved. */

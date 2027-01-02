@@ -180,6 +180,23 @@ function picture(value, seen = new Set()) {
 // errors are what the module does at its edges.
 const PROBES = [[], [null], [''], ['a/b.ts'], ['# Title\n- [ ] one\n- [x] two'], [0], [1], [-1], [[]], [{}], [['a', 'b']], [{ id: 'a', name: 'b' }], ['x', 'y'], [{}, {}], [[], {}], ['a', 1, true]];
 
+const diffOf = (...lines) => ['diff --git a/a.ts b/a.ts', ...lines, ''].join('\n');
+const HUNK = ['--- a/a.ts', '+++ b/a.ts', '@@ -1,2 +1,2 @@', ' one', '-two', '+three'];
+const EDITED = diffOf('index 1111111..2222222 100644', ...HUNK);
+const DIFFS = [
+  EDITED,
+  diffOf('similarity index 90%', 'rename from b.ts', 'rename to a.ts', 'index 1111111..2222222 100644', ...HUNK),
+  diffOf('index 1111111..2222222 160000', ...HUNK),
+  diffOf('index 1111111..2222222 100644', 'Binary files a/a.ts and b/a.ts differ'),
+  ['diff --cc a.ts', 'index 1111111,2222222..0000000', '--- a/a.ts', '+++ b/a.ts', '@@@ -1,1 -1,1 +1,2 @@@', '+ one', ' +two', ''].join('\n'),
+  EDITED + EDITED,
+];
+
+/** What a function is called with beside PROBES, when those never reach what it is for: no generic input is a diff whose lines can be commented. */
+const MORE_PROBES = {
+  canCommentLines: ({ parseUnifiedDiff }) => DIFFS.map((diff) => [parseUnifiedDiff(diff)]),
+};
+
 const named = (err) => `${err && err.name}: ${err && err.message}`;
 
 /** What one call with `args` gives, resolves to, throws or rejects with. */
@@ -197,9 +214,9 @@ async function probe(value, args) {
   }
 }
 
-async function probesOf(value) {
+async function probesOf(value, more) {
   const answers = [];
-  for (const args of PROBES) answers.push(await probe(value, args));
+  for (const args of [...PROBES, ...more]) answers.push(await probe(value, args));
   return answers;
 }
 
@@ -212,7 +229,7 @@ async function describeModule(api) {
   for (const key of Object.keys(api)) {
     const value = api[key];
     out.values[key] = picture(value);
-    if (typeof value === 'function' && !isClass(key, value)) out.probes[key] = await probesOf(value);
+    if (typeof value === 'function' && !isClass(key, value)) out.probes[key] = await probesOf(value, Object.hasOwn(MORE_PROBES, key) ? MORE_PROBES[key](api) : []);
   }
   return out;
 }

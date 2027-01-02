@@ -9,8 +9,6 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import * as pty from 'node-pty';
-import { fetchAndTransformUsage } from '../claude-auth';
-import * as codexAuth from '../codex-auth';
 import { createLicenseDocuments } from '../license-documents';
 import * as appPaths from '../app-paths';
 import { register as registerApp } from '../ipc/app';
@@ -19,6 +17,7 @@ import * as openedFiles from '../opened-files';
 import { linkPlans, projectResolver, readPlans } from '../plans-source';
 import { claudeAccountPrefix, resolveShell, shellArgs } from '../shell-profiles';
 import { refreshStatsCache, runStatsCommand } from '../stats-refresh';
+import { connectUsageSource } from '../usage-source';
 import { SETTING_DEFAULTS } from './setting-defaults';
 
 /** main.ts's own state the handlers read; the window and the licences are made or changed after this. */
@@ -91,15 +90,14 @@ export function createAppIpc(ipcMain: Parameters<typeof registerApp>[0], state: 
     appDir: appPaths.appRoot,
     openPath: (file) => shell.openPath(file),
   });
+  connectUsageSource({ getSetting: state.getSetting, env: state.cleanPtyEnv, version: app.getVersion(), log: state.log });
   registerApp(ipcMain, {
     ...state,
     licenseDocuments,
     app,
     BrowserWindow,
     clipboard,
-    codexAuth,
     console,
-    fetchAndTransformUsage,
     folderToShortPath,
     fs,
     linkPlans,

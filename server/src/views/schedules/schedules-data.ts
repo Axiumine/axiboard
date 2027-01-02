@@ -3,6 +3,7 @@
 // The scheduled tasks of one project, or all of them with those of no project by folder, and what can be done to one:
 // the words, order and questions of the desktop's menus.
 import type { Project, Schedule } from '@axiboard/shared/remote/dto';
+import { WAITS_FOR_YES } from '@axiboard/shared/schedule-bypass';
 import { dateText, scheduleSummary } from '@axiboard/shared/schedule-form';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
 import { onceStatus } from '../../../../src/common/schedule-timing';
@@ -13,6 +14,7 @@ import { messageOf } from '../../ui/hooks';
 import { plainText } from '../../ui/kit';
 import type { ListRow } from '../../ui/list';
 import { isRecord } from '../../ui/record';
+import { ask } from '../agents/data';
 import { agentText } from './agent';
 import { lastCheckLabel, nextRunLabel, pausedText, skipLines } from './runs';
 
@@ -101,25 +103,36 @@ function nextText(schedule: Schedule, project: Project | undefined, now: number)
   return next === 'missed' ? '' : `next run: ${next}`;
 }
 
+/** Its last start was held because it would be in Bypass, from what others write, and the user has not said yes. */
+const waitsForYes = ({ skips, bypassAllowed }: Schedule): boolean => !bypassAllowed && skips?.[0]?.text === WAITS_FOR_YES;
+
 export function scheduleRow(item: ScheduleItem, now = Date.now()): ListRow {
   if (!('schedule' in item)) return { title: item.title, tone: 'accent', indent: item.indent };
   const { schedule, project, indent } = item;
   // That it is off is said after, in the desktop's word.
-  const detail = [scheduleSummary({ ...schedule, enabled: true }), nextText(schedule, project, now), agentText(schedule), lastCheckLabel(schedule, now)].filter(Boolean).join(' · ');
+  const checked = waitsForYes(schedule) ? 'waits for your yes to Bypass' : lastCheckLabel(schedule, now);
+  const detail = [scheduleSummary({ ...schedule, enabled: true }), nextText(schedule, project, now), agentText(schedule), checked].filter(Boolean).join(' · ');
   return { title: plainText(schedule.name), detail, indent, ...markOf(schedule, onceOutcome(schedule, now)) };
 }
 
-const ACTIONS = ['skips', 'edit', 'run', 'pause', 'delete'] as const;
+const ACTIONS = ['skips', 'edit', 'run', 'allow', 'pause', 'delete'] as const;
 
 export type ScheduleAction = (typeof ACTIONS)[number];
 
-/** What the desktop's menu of a task offers, in its order. */
+/** What the desktop's menu of a task offers, in its order, and the yes to Bypass, which only the computer gives. */
 export async function chooseAction(dialogs: Dialogs, schedule: Schedule): Promise<ScheduleAction | null> {
   // A second Enter must not start a session: the choice it starts on is Edit.
   const choice = await dialogs.pick({
     title: plainText(schedule.name),
     initial: 'edit',
-    choices: [...(schedule.skips ? [{ id: 'skips', title: 'Skipped starts…' }] : []), { id: 'edit', title: 'Edit…' }, { id: 'run', title: 'Run now' }, { id: 'pause', title: schedule.enabled ? 'Turn off' : 'Turn on' }, { id: 'delete', title: 'Delete…' }],
+    choices: [
+      ...(schedule.skips ? [{ id: 'skips', title: 'Skipped starts…' }] : []),
+      { id: 'edit', title: 'Edit…' },
+      { id: 'run', title: 'Run now' },
+      ...(waitsForYes(schedule) ? [{ id: 'allow', title: 'Let it start by itself in Bypass…' }] : []),
+      { id: 'pause', title: schedule.enabled ? 'Turn off' : 'Turn on' },
+      { id: 'delete', title: 'Delete…' },
+    ],
   });
   return ACTIONS.find((action) => action === choice) ?? null;
 }
@@ -131,22 +144,41 @@ async function showSkips(dialogs: Dialogs, { name, skips = [] }: Schedule): Prom
   await dialogs.confirm({ title: `“${plainText(name)}” did not start`, text: skipLines(skips, Date.now()).join('\n'), yes: 'Close' });
 }
 
-/** Runs, turns off or on, deletes or says the skipped starts; answers whether the list is to be read again. */
+/** What the user reads before the yes to Bypass. The command may be another's text. */
+function bypassText({ condition }: Schedule): string {
+  const command = condition?.command ? `\n\nIt starts when what this command prints changes:\n${plainText(condition.command)}` : '';
+  return `It runs everything without asking for permission, and others can write what it starts from: a ticket, a pull request. Nothing checks what such a text makes the session do.${command}`;
+}
+
+type Acted = Exclude<ScheduleAction, 'edit' | 'skips'>;
+
+/** Deleting and the yes to Bypass are asked first. */
+function confirmed(dialogs: Dialogs, action: Acted, schedule: Schedule): Promise<boolean> {
+  if (action === 'delete') return askDelete(dialogs, schedule);
+  if (action !== 'allow') return Promise.resolve(true);
+  return dialogs.confirm({ title: `Let “${plainText(schedule.name)}” start by itself in Bypass?`, text: bypassText(schedule), yes: 'Allow', danger: true, allows: true });
+}
+
+async function perform({ link, dialogs }: { link: Link; dialogs: Dialogs }, action: Acted, schedule: Schedule): Promise<void> {
+  if (action === 'run') {
+    await act(link, 'run-schedule', schedule.id);
+    dialogs.notice(`Started “${plainText(schedule.name)}”`);
+  } else if (action === 'pause') await act(link, 'update-schedule', schedule.id, { enabled: !schedule.enabled });
+  else if (action === 'allow') await ask(link, 'allow-schedule-bypass', schedule.id, schedule.condition, true);
+  else await act(link, 'delete-schedule', schedule.id);
+}
+
+/** Runs, turns off or on, deletes, says the skipped starts or lets it start in Bypass; answers whether the list is to be read again. */
 export async function doAction(host: { link: Link; dialogs: Dialogs }, action: Exclude<ScheduleAction, 'edit'>, schedule: Schedule): Promise<boolean> {
-  const { link, dialogs } = host;
   if (action === 'skips') {
-    await showSkips(dialogs, schedule);
+    await showSkips(host.dialogs, schedule);
     return false;
   }
-  if (action === 'delete' && !(await askDelete(dialogs, schedule))) return false;
+  if (!(await confirmed(host.dialogs, action, schedule))) return false;
   try {
-    if (action === 'run') {
-      await act(link, 'run-schedule', schedule.id);
-      dialogs.notice(`Started “${plainText(schedule.name)}”`);
-    } else if (action === 'pause') await act(link, 'update-schedule', schedule.id, { enabled: !schedule.enabled });
-    else await act(link, 'delete-schedule', schedule.id);
+    await perform(host, action, schedule);
   } catch (error) {
-    dialogs.notice(messageOf(error), 'error');
+    host.dialogs.notice(messageOf(error), 'error');
   }
   return true;
 }

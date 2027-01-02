@@ -9,6 +9,8 @@ import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { startProjects } from './agent-actions';
 import { changing } from './changing';
 import { pageAround } from './page-around';
+import { REPOSITORY_WORDS } from './repository-words';
+import { openRepositoryShare } from './RepositoryShareDialog';
 import { loadSquads } from './squads-store';
 import { openSquadEditor } from './SquadEditor';
 
@@ -39,12 +41,15 @@ export async function editInSettings(squad: SquadRow): Promise<void> {
   openSquadEditor(squad);
 }
 
-export function showSquadMenu(squad: SquadRow, anchor: Element): void {
-  const { id, origin } = squad;
+export function showSquadMenu(squad: SquadRow, anchor: HTMLElement): void {
+  const { id, name, origin } = squad;
+  // One that is as Axiboard brings it is on every computer already.
+  const share: MenuEntry = origin !== 'default' && { label: REPOSITORY_WORDS.share, onClick: () => openRepositoryShare({ what: 'squad', id, name }, { opener: anchor }) };
   const restore: MenuEntry = origin === 'changed' && { label: 'Restore…', onClick: () => isAgreed(restoreSquadQuestion(squad)) && changeSquads(() => window.api.restoreAgentSquad(id)) };
   const items: MenuEntry[] = [
     { label: 'Duplicate', onClick: () => changeSquads(() => window.api.duplicateAgentSquad(id)) },
     { label: 'Copy JSON', onClick: () => copyJson(squad) },
+    share,
     restore,
     { sep: true },
     { label: 'Delete…', danger: true, onClick: () => isAgreed(deleteSquadQuestion(squad)) && changeSquads(() => window.api.deleteAgentSquad(id)) },

@@ -981,6 +981,12 @@
           ]
         },
         {
+          "method": "onSessionAwaiting",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getSessionStates",
           "args": []
         },
@@ -1141,6 +1147,16 @@
           ]
         },
         {
+          "method": "getOtherClis",
+          "args": []
+        },
+        {
+          "method": "onOtherClisChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onHandoffsChanged",
           "args": [
             "[fn]"
@@ -1179,6 +1195,12 @@
         {
           "method": "getAppVersion",
           "args": []
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "onPlaceFolderAsked",

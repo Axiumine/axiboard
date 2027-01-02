@@ -274,7 +274,7 @@ function EngineFields() {
 /** The first steps in the app, for who closed them or wants them again. */
 function FirstStepsField() {
   return (
-    <Field label="Set up Axiboard" description="Agents, voice, notifications, phone and a first project, one step at a time.">
+    <Field label="Set up Axiboard" description="Agents, permissions, voice, notifications, phone and a first project, one step at a time.">
       <button
         type="button"
         className="settings-check-updates-btn"

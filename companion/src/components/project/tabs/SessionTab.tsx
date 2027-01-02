@@ -96,7 +96,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
     useCallback(() => showView('chat'), [showView]),
   );
   const context = useContextUsage(data.sessionId);
-  const { session, state, track, working, isTerminal, running } = data;
+  const { session, state, track, working, awaiting, isTerminal, running } = data;
   const canFind = (isTerminal ? 'terminal' : view) === 'chat' || running;
   // Asked again for a view (a resumed session opens on its terminal).
   useEffect(() => {
@@ -149,7 +149,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
     if (id) onSessionChange(id, 'terminal');
   };
 
-  const subtitle = session ? sessionSubtitle(session, { track, state, working }) : '';
+  const subtitle = session ? sessionSubtitle(session, { track, state, working, awaiting }) : '';
   const choose = (next: SessionsSegment) => {
     if (next === 'cards') {
       onShowCards();

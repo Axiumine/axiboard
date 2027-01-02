@@ -34,14 +34,22 @@ function levelOf(percent: number): QuotaLevel {
   return percent >= 60 ? 'mid' : 'low';
 }
 
+/** When an answer was read, as the clock shows it here; null when it does not say, as an older Axiboard does not. */
+function readTime(usage: unknown): string | null {
+  const { readAt } = fieldsOf(usage);
+  return typeof readAt === 'number' && Number.isFinite(readAt) ? new Date(readAt).toTimeString().slice(0, 5) : null;
+}
+
 /** The bars of one CLI; null when the computer has none (signed out, switched off, not read). `account` names Claude's, with more than one. */
 function quotaGroup(cli: string, usage: unknown, account: string | null = null): QuotaGroup | null {
   const who = account ? `${cli} (${account})` : cli;
+  const time = readTime(usage);
+  const read = time ? ` — read at ${time}` : '';
   const rows = limitsOf(usage).map((limit): QuotaRow => {
     const short = shortLabel(limit);
     const reset = textOf(limit.reset);
     const resets = reset ? ' — resets ' + reset : '';
-    return { short, percent: limit.percent, level: levelOf(limit.percent), line: `${who} — ${textOf(limit.label) || short}: ${limit.percent}%${resets}` };
+    return { short, percent: limit.percent, level: levelOf(limit.percent), line: `${who} — ${textOf(limit.label) || short}: ${limit.percent}%${resets}${read}` };
   });
   return rows.length ? { cli, account, rows } : null;
 }
@@ -57,4 +65,4 @@ function limitReached(cli: 'claude' | 'codex', usage: unknown): boolean {
 const quotaTitle = (groups: readonly QuotaGroup[]): string => groups.flatMap((group) => group.rows.map((row) => row.line)).join('\n');
 
 export type { QuotaLevel, QuotaRow, QuotaGroup };
-export { fieldsOf, quotaGroup, limitReached, quotaTitle };
+export { fieldsOf, readTime, quotaGroup, limitReached, quotaTitle };

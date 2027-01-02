@@ -30,6 +30,7 @@ import { saidBy } from '../../../common/unknown-values';
 import { optionalApi } from '../../state/optional-api';
 import type { ClaudeAccountsAnswer } from '../../../../shared/src/remote/dto';
 import { ramShare } from '../../../../shared/src/icon-figure';
+import { readTime } from '../../../../shared/src/quota-bars';
 import { sessionCounts } from '../../../../shared/src/status-counts';
 import * as UsageChart from '../../../../shared/src/usage-chart';
 import { processViewerMain } from '../../views/task-manager/island';
@@ -129,18 +130,18 @@ export async function refreshResourceStatus(): Promise<void> {
 }
 
 // --- Quota gauges in status bar ---
-// One bar per limit window the usage API reports — a 5-hour session window, a
+// One bar per limit window the CLI reports — a 5-hour session window, a
 // weekly all-models window, and a weekly window per model. Which one bites
 // first varies, and the 5-hour is usually the emptiest while resetting within
 // the day, so showing a single window would read as "plenty left" while a
-// weekly one is the one actually running out. Rows come from the API
-// self-describing, so a newly launched model gets a bar without a code change.
+// weekly one is the one actually running out. Rows come self-describing, so a
+// newly launched model gets a bar without a code change.
 // The gauge itself is StatusBar.tsx's (statusBarView.quota).
 
 // shortQuotaLabel and the bars themselves: StatusBar.tsx.
 
 export function quotaRowsFor(usage: UsageAnswer | null | undefined, runtime: string): QuotaRow[] {
-  // Prefer the API's self-describing rows; fall back to the flat 5-hour keys.
+  // Prefer the self-describing rows; fall back to the flat 5-hour keys.
   const limits = usage?.limits;
   const rows: QuotaRow[] = Array.isArray(limits) && limits.length ? limits : sessionRow(usage);
   return rows.map((r) => ({ runtime, ...r }));
@@ -151,16 +152,37 @@ function sessionRow(usage: UsageAnswer | null | undefined): QuotaRow[] {
   return usage?.session !== undefined ? [{ kind: 'session', label: 'Current session', percent: usage.session, reset: usage.sessionReset }] : [];
 }
 
-/** Why the usage of an account cannot be read, when it cannot. */
-function whyUnread(usage: UsageAnswer | null | undefined): string | undefined {
-  if (usage?._rateLimited) return 'The usage was asked for too often. It is read again in a few minutes.';
-  return usage?._error ? 'The usage cannot be read. The sign-in may have expired: a session with this account renews it.' : undefined;
+/** A CLI's bars with when they were read, or why it has none; null when it says neither, as one that is switched off. */
+function quotaOf(usage: UsageAnswer | null | undefined, runtime: string): QuotaGroupView | null {
+  const rows = quotaRowsFor(usage, runtime);
+  const note = !rows.length && usage?._error ? usage.message || 'The usage cannot be read.' : undefined;
+  return rows.length || note ? { runtime, rows, readAt: readTime(usage), note } : null;
 }
 
-/** Whose the bars are: the account's name and folder, and why it has no bars. */
-function accountOf(accounts: ClaudeAccountsAnswer['accounts'], current: ClaudeAccountsAnswer['current'], note: string | undefined): NonNullable<QuotaGroupView['account']> {
+/** The CLIs that had bars since the window opened. */
+const hadBars = new Set<string>();
+
+/** What the gauge has of a CLI with one account: why it has no bars only once it had some, as one that is not signed in never does. */
+function quotaOfOne(usage: UsageAnswer | null | undefined, runtime: string): QuotaGroupView | null {
+  const quota = quotaOf(usage, runtime);
+  if (quota?.rows.length) hadBars.add(runtime);
+  return hadBars.has(runtime) ? quota : null;
+}
+
+/** Whose the bars are: the account's name and folder. */
+function accountOf(accounts: ClaudeAccountsAnswer['accounts'], current: ClaudeAccountsAnswer['current']): NonNullable<QuotaGroupView['account']> {
   const account = accounts.find((item) => item.id === current);
-  return { label: account?.label || current, dir: account?.dir || current, note };
+  return { label: account?.label || current, dir: account?.dir || current };
+}
+
+let claudeAgain: ReturnType<typeof setTimeout> | null = null;
+
+/** Claude Code may have the limits a minute after it gave none: one more turn before the next round. Whether the CLI is asked is for usage-cache.ts to say. */
+function askClaudeAgain(usage: UsageAnswer | null | undefined): void {
+  if (!usage?._error || claudeAgain) return;
+  claudeAgain = setTimeout(() => {
+    void refreshQuotaGauge({ sessionOnly: true }).then(() => (claudeAgain = null));
+  }, 60_000);
 }
 
 /**
@@ -170,16 +192,16 @@ function accountOf(accounts: ClaudeAccountsAnswer['accounts'], current: ClaudeAc
  */
 async function claudeQuota(): Promise<QuotaGroupView | null> {
   if (!severalAccounts()) {
-    const rows = quotaRowsFor(await window.api.getUsage().catch(() => ({})), 'claude');
-    return rows.length ? { runtime: 'claude', rows } : null;
+    const own = await window.api.getUsage().catch((): UsageAnswer => ({}));
+    askClaudeAgain(own);
+    return quotaOfOne(own, 'claude');
   }
   const { current, pending, accounts } = await window.api.getClaudeAccounts(app.activeSessionId);
   if (pending) return null;
   const usage = await window.api.getUsage(current).catch((err: unknown): UsageAnswer => ({ _error: true, message: saidBy(err) }));
-  const rows = quotaRowsFor(usage, 'claude');
-  const failed = whyUnread(usage);
-  if (!rows.length && !failed) return null; // Claude is switched off
-  return { runtime: 'claude', rows, account: accountOf(accounts, current, rows.length ? undefined : failed) };
+  askClaudeAgain(usage);
+  const quota = quotaOf(usage, 'claude');
+  return quota && { ...quota, account: accountOf(accounts, current) };
 }
 
 /** Codex's usage as the preload is asked for it; one that answers with nothing counts as no figures. */
@@ -193,9 +215,8 @@ let codexReached = false;
 
 /** What Codex answered: its bars, kept for the turns that do not ask it again. */
 function takeCodexUsage(usage: UsageAnswer): void {
-  const rows = quotaRowsFor(usage, 'codex');
-  codexQuota = rows.length ? { runtime: 'codex', rows } : null;
-  codexReached = codexLimitReached(usage.limitReached, rows);
+  codexQuota = quotaOfOne(usage, 'codex');
+  codexReached = codexLimitReached(usage.limitReached, codexQuota?.rows ?? []);
 }
 
 /** The gauge with the bars of each CLI that has some; hidden, with the bars it had, when none has. */

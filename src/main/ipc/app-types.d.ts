@@ -10,8 +10,6 @@ import type * as OsModule from 'os';
 import type * as PathModule from 'path';
 import type { AppUpdates } from '../app-updates';
 import type { ClaudeAccounts } from '../claude-accounts';
-import type * as ClaudeAuthModule from '../claude-auth';
-import type * as CodexAuthModule from '../codex-auth';
 import type { createLicenseDocuments } from '../license-documents';
 import type * as OpenedFilesModule from '../opened-files';
 import type * as PlansSourceModule from '../plans-source';
@@ -44,7 +42,6 @@ export interface AppDeps {
   CLAUDE_DIR: string;
   cleanPtyEnv: Record<string, string | undefined>;
   clipboard: Pick<Clipboard, 'writeText'>;
-  codexAuth: Pick<typeof CodexAuthModule, 'fetchAndTransformUsage'>;
   console: Pick<Console, 'error'>;
   dbModule: {
     getSlugSessions(): Parameters<typeof PlansSourceModule.linkPlans>[1];
@@ -55,7 +52,6 @@ export interface AppDeps {
   deriveProjectPath(folderPath: string, folder: string): string | null | undefined;
   describeOpenedFilesState(): Promise<object>;
   dialog: Pick<Dialogs, 'showMessageBox'>;
-  fetchAndTransformUsage: typeof ClaudeAuthModule.fetchAndTransformUsage;
   folderToShortPath(folder: string): string;
   fs: Pick<typeof FsModule, 'existsSync' | 'readFileSync' | 'writeFileSync' | 'readdirSync' | 'statSync'>;
   getSetting(key: 'global'): GlobalSettings | null | undefined;
@@ -63,7 +59,7 @@ export interface AppDeps {
   indexOpenedFiles(state: OpenedFilesState): unknown;
   licenseDocuments: ReturnType<typeof createLicenseDocuments>;
   linkPlans: typeof PlansSourceModule.linkPlans;
-  log: { error(...args: unknown[]): void; warn(...args: unknown[]): void };
+  log: { error(...args: unknown[]): void; warn(...args: unknown[]): void; info(...args: unknown[]): void };
   mainWindow: BrowserWindow | null;
   openedFiles: typeof OpenedFilesModule;
   os: Pick<typeof OsModule, 'homedir'>;

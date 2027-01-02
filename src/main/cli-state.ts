@@ -28,6 +28,13 @@ export interface StatusReport {
   own?: boolean;
 }
 
+/** A status record of something the CLI runs in the background. */
+export interface TaskReport {
+  id: string;
+  isRunning: boolean;
+  title?: string;
+}
+
 /**
  * What a CLI says of a session outside its terminal (Claude's registry of the sessions that run, claude-signals.ts), for
  * a terminal that does not give its status records: whether it works, and whether it waits for the user to answer

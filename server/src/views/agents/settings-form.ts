@@ -33,8 +33,8 @@ const CLI_HELP: Readonly<Record<string, string>> = CLI_TEXT;
 
 /** Nothing of the agent's own: the folder's rules. */
 const FOLDER = 'folder';
-/** The CLI's own default, where the value the CLI takes is null or ''. */
-const USUAL = 'default';
+/** The CLI's own default, where the value the CLI takes is null or ''. Never a value of a choice: 'default' is Manual, and the main Claude account. */
+const USUAL = 'usual';
 
 const GROUP_NAMES: Readonly<Record<(typeof AGENT_TOOL_GROUPS)[number], string>> = { read: 'Read', plan: 'Plan and todos', sessions: 'Sessions', projects: 'Projects', devices: 'Devices', screen: 'Screen' };
 

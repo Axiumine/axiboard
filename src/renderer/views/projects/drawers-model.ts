@@ -27,7 +27,7 @@ export const PANE_GROUP_LIMIT = 8;
 export { GROUP_MODES, startOfDay };
 
 /** What the roll-up dot of a session says, as the next step reads it: a subagent at work is work. */
-const DOING: Partial<Record<string, 'attention' | 'working'>> = { attention: 'attention', running: 'working', subagent: 'working' };
+const DOING: Partial<Record<string, 'attention' | 'working' | 'awaiting'>> = { attention: 'attention', running: 'working', subagent: 'working', awaiting: 'awaiting' };
 const STEP_COLORS: Partial<Record<string, string>> = { attention: '#f0b060', working: '#59d46d' };
 
 /** One group of a drawer's list. */

@@ -4,8 +4,10 @@
 // who may call): the projects, the sessions of a squad or of a project, and
 // what was said in one.
 
+import { backgroundShort } from '../../shared/src/session-awaiting-text';
 import { starterIdOf } from '../../shared/src/session-origin';
 import type { CachedSession, ControlLiveState, Project, ProjectFolder, ProjectSessionRow, SessionMeta, SessionRow, Track } from './session-control-types';
+import { awaitingNote } from './session-control-wait';
 import { OWN_PROJECT_ONLY, type ScopeRules } from './manage/read-scope';
 import type { SquadStore } from './squad-store';
 
@@ -153,14 +155,23 @@ export class SessionReads {
   }
 
   private marks(row: SessionRow, project: Project | null | undefined, callerId: string) {
+    const isAwaiting = this.deps.stateOf(row.sessionId) === 'awaiting';
     const track = project && row.trackId ? this.deps.projects.listTracks(project.id).find(({ id }) => id === row.trackId) : null;
     return {
       ...(track ? { track: track.name } : {}),
       ...ifSo('you', row.sessionId === callerId),
-      ...ifSo('unread', this.deps.unread().includes(row.sessionId)),
+      ...this.goesOn(row, isAwaiting),
+      ...ifSo('unread', !isAwaiting && this.deps.unread().includes(row.sessionId)),
       ...ifSo('starred', row.starred),
       ...ifSo('archived', row.archived),
     };
+  }
+
+  /** What a session whose turn is over waits for, or what its CLI still runs, which says nothing of whether it has finished. */
+  private goesOn({ sessionId }: SessionRow, isAwaiting: boolean) {
+    const { awaiting, background, busy } = this.deps.liveState(sessionId) ?? {};
+    if (isAwaiting && awaiting) return { awaiting: awaitingNote(awaiting) };
+    return background && !busy ? { background: backgroundShort(background, Date.now()) } : {};
   }
 
   /** A session by its id, as list_sessions has it, with when it was last active. */

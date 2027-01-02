@@ -11,7 +11,7 @@ import { SessionActions } from '@/components/SessionActions';
 import type { SheetOption } from '@/components/Sheet';
 import { TerminalView } from '@/components/TerminalView';
 import { SIDE_BACKGROUND } from '@/computer/look';
-import { rowState, sessionTitle, type Session } from '@/sessions/model';
+import { shownState, sessionTitle, type Session } from '@/sessions/model';
 import { NO_CHOICE, overviewShape, parseOverviewView, useOverviewView } from '@/sessions/overview-view';
 import { loadPrefs } from '@/store/prefs';
 import { attachedIds, cardWidth, CARD_GAP, columnsFor, rowsOf } from '@/sessions/overview-layout';
@@ -161,7 +161,7 @@ export function OverviewPage({
           <OverviewCard
             key={card.id}
             session={session}
-            state={reviewing?.has(session.sessionId) ? 'attention' : rowState(session.sessionId, live[session.sessionId], notices)}
+            state={reviewing?.has(session.sessionId) ? 'attention' : shownState(session.sessionId, live[session.sessionId], notices)}
             live={card.live}
             width={size}
             height={cardHeight}

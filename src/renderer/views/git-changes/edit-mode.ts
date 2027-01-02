@@ -21,6 +21,7 @@ import type { GitEditSession, GitRepo, GitTabState, Item } from './changes-model
 import type { GitEditFileAnswer } from '../../../common/ipc/git-changes-answers';
 import { prepareChanges, refreshRepositories, requestDiff, tabState } from './changes-store';
 import type { GitTabStore } from './changes-store';
+import { forgetDiff } from './diff-reads';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { fieldsIn, messageOf } from '../../../common/unknown-values';
 
@@ -249,6 +250,6 @@ export async function gitExitEdit(store: GitTabStore, repo: GitRepo, item: Item)
   gitDropEditDraft(session);
   state.editors.delete(key);
   gitDropEditSession(session);
-  for (const side of ['unstaged', 'staged', 'merge']) state.diffs.delete(gitDiffKey(repo, side, item.change.path));
+  for (const side of ['unstaged', 'staged', 'merge']) forgetDiff(state, gitDiffKey(repo, side, item.change.path));
   await refreshRepositories(store);
 }

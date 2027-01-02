@@ -5,6 +5,7 @@
 // the lines typed into a running session. Moved from main.js unchanged;
 // main.js's state is read through `get` when they run.
 
+import { isShell, type OtherCli } from '../../../shared/src/other-cli';
 import { resizePty, writePty } from './pty-guard';
 
 interface IoSession {
@@ -15,6 +16,7 @@ interface IoSession {
   /** A card of Axiboard Server has it small: who, and the size to give back when the card goes. */
   underCard?: { client: unknown; size: { cols: number; rows: number } };
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   /** No window has sized it since it was started or picked up (terminal-size.ts). */
   firstResize?: boolean;
   /** Its program was asked to draw its screen again for a phone. */
@@ -92,7 +94,7 @@ export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerm
  */
 export function drawForRemote(session: IoSession): void {
   const { cols, rows } = session.pty;
-  if (!session.firstResize || session.isPlainTerminal || session.drawnForRemote || !cols || !rows) return;
+  if (!session.firstResize || isShell(session) || session.drawnForRemote || !cols || !rows) return;
   session.drawnForRemote = true;
   setTimeout(() => {
     // Sized meanwhile, by a window or a phone: that draws it.
@@ -107,16 +109,17 @@ export interface TypeIntoSessionDeps {
   activeSessions: Map<string, IoSession>;
 }
 
+/** A running session by its current id. */
+export function liveSessionOf(activeSessions: TypeIntoSessionDeps['activeSessions'], id: string): IoSession | null {
+  for (const [key, session] of activeSessions) if (!session.exited && (session.realSessionId || key) === id) return session;
+  return null;
+}
+
 export function createTypeIntoSession(get: () => TypeIntoSessionDeps) {
   /** Type into the terminal of a running session, by its current id. */
   function typeIntoSession(id: string, data: string): void {
-    const { activeSessions } = get();
-    for (const [key, session] of activeSessions) {
-      if (!session.exited && (session.realSessionId || key) === id) {
-        writePty(session, data);
-        return;
-      }
-    }
+    const session = liveSessionOf(get().activeSessions, id);
+    if (session) writePty(session, data);
   }
 
   return { typeIntoSession };

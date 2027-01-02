@@ -42,10 +42,10 @@ test('the choices and defaults are the agreed ones', () => {
     constant('OVERVIEW_PERIOD_BUCKETS').map(([v]) => v),
     ['today', 'yesterday', '3d', '7d', '30d', 'older'],
   );
-  assert.deepEqual(labels('OVERVIEW_STATUS_BUCKETS'), ['Needs you', 'Working', 'Unread', 'Idle', 'Closed']);
+  assert.deepEqual(labels('OVERVIEW_STATUS_BUCKETS'), ['Needs you', 'Working', 'Awaiting', 'Unread', 'Idle', 'Closed']);
   assert.deepEqual(
     constant('OVERVIEW_STATUS_BUCKETS').map(([v]) => v),
-    ['attention', 'working', 'ready', 'idle', 'stopped'],
+    ['attention', 'working', 'awaiting', 'ready', 'idle', 'stopped'],
   );
   assert.equal(constant('OVERVIEW_PREFS_KEY'), 'overview.prefs.v1');
   assert.deepEqual(constant('OVERVIEW_CLIS'), ['claude', 'codex', 'opencode', 'terminal']);

@@ -65,5 +65,5 @@ test("the usage is read on the account a start names, and on the project's only 
   await read('claude', 'p', 'agent');
   await read('claude', 'p', null);
   await read('claude', 'p');
-  assert.deepEqual(dirs, ['/config/agent', null, '/config/project']);
+  assert.deepEqual(dirs, ['/config/agent', undefined, '/config/project'], "null is the app's own account, which no folder names");
 });

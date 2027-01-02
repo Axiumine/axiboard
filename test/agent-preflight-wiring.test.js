@@ -26,14 +26,16 @@ standIn('src/main/shell-run', {
     return { code: world.shellCode, stdout: '', timedOut: false };
   },
 });
-standIn('src/main/codex-auth', { getAuthMode: () => world.authMode, fetchUsage: async () => null });
+standIn('src/main/codex-auth', { getAuthMode: () => world.authMode });
 standIn('src/main/usage-cache', {
+  // A start takes what was read last: it does not wait for a CLI (`raw`).
   claudeUsage: {
-    raw: async (dir) => {
+    latest: async (dir) => {
       world.dirs.push(dir);
       return world.usage;
     },
   },
+  codexUsage: { latest: async () => null },
 });
 standIn('src/main/pty-env', { buildPtyEnv: () => ({}) });
 standIn('src/main/shell-profiles', {

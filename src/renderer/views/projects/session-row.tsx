@@ -8,6 +8,8 @@
 import { useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement, ReactNode } from 'react';
 import { present } from '../../../common/present';
+import { isAwaiting } from '../../state/session-awaiting';
+import { AwaitingMark } from '../../ui/AwaitingMark';
 import { ContextMeter } from '../../ui/ContextMeter';
 import { SessionAgentMark, type AgentOfSession } from '../agent-profiles/session-agent';
 import { LaterMark } from '../../ui/LaterMark';
@@ -130,6 +132,8 @@ interface RowDeps {
   readonly hover: HoverPreview;
 }
 
+const awaitingClass = (id: string): string => (isAwaiting(id) ? 'session-awaiting' : '');
+
 /** The same state classes the Sessions tab uses, so the two rows read alike. */
 function rowStateClasses(env: HelpersEnv, id: string): string {
   return [
@@ -138,6 +142,7 @@ function rowStateClasses(env: HelpersEnv, id: string): string {
     env.responseReadySessions !== undefined && env.responseReadySessions.has(id) ? 'response-ready' : '',
     env.sessionBusyState !== undefined && env.sessionBusyState.get(id) === true ? 'cli-busy' : '',
     env.sessionSubagentState !== undefined && env.sessionSubagentState.get(id) === true ? 'subagent-busy' : '',
+    awaitingClass(id),
   ]
     .filter(Boolean)
     .join(' ');
@@ -287,6 +292,7 @@ function makeRowParts({ env, hover }: RowDeps) {
           <SessionAgentMark session={model.agent} size={14} />
           <ContextMeter sessionId={model.id} />
           <QuietMark sessionId={model.id} />
+          <AwaitingMark sessionId={model.id} />
           <PullRequestMark sessionId={model.id} />
           <SendBackButton sessionId={model.id} session={model.agent} />
           <LaterMark sessionId={model.id} />

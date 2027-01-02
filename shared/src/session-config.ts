@@ -27,12 +27,15 @@ type Field = {
 };
 
 const PERMISSION_MODES: Choice[] = [
-  { value: null, label: 'Default', desc: 'Prompt for all actions' },
-  { value: 'auto', label: 'Auto', desc: 'Classifier allows routine work, stops for risky actions' },
+  // No flag: the mode is the one Claude Code starts in, which depends on its version and on the user's own settings.
+  { value: null, label: "Claude Code's own setting", desc: 'Axiboard adds nothing. Recent versions start in Auto' },
+  { value: 'auto', label: 'Auto', desc: 'A second model blocks what looks risky. It can be wrong' },
+  // Claude Code shows it as Manual; `default` is the name every version of it takes.
+  { value: 'default', label: 'Manual', desc: 'Asks before most edits, commands and network use' },
   { value: 'acceptEdits', label: 'Accept Edits', desc: 'Auto-accept file edits, prompt for others' },
-  { value: 'plan', label: 'Plan Mode', desc: 'Read-only exploration, no writes' },
+  { value: 'plan', label: 'Plan Mode', desc: 'Reads and plans. A command it runs can still change files' },
   { value: 'dontAsk', label: "Don't Ask", desc: 'Auto-deny tools not explicitly allowed' },
-  { value: 'bypassPermissions', label: 'Bypass', desc: 'Auto-accept all tool calls' },
+  { value: 'bypassPermissions', label: 'Bypass', desc: 'Runs everything without asking' },
 ];
 const CODEX_SANDBOX_MODES: Choice[] = [
   { value: '', label: 'Default', desc: "Use codex's own config" },

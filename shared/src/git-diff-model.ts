@@ -209,10 +209,24 @@ function canPickLines(parsed: ParsedDiff | null | undefined): boolean {
   return !!parsed && !parsed.binary && !parsed.combined && !parsed.isRename && !parsed.hasModeChange && parsed.files <= 1 && parsed.hunks.length > 0;
 }
 
+/**
+ * Whether lines of this diff can be told apart for a comment: a rename or a
+ * mode change too, as nothing is staged by it. A conflict numbers its lines by
+ * three versions, and a submodule has a commit where a file has lines.
+ */
+function canCommentLines(parsed: ParsedDiff | null | undefined): boolean {
+  return !!parsed && !parsed.binary && !parsed.combined && parsed.files <= 1 && parsed.hunks.length > 0 && !headerOf(parsed).some((line) => / 160000$/.test(line));
+}
+
+/** The lines before and between the hunks. */
+function headerOf(parsed: ParsedDiff): string[] {
+  const inHeader = new Set(parsed.header);
+  return parsed.lines.filter((_line, index) => inHeader.has(index));
+}
+
 /** The lines before and between the hunks, but for `index …`, which does not hold for a part of the change. */
 function headerTexts(parsed: ParsedDiff): string[] {
-  const inHeader = new Set(parsed.header);
-  return parsed.lines.filter((line, index) => inHeader.has(index) && !line.startsWith('index '));
+  return headerOf(parsed).filter((line) => !line.startsWith('index '));
 }
 
 type SidePaths = { minusPath: string | null; plusPath: string | null };
@@ -372,4 +386,4 @@ function buildPartialPatch(parsed: ParsedDiff, picked: Iterable<number> | null |
 
 export type { DiffLineKind, DiffLine, DiffHunk, ParsedDiff };
 
-export { parseUnifiedDiff, changedLineIndices, canPickLines, buildPartialPatch };
+export { parseUnifiedDiff, changedLineIndices, canPickLines, canCommentLines, buildPartialPatch };

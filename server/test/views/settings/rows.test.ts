@@ -45,7 +45,7 @@ test('what a server does not have, and what another area shows, is left out', ()
 test('a value is said in words', () => {
   const info = infoWith();
   assert.equal(valueText(field('chrome'), true, info), 'On');
-  assert.equal(valueText(field('permissionMode'), null, info), 'Default (none)');
+  assert.equal(valueText(field('permissionMode'), null, info), "Claude Code's own setting");
   assert.equal(valueText(field('shellProfile'), 'fish', info), 'fish');
   assert.equal(valueText(field('accentColor'), '#8088ff', info), 'Indigo (default)');
   assert.equal(valueText(field('accentColor'), '#010203', info), 'Custom #010203');

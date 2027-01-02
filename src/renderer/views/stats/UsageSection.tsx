@@ -32,16 +32,6 @@ export function usageItems(usage: Usage): Item[] {
 
 export { accountFacts } from '../../../../shared/src/stats-model';
 
-export function rateLimitText(usage: Usage): string {
-  if (!usage._rateLimited) return usage.message || 'Could not fetch usage data.';
-  const secs = usage.retryAfterSeconds || 0;
-  if (secs > 0) {
-    const mins = Math.ceil(secs / 60);
-    return `Usage API rate limited. Try again in ~${mins} min${mins !== 1 ? 's' : ''}.`;
-  }
-  return 'Usage API rate limited. Try again later.';
-}
-
 /** One limit as a bar; nothing for a limit with no value. */
 function usageCard(item: Item, key: number): React.ReactElement | null {
   if (item.pct === undefined || item.pct === null) return null;
@@ -91,11 +81,11 @@ export function UsageSection({ panel, onFresh }: Readonly<{ panel: Panel; onFres
     </div>
   );
 
-  if (usage._rateLimited || usage._error) {
+  if (usage._error) {
     return (
       <div className={`usage-container usage-container-${runtime}`}>
         {titleRow}
-        <div className="usage-rate-limited">{rateLimitText(usage)}</div>
+        <div className="usage-rate-limited">{usage.message || 'Could not fetch usage data.'}</div>
       </div>
     );
   }

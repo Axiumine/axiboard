@@ -40,7 +40,7 @@ export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
   // The pane of the window's split that has the keyboard: the window's own session while it is not split.
   const [pane, setPane] = useState(opened);
   const data = useSessionData(pane);
-  const { sessionId, session, isTerminal, state, running, track, working } = data;
+  const { sessionId, session, isTerminal, state, running, track, working, awaiting } = data;
   const { opening, remember } = useOpeningView(opened, undefined);
   const { view, showView: setView, terminalOpened } = useSessionView(opening);
   const [finding, setFinding] = useState(false);
@@ -80,7 +80,7 @@ export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
       <SessionHeader
         back={false}
         title={session ? sessionTitle(session) : 'Session'}
-        subtitle={session ? sessionSubtitle(session, { track, state, working }) : ''}
+        subtitle={session ? sessionSubtitle(session, { track, state, working, awaiting }) : ''}
         state={state}
         onMore={session && !data.gone ? () => setActions(true) : undefined}
         onFind={shown === 'chat' || running ? () => setFinding(!finding) : undefined}

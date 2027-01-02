@@ -27,8 +27,15 @@ function attempt(what: string, run: () => void): boolean {
   }
 }
 
+/** When each session was last written to, by performance.now(). */
+const lastWrites = new WeakMap<object, number>();
+
+/** When the session was last written to, whoever wrote: -Infinity when nobody did. */
+export const lastWriteAt = (session: object): number => lastWrites.get(session) ?? -Infinity;
+
 /** Write to the session's PTY. False when the PTY refused it. */
 export function writePty(session: WritableSession, data: string): boolean {
+  lastWrites.set(session, performance.now());
   return attempt('write', () => session.pty.write(data));
 }
 

@@ -38,7 +38,8 @@ function stateNow(open: OpenSession | undefined): { state: string; tone: Tone } 
   if (!open || open.live.exited) return null;
   if (open.asks) return { state: 'needs you', tone: 'warn' };
   if (open.live.quiet) return { state: 'quiet', tone: 'warn' };
-  return open.live.busy || open.live.subagents ? { state: 'working', tone: 'busy' } : { state: 'open', tone: 'neutral' };
+  if (open.live.busy || open.live.subagents) return { state: 'working', tone: 'busy' };
+  return { state: open.live.awaiting ? 'awaiting' : 'open', tone: 'neutral' };
 }
 
 function recentRow({ sessionId, title, at, track }: ListedItem, open: OpenSession | undefined, now: number): Row {

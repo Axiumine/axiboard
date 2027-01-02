@@ -20,6 +20,7 @@ const USAGE = {
     { label: 'Current session', percent: 42.9, reset: 'at 18:00' },
     { label: 'Week', percent: 95 },
   ],
+  readAt: new Date(2026, 11, 29, 9, 5).getTime(),
 };
 const CODEX = { _rateLimited: true, retryAfterSeconds: 120 };
 const STATS = {
@@ -41,7 +42,7 @@ const ANSWERS = {
 test('it draws the limits of each CLI, the activity and the accounts', async () => {
   const view = await show(VIEWS, {}, ANSWERS, { height: 90 });
   const frame = await view.frame();
-  for (const words of ['Claude (Personal)', 'Current session', '42%', 'Resets at 18:00', '95% !', 'Codex', 'Asked too often; try again in 2 minutes.', 'Total Sessions: 3', 'Total Messages: 40', 'Last 30 days', 'Claude accounts', '● Personal', 'Work (not signed in)']) {
+  for (const words of ['Claude (Personal)', 'Current session', '42%', 'Resets at 18:00', '95% !', 'Read at 09:05', 'Codex', 'Asked too often; try again in 2 minutes.', 'Total Sessions: 3', 'Total Messages: 40', 'Last 30 days', 'Claude accounts', '● Personal', 'Work (not signed in)']) {
     assert.ok(frame.includes(words), words);
   }
   await view.destroy();

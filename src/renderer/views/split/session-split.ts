@@ -43,6 +43,7 @@ import { terminalFolders } from '../projects/terminal-folders';
 import { sessionWindowMenuItems } from '../session-window/host';
 import { withReveal } from '../sidebar/reveal';
 import type { TileLayout } from '../tiles/tile-layout-model';
+import type { OtherCli } from '../../../../shared/src/other-cli';
 import { TILE_ICONS, placeTileSplit, tileState, tileStore } from '../tiles/tile-view';
 import { cleanLaunchSpec, isLaunchSpecObject, launchSpecTarget, readLaunchSpecs } from './launch-specs';
 import type { LaunchOptions, LaunchSpec, LaunchTarget } from './launch-specs';
@@ -151,12 +152,12 @@ export function normalizeSplitKind(kind: unknown): SplitKind {
   return kind.configure === true ? { runtime: kind.runtime, configure: true } : { runtime: kind.runtime };
 }
 
-/** A terminal in the session's folder, or in `path`, another folder of its project. */
-async function startTerminal(session: SplitSourceSession, path: string | undefined): Promise<unknown> {
+/** A terminal in the session's folder, or in `path`, another folder of its project: a shell, or the `otherCli` a split like this one starts again. */
+async function startTerminal(session: SplitSourceSession, { path, otherCli }: { path?: string | undefined; otherCli?: OtherCli | undefined }): Promise<unknown> {
   // By name it was the opener the page publishes (views/sidebar/reveal.ts): from the detached sidebar it brings the main window forward.
   const target = splitTargetFor(session);
   if (path) target.projectPath = path;
-  return withReveal('launchTerminalSession', launchTerminalSession)(target, { show: false });
+  return withReveal('launchTerminalSession', launchTerminalSession)({ ...target, ...(otherCli && { otherCli }) }, { show: false });
 }
 
 /** Another CLI, with the folder's defaults. */
@@ -177,7 +178,8 @@ async function startLike(session: SplitSourceSession): Promise<unknown> {
 
 /** Starts what `chosen` says (a "configure…" one is the form's, not this); resolves what was started. */
 function startSplit(session: SplitSourceSession, chosen: SplitKind): Promise<unknown> {
-  if ((chosen && 'terminal' in chosen) || (!chosen && session.type === 'terminal')) return startTerminal(session, chosen && 'terminal' in chosen ? chosen.path : undefined);
+  if (chosen && 'terminal' in chosen) return startTerminal(session, { path: chosen.path });
+  if (!chosen && session.type === 'terminal') return startTerminal(session, { otherCli: session.otherCli });
   return chosen ? startCli(session, chosen.runtime) : startLike(session);
 }
 
@@ -295,7 +297,7 @@ export function splitKindItems(session: SplitSourceSession | null | undefined, s
   const cliIcon = (cli: string): string => harnessIcon(cli, 14, cliIconClass(cli));
   const terminalIcon = ICONS.terminal(14);
   const isTerminal = session?.type === 'terminal';
-  const own = isTerminal ? 'Terminal' : label(session?.runtime || 'claude');
+  const own = isTerminal ? (session.otherCli?.name ?? 'Terminal') : label(session?.runtime || 'claude');
   return [
     { label: 'Like this session', hint: own, icon: isTerminal ? terminalIcon : cliIcon(session?.runtime || 'claude'), onClick: () => start(null) },
     { sep: true },

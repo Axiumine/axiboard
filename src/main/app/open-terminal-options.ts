@@ -6,7 +6,7 @@
 import { agentLaunches } from '../agents/agent-launch';
 import { optionsToStart } from './open-terminal-launch';
 import { asText } from './open-terminal-plan';
-import type { ChosenCli, LaunchRequest, OpenResult, OpenTerminalDeps, Options, StartOptions } from './open-terminal-types';
+import type { ChosenCli, ChosenOtherCli, LaunchRequest, OpenResult, OpenTerminalDeps, Options, StartOptions } from './open-terminal-types';
 
 /** Why this call starts nothing: an archived session, an open one (reattached), one only to be shown, a folder that is gone. Null to go on. */
 export function notStarted({ deps, event, sessionId, projectPath, isNew }: LaunchRequest, sessionOptions: Options): OpenResult | null {
@@ -101,6 +101,20 @@ export function chooseCli({ deps }: LaunchRequest, { isPlainTerminal, cachedSess
   // Null only for a plain terminal, where it is read through `harness &&` and `harness?.`.
   const harness = runtimeId ? deps.getHarness(runtimeId) : null;
   return { runtimeId, harness, isClaudeSession: runtimeId === deps.DEFAULT_HARNESS };
+}
+
+const GONE = 'This CLI is no longer in Settings › CLIs. Add it again, or open a Terminal.';
+
+/**
+ * The CLI of the user's that a terminal is asked to run. A window gives its id alone, and the command is the one saved
+ * (other-clis.ts). Only a window may: a phone, a schedule and another session, which call without an event, start none.
+ */
+export function chooseOtherCli({ deps, event }: LaunchRequest, { isPlainTerminal, sessionOptions }: StartOptions): ChosenOtherCli | { answer: OpenResult } {
+  const id = isPlainTerminal ? (sessionOptions?.otherCliId ?? null) : null;
+  if (id === null) return { otherCli: undefined };
+  if (!event?.sender) return { answer: { ok: false, error: 'Only a window of Axiboard on this computer can start this CLI.' } };
+  const otherCli = deps.otherCli(id);
+  return otherCli ? { otherCli } : { answer: { ok: false, error: GONE } };
 }
 
 /** Why the raw shell text of the options cannot go in a command, or null. */

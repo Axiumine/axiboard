@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { scheduleSummary, scheduleFields, dateText, defaultDate } = require('../shared/src/schedule-form.ts');
+const { scheduleSummary, skippedStarts, scheduleFields, dateText, defaultDate } = require('../shared/src/schedule-form.ts');
 
 const schedule = (more) => ({ id: 's', name: 'n', prompt: 'p', every: 'day', atHour: 9, atMinute: 30, weekday: null, cron: null, enabled: true, ...more });
 const form = (more) => ({ name: ' Nightly ', prompt: ' Do it ', every: 'day', time: '9:30', minute: '5', weekday: 2, trackId: null, cli: null, enabled: true, timingChanged: true, ...more });
@@ -53,4 +53,14 @@ test('what is wrong with a form is said', () => {
   for (const date of [undefined, 'tomorrow', '2026-02-30 09:00', '2026-12-24 25:00']) assert.equal(error({ every: 'once', date }), 'Write the date as 2026-12-24 09:30');
   for (const minute of ['60', 'x', '100']) assert.equal(error({ every: 'hour', minute }), 'The minute goes from 0 to 59');
   for (const time of ['24:00', '9:99', 'noon']) assert.equal(error({ time }), 'Write the time as 9:30');
+});
+
+test('each start that did not happen is a line, with how many in a row said the same', () => {
+  const at = local(2027, 0, 2, 9, 5);
+  const skips = [
+    { at, text: 'Waits for your yes', times: 2 },
+    { at, text: 'nothing new', times: 1 },
+  ];
+  assert.deepEqual(skippedStarts(schedule({ skips })), ['2027-01-02 09:05: Waits for your yes (2 times in a row)', '2027-01-02 09:05: nothing new']);
+  assert.deepEqual(skippedStarts(schedule()), []);
 });

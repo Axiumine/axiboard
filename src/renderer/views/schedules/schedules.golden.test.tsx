@@ -50,8 +50,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** As JSON.parse revives it: no "no agent" in what is saved, no call that reads the agents. */
-function withoutAgents(key: string, value: unknown): unknown {
+/** The line on work with nobody there, which the legacy dialog did not have (ScheduleDialog.permissions.test.tsx). */
+const ASKING_MODE = /^ *<div class="asking-mode settings-notice">.*<\/div>\n/gm;
+
+/** As JSON.parse revives it: no "no agent" in what is saved, no call that reads the agents, no line on who would answer. */
+function asLegacyHad(key: string, value: unknown): unknown {
+  if (typeof value === 'string') return value.replace(ASKING_MODE, '');
   if (key === 'agentProfileId' && value === null) return undefined;
   if (!Array.isArray(value)) return value;
   const list: unknown[] = value;
@@ -79,8 +83,8 @@ describe('scheduled tasks, React twin against the legacy goldens', () => {
       installSchedulesIsland();
       publishScheduleNames();
       const steps = await playScenario(env, scenario, (element) => golden.normalizeHtml(instance(element, Node)));
-      // The legacy dialog knew no agents: compared without the call that reads them and without "no agent" in what is saved.
-      const asLegacy = JSON.parse(JSON.stringify(steps), withoutAgents) as unknown;
+      // The legacy dialog knew no agents and no asking modes: compared without them.
+      const asLegacy = JSON.parse(JSON.stringify(steps), asLegacyHad) as unknown;
       expect(() => golden.matchGolden(`schedules-${name}`, { steps: asLegacy }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });

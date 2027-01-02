@@ -77,6 +77,8 @@ export const COMPUTER = {
   // As the window saves a task: with its agent (`agentProfileId`), which a phone cannot set.
   'create-schedule': true,
   'update-schedule': true,
+  // The user's yes to a task that starts by itself in Bypass, for the condition they were shown: no phone gives it.
+  'allow-schedule-bypass': true,
   // What a new session was started with, until it has its transcript: a split "like this session" repeats it.
   'get-session-launch': true,
   'forget-session-launch': true,

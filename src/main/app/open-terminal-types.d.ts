@@ -3,6 +3,8 @@
 // What a session's launch is given and what it makes (open-terminal.ts and the open-terminal-* modules beside it).
 
 import type { AgentSessionLink } from '../../../shared/src/agent-profile';
+import type { OtherCli } from '../../../shared/src/other-cli';
+import type { SavedCli } from '../../common/other-clis';
 import type { AgentStart } from '../agents/agent-launch-types';
 import type { ClaudeAccounts } from '../claude-accounts';
 import type * as FsModule from 'fs';
@@ -58,6 +60,8 @@ export interface LaunchOptions {
   opencodeEffort?: string;
   planItem?: { itemText?: string; file?: string } | null;
   scheduleId?: string | null;
+  /** A terminal that runs a CLI the user added (other-clis.ts), by its id: a window never gives the command. */
+  otherCliId?: unknown;
   /** The agent profile a new session starts with. A session that has one already keeps it. */
   agentProfileId?: string | null;
   agentHow?: unknown;
@@ -150,6 +154,8 @@ export interface LaunchedSession {
   knownJsonlFiles: Set<string>;
   sessionSlug: unknown;
   isPlainTerminal: boolean;
+  /** The CLI the user added that this terminal runs; none for a shell. */
+  otherCli?: OtherCli;
   runtime: string | null;
   forkFrom: string | null;
   launchAddDirs: string[];
@@ -216,6 +222,8 @@ export interface OpenTerminalDeps {
     recordPlanLink(projectId: string, link: { kind: string | undefined; itemText: string; sessionId: string; linkKind: string }): unknown;
     recordScheduleRun(scheduleId: string, sessionId: string): unknown;
   };
+  /** A CLI the user added, with its command, by its id. */
+  otherCli(id: unknown): SavedCli | undefined;
   DEFAULT_HARNESS: string;
   getHarness(id: string): LaunchHarness;
   BrowserWindow: { fromWebContents(contents: unknown): { isDestroyed(): boolean } | null };
@@ -304,6 +312,11 @@ export interface ChosenAccount {
   expectedAccount: string;
 }
 
+/** The CLI the user added that a terminal runs; none for a shell and for a CLI's session. */
+export interface ChosenOtherCli {
+  otherCli: SavedCli | undefined;
+}
+
 /** The shell it runs in. */
 export interface LaunchShell {
   shell: string;
@@ -319,7 +332,7 @@ export interface TranscriptSnapshot {
 }
 
 /** Everything settled before the process starts. */
-export interface Launch extends LaunchRequest, StartOptions, ChosenCli, ChosenAccount, LaunchShell, TranscriptSnapshot {
+export interface Launch extends LaunchRequest, StartOptions, ChosenCli, ChosenOtherCli, ChosenAccount, LaunchShell, TranscriptSnapshot {
   envFiles: string[];
   launchId: string;
   /** The sessions that were open when this launch began, for reattachIfOpened. */

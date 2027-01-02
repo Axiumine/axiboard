@@ -8,6 +8,7 @@
 import { app, BrowserWindow, net } from 'electron';
 import type { BrowserWindow as BrowserWindowType } from 'electron';
 import path from 'path';
+import type { OtherCli } from '../../../shared/src/other-cli';
 import * as PromptImproverModel from '../../../shared/src/prompt-improver-model';
 import type { ClaudeAccounts } from '../claude-accounts';
 import { createCommandCatalog } from '../command-catalog';
@@ -27,6 +28,7 @@ type ClaudeScanner = CatalogScanner<typeof import('../claude-local-commands').sc
 interface CatalogSession {
   realSessionId?: string | null;
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   claudeAccount?: string | null;
   runtime?: string | null;
   projectPath?: string | null;
@@ -72,9 +74,11 @@ const accountOf = (session: CatalogSession | null, row: CachedRow | null, accoun
 
 const runtimeOf = (session: CatalogSession | null, row: CachedRow | null, hint: string | null, clis: () => string[]) => (session && session.runtime) || (row && row.runtime) || (hint && clis().includes(hint) ? hint : null);
 
+/** Where it runs; and the CLI the user added that it runs, which has no catalog. */
 const placeOf = (session: CatalogSession | null, row: CachedRow | null) => ({
   projectPath: (session && session.projectPath) || (row && row.projectPath) || null,
   addDirs: (session && session.launchAddDirs) || [],
+  ...(session?.otherCli && { otherCli: session.otherCli }),
 });
 
 function transcriptOf(transcriptPath: CliToolsDeps['transcriptPath'], row: CachedRow | null): string | null {

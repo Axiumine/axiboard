@@ -15,6 +15,8 @@
 // Attaching takes the snapshot and subscribes in one synchronous step, so no
 // chunk can fall between the two.
 
+import { isShell, type OtherCli } from '../../shared/src/other-cli';
+
 export const RING_BYTES = 256 * 1024;
 const BATCH_MS = 33;
 export const MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
@@ -55,6 +57,7 @@ export interface FanoutSession {
   /** The mouse modes its program has on (wire-session-pty.ts). */
   mouse?: { tracking: string; encoding: string };
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   outputBuffer?: string[];
   outputSeq?: number;
   remoteRing?: Ring;
@@ -87,10 +90,11 @@ function idOf(session: FanoutSession, fallback: string): string {
 /** The replay a terminal starts from: the window's reattach, and the mouse modes. */
 function replayOf(session: FanoutSession): string {
   let text = '';
-  if (session.altScreen && !session.isPlainTerminal) text += '\x1b[?1049h';
+  if (session.altScreen && !isShell(session)) text += '\x1b[?1049h';
   text += (session.outputBuffer || []).join('');
-  // Hide the cursor until the live stream puts it back in place.
-  if (!session.isPlainTerminal) text += `${mouseModes(session)}\x1b[?25l`;
+  if (!isShell(session)) text += mouseModes(session);
+  // Hide the cursor until the live stream puts it back in place. A CLI the user added may not: there it stays.
+  if (!session.isPlainTerminal) text += '\x1b[?25l';
   return text;
 }
 
@@ -165,7 +169,7 @@ function sendStart(session: FanoutSession, ring: Ring, client: FanoutClient, { i
       seq,
       {
         altScreen: !!session.altScreen,
-        plain: !!session.isPlainTerminal,
+        plain: isShell(session),
         cols: session.pty?.cols ?? null,
         rows: session.pty?.rows ?? null,
       },

@@ -7,6 +7,7 @@
 import type Database from 'better-sqlite3';
 import { isSquadMember, type AgentSquad, type SquadFields } from '../../../../shared/src/agent-squads';
 import { squads as PACKED } from '../../../common/squads/default-squads.json';
+import { createLinkTable, forgetLink } from '../repository/links';
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS agent_squads (
@@ -49,6 +50,7 @@ export class SquadStore {
 
   constructor(db: Database.Database, { defaults = PACKED, now = Date.now }: { defaults?: readonly SquadEntry[]; now?: () => number } = {}) {
     db.exec(SCHEMA);
+    createLinkTable(db);
     this.#db = db;
     this.#defaults = new Map(defaults.map((squad) => [squad.id, squad]));
     this.#now = now;
@@ -93,6 +95,7 @@ export class SquadStore {
   /** One of the app's leaves a row that says so. */
   remove(id: string): void {
     const squad = this.get(id);
+    forgetLink(this.#db, 'squad', id);
     if (squad && squad.origin !== 'own') this.#write(id, 'deleted', NOTHING);
     else this.#delete(id);
   }

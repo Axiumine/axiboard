@@ -39,15 +39,15 @@ const CODEX_NAMES = ['codex', 'codex.exe', 'codex.cmd'];
 const CODEX_SYSTEM_BINS = ['/opt/homebrew/bin', '/usr/local/bin'];
 
 /** The account the project's Claude sessions run under, when it is one the app knows. */
-function accountOf(deps: LaunchDeps, projectId: string): string | null {
+function accountOf(deps: Pick<LaunchDeps, 'projects' | 'claudeAccounts'>, projectId: string): string | null {
   const id = deps.projects.claudeAccountOf(projectId);
   return id !== null && deps.claudeAccounts.has(id) ? id : null;
 }
 
-/** The CLAUDE_CONFIG_DIR of the project's account: null for the default account, or when the project has none. */
-export function configDirOf(deps: LaunchDeps, projectId: string): string | null {
+/** The CLAUDE_CONFIG_DIR of the project's account: null for ~/.claude, undefined when the project has none and runs on the app's own. */
+export function configDirOf(deps: Pick<LaunchDeps, 'projects' | 'claudeAccounts'>, projectId: string): string | null | undefined {
   const id = accountOf(deps, projectId);
-  return id === null ? null : deps.claudeAccounts.configDir(id);
+  return id === null ? undefined : deps.claudeAccounts.configDir(id);
 }
 
 /** The environment files and the variables of the project in a folder; what cannot be read is left out. */
@@ -80,12 +80,11 @@ export function createLaunchFor(deps: LaunchDeps): (projectId: string, cwd: stri
   return async (projectId, cwd) => {
     const { files, variables } = await projectEnvironment(deps, projectId, cwd);
     const shell = shellOf(deps, cwd);
-    const account = accountOf(deps, projectId);
     const configDir = configDirOf(deps, projectId);
-    const accountPrefix = account !== null && deps.claudeAccounts.ids().length > 1 ? deps.shell.claudeAccountPrefix(shell.path, configDir) : '';
+    const accountPrefix = configDir !== undefined && deps.claudeAccounts.ids().length > 1 ? deps.shell.claudeAccountPrefix(shell.path, configDir) : '';
     return {
       launch: { shell: shell.path, extraArgs: shell.args, envFiles: files, accountPrefix },
-      env: { ...plainVariables(deps, deps.cleanPtyEnv), ...plainVariables(deps, variables), ...(configDir === null ? {} : { CLAUDE_CONFIG_DIR: configDir }) },
+      env: { ...plainVariables(deps, deps.cleanPtyEnv), ...plainVariables(deps, variables), ...(configDir ? { CLAUDE_CONFIG_DIR: configDir } : {}) },
     };
   };
 }

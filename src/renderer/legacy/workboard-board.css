@@ -309,3 +309,10 @@
 @media (prefers-reduced-motion: reduce) {
   .wb-board * { scroll-behavior: auto; transition: none !important; animation: none !important; }
 }
+
+/* With a panel beside it the board is narrow: the tools go over undo and zoom, with no minimap. */
+.wb-stage { container: wb-stage / inline-size; }
+@container wb-stage (max-width: 900px) {
+  .wb-dock { bottom: 58px; }
+  .wb-minimap { display: none; }
+}

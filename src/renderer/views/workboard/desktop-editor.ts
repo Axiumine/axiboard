@@ -42,11 +42,16 @@ export function mountEditor(container: HTMLElement, pathOf: () => Promise<string
   // A node of its own: the editor builds in it, and it goes with the editor.
   const host = container.appendChild(document.createElement('div'));
   host.className = 'wb-editor-host';
-  const panel = panelIn(host, options);
-  const leaving = (): void => void panel.flush();
-  window.addEventListener('beforeunload', leaving);
+  let panel: ViewerPanel | null = null;
   let isClosed = false;
-  const opened = pathOf().then((path) => (isClosed ? undefined : show(panel, host, path)));
+  const leaving = (): void => void panel?.flush();
+  window.addEventListener('beforeunload', leaving);
+  // Made once React is done: the viewer draws its toolbar at once, which React refuses inside an effect.
+  const opened = Promise.resolve().then(async () => {
+    if (isClosed) return;
+    panel = panelIn(host, options);
+    await show(panel, host, await pathOf());
+  });
   return {
     close: async () => {
       if (isClosed) return;
@@ -54,8 +59,8 @@ export function mountEditor(container: HTMLElement, pathOf: () => Promise<string
       window.removeEventListener('beforeunload', leaving);
       host.hidden = true;
       await opened;
-      await panel.flush();
-      panel.dispose();
+      await panel?.flush();
+      panel?.dispose();
       host.remove();
     },
   };

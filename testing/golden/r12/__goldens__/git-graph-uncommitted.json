@@ -575,6 +575,7 @@
       "                        <span class=\"git-section-meta\">3 files</span>",
       "                      </span>",
       "                    </div>",
+      "                    <div role=\"status\"></div>",
       "                    <div class=\"git-changes\">",
       "                      <div aria-label=\"Changed files\" class=\"git-file-list\" id=\"git-file-list\" role=\"tree\">",
       "                        <div class=\"git-file-group\">",
@@ -900,6 +901,15 @@
           "src/a.js",
           "staged"
         ]
+      },
+      {
+        "method": "getProjectGitDiff",
+        "args": [
+          "p1",
+          "/work/shop",
+          "src/a.js",
+          "unstaged"
+        ]
       }
     ],
     "stubCalls": [],
@@ -1091,6 +1101,7 @@
       "                    <span class=\"git-section-meta\">3 files</span>",
       "                  </span>",
       "                </div>",
+      "                <div role=\"status\"></div>",
       "                <div class=\"git-changes\">",
       "                  <div aria-label=\"Changed files\" class=\"git-file-list\" id=\"git-file-list\" role=\"tree\">",
       "                    <div class=\"git-file-group\">",
@@ -1342,6 +1353,15 @@
           "src/a.js",
           "staged"
         ]
+      },
+      {
+        "method": "getProjectGitDiff",
+        "args": [
+          "p1",
+          "/work/shop",
+          "src/a.js",
+          "unstaged"
+        ]
       }
     ],
     "stubCalls": [],
@@ -1589,6 +1609,7 @@
       "                        <span class=\"git-section-meta\">3 files</span>",
       "                      </span>",
       "                    </div>",
+      "                    <div role=\"status\"></div>",
       "                    <div class=\"git-changes\">",
       "                      <div aria-label=\"Changed files\" class=\"git-file-list\" id=\"git-file-list\" role=\"tree\">",
       "                        <div class=\"git-file-group\">",
@@ -1913,6 +1934,15 @@
           "/work/shop",
           "src/a.js",
           "staged"
+        ]
+      },
+      {
+        "method": "getProjectGitDiff",
+        "args": [
+          "p1",
+          "/work/shop",
+          "src/a.js",
+          "unstaged"
         ]
       }
     ],
@@ -2161,6 +2191,7 @@
       "                        <span class=\"git-section-meta\">3 files</span>",
       "                      </span>",
       "                    </div>",
+      "                    <div role=\"status\"></div>",
       "                    <div class=\"git-changes\">",
       "                      <div aria-label=\"Changed files\" class=\"git-file-list\" id=\"git-file-list\" role=\"tree\">",
       "                        <div class=\"git-file-group\">",
@@ -2488,6 +2519,15 @@
         ]
       },
       {
+        "method": "getProjectGitDiff",
+        "args": [
+          "p1",
+          "/work/shop",
+          "src/a.js",
+          "unstaged"
+        ]
+      },
+      {
         "method": "onGitGraphRepoChanged",
         "args": [
           "[fn]"
@@ -2512,6 +2552,15 @@
           "/work/shop",
           "src/a.js",
           "staged"
+        ]
+      },
+      {
+        "method": "getProjectGitDiff",
+        "args": [
+          "p1",
+          "/work/shop",
+          "src/a.js",
+          "unstaged"
         ]
       }
     ],
@@ -3072,6 +3121,15 @@
           "/work/shop",
           "src/a.js",
           "staged"
+        ]
+      },
+      {
+        "method": "getProjectGitDiff",
+        "args": [
+          "p1",
+          "/work/shop",
+          "src/a.js",
+          "unstaged"
         ]
       },
       {

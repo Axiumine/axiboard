@@ -50,6 +50,7 @@
       "          <span class=\"git-section-meta\">Working tree clean</span>",
       "        </span>",
       "      </div>",
+      "      <div role=\"status\"></div>",
       "      <div class=\"git-empty-row\">There are no staged, unstaged, or untracked files.</div>",
       "    </section>",
       "  </div>",

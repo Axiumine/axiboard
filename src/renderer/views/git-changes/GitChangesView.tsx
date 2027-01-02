@@ -222,7 +222,9 @@ function ChangesSection({ store, repo }: Readonly<{ store: GitTabStore; repo: Gi
         <ScopeToggle store={store} repo={repo} />
         <HeadingRight store={store} repo={repo} shown={shown} isBranch={!!branch} />
       </div>
-      {branch ? <BranchNote view={branch} /> : <FoldedNote repo={repo} />}
+      {/* Always there: a region that comes with its words may not be read out. */}
+      <div role="status">{branch ? <BranchNote view={branch} /> : null}</div>
+      {branch ? null : <FoldedNote repo={repo} />}
       {shown ? <ChangedFiles store={store} repo={shown} /> : nothing}
     </section>
   );

@@ -6923,7 +6923,7 @@ button.cm-status-item:disabled { cursor: default; }
 .git-scope { flex: none; }
 .git-scope-btn { width: auto; height: 24px; padding: 0 9px; font-size: 12px; white-space: nowrap; }
 .git-scope-btn:focus-visible { outline-offset: -2px; }
-.git-branch-note { padding: 8px 14px; border-bottom: 1px solid var(--axc-border-ffffff0e); color: var(--axc-plain-9a9ab1); font-size: 12px; overflow-wrap: anywhere; }
+.git-branch-note { padding: 8px 14px; border-bottom: 1px solid var(--axc-border-ffffff0e); color: var(--axc-plain-bdbdd0); font-size: 12px; overflow-wrap: anywhere; }
 
 /* Refresh, beside the list/tree switch: its icon turns while git is read. */
 .git-refresh-btn {
@@ -6943,6 +6943,9 @@ button.cm-status-item:disabled { cursor: default; }
 .git-refresh-btn.is-spinning svg { animation: git-refresh-spin 0.9s linear infinite; }
 @keyframes git-refresh-spin { to { transform: rotate(360deg); } }
 .git-view-btn.on { background: rgb(from var(--accent) r g b / 0.16); color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
+/* Read in every theme, and the one chosen told by more than a tint, which forced colors take away. */
+.git-scope .git-scope-btn { color: var(--axc-plain-bdbdd0); }
+.git-scope .git-scope-btn.on { padding-top: 2px; color: var(--axc-plain-f0f0ff); border-bottom: 2px solid currentColor; }
 
 .git-changes {
   display: grid;

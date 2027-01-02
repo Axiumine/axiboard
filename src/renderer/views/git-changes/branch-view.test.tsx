@@ -63,12 +63,16 @@ test('the Changes open on what is not committed, and nothing is read of the bran
 test('Branch lists all that the branch changed and shows each diff from the base', async () => {
   getBranchChanges.mockResolvedValue(read({ changes: [changed({ path: 'a/new.ts', oldPath: 'a/old.ts', status: 'renamed', worktreeStatus: 'R' }), changed({ path: 'loose.ts', status: 'untracked', indexStatus: '?', worktreeStatus: '?' }), changed()] }));
   const view = await mount();
+  // The note is told by a region that was there before it, or a screen reader may miss it.
+  const told = q(view.body, '.git-section > [role="status"]');
+  expect(told).toBeEmptyDOMElement();
   fireEvent.click(button(view, 'Branch'));
   expect(note(view)).toBe('Reading the branch…');
   await settle();
   expect(isOn(view)).toEqual(['Branch']);
   expect(note(view)).toBe('Compared with origin/main (1a2b3c4d), uncommitted changes too.');
-  expect(q(view.body, '.git-branch-note')).toHaveAttribute('role', 'status');
+  expect(told).toContainElement(q(view.body, '.git-branch-note'));
+  expect(q(view.body, '.git-branch-note')).not.toHaveAttribute('role');
   expect(getBranchChanges).toHaveBeenCalledExactlyOnceWith(project, REPO);
   expect(q(view.body, '.git-section-meta').textContent).toBe('3 files');
   expect(rows(view)).toEqual(['R new.ts', 'M f.ts', 'U loose.ts']);

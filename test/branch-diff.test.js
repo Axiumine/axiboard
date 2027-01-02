@@ -155,6 +155,19 @@ test('a detached head and the worktree of a session are read as any branch, and 
   assert.deepEqual([...new Set(commands)].sort(), ['diff', 'ls-files', 'merge-base', 'rev-parse']);
 });
 
+test('with diff.relative in the configuration of git, a folder inside the repository still has all that the branch changed', async () => {
+  const root = repository({ 'shop/a.js': 'a\n', 'docs/b.md': 'b\n' });
+  commit(root, 'work', { 'shop/a.js': 'A\n', 'docs/b.md': 'B\n' });
+  git(root, 'config', 'diff.relative', 'true');
+  const { changes, diff } = reads(path.join(root, 'shop'));
+  const read = await changes();
+  assert.deepEqual(named(read), [
+    ['docs/b.md', 'modified', 'M'],
+    ['shop/a.js', 'modified', 'M'],
+  ]);
+  assert.match((await diff({ base: read.base.commit, path: 'docs/b.md' })).diff, /^\+B$/m);
+});
+
 test('a folder inside the repository is read from its top, as the paths are', async () => {
   const root = repository({ 'src/a.js': 'a\n', 'b.js': 'b\n' });
   const base = git(root, 'rev-parse', 'main').trim();

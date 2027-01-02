@@ -52,8 +52,4 @@ function noteOf(view: BranchView): string {
   return branchBaseText({ ref, commit }) + more;
 }
 
-export const BranchNote = ({ view }: Readonly<{ view: BranchView }>): ReactElement => (
-  <div className="git-branch-note" role="status">
-    {noteOf(view)}
-  </div>
-);
+export const BranchNote = ({ view }: Readonly<{ view: BranchView }>): ReactElement => <div className="git-branch-note">{noteOf(view)}</div>;

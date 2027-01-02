@@ -12,6 +12,7 @@ import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import { gitDiffKey, gitDiffSide, gitEditKey, gitSelectedItem, gitSelectionKey, gitSideItems, gitSideLists, gitVcsOf } from './changes-model';
 import type { DiffEntry, GitChange, GitRepo, GitTabState, Item, Side } from './changes-model';
 import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-sessions';
+import { firstReadsOf, isToRead, keepDiff, type Reading } from './diff-reads';
 import { canDiscardTarget, ignoreAsking, ignoreLabel, isFolderEntry } from './folder-entry';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { editorGlobal } from '../../editor/factories';
@@ -163,28 +164,25 @@ function readDiff(projectId: string, { path: folder, base }: GitRepo, { side, ch
 
 // --- What a paint decides (the non-DOM half of paintGitRepository / paintGitChanges / paintGitDiff) ---
 
-/** Read a diff of `item` unless it is already held; the pane draws what state.diffs has. */
+/** Read a diff of `item` unless it is already held, or on its way; the pane draws what state.diffs has. */
 export function requestDiff(store: GitTabStore, state: GitTabState, repo: GitRepo, item: Item | null): void {
   // A folder's row has no diff to read.
   if (!item || isFolderEntry(item.change.path)) return;
   const { side, change } = item;
   const key = gitDiffKey(repo, side, change.path);
   if (!store.awaited.has(key) && state.editors.get(gitEditKey(repo, change.path))) return;
-  const project = store.project;
-  const body = store.body;
+  const { project, body } = store;
   const cached = state.diffs.get(key);
   const selectedKey = gitSelectionKey(side, change.path);
   const stillSelected = (): boolean => body.isConnected && state.selectedRepo === repo.path && (store.awaited.has(key) || state.selectedFiles.get(repo.path) === selectedKey || state.selectedFiles.get(repo.path) === change.path);
+  const reading: Reading = { first: firstReadsOf(state), key, repo, cached };
   // A diff read before the last refresh stays on screen while it is read
   // again, and is drawn again only if it changed.
-  if (cached && !(cached.stale && !cached.refreshing)) return;
+  if (!isToRead(reading)) return;
   if (cached) cached.refreshing = true;
+  else reading.first.set(key, repo);
   const settle = (next: DiffEntry): void => {
-    const prev = state.diffs.get(key);
-    state.diffs.set(key, next);
-    if (!stillSelected()) return;
-    if (prev && prev !== cached) return; // a newer read already landed
-    if (prev && !prev.error && !next.error && prev.diff === next.diff) return;
+    if (!keepDiff(state, reading, next) || !stillSelected()) return;
     const scroll = body.scrollTop;
     store.emit();
     body.scrollTop = scroll;

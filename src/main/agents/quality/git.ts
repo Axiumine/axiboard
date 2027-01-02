@@ -21,8 +21,8 @@ export interface FileCount {
   removed: number;
 }
 
-/** Names as they are, whatever the user's configuration says, and a name given back as a path, not a pattern. */
-const PLAIN = ['-c', 'core.quotePath=false', '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', '--literal-pathspecs'];
+/** Names as they are and from the top of the repository, whatever the user's configuration says, and a name given back as a path, not a pattern. */
+const PLAIN = ['-c', 'core.quotePath=false', '-c', 'diff.noprefix=false', '-c', 'diff.mnemonicPrefix=false', '-c', 'diff.relative=false', '--literal-pathspecs'];
 /** What the app reads is git's own diff: no program of the user's configuration writes it or converts a file. */
 const OWN_DIFF = ['--no-ext-diff', '--no-textconv', '--no-color'];
 /** How many files one `hash-object` is given: a command line has a limit. */

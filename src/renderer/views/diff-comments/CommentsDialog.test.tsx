@@ -292,6 +292,17 @@ test('once every change was committed the comments are all outdated, and still i
   expect(sent('copy').comments[0]?.isOutdated).toBe(true);
 });
 
+test('however many comments a file has, its diff is read once', async () => {
+  const files = ['a.ts', 'b.ts', 'c.ts'];
+  const getProjectGitDiff = vi.fn(() => Promise.resolve({ ok: true, diff: DIFF, truncated: false, diffId: 'd' }));
+  await open(
+    files.flatMap((path) => [1, 2, 3, 4].map((nth) => kept(`${path}-${nth}`, { path }))),
+    { changes: files.map((path) => changed({ path })), api: { ...api, getProjectGitDiff } },
+  );
+  expect(boxes()).toHaveLength(12);
+  expect(getProjectGitDiff).toHaveBeenCalledTimes(3);
+});
+
 test('until the diffs are read nothing says where a comment is, and nothing can go', async () => {
   await open([kept('a')], { changes: [changed()], api: { ...api, getProjectGitDiff: () => new Promise(() => {}) } });
   expect(preview()).toBe('Reading the diff…');

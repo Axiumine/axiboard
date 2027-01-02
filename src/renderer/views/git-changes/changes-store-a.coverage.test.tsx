@@ -11,6 +11,7 @@ import type { DiffEntry, GitChange, GitRepo, Item } from './changes-model';
 import type { GitEditSession } from './edit-mode';
 import type { EditorView } from '@codemirror/view';
 import type { EditorState, Text } from '@codemirror/state';
+import { must } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { wireGitChanges } from '../../app/wire/git-changes';
 
@@ -220,6 +221,49 @@ test('a diff read before the last refresh is read again and redrawn only when it
   state.diffs.set(key, { diff: 'old', stale: true, refreshing: true });
   requestDiff(store, state, repo, item);
   expect(calls).toHaveLength(2);
+});
+
+/** One diff asked for with two readings of its repository: the answers of git, given in any order. */
+function askedTwice() {
+  const { store, state } = setup();
+  const answers: ((diff: string) => Promise<void>)[] = [];
+  const getProjectGitDiff = (): Promise<unknown> =>
+    new Promise((resolve) => {
+      answers.push((diff) => {
+        resolve({ ok: true, diff, diffId: diff });
+        return tick();
+      });
+    });
+  api({ getProjectGitDiff });
+  const item: Item = { side: 'unstaged', change: change('a.ts') };
+  const [before, after] = [repoOf('/r', [item.change]), repoOf('/r', [item.change])];
+  selected(state, before, item);
+  const ask = (repo: GitRepo): void => requestDiff(store, state, repo, item);
+  ask(before);
+  ask(before);
+  expect(answers).toHaveLength(1);
+  // The repository was read again meanwhile: the file may have changed since.
+  ask(after);
+  ask(after);
+  expect(answers).toHaveLength(2);
+  return { store, ask, answer: (nth: number, diff: string) => must(answers[nth])(diff), asked: () => answers.length, shown: () => state.diffs.get('/r\0unstaged\0a.ts')?.diff };
+}
+
+test('a diff that is being read is not read twice, unless the repository was read again, and the newer one is shown', async () => {
+  const { store, ask, answer, asked, shown } = askedTwice();
+  await answer(0, 'older');
+  expect([shown(), store.version]).toEqual(['older', 1]);
+  await answer(1, 'newer');
+  expect([shown(), store.version]).toEqual(['newer', 2]);
+  ask(repoOf('/r', []));
+  expect(asked()).toBe(2);
+});
+
+test('the older of two reads of a diff changes nothing when it comes last', async () => {
+  const { store, answer, shown } = askedTwice();
+  await answer(1, 'newer');
+  await answer(0, 'older');
+  expect([shown(), store.version]).toEqual(['newer', 1]);
 });
 
 test('a diff that arrives after the file was left is kept without a redraw', async () => {

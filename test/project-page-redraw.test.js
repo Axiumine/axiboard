@@ -3,7 +3,7 @@
 // What survives a redraw of the project page (R20b's renderOverview, renderSettings, renderPlanTab,
 // the track cards): which elements are the same nodes after the page, a tab or a
 // card is drawn again, and whether the focus and an open inline edit are still there. The goldens
-// (project-page-golden.test.js) say the HTML is the same; this says what React kept of it.
+// (project-page-golden-1.test.js to -3) say the HTML is the same; this says what React kept of it.
 // EXPECTED was first written from the code that drew a new tree on each draw (every node new, all
 // false); D4 draws the trees again in place.
 const { test } = require('node:test');

@@ -7,7 +7,7 @@
 // between the project's views, working mode, folder git, the Overview page and its tab bar, the
 // project window, track cards, Plan and Todos, Settings and the Move popover.
 // Driven through the page's globals and DOM events (project-page.js), so the same scenarios run
-// before and after the conversion (test/project-page-golden.test.js).
+// before and after the conversion (test/project-page-golden-1.test.js to -3).
 // Goldens: testing/golden/r20b/__goldens__/project-page-*.json.
 //
 // Every scenario returns { steps, errors }: a step is { step, html (#main, normalized), calls

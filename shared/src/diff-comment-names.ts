@@ -29,7 +29,7 @@ interface Paragraph {
 }
 
 /** `isBrought`: the nearest name is a line the diff adds, as that of a block put there. */
-type Named = Naming & { isBrought: boolean; paragraph?: Paragraph | undefined };
+type Named = Naming & { isBrought: boolean; paragraph?: Paragraph };
 
 const CLIP = 200;
 const indentOf = (text: string): number => text.length - text.trimStart().length;
@@ -185,7 +185,8 @@ function namingAt(parsed: ParsedDiff, first: number, last: number): Named {
   if (isOwnName(present(chosen[0], 'first line of the place'), beforeOf(lines, from, isFromTop))) return { names: [], isReached: true, moved, isBrought: false };
   const { found, isReached } = walk(lines, from, depths.length ? Math.min(...depths) : 0, isFromTop);
   const names = found.map((one) => one.line.text.trim().slice(0, CLIP));
-  return { names, isReached, moved, isBrought: found[0]?.line.kind === 'add', paragraph: paragraphOf(found, lines, from) };
+  const paragraph = paragraphOf(found, lines, from);
+  return { names, isReached, moved, isBrought: found[0]?.line.kind === 'add', ...(paragraph && { paragraph }) };
 }
 
 const isAlike = (one: readonly string[], other: readonly string[]): boolean => one.length === other.length && one.every((name, i) => name === other[i]);

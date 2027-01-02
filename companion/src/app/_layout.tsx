@@ -158,6 +158,7 @@ export default function RootLayout() {
             <Stack.Screen name="pulls/merge" options={{ title: 'Merge pull request' }} />
             <Stack.Screen name="pulls/[number]" options={{ title: 'Pull request' }} />
             <Stack.Screen name="pulls/edit" options={{ title: 'Comment' }} />
+            <Stack.Screen name="pulls/conflicts" options={{ title: 'Conflicts' }} />
             <Stack.Screen name="pulls/base" options={{ title: 'Change base' }} />
             <Stack.Screen name="pulls/review" options={{ title: 'Review' }} />
             <Stack.Screen name="pulls/side" options={{ title: 'Sidebar' }} />

@@ -14,7 +14,8 @@ import { deleteComment, react, saveText } from './issue-actions';
 import type { IssueCtx } from './issue-actions';
 import { previewer, renderMarkdown } from './markdown';
 import type { Message, Reaction } from './model';
-import { Icon, REACTIONS, emojiOf } from './parts';
+import { Icon } from './parts';
+import { REACTIONS, emojiOf } from '../../../../../shared/src/gitlab-reactions';
 
 /** The reactions asked for a message: a menu of the eight GitLab's own, the ones already given ticked. */
 function reactionMenu(ctx: IssueCtx, message: Message, anchor: Element): void {

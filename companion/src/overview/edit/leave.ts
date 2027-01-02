@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { Alert } from 'react-native';
 
+import { askToSave } from '@/components/ask-to-save';
 import { keepTouch } from '@/layout/touched';
 import { CHANGED_ELSEWHERE, CHANGED_HINT, editName } from '@axiboard/shared/overview/edit-words';
 import { closeEdit, closeUnchanged, saveAndClose, unsavedEdits, type OpenEdit } from './open-edits';
@@ -22,23 +23,6 @@ export function setInSight(open: OpenEdit): () => void {
 
 /** The edit of the project on screen. */
 const editInSight = (projectId: string): OpenEdit | undefined => inSight.find(({ project }) => project.id === projectId);
-
-type Choice = 'save' | 'discard' | 'stay';
-
-function askToSave(name: string): Promise<Choice> {
-  return new Promise((resolve) => {
-    Alert.alert(
-      `Do you want to save the changes you made to ${name}?`,
-      "Your changes will be lost if you don't save them.",
-      [
-        { text: "Don't save", style: 'destructive', onPress: () => resolve('discard') },
-        { text: 'Cancel', style: 'cancel', onPress: () => resolve('stay') },
-        { text: 'Save', onPress: () => resolve('save') },
-      ],
-      { cancelable: true, onDismiss: () => resolve('stay') },
-    );
-  });
-}
 
 /** It could not be saved: the edit says why, where the user can see it. */
 function tellNotSaved({ store, project }: OpenEdit): void {

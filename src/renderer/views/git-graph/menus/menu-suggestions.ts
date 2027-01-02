@@ -6,30 +6,7 @@ import { present } from '../../../../common/present';
 import { encoded } from './menu-values';
 import type { GgRemote, IssueLinking, PullRequestProvider, MenuCtx } from './menu-types';
 
-/** A tag name as its prefix, the number after it and the rest; null with no number, or with a line end after it. */
-function numberedName(name: string): { prefix: string; lead: number; rest: string } | null {
-  const m = /^(\D*)(\d+)/.exec(name);
-  if (!m) return null;
-  const rest = name.slice(m[0].length);
-  if (/[\n\r\u2028\u2029]/.test(rest)) return null;
-  return { prefix: present(m[1], 'prefix of the tag name'), lead: Number(m[2]), rest };
-}
-
-/**
- * Best-effort "next tag" suggestion for the Add Tag dialog's Name field: of
- * the existing tag names that start with a leading integer (optionally after
- * a non-digit prefix, e.g. "v2.0"), bumps the highest one's leading number by
- * one and keeps the rest of the name as-is ("v2.0" -> "v3.0"). Returns '' when
- * no tag matches that shape, leaving the field for the user to fill in.
- */
-export function gitGraphSuggestNextTagName(existingNames: readonly (string | null | undefined)[] | null | undefined): string {
-  let best: { prefix: string; lead: number; rest: string } | null = null;
-  for (const name of existingNames || []) {
-    const numbered = numberedName(name || '');
-    if (numbered && (!best || numbered.lead > best.lead)) best = numbered;
-  }
-  return best ? `${best.prefix}${best.lead + 1}${best.rest}` : '';
-}
+export { suggestNextTagName as gitGraphSuggestNextTagName } from '../../../../../shared/src/git-ref-name';
 
 // --- Issue Linking / Pull Request URL building ---
 

@@ -2,17 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The filter of the GitLab Issues view. GitLab's issues API has no query text like GitHub's search: it takes
 // one parameter for each thing to narrow by. The filter menus edit this small model, main checks it
-// (normalizeFilter) and turns it into the parameters of the request (filterParams). Pure, so main and the
-// renderer share it.
+// (normalizeFilter) and turns it into the parameters of the request (filterParams). Pure: main, the renderer
+// and the phone app share it.
 
-export type StateFilter = 'opened' | 'closed' | 'all';
-export type ConfidentialFilter = 'any' | 'only' | 'not';
+type StateFilter = 'opened' | 'closed' | 'all';
+type ConfidentialFilter = 'any' | 'only' | 'not';
 
 /** The values GitLab takes for "no label", "no milestone", "nobody" and their opposites. */
-export const NONE = 'None';
-export const ANY = 'Any';
+const NONE = 'None';
+const ANY = 'Any';
 
-export interface GitlabIssueFilter {
+interface GitlabIssueFilter {
   state: StateFilter;
   search: string;
   /** A user name, or ''. */
@@ -27,16 +27,16 @@ export interface GitlabIssueFilter {
   sort: string;
 }
 
-export interface IssueSort {
+interface IssueSort {
   key: string;
   label: string;
   orderBy: string;
   direction: 'asc' | 'desc';
 }
 
-export const DEFAULT_SORT = 'created-desc';
+const DEFAULT_SORT = 'created-desc';
 
-export const SORTS: readonly IssueSort[] = [
+const SORTS: readonly IssueSort[] = [
   { key: 'created-desc', label: 'Newest', orderBy: 'created_at', direction: 'desc' },
   { key: 'created-asc', label: 'Oldest', orderBy: 'created_at', direction: 'asc' },
   { key: 'updated-desc', label: 'Recently updated', orderBy: 'updated_at', direction: 'desc' },
@@ -48,24 +48,71 @@ export const SORTS: readonly IssueSort[] = [
 
 const MAX_TEXT = 200;
 const MAX_LABELS = 20;
-export const PAGE_SIZE = 30;
+const PAGE_SIZE = 30;
 
 const STATES: readonly StateFilter[] = ['opened', 'closed', 'all'];
 const CONFIDENTIAL: readonly ConfidentialFilter[] = ['any', 'only', 'not'];
 
-export function defaultFilter(): GitlabIssueFilter {
+function defaultFilter(): GitlabIssueFilter {
   return { state: 'opened', search: '', author: '', assignee: '', labels: [], milestone: '', confidential: 'any', sort: DEFAULT_SORT };
 }
 
 /** Whether the filter narrows nothing and keeps the default order: the state is the tabs' own. */
-export function isDefaultFilter(filter: GitlabIssueFilter): boolean {
+function isDefaultFilter(filter: GitlabIssueFilter): boolean {
   return JSON.stringify({ ...filter, state: 'opened' }) === JSON.stringify(defaultFilter());
 }
 
-export const withState = (filter: GitlabIssueFilter, state: StateFilter): GitlabIssueFilter => ({ ...filter, state });
+/** What a filter menu edits. */
+type FilterKey = 'author' | 'label' | 'milestone' | 'assignee' | 'confidential' | 'sort';
+
+/** The filter menus over the list, in their order. */
+const FILTERS: readonly (readonly [key: FilterKey, label: string])[] = [
+  ['author', 'Author'],
+  ['label', 'Labels'],
+  ['milestone', 'Milestones'],
+  ['assignee', 'Assignees'],
+  ['confidential', 'Confidential'],
+  ['sort', 'Sort'],
+];
+
+/** The choices of a menu before the project's own: '' narrows nothing. */
+const FILTER_CHOICES: Readonly<Record<'author' | 'assignee' | 'milestone', readonly { value: string; label: string }[]>> = {
+  author: [{ value: '', label: 'Any author' }],
+  assignee: [
+    { value: '', label: 'Any assignee' },
+    { value: NONE, label: 'Assigned to nobody' },
+    { value: ANY, label: 'Assigned to anyone' },
+  ],
+  milestone: [
+    { value: '', label: 'Any milestone' },
+    { value: NONE, label: 'Issues with no milestone' },
+    { value: ANY, label: 'Issues with a milestone' },
+  ],
+};
+
+const CONFIDENTIAL_CHOICES: readonly { value: ConfidentialFilter; label: string }[] = [
+  { value: 'any', label: 'Any issue' },
+  { value: 'only', label: 'Confidential issues' },
+  { value: 'not', label: 'Issues that are not confidential' },
+];
+
+/** Whether the filter narrows (or orders) by what the menu of `key` picks. */
+function filterOn(filter: GitlabIssueFilter, key: FilterKey): boolean {
+  const on: Record<FilterKey, boolean> = {
+    author: !!filter.author,
+    assignee: !!filter.assignee,
+    milestone: !!filter.milestone,
+    label: filter.labels.length > 0,
+    confidential: filter.confidential !== 'any',
+    sort: filter.sort !== DEFAULT_SORT,
+  };
+  return on[key];
+}
+
+const withState = (filter: GitlabIssueFilter, state: StateFilter): GitlabIssueFilter => ({ ...filter, state });
 
 /** A text a person typed or a menu picked: short, with no control characters. */
-export const validText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_TEXT && !/\p{Cc}/u.test(value);
+const validText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_TEXT && !/\p{Cc}/u.test(value);
 
 const isList = (value: unknown): value is unknown[] => Array.isArray(value);
 const isLabel = (value: unknown): value is string => validText(value) && value.trim() !== '';
@@ -91,7 +138,7 @@ function text(value: unknown): string | null {
 }
 
 /** The filter a caller sent, with what it left out at its default, or null when anything in it is not valid. */
-export function normalizeFilter(raw: unknown): GitlabIssueFilter | null {
+function normalizeFilter(raw: unknown): GitlabIssueFilter | null {
   if (raw === undefined || raw === null) return defaultFilter();
   if (!isRecord(raw)) return null;
   const parsed = {
@@ -135,7 +182,7 @@ function narrowParams(filter: GitlabIssueFilter): Params {
 }
 
 /** The parameters of the request for a filter: the state and the order are left out when only counts are wanted (`counts`). */
-export function filterParams(filter: GitlabIssueFilter, { counts = false } = {}): Params {
+function filterParams(filter: GitlabIssueFilter, { counts = false } = {}): Params {
   if (counts) return narrowParams(filter);
   const state = STATE_PARAM[filter.state];
   const sort = SORTS.find((item) => item.key === filter.sort);
@@ -152,15 +199,24 @@ export function filterParams(filter: GitlabIssueFilter, { counts = false } = {})
 }
 
 /** A value in a request's address: everything outside letters, digits and `-_~` is escaped, so it cannot leave the endpoint. */
-export function encodeValue(value: string): string {
+function encodeValue(value: string): string {
   return encodeURIComponent(value).replace(/[!'()*.]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
 }
 
 /** The parameters as the query of an address. */
-export const queryOf = (params: Params): string => params.map(([name, value]) => `${name}=${encodeValue(value)}`).join('&');
+const queryOf = (params: Params): string => params.map(([name, value]) => `${name}=${encodeValue(value)}`).join('&');
 
 /** A label's scope (`type` of `type::feature`), or null for a label that has none. */
-export function scopeOf(name: string): string | null {
+function scopeOf(name: string): string | null {
   const at = name.indexOf('::');
   return at > 0 && at < name.length - 2 ? name.slice(0, at) : null;
 }
+
+/** `scope::*` for each scope of these labels, once: as a filter it takes any value of it. */
+function anyOfScopes(names: readonly string[]): string[] {
+  const scopes = new Set(names.map(scopeOf).filter((scope) => scope !== null));
+  return [...scopes].map((scope) => `${scope}::*`);
+}
+
+export { NONE, ANY, DEFAULT_SORT, SORTS, PAGE_SIZE, FILTERS, FILTER_CHOICES, CONFIDENTIAL_CHOICES, filterOn, defaultFilter, isDefaultFilter, withState, validText, normalizeFilter, filterParams, encodeValue, queryOf, scopeOf, anyOfScopes };
+export type { StateFilter, ConfidentialFilter, GitlabIssueFilter, IssueSort, FilterKey };

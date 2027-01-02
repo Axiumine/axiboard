@@ -6,8 +6,9 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { badgeMarkdown, countText, errorTitle, GITHUB_PAGES, githubPage, parseQuery, RUN_MENU_LABELS, runMenu, setQualifier, sortWorkflows, STATUS_FILTERS, workflowStateText, type Run, type Workflow } from '@/actions/model';
+import { countText, errorTitle, GITHUB_PAGES, githubPage, parseQuery, RUN_MENU_LABELS, runMenu, setQualifier, sortWorkflows, STATUS_FILTERS, workflowStateText, type Run, type Workflow } from '@/actions/model';
 import { editActions, setActionsNotice, useActionsNotice, useDispatchForm, useRuns, useWorkflows, type ActionsRef } from '@/actions/queries';
+import { BadgeSheet } from '@/components/actions/BadgeSheet';
 import { actionStyles, NoticeBar, openGitHubHere, openRun, refParams, RunRow, useNow } from '@/components/actions/parts';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
@@ -49,6 +50,7 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [menu, setMenu] = useState<Menu | null>(null);
+  const [badge, setBadge] = useState<Workflow | null>(null);
   const notice = useActionsNotice(pid);
   const now = useNow(5_000);
 
@@ -158,11 +160,8 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
       if (!w.dynamic && at) options.push({ label: 'View workflow file', onPress: () => router.push({ pathname: '/actions/file', params: { ...refParams(at), path: w.path, ref: repoInfo?.defaultBranch || 'HEAD', title: w.file } }) });
       if (repoInfo)
         options.push({
-          label: 'Copy status badge Markdown',
-          onPress: () => {
-            Clipboard.setStringAsync(badgeMarkdown({ name: w.name, host: repoInfo.host, owner: repoInfo.owner, repo: repoInfo.repo, file: w.file })).catch(() => {});
-            setActionsNotice(pid, { kind: 'ok', text: "The status badge's Markdown is copied." });
-          },
+          label: 'Create status badge…',
+          onPress: () => setBadge(w),
         });
       if (canWrite && !w.dynamic) {
         if (w.state === 'active') options.push({ label: 'Disable workflow', destructive: true, onPress: () => confirmChange('Disable workflow?', `${w.name} stops running on its triggers until it is enabled again.`, 'Disable', true, 'Disabling…', { kind: 'disable', workflowId: w.id }) });
@@ -477,6 +476,18 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
       <Sheet visible={!!menu} title={sheetTitle} options={menu?.kind === 'workflows' ? undefined : menuOptions()} onClose={() => setMenu(null)}>
         {workflowsSheet}
       </Sheet>
+      {badge && at && repoInfo ? (
+        <BadgeSheet
+          at={at}
+          workflow={badge}
+          repo={repoInfo}
+          onCopy={(markdown) => {
+            Clipboard.setStringAsync(markdown).catch(() => {});
+            setActionsNotice(pid, { kind: 'ok', text: "The status badge's Markdown is copied." });
+          }}
+          onClose={() => setBadge(null)}
+        />
+      ) : null}
     </View>
   );
 }

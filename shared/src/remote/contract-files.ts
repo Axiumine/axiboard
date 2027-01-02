@@ -3,7 +3,8 @@
 // The methods of the Files page: the files opened and pinned in the app, and the agents' files (part of contract.ts, which
 // has the rules).
 
-import type { MemoriesAnswer, OpenedFileAdded, OpenedFilesAnswer, ProjectFile, SidebarCounts } from './dto-files';
+import type { DraftPlace, FileDraftAnswer, FileDraftKept, ListedDraft } from './dto-drafts';
+import type { FileWatched, MemoriesAnswer, OpenedFileAdded, OpenedFilesAnswer, ProjectFile, SidebarCounts } from './dto-files';
 
 type FilesPageMethods = {
   'get-memories': { params: []; result: MemoriesAnswer };
@@ -17,6 +18,15 @@ type FilesPageMethods = {
   'move-pinned-files-project': { params: [p1: string, p2: number]; result: OpenedFilesAnswer };
   'set-files-project-pinned': { params: [p1: string, p2: boolean]; result: OpenedFilesAnswer };
   'read-listed-file': { params: [p1: string]; result: ProjectFile };
+  // The unsaved text of a file: `seen` is the stamp of the draft the device last saw, null for none. One that changed since is left as it is.
+  'get-file-draft': { params: [p1: DraftPlace]; result: FileDraftAnswer };
+  'save-file-draft': { params: [p1: DraftPlace, p2: { content: string; base: string; seen?: string | null }]; result: FileDraftKept };
+  'drop-file-draft': { params: [p1: DraftPlace, p2?: string | null]; result: FileDraftKept };
+  'list-file-drafts': { params: []; result: ListedDraft[] };
+  // A file open on the device: told when it changes on disk, until it is let go or the connection ends. And the text its marks are measured from.
+  'watch-open-file': { params: [p1: DraftPlace]; result: FileWatched };
+  'unwatch-open-file': { params: [p1: string]; result: boolean };
+  'get-file-change-base': { params: [p1: DraftPlace]; result: { base: string | null } };
   'save-listed-file': { params: [p1: string, p2: string, p3?: string | null | undefined]; result: unknown };
 };
 

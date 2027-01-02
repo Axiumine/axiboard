@@ -3,8 +3,8 @@
 // The Issues view's list: the search and filters, the open, closed and all tabs with their counts, the issues of the
 // shown repository a page at a time, and New issue.
 import type { ReactElement } from 'react';
-import { isDefaultFilter } from '../../../../common/gitlab-issue-filter';
-import type { StateFilter } from '../../../../common/gitlab-issue-filter';
+import { isDefaultFilter } from '../../../../../shared/src/gitlab-issue-filter';
+import type { StateFilter } from '../../../../../shared/src/gitlab-issue-filter';
 import type { GitlabRepository } from '../page-deps';
 import { Empty, Reading } from '../parts';
 import { FilterBar } from './FilterBar';

@@ -30,6 +30,8 @@ type RemoteEvents = {
   'external-apps-changed': [];
   /** A project's factory changed: its id. Read its state again. */
   'factory-changed': [projectId: string];
+  /** A file's unsaved text was kept (`dirty`) or dropped (`clean`), on the computer or by another device: its id of get-file-draft. */
+  'file-draft-changed': [id: string, state: 'dirty' | 'clean'];
   'git-graph-action-progress': unknown[];
   'git-graph-repo-changed': unknown[];
   'global-settings-changed': unknown[];
@@ -53,6 +55,8 @@ type RemoteEvents = {
   'notification-sent': [notification: UserNotification];
   /** How many every device shows, and what each has of its own (countsFor). */
   'notifications-changed': [counts: NotificationCounts, own?: OwnCounts];
+  /** A file this device has open changed on disk: its id of watch-open-file. Only that device hears it. */
+  'open-file-changed': [id: string];
   /** The layout of a project's Overview was saved or removed: its id, or null for the common layout. Read it again. */
   'overview-layout-changed': [projectId: string | null];
   /** Sources of a project's Overview changed: its id, or null for every project, and their names. Read again the ones on screen. */
@@ -122,6 +126,7 @@ const REMOTE_EVENTS = [
   'database-changed',
   'external-apps-changed',
   'factory-changed',
+  'file-draft-changed',
   'git-graph-action-progress',
   'git-graph-repo-changed',
   'global-settings-changed',
@@ -139,6 +144,7 @@ const REMOTE_EVENTS = [
   'merge-queue-dashboard-exit',
   'notification-sent',
   'notifications-changed',
+  'open-file-changed',
   'overview-layout-changed',
   'overview-source-changed',
   'process-exited',

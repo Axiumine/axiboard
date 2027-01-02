@@ -297,9 +297,9 @@ test('a schedule of a phone may name its agent, and one that names none says not
   for (const agentProfileId of [7, {}, 'x'.repeat(201)]) assert.match((await api.call('create-schedule', [{ ...spec, agentProfileId }])).error, /Wrong parameter 1/, String(agentProfileId));
 });
 
-test('a launch from the page of an issue or a merge request names it', async () => {
+test('a launch from the page of an issue, a pull request or a merge request names it', async () => {
   const { api } = setup({ 'launch-session': () => ({ sessionId: 'id' }) });
   const spec = (file) => ({ mode: 'new', projectPath: '/p', projectId: 'proj', planItem: { file, itemText: '#12 Fix the total' } });
-  for (const file of ['plan', 'issues', 'gitlab-mrs', 'gitlab-issues']) assert.deepEqual(await api.call('launch-session', [spec(file)]), { result: { sessionId: 'id' } }, file);
-  assert.match((await api.call('launch-session', [spec('github-pulls')])).error, /Wrong parameter 1/);
+  for (const file of ['plan', 'issues', 'gitlab-mrs', 'gitlab-issues', 'github-pulls']) assert.deepEqual(await api.call('launch-session', [spec(file)]), { result: { sessionId: 'id' } }, file);
+  assert.match((await api.call('launch-session', [spec('pulls')])).error, /Wrong parameter 1/);
 });

@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { relative } from '../../actions/run/format';
+import { deletePipelineAsk } from '../../../../../shared/src/gitlab-ci-model';
 import { isActive, isFinished, plural, refOf, seconds, shortSha, sourceWords, stateOf, titleOf, took } from './format';
 import { Dotted, ErrorBlock, Loading, OpenOnGitlab, PICONS, PageHead, Status, Who, openOutside } from './parts';
 import type { PipelinesStore } from './store';
@@ -148,12 +149,13 @@ function Actions({ detail, store }: Readonly<{ detail: PipelineDetail; store: Pi
     void store.edit({ kind, pipelineId: id });
   };
   const failed = stages.some((stage) => stage.jobs.some((job) => job.status === 'failed' && !job.allowFailure));
+  const ask = deletePipelineAsk(pipeline);
   const confirmDelete = (): void =>
     store.openDialog({
       kind: 'confirm',
-      title: 'Delete pipeline?',
-      body: `Are you sure you want to permanently delete pipeline #${pipeline.iid ?? id}, with its jobs, logs and artifacts? This cannot be undone.`,
-      primaryLabel: 'Yes, permanently delete this pipeline',
+      title: ask.title,
+      body: ask.text,
+      primaryLabel: ask.confirm,
       danger: true,
       params: { kind: 'delete-pipeline', pipelineId: id },
       after: () => {

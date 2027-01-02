@@ -27,6 +27,8 @@ export type CodeEditorHandle = {
   getText(): Promise<string>;
   /** The selected text, '' with none. */
   getSelection(): Promise<string>;
+  /** An unsaved text in place of the one shown, as an edit: the file stays what it differs from. */
+  setText(text: string): void;
   undo(): void;
   redo(): void;
   /** Back to the text it was given, dropping every edit. */
@@ -57,6 +59,12 @@ export type CodeEditorHandle = {
  * `line` marks a line and opens the file scrolled to it. A new `text` (the
  * saved file read back) shows that text and starts its history again. With
  * `base`, what differs from it is marked in the text as it is edited.
+ * With `follows` a new `text` is the file as it is on disk now: shown where the
+ * reader is, and with edits in progress only what they differ from.
+ * `unsaved` gives the text kept of a file not saved yet, put back over `text`
+ * each time the page loads the file, also after the system ended the page.
+ * `marksBase` is what the marks beside the line numbers are measured from, as
+ * in the desktop's editor: git's copy of the file, or its text as it was opened.
  * The text size is the one all editors share (useEditorFont), or `fontSize`.
  * `onChange` is called at every edit (not on a load), for autosave's timer:
  * `onState` only hears of the first edit, as dirty does not change after it.
@@ -71,6 +79,9 @@ export function CodeEditor({
   wrap = false,
   base,
   fontSize,
+  follows = false,
+  marksBase = null,
+  unsaved,
   onState,
   onChange,
   onFind,
@@ -85,6 +96,9 @@ export function CodeEditor({
   wrap?: boolean;
   base?: string;
   fontSize?: number;
+  follows?: boolean;
+  marksBase?: string | null;
+  unsaved?: () => string | null;
   onState?: (state: EditorState) => void;
   onChange?: () => void;
   onFind?: (result: FindResult) => void;
@@ -96,12 +110,15 @@ export function CodeEditor({
   const webRef = useRef<WebViewHandle>(null);
   const ready = useRef(false);
   // The page's state as calls: sent again whenever the page (re)starts.
-  const shown = useRef({ load: '', editable: '', fontSize: '', find: '' });
+  const shown = useRef({ load: '', editable: '', fontSize: '', find: '', marks: '' });
   // The questions the page has not answered yet, by their number.
   const texts = useRef(new Map<number, (answer: any) => void>());
   const onCodeRef = useRef(onCode);
   const nextId = useRef(1);
   const onStateRef = useRef(onState);
+  const unsavedRef = useRef(unsaved);
+  // What the page was given besides the text: another one is another file.
+  const given = useRef<{ file: unknown[] | null; line: number | undefined }>({ file: null, line: undefined });
   const onChangeRef = useRef(onChange);
   const onFindRef = useRef(onFind);
   const onOpenFindRef = useRef(onOpenFind);
@@ -115,6 +132,9 @@ export function CodeEditor({
   useEffect(() => {
     onStateRef.current = onState;
   }, [onState]);
+  useEffect(() => {
+    unsavedRef.current = unsaved;
+  }, [unsaved]);
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
@@ -134,10 +154,28 @@ export function CodeEditor({
     if (ready.current) webRef.current?.injectJavaScript(script);
   }, []);
 
+  /** The unsaved text kept of the file, over it. */
+  const putBack = useCallback(() => {
+    const kept = unsavedRef.current?.() ?? null;
+    return kept === null ? '' : call('setText', kept);
+  }, []);
+
   useEffect(() => {
+    const now = [filename, wrap, base];
+    const before = given.current.file;
+    const isSame = before !== null && now.every((value, i) => value === before[i]);
+    given.current.file = now;
     shown.current.load = call('load', text, filename, { line: line ?? null, wrap, base: base ?? null });
-    run(shown.current.load);
-  }, [text, filename, line, wrap, base, run]);
+    const isOther = !follows || !isSame;
+    // Another line of the same file (a search result) is gone to, with what is typed in it left alone.
+    const at = given.current.line !== line && line ? call('goTo', line - 1, 0) : '';
+    given.current.line = line;
+    run(isOther ? shown.current.load + putBack() : call('follow', text) + at);
+  }, [text, filename, line, wrap, base, follows, run, putBack]);
+  useEffect(() => {
+    shown.current.marks = call('setMarksBase', marksBase);
+    run(shown.current.marks);
+  }, [marksBase, run]);
   useEffect(() => {
     shown.current.editable = call('setEditable', editable);
     run(shown.current.editable);
@@ -173,6 +211,7 @@ export function CodeEditor({
       symbols: () => read<FileSymbol[]>('symbols'),
       symbolAt: () => read<SymbolAt | null>('symbolAt'),
       goTo: (line, character = 0) => run(call('goTo', line, character)),
+      setText: (text) => run(call('setText', text)),
       undo: () => run(call('undo')),
       redo: () => run(call('redo')),
       revert: () => run(call('revert')),
@@ -194,38 +233,41 @@ export function CodeEditor({
     [run, read],
   );
 
-  const onMessage = useCallback((event: WebViewMessageEvent) => {
-    const message = parseMessage(event.nativeEvent.data);
-    if (!message) return;
-    if (message.type === 'ready') {
-      // The first start, or the page loaded again: it starts empty either way.
-      ready.current = true;
-      setDirty(false);
-      webRef.current?.injectJavaScript(LOOK + shown.current.fontSize + shown.current.load + shown.current.editable + shown.current.find);
-    } else if (message.type === 'loaded') {
-      setLoaded(true);
-    } else if (message.type === 'changed') {
-      onChangeRef.current?.();
-    } else if (message.type === 'state') {
-      setDirty(message.dirty);
-      onStateRef.current?.({ dirty: message.dirty, canUndo: message.canUndo, canRedo: message.canRedo, cursors: message.cursors });
-    } else if (message.type === 'find') {
-      const { type: _type, ...result } = message;
-      onFindRef.current?.(result);
-    } else if (message.type === 'openFind') {
-      onOpenFindRef.current?.();
-    } else if (message.type === 'needLanguage') {
-      // Asked once per page: a grammar it has not got stays plain text.
-      const source = EDITOR_LANGUAGES[message.addon];
-      if (source) webRef.current?.injectJavaScript(languageScript(message.addon, source));
-    } else if (message.type === 'code') {
-      onCodeRef.current?.(message.action, message.at);
-    } else if (message.type === 'text' || message.type === 'symbols' || message.type === 'at') {
-      const resolve = texts.current.get(message.id);
-      texts.current.delete(message.id);
-      resolve?.(message.type === 'text' ? message.text : message.type === 'symbols' ? message.symbols : message.at);
-    }
-  }, []);
+  const onMessage = useCallback(
+    (event: WebViewMessageEvent) => {
+      const message = parseMessage(event.nativeEvent.data);
+      if (!message) return;
+      if (message.type === 'ready') {
+        // The first start, or the page loaded again: it starts empty either way.
+        ready.current = true;
+        setDirty(false);
+        webRef.current?.injectJavaScript(LOOK + shown.current.fontSize + shown.current.marks + shown.current.load + putBack() + shown.current.editable + shown.current.find);
+      } else if (message.type === 'loaded') {
+        setLoaded(true);
+      } else if (message.type === 'changed') {
+        onChangeRef.current?.();
+      } else if (message.type === 'state') {
+        setDirty(message.dirty);
+        onStateRef.current?.({ dirty: message.dirty, canUndo: message.canUndo, canRedo: message.canRedo, cursors: message.cursors });
+      } else if (message.type === 'find') {
+        const { type: _type, ...result } = message;
+        onFindRef.current?.(result);
+      } else if (message.type === 'openFind') {
+        onOpenFindRef.current?.();
+      } else if (message.type === 'needLanguage') {
+        // Asked once per page: a grammar it has not got stays plain text.
+        const source = EDITOR_LANGUAGES[message.addon];
+        if (source) webRef.current?.injectJavaScript(languageScript(message.addon, source));
+      } else if (message.type === 'code') {
+        onCodeRef.current?.(message.action, message.at);
+      } else if (message.type === 'text' || message.type === 'symbols' || message.type === 'at') {
+        const resolve = texts.current.get(message.id);
+        texts.current.delete(message.id);
+        resolve?.(message.type === 'text' ? message.text : message.type === 'symbols' ? message.symbols : message.at);
+      }
+    },
+    [putBack],
+  );
 
   return (
     <View style={styles.container}>

@@ -10,7 +10,7 @@
 // - a change made through the app forgets them all, and is told to the Overview, whose readers list these channels among their
 //   events. One that no list shows, such as a file marked as viewed, does neither.
 import type { ForgeName } from '../../shared/src/remote/dto-overview';
-import { normalizeFilter } from '../common/gitlab-issue-filter';
+import { normalizeFilter } from '../../shared/src/gitlab-issue-filter';
 import { fieldsOf, isRecord } from '../common/unknown-values';
 import type { Handler } from './ipc-registry';
 import type { IpcMainLike } from './ipc/handler-types';

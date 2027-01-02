@@ -21,6 +21,12 @@
 //
 // goTo(line, character) puts the cursor there (both from 0) and marks the line.
 //
+// setText(text) puts an unsaved text in the editor, over the file's. follow(text): the file is now this one on disk;
+// an editor with nothing unsaved shows it, where it is, and one with edits keeps them.
+//
+// setMarksBase(text) marks the lines that differ from it (marks.ts), as the desktop's editor does; it outlives load() and
+// revert().
+//
 // Find and replace (find.js): find(query, options), findNext(direction),
 // replace(text, options), replaceAll(text, options), clearFind(). The query
 // outlives load() and revert(), as the bar over the editor does.
@@ -35,7 +41,7 @@
 
 import { EditorView, keymap, lineNumbers, highlightSpecialChars, Decoration } from '@codemirror/view';
 import type { DecorationSet } from '@codemirror/view';
-import { EditorState, Compartment, StateEffect, StateField, Prec } from '@codemirror/state';
+import { Annotation, EditorState, Compartment, StateEffect, StateField, Prec, Transaction } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
 import { defaultKeymap, history, historyKeymap, indentWithTab, undo, redo, undoDepth, redoDepth } from '@codemirror/commands';
 import { indentOnInput, bracketMatching, LanguageDescription, LanguageSupport, StreamLanguage } from '@codemirror/language';
@@ -78,6 +84,8 @@ import { themeLook } from './look';
 import { codeExtension, currentSymbol, goTo } from './code';
 import { fileSymbols } from './symbols';
 import { held } from './held';
+import { changeTo } from './replace';
+import { changeMarks, markFrom } from './marks';
 import type { EditorPalette } from '@axiboard/shared/app-themes';
 
 // ── Languages ────────────────────────────────────────────────────────
@@ -261,6 +269,9 @@ const post = (message: Record<string, unknown>) => {
   if ((window as PageWindow).ReactNativeWebView) (window as PageWindow).ReactNativeWebView!.postMessage(JSON.stringify(message));
 };
 
+/** A change the app made (setText, follow), not the user: `changed` is not for it. */
+const byApp = Annotation.define<boolean>();
+
 const editableCompartment = new Compartment();
 const languageCompartment = new Compartment();
 const wrapCompartment = new Compartment();
@@ -281,6 +292,8 @@ let shown: { filename: string; wrap: boolean; base: string | null } = { filename
 
 /** The changes from `base` in the text itself, as they are typed: added lines marked, removed ones shown between. */
 const compareWith = (base?: string | null) => (typeof base === 'string' ? unifiedMergeView({ original: base, mergeControls: false, gutter: true, highlightChanges: true, syntaxHighlightDeletions: true }) : []);
+/** What the marks beside the lines are measured from; null for none. It outlives load() and revert(). */
+let marksBase: string | null = null;
 let lastState = '';
 
 const editableExtension = (on: boolean) => [EditorView.editable.of(on), EditorState.readOnly.of(!on)];
@@ -315,6 +328,7 @@ function createState(text: string, filename: string, wrap: boolean, base?: strin
     doc: text,
     extensions: [
       lineNumbers(),
+      changeMarks(marksBase),
       highlightSpecialChars(),
       history(),
       indentOnInput(),
@@ -344,7 +358,7 @@ function createState(text: string, filename: string, wrap: boolean, base?: strin
       // Dirty, undo and redo change with the text, the cursors with the selection.
       EditorView.updateListener.of((update) => {
         if (update.docChanged || update.selectionSet) postState(update.state);
-        if (update.docChanged) post({ type: 'changed' });
+        if (update.docChanged && !update.transactions.every((each) => each.annotation(byApp))) post({ type: 'changed' });
         if (currentFind && (update.docChanged || update.selectionSet)) postFind(findSummary(update.state));
       }),
     ],
@@ -462,8 +476,34 @@ function saved(text?: unknown) {
   postState(view.state);
 }
 
+/** An unsaved text over the file's: an edit like the others, that Undo takes back. */
+function setText(text: string) {
+  const change = changeTo(view.state.doc, held(text));
+  if (change) view.dispatch({ changes: change, annotations: byApp.of(true) });
+}
+
+/** The file changed on disk. What is being written here is never touched: it then differs from the new text. */
+function follow(text: string) {
+  const isClean = view.state.doc.eq(original);
+  original = held(text);
+  const change = isClean ? changeTo(view.state.doc, original) : null;
+  // Not an edit of the user's: Undo does not bring the old file back.
+  if (change) view.dispatch({ changes: change, annotations: [Transaction.addToHistory.of(false), byApp.of(true)] });
+  lastState = '';
+  postState(view.state);
+}
+
+/** The marks beside the line numbers show what differs from `text`; null takes them away. */
+function setMarksBase(text: string | null) {
+  marksBase = text;
+  markFrom(view, text);
+}
+
 (window as PageWindow).ax = {
   load,
+  setMarksBase,
+  setText,
+  follow,
   setEditable,
   setFontSize,
   setLook,

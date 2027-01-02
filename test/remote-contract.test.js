@@ -57,6 +57,8 @@ const REMOTE_MODULES = [
   'remote-installation',
   'remote-merge-queue',
   'remote-downloads',
+  'remote-drafts',
+  'remote-file-watch',
   'remote-genui',
   'remote-handoff',
   'remote-installers',
@@ -131,8 +133,8 @@ async function currentCapabilities() {
   return out;
 }
 
-/** What a device hears of its own dashboard, sent to it alone and never to every phone (remote-merge-queue-dashboard.ts). */
-const SENT_TO_ONE = ['merge-queue-dashboard-data', 'merge-queue-dashboard-exit'];
+/** What a device hears of its own dashboard and of the files it has open, sent to it alone and never to every phone (remote-merge-queue-dashboard.ts, remote-file-watch.ts). */
+const SENT_TO_ONE = ['merge-queue-dashboard-data', 'merge-queue-dashboard-exit', 'open-file-changed'];
 
 /** The events phones hear: the built-in ones of remote-api.js and those allowEvent() adds. */
 function currentEvents() {

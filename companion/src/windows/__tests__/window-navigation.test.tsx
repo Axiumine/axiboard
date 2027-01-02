@@ -3,6 +3,7 @@
 import { act, useCallback } from 'react';
 import { describe, expect, it, jest } from '@jest/globals';
 import { useFocusEffect } from 'expo-router/build/useFocusEffect';
+import { usePreventRemove } from 'expo-router/build/react-navigation/core/usePreventRemove';
 import { createRoot } from 'test-renderer';
 
 import { WindowNavigation } from '../WindowNavigation';
@@ -14,6 +15,8 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 const ran: string[] = [];
 
 function Page({ folder }: { folder: string }) {
+  // A file with text that is not saved holds its screen: in a window there is none to hold.
+  usePreventRemove(true, () => {});
   useFocusEffect(
     useCallback(() => {
       ran.push(`read ${folder}`);

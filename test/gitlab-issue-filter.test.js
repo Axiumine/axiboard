@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// src/common/gitlab-issue-filter.ts: the filter of the GitLab Issues view, its check and the request it makes.
+// shared/src/gitlab-issue-filter.ts: the filter of the GitLab Issues view, its check and the request it makes.
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const filter = require(srcPaths.file('src/common/gitlab-issue-filter'));
+const filter = require(srcPaths.file('shared/src/gitlab-issue-filter'));
 
 test('the default filter narrows nothing, and the state alone does not make it a filter', () => {
   const base = filter.defaultFilter();
@@ -111,4 +111,9 @@ test('the words of "no value" and "any value", and the sorts a view offers, are 
   );
   assert.equal(new Set(filter.SORTS.map((sort) => sort.key)).size, filter.SORTS.length, 'each sort has a key of its own');
   assert.ok(filter.SORTS.every((sort) => ['asc', 'desc'].includes(sort.direction)));
+});
+
+test('each scope of the labels is offered once, as any value of it', () => {
+  assert.deepEqual(filter.anyOfScopes(['type::bug', 'docs', 'type::feature', 'team::web', '::x', 'y::']), ['type::*', 'team::*']);
+  assert.deepEqual(filter.anyOfScopes([]), []);
 });

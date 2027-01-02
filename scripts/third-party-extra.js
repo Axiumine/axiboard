@@ -38,6 +38,9 @@ SOFTWARE.
 `;
 
 module.exports = {
+  // Licences accepted for one named component alone.
+  exceptions: { ...require('./pdfium-licenses').exceptions },
+
   // The licence the app uses a package under, where the package offers several.
   choices: {
     dompurify: 'Apache-2.0',
@@ -68,9 +71,10 @@ module.exports = {
     'remark-math@6.0.0': mit('Copyright (c) Junyoung Choi <fluke8259@gmail.com>'),
   },
 
-  // Work copied into the code, what is compiled into git-mq and for dictation, and the skills and texts of the agent catalog.
+  // Work copied into the code, what is compiled into git-mq, for dictation and into the PDF engine, and the skills and texts of the agent catalog.
   copied: [
     ...require('./git-mq-licenses').components(),
+    ...require('./pdfium-licenses').components(),
     ...require('./agent-catalog-licenses').components(),
     {
       name: 'TinyASR',

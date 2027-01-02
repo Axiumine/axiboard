@@ -4,7 +4,7 @@
 // as waiting.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { askedPermission, heldText, insertText, keyDoor, messageLine, pause, sendInto, shownPrompt, typedLine, typeInto } from '../../src/ui/session-input';
+import { askedPermission, heldText, insertText, keyDoor, messageLine, pause, rekeyDoor, sendInto, shownPrompt, typedLine, typeInto } from '../../src/ui/session-input';
 import { createFakeLink, type Answers, type FakeLinkOptions } from '../support/fake-link';
 import { fakeDialogs } from '../views/support/fakes';
 
@@ -405,4 +405,96 @@ test('what cannot be read of the session keeps the door closed, and an answer fo
   again.made.came();
   await answered();
   assert.deepEqual([again.sent, again.shut()], [[], false]);
+});
+
+/** Another box for a session of the same link, as the one made anew when a terminal comes back. */
+function another({ link, dialogs, heard }: ReturnType<typeof door>, sessionId = 's1') {
+  const sent: string[] = [];
+  const shows: boolean[] = [];
+  const made = keyDoor({ link, dialogs }, sessionId, heard, { now: () => 10_000, shows: (shut) => shows.push(shut) });
+  /** The keyboard comes with nothing of the user's: the last key heard is still the one it was. */
+  const back = async (last: Partial<typeof heard> = {}): Promise<void> => {
+    Object.assign(heard, { key: 'return', text: false, wrote: false, clicked: false, prefixed: false }, last);
+    made.came();
+    await answered();
+  };
+  const type = (key: string): void => {
+    heard.presses += 1;
+    Object.assign(heard, { key, text: writing(key), clicked: false });
+    made.type(() => sent.push(key));
+  };
+  return { made, back, type, sent, shut: (): boolean => shows.at(-1) === true };
+}
+
+test('a shut door stays shut however the keyboard comes back: by an Enter heard meanwhile, a click elsewhere, a new box', async () => {
+  const first = door();
+  first.made.came();
+  first.type('y');
+  await answered();
+  for (const last of [{}, { clicked: true }, { key: 'down' }, { key: ']', prefixed: true }]) {
+    const box = another(first);
+    await box.back(last);
+    box.type('return');
+    box.type('1');
+    assert.deepEqual([box.sent, box.shut()], [[], true], JSON.stringify(last));
+  }
+  assert.equal(first.shut(), true);
+});
+
+test('what would shut a door is not lost with the keyboard that goes before the session is known to wait', async () => {
+  const first = door();
+  first.made.came();
+  first.type('y');
+  first.made.came();
+  await answered();
+  first.type('return', 5000);
+  assert.deepEqual([first.sent, first.shut()], [[], true]);
+  const wrote = door();
+  Object.assign(wrote.heard, { key: 't', text: true });
+  wrote.made.came();
+  Object.assign(wrote.heard, { key: 'return', text: false });
+  wrote.made.came();
+  await answered();
+  wrote.type('return', 5000);
+  assert.deepEqual([wrote.sent, wrote.shut()], [[], true]);
+});
+
+test('a door opened by an arrow, or whose session waits no more, is shut no longer', async () => {
+  for (const open of ['arrow', 'answered']) {
+    const first = door();
+    first.made.came();
+    first.type('y');
+    await answered();
+    if (open === 'arrow') first.type('up');
+    else {
+      first.link.answer('get-session-states', running);
+      first.made.recheck();
+      await answered();
+      first.link.answer('get-session-states', marked);
+    }
+    const box = another(first);
+    await box.back();
+    assert.equal(box.shut(), false, open);
+  }
+});
+
+test('a session that takes another id keeps its door shut', async () => {
+  const first = door();
+  first.made.came();
+  first.type('y');
+  await answered();
+  rekeyDoor(first.link, 's1', 's2');
+  rekeyDoor(first.link, 's3', 's4');
+  first.link.answer('get-session-states', [
+    { sessionId: 's2', attention: true },
+    { sessionId: 's4', attention: true },
+  ]);
+  for (const [id, shut] of [
+    ['s2', true],
+    ['s4', false],
+  ] as const) {
+    const box = another(first, id);
+    await box.back();
+    assert.equal(box.shut(), shut, id);
+  }
 });

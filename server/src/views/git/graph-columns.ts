@@ -23,13 +23,18 @@ const COMMIT = 9;
 const SUBJECT = 24;
 const BEFORE = 9;
 
-export function columnsFor(width: number, settings: GraphSettings, pictures: boolean): Columns {
+/** The longest hash of the commits, as Git or Mercurial shortens it: the column holds it whole. */
+export const hashLength = (rows: readonly Pick<RepoRow, 'kind' | 'shortHash'>[]): number => rows.reduce((most, row) => (row.kind === 'uncommitted' ? most : Math.max(most, row.shortHash.length)), 0);
+
+/** `hash`: the length of the longest one shown. */
+export function columnsFor(width: number, settings: GraphSettings, pictures: boolean, hash = 0): Columns {
   const dated = DATE_WIDTHS[settings.dateFormat] ?? DATE_TIME;
   const picture = pictures ? PICTURE : 0;
   const wanted = {
     date: settings.date ? dated : 0,
     author: settings.author ? AUTHOR + picture : 0,
-    commit: settings.commit ? COMMIT : 0,
+    // One column of room before it.
+    commit: settings.commit ? Math.max(COMMIT, hash + 1) : 0,
   };
   let room = width - BEFORE - SUBJECT - wanted.date - wanted.author - wanted.commit;
   // A narrow screen loses the hash first, then the author, then the date.

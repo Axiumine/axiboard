@@ -271,8 +271,28 @@ interface Doorway extends Typist, DoorParts {
   readonly state: DoorState;
 }
 
-function move({ state, shows }: Doorway, door: Door): void {
+/**
+ * The sessions whose door was shut and not opened since. The box of a terminal is made anew, and gets the keyboard back,
+ * with nothing done by the user: a window too small for a moment, a dialog that closes, a view drawn again.
+ */
+const shutDoors = new WeakMap<Link, Set<string>>();
+
+function shutOf(link: Link): Set<string> {
+  const made = shutDoors.get(link) ?? new Set<string>();
+  shutDoors.set(link, made);
+  return made;
+}
+
+/** A session that takes another id keeps its door as it was. */
+export function rekeyDoor(link: Link, from: string, to: string): void {
+  const shut = shutOf(link);
+  if (shut.delete(from)) shut.add(to);
+}
+
+function move({ state, shows, link, sessionId }: Doorway, door: Door): void {
   state.door = door;
+  if (door === 'shut') shutOf(link).add(sessionId);
+  if (door === 'open') shutOf(link).delete(sessionId);
   shows(door === 'shut');
 }
 
@@ -299,6 +319,8 @@ function look({ link, sessionId, state }: Doorway, then: (waits: boolean) => voi
  * writes brought the keyboard, and the door of a session that waits is shut from the start.
  */
 function ask(way: Doorway, wrote: boolean): void {
+  // Remembered before it is known that it waits: the keyboard may go and come back meanwhile.
+  if (wrote) shutOf(way.link).add(way.sessionId);
   move(way, 'asking');
   look(way, (waits) => {
     const holds: Door = wrote ? 'shut' : 'closed';
@@ -320,7 +342,8 @@ function openByMouse(way: Doorway): void {
  * more keys came in one piece with it, and so does anything written here: then no Enter, digit or "y" passes, and only
  * an arrow or tab, neither of them sent, the mouse or coming in again opens it. Brought by a key that writes nothing, or after the prefix, the
  * door takes an Enter, an Escape, a digit, an arrow or tab after a breath, as the answer of a user who looked. A click
- * is on purpose.
+ * is on purpose. A door once shut stays so however the keyboard leaves and comes back: only an arrow, tab or the mouse in
+ * the terminal opens it, or the session waiting no more.
  */
 export function keyDoor(typist: Typist, sessionId: string, heard: Heard, parts: DoorParts): KeyDoor {
   const state: DoorState = { door: 'asking', cameAt: 0, since: heard.presses, held: [], round: 0 };
@@ -330,8 +353,9 @@ export function keyDoor(typist: Typist, sessionId: string, heard: Heard, parts: 
     state.held = [];
     state.since = heard.presses;
     state.cameAt = parts.now();
-    if (heard.clicked) move(way, 'open');
-    else ask(way, (heard.text || heard.wrote) && !heard.prefixed);
+    const wasShut = shutOf(typist.link).has(sessionId);
+    if (heard.clicked && !wasShut) move(way, 'open');
+    else ask(way, wasShut || ((heard.text || heard.wrote) && !heard.prefixed));
   };
   const type = (write: () => void): void => {
     if (state.door === 'open') {
@@ -348,8 +372,13 @@ export function keyDoor(typist: Typist, sessionId: string, heard: Heard, parts: 
     if (heard.presses === state.since) return;
     const { key, text, repeats } = heard;
     const pressed: Pressed = { write, key, text, repeats, early: parts.now() - state.cameAt < BREATH_MS };
-    if (state.door === 'asking') state.held.push(pressed);
-    else knock(way, pressed);
+    if (state.door !== 'asking') {
+      knock(way, pressed);
+      return;
+    }
+    // What would shut it is remembered now: a held key is lost when the keyboard comes again.
+    if (doesAt(false, pressed) === 'shut') shutOf(typist.link).add(sessionId);
+    state.held.push(pressed);
   };
   const acted = (): void => {
     if (state.door !== 'open') openByMouse(way);

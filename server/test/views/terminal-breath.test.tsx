@@ -81,7 +81,7 @@ async function chat(waits: boolean, { width = 120, height = 24, asks = [] }: Cha
       .filter((data) => data !== '\u001b[I' && data !== '\u001b[O');
   const words = async (): Promise<string> => (await screen.frame()).replaceAll(/\s+/g, ' ');
   const rows = (): unknown => link.callsOf('fit-terminal').at(-1)?.[2];
-  return { ...screen, link, atOnce, sent, words, rows, notice: () => hosts.dialogs.notice.get() };
+  return { ...screen, link, atOnce, sent, words, rows, notice: () => hosts.dialogs.notice.get(), dialogs: hosts.dialogs.dialogs };
 }
 
 test('"t" shuts the door of a session that waits from the start: nothing typed reaches it, however long the pause', async () => {
@@ -181,4 +181,29 @@ test('the line takes rows of its own, so that it covers nothing, and goes once t
     await screen.atOnce('l');
     assert.deepEqual(screen.sent(), ['l']);
   }
+});
+
+test('a terminal too small for a moment, or under a dialog that closes, keeps its door shut', async () => {
+  const screen = await chat(true);
+  await screen.press('t');
+  await screen.press('return');
+  await screen.resize(40, 7);
+  assert.match(await screen.words(), /Too small: a terminal needs/);
+  await screen.resize(120, 24);
+  assert.match(await screen.words(), WORDS);
+  await screen.press('return');
+  assert.deepEqual(screen.sent(), []);
+  const state: { answer?: Promise<boolean> } = {};
+  await screen.run(() => {
+    state.answer = screen.dialogs.confirm({ title: 'A question?', text: 'text' });
+  });
+  await screen.press('escape');
+  assert.equal(await state.answer, false);
+  pass(APART_MS);
+  await screen.press('return');
+  assert.deepEqual(screen.sent(), []);
+  assert.match(await screen.words(), WORDS);
+  // The user's arrow opens it, and the Enter after it answers.
+  await screen.press('down', 'return');
+  assert.deepEqual(screen.sent(), ['\r']);
 });

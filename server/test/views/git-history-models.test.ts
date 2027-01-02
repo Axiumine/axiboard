@@ -5,7 +5,7 @@ import type { FileChange } from '@axiboard/shared/remote/dto-git';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fileListRow, fileRows, filesInOrder, statText } from '../../src/views/git/file-rows';
-import { columnsFor, dateText, refsText, stashName } from '../../src/views/git/graph-columns';
+import { columnsFor, dateText, hashLength, refsText, stashName } from '../../src/views/git/graph-columns';
 import { selectionNow } from '../../src/views/git/graph-data';
 import { neighbourIn, nextAt } from '../../src/views/git/graph-jumps';
 import { graphSettings, repoLook } from '../../src/views/git/graph-settings';
@@ -49,6 +49,17 @@ test('a narrow screen loses the hash, then the author, then the date', () => {
   assert.deepEqual(columnsFor(200, graphSettings({ dateFormat: 'relative', columnVisibility: { author: false, commit: false } }), true), { date: 15, author: 0, commit: 0 });
   assert.equal(columnsFor(200, graphSettings({ dateFormat: 'unknown' }), false).date, 18);
   assert.equal(columnsFor(200, graphSettings({ columnVisibility: { date: false } }), false).date, 0);
+});
+
+test("the hash's column holds the longest hash whole, as Mercurial's of twelve; the uncommitted changes have none", () => {
+  const rows = [
+    { kind: 'uncommitted', shortHash: '#uncommitted-changes' },
+    { kind: 'commit', shortHash: '3d0c1a2b430b' },
+    { kind: 'commit', shortHash: 'a2b71ea' },
+  ] as const;
+  assert.equal(hashLength(rows), 12);
+  assert.equal(columnsFor(140, DEFAULTS, false, hashLength(rows)).commit, 13);
+  assert.equal(columnsFor(140, DEFAULTS, false, 7).commit, 9);
 });
 
 test('a row says its branches with their remotes, its tags and its stash', () => {

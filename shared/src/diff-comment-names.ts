@@ -71,6 +71,8 @@ interface Found {
 interface Above {
   found: Found[];
   isReached: boolean;
+  /** The first line of the paragraph of the place, also where a title says better what names it. */
+  paragraph?: Found | undefined;
 }
 
 /** The line above the one at `at`: '' at the start of the file, undefined where the hunk does not show it. */
@@ -105,11 +107,12 @@ const isParagraph = ({ kind, isHolder }: Found): boolean => !isHolder && kind ==
  */
 function endedAt(lines: readonly Line[], at: number, found: readonly Found[], isFromTop: boolean): Above {
   const named = found.filter((each) => !isParagraph(each));
-  if (!found.at(-1)?.line.text.startsWith('# ')) return { found: named, isReached: true };
+  const paragraph = found.find(isParagraph);
+  if (!found.at(-1)?.line.text.startsWith('# ')) return { found: named, isReached: true, paragraph };
   const isSection = (line: Line, i: number): boolean => indentOf(line.text) === 0 && (isBracketed(line.text.trim()) || beforeOf(lines, i, isFromTop) === '---');
   const section = lines.slice(0, at).filter(isSection).at(-1);
-  if (!section) return { found: named, isReached: isFromTop };
-  return { found: [...named, { line: section, kind: 'last', isHolder: false }], isReached: true };
+  if (!section) return { found: named, isReached: isFromTop, paragraph };
+  return { found: [...named, { line: section, kind: 'last', isHolder: false }], isReached: true, paragraph };
 }
 
 /**
@@ -122,13 +125,13 @@ function walk(lines: readonly Line[], from: number, level: number, isFromTop: bo
   for (let at = from - 1; at >= 0; at--) {
     const line = present(lines[at], 'line above');
     const one = judged(line, depth, beforeOf(lines, at, isFromTop));
-    if (one?.isClosed) return { found, isReached: true };
+    if (one?.isClosed) return { found, isReached: true, paragraph: found.find(isParagraph) };
     if (!one || (!one.isHolder && one.kind !== 'last' && found.some((each) => !each.isHolder))) continue;
     found.push({ line, kind: one.kind, isHolder: one.isHolder });
     depth = indentOf(line.text);
     if (depth === 0 && one.kind === 'last') return endedAt(lines, at, found, isFromTop);
   }
-  return { found, isReached: isFromTop };
+  return { found, isReached: isFromTop, paragraph: found.find(isParagraph) };
 }
 
 /** A line at the margin that is the heading of its own block, which nothing above names. */
@@ -152,19 +155,11 @@ function movedAbove(parsed: ParsedDiff, first: number): string[] {
   });
 }
 
-/** Of the paragraph whose first line is among the names found; undefined where none is. */
-function paragraphOf(found: readonly Found[], lines: readonly Line[], from: number): Paragraph | undefined {
-  const at = found.findIndex(isParagraph);
-  const head = found[at];
-  return (
-    head && {
-      at,
-      lines: lines
-        .slice(lines.indexOf(head.line), from)
-        .reverse()
-        .map((line) => line.text.slice(0, CLIP).trim()),
-    }
-  );
+/** The paragraph of a place; `at` is -1 where its first line is not one of the names. */
+function paragraphOf({ found, paragraph }: Above, lines: readonly Line[], from: number): Paragraph | undefined {
+  if (!paragraph) return undefined;
+  const text = lines.slice(lines.indexOf(paragraph.line), from).reverse();
+  return { at: found.indexOf(paragraph), lines: text.map((line) => line.text.slice(0, CLIP).trim()) };
 }
 
 /** The hunk of a place whose first line is `first`. */
@@ -188,9 +183,10 @@ function namingAt(parsed: ParsedDiff, first: number, last: number): Named {
   const isFromTop = (isGone ? hunk.oldStart : hunk.newStart) <= 1;
   const moved = isGone ? [] : movedAbove(parsed, first);
   if (isOwnName(present(chosen[0], 'first line of the place'), beforeOf(lines, from, isFromTop))) return { names: [], isReached: true, moved, isBrought: false };
-  const { found, isReached } = walk(lines, from, depths.length ? Math.min(...depths) : 0, isFromTop);
+  const above = walk(lines, from, depths.length ? Math.min(...depths) : 0, isFromTop);
+  const { found, isReached } = above;
   const names = found.map((one) => one.line.text.trim().slice(0, CLIP));
-  const paragraph = paragraphOf(found, lines, from);
+  const paragraph = paragraphOf(above, lines, from);
   return { names, isReached, moved, isBrought: found[0]?.line.kind === 'add', ...(paragraph && { paragraph }) };
 }
 
@@ -214,6 +210,18 @@ function isSameName(kept: Naming, found: Naming & { paragraph?: Paragraph | unde
   if (kept.isReached && found.isReached) return kept.names.length === found.names.length && kept.names.every(isName) && (kept.names.length > 0 || isAlike(kept.moved, found.moved));
   const seen = Math.min(kept.names.length, found.names.length);
   return kept.names.slice(0, seen).every(isName) && isAlike(kept.moved, found.moved);
+}
+
+/**
+ * A place named by its paragraph, as no title was in sight when the comment was written, where one has come into sight
+ * since: the paragraph is the same. It tells nothing of which section: its caller takes it only at the same point of the
+ * same old version.
+ */
+function isSameParagraph(kept: Naming, found: Naming & { paragraph?: Paragraph | undefined }, up: readonly string[]): boolean {
+  const { paragraph } = found;
+  const [name, ...more] = kept.names;
+  if (kept.isReached || name === undefined || more.length > 0 || !paragraph || !isAlike(kept.moved, found.moved)) return false;
+  return paragraph.lines.at(-1) === name || isStillIn(name, paragraph.lines, up);
 }
 
 /** The lines of a place's block around it: up to its name, and down to where the block ends. */
@@ -243,4 +251,4 @@ function blockOf({ up, down }: Block, name: string): Block | null {
 
 export type { Naming };
 
-export { namingAt, isSameName, blockOf, hunkOf };
+export { namingAt, isSameName, isSameParagraph, blockOf, hunkOf };

@@ -9,7 +9,7 @@ import { useShell } from './hooks';
 
 /** Said where a yes is not taken because what it allows cannot be seen. */
 export const TOO_SMALL = 'That yes is not taken: the window is too small to show what it allows. Make it larger.';
-const READ_FIRST = 'Read to the end first: the arrows or page down.';
+const ARROWS = 'the arrows or page down';
 
 /** The wait after the lists of what waits moved, and after a question of Axiboard's came. */
 const SETTLE_MS = 1000;
@@ -57,8 +57,8 @@ export function inSight(part: Renderable | null, rows = 1): boolean {
 /** Whether what the box scrolls can be looked at: it has `rows` to show it in, and all of it is on screen. */
 export const canBeRead = (box: ScrollBoxRenderable | null, rows = 1): boolean => box !== null && box.viewport.height >= rows && inSight(box);
 
-/** Why no yes is taken for what was not read to its end. */
-export const notRead = (box: ScrollBoxRenderable | null): string => (canBeRead(box) ? READ_FIRST : TOO_SMALL);
+/** Why no yes is taken for what was not read to its end; `scrolls` names what scrolls it, where that is not the usual. */
+export const notRead = (box: ScrollBoxRenderable | null, scrolls = ARROWS): string => (canBeRead(box) ? `Read to the end first: ${scrolls}.` : TOO_SMALL);
 
 /** Whether the last row of `end`, a part of what the box scrolls, is in its window. */
 const endShows = (box: ScrollBoxRenderable | null, end: Renderable | null): boolean => {

@@ -96,7 +96,8 @@ export function PermissionAsk({ sessionId, call, focused, typing, look }: AskPro
   const screen = useTerminalDimensions();
   const { sent, error, answer } = useAnswer({ sessionId, call, look });
   const settled = useSettled(call.callId, GUARD_MS);
-  const reading = useReading(call.callId);
+  // The arrows are the conversation's here.
+  const reading = useReading(call.callId, '] scrolls down');
   const { read } = reading;
   const may = settled && !sent;
   const page = (to: number) => (): void => reading.box.current?.scrollBy(to, 'viewport');

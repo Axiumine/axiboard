@@ -98,7 +98,8 @@ function Facts({ row, columns }: Readonly<{ row: SidebarRow; columns: number }>)
       <text wrapMode="none" truncate fg={theme.muted}>
         {said.map(({ id, text, color }, at) => (
           <span key={id} fg={color}>
-            {at ? ` ${text}` : text}
+            {/* A branch, an agent's name or what a session waits for is others' words too. */}
+            {at ? ` ${nameText(text)}` : nameText(text)}
           </span>
         ))}
       </text>

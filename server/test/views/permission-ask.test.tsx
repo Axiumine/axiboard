@@ -152,6 +152,8 @@ test('a long command is allowed only once its end was seen', async () => {
   assert.match(await screen.frame(), /scrolls to the end/);
   await screen.press('y');
   assert.equal(link.callsOf('answer-permission').length, 0);
+  // The key it names is the one that scrolls here: the arrows are the conversation's.
+  assert.equal(screen.hosts.dialogs.notice.get()?.text, 'Read to the end first: ] scrolls down.');
   await screen.press(']', ']', ']', ']', ']');
   await screen.run(() => wait(200));
   assert.match(await screen.frame(), /echo line-29/);

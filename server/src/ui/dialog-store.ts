@@ -15,7 +15,9 @@ export type Asked =
       readonly initial: string | undefined;
       readonly typed: ((text: string) => Choice | null) | undefined;
       readonly answer: (id: string | null) => void;
-    };
+    }
+  /** An error too long for a line: it is read in a box of its own, which takes the keys until it is closed. */
+  | { readonly id: number; readonly kind: 'report'; readonly title: string; readonly text: string; readonly answer: () => void };
 
 export interface Notice {
   readonly text: string;
@@ -24,6 +26,12 @@ export interface Notice {
 
 /** How long a notice that is no error stays. */
 export const NOTICE_MS = 4000;
+
+/** An error over either is not a line: over what is on screen it would hide its own first words, and what is behind it. */
+const MOST_CHARS = 300;
+const MOST_LINES = 5;
+
+const isLong = (text: string): boolean => text.length > MOST_CHARS || text.split('\n').length > MOST_LINES;
 
 export interface DialogHost {
   readonly dialogs: Dialogs;
@@ -53,10 +61,26 @@ function queue(asked: Store<readonly Asked[]>) {
   return <T>(make: Make<T>): Promise<T> => new Promise<T>((resolve) => enter(make, resolve));
 }
 
-function notices(notice: Store<Notice | null>): Dialogs['notice'] {
+type Ask = ReturnType<typeof queue>;
+
+/** Shows a long error in its box; one that is open already takes the new words, so that boxes do not pile up. */
+function reports(asked: Store<readonly Asked[]>, ask: Ask): (text: string) => void {
+  return (text) => {
+    const open = asked.get().find((one) => one.kind === 'report');
+    if (open) asked.set((was) => was.map((one) => (one === open ? { ...open, text } : one)));
+    else void ask<null>((id, answer) => ({ id, answer: () => answer(null), kind: 'report', title: 'Error', text }));
+  };
+}
+
+function notices(notice: Store<Notice | null>, report: (text: string) => void): Dialogs['notice'] {
   let timer: ReturnType<typeof setTimeout> | undefined;
   return (text, kind = 'info') => {
     clearTimeout(timer);
+    if (kind === 'error' && isLong(text)) {
+      notice.set(() => null);
+      report(text);
+      return;
+    }
     const mine: Notice = { text, kind };
     notice.set(() => mine);
     if (kind !== 'error') {
@@ -74,7 +98,7 @@ export function createDialogHost(): DialogHost {
     confirm: ({ title, text, yes = 'Yes', no = 'No', other, danger = false, allows = false }) => ask<boolean>((id, answer) => ({ id, answer, kind: 'confirm', title, text, yes, no, other, danger, allows })),
     prompt: ({ title, verb, label = '', initial = '', multiline = false, secret = false }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'prompt', title, label, initial, multiline, secret, verb })),
     pick: ({ title, choices, initial, typed }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'pick', title, choices, initial, typed })),
-    notice: notices(notice),
+    notice: notices(notice, reports(asked, ask)),
   };
   return {
     dialogs,
@@ -84,6 +108,7 @@ export function createDialogHost(): DialogHost {
     close: () => {
       for (const one of asked.get()) {
         if (one.kind === 'confirm') one.answer(false);
+        else if (one.kind === 'report') one.answer();
         else one.answer(null);
       }
     },

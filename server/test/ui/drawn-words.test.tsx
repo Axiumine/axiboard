@@ -53,3 +53,19 @@ test('a row of the side bar draws its name whole, on its first line and on its s
     assert.ok(frame.includes(WHOLE));
   }
 });
+
+test('what the side bar says beside a name, as a branch or what is waited for, is drawn whole too', async (t) => {
+  const line: SidebarRow = { key: 'k', title: 'a', indent: 0, target: {} };
+  for (const row of [
+    { ...line, detail: HOSTILE },
+    { ...line, branch: HOSTILE },
+  ]) {
+    const frame = await drawn(
+      t,
+      <box flexDirection="row" width={80} height={1}>
+        <SidebarRowText row={row} selected={false} columns={80} />
+      </box>,
+    );
+    assert.ok(frame.includes(WHOLE), frame);
+  }
+});

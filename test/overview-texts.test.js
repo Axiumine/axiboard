@@ -53,6 +53,8 @@ test('a long text ends after a whole word, and never within a letter of two', ()
 
 test('what somebody else wrote takes one line, without what hides or turns it around', () => {
   assert.equal(oneLine('  Fix\n\tthe\u202Ecart\u200B\u0007 now  '), 'Fix the cart now');
+  // A sequence for a terminal goes whole: nothing of it is left to be read as words.
+  assert.equal(oneLine('a\u001b[2J\u001b[H \u001b]0;TITLE\u0007b \u001b]52;c;UFdO\u001b\\c \u009b31md\u001bc'), 'a b c d');
   assert.equal(oneLine('x '.repeat(300)).length <= 200, true);
 });
 

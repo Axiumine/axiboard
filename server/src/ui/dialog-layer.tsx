@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Choice } from './contract';
 import { ConfirmDialog } from './dialog-confirm';
 import { PromptDialog } from './dialog-prompt';
+import { ReportDialog } from './dialog-report';
 import type { Asked, DialogHost } from './dialog-store';
 import { ShellContext, TypingContext, useShell, type Typing } from './hooks';
 import { bestFirst } from './palette-model';
@@ -29,6 +30,7 @@ function offered({ choices, typed }: Extract<Asked, { kind: 'pick' }>, query: st
 function Dialog({ asked }: Readonly<{ asked: Asked }>): ReactNode {
   if (asked.kind === 'confirm') return <ConfirmDialog asked={asked} />;
   if (asked.kind === 'prompt') return <PromptDialog asked={asked} />;
+  if (asked.kind === 'report') return <ReportDialog asked={asked} />;
   return <Picker title={asked.title} choicesFor={(query) => offered(asked, query)} initial={asked.initial} answer={asked.answer} />;
 }
 

@@ -153,6 +153,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- In Axiboard Server a terminal that holds what you type stays so when the window is too small for a moment, a dialog closes or you come back to it: only an arrow, `tab` or a click in it, or the session waiting no more, opens it.
+- In Axiboard Server a long error, as what a program said when it failed, opens in a box that scrolls from its first line, and the key that closes it does nothing else. A short Mercurial hash, a long label of a menu and the words of a comment are no longer cut, and a refused yes names the keys that scroll there.
+- The title of a pull request or of an issue no longer shows the leftovers of terminal sequences in the cards, in **Needs you** and on a phone.
+- A comment on a line of a Markdown paragraph no longer reads Outdated when lines added above it bring the title into sight.
 - Axiboard Server's note on a scheduled task whose prompt a session wrote says, as the desktop does, that it runs with the folder's permissions, or with the agent's where they are stricter.
 - In Axiboard Server a carriage return in a title no longer hides its start, a `gh` installed in your own folders is found also after a start over a one-line `ssh`, and the file that was in front opens again when you come back. `ctrl+]` then `N` opens the New menu on Start, Agents and Settings too, and **New project** says under its rows, also on a narrow screen, what is still to be chosen.
 - The diff of a very large file shows its first part, and takes no lines one by one, instead of saying only `stdout maxBuffer length exceeded`. The History says that such a file is too large to preview, and no longer shows it as all new or all deleted.
@@ -173,7 +177,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server a pairing code past its time is taken off the screen, and the name a paired device gives itself can no longer send control sequences to your terminal.
 - Axiboard Server's offer to continue in another CLI at a limit follows a CLI that is turned on or off.
 - In Axiboard Server, a word ending in `y` followed by `enter`, a `tab` sent with its `enter`, or a click before `enter` allows nothing, and a long question is read to its end before it can be allowed.
-- In Axiboard Server, a word typed in the wrong place no longer answers a permission: once you write in a waiting session a key brought you into, nothing is sent and no `enter` answers until an arrow or `tab` (neither of them sent), a click or coming in again, an emoji counts before a `y` as a letter does, a `y` is taken only three seconds after other typing, another size of the window takes a prepared yes back, and none is taken where what it allows is not on screen at the size the window has.
+- In Axiboard Server, a word typed in the wrong place no longer answers a permission: once you write in a waiting session a key brought you into, nothing is sent and no `enter` answers until an arrow or `tab` (neither of them sent) or a click in it, an emoji counts before a `y` as a letter does, a `y` is taken only three seconds after other typing, another size of the window takes a prepared yes back, and none is taken where what it allows is not on screen at the size the window has.
 - Axiboard Server no longer types into a session that asks something or does not run: a message, a command or an install prompt is held, and its text is kept.
 - In Axiboard Server the text of a file can no longer send control sequences to your terminal from a diff.
 - In Axiboard Server, Shift with an arrow selects what the cursor passed over, as in the desktop app: what you type, cut or delete no longer takes the character under the cursor too.

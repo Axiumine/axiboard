@@ -3,7 +3,9 @@
 // The dialogs of the contract: yes or no, a text, one of a list, and the notices.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { ReactNode } from 'react';
 import { createDialogHost, NOTICE_MS } from '../../src/ui/dialog-store';
+import { useKeys } from '../../src/ui/hooks';
 import { createFakeLink } from '../support/fake-link';
 import { APART_MS, pass } from '../support/harness';
 import { pressKey } from '../support/keys';
@@ -286,11 +288,52 @@ test('a notice shows above the rest', async () => {
   await screen.destroy();
 });
 
+/** What is behind: says which of its keys it heard. */
+function Behind({ heard }: Readonly<{ heard: string[] }>): ReactNode {
+  useKeys(
+    true,
+    ['return', 'escape', 'pagedown', 'x'].map((key) => ({ key, run: () => heard.push(key) })),
+  );
+  return <text>behind</text>;
+}
+
+const FAILURE = ['Refused by the server.', ...Array.from({ length: 60 }, (_, at) => `detail ${at + 1} of what the program said`)].join('\n');
+
+test('a long error is read from its first line in a box of its own, and the key that closes it does nothing else', async () => {
+  const heard: string[] = [];
+  const screen = await renderInShell(<Behind heard={heard} />, createHosts(createFakeLink(), 'x.y', {}), { width: 80, height: 24 });
+  const { dialogs, notice, asked } = screen.hosts.dialogs;
+  await screen.run(() => dialogs.notice('Saved'));
+  await screen.run(() => dialogs.notice(FAILURE, 'error'));
+  await screen.run(() => wait(100));
+  assert.equal(notice.get(), null);
+  assert.match(await screen.frame(), /Refused by the server\.[\s\S]*detail 5 of[\s\S]*There is more below[\s\S]*Close/);
+  await screen.press('pagedown', 'pagedown', 'pagedown', 'pagedown', 'pagedown', 'x');
+  assert.match(await screen.frame(), /detail 60 of/);
+  // A second one takes its place: boxes do not pile up.
+  await screen.run(() => dialogs.notice(`Again.\n${FAILURE}`, 'error'));
+  assert.equal(asked.get().length, 1);
+  await screen.press('home');
+  assert.match(await screen.frame(), /Again\./);
+  for (const key of ['return', 'escape']) {
+    await screen.run(() => dialogs.notice(FAILURE, 'error'));
+    await screen.press(key);
+    assert.equal(asked.get().length, 0, key);
+  }
+  assert.deepEqual(heard, []);
+  // A short one stays a line, which the next key takes away.
+  await screen.run(() => dialogs.notice('Broke', 'error'));
+  await screen.press('x');
+  assert.deepEqual([notice.get(), heard], [null, ['x']]);
+  await screen.destroy();
+});
+
 test('closing answers no to whatever waits', async () => {
   const host = createDialogHost();
   const yes = host.dialogs.confirm({ title: 'a', text: 'b' });
   const text = host.dialogs.prompt({ title: 'c', verb: 'set' });
   const one = host.dialogs.pick({ title: 'd', choices: [] });
+  host.dialogs.notice('x'.repeat(400), 'error');
   host.close();
   assert.deepEqual([await yes, await text, await one], [false, null, null]);
   assert.deepEqual(host.asked.get(), []);
@@ -391,5 +434,22 @@ test('in a window too small to show what a yes would run, no "y" is taken', asyn
   assert.doesNotMatch(await screen.frame(), /Enter allows it/);
   await screen.press('escape');
   assert.equal(await state.answer, false);
+  await screen.destroy();
+});
+
+test('a choice box is as wide as its longest title asks, and where no screen holds one it ends in "…"', async () => {
+  const label = 'feature-new: Rebase current branch on Branch…';
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  await screen.run(() => {
+    void dialogs.pick({ title: 'Lines', choices: [{ id: 'a', title: label }] });
+  });
+  assert.ok((await screen.frame()).includes(label));
+  await screen.press('escape');
+  await screen.run(() => {
+    void dialogs.pick({ title: 'Lines', choices: [{ id: 'a', title: `${'long words '.repeat(12)}end` }] });
+  });
+  assert.match(await screen.frame(), /long words [a-z ]*…/);
+  await screen.press('escape');
   await screen.destroy();
 });

@@ -29,6 +29,8 @@ export interface ListRow {
   readonly labels?: readonly ColouredLabel[] | undefined;
   /** Words at the end of the row that are never cut, as a request's 'Conflicts': the rest gives way to them. */
   readonly state?: string | undefined;
+  /** The title is the item's own words, as a comment's: the detail gives way to it. */
+  readonly titleFirst?: boolean | undefined;
 }
 
 export interface ListProps<T> extends Omit<CursorOptions<T>, 'textOf'> {
@@ -60,8 +62,8 @@ const OWN = { flexShrink: 0, maxWidth: '50%' } as const;
 const REST = { flexGrow: 1, flexShrink: 1, flexBasis: 0 } as const;
 
 /**
- * In a row with labels or a state the title keeps its room: where not all fits, the labels give way first, then the
- * detail, then the title. The state never does.
+ * In a row with labels or a state, or whose title comes first, the title keeps its room: where not all fits, the labels
+ * give way first, then the detail, then the title. The state never does.
  */
 const KEPT = { title: { flexShrink: 1 }, detail: { flexGrow: 1, flexShrink: 100 }, labels: { ...LABELS, flexShrink: 10_000 } } as const;
 
@@ -73,8 +75,8 @@ const MARKS = /\p{M}/gu;
 export const columnsOf = (text: string): number => Array.from(text.replace(MARKS, '')).length + (text.match(WIDE)?.length ?? 0);
 
 /** How the title and the detail share a row: each takes what the other leaves, and where both do not fit each has half. */
-function boxesOf({ title, detail = '', labels, state }: ListRow) {
-  if (labels?.length || state) return KEPT;
+function boxesOf({ title, detail = '', labels, state, titleFirst }: ListRow) {
+  if (labels?.length || state || titleFirst) return KEPT;
   const shortTitle = detail !== '' && columnsOf(title) <= columnsOf(detail);
   return shortTitle ? { title: OWN, detail: REST, labels: LABELS } : { title: REST, detail: OWN, labels: LABELS };
 }

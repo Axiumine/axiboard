@@ -265,6 +265,29 @@ test('a title out of sight when the comment was written cannot tell it after a s
   assert.equal(placeIn(comment, world.sides()), null);
 });
 
+test('a line of a paragraph keeps its comment when lines put above it bring the title into sight', () => {
+  const line = 'gamma says five';
+  const first = (third) => ['alpha line', 'beta line', third, 'delta line'];
+  const doc = (paragraph, before = []) => file('# Notes', '', before, paragraph, '', 'another paragraph', 'of two lines');
+  const world = repo(doc(first('gamma says one')), 'notes.md');
+  world.write(doc(first(line)));
+  const comment = on(world, line);
+  const added = [doc(['alpha line', 'new line', 'beta line', line, 'delta line']), doc(['new line', ...first(line)]), doc(first(line), ['a new paragraph', 'of its own', ''])];
+  for (const next of added) {
+    world.write(next);
+    assert.equal(placeIn(comment, world.sides())?.new[0], next.split('\n').indexOf(line) + 1, next);
+  }
+  // The same paragraph further on, put there by hand, is not at the point of the old version where the comment was.
+  world.write(file('# Notes', '', 'nothing', 'like it', '', first('gamma says one'), '', '## Elsewhere', '', first(line)));
+  assert.equal(placeIn(comment, world.sides()), null);
+  // In another version of the file the title that came into sight may be another section's: it is not taken.
+  const other = (paragraph) => doc(paragraph).replace('of two lines', 'of three lines');
+  world.write(other(first(line)));
+  world.commit('as reviewed');
+  world.write(other(['new line', ...first(line)]));
+  assert.equal(placeIn(comment, world.sides()), null);
+});
+
 /** A record of a list written with indents: its "{" names nothing. */
 const record = (name, n) => ['  {', `    "name": "${name}",`, `    "retries": ${n},`, '    "a": 1,', '    "b": 2,', '    "c": 3'];
 const commented = (name, n) => [`[${name}]`, '# how many times', `retries = ${n}`, 'timeout = 3', 'verbose = no', 'log = x', ''];

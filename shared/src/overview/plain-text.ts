@@ -94,8 +94,12 @@ function cutTo(text: string, most: number): string {
 const UNSEEN = /[\p{Cc}\u061C\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]+/gu;
 const LONGEST_LINE = 200;
 
+/** What a terminal obeys, whole: without its escape character the rest of one would be drawn as words. */
+// eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- escape and bell are what it removes
+const SEQUENCES = /\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)|(?:\u001b\[|\u009b)[0-?]*[ -/]*[@-~]|\u001b[ -/]*[0-~]/g;
+
 /** A text somebody else wrote, such as the title of an issue, on one line and no longer than a card can ever show. */
-const oneLine = (text: string): string => cutTo(text.replace(UNSEEN, ' ').replace(/\s+/g, ' ').trim(), LONGEST_LINE);
+const oneLine = (text: string): string => cutTo(text.replace(SEQUENCES, '').replace(UNSEEN, ' ').replace(/\s+/g, ' ').trim(), LONGEST_LINE);
 
 export type { TextBlock };
 export { blocksOf, cutTo, itemText, oneLine };

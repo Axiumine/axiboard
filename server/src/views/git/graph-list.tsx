@@ -12,7 +12,7 @@ import { Message } from '../../ui/state';
 import { useCursor, type Cursor } from '../../ui/use-cursor';
 import { useWidth } from '../../ui/use-width';
 import { graphCells, type Cell, type Marker } from './graph-chars';
-import { columnsFor } from './graph-columns';
+import { columnsFor, hashLength } from './graph-columns';
 import { nextAt } from './graph-jumps';
 import { GraphRowText, type RepoTag } from './graph-row';
 import type { GraphSettings, RepoLook } from './graph-settings';
@@ -116,7 +116,8 @@ export function GraphList(props: GraphListProps): ReactNode {
   // By repository, not by row: this is drawn at each move of the cursor.
   const folders = useMemo(() => [...new Set(rows.map((row) => row.folder))], [rows]);
   const pictures = folders.some((folder) => props.lookOf(folder).avatars);
-  const looks = { id: props.id, settings, columns: columnsFor(width, settings, pictures) };
+  const hash = useMemo(() => hashLength(rows), [rows]);
+  const looks = { id: props.id, settings, columns: columnsFor(width, settings, pictures, hash) };
   return (
     <box ref={ref} onSizeChange={measure} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Rows cursor={cursor} focused={focused} keyOf={({ row }) => row.hash}>

@@ -7,7 +7,7 @@
 // it is none: a comment never goes to a line it was not written for.
 //
 // Shared with the desktop app and Axiboard Server: no DOM, no Node.
-import { blockOf, hunkOf, isSameName, namingAt, type Naming } from './diff-comment-names';
+import { blockOf, hunkOf, isSameName, isSameParagraph, namingAt, type Naming } from './diff-comment-names';
 import type { DiffComment, LineRange } from './diff-comments';
 import type { ParsedDiff } from './git-diff-model';
 import { present } from './present';
@@ -160,11 +160,20 @@ function only<P>(found: readonly P[], isCertain: boolean): Proven<P> | null {
   return place && found.length === 1 ? { place, isCertain } : null;
 }
 
-/** Those of the places that are under the names the comment was under. In the same version of its file nothing moved. */
+/**
+ * Those of the places that are under the names the comment was under. In the same version of its file nothing moved. At
+ * the same point of the same old version, a title that came into sight does not take a place from its paragraph.
+ */
 function namedAmong<P extends Found>({ proof }: Proved, parsed: ParsedDiff, alike: readonly P[]): readonly P[] {
   const { head } = proof;
-  if (!head || isSameBlob(blobsOf(parsed).file, proof.file)) return alike;
-  return alike.filter((place) => isSameName(head, namingAt(parsed, place.first, place.last), proof.up));
+  const { base, file } = blobsOf(parsed);
+  if (!head || isSameBlob(file, proof.file)) return alike;
+  const isBase = isSameBlob(base, proof.base);
+  return alike.filter((place) => {
+    const found = namingAt(parsed, place.first, place.last);
+    if (isSameName(head, found, proof.up)) return true;
+    return isBase && marksAt(parsed, place).at === proof.at && isSameParagraph(head, found, proof.up);
+  });
 }
 
 /**

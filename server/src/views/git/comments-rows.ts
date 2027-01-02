@@ -39,5 +39,5 @@ export function entryRow(entry: CommentEntry, chosen: ReadonlySet<string>): List
   const detail = [...kindOf(comment), inPrompt(comment)].filter(Boolean).join(' · ');
   // Never cut: the words and the session's name give way to it.
   const outdated = one.at === null ? { tone: 'warning' as const, state: 'Outdated' } : {};
-  return { title: `${box} ${titleOf(one)}: ${words}`, detail, indent: 1, ...outdated };
+  return { title: `${box} ${titleOf(one)}: ${words}`, detail, titleFirst: true, indent: 1, ...outdated };
 }

@@ -29,8 +29,8 @@ export interface Reading {
   readonly whenRead: (run: () => void) => void;
 }
 
-/** `key` names what is read: another one is not read yet. */
-export function useReading(key: string): Reading {
+/** `key` names what is read: another one is not read yet. `scrolls` names its keys, where they are not the usual. */
+export function useReading(key: string, scrolls?: string): Reading {
   const { dialogs } = useShell();
   const box = useRef<ScrollBoxRenderable>(null);
   const read = useReadToEnd(box, key);
@@ -39,7 +39,7 @@ export function useReading(key: string): Reading {
   const whenRead = (run: () => void): void => {
     if (seen()) run();
     // What to do next, and no error: nothing went wrong.
-    else dialogs.notice(notRead(box.current), 'hint');
+    else dialogs.notice(notRead(box.current, scrolls), 'hint');
   };
   return { box, read, shown, seen, whenRead };
 }

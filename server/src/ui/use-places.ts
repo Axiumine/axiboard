@@ -15,6 +15,7 @@ import { rekeyPages } from '../views/session-overview/memory';
 import { rekeyOutput } from '../views/terminal/last-output';
 import { fittingTabs, orderedTabs, useTabFacts } from '../views/projects/tabs';
 import { rekeyLaunch } from '../views/terminal/launch-memory';
+import { rekeyDoor } from './session-input';
 import { useStore } from './store';
 import { fits, plainTarget, scopeOf, tabsFor } from './tabs-model';
 import { useEngineEvent, useShell } from './hooks';
@@ -100,6 +101,7 @@ export function useSessionRename({ navigation, preferences, drafts }: Pick<AppHo
     rekeyPages(preferences, from, to);
     rekeyEditorTabs(preferences, from, to);
     rekeyOutput(link, from, to);
+    rekeyDoor(link, from, to);
     drafts.move(chatDraft(from), chatDraft(to));
     drafts.move(chatFiles(from), chatFiles(to));
   });

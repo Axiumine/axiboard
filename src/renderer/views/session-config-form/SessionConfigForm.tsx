@@ -51,6 +51,8 @@ export interface SessionConfigFormProps {
   uid: number;
   /** The element the form was mounted into, when it is not the React root's own (mount()). */
   host?: Element;
+  /** A line under the permissions: where a change of them goes. */
+  permissionsNote?: string | undefined;
 }
 
 type Selects = RefObject<Map<string, HTMLSelectElement>>;
@@ -315,7 +317,10 @@ function fieldRow(rows: Rows, field: Field): ReactElement {
   );
 }
 
-export function SessionConfigForm({ model, uid, host }: Readonly<SessionConfigFormProps>): ReactElement {
+/** The settings that say what a session may do without asking. */
+const PERMISSIONS: readonly string[] = ['permissionMode', 'codexSandbox', 'codexApproval', 'dangerouslySkipPermissions'];
+
+export function SessionConfigForm({ model, uid, host, permissionsNote }: Readonly<SessionConfigFormProps>): ReactElement {
   useSyncExternalStore(model.subscribe, model.getVersion);
   const accounts = useValue(claudeAccounts);
   const [revealed, setRevealed] = useState(false);
@@ -323,10 +328,14 @@ export function SessionConfigForm({ model, uid, host }: Readonly<SessionConfigFo
   const efforts = useCodexEfforts(model, host, selects);
   const rows: Rows = { model, uid, accounts, efforts, ...useControls(model, efforts, selects) };
   const row = (field: Field): ReactElement => fieldRow(rows, field);
+  const shown = model.visible.filter((field) => !field.accounts || accounts.length > 1 || !!model.initial[field.key]);
+  const last = permissionsNote ? shown.findLastIndex(({ key }) => PERMISSIONS.includes(key)) + 1 : 0;
 
   return (
     <>
-      {model.visible.filter((field) => !field.accounts || accounts.length > 1 || !!model.initial[field.key]).map(row)}
+      {shown.slice(0, last).map(row)}
+      {last ? <div className="settings-description last-permissions">{permissionsNote}</div> : null}
+      {shown.slice(last).map(row)}
       {model.tucked.length ? (
         <>
           {revealed ? null : (

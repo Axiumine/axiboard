@@ -18,8 +18,9 @@ import { appendToPageBody } from '../../ui/overlay-target';
 import { shortProjectPath } from '../../ui/utils';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { AskingModeNote } from '../unattended/AskingModeNote';
+import { BypassNote } from '../unattended/BypassNote';
 import { ScheduleAgentField, useScheduleAgent } from './ScheduleAgent';
-import { ScheduleConditionField, useScheduleCondition } from './ScheduleCondition';
+import { ScheduleConditionField, startsFromOthers, useScheduleCondition } from './ScheduleCondition';
 import { CliField, ConfigModeField, NameField, PromptField, ToggleRow, TrackField, WhenField } from './ScheduleFields';
 import { chooseMode, keepConfiguration, messageOf, refreshConfiguration, useConfigRefs, useConfigView } from './schedule-config';
 import type { ConfigAsks, Configs } from './schedule-config';
@@ -368,6 +369,7 @@ function sessionFields(props: DialogProps, d: Dialog): ReactElement {
       <ConfigModeField text={view.defaultsText} title={view.defaultsTitle} mode={view.mode} disabled={view.modeDisabled} onChange={(e) => chooseMode(config, view, e.target.value)} />
       <div ref={config.fields} className="session-config-fields" id="sd-config-fields" hidden={view.fieldsHidden}></div>
       <AskingModeNote {...startOf(d)} hint="Choose another mode for this task under Session Settings › Customize." />
+      <BypassNote {...startOf(d)} fromOthers={startsFromOthers(d.condition, d.when.every)} />
       <ToggleRow label="On" help="Off keeps it here without firing" id="sd-enabled" inputRef={d.refs.enabled} checked={schedule ? !!schedule.enabled : true} />
       <ToggleRow label="Catch up on missed runs" help="If it was due while Axiboard was closed, run once at the next launch" id="sd-catchup" inputRef={d.refs.catchUp} checked={!!schedule?.catchUp} />
     </>

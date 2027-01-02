@@ -202,9 +202,27 @@ Axiboard passes the permission mode to Claude Code and adds no check of its own.
 | **Bypass** | Nothing is checked. Use it only in a container or a virtual machine. |
 | **Claude Code's own setting** | Axiboard passes nothing, and Claude Code starts as it is set in its own settings. A repository's `.claude/settings.json` can set it too. When neither sets one, version 2.1.283 and later start in Auto. |
 
-The mode of every session is in Settings › CLIs, and **Set up Axiboard** asks for it at the first start, with Auto suggested. It is saved only with **Continue**: until you choose, Claude Code's own setting holds. Opened again from the settings, that step shows the mode you have and changes it only if you pick another. A folder, a session, a scheduled task and an agent can have their own.
+The mode of every session is in Settings › CLIs, and **Set up Axiboard** asks for it at the first start, with Auto suggested. It is saved only with **Continue**: until you choose, Claude Code's own setting holds. Opened again from the settings, that step shows the mode you have and changes it only if you pick another.
 
-A session started by another session, a squad, a scheduled task or the night shift gets the mode of its folder. The mode of its agent comes first; in a session that another one starts, only when it comes before the folder's in this order: Plan Mode, Don't Ask, Manual, Claude Code's own setting, Accept Edits, Auto, Bypass. So an agent with Claude Code's own setting, started in a folder with Accept Edits, can start in Auto. In a mode that asks, the session stops and shows under **Needs you** until somebody answers; in Auto it can stop too, after several blocked actions. The dialogs of a scheduled task and of **Hand over tonight** say so when the mode is Manual, Accept Edits or Plan Mode. The software factory and installs in the background have permissions of their own.
+**The last choice holds.** Change the mode in **New Session → Configure…** and start: your next sessions start with it too, and so do scheduled tasks and night work. It is the same setting as in Settings › CLIs, so a change there is a last choice as well. Codex's sandbox and approval work in the same way. A start with an agent changes nothing, and OpenCode has no such setting: there a choice holds for that session only. Changing mode inside a session, with Shift+Tab, is not a choice for the next ones.
+
+**A folder can keep a mode of its own**: in its settings, take off **Use my last choice** beside the mode. What you then change in **Configure…** there holds for that session and for new sessions in other folders; the folder keeps its own. For Codex a folder can have only one of the two: the other follows your last choice, so a folder with Full Access and a last choice of Never give “Full Access, Never”.
+
+The **+** menu, a project's menu and the split menu say the mode each CLI starts with, and “this folder” when the folder has its own. They say nothing with Claude Code's own setting, which Axiboard does not know, and for OpenCode.
+
+| What starts | Its mode |
+|---|---|
+| A session from the **+**, a menu, a shortcut, a todo, an issue or a pull request, and a fork | The folder's own, else your last choice |
+| **Configure…** | The same, shown in the form: what you change there is your next last choice |
+| A session you resume or continue from its form | The same, shown in the form: what you change there is for that session |
+| **Like this session**, in the split menu | The one that session started with |
+| A session that another session, a squad, the night shift, the merge queue or a duel of two agents starts | The folder's own, else your last choice; its agent's comes first, as below |
+| A scheduled task | With **Use folder defaults**, the same, read at each run; with **Customize**, its own |
+| A session from a phone, Axiboard Remote or Axiboard Server | The same, and what you choose there is for that session |
+| A session that the voice or an app outside Axiboard asks for | The same, and when it asks you before it starts, the question says it |
+| The software factory and installs in the background | Permissions of their own |
+
+The mode of an agent comes before the folder's; in a session that another one starts, only when it comes before the folder's in this order: Plan Mode, Don't Ask, Manual, Claude Code's own setting, Accept Edits, Auto, Bypass. So an agent with Claude Code's own setting, started in a folder with Accept Edits, can start in Auto. In a mode that asks, the session stops and shows under **Needs you** until somebody answers; in Auto it can stop too, after several blocked actions. The dialogs of a scheduled task and of **Hand over tonight** say so when the mode is Manual, Accept Edits or Plan Mode. Those two and the one of a squad also say when a session would start in Bypass, or with Full Access for Codex. They only tell: nothing is asked and nothing is held.
 
 Up to 2.1.8, a new install saved Bypass as the mode of every session. An update does not change the mode you have: an install with Bypass says so once, in a box at the foot of the projects list, until you press **Keep Bypass** or choose another mode. Axiboard Server does not show it: look at its settings.
 
@@ -292,9 +310,9 @@ What follows from this:
 - A session that waits for your permission or your answer holds its task until you answer or close it.
 - Two tasks on one repository, or a squad whose members commit after the lead has finished, can start one another; the daily limit stops them.
 
-**Settings › Features › Schedules › Conditions** (on) turns this off: tasks with a condition then do not start by themselves (their menu says “paused: conditions are off”) and nothing is checked; **Run now** still works. Axiboard Mobile and Axiboard Remote set and test conditions too (the command runs on the computer: the app shows it in full, and asks before saving a new or changed one and before every test), have the one-time date, catch-up, session settings and templates, and list every scheduled task with a month calendar that the computer makes.
+**Settings › Features › Schedules › Conditions** (on) turns this off: tasks with a condition then do not start by themselves (their menu says “paused: conditions are off”) and nothing is checked; **Run now** still works. Axiboard Mobile and Axiboard Remote set and test conditions too (the command runs on the computer: the app shows it in full, and asks before saving a new or changed one and before every test), have the one-time date, catch-up, session settings, templates and **Skipped starts…**, and list every scheduled task with a month calendar that the computer makes.
 
-Others can write what some tasks start from: a pull or merge request, or what a **Command** prints, such as a ticket. In Bypass nothing checks what such a text makes the session do, and the task starts by itself as any other. To be safe, give it a mode that checks or asks under **Session Settings › Customize** ([what each mode does](#permissions)).
+Others can write what some tasks start from: a pull or merge request, or what a **Command** prints, such as a ticket. In Bypass nothing checks what such a text makes the session do, and the task starts by itself as any other: its dialog says so. To be safe, give it a mode that checks or asks under **Session Settings › Customize** ([what each mode does](#permissions)). On Codex, **Full Access** and **Bypass Approvals and Sandbox** check nothing either. OpenCode has no mode that asks: by itself it asks only before it reads a `.env` file.
 
 #### Start when a ticket arrives
 

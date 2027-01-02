@@ -13,6 +13,7 @@ import { actionBranch } from '../agent-profiles/action-branch';
 import { ActionChips, actionPrompt, useFormActions } from '../agent-profiles/ActionChips';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { AgentSelect, CliSelect, FieldRow, formDefaultsOf, sessionOptionsOf, type CliChoice } from './agent-fields';
+import { chosenPermissions, permissionsLine } from './last-permissions';
 import { runtimeLabel, type LaunchProject } from './session-launch';
 
 export interface NewSessionDialogProps {
@@ -21,14 +22,16 @@ export interface NewSessionDialogProps {
   runtime: string;
   /** The folder's effective settings. */
   folder: Values;
+  /** The settings the folder has of its own. */
+  own: Values;
   /** The settings the form opens with, changed from the folder's. */
   overrides: unknown;
   agents: readonly AgentProfileRow[];
   clis: readonly CliChoice[];
   /** The form the dialog opens with, made by the caller: settings a CLI does not take stop it before anything shows. */
   first: Form;
-  /** Called with the chosen options once the dialog has closed. */
-  onSubmit: (options: Values) => void;
+  /** Called once the dialog has closed, with the chosen options and the permissions the user changed, if any: an agent has its own. */
+  onSubmit: (options: Values, permissions: Values | null) => void;
   onClose: () => void;
 }
 
@@ -67,7 +70,7 @@ function useNewSession(props: NewSessionDialogProps) {
     }
     const prompt = message.trim();
     props.onClose();
-    props.onSubmit(prompt ? { ...options, initialPrompt: prompt } : options);
+    props.onSubmit(prompt ? { ...options, initialPrompt: prompt } : options, form.agentId ? null : chosenPermissions(form.model));
   };
 
   const pickAgent = (id: string): void => setForm(formOf(props, id));
@@ -112,7 +115,7 @@ export function NewSessionDialog(props: Readonly<NewSessionDialogProps>): ReactE
         <div className="session-config-fields">
           <AgentSelect agents={props.agents} value={form.agentId} onPick={pickAgent} />
           {form.agentId ? <CliSelect label="Runs with" hint="From the agent. Change it here for this session only." clis={props.clis} value={form.model.runtime} onPick={pickCli} /> : null}
-          <SessionConfigForm key={form.uid} model={form.model} uid={form.uid} />
+          <SessionConfigForm key={form.uid} model={form.model} uid={form.uid} permissionsNote={form.agentId ? undefined : permissionsLine(form.model.runtime, props.own)} />
           <FieldRow label="First message" wide>
             <textarea className="settings-input agp-first-message" rows={3} aria-label="First message" placeholder="Optional" value={message} onChange={(e) => setMessage(e.currentTarget.value)} />
           </FieldRow>

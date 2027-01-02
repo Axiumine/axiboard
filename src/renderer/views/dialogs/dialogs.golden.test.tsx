@@ -87,22 +87,25 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
 
       const steps: unknown[] = [];
       const outcomes: Promise<unknown>[] = [];
-      // The legacy New Session dialog had no first message and asked nothing about agents.
+      // The legacy New Session dialog had no first message, asked nothing about agents and did not keep the permissions.
       const asLegacy = (el: Element): Element => {
         const copy = instance(el.cloneNode(true), win.Element);
         copy.querySelector('.agp-first-message')?.closest('.settings-field')?.remove();
+        copy.querySelector('.last-permissions')?.remove();
         return copy;
       };
       const htmlOf = (selector: string) => [...env.document.querySelectorAll(selector)].map((el) => golden.normalizeHtml(asLegacy(el)));
-      // Each dialog and popover reads more than the goldens hold: the agents and their defaults, and a dialog the CLIs
-      // beside the folder's settings. One such read for each opening is left out: a repeated one fails the golden.
+      // Each dialog and popover reads more than the goldens hold: the agents and their defaults, what the folder has of its
+      // own, a dialog the CLIs beside the folder's settings, and a popover those settings, for the mode its rows say. One
+      // such read for each opening is left out: a repeated one fails the golden.
       let popovers = 0;
       const takeCalls = () => {
         const calls = env.fake.take();
-        const opened = calls.findIndex((call) => call.method === 'getEffectiveSettings');
-        // A dialog reads the folder's settings once, however it was opened.
-        const dialogs = calls.filter((call) => call.method === 'getEffectiveSettings').length;
-        const left: Record<string, number> = { getHarnesses: dialogs, getAgentProfiles: dialogs + popovers, getAgentDefaults: dialogs + popovers };
+        // A dialog reads the folder's settings once, however it was opened; the first reads are the popovers'.
+        const reads = calls.flatMap((call, i) => (call.method === 'getEffectiveSettings' ? [i] : [])).slice(popovers);
+        const [opened = -1] = reads;
+        const dialogs = reads.length;
+        const left: Record<string, number> = { getHarnesses: dialogs, getAgentProfiles: dialogs + popovers, getAgentDefaults: dialogs + popovers, getSetting: dialogs + popovers, getEffectiveSettings: popovers };
         popovers = 0;
         return calls.filter(({ method }, i) => {
           if (method === 'getHarnesses' && (opened < 0 || i < opened)) return true;

@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote show why a scheduled task did not start.
 - On a phone held on its side, the terminal keeps more room: its tools are behind a button in its corner, the keys show one row at a time (a key shows the other), and while you type the bars over the terminal step aside.
 - A phone that pairs proposes its model's name (iPhone or iPad on iOS) instead of “Device”.
+- The permissions you choose for Claude Code or Codex in **Configure…** are kept: your next sessions, scheduled tasks and night work start with them too. A folder with a mode of its own keeps it. The menus that start a session say the mode, and the dialogs of a scheduled task, of **Hand over tonight** and of a squad say when it is Bypass.
 
 ### Fixed
 

@@ -181,3 +181,41 @@ describe('the items', () => {
     expect(menu.querySelectorAll('.ctx-item')).toHaveLength(2);
   });
 });
+
+describe('a hint that is read as its row is drawn', () => {
+  const settle = async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  const hintOf = (menu: ParentNode, label: string) => rowOf(menu, label).querySelector('.ctx-hint')?.textContent;
+
+  test('comes after the label, or after the hint that is there; with nothing to say the row stays as it was', async () => {
+    const menu = showContextMenu([
+      { label: 'A', hintLater: () => Promise.resolve('<b>Bypass</b>') },
+      { label: 'B', hint: 'automatic', hintLater: () => Promise.resolve('Bypass') },
+      { label: 'C', hintLater: () => Promise.resolve('') },
+      { label: 'D', hint: 'F2', hintLater: () => Promise.resolve('') },
+    ]);
+    expect(hintOf(menu, 'A')).toBeUndefined();
+    await settle();
+    expect(['A', 'B', 'C', 'D'].map((label) => hintOf(menu, label))).toEqual(['<b>Bypass</b>', 'automatic · Bypass', undefined, 'F2']);
+    expect([...rowOf(menu, 'A').children].map((el) => el.className)).toEqual(['ctx-icon', 'ctx-label', 'ctx-hint']);
+  });
+
+  test('is asked of a submenu only when it opens', async () => {
+    const hintLater = vi.fn(() => Promise.resolve('Auto'));
+    const menu = showContextMenu([{ label: 'New session', submenu: [{ label: 'Claude', hintLater }] }]);
+    await settle();
+    expect(hintLater).not.toHaveBeenCalled();
+    rowOf(menu, 'New session').click();
+    await settle();
+    expect(hintLater).toHaveBeenCalledOnce();
+    expect(hintOf(need(document.querySelector('.ctx-submenu'), 'submenu'), 'Claude')).toBe('Auto');
+  });
+
+  test('that makes the menu wider keeps it inside the window', async () => {
+    const menu = showContextMenu([{ label: 'A', hintLater: () => Promise.resolve('Bypass') }], { x: 900, y: 10 });
+    Object.defineProperty(menu, 'offsetWidth', { value: 300 });
+    await settle();
+    expect(menu.style.left).toBe(`${window.innerWidth - 300 - 8}px`);
+  });
+});

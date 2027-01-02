@@ -17,6 +17,7 @@ import ts from 'typescript';
 import { SCENARIOS, playScenario } from '../../../../testing/golden/r16/squad.fixtures';
 import { installSquad } from '../../../../testing/page-names/views/schedules/island';
 import { golden } from '../../../../testing/golden-api';
+import { unchecked } from '../../../../testing/stand-in';
 
 // R23e: the module imports what it calls; the world's stubs on window stand for it.
 vi.mock('../../app/shell/projects', async () => (await import('../../../../testing/window-forward')).callsToWindow(['loadProjects']));
@@ -24,6 +25,13 @@ vi.mock('../../app/shell/projects', async () => (await import('../../../../testi
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const COMMON = path.join(import.meta.dirname, '../../../common');
 const skip = !!golden.missingDeps();
+
+/** As JSON.parse revives it: without the read of the folder whose mode the dialog tells, which the legacy one did not (SquadModes.test.tsx). */
+function asLegacyHad(_key: string, value: unknown): unknown {
+  if (!Array.isArray(value)) return value;
+  const list: unknown[] = value;
+  return list.filter((one) => unchecked<{ method?: string } | null>(one)?.method !== 'getScheduleContext');
+}
 
 /** squad-presets.ts as the page loads it: a classic script, types stripped. */
 const squadPresets = (): string => ts.transpileModule(fs.readFileSync(path.join(COMMON, 'squad-presets.ts'), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -36,7 +44,8 @@ describe('squad dialog, React twin against the legacy goldens', () => {
       new vm.Script(squadPresets()).runInContext(env.dom.getInternalVMContext());
       installSquad();
       const steps = await playScenario(env, scenario);
-      expect(() => golden.matchGolden(`squad-${name}`, { steps }, { dir: GOLDENS })).not.toThrow();
+      const had: unknown = JSON.parse(JSON.stringify({ steps }), asLegacyHad);
+      expect(() => golden.matchGolden(`squad-${name}`, had, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });
   }

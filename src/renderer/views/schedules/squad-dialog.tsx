@@ -22,6 +22,7 @@ import { mountIsland, unmountIsland } from '../../app/mount';
 import { alertOnTarget, appendToPageBody } from '../../ui/overlay-target';
 import { LAUNCH_CLIS as DEFAULT_CLIS, escapeAttr, escapeHtml, harnessLabel } from '../../ui/utils';
 import { listenOnBothWindows } from '../sidebar/owner-document';
+import { SquadModes } from './SquadModes';
 
 interface SquadMember {
   name: string;
@@ -266,7 +267,7 @@ function presetRow(presets: Record<string, SquadMember[]>, squads: readonly Squa
 }
 
 /** The goal of the squad and the track it goes in. */
-function goalRows(project: SquadProject, goalRef: SquadFields['goal'], trackRef: SquadFields['track']): ReactElement {
+function goalRows(project: SquadProject, goalRef: SquadFields['goal'], trackRef: SquadFields['track'], onTrack: (trackId: string) => void): ReactElement {
   return (
     <>
       <div className="settings-field settings-field-wide">
@@ -284,7 +285,7 @@ function goalRows(project: SquadProject, goalRef: SquadFields['goal'], trackRef:
           <div className="settings-description">Its sessions land here and start where the track's sessions start</div>
         </div>
         <div className="settings-field-control">
-          <select ref={trackRef} className="settings-select" id="sq-track">
+          <select ref={trackRef} className="settings-select" id="sq-track" onChange={(e) => onTrack(e.target.value)}>
             <option value="">General</option>
             {(project.tracks || [])
               .filter((track) => track.status !== 'done')
@@ -301,14 +302,14 @@ function goalRows(project: SquadProject, goalRef: SquadFields['goal'], trackRef:
 }
 
 /** The CLI of each session of the squad: the one chosen for its name, else the preset's. */
-function membersRow(list: SquadMember[], presetId: string, members: Record<string, string>, membersRef: SquadFields['members']): ReactElement {
+function membersRow({ list, presetId, members, membersRef, onChange }: { list: SquadMember[]; presetId: string; members: Record<string, string>; membersRef: SquadFields['members']; onChange: () => void }): ReactElement {
   return (
     <div className="settings-field settings-field-wide">
       <div className="settings-field-info">
         <span className="settings-label">CLI</span>
         <div className="settings-description">For each session of the squad</div>
       </div>
-      <div ref={membersRef} className="settings-field-control sd-time-row" id="sq-members">
+      <div ref={membersRef} className="settings-field-control sd-time-row" id="sq-members" onChange={onChange}>
         {list.map(({ name, cli }) => (
           <label key={`${presetId}/${name}/${cli}`}>
             <span>{name}</span>
@@ -325,11 +326,14 @@ function SquadDialog({ project, firstId, onClose }: Readonly<{ project: SquadPro
   const { squads, leadCli } = useAgentSquads();
   const [presetId, setPresetId] = useState(firstId);
   const [members, setMembers] = useState<Record<string, string>>({});
+  const [trackId, setTrackId] = useState('');
   const d = useSquadDialog(project, presetId, onClose);
 
+  const list = presets[presetId] ?? [{ name: 'lead', cli: leadCli }];
+  const keepMembers = (): void => setMembers(chosenClis(d.membersRef.current));
   // A member of the next preset with the same name keeps the CLI chosen for it.
   const pickPreset = (next: string): void => {
-    setMembers(chosenClis(d.membersRef.current));
+    keepMembers();
     setPresetId(next);
   };
 
@@ -338,8 +342,9 @@ function SquadDialog({ project, firstId, onClose }: Readonly<{ project: SquadPro
       <div className="new-session-dialog schedule-dialog" role="dialog" aria-modal="true">
         <h3>New squad — {project.name}</h3>
         {presetRow(presets, squads, presetId, pickPreset)}
-        {goalRows(project, d.goalRef, d.trackRef)}
-        {membersRow(presets[presetId] ?? [{ name: 'lead', cli: leadCli }], presetId, members, d.membersRef)}
+        {goalRows(project, d.goalRef, d.trackRef, setTrackId)}
+        {membersRow({ list, presetId, members, membersRef: d.membersRef, onChange: keepMembers })}
+        <SquadModes projectId={project.id} trackId={trackId} clis={list.map(({ name, cli }) => members[name] || cli)} />
         <div className="sd-error" id="sq-error" hidden={d.error === null}>
           {d.error ?? ''}
         </div>

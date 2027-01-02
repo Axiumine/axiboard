@@ -21,6 +21,8 @@ jest.mock('@/shell/words', () => ({
 }));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/store/connection', () => jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection);
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
 jest.mock('@/session-extras/list', () => ({ useKnowsPullRequests: () => false }));
 jest.mock('@/components/Sheet', () => ({
   Sheet: ({ visible, options }: { visible: boolean; options: { label: string; onPress: () => void }[] }) => {
@@ -141,5 +143,27 @@ describe('on a computer', () => {
     expect(textsOf(screen)).not.toContain('New');
     expect(textsOf(screen)).not.toContain('All sessions');
     expect(labels(screen)).toEqual(expect.arrayContaining(['By project', 'By agent', 'All sessions']));
+  });
+});
+
+describe('the session map', () => {
+  it('has a button before New project, with a computer that has it', async () => {
+    expect(labels(await show(controls()))).not.toContain('Session map');
+    await unmountAll();
+    desktop.methods.add('get-session-map');
+    const screen = await show(controls());
+    const names = labels(screen);
+    expect(names.indexOf('Session map')).toBeLessThan(names.indexOf('New project'));
+    expect(textsOf(screen)).toContain('Map');
+    await pressLabel(screen, 'Session map');
+    expect(mockPush).toHaveBeenCalledWith('/session-map');
+  });
+
+  it('has no word under its icon on a computer', async () => {
+    mockOnComputer = true;
+    desktop.methods.add('get-session-map');
+    const screen = await show(controls({ online: false }));
+    expect(textsOf(screen)).not.toContain('Map');
+    expect(await pressLabel(screen, 'Session map')).toBe(false);
   });
 });

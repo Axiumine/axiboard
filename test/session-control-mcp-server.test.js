@@ -83,13 +83,6 @@ async function listenOnPort() {
   return other.address().port;
 }
 
-/** Nothing listens on a port: a connection is refused, and does not just get no answer. */
-async function assertNothingListens(port) {
-  const socket = net.connect(port, '127.0.0.1');
-  opened.add(socket);
-  await assert.rejects(within(once(socket, 'connect'), 'a connection is refused'), { code: 'ECONNREFUSED' });
-}
-
 test('it listens only on 127.0.0.1, and its url is empty while it does not', async (t) => {
   const servers = captureServers(t);
   const server = newServer();
@@ -175,7 +168,8 @@ test('a port that is not one rejects', async () => {
   }
 });
 
-test('stop can come first, more than once and together, and then it can start again', async () => {
+test('stop can come first, more than once and together, and then it can start again', async (t) => {
+  const servers = captureServers(t);
   const server = newServer();
   await server.stop();
   await Promise.all([server.stop(), server.stop()]);
@@ -188,7 +182,11 @@ test('stop can come first, more than once and together, and then it can start ag
     port = await server.start(0);
     await Promise.all([server.stop(), server.stop()]);
     await server.stop();
-    await assertNothingListens(port);
+    // Asked of the server itself: a connection to the port can be answered by another program that took it meanwhile.
+    assert.ok(
+      servers.every((one) => !one.listening),
+      'nothing of it listens',
+    );
     back = await server.start(port);
   }
   assert.equal(back, port, 'on the same port');

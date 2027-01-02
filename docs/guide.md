@@ -164,7 +164,7 @@ A session's row has three lines: its title, with the star; what it is doing (**N
 
 Axiboard Mobile and Axiboard Remote have the same list, with the same three views, rows and search. On a phone, where no pointer rests on an icon, each has a word beside it (**Projects**, **Agents**, **All**, **New**), the field takes the whole row while you write in it, and a tap on **empty** says in full what it did. With a computer whose Axiboard is older, the search has only **Tt**.
 
-**Terminals** opens the Session Overview, and Stats its page: the list stays where it is. **Files** holds the open and the pinned files, the agents' files and, with the switch on top, the **Plans** of Claude Code. An icon with a page behind it keeps its button to open that page in a window of its own.
+**Terminals** opens the Session Overview, and Stats its page: the list stays where it is. **Files** holds the open and the pinned files, the agents' files and, with the switch on top, the **Plans** of Claude Code. The search looks inside them as well, in Axiboard Mobile and Axiboard Remote too, where the menu of a file also moves a pinned one and selects several. An icon with a page behind it keeps its button to open that page in a window of its own.
 
 With no session open, the main area shows **Pick up where you left off**, the last sessions with what each one is at and a button to answer, open or resume it, and **Start something**: a new session or a new project.
 

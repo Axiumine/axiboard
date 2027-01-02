@@ -24,7 +24,7 @@ function indexPlans(ctx: AppDeps, plans: ListedPlan[]): void {
     ctx.deleteSearchType('plan');
     ctx.upsertSearchEntries(
       plans.map((p) => ({
-        // As the list tells them apart (views/plans/plan-key.ts).
+        // As the list tells them apart (planKey of shared/src/plans-list-model.ts).
         id: p.dir ? `${p.dir}/${p.filename}` : p.filename,
         type: 'plan',
         folder: null,

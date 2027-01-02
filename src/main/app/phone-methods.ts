@@ -14,6 +14,7 @@ import { createFolder, listFoldersForPhone } from '../remote-files';
 import '../remote-folder-files';
 import { createRemoteTasks } from '../remote-tasks';
 import { createRepoPage } from '../remote-repo-page';
+import { createPinnedFiles, type PinChannel } from '../remote-pinned-files';
 import { createCodeMethods } from '../remote-code';
 import { drawForRemote } from './terminal-io';
 import type { CodeHost } from '../lsp/device-code';
@@ -43,7 +44,7 @@ export interface PhoneMethodsDeps {
     changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
     addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
   };
-  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files') => { fn: (event: null, ...args: unknown[]) => unknown } | null;
+  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files' | PinChannel) => { fn: (event: null, ...args: unknown[]) => unknown } | null;
   describeOpenedFilesState: () => unknown;
   notificationMethods: object;
   dictations: () => { clientClosed: (client: ClientHandle) => unknown };
@@ -126,6 +127,7 @@ function listedFileMethods({ files, getHandler, describeOpenedFilesState }: Phon
     // The text of the opened files is not read again for the search index, which only the computer's own tab refreshes.
     'get-opened-files': () => describeOpenedFilesState(),
     'remove-opened-file': (_client: ClientHandle, filePath: string) => listedFiles.change(null, () => present(getHandler('remove-opened-file'), 'handler of remove-opened-file').fn(null, filePath)),
+    ...createPinnedFiles({ inTurn: (apply) => listedFiles.change(null, apply), change: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args) }),
     'add-opened-file': async (_client: ClientHandle, filePath: string) => saidOfAdded((await listedFiles.change(null, () => present(getHandler('add-opened-files'), 'handler of add-opened-files').fn(null, [filePath]))) as Added),
     'read-listed-file': (_client: ClientHandle, filePath: string) => listedFiles.read(filePath),
     'save-listed-file': (_client: ClientHandle, filePath: string, content: string, expectedVersion?: string) => listedFiles.save(filePath, content, expectedVersion),

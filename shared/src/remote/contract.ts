@@ -34,7 +34,29 @@ import type {
   TaskRunAnswer,
   WorkflowsAnswer,
 } from './dto-actions';
-import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
+import type {
+  CreatedProject,
+  DetachResult,
+  FileChunk,
+  FolderFilesListing,
+  FolderListing,
+  Harness,
+  LocatedFile,
+  MemoriesAnswer,
+  OkAnswer,
+  OpenedFileAdded,
+  OpenedFilesAnswer,
+  ProjectDirectoryListing,
+  ProjectFile,
+  ProjectIcon,
+  ReplaceResult,
+  SavedAttachment,
+  SearchResult,
+  SessionAlert,
+  SessionRead,
+  SidebarCounts,
+  UploadAnswer,
+} from './dto-files';
 import type {
   Branches,
   CommitDetail,
@@ -159,6 +181,9 @@ type CoreMethods = {
   'get-harnesses': { params: []; result: Harness[] };
   'get-memories': { params: []; result: MemoriesAnswer };
   'get-opened-files': { params: []; result: OpenedFilesAnswer };
+  // A file of the computer picked from the device (remote-folder-files.ts): what a folder holds, and the file added to the Files tab.
+  'list-folder-files': { params: [p1?: string | null, p2?: boolean | null]; result: FolderFilesListing | { error: string } };
+  'add-opened-file': { params: [p1: string]; result: OpenedFileAdded };
   'adopt-plan': { params: [p1: string, p2: string, p3?: { dir?: string }]; result: { ok?: boolean; error?: string; phases?: number } };
   'get-plans': { params: []; result: Plan[] };
   'get-project-forges': { params: [p1: string, p2?: Maybe<{ fresh?: Maybe<boolean> }>]; result: ForgesAnswer };
@@ -389,6 +414,8 @@ type CoreMethods = {
   'list-knowledge-programs': { params: []; result: { programs: KnowledgeProgram[] } };
   /** One of the programs listed; '' is the default again. */
   'use-knowledge-program': { params: [p1: string]; result: { error?: string } };
+  /** Any program of the computer, by its path: refused when it does not say a version as codebase-memory-mcp does. */
+  'use-knowledge-program-file': { params: [p1: string]; result: { error?: string } };
   'knowledge-index': { params: [p1: string, p2: string, p3?: { mode?: 'full' | 'moderate' | 'fast' } | null | undefined]; result: unknown };
   'knowledge-index-all': { params: [p1: string, p2?: { mode?: 'full' | 'moderate' | 'fast' } | null | undefined]; result: unknown };
   'knowledge-ingest-traces': { params: [p1: string, p2: string, p3: { traces: object[]; label?: string }]; result: unknown };
@@ -445,6 +472,8 @@ type CoreMethods = {
   // remote-tasks.js
   'get-task-run': { params: [p1: string, p2: string]; result: TaskRunAnswer };
   'list-project-tasks': { params: [p1: string]; result: ProjectTasksAnswer };
+  // The same for a folder that sessions ran in and that is in no project; the other methods of the tasks take it too.
+  'list-folder-tasks': { params: [p1: string]; result: ProjectTasksAnswer };
   'restart-task': { params: [p1: string, p2: string, p3?: number | null | undefined]; result: unknown };
   'start-task': { params: [p1: string, p2: string]; result: unknown };
   'stop-all-tasks': { params: [p1: string]; result: unknown };

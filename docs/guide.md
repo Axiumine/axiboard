@@ -1110,7 +1110,7 @@ Where it differs:
 - What the desktop puts in a session's prompt (an answer, a request to ask an agent, the findings of a branch) goes into the message box of that session on your device. It is not sent until you send it.
 - The shortcut of an action is recorded in Axiboard Remote; a phone shows it and can remove it. Actions are ordered with buttons, not dragged.
 - Differences are shown line by line, not side by side, and the session of a question opens on the whole screen, not in a split.
-- The settings of the microphone, the screen and the mouse stay at the computer. An agent's **Screen** tools can be chosen from a device, but open nothing that the computer's own switches have not opened. A phone says yes to the screen of a Mac once it was [let in there](#a-yes-to-the-screen-from-your-phone).
+- The settings of the microphone, the screen and the mouse are changed from a device too. They open nothing by themselves: always listening shows its sign on the computer's screen, and a look at the screen or the use of the mouse takes a yes each time, unless you chose [Without asking](#without-asking). An agent's **Screen** tools can be chosen from a device, but open nothing that the switches of the computer have not opened. A phone says yes to the screen of a Mac once it was [let in there](#a-yes-to-the-screen-from-your-phone).
 
 On **Android** you can share a text, a link or an image to Axiboard: New session opens with it, and nothing is sent until you tap Start. There is no sharing from iPhone or iPad.
 
@@ -1269,7 +1269,7 @@ A question too many is the price of it. A draft or a message that begins with `/
 
 ### Without asking
 
-**Settings › Voice › Without asking** is where you say, once and for all, what the voice does as soon as you say it. All of it is off until you turn it on, only on this computer: a phone shows it and cannot change it. **Allow all** turns everything on, and **Always ask** turns everything off. A change counts from the next thing you say. Reading and finding never ask, so there is no switch for them.
+**Settings › Voice › Without asking** is where you say, once and for all, what the voice does as soon as you say it. All of it is off until you turn it on, on this computer or from a paired device. **Allow all** turns everything on, and **Always ask** turns everything off. A change counts from the next thing you say. Reading and finding never ask, so there is no switch for them.
 
 | Switch | What needs no yes any more |
 |---|---|
@@ -1329,7 +1329,7 @@ You see the same log: the menu of a session that changed something has **Changes
 
 ### Looking at your screen
 
-When you ask a session "what is this window telling me?", it can look, and point at the answer on the screen itself. This is off until you turn it on: Settings › Features › Screen › **Let sessions look at the screen**. Only the computer has that switch: a paired phone neither shows nor changes it. [Show me where](#show-me-where), in a plan of the voice, needs it too.
+When you ask a session "what is this window telling me?", it can look, and point at the answer on the screen itself. This is off until you turn it on: Settings › Features › Screen › **Let sessions look at the screen**. A paired phone has the same switch; an older computer shows it there and does not let it change. [Show me where](#show-me-where), in a plan of the voice, needs it too.
 
 `look_at_screen` gives the session an image of the window in front, of the window of a program it names, or, with `wholeScreen`, of the display you are at. `annotate_screen` draws on what such an image showed: up to 8 marks (a circle, a box, an arrow, a pointer, a numbered step, a label), 4 of them with a few words.
 

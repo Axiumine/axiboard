@@ -39,8 +39,10 @@ test('the tabs have the fields of the catalog, the Editor one switch for each pr
 });
 
 test('a setting that is only shown says its value', () => {
-  assert.equal(F.isReadOnly(field('agentsSeeScreen')), true);
-  assert.equal(F.isReadOnly(field('chrome')), false);
+  // By an older computer, which refuses it from a device.
+  assert.equal(F.isReadOnly(field('agentsSeeScreen'), info), true);
+  assert.equal(F.isReadOnly(field('agentsSeeScreen'), { ...info, options: { ...info.options, allFromDevices: true } }), false);
+  assert.equal(F.isReadOnly(field('chrome'), info), false);
   const text = (key, values) => F.readOnlyText(field(key), infoWith(values));
   assert.equal(text('chrome', { chrome: true }), 'On');
   assert.equal(text('chrome', {}), 'Off');

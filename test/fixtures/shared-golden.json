@@ -12774,7 +12774,6 @@
     "DESKTOP_TABS",
     "PHONE_TABS",
     "FIELDS",
-    "COMPUTER_ONLY",
     "EDITOR_PREFS",
     "APP_THEME_CHOICES",
     "UI_FONT_CHOICES",
@@ -14172,22 +14171,6 @@
       "default": true,
       "folder": false
      }
-    ],
-    "COMPUTER_ONLY": [
-     "agentsSeeScreen",
-     "axiboardUsesScreen",
-     "voiceDictationButton",
-     "voiceWriteWhileSpeaking",
-     "voiceShortcut",
-     "voiceMicrophone",
-     "voiceAlwaysListening",
-     "voiceMayWrite",
-     "voiceMayStart",
-     "voiceMayStop",
-     "voiceMayCarryOut",
-     "voiceMayUseScreen",
-     "voiceMayDoLasting",
-     "voiceMayWhenUnsure"
     ],
     "EDITOR_PREFS": [
      {
@@ -41107,7 +41090,6 @@
      "DESKTOP_TABS",
      "PHONE_TABS",
      "FIELDS",
-     "COMPUTER_ONLY",
      "EDITOR_PREFS",
      "APP_THEME_CHOICES",
      "UI_FONT_CHOICES",

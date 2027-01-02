@@ -181,6 +181,7 @@ test('get-global-settings gives the values in force and the options a phone need
       shellProfiles: [{ id: 'sh', name: 'Shell' }],
       terminalEngine: { engine: 'xterm' },
       templatesDir: '/templates',
+      allFromDevices: true,
     },
   });
   const bare = settingsRig({ getSetting: () => null, projects: { templatesRoot: () => '' } });

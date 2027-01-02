@@ -5,6 +5,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, ErrorText, Field, Hint, Label, MONO, SelectRow, SwitchRow } from '@/components/form';
+import { ShortcutField } from '@/components/agents/actions/ShortcutField';
 import { AwaySettings } from '@/components/agents/away/AwaySettings';
 import { DatabaseSection } from '@/components/database/DatabaseSection';
 import { InstallationSection } from '@/components/installation/InstallationSection';
@@ -88,7 +89,7 @@ type ControlProps = {
  * changes (a switch or a choice when tapped, a text when its editing ends).
  * A refused value says why under its field, which shows the saved value
  * again; the values follow changes made elsewhere, except in a field being typed in.
- * What only the computer may change is shown as it is.
+ * What an older computer keeps to itself is shown as it is.
  */
 export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
   const query = useGlobalSettings();
@@ -231,9 +232,10 @@ function useSaves() {
 }
 
 function Control(props: ControlProps) {
-  if (isReadOnly(props.field)) return <ReadOnlyControl {...props} />;
+  if (isReadOnly(props.field, props.info)) return <ReadOnlyControl {...props} />;
   if (props.field.key === 'voiceEngine') return <EngineControl {...props} />;
   if (props.field.key === 'voiceModel') return <ModelControl {...props} />;
+  if (props.field.key === 'voiceShortcut') return <ShortcutControl {...props} />;
   switch (props.field.kind) {
     case 'bool':
       return <BoolControl {...props} />;
@@ -248,7 +250,7 @@ function Control(props: ControlProps) {
   }
 }
 
-/** A setting of who sits at the computer: its value, and where it is changed. */
+/** A setting that an older computer keeps to itself: its value, and where it is changed. */
 function ReadOnlyControl({ field, info }: ControlProps) {
   return (
     <>
@@ -265,6 +267,19 @@ function EngineControl({ field, info }: ControlProps) {
     <>
       <Hint>{field.help}</Hint>
       <SpeechEngines isListening={savedValue(ALWAYS_LISTENING, info) === true} />
+    </>
+  );
+}
+
+/** The keys that open the microphone of the computer, from any app there. */
+function ShortcutControl(props: ControlProps) {
+  const { field, notes, change } = props;
+  return (
+    <>
+      <Label>{field.label}</Label>
+      <Hint>{field.help}</Hint>
+      <ShortcutField keys={String(shownValue(props) ?? '')} onChange={(keys) => void change(field, keys, { shown: true })} />
+      <FieldNote note={notes[field.key]} />
     </>
   );
 }

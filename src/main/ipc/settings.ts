@@ -90,6 +90,7 @@ function registerGlobalSettings(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
       shellProfiles: (await ctx.shellProfileChoices(ctx.getSetting('global'))).map((p) => ({ id: p.id, name: p.name })),
       terminalEngine: ctx.terminalEngineStatus,
       templatesDir: ctx.projects.templatesRoot() || null,
+      allFromDevices: true as const,
     },
   }));
 

@@ -27,7 +27,7 @@ function askToDownload({ name, totalBytes, bytes, license }: SpeechEngineDto, do
 /** Said before one goes. `isLast`: Always listening is on, and no other engine is there for it. */
 function askToDelete({ name, state, bytes }: SpeechEngineDto, isLast: boolean, remove: () => void): void {
   const lost = state === 'partial' ? `The ${sizeText(bytes)} that came are lost, and a download starts from the beginning.` : 'It can be downloaded again.';
-  const off = isLast ? '\n\nAlways listening turns off, and is turned on again only at the computer.' : '';
+  const off = isLast ? '\n\nAlways listening turns off with it.' : '';
   Alert.alert(`Delete ${name} from the computer?`, `${lost}${off}`, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: remove },

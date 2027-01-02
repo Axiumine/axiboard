@@ -40,10 +40,10 @@ test('the keys before anyone chooses write no character: on Windows, Ctrl+Alt is
   assert.equal(SETTING_DEFAULTS.voiceShortcut, usualVoiceKeys(process.platform));
 });
 
-test('it has a tab on the computer and on the phone, which does not change what opens the microphone of the computer', () => {
+test('it has a tab on the computer and on the phone, and what is about who sits at the computer is marked', () => {
   for (const tabs of [M.DESKTOP_TABS, M.PHONE_TABS]) assert.ok(tabs.some(({ key, label }) => key === 'voice' && label === 'Voice'));
   assert.deepEqual(
-    M.COMPUTER_ONLY.filter((key) => key.startsWith('voice')),
+    M.FIELDS.filter(({ tab, where }) => tab === 'voice' && where === 'computer').map(({ key }) => key),
     ['voiceDictationButton', 'voiceWriteWhileSpeaking', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening', 'voiceMayWrite', 'voiceMayStart', 'voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayDoLasting', 'voiceMayWhenUnsure'],
   );
 });

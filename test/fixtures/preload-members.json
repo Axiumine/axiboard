@@ -9,6 +9,7 @@
   "addProject": "function",
   "addProjectFiles": "function",
   "adoptPlan": "function",
+  "allowScheduleBypass": "function",
   "answerAppCommand": "function",
   "answerChatInsert": "function",
   "answerConfirmation": "function",

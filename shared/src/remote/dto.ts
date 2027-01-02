@@ -129,6 +129,10 @@ export type Schedule = {
   condition?: ScheduleCondition | null;
   lastCheck?: { at: string; text: string } | null;
   conditionsOff?: boolean;
+  /** The starts that did not happen, the latest first, `times` of them in a row with the same reason; none from an older desktop. */
+  skips?: { at: string; text: string; times: number }[];
+  /** The user let it start by itself in Bypass, for what it waits for now. */
+  bypassAllowed?: boolean;
   /** The agent it runs as: a device shows it and does not change it. `agentNote`: it runs with the folder's permissions, or the agent may now do more than was approved. */
   agentProfileId?: string;
   agentName?: string | null;

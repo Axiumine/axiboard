@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A new install, of Axiboard Server too, no longer starts Claude sessions in Bypass: until you choose a mode, Claude Code's own setting holds. An existing install keeps its mode.
 - The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
 - When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
+- A scheduled task that waits for a command or for updated pull or merge requests no longer starts by itself in Bypass until you say yes in its dialog, once for that task. Run now always works, and the tasks you already have stay as they are. Axiboard Mobile and Axiboard Remote show why a task did not start.
 
 ### Fixed
 

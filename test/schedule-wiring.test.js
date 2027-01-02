@@ -44,7 +44,7 @@ async function until(done) {
   throw new Error('it did not happen');
 }
 
-function wired(t) {
+function wired(t, { effective } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: NOW });
   const database = new DatabaseSync(':memory:');
   database.exec('CREATE TABLE schedules (id TEXT PRIMARY KEY, lastRunAt TEXT, lastSessionId TEXT)');
@@ -71,6 +71,7 @@ function wired(t) {
     projects,
     emit: (channel, launch) => seen.due.push(launch.schedule.id),
     windowReady: () => true,
+    ...(effective && { effectiveSettings: () => effective }),
     log: { info() {}, warn() {}, error: (...args) => seen.errors.push(args) },
     env: { ...process.env, HOME: home, SHELL: '/bin/sh' },
     notify: () => {
@@ -252,4 +253,33 @@ test('"Test check" looks where the task of the dialog would run, and saves nothi
   assert.deepEqual(await w.clock.testCheck(undefined), { error: 'Choose what to wait for' });
   assert.deepEqual(await w.clock.testCheck({ projectId: 'gone', condition: COMMITS }), { error: 'Project not found' });
   assert.deepEqual(await w.clock.testCheck({ condition: COMMITS }), { error: 'A folder schedule needs a folder' });
+});
+
+test('in Bypass a ticket waits for the yes of the user, and the same one starts the task after it', async (t) => {
+  const w = wired(t, { effective: { permissionMode: 'bypassPermissions' } });
+  const { dir } = await repo();
+  const tickets = path.join(dir, 'tickets');
+  fs.writeFileSync(tickets, 'none');
+  const condition = { commits: false, checks: false, pulls: false, command: 'cat tickets' };
+  const id = w.make({ cwd: dir, condition });
+  await until(() => w.row(id).checkedText);
+  const { state } = w.row(id);
+  assert.ok(state);
+  fs.writeFileSync(tickets, '12');
+  w.clock.start();
+  w.tick(20000);
+  const skips = () => projects.listSchedules()[0].skips ?? [];
+  await until(() => skips().length);
+  assert.match(skips()[0].text, /without asking for permission/);
+  assert.equal(skips()[0].held, true);
+  assert.deepEqual([w.seen.due, w.row(id).state, w.row(id).runCount], [[], state, 0], 'nothing was read: the ticket is still news');
+
+  assert.deepEqual(projects.allowScheduleBypass(id, condition, true), { ok: true });
+  for (let minute = 0; minute < 3 && !w.seen.due.length; minute += 1) {
+    w.tick(60000);
+    await until(() => w.seen.due.length || w.row(id).checkedText !== 'first look, nothing to compare yet');
+  }
+  assert.deepEqual(w.seen.due, [id]);
+  assert.match(w.row(id).checkedText, /^started/);
+  assert.deepEqual(w.seen.errors, []);
 });

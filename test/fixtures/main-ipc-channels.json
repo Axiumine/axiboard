@@ -9,6 +9,7 @@
   "handle add-project-files",
   "handle adopt-catalog-agent",
   "handle adopt-plan",
+  "handle allow-schedule-bypass",
   "handle answer-confirmation",
   "handle append-plan-item",
   "handle apply-plan-ops",

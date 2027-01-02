@@ -13,4 +13,4 @@ export type { Phase, PlanItem, Project, ProjectFolder, ProjectPlan, Schedule, Tr
 export * from '@axiboard/shared/project-groups';
 export * from '@axiboard/shared/plan-prompts';
 
-export { dateText, defaultDate, scheduleFields, scheduleSummary, type ScheduleForm } from '@axiboard/shared/schedule-form';
+export { dateText, defaultDate, scheduleFields, scheduleSummary, skippedStarts, type ScheduleForm } from '@axiboard/shared/schedule-form';

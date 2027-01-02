@@ -22,7 +22,7 @@ import os from 'os';
 import path from 'path';
 import { listEnvFiles } from './env-files';
 import { isInside, realOrResolved } from './real-path';
-import { createSchedule, deleteSchedule, dueSchedules, importLegacySchedules, initSchedules, listSchedules, missedSchedules, recordScheduleRun, resolveScheduleLaunch, updateSchedule } from './project-schedules';
+import { allowScheduleBypass, createSchedule, deleteSchedule, dueSchedules, importLegacySchedules, initSchedules, listSchedules, missedSchedules, recordScheduleRun, resolveScheduleLaunch, updateSchedule } from './project-schedules';
 import { noClaudeDirs, onlyDefaultAccount, state } from './projects-state';
 import { isDirectory } from './projects-fs';
 import { projectsRoot, slugify, uniqueSlug } from './projects-root';
@@ -241,6 +241,7 @@ export {
   listSchedules,
   createSchedule,
   updateSchedule,
+  allowScheduleBypass,
   deleteSchedule,
   resolveScheduleLaunch,
   dueSchedules,

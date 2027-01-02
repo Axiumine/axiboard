@@ -9,6 +9,7 @@
   "addProject": "invoke add-project",
   "addProjectFiles": "invoke add-project-files",
   "adoptPlan": "invoke adopt-plan",
+  "allowScheduleBypass": "invoke allow-schedule-bypass",
   "answerAppCommand": "send answer-app-command",
   "answerChatInsert": "invoke chat-insert-done",
   "answerConfirmation": "invoke answer-confirmation",

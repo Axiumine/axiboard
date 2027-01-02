@@ -37,6 +37,7 @@ const COMPUTER: Record<ComputerMethod, true> = {
   'license-documents-read': true,
   'create-schedule': true,
   'update-schedule': true,
+  'allow-schedule-bypass': true,
 };
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */

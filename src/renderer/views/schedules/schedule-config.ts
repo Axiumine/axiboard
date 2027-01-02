@@ -35,6 +35,8 @@ export function useConfigRefs(initialConfigs: Configs) {
 interface Effective {
   cli: string;
   options: Record<string, unknown>;
+  /** What the task chose of its own, which goes over the agent's too. */
+  own?: Record<string, unknown> | undefined;
 }
 const UNKNOWN: Effective = { cli: '', options: {} };
 
@@ -67,7 +69,7 @@ export function keepConfiguration(refs: ConfigRefs): void {
 
 function showEffective(refs: ConfigRefs, view: ConfigView): void {
   const cli = present(refs.runtime.current, 'runtime');
-  view.setEffective({ cli, options: SessionConfig.resolveOptions(cli, refs.defaults.current, refs.configs[cli]) });
+  view.setEffective({ cli, options: SessionConfig.resolveOptions(cli, refs.defaults.current, refs.configs[cli]), own: refs.configs[cli] });
 }
 
 function renderConfiguration(refs: ConfigRefs, view: ConfigView): void {

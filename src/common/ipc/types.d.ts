@@ -33,8 +33,9 @@ import type { MergeQueueApi } from './merge-queue-api';
 import type { NotificationsApi } from './notifications-api';
 import type { OtherClisApi } from './other-clis-api';
 import type { OverviewApi } from './overview-api';
-import type { EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer, ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply } from './p3-answers';
+import type { EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer, SquadResult, TranscriptReply } from './p3-answers';
 import type { PlanData } from './plan-api';
+import type { SchedulesApi } from './schedules-api';
 import type { ScreenControlApi } from './screen-control-api';
 import type { SentApi } from './sent-api';
 import type { ShortcutsApi } from './shortcuts-api';
@@ -139,6 +140,7 @@ export interface WindowApi
     NotificationsApi,
     OtherClisApi,
     OverviewApi,
+    SchedulesApi,
     ScreenControlApi,
     SentApi,
     SessionChangesApi,
@@ -343,14 +345,6 @@ export interface WindowApi
   onProjectPlanChanged(callback: (projectId: unknown) => void): Unsubscribe;
   onProjectPlanStraggler(callback: (projectId: unknown, info: unknown) => void): Unsubscribe;
   onProjectNoteChanged(callback: (projectId: unknown, hasNote: unknown) => void): Unsubscribe;
-  listSchedules(): Promise<unknown>;
-  createSchedule(spec?: unknown): Promise<{ error?: string } | null | undefined>;
-  updateSchedule(id?: unknown, patch?: unknown): Promise<{ error?: string } | null | undefined>;
-  deleteSchedule(id?: unknown): Promise<{ error?: string } | null | undefined>;
-  resolveScheduleLaunch(id?: unknown): Promise<ScheduleLaunch | null | undefined>;
-  getScheduleContext(spec?: unknown): Promise<ScheduleContext>;
-  testScheduleCheck(spec?: unknown): Promise<ScheduleCheckAnswer>;
-  onScheduleDue(callback: (launch: ScheduleLaunch) => void): Unsubscribe;
   createTrack(projectId?: unknown, spec?: unknown): Promise<{ error?: string; track: { id: string } }>;
   updateTrack(id?: unknown, patch?: unknown): Promise<{ error?: string } | undefined>;
   deleteTrack(id?: unknown, options?: unknown): Promise<{ error?: string; sessionIds?: string[]; formerTrackName?: string | null } | undefined>;

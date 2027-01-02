@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A scheduled task that starts by itself from a text others can write (a ticket, a pull request), in a mode that runs
+// everything without asking: nothing would check what that text makes the session do, so it waits for the user's yes.
+import type { ScheduleCondition } from './remote/dto';
+
+/** What of a condition others can write, as a yes is for it alone; null when they write none of it. */
+function writtenByOthers(condition: Pick<ScheduleCondition, 'pulls' | 'command'> | null | undefined): string | null {
+  const pulls = !!condition?.pulls;
+  const command = condition?.command?.trim() || null;
+  return pulls || command ? JSON.stringify([pulls, command]) : null;
+}
+
+/**
+ * Whether a session with these options runs everything without asking. Codex with no sandbox does, whatever its
+ * approval says: it asks to leave the sandbox, and there is none.
+ */
+function asksNothing({ permissionMode, dangerouslySkipPermissions, codexSandbox, customArgs }: Readonly<Record<string, unknown>>): boolean {
+  if (dangerouslySkipPermissions === true || permissionMode === 'bypassPermissions' || codexSandbox === 'danger-full-access') return true;
+  return typeof customArgs === 'string' && /--dangerously-skip-permissions|bypassPermissions/.test(customArgs);
+}
+
+/** Why such a task did not start, in its skipped starts. */
+const WAITS_FOR_YES = 'Waits for your yes: it would run everything without asking for permission (Bypass), and others can write what it starts from. Allow it in the task, on the computer, or choose another permission mode.';
+
+export { writtenByOthers, asksNothing, WAITS_FOR_YES };

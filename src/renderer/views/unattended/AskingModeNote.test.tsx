@@ -11,7 +11,7 @@ import { AskingModeNote } from './AskingModeNote';
 afterEach(cleanup);
 
 const agentWith = (permissions: AgentProfileRow['permissions'], cli: AgentProfileRow['cli'] = 'claude') => partly<AgentProfileRow>({ cli, permissions });
-function said(options: Record<string, unknown>, more: { cli?: string; agent?: AgentProfileRow } = {}): string {
+function said(options: Record<string, unknown>, more: { cli?: string; agent?: AgentProfileRow; own?: Record<string, unknown> } = {}): string {
   const { container } = render(createElement(AskingModeNote, { cli: 'claude', agent: undefined, options, hint: 'Choose another.', ...more }));
   const text = container.textContent;
   cleanup();
@@ -45,4 +45,12 @@ test("the agent's mode goes over the folder's, and is changed in the agent", () 
 test("an agent that says nothing of it keeps the folder's", () => {
   expect(said({ permissionMode: 'acceptEdits' }, { agent: agentWith({}) })).toBe(waits('Accept Edits', 'Choose another.'));
   expect(said({ permissionMode: 'default' }, { agent: agentWith({ dangerouslySkipPermissions: true }) })).toBe('');
+});
+
+test("a mode the task chose of its own goes over the agent's, as at the launch", () => {
+  const agent = agentWith({ permissionMode: 'default' });
+  const own = { permissionMode: 'plan' };
+  expect(said({ ...own }, { agent, own })).toBe(waits('Plan Mode', 'Choose another.'));
+  expect(said({ permissionMode: 'auto' }, { agent, own: { permissionMode: 'auto' } })).toBe('');
+  expect(said({ model: 'x' }, { agent, own: { model: 'x' } })).toBe(waits('Manual', AGENTS));
 });

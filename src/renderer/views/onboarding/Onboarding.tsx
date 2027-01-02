@@ -4,6 +4,7 @@
 // or is downloaded without a click. An install from before them sees the voice alone, as the rest it has already set.
 import * as React from 'react';
 import type { FirstSteps } from '../../../common/ipc/onboarding-api';
+import { FIRST_STEPS } from '../../../../shared/src/first-steps';
 import type { SavedSettings } from '../settings/saved-settings';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import type { NewProjectController } from '../new-project/new-project-controller';
@@ -22,7 +23,7 @@ import type { StepId, StepState } from './StepPage';
 import { VoiceStep, useVoice } from './VoiceStep';
 import type { VoiceState } from './VoiceStep';
 
-const TITLE = 'Set up Axiboard';
+const TITLE = FIRST_STEPS.title;
 const STEPS: readonly { id: StepId; name: string }[] = [
   { id: 'agents', name: 'Agents' },
   { id: 'permissions', name: 'Permissions' },

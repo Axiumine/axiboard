@@ -101,6 +101,7 @@ const REMOTE_METHODS = [
   'edit-issue',
   'edit-plan-item',
   'edit-pull-request',
+  'end-first-steps',
   'exclude-project-env-file',
   'export-git-graph-repo-config',
   'export-installers-text',

@@ -371,6 +371,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "end-first-steps": {
+  "params": 0,
+  "kind": "run"
+ },
  "exclude-project-env-file": {
   "params": 2,
   "kind": "channel"
@@ -732,6 +736,10 @@
   "params": 5,
   "kind": "local"
  },
+ "get-first-steps": {
+  "params": 0,
+  "kind": "local"
+ },
  "get-folder-git-status": {
   "params": 1,
   "kind": "channel"
@@ -791,6 +799,10 @@
  },
  "get-git-graph-user-details": {
   "params": 2,
+  "kind": "channel"
+ },
+ "get-github-star": {
+  "params": 0,
   "kind": "channel"
  },
  "get-gitlab-ci-file": {

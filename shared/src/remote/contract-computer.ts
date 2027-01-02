@@ -16,6 +16,7 @@ import type { SpeechEnginesDto } from './dto-speech';
 import type { VoiceAllowedDto, VoiceNowDto, VoiceTurnDto } from './dto-voice';
 import type { VoicePlanExact, VoicePlanRemoteAct, VoiceWholeBoard } from './dto-voice-plan';
 import type { InstallationPart, InstallationRow } from '../installation';
+import type { GithubStar } from '../star-prompt';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type { FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto, FactoryStateDto, FactoryWorkItemDto } from './dto-factory';
 import type { FactorySource } from '../factory-types';
@@ -170,6 +171,10 @@ type ComputerMethods = {
   // remote-installation.ts: whether what Axiboard works with on the computer is in order, to read. A computer that lists them has the Installation section; one part is checked at a time, by its id in the list.
   'check-installation-part': { params: [p1: string]; result: InstallationRow | { error: string } };
   'get-installation-parts': { params: []; result: InstallationPart[] | { error: string } };
+  // remote-first-steps.ts: who has still to see Set up Axiboard ('all': nobody closed it in a new install), that it was closed, and whether the computer's GitHub account starred Axiboard.
+  'get-first-steps': { params: []; result: 'all' | 'voice' | null };
+  'end-first-steps': { params: []; result: { ok: true } };
+  'get-github-star': { params: []; result: GithubStar };
   // The end of the computer's log, or what is before the byte a piece began at.
   'read-computer-log': { params: [p1?: Maybe<number>]; result: ComputerLogPiece };
   // remote-shortcuts.ts: the keyboard shortcuts of the computer, as its Settings › Shortcuts changes them.

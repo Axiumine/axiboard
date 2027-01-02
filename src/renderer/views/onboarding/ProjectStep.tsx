@@ -3,6 +3,7 @@
 // The last step: a first project, with what New project asks for at the least: a name, the folders, and how to work in one
 // that is a git repository. The rest is in New project (views/new-project).
 import * as React from 'react';
+import { FIRST_STEPS } from '../../../../shared/src/first-steps';
 import { present } from '../../../common/present';
 import { FolderList } from '../new-project/NewProjectDialog';
 import { NewProjectController } from '../new-project/new-project-controller';
@@ -30,7 +31,7 @@ export function ProjectStep({ project }: Readonly<{ project: NewProjectControlle
     present(name.current, 'name of the project').focus();
   }, []);
   return (
-    <StepPage title="Your first project" text="A project keeps the sessions, the plan and the notes of one piece of work together, on the folders you choose.">
+    <StepPage {...FIRST_STEPS.project}>
       <label className="new-project-label" htmlFor="first-project-name">
         Name
       </label>

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // When the box that asks for a star is due: after an hour of use, not within a month of its X, never once settled.
 import { expect, test } from 'vitest';
-import { addUsage, putAway, settle, starBoxDue, starState } from './star-state';
+import { addUsage, putAway, settle, starBoxDue, starState } from '../../../../shared/src/star-prompt';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

@@ -15,7 +15,7 @@
 
 import { CANCELLED, refuse } from '../session-control-messages';
 import type { Eyes, SeenWindow, Wanted } from './eyes';
-import { notSeen, type WhyNotSeen } from './not-seen';
+import { notSeen, UNLOCK_BY_HAND, type WhyNotSeen } from './not-seen';
 import { isPasswordManager } from './private-apps';
 import { NotUnlocked } from './unlock';
 
@@ -53,7 +53,7 @@ interface GateDeps {
 const MOST_CANCELLED = 2;
 
 const OFF: WhyNotSeen = ['Looking at the screen is turned off. The user can turn it on in Settings › Features.', 'Looking at the screen was turned off in Settings › Features › Screen.'];
-const LOCKED = 'The screen is locked, so nothing was looked at.';
+const LOCKED = `The screen is locked, so nothing was looked at. ${UNLOCK_BY_HAND}`;
 const NO_EYES = 'Axiboard cannot look at the screen on this system.';
 const PRIVATE: WhyNotSeen = ['A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.', 'A password manager is on the screen, so nothing was looked at. Close or hide it first.'];
 const CLOSED: WhyNotSeen = [
@@ -107,7 +107,7 @@ export class Gate {
     try {
       while (this.unlocking) await this.turn(looker, signal);
       if (this.cancelled >= MOST_CANCELLED) notSeen(CLOSED);
-      const code = this.deps.eyes.unlockCode(looker.acts === true);
+      const code = this.deps.eyes.unlockCode(wanted, looker.acts === true);
       const opened = this.ask(looker, wanted, { signal, code });
       if (code !== null)
         this.unlocking = opened

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "New squad…" of a project, as the desktop's dialog: a ready-made squad of sessions for a goal.
 import { squadStartNote } from '@axiboard/shared/agent-squads';
+import { bypassNote } from '@axiboard/shared/start-permissions';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { SquadPresets } from '@axiboard/shared/remote/dto-squad';
 import { useContext, type ReactNode } from 'react';
@@ -13,6 +14,7 @@ import { PreferencesContext } from '../../ui/preferences';
 import { attempt, useBusy } from '../attempt';
 import { starting } from '../session-overview/holding';
 import { squadStarted } from '../session-overview/memory';
+import { readSession } from '../schedules/session-settings';
 import { CliProblem } from './cli-check';
 import { launchedId } from '../terminal/session-terminal';
 import { useEdits } from './options-form';
@@ -64,6 +66,14 @@ function fieldsOf(sources: Sources, project: Project | undefined, values: FormVa
 /** The CLIs the members of the preset start with, each once. */
 const clisOf = (fields: readonly Field[]): string[] => [...new Set(fields.flatMap((field) => (field.kind === 'choice' && field.id.startsWith('cli:') ? [field.value] : [])))];
 
+/** The settings the sessions of the track start with; none while they are read, or when they cannot be. */
+function useFolderOptions(projectId: string, trackId: string): Readonly<Record<string, unknown>> | undefined {
+  return useLoaded(`squad-modes:${projectId}:${trackId}`, async (link) => (await readSession(link, { projectId, trackId: trackId || null })).defaults).data;
+}
+
+/** A line for each CLI that would start with nothing to stop it, as the desktop's dialog has them. */
+const unchecked = (options: Readonly<Record<string, unknown>> | undefined, clis: readonly string[]): string[] => (options ? clis.flatMap((cli) => bypassNote({ cli, agent: undefined, options }) ?? []) : []);
+
 /** Starts the squad; what did not start is said, and what started keeps running. */
 function useStart(projectId: string, stay: string | undefined) {
   const { link, dialogs, navigation } = useShell();
@@ -102,6 +112,7 @@ export function SquadView({ target, focused }: ViewProps): ReactNode {
   // "New squad…" of a squad of agents opens with it chosen.
   const preset = target.focusOn?.['preset'];
   const asked: FormValues = preset ? { preset } : {};
+  const folder = useFolderOptions(projectId, String(values['track'] ?? ''));
   return (
     <State of={loaded}>
       {(sources) => {
@@ -112,6 +123,9 @@ export function SquadView({ target, focused }: ViewProps): ReactNode {
             {busy.busy ? <Message text="Starting…" tone="info" /> : null}
             {clisOf(fields).map((cli) => (
               <CliProblem key={cli} runtime={cli} />
+            ))}
+            {unchecked(folder, clisOf(fields)).map((note) => (
+              <Message key={note} text={note} tone="warning" />
             ))}
             <Form fields={fields} focused={focused} onChange={keep} onSubmit={(filled) => void busy.run(() => start(sources, filled))} onCancel={() => navigation.close()} submitLabel="Start squad" />
           </box>

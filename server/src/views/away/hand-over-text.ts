@@ -7,7 +7,7 @@ import { AWAY_WORDS, whenText } from '@axiboard/shared/agents-away-unattended';
 import type { AgentPreflight } from '@axiboard/shared/remote/dto-agents-profiles';
 import type { HandOverChoice } from '@axiboard/shared/remote/dto-agents-unattended';
 import type { WorktreeSettings } from '@axiboard/shared/remote/dto-git';
-import { AGENTS_MODE_HINT, askingModeNote } from '@axiboard/shared/start-permissions';
+import { AGENTS_MODE_HINT, askingModeNote, bypassNote, type StartAsked } from '@axiboard/shared/start-permissions';
 import { textOf } from '@axiboard/shared/text-of';
 import { runsWith } from '../agents/model';
 import { optionsOf, permissionName, permissionWords } from '../agents/permission-words';
@@ -53,10 +53,13 @@ function checks({ check }: Plan): string[] {
   return [...account, ...check.problems.map(({ level, text }) => `${level === 'stop' ? 'Cannot start now' : 'Warning'}: ${text}`), ...check.notes];
 }
 
-/** The desktop's line on a mode that stops at a question with nobody there, of the folder's settings with the agent's over them. */
+/** The start of a hand over: the folder's settings with the agent's over them. */
+const startOf = (agent: AgentProfileRow, folder: Readonly<Record<string, unknown>>): StartAsked => ({ cli: agent.cli, agent, options: folder });
+
+/** The desktop's lines on it: a mode that stops at a question with nobody there, or one that nothing stops. */
 export function askingLines(agent: AgentProfileRow, folder: Readonly<Record<string, unknown>>): string[] {
-  const note = askingModeNote({ cli: agent.cli, agent, options: folder }, AGENTS_MODE_HINT);
-  return note === null ? [] : [note];
+  const start = startOf(agent, folder);
+  return [askingModeNote(start, AGENTS_MODE_HINT), bypassNote(start)].flatMap((note) => note ?? []);
 }
 
 const HOLDS = [
@@ -68,9 +71,8 @@ const HOLDS = [
 
 /** What the agent may do. A mode that asks is said by the desktop's line under it, and not here too. */
 function permissionLines({ agent, folder }: Plan): string[] {
-  const asking = askingLines(agent, folder);
-  const words = asking.length ? permissionName : permissionWords;
-  return [`Permissions: ${words(agent, folder, ', with nobody watching')}`, ...asking];
+  const words = askingModeNote(startOf(agent, folder), AGENTS_MODE_HINT) === null ? permissionWords : permissionName;
+  return [`Permissions: ${words(agent, folder, ', with nobody watching')}`, ...askingLines(agent, folder)];
 }
 
 export function previewText(plan: Plan): string {

@@ -95,8 +95,6 @@ export interface FieldContext {
   readonly agent?: readonly Field[];
   /** The session settings' fields. */
   readonly session: readonly Field[];
-  /** The switch of the yes to Bypass, where the task needs it. */
-  readonly bypass?: readonly Field[];
   /** Conditions are switched off in Settings › Features: none is offered. */
   readonly conditionsOff: boolean;
 }
@@ -149,7 +147,6 @@ export function draftFields(values: FormValues, context: FieldContext): Field[] 
     ...(context.agent ?? []),
     ...placeFields(values, context),
     ...session,
-    ...(context.bypass ?? []),
     { kind: 'switch', id: 'enabled', label: 'On', value: values.enabled === true, help: 'Off keeps it here without firing' },
     { kind: 'switch', id: 'catchUp', label: 'Catch up on missed runs', value: values.catchUp === true, help: 'If it was due while Axiboard was closed, run once at the next launch' },
   ];

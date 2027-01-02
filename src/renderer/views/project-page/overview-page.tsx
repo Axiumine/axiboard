@@ -24,6 +24,7 @@ import { paintFolderChipLabels, loadProjectGit } from './folder-git';
 import { projectWindow } from './project-window';
 import type { ProjectWindowInfo } from './project-window';
 import { renderVcsBody, shownTab } from './vcs-body';
+import { leaveWindowSessions, renderWindowSessions } from './WindowSessions';
 import { call, maybe, state as pageState } from './shell-page';
 import { own } from './shell-calls';
 import { projectViewerEl, ui } from './shell-state';
@@ -57,7 +58,7 @@ function ProjectPage({ project, tabName, tabSession, showSessionTab, running, st
 /** The page's draws: the key of a body that is new at each draw. */
 let draws = 0;
 /** The tabs whose body is drawn in place by this package (their trees reconcile). */
-const IN_PLACE_TABS = new Set(['overview', 'settings']);
+const IN_PLACE_TABS = new Set(['overview', 'settings', 'sessions']);
 
 /** The window a project window is, or nothing in the main window. */
 type Win = ProjectWindowInfo | null;
@@ -91,6 +92,7 @@ const renderVcsTab: TabBody = (project, body, tabName, win) => renderVcsBody(pro
 const TAB_BODIES = new Map<string, TabBody>([
   // The Session tab's content is the terminal area, laid out under the header by CSS.
   ['session', (_project, body) => body.replaceChildren()],
+  ['sessions', renderWindowSessions],
   ['settings', (project, body) => call.renderSettings(project, body)],
   ['files', (project, body) => call.renderFilesTab(project, body)],
   ['git', renderVcsTab],
@@ -140,6 +142,7 @@ export function renderOverview(): void {
   const bodyKey = bodyKeyOf(project.id, tabName, win);
   mountIsland(viewer, <ProjectPage project={project} tabName={tabName} {...header} tabsScroll={tabsScroll} windowHeader={windowHeader} bodyKey={bodyKey} draw={draws} />, { sync: true });
   leaveOverviewBody();
+  leaveWindowSessions();
   followVisit();
   if (!win) paintFolderChipLabels(project, present(viewer.querySelector('.ws-chips'), 'folder chips'));
   maybe.bindRepoWebLinks?.(viewer.querySelector('.ws-chips'));

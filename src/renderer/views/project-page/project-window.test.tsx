@@ -34,7 +34,8 @@ vi.mock('../projects/helpers-island', () => ({ projectsUi: () => mocks.ui }));
 
 import { app } from '../../app/shell/state';
 import { setProjectWindowInfo } from '../../app/shell/window-mode';
-import { PROJECT_WINDOW_RUN, installProjectWindow, openProjectTabWindow, parseProjectWindow, projectWindow, renderGitChangesWindow, renderGitCompareWindow, renderGitFileWindow, showProjectWindow, switchProjectWindowTab } from './project-window';
+import { PROJECT_WINDOW_RUN, installProjectWindow, isMapOwnWindow, openProjectTabWindow, parseProjectWindow, projectWindow, renderGitChangesWindow, renderGitCompareWindow, renderGitFileWindow, showProjectHere, showProjectWindow, switchProjectWindowTab } from './project-window';
+import { windowSession } from './window-session';
 import type { ProjectWindowInfo } from './project-window';
 import type { ShellProject } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
@@ -139,7 +140,7 @@ describe('installProjectWindow', () => {
       expect(api.runInMainWindow).toHaveBeenLastCalledWith(name, [1, 'two']);
     }
     // The Activity tab (activity/open-session.ts) and the Overview's widgets send these there themselves.
-    expect(PROJECT_WINDOW_RUN.slice(-4)).toEqual(['openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction']);
+    expect(PROJECT_WINDOW_RUN.slice(-5)).toEqual(['openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction', 'goToMapTarget']);
   });
 });
 
@@ -298,6 +299,17 @@ describe('showProjectWindow', () => {
     return element;
   }
 
+  test("the map's own window shows no project until something is opened beside the map, and is ready for it", () => {
+    placeholder();
+    history.replaceState(null, '', '/?projectWindow=*&tab=map');
+    windowOf({ projectId: '*', tab: 'map' });
+    showProjectWindow();
+    expect(document.title).toBe('Session map');
+    expect(api.tabWindowReady).toHaveBeenCalledTimes(1);
+    expect(call.findTreeProject).not.toHaveBeenCalled();
+    expect(own.showProjectOverview).not.toHaveBeenCalled();
+  });
+
   test('says so when the project is not in Axiboard any more', () => {
     const element = placeholder();
     windowOf();
@@ -339,5 +351,51 @@ describe('showProjectWindow', () => {
     showProjectWindow();
     expect(call.setProjectTab).toHaveBeenCalledWith(project, 'overview');
     expect(element.textContent).toBe('');
+  });
+});
+
+describe('showProjectHere', () => {
+  beforeEach(() => {
+    windowSession.set(null);
+    history.replaceState(null, '', '/?projectWindow=*&tab=map');
+  });
+
+  test("the map's own window moves to any project and tab, and to one of its sessions, and keeps its address", async () => {
+    const info = windowOf({ projectId: '*', tab: 'map' });
+    await showProjectHere(project, 'sessions', 's1');
+    expect(info).toMatchObject({ projectId: 'p1', tab: 'sessions' });
+    expect(windowSession.get()).toBe('s1');
+    expect(mocks.ui.selectedProjectId).toBe('p1');
+    expect(call.setProjectTab).toHaveBeenCalledWith(project, 'sessions');
+    expect(own.showProjectOverview).toHaveBeenCalledTimes(1);
+    await showProjectHere(project, 'sessions', 's2');
+    expect(windowSession.get()).toBe('s2');
+    expect(own.showProjectOverview).toHaveBeenCalledTimes(1);
+    // A tab chosen there is drawn in it: main keeps the window as the map's.
+    await switchProjectWindowTab(project, 'plan');
+    expect(info.tab).toBe('plan');
+    expect(api.switchProjectWindowTab).not.toHaveBeenCalled();
+    expect(location.search).toBe('?projectWindow=*&tab=map');
+  });
+
+  test('an Overview with changes that are not saved is asked about first, and the main window has no such page', async () => {
+    const info = windowOf({ projectId: 'p2', tab: 'overview' });
+    mocks.isOverviewUnsaved.mockReturnValue(true);
+    mocks.leaveOverview.mockResolvedValue(false);
+    await showProjectHere(project, 'files');
+    expect(info.projectId).toBe('p2');
+    mocks.leaveOverview.mockResolvedValue(true);
+    await showProjectHere(project, 'files');
+    expect(info).toMatchObject({ projectId: 'p1', tab: 'files' });
+    setProjectWindowInfo(null);
+    call.setProjectTab.mockClear();
+    await showProjectHere(project, 'plan');
+    expect(call.setProjectTab).not.toHaveBeenCalled();
+  });
+
+  test('only the address of the map makes a window the map’s', () => {
+    expect(isMapOwnWindow()).toBe(true);
+    history.replaceState(null, '', '/?projectWindow=p1&tab=map');
+    expect(isMapOwnWindow()).toBe(false);
   });
 });

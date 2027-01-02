@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { HeaderButton } from '@/components/HeaderButton';
-import { STATE_COLORS } from '@/components/SessionRow';
+import { STATE_COLORS } from '@/components/SessionFacts';
 import { InnerLine } from '@/components/page/ComputerLine';
 import { BandActions, BandButton, BandTitle } from '@/components/project/tabs/SessionBand';
 import { AboutSession } from '@/components/session/AboutSession';

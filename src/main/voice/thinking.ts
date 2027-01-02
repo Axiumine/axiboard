@@ -18,7 +18,7 @@ import type { Acted, Candidate, Looking, Shown, Step } from './tools/kit';
 import type { VoiceConversation } from './conversation';
 import type { Thing } from './find';
 import type { VoiceCommand } from '../listening/listener';
-import { answersFor } from './levels';
+import { answersFor, type SaidBy } from './levels';
 import type { Message } from './message-words';
 import { SYSTEM, withoutExamples } from './model-words';
 import type { Change } from './turns';
@@ -37,7 +37,7 @@ export interface Choice extends Omit<Candidate, 'ref'> {
 }
 
 /** What was said, and how the microphone that heard it was opened. */
-export type Spoken = Pick<VoiceCommand, 'text' | 'by'>;
+export type Spoken = Pick<VoiceCommand, 'text'> & { by: SaidBy };
 
 /** Who shows a command to the user. */
 export interface Audience {

@@ -162,8 +162,11 @@ function markFormChoices(deps: SessionLauncherDeps, options: SessionOptions, pro
   options.agentShown = sent;
 }
 
+/** Whether the user starts it from a paired device or from Axiboard Server, and not a task of theirs. */
+const isFromDevice = (spec: LaunchSpec, trusted: TrustedLaunch | null): boolean => (trusted?.origin === 'phone' || trusted?.origin === 'terminal') && !spec.scheduleId;
+
 /** The options of a client's form, or null: a task's own are its choices, not a form's. */
-const formOf = (spec: LaunchSpec, trusted: TrustedLaunch | null): SessionOptions | null => ((trusted?.origin === 'phone' || trusted?.origin === 'terminal') && !spec.scheduleId ? (spec.options ?? null) : null);
+const formOf = (spec: LaunchSpec, trusted: TrustedLaunch | null): SessionOptions | null => (isFromDevice(spec, trusted) ? (spec.options ?? null) : null);
 
 function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string | undefined): boolean {
   for (const [key, session] of activeSessions) {
@@ -233,20 +236,29 @@ function planned(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
 function finishOptions(options: SessionOptions, spec: LaunchSpec, trusted: TrustedLaunch | null, isNew: boolean): void {
   if (spec.initialPrompt && options.type !== 'terminal') options.initialPrompt = spec.initialPrompt;
   applyTrusted(options, trusted, isNew);
+
+  // Nobody may be at the desktop to answer its question about trusting
+  // attached folders: Claude's own shows in the terminal the phone sees.
+  if (options.type !== 'terminal') options.unattended = true;
 }
 
 /**
- * Who can answer for the session. Nobody may be at the desktop to answer its question about trusting attached folders:
- * Claude's own question shows in the terminal. Nor to review a diff, for a phone, an agent or a schedule that comes due: Claude asks for
- * permission in the terminal instead, where the phone can answer. The person at Axiboard Server's own interface
- * (`terminal`) is shown the proposed changes: there IDE Emulation is as the settings say, as in the window. A scheduled
- * task's own options may still say no (one imported from an old schedule file does), as at the window's Run now.
+ * Whether the user started it and can review its changes: a session they start from a paired device, and anything they
+ * start at Axiboard Server's interface, a task's Run now too, as at the window.
  */
-function setAttendance(deps: SessionLauncherDeps, options: SessionOptions, projectPath: string, origin: SessionOrigin | undefined): void {
+const isReviewable = (spec: LaunchSpec, trusted: TrustedLaunch | null): boolean => isFromDevice(spec, trusted) || trusted?.origin === 'terminal';
+
+/**
+ * Whether Claude shows its changes in Axiboard, to review. A device reviews
+ * them too, so a session started there goes by the setting, as one of the
+ * window does. Any other has Claude ask in its terminal: nobody may be there.
+ * A task's own options may still say no (one imported from an old schedule
+ * file does).
+ */
+function chooseReview(deps: SessionLauncherDeps, options: SessionOptions, projectPath: string, isReviewed: boolean): void {
   if (options.type === 'terminal') return;
-  options.unattended = true;
   const declined = !!options.scheduleId && options.mcpEmulation === false;
-  options.mcpEmulation = !declined && origin === 'terminal' && deps.effectiveSettings(projectPath)?.['mcpEmulation'] === true;
+  options.mcpEmulation = isReviewed && !declined && deps.effectiveSettings(projectPath)?.['mcpEmulation'] === true;
 }
 
 /** The id of the open session: another launch may have been faster, and its session may have another id by now. */
@@ -286,7 +298,7 @@ export function createSessionLauncher(deps: SessionLauncherDeps): {
     if ('result' in plan) return plan.result;
     const { sessionId, projectPath, isNew, options } = plan;
     finishOptions(options, spec, trusted, isNew);
-    setAttendance(deps, options, projectPath, trusted?.origin);
+    chooseReview(deps, options, projectPath, isReviewable(spec, trusted));
     markFormChoices(deps, options, projectPath, formOf(spec, trusted));
 
     const openBefore = new Set(activeSessions.values());

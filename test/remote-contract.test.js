@@ -62,6 +62,7 @@ const REMOTE_MODULES = [
   'remote-code',
   'remote-overview',
   'remote-schedules',
+  'remote-screen-yes',
   'remote-session-extras',
   'remote-speech',
   'remote-squad',
@@ -74,7 +75,8 @@ desktop('remote-handoff').offerContinuation({ plan: async () => ({ error: '' }),
 desktop('remote-dictation').offerDictation({ open: () => null, isReady: async () => false });
 desktop('remote-speech').offerEngines({}, {});
 desktop('remote-local-model').offerLocalModels({});
-desktop('remote-voice').offerVoice({ board: { view: () => null }, plans: {}, turns: () => [], onListening() {}, addSink() {} });
+desktop('remote-voice').offerVoice({ board: { view: () => null }, plans: {}, turns: () => [], onListening() {}, addSink() {}, thinkers: {} });
+desktop('remote-voice-said').offerSaying({ immediate: { turns: () => [] }, addSink() {}, log: { error() {} } });
 const protocol = desktop('shared/src/remote-protocol');
 
 const FIXTURES = path.join(__dirname, 'fixtures');

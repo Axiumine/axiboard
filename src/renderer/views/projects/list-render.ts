@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The sidebar's project list: renderProjectList works out what it shows (the toolbar, the Starred,
+// The sidebar's project list: renderProjectList works out what it shows (the Starred,
 // Active, Snoozed and Done sections, the No project row, the matches of a search) and renders it as
 // one live React tree in the list's container (ProjectList.tsx), synchronously: the callers read
 // the rows right after. The tree is keyed by the elements' ids, so a render keeps the live rows, a
@@ -26,7 +26,7 @@ function searchFound(projects: PProject[]): Map<string, PSession[]> | null {
   if (E.searchMatchIds === null) E.projectsUi.searchDrawerOverride.clear();
   if (E.searchMatchIds === null) return null;
   const results = E.projectSearchResults(projects, {
-    query: E.searchInput.value || '',
+    ...E.shownSearch(),
     matchIds: E.searchMatchIds,
     excludedProjects: E.searchExcluded.projects,
     excludedSessions: E.searchExcluded.sessions,
@@ -95,7 +95,7 @@ function appendSections(draft: Draft, projects: PProject[]): void {
 
 const hasSessions = (project: PProject): boolean => E.projectSessionsAll(project).some((session) => !session.archived);
 
-/** Under all the sessions, the projects that have none: those of Starred and Active. */
+/** Under the agents or all the sessions, the projects that have none: those of Starred and Active. */
 function appendEmptyProjects(draft: Draft, projects: PProject[]): void {
   if (draft.found || !listState.get().showsEmpty) return;
   const { starred, active } = projectListGroups(projects, { isSnoozed: E.isProjectSnoozed, sortTime: projectSortTime });
@@ -131,9 +131,8 @@ function dropClosedDrawers({ entries, drawers }: ListModel): void {
 
 /** The entries of the view shown, and the count of the projects that have no session. */
 function appendList(draft: Draft, all: PProject[], projects: PProject[]): void {
-  if (shownView() === 'sessions') appendEmptyProjects(draft, projects);
+  if (shownView() !== 'projects') appendEmptyProjects(draft, projects);
   else {
-    draft.model.entries.push({ kind: 'toolbar' });
     appendSections(draft, projects);
     appendOtherSessions(draft);
   }

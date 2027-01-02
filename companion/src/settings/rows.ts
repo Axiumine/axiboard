@@ -26,6 +26,8 @@ export const COMPUTER = {
   device: `This ${DEVICE} on the computer`,
   addresses: 'Addresses',
   paired: 'Paired',
+  screenYes: 'Yes to the screen',
+  screenYesHelp: 'A session may look at the screen of the Mac, or use its mouse and keyboard, after a yes that this phone signs with your fingerprint or your face.',
   notifications: 'Session notifications',
   notificationsHelp: 'A notification when a session needs you or finishes, from the computer in use. Tap it to open the session.',
   keepConnected: 'Stay connected in the background',

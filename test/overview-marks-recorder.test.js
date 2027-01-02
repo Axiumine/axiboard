@@ -12,7 +12,7 @@ const main = (name) => require(paths.file(`src/main/${name}`));
 const { createMarksRecorder } = main('overview/marks-recorder');
 const { SessionMarks } = main('overview/visits');
 const { FINISHED_DELAY_MS } = main('session-alerts');
-const { CONFIRM_PREFIX } = main('alert-words');
+const { confirmWords } = main('alert-words');
 const { holdWrite, startHolding, takeHeld } = main('maintenance/held-writes');
 
 const START = Date.UTC(2026, 11, 24, 12);
@@ -85,7 +85,7 @@ test('what is not about a session of a CLI is passed over', () => {
   hear('something-else', 's');
   hear('session-detected', 's', null);
   hear('session-forked', 's', '');
-  hear('terminal-notification', 's', `${CONFIRM_PREFIX}Delete it?`, 'attention');
+  for (const where of [undefined, 'computer', 'signed']) hear('terminal-notification', 's', confirmWords('Delete it?', where), 'attention');
   pass(FINISHED_DELAY_MS);
   assert.deepEqual([changed, mark(), recorder.unwritten()], [[], null, []]);
 });

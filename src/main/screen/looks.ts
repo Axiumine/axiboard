@@ -108,7 +108,8 @@ export class Looks {
   async unlock(looker: Looker, app: string, ending?: AbortSignal): Promise<void> {
     const signal = this.gate.signalFor(ending);
     await this.gate.check(looker, signal);
-    if (this.eyes.unlockCode(looker.acts === true) !== null) await this.gate.open(looker, { kind: 'app', app }, signal);
+    const wanted: Wanted = { kind: 'app', app };
+    if (this.eyes.unlockCode(wanted, looker.acts === true) !== null) await this.gate.open(looker, wanted, signal);
   }
 
   /** The window of this app, once it is as the user works in it. Nothing is looked at for it but which windows there are. */

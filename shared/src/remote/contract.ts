@@ -98,6 +98,7 @@ import type { NotificationBox, NotificationChange, NotificationPage } from '../n
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { ScheduleFields } from './dto-schedules';
+import type { FoundSessions } from '../list-search';
 import type { Maybe } from './maybe';
 import type { ForgeMethods } from './contract-forges';
 import type { ComputerMethods } from './contract-computer';
@@ -183,6 +184,7 @@ type CoreMethods = {
   'import-project-icon': { params: [p1: string, p2: string, p3: string]; result: OkAnswer };
   'launch-session': { params: [p1: object]; result: unknown };
   'find-folder-repositories': { params: [p1: string]; result: FolderRepositories };
+  'find-sessions': { params: [p1: string, p2?: { matchCase?: Maybe<boolean>; wholeWord?: Maybe<boolean>; isRegex?: Maybe<boolean> } | null | undefined]; result: FoundSessions };
   'get-folder-git-status': { params: [p1: string]; result: FolderGitAnswer };
   'list-folder-env-files': { params: [p1: string]; result: WorktreeEnvFiles };
   'list-folders': { params: [p1?: string | null | undefined, p2?: boolean | null | undefined]; result: FolderListing };

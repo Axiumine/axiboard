@@ -31,6 +31,7 @@ vi.mock('../../app/shell/activity', () => stand.module('clearUnread', 'markUnrea
 vi.mock('../../app/shell/core', () => stand.module('setActiveSession'));
 vi.mock('../../app/shell/projects', () => stand.module('loadProjects'));
 vi.mock('../../app/shell/running', () => stand.module('confirmAndStopSession', 'dismissSession', 'isDismissibleSession'));
+vi.mock('../../app/shell/sidebar-search', () => stand.module('shownSearch'));
 vi.mock('../../app/shell/sidebar-controls', () => stand.module('leaveOutOfSearch', 'refreshSidebar'));
 vi.mock('../../app/shell/open-session', () => stand.module('launchNewSession', 'openSession'));
 vi.mock('../../terminal/terminal-manager', () => stand.module('persistTerminalSession'));
@@ -113,13 +114,12 @@ describe('the values of the page', () => {
     expect(() => read(name)).not.toThrow();
   });
 
-  test("the elements are the page's, and the search input and the terminal header may be missing", () => {
-    expect([pageListEnv.projectsContent, pageListEnv.projectViewer, pageListEnv.terminalHeader, pageListEnv.searchInput]).toEqual([null, null, undefined, null]);
-    const [content, viewer, header, input] = ['projects-content', 'project-viewer', 'terminal-header', 'search-input'].map(put);
+  test("the elements are the page's, and the terminal header may be missing", () => {
+    expect([pageListEnv.projectsContent, pageListEnv.projectViewer, pageListEnv.terminalHeader]).toEqual([null, null, undefined]);
+    const [content, viewer, header] = ['projects-content', 'project-viewer', 'terminal-header'].map(put);
     expect(pageListEnv.projectsContent).toBe(content);
     expect(pageListEnv.projectViewer).toBe(viewer);
     expect(pageListEnv.terminalHeader).toBe(header);
-    expect(pageListEnv.searchInput).toBe(input);
   });
 
   test("the state is the app shell's", () => {

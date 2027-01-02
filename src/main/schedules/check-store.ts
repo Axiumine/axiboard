@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The condition of a scheduled task and what its checks keep, in a table of their
 // own beside `schedules`. No projectId: a row goes with its schedule.
-import { writtenByOthers } from '../../../shared/src/schedule-bypass';
 import { fieldsOf } from '../../common/unknown-values';
 import { normalizeCondition, parseState } from './condition';
 import type { Condition, State } from './condition';
@@ -44,8 +43,6 @@ interface SavedCheck {
   condition: Condition | null;
   /** The last check and what it said, null before the first one. */
   lastCheck: { at: string; text: string } | null;
-  /** The user let it start by itself in Bypass, for what it waits for now (shared/src/schedule-bypass.ts). */
-  bypassAllowed?: true;
   /** The checks that did not start the task, the latest first; left out when there are none. */
   skips?: Skip[];
 }
@@ -60,30 +57,10 @@ interface Skip {
 }
 
 function savedCheck(row: unknown): SavedCheck {
-  const { condition, checkedAt, checkedText, bypass } = fieldsOf(row);
+  const { condition, checkedAt, checkedText } = fieldsOf(row);
   return {
     condition: normalizeCondition(JSON.parse(String(condition))),
     lastCheck: typeof checkedAt === 'string' ? { at: checkedAt, text: String(checkedText) } : null,
-    ...(bypass === 1 ? { bypassAllowed: true as const } : {}),
-  };
-}
-
-const hasColumn = (database: CheckDatabase, table: string, column: string): boolean => database.prepare('SELECT name FROM pragma_table_info(?) WHERE name = ?').all(table, column).length > 0;
-
-/**
- * The user's yes to a start in Bypass. The tasks that were there before it was asked for get it here, once, as the
- * column is made: one that comes later, by any way, has none.
- */
-function bypassStatements(database: CheckDatabase) {
-  if (!hasColumn(database, 'schedule_checks', 'bypass')) database.exec('BEGIN; ALTER TABLE schedule_checks ADD COLUMN bypass INTEGER NOT NULL DEFAULT 0; UPDATE schedule_checks SET bypass = 1; COMMIT;');
-  const allow = database.prepare('UPDATE schedule_checks SET bypass = ? WHERE scheduleId = ? AND condition = ?');
-  const forget = database.prepare('UPDATE schedule_checks SET bypass = 0 WHERE scheduleId = ?');
-  return {
-    /** False when the task waits for something else than the condition the user was shown. */
-    allowBypass: (scheduleId: string, condition: Condition | null, allowed: boolean): boolean => fieldsOf(allow.run(allowed ? '1' : '0', scheduleId, JSON.stringify(condition))).changes === 1,
-    forgetBypass: (scheduleId: string): void => {
-      forget.run(scheduleId);
-    },
   };
 }
 
@@ -94,7 +71,7 @@ const MAX_SKIPS = 20;
 function skipStatements(database: CheckDatabase) {
   const last = database.prepare('SELECT rowid AS id, text FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC LIMIT 1');
   // A table made before `held` gets it.
-  if (!hasColumn(database, 'schedule_skips', 'held')) database.exec('ALTER TABLE schedule_skips ADD COLUMN held INTEGER NOT NULL DEFAULT 0');
+  if (!database.prepare("SELECT name FROM pragma_table_info('schedule_skips') WHERE name = 'held'").all().length) database.exec('ALTER TABLE schedule_skips ADD COLUMN held INTEGER NOT NULL DEFAULT 0');
   const list = database.prepare('SELECT at, text, times, held FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC');
   const insert = database.prepare('INSERT INTO schedule_skips (scheduleId, at, text, held) VALUES (?, ?, ?, ?)');
   const again = database.prepare('UPDATE schedule_skips SET at = ?, times = times + 1 WHERE rowid = ?');
@@ -193,8 +170,7 @@ function runStatements(database: CheckDatabase) {
 
 function createCheckStore(database: CheckDatabase) {
   database.exec(SCHEMA);
-  const { allowBypass, forgetBypass } = bypassStatements(database);
-  const select = database.prepare('SELECT condition, checkedAt, checkedText, bypass FROM schedule_checks WHERE scheduleId = ?');
+  const select = database.prepare('SELECT condition, checkedAt, checkedText FROM schedule_checks WHERE scheduleId = ?');
   const remove = database.prepare('DELETE FROM schedule_checks WHERE scheduleId = ?');
   // A new condition has nothing to compare with yet: the state and the last check were the old one's.
   const write = database.prepare(`INSERT INTO schedule_checks (scheduleId, condition) VALUES (?, ?)
@@ -217,12 +193,10 @@ function createCheckStore(database: CheckDatabase) {
     skipped.clearSkips(scheduleId);
     if (condition) write.run(scheduleId, JSON.stringify(condition));
     else remove.run(scheduleId);
-    // The yes was for what others write: a new command, or pull requests in its place, asks for another.
-    if (writtenByOthers(before) !== writtenByOthers(condition)) forgetBypass(scheduleId);
     return true;
   }
 
-  return { get, saveCondition, allowBypass, skip: skipped.skip, ...runStatements(database) };
+  return { get, saveCondition, skip: skipped.skip, ...runStatements(database) };
 }
 
 export { createCheckStore };

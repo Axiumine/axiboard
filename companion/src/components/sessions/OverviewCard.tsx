@@ -5,8 +5,9 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
+import { AwaitingMark } from '@/components/session-extras/AwaitingMark';
 import { SessionMarks } from '@/components/session-extras/SessionMarks';
-import { dotOf, STATE_LABELS } from '@/components/SessionRow';
+import { dotOf, STATE_WORDS } from '@/components/SessionFacts';
 import { TerminalView } from '@/components/TerminalView';
 import { cliLabel, relativeTime, sessionTitle, type Session, type ShownState } from '@/sessions/model';
 import { launchLabel } from '@/sessions/launches';
@@ -58,7 +59,7 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
   const title = sessionTitle(session);
   const where = [project, folder, session.agentName ? `agent ${session.agentName}` : null, launched].filter(Boolean).join(' · ');
   const dot = state === 'idle' ? { backgroundColor: live ? colors.running : colors.textFaint } : dotOf(state);
-  const footer = [STATE_LABELS[state] || (live ? 'running' : 'not running'), cliLabel(session), relativeTime(session.modified || session.created)];
+  const footer = [STATE_WORDS[state === 'idle' && live ? 'running' : state], cliLabel(session), relativeTime(session.modified || session.created)];
   if (earlier) footer.push(`+ ${earlier} earlier`);
   return (
     <View style={[styles.card, { width, height }, state === 'attention' && styles.attention]} accessibilityLabel={`${title}, ${footer.join(', ')}`}>
@@ -106,6 +107,7 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
           {/* What it awaits is said whole by its mark. */}
           {footer.slice(state === 'awaiting' ? 1 : 0).join(' · ')}
         </Text>
+        <AwaitingMark sessionId={session.sessionId} />
         <SessionMarks sessionId={session.sessionId} />
         <ContextMeter usage={context} />
       </View>

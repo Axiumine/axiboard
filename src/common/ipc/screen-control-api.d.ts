@@ -66,4 +66,8 @@ export interface ScreenControlApi {
   getScreenControl(): Promise<ControlNow | null>;
   onScreenControlChanged: (callback: (now: ControlNow | null) => void) => Unsubscribe;
   askScreenControl(what: ControlAsk): Promise<void>;
+  /** The phones that may say yes to the screen of this Mac (src/main/screen/signed-yes.ts). `isHere` is false on a computer that takes no such yes. */
+  getScreenPhones(): Promise<{ isHere: boolean; phones: { id: string; name: string }[] }>;
+  /** The system asks an administrator first. */
+  removeScreenPhone(id: string): Promise<{ ok: true } | { ok: false; why: string }>;
 }

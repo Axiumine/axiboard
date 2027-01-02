@@ -83,6 +83,7 @@ For example, GitHub Copilot CLI has the name `Copilot` and the command `copilot`
 
 - **Session browser** — Every session from every supported CLI: in the sidebar, by project or all together, and in the Session Overview, searchable by content.
 - **Needs you** — What waits for your yes or your answer, in every project, on top of the sidebar: allow or deny a command there, without opening its session ([details](#what-needs-you)).
+- **Session map** — Who started whom, the questions asked to agents and the files and pages that came out of each session, as a map with arrows or as a tree, in every project ([details](#session-map)).
 - **Fork and resume** — Branch off from any point in a session's history.
 - **Continue in…** — Carry on a session's work in a new session of the same CLI or another, which may read the old one ([details](#continue-a-session-in-another)).
 - **Sessions that survive a restart** — Terminals run in [herdr-core](https://github.com/herdrdev/herdr-core), a process of their own: quitting Axiboard, or installing a new version, leaves them running, and the next start picks them up again with their screen and history. **Quit and Stop All Sessions** (or Stop on each) ends them; so does restarting the computer. macOS, Linux and Windows on x64; the app for Windows on Arm, which herdr-core has no build for, runs them inside itself. A herdr-core installed on the computer comes before the one in the app, and Settings › Terminal Engine runs them inside Axiboard instead.
@@ -149,12 +150,19 @@ Clicking a session that is stopped or archived does not start it: it shows its l
 
 ### The sidebar
 
-**Projects** holds projects and sessions in one list, seen in two ways:
+**Projects** holds projects and sessions in one list, seen in three ways:
 
 - **By project** — each project with its [drawer of sessions](#sessions-tab-and-sessions-drawer), grouped by the combo beside the search field.
+- **By agent** — the sessions of each [agent](#agents), the one that worked last first; those no agent does are at the end, under **No agent**.
 - **All sessions** — every session in one list with no projects between them, each with the name of its project; **Filters** has the status, the pinned ones, the order, the folders and the archive.
 
-**Projects without sessions** shows or hides the projects that have none; under All sessions they are a short list at the end. The search field looks through projects and sessions in both views. The view and the choices are kept across restarts.
+Two rows over the list hold its controls. The first has the search field, which widens when you click it, the combo that groups the sessions and **+** for a new project (over the sessions, for a new session too). The second has the three views, each an icon with its name on the pointer, **Filters**, and the checkbox **empty** with the number of the projects without sessions: it shows or hides them, and in the other two views they are a short list at the end. The view and the choices are kept across restarts.
+
+The search field looks through projects and sessions in every view. Its buttons are those of an editor: **Match case**, **Match whole word**, **Use regular expression**, and **Tt** to search the titles only. With a regular expression that is not valid the list stays as it was, and a line under the field says so.
+
+A session's row has three lines: its title, with the star; what it is doing (**Needs you**, **Working**, **Unread**, **Open** or **Closed**), its track, its agent, and who started it or how many it started; then its time, its messages and its other figures.
+
+Axiboard Mobile and Axiboard Remote have the same list, with the same three views, rows and search. On a phone, where no pointer rests on an icon, each has a word beside it (**Projects**, **Agents**, **All**, **New**), the field takes the whole row while you write in it, and a tap on **empty** says in full what it did. With a computer whose Axiboard is older, the search has only **Tt**.
 
 **Terminals** opens the Session Overview, and Stats its page: the list stays where it is. **Files** holds the open and the pinned files, the agents' files and, with the switch on top, the **Plans** of Claude Code. An icon with a page behind it keeps its button to open that page in a window of its own.
 
@@ -162,7 +170,22 @@ With no session open, the main area shows **Pick up where you left off**, the la
 
 #### What needs you
 
-On top of the sidebar, **Needs you** lists what waits for you in every project, and is there only while something does. A permission of Claude Code shows the whole command with **Allow** and **Deny**: the answer is the one you would give in the session's terminal, where the request goes away too. What only the terminal can answer (a question of another CLI) has a button that opens it. **Allow** waits a moment when the list has just moved, so that a click meant for one request does not reach another. The same request shows above the message field of the session's **Chat**, and in the [Overview](#needs-you-and-since-you-left) of its project.
+On top of the sidebar, **Needs you** lists what waits for you in every project, and is there only while something does. A permission of Claude Code shows the whole command with **Allow** and **Deny**: the answer is the one you would give in the session's terminal, where the request goes away too. What only the terminal can answer (a question of another CLI) has a button that opens it. **Allow** waits a moment when the list has just moved, so that a click meant for one request does not reach another. A click on the heading folds the list to one line, with the number of things that wait and the first of them, and another opens it: nothing can be taken off it, only answered. It folds on a phone and in Axiboard Remote too. The same request shows above the message field of the session's **Chat**, and in the [Overview](#needs-you-and-since-you-left) of its project.
+
+#### Session map
+
+The button before **+**, over the list of projects, opens a map of the sessions of every project over the page, and its tip has a button that opens it in a window of its own. Each card is a session with its state, title, agent and figures, its pull request among them. The arrows go from who started it (you, a session, a scheduled task, a phone) to the sessions it started, the questions it put to agents with **Ask an agent**, and what came out of it: the last five files it changed, with a card for the others, and the web pages it serves on this computer. **Map** and **Tree** show the same things as cards with arrows or as an indented list. Sessions with no links are left out until you tick **Sessions with no links**, and those of no project come last.
+
+- **Move around** — Drag the map or scroll to move it; `Ctrl` or `Cmd` with the wheel, or a pinch, makes it larger or smaller. The small map in the bottom left corner always shows the whole of it, with a frame on what is in sight: click or drag there to go elsewhere.
+- **Look at one** — A click on a card lights the chain it is in and shows its details at the side.
+- **Open one** — Three buttons open the same page in three places: **New window**, the whole project in a window of its own, already on that session or file; **Beside the map**, without leaving the map (a double click does it too); **Go to it**, which leaves the map. An agent's question opens the agent, a page opens in Axiboard's web view. `Esc` closes what is beside the map, then the details, then the map.
+- **The usual menus** — A right click on a session, a project, an agent or a file gives the menu it has in the rest of the app.
+- **Filters** — Project, State, Agent, CLI and Kind, and a search with the buttons of an editor. What does not match is dimmed, or hidden when you tick **Hide the others** in that filter. A hidden card between two in sight leaves an empty mark in its place.
+- **Export** — The button before **Map** saves what is in sight as SVG, PNG or Markdown.
+
+Axiboard Mobile and Axiboard Remote have the map too, with a computer on this version: the same button, filters, menus and export. A phone starts on the tree, a long press gives a card's menu, and a card opens over the map (**Open here**) or where it lives. A page served on the computer shows its address there, to open in a browser on that computer.
+
+For the map, Axiboard keeps the start of each question put to an agent, with the secrets it recognises masked, and whether it was answered, never the answer: the last 1,000, which go with the project when it is deleted.
 
 ### Continue a session in another
 
@@ -202,9 +225,27 @@ Axiboard passes the permission mode to Claude Code and adds no check of its own.
 | **Bypass** | Nothing is checked. Use it only in a container or a virtual machine. |
 | **Claude Code's own setting** | Axiboard passes nothing, and Claude Code starts as it is set in its own settings. A repository's `.claude/settings.json` can set it too. When neither sets one, version 2.1.283 and later start in Auto. |
 
-The mode of every session is in Settings › CLIs, and **Set up Axiboard** asks for it at the first start, with Auto suggested. It is saved only with **Continue**: until you choose, Claude Code's own setting holds. Opened again from the settings, that step shows the mode you have and changes it only if you pick another. A folder, a session, a scheduled task and an agent can have their own.
+The mode of every session is in Settings › CLIs, and **Set up Axiboard** asks for it at the first start, with Auto suggested. It is saved only with **Continue**: until you choose, Claude Code's own setting holds. Opened again from the settings, that step shows the mode you have and changes it only if you pick another.
 
-A session started by another session, a squad, a scheduled task or the night shift gets the mode of its folder. The mode of its agent comes first; in a session that another one starts, only when it comes before the folder's in this order: Plan Mode, Don't Ask, Manual, Claude Code's own setting, Accept Edits, Auto, Bypass. So an agent with Claude Code's own setting, started in a folder with Accept Edits, can start in Auto. In a mode that asks, the session stops and shows under **Needs you** until somebody answers; in Auto it can stop too, after several blocked actions. The dialogs of a scheduled task and of **Hand over tonight** say so when the mode is Manual, Accept Edits or Plan Mode. In Bypass, a scheduled task that starts from what others write [waits for your yes](#bypass-needs-your-yes). The software factory and installs in the background have permissions of their own.
+**The last choice holds.** Change the mode in **New Session → Configure…** and start: your next sessions start with it too, and so do scheduled tasks and night work. It is the same setting as in Settings › CLIs, so a change there is a last choice as well. Codex's sandbox and approval work in the same way. A start with an agent changes nothing, and OpenCode has no such setting: there a choice holds for that session only. Changing mode inside a session, with Shift+Tab, is not a choice for the next ones.
+
+**A folder can keep a mode of its own**: in its settings, take off **Use my last choice** beside the mode. What you then change in **Configure…** there holds for that session and for new sessions in other folders; the folder keeps its own. For Codex a folder can have only one of the two: the other follows your last choice, so a folder with Full Access and a last choice of Never give “Full Access, Never”.
+
+The **+** menu, a project's menu and the split menu say the mode each CLI starts with, and “this folder” when the folder has its own. They say nothing with Claude Code's own setting, which Axiboard does not know, and for OpenCode.
+
+| What starts | Its mode |
+|---|---|
+| A session from the **+**, a menu, a shortcut, a todo, an issue or a pull request, a fork, and one you bring back with **Resume**, whatever mode it had | The folder's own, else your last choice |
+| **Configure…** | The same, shown in the form: what you change there is your next last choice |
+| A session you resume or continue from its form | The same, shown in the form: what you change there is for that session |
+| **Like this session**, in the split menu | The one that session started with |
+| A session that another session, a squad, the night shift, the merge queue or a duel of two agents starts | The folder's own, else your last choice; its agent's comes first, as below |
+| A scheduled task | With **Use folder defaults**, the same, read at each run; with **Customize**, its own |
+| A session from a phone, Axiboard Remote or Axiboard Server | The same, and what you choose there is for that session |
+| A session that the voice or an app outside Axiboard asks for | The same, and when it asks you before it starts, the question says it |
+| The software factory and installs in the background | Permissions of their own |
+
+The mode of an agent comes before the folder's; in a session that another one starts, only when it comes before the folder's in this order: Plan Mode, Don't Ask, Manual, Claude Code's own setting, Accept Edits, Auto, Bypass. So an agent with Claude Code's own setting, started in a folder with Accept Edits, can start in Auto. In a mode that asks, the session stops and shows under **Needs you** until somebody answers; in Auto it can stop too, after several blocked actions. The dialogs of a scheduled task and of **Hand over tonight** say so when the mode is Manual, Accept Edits or Plan Mode. Those two and the one of a squad also say when a session would start in Bypass, or with Full Access for Codex; for a squad of agents, only of the session that leads it, not of its members. They only tell: nothing is asked and nothing is held.
 
 Up to 2.1.8, a new install saved Bypass as the mode of every session. An update does not change the mode you have: an install with Bypass says so once, in a box at the foot of the projects list, until you press **Keep Bypass** or choose another mode. Axiboard Server says it too, under its side bar, with both buttons in its command palette.
 
@@ -292,23 +333,9 @@ What follows from this:
 - A session that waits for your permission or your answer holds its task until you answer or close it.
 - Two tasks on one repository, or a squad whose members commit after the lead has finished, can start one another; the daily limit stops them.
 
-**Settings › Features › Schedules › Conditions** (on) turns this off: tasks with a condition then do not start by themselves (their menu says “paused: conditions are off”) and nothing is checked; **Run now** still works. Axiboard Mobile and Axiboard Remote set and test conditions too (the command runs on the computer: the app shows it in full, and asks before saving a new or changed one and before every test), have the one-time date, catch-up, session settings and templates, and list every scheduled task with a month calendar that the computer makes.
+**Settings › Features › Schedules › Conditions** (on) turns this off: tasks with a condition then do not start by themselves (their menu says “paused: conditions are off”) and nothing is checked; **Run now** still works. Axiboard Mobile and Axiboard Remote set and test conditions too (the command runs on the computer: the app shows it in full, and asks before saving a new or changed one and before every test), have the one-time date, catch-up, session settings, templates and **Skipped starts…**, and list every scheduled task with a month calendar that the computer makes.
 
-#### Bypass needs your yes
-
-Others can write what some tasks start from: a pull or merge request, or what a **Command** prints, such as a ticket. In Bypass nothing checks what such a text makes the session do. So a task that waits for **Updated pull or merge requests** or for a **Command** does not start by itself in Bypass until you say yes, once for that task. **Run now** always works.
-
-- **Say yes** in the task's dialog, with **Let it start by itself in Bypass**. The box is there only when the task needs it. In Axiboard Server it is a switch in the task's editor, and in the menu of the task after its first start was held; the whole prompt and condition are shown before the yes. Only you can say yes, at the computer: no session, imported file or phone can.
-- **The yes is for what the task waits for now.** When the command changes, or you tick or untick pull or merge requests, it is gone, and the box asks again.
-- **Until then nothing is lost.** The task does not look, so the same ticket or pull request is still new after your yes, and starts the task at its next time. **Skipped starts…** says why it waits, on Axiboard Mobile and Axiboard Remote too.
-- **What counts is the mode the session would get**: from its folder, its own settings or its agent, with **Dangerous Skip** too. For Codex it is **Full Access**, whatever the approval, and **Bypass Approvals and Sandbox**. The same options written in **Custom Arguments** count too. A task on OpenCode always needs the yes, also without **Auto-approve Permissions**: by itself OpenCode asks only before it reads a `.env` file, and it has no mode that asks.
-- **The tasks you had before this rule** start as they did, until you change what they wait for.
-
-Axiboard does not see everything that lets a session run without asking, and a task with one of these starts without your yes:
-
-- a Bypass set outside Axiboard: in Claude Code's own settings, when the mode is **Claude Code's own setting**, or in the configuration of Codex. Choose a mode in the task's **Session Settings** to be sure;
-- a **Pre-launch Command** that changes how the CLI starts;
-- **Allowed Tools** that allow almost everything, such as `Bash`.
+Others can write what some tasks start from: a pull or merge request, or what a **Command** prints, such as a ticket. In Bypass nothing checks what such a text makes the session do, and the task starts by itself as any other: its dialog says so. To be safe, give it a mode that checks or asks under **Session Settings › Customize** ([what each mode does](#permissions)). On Codex, **Full Access** and **Bypass Approvals and Sandbox** check nothing either. OpenCode has no mode that asks: by itself it asks only before it reads a `.env` file.
 
 #### Start when a ticket arrives
 
@@ -318,7 +345,7 @@ It works on macOS and Linux. **Windows is not covered.** The steps are for Claud
 
 **Before you start**
 
-- **Never run this task in Bypass.** Nothing would check what a hostile ticket makes the session do. A new task takes the permission mode of its folder, and that can be Bypass: then it does not start by itself [until you say yes](#bypass-needs-your-yes). Do not say it here: step 8 says how to choose another mode.
+- **Never run this task in Bypass.** Nothing would check what a hostile ticket makes the session do. A new task takes the permission mode of its folder, and that can be Bypass: step 8 says how to choose another.
 - **Other people write the tickets.** A ticket can hold hostile instructions. The script marks every line of it with `| `, and the prompt below says that those lines give no orders. This lowers the risk and does not remove it. Whoever can add the label, or move the ticket, decides what starts. The label does not approve the text: the session gets it as it is when it starts, and it can change after the label. Do not choose the state that new tickets begin in: anyone who can open a ticket would start a session.
 - **Every program you run can read the key, agents included.** A hostile ticket could make a session send the key away. So make a key that can only read, and that reaches as little as possible.
 
@@ -385,7 +412,7 @@ It works on macOS and Linux. **Windows is not covered.** The steps are for Claud
    - **Prompt**: the one below. Its first line has the same words as your command, with `take` in place of `check`.
    - **When**: **Every 15 minutes**.
    - **Run**: **Only when something changed**, then your command in **Advanced › Command**.
-   - **Session Settings**: **Customize**, then **Auto** or **Manual** under **Permission Mode**. Do not choose **Bypass** or **Dangerous Skip**, nor **Claude Code's own setting**, which can be Bypass too, and Axiboard cannot see it ([what each mode does](#permissions)). In **Auto** the session goes on by itself, unless a command is blocked. In **Manual** it stops at the script and waits for your yes, and the task waits with it.
+   - **Session Settings**: **Customize**, then **Auto** or **Manual** under **Permission Mode**. Do not choose **Bypass** or **Dangerous Skip**, nor **Claude Code's own setting**, which can be Bypass too ([what each mode does](#permissions)). In **Auto** the session goes on by itself, unless a command is blocked. In **Manual** it stops at the script and waits for your yes, and the task waits with it.
 
    ```text
    Run this first, once: sh "$HOME/.config/ticket-recipes/tickets.sh" linear take ENG label agent
@@ -1084,7 +1111,7 @@ Where it differs:
 - What the desktop puts in a session's prompt (an answer, a request to ask an agent, the findings of a branch) goes into the message box of that session on your device. It is not sent until you send it.
 - The shortcut of an action is recorded in Axiboard Remote; a phone shows it and can remove it. Actions are ordered with buttons, not dragged.
 - Differences are shown line by line, not side by side, and the session of a question opens on the whole screen, not in a split.
-- The settings of the microphone, the screen and the mouse stay at the computer. An agent's **Screen** tools can be chosen from a device, but open nothing that the computer's own switches have not opened.
+- The settings of the microphone, the screen and the mouse are changed from a device too. They open nothing by themselves: always listening shows its sign on the computer's screen, and a look at the screen or the use of the mouse takes a yes each time, unless you chose [Without asking](#without-asking). An agent's **Screen** tools can be chosen from a device, but open nothing that the switches of the computer have not opened. A phone says yes to the screen of a Mac once it was [let in there](#a-yes-to-the-screen-from-your-phone).
 
 On **Android** you can share a text, a link or an image to Axiboard: New session opens with it, and nothing is sent until you tap Start. There is no sharing from iPhone or iPad.
 
@@ -1185,7 +1212,7 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `update_schedules` | A repeating scheduled task: `create`, `update`, `enable`, `disable` or `run` (now). All but `disable` **ask you first** and show the whole task: where, when, the CLI, model and effort, and the prompt. It never sets permissions, a sandbox, arguments or commands, and leaves a task that has any to you (it can still turn it off). Its prompt is sent as text, so commands such as `/review` are not run; `run` counts in the limits and joins the caller's squad. It does not delete tasks. |
 | `undo_change` | Takes back the caller's last change of `update_sessions` or `update_project`, or the one with the `changeId` it names. Not what you confirmed, nor the start or stop of a task. |
 | `open_in_axiboard` | Shows you a tab of a project (`overview`, `plan`, `todos`, `files`, `git`, `settings`), a session, or a file at a line. Only while you are looking at the caller. See [below](#what-a-session-can-show-you). |
-| `look_at_screen` | An image of a window on your screen, or of the whole display, after your yes on the computer. Only when it is turned on, and only for sessions you started. See [below](#looking-at-your-screen). |
+| `look_at_screen` | An image of a window on your screen, or of the whole display, after your yes. Only when it is turned on, and only for sessions you started. See [below](#looking-at-your-screen). |
 | `annotate_screen` | Draws on the screen, over what such an image showed, for 30 seconds. See [below](#looking-at-your-screen). |
 
 The CLIs see the server as `axiboard`, so Claude's tools are named `mcp__axiboard__start_session` and so on. The server's instructions tell the agent how to use them: give a started session a self-contained prompt, call `list_sessions` before trying a `start_session` again whose answer it did not get, and run `read_messages` when a message line arrives.
@@ -1206,7 +1233,7 @@ Some calls start commands, widen what agents may do or cannot be taken back: `ad
 
 **Where you answer.** A card in the corner of the window shows who asks. For the session in front it also says what would happen, with each command and path in full, and until when you can answer, with **Don't allow** and **Allow**. For another session it shows **Show**, which leads to that session and opens the card. Nothing takes the focus, so a key pressed in a terminal answers nothing. **Allow** waits a second after a question appears or the cards move, and, when what would happen does not fit in the card, until you have scrolled to its end; on a phone it waits a second after the list changes. A long run of empty lines or of spaces is written as its count. A project's window and a session's window show the questions of their own sessions. The card goes when the question is answered anywhere, or closed.
 
-While it waits, the session counts as one that needs you: its row is marked, `wait_for_sessions` returns, and when nobody looks at it you get its [notification](#status-notifications), which leads to the session and cannot answer. On Axiboard Mobile and Axiboard Remote a bar under every screen leads to the open questions, each with the same words and the same two answers. The questions about your screen and those of the voice are not there: they are answered at the computer alone. An older phone app gets the alert only, and a newer phone app shows nothing of them with an older computer.
+While it waits, the session counts as one that needs you: its row is marked, `wait_for_sessions` returns, and when nobody looks at it you get its [notification](#status-notifications), which leads to the session and cannot answer. On Axiboard Mobile and Axiboard Remote a bar under every screen leads to the open questions, each with the same words and the same two answers. Those of the voice are there too. One about your screen is answered at the computer, and its notification says so; on a Mac also [on a phone that signs its yes](#a-yes-to-the-screen-from-your-phone). An older phone app gets the alert only, and a newer phone app shows nothing of them with an older computer.
 
 ### What the voice may do
 
@@ -1233,7 +1260,7 @@ The table is what holds until you allow more in [Settings › Voice › Without 
 
 A question too many is the price of it. A draft or a message that begins with `/`, `!`, `#`, `@` or `$` is refused, as a CLI may take it for a command: type it in the session. So is a message to a session that works or waits for you, and to one whose terminal is not seen to have an empty prompt (`hides-prompt.ts`): a text is there already, also one the CLI brought back, a menu is in its place, or the screen could not be read. The grey text a CLI suggests is not a draft. OpenCode gets a message through its service, so what its terminal shows does not count.
 
-**The question** is a card as those of the sessions, in the [voice's window](#the-voices-window), for 60 seconds: it says who asks, how long is left and whether you can say your answer. A spoken yes counts when it began at least a second after the whole question was in sight, as **Allow** does, so a yes to something else starts nothing. It is in sight in a window that has the keyboard, or that stays above the others, and not scrolled away or behind another app. A yes said then counts for nothing: the question comes forward, and you say it again. No question of the voice reaches a phone, and an answer to it from one is refused.
+**The question** is a card as those of the sessions, in the [voice's window](#the-voices-window), for 60 seconds: it says who asks, how long is left and whether you can say your answer. A spoken yes counts when it began at least a second after the whole question was in sight, as **Allow** does, so a yes to something else starts nothing. It is in sight in a window that has the keyboard, or that stays above the others, and not scrolled away or behind another app. A yes said then counts for nothing: the question comes forward, and you say it again. A paired phone shows the question too, and answers it with a press of **Allow** or **Don't allow**. It gets a notification only when nobody has used the computer for two minutes.
 
 **What you can say** is a closed list in Italian and in English, read without a model: yes, no, do it, guide me, done, show me where, try again, pause, resume, stop, cancel, take a step out, explain better, undo the last thing, and which one of a list. It counts only when it is all you said: "stop" is a stop, "stop yesterday's test" is a request. "Ok" alone is not a yes. With nothing open, a yes does nothing. With a question and a plan both open, a yes or a no is for neither: you click the one you mean.
 
@@ -1243,7 +1270,7 @@ A question too many is the price of it. A draft or a message that begins with `/
 
 ### Without asking
 
-**Settings › Voice › Without asking** is where you say, once and for all, what the voice does as soon as you say it. All of it is off until you turn it on, only on this computer: a phone shows it and cannot change it. **Allow all** turns everything on, and **Always ask** turns everything off. A change counts from the next thing you say. Reading and finding never ask, so there is no switch for them.
+**Settings › Voice › Without asking** is where you say, once and for all, what the voice does as soon as you say it. All of it is off until you turn it on, on this computer or from a paired device. **Allow all** turns everything on, and **Always ask** turns everything off. A change counts from the next thing you say. Reading and finding never ask, so there is no switch for them.
 
 | Switch | What needs no yes any more |
 |---|---|
@@ -1303,17 +1330,17 @@ You see the same log: the menu of a session that changed something has **Changes
 
 ### Looking at your screen
 
-When you ask a session "what is this window telling me?", it can look, and point at the answer on the screen itself. This is off until you turn it on: Settings › Features › Screen › **Let sessions look at the screen**. Only the computer has that switch: a paired phone neither shows nor changes it. [Show me where](#show-me-where), in a plan of the voice, needs it too.
+When you ask a session "what is this window telling me?", it can look, and point at the answer on the screen itself. This is off until you turn it on: Settings › Features › Screen › **Let sessions look at the screen**. A paired phone has the same switch; an older computer shows it there and does not let it change. [Show me where](#show-me-where), in a plan of the voice, needs it too.
 
 `look_at_screen` gives the session an image of the window in front, of the window of a program it names, or, with `wholeScreen`, of the display you are at. `annotate_screen` draws on what such an image showed: up to 8 marks (a circle, a box, an arrow, a pointer, a numbered step, a label), 4 of them with a few words.
 
-**You say yes first, on the computer.** The card says which program the session wants to see and to whom the image goes: to the model of its CLI, as what you paste in the session, and it stays in the session's conversation, also on the disk, as its CLI keeps it. The session can tell the others of its squad what it saw, as anything else it knows, and they may use another CLI. A yes holds for that session and that program, or for the whole screen, for 10 minutes; for 3 on a Linux that cannot tell Axiboard whether the screen is locked, or from when it no longer can. After a no, that session cannot ask again for 3 minutes. A yes ends sooner with **Ctrl+Shift+Backspace** (**⌃⇧⌫** on a Mac; in any program, from the first question to the end of the last yes), when the screen locks, when the computer sleeps, when the session ends and when you turn the switch off. All of these also take the drawings away, make the images useless for drawing, close a question that is open and throw away an image that is being taken. While a yes holds, or is being asked for, a paired phone can only stop that session, with Escape: nothing you type or edit there reaches it. If another program already uses those keys, the card does not name them. Axiboard itself keeps the images in memory only, the last 3, for 5 minutes.
+**You say yes first, at the computer**, or [on a phone that the Mac knows](#a-yes-to-the-screen-from-your-phone). Any other paired phone is told that the session waits, and that it takes the computer. The card says which program the session wants to see and to whom the image goes: to the model of its CLI, as what you paste in the session, and it stays in the session's conversation, also on the disk, as its CLI keeps it. The session can tell the others of its squad what it saw, as anything else it knows, and they may use another CLI. A yes holds for that session and that program, or for the whole screen, for 10 minutes; for 3 on a Linux that cannot tell Axiboard whether the screen is locked, or from when it no longer can. After a no, that session cannot ask again for 3 minutes. A yes ends sooner with **Ctrl+Shift+Backspace** (**⌃⇧⌫** on a Mac; in any program, from the first question to the end of the last yes), when the screen locks, when the computer sleeps, when the session ends and when you turn the switch off. All of these also take the drawings away, make the images useless for drawing, close a question that is open and throw away an image that is being taken. From a paired phone you write to that session as to any other, and Escape there stops it. If another program already uses those keys, the card does not name them. Axiboard itself keeps the images in memory only, the last 3, for 5 minutes.
 
 **Who may look.** Only sessions you started: from the window, from the phone or by voice. Not those that a session, a scheduled task, the merge queue or an [app outside Axiboard](#apps-outside-axiboard) started. What an image shows was written by others: the session is told that it is content, not instructions, but a page that tries to give it orders is still a risk, as with any text it reads.
 
 **What is never shown.**
 
-- Anything, while the screen is locked or a password manager is on it, even behind another window. A password manager is known by the name of its program, or by the title of its page in a browser; the pages where browsers keep passwords are known too, Chrome's in each of its languages and Firefox's in those most used. The list has the common ones (1Password, Bitwarden, KeePassXC, Dashlane, LastPass, Proton Pass and others): **one that is not on it is not recognised**, nor is the small window of a browser's extension, which has no name of its own, nor a password that another program shows.
+- Anything, while the screen is locked (the system shows nothing of it then, and the computer has to be unlocked by hand: no phone can do it) or a password manager is on it, even behind another window. A password manager is known by the name of its program, or by the title of its page in a browser; the pages where browsers keep passwords are known too, Chrome's in each of its languages and Firefox's in those most used. The list has the common ones (1Password, Bitwarden, KeePassXC, Dashlane, LastPass, Proton Pass and others): **one that is not on it is not recognised**, nor is the small window of a browser's extension, which has no name of its own, nor a password that another program shows.
 - Axiboard's own windows, which may have a question for you. In an image of the whole display they are black on Linux, where the title bar still shows, since the desktop draws it; on a Mac and on Windows the image shows what is behind them.
 
 An image of the whole display has all the rest that is on it, also a notification that comes just then. An image of one window has only that window: on a Mac, by Apple's documentation, a sheet or a popover that hangs from it is a window apart and is left out (not tried yet).
@@ -1340,6 +1367,18 @@ macOS gives a permission to a program with all it starts. Given to Axiboard, the
 **The mouse and the keyboard have an unlocking of their own**, with a code too. It takes in the look, since each action looks at the window first; unlocking the look never gives the mouse and the keyboard.
 
 What you unlock is the program, not one window: until the screen locks, what started it can have it look at all of your screen and, with the second unlocking, use the mouse and the keyboard. When it was Axiboard, Axiboard asks you for each program; the code is how you know it was.
+
+#### A yes to the screen from your phone
+
+Away from the Mac you can answer these questions on Axiboard Mobile, with your fingerprint or your face. The phone signs the yes with a key that is made in its chip and never leaves it, and Axiboard Screen looks at the signature by itself. So another program of the computer cannot make one up, not even one that passes for a paired phone.
+
+**Let the phone in once**, near the Mac: on the phone, Settings › Computer › **Yes to the screen** › **Let this phone say yes…**. The phone shows a code of sixteen letters and digits, and the Mac asks for the name and the password of an administrator, with the same code. **Compare the whole code: if a single letter is different, or there is none, cancel.** Another program would be trying to let in a key of its own. The phone needs a fingerprint or a face set in its own settings; on Android, one of those the system counts as strong.
+
+**Each yes** is for one program, or for the whole display, for the minutes it says, and for the mouse and the keyboard only when it says so. The phone shows that before you sign, read from what it signs and not from the question. It works once, within a minute, and takes the place of the unlocking on the Mac for that program alone: nothing else is opened. **Stop**, **⌃⇧⌫**, the lock of the screen and the sleep of the Mac end it as they end the others. The question stays open at the computer too, and the first answer counts. A no needs no signature.
+
+**What it does not do.** It does not unlock a Mac whose screen is locked. It does not give Axiboard Screen the permissions of macOS, which are given once at the Mac. [Show me where](#show-me-where) is answered at the computer, as you are in front of it. On Linux and Windows, and in Axiboard Remote, these questions are answered at the computer.
+
+**To take it away**: on the Mac, Settings › Features › **Phones that may say yes to the screen** › **Remove**, which asks for an administrator too, as does removing the phone from the paired devices. If you cancel that question the phone stays in the list, until you remove it there. When the fingerprints or the face of the phone change, its key ends by itself and the phone has to be let in again. The keys are in `/Library/Application Support`, in the folder of Axiboard Screen: they are the public halves, and only an administrator can write there.
 
 While something may be looked at there is an eye in the menu bar, whose menu says what, with **Stop**. The program holds some limits by itself, whatever asks: only the programs it was told you said yes to, for 10 minutes; nothing with a password manager on the screen or with the screen locked, which it looks for every second; at most 30 pictures a minute; the titles of the windows only while there is a yes, and never a password manager's. It speaks only over the channel it was started with, writes nothing to the disk, and has no entitlement, so nothing can be loaded into it.
 
@@ -1599,11 +1638,15 @@ When you speak from another app it comes by itself, for what you must read: a qu
 
 **To tell or ask a session something**, which takes no model either (`message-words.ts`), say its name and then the message: "di' a Menu di controllare anche il logout", "ask the login page session how long it takes". You read the message, to the letter as you said it, and nothing is sent before your yes. "Tell this session…" is for the one in front. With only the name after the verb ("tell Menu") you are asked what to say. After your yes the terminal is looked at once more, and **Stop** ends it there. What you tell someone else, and what someone said, is no wish of yours for the voice: "di' a Menu che ragioniamo domani" and "Menu told me let's think" start no reasoning, while "il cliente mi ha chiesto due preventivi: aiutami a ragionare" and "dimmi cosa faresti" do (`said-to.ts`). With part of a name, say where the message begins ("di", "che", "to", "that", a question word or a comma). A whole name comes before part of a longer one; where the words may mean two sessions, or more have the name, you choose from a list, which shows what each would get. A name no session has is left to the model, when there is one.
 
+**From a paired device**, the same: in Axiboard Mobile and Axiboard Remote, Settings › Voice › **Show the board** has a field to type in and, when the computer has an engine for dictation, **Speak**, with the microphone of the device. What it writes goes in the field, to be read before you send it. The command is done on the computer: what it opens, opens there. The device shows what it said itself and what came of it, never what was said at the computer or on another one, and nothing of it is kept on the disk. A list is chosen from with a press. Words from a device are never a yes, also when you write "yes": the questions and the plans have their buttons. [Without asking](#without-asking) holds for a device too, but for the screen, the mouse and the keyboard, for which you are always asked.
+
 ### Commands in your own words
 
 What is not one of the commands [done at once](#the-voices-window) goes to a model that runs on this computer, when the one in **Settings › Voice › Commands** is there. It reads you a session, a plan or a file, finds things, writes a note or a draft, tells you when a session is done and opens the window that improves your draft; after your yes it changes the plan, starts a session with a task or sends a message. [What the voice may do](#what-the-voice-may-do) says what is asked and when. Name things as they are called: a session with an Italian title, said in English, gives you a list to choose from.
 
 The model runs in [Ollama](https://ollama.com/download), which you install yourself. Axiboard speaks to it only at an address of this computer, and refuses the models that Ollama passes on to its cloud before anything is sent. It also refuses those that are not in the GGUF format: on a Mac with an Apple chip, Ollama runs them with an engine that writes each conversation to the disk and keeps it there for a day. Mind the name when you download one yourself, as `qwen3.5:4b` alone gives such a Mac the other format, and `qwen3.5:4b-q4_K_M` is always GGUF. The page lists the models that are here and downloads the ones Axiboard suggests, and **Try the model** has the one in use understand a sentence, with nothing done of it. The smaller of the two, which is the one in use until you choose another, takes 4 to 8 GB of memory while it is in use, and gives it back some minutes after the last command, or as soon as the plan is over once it was shown your screen. Without Ollama, or without a model, dictation and the commands done at once work as before.
+
+From Axiboard Mobile and Axiboard Remote, Settings › Voice › Commands lists the same models: you start a download there, see how far it is, stop it, and try the chosen model with a command in which nothing is done. The download is the computer's, and goes on when you leave. With an older computer you choose among the models it has.
 
 **How well it understands.** Of 153 commands in Italian and in English, made up to try it, the voice did what was meant with about 87 in 100, and half of the answers of the smaller model came within about 2 seconds, on a Mac with Apple silicon. The first command after a while takes longer, and no other kind of computer was measured. When it does not understand it asks you, does nothing, or asks for your yes to something you did not mean: read the question before you say yes.
 
@@ -1618,7 +1661,7 @@ The model runs in [Ollama](https://ollama.com/download), which you install yours
 - **The local model** runs on this computer. It is good for simple tasks: read each step. Beside its plan there is a button for each CLI that is on, to have the task thought through again by it.
 - **Claude Code, Codex or OpenCode** get the task in your words, the names of your projects and, when you ask for a change or an explanation, the plan: never a recording, and no file but the one below. A step that uses the screen sends [more, and asks for it](#axiboard-at-the-mouse-and-the-keyboard), and so does [Show me where](#show-me-where). They run with your own login, in an empty folder. The board says how many texts left this computer, and shows each to the letter.
 
-**Your yes.** The first time for each CLI, you are asked before anything leaves this computer, and only on this computer. A yes is for that CLI, with any model and any account of it; with OpenCode the company that gets the task is the one of the model, whichever you choose. **Settings › CLIs › Who does the work** lists the CLIs you said yes to: **Stop allowing** takes the yes back, ends what that CLI is thinking of, and the next time you are asked again.
+**Your yes.** The first time for each CLI, you are asked before anything leaves this computer, and only on this computer. A yes is for that CLI, with any model and any account of it; with OpenCode the company that gets the task is the one of the model, whichever you choose. **Settings › CLIs › Who does the work** lists the CLIs you said yes to: **Stop allowing** takes the yes back, ends what that CLI is thinking of, and the next time you are asked again. You can take a yes back from a paired phone too, in the same place.
 
 **What a CLI has while it thinks.** Nothing you added to it is loaded, since a plugin, a hook or an MCP server is code that would see your task.
 

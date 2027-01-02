@@ -23,6 +23,7 @@ const WORDS: WordsOf = {
   approved: ({ mode }) => done('Approve the plan', mode === 'guide' ? 'You do the steps, and the app shows them.' : 'The plan has your yes.'),
   'click-only': () => asks('Yes', 'Only a click answers this one.'),
   'by-hand': ({ how }) => asks('Not done yet', `A sound of the computer can say this too, so it does not count. ${how}.`),
+  'by-press': () => asks('Not done yet', 'From a device the yes is a press: answer with the buttons of the question or of the plan.'),
   'too-soon': () => asks('An answer', 'It came before the question could be read. Say it again.'),
   'look-first': () => asks('An answer', 'Look at it first: it is in front of you now. Then say it again.'),
   expired: () => asks('Approve the plan', 'It waited for half an hour, and can no longer be approved. Have it thought through again.'),

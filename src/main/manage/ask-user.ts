@@ -4,6 +4,7 @@
 // yes, and only while the session that asked may still use the tools.
 
 import type { ConfirmationDetail } from '../../common/ipc/confirmations-api';
+import type { Wish } from '../screen/signed-for';
 import type { Caller } from '../session-control-read';
 import { askerName } from '../session-title';
 import { NOT_OPEN, TURNED_OFF } from '../session-control-messages';
@@ -28,6 +29,8 @@ export interface Ask {
   details: ConfirmationDetail[];
   /** 'computer': no paired phone hears of it, or answers it. */
   where?: 'computer';
+  /** What a phone may sign for to say yes (screen/signed-yes.ts). */
+  wish?: Wish;
 }
 
 export type AskUser = (caller: Caller, ask: Ask, signal?: AbortSignal) => Promise<void>;

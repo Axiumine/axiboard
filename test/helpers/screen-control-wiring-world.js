@@ -44,7 +44,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
       },
     },
   });
-  const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: () => users.some((uses) => uses()), isOpen: new Set(), drawn: [], shortcuts: [] };
+  const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: () => users.some((uses) => uses()), drawn: [], shortcuts: [] };
   const users = [];
   const window = windowOf({ app: 'Numbers' });
   const frameIn = ({ x, y, width, height }, at) => at.x >= x && at.y >= y && at.x < x + width && at.y < y + height;
@@ -133,7 +133,6 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
       },
     },
     confirmations: () => app.confirmations,
-    currentId: (id) => `${id} now`,
     getSettings: () => saved,
     log: {
       error: (...args) => {
@@ -141,7 +140,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
       },
     },
     screen: {
-      isOpenTo: (id) => world.isOpen.has(id),
+      canSign: () => Promise.resolve(false),
       canTellLock: async () => canTellLock,
       stopKeys: () => keys,
       isShortcut: ({ key }) => world.shortcuts.includes(key),

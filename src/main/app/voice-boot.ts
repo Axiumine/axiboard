@@ -13,6 +13,7 @@ import { runThroughShell } from '../shell-run';
 import { createScreenControl } from './screen-control-wiring';
 import type { ScreenControlDeps } from './screen-control-wiring';
 import { createScreen } from './screen-wiring';
+import { serveScreenYes } from './screen-yes-wiring';
 import type { ScreenDeps } from './screen-wiring';
 import { createVoice } from './voice-wiring';
 import type { ElectronMain } from '../main-types';
@@ -43,7 +44,6 @@ export interface VoiceBootDeps {
   inChat: Listening['inChat'];
   inTerminal: Listening['inTerminal'];
   notifications: Listening['notifications'];
-  currentId: ScreenControlDeps['currentId'];
 }
 
 function createVoiceServices(deps: VoiceBootDeps) {
@@ -87,7 +87,7 @@ function createVoiceServices(deps: VoiceBootDeps) {
 }
 
 export function createVoiceAndScreen(deps: VoiceBootDeps) {
-  const { ipcMain, addSink, sessionTools, log, db, getSetting, currentId } = deps;
+  const { ipcMain, addSink, sessionTools, log, db, getSetting } = deps;
   const voice = createVoiceServices(deps);
   const phoneDictations = offerDictation(voice.speech);
   const screenOfApp = createScreen({
@@ -102,7 +102,8 @@ export function createVoiceAndScreen(deps: VoiceBootDeps) {
     log,
     isBoardAsking: () => voice.plans.current()?.state === 'proposed',
   });
-  const screenControl = createScreenControl({
+  serveScreenYes({ ipcMain, addSink, confirmations: sessionTools.host.app.confirmations, signedYes: screenOfApp.signedYes });
+  createScreenControl({
     app,
     BrowserWindow,
     display: screen,
@@ -112,9 +113,8 @@ export function createVoiceAndScreen(deps: VoiceBootDeps) {
     screen: screenOfApp,
     voice,
     confirmations: sessionTools.host.app.confirmations,
-    currentId,
     getSettings: () => getSetting('global'),
     log,
   });
-  return { voice, phoneDictations, screenControl };
+  return { voice, phoneDictations };
 }

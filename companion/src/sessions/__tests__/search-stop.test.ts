@@ -3,17 +3,17 @@
 import { expect, test } from '@jest/globals';
 
 import type { Project } from '@/projects/model';
-import { isLive, matchesWithTitles, projectSearchResults, runningAmong, stopQuestion, titleMatches } from '../search-stop';
+import { isLive, matcherOf, matchesWithTitles, projectSearchResults, runningAmong, stopQuestion, titleMatches } from '../search-stop';
 import type { Session } from '../model';
 
 const s = (sessionId: string, extra: Partial<Session> = {}): Session => ({ sessionId, projectPath: '/src/app', ...extra });
 
 test('a title match finds sessions the index has not seen, case-insensitively', () => {
-  expect(titleMatches(s('a', { name: 'npm run dev' }), 'RUN')).toBe(true);
-  expect(titleMatches(s('b', { aiTitle: 'Deploy api' }), ' deploy ')).toBe(true);
-  expect(titleMatches(s('c', { summary: 'Login page' }), 'login')).toBe(true);
-  expect(titleMatches(s('d', { name: 'npm run dev' }), '')).toBe(false);
-  const ids = matchesWithTitles(['x'], [s('a', { name: 'Fix login' }), s('b', { summary: 'other' })], 'login');
+  expect(titleMatches(s('a', { name: 'npm run dev' }), matcherOf('RUN'))).toBe(true);
+  expect(titleMatches(s('b', { aiTitle: 'Deploy api' }), matcherOf(' deploy '))).toBe(true);
+  expect(titleMatches(s('c', { summary: 'Login page' }), matcherOf('login'))).toBe(true);
+  expect(titleMatches(s('d', { name: 'npm run dev' }), matcherOf(''))).toBe(false);
+  const ids = matchesWithTitles(['x'], [s('a', { name: 'Fix login' }), s('b', { summary: 'other' })], matcherOf('login'));
   expect([...ids].sort()).toEqual(['a', 'x']);
 });
 
@@ -40,7 +40,7 @@ const projects = [project('p1', 'Payments', [s('s1'), s('s2')], [s('s3')]), proj
 const running = new Set(['s2', 's3', 'd2']);
 const find = (query: string, matchIds: string[], opts = {}) =>
   projectSearchResults(projects, {
-    query,
+    matches: matcherOf(query),
     matchIds: new Set(matchIds),
     isRunning: (id) => running.has(id),
     ...opts,

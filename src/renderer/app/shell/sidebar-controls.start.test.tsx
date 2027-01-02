@@ -284,6 +284,19 @@ describe('the search box', () => {
     expect(doubles.renderProjects).toHaveBeenCalled();
   });
 
+  it('leaves the lists as they were when another search has followed', async () => {
+    const answers: ((found: { id: string }[]) => void)[] = [];
+    api.search.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    await typeQuery('first');
+    await typeQuery('second');
+    answers[1]?.([{ id: 'two' }]);
+    await vi.advanceTimersByTimeAsync(0);
+    answers[0]?.([{ id: 'one' }]);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(app.searchMatchIds).toEqual(new Set(['two']));
+    expect(searchExcluded.query).toBe('second');
+  });
+
   it('also matches the project names, in title-only mode, each once', async () => {
     app.searchTitlesOnly = true;
     app.activeTab = 'projects';

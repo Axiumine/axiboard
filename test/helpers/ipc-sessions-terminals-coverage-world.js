@@ -28,7 +28,13 @@ function sessionsRig(over = {}) {
     getCachedSession: (id) => rows.get(id),
     log: { error: (...args) => log.push(['error', ...args]) },
     mainWindow: null,
-    messageSearch: { search: async (query, options) => ({ windows: [query, options] }) },
+    messageSearch: {
+      search: async (query, options) => ({ windows: [query, options] }),
+      find: async (query, options, windowId) => {
+        if (query === '(') throw new Error('Not a valid regular expression');
+        return [query, options, windowId];
+      },
+    },
     messageWindows: {
       lastMessageText: (windows, max) => `${windows.parsed}:${max}`,
       parseMessageWindows: (row) => ({ parsed: row.raw }),

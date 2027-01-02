@@ -33,6 +33,7 @@ const { legacyOrClassic } = require('../../classic/pages'),
   { loadPage } = require('../r18a/page-helpers');
 const GOLDENS = path.join(__dirname, '__goldens__');
 const { nodeText, rowName } = require('../r20b/project-page-log');
+const { standForRowFacts } = require('./row-facts');
 
 const PAGE = `<!doctype html><html><head><title>Axiboard</title></head><body>
 <div id="sidebar">
@@ -342,6 +343,7 @@ async function loadSessionsPage(golden, opts = {}) {
         lastMenu = menu;
       };
       w.isDismissibleSession = (/** @type {string} */ id) => (opts.dismissible || []).includes(id);
+      standForRowFacts(w);
       w.currentLaunchIndex = () => ({ index: true });
       w.launchChipHtml = (session) => ((opts.launches || {})[session.sessionId] ? `<span class="launch-chip" data-launch="${(opts.launches || {})[session.sessionId]}">${(opts.launches || {})[session.sessionId]}</span>` : '');
       w.launchMenuItems = (session) => ((opts.launchItems || {})[session.sessionId] || []).map((/** @type {string} */ label) => ({ label, onClick: () => log.push(`launch item ${label}`) }));

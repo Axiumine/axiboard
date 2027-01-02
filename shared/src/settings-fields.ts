@@ -84,8 +84,8 @@ function savedValue(field: SettingsField, info: GlobalSettingsInfo): unknown {
   return prefs[field.key.slice(PREF_PREFIX.length)];
 }
 
-/** What only the computer may change (it refuses a phone's patch): shown here as it is. */
-const isReadOnly = (field: SettingsField): boolean => field.where === 'computer';
+/** What only an older computer may change (it refuses a device's patch): shown here as it is. */
+const isReadOnly = (field: SettingsField, { options }: GlobalSettingsInfo): boolean => field.where === 'computer' && options.allFromDevices !== true;
 
 /** What an empty text of theirs means. */
 const EMPTY_TEXT: Readonly<Record<string, string>> = { voiceShortcut: 'Not set', voiceMicrophone: 'The system’s' };

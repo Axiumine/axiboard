@@ -2,7 +2,7 @@
   "expo": {
     "name": "Axiboard",
     "slug": "axiboard-mobile",
-    "version": "2.1.8",
+    "version": "2.1.9",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "axiboard",
@@ -110,7 +110,12 @@
           "imageWidth": 120
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Axiboard asks for your face before it signs a yes to the screen of your Mac."
+        }
+      ],
       [
         "expo-camera",
         {

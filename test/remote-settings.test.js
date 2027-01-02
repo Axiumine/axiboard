@@ -45,29 +45,20 @@ test('a patch must be a plain object of a reasonable size; the values are checke
   assert.equal(calls.length, 0);
 });
 
-test("what is only for the computer is not a phone's to change, alone or with something else", async () => {
+test('what is about who sits at the computer is changed from a phone too', async () => {
   const { api, calls } = setup();
-  const refused = [
-    { agentsSeeScreen: true },
-    { agentsSeeScreen: false },
-    { visibleSessionCount: 8, agentsSeeScreen: true },
-    { axiboardUsesScreen: true },
-    { axiboardUsesScreen: false },
-    { voiceAlwaysListening: true },
-    { voiceAlwaysListening: false },
-    { voiceLanguage: 'it', voiceAlwaysListening: true },
-    { voiceShortcut: 'Ctrl+KeyB' },
-    { voiceShortcut: '' },
-    { voiceMicrophone: 'USB' },
-  ];
-  for (const patch of refused) assert.match((await api.call('set-global-settings', [patch])).error, /Wrong parameter 1/, JSON.stringify(patch));
-  assert.deepEqual(calls, []);
+  const patches = [{ agentsSeeScreen: true }, { axiboardUsesScreen: false }, { voiceAlwaysListening: true }, { voiceLanguage: 'it', voiceShortcut: '' }, { voiceMicrophone: 'USB' }, { voiceMayWrite: true }];
+  for (const patch of patches) assert.deepEqual(await api.call('set-global-settings', [patch]), { result: { ok: true } }, JSON.stringify(patch));
+  assert.deepEqual(
+    calls.map(([, patch]) => patch),
+    patches,
+  );
 });
 
 test('of the voice, a phone saves the language, and chooses the engine with the method that looks after the microphone', async () => {
   const { api, calls } = setup();
   assert.deepEqual(await api.call('set-global-settings', [{ voiceLanguage: 'it' }]), { result: { ok: true } });
-  assert.match((await api.call('set-global-settings', [{ voiceEngine: 'parakeet-ultra' }])).error, /Wrong parameter 1/);
+  for (const patch of [{ voiceEngine: 'parakeet-ultra' }, { voiceLanguage: 'it', voiceEngine: '' }]) assert.match((await api.call('set-global-settings', [patch])).error, /Wrong parameter 1/);
   assert.deepEqual(calls, [['set-global-settings', { voiceLanguage: 'it' }]]);
 });
 

@@ -61,6 +61,8 @@ test('the tabs, specs and events a project window lives on', () => {
   assert.equal(W.PROJECT_WINDOW_TABS.has('terminals'), false);
   assert.equal(W.PROJECT_WINDOW_SPEC.webview, true);
   assert.equal(W.NOTE_WINDOW_SPEC.width, 560);
+  assert.equal(W.PROJECT_WINDOW_TABS.has('sessions'), true);
+  for (const channel of ['cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'process-exited']) assert.equal(W.PROJECT_WINDOW_EVENTS.has(channel), true, channel);
   assert.equal(W.PROJECT_WINDOW_RUN.has('openSession'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('projects-changed'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('factory-changed'), true);
@@ -69,8 +71,8 @@ test('the tabs, specs and events a project window lives on', () => {
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('session-changes-changed'), true);
   assert.equal(W.PROJECT_WINDOW_EVENTS.has('confirmations-changed'), true);
   assert.deepEqual(
-    ['openConversation', 'openStartedSession'].map((name) => W.PROJECT_WINDOW_RUN.has(name)),
-    [true, true],
+    ['openConversation', 'openStartedSession', 'goToMapTarget'].map((name) => W.PROJECT_WINDOW_RUN.has(name)),
+    [true, true, true],
   );
 });
 
@@ -101,6 +103,14 @@ test('a project and tab that already have a window bring it forward; a destroyed
   s.created[0].destroyed = true;
   assert.equal(s.openProjectWindow('p1', 'plan'), true);
   assert.equal(s.created.length, 2);
+});
+
+test('the session map has a window of its own, of every project: no project has that tab, and the map no other', () => {
+  const s = setup();
+  assert.equal(s.openProjectWindow('*', 'map'), true);
+  assert.deepEqual([s.created[0].spec.title, s.created[0].spec.webview, [...s.projectWindows.keys()]], ['Session map', true, ['*\nmap']]);
+  assert.equal(s.openProjectWindow('p1', 'map'), false);
+  assert.equal(s.created.length, 1);
 });
 
 test('a project id or tab that is not valid opens nothing', () => {

@@ -14,6 +14,7 @@ import { withGoalReports } from '../agents/quality/goal-reports';
 import { AgentTools, withAgentTools, type WithMentions } from '../agents/agent-tools';
 import { toolLimitOf, type ToolLimitSources } from '../agents/agent-toolsets';
 import { AgentUpdates } from '../agents/agent-update-tool';
+import type { AgentAsks } from '../agents/asks';
 import { agentNamed, calledAgent, offeredByCatalog, slugOfNamed } from '../agents/called-agent';
 import { Consultations, type Consultation } from '../agents/consult';
 import type { AgentStartCheck } from '../agents/preflight';
@@ -142,6 +143,27 @@ function answered({ agents, log }: AgentToolsWiringDeps, { profile, callerId, pr
   });
 }
 
+/** The question, for the map of the sessions. It never fails the answer. */
+function keptAsk({ agents, log }: AgentToolsWiringDeps, asked: Consultation): ReturnType<AgentAsks['add']> {
+  const safely = <T>(keep: () => T, otherwise: T): T => {
+    try {
+      return keep();
+    } catch (err) {
+      log.error('[agents] a question could not be kept', err);
+      return otherwise;
+    }
+  };
+  const ended = safely(
+    () => agents.store.asks.add(asked),
+    () => undefined,
+  );
+  return (outcome) => {
+    safely(() => {
+      ended(outcome);
+    }, undefined);
+  };
+}
+
 function consultationsOf(deps: AgentToolsWiringDeps): Consultations {
   const { consult, db, confirmations, emit, log, agents, isCliEnabled } = deps;
   const questions = new CliQuestions({ ...consult, run: runThroughShell, log });
@@ -164,6 +186,7 @@ function consultationsOf(deps: AgentToolsWiringDeps): Consultations {
     memory: (profileId, projectId) => agents.knowledge.memory(profileId, projectId),
     isCliEnabled,
     answered: (asked, learnt) => answered(deps, asked, learnt),
+    asked: (asked) => keptAsk(deps, asked),
   });
 }
 

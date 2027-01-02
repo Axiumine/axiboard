@@ -50,12 +50,19 @@ const helpers = (): DetachedHelpers => projectHelpers();
 /** The groups of sessions, in the order of their headings. */
 export type SessionGrouping = (sessions: SidebarSession[]) => { title: string; sessions: { sessionId: string }[] }[];
 
-/** The name of the track a session is in, “General” for none. */
-function trackName(session: SidebarSession): string {
-  const found = as<{ project?: { tracks?: { id: string; name: string }[] } } | null | undefined>(helpers().projectForSession(as(session)));
-  const id = as<{ trackId?: string | null }>(session).trackId;
-  return found?.project?.tracks?.find((track) => track.id === id)?.name ?? 'General';
+interface TrackOwner {
+  tracks?: { id: string; name: string }[];
 }
+
+/** The project of a session and the track it is in, if it is in one. */
+function placeOf(session: SidebarSession): { project: TrackOwner | undefined; track: { id: string; name: string } | undefined } {
+  const project = as<{ project?: TrackOwner } | null | undefined>(helpers().projectForSession(as(session)))?.project;
+  const id = as<{ trackId?: string | null }>(session).trackId;
+  return { project, track: project?.tracks?.find((track) => track.id === id) };
+}
+
+/** The name of the track a session is in, “General” for none. */
+const trackName = (session: SidebarSession): string => placeOf(session).track?.name ?? 'General';
 
 /** What the list asks of the page. */
 export const env = {
@@ -120,8 +127,8 @@ export const env = {
   },
 
   // ---- The app shell (app/shell/): slug state, the sidebar's refresh, unread marks, polling ----
-  /** The grouping chosen beside the search field. In a list of folders, the time is what they show by themselves. */
-  grouping: (kind: 'folder' | 'worktree' | 'flat'): SessionGrouping | null => {
+  /** The grouping chosen beside the search field. In a list of folders or of agents, the time is what they show by themselves. */
+  grouping: (kind: 'folder' | 'worktree' | 'agent' | 'flat'): SessionGrouping | null => {
     const mode = projectsUiIfAny()?.groupMode;
     if (!mode || (kind !== 'flat' && mode === 'time')) return null;
     return (sessions) => groupAllSessions(as(sessions), mode, as(trackName));
@@ -174,6 +181,13 @@ export const env = {
   get projectForSession() {
     return as<((session: SidebarSession) => { project?: { name: string } } | null | undefined) | undefined>(helpers().projectForSession);
   },
+  /** The tag of the session's track, in its colours; '' for a session in none. */
+  trackTagHtml: (session: SidebarSession): string => {
+    const { project, track } = placeOf(session);
+    return project && track ? projectHelpers().trackTagHtml(as(project), as(track)) : '';
+  },
+  /** What the session is doing now, as its row says it. */
+  sessionActivity: (session: SidebarSession): string => projectHelpers().sessionActivity(as(session)),
   get isDismissibleSession() {
     return as<((sessionId: string) => boolean) | undefined>(isDismissibleSession);
   },

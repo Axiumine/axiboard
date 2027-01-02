@@ -26,7 +26,7 @@
       "dialogs": [],
       "extra": {
         "html": [
-          "<span class=\"pane-tag pane-tag--launch\" title=\"Launched by A &quot;quoted&quot; &amp; more\">↳ A \"quoted\" &amp; more</span>"
+          "<span class=\"pane-tag pane-tag--launch pane-tag--from\" title=\"Launched by A &quot;quoted&quot; &amp; more\">↳ A \"quoted\" &amp; more</span>"
         ],
         "chip": {
           "text": "↳ A \"quoted\" & more",

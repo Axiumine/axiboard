@@ -44,11 +44,14 @@ const CALLS: Record<string, unknown[]> = {
   'get-session-alerts': [],
   'list-pending-diffs': [],
   'get-confirmations': [],
+  'get-screen-questions': [],
+  'get-voice-thinkers': [],
   'set-viewing': ['demo-order-form'],
   'read-session-tail': ['demo-offline-maps', 500],
   'read-session-entries': ['nobody', null],
   'launch-session': [{ mode: 'new', projectId: 'weather', runtime: 'terminal' }],
   'search-session-ids': ['leap'],
+  'find-sessions': ['leap', { wholeWord: true }],
   'stop-session': ['demo-dev-server'],
   'toggle-star': ['demo-offline-maps'],
   'rename-session': ['demo-offline-maps', 'Maps'],
@@ -106,6 +109,7 @@ const CALLS: Record<string, unknown[]> = {
   'get-stats': [],
   'get-process-usage': [],
   'get-project-disk-usage': [],
+  'get-session-map': [['demo-offline-maps'], []],
 };
 
 describe('the demo computer', () => {
@@ -131,7 +135,7 @@ describe('the demo computer', () => {
   it('gives each demo session its project', async () => {
     const { projects } = await ask('get-project-tree');
     expect(projects.map((p: any) => [p.name, p.sessions.length])).toEqual([
-      ['Trail Notes', 3],
+      ['Trail Notes', 4],
       ['Bakery Website', 3],
       ['Weather CLI', 1],
     ]);

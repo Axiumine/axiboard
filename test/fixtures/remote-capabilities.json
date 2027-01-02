@@ -19,6 +19,10 @@
   "params": 3,
   "kind": "local"
  },
+ "add-screen-phone": {
+  "params": 1,
+  "kind": "run"
+ },
  "adopt-catalog-agent": {
   "params": 1,
   "kind": "channel"
@@ -38,6 +42,10 @@
  "answer-permission": {
   "params": 3,
   "kind": "channel"
+ },
+ "answer-screen-question": {
+  "params": 3,
+  "kind": "run"
  },
  "append-plan-item": {
   "params": 3,
@@ -90,6 +98,10 @@
  "cancel-installer": {
   "params": 1,
   "kind": "channel"
+ },
+ "cancel-local-model-download": {
+  "params": 0,
+  "kind": "run"
  },
  "cancel-night-item": {
   "params": 1,
@@ -267,6 +279,10 @@
   "params": 1,
   "kind": "local"
  },
+ "disallow-voice-thinker": {
+  "params": 1,
+  "kind": "run"
+ },
  "discard-download": {
   "params": 1,
   "kind": "run"
@@ -282,6 +298,10 @@
  "dismiss-open-question": {
   "params": 1,
   "kind": "channel"
+ },
+ "download-local-model": {
+  "params": 1,
+  "kind": "run"
  },
  "download-speech-engine": {
   "params": 1,
@@ -361,6 +381,10 @@
  },
  "find-folder-repositories": {
   "params": 1,
+  "kind": "channel"
+ },
+ "find-sessions": {
+  "params": 2,
   "kind": "channel"
  },
  "finish-dictation": {
@@ -1041,6 +1065,14 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-screen-questions": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-screen-yes-text": {
+  "params": 1,
+  "kind": "run"
+ },
  "get-send-targets": {
   "params": 0,
   "kind": "local"
@@ -1059,6 +1091,10 @@
  },
  "get-session-last-message": {
   "params": 1,
+  "kind": "channel"
+ },
+ "get-session-map": {
+  "params": 2,
   "kind": "channel"
  },
  "get-session-notices": {
@@ -1118,6 +1154,14 @@
   "kind": "channel"
  },
  "get-voice": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-voice-thinkers": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-voice-turns": {
   "params": 0,
   "kind": "run"
  },
@@ -1355,6 +1399,10 @@
  },
  "pause-voice-plan": {
   "params": 1,
+  "kind": "run"
+ },
+ "pick-for-voice": {
+  "params": 2,
   "kind": "run"
  },
  "plan-agent-calibration": {
@@ -1670,6 +1718,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "say-to-voice": {
+  "params": 1,
+  "kind": "run"
+ },
  "search": {
   "params": 3,
   "kind": "channel"
@@ -1880,6 +1932,10 @@
   "params": 1,
   "kind": "run"
  },
+ "stop-voice-thinking": {
+  "params": 0,
+  "kind": "run"
+ },
  "suggest-worktree-path": {
   "params": 3,
   "kind": "channel"
@@ -1907,6 +1963,10 @@
  "trust-git-graph-repo-config": {
   "params": 3,
   "kind": "channel"
+ },
+ "try-local-model": {
+  "params": 0,
+  "kind": "run"
  },
  "undo-session-change": {
   "params": 2,

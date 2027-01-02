@@ -72,8 +72,8 @@ export type Confirmation = {
   projectId?: string;
   /** How it may be answered on the computer; a phone always answers with a press. None from an older desktop. */
   answers?: 'voice-or-click' | 'click';
-  /** 'computer' never reaches a phone: the desktop keeps those questions to itself. */
-  where?: 'computer';
+  /** 'computer' never reaches a phone: the desktop keeps those questions to itself. 'signed': a phone that was let in signs its yes (dto-screen-yes.ts). */
+  where?: 'computer' | 'signed';
 };
 export type ContextUsage = { tokens: number; window: number | null };
 
@@ -134,8 +134,6 @@ export type Schedule = {
   conditionsOff?: boolean;
   /** The starts that did not happen, the latest first, `times` of them in a row with the same reason; left out where there are none. */
   skips?: { at: string; text: string; times: number; held?: boolean }[];
-  /** The user let it start by itself in Bypass, for what it waits for now. */
-  bypassAllowed?: boolean;
   /** The old schedule-*.md file it came from, which stays the source of truth. */
   sourceFile?: string | null;
   /** The agent it runs as: a device shows it and does not change it. `agentNote`: it runs with the folder's permissions, or the agent may now do more than was approved. */

@@ -75,6 +75,13 @@ function launchChip(session: Session, byId: ReadonlyMap<string, Session>, here?:
   return origin && `↳ ${origin.name}`;
 }
 
+/** The chips of a session's row: who started it, or from where the user did, then how many it started. */
+function launchChips(session: Session, byId: ReadonlyMap<string, Session>): string[] {
+  const chip = launchChip(session, byId);
+  const count = childCount(session, byId);
+  return [...new Set([...(chip ? [chip] : []), ...(count ? [`⇢ ${count}`] : [])])];
+}
+
 /** The group of the sessions the user started from the phone, or by voice. */
 function originGroup(origin: Session['origin']): LaunchGroup | null {
   const words = originWords(origin);
@@ -94,5 +101,5 @@ function launchGroupOf(session: Session, byId: ReadonlyMap<string, Session>, her
   return { key: head.sessionId, label: launcherOf(head, byId) ? `Started by ${title}` : `${title} and the sessions it started` };
 }
 
-export { launchIndex, launcherOf, launchLabel, launchChip, launchGroupOf };
+export { launchIndex, launcherOf, launchLabel, launchChip, launchChips, launchGroupOf };
 export type { LaunchGroup };

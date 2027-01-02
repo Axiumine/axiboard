@@ -30,6 +30,7 @@ const project = { projectPath: '/demo/shop', projectId: 'p1', trackId: null };
 const plan = { title: 'Fix parser', cli: 'claude', projectPath: '/demo/shop', projectId: 'p1', trackId: null, running: false, head: 'Continue the work.' };
 const api = {
   getEffectiveSettings: vi.fn(),
+  getSetting: vi.fn(),
   getAgentProfiles: vi.fn(),
   getHarnesses: vi.fn(),
   getAgentDefaults: vi.fn(),
@@ -76,6 +77,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   app.cachedProjectTree = partly<typeof app.cachedProjectTree>({ projects: [partly<(typeof app.cachedProjectTree.projects)[number]>({ id: 'p1', name: 'Fernwood Shop', status: 'active', folders: [] })] });
   api.getEffectiveSettings.mockResolvedValue({});
+  api.getSetting.mockResolvedValue(null);
   api.getAgentProfiles.mockResolvedValue([agent('a1'), agent('a2', { cli: 'codex' }), agent('a3', { approved: false })]);
   api.getHarnesses.mockResolvedValue(clis);
   api.getAgentDefaults.mockResolvedValue({ project: null, tracks: {} });

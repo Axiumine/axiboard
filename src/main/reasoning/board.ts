@@ -11,10 +11,10 @@
 import type { Answers } from '../../common/ipc/confirmations-api';
 import type { VoiceBoard, VoiceThinker } from '../../common/ipc/voice-plan-api';
 import { isWorkCli, providerLabel, type WorkChoice, type WorkCli } from '../../../shared/src/settings-work';
-import type { OpenedBy } from '../listening/listener';
 import type { PlanContent } from '../manage/plan-content';
 import type { PlanProposals, PlanView } from '../manage/plan-proposals';
 import { Refusal } from '../session-control-messages';
+import type { SaidBy } from '../voice/levels';
 import type { Heard } from '../voice/permissions';
 import { boardPlan, type StepsNow } from './board-view';
 import { explainMessage, explainSystem, explanationIn } from './explain';
@@ -35,7 +35,7 @@ export interface BoardDeps {
   /** How the conversation there is now lets a plan be approved: a text others wrote raises it (voice/levels.ts). */
   answers: () => Answers;
   /** How the microphone was opened for what was said last. */
-  heardBy: () => OpenedBy;
+  heardBy: () => SaidBy;
   /** Whether the user lets a plan begin with no question (voice/permissions.ts). */
   mayCarryOut: (content: PlanContent, heard: Heard) => boolean;
   /** Asks the user before anything of theirs goes to this one the first time. False: not sent. */
@@ -79,7 +79,7 @@ export class Board {
   /** How the plan of this task may be approved. It only goes up, until another task. */
   #level: Answers = 'voice-or-click';
   /** How the task was asked for. */
-  #by: OpenedBy = 'hand';
+  #by: SaidBy = 'hand';
 
   constructor(deps: BoardDeps) {
     this.#deps = deps;

@@ -6,6 +6,8 @@
 // `E`, which looks each one up when it is used (never at module load: the scripts that define
 // them run after the islands bundle). The page's environment is list-page-env.ts (the default environment reads it); the golden tests
 // give a stand-in (a World, testing/golden/r20a/list-world.ts) with `setListEnv`.
+import type { ListSearch } from '../../../../shared/src/list-search';
+import type { ShownSearch } from '../../app/shell/sidebar-search';
 import type { ComponentType, ReactNode } from 'react';
 import type { OtherCli } from '../../../../shared/src/other-cli';
 import { lateBound } from '../../state/late-bound';
@@ -110,7 +112,8 @@ export interface ListEnv {
   readonly projectViewer: HTMLElement | null;
   /** Absent in a window without the terminal header. */
   readonly terminalHeader: HTMLElement | undefined;
-  readonly searchInput: { value: string };
+  /** The search whose results the list shows. */
+  shownSearch(): ShownSearch;
   readonly searchMatchIds: Set<string> | null;
   readonly searchExcluded: { sessions: Set<string>; projects: Set<string> };
   readonly cachedProjectTree: ProjectTree | null | undefined;
@@ -154,6 +157,7 @@ export interface ListEnv {
     projects: PProject[],
     options: {
       query: string;
+      options: ListSearch;
       matchIds: Set<string>;
       excludedProjects: Set<string>;
       excludedSessions: Set<string>;

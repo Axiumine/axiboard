@@ -24,7 +24,8 @@ import type Database from 'better-sqlite3';
 import { startReading } from '../agents/ask-grants';
 import { register as registerSessionLaunches } from './session-launches';
 import type { Checked } from './handler-types';
-import { isList, messageIn } from '../../common/unknown-values';
+import { textSearchOf } from '../../../shared/src/list-search';
+import { isList, messageIn, messageOf } from '../../common/unknown-values';
 
 /** A session in main.js's activeSessions, as these handlers read it. */
 interface ActiveSession {
@@ -176,6 +177,16 @@ function registerSearch(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     if (typeof query !== 'string') return [];
     if (options?.which === 'all') return ctx.dbModule.searchSessionBodyIds(query);
     return ctx.messageSearch.search(query, options || {});
+  });
+
+  // The same search as VS Code's: with Match case, Match whole word or a regular expression (session-find.ts).
+  ipcMain.handle('find-sessions', async (event: { sender?: { id: number } } | null | undefined, query: unknown, options: unknown) => {
+    if (typeof query !== 'string' || !query.trim()) return { ids: [] };
+    try {
+      return { ids: await ctx.messageSearch.find(query, textSearchOf(options), event?.sender?.id) };
+    } catch (err) {
+      return { error: messageOf(err) };
+    }
   });
 
   // The last message of each session asked for, cut at 300 characters: { [id]: text }.

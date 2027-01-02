@@ -8,6 +8,8 @@
 import { orderRenderItems, placeOrder, truncateRenderItems } from './session-cards-order';
 import { groupWithLater, laterGroupLast } from './session-later-group';
 import * as SessionViewModel from './session-view-model';
+import { matcherOf } from './list-search';
+import type { TextSearch } from './list-search';
 import type { ListContext, SessionCard, SessionFilters, SessionGroup, SessionView, ViewSession } from './session-view-model';
 
 export type OverviewLayoutMode = 'grid-fit' | 'grid-down' | 'grid-across' | 'rows' | 'columns';
@@ -69,10 +71,9 @@ export interface Titled {
  * Whether the title a session row shows, or the name of its agent, contains the query. It catches the sessions the
  * search index has not seen: terminals, and sessions with no transcript yet, which are often the ones still running.
  */
-function titleMatches(session: Titled, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return false;
-  return [session.name, session.aiTitle, session.summary, session.agentName].some((text) => typeof text === 'string' && text.toLowerCase().includes(q));
+function titleMatches(session: Titled, query: string, options?: TextSearch): boolean {
+  const matches = matcherOf(query, options);
+  return [session.name, session.aiTitle, session.summary, session.agentName].some((text) => typeof text === 'string' && matches(text));
 }
 
 // ---- Cards ----

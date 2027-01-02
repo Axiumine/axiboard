@@ -19,6 +19,12 @@ import { WEB_ICONS } from './web-icons';
 
 export const WEB_PAGE_PARTITION = 'persist:github-web';
 
+/** Where main lets a page that a session serves on this computer be shown, apart from GitHub's (web-page.ts). */
+const LOCAL_PAGE_PARTITION = 'local-pages';
+
+/** Main checks the address by itself, whatever is asked here. */
+const isLocalPage = (url: string): boolean => /^https?:\/\/(?:localhost|127\.0\.0\.1)(?:[:/]|$)/i.test(url);
+
 /** An address the page can show inside the app: https, as main allows (web-page.js isWebPageUrl). */
 export function webPageCanShow(url: unknown): url is string {
   if (typeof url !== 'string' || !url || url.length > 2048) return false;
@@ -102,7 +108,7 @@ type PageWiring = {
 function createWebView(url: string): WebView {
   const view = present([document.createElement('webview')].find(isWebView), 'webview');
   view.className = 'web-page-view';
-  view.setAttribute('partition', WEB_PAGE_PARTITION);
+  view.setAttribute('partition', isLocalPage(url) ? LOCAL_PAGE_PARTITION : WEB_PAGE_PARTITION);
   // window.open and target=_blank reach main, which sends them to the browser.
   view.setAttribute('allowpopups', '');
   view.setAttribute('src', url);
@@ -443,7 +449,7 @@ export function mountWebWindow(root: HTMLElement, mount: (el: HTMLElement, eleme
   const url = params.get('url') || '';
   const title = params.get('title') || '';
   if (title) document.title = title;
-  if (!webPageCanShow(url)) {
+  if (!webPageCanShow(url) && !isLocalPage(url)) {
     mount(root, <p className="web-window-empty">This address cannot be shown here.</p>);
     return;
   }

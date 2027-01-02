@@ -16,13 +16,16 @@ export const useCtx = () => present(React.useContext(FormContext), 'settings of 
 /** A select whose option `value` carries `selected` as the legacy markup did (only when it matches). */
 export const selectedValue = (values: string[], value: unknown) => values.find((v) => v === value);
 
+/** The permissions, whose global value is the last one chosen at a start (dialogs/last-permissions.ts). */
+const LAST_CHOICE: readonly string[] = ['permissionMode', 'codexSandbox', 'codexApproval'];
+
 function UseGlobal({ field }: Readonly<{ field: string }>) {
   const { d, usesGlobal } = useCtx();
   if (!d.isProject) return null;
   return (
     <label className="settings-use-global">
       <input type="checkbox" data-field={field} className="use-global-cb" defaultChecked={usesGlobal(field)} />
-      {' Use global default'}
+      {LAST_CHOICE.includes(field) ? ' Use my last choice' : ' Use global default'}
     </label>
   );
 }

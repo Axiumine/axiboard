@@ -16,19 +16,17 @@ import { PICONS } from '../../ui/icons';
 import { Popover } from '../../ui/Popover';
 import { ScrollingTabs } from '../../ui/ScrollingTabs';
 import { agentActions, isStarting, newSessionWithAgent, startingSessions, startProjects } from './agent-actions';
-import { changeAgent, deleteAgent, duplicateAgent, setAgentStatus, showNewAgentMenu } from './agent-changes';
+import { changeAgent, showNewAgentMenu } from './agent-changes';
 import { AgentMark, CLI_NAMES, CliIcon } from './agent-look';
 import { isAgentAwaiting, isAgentBusy, useBusyChanges } from './busy-agents';
 import { agentTabs, type AgentTab } from './agent-tabs';
 import { openCatalog } from './catalog-actions';
 import { CatalogPage } from './CatalogPage';
-import { openExportDialog } from './ExportDialog';
+import { agentChangeItems } from './agent-page-menu';
 import { pickAgent } from './agents-page';
 import { useAgentProfile, type LoadedProfile } from './agents-store';
 import { agentTabId, agentsData, selectedAgentId } from './agents-view-state';
 import { LookPicker } from './LookPicker';
-import { REPOSITORY_WORDS } from './repository-words';
-import { openRepositoryShare } from './RepositoryShareDialog';
 import { whyNotStartable } from './startable';
 
 interface HeaderProps {
@@ -71,18 +69,7 @@ function Chips({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
 }
 
 function showAgentMenu(agent: AgentProfile, anchor: HTMLElement): void {
-  const isArchived = agent.status === 'archived';
-  showContextMenu(
-    [
-      { label: 'Duplicate', icon: PICONS.file(13), onClick: () => void duplicateAgent(agent.id) },
-      { label: 'Export…', icon: PICONS.folder(13), onClick: () => openExportDialog(agent) },
-      { label: REPOSITORY_WORDS.share, icon: PICONS.branch(13), onClick: () => openRepositoryShare({ what: 'agent', id: agent.id, name: agent.name }, { opener: anchor }) },
-      { label: isArchived ? 'Unarchive' : 'Archive', icon: PICONS.archive(13), onClick: () => void setAgentStatus(agent.id, isArchived ? 'active' : 'archived') },
-      { sep: true },
-      { label: 'Delete…', icon: PICONS.trash(13), danger: true, onClick: () => void deleteAgent(agent) },
-    ],
-    { anchor },
-  );
+  showContextMenu(agentChangeItems(agent, anchor), { anchor });
 }
 
 /** The registered buttons, New session and the menu. */

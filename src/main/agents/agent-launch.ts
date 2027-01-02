@@ -319,16 +319,6 @@ class AgentLaunches {
     return found?.profileId ? { profileId: found.profileId, bySession: found.approval?.by !== 'user', config: found.config ?? {} } : null;
   }
 
-  /** The options a scheduled task's session would start with, from the ones of its folder and its own: its agent's go over them as at the launch. */
-  scheduledOptions(scheduleId: string, on: string, options: Record<string, unknown>): Record<string, unknown> {
-    const scheduled = this.#deps?.scheduleOf(scheduleId) ?? null;
-    const profile = scheduled?.profileId ? this.#deps?.profile(scheduled.profileId) : null;
-    const cli = cliOf(on);
-    if (!scheduled || !profile || !cli) return options;
-    const asked = withTaskChoices({ ...options, scheduleId }, cli, scheduled, true);
-    return agentPolicy({ options: asked, cli, profile, saved: null, starter: starterOf(asked, scheduled.approval) }).options;
-  }
-
   /** The check of a start before anything is made for it: work that waits asks it while it can still wait. */
   async startRefusal(request: Parameters<StartRefusal>[0]): Promise<string | null> {
     return this.#refusal ? this.#refusal(request) : null;

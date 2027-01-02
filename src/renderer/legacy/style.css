@@ -515,85 +515,117 @@ body { display: flex; flex-direction: column; }
 }
 
 /* ---- Search ---- */
+/* The first row: the field with its buttons inside, then the order of the list and the button that adds to it. */
 #search-bar {
-  padding: 0 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   position: relative;
+  z-index: 3;
+  padding: 0 10px 8px;
+}
+
+#search-box {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding-right: 3px;
+  background: var(--axc-plain-ffffff0a);
+  border: 1px solid var(--axc-border-ffffff0f);
+  border-radius: 7px;
+  color: var(--axc-plain-c0c0d0);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+#search-box:focus-within {
+  background: var(--axc-plain-ffffff0f);
+  border-color: rgb(from var(--accent) r g b / 0.6);
+}
+
+#search-bar.has-query #search-box:not(:focus-within) { border-color: rgb(from var(--accent) r g b / 0.4); }
+#search-box.is-wrong,
+#search-bar.has-query #search-box.is-wrong { border-color: var(--axc-border-e05070); }
+
+.search-lens {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 7px 0 9px;
+  color: var(--axc-plain-9a9ab1);
+  cursor: text;
 }
 
 #search-input {
+  flex: 1;
   width: 100%;
-  background: var(--axc-plain-ffffff0a);
-  border: 1px solid var(--axc-border-ffffff0f);
-  border-radius: 6px;
-  padding: 8px 44px 8px 12px;
-  font-size: 13px;
-  color: var(--axc-plain-c0c0d0);
-  outline: none;
-  font-family: inherit;
-  transition: all 0.2s;
-}
-
-#search-clear {
-  position: absolute;
-  right: 34px;
-  top: 0;
-  height: calc(100% - 14px);
-  display: none;
-  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
   background: none;
   border: none;
-  color: var(--axc-plain-9a9ab1);
-  font-size: 15px;
-  cursor: pointer;
-  padding: 0 4px;
-  line-height: 1;
-  transition: color 0.15s;
-}
-
-#search-clear:hover {
-  color: var(--axc-plain-b0b0c4);
-}
-
-#search-bar.has-query #search-clear {
-  display: flex;
-}
-
-#search-input:focus {
-  background: var(--axc-plain-ffffff0f);
-  border-color: rgb(from var(--accent) r g b / 0.4);
-  box-shadow: 0 0 0 3px rgb(from var(--accent) r g b / 0.08);
+  font-size: 13px;
+  color: inherit;
+  outline: none;
+  font-family: inherit;
 }
 
 #search-input::placeholder {
   color: var(--axc-plain-9a9ab1);
 }
 
-#search-titles-toggle {
-  position: absolute;
-  right: 16px;
-  top: 0;
-  height: calc(100% - 14px);
-  display: flex;
+#search-clear,
+.search-options button {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 23px;
+  height: 22px;
+  padding: 0;
   background: none;
-  border: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
   color: var(--axc-plain-9a9ab1);
-  font-size: 12px;
-  font-weight: 700;
+  font-family: inherit;
   cursor: pointer;
-  padding: 0 4px;
-  line-height: 1;
-  transition: color 0.15s;
-  letter-spacing: -0.5px;
 }
 
-#search-titles-toggle:hover {
-  color: var(--axc-plain-b0b0c4);
+#search-clear { display: none; font-size: 15px; line-height: 1; }
+#search-bar.has-query #search-clear { display: inline-flex; }
+.search-options { display: flex; gap: 1px; }
+#search-titles-toggle { font-size: 12px; font-weight: 700; letter-spacing: -0.5px; }
+
+#search-clear:hover,
+.search-options button:hover {
+  background: var(--axc-plain-ffffff14);
+  color: var(--axc-plain-e6e6f4);
 }
 
-#search-titles-toggle.active {
+.search-options button.active {
+  background: rgb(from var(--accent) r g b / 0.28);
+  border-color: var(--accent);
   color: var(--axc-plain-ffffff-2);
 }
+
+/* Match case, whole word and regular expression search the projects and the sessions only. */
+#search-bar:not(.with-group) .search-option { display: none; }
+
+#search-error {
+  position: absolute;
+  top: 34px;
+  left: 10px;
+  margin: 0;
+  padding: 5px 9px;
+  background: var(--axc-plain-1b1b26);
+  border: 1px solid var(--axc-border-e05070);
+  border-radius: 6px;
+  color: var(--axc-plain-e6e6f4);
+  font-size: 12px;
+}
+
+#search-error[hidden] { display: none; }
 
 /* ---- Search results: count, left out, Stop the running ones ---- */
 #search-actions {
@@ -669,25 +701,23 @@ body { display: flex; flex-direction: column; }
   background: var(--axc-plain-ffffff14);
 }
 
-/* Projects tab: the grouping combo sits right after the field, so the
-   field's own buttons move left by its width. */
-#projects-group-select { display: none; }
-#search-bar.with-group { display: flex; align-items: flex-start; gap: 6px; }
-#search-bar.with-group #search-input { flex: 1; min-width: 0; width: auto; }
-#search-bar.with-group #search-clear { right: calc(34px + 74px); }
-#search-bar.with-group #search-titles-toggle { right: calc(16px + 74px); }
+/* Over the projects and the sessions: the grouping, and what adds to the list. */
+#projects-group-select,
+#search-bar:not(.with-group) #session-map-btn,
+#search-bar:not(.with-group) #proj-new-btn { display: none; }
 #search-bar.with-group #projects-group-select {
   display: block;
   flex: none;
-  width: 68px;
-  align-self: stretch;
+  width: 74px;
+  height: 30px;
   padding: 0 20px 0 9px;
   background: var(--axc-plain-ffffff0a);
   border: 1px solid var(--axc-border-ffffff0f);
-  border-radius: 6px;
+  border-radius: 7px;
   color: var(--axc-plain-c0c0d0);
   font-family: inherit;
   font-size: 12px;
+  text-overflow: ellipsis;
   outline: none;
   cursor: pointer;
   -webkit-appearance: none;
@@ -698,6 +728,33 @@ body { display: flex; flex-direction: column; }
 }
 #search-bar.with-group #projects-group-select:hover { border-color: var(--axc-border-ffffff1f); }
 #search-bar.with-group #projects-group-select:focus { border-color: rgb(from var(--accent) r g b / 0.5); }
+
+.bar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: rgb(from var(--accent) r g b / 0.18);
+  border: none;
+  border-radius: 7px;
+  color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff));
+  cursor: pointer;
+}
+.bar-btn:hover { background: rgb(from var(--accent) r g b / 0.3); }
+.bar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* While something is being searched the field has the whole row. What stood beside it is out of sight, and still the next
+   stop of the Tab key: it comes back as the focus leaves the field. At rest only the buttons that are on stay in it. */
+#search-bar.with-group:has(#search-box:focus-within) > :is(#projects-group-select, .bar-btn) {
+  position: absolute;
+  right: 10px;
+  opacity: 0;
+  pointer-events: none;
+}
+#search-bar.with-group #search-box:not(:focus-within) .search-options button:not(.active) { display: none; }
 
 /* ---- Scrollable content ---- */
 #sidebar-content {
@@ -1197,11 +1254,12 @@ body { display: flex; flex-direction: column; }
   background: rgb(from var(--accent) r g b / 0.14);
 }
 
-/* Session cards use two lines, leaving the entire title width available. */
+/* Three lines, leaving the entire title width available. */
 .session-item[data-session-id] .session-row {
   flex-direction: column;
   align-items: stretch;
   gap: 3px;
+  padding: 7px 8px 8px;
 }
 
 /* The flat list's second line: which folder the session lives in. */
@@ -1244,31 +1302,32 @@ body { display: flex; flex-direction: column; }
   opacity: 1;
 }
 
-.session-footer {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
+.session-footer { position: relative; }
 
 .session-item .session-footer .session-meta {
   margin-top: 0;
   align-items: center;
   justify-content: flex-start;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
 }
+.session-footer .session-time { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-.session-footer .session-mark {
-  margin-top: 0;
-}
-
-
+/* The buttons come over the end of the third line while the row is pointed at, or one of them has the focus. */
 .session-footer .session-actions {
-  position: static;
-  opacity: 1;
-  background: none;
-  padding: 0;
-  margin-left: auto;
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 0 0 14px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--axc-plain-18181f) 94%, var(--axc-plain-ffffff)) 12px);
+  pointer-events: none;
 }
+.session-item:hover .session-actions,
+.session-item:focus-within .session-actions { opacity: 1; pointer-events: auto; }
 
 /* ---- Pin ---- */
 .session-pin {
@@ -1292,14 +1351,11 @@ body { display: flex; flex-direction: column; }
   color: var(--axc-plain-f5be3c);
 }
 
-/* ---- Running dot ---- */
-/* The CLI logo and its status dot lead the session footer. */
+/* ---- The CLI's mark, first on the third line ---- */
 .session-mark {
-  position: relative;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
-  margin-top: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1317,45 +1373,13 @@ body { display: flex; flex-direction: column; }
 .session-item.is-opencode .session-mark-icon { color: var(--axc-plain-9b8cf2); }
 .session-item.is-terminal .session-mark-icon { color: var(--axc-plain-3ecf5a); }
 
-.session-status-dot {
-  position: absolute;
-  right: -2px;
-  bottom: -1px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: transparent;
-}
-
-/* Idle sessions show the logo alone — an always-on grey dot is noise. */
-.session-status-dot.running {
-  background: var(--axc-plain-3ecf5a);
-}
-
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
 
 /* ---- CLI busy spinner (braille spinner detected) ---- */
-/* needs-attention takes precedence — when both are set, attention ripple shows */
-.session-item.cli-busy:not(.needs-attention) .session-status-dot,
-.session-item.cli-busy:not(.needs-attention) .session-status-dot.running {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.session-item.cli-busy:not(.needs-attention) .session-mark::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-4fc3f7);
-  border-top-color: transparent;
-  animation: spin-dot 0.8s linear infinite;
-}
-
+/* needs-attention takes precedence: when both are set, the attention ripple shows. */
 @keyframes spin-dot {
   to { transform: rotate(360deg); }
 }
@@ -1551,12 +1575,6 @@ body { display: flex; flex-direction: column; }
 }
 
 /* ---- Response ready indicator (Claude finished, unread output) ---- */
-.session-item.response-ready .session-status-dot {
-  background: var(--axc-plain-4fc3f7);
-  box-shadow: 0 0 8px var(--axc-plain-4fc3f7b3);
-  animation: none;
-}
-
 .session-item.response-ready .session-name {
   color: var(--axc-plain-4fc3f7);
   font-weight: 600;
@@ -1571,39 +1589,6 @@ body { display: flex; flex-direction: column; }
 }
 
 /* ---- Needs attention indicator (ripple) ---- */
-/* The dot is absolutely positioned in the gutter mark; it must stay that way
-   (it was `position: relative` when it was a plain flex child). */
-.session-item.needs-attention .session-status-dot,
-.session-item.needs-attention .session-status-dot.running {
-  background: var(--axc-plain-f0a050);
-  box-shadow: none;
-  animation: none;
-}
-
-/* The logo is the thing the eye lands on, so a blocked session colours that,
-   not just the 6px dot beside it. */
-.session-item.needs-attention .session-mark-icon,
-.session-item.needs-attention.is-codex .session-mark-icon,
-.session-item.needs-attention.is-opencode .session-mark-icon,
-.session-item.needs-attention.is-terminal .session-mark-icon {
-  color: var(--axc-plain-f0a050);
-  opacity: 1;
-}
-
-.session-item.needs-attention .session-status-dot::before,
-.session-item.needs-attention .session-status-dot::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-f0a050b3);
-  animation: ripple-out 2s ease-out infinite;
-}
-
-.session-item.needs-attention .session-status-dot::after {
-  animation-delay: 1s;
-}
-
 @keyframes ripple-out {
   0%   { transform: scale(1); opacity: 0.7; }
   100% { transform: scale(3.5); opacity: 0; }
@@ -4658,8 +4643,7 @@ button.cm-status-item:disabled { cursor: default; }
 .first-page .settings-description { color: var(--axc-plain-9090a8); }
 .first-page progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent); }
 .first-page > .settings-notice { margin: 8px 0 12px; }
-.settings-notice.asking-mode,
-.settings-notice.sd-bypass { margin: 8px 0; }
+.settings-notice.asking-mode, .settings-notice.bypass-mode { margin: 8px 0; }
 .first-page .first-mode { justify-content: flex-start; gap: 12px; cursor: pointer; }
 .first-mode input { flex: none; margin: 0; accent-color: var(--accent); }
 .first-mode .settings-description { display: block; }
@@ -4722,6 +4706,8 @@ button.cm-status-item:disabled { cursor: default; }
 .session-config-inheritance { margin-top: 4px; color: var(--axc-plain-8a8aa0); font-size: 12px; }
 .session-config-reset { padding: 0; border: 0; background: none; color: var(--axc-plain-a8b9f0); font: inherit; cursor: pointer; }
 .session-config-reset:hover { text-decoration: underline; }
+/* Where a change of the permissions goes: under the last of them, in the form's own rhythm. */
+.last-permissions { margin: 0; padding: 10px 18px 13px; border-bottom: 1px solid var(--axc-border-ffffff09); }
 .session-config-note { margin-top: 4px; color: var(--axc-plain-e8b04a); font-size: 12px; }
 /* "More options": a row in the form's own style that reveals the optional settings. */
 .session-config-more[hidden] { display: none !important; }
@@ -5014,13 +5000,6 @@ button.cm-status-item:disabled { cursor: default; }
 
 .popover-option-terminal:hover {
   background: var(--axc-plain-3ecf5a14);
-}
-
-/* ========== TERMINAL BADGE ========== */
-/* Terminal sessions: green status dot */
-.session-item.is-terminal .session-status-dot.running {
-  background: var(--axc-plain-3ecf5a);
-  box-shadow: 0 0 6px var(--axc-plain-3ecf5a80);
 }
 
 /* ========== FILE PANEL (MCP Bridge) ========== */
@@ -9484,31 +9463,8 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .ws-link-danger:hover { color: var(--axc-plain-f07090); text-decoration: underline; }
 .ws-foot-note { margin-left: auto; font-size: 12px; color: var(--axc-plain-9a9ab1); }
 
-/* Pane and track card rows carry the Sessions tab's states: green dot while a
-   CLI is alive, blue text while it works or has an unread answer, orange when
-   it needs you. Same colours and motion as the Sessions tab. */
-.pane-session.running .pane-dot { display: block; background: var(--axc-plain-3ecf5a); box-shadow: 0 0 5px var(--axc-plain-3ecf5a80); }
-/* The spinner ring is wider than the 6px dot it replaces, so this state gets a
-   box the ring actually fits in. Drawn outside the box it crowded the track tag
-   beside it and bled into the row's left padding. */
-.pane-session.cli-busy:not(.needs-attention) .pane-dot {
-  display: block;
-  position: relative;
-  width: 10px;
-  height: 10px;
-  margin-right: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.pane-session.cli-busy:not(.needs-attention) .pane-dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-4fc3f7);
-  border-top-color: transparent;
-  animation: spin-dot 0.8s linear infinite;
-}
+/* The title of a session row in a drawer or a track card carries its state: blue while the CLI works or has an unread
+   answer, orange when it needs you. Same colours and motion as in the other lists. */
 .pane-session.cli-busy:not(.needs-attention) .pane-title {
   background: linear-gradient(110deg, var(--axc-plain-f0f0ff) 44%, var(--axc-plain-4fc3f7) 48%, var(--axc-plain-ffffff-2) 50%, var(--axc-plain-4fc3f7) 52%, var(--axc-plain-f0f0ff) 56%);
   background-size: 300% 100%;
@@ -9517,19 +9473,7 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   -webkit-text-fill-color: transparent;
   animation: shimmer-text 3s linear infinite;
 }
-.pane-session.response-ready:not(.needs-attention):not(.cli-busy) .pane-dot { display: block; background: var(--axc-plain-4fc3f7); box-shadow: 0 0 8px var(--axc-plain-4fc3f7b3); }
 .pane-session.response-ready:not(.needs-attention):not(.cli-busy) .pane-title { color: var(--axc-plain-4fc3f7); font-weight: 600; }
-.pane-session.needs-attention .pane-dot { display: block; position: relative; background: var(--axc-plain-f0a050); box-shadow: none; }
-.pane-session.needs-attention .pane-dot::before,
-.pane-session.needs-attention .pane-dot::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-f0a050b3);
-  animation: ripple-out 2s ease-out infinite;
-}
-.pane-session.needs-attention .pane-dot::after { animation-delay: 1s; }
 .pane-session.needs-attention .pane-title { color: var(--axc-plain-f0a050); font-weight: 600; }
 
 /* The card's status dot keeps its place in the header whether it is lit or not
@@ -9622,15 +9566,14 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 /* Stop, in archive's place on the row of a terminal that runs. */
 .pane-row-stop:hover { color: var(--axc-plain-e36a78); }
 .pane-row-stop:focus-visible { opacity: 1; }
-.pane-session:hover .pane-title { padding-right: 30px; }
-.pane-session.has-fork:hover .pane-title { padding-right: 54px; }
+.tcard .tcard-session:hover .pane-title { padding-right: 30px; }
+.tcard .tcard-session.has-fork:hover .pane-title { padding-right: 54px; }
 .tcard .tcard-session .pane-row-archive { right: 10px; top: 7px; }
 
 /* The star at the right of every session row, as on the Sessions tab: dim
    until the row is under the pointer, filled in its own tint when pinned. The
    archive button sits just left of it. */
-.pane-session > .pane-title,
-.pane-session > .pane-meta { margin-right: 20px; }
+.pane-session > .pane-title { margin-right: 20px; }
 .pane-pin {
   position: absolute;
   right: 4px;
@@ -9654,12 +9597,18 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .pane-pin:hover,
 .pane-pin:focus-visible { opacity: 1; color: var(--axc-plain-f5be3c); transform: scale(1.15); }
 .pane-pin.pinned { opacity: 1; }
-.pane-session .pane-row-archive { right: 28px; }
+/* Archive and fork come over the end of the third line, where the memory is. */
+.pane-session :is(.pane-row-archive, .pane-row-fork) { top: auto; bottom: 4px; right: 5px; height: 20px; }
+.pane-session:hover:has(.pane-row-archive) > .session-ram { visibility: hidden; }
+.tcard .tcard-session :is(.pane-row-archive, .pane-row-fork) { bottom: auto; height: 22px; }
+.tcard .tcard-session:hover > .session-ram { visibility: visible; }
+/* A card of the project page is wide: what the session is and its figures share the second line. */
+.tcard .tcard-session { flex-flow: row wrap; align-items: center; column-gap: 12px; }
+.tcard .tcard-session > .pane-title { flex: 1 0 calc(100% - 20px); }
 .tcard .tcard-session .pane-pin { right: 8px; top: 7px; }
 .tcard .tcard-session .pane-row-archive { right: 32px; }
-/* Fork takes archive's place beside the star; archive moves one step left. */
-.pane-session .pane-row-fork { right: 28px; }
-.pane-session.has-fork .pane-row-archive { right: 52px; }
+/* Fork takes archive's place at the end; archive moves one step left. */
+.pane-session.has-fork .pane-row-archive { right: 30px; }
 .tcard .tcard-session .pane-row-fork { right: 32px; top: 7px; }
 .tcard .tcard-session.has-fork .pane-row-archive { right: 56px; }
 
@@ -9709,7 +9658,6 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .pane-tag--schedule svg { flex-shrink: 0; }
 /* Icon only: the session list has no room for the task's name. */
 .pane-tag--icon { padding: 1px 3px; gap: 0; }
-.session-schedule-chip { display: inline-flex; margin-left: 6px; min-width: 0; }
 .session-schedule-chip .pane-tag { font-size: 9px; }
 
 /* The chip of a session started by another session (↳ its launcher), or that started some (⇢ how many). */
@@ -9721,7 +9669,6 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   background: rgb(from var(--accent) r g b / 0.12);
   max-width: 180px;
 }
-.session-launch-chip { display: inline-flex; margin-left: 6px; min-width: 0; }
 .session-launch-chip .pane-tag { font-size: 9px; max-width: 120px; }
 
 /* The dialog. */
@@ -9756,7 +9703,6 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .schedule-dialog .sd-run .sd-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .schedule-dialog .sd-signal { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--axc-plain-e0e0f0); cursor: pointer; }
 .schedule-dialog .sd-signal input { margin: 2px 0 0; }
-.schedule-dialog .sd-bypass .sd-signal { margin-top: 8px; }
 .schedule-dialog .sd-signal small { display: block; font-size: 12px; color: var(--axc-plain-9a9ab1); }
 .schedule-dialog .sd-advanced summary { font-size: 12px; color: var(--axc-plain-a0a0b8); cursor: pointer; }
 .schedule-dialog .sd-command { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--axc-plain-a0a0b8); }
@@ -10594,6 +10540,9 @@ body.session-window #main.project-working #terminal-area { top: 0; }
 /* The tabs of a window, and its name: the row wraps before the name gives way, so the tabs move below it when they do not fit. */
 .ws-header--window .ws-title-row { flex-wrap: wrap; row-gap: 6px; }
 .ws-header--window .ws-title-line { min-width: 0; max-width: 100%; }
+/* The pin is always at the end of the first row, wherever the tabs go. */
+.ws-header--window .ws-title-row { position: relative; padding-right: 38px; }
+.ws-header--window #tool-window-pin { position: absolute; top: 0; right: 0; }
 .ws-window-tab {
   font-size: 12px;
   font-weight: 600;
@@ -10857,8 +10806,15 @@ body.tm-window #stats-viewer { position: fixed; inset: 0; display: flex; }
 .session-ram[hidden] { display: none; }
 .session-ram--mid { color: var(--axc-plain-f0a050); }
 .session-ram--high { color: var(--axc-plain-e05070); font-weight: 600; }
-.session-middle { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.session-middle .session-folder { flex: 1 1 auto; }
+/* ---- The second line of a session's row: what it is doing, where it is, its agent, who started it ---- */
+.session-middle,
+.pane-facts { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 17px; font-size: 11px; color: var(--axc-plain-9090a8); white-space: nowrap; }
+.pane-facts { gap: 7px; }
+.session-middle .session-folder { flex: 0 4 auto; }
+/* What is left of the third line goes to the folder. Under 70 px a name says nothing: it goes to a line that is not seen. */
+.session-folder-room { display: flex; flex-wrap: wrap; flex: 1 1 0; min-width: 0; height: 15px; overflow: hidden; }
+.session-folder-room::before { content: ''; width: 0; height: 100%; }
+.session-folder-room > .session-folder { flex: 1 1 70px; max-width: max-content; margin: 0; line-height: 15px; }
 /* The project a session belongs to, first on the middle line: its name, cut short when long. */
 .session-middle .session-project {
   flex: 0 1 auto;
@@ -10874,8 +10830,39 @@ body.tm-window #stats-viewer { position: fixed; inset: 0; display: flex; }
   background: rgb(from var(--accent) r g b / 0.14);
   color: color-mix(in srgb, var(--accent) 60%, var(--axc-plain-ffffff));
 }
-.session-middle .session-ram { margin-left: auto; padding-right: 3px; }
-.session-middle--bare:not(.has-ram) { display: none; }
+.session-meta > .session-ram { margin-left: auto; padding-right: 3px; }
+:is(.session-track, .session-launch-chip, .session-schedule-chip) { display: contents; }
+.session-middle .session-track > .pane-tag { flex: 0 1 auto; min-width: 24px; }
+.session-middle .session-schedule-chip > .pane-tag { flex: none; }
+/* Who started it takes the room that is left, and how many it started is never cut. */
+:is(.session-middle, .pane-facts) .pane-tag--launch { flex: none; }
+:is(.session-middle, .pane-facts) .pane-tag--from { flex: 0 1 auto; min-width: 34px; }
+
+.row-state { display: inline-flex; align-items: center; gap: 6px; flex: none; font-weight: 600; color: var(--axc-plain-9090a8); }
+.row-state-dot { position: relative; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--axc-plain-6a6a80); }
+.row-state.is-awaiting { color: var(--axc-plain-bdbdd0); }
+.row-state.is-awaiting .row-state-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--axc-plain-9a9ab1); }
+.row-state.is-idle { color: var(--axc-plain-5ec46a); }
+.row-state.is-idle .row-state-dot { background: var(--axc-plain-3ecf5a); }
+.row-state.is-ready { color: var(--axc-plain-4fc3f7); }
+.row-state.is-ready .row-state-dot { background: var(--axc-plain-4fc3f7); box-shadow: 0 0 6px var(--axc-plain-4fc3f7b3); }
+.row-state.is-working { color: var(--axc-plain-4fc3f7); }
+.row-state.is-working .row-state-dot { width: 10px; height: 10px; margin: 0 -1px 0 -2px; box-sizing: border-box; background: transparent; border: 1.5px solid var(--axc-border-4fc3f7); border-top-color: transparent; animation: spin-dot 0.8s linear infinite; }
+/* Grey while a subagent works and the main agent waits. */
+.row-state.is-subagent { color: var(--axc-plain-9090a8); }
+.row-state.is-subagent .row-state-dot { border-color: var(--axc-border-7a7a90); border-top-color: transparent; }
+.row-state.is-attention { color: var(--axc-plain-f0a050); }
+.row-state.is-attention .row-state-dot { background: var(--axc-plain-f0a050); }
+.row-state.is-attention .row-state-dot::before,
+.row-state.is-attention .row-state-dot::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 1.5px solid var(--axc-border-f0a050b3); animation: ripple-out 2s ease-out infinite; }
+.row-state.is-attention .row-state-dot::after { animation-delay: 1s; }
+
+/* Where the list is narrow and a row has all there is to say, the word of its state leaves its room to who started it: the
+   dot and its colour stay. */
+#sidebar-content { container: session-rows / inline-size; }
+@container session-rows (max-width: 420px) {
+  .session-middle:has(.session-project):has(.session-track):has(.pane-tag--from) .row-state-word { display: none; }
+}
 
 /* ========== PROJECT WINDOW TABS ==========
    A project's tab in a window of its own: the other tabs beside the title,
@@ -10974,39 +10961,6 @@ body.project-window .ws-body:has(> .note-window-body) { padding: 0; overflow: hi
   flex-shrink: 0;
 }
 .proj-new:hover { background: rgb(from var(--accent) r g b / 0.16); color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
-
-/* The session rows' spinner, grey, while a subagent works and the main agent waits. */
-.session-item.subagent-busy:not(.cli-busy):not(.needs-attention) .session-status-dot {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-.session-item.subagent-busy:not(.cli-busy):not(.needs-attention) .session-mark::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-7a7a90);
-  border-top-color: transparent;
-  animation: spin-dot 0.8s linear infinite;
-}
-.pane-session.subagent-busy:not(.cli-busy):not(.needs-attention) .pane-dot {
-  display: block;
-  position: relative;
-  width: 10px;
-  height: 10px;
-  margin-right: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.pane-session.subagent-busy:not(.cli-busy):not(.needs-attention) .pane-dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-7a7a90);
-  border-top-color: transparent;
-  animation: spin-dot 0.8s linear infinite;
-}
 
 /* ========== FILES TAB (files-view.js, files-drop.js) ========== */
 /* The filter combo, right under the search field. */
@@ -11490,11 +11444,9 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 }
 .awaiting-mark > svg { flex-shrink: 0; }
 .awaiting-mark-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* A title it waits for can be long: the line stays in the row, and the mark gives way, not the chip beside it. With many
-   marks it takes a second line, before its words are gone. */
-.session-item .session-footer .session-meta:has(> .awaiting-mark) { flex-shrink: 1; min-width: 0; flex-wrap: wrap; row-gap: 2px; }
-.session-meta > .awaiting-mark { flex: 1 1 110px; max-width: max-content; }
-.session-meta:has(> .awaiting-mark) > .session-launch-chip { flex-shrink: 0; max-width: 60px; }
+/* In a row it stands for the word of the state, which would say less. A title it waits for can be long: it gives way first. */
+:is(.session-middle, .pane-facts) > .awaiting-mark { flex: 0 2 auto; min-width: 56px; font-size: 11px; }
+.row-state.is-awaiting:has(+ .awaiting-mark) .row-state-word { display: none; }
 .session-item.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .session-status-dot,
 .session-item.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .session-status-dot.running,
 .pane-session.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .pane-dot,

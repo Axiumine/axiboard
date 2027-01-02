@@ -3,8 +3,10 @@
 // What the user is asked as Axiboard is about to use the screen for a step of
 // the plan they approved. The plan's own yes is enough only where the pictures
 // stay on this computer, the step is not marked, and the system asks nothing.
-// Otherwise they are asked each time a control begins, on the computer alone.
+// Otherwise they are asked, each time a control begins, on the computer or on a
+// phone that signs its yes (screen/signed-yes.ts), and on no other device.
 
+import type { ConfirmationDetail } from '../../common/ipc/confirmations-api';
 import { providerLabel, type WorkChoice } from '../../../shared/src/settings-work';
 import { quoted, visible } from '../manage/confirm-text';
 import { ANSWER_MS, type Confirmations } from '../manage/confirmations';
@@ -27,6 +29,12 @@ export interface ToAllow {
   minutes: number;
   /** This system never says what is under the mouse, so each click is asked about. */
   asksEach: boolean;
+}
+
+/** What the app adds to it: how the user ends it, and whether a phone may sign a yes here. */
+interface Around {
+  stops: Stops;
+  canSign: boolean;
 }
 
 const isLocal = ({ provider }: WorkChoice): boolean => provider === 'local';
@@ -59,11 +67,11 @@ export interface Stops {
 }
 
 /** What the user reads before they answer. */
-function detailsOf({ step: { step, place }, who, code, asksEach, stops }: ToAllow & { stops: Stops }): { label: string; value: string }[] {
+function detailsOf({ step: { step, place }, who, code, asksEach, stops }: ToAllow & Around): ConfirmationDetail[] {
   const others = step.apps.length > 1 ? ` The step names ${step.apps.map(quoted).join(', ')}, and it touches no other app.` : ' It touches no other app.';
   const isMarked = step.marks.length > 0;
   return [
-    ...(code === null ? [] : [{ label: 'Then your Mac asks', value: macAsks(code) }]),
+    ...(code === null ? [] : [{ label: 'Then your Mac asks', value: macAsks(code), here: true as const }]),
     { label: `Step ${place}`, value: visible(step.text) },
     ...(isMarked ? [{ label: 'It may', value: `${step.marks.map((mark) => MAY[mark]).join(', ')}.` }] : []),
     { label: 'It does', value: `Axiboard clicks, scrolls, types and presses keys in this app by itself.${others}` },
@@ -75,7 +83,7 @@ function detailsOf({ step: { step, place }, who, code, asksEach, stops }: ToAllo
 }
 
 /** Ends the call unless the user says yes. */
-export async function allowControl(confirmations: Pick<Confirmations, 'request'>, asked: ToAllow & { stops: Stops }, signal: AbortSignal): Promise<void> {
+export async function allowControl(confirmations: Pick<Confirmations, 'request'>, asked: ToAllow & Around, signal: AbortSignal): Promise<void> {
   const question = confirmations.request(
     {
       sessionId: VOICE_ID,
@@ -85,6 +93,8 @@ export async function allowControl(confirmations: Pick<Confirmations, 'request'>
       title: `Let Axiboard use ${quoted(asked.app)} for ${asked.minutes} minutes?`,
       answers: answersOf(asked),
       details: detailsOf(asked),
+      where: 'computer',
+      ...(asked.canSign ? { wish: { app: asked.app, hands: true, minutes: asked.minutes } } : {}),
     },
     { timeoutMs: ANSWER_MS, signal },
   );

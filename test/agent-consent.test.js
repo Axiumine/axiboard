@@ -36,11 +36,11 @@ function consentWith(saved = {}) {
   return { confirmations, settings, told, consent, ask };
 }
 
-test('the question says what leaves, where it goes and for how long, and takes a click at the computer', async () => {
+test('the question says what leaves, where it goes and for how long, and a click answers it', async () => {
   const world = consentWith();
   const answer = world.ask({ model: 'gpt-5' });
   const [question] = world.confirmations.list();
-  assert.deepEqual([question.title, question.sessionId, question.from, question.tool, question.where], ['Let “Reviewer” answer with Codex?', 's', 'dev', 'ask_agent', 'computer']);
+  assert.deepEqual([question.title, question.sessionId, question.from, question.tool, question.answers], ['Let “Reviewer” answer with Codex?', 's', 'dev', 'ask_agent', undefined]);
   const details = question.details.map(({ value }) => value).join('\n');
   assert.match(details, /Secrets of a known shape are masked/);
   assert.match(details, /To the model of Codex \(gpt-5\), with your own login/);
@@ -50,6 +50,16 @@ test('the question says what leaves, where it goes and for how long, and takes a
   assert.deepEqual(world.settings.get(AGENT_CONSENT_KEY), ['codex']);
   assert.equal(await world.ask(), true);
   assert.equal(world.confirmations.list().length, 0, 'asked once');
+});
+
+test("a paired phone hears of the question and may answer it, and its yes is kept as the computer's is", async () => {
+  const world = consentWith();
+  const answer = world.ask();
+  const [question] = world.confirmations.forPhones();
+  assert.equal(question?.title, 'Let “Reviewer” answer with Codex?');
+  assert.equal(world.confirmations.answerFromPhone(question.id, true), true);
+  assert.equal(await answer, true);
+  assert.deepEqual(world.settings.get(AGENT_CONSENT_KEY), ['codex']);
 });
 
 test('a no, or a question cancelled, keeps nothing', async () => {

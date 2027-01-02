@@ -28,7 +28,7 @@ const shop = { label: 'Fernwood Shop', place: { kind: 'project' as const, id: 'p
 const folder = (path: string) => ({ label: path, place: { kind: 'folder' as const, path } });
 
 const sheet = (patch: ViewPatch = {}, over: Partial<Props> = {}) =>
-  createElement(ViewSheet, { visible: true, view: patchViewPrefs(viewPrefsFrom(undefined), patch, 'all'), onChange, onClose, inProject: false, clis: ['claude', 'codex'], places: { projects: [shop], folders: [folder('/demo/api')] }, agents: null, windows: true, ...over });
+  createElement(ViewSheet, { visible: true, view: patchViewPrefs(viewPrefsFrom(undefined), patch, 'all'), onChange, onClose, inProject: false, clis: ['claude', 'codex'], places: { projects: [shop], folders: [folder('/demo/api')] }, agents: null, windows: true, choosesGroups: true, ...over });
 const render = (patch?: ViewPatch, over?: Partial<Props>) => show(sheet(patch, over));
 type Screen = Awaited<ReturnType<typeof render>>;
 const press = async (screen: Screen, label: string) => expect(await pressText(screen, label)).toBe(true);

@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The work that goes on with nobody there, for a paired device: the window's handlers (agents/unattended-ipc.ts).
-// 'continue-at-reset' and 'send-back-pull-request' bring a session words: remote-typing.ts holds them back from one that
-// may use the screen. Devices hear 'unattended-changed'.
+// Devices hear 'unattended-changed'.
 
 import { allow, allowEvent } from './remote-api';
 import { isCount, isHandOver, isId, isNightChange, isUnattendedSettings, isUrl } from './remote-agents-checks';

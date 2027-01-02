@@ -37,6 +37,7 @@ function setUp(is = {}) {
   const told = [];
   let hears = () => {};
   let sink = () => {};
+  let allowed = [CLAUDE, { ...CLAUDE, provider: 'codex', label: 'Codex' }];
   offerVoice({
     board: { view: () => now.board },
     turns: () => now.turns,
@@ -57,12 +58,26 @@ function setUp(is = {}) {
     addSink: (one) => {
       sink = one;
     },
+    thinkers: {
+      allowed: () => allowed,
+      disallow: (provider) => {
+        allowed = allowed.filter((one) => one.provider !== provider);
+      },
+    },
   });
   const removeSink = broadcast.addSink((channel, args) => {
     if (channel === 'voice-changed') told.push(args);
   });
   return { ...phoneOf(), now, did, told, hears: (isHearing) => hears(isHearing), changed: (channel) => sink(channel, []), removeSink };
 }
+
+test('a phone reads which CLIs may think about the tasks, by name alone, and takes a yes back', async () => {
+  const { call } = setUp();
+  const codex = { provider: 'codex', label: 'Codex' };
+  assert.deepEqual(await call('get-voice-thinkers'), [{ provider: 'claude', label: 'Claude Code' }, codex]);
+  assert.deepEqual(await call('disallow-voice-thinker', 'claude'), [codex]);
+  assert.deepEqual(await call('get-voice-thinkers'), [codex]);
+});
 
 test('a phone sees the goal, how far each step is, who thought of it and how much left the computer', async () => {
   const { call } = setUp({ board: board({ sent: ['one', 'two'], plan: plan({ steps: [step({ state: 'done' }), step({ text: 'Read them', isYours: true })] }) }) });
@@ -181,16 +196,12 @@ test('a phone that tries to approve, change, answer or go on with a plan is refu
     ['act-on-voice-plan', { act: 'show-where', plan: exact, stepId: 'step-1', app: 'Notes', goesTo: null }],
     ['resume-voice-plan', 'p1'],
     ['get-voice-board'],
-    ['get-voice-turns'],
-    ['say-to-voice', 'do it', 0],
-    ['pick-for-voice', 1, 1],
-    ['stop-voice-thinking'],
   ];
   for (const [method, ...params] of tries) assert.deepEqual(await call(method, ...params), { refused: `Not available remotely: ${method}` });
   assert.deepEqual(reached, []);
   assert.deepEqual(
     api.capabilities().filter((method) => /voice/.test(method)),
-    ['get-voice', 'pause-voice-plan', 'stop-voice-plan'],
+    ['disallow-voice-thinker', 'get-voice', 'get-voice-thinkers', 'pause-voice-plan', 'stop-voice-plan'],
   );
 });
 

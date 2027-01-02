@@ -15,8 +15,9 @@ interface IpcMainLike {
 import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent, webContents as electronWebContents } from 'electron';
 import type { createWindowPin } from '../app/window-pin';
 import type { createSessionWindows } from '../session-windows';
-import { fieldsOf, isList } from '../../common/unknown-values';
+import { fieldsOf, isList, isRecord } from '../../common/unknown-values';
 import { TabRequests } from './tab-requests';
+import { isMapWindow } from '../../common/session-map-window';
 import type { Checked } from './handler-types';
 
 export interface WindowsDeps {
@@ -65,7 +66,7 @@ function switchTab(ctx: WindowsDeps, event: IpcMainInvokeEvent, tab: string): { 
   const { PROJECT_WINDOW_TABS, bringForward, projectWindows, rememberOpenWindows } = ctx;
   if (!PROJECT_WINDOW_TABS.has(tab) || tab === 'note') return { switched: false };
   const asking = projectWindowOf(ctx, event);
-  if (!asking || asking.tab === 'note') return { switched: false };
+  if (!asking || asking.tab === 'note' || isMapWindow(asking.projectId, asking.tab)) return { switched: false };
   const target = `${asking.projectId}\n${tab}`;
   if (target === asking.key) return { switched: true };
   const other = projectWindows.get(target);
@@ -130,7 +131,14 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
     return true;
   });
 
-  ipcMain.handle('open-project-window', (_event: unknown, projectId: unknown, tab: unknown) => ctx.openProjectWindow(projectId, tab));
+  const tabRequests = new TabRequests();
+  // `show`: what the page is to show in that tab, a session or a file, as soon as it is there.
+  ipcMain.handle('open-project-window', (_event: unknown, projectId: unknown, tab: unknown, show: unknown) => {
+    const isOpen = ctx.openProjectWindow(projectId, tab);
+    const page = ctx.projectWindows.get(`${String(projectId)}\n${String(tab)}`)?.webContents;
+    if (isOpen === true && page && isRecord(show)) tabRequests.ask(page, [{ ...show, op: 'show-here' }, []]);
+    return isOpen;
+  });
 
   // The project's tab already in a window of its own comes forward: true, or
   // false when there is none (the Note opens floating then).
@@ -145,7 +153,6 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
 
   ipcMain.handle('switch-project-window-tab', (event: IpcMainInvokeEvent, tab: string) => switchTab(ctx, event, tab));
 
-  const tabRequests = new TabRequests();
   ipcMain.handle('ask-tab-window', (event: IpcMainInvokeEvent, tab: unknown, ...request: unknown[]) => {
     const other = tabWindowFor(ctx, event, tab);
     if (other) tabRequests.ask(other.webContents, request);

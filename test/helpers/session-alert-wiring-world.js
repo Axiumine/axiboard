@@ -32,6 +32,7 @@ function harness(t, { settings = {}, db } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   const state = {
     settings: { desktopNotifications: true, notifyAttention: true, notifyFinished: true, notifyAgents: true, agentTextComputer: true, agentTextPhone: true, notifyQuietMinutes: 30, notificationsArchiveDays: 0, notificationsDeleteDays: 0, warnAgentSetup: !!db, ...settings },
+    idle: 'active',
     focused: null,
     main: aWindow(),
     own: new Map(),
@@ -81,7 +82,7 @@ function harness(t, { settings = {}, db } = {}) {
       focus: () => did.push('focus the app'),
     },
     Notification,
-    powerMonitor: { getSystemIdleState: () => 'active' },
+    powerMonitor: { getSystemIdleState: () => state.idle },
     emit,
     addSink: (sink) => sinks.push(sink),
     log: { warn() {} },

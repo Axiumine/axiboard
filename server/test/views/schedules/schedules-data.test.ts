@@ -4,7 +4,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Project, Schedule } from '@axiboard/shared/remote/dto';
-import { WAITS_FOR_YES } from '@axiboard/shared/schedule-bypass';
 import { BLANK, TEMPLATES, withoutCondition } from '@axiboard/shared/schedule-templates';
 import { chosenDay, dayNames, dayText, firstDayOf, monthTitle, moveDay, runText, skippedText, stepMonth, weeksOf } from '../../../src/views/schedules/calendar-data';
 import { conditionFields, conditionOf, initialCondition, NOTHING_TICKED } from '../../../src/views/schedules/condition';
@@ -125,37 +124,6 @@ test('run, pause, delete with a question, and what fails is said', async () => {
     dialogs.notices.map((one) => one.text),
     ['Started “Morning triage”', 'locked'],
   );
-});
-
-test('a task held for Bypass says so, and starts by itself once the user has read why and allowed it', async () => {
-  const condition = { commits: false, checks: false, pulls: false, command: 'tickets check' };
-  const held = other({ condition, skips: [{ at: '2026-12-01T09:00:00.000Z', text: WAITS_FOR_YES, times: 2 }] });
-  const detail = (schedule: Schedule) => scheduleRow({ key: 's', schedule, project: undefined, indent: 2 }).detail;
-  assert.match(String(detail(held)), /waits for your yes to Bypass$/);
-  for (const free of [{ ...held, bypassAllowed: true }, { ...held, skips: [{ at: '', text: 'nothing new', times: 1 }] }, SCHEDULE]) assert.doesNotMatch(String(detail(free)), /Bypass/);
-  assert.equal(await chooseAction(fakeDialogs('allow'), held), 'allow');
-
-  const link = createFakeLink({ 'list-schedules': [held] }, { computer: { 'allow-schedule-bypass': { ok: true } } });
-  const dialogs = fakeDialogs(false, true, true, true, true);
-  const host = { link, dialogs };
-  assert.equal(await doAction(host, 'allow', held), false);
-  assert.equal(await doAction(host, 'allow', held), true);
-  const pulls = { ...held, condition: { ...condition, command: null, pulls: true } };
-  link.answer('list-schedules', [pulls]);
-  assert.equal(await doAction(host, 'allow', pulls), true);
-  assert.deepEqual(link.callsOf('allow-schedule-bypass'), [
-    ['s1', condition, true],
-    ['s1', pulls.condition, true],
-  ]);
-  // What was read is not what the task is now, or it is gone: nothing is allowed.
-  link.answer('list-schedules', [{ ...pulls, prompt: 'Something else' }]);
-  assert.equal(await doAction(host, 'allow', pulls), true);
-  link.answer('list-schedules', []);
-  assert.equal(await doAction(host, 'allow', pulls), true);
-  assert.equal(link.callsOf('allow-schedule-bypass').length, 2);
-  assert.deepEqual(dialogs.notices.at(-1), { text: 'This task has changed meanwhile. Open it again to allow Bypass.', kind: 'error' });
-  // A task that waits for nothing has no yes to give.
-  assert.equal(await doAction(host, 'allow', SCHEDULE), false);
 });
 
 test('a task of no project asks where it goes', async () => {

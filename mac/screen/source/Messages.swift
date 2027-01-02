@@ -3,14 +3,15 @@
 // What the app asks and what it is answered. A new thing to ask is a new "do",
 // and what a whole new kind of them needs a new word in "can": what is here
 // stays as it is. A change to what is here raises `version`, and the two then
-// refuse each other. What is asked of the hands is in HandsMessages.swift.
+// refuse each other. What is asked of the hands is in HandsMessages.swift, and
+// about the phones that may say yes in PhonesMessages.swift.
 
 import Foundation
 
 enum Protocol {
     static let version = 1
-    static let can = ["see", "act"]
-    static let canWithoutHands = ["see"]
+    static let can = ["see", "act", "sign"]
+    static let canWithoutHands = ["see", "sign"]
 }
 
 /// What the user said yes to.
@@ -31,6 +32,7 @@ enum Ask: Equatable {
     case lookAtDisplay
     case stop
     case hands(HandsAsk)
+    case phones(PhonesAsk)
     case unknown
 }
 
@@ -44,7 +46,8 @@ struct Command: Decodable {
         let fields = try decoder.container(keyedBy: Keys.self)
         id = try fields.decode(Int.self, forKey: .id)
         let hands = try? HandsAsk(from: decoder)
-        ask = hands.map(Ask.hands) ?? Self.ask(in: fields)
+        let phones = try? PhonesAsk(from: decoder)
+        ask = hands.map(Ask.hands) ?? phones.map(Ask.phones) ?? Self.ask(in: fields)
     }
 
     /// Three digits and nothing else: it is shown to the user, in a question of the system's.
@@ -77,6 +80,10 @@ enum Refusal: String, Error, Encodable {
     case noAccessibility = "no-accessibility"
     case notUnlocked = "not-unlocked"
     case notAllowed = "not-allowed"
+    /// No phone may say yes here.
+    case noPhone = "no-phone"
+    /// It is not what one of those phones signed, or it came too late.
+    case notSigned = "not-signed"
     case isPrivate = "private"
     case ours
     case gone
@@ -145,9 +152,11 @@ struct Answer: Encodable {
     var act: Outcome?
     var thing: Thing?
     var copies: Int?
+    var phones: [ToldPhone]?
+    var text: Data?
     var body = Data()
 
-    private enum CodingKeys: String, CodingKey { case id, ok, why, event, version, can, windows, width, height, area, target, act, thing, copies }
+    private enum CodingKeys: String, CodingKey { case id, ok, why, event, version, can, windows, width, height, area, target, act, thing, copies, phones, text }
 
     init(id: Int) { self.id = id }
     init(id: Int, why: Refusal) { self.id = id; self.why = why; ok = false }

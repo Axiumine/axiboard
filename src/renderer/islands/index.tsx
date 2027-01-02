@@ -73,6 +73,7 @@ import { installDictation } from '../views/listening/install';
 import { installSidebarWindow } from '../views/sidebar/install';
 import { installChosenRemotes } from '../views/git-workspace/follow-remotes';
 import { installProjectPage } from '../views/project-page/install';
+import { installSessionMap } from '../views/session-map/install';
 import { installNav } from '../app/nav/install';
 import { installShortcuts } from '../app/shortcuts/install';
 import { installNoteProject } from '../app/nav/note-project';
@@ -305,6 +306,10 @@ step('installSessionOverview', () => {
 // after the Overview's, before session-overview-closed/groups/pan's, sessions-tab's and session-window.js's.
 step('installProjectPage', () => {
   installProjectPage();
+});
+// The session map: over the page, or all of it in a window of its own (views/session-map).
+step('installSessionMap', () => {
+  installSessionMap();
 });
 // What the widgets of a project's Overview open and change (views/overview/actions.ts).
 step('installOverviewGrid', () => {

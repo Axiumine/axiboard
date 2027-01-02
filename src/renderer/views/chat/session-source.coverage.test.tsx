@@ -6,14 +6,16 @@
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-const { openSessions, attentionSessions, sessionBusyState, sessions, projectForSession } = vi.hoisted(() => ({
+const { activePtyIds, inWindow, openSessions, attentionSessions, sessionBusyState, sessions, projectForSession } = vi.hoisted(() => ({
+  activePtyIds: new Set<string>(),
+  inWindow: { project: null as object | null },
   openSessions: new Map<string, { session: Record<string, unknown>; closed: boolean; cwd?: string }>(),
   attentionSessions: new Set<string>(),
   sessionBusyState: new Map<string, boolean>(),
   sessions: new Map<string, Record<string, unknown>>(),
   projectForSession: vi.fn(),
 }));
-vi.mock('../../app/shell/state', () => ({ openSessions, attentionSessions, sessionBusyState, sessionMap: () => sessions }));
+vi.mock('../../app/shell/state', () => ({ openSessions, attentionSessions, sessionBusyState, sessionMap: () => sessions, app: { activePtyIds }, projectWindow: () => inWindow.project }));
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ projectForSession }) }));
 
 import { must } from '../../../../testing/page-doubles/cov12-dom';
@@ -64,6 +66,15 @@ describe('readSessionInfo and fileContextOf', () => {
   test('an open terminal that has a session of its own and a closed one', () => {
     openSessions.set('o1', { session: { type: 'terminal' }, closed: true });
     expect(readSessionInfo('o1')).toEqual({ cli: 'Terminal', isShell: true, running: false, cwd: undefined });
+  });
+
+  test("in a project's own window, which has no terminals, what the main process runs is running", () => {
+    activePtyIds.add('r1');
+    expect(readSessionInfo('r1').running).toBe(false);
+    inWindow.project = { projectId: 'p1' };
+    expect([readSessionInfo('r1').running, readSessionInfo('r2').running]).toEqual([true, false]);
+    inWindow.project = null;
+    activePtyIds.clear();
   });
 
   test('a session nobody knows has no folder', () => {

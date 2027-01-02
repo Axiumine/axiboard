@@ -118,7 +118,7 @@ test('each change is told, with what is left by then: a question, a yes, the end
     consents.during('s1', (who) => consents.whileAsking(who, () => Promise.reject(new Error('no')))),
     /no/,
   );
-  assert.deepEqual([heard(), consents.isOpenTo('s1')], [[true, false], false]);
+  assert.deepEqual([heard(), consents.isAny], [[true, false], false]);
   for (const end of [() => consents.takeBack('s1', 'firefox'), () => consents.endThoseOf('s1'), () => consents.endAll()]) {
     consents.give('s1', 'firefox');
     end();

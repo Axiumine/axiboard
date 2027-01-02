@@ -40,6 +40,8 @@ export interface ComputerInfo {
   mobileVersion: string | null;
   /** This build can stay connected in the background (Android). */
   keepAlive: boolean;
+  /** This phone can sign a yes to the screen of that computer. */
+  screenYes: boolean;
 }
 
 /** What has been read of each tab; a tab whose data is missing gives no rows. */
@@ -91,7 +93,7 @@ const AWAY_ROWS: readonly Row[] = [
   away('queue', AWAY_WORDS.queue),
 ];
 
-function computerRows({ desktop, computers, routes, hello, offline, mobileVersion, keepAlive }: ComputerInfo): Row[] {
+function computerRows({ desktop, computers, routes, hello, offline, mobileVersion, keepAlive, screenYes }: ComputerInfo): Row[] {
   const rows: (Row | false)[] = [
     { id: 'computers', title: COMPUTER.computers, description: computers.join(', ') },
     routes.length > 1 && { id: 'route', title: COMPUTER.route, description: routes.join(', ') },
@@ -102,6 +104,7 @@ function computerRows({ desktop, computers, routes, hello, offline, mobileVersio
     !!hello && { id: 'device', title: COMPUTER.device, description: hello.deviceName },
     { id: 'addresses', title: COMPUTER.addresses, description: addressesText(desktop) },
     { id: 'paired', title: COMPUTER.paired, description: pairedText(desktop) },
+    screenYes && { id: 'screen-yes', title: COMPUTER.screenYes, description: COMPUTER.screenYesHelp },
     { id: 'notifications', title: COMPUTER.notifications, description: COMPUTER.notificationsHelp },
     keepAlive && { id: 'keep-connected', title: COMPUTER.keepConnected, description: COMPUTER.keepConnectedHelp },
     offline && { id: 'reconnect', title: COMPUTER.reconnect },

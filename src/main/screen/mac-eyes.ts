@@ -7,6 +7,7 @@
 //
 // The first time, the user has two more things to do after their yes: give the
 // program the permission of macOS, and unlock it with Touch ID or their password.
+// What a phone signed for (signed-yes.ts) is open in it already.
 
 import type { NativeImage } from 'electron';
 import { isList, isRecord } from '../../common/unknown-values';
@@ -15,7 +16,7 @@ import { DEBUGGED } from './debugged';
 import type { Eyes, Picture, SeenDisplay, SeenWindow, Wanted } from './eyes';
 import { haveTurnedOn, missingFor, turnOn } from './mac-permissions';
 import { whyOf, type MacAnswer, type MacCommand, type MacProgram } from './mac-program';
-import { notSeen, type WhyNotSeen } from './not-seen';
+import { notSeen, UNLOCK_BY_HAND, type WhyNotSeen } from './not-seen';
 import { ImagePicture } from './picture';
 import { NotUnlocked, newCode } from './unlock';
 
@@ -29,7 +30,7 @@ const UNREAD = 'The windows on the screen could not be read';
 const toBoth = (why: string): WhyNotSeen => [why, why];
 /** What whoever looks is told, by what the program says. */
 const WHY: Partial<Record<string, WhyNotSeen>> = {
-  'screen-locked': toBoth('The screen is locked, so nothing was looked at.'),
+  'screen-locked': toBoth(`The screen is locked, so nothing was looked at. ${UNLOCK_BY_HAND}`),
   'not-allowed': ['The yes of the user has ended, so nothing was looked at. To look again, call look_at_screen.', 'The look had ended, so nothing was looked at. Ask again.'],
   private: ['A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.', 'A password manager is on the screen, so nothing was looked at. Close or hide it first.'],
   debugged: toBoth(DEBUGGED),
@@ -42,7 +43,7 @@ const LOCKED_MEANWHILE = 'The screen was locked again meanwhile, so nothing was 
 const lockedMeanwhile = (isToAct: boolean): WhyNotSeen => (isToAct ? toBoth(`${LOCKED_MEANWHILE} To go on, press Try again.`) : [`${LOCKED_MEANWHILE} To look again, call look_at_screen.`, `${LOCKED_MEANWHILE} Ask again.`]);
 
 interface MacEyesDeps {
-  program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked' | 'isUnlockedToAct' | 'isDebugged'>;
+  program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked' | 'isUnlockedToAct' | 'isDebugged' | 'signedFor'>;
   nativeImage: { createFromBitmap(pixels: Buffer, size: Size): NativeImage };
   /** What the program is called in the settings of macOS. */
   name: string;
@@ -85,14 +86,15 @@ export class MacEyes implements Eyes {
     this.deps = deps;
   }
 
-  unlockCode(isToAct: boolean): string | null {
+  unlockCode(wanted: Wanted, isToAct: boolean): string | null {
     if (this.deps.program.isDebugged) notSeen(toBoth(DEBUGGED));
-    if (this.isUnlocked(isToAct)) return null;
+    if (this.isUnlocked(isToAct) || this.deps.program.signedFor.has(wanted, isToAct)) return null;
     if (this.refusedAt !== null && this.now() < this.refusedAt + REST_AFTER_NO_MS) notSeen(RESTS);
     return newCode();
   }
 
   async open(wanted: Wanted, code: string | null, isToAct: boolean): Promise<void> {
+    if (this.deps.program.signedFor.has(wanted, isToAct)) return;
     await this.unlock(code, isToAct);
     await this.ask(wanted.kind === 'app' ? { do: 'allow', app: wanted.app } : { do: 'allow', display: true });
   }

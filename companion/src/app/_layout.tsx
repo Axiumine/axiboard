@@ -122,6 +122,7 @@ export default function RootLayout() {
             <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
             <Stack.Screen name="project/[id]/index" options={{ title: 'Project' }} />
+            <Stack.Screen name="session-map" options={{ title: 'Session map', headerShown: false }} />
             <Stack.Screen name="folders" options={{ title: 'Choose a folder' }} />
             <Stack.Screen name="folder-settings" options={{ title: 'Folder settings' }} />
             <Stack.Screen name="files" options={{ title: 'Files' }} />

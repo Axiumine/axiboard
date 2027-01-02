@@ -5,11 +5,14 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 
+import type { TextMatcher } from './list-search';
+
 /** What the search reads of a project. */
 type SearchProject = { id: string; name?: string | null };
 
 type SearchAsked<P, S> = {
-  query: unknown;
+  /** Whether a name holds what is searched for, with the buttons of the field (matcherOf). */
+  matches: TextMatcher;
   /** The sessions the search found. */
   matchIds: ReadonlySet<string>;
   excludedProjects?: ReadonlySet<string>;
@@ -26,12 +29,11 @@ type ProjectFound<P, S> = { project: P; sessions: S[] };
  * are gone. A project whose sessions were all left out still shows, as it was found.
  */
 function projectSearchResults<P extends SearchProject, S extends { sessionId: string }>(projects: readonly P[], asked: SearchAsked<P, S>): ProjectFound<P, S>[] {
-  const { query, matchIds, excludedProjects, excludedSessions, sessionsOf, isRunning } = asked;
-  const q = typeof query === 'string' ? query.trim().toLowerCase() : '';
+  const { matches, matchIds, excludedProjects, excludedSessions, sessionsOf, isRunning } = asked;
   const results: ProjectFound<P, S>[] = [];
   for (const project of projects) {
     if (excludedProjects?.has(project.id)) continue;
-    const nameMatched = !!q && (project.name || '').toLowerCase().includes(q);
+    const nameMatched = matches(project.name || '');
     const all = sessionsOf(project);
     if (!nameMatched && !all.some((s) => matchIds.has(s.sessionId))) continue;
     const sessions = all.filter((s) => !excludedSessions?.has(s.sessionId) && (matchIds.has(s.sessionId) || (nameMatched && isRunning(s.sessionId))));

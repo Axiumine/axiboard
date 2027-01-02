@@ -26,6 +26,7 @@ import { rememberedTab, saveExpandedSlugs, setActiveSession } from './core';
 import { activeTaskView, restoreActiveTaskView } from '../../views/task-runner/task-runner';
 import { showGridView } from '../../views/grid/grid-view';
 import { runSessionsAction } from '../../views/overview/actions';
+import { goToMapTarget } from '../../views/session-map/map-open';
 import { onAppRestored } from '../../views/overview/overview';
 import { showFirstSteps } from '../../views/onboarding/open';
 import { revealSessionInProjects } from '../../views/project-page/reveal';
@@ -172,6 +173,7 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
       openStartedSession,
       restartSession: (id: string, how?: { isShown?: boolean }) => restartForWindow(id, how, windowId),
       runSessionsAction,
+      goToMapTarget,
     },
     String(name),
   );

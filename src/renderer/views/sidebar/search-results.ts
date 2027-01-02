@@ -4,21 +4,25 @@
 // Sessions and Projects tabs. Pure functions over the session lists, so the
 // rules hold the same in both tabs and can be tested without a window.
 import type { SidebarFolder, SidebarSession } from './types';
-import { textOr } from '../../../common/unknown-values';
+import { matcherOf, type TextSearch } from '../../../../shared/src/list-search';
 import { titleMatches } from '../../../../shared/src/session-overview';
+import { projectSearchResults as resultsByProject, type ProjectFound, type SearchProject } from '../../../../shared/src/session-search';
+import { textOr } from '../../../common/unknown-values';
+
+/** The titles a row may show, and the name of its agent. */
+const titlesOf = ({ name, aiTitle, summary, agentName }: SidebarSession): unknown[] => [name, aiTitle, summary, agentName].filter((text) => typeof text === 'string');
 
 /** Whether the title a session row shows, or the name of its agent, contains the query (shared with the Session Overview). */
-export function sessionTitleMatches(session: SidebarSession | null | undefined, query: unknown): boolean {
-  return !!session && titleMatches(session, textOr(query));
+export function sessionTitleMatches(session: SidebarSession | null | undefined, query: unknown, options?: TextSearch): boolean {
+  return !!session && titleMatches(session, textOr(query), options);
 }
 
 /** The search's matches: the index's hits, plus every session whose title matches. */
-export function searchMatchesWithTitles(hitIds: Iterable<string, unknown, unknown>, folders: { sessions?: SidebarSession[] }[] | null | undefined, query: unknown): Set<string> {
+export function searchMatchesWithTitles(hitIds: Iterable<string, unknown, unknown>, folders: { sessions?: SidebarSession[] }[] | null | undefined, query: unknown, options?: TextSearch): Set<string> {
   const ids = new Set(hitIds);
-  for (const folder of folders || []) {
-    for (const session of folder.sessions || []) {
-      if (sessionTitleMatches(session, query)) ids.add(session.sessionId);
-    }
+  const matches = matcherOf(query, options);
+  for (const session of (folders ?? []).flatMap((folder) => folder.sessions ?? [])) {
+    if (titlesOf(session).some(matches)) ids.add(session.sessionId);
   }
   return ids;
 }
@@ -39,8 +43,24 @@ export function filterFoldersForSearch<F extends SidebarFolder>(folders: F[], { 
   return out;
 }
 
-// The Projects tab's results and what "Stop" ends: shared with the phone app and Axiboard Server.
-export { projectSearchResults, runningAmong } from '../../../../shared/src/session-search';
+/** What is searched for on the Projects tab, and what is left out of it. */
+interface ProjectsAsked<P, S> {
+  query: unknown;
+  options?: TextSearch;
+  matchIds: Set<string>;
+  excludedProjects?: Set<string>;
+  excludedSessions?: Set<string>;
+  sessionsOf: (project: P) => S[];
+  isRunning: (id: string) => boolean;
+}
+
+/** The Projects tab's results, by the rules every app shares (shared/src/session-search). */
+export function projectSearchResults<P extends SearchProject, S extends { sessionId: string }>(projects: P[], { query, options, ...asked }: ProjectsAsked<P, S>): ProjectFound<P, S>[] {
+  return resultsByProject(projects, { ...asked, matches: matcherOf(query, options) });
+}
+
+// What "Stop" ends: shared with the phone app and Axiboard Server.
+export { runningAmong } from '../../../../shared/src/session-search';
 
 /** The sessions shown, once each, in order. */
 export function uniqueSessions<S extends { sessionId: string }>(sessions: S[]): S[] {

@@ -44,10 +44,11 @@ async function until(done) {
   throw new Error('it did not happen');
 }
 
-function wired(t, { effective } = {}) {
+function wired(t, { effective, before = () => {} } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: NOW });
   const database = new DatabaseSync(':memory:');
   database.exec('CREATE TABLE schedules (id TEXT PRIMARY KEY, lastRunAt TEXT, lastSessionId TEXT)');
+  before(database);
   const global = {};
   const fixture = setup({ global, database });
   const settings = fixture.db.getSetting('global');
@@ -255,26 +256,24 @@ test('"Test check" looks where the task of the dialog would run, and saves nothi
   assert.deepEqual(await w.clock.testCheck({ condition: COMMITS }), { error: 'A folder schedule needs a folder' });
 });
 
-test('in Bypass a ticket waits for the yes of the user, and the same one starts the task after it', async (t) => {
-  const w = wired(t, { effective: { permissionMode: 'bypassPermissions' } });
+test('in Bypass a ticket starts the task by itself, also one that a version before this held for the yes of the user', async (t) => {
+  const w = wired(t, {
+    effective: { permissionMode: 'bypassPermissions' },
+    // As the tables were while that version held such tasks.
+    before: (database) => {
+      database.exec(`CREATE TABLE schedule_checks (scheduleId TEXT PRIMARY KEY, condition TEXT NOT NULL, state TEXT, awaiting TEXT, checkedAt TEXT,
+        checkedText TEXT, runDay TEXT, runCount INTEGER NOT NULL DEFAULT 0, bypass INTEGER NOT NULL DEFAULT 0);
+        CREATE TABLE schedule_skips (scheduleId TEXT NOT NULL, at TEXT NOT NULL, text TEXT NOT NULL, times INTEGER NOT NULL DEFAULT 1, held INTEGER NOT NULL DEFAULT 0)`);
+    },
+  });
   const { dir } = await repo();
   const tickets = path.join(dir, 'tickets');
   fs.writeFileSync(tickets, 'none');
-  const condition = { commits: false, checks: false, pulls: false, command: 'cat tickets' };
-  const id = w.make({ cwd: dir, condition });
+  const id = w.make({ cwd: dir, condition: { commits: false, checks: false, pulls: false, command: 'cat tickets' } });
   await until(() => w.row(id).checkedText);
-  const { state } = w.row(id);
-  assert.ok(state);
+  w.database.prepare('INSERT INTO schedule_skips (scheduleId, at, text, times, held) VALUES (?, ?, ?, 2, 1)').run(id, '2026-12-01T09:00:00.000Z', 'Waits for your yes');
   fs.writeFileSync(tickets, '12');
   w.clock.start();
-  w.tick(20000);
-  const skips = () => projects.listSchedules()[0].skips ?? [];
-  await until(() => skips().length);
-  assert.match(skips()[0].text, /without asking for permission/);
-  assert.equal(skips()[0].held, true);
-  assert.deepEqual([w.seen.due, w.row(id).state, w.row(id).runCount], [[], state, 0], 'nothing was read: the ticket is still news');
-
-  assert.deepEqual(projects.allowScheduleBypass(id, condition, true), { ok: true });
   for (let minute = 0; minute < 3 && !w.seen.due.length; minute += 1) {
     w.tick(60000);
     await until(() => w.seen.due.length || w.row(id).checkedText !== 'first look, nothing to compare yet');
@@ -282,4 +281,6 @@ test('in Bypass a ticket waits for the yes of the user, and the same one starts 
   assert.deepEqual(w.seen.due, [id]);
   assert.match(w.row(id).checkedText, /^started/);
   assert.deepEqual(w.seen.errors, []);
+  const [task] = projects.listSchedules();
+  assert.deepEqual([task.skips.map(({ text, times }) => [text, times]), 'bypassAllowed' in task], [[['Waits for your yes', 2]], false], 'what was held stays told, as what happened');
 });

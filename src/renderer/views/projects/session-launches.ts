@@ -55,6 +55,12 @@ const cutTitle = (title: string): string => (title.length > LAUNCH_TITLE_MAX ? t
 /** The chip of a session with its starter's name in it, and its own name in the squad. */
 const startedChip = (starter: string, session: PSession): string => `↳ ${starter}` + (session.squadName ? ` · ${session.squadName}` : '');
 
+/** How many sessions this one started; null for none. */
+function startedCount(session: PSession, index: LaunchIndex): LaunchChip | null {
+  const count = index.childrenOf(session.sessionId).length;
+  return count ? { text: `⇢ ${count}`, title: `Started ${count} session${count === 1 ? '' : 's'}` } : null;
+}
+
 /**
  * What a session's chip says, { text, title }: who launched it (a session, or an
  * app outside Axiboard) and its name in the squad; else the session it continues; else how many it launched; else where
@@ -69,16 +75,21 @@ export function launchChip(session: PSession, index: LaunchIndex): LaunchChip | 
   if (session.launchedFrom) return { text: startedChip(cutTitle(session.launchedFrom), session), title: `Started from ${session.launchedFrom}, an app outside Axiboard` };
   const previous = linkOf(session.sessionId);
   if (previous) return { text: 'Continued', title: `Continued from ${previous.title}` };
-  const count = index.childrenOf(session.sessionId).length;
-  if (count) return { text: `⇢ ${count}`, title: `Started ${count} session${count === 1 ? '' : 's'}` };
+  const started = startedCount(session, index);
+  if (started) return started;
   const origin = originWords(session.origin);
   return origin && { text: `↳ ${origin.name}`, title: `Started ${origin.how}` };
 }
 
-/** The chip of a session row (sidebar, drawer, track card); '' when it has nothing to say. */
+const chipHtml = ({ text, title }: LaunchChip, kind: string): string => `<span class="pane-tag pane-tag--launch${kind}" title="${escapeAttr(title)}">${escapeHtml(text)}</span>`;
+
+/** The chips of a session row (sidebar, drawer, track card): who started it, then how many it started; '' when there is nothing to say. */
 export function launchChipHtml(session: PSession, index: LaunchIndex): string {
   const chip = launchChip(session, index);
-  return chip ? `<span class="pane-tag pane-tag--launch" title="${escapeAttr(chip.title)}">${escapeHtml(chip.text)}</span>` : '';
+  if (!chip) return '';
+  const started = startedCount(session, index);
+  if (!started) return chipHtml(chip, ' pane-tag--from');
+  return (chip.text === started.text ? '' : chipHtml(chip, ' pane-tag--from')) + chipHtml(started, '');
 }
 
 /** The group of the sessions the user started from the phone, or by voice. */

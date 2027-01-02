@@ -45,6 +45,16 @@ test('the question of an app outside Axiboard has its name, and opens the main w
   assert.equal(h.did[0], 'show the main window');
 });
 
+test('what the voice asks has its name on the phones, once nobody is at the computer', (t) => {
+  const h = harness(t);
+  h.state.rows['user:voice'] = null;
+  h.state.idle = 'idle';
+  h.emit('client-question', 'user:voice', 'Waits for your answer: Start a Claude session');
+  h.tick(ATTENTION_DELAY_MS);
+  const [, alert] = h.heard.find(([channel]) => channel === 'session-alert');
+  assert.deepEqual([alert.title, alert.body, h.popups.length, h.unread().length], ['Voice', 'Waits for your answer: Start a Claude session', 0, 0]);
+});
+
 test('a session that finishes while nobody looks is shown, sent and kept', async (t) => {
   const h = harness(t);
   await h.finish('a');

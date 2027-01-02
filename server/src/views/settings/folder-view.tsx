@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// One folder's own settings (the desktop's Folder Settings), each with “Use global default”.
+// One folder's own settings (the desktop's Folder Settings), each with “Use global default”; the permissions with “Use my
+// last choice”.
 import { useState, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message, State, useTheme, type ListRow } from '../../ui/kit';
 import { Details } from './details';
-import { editFolderRow, folderRows, readFolder, toggleInherit, type FolderData, type FolderRow } from './folder';
+import { editFolderRow, folderRows, following, readFolder, toggleInherit, type FolderData, type FolderRow } from './folder';
 import { SETTINGS_EVENTS } from './store';
 import { useNote } from './use-note';
 
@@ -17,7 +18,7 @@ interface FolderListProps {
   readonly reload: () => void;
 }
 
-const listRow = (row: FolderRow): ListRow => ({ title: row.title, detail: row.inherits ? `${row.value} (global default)` : row.value });
+const listRow = (row: FolderRow): ListRow => ({ title: row.title, detail: row.inherits ? `${row.value} (${following(row.id).after})` : row.value });
 
 function FolderList({ path, data, focused, reload }: FolderListProps): ReactNode {
   const { link, dialogs } = useShell();
@@ -29,11 +30,11 @@ function FolderList({ path, data, focused, reload }: FolderListProps): ReactNode
   const toggle = (): void => {
     if (row) report(row.id, toggleInherit(row, context), reload);
   };
-  useKeys(focused, [{ key: 'u', label: 'use global default', run: toggle }]);
+  useKeys(focused, [{ key: 'u', label: following(row?.id ?? '').box.toLowerCase(), run: toggle }]);
   return (
     <>
       <List items={rows} keyOf={(one) => one.id} row={listRow} focused={focused} selected={selected} onSelect={(one) => setSelected(one.id)} onOpen={(one) => report(one.id, editFolderRow(one, context), reload)} />
-      {row ? <Details where={row.section} help={row.help} extra={`[${row.inherits ? 'x' : ' '}] Use global default`} note={note?.id === row.id ? note.note : undefined} /> : null}
+      {row ? <Details where={row.section} help={row.help} extra={`[${row.inherits ? 'x' : ' '}] ${following(row.id).box}`} note={note?.id === row.id ? note.note : undefined} /> : null}
     </>
   );
 }

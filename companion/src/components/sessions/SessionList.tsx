@@ -9,8 +9,8 @@ import { SessionRow } from '@/components/SessionRow';
 import type { SheetOption } from '@/components/Sheet';
 import { SIDE_BACKGROUND } from '@/computer/look';
 import { useSessionMemory } from '@/processes/session-memory';
+import { useTrackTags } from '@/projects/track-tags';
 import { useListUi } from '@/projects/list-ui';
-import { launchChip } from '@/sessions/launches';
 import { shownState, type Session } from '@/sessions/model';
 import { previewText, useSessionPreviews } from '@/sessions/previews';
 import { useSessionListModel } from '@/sessions/useSessionListModel';
@@ -51,18 +51,21 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
 export function SessionList({
   projectId,
   onShown,
-  hideSearch = false,
+  underField = false,
+  by,
   footer,
 }: {
   projectId?: string;
-  /** The page has its own search field over the list. */
-  hideSearch?: boolean;
+  /** The one list's field is over it, and has the search. */
+  underField?: boolean;
+  /** The groups it always has: By agent. */
+  by?: 'agent' | undefined;
   /** What stands after the last session. */
   footer?: ReactElement | null;
   /** Told of the open sessions it shows, in their order. */
   onShown?: (ids: readonly string[]) => void;
 }) {
-  const model = useSessionListModel(projectId);
+  const model = useSessionListModel(projectId, { underField, by });
   const { update, online, data, applied, search, list, inProject, open, resume, setExpanded, resort } = model;
   const { projects, live, notices, reviewing, launches } = data.facts;
 
@@ -95,6 +98,7 @@ export function SessionList({
   });
   const previews = useSessionPreviews(inView);
   const memory = useSessionMemory();
+  const tracks = useTrackTags();
 
   const press = useCallback((session: Session) => open(session), [open]);
 
@@ -124,8 +128,9 @@ export function SessionList({
           // Not on a project's own list, nor when the groups are projects or it reads as the folder.
           project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
           ram={memory.get(id)}
-          launch={launchChip(session, launches)}
-          closed={closed}
+          launches={launches}
+          track={tracks.get(session.trackId ?? '')}
+          hidesAgent={by === 'agent'}
           preview={closed ? previewText(previews, session) : null}
           earlier={earlier}
           earlierOpen={earlierOpen.has(id)}
@@ -134,7 +139,7 @@ export function SessionList({
         />
       );
     },
-    [projects, reviewing, live, notices, press, showActions, searching, leaveOutRow, inProject, applied.group.by, memory, launches, previews, earlierOpen, toggleEarlier, resume],
+    [projects, reviewing, live, notices, press, showActions, searching, leaveOutRow, inProject, applied.group.by, by, memory, tracks, launches, previews, earlierOpen, toggleEarlier, resume],
   );
 
   const renderItem = useCallback(
@@ -167,7 +172,7 @@ export function SessionList({
 
   return (
     <View style={[styles.fill, !projectId && styles.side]}>
-      <ListControls model={model} hideSearch={hideSearch} />
+      <ListControls model={model} />
       <SectionList
         sections={sections}
         keyExtractor={keyOf}

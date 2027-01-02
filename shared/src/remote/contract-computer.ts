@@ -9,9 +9,9 @@ import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { Dictated } from '../dictation';
-import type { LocalModelsDto } from './dto-local-model';
+import type { LocalModelsDto, LocalModelTry } from './dto-local-model';
 import type { SpeechEnginesDto } from './dto-speech';
-import type { VoiceNowDto } from './dto-voice';
+import type { VoiceAllowedDto, VoiceNowDto, VoiceTurnDto } from './dto-voice';
 import type { InstallationPart, InstallationRow } from '../installation';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type { FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto, FactoryStateDto, FactoryWorkItemDto } from './dto-factory';
@@ -21,15 +21,22 @@ import type { ProjectVcs } from './dto-git';
 import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto } from './dto-merge-queue';
 import type { GlobalSettingsInfo, KnowledgeBinary, KnowledgeConfig, SavedGlobalSettings } from './dto-review';
 import type { LanguageServersAnswer } from './dto-lsp';
+import type { ScreenQuestions, ScreenSignature } from './dto-screen-yes';
 import type { CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt } from './dto-code';
 import type { SourceAnswer } from '../overview/sources';
 import type { OverviewLayout } from '../overview/types';
 import type { ChooseRemoteAnswer, ChosenRemote, OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from './dto-overview';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
+import type { SessionMapAnswer } from '../session-map/types';
 import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import type { Maybe } from './maybe';
 
 type ComputerMethods = {
+  // remote-screen-yes.ts: a yes to the screen of a Mac is signed by the phone. Its key goes in base64.
+  'get-screen-questions': { params: []; result: ScreenQuestions };
+  'add-screen-phone': { params: [p1: string]; result: { ok: true } };
+  'get-screen-yes-text': { params: [p1: string]; result: { text: string } };
+  'answer-screen-question': { params: [p1: string, p2: boolean, p3?: Maybe<ScreenSignature>]; result: { ok: boolean } };
   // remote-installers.ts: the list of the computer, its prompt and the user's own entries as a file's text.
   'save-installer': { params: [p1: string | null, p2: { url: string; description: string; category: string }]; result: { ok: true; id: string } | { ok: false; error: string } };
   'export-installers-text': { params: []; result: { ok: true; text: string; count: number } | { ok: false; error: string } };
@@ -80,6 +87,8 @@ type ComputerMethods = {
   'set-knowledge-config': { params: [p1: unknown, p2: string]; result: Partial<KnowledgeConfig> & { error?: string } };
   // remote-session-extras.js. A session set aside until later, by its id; null brings it back.
   'get-sessions-later': { params: []; result: SessionsLaterAnswer };
+  // What the map of the sessions needs beside the lists: for these sessions, and for those that started some and are in no list.
+  'get-session-map': { params: [p1: readonly string[], p2: readonly string[]]; result: SessionMapAnswer };
   'get-session-pull-requests': { params: []; result: SessionPullRequestsAnswer };
   'link-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
   'unlink-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
@@ -134,12 +143,23 @@ type ComputerMethods = {
   'download-speech-engine': { params: [p1: string]; result: { error: string | null } };
   'get-speech': { params: []; result: SpeechEnginesDto };
   'use-speech-engine': { params: [p1: string]; result: { error: string | null } };
-  // remote-local-model.ts: the models that Ollama has on the computer, to choose the one that understands the commands (the voiceModel setting).
+  // remote-local-model.ts: the models that Ollama has on the computer and those that are offered, to choose the one that understands the commands (the voiceModel setting). A download is answered as it starts and goes on without the device; get-local-model says where it is.
   'get-local-model': { params: []; result: LocalModelsDto };
+  'download-local-model': { params: [p1: string]; result: { error: string | null } };
+  'cancel-local-model-download': { params: []; result: { error: string | null } };
+  'try-local-model': { params: []; result: LocalModelTry };
   // remote-voice.ts: what the voice of the computer is at and its board, to look at. The plan that is being carried out can be paused and stopped, by the id the device shows; it is approved, changed and gone on with at the computer alone.
   'get-voice': { params: []; result: VoiceNowDto };
   'pause-voice-plan': { params: [p1: string]; result: { error: string | null } };
   'stop-voice-plan': { params: [p1: string]; result: { error: string | null } };
+  // remote-voice-said.ts: what the device says to the voice, which goes on without it. Each answers, and get-voice-turns reads, what this device said alone; words from a device answer no question.
+  'get-voice-turns': { params: []; result: VoiceTurnDto[] };
+  'say-to-voice': { params: [p1: string]; result: VoiceTurnDto[] };
+  'pick-for-voice': { params: [p1: number, p2: number]; result: { ok: boolean } };
+  'stop-voice-thinking': { params: []; result: { ok: true } };
+  // The CLIs that the user let think about their tasks, by their provider. Taking a yes back answers those that are left.
+  'get-voice-thinkers': { params: []; result: VoiceAllowedDto[] };
+  'disallow-voice-thinker': { params: [p1: string]; result: VoiceAllowedDto[] };
   // remote-installation.ts: whether what Axiboard works with on the computer is in order, to read. A computer that lists them has the Installation section; one part is checked at a time, by its id in the list.
   'check-installation-part': { params: [p1: string]; result: InstallationRow | { error: string } };
   'get-installation-parts': { params: []; result: InstallationPart[] | { error: string } };

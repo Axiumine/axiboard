@@ -10,7 +10,7 @@ export const PENDING: readonly string[] = [];
  * What the phases of the plan to mirror the desktop app still have to bring, by phase. It does not stop a release yet. It
  * must be empty when the last phases, 11 and 13, are done: the last of the two takes it away.
  */
-export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 13, readonly string[]>> = {
+export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 13 | 14, readonly string[]>> = {
   // Sessions on screen
   2: [],
   // Lists and chat
@@ -84,4 +84,13 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
   ],
   // What main brought in after 2.1.8
   13: [],
+  // What main brought in on 2 January, by view. What has no channel of its own is said in the comments.
+  14: [
+    // Sessions and Projects lists (the desktop's Projects tab): the search's Match case, Whole word and Regular expression,
+    // which ask the computer. With no channel: the view "By agent", rows of three lines, Needs you that folds.
+    'find-sessions',
+    // The session map, a view of its own: who started whom, the questions to agents, the files and the pages.
+    'get-session-map',
+    // With no channel: in the menus that start a session, the mode each CLI starts with, and "this folder".
+  ],
 };

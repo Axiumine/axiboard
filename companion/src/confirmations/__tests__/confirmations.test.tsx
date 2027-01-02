@@ -15,7 +15,7 @@ let mockOffered = true;
 let mockPath = '/';
 const mockRequest = jest.fn<(method: string, params?: unknown[]) => Promise<unknown>>();
 const mockPush = jest.fn();
-jest.mock('@/store/connection', () => ({ useCapability: () => mockOffered, request: (method: string, params?: unknown[]) => mockRequest(method, params) }));
+jest.mock('@/store/connection', () => ({ useCapability: () => mockOffered, useConnection: () => undefined, request: (method: string, params?: unknown[]) => mockRequest(method, params) }));
 jest.mock('expo-router', () => ({ router: { push: (href: unknown) => mockPush(href) }, usePathname: () => mockPath }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0, top: 0, left: 0, right: 0 }) }));
 
@@ -108,6 +108,13 @@ describe('the questions of sessions', () => {
     expect(mockRequest).toHaveBeenLastCalledWith('answer-confirmation', ['one', true]);
     await press("Don't allow");
     expect(mockRequest).toHaveBeenLastCalledWith('answer-confirmation', ['one', false]);
+  });
+
+  it('have their answers under all that they say: who reaches Allow has had the whole of it before them', async () => {
+    mockRequest.mockResolvedValue([{ ...question('one'), details: Array.from({ length: 40 }, (_, index) => ({ label: `Part ${index}`, value: 'line\n'.repeat(30) })) }]);
+    const shown = (await draw(<ConfirmationsScreen />)).texts();
+    expect(shown.indexOf('Allow')).toBeGreaterThan(shown.lastIndexOf('Part 39'));
+    expect(shown.slice(-2)).toEqual(["Don't allow", 'Allow']);
   });
 
   it('do not take a second tap of Allow just after an answer, but a no at once', async () => {

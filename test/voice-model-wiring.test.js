@@ -164,8 +164,12 @@ test('the page of the settings reads, downloads and tries a model; nobody else d
 test('a paired phone reads which models there are, to choose one', async (t) => {
   const { ollama } = await talking(t);
   const phone = async () => (await createRemoteApi({ getHandler: () => null }).call('get-local-model', [], { device: { id: 'phone', name: 'Phone' } })).result;
-  const { models, ...state } = await phone();
-  assert.deepEqual([state, models.map(({ name }) => name)], [{ isRunning: true, problem: null }, [MODEL]]);
+  const { models, all, ...state } = await phone();
+  assert.deepEqual([state, models.map(({ name }) => name)], [{ isRunning: true, problem: null, download: null }, [MODEL]]);
+  assert.equal(
+    all.every((model) => !('files' in model)),
+    true,
+  );
   ollama.models = [];
   assert.match((await phone()).problem, /not on this computer/);
 });

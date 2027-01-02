@@ -4,7 +4,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
 import type { Schedule } from '@axiboard/shared/remote/dto';
-import { askingModeNote } from '@axiboard/shared/start-permissions';
+import { askingModeNote, bypassNote } from '@axiboard/shared/start-permissions';
 import { attempt } from '../../ui/attempt';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell, useUnsaved } from '../../ui/hooks';
@@ -12,12 +12,13 @@ import { act, Form, Message, plainText, State, type FormValues } from '../../ui/
 import { CliProblem } from '../sessions/cli-check';
 import { useActionPrompts } from './action-prompts';
 import { agentCli, agentField, agentToSave } from './agent';
-import { bypassFields, bypassNeeded, startAsked } from './bypass';
+import { conditionOf } from './condition';
 import { draftFields, timingOf } from './draft';
 import { cliChoices, placeChoices, readEditor, type EditorData } from './editor-data';
 import { lastRunLabel, nextRunLabel } from './runs';
 import { saveSchedule, testCheck, type Place } from './save-schedule';
 import { askDelete, onceNote } from './schedules-data';
+import { startAsked } from './start-asked';
 import { configsOf, readSession, sessionFields, type SessionContext } from './session-settings';
 import { useDraft, type Draft } from './use-draft';
 import { useTemplates, type Templates } from './use-templates';
@@ -52,8 +53,7 @@ function useSave(data: EditorData, draft: Draft, session: SessionContext | undef
     const place: Place = project ? { projectId: project.id } : { cwd };
     const configs = configsOf(session, existing?.sessionConfig ?? {}, all);
     const canTest = link.has('test-schedule-check') && !data.conditionsOff;
-    const start = startAsked(data, all, session, configs);
-    const done = await saveSchedule({ link, dialogs }, { existing, values: all, timingChanged: draft.timingChanged, canTest, configs, place, agent: agentToSave(data, all), start });
+    const done = await saveSchedule({ link, dialogs }, { existing, values: all, timingChanged: draft.timingChanged, canTest, configs, place, agent: agentToSave(data, all) });
     busy.current = false;
     if (done) leave();
   };
@@ -74,13 +74,18 @@ function useCheck({ existing, conditionsOff }: EditorData, draft: Draft, place: 
   return { checked: checked.of === of ? checked.text : '', keys: testable ? [{ key: 'ctrl+t', label: 'test check', run: () => void run() }] : [] };
 }
 
-/** What the form says of how the task would start: when Claude would stop to ask, and the yes where it would ask nothing. */
-function permissionsOf(data: EditorData, values: FormValues, session: SessionContext | undefined, canTest: boolean) {
-  const { existing } = data;
-  const start = startAsked(data, values, session, configsOf(session, existing?.sessionConfig ?? {}, values));
-  // A computer that cannot test a condition takes none.
-  const needed = canTest ? bypassNeeded(values) : null;
-  return { asking: start ? askingModeNote(start, MODE_HINT) : null, bypass: bypassFields(existing, values, { needed, start }) };
+/** Whether what starts the task, and its session then reads, can be written by others: a pull request, or what a command prints. */
+function startsFromOthers(values: FormValues, canTest: boolean): boolean {
+  // A computer that cannot test a condition takes none, and a task that starts once waits for its time alone.
+  const wanted = canTest && values['every'] !== 'once' ? conditionOf(values).condition : null;
+  return !!wanted && (wanted.pulls || !!wanted.command?.trim());
+}
+
+/** What the form says of how the task would start: when Claude would stop to ask, and when nothing would stop it. */
+function permissionNotes(data: EditorData, values: FormValues, session: SessionContext | undefined, canTest: boolean): string[] {
+  const start = startAsked(data, values, session, configsOf(session, data.existing?.sessionConfig ?? {}, values));
+  if (!start) return [];
+  return [askingModeNote(start, MODE_HINT), bypassNote(start, startsFromOthers(values, canTest))].flatMap((note) => note ?? []);
 }
 
 /** The dialog's Delete, of a task that is there. */
@@ -148,8 +153,8 @@ function EditForm({ data, focused }: Readonly<{ data: EditorData; focused: boole
   useKeys(focused, [...templates.keys, ...check.keys, ...actions, ...remove]);
   const session = sessionFields(read.data, existing?.sessionConfig ?? {}, draft.values);
   const clis = cliChoices(data, !!agentToSave(data, draft.values));
-  const { asking, bypass } = permissionsOf(data, draft.values, read.data, canTest && !conditionsOff);
-  const fields = draftFields(draft.values, { existing, canTest, conditionsOff, places: placeChoices(data), clis, agent: agentField(data, draft.values), session, bypass });
+  const notes = permissionNotes(data, draft.values, read.data, canTest && !conditionsOff);
+  const fields = draftFields(draft.values, { existing, canTest, conditionsOff, places: placeChoices(data), clis, agent: agentField(data, draft.values), session });
   const change = (values: FormValues, id: string): void => {
     draft.change(values, id);
     if (id === 'trackId') templates.again(String(values.trackId));
@@ -159,7 +164,9 @@ function EditForm({ data, focused }: Readonly<{ data: EditorData; focused: boole
       <Head data={data} values={draft.values} note={templates.note} />
       {read.error ? <Message text={read.error} tone="warning" /> : null}
       <CliProblem runtime={place.cli ?? ''} />
-      {asking ? <Message text={asking} tone="warning" /> : null}
+      {notes.map((note) => (
+        <Message key={note} text={note} tone="warning" />
+      ))}
       {check.checked ? <Message text={plainText(check.checked)} tone="info" /> : null}
       <Form key={draft.version} fields={fields} focused={focused} onChange={change} onSubmit={(values) => void save(values, leave)} onCancel={() => navigation.close()} submitLabel={existing ? 'Save' : 'Create'} />
     </box>

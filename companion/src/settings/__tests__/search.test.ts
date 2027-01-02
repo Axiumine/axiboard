@@ -22,6 +22,7 @@ const computer: ComputerInfo = {
   offline: false,
   mobileVersion: '1.21.0',
   keepAlive: true,
+  screenYes: false,
 };
 
 const global: GlobalSettingsInfo = {
@@ -188,6 +189,7 @@ describe('settingsEntries', () => {
   it('lists the Computer rows the tab shows in its state', () => {
     expect(ids(all, 'computer')).toEqual(['computers', 'desktop-version', 'mobile-version', 'source', 'licenses', 'device', 'addresses', 'paired', 'notifications', 'keep-connected', 'add-computer', 'forget']);
     const away = { computer: { ...computer, routes: ['Local network', 'ngrok'], hello: null, offline: true, keepAlive: false } };
+    expect(ids({ computer: { ...computer, screenYes: true } }, 'computer')).toEqual(expect.arrayContaining(['paired', 'screen-yes', 'notifications']));
     expect(ids(away, 'computer')).toEqual(['computers', 'route', 'desktop-version', 'mobile-version', 'source', 'licenses', 'addresses', 'paired', 'notifications', 'reconnect', 'add-computer', 'forget']);
   });
 

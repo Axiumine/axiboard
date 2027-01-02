@@ -9,7 +9,7 @@
 // step that uses the screen. Each field that goes is named here, one by one.
 import type { ListeningNow } from '../common/ipc/listening-api';
 import type { VoiceTurn } from '../common/ipc/voice-api';
-import type { VoiceBoard, VoicePlan, VoicePlanStep, VoiceThinker } from '../common/ipc/voice-plan-api';
+import type { AllowedThinker, VoiceBoard, VoicePlan, VoicePlanStep, VoiceThinker } from '../common/ipc/voice-plan-api';
 import type { VoiceBoardDto, VoiceNowDto, VoicePlanDto, VoiceStepDto, VoiceThinkerDto } from '../../shared/src/remote/dto-voice';
 import { emit, type Sink } from './broadcast';
 import type { PlanProposals } from './manage/plan-proposals';
@@ -22,6 +22,8 @@ export interface FarVoiceDeps {
   turns: () => readonly Turn[];
   onListening: (watcher: (now: ListeningNow) => void) => unknown;
   addSink: (sink: Sink) => unknown;
+  /** The CLIs that have the user's yes to think about their tasks. */
+  thinkers: { allowed: () => AllowedThinker[]; disallow: (provider: string) => void };
 }
 
 /** What the windows are told of, after which the phones may have something new to see. */
@@ -52,7 +54,7 @@ function doingOf(board: VoiceBoard | null, turn: Turn | undefined): VoiceNowDto[
 }
 
 /** Let the paired devices look at the voice, and pause or stop its plan. */
-export function offerVoice({ board, plans, turns, onListening, addSink }: FarVoiceDeps): void {
+export function offerVoice({ board, plans, turns, onListening, addSink, thinkers }: FarVoiceDeps): void {
   let isListening = false;
   const now = (): VoiceNowDto => {
     const view = board.view();
@@ -89,6 +91,15 @@ export function offerVoice({ board, plans, turns, onListening, addSink }: FarVoi
   allow('get-voice', [], { local: true, run: now });
   allowForPlan('pause-voice-plan', () => plans.pause());
   allowForPlan('stop-voice-plan', () => plans.stop());
+  // A yes is given when one is asked for; it is taken back from any device.
+  allow('get-voice-thinkers', [], { local: true, run: (): AllowedThinker[] => thinkers.allowed().map(({ provider, label }) => ({ provider, label })) });
+  allow('disallow-voice-thinker', [isString(64)], {
+    local: true,
+    run: (_client: unknown, provider: string): AllowedThinker[] => {
+      thinkers.disallow(provider);
+      return thinkers.allowed().map((one) => ({ provider: one.provider, label: one.label }));
+    },
+  });
 }
 
 allowEvent('voice-changed');

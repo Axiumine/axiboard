@@ -290,7 +290,6 @@ export function sessionRowData(id: string, tint: number | null): SessionRowData 
     starHtml: starIconSvg(starred),
     markTitle: 'Claude session',
     markIconHtml: '',
-    dotRunning: false,
     leaveOut: false,
     timeTitle: id,
     timeText: '5m ago',
@@ -303,9 +302,9 @@ export function sessionRowData(id: string, tint: number | null): SessionRowData 
     unreadIconHtml: '',
     dismissible: false,
     stopTitle: 'Stop session',
-    middleClass: 'session-middle session-middle--bare',
     owner: null,
     folder: null,
+    trackHtml: '',
     ram: { props: {}, text: '' },
   };
 }

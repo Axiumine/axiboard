@@ -191,7 +191,6 @@ describe('sessionRow', () => {
       pinColor: '',
       markTitle: 'Claude session',
       markIconHtml: harnessIcon('claude', 14),
-      dotRunning: false,
       leaveOut: false,
       timeTitle: 'a',
       timeText: '1h ago · 12 msgs',
@@ -205,7 +204,7 @@ describe('sessionRow', () => {
       stopTitle: 'Stop session',
       owner: null,
       folder: null,
-      middleClass: 'session-middle session-middle--bare',
+      trackHtml: '',
     });
     expect(row.unreadIconHtml).toBe(ICONS.markUnread(14));
     expect(row.starHtml).toBe(starIconSvg(false));
@@ -256,7 +255,6 @@ describe('sessionRow', () => {
     const row = sessionRow(sessionData('a', { archived: 1 }));
     setSessionAwaiting('a', null, null);
     expect(row.className).toBe('session-item archived-item has-running-pty needs-attention response-ready cli-busy subagent-busy session-awaiting');
-    expect(row.dotRunning).toBe(true);
     expect(row.archiveTitle).toBe('Unarchive');
     expect(row.unreadTitle).toBe('Mark as read');
     expect(row.unreadIconHtml).toBe(ICONS.markRead(14));
@@ -276,16 +274,16 @@ describe('sessionRow', () => {
     expect(row.starHtml).toBe(starIconSvg(true));
   });
 
-  test('the middle line names the folder and the project, and makes room for the memory', () => {
+  test('a row names its project, its track and its folder, and the memory it uses', () => {
     fakeEnv.projectForSession = () => ({ project: { name: 'Demo' } });
+    fakeEnv.trackTagHtml.mockReturnValue('<i>Track</i>');
     fakeEnv.paintSessionMemory.mockImplementation((element) => {
       element.textContent = '2.1 GB';
-      element.parentElement?.classList.add('has-ram');
     });
     const row = sessionRow(sessionData('a', { projectPath: '/work/demo' }), 'work/demo');
     expect(row.owner).toEqual({ name: 'Demo' });
     expect(row.folder).toEqual({ text: 'work/demo', title: '/work/demo' });
-    expect(row.middleClass).toBe('session-middle has-ram');
+    expect(row.trackHtml).toBe('<i>Track</i>');
     expect(row.ram.text).toBe('2.1 GB');
   });
 
@@ -294,7 +292,8 @@ describe('sessionRow', () => {
     const row = sessionRow({ sessionId: 'a', modified: '2026-06-15T11:00:00.000Z' }, 'label');
     expect(row.folder).toEqual({ text: 'label', title: 'label' });
     expect(row.owner).toBeNull();
-    expect(row.middleClass).toBe('session-middle');
+    expect(row.trackHtml).toBe('');
+    expect(fakeEnv.trackTagHtml).not.toHaveBeenCalled();
     fakeEnv.projectForSession = () => ({});
     expect(sessionRow(sessionData('b')).owner).toBeNull();
   });

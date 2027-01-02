@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { INHERITED, editFolderRow, folderKey, folderRows, readFolder, toggleInherit } from '../../../src/views/settings/folder';
+import { following, editFolderRow, folderKey, folderRows, readFolder, toggleInherit } from '../../../src/views/settings/folder';
 import { createFakeLink } from '../../support/fake-link';
 import { answering, infoWith } from './fixtures';
 
@@ -32,7 +32,9 @@ test('each row follows the global setting until the folder has its own', () => {
 test('an inherited row is not edited; Use global default turns it into its own, and back', async () => {
   const inherited = folder({});
   assert.equal(await editFolderRow(inherited.row('chrome'), inherited.context), null);
-  assert.deepEqual(inherited.notices, [INHERITED]);
+  assert.deepEqual(inherited.notices, [following('chrome').why]);
+  assert.equal(await editFolderRow(inherited.row('permissionMode'), inherited.context), null);
+  assert.equal(inherited.notices.at(-1), 'Follows your last choice: turn off “Use my last choice” to change it.');
   assert.deepEqual(await toggleInherit(inherited.row('chrome'), inherited.context), { saved: true });
   assert.deepEqual(inherited.sent(), [['project:/work', { chrome: false }]]);
   const own = folder({ chrome: true });

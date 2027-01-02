@@ -31,8 +31,11 @@ test('a folder follows the global settings until it has its own', async (t) => {
   const link = engine();
   const screen = await open(t, link, '/work');
   const frame = await screen.frame();
-  for (const text of ['/work', 'Permission Mode', '(global default)', '[x] Use global default']) assert.ok(frame.includes(text), text);
+  for (const text of ['/work', 'Permission Mode', '(global default)', '(last choice)']) assert.ok(frame.includes(text), text);
+  await screen.click('Permission Mode');
+  assert.match(await screen.frame(), /\[x] Use my last choice/);
   await screen.click('Chrome');
+  assert.match(await screen.frame(), /\[x] Use global default/);
   await screen.press('return');
   assert.match(await screen.frame(), /Follows the global/);
   assert.equal(link.callsOf('set-folder-settings').length, 0);

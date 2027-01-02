@@ -38,7 +38,7 @@ test('the first time it is asked, with what goes out and where; a yes is kept fo
   const world = asking();
   const asked = world.ask({ ...CODEX, model: 'gpt' });
   const [question] = world.confirmations.list();
-  assert.deepEqual([question.title, question.sessionId, question.answers, question.where], ['Let Codex think about your tasks?', 'user:voice', 'voice-or-click', 'computer']);
+  assert.deepEqual([question.title, question.sessionId, question.answers, question.where], ['Let Codex think about your tasks?', 'user:voice', 'voice-or-click', undefined]);
   assert.match(question.details.map(({ value }) => value).join('\n'), /names of your projects[\s\S]*To the model of Codex \(gpt\), with your own login/);
   world.confirmations.answer(question.id, true);
   assert.deepEqual([await asked, world.kept(), await world.ask(), world.confirmations.list()], [true, ['codex'], true, []]);

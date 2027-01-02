@@ -11,6 +11,8 @@ import { AWAY_WORDS, nightWindow } from '../../../../shared/src/agents-away-unat
 import { AGENTS_MODE_HINT } from '../../../../shared/src/start-permissions';
 import { FormDialog } from '../../ui/FormDialog';
 import { AskingModeNote } from './AskingModeNote';
+import { BypassNote } from './BypassNote';
+import { useFolderOptions } from './folder-options';
 
 export interface HandOverOpening {
   projects: readonly { id: string; name: string; root: string }[];
@@ -51,19 +53,6 @@ function useChoices(projectId: string): Choices {
     };
   }, [projectId]);
   return choices;
-}
-
-/** The settings a session of the night starts with: those of the project's folder (src/main/agents/unattended-night.ts). */
-function useFolderOptions(root: string): Record<string, unknown> {
-  const [read, setRead] = useState<{ root: string; options: Record<string, unknown> }>({ root, options: {} });
-  useEffect(() => {
-    // Settings that cannot be read leave the dialog without the line on them.
-    window.api.getEffectiveSettings(root).then(
-      (options) => setRead({ root, options }),
-      () => setRead({ root, options: {} }),
-    );
-  }, [root]);
-  return read.root === root ? read.options : {};
 }
 
 async function send(form: Form, close: () => void): Promise<void> {
@@ -141,8 +130,15 @@ function NightMode({ opening, form }: Readonly<{ opening: HandOverOpening; form:
     opening.agents.find(({ id }) => id === form.profileId),
     'agent',
   );
+  // A session of the night starts with the settings of the project's folder (src/main/agents/unattended-night.ts).
   const options = useFolderOptions(project.root);
-  return <AskingModeNote cli={agent.cli} agent={agent} options={options} hint={AGENTS_MODE_HINT} />;
+  const start = { cli: agent.cli, agent, options };
+  return (
+    <>
+      <AskingModeNote {...start} hint={AGENTS_MODE_HINT} />
+      <BypassNote {...start} />
+    </>
+  );
 }
 
 export function HandOverDialog({ opening, onClose }: Readonly<{ opening: HandOverOpening; onClose: () => void }>): ReactElement {

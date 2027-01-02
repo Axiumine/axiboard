@@ -226,6 +226,12 @@ describe('an action another window asked for', () => {
     expect(said()).toEqual(['This project is not in Axiboard any more.']);
   });
 
+  test('is not the Overview’s when it is a session or a file to show, which the session map asked for', async () => {
+    at.window = { projectId: 'gone', tab: 'sessions' };
+    await runForOverview({ op: 'show-here', session: 's1' }, SOURCES);
+    expect(seen()).toEqual([]);
+  });
+
   test('starts to compose its Overview', async () => {
     const start = vi.fn();
     at.window = { projectId: 'p2', tab: 'overview' };

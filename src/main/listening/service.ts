@@ -205,7 +205,7 @@ export class ListeningService {
 
   /** The settings of the voice changed (`changed`: their keys), or its engines. */
   async settingsChanged(changed: readonly string[]): Promise<void> {
-    // It changes at the computer alone.
+    // By the user, here or from a device of theirs.
     if (changed.includes('voiceAlwaysListening')) this.isAsked = true;
     if (changed.includes('voiceMicrophone') && this.isWanted) this.window.want(true, this.deps.choices().microphone);
     await this.settle();

@@ -3,7 +3,9 @@
 // What may be done, and when: the limits are here, whoever asks. The app asks
 // the user which program a session may look at; this program cannot see that
 // answer, so it has the user unlock it once with Touch ID or the password of
-// the Mac, and holds each yes to one program and to ten minutes.
+// the Mac, and holds each yes to one program and to ten minutes. From afar they
+// unlock nothing: they sign on a phone for one program and some minutes, which
+// this program then holds by itself (Phones.swift).
 //
 // It cannot tell the app from a program that acts as the app (Commander.swift),
 // and whoever has it unlocked says the yes by itself. So the question for the
@@ -50,6 +52,7 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
     private let sight: Sight
     private let key: Key
     private let hands: Hands
+    private let phones: Phones
     /// Without them nothing of theirs is done, asked of macOS or of the user.
     private let hasHands: Bool
     private let privateApps: PrivateApps
@@ -63,14 +66,17 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
     private(set) var isUnlocked = false
     private var refusedAt: TimeInterval?
     private var allowed: [Allowed: TimeInterval] = [:]
+    /// The same, for what a phone signed: it needs nothing unlocked.
+    private var signed: [Allowed: TimeInterval] = [:]
     private var pictures: [TimeInterval] = []
     /// Raised by each stop: what was going on then no longer counts.
     private var stops = 0
 
-    init(sight: Sight, key: Key, hands: Hands, hasHands: Bool, privateApps: PrivateApps, commander: Int32, now: @escaping () -> TimeInterval, changed: @escaping ([String]) -> Void) {
+    init(sight: Sight, key: Key, hands: Hands, phones: Phones, hasHands: Bool, privateApps: PrivateApps, commander: Int32, now: @escaping () -> TimeInterval, changed: @escaping ([String]) -> Void) {
         self.sight = sight
         self.key = key
         self.hands = hands
+        self.phones = phones
         self.hasHands = hasHands
         self.privateApps = privateApps
         self.commander = commander
@@ -96,8 +102,10 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
     func stop() {
         stops += 1
         key.cancel()
-        guard !allowed.isEmpty else { return }
-        allowed = [:]
+        phones.stop()
+        hands.forgetSigned()
+        guard !allowed.isEmpty || !signed.isEmpty else { return }
+        (allowed, signed) = ([:], [:])
         tell()
     }
 
@@ -110,16 +118,21 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
 
     /// The same when the screen is locked, or another user is at it, and nobody told; answers whether it was so.
     func lockIfAway() -> Bool {
-        guard isUnlocked, sight.isScreenLocked else { return false }
+        guard isOpen, sight.isScreenLocked else { return false }
         lock()
         return true
     }
 
+    /// Something may be looked at, or could be after a yes that only the app hears.
+    var isOpen: Bool { isUnlocked || isSigned }
+    private var isSigned: Bool { signed.values.contains { $0 > now() } }
+
     /// Takes away what has lasted its time, for the sign in the menu bar.
     func forgetOld() {
-        let count = allowed.count
+        let count = allowed.count + signed.count
         allowed = allowed.filter { $0.value > now() }
-        if allowed.count != count { tell() }
+        signed = signed.filter { $0.value > now() }
+        if allowed.count + signed.count != count { tell() }
     }
 
     // --- Each thing that is asked ---
@@ -142,6 +155,7 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
         case .lookAtDisplay: show(try await lookAtDisplay(), in: &answer)
         case .stop: stop()
         case .hands(let ask): return await use(command.id, ask).value
+        case .phones(let ask): try await tell(ask, in: &answer)
         case .hello, .unknown: throw Refusal.unknown
         }
         return answer
@@ -149,7 +163,7 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
 
     /// Whose windows there are, the system tells everyone. What is written on them is part of what is seen: only with a yes to it.
     private func told(_ window: ScreenWindow) -> ToldWindow {
-        let isPrivate = isUnlocked && privateApps.has(window)
+        let isPrivate = isOpen && privateApps.has(window)
         let mayRead = !isPrivate && (isAllowed(.app(window.app)) || isAllowed(.display))
         return ToldWindow(
             id: window.id, app: window.app, bundle: window.bundle, title: mayRead ? window.title : nil, area: window.area, isPlain: window.isPlain,
@@ -179,6 +193,60 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
         forgetOld()
         guard allowed[what] == nil else { return }
         allowed[what] = now() + Self.allowedFor
+        tell()
+    }
+
+    // --- The phones ---
+
+    private func tell(_ ask: PhonesAsk, in answer: inout Answer) async throws {
+        switch ask {
+        case .all: answer.phones = phones.all.map(ToldPhone.init)
+        case .add(let name, let key):
+            guard let phone = Phone(name: name, key: key, user: getuid()) else { throw Refusal.unknown }
+            try await change { await self.phones.add(phone) }
+            answer.phones = [ToldPhone(phone)]
+        case .remove(let id): try await change { try await self.phones.remove(id) }
+        case .text(let wish):
+            try check(wish)
+            answer.text = try phones.text(for: wish)
+        case .signed(let text, let signature, let id):
+            guard let wish = phones.taken(text, signature, by: id) else { throw Refusal.notSigned }
+            try check(wish)
+            sign(wish)
+        case .unsign(let what):
+            signed[what] = nil
+            if case .app(let name) = what { hands.unsign(name) }
+            tell()
+        }
+    }
+
+    /// The administrator is asked, and not again and again after a no.
+    private func change(_ ask: () async throws -> Bool) async throws {
+        if let refusedAt, now() - refusedAt < Self.restAfterNo { throw Refusal.often }
+        guard try await ask() else {
+            refusedAt = now()
+            throw Refusal.notUnlocked
+        }
+    }
+
+    /// What would be refused after the yes is refused before it.
+    private func check(_ wish: Wish) throws {
+        if sight.isScreenLocked { throw Refusal.screenLocked }
+        guard sight.mayRecord else { throw Refusal.noPermission }
+        let most = wish.hands ? Hands.mostSeconds : Self.allowedFor
+        guard (1...Int(most / 60)).contains(wish.minutes), hasHands || !wish.hands else { throw Refusal.unknown }
+        guard case .app(let name) = wish.what else { return }
+        if letters(of: name).isEmpty { throw Refusal.unknown }
+        guard wish.hands else { return }
+        guard hands.mayAct else { throw Refusal.noAccessibility }
+        if hands.isNever(name) { throw Refusal.notAllowed }
+    }
+
+    private func sign(_ wish: Wish) {
+        forgetOld()
+        let until = now() + TimeInterval(wish.minutes * 60)
+        signed[wish.what] = max(signed[wish.what] ?? until, until)
+        if wish.hands, case .app(let name) = wish.what { hands.sign(name, until: until) }
         tell()
     }
 
@@ -216,12 +284,12 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
 
     private func checkScreen() throws {
         if sight.isScreenLocked { throw Refusal.screenLocked }
-        guard isUnlocked else { throw Refusal.notUnlocked }
+        guard isOpen else { throw Refusal.notUnlocked }
         guard sight.mayRecord else { throw Refusal.noPermission }
         if sight.windows().contains(where: { !isOurs($0) && privateApps.has($0) }) { throw Refusal.isPrivate }
     }
 
-    private func isAllowed(_ what: Allowed) -> Bool { allowed[what].map { $0 > now() } ?? false }
+    private func isAllowed(_ what: Allowed) -> Bool { [allowed[what], signed[what]].contains { $0.map { $0 > now() } ?? false } }
     private func isOurs(_ window: ScreenWindow) -> Bool { AxiboardScreen.isOurs(app: window.app, pid: window.pid, commander: commander) }
 
     private func show(_ picture: Picture, in answer: inout Answer) {
@@ -229,7 +297,7 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
     }
 
     private func tell() {
-        changed(allowed.keys.map { what in
+        changed(Set(allowed.keys).union(signed.keys).map { what in
             switch what {
             case .app(let name): return name
             case .display: return "The whole screen"

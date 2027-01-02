@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Projects shows the sessions **By agent** too, between By project and All sessions, on the computer, in Axiboard Mobile and in Axiboard Remote.
+- The search of projects and sessions has the buttons of an editor: match case, match whole word and regular expression, beside "titles only". Axiboard Mobile and Axiboard Remote have them too, with a computer on this version.
+- **Session map**, the button before New project: who started whom, the questions asked to agents, and the files and web pages that came out of each session, as a map with arrows or as a tree, with a small map of the whole in a corner. Each card opens in a new window, beside the map or where it lives, and has its usual right-click menu; filters dim or hide the rest, and what is in sight is saved as SVG, PNG or Markdown. It is in Axiboard Mobile and Axiboard Remote too.
+- On a Mac, a question about the screen, the mouse or the keyboard can be answered on Axiboard Mobile with a yes signed by your fingerprint or your face. Let the phone in once at the Mac (on the phone: Settings › Computer › Yes to the screen); Settings › Features on the Mac lists such phones and removes them.
+- Axiboard Mobile and Axiboard Remote speak to the voice of the computer: type or dictate what to do in Settings › Voice › Show the board, see what came of it, choose from a list and stop what it is doing.
+- Axiboard Mobile and Axiboard Remote change the settings of the voice, the microphone, the screen and the mouse of the computer, which they only showed. On a phone the keys that open the microphone are shown and removed; Axiboard Remote records them.
+- Axiboard Mobile and Axiboard Remote download, stop and try the local models for spoken commands, in Settings › Voice, and take back the yes of a CLI that thinks about your tasks, in Settings › CLIs.
+- A project's own window has a **Sessions** tab, with the conversation of the session you pick.
+- A web page that a session serves on this computer opens in Axiboard's web view, apart from the other pages.
+- **Needs you** folds to one line with a click on its heading, and opens with another, in Axiboard Mobile and Axiboard Remote too.
 - [Game-Anything](https://github.com/HKUDS/Game-Anything) comes with the installers: your agent turns a topic you want to learn into a game for the browser.
 - **Manual**, a permission mode in which Claude asks before most edits, commands and network use. With Manual, update Axiboard Mobile and Axiboard Remote too: up to 2.1.8 they cannot open Hand over tonight and the duel of two agents.
 - **Set up Axiboard** has a step for the permissions of Claude Code, with Auto suggested at the first start. It is saved only with Continue.
@@ -152,12 +162,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The controls over the list of projects take two rows: a search field that widens when you use it, the grouping and New project, then the views as icons and the projects without sessions as a checkbox with their number. In Axiboard Mobile each icon has a word beside it.
+- A session's row in the sidebar, in Axiboard Mobile and in Axiboard Remote has three lines: its title, then what it is doing in words, its track, its agent and who started it, then its figures. More of it is in sight.
+- The question before a session asks an agent of another provider is answered on Axiboard Mobile and Axiboard Remote too.
+- The questions of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. One about the screen is answered at the computer, or on a phone that signs its yes, and its notification says so.
+- A paired phone writes to a session that may look at the screen as to any other, and answers its permissions and its changes: before, it could only stop it.
+- A session that cannot look at the screen because it is locked says what to do: unlock the computer by hand, as no phone can.
+- With IDE Emulation on, the sessions started from Axiboard Mobile, Axiboard Remote and Axiboard Server show Claude's changes to review too, there and on the computer.
 - **Needs you** is in the sidebar only while something waits for you. It no longer says “Nothing needs you”.
 - A new install, of Axiboard Server too, no longer starts Claude sessions in Bypass: until you choose a mode, Claude Code's own setting holds. An existing install keeps its mode.
 - The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
 - An agent with permissions of its own waits for your approval again when an import changes its CLI: a permission is for one CLI, and without it the agent would get those of the folder.
 - When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
-- A scheduled task that waits for a command or for updated pull or merge requests no longer starts by itself in Bypass until you say yes in its dialog, once for that task. On OpenCode it always needs the yes, as OpenCode has no mode that asks. Run now always works, and the tasks you already have stay as they are. Axiboard Mobile and Axiboard Remote show why a task did not start. In Axiboard Server the yes is a switch in the editor of the task, and the whole prompt and condition are shown before it.
+- Axiboard Mobile and Axiboard Remote show why a scheduled task did not start.
 - In Axiboard Server, one column or side by side is one choice for every diff while it runs. Of a very large diff only the first 5000 lines are drawn, and it says so.
 - In Axiboard Server `ctrl+s` saves a file edited from Changes and stays in edit mode, staging some lines keeps them on screen, and a remote is fetched with the desktop's Fetch Remote dialog (`f`).
 - In Axiboard Server, a key that most terminals cannot tell from another one can no longer be a shortcut or the prefix.
@@ -171,9 +188,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server one letter never allows anything: `y`, or the key of another answer that runs something or lets something in, says what it is for, `Enter` gives it and any other key goes back.
 - On a phone held on its side, the terminal keeps more room: its tools are behind a button in its corner, the keys show one row at a time (a key shows the other), and while you type the bars over the terminal step aside.
 - A phone that pairs proposes its model's name (iPhone or iPad on iOS) instead of “Device”.
+- The permissions you choose for Claude Code or Codex in **Configure…** are kept: your next sessions, scheduled tasks and night work start with them too. A folder with a mode of its own keeps it. The menus that start a session say the mode, and the dialogs of a scheduled task, of **Hand over tonight** and of a squad say when it is Bypass.
 
 ### Fixed
 
+- The guide that sessions read no longer says that a new or changed agent is approved at the computer only: a paired phone approves it as well.
 - A message of the Chat no longer takes with it text that Axiboard put in the session's prompt and you never saw (comments on a diff, an agent's answer, findings on a branch): the Chat shows it and asks whether to send both, only yours where the prompt holds nothing else, or not now. A phone is told once what is there before anything it types goes after it, and a draft waits for a message on its way.
 - Axiboard Server no longer freezes, or takes gigabytes of memory, on a very long text: only the rows on screen are drawn. A Markdown or code file too long to draw is shown as plain text, and an accept is not taken for a proposed change that cannot be shown whole. A long text cannot be selected with the mouse. An HTML or PDF file made to be slow or huge no longer stops its preview, and of the pictures of a Markdown document the first 20 are drawn.
 - In Axiboard Server, a proposed change that takes out a line beginning `-- ` and puts in one beginning `++ ` now shows both: the second was read as the name of another file.
@@ -270,6 +289,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In a window of its own, a project's Worktrees and Pull Requests and a repository's changes are read again when they are shown.
 - The key numbers of Overview say “1 open todo”, “1 needs you”, “1 open PR” and “1 check failed”; on the phone, “Nothing needs you” stays inside its card and the name of an open file takes two lines.
 - A file of the computer saved from Axiboard Mobile or Axiboard Remote keeps its line ends, as does a proposed change accepted with edits there: one with Windows (CRLF) or lone CR line ends no longer becomes LF on every line, and **Save** is no longer offered for such a file that nobody touched.
+- Dragging the edge of the sidebar saves its width alone. It could put back the old value of a setting that was changed at the same moment.
+- Pressing **Dangerous Skip** a second time, in the settings of a session or of a scheduled task, puts back the permission mode that was there before. It went to Claude Code's own setting.
 - A line-end kind picked in an editor is written on every line of a file that has more than one kind, also when it is the kind most of its lines have already, and at once with what was typed. It did nothing, though the editor said Saved.
 - A text typed by hand for a conflict of a pull or merge request keeps each line's own end where the sides have both kinds.
 - Axiboard Server: saving a project's brief leaves the cursor where it was; **Find file** comes back after a restart; a file or a folder made outside shows in Files by itself; a failed push shows all that its hook said in its dialog; “Could not discard” is said once; and the restart question does not come twice under a held key.

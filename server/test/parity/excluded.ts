@@ -141,6 +141,8 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'write-handoff': HANDOFF,
   'set-setting': STORE,
   'delete-setting': STORE,
+  // The width of the window's side bar: the interface keeps that of its own.
+  'save-sidebar-width': STORE,
   'open-session-alert': CLICK_ALERT,
   'open-agent-page': AGENT_CLICK,
   'open-question-session': QUESTION,
@@ -161,6 +163,13 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-screen-control': SCREEN,
   'screen-control-changed': SCREEN,
   'ask-screen-control': SCREEN,
+  // A yes to the screen of a Mac, which a paired phone signs in its chip, and the phones let in to sign one.
+  'get-screen-questions': SCREEN,
+  'get-screen-yes-text': SCREEN,
+  'answer-screen-question': SCREEN,
+  'add-screen-phone': SCREEN,
+  'get-screen-phones': SCREEN,
+  'remove-screen-phone': SCREEN,
   'choose-claude-folder': CLAUDE_FOLDER,
   'browse-folder': FOLDERS,
   'browse-folders': FOLDERS,

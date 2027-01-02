@@ -40,7 +40,9 @@ import AppKit
         let hands = Hands(Hands.Deps(
             touch: Mouse(windows: { screen.windows() }, forget: { screen.forgetPrograms() }), limits: limits, commander: commander, isAway: { screen.isScreenLocked }, now: now,
             pause: { try? await Task.sleep(for: .seconds($0)) }, changed: { [sign] in sign.used = $0 }, touched: { channel.tell("touched") }))
-        desk = Desk(sight: screen, key: Password(), hands: hands, hasHands: hasHands(Bundle.main.bundleIdentifier), privateApps: limits.privateApps, commander: commander, now: now, changed: { [sign] in sign.seen = $0 })
+        let id = Bundle.main.bundleIdentifier ?? ""
+        let phones = Phones(list: PhoneFiles(id: id) ?? PhoneFiles(folder: "", owner: 0, user: getuid(), run: { _, _ in Process() }), computer: { Host.current().localizedName ?? "This Mac" }, now: now)
+        desk = Desk(sight: screen, key: Password(), hands: hands, phones: phones, hasHands: hasHands(id), privateApps: limits.privateApps, commander: commander, now: now, changed: { [sign] in sign.seen = $0 })
         (self.channel, self.hands) = (channel, hands)
         super.init()
         ending.letGo = {
@@ -108,7 +110,7 @@ import AppKit
         feelIfAllowed()
     }
 
-    private func lookIfUnlocked() { looking = timer(looking, every: Self.lookEvery, while: desk.isUnlocked) { [weak self] in self?.look() } }
+    private func lookIfUnlocked() { looking = timer(looking, every: Self.lookEvery, while: desk.isOpen) { [weak self] in self?.look() } }
     private func feelIfAllowed() { feeling = timer(feeling, every: Self.feelEvery, while: hands.hasPermit || hands.isHolding) { [weak self] in self?.feel() } }
 
     private func timer(_ now: Timer?, every seconds: TimeInterval, while isNeeded: Bool, _ look: @escaping @MainActor () -> Void) -> Timer? {

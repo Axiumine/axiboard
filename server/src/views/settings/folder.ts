@@ -11,7 +11,25 @@ import { noted } from './store';
 
 export const folderKey = (path: string): string => `project:${path}`;
 
-export const INHERITED = 'Follows the global setting: turn off “Use global default” to change it.';
+/** The permissions, whose global value is the last one chosen at a start: the desktop's word for following it. */
+const LAST_CHOICE: ReadonlySet<string> = new Set(['permissionMode', 'codexSandbox', 'codexApproval']);
+
+interface Following {
+  /** The box that follows it. */
+  readonly box: string;
+  /** What a row that follows it says after its value. */
+  readonly after: string;
+  /** Why such a row is not edited. */
+  readonly why: string;
+}
+
+const followingOf = (box: string, what: string, after: string): Following => ({ box, after, why: `Follows ${what}: turn off “${box}” to change it.` });
+
+const DEFAULTS = followingOf('Use global default', 'the global setting', 'global default');
+const LASTS = followingOf('Use my last choice', 'your last choice', 'last choice');
+
+/** How a field follows what holds outside the folder. */
+export const following = (key: string): Following => (LAST_CHOICE.has(key) ? LASTS : DEFAULTS);
 
 export interface FolderData {
   readonly own: Readonly<Record<string, unknown>>;
@@ -24,7 +42,7 @@ export interface FolderRow {
   readonly title: string;
   readonly help: string;
   readonly value: string;
-  /** “Use global default” is on. */
+  /** “Use global default”, or “Use my last choice”, is on. */
   readonly inherits: boolean;
   readonly field: SettingsField;
 }
@@ -60,7 +78,7 @@ async function saveFolder({ link, path }: FolderContext, key: string, value: unk
 async function ask(field: SettingsField, value: unknown, { dialogs, data }: FolderContext): Promise<unknown> {
   if (field.kind === 'bool') return !value;
   if (field.kind === 'choice') {
-    // A choice of no value is what “Use global default” stores.
+    // A choice of no value is what following the global one stores.
     const choices = choicesFor(field, data.info)
       .filter((choice) => choice.value !== null)
       .map(({ key, label }) => ({ id: key, title: label }));
@@ -76,14 +94,14 @@ async function ask(field: SettingsField, value: unknown, { dialogs, data }: Fold
 export async function editFolderRow({ field }: FolderRow, context: FolderContext): Promise<SaveNote | null> {
   const { inherits, value } = folderField(field, context.data.own[field.key], context.data.info);
   if (inherits) {
-    context.dialogs.notice(INHERITED);
+    context.dialogs.notice(following(field.key).why);
     return null;
   }
   const next = await ask(field, value, context);
   return next === null ? null : noted(() => saveFolder(context, field.key, next));
 }
 
-/** Turns “Use global default” on or off. */
+/** Turns “Use global default”, or “Use my last choice”, on or off. */
 export function toggleInherit({ field }: FolderRow, context: FolderContext): Promise<SaveNote> {
   const { inherits, override } = folderField(field, context.data.own[field.key], context.data.info);
   return noted(() => saveFolder(context, field.key, inherits ? override : null));

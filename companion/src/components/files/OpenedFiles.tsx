@@ -8,6 +8,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, SectionList, StyleShee
 import { FileIcon } from '@/components/files/FileIcon';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
+import { useContentMatches } from '@/files/content-search';
 import { useFileMenu } from '@/files/file-menu';
 import { localFileHref } from '@/files/incoming';
 import { listedAgain } from '@/files/listed-again';
@@ -24,6 +25,9 @@ import { buildFilesSections, FILES_FILTER_KEY, FILES_FILTERS, validFilesFilter, 
 
 type Row = { key: string; file: FileEntry; pinned: boolean; opened: boolean; local?: LocalOpened };
 type Section = { key: string; title: string; data: Row[] };
+
+/** The computer's files are found by their text too. */
+const IN_FILES = ['memory', 'opened'] as const;
 
 /**
  * The files, as the desktop sidebar's: the files other apps opened on this
@@ -101,12 +105,13 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
       ...built.groups.map((g) => ({ key: `group:${g.key}`, title: g.label, data: rows(g.key, g.files) })),
     ].filter((section) => section.data.length);
   }, [opened.data, memories.data, filter, tree.data]);
+  const matches = useContentMatches(IN_FILES, query);
   const sections = useMemo(() => {
     const all = [...localSection, ...computerSections];
     const wanted = query.trim().toLowerCase();
     if (!wanted) return all;
-    return all.map((section) => ({ ...section, data: section.data.filter(({ file }) => `${file.filename ?? ''} ${file.filePath}`.toLowerCase().includes(wanted)) })).filter((section) => section.data.length);
-  }, [localSection, computerSections, query]);
+    return all.map((section) => ({ ...section, data: section.data.filter(({ file }) => matches?.has(file.filePath) || `${file.filename ?? ''} ${file.filePath}`.toLowerCase().includes(wanted)) })).filter((section) => section.data.length);
+  }, [localSection, computerSections, query, matches]);
 
   const chooseFilter = (value: FilesFilter) => {
     setFilter(value);

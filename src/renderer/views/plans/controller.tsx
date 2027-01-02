@@ -4,7 +4,6 @@
 // controls over the plan list, the list itself (PlansList.tsx), opening a plan
 // in the plan viewer, adopting one into a project, and hiding the main area's
 // viewers. The page's globals are read when called (page.ts), never at load.
-import { planKey } from './plan-key';
 import { mountIsland } from '../../app/mount';
 import { noteScreen } from '../../app/nav/note-screen';
 import { hideAgentViewer } from '../../app/shell/agent-viewer';
@@ -18,7 +17,7 @@ import { PlansList } from './PlansList';
 import type { PlansModel } from './PlansList';
 import { page, replaceCachedPlans } from './page';
 import type { MenuHandle, PlanProject } from './page';
-import { PLAN_DATE_FILTERS, PLAN_GROUPS, PLAN_SESSION_FILTERS, PLAN_SORTS, activePlanFilterCount, filterPlans, groupPlans, loadPlanListPrefs, planFilterChoices, planPlaceLabel, prunePlanFilters, savePlanListPrefs, sortPlans, validPlanListChoice } from './plans-list';
+import { PLAN_DATE_FILTERS, PLAN_GROUPS, PLAN_SESSION_FILTERS, PLAN_SORTS, activePlanFilterCount, filterPlans, groupPlans, loadPlanListPrefs, planFilterChoices, planKey, planPlaceLabel, prunePlanFilters, savePlanListPrefs, sortPlans, validPlanListChoice } from './plans-list';
 import type { Plan, PlanChoice, PlanFilterChoice, PlanListKind, PlanListPrefs } from './plans-list';
 import { byIdInPage, queryInPage } from '../sidebar/owner-document';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';

@@ -40,8 +40,11 @@ const REFUSED = { ok: false, error: 'Not a file this device can read' } as const
 class DeviceWatches {
   private readonly open = new Map<Device, Map<string, number>>();
   private readonly left = new WeakSet<Device>();
+  private readonly deps: RemoteFileWatchDeps;
 
-  constructor(private readonly deps: RemoteFileWatchDeps) {}
+  constructor(deps: RemoteFileWatchDeps) {
+    this.deps = deps;
+  }
 
   /** A file changed on disk: the devices that have it open are told. */
   changed(filePath: string): void {

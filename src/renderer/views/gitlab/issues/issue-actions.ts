@@ -3,6 +3,7 @@
 // What the page of an open issue does to it, one function for each thing a button or a menu offers: each is a change
 // to GitLab (issue-controller.ts, change) and then the page read again. They answer { ok } or { error }, so what asked
 // can show the error where it was asked.
+import { DELETE_COMMENT_TEXT, deleteIssueText } from '../../../../../shared/src/issues-model';
 import { confirmDestructive } from '../../../ui/form-dialog';
 import type { IssuesController } from './controller';
 import { change, changeIssue } from './issue-controller';
@@ -48,7 +49,7 @@ export function react(ctx: IssueCtx, message: Message, name: string): Promise<An
 }
 
 export async function deleteComment(ctx: IssueCtx, message: Message): Promise<Answer | null> {
-  if (!(await confirmDestructive('Delete this comment? It cannot be undone.'))) return null;
+  if (!(await confirmDestructive(DELETE_COMMENT_TEXT))) return null;
   return run(ctx, { kind: 'comment-delete', noteId: Number(message.id) });
 }
 
@@ -91,7 +92,7 @@ export const setLocked = (ctx: IssueCtx, locked: boolean): Promise<Answer> => ru
 
 /** The issue is deleted from GitLab, after asking; the list is shown again. */
 export async function deleteIssue(ctx: IssueCtx): Promise<Answer | null> {
-  if (!(await confirmDestructive(`Delete issue #${ctx.number}? It goes from GitLab for good, with its comments.`))) return null;
+  if (!(await confirmDestructive(deleteIssueText(ctx.number, 'GitLab')))) return null;
   const answer = await change(ctx.ctl, { kind: 'delete', number: ctx.number, confirmed: true });
   if (answer.ok) {
     ctx.ctl.data.details.delete(ctx.number);

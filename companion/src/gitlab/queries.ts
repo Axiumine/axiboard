@@ -3,11 +3,12 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { firstAge } from '@/git/chosen-remotes';
-import type { IssueState } from '@/issues/model';
 import { projectNotices } from '@/issues/notices';
 import { queryClient } from '@/remote/query';
 import { useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
+import type { GitlabIssueFilter } from '@axiboard/shared/gitlab-issue-filter';
+import { listOptions, type Filters } from '@axiboard/shared/gitlab-mr-filter';
 import {
   isActive,
   pollDelay,
@@ -20,8 +21,8 @@ import {
   type MergeRequestAnswer,
   type MergeRequestEditAnswer,
   type MergeRequestsAnswer,
-  type MrState,
   type PipelineAnswer,
+  type PipelineFilters,
   type PipelinesAnswer,
   type PipelinesEditAnswer,
   type CiFileAnswer,
@@ -67,13 +68,13 @@ function okOrThrow<T extends { ok?: boolean; error?: string }>(answer: T, fallba
   return answer;
 }
 
-/** The merge requests of a state, a page at a time; the next page is the one GitLab says. */
-export function useMergeRequests(ref: GitlabRef | null, state: MrState, enabled = true) {
+/** The merge requests the filters leave, a page at a time; the next page is the one GitLab says. */
+export function useMergeRequests(ref: GitlabRef | null, filters: Filters, enabled = true) {
   const online = useOnline();
   return useInfiniteQuery({
-    queryKey: ref ? key('mrs', ref, state) : ['gitlab', 'mrs', 'none'],
+    queryKey: ref ? key('mrs', ref, filters) : ['gitlab', 'mrs', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam, queryKey }) => okOrThrow(await ask<MergeRequestsAnswer>('get-gitlab-merge-requests', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { state, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS), 'The merge requests could not be read.'),
+    queryFn: async ({ pageParam, queryKey }) => okOrThrow(await ask<MergeRequestsAnswer>('get-gitlab-merge-requests', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { ...listOptions(filters, pageParam), ...firstAge(queryKey) })], READ_TIMEOUT_MS), 'The merge requests could not be read.'),
     getNextPageParam: (last) => ('nextPage' in last ? (last.nextPage ?? undefined) : undefined),
     enabled: enabled && online && !!ref,
     staleTime: STALE_MS,
@@ -91,13 +92,13 @@ export function useMergeRequestPart(ref: GitlabRef, iid: number, part: 'overview
   });
 }
 
-/** The issues of a state, a page at a time. */
-export function useIssues(ref: GitlabRef | null, state: IssueState, enabled = true) {
+/** The issues a filter leaves, a page at a time. */
+export function useIssues(ref: GitlabRef | null, filter: GitlabIssueFilter, enabled = true) {
   const online = useOnline();
   return useInfiniteQuery({
-    queryKey: ref ? key('issues', ref, state) : ['gitlab', 'issues', 'none'],
+    queryKey: ref ? key('issues', ref, filter) : ['gitlab', 'issues', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam, queryKey }) => okOrThrow(await ask<IssuesAnswer>('get-gitlab-issues', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { filter: { state }, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS), 'The issues could not be read.'),
+    queryFn: async ({ pageParam, queryKey }) => okOrThrow(await ask<IssuesAnswer>('get-gitlab-issues', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { filter, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS), 'The issues could not be read.'),
     getNextPageParam: (last) => ('nextPage' in last ? (last.nextPage ?? undefined) : undefined),
     enabled: enabled && online && !!ref,
     staleTime: STALE_MS,
@@ -117,13 +118,14 @@ export function useIssue(ref: GitlabRef, number: number) {
   });
 }
 
-/** The pipelines of the project, newest first, a page at a time; read again every 15 s while one is going. */
-export function usePipelines(ref: GitlabRef | null, enabled = true) {
+/** The pipelines the filters leave, newest first, a page at a time; read again every 15 s while one is going. */
+export function usePipelines(ref: GitlabRef | null, filters: PipelineFilters, enabled = true) {
   const online = useOnline();
+  const chosen = Object.fromEntries(Object.entries(filters).filter(([, value]) => value));
   return useInfiniteQuery({
-    queryKey: ref ? key('pipelines', ref) : ['gitlab', 'pipelines', 'none'],
+    queryKey: ref ? key('pipelines', ref, filters) : ['gitlab', 'pipelines', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => okOrThrow(await ask<PipelinesAnswer>('get-gitlab-pipelines', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { page: pageParam })], READ_TIMEOUT_MS), 'The pipelines could not be read.'),
+    queryFn: async ({ pageParam }) => okOrThrow(await ask<PipelinesAnswer>('get-gitlab-pipelines', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { page: pageParam, ...chosen })], READ_TIMEOUT_MS), 'The pipelines could not be read.'),
     getNextPageParam: (last) => ('nextPage' in last ? (last.nextPage ?? undefined) : undefined),
     enabled: enabled && online && !!ref,
     staleTime: 20_000,

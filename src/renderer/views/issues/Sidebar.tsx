@@ -10,14 +10,7 @@ import { deleteIssue, lock, pin, setIds, setMilestone, unlock } from './issue-ac
 import type { IssueCtx } from './issue-actions';
 import { pickItems, pickMilestone } from './pickers';
 import { Icon, Label } from './parts';
-
-const LOCK_REASONS: readonly [reason: string | null, label: string][] = [
-  ['OFF_TOPIC', 'Off topic'],
-  ['RESOLVED', 'Resolved'],
-  ['SPAM', 'Spam'],
-  ['TOO_HEATED', 'Too heated'],
-  [null, 'No reason'],
-];
+import { LOCK_REASONS } from '../../../../shared/src/issues-model';
 
 /** A section of a sidebar: its title, its gear (for those who may edit it) and what it holds. */
 export function Section({ title, onEdit, children }: Readonly<{ title: string; onEdit: ((anchor: HTMLElement) => void) | null; children: ReactNode }>): ReactElement {

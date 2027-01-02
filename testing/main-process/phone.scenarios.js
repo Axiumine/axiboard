@@ -220,6 +220,29 @@ test('the file methods of a phone reach the phone files with their arguments in 
   }
 });
 
+test('the unsaved text of a file goes with it when a device renames or moves it, and stays when it is trashed or copied', async () => {
+  const ctx = await fresh();
+  // A folder whose files a device reads and saves, with no project to make.
+  const root = path.join(os.homedir(), '.claude', 'plans');
+  fs.mkdirSync(root, { recursive: true });
+  const methods = methodsOf(ctx);
+  const files = ctx.first('createPhoneFiles').result;
+  const at = (/** @type {string} */ relativePath) => ({ root, relativePath });
+  const textOf = async (/** @type {string} */ name) => h.record(h.record(await methods['get-file-draft'](client, at(name))).draft ?? {}).content;
+  await methods['save-file-draft'](client, at('a.md'), { content: 'typed', base: '' });
+  const done = (/** @type {string} */ action, /** @type {string} */ from, /** @type {string} */ to) => async () => ({ ok: true, action, filePath: path.join(root, from), newFilePath: path.join(root, to) });
+  Object.assign(files, { manage: done('rename', 'a.md', 'b.md'), paste: done('move', 'b.md', 'c.md') });
+  await methods['manage-project-entry'](client, root, 'a.md', 'rename', 'b.md');
+  assert.equal(await textOf('b.md'), 'typed');
+  await methods['paste-project-entry'](client, root, 'b.md', root, '', 'move');
+  assert.equal(await textOf('b.md'), undefined);
+  assert.equal(await textOf('c.md'), 'typed');
+  Object.assign(files, { manage: done('trash', 'c.md', ''), paste: done('copy', 'c.md', 'd.md') });
+  await methods['manage-project-entry'](client, root, 'c.md', 'trash');
+  await methods['paste-project-entry'](client, root, 'c.md', root, '', 'copy');
+  assert.equal(await textOf('c.md'), 'typed');
+});
+
 test('a plan file path the phone knows from before the accounts is looked for in every account', async () => {
   const ctx = await fresh();
   const methods = methodsOf(ctx);

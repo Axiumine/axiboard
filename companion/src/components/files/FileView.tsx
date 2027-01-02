@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as Sharing from 'expo-sharing';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AskSelectionButton } from '@/components/agents/ask/AskSelectionButton';
@@ -21,11 +21,15 @@ import { buttonsRoom, headerKeys, overflowing, type FileButtonKey } from '@/comp
 import { ImagePreview } from '@/components/files/ImagePreview';
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
 import { ShareButton } from '@/components/files/ShareButton';
+import { UnsavedNotes } from '@/components/files/UnsavedNotes';
 import { HeaderButton } from '@/components/HeaderButton';
 import type { CodeAction, EditorState, FindResult } from '@/editor/bridge';
 import { fileCommands } from '@/palette/file-commands';
 import { usePaletteHere } from '@/palette/here';
 import { downloadSupported, type KnownContent } from '@/files/download';
+import { AskOnLeave } from '@/files/drafts/AskOnLeave';
+import { useUnsaved, type DiskText } from '@/files/drafts/useUnsaved';
+import { useFileWatch, useMarksBase } from '@/files/useOpenFile';
 import { initialRaw, rememberRaw } from '@/files/markdown-mode';
 import { readSource, saveLocalCopy, saveSource, sourceKey, sourceName, sourcePlace, type FileSource } from '@/files/file-source';
 import { useAreaWidth, useLayoutClass } from '@/layout/size';
@@ -53,6 +57,10 @@ function failureText(name: string, data: { error?: string; code?: string } | und
  * magnifier, or Cmd/Ctrl+F on a keyboard) puts the find bar over the text,
  * with Replace while editing (FindBar).
  * Give it a `key` per file, so another file starts with no edit in progress.
+ * What is typed and not saved is kept as it is typed, on the computer where its own editors find it (useUnsaved): a file
+ * left with such a text opens with it, and leaving one asks.
+ * A file that changes on the computer is shown as it is now, where the reader is, and marks beside the line numbers show
+ * what differs from git's copy of it (useOpenFile).
  * With `line` (a search result) a text file opens scrolled to that line, which
  * is marked; a Markdown file then opens raw, where lines are lines. With
  * `section` (a link) the formatted Markdown opens at that heading.
@@ -65,12 +73,18 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     queryFn: () => readSource(source),
     // A file of this phone opens without the computer.
     enabled: source.kind === 'local' || (online && !!root && !!path),
-    // Another app may have changed it since it was last open, and no event says so.
-    refetchOnMount: source.kind === 'local' ? 'always' : true,
+    // An agent or another app may have changed it since it was last open.
+    refetchOnMount: 'always',
   });
   // Formatted or raw as last chosen (markdown-mode.ts); a search result's line opens raw.
   const isToWrite = source.kind === 'project' && !!source.isNew;
   const [raw, setRaw] = useState(() => isToWrite || initialRaw(line));
+  // Another line of this file asked for while it is open: lines are lines in the editor only.
+  const [lineShown, setLineShown] = useState(line);
+  if (line !== lineShown) {
+    setLineShown(line);
+    if (line) setRaw(true);
+  }
   const editor = useRef<CodeEditorHandle>(null);
   const [editing, setEditing] = useState(isToWrite);
   const [edit, setEdit] = useState<EditorState>(CLEAN);
@@ -86,7 +100,30 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   // Null until the "more" menu is asked for: it reads what its rows need only then.
   const [menu, setMenu] = useState<boolean | null>(null);
   const data = file.data;
-  const isText = data?.previewType === 'text' || data?.previewType === 'html';
+  const isRead = data?.previewType === 'text' || data?.previewType === 'html';
+  const isGone = data?.ok === false && data.code === 'ENOENT';
+  const isReading = file.isFetching;
+  const read = useMemo<DiskText | null>(() => (!isReading && (isRead || isGone) ? { text: data?.content ?? '', version: data?.version } : null), [isReading, isRead, isGone, data]);
+  const unsaved = useUnsaved({
+    source,
+    name,
+    read,
+    isGone,
+    editor,
+    // Markdown is edited raw.
+    onUnsaved: () => {
+      setRaw(true);
+      setEditing(true);
+    },
+    readAgain: () => void file.refetch(),
+    save: () => save(),
+  });
+  // A file that is gone is shown when there is unsaved text of it.
+  const isText = isRead || (isGone && !!unsaved.disk);
+  // Changed on disk while it is open: shown as it is now, and with unsaved text the user says which stays (useUnsaved).
+  useFileWatch(source, () => void file.refetch());
+  const marksBase = useMarksBase(source, isRead ? (unsaved.disk?.text ?? data?.content ?? null) : null);
+  const version = unsaved.disk ? unsaved.disk.version : data?.version;
   const isMarkdown = /\.(md|markdown)$/i.test(name);
   // Find works where the text is in the editor (not the formatted Markdown).
   const canFind = isText && (!isMarkdown || raw);
@@ -106,10 +143,12 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   const startEditing = () => {
     setRaw(true);
     setEditing(true);
+    unsaved.takeElsewhere();
   };
 
-  const cancel = () => {
-    editor.current?.revert();
+  const cancel = async () => {
+    if (unsaved.isHeld && !(await unsaved.leave())) return;
+    if (!unsaved.isHeld) unsaved.putAside();
     setEditing(false);
   };
 
@@ -126,6 +165,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
             const copy = source.kind === 'local' ? saveLocalCopy(source.uri, text) : null;
             if (!copy) throw new Error('No copy of this file was kept.');
             await Sharing.shareAsync(copy, { mimeType: 'text/markdown', UTI: 'net.daringfireball.markdown', dialogTitle: name });
+            await unsaved.discard();
             setEditing(false);
           } catch (err: any) {
             Alert.alert('Could not save a copy', err?.message || String(err));
@@ -141,28 +181,40 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Reload',
-        onPress: () => {
-          cancel();
-          file.refetch();
+        onPress: async () => {
+          await unsaved.discard();
+          setEditing(false);
+          await file.refetch();
         },
       },
-      { text: 'Overwrite', style: 'destructive', onPress: () => save(true) },
+      { text: 'Overwrite', style: 'destructive', onPress: () => void save(true) },
     ]);
   };
 
-  const save = async (overwrite = false) => {
-    if (!editing || !editor.current) return;
+  /** Whether it was saved. */
+  const save = async (overwrite = false): Promise<boolean> => {
+    if (!editing || !editor.current) return false;
+    if (unsaved.conflict) {
+      Alert.alert('Choose which text stays', 'The bar over the text shows the two there are.');
+      return false;
+    }
     setSaving(true);
     try {
       const text = await editor.current.getText();
-      await saveSource(source, text, overwrite ? undefined : data?.version);
-      // The saved file read back goes into the editor, which starts its history again.
+      const made = isGone && source.kind === 'project' ? { ...source, isNew: true } : source;
+      const answer = (await saveSource(made, text, overwrite ? undefined : version)) as { version?: string } | undefined;
+      const isAll = await unsaved.saved(text, answer?.version);
       await file.refetch();
-      setEditing(false);
+      // What was typed while it was being saved is not in the file yet.
+      if (isAll) setEditing(false);
+      return true;
     } catch (err: any) {
       if (source.kind === 'local' && err?.code === 'READ_ONLY') offerCopy(err.message);
       else if (source.kind === 'local' && err?.code === 'CHANGED') offerOverwrite(err.message);
+      // Changed on the computer: read again, it is for the user to say which text stays (UnsavedNotes).
+      else if (source.kind !== 'local' && err?.code === 'CHANGED') await file.refetch();
       else Alert.alert('Could not save', err.message);
+      return false;
     } finally {
       setSaving(false);
     }
@@ -219,7 +271,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     );
   };
 
-  const code = useCodeIntel({ source, editor, dirty: editing && edit.dirty, version: data?.version, reload: () => void file.refetch() });
+  const code = useCodeIntel({ source, editor, dirty: editing && edit.dirty, version, reload: () => void file.refetch() });
   // The editor shows the text: not the formatted Markdown, nor a picture.
   const inEditor = isText && (!isMarkdown || raw);
   const onEditor = (action: CodeAction) => (inEditor ? () => void code.run(action) : undefined);
@@ -242,19 +294,38 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   let body;
   // A file of this phone is not shown as last read while it is read again: an edit would start from the old text.
   if (file.isLoading || (source.kind === 'local' && !file.isFetchedAfterMount)) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
-  else if (!data?.ok) body = <Text style={styles.error}>{failureText(name, data)}</Text>;
-  else if (data.previewType === 'image' && data.base64) {
+  else if (!data?.ok && !isText) body = <Text style={styles.error}>{failureText(name, data)}</Text>;
+  else if (data?.previewType === 'image' && data.base64) {
     body = <ImagePreview uri={`data:${data.mimeType};base64,${data.base64}`} />;
   } else if (isText && isMarkdown && !raw) {
-    body = <MarkdownPreview root={root} path={path} content={data.content || ''} section={section} />;
+    body = <MarkdownPreview root={root} path={path} content={data?.content || ''} section={section} />;
   } else if (isText) {
     body = (
       <View style={styles.editorBox}>
-        {findOpen ? <FindBar target={editor} result={found} canReplace={editing} textLength={(data.content ?? '').length} onClose={closeFind} /> : null}
-        <CodeEditor ref={editor} text={data.content ?? ''} filename={name} editable={editing} line={line} wrap={isMarkdown} onState={setEdit} onFind={setFound} onOpenFind={() => setFindOpen(true)} onCode={(action, at) => void code.run(action, at)} />
+        {findOpen ? <FindBar target={editor} result={found} canReplace={editing} textLength={(data?.content ?? '').length} onClose={closeFind} /> : null}
+        <UnsavedNotes unsaved={unsaved} name={name} isGone={isGone} />
+        <CodeEditor
+          ref={editor}
+          text={unsaved.disk?.text ?? data?.content ?? ''}
+          filename={name}
+          editable={editing}
+          line={line}
+          wrap={isMarkdown}
+          follows
+          marksBase={marksBase}
+          unsaved={unsaved.unsaved}
+          onChange={unsaved.onChange}
+          onState={(next) => {
+            setEdit(next);
+            unsaved.onDirty(next.dirty);
+          }}
+          onFind={setFound}
+          onOpenFind={() => setFindOpen(true)}
+          onCode={(action, at) => void code.run(action, at)}
+        />
       </View>
     );
-  } else if ((data.previewType === 'pdf' || data.previewType === 'pptx') && data.base64) {
+  } else if ((data?.previewType === 'pdf' || data?.previewType === 'pptx') && data.base64) {
     body = <DocumentView key={data.version} kind={data.previewType} base64={data.base64} name={name} />;
   } else {
     body = <Text style={styles.error}>This kind of file opens on the computer only.</Text>;
@@ -286,6 +357,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
       ) : (
         <Stack.Screen options={{ title: name, headerTitle: isNarrow ? () => <HeaderName name={name} /> : undefined, headerRight: buttons }} />
       )}
+      <AskOnLeave isHeld={unsaved.isHeld} leave={unsaved.leave} />
       {body}
       {/* Over the keyboard while editing: VS Code's multiple cursors. */}
       {editing && isText ? <CursorBar cursors={edit.cursors} onAction={(action) => editor.current?.cursors(action)} /> : null}

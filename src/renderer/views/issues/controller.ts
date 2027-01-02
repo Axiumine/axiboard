@@ -4,7 +4,7 @@
 // of issues, which page is open (the list, an issue, the new issue), and the sessions filed under its issues.
 // The React view (IssuesTab.tsx) draws what it holds; an issue's own page and its changes are in
 // issue-controller.ts.
-import { DEFAULT_QUERY } from '../../../common/issue-query';
+import { DEFAULT_QUERY } from '../../../../shared/src/issue-query';
 import { ask, withRemote } from './api';
 import { loadIssue, openNewIssue } from './issue-controller';
 import type { IssueDetail, IssuesAnswer, IssuesRepoData, IssuesTabState, Notice, Page } from './model';

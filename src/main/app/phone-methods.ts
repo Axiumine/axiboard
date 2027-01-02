@@ -5,22 +5,27 @@
 // when a phone asks. Moved from main.ts unchanged.
 
 import { present } from '../../common/unknown-values';
+import { addSink } from '../broadcast';
 import { register as registerAttachments } from '../ipc/attachments';
 import { originOfClient } from '../local-client';
 import { resolvePendingDiff, listPendingDiffs } from '../mcp-bridge';
 import { closeDeviceDashboards } from '../remote-merge-queue-dashboard';
 import { deviceDownloadsGone } from '../remote-downloads';
+import { createRemoteDrafts, draftId, pathOfPlace, type RemoteDraftsDeps } from '../remote-drafts';
+import { createRemoteFileWatch } from '../remote-file-watch';
 import { createFolder, listFoldersForPhone } from '../remote-files';
 import '../remote-folder-files';
 import { lensGone } from '../remote-lens';
 import { createRemoteTasks } from '../remote-tasks';
 import { createRepoPage } from '../remote-repo-page';
+import { probeFile } from '../remote-listed-files';
 import { createPinnedFiles, type PinChannel } from '../remote-pinned-files';
 import { createPlanMove } from '../remote-plan-move';
 import { createSessionFolders, type FolderChannel } from '../remote-session-folders';
 import { createCodeMethods } from '../remote-code';
 import { drawForRemote } from './terminal-io';
 import type { CodeHost } from '../lsp/device-code';
+import type { DraftStore } from '../file-drafts';
 import type { ClientHandle } from '../remote-server';
 import type { OpenedFileAdded, OpenedFilesAnswer } from '../../../shared/src/remote/dto-files';
 import type { createPhoneFileAccess } from './phone-files';
@@ -33,6 +38,9 @@ export interface PhoneMethodsDeps {
   ipcMain: Parameters<typeof registerAttachments>[0];
   attachmentsDir: string;
   files: PhoneAccess;
+  /** The unsaved text of the editors (file-drafts.ts), and who tells of a change of it. */
+  drafts: RemoteDraftsDeps['drafts'] & Pick<DraftStore, 'follow'>;
+  emit: (channel: string, ...args: unknown[]) => void;
   codeHost: CodeHost;
   taskManager: Parameters<typeof createRemoteTasks>[0]['taskManager'];
   /** Whether a session known to the app ran in this folder. */
@@ -47,7 +55,7 @@ export interface PhoneMethodsDeps {
     changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
     addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
   };
-  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files' | 'retry-plan-migration' | PinChannel | FolderChannel) => { fn: (event: null, ...args: unknown[]) => unknown } | null;
+  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files' | 'watch-file' | 'unwatch-file' | 'retry-plan-migration' | PinChannel | FolderChannel) => { fn: (event: null, ...args: unknown[]) => unknown } | null;
   describeOpenedFilesState: () => unknown;
   notificationMethods: object;
   dictations: () => { clientClosed: (client: ClientHandle) => unknown };
@@ -138,21 +146,51 @@ function listedFileMethods({ files, getHandler, describeOpenedFilesState }: Phon
 }
 
 // A project's files and folders, one entry at a time.
-function projectEntryMethods({ files }: PhoneMethodsDeps) {
+function projectEntryMethods({ files, drafts }: PhoneMethodsDeps) {
   const { phoneFiles } = files;
+  /** The unsaved text of a file that was renamed or moved goes with it. That of one in the Trash is kept: the device did not ask about it. */
+  const followed = async <T extends object>(done: Promise<T>): Promise<T> => {
+    const result = await done;
+    if ('action' in result && (result.action === 'rename' || result.action === 'move')) drafts.follow(result);
+    return result;
+  };
   return {
     'list-project-directory': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.list(projectPath, relativePath),
-    'manage-project-entry': (_client: ClientHandle, projectPath: string, ...rest: [relativePath: string, action: string, newName?: string]) => phoneFiles.manage(projectPath, ...rest),
+    'manage-project-entry': (_client: ClientHandle, projectPath: string, ...rest: [relativePath: string, action: string, newName?: string]) => followed(phoneFiles.manage(projectPath, ...rest)),
     'trash-project-entries': (_client: ClientHandle, projectPath: string, relativePaths: string[]) => phoneFiles.trashMany(projectPath, relativePaths),
     'upload-project-file-chunk': (_client: ClientHandle, projectPath: string, ...rest: [folderRelative: string, name: string, piece: Piece]) => phoneFiles.upload(projectPath, ...rest),
     'create-project-entry': (_client: ClientHandle, projectPath: string, ...rest: [folderRelative: string, name: string, kind: string]) => phoneFiles.create(projectPath, ...rest),
     'duplicate-project-entry': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.duplicate(projectPath, relativePath),
-    'paste-project-entry': (_client: ClientHandle, ...args: [sourcePath: string, sourceRelative: string, targetPath: string, targetRelative: string, mode: string]) => phoneFiles.paste(...args),
+    'paste-project-entry': (_client: ClientHandle, ...args: [sourcePath: string, sourceRelative: string, targetPath: string, targetRelative: string, mode: string]) => followed(phoneFiles.paste(...args)),
     'get-file-timeline': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.timeline(projectPath, relativePath),
     'get-file-timeline-diff': (_client: ClientHandle, ...args: [projectPath: string, relativePath: string, hash: string | null | undefined, repoPath?: string, oldPath?: string]) => phoneFiles.timelineDiff(...args),
     'search-project-files': (client: ClientHandle, root: string, options: Parameters<typeof phoneFiles.search>[1]) => phoneFiles.search(root, options, client),
     'replace-in-project-files': (_client: ClientHandle, root: string, options: Parameters<typeof phoneFiles.replace>[1]) => phoneFiles.replace(root, options),
   };
+}
+
+// The unsaved text of a file, which the editors of the windows and of the other devices show too.
+function draftMethods({ files, drafts, emit }: PhoneMethodsDeps) {
+  return createRemoteDrafts({
+    drafts,
+    roots: files.readRoots,
+    isListed: files.isListed,
+    tell: (change) => {
+      emit('draft-changed', change);
+      emit('file-draft-changed', draftId(change.filePath), change.state);
+    },
+  });
+}
+
+// The files a device has open, followed by the watches of the viewers.
+function fileWatches({ files, getHandler }: PhoneMethodsDeps) {
+  const ask = (channel: 'watch-file' | 'unwatch-file') => (filePath: string) => present(getHandler(channel), `handler of ${channel}`).fn(null, filePath) as { ok: boolean };
+  return createRemoteFileWatch({
+    pathOf: (place) => pathOfPlace({ roots: files.readRoots, isListed: files.isListed }, place),
+    probe: probeFile,
+    watches: { watch: ask('watch-file'), unwatch: ask('unwatch-file') },
+    addSink,
+  });
 }
 
 // The folders of the lists of sessions, and the move of a plan into the database.
@@ -166,6 +204,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
   const isSessionFolder = (folder: string): boolean => deps.hasSessionsIn(folder) || [...activeSessions.values()].some((session) => session.projectPath === folder);
   const phoneTasks = createRemoteTasks({ roots: files.phoneRoots, isSessionFolder, taskManager });
   const phoneAttachments = registerAttachments(ipcMain, attachmentsDir);
+  const watches = fileWatches(deps);
 
   // A phone's change to a line of the plan, only if the line still holds the
   // text the phone saw there (remote-plan.ts), checked and made in one go on
@@ -182,6 +221,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...sessionMethods(deps),
     ...listedFileMethods(deps),
     ...projectEntryMethods(deps),
+    ...{ ...draftMethods(deps), ...watches.methods },
     ...folderMethods(deps),
     ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots }),
     ...createRepoPage({ roots: files.phoneRoots }),
@@ -202,6 +242,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     closeDeviceDashboards(client);
     deviceDownloadsGone(client);
     lensGone(client);
+    watches.gone(client);
     deps.dictations().clientClosed(client);
     for (const session of new Set(activeSessions.values())) terminals.releaseRemoteFit(session, client);
   };

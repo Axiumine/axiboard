@@ -182,8 +182,10 @@ describe('ranking and helpers', () => {
         ],
       },
     });
-    expect(sliceInfo(answer)).toEqual({ headHash: 'h1', currentBranch: 'main', upstreams: { main: 'origin/main', dev: null } });
-    expect(sliceInfo(undefined)).toEqual({ headHash: null, currentBranch: null, upstreams: {} });
+    expect(sliceInfo(answer)).toEqual({ headHash: 'h1', currentBranch: 'main', upstreams: { main: 'origin/main', dev: null }, remoteBranches: [], tags: [] });
+    const refs = { ...answer.refs, remotes: [{ remote: 'origin', name: 'dev', hash: 'h2' }], tags: [{ name: 'v1', hash: 'h1' }] };
+    expect(sliceInfo({ ...answer, refs })).toMatchObject({ remoteBranches: [{ remote: 'origin', name: 'dev' }], tags: ['v1'] });
+    expect(sliceInfo(undefined)).toEqual({ headHash: null, currentBranch: null, upstreams: {}, remoteBranches: [], tags: [] });
   });
 });
 

@@ -37,8 +37,10 @@ const actions = (opened: Opened): unknown[] => opened.link.callsOf('run-git-grap
 test('makes a branch after asking its name, and leaves it without one', async () => {
   const opened = await view();
   await toMerge(opened);
-  assert.match(await choose(opened, 'New branch here'), /Branch name/);
+  assert.match(await choose(opened, 'New branch here'), /Create Branch/);
   await opened.type('topic');
+  // The name, then the other options: the first line sends it.
+  assert.match(await keys(opened, 'return'), /\[ \] Check out/);
   await keys(opened, 'return');
   assert.match(JSON.stringify(opened.link.callsOf('run-git-graph-action')[0]?.[3]), /"name":"topic"/);
   await choose(opened, 'New branch here');
@@ -50,11 +52,12 @@ test('makes a branch after asking its name, and leaves it without one', async ()
 test('asks before what cannot be undone', async () => {
   const opened = await view();
   await toMerge(opened);
-  assert.match(await choose(opened, 'Delete tag v1'), /Delete tag v1\?/);
+  assert.match(await choose(opened, 'Delete tag v1'), /\[ \] Also delete this tag on the remote/);
+  assert.match(await keys(opened, 'return'), /Delete tag v1\?/);
   await keys(opened, 'n');
   assert.equal(actions(opened).length, 0);
   await choose(opened, 'Delete tag v1');
-  await keys(opened, 'y');
+  await keys(opened, 'return', 'y');
   assert.deepEqual(actions(opened), ['deleteTag']);
   await opened.destroy();
 });
@@ -67,11 +70,11 @@ test('a branch not merged offers to force its deletion, and a refusal is said', 
   // The commit of the branch feat.
   await keys(opened, 'down', 'down', 'down');
   await choose(opened, 'Delete feat');
-  assert.match(await keys(opened, 'y'), /Force delete anyway/);
+  assert.match(await keys(opened, 'return', 'y'), /Force delete anyway/);
   await keys(opened, 'y');
   assert.deepEqual(actions(opened), ['deleteBranch', 'deleteBranch']);
   await choose(opened, 'Delete feat');
-  await keys(opened, 'y');
+  await keys(opened, 'return', 'y');
   assert.match(await keys(opened, 'n'), /not fully merged/);
   await opened.destroy();
 });

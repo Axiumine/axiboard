@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 import { useReloadHolds } from '@/app-theme/holds';
 import { cancelDictation } from '@/dictation/dictation';
 import { transferRunning } from '@/files/download';
+import { leaveFiles } from '@/files/drafts/open-files';
 import { closeNote } from '@/notes/panel';
 import { leaveOverviews } from '@/overview/edit/leave';
 import { useDrafts } from '@/sessions/drafts';
@@ -43,7 +44,7 @@ export async function canLeaveComputer(): Promise<boolean> {
     Alert.alert('A file is on its way', 'Wait for the download or upload to end, or cancel it, then change computer.');
     return false;
   }
-  if (!(await closeNote()) || !(await leaveOverviews())) return false;
+  if (!(await closeNote()) || !(await leaveOverviews()) || !(await leaveFiles())) return false;
   if (useReloadHolds.getState().count > 0 && !(await askToLose())) return false;
   // A computer's windows of their own show the computer left behind.
   if (!(await closeOwnWindows())) return false;

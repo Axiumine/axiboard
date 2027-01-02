@@ -44,14 +44,15 @@ function createPhoneListedFiles({ getHandler, readOpenedFilesState }: PhoneFiles
     return memories;
   }
   const phoneMemoryFiles = (): string[] => phoneMemoryPaths || memoryPaths(phoneMemories());
+  const listed = (): string[] => {
+    const state = readOpenedFilesState();
+    return [...state.opened.map((entry) => entry.filePath), ...state.pinned, ...phoneMemoryFiles()];
+  };
   const listedFiles = createListedFiles({
-    listed: () => {
-      const state = readOpenedFilesState();
-      return [...state.opened.map((entry) => entry.filePath), ...state.pinned, ...phoneMemoryFiles()];
-    },
+    listed,
     pinnable: () => [...readOpenedFilesState().opened.map((entry) => entry.filePath), ...phoneMemoryFiles()],
   });
-  return { phoneMemories, listedFiles };
+  return { phoneMemories, listedFiles, isListed: (filePath: string): boolean => listed().includes(filePath) };
 }
 
 /** A phone's files, with the plan's three files answered from the database. */
@@ -76,5 +77,5 @@ export function createPhoneFileAccess(deps: PhoneFilesWiringDeps) {
   const phoneFiles = createPhoneFiles({ roots: phoneRoots, readRoots: claudePlanDirs, shell, uploadsDir });
   const listed = createPhoneListedFiles(deps);
   const phonePlanFiles = createPlanFiles(phoneFiles, phoneRoots, deps);
-  return { phoneRoots, phoneFiles, phonePlanFiles, ...listed };
+  return { phoneRoots, readRoots: () => [...phoneRoots(), ...claudePlanDirs()], phoneFiles, phonePlanFiles, ...listed };
 }

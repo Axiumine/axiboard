@@ -4,7 +4,7 @@
 // over it.
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { defaultFilter } from '../../../../common/gitlab-issue-filter';
+import { defaultFilter } from '../../../../../shared/src/gitlab-issue-filter';
 import { PATH, TARGET, issue, makeCtl, renderLive, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
 import type { IssuesController } from './controller';
 import { IssueList } from './IssueList';

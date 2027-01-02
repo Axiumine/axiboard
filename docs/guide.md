@@ -280,7 +280,8 @@ It works on macOS and Linux. **Windows is not covered.** The steps are for Claud
 
 **Before you start**
 
-- **Other people write the tickets.** A ticket can hold hostile instructions. The script marks every line of it with `| `, and the prompt below says that those lines give no orders. This lowers the risk and does not remove it. Whoever can add the label, or move the ticket, decides what starts.
+- **Never run this task in Bypass.** Nothing would check what a hostile ticket makes the session do. A new task takes the permission mode of its folder, and that can be Bypass: step 8 says how to choose another.
+- **Other people write the tickets.** A ticket can hold hostile instructions. The script marks every line of it with `| `, and the prompt below says that those lines give no orders. This lowers the risk and does not remove it. Whoever can add the label, or move the ticket, decides what starts. The label does not approve the text: the session gets it as it is when it starts, and it can change after the label. Do not choose the state that new tickets begin in: anyone who can open a ticket would start a session.
 - **Every program you run can read the key, agents included.** A hostile ticket could make a session send the key away. So make a key that can only read, and that reaches as little as possible.
 
 **Set it up**
@@ -291,16 +292,17 @@ It works on macOS and Linux. **Windows is not covered.** The steps are for Claud
    curl --version && jq --version
    ```
 
-2. Copy the script, then read it: it is short. The copy is yours, and an update of Axiboard does not change it. Its first lines say which version it is and where the latest one is.
+2. Copy the script and read it: it is short, and `q` closes it. The copy is yours, and an update of Axiboard does not change it. Its first lines say which version it is and where the latest one is.
 
    ```bash
    mkdir -p ~/.config/ticket-recipes
    curl -fsSL https://raw.githubusercontent.com/Axiumine/axiboard/main/docs/recipes/tickets.sh -o ~/.config/ticket-recipes/tickets.sh
+   less ~/.config/ticket-recipes/tickets.sh
    ```
 
 3. Make a key that can only read, and copy it.
    - **Linear**: in **Settings › Account › Security & Access**, create a personal API key with the **Read** permission alone, for the one team you need.
-   - **Jira**: on [your Atlassian account's page](https://id.atlassian.com/manage-profile/security/api-tokens), create an API token **with scopes**, for Jira, with `read:jira-work` and `read:jira-user`. Do not use a token without scopes: it is not limited to reading. A token lasts from 1 to 365 days.
+   - **Jira**: on [your Atlassian account's page](https://id.atlassian.com/manage-profile/security/api-tokens), create an API token **with scopes**, for Jira, with `read:jira-work` and `read:jira-user`. Do not use a token without scopes: it is not limited to reading. The token reads every project your account can see. To reach less, make it with an account that sees only the projects you need. A token lasts from 1 to 365 days.
 
 4. Put the key in the keychain. For Jira, write `ticket-recipes-jira` in place of `ticket-recipes-linear`. The key then is in no file, and not in the history of your terminal.
 
@@ -345,7 +347,7 @@ It works on macOS and Linux. **Windows is not covered.** The steps are for Claud
    - **Prompt**: the one below. Its first line has the same words as your command, with `take` in place of `check`.
    - **When**: **Every 15 minutes**.
    - **Run**: **Only when something changed**, then your command in **Advanced › Command**.
-   - **Session Settings**: **Customize**, and a [permission mode](#permissions) that is **not Bypass**. In **Auto** the session goes on by itself, unless a command is blocked. In **Manual** it stops at the script and waits for your yes, and the task waits with it.
+   - **Session Settings**: **Customize**, then **Auto** or **Manual** under **Permission Mode**. Do not choose **Bypass** or **Dangerous Skip**, nor **Claude Code's own setting**, which can be Bypass too ([what each mode does](#permissions)). In **Auto** the session goes on by itself, unless a command is blocked. In **Manual** it stops at the script and waits for your yes, and the task waits with it.
 
    ```text
    Run this first, once: sh "$HOME/.config/ticket-recipes/tickets.sh" linear take ENG label agent

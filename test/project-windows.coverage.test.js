@@ -171,3 +171,12 @@ test('a page that does not load is logged with the name of the window, not left 
   });
   assert.deepEqual(warnings, [['[window] the git window of a project did not load', failure]]);
 });
+
+test('the session map has a window of its own: of every project, on a tab that no project has', () => {
+  const { EVERY_PROJECT, MAP_TAB, isMapWindow } = require(srcPaths.file('src/common/session-map-window'));
+  const s = setup();
+  assert.equal(W.PROJECT_WINDOW_TABS.has(MAP_TAB), false);
+  assert.equal(s.openProjectWindow(EVERY_PROJECT, MAP_TAB), true);
+  assert.equal(s.created[0].spec, W.MAP_WINDOW_SPEC);
+  assert.deepEqual([isMapWindow(EVERY_PROJECT, MAP_TAB), isMapWindow('p1', MAP_TAB), isMapWindow(EVERY_PROJECT, 'plan')], [true, false, false]);
+});

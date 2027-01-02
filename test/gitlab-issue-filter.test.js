@@ -117,3 +117,22 @@ test('each scope of the labels is offered once, as any value of it', () => {
   assert.deepEqual(filter.anyOfScopes(['type::bug', 'docs', 'type::feature', 'team::web', '::x', 'y::']), ['type::*', 'team::*']);
   assert.deepEqual(filter.anyOfScopes([]), []);
 });
+
+test('the menus over the list, and their first choices: narrow nothing, nobody, anybody, or what may be seen', () => {
+  assert.deepEqual(
+    filter.FILTERS.map(([, label]) => label),
+    ['Author', 'Labels', 'Milestones', 'Assignees', 'Confidential', 'Sort'],
+  );
+  const values = Object.entries(filter.FILTER_CHOICES).map(([key, choices]) => [key, choices.map((choice) => choice.value)]);
+  assert.deepEqual(Object.fromEntries(values), { author: [''], assignee: ['', filter.NONE, filter.ANY], milestone: ['', filter.NONE, filter.ANY] });
+  const asked = filter.CONFIDENTIAL_CHOICES.map(({ value }) => new Map(filter.filterParams({ ...filter.defaultFilter(), confidential: value })).get('confidential') ?? null);
+  assert.deepEqual(asked, [null, 'true', 'false']);
+});
+
+test('a menu is on when the filter narrows, or orders, by what it picks', () => {
+  const base = filter.defaultFilter();
+  const on = (value) => filter.FILTERS.map(([key]) => key).filter((key) => filter.filterOn(value, key));
+  assert.deepEqual(on(base), []);
+  const changes = { author: { author: 'ann' }, label: { labels: ['bug'] }, milestone: { milestone: '19.8' }, assignee: { assignee: filter.NONE }, confidential: { confidential: 'only' }, sort: { sort: 'due_date-asc' } };
+  for (const [key, change] of Object.entries(changes)) assert.deepEqual(on({ ...base, ...change }), [key], key);
+});

@@ -135,3 +135,14 @@ test('a device turns it on with the setting of its own page, and with no other',
   assert.deepEqual(set, [['ui_enabled', 'true']]);
   assert.match(await call(PHONE, 'turn-on-lens', 'false'), /Wrong parameters/);
 });
+
+test('a failure with no words of its own is told as it is, and an answer past what a device takes is refused', async (t) => {
+  const { call } = await setup(t);
+  await call(PHONE, 'open-lens', 'p', '/demo/shop');
+  const ask = () => call(PHONE, 'ask-lens', { method: 'GET', path: '/' });
+  const fetched = t.mock.method(globalThis, 'fetch', () => Promise.reject('the socket closed'));
+  assert.equal((await ask()).error, 'The Lens did not answer: the socket closed');
+  // One piece that says it is past the limit: nothing of that size is made here.
+  fetched.mock.mockImplementation(async () => ({ body: [{ byteLength: 64 * 1024 * 1024 + 1 }], status: 200, headers: new Headers() }));
+  assert.equal((await ask()).error, 'The Lens did not answer: The answer of the Lens is too large for a device');
+});

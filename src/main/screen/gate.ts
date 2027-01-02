@@ -107,7 +107,7 @@ export class Gate {
     try {
       while (this.unlocking) await this.turn(looker, signal);
       if (this.cancelled >= MOST_CANCELLED) notSeen(CLOSED);
-      const code = this.deps.eyes.unlockCode(looker.acts === true);
+      const code = this.deps.eyes.unlockCode(wanted, looker.acts === true);
       const opened = this.ask(looker, wanted, { signal, code });
       if (code !== null)
         this.unlocking = opened

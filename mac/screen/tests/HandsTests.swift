@@ -117,7 +117,7 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         let world = World()
         world.hasHands = false
         world.touch.mayAct = false
-        same(await world.ask(#"{"id":1,"do":"hello","version":1}"#).can, ["see"])
+        same(await world.ask(#"{"id":1,"do":"hello","version":1}"#).can, ["see", "sign"])
         let begin = #"{"id":3,"do":"begin","apps":["Numbers"],"seconds":60}"#
         for ask in [#"{"id":2,"do":"ask-to-act"}"#, #"{"id":2,"do":"unlock-hands","code":"417"}"#, begin, #"{"id":2,"do":"let-go"}"#] { same(await world.why(ask), .unknown) }
         same([world.touch.asked, world.key.asked], [0, 0])

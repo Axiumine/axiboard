@@ -5,6 +5,8 @@
 export interface ConfirmationDetail {
   label: string;
   value: string;
+  /** Only for who is at the computer: no phone gets it. */
+  here?: true;
 }
 
 /** How a question may be answered: where a spoken yes counts as one, a click does too. */
@@ -28,8 +30,8 @@ export interface Confirmation {
   expiresAt: number;
   /** Left out, a click. */
   answers?: Answers;
-  /** 'computer': no paired phone hears of it. Left out, every device does. */
-  where?: 'computer';
+  /** 'computer': no paired phone hears of it. 'signed': one that may sign for the screen does, in a list of its own. Left out, every device does. */
+  where?: 'computer' | 'signed';
 }
 
 /** The part of window.api for the questions of sessions (src/main/ipc/confirmations.ts). */

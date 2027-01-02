@@ -3,8 +3,9 @@
 // Who may look at the screen, and with which yes of the user's: a session they
 // started themselves, which asks on the computer for each app and for some
 // minutes: a device says who it is with what any program of the user can write
-// (remote-auth.ts). Where the system then has a question of its own, this one says the
-// code that one will show (unlock.ts): it is asked again each time the system is.
+// (remote-auth.ts), so a phone answers only with a yes that it signs (signed-yes.ts).
+// Where the system then has a question of its own, this one says the code that one
+// will show (unlock.ts): it is asked again each time the system is.
 
 import { starterIdOf } from '../../../shared/src/session-origin';
 import { createAskUser, type Ask, type AskUser, type AskUserDeps } from '../manage/ask-user';
@@ -17,6 +18,7 @@ import { WHOLE_SCREEN, type Consents, type Follower } from './consents';
 import type { Wanted } from './eyes';
 import type { Asking, Looker } from './gate';
 import { DRAWN_SECONDS } from './marking';
+import type { Wish } from './signed-for';
 import { macAsks } from './unlock';
 
 interface SessionLookersDeps extends Pick<AskUserDeps, 'app' | 'settingsFor'> {
@@ -25,6 +27,8 @@ interface SessionLookersDeps extends Pick<AskUserDeps, 'app' | 'settingsFor'> {
   stopKeys: () => string | null;
   /** How long a yes lasts here. */
   minutes: () => Promise<number>;
+  /** Whether a phone may sign a yes here. */
+  canSign: () => Promise<boolean>;
   db: Pick<AskUserDeps['db'], 'getCachedSessionInfo'> & { getMeta(id: string): SessionMeta | null | undefined };
   liveState: (id: string) => ControlLiveState | null | undefined;
 }
@@ -45,16 +49,26 @@ interface About {
   stopKeys: string | null;
   minutes: number;
   code: string | null;
+  canSign: boolean;
 }
 
-function questionOf(wanted: Wanted, { cli, stopKeys, minutes, code }: About): Ask {
+/** What a phone signs for to let it. What the user picks at the computer is not such a thing. */
+function wishFor(wanted: Wanted, { minutes, canSign }: About): Wish | null {
+  if (!canSign || wanted.kind === 'picked') return null;
+  return { app: wanted.kind === 'app' ? wanted.app : null, hands: false, minutes };
+}
+
+function questionOf(wanted: Wanted, about: About): Ask {
+  const { cli, stopKeys, minutes, code } = about;
+  const wish = wishFor(wanted, about);
   const what = wanted.kind === 'app' ? `${quoted(wanted.app)} on your screen` : TITLES[wanted.kind];
   return {
     tool: 'look_at_screen',
     title: `Look at ${what} for ${minutes} minutes`,
     where: 'computer',
+    ...(wish ? { wish } : {}),
     details: [
-      ...(code === null ? [] : [{ label: 'Then your Mac asks', value: macAsks(code) }]),
+      ...(code === null ? [] : [{ label: 'Then your Mac asks', value: macAsks(code), here: true as const }]),
       { label: 'It sees', value: SEES[wanted.kind] },
       { label: 'It goes to', value: `The model of ${cli}, as what you paste in the session. It stays in the session's conversation, on this computer too. The session can tell the others of its squad what it saw.` },
       ...(wanted.kind === 'picked' ? [] : [{ label: 'It may draw', value: `Marks on the screen, to point at something. Clicks go through them, and they go after ${DRAWN_SECONDS} seconds.` }]),
@@ -122,7 +136,7 @@ export class SessionLookers {
     const minutes = await this.deps.minutes();
     const cli = CLI_NAMES[this.running(who.id)?.runtime ?? 'claude'];
     // As who it is, not as who it was: its id is read again once the user has answered.
-    await this.askUser(who, questionOf(wanted, { cli, stopKeys: stopKeys(), minutes, code }), signal);
+    await this.askUser(who, questionOf(wanted, { cli, stopKeys: stopKeys(), minutes, code, canSign: await this.deps.canSign() }), signal);
     // A stop came with the yes: it ended every yes, this one too.
     if (signal.aborted) refuse(CANCELLED);
     consents.give(who.id, nameOf(wanted), minutes);

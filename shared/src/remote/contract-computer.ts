@@ -21,6 +21,7 @@ import type { ProjectVcs } from './dto-git';
 import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto } from './dto-merge-queue';
 import type { GlobalSettingsInfo, KnowledgeBinary, KnowledgeConfig, SavedGlobalSettings } from './dto-review';
 import type { LanguageServersAnswer } from './dto-lsp';
+import type { ScreenQuestions, ScreenSignature } from './dto-screen-yes';
 import type { CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt } from './dto-code';
 import type { SourceAnswer } from '../overview/sources';
 import type { OverviewLayout } from '../overview/types';
@@ -31,6 +32,12 @@ import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionPul
 import type { Maybe } from './maybe';
 
 type ComputerMethods = {
+  // remote-screen-yes.ts: a yes to the screen of a Mac is signed by the phone. A promise, a key and a number go in base64.
+  'get-screen-questions': { params: []; result: ScreenQuestions };
+  'meet-screen-phone': { params: [p1: string]; result: { number: string } };
+  'add-screen-phone': { params: [p1: string, p2: string]; result: { ok: true } };
+  'get-screen-yes-text': { params: [p1: string]; result: { text: string } };
+  'answer-screen-question': { params: [p1: string, p2: boolean, p3?: Maybe<ScreenSignature>]; result: { ok: boolean } };
   // remote-installers.ts: the list of the computer, its prompt and the user's own entries as a file's text.
   'save-installer': { params: [p1: string | null, p2: { url: string; description: string; category: string }]; result: { ok: true; id: string } | { ok: false; error: string } };
   'export-installers-text': { params: []; result: { ok: true; text: string; count: number } | { ok: false; error: string } };

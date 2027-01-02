@@ -13,6 +13,7 @@ import { runThroughShell } from '../shell-run';
 import { createScreenControl } from './screen-control-wiring';
 import type { ScreenControlDeps } from './screen-control-wiring';
 import { createScreen } from './screen-wiring';
+import { serveScreenYes } from './screen-yes-wiring';
 import type { ScreenDeps } from './screen-wiring';
 import { createVoice } from './voice-wiring';
 import type { ElectronMain } from '../main-types';
@@ -101,6 +102,7 @@ export function createVoiceAndScreen(deps: VoiceBootDeps) {
     log,
     isBoardAsking: () => voice.plans.current()?.state === 'proposed',
   });
+  serveScreenYes({ ipcMain, addSink, confirmations: sessionTools.host.app.confirmations, signedYes: screenOfApp.signedYes });
   createScreenControl({
     app,
     BrowserWindow,

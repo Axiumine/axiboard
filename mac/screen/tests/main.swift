@@ -71,6 +71,7 @@ func window(_ id: String, _ app: String, title: String? = "A page", bundle: Stri
     let sight = FakeSight()
     let key = FakeKey()
     let touch = FakeTouch()
+    let list = FakeList()
     var used: [[String]] = []
     var touched = 0
     var now: TimeInterval = 1000
@@ -80,7 +81,8 @@ func window(_ id: String, _ app: String, title: String? = "A page", bundle: Stri
     lazy var hands = Hands(Hands.Deps(
         touch: touch, limits: limits, commander: 7, isAway: { [unowned self] in sight.isScreenLocked }, now: { [unowned self] in now },
         pause: { [unowned self] seconds in now += seconds; touch.waits(seconds); await Task.yield() }, changed: { [unowned self] in used.append($0) }, touched: { [unowned self] in touched += 1 }))
-    lazy var desk = Desk(sight: sight, key: key, hands: hands, hasHands: hasHands, privateApps: lists, commander: 7, now: { [unowned self] in now }, changed: { [unowned self] in shown.append($0) })
+    lazy var phones = Phones(list: list, computer: { "Desk" }, now: { [unowned self] in now })
+    lazy var desk = Desk(sight: sight, key: key, hands: hands, phones: phones, hasHands: hasHands, privateApps: lists, commander: 7, now: { [unowned self] in now }, changed: { [unowned self] in shown.append($0) })
 
     func ask(_ json: String) async -> Answer { await desk.answer(try! command(json)) }
     func why(_ json: String) async -> Refusal? { await ask(json).why }
@@ -134,7 +136,7 @@ await test("nothing is answered before the two agree on a version") {
     same(await world.why(#"{"id":1,"do":"hello","version":2}"#), .version)
     let hello = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
     same(hello.version, 1)
-    same(hello.can, ["see", "act"])
+    same(hello.can, ["see", "act", "sign"])
     same(await world.why(#"{"id":1,"do":"press"}"#), .unknown)
 }
 
@@ -333,6 +335,7 @@ await test("the letters of a name are those the app keeps of it, which the list 
 }
 
 await testHands()
+await testPhones()
 
 print(failed == 0 ? "all passed" : "\(failed) failed")
 exit(failed == 0 ? 0 : 1)

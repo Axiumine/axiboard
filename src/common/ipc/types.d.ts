@@ -254,6 +254,10 @@ export interface WindowApi
   cancelRemotePairing(): Promise<unknown>;
   listRemoteDevices(): Promise<RemoteDevice[]>;
   revokeRemoteDevice(id?: unknown): Promise<RemoteDevice[]>;
+  /** The phones that may say yes to the screen of this Mac (src/main/screen/signed-yes.ts). `isHere` is false on a computer that takes no such yes. */
+  getScreenPhones(): Promise<{ isHere: boolean; phones: { id: string; name: string }[] }>;
+  /** The system asks an administrator first. */
+  removeScreenPhone(id: string): Promise<{ ok: true } | { ok: false; why: string }>;
   getSetting(key?: unknown): Promise<unknown>;
   setSetting(key?: unknown, value?: unknown): Promise<unknown>;
   patchSetting(key?: unknown, patch?: unknown): Promise<PatchSettingAnswer | null>;

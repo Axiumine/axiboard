@@ -18,7 +18,7 @@ function asking(t, more = {}, signal = new AbortController().signal) {
   t.after(() => {
     confirmations.closeAll();
   });
-  const asked = { step: stepOf(more.step), who: more.who ?? local, app: 'Numbers', code: more.code ?? null, isClickOnly: more.isClickOnly ?? false, minutes: more.minutes ?? 15, asksEach: more.asksEach ?? false, stops: { pause: 'Touch the mouse.', end: 'Click Stop.' } };
+  const asked = { step: stepOf(more.step), who: more.who ?? local, app: 'Numbers', code: more.code ?? null, isClickOnly: more.isClickOnly ?? false, minutes: more.minutes ?? 15, asksEach: more.asksEach ?? false, canSign: more.canSign ?? false, stops: { pause: 'Touch the mouse.', end: 'Click Stop.' } };
   const allowed = allowControl(confirmations, asked, signal).then(
     () => 'yes',
     (err) => err.message,
@@ -68,6 +68,13 @@ test('on a Mac that is locked for it, the code of the question that follows come
   assert.match(question.details[0].value, /407/);
 });
 
+test('a phone that may sign is asked too: for that app, with the mouse and the keyboard, and never with the code', (t) => {
+  const { question, confirmations } = asking(t, { code: '407', canSign: true });
+  assert.deepEqual([question.where, confirmations.wishOf(question.id)], ['signed', { app: 'Numbers', hands: true, minutes: 15 }]);
+  assert.equal(JSON.stringify(confirmations.toSign()).includes('407'), false);
+  assert.deepEqual([confirmations.forPhones(), confirmations.answerFromPhone(question.id, true)], [[], false]);
+});
+
 test('a no, no answer, a stop, or another question that is open: each says why nothing was done', async (t) => {
   const no = asking(t);
   no.confirmations.answer(no.question.id, false);
@@ -80,5 +87,5 @@ test('a no, no answer, a stop, or another question that is open: each says why n
   ending.abort();
   assert.match(await stopped.allowed, /cancelled/);
   const busy = asking(t);
-  await assert.rejects(allowControl(busy.confirmations, { step: stepOf(), who: local, app: 'Numbers', code: null, isClickOnly: false, minutes: 15, asksEach: false, stops: { pause: '', end: '' } }, new AbortController().signal), /Answer that, then press Try again/);
+  await assert.rejects(allowControl(busy.confirmations, { step: stepOf(), who: local, app: 'Numbers', code: null, isClickOnly: false, minutes: 15, asksEach: false, canSign: false, stops: { pause: '', end: '' } }, new AbortController().signal), /Answer that, then press Try again/);
 });

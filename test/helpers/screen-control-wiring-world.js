@@ -140,6 +140,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
       },
     },
     screen: {
+      canSign: () => Promise.resolve(false),
       canTellLock: async () => canTellLock,
       stopKeys: () => keys,
       isShortcut: ({ key }) => world.shortcuts.includes(key),

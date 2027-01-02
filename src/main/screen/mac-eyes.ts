@@ -7,6 +7,7 @@
 //
 // The first time, the user has two more things to do after their yes: give the
 // program the permission of macOS, and unlock it with Touch ID or their password.
+// What a phone signed for (signed-yes.ts) is open in it already.
 
 import type { NativeImage } from 'electron';
 import { isList, isRecord } from '../../common/unknown-values';
@@ -42,7 +43,7 @@ const LOCKED_MEANWHILE = 'The screen was locked again meanwhile, so nothing was 
 const lockedMeanwhile = (isToAct: boolean): WhyNotSeen => (isToAct ? toBoth(`${LOCKED_MEANWHILE} To go on, press Try again.`) : [`${LOCKED_MEANWHILE} To look again, call look_at_screen.`, `${LOCKED_MEANWHILE} Ask again.`]);
 
 interface MacEyesDeps {
-  program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked' | 'isUnlockedToAct' | 'isDebugged'>;
+  program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked' | 'isUnlockedToAct' | 'isDebugged' | 'signedFor'>;
   nativeImage: { createFromBitmap(pixels: Buffer, size: Size): NativeImage };
   /** What the program is called in the settings of macOS. */
   name: string;
@@ -85,14 +86,15 @@ export class MacEyes implements Eyes {
     this.deps = deps;
   }
 
-  unlockCode(isToAct: boolean): string | null {
+  unlockCode(wanted: Wanted, isToAct: boolean): string | null {
     if (this.deps.program.isDebugged) notSeen(toBoth(DEBUGGED));
-    if (this.isUnlocked(isToAct)) return null;
+    if (this.isUnlocked(isToAct) || this.deps.program.signedFor.has(wanted, isToAct)) return null;
     if (this.refusedAt !== null && this.now() < this.refusedAt + REST_AFTER_NO_MS) notSeen(RESTS);
     return newCode();
   }
 
   async open(wanted: Wanted, code: string | null, isToAct: boolean): Promise<void> {
+    if (this.deps.program.signedFor.has(wanted, isToAct)) return;
     await this.unlock(code, isToAct);
     await this.ask(wanted.kind === 'app' ? { do: 'allow', app: wanted.app } : { do: 'allow', display: true });
   }

@@ -18,6 +18,7 @@ import { EditorSection, ImproverSection, KnowledgeSection } from './sections';
 import { openFirstSteps } from '../onboarding/open';
 import { InstallationSection } from './InstallationSection';
 import { InstallersSection } from './InstallersSection';
+import { ScreenPhones } from './ScreenPhones';
 import { ShortcutsSection } from './ShortcutsSection';
 import { UpdateField } from './UpdateField';
 import { VoiceSection } from './VoiceSection';
@@ -426,6 +427,7 @@ function GlobalPanes({ data, repositoryUrl, stores, fields }: Readonly<{ data: F
       </div>
       <div className="settings-pane" data-tab="features" id="sv-pane-features" role="tabpanel" aria-labelledby="sv-tab-features" hidden>
         <CatalogSections tab="features" />
+        <ScreenPhones />
       </div>
       <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden>
         <AgentsSections />

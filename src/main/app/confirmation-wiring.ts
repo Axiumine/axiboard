@@ -11,7 +11,7 @@ import type { Sink } from '../broadcast';
 import { isInFront, type SeenWindow } from '../ipc/app-page';
 import { registerConfirmations } from '../ipc/confirmations';
 import type { IpcMainLike } from '../ipc/handler-types';
-import { Confirmations, isForPhones } from '../manage/confirmations';
+import { Confirmations } from '../manage/confirmations';
 
 /** What a question marks, and reads, of a session of main.ts's activeSessions. */
 interface AskingSession {
@@ -53,7 +53,7 @@ interface Marked {
 function startWaiting({ activeSessions, emit }: ConfirmationWiringDeps, question: Confirmation): Marked {
   const { sessionId, title } = question;
   // The phones are told of one for the computer alone too, and that it takes the computer.
-  const words = confirmWords(title, isForPhones(question));
+  const words = confirmWords(title, question.where);
   if (question.client !== undefined) {
     emit('client-question', sessionId, words);
     return { sessionId, session: undefined, asker: 'client' };

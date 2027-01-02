@@ -72,6 +72,8 @@ function tabs({ tab = 'projects' } = {}) {
     },
     window: { addEventListener() {} },
     setTimeout: () => 0,
+    // A click on a tab closes the list open over the page, and its timer with it.
+    clearTimeout() {},
     initGridObservers() {},
     isListTab: (name) => name === 'projects' || name === 'sessions',
     paintListSwitch() {},

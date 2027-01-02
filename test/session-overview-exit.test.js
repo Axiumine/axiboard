@@ -129,6 +129,8 @@ function harness({ selected = 'p', remembered = 'b', away = false, tab = 'sessio
     restoreTerminalArea() {},
     initGridObservers() {},
     setTimeout() {},
+    // A click on a tab closes the list open over the page, and its timer with it.
+    clearTimeout() {},
     loadPlans() {},
     loadFiles() {},
     showStatsPage() {},

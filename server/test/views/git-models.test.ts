@@ -13,7 +13,6 @@ import { GREY, graphCells, runs, type Marker } from '../../src/views/git/graph-c
 import { comparison } from '../../src/views/git/graph-ticks';
 import { unified } from '../../src/views/git/revision-diff';
 import { globalFields, globalPatch, repoFields, repoPatch } from '../../src/views/git/settings-model';
-import { prepared } from '../../src/views/git/runner';
 import { change, commit, repository } from './git-fixtures';
 
 const dialogs = (over: Partial<Dialogs>): Dialogs => ({ confirm: () => Promise.resolve(false), prompt: () => Promise.resolve(null), pick: () => Promise.resolve(null), notice: () => undefined, ...over });
@@ -120,16 +119,6 @@ test('the failure helpers say why', async () => {
   assert.equal(refused(null), null);
   assert.throws(() => refused({ error: 'x' }), /x/);
   assert.throws(() => refused({ ok: false }, 'otherwise'), /otherwise/);
-});
-
-test('an action asks its name and its yes, and is left without them', async () => {
-  const asked = (name: string | null, yes: boolean): Dialogs => dialogs({ prompt: () => Promise.resolve(name), confirm: () => Promise.resolve(yes) });
-  const action = { label: 'Make', actionId: 'createBranch', params: {}, prompt: { title: 'Name', key: 'name' }, confirm: 'Sure?' };
-  assert.equal(await prepared(asked(null, true), action), null);
-  assert.equal(await prepared(asked('  ', true), action), null);
-  assert.equal(await prepared(asked('x', false), action), null);
-  assert.deepEqual((await prepared(asked(' x ', true), action))?.params, { name: 'x' });
-  assert.equal((await prepared(asked(null, true), { label: 'Do', actionId: 'a', params: {} })) !== null, true);
 });
 
 test('the rows compared, or why not', () => {

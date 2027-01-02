@@ -114,16 +114,32 @@ function commonFolder(rows: readonly { folder: string }[]): string | null {
   return first && rows.every((row) => row.folder === first.folder) ? first.folder : null;
 }
 
-/** The branch checked out in a folder's answer, its upstreams, and its HEAD commit. */
-function sliceInfo(data: GraphData | undefined): { headHash: string | null; currentBranch: string | null; upstreams: Record<string, string | null> } {
-  const heads = data?.refs?.heads || [];
+/** What the actions of a folder's rows are made with: its HEAD, its branches with what they track, the remotes' and the tags. */
+type SliceInfo = {
+  headHash: string | null;
+  currentBranch: string | null;
+  upstreams: Record<string, string | null>;
+  remoteBranches: readonly { remote: string; name: string }[];
+  tags: readonly string[];
+};
+
+/** The commit, or the branch, that is checked out. */
+const checkedOut = <T extends { isHead?: boolean }>(all: readonly T[] | undefined): T | undefined => all?.find((one) => one.isHead);
+
+const NO_REFS: Required<NonNullable<GraphData['refs']>> = { heads: [], remotes: [], tags: [] };
+
+/** What a folder's answer says of its branches. */
+function sliceInfo(data: GraphData | undefined): SliceInfo {
+  const { heads, remotes, tags } = { ...NO_REFS, ...data?.refs };
   return {
-    headHash: data?.commits.find((commit) => commit.isHead)?.hash || null,
-    currentBranch: heads.find((head) => head.isHead)?.name || null,
+    headHash: checkedOut(data?.commits)?.hash || null,
+    currentBranch: checkedOut(heads)?.name || null,
     upstreams: Object.fromEntries(heads.map((head) => [head.name, head.upstream])),
+    remoteBranches: remotes,
+    tags: tags.map((tag) => tag.name),
   };
 }
 
-export type { RepoRow, Slice, Merged };
+export type { RepoRow, Slice, SliceInfo, Merged };
 
 export { PAGE, MORE, MAX_COMMITS, initialLimit, repoKey, splitKey, sliceTag, sliceHasMore, sliceRows, rankOf, mergeSlices, morePlan, grownLimits, plainRow, commonFolder, sliceInfo };

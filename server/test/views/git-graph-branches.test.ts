@@ -102,7 +102,7 @@ test('a tag with no tagger, date or message shows its commit alone', async () =>
 test('the menu of a stash has no tags, no archive and no hash to copy', async () => {
   const opened = await on('stash');
   const menu = await keys(opened, '.');
-  assert.match(menu, /Apply stash/);
+  assert.match(menu, /Apply Stash/);
   assert.doesNotMatch(menu, /view details|Create archive|Copy the commit hash/);
   await opened.destroy();
 });

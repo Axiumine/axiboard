@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.1] - 2027-01-02
+
+This version brings all of 2.2.0 and of the versions below it down to 2.0.0, which were not published.
+
 ### Added
 
 - Every field you write in has the microphone at its end in Axiboard Mobile and Axiboard Remote, as the chat's has: searches, names, prompts, comments, the terminal's line, the note and the files being edited. A password, a number, a date and a pairing link have none.

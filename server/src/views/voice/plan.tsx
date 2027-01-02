@@ -59,7 +59,7 @@ function useReadingKeys(box: RefObject<ScrollBoxRenderable | null>, cursor: Curs
   const started = cursor.step?.sessions.flatMap(({ sessionId, details }) => (sessionId ? [{ id: sessionId, title: plainText(details.map(({ value }) => value).join(' · ')) }] : [])) ?? [];
   const open = async (): Promise<void> => {
     const [first] = started;
-    const picked = started.length === 1 ? (first?.id ?? null) : await dialogs.pick({ title: 'Open a session of the step', choices: started });
+    const picked = first && started.length === 1 ? first.id : await dialogs.pick({ title: 'Open a session of the step', choices: started });
     if (picked !== null) act({ act: 'open-session', sessionId: picked });
   };
   const by = (amount: number, unit?: 'viewport'): void => box.current?.scrollBy(amount, unit);
@@ -100,7 +100,8 @@ function useYesKeys(box: RefObject<ScrollBoxRenderable | null>, { board, isRead,
   ];
 }
 
-const NOTES: Partial<Record<VoicePlan['state'], string>> = {
+const NOTES: Readonly<Record<Exclude<VoicePlan['state'], 'proposed'>, string>> = {
+  withdrawn: 'The plan was withdrawn.',
   approved: 'Stop ends the plan. The sessions it started stay at work.',
   paused: 'It waits. The sessions that have started go on to their end, and nothing else begins.',
   done: 'The plan is done.',
@@ -110,7 +111,7 @@ const NOTES: Partial<Record<VoicePlan['state'], string>> = {
 
 /** What the plan waits for, and until when, or why no yes is taken. */
 function footNote(board: VoiceBoard, plan: VoicePlan, { isRead, now }: { isRead: boolean; now: number }): string {
-  if (plan.state !== 'proposed') return NOTES[plan.state] ?? '';
+  if (plan.state !== 'proposed') return NOTES[plan.state];
   if (isRewriting(board)) return 'Another text is being written: no yes is taken for this one.';
   if (!isRead) return 'There is more below: scroll to the end to approve.';
   const marked = plan.answers === 'click' ? 'A step may not come back: read what each one marks. ' : '';

@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { App, createAppHosts } from '../../src/ui/app';
+import { useCommands } from '../../src/ui/command-registry';
 import type { ViewDefinition } from '../../src/ui/contract';
 import { signOf } from '../../src/views/voice/front';
 import { VIEWS as VOICE } from '../../src/views/voice/index';
@@ -13,7 +14,15 @@ import { draw } from '../support/harness';
 import { board, plan, turn, wait } from './voice-fixtures';
 
 const Nothing = (): null => null;
-const VIEWS: readonly ViewDefinition[] = [{ id: 'sessions.list', title: 'Sessions', scope: 'app', component: Nothing }, ...VOICE];
+const improved: string[] = [];
+
+/** "Improve prompt", offered as the improver offers it. */
+function Improver(): null {
+  useCommands([{ id: 'improve-prompt', label: 'Improve prompt', group: 'Session', run: () => improved.push('run') }]);
+  return null;
+}
+
+const VIEWS: readonly ViewDefinition[] = [{ id: 'sessions.list', title: 'Sessions', scope: 'app', component: Nothing }, { id: 'terminal.live', title: 'Terminal', scope: 'session', component: Nothing, front: Improver }, ...VOICE];
 
 async function open(more: { turns?: unknown; second?: boolean } = {}) {
   const demo = createDemoLink();
@@ -79,11 +88,22 @@ test('a command of the app is done on what is in front, and answered', async () 
   await shell.destroy();
 });
 
-test('a command that fails is answered as not done', async () => {
+test('the prompt improver waits for the terminal, and runs after a moment when no prompt can be read', async () => {
   const shell = await open();
-  shell.link.answer('get-project-tree', () => {
+  await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 's1' }));
+  await shell.run(() => shell.link.emit('app-command-asked', 1, { kind: 'command', id: 'improve-prompt', until: Date.now() + 1000 }));
+  await wait(shell, 900);
+  assert.deepEqual([improved, shell.link.callsOf('answer-app-command')], [['run'], [[1, true]]]);
+  await shell.destroy();
+});
+
+test('a command that fails is answered as not done, whether or not the answer is taken', async () => {
+  const shell = await open();
+  const gone = () => {
     throw new Error('gone');
-  });
+  };
+  shell.link.answer('get-project-tree', gone);
+  shell.link.answer('answer-app-command', gone);
   await shell.run(() => shell.link.emit('app-command-asked', 1, { kind: 'file', projectId: 'harbor', folder: '/x', path: 'a', until: Date.now() + 1000 }));
   await wait(shell, 50);
   assert.deepEqual(shell.link.callsOf('answer-app-command'), [[1, false]]);

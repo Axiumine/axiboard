@@ -15,7 +15,7 @@ const VOICE = originId('voice');
 const SHOWN = 5;
 
 export function useVoiceChanges(): Loaded<SessionChangeDto[]> {
-  return useLoaded('voice-changes', (link) => (link.has('get-session-changes') ? link.request('get-session-changes', VOICE) : Promise.resolve([])), ['session-changes-changed']);
+  return useLoaded('voice-changes', (link) => link.request('get-session-changes', VOICE), ['session-changes-changed']);
 }
 
 export const shownChanges = (changes: readonly SessionChangeDto[] | undefined): readonly SessionChangeDto[] => changes?.slice(0, SHOWN) ?? [];

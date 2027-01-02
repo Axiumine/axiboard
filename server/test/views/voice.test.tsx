@@ -167,6 +167,9 @@ test('Tab goes round the parts, Escape leaves the field, i goes back to it', asy
   assert.ok(screen.hints().some((hint) => hint.label === 'send'));
   await screen.press('tab', 'tab');
   assert.ok(screen.hints().some((hint) => hint.label === 'send'));
+  await screen.press('escape', 'z');
+  assert.equal(link.callsOf('stop-voice-thinking').length, 1);
+  assert.deepEqual(link.callsOf('act-on-voice-plan'), []);
   await screen.destroy();
 });
 
@@ -179,6 +182,40 @@ test('z stops what thinks, the model of the turn and the thinking of the board, 
   await screen.press('escape', 'z');
   assert.equal(link.callsOf('stop-voice-thinking').length, 1);
   assert.deepEqual(link.callsOf('act-on-voice-plan'), [[{ act: 'cancel-thinking' }]]);
+  await screen.destroy();
+});
+
+test('what came of a phrase, and the ones before it a line each', async () => {
+  const link = voiceLink({ 'get-voice-turns': [turn(1, { action: 'Open', name: 'Notes' }), turn(2), turn(3, { state: 'failed', outcome: 'It did not work.' })] });
+  const screen = await openVoice(link);
+  const frame = await screen.frame();
+  assert.match(frame, /It did not work\./);
+  assert.match(frame, /phrase 2 · outcome 2/);
+  assert.match(frame, /phrase 1 · Open Notes/);
+  link.answer('get-voice-turns', [turn(4, { outcome: '' })]);
+  await screen.run(() => link.emit('voice-turns-changed'));
+  assert.match(await screen.frame(), /phrase 4/);
+  assert.doesNotMatch(await screen.frame(), /Working on it/);
+  await screen.destroy();
+});
+
+test('a click on a part gives it the keyboard, and one on a line of the list picks it', async () => {
+  const refused = () => {
+    throw new Error('the list is gone');
+  };
+  const link = voiceLink({ 'get-voice-turns': [choice(1)], 'pick-for-voice': refused, 'voice-list-in-sight': refused }, [change(7)]);
+  const screen = await openVoice(link);
+  await wait(screen, 1100);
+  await screen.click('Open Refactor B');
+  assert.deepEqual(link.callsOf('pick-for-voice'), [[1, 2]]);
+  assert.match(await screen.frame(), /the list is gone/);
+  assert.ok(screen.hints().some((hint) => hint.label === 'pick by number'));
+  await screen.click('Tell Axiboard');
+  assert.ok(screen.hints().some((hint) => hint.label === 'send'));
+  await screen.click('renamed 7');
+  assert.ok(screen.hints().some((hint) => hint.label === 'undo'));
+  assert.ok(!screen.hints().some((hint) => hint.label === 'send'));
+  assert.ok(link.callsOf('voice-list-in-sight').length > 0);
   await screen.destroy();
 });
 

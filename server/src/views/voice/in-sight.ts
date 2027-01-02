@@ -16,8 +16,8 @@ const LOOK_MS = 250;
 /** Where a part is looked at, as parts of its width and of its height. */
 const POINTS = [0, 0.25, 0.5, 0.75, 1];
 
-const isIn = (inner: Renderable | undefined, outer: Renderable): boolean => {
-  for (let at = inner ?? null; at; at = at.parent) if (at === outer) return true;
+const isIn = (inner: Renderable, outer: Renderable): boolean => {
+  for (let at: Renderable | null = inner; at; at = at.parent) if (at === outer) return true;
   return false;
 };
 

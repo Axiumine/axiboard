@@ -53,8 +53,9 @@ function useHere({ target, data }: FrontProps): () => Here {
   const renderer = useRenderer();
   const colors = useTheme().terminal;
   const canRead = (sessionId: string): boolean => {
-    const runtime = sessionsOf(data).find((session) => session.sessionId === sessionId)?.runtime;
-    return readPrompt(link, { sessionId, cli: engineFor(null, runtime ?? '') }, { renderer, colors }).confident;
+    // A session of a CLI the app does not know is read as Claude's.
+    const runtime = String(sessionsOf(data).find((session) => session.sessionId === sessionId)?.runtime);
+    return readPrompt(link, { sessionId, cli: engineFor(null, runtime) }, { renderer, colors }).confident;
   };
   const here: Here = {
     link,

@@ -55,7 +55,8 @@ test('who wrote it is said for the local model and for a plan made while talking
   assert.match(await local.screen.frame(), /Thought through by the local model \(qwen\)/);
   assert.match(await local.screen.frame(), /Nothing left this computer\./);
   await local.screen.destroy();
-  const talking = await onPlan(board({ by: null, sent: ['a', 'b'] }));
+  const talking = await onPlan(board({ by: null, sent: ['a', 'b'], plan: plan({ added: ['Tidy the orders'] }) }));
+  assert.match(await talking.screen.frame(), /Tidy the orders \[New\]/);
   assert.match(await talking.screen.frame(), /Made while you talked/);
   assert.match(await talking.screen.frame(), /2 texts left this computer:/);
   await talking.screen.destroy();
@@ -96,8 +97,14 @@ test('y then Enter approves only once the end was read; a lone y, another key an
 });
 
 test('why a yes or an act did not count is said', async () => {
-  const { screen } = await onPlan(board(), {}, { 'approve-voice-plan': 'It changed.' });
-  await wait(screen, 200);
+  const untold = () => {
+    throw new Error('the engine is gone');
+  };
+  const spoken = plan({ answers: 'voice', steps: [step('s1')] });
+  const { link, screen } = await onPlan(board({ plan: spoken }), {}, { 'approve-voice-plan': 'It changed.', 'voice-plan-in-sight': untold });
+  await wait(screen, 400);
+  assert.ok(link.callsOf('voice-plan-in-sight').length > 0);
+  assert.doesNotMatch(await screen.frame(), /may not come back|use the screen/);
   await screen.press('y', 'return');
   assert.match(await screen.frame(), /It changed\./);
   await screen.destroy();
@@ -113,6 +120,20 @@ test('why a yes or an act did not count is said', async () => {
   await failing.screen.press('n');
   assert.match(await failing.screen.frame(), /the board is gone/);
   await failing.screen.destroy();
+});
+
+test('a click on the plan gives it the keyboard, and a withdrawn one takes nothing', async () => {
+  const link = voiceLink({ 'get-voice-board': board() });
+  const screen = await openVoice(link);
+  await screen.click('Tidy the orders');
+  await screen.press('s');
+  assert.deepEqual(link.callsOf('act-on-voice-plan'), [[{ act: 'stop' }]]);
+  link.answer('get-voice-board', board({ plan: plan({ state: 'withdrawn' }) }));
+  await screen.run(() => link.emit('voice-board-changed'));
+  await screen.press('s', 'y');
+  assert.match(await screen.frame(), /The plan was withdrawn\./);
+  assert.equal(link.callsOf('act-on-voice-plan').length, 1);
+  await screen.destroy();
 });
 
 test('n and s stop the plan, e explains, x takes the step under the cursor out', async () => {
@@ -184,6 +205,12 @@ test('while another text is written no yes and no change is taken, and who think
 
 test('Enter opens a session a step started, asking which where it started several', async () => {
   const started = (sessionId: string) => ({ details: [{ label: 'CLI', value: sessionId }], sessionId, state: 'working' });
+  // What a newer engine may say is shown as it says it.
+  const odd = step('s1', { marks: ['encrypts'], sessions: [{ details: [], sessionId: 'a', state: 'resting' }] });
+  const newer = await onPlan(board({ plan: plan({ state: 'approved', steps: [odd] }) }), { height: 40 });
+  assert.match(await newer.screen.frame(), /encrypts/);
+  assert.match(await newer.screen.frame(), /resting · enter opens it/);
+  await newer.screen.destroy();
   const one = await onPlan(board({ plan: plan({ state: 'approved', steps: [step('s1', { sessions: [started('a')] })] }) }), { height: 40 });
   assert.match(await one.screen.frame(), /At work · enter opens it/);
   await one.screen.press('return');
@@ -206,4 +233,7 @@ test("the model's free explanation is shown as words, and nothing of it acts", a
   assert.match(await drawn.screen.frame(), /The plan explained/);
   assert.match(await drawn.screen.frame(), /Drawn words/);
   await drawn.screen.destroy();
+  const broken = await onPlan(board({ explanation: { step: 1, source: 'only some words', isUi: true } }), { height: 60 });
+  assert.match(await broken.screen.frame(), /only some words/);
+  await broken.screen.destroy();
 });

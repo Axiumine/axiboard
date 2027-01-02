@@ -63,6 +63,8 @@ export type CodeEditorHandle = {
  * reader is, and with edits in progress only what they differ from.
  * `unsaved` gives the text kept of a file not saved yet, put back over `text`
  * each time the page loads the file, also after the system ended the page.
+ * `marksBase` is what the marks beside the line numbers are measured from, as
+ * in the desktop's editor: git's copy of the file, or its text as it was opened.
  * The text size is the one all editors share (useEditorFont), or `fontSize`.
  * `onChange` is called at every edit (not on a load), for autosave's timer:
  * `onState` only hears of the first edit, as dirty does not change after it.
@@ -78,6 +80,7 @@ export function CodeEditor({
   base,
   fontSize,
   follows = false,
+  marksBase = null,
   unsaved,
   onState,
   onChange,
@@ -94,6 +97,7 @@ export function CodeEditor({
   base?: string;
   fontSize?: number;
   follows?: boolean;
+  marksBase?: string | null;
   unsaved?: () => string | null;
   onState?: (state: EditorState) => void;
   onChange?: () => void;
@@ -106,7 +110,7 @@ export function CodeEditor({
   const webRef = useRef<WebViewHandle>(null);
   const ready = useRef(false);
   // The page's state as calls: sent again whenever the page (re)starts.
-  const shown = useRef({ load: '', editable: '', fontSize: '', find: '' });
+  const shown = useRef({ load: '', editable: '', fontSize: '', find: '', marks: '' });
   // The questions the page has not answered yet, by their number.
   const texts = useRef(new Map<number, (answer: any) => void>());
   const onCodeRef = useRef(onCode);
@@ -168,6 +172,10 @@ export function CodeEditor({
     given.current.line = line;
     run(isOther ? shown.current.load + putBack() : call('follow', text) + at);
   }, [text, filename, line, wrap, base, follows, run, putBack]);
+  useEffect(() => {
+    shown.current.marks = call('setMarksBase', marksBase);
+    run(shown.current.marks);
+  }, [marksBase, run]);
   useEffect(() => {
     shown.current.editable = call('setEditable', editable);
     run(shown.current.editable);
@@ -233,7 +241,7 @@ export function CodeEditor({
         // The first start, or the page loaded again: it starts empty either way.
         ready.current = true;
         setDirty(false);
-        webRef.current?.injectJavaScript(LOOK + shown.current.fontSize + shown.current.load + putBack() + shown.current.editable + shown.current.find);
+        webRef.current?.injectJavaScript(LOOK + shown.current.fontSize + shown.current.marks + shown.current.load + putBack() + shown.current.editable + shown.current.find);
       } else if (message.type === 'loaded') {
         setLoaded(true);
       } else if (message.type === 'changed') {

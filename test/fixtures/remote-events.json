@@ -29,6 +29,7 @@
  "merge-queue-dashboard-exit",
  "notification-sent",
  "notifications-changed",
+ "open-file-changed",
  "overview-layout-changed",
  "overview-source-changed",
  "process-exited",

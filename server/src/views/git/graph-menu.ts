@@ -17,7 +17,8 @@ export interface RowMenu {
   /** The other commit "Compare with" starts from, of the same repository. */
   readonly base: RepoRow | null;
   readonly context: ActionContext;
-  readonly act: (action: GraphAction) => void;
+  /** `about`: the commit, which what the action asks does not name. */
+  readonly act: (action: GraphAction, about: string) => void;
   readonly compare: (rows: readonly RepoRow[]) => void;
   readonly tick: () => void;
   readonly copy: (text: string) => void;
@@ -71,14 +72,11 @@ function extraEntries(menu: RowMenu): Entry[] {
   ];
 }
 
-/** What an action asks says of which commit: "this point" and "here" name none once the menu is gone. */
-const naming = (action: GraphAction, name: string): GraphAction => (action.confirm ? { ...action, confirm: `${action.confirm}\n\n${name}` } : action);
-
 /** Shows the menu of a row and does what is chosen. */
 export async function openRowMenu(menu: RowMenu): Promise<void> {
   const { dialogs, row, context, act } = menu;
   const name = [row.shortHash, row.subject].filter(Boolean).join(' · ');
-  const actions = rowActions(plainRow(row), context).map((action) => ({ title: action.label, run: () => act(naming(action, name)) }));
+  const actions = rowActions(plainRow(row), context).map((action) => ({ title: action.label, run: () => act(action, name) }));
   const entries = [...compareEntries(menu), ...actions, ...extraEntries(menu)];
   const choices: Choice[] = entries.map((entry, at) => ({ id: String(at), title: entry.title }));
   const chosen = await dialogs.pick({ title: name, choices });

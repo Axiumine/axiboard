@@ -31,6 +31,9 @@ export type LocatedFile = Place & { type: 'file' | 'directory'; choices?: Place[
 /** read-project-file. `code` says why it could not be read, as Node does (ENOENT: it is not there). */
 export type ProjectFile = { ok: boolean; error?: string; code?: string; previewType?: 'text' | 'html' | 'image' | 'pdf' | 'pptx'; content?: string; mimeType?: string; base64?: string; version?: string };
 
+/** watch-open-file: `id` names the file in open-file-changed, and to unwatch-open-file. */
+export type FileWatched = { ok: true; id: string } | { ok: false; error: string };
+
 /** A file of the Files tab's lists (get-opened-files): `exists` false for one that is gone, or that does not answer (`unreachable`). */
 export type ListedFile = { filePath: string; filename: string; displayPath: string; modified: string | null; exists: boolean; unreachable?: boolean };
 

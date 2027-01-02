@@ -116,6 +116,20 @@ test('a permission is read whole, and allowed only once the list has been still'
   assert.equal(screen.place().viewId, 'terminal.live');
 });
 
+test('no yes is taken where the command was not on screen at the size the window has', async () => {
+  const link = createFakeLink(answers());
+  const screen = await open(link);
+  await screen.run(() => wait(1100));
+  await screen.resize(60, 6);
+  await screen.run(() => wait(1100));
+  await screen.press('y');
+  assert.match(screen.hosts.dialogs.notice.get()?.text ?? '', /Read to the end first|too small/);
+  assert.doesNotMatch(await screen.frame(), /Enter allows it/);
+  await screen.press('return');
+  assert.deepEqual(link.callsOf('answer-permission'), []);
+  await screen.destroy();
+});
+
 test('a permission of a session in no project is answered too', async () => {
   const waiting = { items: [{ ...WAITS[0], projectId: null }] };
   const link = createFakeLink(answers(ready(waiting), { 'read-overview-source': (_project: unknown, name: unknown) => ready(name === 'waiting' ? waiting : { jobs: [], items: [], parts: [], folders: [], target: 'main' }) }));

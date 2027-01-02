@@ -4,9 +4,9 @@
 // and until when. A yes waits, as on the desktop, for the question to have stood there and for its end to be seen; then
 // it is "y" and Enter (ui/prepared.tsx).
 import type { Confirmation } from '@axiboard/shared/remote/dto';
-import type { ScrollBoxRenderable } from '@opentui/core';
+import type { BoxRenderable, ScrollBoxRenderable } from '@opentui/core';
 import { useRef, type ReactNode, type RefObject } from 'react';
-import { canBeRead, useReadToEnd, useSettled } from '../../ui/guards';
+import { canBeRead, endShows, notRead, useReadToEnd, useSettled } from '../../ui/guards';
 import { useShell } from '../../ui/hooks';
 import { Scroll, useTheme } from '../../ui/kit';
 import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
@@ -25,20 +25,30 @@ export function untilText(expiresAt: number, now: number): string {
 export interface Allowing {
   /** For the scrollbox of the details. */
   readonly box: RefObject<ScrollBoxRenderable | null>;
-  /** The end of the question was on screen. */
+  /** Around what is asked, with its commands. */
+  readonly end: RefObject<BoxRenderable | null>;
+  /** The end of it was on screen. */
   readonly read: boolean;
-  /** A yes is taken now. */
+  /** It has stood there: a yes is taken, once it was read. */
   readonly may: boolean;
+  /** Does what a yes does, or says why not. */
+  readonly whenRead: (run: () => void) => void;
   /** The yes that waits for Enter. */
   readonly prepared: Yes;
 }
 
 export function useAllowing(id: string, focused: boolean): Allowing {
+  const { dialogs } = useShell();
   const box = useRef<ScrollBoxRenderable>(null);
-  const read = useReadToEnd(box, id);
-  const settled = useSettled(id);
+  const end = useRef<BoxRenderable>(null);
+  const read = useReadToEnd(box, id, end);
+  const may = useSettled(id);
   const prepared = usePrepared(id, focused, () => canBeRead(box.current));
-  return { box, read, may: settled && read, prepared };
+  const whenRead = (run: () => void): void => {
+    if (read || endShows(box.current, end.current)) run();
+    else dialogs.notice(notRead(box.current), 'error');
+  };
+  return { box, end, read, may, whenRead, prepared };
 }
 
 function hintOf({ read, may }: Allowing): string {
@@ -55,24 +65,26 @@ interface DetailsProps {
 export function QuestionDetails({ question, allowing, focused }: DetailsProps): ReactNode {
   const theme = useTheme();
   const now = useNow(1000);
-  const hintColor = allowing.may ? theme.ok : theme.muted;
+  const hintColor = allowing.may && allowing.read ? theme.ok : theme.muted;
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Scroll key={question.id} focused={focused} box={allowing.box} wrap>
         <box flexDirection="column" flexShrink={0} paddingLeft={1}>
-          <text fg={theme.text} wrapMode="char">
-            <b>{question.title}</b>
-          </text>
-          {question.details.map((detail, at) => (
-            // The details of a question never change, and their labels may repeat.
-            <box key={at} flexDirection="column" flexShrink={0}>
-              <text fg={theme.muted}>{detail.label}</text>
-              {/* A command or a path breaks anywhere: cut at the side it would never be seen. */}
-              <text fg={theme.text} wrapMode="char">
-                {detail.value}
-              </text>
-            </box>
-          ))}
+          <box ref={allowing.end} flexDirection="column" flexShrink={0}>
+            <text fg={theme.text} wrapMode="char">
+              <b>{question.title}</b>
+            </text>
+            {question.details.map((detail, at) => (
+              // The details of a question never change, and their labels may repeat.
+              <box key={at} flexDirection="column" flexShrink={0}>
+                <text fg={theme.muted}>{detail.label}</text>
+                {/* A command or a path breaks anywhere: cut at the side it would never be seen. */}
+                <text fg={theme.text} wrapMode="char">
+                  {detail.value}
+                </text>
+              </box>
+            ))}
+          </box>
           <text fg={theme.muted}>{untilText(question.expiresAt, now)}</text>
         </box>
       </Scroll>

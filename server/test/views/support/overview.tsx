@@ -118,9 +118,9 @@ export async function show({ link = engine(), viewId = all.id, target = {}, widt
     command,
     focus: (has) => screen.run(() => focus.set(() => has)),
     typedIn: async () => {
-      // A pause first: a card that waits for an answer takes nothing typed in the breath of the key that chose it.
+      // A digit after a pause: a card that waits for an answer takes that alone, and no letter.
       pass(APART_MS);
-      await screen.type('q');
+      await screen.type('1');
       return link.callsOf('terminal-input').at(-1)?.[0];
     },
     change: (next, scope = 'all') => screen.run(() => hosts.stores.preferences.set(prefsOf(scope), { ...hosts.stores.preferences.get(prefsOf(scope)), ...next })),

@@ -54,21 +54,25 @@ function useAnswer({ sessionId, call, look }: Readonly<{ sessionId: string; call
 }
 
 interface Keys {
-  readonly may: { readonly no: boolean; readonly yes: boolean };
+  /** It has stood there: it is answered, a yes once it was read. */
+  readonly may: boolean;
+  readonly whenRead: (run: () => void) => void;
   readonly answer: (yes: boolean) => Promise<void>;
   readonly prepared: Yes;
   /** The message box is being written: its letters answer nothing, also before it has drawn the keyboard. */
   readonly typing: { readonly current: boolean };
 }
 
-function answerKeys({ may, answer, prepared, typing }: Keys): KeyBinding[] {
+function answerKeys({ may, whenRead, answer, prepared, typing }: Keys): KeyBinding[] {
   const unlessTyping = (run: () => unknown) => (): void => {
     if (!typing.current) run();
   };
-  const keys: KeyBinding[] = [];
-  if (may.no) keys.push({ key: 'n', label: 'deny', run: unlessTyping(() => answer(false)) });
-  if (may.yes) keys.push({ key: 'y', label: 'allow', run: unlessTyping(() => prepared.prepare('Allow it?', () => void answer(true))) });
-  return keys;
+  if (!may) return [];
+  const allow = (): void => whenRead(() => prepared.prepare('Allow it?', () => void answer(true)));
+  return [
+    { key: 'n', label: 'deny', run: unlessTyping(() => answer(false)) },
+    { key: 'y', label: 'allow', run: unlessTyping(allow) },
+  ];
 }
 
 function hintOf({ read, may, typing }: { read: boolean; may: boolean; typing: boolean }): string {
@@ -96,7 +100,7 @@ export function PermissionAsk({ sessionId, call, focused, typing, look }: AskPro
   const may = settled && !sent;
   const page = (to: number) => (): void => reading.box.current?.scrollBy(to, 'viewport');
   const prepared = usePrepared(`${sessionId}\n${call.callId}\n${call.text}`, focused && !typing.current, reading.shown);
-  useKeys(focused, [...answerKeys({ may: { no: may, yes: may && read }, answer, prepared, typing }), { key: '[', run: page(-0.9) }, { key: ']', run: page(0.9) }]);
+  useKeys(focused, [...answerKeys({ may, whenRead: reading.whenRead, answer, prepared, typing }), { key: '[', run: page(-0.9) }, { key: ']', run: page(0.9) }]);
   const hintColor = may ? theme.ok : theme.muted;
   return (
     <box flexDirection="column" flexShrink={0} border borderStyle="rounded" borderColor={theme.warning} title={` ${askTitle(call.tool)} `} titleColor={theme.text} paddingLeft={1} paddingRight={1}>

@@ -156,72 +156,129 @@ const answered = (): Promise<void> =>
     setImmediate(resolve);
   });
 
-/** The door of a terminal's keys, with the keys heard as the test says. A key brought the keyboard there, at 0. */
+/** What writes something, among the keys the tests press: the rest are arrows, Enter and the like. */
+const writing = (key: string): boolean => key === '' || key === 'space' || key.length === 1 || key === 'shift+a';
+
+/** The door of a terminal's keys, with the keys heard as the test says. */
 function door(answers: Answers = {}) {
-  const heard = { presses: 1, at: 0, gap: Number.POSITIVE_INFINITY };
+  const heard = { presses: 1, key: 't', text: true, repeats: false, clicked: false };
   let now = 0;
   const dialogs = fakeDialogs();
   const link = engine(answers);
   const sent: string[] = [];
-  const made = keyDoor({ link, dialogs }, 's1', heard, () => now);
+  const shows: boolean[] = [];
+  const made = keyDoor({ link, dialogs }, 's1', heard, { now: () => now, shows: (shut) => shows.push(shut) });
   const later = (ms: number): void => {
     now += ms;
   };
-  /** A key `ms` after what came before. */
-  const type = (data: string, ms = 50): void => {
+  /** A key `ms` after what came before; '' for a paste. */
+  const type = (key: string, ms = 50): void => {
     later(ms);
-    heard.gap = now - heard.at;
-    heard.at = now;
     heard.presses += 1;
-    made.type(() => sent.push(data));
+    heard.key = key;
+    heard.text = writing(key);
+    heard.clicked = false;
+    made.type(() => sent.push(key));
   };
-  return { made, heard, later, type, sent, dialogs, link };
+  const shut = (): boolean => shows.at(-1) === true;
+  return { made, heard, later, type, sent, dialogs, link, shut };
 }
 
-test('what is typed in the same breath as the key that brought the keyboard never reaches a session that waits', async () => {
-  const { made, type, sent, dialogs } = door();
-  made.came();
-  type('r');
-  type('y');
-  await answered();
-  type('\r');
-  type('x', 999);
-  assert.deepEqual([sent, dialogs.notices], [[], [KEPT, KEPT, KEPT]]);
-  // After a pause it is an answer of its own, and what follows it goes as it is typed.
-  type('1', 1000);
-  type('2', 10);
-  assert.deepEqual(sent, ['1', '2']);
+test('what is written into a session that waits shuts the door: no Enter, digit or y passes, however long the pause', async () => {
+  for (const written of ['r', 'y', 'shift+a', 'space', '']) {
+    const { made, type, sent, shut } = door();
+    made.came();
+    type(written);
+    await answered();
+    for (const key of ['return', 'kpenter', '1', 'y', 'backspace']) type(key, 5000);
+    assert.deepEqual([sent, shut()], [[], true], written);
+  }
 });
 
-test('a session that waits for nothing gets all of it, in order', async () => {
+test('what opens a door shut for good is an arrow, tab or the mouse; an Escape passes and leaves it shut', async () => {
+  for (const act of ['up', 'down', 'left', 'right', 'tab', 'shift+tab']) {
+    const { made, type, sent, shut, dialogs } = door();
+    made.came();
+    type('t');
+    type('h');
+    await answered();
+    type('escape', 10);
+    type('return', 5000);
+    assert.deepEqual([sent, shut()], [['escape'], true]);
+    type(act, 10);
+    type('return', 10);
+    assert.deepEqual([sent, shut(), dialogs.notices], [['escape', act, 'return'], false, []]);
+  }
+  const clicked = door();
+  clicked.made.came();
+  clicked.type('h');
+  await answered();
+  clicked.made.acted();
+  clicked.type('y', 10);
+  assert.deepEqual([clicked.sent, clicked.shut()], [['y'], false]);
+  // What the terminal makes of the mouse, as the arrows of a wheel, comes with no key.
+  const wheel = door();
+  wheel.made.came();
+  wheel.type('h');
+  await answered();
+  wheel.heard.clicked = true;
+  wheel.made.type(() => wheel.sent.push('wheel'));
+  assert.deepEqual([wheel.sent, wheel.shut()], [['wheel'], false]);
+});
+
+test('with nothing written, after a breath an Enter, an Escape, a digit, an arrow or tab answers; before it they are dropped and said', async () => {
+  for (const key of ['return', 'kpenter', 'escape', '1', 'shift+2', 'up', 'tab']) {
+    const { made, type, sent, dialogs } = door();
+    made.came();
+    await answered();
+    type(key, 999);
+    assert.deepEqual([sent, dialogs.notices], [[], [KEPT]], key);
+    type(key, 1);
+    type('y', 10);
+    assert.deepEqual(sent, [key, 'y'], key);
+  }
+});
+
+test('a key held down and a key of no answer leave the door closed, and it is not shut by them', async () => {
+  const { made, heard, type, sent, shut } = door();
+  made.came();
+  await answered();
+  heard.repeats = true;
+  type('return', 2000);
+  heard.repeats = false;
+  type('backspace');
+  type('pageup');
+  assert.deepEqual([sent, shut()], [[], false]);
+  type('return');
+  assert.deepEqual(sent, ['return']);
+});
+
+test('the breath counts from when the terminal has the keyboard, not from the key that asked for it', async () => {
+  const { made, later, type, sent } = door();
+  later(5000);
+  made.came();
+  await answered();
+  type('return', 10);
+  assert.deepEqual(sent, []);
+});
+
+test('a session that waits for nothing gets all of it, in order, and one that came by the mouse at once', async () => {
   for (const states of [running, [{ sessionId: 's1', attention: true, exited: true }], null]) {
-    const { made, type, sent, dialogs } = door({ 'get-session-states': states });
+    const { made, type, sent, dialogs, shut } = door({ 'get-session-states': states });
     made.came();
     type('l');
     type('s');
     await answered();
-    type('\r');
-    assert.deepEqual([sent, dialogs.notices], [['l', 's', '\r'], []]);
+    type('return');
+    assert.deepEqual([sent, dialogs.notices, shut()], [['l', 's', 'return'], [], false]);
   }
-});
-
-test('one who pauses first, or whose keyboard no key brought there, is not held at all', () => {
-  const paused = door();
-  paused.made.came();
-  paused.type('1', 1000);
-  assert.deepEqual([paused.sent, paused.link.callsOf('get-session-states')], [['1'], []]);
-  // Drawn long after the key that asked for it.
-  const slow = door();
-  slow.later(1000);
-  slow.made.came();
-  slow.type('1', 10);
-  assert.deepEqual(slow.sent, ['1']);
-  // A press of the mouse since is on purpose.
   const clicked = door();
+  clicked.heard.clicked = true;
   clicked.made.came();
-  clicked.heard.at = Number.NEGATIVE_INFINITY;
-  clicked.made.type(() => clicked.sent.push('1'));
-  assert.deepEqual(clicked.sent, ['1']);
+  clicked.heard.clicked = false;
+  clicked.type('y');
+  clicked.made.acted();
+  assert.deepEqual([clicked.sent, clicked.link.callsOf('get-session-states')], [['y'], []]);
 });
 
 test('what comes with no key of its own, as the release of the one that brought the keyboard, is not sent', async () => {
@@ -229,19 +286,40 @@ test('what comes with no key of its own, as the release of the one that brought 
   made.came();
   made.type(() => sent.push('release'));
   await answered();
+  made.type(() => sent.push('release'));
   assert.deepEqual(sent, []);
 });
 
-test('what cannot be read of the session holds the keys, and an answer for a keyboard gone is for nothing', async () => {
+test('a session that waits no more has its door open, and what was dropped stays dropped', async () => {
+  const { made, type, sent, link, shut } = door();
+  made.recheck();
+  made.came();
+  made.recheck();
+  type('h');
+  await answered();
+  made.recheck();
+  await answered();
+  assert.equal(shut(), true);
+  link.answer('get-session-states', running);
+  made.recheck();
+  await answered();
+  assert.equal(shut(), false);
+  type('return');
+  const reads = link.callsOf('get-session-states').length;
+  made.recheck();
+  assert.deepEqual([sent, link.callsOf('get-session-states').length], [['return'], reads]);
+});
+
+test('what cannot be read of the session keeps the door closed, and an answer for a keyboard gone is for nothing', async () => {
   const unread = door({ 'get-session-states': () => Promise.reject(new Error('gone')) });
   unread.made.came();
   unread.type('y');
   await answered();
-  assert.deepEqual([unread.sent, unread.dialogs.notices], [[], [KEPT]]);
+  assert.deepEqual([unread.sent, unread.shut()], [[], true]);
   const again = door({ 'get-session-states': running });
   again.made.came();
   again.type('y');
   again.made.came();
   await answered();
-  assert.deepEqual([again.sent, again.dialogs.notices], [[], []]);
+  assert.deepEqual([again.sent, again.shut()], [[], false]);
 });

@@ -6,7 +6,7 @@ import { test, type TestContext } from 'node:test';
 import type { ReactNode } from 'react';
 import { canBeRead, inSight } from '../../src/ui/guards';
 import { useKeys } from '../../src/ui/hooks';
-import { Prepared, usePrepared, yesClock, type Yes } from '../../src/ui/prepared';
+import { Prepared, usePrepared, yesClock, yesScreen, type Yes } from '../../src/ui/prepared';
 import { ReadText, useReading } from '../../src/ui/read-text';
 import { createStore, useStore, type Store } from '../../src/ui/store';
 import { createFakeLink } from '../support/fake-link';
@@ -398,5 +398,22 @@ test('a text that is cut away is not read, and says that the window is too small
   await screen.press('y');
   assert.match(notice(screen), SMALL);
   assert.equal(ran, 0);
+  await screen.destroy();
+});
+
+test('a size the system says before the renderer does takes the yes back at the Enter', async (context) => {
+  let size = [80, 20];
+  const real = yesScreen.stream;
+  yesScreen.stream = { getWindowSize: () => size };
+  context.after(() => {
+    yesScreen.stream = real;
+  });
+  const { screen, probe } = await open();
+  await screen.press('y');
+  size = [40, 10];
+  await screen.press('return');
+  assert.deepEqual(probe.given, []);
+  await screen.press('y', 'return');
+  assert.deepEqual(probe.given, ['one']);
   await screen.destroy();
 });

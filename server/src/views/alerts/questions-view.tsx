@@ -48,9 +48,11 @@ function Questions({ list, asked, focused, reload }: QuestionsProps): ReactNode 
       key: 'y',
       label: 'allow',
       run: () =>
-        allowing.prepared.prepare(
-          'Allow it?',
-          once(() => void answer(id, true)),
+        allowing.whenRead(() =>
+          allowing.prepared.prepare(
+            'Allow it?',
+            once(() => void answer(id, true)),
+          ),
         ),
     });
   useKeys(focused, keys);

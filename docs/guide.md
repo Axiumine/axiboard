@@ -1946,6 +1946,8 @@ The editor uses the language servers installed on the computer (TypeScript, Pyth
 
 **A file that changes while it is open.** When an agent, or anything else, changes a file you have open on Axiboard Mobile or Axiboard Remote, it is shown as it is now, where you were in it; with text of yours that is not saved, you choose which stays. Bars beside the line numbers mark what differs from git's staged copy, or from the text the file was opened with. A long press on a commit of the file's **Timeline** opens the file as it was at that commit, or the commit in the Git Graph.
 
+**Several files at once.** In Axiboard Remote and on a tablet the files you open in a project's Files tab stay open beside the tree, in tabs; a right click or a long press on a tab opens it **to the side**, in a window of its own where there are windows, or closes others. On a phone each file has a page of its own. **Go to file** (the button over the tree, the command palette, ⌘P or Ctrl+P in Axiboard Remote) finds a file by a part of its name or of its path, and `name:12` goes to line 12. **New untitled file**, in Files and in the command palette, is an editor with no file: Save asks for a folder of a project and a name, and until then the text is kept on that device alone.
+
 ## Axiboard Server
 
 Axiboard in a terminal, for a Linux server with no graphical interface: the desktop app's engine and an interface drawn in the terminal, in one program, `axiboard-server`, on a Node of its own. It runs on x64 and arm64 with glibc 2.34 or newer (Debian 12, Ubuntu 22.04, Fedora 35, RHEL 9 and later). It does not run on a system with musl, such as Alpine: use the Docker image there. It needs `git`, and the system's `libatomic1` (`libatomic` on Fedora and RHEL).

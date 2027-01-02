@@ -17,6 +17,7 @@ import { createFolder, listFoldersForPhone } from '../remote-files';
 import '../remote-folder-files';
 import { lensGone } from '../remote-lens';
 import { createRemoteTasks } from '../remote-tasks';
+import { createRemoteQuickOpen } from '../remote-quick-open';
 import { createRepoPage } from '../remote-repo-page';
 import { probeFile } from '../remote-listed-files';
 import { createPinnedFiles, type PinChannel } from '../remote-pinned-files';
@@ -224,7 +225,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...{ ...draftMethods(deps), ...watches.methods },
     ...folderMethods(deps),
     ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots }),
-    ...createRepoPage({ roots: files.phoneRoots }),
+    ...{ ...createRepoPage({ roots: files.phoneRoots }), ...createRemoteQuickOpen({ roots: files.phoneRoots }) },
     // plan.md, plan-tracker.md and todos.md of a project whose plan is in the
     // database are read (and plan.md saved) there (remote-plan.ts withPlanFiles).
     ...files.phonePlanFiles,

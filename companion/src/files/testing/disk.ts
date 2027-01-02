@@ -15,6 +15,9 @@ export function makeDisk() {
       return true;
     }
     create() {}
+    list() {
+      return [...files.keys()].filter((uri) => uri.startsWith(`${this.uri}/`)).map((uri) => new File(uri));
+    }
   }
   class File {
     readonly uri: string;

@@ -53,6 +53,7 @@ const LAUNCH = 'no screen of the terminal starts again a session that ended befo
 const OUTSIDE = 'the terminal is the computer: its page of the apps outside Axiboard (views/access) uses the computer’s own methods (external-apps-…)';
 const DRAFTS = 'the editor of the terminal keeps no unsaved text yet: it asks before a text that is not saved is left';
 const ON_DISK = 'the editor of the terminal reads a file as it opens it: it does not follow it on disk, nor mark its changes, yet';
+const GO_TO = 'no screen of the terminal goes to a file by its name yet: its files are walked in the tree and searched by their text';
 const PICKED = 'no screen of the terminal picks a file of the computer yet';
 const PROJECTS_ONLY = 'the tasks are those of a project: no screen of the terminal shows a folder outside the projects yet';
 const FIRST = 'the terminal version has no first steps: each thing they set is in its settings';
@@ -223,6 +224,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'watch-open-file': ON_DISK,
   'unwatch-open-file': ON_DISK,
   'get-file-change-base': ON_DISK,
+  'find-project-files': GO_TO,
   'get-gen-ui-page': PAGE,
   'open-lens': PAGE,
   'ask-lens': PAGE,

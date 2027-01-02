@@ -14,7 +14,7 @@ import type { KnownContent } from '@/files/download';
 import { WHO_CHANGED } from '@axiboard/shared/agents-quality-checks';
 
 /** What the file view does itself. */
-export type MenuPick = 'find' | 'raw' | 'undo' | 'redo';
+export type MenuPick = 'find' | 'raw' | 'undo' | 'redo' | 'window';
 
 type Props = {
   visible: boolean;
@@ -56,6 +56,7 @@ export function FileMenu({ visible, keys, name, root, path, filePath, known, rea
     ask: row(ASK_SELECTION, later(ask)),
     who: row(WHO_CHANGED, later(who)),
     share: row(`Share ${name}`, later(share)),
+    window: row('Open in a window of its own', () => onPick('window')),
   };
   return <Sheet visible={visible} title={name} options={keys.flatMap((key) => rows[key] ?? [])} onClose={onClose} />;
 }

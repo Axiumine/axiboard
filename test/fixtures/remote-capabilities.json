@@ -415,6 +415,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "find-project-files": {
+  "params": 3,
+  "kind": "local"
+ },
  "find-sessions": {
   "params": 2,
   "kind": "channel"

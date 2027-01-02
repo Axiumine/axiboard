@@ -11,7 +11,7 @@ import type { FileDraft } from '@axiboard/shared/remote/dto-drafts';
 import type { FileSource } from '../file-source';
 import { DraftKeeper } from './keeper';
 import { draftLink } from './link';
-import { setFileOpen } from './open-files';
+import { setFileOpen, useUnsavedMark } from './open-files';
 import { draftKey, draftPlace, sameText } from './place';
 
 /** A file's text as it was read, and the version a save of it is held to. */
@@ -214,6 +214,7 @@ export function useUnsaved(options: Options) {
 
   const key = draftKey(source, '');
   useEffect(() => setFileOpen({ key, leave }), [key, leave]);
+  useUnsavedMark(key, isDirty);
 
   return {
     ...state,

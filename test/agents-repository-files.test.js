@@ -82,7 +82,7 @@ test('a secret, a folder of the computer or an address of the tailnet stops the 
   const { id } = reviewer(world);
   const { skillBook } = agents.knowledge;
   const places = [
-    ['INSTRUCTIONS.md', (said) => agents.update(id, { instructions: `Use ${'\n'}${said}` }), () => agents.update(id, { instructions: 'Read.' })],
+    ['INSTRUCTIONS.md', (said) => agents.update(id, { instructions: `Use \n${said}` }), () => agents.update(id, { instructions: 'Read.' })],
     ['skills/extra/SKILL.md', (said) => skillBook.install(id, { name: 'extra', description: 'Extra', body: `\n${said}` }, 'me'), (made) => skillBook.remove(made.id)],
     ['skills/extra/run.sh', (said) => skillBook.install(id, { name: 'extra', description: 'Extra', body: 'Run.', files: [{ path: 'run.sh', text: `echo\n${said}\n` }] }, 'me'), (made) => skillBook.remove(made.id)],
   ];

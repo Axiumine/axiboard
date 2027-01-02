@@ -38,7 +38,7 @@ import { createClaudeFinder, createCodexFinder } from './factory-launch';
 import { isActingOn, type Here } from '../hands/tried';
 import { findOpenCode } from './factory-opencode';
 import { locateHc } from './hc-adopt';
-import '../remote-installation';
+import { offerLog } from '../remote-installation';
 
 /** What of the CommonJS module cbm-locator is used here. */
 interface CbmLocator {
@@ -157,6 +157,7 @@ export function partsDeps(deps: InstallationWiringDeps): PartsDeps {
 export function createInstallation(ipcMain: IpcMainLike, deps: InstallationWiringDeps): void {
   const { wrappers, shell, log } = deps;
   const installation = new Installation({ parts: installationParts(partsDeps(deps)), log });
+  offerLog(() => log.transports.file.getFile().path);
   registerInstallation(ipcMain, wrappers, {
     installation,
     showLog: () => {

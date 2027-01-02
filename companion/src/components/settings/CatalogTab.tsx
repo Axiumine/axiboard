@@ -5,13 +5,13 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, ErrorText, Field, Hint, Label, MONO, SelectRow, SwitchRow } from '@/components/form';
-import { ShortcutField } from '@/components/agents/actions/ShortcutField';
 import { AwaySettings } from '@/components/agents/away/AwaySettings';
 import { DatabaseSection } from '@/components/database/DatabaseSection';
 import { InstallationSection } from '@/components/installation/InstallationSection';
 import { AppUpdateSection } from '@/components/settings/AppUpdateSection';
 import { OnlyOn } from '@/components/settings/AtTheComputer';
 import { ClaudeAccountsSection } from '@/components/settings/ClaudeAccountsSection';
+import { GlobalShortcut } from '@/components/settings/GlobalShortcut';
 import { ModelState } from '@/components/settings/ModelState';
 import { Section } from '@/components/project/Section';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
@@ -278,7 +278,7 @@ function ShortcutControl(props: ControlProps) {
     <>
       <Label>{field.label}</Label>
       <Hint>{field.help}</Hint>
-      <ShortcutField keys={String(shownValue(props) ?? '')} onChange={(keys) => void change(field, keys, { shown: true })} />
+      <GlobalShortcut keys={String(shownValue(props) ?? '')} onChange={(keys) => void change(field, keys, { shown: true })} />
       <FieldNote note={notes[field.key]} />
     </>
   );

@@ -4,9 +4,9 @@
 // removed, or put back to the first ones. Keys that cannot be used say why;
 // those that a terminal's program or another command uses are asked about.
 import * as React from 'react';
-import { COMMANDS, firstKeys, holderOf } from '../../../common/shortcuts/commands';
+import { firstKeys, holderOf, takingKeys } from '../../../common/shortcuts/commands';
 import type { CommandId, ShortcutChanges, ShortcutCommand } from '../../../common/shortcuts/commands';
-import { keysOf, refusal, showKeys, usedByTerminal } from '../../../common/shortcuts/keys';
+import { keysOf, refusal, showKeys } from '../../../common/shortcuts/keys';
 import { useKeyBinding } from '../../app/keymap/react';
 import { keysNow, pauseShortcuts } from '../../app/shortcuts/bindings';
 import { platformIsMac } from '../../terminal/platform';
@@ -20,11 +20,7 @@ interface Question {
 
 const BUTTON = 'settings-check-updates-btn';
 
-function questionFor(keys: string, holder: CommandId | null): string {
-  const shown = showKeys(keys, platformIsMac());
-  const other = COMMANDS.find(({ id }) => id === holder);
-  return [usedByTerminal(keys) ? `In a terminal ${shown} goes to the program: Claude Code, Codex, OpenCode or the shell would no longer get it.` : '', other ? `${shown} is the shortcut of “${other.label}”.` : ''].filter(Boolean).join(' ');
-}
+const questionFor = (keys: string, holder: CommandId | null): string => takingKeys(keys, holder, platformIsMac());
 
 /** Reads the next combination. No shortcut runs meanwhile, and leaving the window ends it. */
 export function Recorder({ pressed, cancel }: Readonly<{ pressed: (keys: string) => void; cancel: () => void }>): React.ReactElement {

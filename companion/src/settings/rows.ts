@@ -11,6 +11,11 @@ import { SOURCE_ADDRESS } from '@axiboard/shared/update-text';
 /** Voice's last row: a dictation whose text goes nowhere. */
 export const VOICE_TRY = { id: 'voice-try', title: 'Try it', description: 'Say something with the microphone here: the computer writes it below. Nothing of it is kept.' };
 
+/** A command's row in the Shortcuts tab. */
+export const shortcutRow = ({ id, label, help = '' }: { id: string; label: string; help?: string }) => ({ id: `shortcut:${id}`, title: label, description: help });
+/** The Shortcuts tab's last section. */
+export const ALL_SHORTCUTS = { title: 'All shortcuts', description: 'These are the keys of the computer. The editor’s own keys, and those of a project’s Files tab, do not change.' };
+
 /** The Computer tab's rows and buttons. */
 export const COMPUTER = {
   computers: 'Computers',

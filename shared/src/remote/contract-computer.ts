@@ -5,6 +5,7 @@
 // contract.ts, which has the rules).
 
 import type { PermissionCall } from '../permission-call';
+import type { ComputerLogPiece, DeviceShortcutChange, DeviceShortcuts, DeviceShortcutSaved } from './dto-computer';
 import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
@@ -169,6 +170,12 @@ type ComputerMethods = {
   // remote-installation.ts: whether what Axiboard works with on the computer is in order, to read. A computer that lists them has the Installation section; one part is checked at a time, by its id in the list.
   'check-installation-part': { params: [p1: string]; result: InstallationRow | { error: string } };
   'get-installation-parts': { params: []; result: InstallationPart[] | { error: string } };
+  // The end of the computer's log, or what is before the byte a piece began at.
+  'read-computer-log': { params: [p1?: Maybe<number>]; result: ComputerLogPiece };
+  // remote-shortcuts.ts: the keyboard shortcuts of the computer, as its Settings › Shortcuts changes them.
+  'get-computer-shortcuts': { params: []; result: DeviceShortcuts };
+  'set-computer-shortcut': { params: [p1: string, p2: DeviceShortcutChange]; result: DeviceShortcutSaved };
+  'reset-computer-shortcuts': { params: []; result: { ok: true } };
   // remote-maintenance.ts: the room the computer's database takes, and a project's old data in it. A day is YYYY-MM-DD, the computer's.
   'compact-database': { params: []; result: CompactResult | { error: string } };
   'delete-old-project-data': { params: [p1: string, p2: string, p3: OldDataPart[]]; result: OldDataDeleted | { error: string } };

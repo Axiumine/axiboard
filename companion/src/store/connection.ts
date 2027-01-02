@@ -317,6 +317,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           void queryClient.invalidateQueries({ queryKey: ['voice'] });
           return;
         }
+        if (event === 'computer-shortcuts-changed') {
+          // The keys of a command changed, on the computer or from another device.
+          void queryClient.invalidateQueries({ queryKey: ['computer-shortcuts'] });
+          return;
+        }
         if (event === 'local-models-changed') {
           // A download of a local model started or ended, on the computer or from another device.
           void queryClient.invalidateQueries({ queryKey: ['local-model'] });

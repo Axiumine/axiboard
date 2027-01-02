@@ -28,6 +28,8 @@ interface SvgOptions {
   colors: SvgColors;
   /** The pictures by their path, as data addresses. */
   pictures: ReadonlyMap<string, string>;
+  /** With no ground under it, to be drawn over something else. */
+  isBare?: boolean;
 }
 interface Scene extends SvgOptions {
   boxOf: (id: string) => Box | undefined;
@@ -161,7 +163,7 @@ function boardSvg(elements: readonly BoardElement[], all: readonly BoardElement[
   const room = around(shown.flatMap((element) => listed(roomOf(element, scene.boxOf)))) ?? [0, 0, 1, 1];
   const [x, y, width, height] = grown(room, MARGIN).map(Math.round) as unknown as Box;
   const body = shown.map((element) => drawn(element, scene)).join('\n');
-  const ground = rect([x, y, width, height], 0, `fill="${options.colors.ground}"`);
+  const ground = options.isBare ? '' : rect([x, y, width, height], 0, `fill="${options.colors.ground}"`);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${x} ${y} ${width} ${height}">\n${ground}\n${body}\n</svg>\n`;
   return { svg, width, height };
 }

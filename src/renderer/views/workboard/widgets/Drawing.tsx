@@ -17,7 +17,7 @@ export function Drawing({ elements, label }: Readonly<{ elements: readonly NewEl
   useLayoutEffect(() => {
     if (!node.current) return;
     const drawn = elements.map((element) => ({ ...element, ...NOBODY }));
-    const { svg } = boardSvg(drawn, drawn, { colors: readPaint(node.current), pictures: NO_PICTURES });
+    const { svg } = boardSvg(drawn, drawn, { colors: readPaint(node.current), pictures: NO_PICTURES, isBare: true });
     setSource(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
   }, [elements]);
   return (

@@ -79,12 +79,12 @@ function useRows(kit: Kit, { mark, query, widget, setWidget }: Asked): Row[] {
     }));
 }
 
-function List({ rows, marked }: Readonly<{ rows: readonly Row[]; marked: number }>): ReactElement {
+function List({ rows, marked, none }: Readonly<{ rows: readonly Row[]; marked: number; none: string }>): ReactElement {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     list.current?.querySelector('.is-marked')?.scrollIntoView({ block: 'nearest' });
   }, [marked]);
-  if (rows.length === 0) return <p className="wb-faint">Nothing by that name.</p>;
+  if (rows.length === 0) return <p className="wb-faint">{none}</p>;
   return (
     <div className="wb-insert-list" ref={list} role="listbox" aria-label="What to insert">
       {rows.map((row, index) => (
@@ -147,7 +147,8 @@ export function InsertMenu({ mark }: Readonly<{ mark: '/' | '@' }>): ReactElemen
           }}
         />
       </label>
-      <List rows={rows} marked={marked} />
+      {/* The lists of files answer once a name is typed. */}
+      <List rows={rows} marked={marked} none={widget && !query.trim() ? 'Type a name to find it.' : 'Nothing by that name.'} />
     </div>
   );
 }

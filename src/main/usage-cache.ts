@@ -60,6 +60,8 @@ interface Kept<T> {
   failures: number;
   /** It lacked the limits: it is asked once more before that counts as a failure. */
   isOnceMore: boolean;
+  /** It failed while the last answer still stood in for it: it is asked again as soon as that one holds no more. */
+  hadLast: boolean;
   reading: Promise<void> | null;
   good: { usage: T; readAt: number } | null;
   /** Why there is nothing to show, when there is not. */
@@ -74,21 +76,23 @@ function inTurn(task: () => Promise<void>): Promise<void> {
   return turn;
 }
 
-type Asked<T extends object> = Required<Pick<UsageCacheDeps<T>, 'name' | 'read' | 'now' | 'log'>>;
+type Asked<T extends object> = Required<Pick<UsageCacheDeps<T>, 'name' | 'read' | 'stillOpen' | 'now' | 'log'>>;
 
 /** One reading of an account, kept with its outcome; it never rejects. */
-async function ask<T extends object>({ name, read, now, log }: Asked<T>, configDir: string | null, kept: Kept<T>): Promise<void> {
+async function ask<T extends object>({ name, read, stillOpen, now, log }: Asked<T>, configDir: string | null, kept: Kept<T>): Promise<void> {
   const since = now();
   const took = (): string => `in ${((now() - since) / 1000).toFixed(1)} s`;
   try {
     kept.good = { usage: await read(configDir), readAt: now() };
     kept.failures = 0;
     kept.isOnceMore = false;
+    kept.hadLast = false;
     kept.why = new NoUsage(`The limits of ${name} started again since they were read. They are read again in a few minutes.`);
     log(`[usage] ${name}: read ${took()}`);
   } catch (error) {
     kept.isOnceMore = error instanceof NotThisTime && !kept.isOnceMore && kept.failures === 0;
     if (!kept.isOnceMore) kept.failures += 1;
+    kept.hadLast = lastOf(kept, stillOpen, now()) !== null;
     // The words of an error nobody expected may name a folder.
     kept.why = error instanceof NoUsage ? error : new NoUsage(`The usage of ${name} could not be read.`);
     log(`[usage] ${name}: not read ${took()}: ${messageOf(kept.why)}`);
@@ -105,9 +109,15 @@ function lastOf<T extends object>({ good }: Kept<T>, stillOpen: UsageCacheDeps<T
 
 function keptIn<T>(accounts: Map<string, Kept<T>>, configDir: string | null): Kept<T> {
   const key = configDir ?? HOME;
-  const kept = accounts.get(key) ?? { askedAt: Number.NEGATIVE_INFINITY, failures: 0, isOnceMore: false, reading: null, good: null, why: null };
+  const kept = accounts.get(key) ?? { askedAt: Number.NEGATIVE_INFINITY, failures: 0, isOnceMore: false, hadLast: false, reading: null, good: null, why: null };
   accounts.set(key, kept);
   return kept;
+}
+
+/** How long after it was asked a CLI is asked again. `hasLast`: the last answer still stands in for it. */
+function pauseOf({ failures, isOnceMore, hadLast }: Kept<unknown>, hasLast: boolean, isByHand: boolean): number {
+  if (isByHand || isOnceMore || (hadLast && !hasLast)) return MINUTE_MS;
+  return failures > 1 && !hasLast ? FAILING_MS : EVERY_MS;
 }
 
 /** What is read, or what is known once `waitMs` have gone by. */
@@ -123,10 +133,9 @@ function createUsageCache<T extends object>({ name, read, own = () => null, stil
   function refresh(configDir: string | null, isByHand: boolean): Promise<void> {
     const kept = keptOf(configDir);
     if (kept.reading) return kept.reading;
-    const between = kept.failures > 1 && !lastOf(kept, stillOpen, now()) ? FAILING_MS : EVERY_MS;
-    if (now() - kept.askedAt < (isByHand || kept.isOnceMore ? MINUTE_MS : between)) return Promise.resolve();
+    if (now() - kept.askedAt < pauseOf(kept, lastOf(kept, stillOpen, now()) !== null, isByHand)) return Promise.resolve();
     kept.askedAt = now();
-    kept.reading = inTurn(() => ask({ name, read, now, log }, configDir, kept));
+    kept.reading = inTurn(() => ask({ name, read, stillOpen, now, log }, configDir, kept));
     return kept.reading;
   }
 

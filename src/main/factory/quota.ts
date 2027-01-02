@@ -46,7 +46,7 @@ const CACHE_MS = 60_000;
 const STALE_MS = 15 * 60_000;
 /** The week is at this percent: no new stage, whatever the 5-hour window says. */
 const WEEK_PAUSE_PERCENT = 95;
-/** The cache key of ~/.claude, and of the account the app was started for. */
+/** The cache key of ~/.claude, and what comes before the folder in that of the account the app was started for: another start may be for another. */
 const DEFAULT_KEY = '\0default';
 const OWN_KEY = '\0own';
 
@@ -158,7 +158,7 @@ export function createQuotaGate(deps: QuotaDeps) {
 
   async function check(projectId: string): Promise<QuotaView> {
     const configDir = deps.configDirOf(projectId);
-    const key = configDir === undefined ? OWN_KEY : (configDir ?? DEFAULT_KEY);
+    const key = configDir === undefined ? `${OWN_KEY}${process.env.CLAUDE_CONFIG_DIR ?? ''}` : (configDir ?? DEFAULT_KEY);
     let known = entryOf(key);
     const at = deps.now();
     if (at - known.at >= CACHE_MS) {

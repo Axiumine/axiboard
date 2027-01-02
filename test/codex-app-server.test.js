@@ -135,6 +135,11 @@ test('a shell that prints without ending its line, as with the integration of iT
   assert.equal((await answered).rate_limit.primary_window.used_percent, 25);
 });
 
+test('nor does one that prints a brace', async () => {
+  const { answered } = reading({ greeting: '{dev} ', read: { result: FULL } }, { timeoutMs: 3000 });
+  assert.equal((await answered).rate_limit.primary_window.used_percent, 25);
+});
+
 test('a limit that is reached is said, and a window without its length or its reset still counts', async () => {
   const { answered } = reading({ read: { result: { rateLimits: { primary: { usedPercent: 100 }, rateLimitReachedType: 'rate_limit_reached' } } } });
   const usage = await answered;

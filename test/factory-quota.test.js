@@ -19,7 +19,7 @@ function setup({ answers = [], settings = SETTINGS, dirs = {}, stored, clockAt =
       if (answer instanceof Error) throw answer;
       return answer;
     },
-    configDirOf: (id) => dirs[id] ?? null,
+    configDirOf: (id) => (id in dirs ? dirs[id] : null),
     settings: () => settings,
     now: () => clock.t,
     ...(stored === undefined ? {} : { stored }),
@@ -235,6 +235,23 @@ test('after a restart a failed ask uses the stored reading too, and a good answe
   const good = setup({ answers: [usage(20, 7)], stored });
   assert.equal((await good.gate.check('p')).weekPercent, 7);
   assert.equal(saved.length, 1);
+});
+
+test('the reading kept for the account the app was started for stands in only for that account after a restart', async (t) => {
+  const before = process.env.CLAUDE_CONFIG_DIR;
+  t.after(() => {
+    if (before === undefined) delete process.env.CLAUDE_CONFIG_DIR;
+    else process.env.CLAUDE_CONFIG_DIR = before;
+  });
+  const { stored } = memory();
+  const start = (folder, answer) => {
+    process.env.CLAUDE_CONFIG_DIR = folder;
+    return setup({ answers: [answer], stored, dirs: { p: undefined } });
+  };
+  assert.equal((await start('/cfg/a', usage(88, 5)).gate.check('p')).pausedBy, 'quota');
+  assert.equal((await start('/cfg/b', new Error('x')).gate.check('p')).pausedBy, 'unreadable');
+  assert.equal((await start('', new Error('x')).gate.check('p')).pausedBy, 'unreadable');
+  assert.equal((await start('/cfg/a', new Error('x')).gate.check('p')).sessionPercent, 88);
 });
 
 test('a stored reading older than 15 minutes is no stand-in: unreadable, as with no reading at all', async () => {

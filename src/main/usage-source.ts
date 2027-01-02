@@ -60,9 +60,9 @@ export function usageSource(): UsageSource {
   };
 }
 
-/** The message in a line of what a CLI wrote, from its first brace on: what the shell prints before it may not end its line. */
+/** The message in a line of what a CLI wrote, from where its first field starts: what the shell prints before it may not end its line. */
 export function messageOfLine(line: string): Record<string, unknown> | null {
-  const from = line.indexOf('{');
+  const from = line.indexOf('{"');
   if (from < 0) return null;
   try {
     return fieldsOf(JSON.parse(line.slice(from)));

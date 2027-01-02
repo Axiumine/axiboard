@@ -21,7 +21,7 @@ require.cache[reader].exports = {
     return { limits: [{ kind: 'session', percent: plans.percents[configDir ?? ''] }] };
   },
 };
-const { connectUsageSource, NoUsage } = require(paths.file('src/main/usage-source'));
+const { connectUsageSource, NotThisTime, NoUsage } = require(paths.file('src/main/usage-source'));
 connectUsageSource({ getSetting: () => null, env: {}, version: '1', log: { info() {} } });
 
 const { claudeUsage, createUsageCache } = require(paths.file('src/main/usage-cache'));
@@ -39,14 +39,15 @@ const MINUTE = 60_000;
 /** Noon, by the computer's calendar. */
 const START = new Date(2027, 0, 4, 12).getTime();
 
-/** The three gates over one cache. `clock.fails`: whether the CLI cannot answer now. */
+/** The three gates over one cache. `clock.fails`: what the CLI fails with now, if it does. */
 function gatesOver(clock) {
   const asked = [];
   const cache = createUsageCache({
     name: 'Claude Code',
     read: async () => {
       asked.push((clock.now - START) / MINUTE);
-      if (clock.fails()) throw new NoUsage('Claude Code did not answer in time.');
+      const failure = clock.fails();
+      if (failure) throw failure;
       return { limits: [{ kind: 'session', percent: 95, resets_at: new Date(START + 300 * MINUTE).toISOString() }] };
     },
     stillOpen: (usage) => usage,
@@ -63,20 +64,59 @@ function gatesOver(clock) {
     const held = { reserve: await quotaReserve.held('claude', 'p'), sessions: await limits.quotaRefusal('claude', 'p', { agentSessionsQuotaPercent: 80 }), factory: (await factory.check('p')).pausedBy };
     return Object.keys(held).filter((gate) => held[gate] === null);
   };
-  return { asked, bar: () => cache.transformed(), open };
+  return { asked, bar: (isByHand) => cache.transformed(undefined, isByHand), open };
+}
+
+const MUTE = new NoUsage('Claude Code did not answer in time.');
+const WITHOUT_LIMITS = new NotThisTime('Claude Code gave no limits.');
+
+/**
+ * An account at 95% for `minutes`: the bar asks every five minutes, and once more after a minute without an answer, and the
+ * gates ask every minute. `failure(minute)`: what the CLI fails with then, if it does; `byHand`: the minutes of the refresh button.
+ */
+async function passing({ minutes, failure, byHand = [] }) {
+  const clock = { now: START, fails: () => failure((clock.now - START) / MINUTE) };
+  const { asked, bar, open } = gatesOver(clock);
+  const opened = [];
+  for (let minute = 0; minute <= minutes; minute += 1) {
+    clock.now = START + minute * MINUTE;
+    if (byHand.includes(minute)) await bar(true);
+    else if (minute % 5 === 0) await bar(false);
+    opened.push(...(await open()).map((gate) => ({ gate, minute })));
+  }
+  return { asked, opened };
 }
 
 test('a CLI that fails for some minutes opens no gate of an account that is almost used up', async () => {
-  const clock = { now: START, fails: () => clock.now >= START + 4 * MINUTE && clock.now <= START + 12 * MINUTE };
-  const { asked, bar, open } = gatesOver(clock);
-  const opened = [];
-  for (let minute = 0; minute <= 24; minute += 1) {
-    clock.now = START + minute * MINUTE;
-    if (minute % 5 === 0) await bar();
-    opened.push(...(await open()).map((gate) => `${gate} at ${minute}`));
-  }
+  const { asked, opened } = await passing({ minutes: 24, failure: (minute) => (minute >= 4 && minute <= 12 ? MUTE : null) });
   assert.deepEqual(opened, []);
   assert.deepEqual(asked, [0, 5, 10, 15, 20]);
+});
+
+test('it is asked again as soon as the last answer holds no more, when it failed while that one still held', async () => {
+  const lacking = await passing({ minutes: 30, failure: (minute) => ([5, 6, 11].includes(minute) ? WITHOUT_LIMITS : null) });
+  assert.deepEqual(lacking, { asked: [0, 5, 6, 11, 16, 21, 26], opened: [] });
+  const byHand = await passing({ minutes: 30, failure: (minute) => (minute >= 1 && minute <= 13 ? MUTE : null), byHand: [1, 2, 3] });
+  assert.deepEqual(byHand, { asked: [0, 1, 2, 3, 8, 13, 16, 21, 26], opened: [] });
+});
+
+test('a CLI that fails at that moment too is then asked every 15 minutes', async () => {
+  const { asked } = await passing({ minutes: 50, failure: (minute) => (minute >= 5 ? MUTE : null) });
+  assert.deepEqual(asked, [0, 5, 10, 15, 16, 31, 46]);
+});
+
+test('whenever a CLI fails, and for how long, the gates open only when it also fails at the moment the last answer holds no more', async () => {
+  const cases = [MUTE, WITHOUT_LIMITS].flatMap((failure) => Array.from({ length: 15 * 12 }, (_, i) => ({ failure, from: 1 + Math.floor(i / 12), length: 1 + (i % 12) })));
+  let withOpen = 0;
+  for (const { failure, from, length } of cases) {
+    const fails = (minute) => minute >= from && minute < from + length;
+    const { asked, opened } = await passing({ minutes: from + length + 20, failure: (minute) => (fails(minute) ? failure : null) });
+    const ends = Math.max(...asked.filter((minute) => minute < from)) + 16;
+    const what = `${failure.message} From ${from}, for ${length} minutes`;
+    assert.equal(opened[0]?.minute, fails(ends) ? ends : undefined, what);
+    if (opened.length) withOpen += 1;
+  }
+  assert.ok(withOpen > 0 && withOpen < cases.length / 20, `${withOpen} of ${cases.length}`);
 });
 
 /** The accounts of an app that was started with a CLAUDE_CONFIG_DIR: that folder, and ~/.claude. */

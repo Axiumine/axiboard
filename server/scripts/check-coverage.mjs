@@ -66,6 +66,20 @@ function leaveTypesOut(/** @type {string} */ root) {
 }
 
 /**
+ * The lines of a file that the lcov report has as not run, or with a branch never taken: what a run on another computer
+ * leaves is found without its report.
+ * @param {string} root
+ * @param {string} file
+ */
+function linesMissed(root, file) {
+  const path = join(root, LCOV);
+  const records = existsSync(path) ? readFileSync(path, 'utf8').split(END) : [];
+  const record = records.find((one) => resolve(root, /^SF:(.+)$/m.exec(one)?.[1] ?? '') === file) ?? '';
+  const lines = [...record.matchAll(/^(?:DA:(\d+),0|BRDA:(\d+),\d+,\d+,[0-])$/gm)].map((found) => Number(found[1] ?? found[2]));
+  return [...new Set(lines)];
+}
+
+/**
  * Answers the exit status.
  * @param {string} root
  * @param {{ out?: (line: string) => void, err?: (line: string) => void }} [given]
@@ -82,7 +96,11 @@ export function main(root, given = {}) {
   leaveTypesOut(root);
   const short = below(summary);
   const absent = unmeasured(root, summary);
-  for (const { file, missed } of short) err(`BELOW ${relative(root, file)}: uncovered ${missed.join(', ')}`);
+  for (const { file, missed } of short) {
+    const lines = linesMissed(root, file).join(', ');
+    const where = lines && ` (line ${lines})`;
+    err(`BELOW ${relative(root, file)}: uncovered ${missed.join(', ')}${where}`);
+  }
   for (const file of absent) err(`NOT MEASURED ${relative(root, file)}: .c8rc.json does not read it`);
   if (short.length + absent.length > 0) {
     err(`coverage FAILED: ${short.length + absent.length} file(s) of server/ below 100% or not measured. coverage/ has the report.`);

@@ -9,6 +9,7 @@ import { SAVE_METHODS } from './save-method-names';
 
 const REMOTE_METHODS = [
   'accept-agent-setup',
+  'act-on-voice-plan',
   'activate-merge-queue',
   'add-agent-memory',
   'add-claude-folder',
@@ -24,6 +25,7 @@ const REMOTE_METHODS = [
   'apply-agent-learn',
   'apply-plan-ops',
   'approve-agent-profile',
+  'approve-voice-plan',
   'archive-session',
   'ask-agent-review',
   'ask-factory',

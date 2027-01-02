@@ -24,10 +24,10 @@ function acting(answers = {}) {
       ]),
     );
   const acts = new PlanActs({
-    board: part('think', 'thinkWith', 'again', 'change', 'explain', 'cancel', 'isRewriting'),
-    work: part('stepDone', 'tryAgain'),
+    board: part('think', 'thinkWith', 'again', 'change', 'explain', 'cancel', 'isRewriting', 'askedFromDevice'),
+    work: part('stepDone', 'tryAgain', 'isAtScreen'),
     where: part('show'),
-    plans: part('approve', 'removeStep', 'stop', 'pause', 'resume'),
+    plans: part('approve', 'approveFromDevice', 'goesOnFromDevice', 'removeStep', 'stop', 'pause', 'resume'),
     openSession: async (id) => {
       did.push(['open', id]);
       return answers.open;
@@ -59,6 +59,31 @@ test('each act does its own thing, and says nothing when it is done', async () =
   ];
   for (const act of all) assert.equal(await acts.act(act), '', act.act);
   assert.deepEqual(did, [['removeStep', EXACT, 'step-2'], ['explain', 1], ['explain', null], ['change', 'x'], ['thinkWith', 'codex'], ['again'], ['cancel'], ['stop'], ['pause'], ['resume'], ['stepDone', EXACT, 'step-1'], ['tryAgain'], ['open', 's'], ['show', WHERE]]);
+});
+
+test('from a device, what has something go on is marked as such first, and what only ends or reads is not', async () => {
+  const { acts, did } = acting({ change: 'thinking', explain: 'thinking', resume: true, tryAgain: true, stop: true });
+  for (const act of [{ act: 'change', wanted: 'x' }, { act: 'resume' }, { act: 'try-again' }]) assert.equal(await acts.actFromDevice(act), '', act.act);
+  const marks = [['goesOnFromDevice'], ['askedFromDevice']];
+  assert.deepEqual(did, [...marks, ['change', 'x'], ['isAtScreen'], ...marks, ['resume'], ...marks, ['tryAgain']]);
+  did.length = 0;
+  for (const act of [{ act: 'stop' }, { act: 'explain', step: 1 }]) assert.equal(await acts.actFromDevice(act), '');
+  assert.deepEqual(did, [['stop'], ['explain', 1]]);
+});
+
+test('from a device nobody looks at the screen, opens a window or takes up the mouse that was paused', async () => {
+  const { acts, did } = acting({ isAtScreen: true });
+  for (const act of [WHERE, { act: 'open-session', sessionId: 's' }]) assert.equal(await acts.actFromDevice(act), 'This is done at the computer.');
+  assert.match(await acts.actFromDevice({ act: 'resume' }), /have it go on at the computer/);
+  assert.deepEqual(did, [['isAtScreen']]);
+});
+
+test('the yes of a device is for the text it shows, and never for one that is being written again', () => {
+  const { acts, did } = acting({ approveFromDevice: 'approved' });
+  assert.equal(acts.approveFromDevice(EXACT, 'do-it'), '');
+  assert.deepEqual(did, [['isRewriting'], ['approveFromDevice', EXACT, 'do-it']]);
+  assert.equal(acting({ approveFromDevice: 'changed' }).acts.approveFromDevice(EXACT, 'guide'), 'The plan changed meanwhile: read it again.');
+  assert.match(acting({ isRewriting: true }).acts.approveFromDevice(EXACT, 'do-it'), /being thought through again/);
 });
 
 test('what is not done says why', async () => {

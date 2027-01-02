@@ -130,7 +130,8 @@ function stepControlOf(deps: ScreenControlDeps, { hands, frame, ears, followKeys
   } = deps;
   const hasOthersText = (): boolean => plans.current()?.level === 'click';
   // A code is for the question of the Mac, which comes right after: the user must have read it.
-  const isAllowed = ({ step: { step }, code }: ToAllow): boolean => code === null && permissions.mayUseScreen(step, hasOthersText());
+  // What the user allows once and for all is for who is at the computer: a plan that goes on from a device takes a yes each time.
+  const isAllowed = ({ step: { step }, code }: ToAllow): boolean => code === null && plans.current()?.isFromDevice !== true && permissions.mayUseScreen(step, hasOthersText());
   const control: StepControl = new StepControl({
     plans,
     sights: screen.looks,
@@ -142,7 +143,7 @@ function stepControlOf(deps: ScreenControlDeps, { hands, frame, ears, followKeys
     allow: async (asked, signal) => {
       if (!isAllowed(asked)) await allowControl(confirmations(), { ...asked, stops: stopsOf(screen.stopKeys(), ears.canHear), canSign: await screen.canSign() }, signal);
     },
-    mayPressAll: () => permissions.mayPressAll(hasOthersText()),
+    mayPressAll: () => plans.current()?.isFromDevice !== true && permissions.mayPressAll(hasOthersText()),
     isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true,
     isShortcut: screen.isShortcut,
     minutes: async () => ((await screen.canTellLock()) ? CONTROL_MINUTES : SHORT_MINUTES),

@@ -118,6 +118,11 @@ export class Board {
     this.#deps.changed(this.view());
   }
 
+  /** What is asked next comes from a paired device: a plan that comes of it begins by itself as one of a device may (voice/permissions.ts). */
+  askedFromDevice(): void {
+    this.#by = 'device';
+  }
+
   // --- Thinking ---
 
   /** A task, thought through by whom the user chose. It goes on by itself: the board tells. */

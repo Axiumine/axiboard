@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The voice and its board for a phone (remote-voice.ts), called as a phone
 // calls them: what it sees, what never goes to it, and that all it can do with
-// a plan is pause and stop it.
+// a plan by these is pause and stop it (remote-voice-plan.test.js has the rest).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');

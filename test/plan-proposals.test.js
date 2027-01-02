@@ -51,6 +51,25 @@ const stepsOf = (plans) => plans.current().steps.map(({ id, state }) => ({ id, s
 
 const NOT_APPROVED = /The user has not approved this plan as it is now/;
 
+test('a device approves the text it shows, which no window here has to show, and the plan keeps whose yes it was', () => {
+  const { plans, plan } = proposed({ answers: 'click' });
+  assert.equal(plans.approveFromDevice({ ...plan, hash: 'another' }, 'do-it'), 'changed');
+  assert.deepEqual([plan.isFromDevice, plans.approveFromDevice(plan, 'do-it'), plans.current().isFromDevice, plans.current().state], [false, 'approved', true, 'approved']);
+  assert.equal(plans.approveFromDevice(plan, 'do-it'), 'not-open');
+  plans.pause();
+  assert.equal(plans.revise(contentOf({ goal: 'Another page' }), 'click').isFromDevice, true, 'another text of it too');
+  plans.stop();
+  plans.goesOnFromDevice();
+  assert.equal(plans.propose(contentOf(), 'click').isFromDevice, false, 'not another plan');
+});
+
+test('a plan that was approved here and goes on from a device is as one that was approved there', () => {
+  const { plans, plan } = approved();
+  assert.equal(plans.current().isFromDevice, false);
+  plans.goesOnFromDevice();
+  assert.deepEqual([plans.current().isFromDevice, plans.current().hash], [true, plan.hash]);
+});
+
 test('a plan says what for, step by step, with its limits', () => {
   const content = contentOf({ risks: ['It may\n  take   long'], touches: ['The folder app'], alternatives: null, questions: ['Which colour?'] });
   assert.deepEqual(

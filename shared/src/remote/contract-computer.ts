@@ -12,6 +12,7 @@ import type { Dictated } from '../dictation';
 import type { LocalModelsDto, LocalModelTry } from './dto-local-model';
 import type { SpeechEnginesDto } from './dto-speech';
 import type { VoiceAllowedDto, VoiceNowDto, VoiceTurnDto } from './dto-voice';
+import type { VoicePlanExact, VoicePlanRemoteAct, VoiceWholeBoard } from './dto-voice-plan';
 import type { InstallationPart, InstallationRow } from '../installation';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type { FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto, FactoryStateDto, FactoryWorkItemDto } from './dto-factory';
@@ -148,10 +149,14 @@ type ComputerMethods = {
   'download-local-model': { params: [p1: string]; result: { error: string | null } };
   'cancel-local-model-download': { params: []; result: { error: string | null } };
   'try-local-model': { params: []; result: LocalModelTry };
-  // remote-voice.ts: what the voice of the computer is at and its board, to look at. The plan that is being carried out can be paused and stopped, by the id the device shows; it is approved, changed and gone on with at the computer alone.
+  // remote-voice.ts: what the voice of the computer is at and its board, to look at. The plan that is being carried out can be paused and stopped, by the id the device shows.
   'get-voice': { params: []; result: VoiceNowDto };
   'pause-voice-plan': { params: [p1: string]; result: { error: string | null } };
   'stop-voice-plan': { params: [p1: string]; result: { error: string | null } };
+  // remote-voice-plan.ts: the whole board, to read, and the plan to approve, by the text the device shows, and to change. `error`: why it was not done.
+  'get-voice-board': { params: []; result: VoiceWholeBoard | null };
+  'approve-voice-plan': { params: [p1: VoicePlanExact, p2: 'do-it' | 'guide']; result: { error: string | null } };
+  'act-on-voice-plan': { params: [p1: VoicePlanRemoteAct]; result: { error: string | null } };
   // remote-voice-said.ts: what the device says to the voice, which goes on without it. Each answers, and get-voice-turns reads, what this device said alone; words from a device answer no question.
   'get-voice-turns': { params: []; result: VoiceTurnDto[] };
   'say-to-voice': { params: [p1: string]; result: VoiceTurnDto[] };

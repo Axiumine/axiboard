@@ -60,9 +60,9 @@ function shown(file: string): string {
 
 /** Why the plan is not one to agree to, or null. A file with no path is one a server keeps to itself. */
 function whyNot({ edits, moves }: RenamePlan, { isInside, showsAll }: { isInside: boolean; showsAll: boolean }): string | null {
-  if (!Object.keys(edits).length) return 'Nothing to rename here';
   if ('' in edits || (!showsAll && !isInside)) return OUTSIDE;
-  return !showsAll && moves.length ? MOVES : null;
+  if (!showsAll && moves.length) return MOVES;
+  return Object.keys(edits).length || moves.length ? null : 'Nothing to rename here';
 }
 
 /** The files the plan changes, for the user to agree to. `showsAll`: the device shows those outside the projects, and the moves. */

@@ -23,6 +23,8 @@ export type ShellCommand =
   | { type: 'notification'; data: Record<string, unknown> }
   /** The system did not show a notification (turned off for the app, or refused): the app says it itself. */
   | { type: 'notification-failed'; data: Record<string, unknown> }
+  /** A window of its own closed, however it did: what it showed. */
+  | { type: 'window-closed'; spec: string }
   | { type: 'back' }
   /** The computer woke up: the connection may be dead without knowing. */
   | { type: 'resumed' };
@@ -96,6 +98,8 @@ export interface AxiboardShell {
     openInMain(path: string, carried?: string): void;
     /** Closes every window of its own, each after what it has to save; false when the user kept one open. */
     closeAll(): Promise<boolean>;
+    /** Keeps this window of its own above the others, or not. */
+    setOnTop(onTop: boolean): void;
     /** Whether this window, asked to close, can go. */
     answerClose(goes: boolean): void;
     /** How the app is used now, for the size of what it draws: with a mouse, as a program of a computer; with the fingers, larger. */

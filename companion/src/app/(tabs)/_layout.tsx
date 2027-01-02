@@ -12,7 +12,7 @@ import { DuoTabs } from '@/layout/DuoTabs';
 import { useTwoPanes } from '@/layout/hinge';
 import { ON_COMPUTER } from '@/shell/words';
 import { chrome, colors } from '@/theme';
-import { openWindow, useCanOpenWindows } from '@/windows/open';
+import { openWindow, useBesideSidebar, useCanOpenWindows } from '@/windows/open';
 import type { WindowSpec } from '@/windows/window-spec';
 
 /** The header button that opens Stats, the Task Manager or Notifications in a window of its own, as the desktop's tooltip does. */
@@ -46,10 +46,11 @@ export default function TabsLayout() {
   const twoPanes = useTwoPanes();
   const TabsNavigator = (ON_COMPUTER ? SideTabs : twoPanes ? DuoTabs : Tabs) as typeof Tabs;
   const canPopOut = useCanOpenWindows();
-  useStartOnNeeds(canPopOut);
+  const beside = useBesideSidebar();
+  useStartOnNeeds(beside);
   // The six of the phone's bar have a header of their own (PageHeader).
   const own = ON_COMPUTER ? {} : { headerShown: false };
-  const aside = ON_COMPUTER || canPopOut ? {} : { headerLeft: back };
+  const aside = ON_COMPUTER || beside ? {} : { headerLeft: back };
   return (
     <TabsNavigator
       tabBar={({ state, navigateToTab, insets }) => (

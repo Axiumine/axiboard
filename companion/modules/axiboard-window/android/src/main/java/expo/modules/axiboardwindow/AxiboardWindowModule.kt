@@ -2,6 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 package expo.modules.axiboardwindow
 
+import android.app.ActivityManager
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.view.KeyEvent
@@ -39,6 +41,14 @@ class AxiboardWindowModule : Module() {
           }
         }
       }
+    }
+
+    Function("isOnDesktop") { appContext.currentActivity?.let(::isOnDesktop) ?: false }
+
+    Function("close") { window: String ->
+      val context = appContext.reactContext
+      val tasks = (context?.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.appTasks.orEmpty()
+      tasks.filter { it.taskInfo.baseIntent.getStringExtra(WindowActivity.EXTRA_WINDOW) == window }.forEach { it.finishAndRemoveTask() }
     }
 
     Function("open") { window: String, title: String ->

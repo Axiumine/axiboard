@@ -12,7 +12,7 @@ import { ON_COMPUTER } from '@/shell/words';
 import { useConnection } from '@/store/connection';
 import { colors } from '@/theme';
 import { quotaTitle } from '@/usage/quotas';
-import { openWindow, useCanOpenWindows } from '@/windows/open';
+import { openWindow, useBesideSidebar, useCanOpenWindows } from '@/windows/open';
 import { BarTip } from './BarTip';
 import { useBarTip } from './bar-tip';
 import { Hover } from './Hover';
@@ -31,9 +31,9 @@ const PAGES = { resources: 'processes', quotas: 'stats' } as const;
  * windows of its own. Not on a phone nor on a Duo, and not before a computer is paired.
  */
 export function useStatusBarShown(): boolean {
-  const canOpenWindows = useCanOpenWindows();
+  const beside = useBesideSidebar();
   const paired = useConnection((s) => !!s.desktop);
-  return paired && (ON_COMPUTER || canOpenWindows);
+  return paired && (ON_COMPUTER || beside);
 }
 
 /** Which computer the bar is about, and the list to choose another. */
@@ -57,11 +57,12 @@ function Computer() {
   );
 }
 
-/** The memory and the disk, each in amber or red when it gets close to its limit. */
-function Resources({ resources }: { resources: ReturnType<typeof useBarFigures>['resources'] }) {
+/** The memory and the disk, each in amber or red when it gets close to its limit; right after the counts, as if they were part of them. */
+function Resources({ resources, isAfter }: { resources: ReturnType<typeof useBarFigures>['resources']; isAfter: boolean }) {
   const { ram, disk, ramLevel, diskLevel } = resources;
   return (
     <View style={styles.resources}>
+      {isAfter ? <Text style={styles.text}>·</Text> : null}
       {ram ? <Text style={[styles.text, LEVEL[ramLevel]]}>{ram}</Text> : null}
       {ram && disk ? <Text style={styles.text}>·</Text> : null}
       {disk ? <Text style={[styles.text, LEVEL[diskLevel]]}>{disk}</Text> : null}
@@ -70,8 +71,8 @@ function Resources({ resources }: { resources: ReturnType<typeof useBarFigures>[
 }
 
 /**
- * The desktop's status bar, along the bottom of the window (useStatusBarShown): the counts, the memory and the disk of the
- * computer in use, the quotas of Claude and Codex, and which computer that is, to choose another. The mouse over a part shows
+ * The desktop's status bar, along the bottom of the window (useStatusBarShown): at the left the counts, the memory and the disk of
+ * the computer in use, at the right the quotas of Claude and Codex, and which computer that is, to choose another. The mouse over a part shows
  * what it says in full (BarTip.tsx); a click on the memory opens the Task Manager, one on the quotas Stats.
  */
 export function StatusBar() {
@@ -91,7 +92,7 @@ export function StatusBar() {
         }
       : undefined;
   const over = (name: Part, children: ReactNode) => (
-    <Hover onEnter={() => show(name)} onLeave={leave} onLayout={({ nativeEvent }) => setLefts((all) => ({ ...all, [name]: nativeEvent.layout.x }))} style={name === 'resources' ? styles.whole : styles.shrinks}>
+    <Hover onEnter={() => show(name)} onLeave={leave} onLayout={({ nativeEvent }) => setLefts((all) => ({ ...all, [name]: nativeEvent.layout.x }))} style={name === 'resources' ? [styles.whole, !!counts && styles.after] : styles.shrinks}>
       {children}
     </Hover>
   );
@@ -120,9 +121,9 @@ export function StatusBar() {
               </Text>,
             )
           : null}
-        {resources.ram || resources.disk ? opens('resources', 'Task Manager', <Resources resources={resources} />) : null}
-        {quotas.length ? opens('quotas', 'Stats', <QuotaBars groups={quotas} />) : null}
+        {resources.ram || resources.disk ? opens('resources', 'Task Manager', <Resources resources={resources} isAfter={!!counts} />) : null}
         <View style={styles.space} />
+        {quotas.length ? opens('quotas', 'Stats', <QuotaBars groups={quotas} />) : null}
         {/* On a computer the sidebar has it, on top. */}
         {ON_COMPUTER ? null : <Computer />}
       </View>
@@ -146,6 +147,7 @@ const styles = StyleSheet.create({
   // In a narrow window these give way before the memory does.
   shrinks: { flexShrink: 1, minWidth: 0, overflow: 'hidden' },
   whole: { flexShrink: 0 },
+  after: { marginStart: -8 },
   space: { flex: 1 },
   computer: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '45%' },
   name: { flexShrink: 1 },

@@ -35,7 +35,8 @@ export function SidebarDivider() {
       onPanResponderTerminate: () => useSidebar.getState().save(),
     });
   });
-  if (!hinge || !hasSidebar() || !besideTabs) return null;
+  const isDetached = useSidebar((s) => s.isDetached);
+  if (!hinge || !hasSidebar() || !besideTabs || isDetached) return null;
   return (
     <View {...responder.panHandlers} style={[styles.grab, { left: hinge.x + hinge.width / 2 - GRAB / 2 }]} accessibilityRole="adjustable" accessibilityLabel="Sidebar width" hitSlop={{ left: 4, right: 4 }}>
       <View style={[styles.line, { width: hinge.width }]} />

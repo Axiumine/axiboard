@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import type { Found } from '@/session-map/index-nodes';
 import { copyText, isPage } from '@/session-map/open';
+import { hasWindow } from '@/session-map/place';
 import { detailRows, nodeTitle } from '@/session-map/words';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
@@ -16,6 +17,8 @@ export type DetailsActions = {
   /** Beside the map on a wide screen, over it on a phone. */
   openHere: (id: string) => void;
   goTo: (id: string) => void;
+  /** In a window of its own: null where there are no windows. */
+  openWindow: ((id: string) => void) | null;
   menu: (id: string) => void;
   select: (id: string | null) => void;
 };
@@ -104,6 +107,7 @@ export function Details({ found, isWide, actions }: Props) {
       </View>
       <View style={styles.buttons}>
         <Button label={isWide ? 'Beside the map' : 'Open here'} onPress={() => actions.openHere(id)} />
+        {actions.openWindow && hasWindow(node) ? <Button label="New window" onPress={() => actions.openWindow!(id)} /> : null}
         <Button label="Go to it" onPress={() => actions.goTo(id)} />
         {node.kind === 'thing' && isPage(node) ? <Button label="Copy address" onPress={() => copyText(node.thing.place)} /> : null}
       </View>

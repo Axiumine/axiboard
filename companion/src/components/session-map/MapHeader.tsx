@@ -3,7 +3,7 @@
 // The head of the session map: back, Export, and how it is shown.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,9 @@ import type { ExportKind } from '@/session-map/export';
 import type { MapMode } from '@/session-map/prefs';
 import { ON_COMPUTER } from '@/shell/words';
 import { chrome, colors, spacing } from '@/theme';
+import { InWindow } from '@/windows/in-window';
+import { openWindow, useCanOpenWindows } from '@/windows/open';
+import { WindowPin } from '@/windows/WindowPin';
 
 const MODES: readonly (readonly [MapMode, string, keyof typeof Ionicons.glyphMap])[] = [
   ['map', 'Map', 'git-network-outline'],
@@ -45,17 +48,33 @@ function Export({ onExport }: { onExport: (kind: ExportKind) => void }) {
   );
 }
 
+/** The map in a window of its own, in place of this one. */
+function popOut() {
+  openWindow({ kind: 'session-map' });
+  close();
+}
+
 export function MapHeader({ mode, onMode, onExport }: { mode: MapMode; onMode: (mode: MapMode) => void; onExport: (kind: ExportKind) => void }) {
   const { top } = useSafeAreaInsets();
+  const isInWindow = useContext(InWindow);
+  const canPopOut = useCanOpenWindows() && !isInWindow;
   return (
     <View style={[styles.header, { paddingTop: top + spacing.xs }]}>
-      <Pressable onPress={close} style={styles.button} accessibilityRole="button" accessibilityLabel="Back">
-        <Ionicons name="chevron-back" size={22} color={chrome.header.text} />
-      </Pressable>
-      <Text style={styles.title} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">
+      {isInWindow ? null : (
+        <Pressable onPress={close} style={styles.button} accessibilityRole="button" accessibilityLabel="Back">
+          <Ionicons name="chevron-back" size={22} color={chrome.header.text} />
+        </Pressable>
+      )}
+      <Text style={[styles.title, isInWindow && styles.alone]} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">
         Session map
       </Text>
       <Export onExport={onExport} />
+      <WindowPin />
+      {canPopOut ? (
+        <Pressable onPress={popOut} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Open in a window of its own">
+          <Ionicons name="open-outline" size={18} color={colors.textDim} />
+        </Pressable>
+      ) : null}
       <View style={styles.modes} accessibilityRole="tablist">
         {MODES.map(([key, label, icon]) => {
           const on = key === mode;
@@ -78,6 +97,7 @@ const styles = StyleSheet.create({
   button: { width: SIDE, height: SIDE, alignItems: 'center', justifyContent: 'center', borderRadius: 7 },
   pressed: { opacity: 0.6 },
   title: { flex: 1, color: chrome.header.text, fontSize: ON_COMPUTER ? 14 : 17, fontWeight: '600' },
+  alone: { paddingStart: spacing.sm },
   modes: { flexDirection: 'row', padding: 2, borderRadius: 9, backgroundColor: colors.surface },
   mode: { height: ON_COMPUTER ? 26 : 40, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 7 },
   on: { backgroundColor: 'rgba(128,136,255,0.22)' },

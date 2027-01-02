@@ -104,6 +104,7 @@ const shell: AxiboardShell = {
     open: (spec, title) => ipcRenderer.send(CHANNEL.windowOpen, spec, title),
     setTitle: (title) => ipcRenderer.send(CHANNEL.windowTitle, title),
     openInMain: (path, carried) => ipcRenderer.send(CHANNEL.windowInMain, path, carried),
+    setOnTop: (onTop) => ipcRenderer.send(CHANNEL.windowOnTop, onTop),
     closeAll: () => ipcRenderer.invoke(CHANNEL.windowsClose),
     answerClose: (goes) => ipcRenderer.send(CHANNEL.windowAnswer, goes),
     setPointer: (pointer) => ipcRenderer.send(CHANNEL.pointer, pointer),

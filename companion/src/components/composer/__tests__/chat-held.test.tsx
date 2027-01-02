@@ -24,6 +24,7 @@ jest.mock('../useAttachments', () => ({ useAttachments: () => ({ items: [], uplo
 jest.mock('../CommandsButton', () => ({ useCommandsPanel: () => ({ dock: null, button: null }) }));
 jest.mock('../CommandSuggestions', () => ({ CommandSuggestions: () => null }));
 jest.mock('../ImproveButton', () => ({ useImproveButton: () => null }));
+jest.mock('../useWriting', () => ({ useWriting: () => ({ isPhone: false, isWriting: false }) }));
 jest.mock('../StateStrip', () => ({ StateStrip: () => null }));
 jest.mock('../DictationButton', () => ({ DICTATION_ROOM: 0, DictationButton: () => null }));
 jest.mock('../DictationStrip', () => ({ DictationStrip: () => null }));

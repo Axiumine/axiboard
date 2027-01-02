@@ -63,7 +63,7 @@ const AFTER_SHEET_MS = Platform.OS === 'ios' ? 450 : 0;
 const CHECK_COLUMN = 28;
 
 /** Tree beside the file from this width up (tablets, a phone on its side). */
-const TWO_PANE = 600;
+export const TWO_PANE = 600;
 
 type Prompt = { title: string; confirm: string; initial: string; run: (value: string) => void };
 

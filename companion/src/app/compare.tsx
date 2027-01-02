@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { CommonActions, useNavigationState, useRoute } from 'expo-router/react-navigation';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -21,12 +21,14 @@ import { STATUS_COLORS, statusLetter, treeRows, type TreeRow } from '@/git/model
 import { useAreaWidth } from '@/layout/size';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
+import { PopOutButton } from '@/windows/PopOut';
 
 // From this width the table and the diff sit side by side (an open Duo, a big tablet).
 const TWO_COLUMNS = 700;
 const INDENT = 14;
 
 type Chosen = { path: string; step: number };
+type Params = { projectId: string; folder: string; hashes: string; labels: string; subjects?: string };
 type Row = { path: string; cells: (FileChange | null)[] };
 
 /**
@@ -35,19 +37,16 @@ type Row = { path: string; cells: (FileChange | null)[] };
  * table when there is room, on its own screen otherwise.
  */
 export default function CompareScreen() {
-  const {
-    projectId,
-    folder,
-    hashes,
-    labels: labelsParam,
-    subjects: subjectsParam,
-  } = useLocalSearchParams<{
-    projectId: string;
-    folder: string;
-    hashes: string;
-    labels: string;
-    subjects?: string;
-  }>();
+  const params = useLocalSearchParams<Params>();
+  return (
+    <>
+      <Stack.Screen options={{ title: 'Compare', headerRight: () => <PopOutButton kind="compare" params={params} /> }} />
+      <Comparison {...params} />
+    </>
+  );
+}
+
+function Comparison({ projectId, folder, hashes, labels: labelsParam, subjects: subjectsParam }: Params) {
   const labels = splitParam(labelsParam);
   const subjects = parseSubjects(subjectsParam);
   const width = useAreaWidth();

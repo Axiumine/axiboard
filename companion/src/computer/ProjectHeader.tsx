@@ -30,6 +30,7 @@ export function ProjectHeader({
   dot,
   onAttach,
   onActions,
+  onClose,
 }: {
   project: Project;
   now: number;
@@ -38,6 +39,8 @@ export function ProjectHeader({
   dot?: string;
   onAttach: () => void;
   onActions: () => void;
+  /** In a panel: it closes that, in place of going back. */
+  onClose?: (() => void) | undefined;
 }) {
   // Beside the sidebar there is nowhere to go back to, unless this was opened from another screen.
   const sidebar = !!useHinge();
@@ -47,9 +50,9 @@ export function ProjectHeader({
   const state = project.status === 'done' ? 'Done' : projectSnoozed(project, now) ? 'Snoozed' : 'Active';
   return (
     <View style={styles.header}>
-      {!sidebar || depth > 1 ? (
-        <Pressable onPress={() => router.back()} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={20} color={chrome.header.text} />
+      {onClose || !sidebar || depth > 1 ? (
+        <Pressable onPress={onClose ?? (() => router.back())} style={styles.back} accessibilityRole="button" accessibilityLabel={onClose ? 'Close the panel' : 'Back'}>
+          <Ionicons name={onClose ? 'close' : 'arrow-back'} size={20} color={chrome.header.text} />
         </Pressable>
       ) : null}
       {/* One row. The folders that do not fit go to a second line, and so do the actions in a narrow window: nothing is cut. */}

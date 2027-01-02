@@ -14,8 +14,14 @@ import { OverviewTab } from '@/components/project/tabs/OverviewTab';
 import { PlanTab } from '@/components/project/tabs/PlanTab';
 import { QueueTab } from '@/components/project/tabs/QueueTab';
 import { SettingsTab } from '@/components/project/tabs/SettingsTab';
+import { ProjectActions } from '@/components/project/ProjectActions';
+import { SessionsPane } from '@/components/project/SessionsPane';
+import type { ProjectNav } from '@/components/project/useProjectTab';
 import { TextPrompt } from '@/components/TextPrompt';
+import type { OpenTab } from '@/files/editors/model';
+import { useFileAtStart } from '@/files/editors/useFileAtStart';
 import { useProjectVisit } from '@/overview/visit';
+import { ProjectSessionContext } from '@/projects/open-session';
 import { act, useMinute, useProject, useProjectPlan } from '@/projects/queries';
 import { colors } from '@/theme';
 import { WINDOW_TABS, type WindowTab } from '@/windows/window-spec';
@@ -27,16 +33,21 @@ import type { RemoteMethod } from '@axiboard/shared/remote/contract';
  * (src/app/project/[id]/index.tsx), with no tab bar: the window's header has
  * the strip that changes `tab` (WindowTabs). A tab is built when first shown
  * and kept, as the project page keeps its tabs. What it opens (a session, a
- * file's screen) opens in the main window, as on the desktop.
+ * file's screen) opens in the main window, as on the desktop; only its
+ * Sessions tab shows a session here. `file`: the one its Files tab starts on.
  */
-export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; tab: WindowTab; onTab: (tab: WindowTab) => void }) {
+export function ProjectWindow({ projectId, nav, file }: { projectId: string; nav: ProjectNav; file?: OpenTab }) {
+  const { tab, selectTab: onTab } = nav;
   const { project, isLoading, refetch } = useProject(projectId);
   const plan = useProjectPlan(projectId);
   const now = useMinute();
   const [rename, setRename] = useState<Rename | null>(null);
   const [visited, setVisited] = useState<WindowTab[]>([tab]);
   if (!visited.includes(tab)) setVisited([...visited, tab]);
-  const tabs = useWindowTabs(projectId);
+  const tabs = useWindowTabs(projectId, nav.hasSessions);
+  useFileAtStart(project, file);
+  // The session's menu, and the project's that it leads to.
+  const [menu, setMenu] = useState<'session' | 'project' | null>(null);
   useProjectVisit(project ? projectId : null);
   const refresh = useCallback(() => Promise.all([refetch(), plan.refetch()]), [refetch, plan]);
   const run = async (method: RemoteMethod, params: unknown[], after?: () => void) => {
@@ -54,19 +65,11 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
   }
 
   const bodies: Record<WindowTab, ReactNode> = {
-    overview: (
-      <OverviewTab
-        project={project}
-        active={tab === 'overview'}
-        tabs={tabs}
-        now={now}
-        run={run}
-        onRename={setRename}
-        onRefresh={refresh}
-        onSelectTab={(next) => {
-          if (next !== 'session') onTab(next);
-        }}
-      />
+    overview: <OverviewTab project={project} active={tab === 'overview'} tabs={tabs} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={onTab} />,
+    session: (
+      <ProjectSessionContext.Provider value={nav.openSession}>
+        <SessionsPane project={project} nav={nav} active={tab === 'session'} actionsOpen={menu === 'session'} onCloseActions={() => setMenu((open) => (open === 'session' ? null : open))} onProjectActions={() => setMenu('project')} onOpenActions={() => setMenu('session')} />
+      </ProjectSessionContext.Provider>
     ),
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
@@ -78,17 +81,7 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
     knowledge: <KnowledgeTab project={project} active={tab === 'knowledge'} />,
     env: <EnvTab project={project} active={tab === 'env'} />,
     queue: <QueueTab project={project} active={tab === 'queue'} />,
-    // Another tab chosen from here shows in this window; Session stays in the main one.
-    settings: (
-      <SettingsTab
-        project={project}
-        now={now}
-        run={run}
-        onSelectTab={(next) => {
-          if (next !== 'session') onTab(next);
-        }}
-      />
-    ),
+    settings: <SettingsTab project={project} now={now} run={run} onSelectTab={onTab} />,
   };
 
   return (
@@ -98,6 +91,7 @@ export function ProjectWindow({ projectId, tab, onTab }: { projectId: string; ta
           {bodies[key]}
         </View>
       ))}
+      <ProjectActions project={menu === 'project' ? project : null} now={now} onClose={() => setMenu(null)} onSettings={() => onTab('settings')} onOverview={() => onTab('overview')} />
       <TextPrompt
         visible={!!rename}
         title={rename?.kind === 'new-track' ? 'New track' : 'Rename'}

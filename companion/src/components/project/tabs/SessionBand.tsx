@@ -14,6 +14,7 @@ import { STATE_COLORS } from '@/components/SessionFacts';
 import { cliLabel, sessionTitle, type Session, type SessionState } from '@/sessions/model';
 import { request } from '@/store/connection';
 import { rowColors, colors, spacing } from '@/theme';
+import { SESSION_WINDOW, useSessionPopOut } from '@/windows/SessionPopOut';
 import { contextLevel, contextShare, contextShort, contextText, type ContextLevel } from '@axiboard/shared/context-usage-text';
 
 const LEVEL_COLORS: Record<ContextLevel, string> = { ok: rowColors.textFaint, warn: rowColors.attention, full: rowColors.danger };
@@ -69,10 +70,12 @@ const askToStopOne = (sessionId: string, title: string) =>
     { text: 'Stop', style: 'destructive', onPress: () => void request('stop-session', [sessionId]).catch((error: Error) => Alert.alert('That did not work', error.message)) },
   ]);
 
-/** At the right of the band, after the views: add to the split, stop the session, its menu. */
+/** At the right of the band, after the views: a window of its own, add to the split, stop the session, its menu. */
 export function BandActions({ session, running, onAdd, onMore, children }: { session: Session | undefined; running: boolean; onAdd?: (() => void) | null; onMore?: (() => void) | undefined; children?: ReactNode }) {
+  const popOut = useSessionPopOut(session?.sessionId);
   return (
     <View style={styles.actions}>
+      {popOut ? <BandButton icon="open-outline" label={SESSION_WINDOW} onPress={popOut} /> : null}
       {onAdd ? <BandButton icon="albums-outline" label="Add to split" onPress={onAdd} /> : null}
       {running && session ? <BandButton icon="stop-circle-outline" label="Stop this session" onPress={() => askToStopOne(session.sessionId, sessionTitle(session))} /> : null}
       {children}

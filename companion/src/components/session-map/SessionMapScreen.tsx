@@ -14,8 +14,12 @@ import { useMapModel, type MapModel } from '@/session-map/model';
 import { usePng } from '@/session-map/png';
 import { useMapPrefs, type MapMode } from '@/session-map/prefs';
 import { goTo, type Navigation } from '@/session-map/open';
+import { hasWindow, openInWindow } from '@/session-map/place';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
+import { useCanOpenWindows } from '@/windows/open';
+import type { Project } from '@/projects/model';
+import type { MapNode } from '@axiboard/shared/session-map/types';
 import { Beside } from './Beside';
 import { CardMenu } from './CardMenu';
 import { Details, type DetailsActions } from './Details';
@@ -30,6 +34,7 @@ export const DOUBLE_MS = 300;
 /** Which card is open beside the map, and which menu shows. */
 function useOpening(model: MapModel) {
   const navigation = useNavigation() as unknown as Navigation;
+  const canOpenWindows = useCanOpenWindows();
   const [beside, setBeside] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const [project, setProject] = useState<string | null>(null);
@@ -41,6 +46,7 @@ function useOpening(model: MapModel) {
       // Asked from a card that shows: it is there.
       void goTo(navigation, node(id)!, model.data.sessions);
     },
+    openWindow: canOpenWindows ? (id) => void openInWindow(node(id)!, model.data.projects) : null,
     menu: setMenu,
     // With the panel open, what is chosen shows there.
     select: (id) => {
@@ -54,15 +60,14 @@ function useOpening(model: MapModel) {
     if (last?.id === id && now - last.at < DOUBLE_MS) setBeside(id);
     setLast({ id, at: now });
   };
-  return { actions, pick, beside: node(beside), menu: node(menu), menuId: menu, project, setBeside, setMenu, setProject };
+  return { actions, pick, beside: node(beside), menu: node(menu), project, setBeside, setMenu, setProject };
 }
 
-function waysTo(id: string | null, isWide: boolean, actions: DetailsActions): SheetOption[] {
-  if (!id) return [];
-  return [
-    { label: isWide ? 'Beside the map' : 'Open here', onPress: () => actions.openHere(id) },
-    { label: 'Go to it', onPress: () => actions.goTo(id) },
-  ];
+/** The ways to open a card, as the desktop's menu has them: a window of its own first. */
+function waysTo(node: MapNode | null, isWide: boolean, { openWindow, openHere, goTo: go }: DetailsActions): SheetOption[] {
+  if (!node) return [];
+  const { id } = node;
+  return [...(openWindow && hasWindow(node) ? [{ label: 'Open in new window', onPress: () => openWindow(id) }] : []), { label: isWide ? 'Beside the map' : 'Open here', onPress: () => openHere(id) }, { label: 'Go to it', onPress: () => go(id) }];
 }
 
 function Notes({ model: { data, seen } }: { model: MapModel }) {
@@ -117,11 +122,11 @@ function Facts({ model, isWide, atSide, opening, onHeight }: FactsProps) {
 }
 
 /** Beside the map where there is room, over the whole screen where there is not. */
-function Panel({ beside: { beside, setBeside }, atSide }: { beside: Opening; atSide: boolean }) {
+function Panel({ beside: { beside, setBeside }, projects, atSide }: { beside: Opening; projects: readonly Project[]; atSide: boolean }) {
   if (!beside) return null;
   return (
     <View style={atSide ? styles.panel : styles.over}>
-      <Beside node={beside} onClose={() => setBeside(null)} />
+      <Beside node={beside} projects={projects} atSide={atSide} onClose={() => setBeside(null)} />
     </View>
   );
 }
@@ -148,10 +153,10 @@ export function SessionMapScreen() {
       <View style={styles.body} onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)}>
         <Main model={model} mode={mode} opening={opening} isWide={isWide} covered={!room.side && model.selected ? sheet : 0} />
         <Facts model={model} isWide={isWide} atSide={room.side} opening={opening} onHeight={setSheet} />
-        {room.panel ? <Panel beside={opening} atSide /> : null}
+        {room.panel ? <Panel beside={opening} projects={data.projects} atSide /> : null}
       </View>
-      {room.panel ? null : <Panel beside={opening} atSide={false} />}
-      <CardMenu node={opening.menu} project={project} sessions={data.sessions} ways={waysTo(opening.menuId, isWide, opening.actions)} onClose={() => opening.setMenu(null)} onProjectClose={() => opening.setProject(null)} />
+      {room.panel ? null : <Panel beside={opening} projects={data.projects} atSide={false} />}
+      <CardMenu node={opening.menu} project={project} sessions={data.sessions} ways={waysTo(opening.menu, isWide, opening.actions)} onClose={() => opening.setMenu(null)} onProjectClose={() => opening.setProject(null)} />
       {element}
     </View>
   );

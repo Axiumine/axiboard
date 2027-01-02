@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, ErrorText, Field, Hint, Label, PrimaryButton } from '@/components/form';
+import { HeaderButton } from '@/components/HeaderButton';
 import { Sheet } from '@/components/Sheet';
 import { cancelImprovePrompt, improvePrompt } from '@/prompt-improver/queries';
 import { colors, spacing } from '@/theme';
@@ -27,6 +28,8 @@ type Props = {
   /** Takes the rewrite, as it was corrected, to the field. */
   onUse: (improved: string) => void;
   onClose: () => void;
+  /** Opens it in a window of its own; null where there are none. */
+  onWindow: (() => void) | null;
 };
 
 /** One run at a time; leaving stops it, as its answer would have nowhere to go. */
@@ -75,7 +78,7 @@ function Other({ label, onPress }: { label: string; onPress: () => void }) {
  * The desktop's "Improve prompt" window: the prompt, to correct, and the context it is rewritten with; then the rewrite,
  * to correct too, with the original under it, to take, to copy or to ask for once more. Nothing is ever sent.
  */
-export function ImproveDialog({ sessionId, runtime, settings, text, onUse, onClose }: Props) {
+export function ImproveBody({ sessionId, runtime, settings, text, onUse }: Omit<Props, 'onClose' | 'onWindow'>) {
   const { running, error, rewrite, setRewrite, run, stop } = useRuns({ sessionId, runtime, settings });
   const [source, setSource] = useState(text);
   const [mode, setMode] = useState<ImproverMode>(settings.context);
@@ -122,14 +125,7 @@ export function ImproveDialog({ sessionId, runtime, settings, text, onUse, onClo
         </Text>
       ) : null}
       <Hint>It takes the place of your text. Nothing is sent: check it in the field, then press Send.</Hint>
-      <PrimaryButton
-        label="Replace"
-        disabled={!found.text.trim()}
-        onPress={() => {
-          onClose();
-          onUse(found.text);
-        }}
-      />
+      <PrimaryButton label="Replace" disabled={!found.text.trim()} onPress={() => onUse(found.text)} />
       <View style={styles.others}>
         <Other label="Try again" onPress={again} />
         <Other
@@ -145,15 +141,30 @@ export function ImproveDialog({ sessionId, runtime, settings, text, onUse, onClo
     </>
   );
 
+  return <View style={styles.body}>{rewrite ? result(rewrite) : ask}</View>;
+}
+
+/** It over the composer whose text it corrects. */
+export function ImproveDialog({ onUse, onClose, onWindow, ...of }: Props) {
+  const use = (improved: string) => {
+    onClose();
+    onUse(improved);
+  };
   return (
     <Sheet visible title="Improve prompt" onClose={onClose}>
-      <View style={styles.body}>{rewrite ? result(rewrite) : ask}</View>
+      {onWindow ? (
+        <View style={styles.tools}>
+          <HeaderButton icon="open-outline" accessibilityLabel="Open in a window of its own" onPress={onWindow} />
+        </View>
+      ) : null}
+      <ImproveBody {...of} onUse={use} />
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.md, gap: spacing.sm },
+  tools: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing.xl },
   prompt: { minHeight: 132, maxHeight: 280 },
   fold: { minHeight: 44, justifyContent: 'center' },
   foldText: { color: colors.accent, fontSize: 15 },

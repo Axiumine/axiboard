@@ -13,7 +13,7 @@ import { demoDesktop, stopDemo } from '@/session-map/testing/demo-desktop';
 import { NO_FILTERS } from '@axiboard/shared/session-map/filters';
 
 /** The device of a test: what it is like. */
-export const mockDevice = { isWide: true, onComputer: false, isShown: false, canEdit: false };
+export const mockDevice = { hasWindows: false, isInWindow: false, isWide: true, onComputer: false, isShown: false, canEdit: false };
 
 export const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => true) };
 jest.mock('expo-router', () => ({
@@ -80,6 +80,13 @@ function mockNamed(name: string) {
 jest.mock('@/components/ConnectionBanner', () => ({ ConnectionBanner: () => null }));
 jest.mock('@/components/search/ListSearchField', () => ({ ListSearchField: mockNamed('search') }));
 jest.mock('@/components/files/FileView', () => ({ FileView: mockNamed('file') }));
+jest.mock('../InProject', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  // Its header closes the panel.
+  return { InProject: (props: { onClose: () => void }) => createElement('Stub', { ...props, name: 'project', accessibilityLabel: 'Close the panel', onPress: props.onClose }) };
+});
+export const mockOpenWindow = jest.fn<(spec: unknown, name?: string) => boolean>(() => true);
+jest.mock('@/windows/open', () => ({ useCanOpenWindows: () => mockDevice.hasWindows, openWindow: (spec: unknown, name?: string) => mockOpenWindow(spec, name) }));
 jest.mock('@/components/session/SessionColumn', () => ({ SessionColumn: mockNamed('session') }));
 jest.mock('@/components/agents/roster/AgentPage', () => ({ AgentPage: mockNamed('agent-edit') }));
 jest.mock('@/components/agents/roster/AgentReadOnly', () => ({ AgentReadOnly: mockNamed('agent-read') }));
@@ -140,6 +147,7 @@ export const PAGE = 'localhost:5173,';
 export async function startScreen(): Promise<void> {
   await demoDesktop();
   mockDevice.isWide = true;
+  mockDevice.hasWindows = false;
   mockDevice.isShown = false;
   mockDevice.canEdit = false;
   useMapPrefs.setState({ mode: null, filters: NO_FILTERS });

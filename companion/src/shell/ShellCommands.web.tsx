@@ -8,7 +8,9 @@ import { useAlertBanner } from '@/notifications/banner';
 import { readShown } from '@/notifications/center';
 import { leaveFiles } from '@/files/drafts/open-files';
 import { leaveOverviews } from '@/overview/edit/leave';
+import { useSidebar } from '@/layout/sidebar';
 import { useConnection } from '@/store/connection';
+import { parseWindowSpec } from '@/windows/window-spec';
 import { notificationClicked } from './shims/notifications';
 import { shell } from './shell';
 
@@ -38,6 +40,8 @@ export function ShellCommands() {
         else if (command.type === 'notification-failed') {
           const alert = readShown(command.data);
           if (alert) useAlertBanner.getState().show(alert);
+        } else if (command.type === 'window-closed') {
+          if (parseWindowSpec(command.spec)?.kind === 'sidebar') useSidebar.getState().setDetached(false);
         } else if (command.type === 'back') {
           if (router.canGoBack()) router.back();
         } else if (command.type === 'close') void answerClose();

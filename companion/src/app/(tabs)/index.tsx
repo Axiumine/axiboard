@@ -13,7 +13,7 @@ import { OverviewPage } from '@/components/sessions/OverviewPage';
 import { ON_COMPUTER } from '@/shell/words';
 import { useConnection } from '@/store/connection';
 import { colors } from '@/theme';
-import { useCanOpenWindows } from '@/windows/open';
+import { useBesideSidebar } from '@/windows/open';
 import { useShownSessions } from '@/windows/session-windows';
 
 /**
@@ -23,7 +23,7 @@ import { useShownSessions } from '@/windows/session-windows';
 export default function TerminalsScreen() {
   const loaded = useConnection((s) => s.loaded);
   const desktop = useConnection((s) => s.desktop);
-  const windows = useCanOpenWindows();
+  const windows = useBesideSidebar();
   const phone = !ON_COMPUTER && !windows;
   const [filtering, setFiltering] = useState(false);
   // A terminal over the whole page: the button would be on its last lines.

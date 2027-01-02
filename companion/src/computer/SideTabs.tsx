@@ -8,6 +8,7 @@ import { Alert, StyleSheet, Text, View } from 'react-native';
 import { useReloadHolds } from '@/app-theme/holds';
 import { useHinge } from '@/layout/hinge';
 import { TabShown } from '@/layout/shown';
+import { useSidebar } from '@/layout/sidebar';
 import { useAreaWidth } from '@/layout/size';
 import { leaveFiles } from '@/files/drafts/open-files';
 import { leaveOverviews } from '@/overview/edit/leave';
@@ -15,6 +16,8 @@ import { onTouch } from '@/shell/touch';
 import { loadPrefs, savePrefs } from '@/store/prefs';
 import { colors } from '@/theme';
 import { isSideTab } from './look';
+import { useSidebarLink } from '@/windows/sidebar-window';
+import { SidebarRail } from './SidebarRail';
 import { SideStrip } from './SideStrip';
 
 // The tabs on a computer, as Axiboard lays them out there: the strip on top of
@@ -52,6 +55,8 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
   const { state, navigation, descriptors, NavigationContent } = useNavigationBuilder(TabRouter, { id, initialRouteName, children, screenOptions, backBehavior });
   const hinge = useHinge();
   const width = useAreaWidth();
+  const isDetached = useSidebar((s) => s.isDetached);
+  useSidebarLink();
   const focused = state.routes[state.index].name;
   const focus = (name: string) => {
     if (focused !== name) navigation.dispatch(TabActions.jumpTo(name));
@@ -132,8 +137,14 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
             const left = wide && name === side;
             return (
               <View key={name} style={!visible ? styles.hidden : left ? { width: hinge!.x } : wide ? [styles.workspace, { left: hinge!.x + hinge!.width }] : styles.fill} {...(wide ? onTouch(() => focus(name)) : {})}>
-                {left ? strip : null}
-                <TabShown.Provider value={visible}>{route ? scene(route.key) : null}</TabShown.Provider>
+                {left && isDetached ? (
+                  <SidebarRail />
+                ) : (
+                  <>
+                    {left ? strip : null}
+                    <TabShown.Provider value={visible}>{route ? scene(route.key) : null}</TabShown.Provider>
+                  </>
+                )}
               </View>
             );
           })}

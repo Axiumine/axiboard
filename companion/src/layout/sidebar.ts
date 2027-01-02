@@ -16,6 +16,8 @@ export const SIDEBAR_MAX = 600;
 export const SIDEBAR_DEFAULT = 360;
 /** The band between the sidebar and the workspace: the divider's line. */
 export const DIVIDER = 1;
+/** What is left of the sidebar while it is in a window of its own: room for the button that brings it back. */
+export const RAIL = 42;
 /** The workspace is never narrower than this, whatever the sidebar asks. */
 export const WORKSPACE_MIN = 360;
 
@@ -28,14 +30,19 @@ export function clampSidebar(width: number, windowWidth: number): number {
 /** Where the sidebar ends in a window this wide, in dp; null when the window is not wide (under 744 dp). */
 export function sidebarSplit(windowWidth: number, sidebarWidth: number): Hinge | null {
   if (layoutClass(windowWidth) !== 'expanded') return null;
-  return { x: clampSidebar(sidebarWidth, windowWidth), width: DIVIDER };
+  return { x: sidebarWidth === RAIL ? RAIL : clampSidebar(sidebarWidth, windowWidth), width: DIVIDER };
 }
 
 const saved = loadPrefs().sidebarWidth;
 
-/** The width the user gave the sidebar, kept between runs. */
-export const useSidebar = create<{ width: number; setWidth(width: number): void; save(): void }>((set, get) => ({
+/** The width the user gave the sidebar, kept between runs, and whether it is in a window of its own now. */
+export const useSidebar = create<{ width: number; isDetached: boolean; setWidth(width: number): void; setDetached(isDetached: boolean): void; save(): void }>((set, get) => ({
+  isDetached: false,
+  setDetached: (isDetached) => set({ isDetached }),
   width: typeof saved === 'number' && Number.isFinite(saved) ? saved : SIDEBAR_DEFAULT,
   setWidth: (width) => set({ width }),
   save: () => savePrefs({ sidebarWidth: get().width }),
 }));
+
+/** How wide the sidebar is in this window. */
+export const sidebarWidth = ({ width, isDetached }: { width: number; isDetached: boolean }): number => (isDetached ? RAIL : width);

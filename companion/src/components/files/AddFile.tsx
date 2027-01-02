@@ -10,7 +10,7 @@ import { FileBrowser } from '@/components/pick/FileBrowser';
 import { SectionLink } from '@/components/project/Section';
 import { Sheet } from '@/components/Sheet';
 import { listedFileHref } from '@/files/open-listed';
-import { newUntitledHref } from '@/files/untitled';
+import { useNewUntitled } from '@/files/open-untitled';
 import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
@@ -31,13 +31,14 @@ export function AddFile() {
   const online = useConnection((s) => s.status.state === 'online');
   const isOffered = useCapability('add-opened-file');
   const [open, setOpen] = useState(false);
+  const newUntitled = useNewUntitled();
   const pick = (file: string) => {
     setOpen(false);
     void addFile(file);
   };
   return (
     <View style={styles.link}>
-      <SectionLink label="New untitled file" onPress={() => router.push(newUntitledHref())} />
+      <SectionLink label="New untitled file" onPress={newUntitled} />
       {online && isOffered ? <SectionLink label="Add a file of the computer…" onPress={() => setOpen(true)} /> : null}
       <Sheet visible={open} title="Add a file of the computer" onClose={() => setOpen(false)}>
         <FileBrowser onPick={pick} />

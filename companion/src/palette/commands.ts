@@ -11,7 +11,7 @@ import { useAppTabs } from '@/components/AppTabBar';
 import { useSettingsEntries } from '@/components/settings/SettingsSearch';
 import { useCenterDialogs } from '@/notifications/dialogs';
 import { openSessionFromTabs } from '@/projects/open-session';
-import { newUntitledHref } from '@/files/untitled';
+import { useNewUntitled } from '@/files/open-untitled';
 import { useProjectTree } from '@/projects/queries';
 import { useGlobalSettings } from '@/settings/queries';
 import { useSettingsCaps } from '@/settings/caps';
@@ -56,6 +56,7 @@ function useSettingJumps(): PaletteCommand[] {
 
 /** The commands that mean something on a device. */
 function useCommands(): PaletteCommand[] {
+  const newUntitled = useNewUntitled();
   const canSend = useCapability('send-notification');
   const hasVoice = useCapability('get-voice');
   const hasAgents = useCapability('get-agents');
@@ -68,7 +69,7 @@ function useCommands(): PaletteCommand[] {
     ...(canAskAgent ? [command('app:ask', 'Ask an agent', 'App', () => openAsk())] : []),
     ...actions,
     ...away,
-    command('app:untitled', 'New untitled file', 'App', () => router.push(newUntitledHref())),
+    command('app:untitled', 'New untitled file', 'App', newUntitled),
     command('app:pair', 'Add a computer', 'App', () => router.push('/pair')),
     command('app:confirmations', 'Waiting for you', 'App', () => router.push('/confirmations')),
     ...(hasVoice ? [command('app:voice', 'Voice: its plan', 'App', () => router.push('/voice' as Href))] : []),

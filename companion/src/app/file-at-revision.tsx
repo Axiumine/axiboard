@@ -7,6 +7,7 @@ import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-nativ
 import { CodeEditor } from '@/components/files/CodeEditor';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
+import { PopOutButton } from '@/windows/PopOut';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
@@ -27,7 +28,7 @@ export default function FileAtRevisionScreen() {
   else if (file.data) body = <CodeEditor text={file.data.content ?? ''} filename={path} editable={false} />;
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: path?.split('/').pop() || 'File' }} />
+      <Stack.Screen options={{ title: path?.split('/').pop() || 'File', headerRight: () => <PopOutButton kind="file-at-revision" params={{ projectId, folder, path, revision, detail }} /> }} />
       <Text style={styles.detail} numberOfLines={2}>
         {detail || revision}
       </Text>

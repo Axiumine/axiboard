@@ -14,6 +14,12 @@ const mockCopy = jest.fn<(text: string) => Promise<boolean>>(async () => true);
 jest.mock('@/store/connection', () => jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection);
 jest.mock('@/components/Sheet', () => jest.requireActual<typeof import('@/agents/testing/knowledge-actions')>('@/agents/testing/knowledge-actions').sheet);
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
+let mockWindows = false;
+const mockOffer = jest.fn<(id: string) => void>();
+const mockOpenWindow = jest.fn<(spec: unknown, name?: string) => boolean>(() => true);
+jest.mock('@/windows/draft-link', () => ({ offerDraft: (id: string) => mockOffer(id) }));
+jest.mock('@/windows/open', () => ({ useCanOpenWindows: () => mockWindows, openWindow: (spec: unknown, name?: string) => mockOpenWindow(spec, name) }));
+jest.mock('@/sessions/titles', () => ({ titleOf: () => 'Fix the cart' }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: (text: string) => mockCopy(text) }));
 
 /** The composer's field: what it holds, and typing in it. */

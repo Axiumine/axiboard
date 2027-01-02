@@ -14,6 +14,7 @@ import { launchLabel } from '@/sessions/launches';
 import { CARD_HEIGHT } from '@/sessions/overview-layout';
 import { useLaunchIndex } from '@/sessions/useLaunchIndex';
 import { chrome, colors, spacing } from '@/theme';
+import { useSessionPopOut } from '@/windows/SessionPopOut';
 
 type Props = {
   session: Session;
@@ -49,7 +50,7 @@ function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyp
 
 /**
  * One session of the Session Overview page, as on the desktop: its header (state
- * dot, name, project, folder and who launched it, then Maximize, Open in project,
+ * dot, name, project, folder and who launched it, then Maximize, a window of its own, Open in project,
  * Stop while it runs and ⋯), its live terminal, and its state, age and context. A session that is not running is a
  * light card with its last message and Resume.
  */
@@ -57,6 +58,7 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
   const context = useContextUsage(session.sessionId);
   const launched = launchLabel(session, useLaunchIndex());
   const title = sessionTitle(session);
+  const popOut = useSessionPopOut(session.sessionId);
   const where = [project, folder, session.agentName ? `agent ${session.agentName}` : null, launched].filter(Boolean).join(' · ');
   const dot = state === 'idle' ? { backgroundColor: live ? colors.running : colors.textFaint } : dotOf(state);
   const footer = [STATE_WORDS[state === 'idle' && live ? 'running' : state], cliLabel(session), relativeTime(session.modified || session.created)];
@@ -76,6 +78,7 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
           ) : null}
         </View>
         {live ? <CardButton icon="expand-outline" label={`Maximize ${title}`} onPress={() => onMaximize(session)} /> : null}
+        {popOut ? <CardButton icon="open-outline" label={`Open ${title} in new window`} onPress={popOut} /> : null}
         <CardButton icon="enter-outline" label={`Open ${title} in its project`} onPress={() => onOpen(session)} />
         {live ? <CardButton icon="stop-circle-outline" label={`Stop ${title}`} onPress={() => onStop(session)} /> : null}
         <CardButton icon="ellipsis-horizontal" label={`More for ${title}`} onPress={() => onMore(session)} />

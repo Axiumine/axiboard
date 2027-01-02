@@ -15,6 +15,8 @@ import { AboutSession } from '@/components/session/AboutSession';
 import type { Session, SessionState } from '@/sessions/model';
 import { ON_COMPUTER } from '@/shell/words';
 import { chrome, colors, spacing } from '@/theme';
+import { WindowPin } from '@/windows/WindowPin';
+import { SESSION_WINDOW, useSessionPopOut } from '@/windows/SessionPopOut';
 
 export type SessionTab = 'chat' | 'terminal';
 /** The project's Sessions tab has the desktop's third one. */
@@ -87,6 +89,7 @@ function ComputerBand({ back, subtitle, state, onMore, onFind, finding, tab, onT
       <BandTitle sessionId={session?.sessionId ?? ''} session={session} state={state} about={subtitle} />
       {showTabs ? <SegmentedControl tab={tab} onChange={onTab} waiting={state === 'attention'} compact /> : null}
       <BandActions session={session} running={state !== 'idle'} onMore={onMore}>
+        <WindowPin />
         {onFind ? <BandButton icon={finding ? 'close' : 'search-outline'} label={finding ? 'Close find' : 'Find'} onPress={onFind} /> : null}
       </BandActions>
     </View>
@@ -98,6 +101,7 @@ export function SessionHeader(props: HeaderProps) {
   const { top } = useSafeAreaInsets();
   const dot = STATE_COLORS[state];
   const context = useContextUsage(session?.sessionId);
+  const popOut = useSessionPopOut(session?.sessionId);
   if (ON_COMPUTER) return <ComputerBand {...props} back={back} />;
   return (
     <View style={[styles.container, { paddingTop: top }]}>
@@ -119,6 +123,11 @@ export function SessionHeader(props: HeaderProps) {
           ) : null}
         </View>
         <ContextMeter usage={context} />
+        {popOut ? (
+          <View style={styles.more}>
+            <HeaderButton icon="open-outline" accessibilityLabel={SESSION_WINDOW} onPress={popOut} />
+          </View>
+        ) : null}
         {onFind ? (
           <View style={styles.more}>
             <HeaderButton icon={finding ? 'close' : 'search-outline'} accessibilityLabel={finding ? 'Close find' : 'Find'} onPress={onFind} />

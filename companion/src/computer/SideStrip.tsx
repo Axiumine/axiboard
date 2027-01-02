@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { router } from 'expo-router';
-import { useRef, useState, type Ref } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useContext, useRef, useState, type Ref } from 'react';
 import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { useAgentRead } from '@/agents/api';
@@ -12,6 +13,9 @@ import { ON_COMPUTER } from '@/shell/words';
 import { useCapability } from '@/store/connection';
 import { useTabNumbers } from '@/tabs/useTabNumbers';
 import { chrome, colors } from '@/theme';
+import { InSidebar } from '@/windows/in-sidebar';
+import { useCanOpenWindows } from '@/windows/open';
+import { attachSidebar, detachSidebar } from '@/windows/sidebar-window';
 import type { Area } from './bubble-place';
 import { SIDE_BACKGROUND } from './look';
 import { NotificationsBubble } from './NotificationsBubble';
@@ -82,9 +86,22 @@ export function SideStrip({ side, main, onTab, bottomInset }: { side: string; ma
         {inOrder(BEFORE).map(drawn)}
         <View style={styles.divider} />
         {inOrder(AFTER).map(drawn)}
+        <DetachButton />
       </View>
       {bubble ? <NotificationsBubble {...bubble} onClose={() => setBubble(null)} /> : null}
     </View>
+  );
+}
+
+/** The sidebar into a window of its own, as from the desktop's strip, and back from there. */
+function DetachButton() {
+  const canOpen = useCanOpenWindows();
+  const isOut = useContext(InSidebar);
+  if (!canOpen) return null;
+  return (
+    <Pressable onPress={isOut ? attachSidebar : detachSidebar} style={styles.tab} accessibilityRole="button" accessibilityLabel={isOut ? 'Attach the sidebar to the main window' : 'Detach the sidebar into its own window'}>
+      <Ionicons name={isOut ? 'enter-outline' : 'open-outline'} size={ICON - 2} color={chrome.tabBar.inactive} />
+    </Pressable>
   );
 }
 

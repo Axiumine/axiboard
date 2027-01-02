@@ -14,6 +14,7 @@ import { projectMenu, type ProjectMenuAction } from '@/projects/menu';
 import type { Project } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { useCapability } from '@/store/connection';
+import { openWindow, useCanOpenWindows } from '@/windows/open';
 import { queryClient } from '@/remote/query';
 import type { Rename, Run } from './actions';
 import { RemoveProjectPrompt } from './RemoveProjectPrompt';
@@ -68,6 +69,7 @@ export function ProjectActions({
   const [exporting, setExporting] = useState(false);
   const canInit = useCapability('init-project-folder-git');
   const vcs = useProjectVcs(target?.id);
+  const canOpenWindows = useCanOpenWindows();
   if (!target) return null;
 
   const handlers: Record<ProjectMenuAction, () => void> = {
@@ -126,9 +128,10 @@ export function ProjectActions({
     });
   }
 
+  const inWindow = canOpenWindows ? [{ label: 'Open in new window', onPress: () => void openWindow({ kind: 'project', projectId: target.id, tab: 'overview' }, target.name) }] : [];
   return (
     <>
-      <Sheet visible={!!project} title={target.name} options={options} onClose={onClose} />
+      <Sheet visible={!!project} title={target.name} options={[...inWindow, ...options]} onClose={onClose} />
       <SnoozeSheet project={target} visible={snoozing} onClose={() => setSnoozing(false)} onSnooze={(snoozedUntil) => void run('update-project', [target.id, { snoozedUntil }])} />
       <Sheet
         visible={exporting}

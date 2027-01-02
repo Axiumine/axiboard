@@ -7,13 +7,15 @@ import { pathToFileURL } from 'url';
 import { mapLimit } from './disk-usage';
 import { createPreviewAssetUrl } from './preview-assets';
 import { codeOf } from '../common/unknown-values';
+import { DOCUMENT_EXTENSIONS, DOCUMENT_PAGES, documentMime, documentType, isDocumentType, unreadableDocument } from './documents/file-types';
+import type { DocumentType, Unreadable } from './documents/file-types';
 
 /** The Electron shell calls the file actions use. */
 interface OpenPathShell {
   openPath(filePath: string): Promise<string> | string;
 }
 
-export type PreviewType = 'image' | 'pdf' | 'pptx' | 'html' | 'text';
+export type PreviewType = 'image' | DocumentType | 'html' | 'text';
 
 export interface ProjectEntry {
   name: string;
@@ -25,6 +27,8 @@ export interface ProjectEntry {
 }
 
 export interface PreviewFileResult {
+  /** Why a document is not shown: the viewer says so, with a button for the default app. */
+  unreadable?: Unreadable;
   filePath: string;
   previewType: PreviewType;
   fileUrl: string;
@@ -61,15 +65,17 @@ export const sha1Hex = (bytes: Buffer): string => crypto.createHash('sha1').upda
 export function previewType(filePath: string): PreviewType {
   const ext = path.extname(filePath).toLowerCase();
   if (IMAGE_MIME_TYPES[ext]) return 'image';
-  if (ext === '.pdf') return 'pdf';
-  if (ext === '.pptx') return 'pptx';
+  const document = documentType(ext);
+  if (document) return document;
   if (ext === '.html' || ext === '.htm') return 'html';
   return 'text';
 }
 
 function previewLimit(filePath: string): number {
-  return ['image', 'pdf', 'pptx'].includes(previewType(filePath)) ? MAX_MEDIA_PREVIEW_BYTES : MAX_PREVIEW_BYTES;
+  const type = previewType(filePath);
+  return type === 'image' || isDocumentType(type) ? MAX_MEDIA_PREVIEW_BYTES : MAX_PREVIEW_BYTES;
 }
+
 export const BINARY_EXTENSIONS = new Set([
   '.7z',
   '.a',
@@ -115,6 +121,7 @@ export const BINARY_EXTENSIONS = new Set([
   '.woff2',
   '.xls',
   '.xlsx',
+  ...DOCUMENT_EXTENSIONS,
   '.xz',
   '.zip',
 ]);
@@ -152,8 +159,11 @@ const LIST_AT_ONCE = 8;
 
 /** What the name and the stat say of whether a file can be previewed: true or false, or null when its first bytes must be read to know. */
 function viewableBy(filePath: string, stat: fs.Stats): boolean | null {
-  if (!stat.isFile() || stat.size > previewLimit(filePath)) return false;
-  if (['image', 'pdf', 'pptx'].includes(previewType(filePath))) return true;
+  if (!stat.isFile()) return false;
+  // A document is viewable whatever its size: over the limit the viewer says so (readPreviewFile).
+  if (isDocumentType(previewType(filePath))) return true;
+  if (stat.size > previewLimit(filePath)) return false;
+  if (previewType(filePath) === 'image') return true;
   if (BINARY_EXTENSIONS.has(path.extname(filePath).toLowerCase())) return false;
   return stat.size ? null : true;
 }
@@ -249,20 +259,17 @@ function unavailable(filePath: string, stat: fs.Stats): Error & { code?: string 
 /** The address a preview loads by itself: an HTML file's own, or that of the page that draws a presentation. */
 function previewUrlOf(filePath: string, type: PreviewType, projectRoot: string): string | null {
   if (type === 'html') return createPreviewAssetUrl(filePath, projectRoot);
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: the app's paths are asked for only to show a presentation
-  return type === 'pptx' ? createPreviewAssetUrl((require('./app-paths') as typeof import('./app-paths')).page('pptx-preview.html')) : null;
-}
-
-function mediaType(filePath: string, type: 'image' | 'pdf' | 'pptx'): string | undefined {
-  if (type === 'pdf') return 'application/pdf';
-  if (type === 'pptx') return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-  return IMAGE_MIME_TYPES[path.extname(filePath).toLowerCase()];
+  const page = DOCUMENT_PAGES[type];
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: the app's paths are asked for only to show a document
+  return page ? createPreviewAssetUrl((require('./app-paths') as typeof import('./app-paths')).page(page)) : null;
 }
 
 /** What a file holds, as its preview takes it: a picture or a document as base64, the rest as text. */
-function contentOf(filePath: string, type: PreviewType, bytes: Buffer): Pick<PreviewFileResult, 'mimeType' | 'base64' | 'content'> {
-  if (type === 'image' || type === 'pdf' || type === 'pptx') return { mimeType: mediaType(filePath, type), base64: bytes.toString('base64') };
-  return { content: bytes.toString('utf8') };
+function contentOf(filePath: string, type: PreviewType, bytes: Buffer): Pick<PreviewFileResult, 'mimeType' | 'base64' | 'content' | 'unreadable'> {
+  if (type === 'image') return { mimeType: IMAGE_MIME_TYPES[path.extname(filePath).toLowerCase()], base64: bytes.toString('base64') };
+  if (!isDocumentType(type)) return { content: bytes.toString('utf8') };
+  const unreadable = unreadableDocument(type, bytes);
+  return unreadable ? { unreadable } : { mimeType: documentMime(type), base64: bytes.toString('base64') };
 }
 
 /** `withVersion` adds the sha1 of the bytes read, for a caller that later checks the file is unchanged. */
@@ -273,6 +280,8 @@ export function readPreviewFile(filePath: string, projectRoot: string, { withVer
   const result: PreviewFileResult = { filePath, previewType: type, fileUrl: pathToFileURL(filePath).href };
   const previewUrl = previewUrlOf(filePath, type, projectRoot);
   if (previewUrl) result.previewUrl = previewUrl;
+  // Only a document gets here over its limit, and is not read.
+  if (stat.size > previewLimit(filePath)) return { ...result, unreadable: 'too-large' };
   const bytes = fs.readFileSync(filePath);
   return { ...result, ...contentOf(filePath, type, bytes), ...(withVersion && { version: sha1Hex(bytes) }) };
 }

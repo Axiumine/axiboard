@@ -29,6 +29,18 @@ function SubagentMark({ agent, subagent }: Readonly<{ agent: string; subagent: A
   );
 }
 
+/** A target that is one file's whole path. */
+const FILE = /^(?:\/|[A-Za-z]:[\\/])[^\n*?"|<>]*\.[A-Za-z0-9]{1,8}$/;
+
+function OpenTarget({ target }: Readonly<{ target: string }>) {
+  if (!FILE.test(target)) return null;
+  return (
+    <button type="button" className="ws-ghost ws-ghost--sm ac-copy" title="Open the file" onClick={() => void window.api.openFileWindow(target)}>
+      Open
+    </button>
+  );
+}
+
 export function ActionRow({ action, session, onShow, showSize }: Readonly<ActionRowProps>): ReactElement {
   const { mark, label } = STATE_MARKS[action.state];
   const copy = (): void => {
@@ -49,6 +61,7 @@ export function ActionRow({ action, session, onShow, showSize }: Readonly<Action
           Copy
         </button>
       )}
+      <OpenTarget target={action.target} />
       {onShow === undefined || action.agent !== null ? null : (
         <button type="button" className="ws-ghost ws-ghost--sm ac-copy" title="Show it in the conversation" onClick={onShow}>
           Show

@@ -65,6 +65,11 @@ export abstract class ViewerControls extends ViewerDrafts {
       },
       onPreviewClick: (e) => this._onPreviewClick(e),
       onConflictClick: (e) => this._onConflictClick(e),
+      onDocumentCommand: (id) => this._document?.command(id),
+      onDocumentAction: (id) => {
+        if (this._document) this._document.act(id);
+        else this._setUi({ documentNotice: null });
+      },
     };
     this._paint();
     container.insertBefore(this.toolbar.el, container.firstChild);

@@ -14,6 +14,7 @@ import { GITLAB_TABLE } from './api-table-gitlab';
 import { INSTALLATION_TABLE } from './api-table-installation';
 import { LISTENING_TABLE } from './api-table-listening';
 import { MERGE_QUEUE_TABLE } from './api-table-merge-queue';
+import { DOCUMENTS_TABLE } from './api-table-documents';
 import { OPENED_FILES_TABLE } from './api-table-opened-files';
 import { OVERVIEW_TABLE } from './api-table-overview';
 import { SCREEN_CONTROL_TABLE } from './api-table-screen-control';
@@ -49,6 +50,7 @@ export const API_TABLE = {
   getMemories: { kind: 'invoke', channel: 'get-memories', args: [] },
   readMemory: { kind: 'invoke', channel: 'read-memory', args: ['filePath'] },
   saveMemory: { kind: 'invoke', channel: 'save-memory', args: ['filePath', 'content'] },
+  ...DOCUMENTS_TABLE,
   ...OPENED_FILES_TABLE,
   getProjects: { kind: 'invoke', channel: 'get-projects', args: ['showArchived'] },
   getHarnesses: { kind: 'invoke', channel: 'get-harnesses', args: [] },

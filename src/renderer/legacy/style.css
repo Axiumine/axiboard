@@ -8574,6 +8574,49 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .viewer-preview-frame { display: block; width: 100%; height: 100%; border: 0; background: white; }
 .viewer-preview-error { padding: 24px; text-align: center; color: var(--axc-plain-b0b0c4); }
 
+/* A document edited in the viewer: its toolbar, and what stands in the place of one that is not shown. */
+.viewer-media-preview--document { overflow: hidden; }
+.viewer-document-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 12px;
+  flex: none;
+  border-bottom: 1px solid var(--axc-border-ffffff0f);
+}
+.viewer-document-item { display: inline-flex; }
+.viewer-document-item.set-apart { margin-left: 6px; padding-left: 6px; border-left: 1px solid var(--axc-border-ffffff1a); }
+.viewer-document-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--axc-plain-b0b0c4);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.viewer-document-btn:hover:not(:disabled) { background: var(--axc-plain-ffffff14); }
+.viewer-document-btn.on { background: var(--axc-plain-ffffff1f); color: var(--axc-plain-e8e8ff); }
+.viewer-document-btn:disabled { opacity: 0.4; cursor: default; }
+.viewer-document-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; padding: 24px; text-align: center; }
+.viewer-document-empty h2 { margin: 0; font-size: 15px; }
+.viewer-document-empty p { margin: 0; max-width: 440px; color: var(--axc-plain-b0b0c4); font-size: 13px; }
+.viewer-document-empty > div { display: flex; gap: 8px; margin-top: 8px; }
+.viewer-document-open {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--axc-plain-8088ff);
+  color: var(--axc-onfill-ffffff-on-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
 /* JSON reader: a collapsible tree over a .json file. Colors follow the editor's Dracula theme. */
 .json-reader {
   flex: 1;

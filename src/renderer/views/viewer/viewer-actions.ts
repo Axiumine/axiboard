@@ -119,7 +119,7 @@ export abstract class ViewerActions extends ViewerPreview {
   /** Keys on the toolbar or the preview (the editor and its bars take their own). */
   _onKeyDown(e: KeyboardEvent): void {
     if (!this._takesKey(e)) return;
-    if (isSaveKey(e) && this.editorView) {
+    if (isSaveKey(e) && (this.editorView || this._document)) {
       e.preventDefault();
       void this._save();
       return;

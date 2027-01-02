@@ -96,6 +96,11 @@ async function answered(panel: ViewerPanel, saving: Saving, result: ViewerSaveRe
 
 export async function saveViewerPanel(panel: ViewerPanel, quiet: boolean): Promise<void> {
   const { onSave } = panel.opts;
+  if (panel._document) {
+    // A document is saved by its own channel (documents/); an autosaving pad never holds one.
+    await panel._document.save();
+    return;
+  }
   if (!onSave || !panel.filePath || panel._isMedia()) return;
   clearTimeout(panel._autosaveTimer ?? undefined);
   panel._saving = true;

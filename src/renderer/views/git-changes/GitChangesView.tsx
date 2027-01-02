@@ -46,8 +46,14 @@ function fileIcon(name: string, opts?: { dir: boolean; open: boolean }): string 
   return opts ? pageDeps.fileIconHtml(name, opts) : pageDeps.fileIconHtml(name);
 }
 
+/** A file of the list, opened in a window of its own as it is on disk (a deleted one opens nothing). */
+function openItems(repo: GitRepo, target: ChangeTarget): { label: string; onClick: () => void }[] {
+  if (target.dir) return [];
+  return [{ label: 'Open File', onClick: () => void window.api.openFileWindow(`${repo.path}/${target.path}`) }];
+}
+
 function openRowMenu(event: React.MouseEvent, store: GitTabStore, repo: GitRepo, at: { side: Side; target: ChangeTarget }): void {
-  const items = rowMenuItems(store, repo, at, { plus: GICONS.plus(14), minus: GICONS.minus(14), discard: GICONS.discard(14) });
+  const items = [...openItems(repo, at.target), ...rowMenuItems(store, repo, at, { plus: GICONS.plus(14), minus: GICONS.minus(14), discard: GICONS.discard(14) })];
   if (!items.length) return;
   event.preventDefault();
   event.stopPropagation();

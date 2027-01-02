@@ -20,6 +20,7 @@
   "sidebar-nav.css",
   "session-map.css",
   "pptx-preview.css",
+  "document-pdf.css",
   "voice.css",
   "voice-board.css",
   "chat.css",
@@ -1479,6 +1480,10 @@
    "kind": "plain",
    "text": "#262630"
   },
+  "--axc-plain-8088ff": {
+   "kind": "plain",
+   "text": "#8088ff"
+  },
   "--axc-plain-ff79c6": {
    "kind": "plain",
    "text": "#ff79c6"
@@ -2263,13 +2268,57 @@
    "kind": "plain",
    "text": "#f1b1b1"
   },
+  "--axc-plain-00000059-3": {
+   "kind": "plain",
+   "text": "rgba(0, 0, 0, 0.35)"
+  },
+  "--axc-plain-4682ff59": {
+   "kind": "plain",
+   "text": "rgba(70, 130, 255, 0.35)"
+  },
+  "--axc-plain-ffbe0066": {
+   "kind": "plain",
+   "text": "rgba(255, 190, 0, 0.4)"
+  },
+  "--axc-plain-ff820099": {
+   "kind": "plain",
+   "text": "rgba(255, 130, 0, 0.6)"
+  },
+  "--axc-plain-e0392b": {
+   "kind": "plain",
+   "text": "#e0392b"
+  },
+  "--axc-plain-ffbe002e": {
+   "kind": "plain",
+   "text": "rgba(255, 190, 0, 0.18)"
+  },
+  "--axc-plain-4682ff26": {
+   "kind": "plain",
+   "text": "rgba(70, 130, 255, 0.15)"
+  },
+  "--axc-border-4682ff73": {
+   "kind": "border",
+   "text": "rgba(70, 130, 255, 0.45)"
+  },
+  "--axc-plain-eef3ff": {
+   "kind": "plain",
+   "text": "#eef3ff"
+  },
+  "--axc-border-4682ff": {
+   "kind": "border",
+   "text": "#4682ff"
+  },
+  "--axc-plain-ffffffe6": {
+   "kind": "plain",
+   "text": "rgba(255, 255, 255, 0.9)"
+  },
+  "--axc-border-e8a030": {
+   "kind": "border",
+   "text": "#e8a030"
+  },
   "--axc-border-f08098": {
    "kind": "border",
    "text": "#f08098"
-  },
-  "--axc-plain-8088ff": {
-   "kind": "plain",
-   "text": "#8088ff"
   },
   "--axc-border-5ec46a": {
    "kind": "border",
@@ -2298,10 +2347,6 @@
   "--axc-plain-00000073-2": {
    "kind": "plain",
    "text": "rgb(0 0 0 / 0.45)"
-  },
-  "--axc-plain-00000059-3": {
-   "kind": "plain",
-   "text": "rgba(0, 0, 0, 0.35)"
   },
   "--axc-border-d0d0e8": {
    "kind": "border",

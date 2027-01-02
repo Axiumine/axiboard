@@ -48,11 +48,12 @@
     "build:linux": "npm run bundle && electron-builder --linux --publish never",
     "preinstall": "node scripts/check-node.mjs",
     "postinstall": "node scripts/postinstall.js",
-    "bundle": "rm -rf build/licenses/meta && npm run build:main && npm run build:renderer && npm run bundle:pptx && npm run bundle:notices",
+    "bundle": "rm -rf build/licenses/meta && npm run build:main && npm run build:renderer && npm run bundle:pptx && npm run bundle:documents && npm run bundle:notices",
     "build:main": "node scripts/build-main.mjs",
     "build:renderer": "node scripts/build-renderer.mjs",
     "dev:renderer": "vite --config vite.config.mts",
     "bundle:pptx": "esbuild src/renderer/pptx-preview/pptx-preview.ts --bundle --outfile=out/renderer/pptx-preview-bundle.js --format=iife --platform=browser --minify --metafile=build/licenses/meta/pptx.json",
+    "bundle:documents": "esbuild src/renderer/documents/pdf/main.tsx --bundle --outfile=out/renderer/document-pdf-bundle.js --format=iife --platform=browser --minify --jsx=automatic --loader:.wasm=binary --define:process.env.NODE_ENV=\\\"production\\\" --metafile=build/licenses/meta/documents.json",
     "build-command-catalog": "node --import tsx scripts/build-command-catalog.mjs",
     "build-genui-guide": "node scripts/build-genui-guide.mjs",
     "bundle:notices": "node scripts/third-party-notices.js",
@@ -60,6 +61,7 @@
   },
   "dependencies": {
     "@aiden0z/pptx-renderer": "1.2.4",
+    "@cantoo/pdf-lib": "2.11.1",
     "@fontsource-variable/fira-code": "5.3.1",
     "@fontsource-variable/inconsolata": "5.3.1",
     "@fontsource-variable/inter": "5.3.2",
@@ -118,6 +120,8 @@
     "@electron/asar": "^4.3.4",
     "@electron/get": "^5.1.0",
     "@electron/osx-sign": "2.7.3",
+    "@embedpdf/engine": "3.11.0",
+    "@embedpdf/engine-runtime-wasm32": "3.11.0",
     "@eslint/js": "^10.0.1",
     "@lezer/css": "^1.3.1",
     "@lezer/highlight": "^1.2.5",
@@ -266,6 +270,24 @@
             "LSItemContentTypes": [
               "net.daringfireball.markdown"
             ]
+          },
+          {
+            "CFBundleTypeName": "Document",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "com.adobe.pdf",
+              "org.openxmlformats.wordprocessingml.document",
+              "org.openxmlformats.wordprocessingml.template",
+              "org.openxmlformats.wordprocessingml.document.macroenabled",
+              "org.openxmlformats.spreadsheetml.sheet",
+              "org.openxmlformats.spreadsheetml.template",
+              "org.openxmlformats.spreadsheetml.sheet.macroenabled",
+              "org.openxmlformats.presentationml.presentation",
+              "org.openxmlformats.presentationml.slideshow",
+              "org.openxmlformats.presentationml.template",
+              "org.openxmlformats.presentationml.presentation.macroenabled"
+            ]
           }
         ],
         "UTImportedTypeDeclarations": [
@@ -322,7 +344,18 @@
       "category": "Development",
       "executableName": "axiboard",
       "mimeTypes": [
-        "text/markdown"
+        "text/markdown",
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+        "application/vnd.ms-word.document.macroEnabled.12",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
+        "application/vnd.ms-excel.sheet.macroEnabled.12",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+        "application/vnd.openxmlformats-officedocument.presentationml.template",
+        "application/vnd.ms-powerpoint.presentation.macroEnabled.12"
       ],
       "maintainer": "vivi7 <vivi7@users.noreply.github.com>",
       "artifactName": "Axiboard-${version}-${arch}.${ext}"

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The pages where a project's Overview was composed and not saved (src/renderer/views/overview/edit): nothing keeps a copy
-// of that, so before their window closes or the app quits they ask the user whether to save it, and say if they may go.
+// The pages with changes nothing keeps a copy of: a project's Overview composed and not saved (src/renderer/views/overview/edit)
+// and the documents edited and not saved (src/renderer/documents): so before their window closes or the app quits they ask the user whether to save it, and say if they may go.
 import type { BrowserWindow, Event, WebContents } from 'electron';
 import type { IpcMainLike } from '../ipc/handler-types';
 
@@ -10,6 +10,16 @@ import type { IpcMainLike } from '../ipc/handler-types';
  * save. A computer at work can stop a page that is well for some seconds.
  */
 const ACK_MS = 10_000;
+
+/** How a kind of page says it has changes, is asked, and answers. */
+export interface UnsavedChannels {
+  set: string;
+  asked: string;
+  answer: string;
+}
+
+const OVERVIEW: UnsavedChannels = { set: 'set-overview-unsaved', asked: 'overview-close-asked', answer: 'answer-overview-close' };
+export const DOCUMENTS: UnsavedChannels = { set: 'set-documents-unsaved', asked: 'documents-close-asked', answer: 'answer-documents-close' };
 
 interface Sent {
   sender: WebContents;
@@ -25,20 +35,22 @@ interface Question {
 export class UnsavedOverviews {
   readonly #windowOf: (page: WebContents) => BrowserWindow | null;
   readonly #ackMs: number;
+  readonly #channels: UnsavedChannels;
   readonly #unsaved = new Set<WebContents>();
   /** The pages whose window is listened to. */
   readonly #followed = new WeakSet<WebContents>();
   readonly #questions = new Map<WebContents, Question>();
 
-  constructor(ipcMain: Pick<IpcMainLike, 'on'>, windowOf: (page: WebContents) => BrowserWindow | null, ackMs = ACK_MS) {
+  constructor(ipcMain: Pick<IpcMainLike, 'on'>, windowOf: (page: WebContents) => BrowserWindow | null, ackMs = ACK_MS, channels = OVERVIEW) {
+    this.#channels = channels;
     this.#windowOf = windowOf;
     this.#ackMs = ackMs;
-    ipcMain.on('set-overview-unsaved', ({ sender }: Sent, unsaved: unknown) => {
+    ipcMain.on(channels.set, ({ sender }: Sent, unsaved: unknown) => {
       if (unsaved === true) this.#follow(sender);
       else this.#unsaved.delete(sender);
     });
     // 'asking' says that the user is being asked, for as long as it takes; then whether the page may go.
-    ipcMain.on('answer-overview-close', ({ sender }: Sent, answer: unknown) => {
+    ipcMain.on(channels.answer, ({ sender }: Sent, answer: unknown) => {
       const question = this.#questions.get(sender);
       if (!question) return;
       clearTimeout(question.timer);
@@ -114,7 +126,7 @@ export class UnsavedOverviews {
       }, this.#ackMs),
     };
     this.#questions.set(page, question);
-    page.send('overview-close-asked');
+    page.send(this.#channels.asked);
     return answer;
   }
 }

@@ -9,15 +9,15 @@ import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, u
 import type { MouseEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { GENUI_ID_PATTERN } from '../../../../shared/src/chat/genui';
-import { localLinkPath, looksLikePath } from '../../../../shared/src/chat/file-refs';
+import { localLinkPath } from '../../../../shared/src/chat/file-refs';
 import { renderJsonlText } from '../transcript/text';
 import { present } from '../../../common/present';
 import { useFeatureSwitch } from '../../state/useFeatureSwitch';
 import { openGenUiDialog } from '../genui/genui-dialog';
 import { openFileRef } from './open-file';
-import { usePathLinks } from './path-links';
+import { markCodePaths, usePathLinks } from './path-links';
 import { elementOf } from '../../ui/event-target';
-import { unescapeHtml, withCodeBlocks } from './code-blocks';
+import { withCodeBlocks } from './code-blocks';
 import type { Waits } from './code-blocks';
 import { CopyButton } from './CopyButton';
 
@@ -40,13 +40,7 @@ export function CodeColours({ children }: Readonly<{ children: ReactNode }>) {
  */
 export function chatHtml(text: string, colours = false, waits?: Waits): string {
   const html = renderJsonlText(text, true);
-  const marked = html
-    // eslint-disable-next-line security/detect-unsafe-regex -- linear: the blanks can only be followed by "<code>", and the code holds no "<"
-    .replace(/(<pre>\s*)?<code>([^<]*)<\/code>/g, (whole, pre: string | undefined, inner: string) => {
-      if (pre) return whole;
-      const path = unescapeHtml(inner).trim();
-      return looksLikePath(path) ? `<code class="chat-path" data-path="${inner.trim()}">${inner}</code>` : whole;
-    })
+  const marked = markCodePaths(html)
     // eslint-disable-next-line security/detect-non-literal-regexp -- made of a constant of this program
     .replace(new RegExp(`(?<![">/\\w:])${GENUI_ID_PATTERN}(?![A-Za-z0-9])`, 'g'), (whole) => `<a href="${whole}">${whole}</a>`);
   return withCodeBlocks(marked, colours, waits);

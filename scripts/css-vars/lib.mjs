@@ -41,6 +41,7 @@ export const SHEETS = [
   'sidebar-nav.css',
   'session-map.css',
   'pptx-preview.css',
+  'document-pdf.css',
   'voice.css',
   'voice-board.css',
   'chat.css',

@@ -1,0 +1,59 @@
+/* The page of the PDF editor (document-pdf.html), in its own frame. Colours are palette.css's, which the app's theme
+   repaints; the sheets of paper keep their own. */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { background: var(--axc-plain-18181f); color: var(--axc-plain-e0e0e0); font: 13px system-ui, sans-serif; }
+#root { display: flex; flex-direction: column; }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, textarea, select { font: inherit; }
+button:focus-visible, input:focus-visible, .pdf-scroll:focus-visible { outline: 2px solid var(--axc-border-8088ff); outline-offset: -2px; }
+
+.pdf-body { display: flex; flex: 1; min-height: 0; }
+.pdf-scroll { flex: 1; min-width: 0; overflow: auto; padding: 16px; }
+.pdf-page { position: relative; margin: 0 auto 16px; }
+.pdf-sheet { position: absolute; top: 50%; left: 50%; background: white; color: black; color-scheme: light; box-shadow: 0 1px 6px var(--axc-plain-00000059-3); }
+.pdf-picture, .pdf-picture img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pdf-surface { position: absolute; inset: 0; cursor: text; }
+.tool-highlight .pdf-surface, .tool-draw .pdf-surface, .tool-text .pdf-surface, .tool-comment .pdf-surface { touch-action: none; }
+.tool-draw .pdf-surface, .tool-comment .pdf-surface { cursor: crosshair; }
+.pdf-selected, .pdf-found { position: absolute; pointer-events: none; mix-blend-mode: multiply; background: var(--axc-plain-4682ff59); }
+.pdf-found { background: var(--axc-plain-ffbe0066); }
+.pdf-found.on { background: var(--axc-plain-ff820099); }
+.pdf-stroke { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: none; stroke: var(--axc-plain-e0392b); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pdf-hit { position: absolute; padding: 0; border: 0; background: none; }
+.pdf-hit:hover { background: var(--axc-plain-ffbe002e); }
+.pdf-link:hover { background: var(--axc-plain-4682ff26); }
+.pdf-field { position: absolute; display: flex; }
+.pdf-field input:not([type='checkbox']):not([type='radio']), .pdf-field textarea, .pdf-field select { width: 100%; height: 100%; min-width: 0; padding: 0 2px; border: 1px solid var(--axc-border-4682ff73); border-radius: 2px; background: var(--axc-plain-eef3ff); color: var(--axc-plain-000000); font-size: 85%; resize: none; }
+.pdf-field input[type='checkbox'], .pdf-field input[type='radio'] { width: 100%; height: 100%; margin: 0; }
+.pdf-typing { position: absolute; padding: 1px; border: 1px dashed var(--axc-border-4682ff); background: var(--axc-plain-ffffffe6); color: var(--axc-plain-000000); font-family: Helvetica, Arial, sans-serif; resize: none; }
+
+.pdf-thumbnails { width: 132px; flex: none; margin: 0; padding: 10px 0; overflow: auto; list-style: none; border-right: 1px solid var(--axc-border-ffffff14); }
+.pdf-thumbnails button { display: block; width: 100%; padding: 4px; border: 0; background: none; text-align: center; color: var(--axc-plain-9a9ab1); }
+.pdf-thumbnails .pdf-page { margin-bottom: 4px; }
+.pdf-thumbnails li.on button { background: var(--axc-plain-ffffff14); }
+
+.pdf-comments { width: 270px; flex: none; overflow: auto; padding: 10px; border-left: 1px solid var(--axc-border-ffffff14); }
+.pdf-thread { margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--axc-border-ffffff14); border-left: 3px solid var(--axc-border-e8a030); border-radius: 8px; cursor: pointer; }
+.pdf-thread.on { border-color: var(--axc-border-8088ff); cursor: default; }
+.pdf-thread header { display: flex; justify-content: space-between; gap: 8px; }
+.pdf-thread time, .pdf-thread small { color: var(--axc-plain-9a9ab1); font-size: 11px; }
+.pdf-thread p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pdf-reply { margin-top: 6px; padding-left: 8px; border-left: 1px solid var(--axc-border-ffffff26); }
+.pdf-thread textarea { width: 100%; min-height: 54px; margin-top: 4px; }
+.pdf-reply-box { display: flex; gap: 4px; margin-top: 6px; }
+.pdf-reply-box input { flex: 1; min-width: 0; }
+.pdf-thread textarea, .pdf-reply-box input, .pdf-find input, .pdf-message input { padding: 4px 6px; border: 1px solid var(--axc-border-ffffff26); border-radius: 6px; background: var(--axc-plain-ffffff0a); color: inherit; }
+.pdf-reply-box button, .pdf-delete, .pdf-find button, .pdf-message button { padding: 3px 9px; border: 1px solid var(--axc-border-ffffff26); border-radius: 6px; background: var(--axc-plain-ffffff0a); }
+.pdf-delete { margin-top: 6px; }
+.pdf-none { color: var(--axc-plain-9a9ab1); }
+
+.pdf-find { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-bottom: 1px solid var(--axc-border-ffffff14); }
+.pdf-find input { width: 240px; }
+.pdf-signed { margin: 0; padding: 6px 12px; background: var(--axc-plain-eaa5491f); color: var(--axc-plain-f0d8b0); }
+.pdf-message { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; margin: 0; padding: 20px; text-align: center; }
+
+@media (max-width: 700px) {
+  .pdf-thumbnails { display: none; }
+  .pdf-comments { position: absolute; right: 0; top: 0; bottom: 0; width: 80%; background: var(--axc-plain-18181f); }
+}

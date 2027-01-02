@@ -11,8 +11,8 @@ test('the Branches list ticks, takes all, none and the inverse, sorts and shows 
   const opened = await view();
   const listed = await keys(opened, 'b');
   assert.match(listed, /All branches · Show Remote: on · A→Z/);
-  assert.match(listed, /\[x\] feat/);
-  assert.match(listed, /\[x\] origin\/main/);
+  assert.match(listed, /\[x] feat/);
+  assert.match(listed, /\[x] origin\/main/);
   assert.match(await keys(opened, 'space'), /Branches: 2 branches/);
   assert.deepEqual(written(opened).at(-1), { branchDropdownSelection: ['main', 'origin/main'] });
   assert.deepEqual(branchesAsked(opened), ['main', 'origin/main']);
@@ -53,7 +53,7 @@ test('the key line says that Enter ticks, and . has the menu of the branch or ta
 test('tags are kept on this terminal, and with no branch selected Select All names them', async () => {
   const opened = await view();
   await keys(opened, 'b', 'd', 't');
-  assert.match(await opened.see(), /\[x\] v1/);
+  assert.match(await opened.see(), /\[x] v1/);
   await keys(opened, 'space');
   assert.deepEqual(tagsAsked(opened), ['v2']);
   await keys(opened, 'a');
@@ -73,8 +73,8 @@ test('the list is searched, and Escape clears the search before it closes', asyn
   await opened.type('fea');
   const found = await opened.see();
   assert.match(found, /feat/);
-  assert.doesNotMatch(found, /\[x\] main/);
-  assert.match(await keys(opened, 'escape'), /\[x\] main/);
+  assert.doesNotMatch(found, /\[x] main/);
+  assert.match(await keys(opened, 'escape'), /\[x] main/);
   await keys(opened, '/');
   await opened.type('zzz');
   await keys(opened, 'escape');
@@ -95,7 +95,7 @@ test('each repository has its part of the list, and All and None of its own', as
   const repos = [repository({ path: '/work/one' }), repository({ path: '/work/two' })];
   const opened = await view({}, {}, repos);
   await keys(opened, 'o', 'down', 'return', 'b');
-  assert.match(await opened.see(), /\[x\] feat +one/);
+  assert.match(await opened.see(), /\[x] feat +one/);
   await keys(opened, 'shift+d');
   assert.equal(opened.link.callsOf('set-git-graph-repo-config').length, 1);
   assert.match(await opened.see(), /Branches: 3 branches · 2 repos/);
@@ -162,7 +162,7 @@ test('the columns and dates follow the preferences', async () => {
   const opened = await view({ 'get-git-graph-global-preferences': { preferences: { dateFormat: 'iso-date-only', columnVisibility: { commit: false }, combineLocalAndRemoteBranchLabels: false } } });
   const screen = await opened.see();
   assert.match(screen, /2026-12-01 +Ann/);
-  assert.match(screen, /\[main\] \[origin\/main\] <v1>/);
+  assert.match(screen, /\[main] \[origin\/main] <v1>/);
   assert.ok(!screen.includes(hashOf('merge').slice(0, 7)), screen);
   await opened.destroy();
   const bare = await view({ 'get-git-graph-global-preferences': { preferences: { columnVisibility: { date: false, author: false } } } });

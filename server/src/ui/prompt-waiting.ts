@@ -37,7 +37,7 @@ async function mayMessage(typist: Typist, into: Into, seen: string | null = null
   if (!waiting) return true;
   const answer = await ask(typist.dialogs, waiting);
   // With more put there meanwhile, it is asked again.
-  return answer !== null && mayMessage(typist, into, waiting.text, answer === 'only');
+  return answer !== null && (await mayMessage(typist, into, waiting.text, answer === 'only'));
 }
 
 /**

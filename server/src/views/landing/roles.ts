@@ -65,7 +65,7 @@ export async function pickRole({ link, dialogs }: Asking, { projectId, role, tit
 export function useRoleLine(asked: Role): { readonly text: string; readonly pick: () => void } {
   const { link, dialogs } = useShell();
   const { projectId, role, title, none } = asked;
-  const held = useLoaded(`role:${projectId}:${role}`, async (engine) => (engine.has('set-agent-project-role') ? rolesOf(engine, projectId) : null), CHANGES);
+  const held = useLoaded(`role:${projectId}:${role}`, async (engine) => (engine.has('set-agent-project-role') ? await rolesOf(engine, projectId) : null), CHANGES);
   const pick = async (): Promise<void> => {
     await pickRole({ link, dialogs }, asked);
     held.reload();

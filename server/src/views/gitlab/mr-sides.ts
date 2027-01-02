@@ -40,7 +40,7 @@ export async function offeredOf(context: GitlabContext, kind: 'users' | 'labels'
   if (!first.more) return first.choices;
   const name = await context.dialogs.prompt({ title, label: 'Type a name, or nothing for the first ones', verb: 'find' });
   if (name === null) return null;
-  return name.trim() ? candidates(context, kind, name.trim()) : first.choices;
+  return name.trim() ? await candidates(context, kind, name.trim()) : first.choices;
 }
 
 /** With what is held already, so that it shows and can be taken off though it was not offered. */

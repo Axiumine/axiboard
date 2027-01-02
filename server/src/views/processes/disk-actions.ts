@@ -45,11 +45,11 @@ export async function reindexGraph({ link, dialogs }: ActionDeps, { name }: Grap
 /** Has the computer measure the projects again, and the code graphs where it has them. */
 export async function measureAgain({ link, dialogs }: ActionDeps, withGraphs: boolean): Promise<void> {
   // The graphs' own list says why they could not be read.
-  const graphs = withGraphs ? readGraphs(link, true).catch(() => null) : null;
+  const graphs = withGraphs ? [readGraphs(link, true).catch(() => null)] : [];
   try {
     await readProjectDisk(link, true);
   } catch (error) {
     dialogs.notice(`Could not measure the projects: ${errorText(error)}`, 'error');
   }
-  await graphs;
+  await Promise.all(graphs);
 }

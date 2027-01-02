@@ -57,5 +57,5 @@ export function editActions({ change, link, ref }: ActionsContext, params: EditP
 export async function askedEdit(context: ActionsContext, asked: { title: string; text: string; yes: string }, params: EditParams): Promise<boolean> {
   // What it names (a cache, a runner, a workflow) is often others' words.
   const shown = { ...asked, title: plainText(asked.title), text: plainText(asked.text) };
-  return (await context.dialogs.confirm({ ...shown, danger: true })) ? editActions(context, params) : false;
+  return (await context.dialogs.confirm({ ...shown, danger: true })) ? await editActions(context, params) : false;
 }

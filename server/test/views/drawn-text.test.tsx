@@ -71,7 +71,7 @@ test('the name over a diff hides no part of itself behind a carriage return', as
 test('a Markdown document draws no sequence, whoever gives it', async (t) => {
   const frame = await draw(t, <MarkdownText content={TEXT} focused />);
   everyLine(frame);
-  assert.doesNotMatch(frame, /\]0;/);
+  assert.doesNotMatch(frame, /]0;/);
 });
 
 test('the lines of a diff under a review comment hide nothing', async (t) => {

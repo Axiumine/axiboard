@@ -65,7 +65,9 @@ test('Send both sends the message after what waits, once, however often Send was
 test('Send only mine asks for what waits to be taken out first', async () => {
   await asked();
   // Written while it is asked: it stays in the box.
-  act(() => setChatDraft('s1', 'hi there, and more'));
+  act(() => {
+    setChatDraft('s1', 'hi there, and more');
+  });
   await press('Send only mine');
   expect(api.claimPrompt).toHaveBeenLastCalledWith('s1', 'Review comments on the code', true);
   expect(getChatDraft('s1')).toBe(', and more');
@@ -100,7 +102,9 @@ test('with the text of the user there too, it cannot be taken out; a newer quest
 
 test('an answer counts only for what is still in the box: a message changed or a session ended sends and takes out nothing', async () => {
   await asked('delete the files');
-  act(() => setChatDraft('s1', 'list the files'));
+  act(() => {
+    setChatDraft('s1', 'list the files');
+  });
   await press('Send only mine');
   expect(api.claimPrompt).toHaveBeenCalledTimes(1);
   expect(api.sendInput).not.toHaveBeenCalled();

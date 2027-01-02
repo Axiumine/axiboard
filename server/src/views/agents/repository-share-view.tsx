@@ -54,7 +54,7 @@ function useShare({ shared, given }: Asked): Share {
   const chosen = chosenOf(all, given || picked, shared);
   const at = chosen && !chosen.problem ? chosen.repository : '';
   const { what, id } = shared;
-  const preview = useLoaded(`share:${at}:${what}:${id}`, async (link) => (at ? ask(link, 'preview-repository-write', at, what, id) : null));
+  const preview = useLoaded(`share:${at}:${what}:${id}`, async (link) => (at ? await ask(link, 'preview-repository-write', at, what, id) : null));
   return { listed, all, chosen, preview, pick };
 }
 

@@ -39,7 +39,7 @@ export function createAppUpdates({ state, log, emit, activeSessions, stopsWithTh
     updater,
     log,
     emit: (update) => emit('updater-event', update),
-    replaceable: async () => (process.platform === 'darwin' ? hasCertificate(process.execPath) : !saysItCannot(updater)),
+    replaceable: async () => (process.platform === 'darwin' ? await hasCertificate(process.execPath) : !saysItCannot(updater)),
     openPage: (url) => {
       void shell.openExternal(url);
     },

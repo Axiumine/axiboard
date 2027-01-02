@@ -62,7 +62,7 @@ async function candidates(context: MessageContext, side: Side, query = ''): Prom
   if (query || !partial(answer)) return items;
   const name = await context.dialogs.prompt({ title: SIDE_TITLES[side], label: 'Type a name', verb: 'find' });
   if (name === null) return null;
-  return name.trim() ? candidates(context, side, name.trim()) : items;
+  return name.trim() ? await candidates(context, side, name.trim()) : items;
 }
 
 export async function editSide(context: MessageContext, side: Side): Promise<void> {

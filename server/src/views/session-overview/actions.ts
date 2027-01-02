@@ -156,7 +156,7 @@ export const restore = (context: PageContext): void => put(context, { leftOut: n
 /** "Stop N running": every running session the search shows, after one confirmation. */
 export async function stopResults(context: PageContext): Promise<void> {
   const { shell, overview } = context;
-  const sessions = runningCards(overview.model.groups).map((card) => ({ sessionId: card.id, title: sessionTitle(card.session), busy: !!overview.data.facts.live[card.id]?.busy }));
+  const sessions = runningCards(overview.model.groups).map((card) => ({ sessionId: card.id, title: sessionTitle(card.session), busy: Boolean(overview.data.facts.live[card.id]?.busy) }));
   // Offered during a search alone.
   if (!(await askStopFound(shell.dialogs, sessions, String(overview.state.search?.query)))) return;
   for (const { sessionId } of sessions) {

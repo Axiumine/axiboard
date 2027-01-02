@@ -217,7 +217,7 @@ test('"Clear Avatar Cache" in the palette clears the computer and says so', asyn
 test('a commit on a stash row has no picture, and merge commits can be left bright', async () => {
   const opened = await view(settingsOf({ muteMergeCommits: false, muteNonAncestors: true, fetchAvatars: true }));
   await keys(opened, ...down(STASH));
-  assert.match(await opened.see(), /\(stash@\{0\}\)/);
+  assert.match(await opened.see(), /\(stash@\{0}\)/);
   await opened.destroy();
 });
 

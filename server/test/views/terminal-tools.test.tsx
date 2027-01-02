@@ -98,7 +98,7 @@ test('find goes through the history with the words of the desktop', async () => 
   assert.match(await screen.frame(), /1 of 3/);
   await screen.press('alt+c');
   assert.match(await screen.frame(), /1 of 2[\s\S]*/);
-  assert.match(await screen.frame(), /\[Aa\]/);
+  assert.match(await screen.frame(), /\[Aa]/);
   await screen.click('[Aa]');
   await screen.press('alt+w', 'alt+w');
   await screen.press('pagedown', 'pageup');

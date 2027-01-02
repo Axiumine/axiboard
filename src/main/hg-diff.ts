@@ -98,7 +98,7 @@ function startOfLong(err: unknown): string {
 }
 
 async function changeDiff(root: string, change: PorcelainChange): Promise<string> {
-  return (await trackedDiff(root, pathsOf(change), 3).catch(startOfLong)) || unlistedDiff(root, change);
+  return (await trackedDiff(root, pathsOf(change), 3).catch(startOfLong)) || (await unlistedDiff(root, change));
 }
 
 function bounded(diff: string): { diff: string; truncated: boolean } {

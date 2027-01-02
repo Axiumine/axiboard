@@ -27,7 +27,7 @@ async function show() {
 
 test('it lists the prefix and the commands with their keys', async () => {
   const screen = await show();
-  assert.match(await screen.frame(), /A key on its own is the desktop's shortcut too[\s\S]*Prefix key +ctrl\+\]\s[\s\S]*New, for where you are +ctrl\+\] d/);
+  assert.match(await screen.frame(), /A key on its own is the desktop's shortcut too[\s\S]*Prefix key +ctrl\+]\s[\s\S]*New, for where you are +ctrl\+] d/);
   await screen.press('return');
   assert.equal(screen.asked()?.title, 'Prefix key');
   await screen.reply('ctrl+a');
@@ -42,7 +42,7 @@ test('it lists the prefix and the commands with their keys', async () => {
 test('a letter records the key after the prefix or the one on its own, and escape cancels', async () => {
   const screen = await show();
   await screen.press('j', 'c');
-  assert.match(await screen.frame(), /Press the key for "New, for where you are", pressed after ctrl\+\]\. Esc cancels\./);
+  assert.match(await screen.frame(), /Press the key for "New, for where you are", pressed after ctrl\+]\. Esc cancels\./);
   await screen.press('y');
   assert.deepEqual(screen.kept(), { new: 'y' });
   await screen.press('o');

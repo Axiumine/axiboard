@@ -190,16 +190,20 @@ export class ServerUpdater extends EventEmitter {
     this.step();
     const place = this.place();
     try {
-      if (!place) throw new Error('This copy is no longer where install-server.sh put it.');
+      if (!place) return this.notInstalled(new Error('This copy is no longer where install-server.sh put it.'));
       if (file !== null) await installRelease(file, place, this.parts);
       return { version, launcher: path.join(place.base, 'current', 'bin', 'axiboard-server'), goBack: goBackCommand(place.root, this.parts.home()) };
     } catch (error) {
-      this.ready = null;
-      this.fail(error);
-      return null;
+      return this.notInstalled(error);
     } finally {
       if (file !== null) discard(file);
     }
+  }
+
+  private notInstalled(error: unknown): null {
+    this.ready = null;
+    this.fail(error);
+    return null;
   }
 }
 

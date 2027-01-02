@@ -169,7 +169,7 @@ test('a first key another command got meanwhile is asked back, and kept by it on
   assert.deepEqual(kept(), { 'new-project': 'shift+k' });
   await resetKeys(deps, row('stop'), {});
   assert.deepEqual(kept(), { 'new-project': null });
-  assert.match(JSON.stringify(dialogs.asked), /ctrl\+\] shift\+k is the shortcut of “New project”/);
+  assert.match(JSON.stringify(dialogs.asked), /ctrl\+] shift\+k is the shortcut of “New project”/);
 });
 
 test('a command with no first key after the prefix is left with none, and nothing is asked', async () => {

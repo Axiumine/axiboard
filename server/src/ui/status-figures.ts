@@ -36,7 +36,7 @@ function useCounts(data: LiveSessions): Figures['counts'] {
 }
 
 function useResources(): Resources {
-  const usage = useLoaded('status-usage', async (link) => (link.has('get-process-usage') ? link.request('get-process-usage') : null));
+  const usage = useLoaded('status-usage', async (link) => (link.has('get-process-usage') ? await link.request('get-process-usage') : null));
   useEvery(RESOURCES_MS, usage.reload);
   return resourceStatus(usage.data);
 }
@@ -117,7 +117,7 @@ function useOnceMore({ data, reload }: Loaded<Quota>): () => void {
 }
 
 function useQuotaGroups(front: string): Pick<Figures, 'quotas' | 'unread'> {
-  const accounts = useLoaded('status-accounts', async (link) => (link.has('get-claude-accounts') ? link.request('get-claude-accounts') : null));
+  const accounts = useLoaded('status-accounts', async (link) => (link.has('get-claude-accounts') ? await link.request('get-claude-accounts') : null));
   // With one account, another session in front changes no bar, and nothing is asked again.
   const session = (accounts.data?.accounts.length ?? 0) > 1 ? front : '';
   const claude = useLoaded(`status-claude:${session}`, (link) => claudeOf(link, session));

@@ -24,7 +24,7 @@ const completion = (...labels: string[]) => ({ items: labels.map((label) => ({ l
 test('typing suggests the server items and the words of the file; the keys move, take and close them', async (t) => {
   const server = fakeServer({ replies: { 'textDocument/completion': completion('alloc', 'also') } });
   const screen = await editing(t, server, { content: CONTENT });
-  assert.match(await screen.frame(), /\{ \} TypeScript/);
+  assert.match(await screen.frame(), /\{ } TypeScript/);
   await atEnd(screen);
   await screen.type('al');
   const frame = await screen.frame();

@@ -64,7 +64,7 @@ export async function mayMessage(sessionId: string, ask: Ask = askInChat, seen: 
   if (!waiting) return true;
   const answer = await ask(sessionId, waiting);
   // With more put there meanwhile, it is asked again.
-  return answer !== 'no' && mayMessage(sessionId, ask, waiting.text, answer === 'only');
+  return answer !== 'no' && (await mayMessage(sessionId, ask, waiting.text, answer === 'only'));
 }
 
 /** A message that no box holds, as an interface's: typed and sent once it may be. */

@@ -97,7 +97,7 @@ async function edited(choosing: Choosing): Promise<string | null> {
   if (key === null) return null;
   if (key === 'clear') return DEFAULT_QUERY;
   if (key === 'label') return labels(choosing);
-  return key === 'sort' ? sort(choosing) : one(choosing, key);
+  return key === 'sort' ? await sort(choosing) : await one(choosing, key);
 }
 
 async function searched(dialogs: Dialogs, query: string): Promise<string | null> {

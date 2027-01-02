@@ -82,7 +82,7 @@ interface Room extends Size {
 }
 
 /** A line of heading goes over the first line of each group, and stands for a collapsed one. */
-const opens = (lines: readonly Line[], at: number, grouped: boolean): boolean => grouped && (!!lines[at]?.group.folded || lines[at - 1]?.group !== lines[at]?.group);
+const opens = (lines: readonly Line[], at: number, grouped: boolean): boolean => grouped && (Boolean(lines[at]?.group.folded) || lines[at - 1]?.group !== lines[at]?.group);
 
 function measure(lines: readonly Line[], room: Room): { cards: number; height: number; tall: number } {
   const headings = lines.filter((_, at) => opens(lines, at, room.grouped)).length;

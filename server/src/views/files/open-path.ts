@@ -12,5 +12,5 @@ import { folderOf } from './save-copy';
 export async function openAskedPath(host: { link: Link; dialogs: Dialogs; navigation: Pick<Navigation, 'open'> }): Promise<boolean> {
   const written = await host.dialogs.prompt({ title: 'Open File by Path', label: 'A path on this computer, such as ~/notes.md', verb: 'open' });
   const paths = droppedPaths(written ?? '').map((one) => folderOf(one));
-  return paths.length > 0 && openGiven(host, paths);
+  return paths.length > 0 && (await openGiven(host, paths));
 }

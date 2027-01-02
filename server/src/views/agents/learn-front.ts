@@ -40,7 +40,7 @@ function usePhaseCommands({ projectId }: ViewTarget, open: (focusOn: Record<stri
 function useAgentCommands({ focusOn }: ViewTarget, open: (focusOn: Record<string, string>) => void): Command[] {
   const id = focusOn?.['id'];
   // The front is there on every page: the agents are read only where the page in front may be one's.
-  const agents = useLoaded(`learn-front:${String(id)}`, async (link): Promise<AgentProfileRow[]> => (id ? ask(link, 'get-agent-profiles') : []), CHANGES);
+  const agents = useLoaded(`learn-front:${String(id)}`, async (link): Promise<AgentProfileRow[]> => (id ? await ask(link, 'get-agent-profiles') : []), CHANGES);
   const agent = agents.data?.find((one) => one.id === id);
   if (!agent) return [];
   const profileId = agent.id;

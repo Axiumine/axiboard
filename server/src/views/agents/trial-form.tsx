@@ -24,7 +24,7 @@ export interface TrialFormProps {
 function useSources(project: string): TrialSources {
   const { projects } = useLiveSessions();
   const agents = useAgents();
-  const folders = useLoaded(`trial-folders:${project}`, async (link) => (project ? request(link, 'get-agent-trial-folders', project) : []));
+  const folders = useLoaded(`trial-folders:${project}`, async (link) => (project ? await request(link, 'get-agent-trial-folders', project) : []));
   return {
     projects: projects.filter((one) => one.status !== 'done').map((one) => ({ id: one.id, title: one.name })),
     folders: folders.data ?? [],

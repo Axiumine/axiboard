@@ -291,6 +291,14 @@ interface Wanted {
   readonly base: string;
 }
 
+/** Downloads the archive into `file`, with its SHA-256 beside it; throws when the two do not agree. */
+async function fetched(url: string, file: string, net: Net, progress: (percent: number) => void): Promise<void> {
+  const sum = await sumOf(`${url}.sha256`, net);
+  if ((await save(url, file, net, progress)) !== sum) throw new Error('checksum mismatch: the download is damaged');
+  // The installer checks it again.
+  fs.writeFileSync(`${file}.sha256`, `${sum}  ${path.basename(file)}\n`);
+}
+
 /** The archive of a release, downloaded beside the installed versions and checked against its SHA-256. */
 export async function downloadRelease({ version, arch, base }: Wanted, net: Net, progress: (percent: number) => void): Promise<string> {
   sweepLeft(base);
@@ -300,10 +308,7 @@ export async function downloadRelease({ version, arch, base }: Wanted, net: Net,
   // A stop may be the program ending, where nothing more of this runs: the folder goes at once.
   net.stop?.addEventListener('abort', () => discard(file));
   try {
-    const sum = await sumOf(`${url}.sha256`, net);
-    if ((await save(url, file, net, progress)) !== sum) throw new Error('checksum mismatch: the download is damaged');
-    // The installer checks it again.
-    fs.writeFileSync(`${file}.sha256`, `${sum}  ${name}\n`);
+    await fetched(url, file, net, progress);
     return file;
   } catch (error) {
     discard(file);

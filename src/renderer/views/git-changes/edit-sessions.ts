@@ -42,7 +42,7 @@ export function gitEditText(view: EditorView): string {
 
 /** Whether a file in edit mode has text that is not saved, or a pick of its line ends that changes it all the same. */
 export function gitEditDirty(session: GitEditSession): boolean {
-  return gitEditText(session.view) !== session.saved || (!!session.mixed && !session.eolSaved && eolChosen(session.view));
+  return gitEditText(session.view) !== session.saved || (Boolean(session.mixed) && !session.eolSaved && eolChosen(session.view));
 }
 
 export function shareViewerDraft(change: Parameters<typeof pageDeps.shareViewerDraft>[0]): void {

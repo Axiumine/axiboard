@@ -357,14 +357,14 @@ test('"v" chooses the view, its chips take a filter off, and the groups fold', a
   await screen.press('v');
   await answer(screen, 'Status');
   await answer(screen, 'running');
-  assert.match(await screen.frame(), /\[Open ×\]/);
+  assert.match(await screen.frame(), /\[Open ×]/);
   await screen.click('[Open ×]');
-  assert.doesNotMatch(await screen.frame(), /\[Open ×\]/);
+  assert.doesNotMatch(await screen.frame(), /\[Open ×]/);
   await screen.press('v');
   await answer(screen, 'Status');
   await answer(screen, 'running');
   await screen.press('shift+v');
-  assert.doesNotMatch(await screen.frame(), /\[Open ×\]/);
+  assert.doesNotMatch(await screen.frame(), /\[Open ×]/);
   await screen.press('v');
   await answer(screen, 'Status');
   await answer(screen, 'running');
@@ -373,7 +373,7 @@ test('"v" chooses the view, its chips take a filter off, and the groups fold', a
   const [asked] = screen.hosts.dialogs.asked.get();
   assert.equal(asked?.kind === 'pick' ? asked.choices.at(-1)?.title : '', 'Reset filters');
   await answer(screen, 'Reset filters');
-  assert.doesNotMatch(await screen.frame(), /\[Open ×\]/);
+  assert.doesNotMatch(await screen.frame(), /\[Open ×]/);
   await screen.press('v', 'escape');
   await screen.press('v');
   await answer(screen, 'Group by');

@@ -197,7 +197,7 @@ test('a new run is written from its start, and an ended one gives the keys back 
   });
   const frame = await screen.frame();
   assert.match(frame, /Failed \(1\) · no shell[\s\S]*again/);
-  assert.doesNotMatch(frame, /\bstart\b|\[Stop\]/);
+  assert.doesNotMatch(frame, /\bstart\b|\[Stop]/);
   assert.deepEqual(offered(screen), ['task-restart']);
   await screen.press('up', 'down', 'pageup', 'pagedown', '[', ']', 'home', 'end', 'r');
   assert.deepEqual(link.callsOf('restart-task'), [[root, 'build', null]]);

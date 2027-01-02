@@ -65,7 +65,7 @@ test('the text goes to the server a moment after it changes, and the file is clo
   await screen.run(() => server.say({ method: 'window/showMessage', params: { type: 1, message: 'No tsconfig' } }));
   assert.equal(notice(screen), 'No tsconfig');
   await screen.run(() => server.state('indexing', 'Reading'));
-  assert.match(await screen.frame(), /\{ \} TypeScript …/);
+  assert.match(await screen.frame(), /\{ } TypeScript …/);
   await screen.destroy();
   assert.equal(server.of('textDocument/didClose').length, 1);
 });
@@ -73,7 +73,7 @@ test('the text goes to the server a moment after it changes, and the file is clo
 test('a server that is not installed says how to install it, and where its project sets it', async (t) => {
   const server = fakeServer({ open: { unavailable: 'not-installed', label: 'Go', install: 'go install x', command: 'gopls', projectId: 'p1' }, requests: { 'set-language-servers': { ok: true, on: false } } });
   const screen = await editing(t, server, { content: CONTENT });
-  assert.match(await screen.frame(), /\{ \} Go \(not installed\) {2}Go: not installed: go install x/);
+  assert.match(await screen.frame(), /\{ } Go \(not installed\) {2}Go: not installed: go install x/);
   await screen.command('language-server-install');
   assert.match(notice(screen) ?? '', /clipboard|cannot copy/);
   await screen.command('language-servers');
@@ -95,19 +95,19 @@ test('a server left out for too many can be started, and the settings change ask
   let open: unknown = { unavailable: 'too-many', label: 'Rust' };
   const server = fakeServer({ computer: { 'lsp-open': () => open } });
   const screen = await editing(t, server, { content: CONTENT });
-  assert.match(await screen.frame(), /\{ \} Rust \(paused\) {2}Rust: not started: too many language servers are running/);
+  assert.match(await screen.frame(), /\{ } Rust \(paused\) {2}Rust: not started: too many language servers are running/);
   await screen.command('language-server-start');
   assert.equal(server.link.callsOf('lsp-open').length, 2);
   open = { unavailable: 'error', error: 'spawn failed' };
   await screen.run(() => server.link.emit('language-servers-changed', true));
-  assert.match(await screen.frame(), /\{ \} Language server ⚠ {2}Language server: spawn failed/);
+  assert.match(await screen.frame(), /\{ } Language server ⚠ {2}Language server: spawn failed/);
   open = { unavailable: 'switched-off' };
   await screen.run(() => server.link.emit('language-servers-changed', false));
   assert.doesNotMatch(await screen.frame(), /spawn failed/);
   assert.ok(!screen.titles().includes('Turn Language Servers Off'));
   open = null;
   await screen.run(() => server.link.emit('language-servers-changed', true));
-  assert.doesNotMatch(await screen.frame(), /\{ \}/);
+  assert.doesNotMatch(await screen.frame(), /\{ }/);
 });
 
 test('a running server is restarted, and says when it cannot be', async (t) => {
@@ -129,7 +129,7 @@ test('an engine that cannot open a server leaves the editor with none, and says 
   server.link.answer('lsp-open', () => Promise.reject(new Error('Not available')));
   const screen = await editing(t, server, { content: CONTENT });
   assert.equal(notice(screen), undefined);
-  assert.doesNotMatch(await screen.frame(), /\{ \}/);
+  assert.doesNotMatch(await screen.frame(), /\{ }/);
 });
 
 const NOTHING = (): Probe => ({ code: null, area: null, jumped: 0, saved: 0 });
@@ -178,9 +178,9 @@ test('an answer to an opening that was given up is dropped', async (t) => {
   const screen = await editing(t, server, { content: CONTENT });
   await screen.run(() => server.link.emit('language-servers-changed', true));
   await screen.run(() => answers[0]?.(SESSION));
-  assert.doesNotMatch(await screen.frame(), /\{ \}/);
+  assert.doesNotMatch(await screen.frame(), /\{ }/);
   await screen.run(() => answers[1]?.(SESSION));
-  assert.match(await screen.frame(), /\{ \} TypeScript/);
+  assert.match(await screen.frame(), /\{ } TypeScript/);
 });
 
 test('a server that stopped leaves no problem behind, and can be started again', async (t) => {
@@ -189,7 +189,7 @@ test('a server that stopped leaves no problem behind, and can be started again',
   await screen.run(() => server.publish(PROBLEMS));
   await screen.run(() => server.state('stopped', 'Stopped: no file open for a while'));
   const frame = await screen.frame();
-  assert.match(frame, /\{ \} TypeScript \(stopped\)/);
+  assert.match(frame, /\{ } TypeScript \(stopped\)/);
   assert.doesNotMatch(frame, /1 error/);
   assert.ok(!screen.titles().includes('Restart Language Server'));
   await screen.command('language-server-start');

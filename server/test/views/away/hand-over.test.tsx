@@ -72,7 +72,7 @@ function sent(link: Awaited<ReturnType<typeof view>>['link']): Record<string, un
 test('the entry it was opened from is ticked, and the preview says what runs, with what, and what it may not do', async () => {
   const { screen, link } = await view();
   const list = await screen.frame();
-  for (const words of [/Project: Fernwood Shop/, /Repository: fernwood/, /Agent: Reviewer/, /Start at: 22:00/, /At once: 2/, /\[x\] Fix the cart/, /\[ \] Add the tax/, /\[-\] Taken one/, /Claude asks for permission here \(Accept Edits\)\./]) assert.match(list, words);
+  for (const words of [/Project: Fernwood Shop/, /Repository: fernwood/, /Agent: Reviewer/, /Start at: 22:00/, /At once: 2/, /\[x] Fix the cart/, /\[ ] Add the tax/, /\[-] Taken one/, /Claude asks for permission here \(Accept Edits\)\./]) assert.match(list, words);
   await screen.press('ctrl+s');
   const preview = await screen.frame();
   for (const words of [
@@ -93,7 +93,7 @@ test('the entry it was opened from is ticked, and the preview says what runs, wi
 test('the preview starts on No, and the yes sends what was read', async () => {
   const { screen, link } = await view();
   await screen.press('ctrl+s', 'return');
-  assert.match(await screen.frame(), /\[x\] Fix the cart/);
+  assert.match(await screen.frame(), /\[x] Fix the cart/);
   assert.equal(link.callsOf('hand-over-tonight').length, 0);
   await screen.press('ctrl+s');
   await pause(screen, 300);
@@ -206,12 +206,12 @@ test('space ticks and unticks an entry, and one that is taken says why', async (
   await screen.press('end', 'space');
   assert.equal(notice(screen), 'Already handed over.');
   await screen.press('up', 'space');
-  assert.match(await screen.frame(), /\[x\] Add the tax/);
+  assert.match(await screen.frame(), /\[x] Add the tax/);
   await screen.press('space');
-  assert.match(await screen.frame(), /\[ \] Add the tax/);
+  assert.match(await screen.frame(), /\[ ] Add the tax/);
   await screen.click('Fix the cart');
   await screen.click('Fix the cart');
-  assert.match(await screen.frame(), /\[x\] Fix the cart/);
+  assert.match(await screen.frame(), /\[x] Fix the cart/);
 });
 
 test('the row of the button reviews too, and no more than twenty go at once', async () => {

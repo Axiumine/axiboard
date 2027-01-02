@@ -46,15 +46,15 @@ async function branch(id: string, asked: Asked = {}): Promise<Opened> {
 
 test('u shows all that the branch has more than its main branch, and u comes back', async () => {
   const opened = await view(project());
-  assert.match(await opened.see(), /\[Uncommitted\] +Branch/);
+  assert.match(await opened.see(), /\[Uncommitted] +Branch/);
   const shown = await keys(opened, 'u');
-  assert.match(shown, /Uncommitted +\[Branch\]/);
+  assert.match(shown, /Uncommitted +\[Branch]/);
   assert.match(shown, /Compared with origin\/main \(aaaaaaaa\), uncommitted changes too\. 3 more files are not listed\./);
   assert.match(shown, /src\/b\.ts · Branch/);
   assert.match(await keys(opened, 'down'), /lib\/new\.ts · Untracked/);
   assert.match(await keys(opened, 'down'), /old\.ts → moved\.ts · Branch/);
   assert.deepEqual(opened.link.callsOf('get-branch-diff').at(-1)?.[2], { base: 'a'.repeat(40), path: 'moved.ts', from: 'old.ts' });
-  assert.match(await keys(opened, 'u'), /\[Uncommitted\] +Branch/);
+  assert.match(await keys(opened, 'u'), /\[Uncommitted] +Branch/);
   await opened.destroy();
 });
 
@@ -77,7 +77,7 @@ test('the list is a tree too, whose folders fold, and the keys of the diff and t
   await keys(opened, 'r', 'v', 'v', 'down', 'right', 'f', 'shift+f', 'left', 'right', 'escape');
   assert.ok(opened.link.callsOf('get-branch-changes').length > reads);
   // Escape from the list leaves the branch.
-  assert.match(await keys(opened, 'escape'), /\[Uncommitted\] +Branch/);
+  assert.match(await keys(opened, 'escape'), /\[Uncommitted] +Branch/);
   await opened.destroy();
 });
 
@@ -117,16 +117,16 @@ test('n and a click go to the comments, the two names of the heading switch', as
   assert.equal(opened.place().viewId, 'git.comments');
   await opened.click('Comments (1)');
   await opened.click('[Branch]');
-  assert.match(await opened.see(), /\[Branch\]/);
+  assert.match(await opened.see(), /\[Branch]/);
   await opened.click('src/b.ts · Branch');
   await opened.click('lib/new.ts');
   await opened.click('Uncommitted');
-  assert.match(await opened.see(), /\[Uncommitted\]/);
+  assert.match(await opened.see(), /\[Uncommitted]/);
   await opened.click('Comments (1)');
   assert.equal(opened.place().viewId, 'git.comments');
   await opened.click('[Uncommitted]');
   await opened.click(' Branch');
-  assert.match(await opened.see(), /\[Branch\]/);
+  assert.match(await opened.see(), /\[Branch]/);
   await opened.destroy();
 });
 
@@ -194,7 +194,7 @@ test('Mercurial has comments but no branch, and a repository that is gone shows 
   const hg = await view(id, { engine: { 'get-project-vcs': { ok: true, git: false, hg: true } } });
   const screen = await hg.see();
   assert.match(screen, /Comments \(1\)/);
-  assert.doesNotMatch(screen, /\[Uncommitted\]/);
+  assert.doesNotMatch(screen, /\[Uncommitted]/);
   assert.ok(!hg.hints().some((hint) => hint.label === 'branch'));
   await hg.destroy();
   const gone = project();
@@ -207,8 +207,8 @@ test('Mercurial has comments but no branch, and a repository that is gone shows 
 test('with several repositories the heading names the one it is about', async () => {
   const two = { 'get-project-git-info': { repositories: [repository({ label: 'shop' }), repository({ path: '/work/other', label: 'other', changes: [] })] } };
   const opened = await view(project(), { engine: two });
-  assert.match(await opened.see(), /\[Uncommitted\] +Branch +shop/);
-  assert.match(await keys(opened, 'u'), /\[Branch\] +shop/);
+  assert.match(await opened.see(), /\[Uncommitted] +Branch +shop/);
+  assert.match(await keys(opened, 'u'), /\[Branch] +shop/);
   await opened.destroy();
 });
 
@@ -236,7 +236,7 @@ test('what asks the Changes for a file leaves the branch, once', async () => {
   showBranch(id, REPO);
   const opened = await open('git.changes', answers(), { target: { projectId: id, focusOn: { file: 'src/b.ts' } }, computer: COMPUTER, width: 140 });
   await opened.see();
-  assert.match(await opened.see(), /\[Uncommitted\] +Branch/);
-  assert.match(await keys(opened, 'u'), /\[Branch\]/);
+  assert.match(await opened.see(), /\[Uncommitted] +Branch/);
+  assert.match(await keys(opened, 'u'), /\[Branch]/);
   await opened.destroy();
 });

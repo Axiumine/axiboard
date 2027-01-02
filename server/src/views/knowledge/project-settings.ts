@@ -42,7 +42,7 @@ export function projectSettingRows(status: KnowledgeStatus): SettingRow[] {
   const shares = status.folders
     .filter((f) => f.mode !== 'project')
     .map((f): SettingRow => {
-      const on = !!settings.share[f.path];
+      const on = settings.share[f.path] ?? false;
       return { id: `share:${f.path}`, title: `Share with the team, ${folderLabel(f)}: ${onOff(on)}`, detail: f.path, patch: { share: { [f.path]: !on } }, options: [] };
     });
   return [...toggleRows(settings), ...listRows(settings), ...shares];

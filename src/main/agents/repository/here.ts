@@ -45,10 +45,14 @@ export class TeamHere {
     return found && { id: localId, name: found.name, approved: 'approved' in found ? found.approved : true };
   }
 
-  /** What is here with the name that a file has, whether it follows it or not. */
-  namesake(kind: RepositoryItemKind, fileId: string): Here {
+  /**
+   * What is here with the name that a file has, whether it follows it or not: an agent under the name its file gives it,
+   * else one that is called as its folder is. A squad is found by its id alone.
+   */
+  namesake(kind: RepositoryItemKind, fileId: string, name = ''): Here {
     if (kind === 'squad') return this.one(kind, fileId);
-    const ref = this.known.refOf(fileId);
+    const called = this.known.refOf(fileId);
+    const ref = name === '' ? called : (this.known.refNamed(name, called) ?? called);
     if (ref === null) return null;
     const profile = this.known.profileOf(ref);
     return profile ? this.one(kind, profile.id) : { id: catalogRef(ref), name: this.known.facts(ref).name, approved: true };

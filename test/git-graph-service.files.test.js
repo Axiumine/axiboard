@@ -91,3 +91,16 @@ test('the side of a diff at a revision is not held to the working tree limit', {
   const answer = await service.getGitGraphFileDiffBetween(repo, 'HEAD~1', 'HEAD', 'b.txt');
   assert.deepEqual(answer, { ok: true, oldContent: '', newContent: 'two\n' });
 });
+
+test('a file of a version too long to be read is refused in words, not shown as empty', { skip }, async () => {
+  setup();
+  const repo = makeRepo();
+  // More than the 4 MB git's answer is given.
+  await commitFile(repo, 'huge.txt', `${'x'.repeat(59)}\n`.repeat(80000));
+  await commitFile(repo, 'huge.txt', 'short\n');
+  const refused = { ok: false, error: 'File is too large to preview' };
+  assert.deepEqual(await service.getGitGraphFileDiffBetween(repo, 'HEAD~1', 'HEAD', 'huge.txt'), refused);
+  assert.deepEqual(await service.getGitGraphFileDiffBetween(repo, 'HEAD', 'HEAD~1', 'huge.txt'), refused);
+  await assert.rejects(service.getGitGraphFileAtRevision(repo, 'HEAD~1', 'huge.txt'), { message: 'File is too large to preview' });
+  await assert.rejects(service.getGitGraphFileAtRevision(repo, 'HEAD', 'gone.txt'), /gone\.txt/);
+});

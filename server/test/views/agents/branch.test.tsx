@@ -81,7 +81,7 @@ const read = (screen: Awaited<ReturnType<typeof view>>['screen']): Promise<void>
 const offers = (screen: Awaited<ReturnType<typeof view>>['screen'], label: string): boolean => screen.hints().some((hint) => hint.label === label);
 
 test('the proof runs the command that was read, whole, after a yes, and shows what came of it', async () => {
-  const result = { outcome: 'failed-before', reason: 'It failed on the old code.', output: '\u001b[31m1 failing\u001b[0m' };
+  const result = { outcome: 'failed-before', reason: 'It failed on the old code.', output: 'running 10%\rrunning 100%\n\u001b[31m1 failing\u001b[0m' };
   const { screen, link } = await view({ 'prepare-red-proof': plan, 'run-red-proof': result });
   await screen.press('t');
   assert.match(await screen.frame(), /Check that the test failed before[\s\S]*origin\/main[\s\S]*npm test -- a\.test\.js/);
@@ -96,6 +96,8 @@ test('the proof runs the command that was read, whole, after a yes, and shows wh
   const frame = await screen.frame();
   assert.match(frame, /Failed before: the test proves something\.[\s\S]*It failed on the old code\.[\s\S]*1 failing/);
   assert.ok(!frame.includes('[31m'));
+  // A program's progress line is what a terminal would leave of it.
+  assert.ok(frame.includes('running 100%') && !frame.includes('running 10%'));
 });
 
 test('an arrow sent with its Enter in one go runs nothing', async () => {

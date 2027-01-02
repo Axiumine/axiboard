@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A program's output as plain text: without the escape sequences, which would be drawn as text or change the screen.
+// What others wrote, as plain text: without the escape sequences, which would be drawn as text or change the screen. In a
+// title, a name or a text a carriage return writes over nothing, it goes, so that nothing hides what stands before it:
+// only in a program's output (outputText) it does what a terminal does.
 import { stripVTControlCharacters } from 'node:util';
 
 /** What is not drawn: with none of these a text is drawn as it is, and a long one is not taken apart. */
 const CONTROLS = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g; // eslint-disable-line no-control-regex -- control characters are what it removes
 
 /** One line: a sequence never reaches past its line, so an opening in one line and an end in another hide nothing. */
-function plainLine(line: string): string {
+const plainLine = (line: string): string => stripVTControlCharacters(line).replace(CONTROLS, '');
+
+/** One line of a program's output: what a carriage return wrote over is gone. */
+function writtenLine(line: string): string {
   const stripped = stripVTControlCharacters(line);
   let end = stripped.length;
   while (stripped[end - 1] === '\r') end -= 1;
@@ -15,12 +20,14 @@ function plainLine(line: string): string {
   return written.slice(written.lastIndexOf('\r') + 1).replace(CONTROLS, '');
 }
 
+const eachLine = (text: string, of: (line: string) => string): string => (text.search(CONTROLS) >= 0 ? text.split('\n').map(of).join('\n') : text);
+
 /**
- * What goes into a field to be changed, and back from it: a carriage return writes over its line, and no other control
- * character is left but the tab and the new line.
+ * What goes into a field to be changed, and back from it: no control character is left but the tab and the new line, and
+ * what stood before a carriage return is not lost.
  */
 export function editableText(text: string): string {
-  return text.search(CONTROLS) >= 0 ? text.split('\n').map(plainLine).join('\n') : text;
+  return eachLine(text, plainLine);
 }
 
 /**
@@ -34,9 +41,19 @@ export function plainText(text: string): string {
   return editableText(text).replace(JOINER, '');
 }
 
-/** The text of a file or of a diff as it is drawn: there a carriage return writes over nothing, it goes. */
+/** What a program wrote, as a terminal would leave it: of a progress line that wrote over itself, the last words. */
+export function writtenText(text: string): string {
+  return eachLine(text, writtenLine);
+}
+
+/** The same as it is drawn. */
+export function outputText(text: string): string {
+  return writtenText(text).replace(JOINER, '');
+}
+
+/** The text of a file or of a diff as it is drawn. */
 export function sourceText(text: string): string {
-  return plainText(text.replaceAll('\r', ''));
+  return plainText(text);
 }
 
 /** A file's name as the heading of its diff draws it: on one line, with nothing of it written over. */

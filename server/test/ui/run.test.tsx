@@ -10,6 +10,7 @@ import { test, type TestContext } from 'node:test';
 import type { Engine, RestartAsk } from '../../src/link/link';
 import type { AskListener } from '../../src/link/window-wire';
 import { RENDERER, run, type Program, type RunDeps } from '../../src/ui/run';
+import { VIEWS as FILES } from '../../src/views/files/index';
 import { VIEWS } from '../../src/views/terminal/index';
 import { createDemoLink } from '../support/demo-data';
 import { APART_MS, pass } from '../support/harness';
@@ -319,6 +320,20 @@ test('the prefix it saves is kept for the next start, and quit ends in order', a
   // What waited to be written is written as the program ends.
   assert.match(fs.readFileSync(path.join(shell.dataDir, 'server', 'interface.json'), 'utf8'), /ctrl\+]/);
   assert.deepEqual([shell.exits, shell.stopped], [[0], [1]]);
+});
+
+test('coming back opens the editor that was in front', async (context) => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-left-'));
+  context.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(dataDir, 'server'));
+  fs.writeFileSync(path.join(dataDir, 'server', 'interface.json'), JSON.stringify({ 'shell.place': { viewId: 'files.editor', target: { projectId: 'harbor' } } }));
+  const shell = await started(context, { dataDir }, [], { views: [...VIEWS, ...FILES] });
+  await shell.until(() => shell.setup.captureCharFrame().includes('Choose a file in Files.'));
+  // The list of files is under it: escape leads there.
+  await shell.press('tab', 'escape');
+  await shell.until(() => !shell.setup.captureCharFrame().includes('Choose a file in Files.'));
+  shell.send('SIGTERM');
+  await shell.until(() => shell.exits.length === 1);
 });
 
 test('files named on the command line join the Opened files list and open', async (context) => {

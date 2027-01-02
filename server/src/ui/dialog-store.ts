@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Dialogs of the contract: what was asked waits its turn, one dialog on screen at a time; notices go by themselves.
-import type { Choice, Dialogs, PromptVerb } from './contract';
+import type { Choice, Dialogs, OtherYes, PromptVerb } from './contract';
 import { createStore, type Store } from './store';
 
 export type Asked =
-  | { readonly id: number; readonly kind: 'confirm'; readonly title: string; readonly text: string; readonly yes: string; readonly danger: boolean; readonly allows: boolean; readonly answer: (yes: boolean) => void }
+  | { readonly id: number; readonly kind: 'confirm'; readonly title: string; readonly text: string; readonly yes: string; readonly no: string; readonly other: OtherYes | undefined; readonly danger: boolean; readonly allows: boolean; readonly answer: (yes: boolean) => void }
   | { readonly id: number; readonly kind: 'prompt'; readonly title: string; readonly label: string; readonly initial: string; readonly multiline: boolean; readonly secret: boolean; readonly verb: PromptVerb; readonly answer: (text: string | null) => void }
   | {
       readonly id: number;
@@ -71,7 +71,7 @@ export function createDialogHost(): DialogHost {
   const notice = createStore<Notice | null>(null);
   const ask = queue(asked);
   const dialogs: Dialogs = {
-    confirm: ({ title, text, yes = 'Yes', danger = false, allows = false }) => ask<boolean>((id, answer) => ({ id, answer, kind: 'confirm', title, text, yes, danger, allows })),
+    confirm: ({ title, text, yes = 'Yes', no = 'No', other, danger = false, allows = false }) => ask<boolean>((id, answer) => ({ id, answer, kind: 'confirm', title, text, yes, no, other, danger, allows })),
     prompt: ({ title, verb, label = '', initial = '', multiline = false, secret = false }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'prompt', title, label, initial, multiline, secret, verb })),
     pick: ({ title, choices, initial, typed }) => ask<string | null>((id, answer) => ({ id, answer, kind: 'pick', title, choices, initial, typed })),
     notice: notices(notice),

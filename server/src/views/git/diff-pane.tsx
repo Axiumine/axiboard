@@ -47,7 +47,7 @@ export interface DiffPaneProps {
   readonly onEdit: ((line: number) => void) | null;
 }
 
-function Shown({ file, focused, onFile, onEdit }: DiffPaneProps): ReactNode {
+function Shown({ file, change, focused, onFile, onEdit }: DiffPaneProps): ReactNode {
   // A conflict has no staged side: its diff is the working tree's, as the desktop shows it.
   const loaded = useSideDiff({ ...file, side: file.side ?? 'unstaged' });
   const keys = useDiffFileKeys({ folder: file.folder, projectId: splitVcsId(file.id).projectId, edit: onEdit });
@@ -56,7 +56,7 @@ function Shown({ file, focused, onFile, onEdit }: DiffPaneProps): ReactNode {
       {(data) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           {data.truncated ? <Message text="This diff is cut short" tone="warning" /> : null}
-          {file.side ? <FileComments at={{ id: file.id, repo: file.folder }} path={file.path} where={file.side} /> : null}
+          {file.side ? <FileComments at={{ id: file.id, repo: file.folder }} path={file.path} from={change.oldPath ?? undefined} where={file.side} /> : null}
           <DiffView diff={data.diff ?? ''} path={file.path} focused={focused} onFile={onFile} keys={keys} />
         </box>
       )}

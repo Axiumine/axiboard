@@ -9,6 +9,7 @@ import type { KeptComment } from './diff-comment-store';
 import type { DiffCommentSession, DiffCommentsRequest, SentDiffComment } from './diff-comments';
 import type { ParsedDiff } from './git-diff-model';
 import { present } from './present';
+import { relativeTime } from './session-rows';
 
 /** A diff on screen that takes comments. */
 interface CommentedDiff {
@@ -37,6 +38,35 @@ interface ShownComments {
   outdated: readonly KeptComment[];
 }
 
+/** A changed file, as Git lists it. */
+interface Change {
+  readonly path: string;
+  readonly status: string;
+  readonly oldPath?: string | null | undefined;
+}
+
+/** A comment, or its file, under the name the file has now, when Git says that it was renamed since. */
+function renamed<C extends { readonly path: string; readonly from?: string | undefined }>(comment: C, changes: readonly Change[]): C {
+  if (changes.some((one) => one.path === comment.path)) return comment;
+  const now = changes.find((one) => one.status === 'renamed' && !!one.oldPath && (one.oldPath === comment.path || one.oldPath === comment.from));
+  return now ? { ...comment, path: now.path, from: String(now.oldPath) } : comment;
+}
+
+/**
+ * Written on a file with no version before it, as a new one under the old name of a renamed file: not that file's. The
+ * diff of the renamed file alone does not say that the old name is taken again.
+ */
+const isOfNewFile = ({ proof }: KeptComment): boolean => /^0+$/.test(proof?.base ?? '');
+
+/** Those of the file of a diff, under the name it has there: of the diff of a branch, or of what is not committed. */
+function ofFile(comments: readonly KeptComment[], { repo, path, from, where }: Pick<CommentedDiff, 'repo' | 'path' | 'where'> & { from?: string | undefined }): KeptComment[] {
+  const moved: Change[] = from === undefined ? [] : [{ path, status: 'renamed', oldPath: from }];
+  return comments
+    .filter((one) => one.repo === repo && (one.where === 'branch') === (where === 'branch'))
+    .map((one) => (isOfNewFile(one) ? one : renamed(one, moved)))
+    .filter((one) => one.path === path);
+}
+
 /** With its new text, which is in no prompt yet. */
 function added(comment: KeptComment, text: string): KeptComment {
   const next = { ...comment, text };
@@ -53,10 +83,11 @@ function shownAt(comment: KeptComment, sides: SideDiffs): ReturnType<typeof plac
   return found ? { ...found, side: comment.where } : at;
 }
 
-function placedOn(comments: readonly KeptComment[], { repo, path, where, sides }: Pick<CommentedDiff, 'repo' | 'path' | 'where' | 'sides'>): ShownComments {
+function placedOn(comments: readonly KeptComment[], diff: Pick<CommentedDiff, 'repo' | 'path' | 'where' | 'sides'> & { from?: string | undefined }): ShownComments {
+  const { where, sides } = diff;
   const under = new Map<number, PlacedComment[]>();
   const outdated: KeptComment[] = [];
-  const here = comments.filter((one) => one.repo === repo && one.path === path && (one.where === 'branch') === (where === 'branch'));
+  const here = ofFile(comments, diff);
   for (const comment of here) {
     const at = shownAt(comment, sides);
     // One being written stays in sight while the other side is read.
@@ -117,9 +148,22 @@ function unfinished(text: string, draft: string | undefined): string {
 
 const STATES: Record<DiffCommentSession['state'], string> = { idle: '', working: 'working', waiting: 'waiting for you' };
 
-function sessionName({ title, state, isHere }: DiffCommentSession): string {
-  const notes = [STATES[state], isHere ? '' : 'in another folder'].filter((one) => one);
+/** `elsewhere`: whether to say of a session that it works in another folder, which tells nothing when all do. */
+function named({ title, state, isHere }: DiffCommentSession, elsewhere: boolean): string {
+  const notes = [STATES[state], isHere || !elsewhere ? '' : 'in another folder'].filter((one) => one);
   return notes.length ? `${title} (${notes.join(', ')})` : title;
+}
+
+/** How a session is offered among `all`: two that would read alike are told apart by when they were used, else by number. */
+function sessionName(session: DiffCommentSession, all: readonly DiffCommentSession[]): string {
+  const elsewhere = all.some((one) => one.isHere);
+  const name = named(session, elsewhere);
+  const twins = all.filter((one) => named(one, elsewhere) === name);
+  if (twins.length < 2) return name;
+  const age = (one: DiffCommentSession): string => (one.at === undefined ? '' : relativeTime(new Date(one.at).toISOString()));
+  const used = age(session);
+  const isTold = used !== '' && twins.filter((one) => age(one) === used).length === 1;
+  return `${name} · ${isTold ? used : twins.findIndex((one) => one.sessionId === session.sessionId) + 1}`;
 }
 
 /** The session picked, else the one comments last went to, else the best one. */
@@ -129,6 +173,6 @@ function sessionOf(sessions: readonly DiffCommentSession[], picked: string | nul
   return wanted.map((id) => sessions.find((one) => one.sessionId === id)).find((one) => !!one) ?? sessions[0] ?? null;
 }
 
-export type { CommentedDiff, PlacedComment, ShownComments, Listed };
+export type { CommentedDiff, PlacedComment, ShownComments, Listed, Change };
 
-export { added, shownAt, placedOn, newComment, listOf, sentOf, requestOf, isNew, unfinished, sessionName, sessionOf };
+export { renamed, ofFile, added, shownAt, placedOn, newComment, listOf, sentOf, requestOf, isNew, unfinished, sessionName, sessionOf };

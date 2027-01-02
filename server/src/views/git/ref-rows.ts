@@ -4,7 +4,7 @@
 // of them.
 import type { RepoConfig } from '@axiboard/shared/git-graph-options';
 import { branchesButtonText, branchKeys, everySelected, multiRefsLabel, singleRefsLabel, sortedRefNames, visibleRemotes, type RefSelection } from '@axiboard/shared/git-graph-refs';
-import type { Slice } from '@axiboard/shared/git-multi-history';
+import type { RepoRow, Slice } from '@axiboard/shared/git-multi-history';
 import type { Change, RefTab } from './graph-picks';
 
 /** One repository's part of the list. */
@@ -51,6 +51,15 @@ export function refsLabel(listing: Listing): string {
   if (only && !more.length) return branchesButtonText(singleRefsLabel(listing.branchesOf(only.folder), listing.tagsOf(only.folder)));
   const picks = sectionsOf(listing, 'branches', 1).map(({ folder, branches, names }) => ({ branches, tags: listing.tagsOf(folder), all: names.length }));
   return branchesButtonText(multiRefsLabel(picks, picks.length));
+}
+
+/** A name of the list as the labels of a commit carry it: a local branch, a remote's one, or a tag. */
+export function namedRef({ slices }: Listing, { folder, name }: { folder: string; name: string }, tab: RefTab): NonNullable<RepoRow['refs']> {
+  if (tab === 'tags') return { heads: [], remotes: [], tags: [name] };
+  const refs = slices.find((slice) => slice.folder === folder)?.data?.refs;
+  const isLocal = refs?.heads.some((head) => head.name === name) === true;
+  const remote = isLocal ? undefined : refs?.remotes?.find((one) => `${one.remote}/${one.name}` === name);
+  return remote ? { heads: [], remotes: [{ remote: remote.remote, name: remote.name }], tags: [] } : { heads: [name], remotes: [], tags: [] };
 }
 
 export type Bulk = 'all' | 'none' | 'invert';

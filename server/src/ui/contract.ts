@@ -80,12 +80,18 @@ export interface Choice {
   readonly disabled?: boolean;
 }
 
+export interface OtherYes {
+  readonly label: string;
+  readonly take: () => void;
+}
+
 export interface Dialogs {
   /**
    * Asks before what cannot be undone: `danger` puts the focus on No. `allows`: the yes runs something or lets something
-   * in, so it is never one letter.
+   * in, so it is never one letter. `no` names the button that refuses. `other` is a second yes, on "o" and its button:
+   * `take` is called, and the answer is false.
    */
-  confirm(asked: { title: string; text: string; yes?: string; danger?: boolean; allows?: boolean }): Promise<boolean>;
+  confirm(asked: { title: string; text: string; yes?: string; no?: string; other?: OtherYes | undefined; danger?: boolean; allows?: boolean }): Promise<boolean>;
   /**
    * One line, or many with `multiline`. null when the user leaves it. `label` says what to type, with an example, where
    * the title does not; `verb` is what the key does.

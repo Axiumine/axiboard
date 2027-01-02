@@ -52,7 +52,8 @@ const isShown = async (screen: Rendered): Promise<boolean> => (await screen.fram
 test('an install in Bypass is told so, and keeping the mode puts the notice away', async (t) => {
   const link = engine(true);
   const screen = await open(t, link);
-  assertInOrder(await screen.frame(), 'Claude runs in Bypass mode', 'It runs every command', 'Nothing has', 'changed.', '[Keep Bypass]', '[Review…]', 'keep-bypass,review-bypass');
+  assertInOrder(await screen.frame(), 'Claude runs in Bypass mode', 'It runs every command', 'Nothing has', 'changed.', '[Keep Bypass]', '[Review…]', 'Keyboard: ctrl+] space,', 'then type', 'Bypass.', 'keep-bypass,review-bypass');
+  // The box says what presses its buttons: the keyboard does not reach them there.
   await screen.click('[Keep Bypass]');
   assert.equal(await isShown(screen), false);
   assert.equal(link.callsOf('end-bypass-notice').length, 1);

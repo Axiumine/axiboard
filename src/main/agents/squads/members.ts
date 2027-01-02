@@ -47,6 +47,20 @@ export class KnownAgents {
     return catalogId !== null && this.profileOf(catalogId)?.id === id ? catalogId : id;
   }
 
+  /**
+   * The same for the agent the user reads under this name, whatever its id: `first` when it is called so, else one of the
+   * user's, else one of the catalog that nobody has called yet; null when there is none.
+   */
+  refNamed(name: string, first: string | null): string | null {
+    const wanted = name.trim().toLowerCase();
+    const isIt = (other: { name: string }): boolean => other.name.trim().toLowerCase() === wanted;
+    if (first !== null && isIt(this.facts(first))) return first;
+    const mine = this.#profiles.find(isIt);
+    if (mine) return this.refOf(mine.id);
+    const shipped = [...this.#ready].find(([id, facts]) => isIt(facts) && this.profileOf(id) === null);
+    return shipped ? shipped[0] : null;
+  }
+
   /** What a file calls the agent that a squad keeps as `ref`: the catalog's id, or else what sessions name it by. */
   fileIdOf(ref: string): string {
     const profile = this.profileOf(ref);

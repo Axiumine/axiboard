@@ -59,7 +59,7 @@ function offered(deps: DiffCommentsDeps, projectId: unknown, repo: unknown): Dif
     .filter((one) => one.projectId === project && one.cli !== 'terminal')
     .map((one) => ({ one, isHere: one.folder !== null && isIn(one.folder, repository) }))
     .sort((a, b) => Number(b.isHere) - Number(a.isHere) || b.one.at - a.one.at)
-    .map(({ one, isHere }) => ({ sessionId: one.sessionId, title: one.title, cli: one.cli, isHere, state: stateOf(one) }));
+    .map(({ one, isHere }) => ({ sessionId: one.sessionId, title: one.title, cli: one.cli, isHere, state: stateOf(one), at: one.at }));
 }
 
 function runningOf(deps: DiffCommentsDeps, sessionId: unknown): RunningForComments | undefined {

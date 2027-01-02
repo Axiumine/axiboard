@@ -78,6 +78,18 @@ test('a form without a button saves as it changes, and escape leaves one that ca
   await empty.destroy();
 });
 
+test('the key that sends a form is what it is for: the last to be left out of a short line of keys', async () => {
+  const screen = await draw(<Form fields={fields} focused onSubmit={() => undefined} />);
+  assert.deepEqual(
+    screen
+      .hints()
+      .filter((hint) => hint.lead)
+      .map(({ keys, label }) => `${keys} ${label}`),
+    ['ctrl+s save'],
+  );
+  await screen.destroy();
+});
+
 test('a field of many lines keeps enter for a new line', async () => {
   const sent: FormValues[] = [];
   const screen = await draw(

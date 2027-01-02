@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the list of comments reads while it is on screen: where each comment is now, the running sessions they can go to,
 // and the message as the engine makes it. And which comments are chosen, and to whom they go.
-import { isNew, listOf, requestOf, sessionOf, type Listed } from '@axiboard/shared/diff-comment-list';
+import { isNew, listOf, renamed, requestOf, sessionOf, type Listed } from '@axiboard/shared/diff-comment-list';
 import type { DiffCommentSession } from '@axiboard/shared/diff-comments';
 import { splitVcsId } from '@axiboard/shared/vcs-id';
 import { useState } from 'react';
@@ -39,9 +39,19 @@ function useMessage(sessionId: string | null, request: ReturnType<typeof request
   return useLoaded(`comment-message:${JSON.stringify([sessionId, asked])}`, async (link) => (asked ? (await draftOf(link, sessionId, 'copy', asked)).text : ''));
 }
 
-const readingFiles = ({ kept }: Comments, versions: Versions, repo: string) => (versions.ready ? kept.filter((one) => one.repo === repo).map(({ path, where }) => ({ path, where })) : []);
+const readingFiles = ({ kept }: Comments, versions: Versions, repo: string) => (versions.ready ? kept.filter((one) => one.repo === repo).map(({ path, from, where }) => ({ path, from, where })) : []);
 
-const listedFrom = (comments: Comments, repo: string, read: FileSides | undefined): { listed: Listed[]; elsewhere: number } => listOf(comments.kept, repo, (path) => sidesOf(read, path));
+/** A comment under the name its file has now, where the sides of its repository are read. */
+function underItsName(one: Comments['kept'][number], repo: string, read: FileSides | undefined): Comments['kept'][number] {
+  if (one.repo !== repo || !read) return one;
+  return renamed(one, one.where === 'branch' ? read.branch : read.own);
+}
+
+/** Each under the name its file has now. */
+function listedFrom(comments: Comments, repo: string, read: FileSides | undefined): { listed: Listed[]; elsewhere: number } {
+  const named = comments.kept.map((one) => underItsName(one, repo, read));
+  return listOf(named, repo, (path) => sidesOf(read, path));
+}
 
 export function useCommentList(projectId: string, versions: Versions, repo: string) {
   const comments = useComments(projectId);

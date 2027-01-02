@@ -45,6 +45,8 @@ interface DiffCommentSession {
   cli: string;
   /** It works in the repository of the comments. */
   isHere: boolean;
+  /** When it was last used, in ms; tells apart two of the same name. */
+  at?: number;
   state: 'idle' | 'working' | 'waiting';
 }
 

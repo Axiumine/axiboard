@@ -12,7 +12,7 @@ import { boot } from '../../src/engine/boot.ts';
 import { attachWindow } from '../../src/link/window-client.ts';
 import { SESSION_MARK, windowSocket } from '../../src/link/window-wire.ts';
 
-function setup(t, { held = null, load = () => undefined, offers = true, failed = false, env = {}, states = null, terminals = null } = {}) {
+function setup(t, { held = null, load = () => undefined, offers = true, failed = false, env = {}, states = null, terminals = null, login = null } = {}) {
   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-boot-'));
   t.after(() => fs.rmSync(made, { recursive: true, force: true }));
   fs.writeFileSync(path.join(made, 'package.json'), '{"version":"1.2.3"}');
@@ -46,6 +46,10 @@ function setup(t, { held = null, load = () => undefined, offers = true, failed =
     onLocalClient: (fn) => (receive = fn),
     installCrashGuard: () => seen.steps.push('guard'),
     startFailed: () => failed,
+    readLoginPath: async () => {
+      seen.steps.push(...(login === null ? [] : ['login path asked']));
+      return login;
+    },
     loadMain: () => {
       seen.argvAtLoad = proc.argv;
       load({ app, heard: (text) => heard(text) });
@@ -110,6 +114,15 @@ test('what was kept as waiting stays where herdr-core did not start, as its sess
     assert.deepEqual(seen.published.at(-1), { ready: [], attention }, JSON.stringify(terminals));
     await engine.stop();
   }
+});
+
+test('the folders of the login shell join PATH, asked once the engine is loaded and not waited for', async (t) => {
+  const { deps, proc, seen } = setup(t, { env: { PATH: '/usr/bin' }, login: '/home/u/.local/bin:/usr/bin' });
+  const engine = await boot(deps);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(proc.env.PATH, '/usr/bin:/home/u/.local/bin');
+  assert.deepEqual(seen.steps, ['guard', 'login path asked']);
+  await engine.stop();
 });
 
 test('a package says where its programs are', async (t) => {

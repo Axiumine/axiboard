@@ -116,12 +116,22 @@ export async function updateBranch({ dialogs, change, link, ref, head }: Message
   await change.send(() => editPull(link, ref, { kind: 'update-branch', pullRequestId: head.id, headOid: head.headOid, method }), 'Branch updated.', 'GitHub did not update it.');
 }
 
-async function branch({ dialogs, link, ref }: PullContext, title: string, initial?: string): Promise<string | null> {
-  const query = await dialogs.prompt({ title, label: 'Find a branch', verb: 'find' });
+async function readBranches({ link, ref }: PullContext, query: string) {
+  return answered(await link.request('get-pull-request-branches', ref.projectId, ref.folder, withRemote(ref, query ? { query } : {})), 'The branches could not be read.');
+}
+
+/** The branch picked, with the repository's default as the same answer names it; null when left. */
+async function branch(context: PullContext, title: string, initial?: string): Promise<{ name: string; usual: string | undefined } | null> {
+  const { dialogs } = context;
+  // The one it starts on is said before anything is typed, as the desktop's field is filled with it.
+  const label = initial ? `Find a branch. Empty lists them, ${initial} selected.` : 'Find a branch';
+  const query = await dialogs.prompt({ title, label, verb: 'find' });
   if (query === null) return null;
-  const answer = answered(await link.request('get-pull-request-branches', ref.projectId, ref.folder, withRemote(ref, query.trim() ? { query: query.trim() } : {})), 'The branches could not be read.');
-  const first = initial ?? answer.defaultBranch ?? undefined;
-  return dialogs.pick({ title, choices: (answer.branches ?? []).map((name) => ({ id: name, title: name })), ...(first ? { initial: first } : {}) });
+  const answer = await readBranches(context, query.trim());
+  const usual = answer.defaultBranch ?? undefined;
+  const first = initial ?? usual;
+  const name = await dialogs.pick({ title, choices: (answer.branches ?? []).map((one) => ({ id: one, title: one })), ...(first ? { initial: first } : {}) });
+  return name === null ? null : { name, usual };
 }
 
 /** The branches a new pull request starts from, as a branch's menu names them. */
@@ -129,6 +139,12 @@ interface PullFrom {
   readonly head: string;
   /** Into this one unless another is picked; the repository's default without it. */
   readonly base?: string | undefined;
+}
+
+/** Where a new pull request goes unless another branch is picked: the one asked for, else the repository's default. */
+async function intoOf(context: PullContext, from: PullFrom | undefined, usual: string | undefined): Promise<string | undefined> {
+  if (!from) return usual;
+  return from.base ?? (await readBranches(context, '')).defaultBranch ?? undefined;
 }
 
 /** The title of a new pull request, or null when left or not one GitHub takes. */
@@ -144,9 +160,12 @@ async function titleOf({ dialogs }: PullContext, head: string, base: string): Pr
 /** The branches, title, description and draft mark of a new pull request, or null when left. */
 async function draftOf(context: PullContext, from: PullFrom | undefined): Promise<{ head: string; base: string; title: string; body: string; draft: boolean } | null> {
   const { dialogs } = context;
-  const head = from ? from.head : await branch(context, 'Branch to merge');
-  const base = head === null ? null : await branch(context, 'Branch to merge into', from?.base);
-  if (head === null || base === null) return null;
+  const source = from ? { name: from.head, usual: undefined } : await branch(context, 'Branch to merge');
+  if (source === null) return null;
+  const target = await branch(context, 'Branch to merge into', await intoOf(context, from, source.usual));
+  if (target === null) return null;
+  const head = source.name;
+  const base = target.name;
   if (head === base) {
     dialogs.notice('Choose two different branches.', 'error');
     return null;

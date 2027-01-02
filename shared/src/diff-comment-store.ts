@@ -46,11 +46,14 @@ function isPlaced({ where, old, new: now, before, after, more }: Readonly<Record
 
 const isTexts = (value: unknown): boolean => isList(value) && value.every((one) => typeof one === 'string');
 
+/** What named the place; none in a comment kept by a version that did not read it. */
+const isNaming = (value: unknown): boolean => value === undefined || (isRecord(value) && isTexts(value['names']) && isTexts(value['moved']) && typeof value['isReached'] === 'boolean');
+
 function isProof(value: unknown): boolean {
   if (value === undefined) return true;
   if (!isRecord(value) || !holdsTexts(value, ['base', 'file']) || !isWhole(value['at'])) return false;
   const { up, down, within, hasAdded, isAtAlone, isSole } = value;
-  return [up, down, within].every(isTexts) && [hasAdded, isAtAlone, isSole].every((one) => typeof one === 'boolean');
+  return [up, down, within].every(isTexts) && [hasAdded, isAtAlone, isSole].every((one) => typeof one === 'boolean') && isNaming(value['head']);
 }
 
 const isPut = (value: unknown): boolean => value === undefined || (isRecord(value) && holdsTexts(value, ['sessionId', 'title']) && typeof value['at'] === 'number');

@@ -149,7 +149,7 @@ function SessionSelect({ sessions, session, onPick }: Readonly<{ sessions: reado
       <select className="settings-select" value={session.sessionId} onChange={(event) => onPick(event.target.value)}>
         {sessions.map((one) => (
           <option key={one.sessionId} value={one.sessionId}>
-            {sessionName(one)}
+            {sessionName(one, sessions)}
           </option>
         ))}
       </select>

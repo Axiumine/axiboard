@@ -25,7 +25,9 @@ test('a message of several lines is written and sent, and what was sent comes ba
   await sent(screen);
   assert.deepEqual(typed(link), ['\u001b[200~one\ntwo\u001b[201~', '\r']);
   assert.equal(draft(screen), '');
-  assert.ok(screen.hints().some((hint) => hint.label === 'write'));
+  // The box stays open after a send: its keys are on the line, and none of the chat's.
+  assert.ok(screen.hints().some((hint) => hint.label === 'send'));
+  assert.ok(!screen.hints().some((hint) => hint.label === 'write'));
   await screen.press('return', 'up');
   assert.equal(draft(screen), 'second ask');
   await screen.press('up');
@@ -58,6 +60,23 @@ test('what is written while a message is on its way stays in the box', async (t)
   await sent(screen);
   assert.deepEqual(typed(link), ['\u001b[200~one\u001b[201~', '\r']);
   assert.equal(draft(screen), ' two');
+});
+
+test('what is typed at once after a send is the next message, and no key of the chat, until Escape', async (t) => {
+  const link = chatEngine(folder(t));
+  const screen = await showChat(link);
+  await screen.press('i');
+  await screen.type('first');
+  await screen.press('return');
+  await sent(screen);
+  await screen.type('tafdu q2');
+  assert.equal(draft(screen), 'tafdu q2');
+  assert.equal(screen.place().viewId, 'sessions.chat');
+  await screen.press('return');
+  await sent(screen);
+  assert.deepEqual(typed(link), ['\u001b[200~first\u001b[201~', '\r', '\u001b[200~tafdu q2\u001b[201~', '\r']);
+  await screen.press('escape', 't');
+  assert.equal(screen.place().viewId, 'terminal.live');
 });
 
 test('commands, agents and files complete what is written', async (t) => {

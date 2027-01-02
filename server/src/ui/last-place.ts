@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Starting again where one left off, as the desktop reopens what one was in: the last place of the interface is kept, and
-// the next start opens on it; with none, on the start page.
+// the next start opens on it; with none, on the start page. A file in front in an editor is a place too, over its list.
 import { isRecord } from '@axiboard/shared/is-record';
 import type { ViewDefinition, ViewTarget } from './contract';
 import type { NavigationHost, Place } from './navigation';
@@ -32,6 +32,13 @@ const FORMS: ReadonlySet<string> = new Set(['sessions.new', 'sessions.squad', 's
 
 const START = 'sessions.start';
 
+/** The editors, which are hidden views, each with the list of files it is opened over. */
+const UNDER: ReadonlyMap<string, string> = new Map([
+  ['files.editor', 'files.tree'],
+  ['files.listed-editor', 'files.listed'],
+  ['files.session-file', 'files.session'],
+]);
+
 /** Where the program opens: where it was left, when that view is still offered and has what it is about. */
 export function firstPlace(views: readonly ViewDefinition[], preferences: Preferences): Place {
   const kept = preferences.get(LAST);
@@ -40,11 +47,17 @@ export function firstPlace(views: readonly ViewDefinition[], preferences: Prefer
   return { viewId: views.some((one) => one.id === START) ? START : viewsFirst(views), target: {} };
 }
 
-/** Keeps each place the interface comes to; not a hidden view, as an editor, nor a form. */
+/** What is under a place that was left, so that escape leads somewhere from it; null for one that needs nothing. */
+export function placeUnder(views: readonly ViewDefinition[], { viewId, target }: Place): Place | null {
+  const view = views.find((one) => one.id === UNDER.get(viewId));
+  return view ? { viewId: view.id, target } : null;
+}
+
+/** Keeps each place the interface comes to; not a form, nor a hidden view but an editor. */
 export function keepLastPlace(host: NavigationHost, views: readonly ViewDefinition[], preferences: Preferences): () => void {
   return host.places.subscribe(() => {
     const { viewId, target } = host.places.get().top;
     const view = views.find((one) => one.id === viewId);
-    if (view && !view.hidden && !FORMS.has(viewId)) preferences.set(LAST, { viewId, target: plainTarget(target) });
+    if (view && (!view.hidden || UNDER.has(viewId)) && !FORMS.has(viewId)) preferences.set(LAST, { viewId, target: plainTarget(target) });
   });
 }

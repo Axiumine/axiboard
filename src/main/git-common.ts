@@ -19,10 +19,24 @@ export const MAX_DIFF_LENGTH = 256 * 1024;
 /** `git status` as the Git tab reads it: every untracked file by name. */
 export const STATUS_ARGS: string[] = ['status', '--porcelain=v1', '-z', '--untracked-files=all'];
 
-/** The output of git, or `fallback` when git says no. A git that did not answer in time is not a no: it rejects. */
-export async function runOr(args: string[], cwd: string, fallback = ''): Promise<string> {
+/**
+ * A diff as git writes it. One of a very large file is longer than the room git's answer has: what had come by then is
+ * given, which is far over MAX_DIFF_LENGTH, so that it is shown cut and none of its lines is picked.
+ */
+export async function runDiff(args: string[], cwd: string, options?: Parameters<typeof runRaw>[2]): Promise<string> {
   try {
-    return await runRaw(args, cwd);
+    return await runRaw(args, cwd, options);
+  } catch (err) {
+    const { code, stdout } = fieldsOf(err);
+    if (code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') return String(stdout);
+    throw err;
+  }
+}
+
+/** The output of git, or `fallback` when git says no. A git that did not answer in time is not a no: it rejects. */
+export async function runOr(args: string[], cwd: string, fallback = '', read: (args: string[], cwd: string) => Promise<string> = runRaw): Promise<string> {
+  try {
+    return await read(args, cwd);
   } catch (err) {
     if (didNotAnswer(err)) throw err;
     return fallback;

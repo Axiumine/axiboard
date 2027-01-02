@@ -35,9 +35,9 @@ function useRoot(): string {
 }
 
 /** Names of folders, files and branches are others' text. */
-function listRow({ title, detail = '', heading, note }: NewRow): ListRow {
+function listRow({ title, detail = '', state, heading, note }: NewRow): ListRow {
   if (note) return { title: plainText(title), tone: 'muted', indent: 2 };
-  return heading ? { title: plainText(title), tone: 'accent' } : { title: plainText(title), detail: plainText(detail), indent: 2 };
+  return heading ? { title: plainText(title), tone: 'accent' } : { title: plainText(title), detail: plainText(detail), state, indent: 2 };
 }
 
 function Preview({ lines, focused }: Readonly<{ lines: readonly string[]; focused: boolean }>): ReactNode {
@@ -110,6 +110,14 @@ export function NewProjectView({ focused }: ViewProps): ReactNode {
   const open = (row: NewRow): void => {
     row.run?.();
   };
-  const list = <List items={rows} keyOf={(row) => row.key} row={listRow} skips={(row) => !!row.heading} focused={onList} selected={selected} onSelect={(row) => setSelected(row.key)} onOpen={open} />;
-  return <Split left={list} right={<Preview lines={previewLines(editing.form, root)} focused={focused && side === 'right'} />} side={side} ratio={0.55} onSide={setSide} />;
+  const skips = (row: NewRow): boolean => !!row.heading || !!row.note;
+  const problem = createProblem(editing.form);
+  // Under the list, where it wraps: in the row of Create it was cut on a narrow screen.
+  const left = (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      <List items={rows} keyOf={(row) => row.key} row={listRow} skips={skips} focused={onList} selected={selected} onSelect={(row) => setSelected(row.key)} onOpen={open} />
+      {problem ? <Message text={problem} /> : null}
+    </box>
+  );
+  return <Split left={left} right={<Preview lines={previewLines(editing.form, root)} focused={focused && side === 'right'} />} side={side} ratio={0.55} onSide={setSide} />;
 }

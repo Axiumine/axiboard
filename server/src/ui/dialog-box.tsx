@@ -3,6 +3,7 @@
 // The frame every dialog and the palette are drawn in: in the middle, above what is behind.
 import { useTerminalDimensions } from '@opentui/react';
 import type { ReactNode } from 'react';
+import { nameText } from './plain-text';
 import { useTheme } from './theme';
 
 /** How wide a dialog is on a screen this wide: at least `least` columns, where the screen has them. */
@@ -22,7 +23,7 @@ export function DialogBox({ title, height, least, children }: DialogBoxProps): R
   const tall = height === undefined ? {} : { height: Math.min(height, screen.height) };
   return (
     <box position="absolute" left={0} top={0} width="100%" height="100%" zIndex={100} alignItems="center" justifyContent="center">
-      <box width={width} maxHeight="100%" {...tall} border borderStyle="rounded" borderColor={theme.accent} backgroundColor={theme.raised} title={` ${title} `} titleColor={theme.text} flexDirection="column" paddingLeft={1} paddingRight={1}>
+      <box width={width} maxHeight="100%" {...tall} border borderStyle="rounded" borderColor={theme.accent} backgroundColor={theme.raised} title={` ${nameText(title)} `} titleColor={theme.text} flexDirection="column" paddingLeft={1} paddingRight={1}>
         {children}
       </box>
     </box>

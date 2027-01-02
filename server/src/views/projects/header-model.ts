@@ -56,7 +56,8 @@ function notePart(hasNote: boolean): Part {
 }
 
 function tasksPart(tasks: number): Part {
-  if (!tasks) return { id: 'tasks', text: '⚙ Tasks', short: '⚙', keep: 8 };
+  // A gear alone reads as settings: short, it is the word.
+  if (!tasks) return { id: 'tasks', text: '⚙ Tasks', short: 'Tasks', keep: 8 };
   return { id: 'tasks', text: `⚙ ${tasks} task${tasks === 1 ? '' : 's'}`, short: `⚙${tasks}`, keep: 85, tone: 'ok' };
 }
 

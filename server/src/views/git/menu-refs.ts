@@ -5,6 +5,7 @@
 import { archiveTargets, type ArchiveTarget } from '@axiboard/shared/git-graph-actions';
 import { buildIssueUrl, pullRequestUrl, type PullRequestProvider } from '@axiboard/shared/git-links';
 import { isRecord } from '@axiboard/shared/is-record';
+import type { RepoRow } from '@axiboard/shared/git-multi-history';
 import { checkoutRemoteDialog, deleteBranchDialog, fetchIntoDialog, mergeDialog, pullIntoDialog, pushDialog, rebaseDialog, renameBranchDialog, type Ref } from './branch-dialogs';
 import { requestPlace, viewIssue } from './forge-links';
 import { linkingOf } from './issue-text';
@@ -19,7 +20,8 @@ export interface RefExtras {
   readonly archive: (target: ArchiveTarget) => unknown;
 }
 
-type Asked = RowAsked & { readonly extras: RefExtras };
+/** Of the row only its names are read, and the commit an archive of one with none is of. */
+type Asked = Omit<RowAsked, 'row'> & { readonly row: Pick<RepoRow, 'refs' | 'sha' | 'shortHash'>; readonly extras: RefExtras };
 
 /** Builds the entries of one name: its title, and what it does. */
 type Add = (id: string, label: string, run: () => unknown) => MenuEntry;

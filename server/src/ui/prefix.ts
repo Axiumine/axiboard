@@ -10,6 +10,7 @@ import { useHost } from './host';
 import { keyLabel } from './key-store';
 import type { Command } from './palette-model';
 import { preference, PreferencesContext, usePreference } from './preferences';
+import { useTyped, type Typed } from './prepared';
 
 export const DEFAULT_PREFIX = 'ctrl+]';
 
@@ -105,12 +106,18 @@ function keep(event: KeyEvent): void {
   event.stopPropagation();
 }
 
+/** The key after the prefix is the shell's: a terminal it brings the keyboard to was not written to (session-input.ts). */
+function shells(typed: Typed): void {
+  typed.prefixed = true;
+}
+
 /**
  * Hears the prefix before anything else does, and then the next key, which no view or terminal gets.
  * Answers whether it waits for that key.
  */
 export function usePrefix(prefixKey: string, enabled: boolean, heard: Heard): boolean {
   const renderer = useRenderer();
+  const typed = useTyped();
   const [waiting, setWaiting] = useState(false);
   const latest = useRef({ prefixKey, enabled, heard, waiting: false });
   latest.current = { ...latest.current, prefixKey, enabled, heard };
@@ -127,12 +134,14 @@ export function usePrefix(prefixKey: string, enabled: boolean, heard: Heard): bo
       const after = now.waiting;
       now.waiting = !after;
       setWaiting(!after);
-      if (after) now.heard.run(pressed);
+      if (!after) return;
+      shells(typed);
+      now.heard.run(pressed);
     };
     renderer.keyInput.prependListener('keypress', take);
     return () => {
       renderer.keyInput.off('keypress', take);
     };
-  }, [renderer]);
+  }, [renderer, typed]);
   return waiting;
 }

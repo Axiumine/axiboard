@@ -3,7 +3,7 @@
 // A job's log of GitHub or GitLab as rows: what folds, what a search finds and what shows of a line.
 import { logLines } from '@axiboard/shared/actions-model';
 import { parseLog, spansOf, type Span, type Style } from '@axiboard/shared/log-ansi';
-import { plainText } from '../../ui/plain-text';
+import { outputText } from '../../ui/plain-text';
 import type { Tone } from '../../ui/tone';
 
 export interface Fold {
@@ -159,7 +159,7 @@ export interface Piece {
 
 /** A span as it is drawn, cut where the search finds its words. */
 function split({ text: raw, style }: Span, needle: string): Piece[] {
-  const text = plainText(raw).replaceAll('\t', '    ').replaceAll('\n', ' ');
+  const text = outputText(raw).replaceAll('\t', '    ').replaceAll('\n', ' ');
   const pieces: Piece[] = [];
   const lower = text.toLowerCase();
   let from = 0;

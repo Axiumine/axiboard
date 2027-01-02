@@ -112,6 +112,49 @@ test('an agent here with the same name stays as it is: the file comes in beside 
   assert.deepEqual(names(late), ['Reviewer']);
 });
 
+test('an agent is the one here with its name, whatever its folder is called: said, and changed only when asked', async (t) => {
+  const world = computer(t);
+  const own = world.agents.create({ name: 'Harbor Keeper', instructions: 'Mine.' });
+  put(world, 'agents/keeper-two/agent.json', agentFile({ name: 'harbor keeper' }));
+  put(world, 'agents/keeper-two/INSTRUCTIONS.md', 'Theirs.\n');
+  const item = await itemOf(world, 'keeper-two');
+  assert.deepEqual([item.state, item.here], ['another', { id: own.id, name: 'Harbor Keeper', approved: true }]);
+  const beside = await looked(world, 'agent', 'keeper-two');
+  assert.deepEqual([beside.items[0].id, beside.items[0].status, beside.items[0].notes[0]], ['keeper-two', 'new', 'There is an agent called Harbor Keeper here, which stays as it is: this one comes in beside it.']);
+  const replaced = await taken(world, 'agent', 'keeper-two', true);
+  assert.deepEqual([replaced.id, replaced.look.items[0].status, world.agents.store.get(own.id).instructions], [own.id, 'replaces', 'Theirs.']);
+  assert.equal(world.agents.store.list().length, 1, 'no second agent of that name');
+  assert.deepEqual(await states(world), { 'keeper-two': 'same' });
+});
+
+test('of two agents with one name, the one the folder is called stays the one meant, however the name is written', async (t) => {
+  const world = computer(t);
+  world.agents.create({ name: 'Harbor Keeper', instructions: 'One.' });
+  world.agents.create({ name: 'Harbor Keeper', instructions: 'Two.' });
+  // The last of them: a search by the name alone would take the other.
+  const meant = world.agents.store.list().at(-1);
+  put(world, `agents/${meant.slug}/agent.json`, agentFile({ name: 'HARBOR KEEPER' }));
+  put(world, `agents/${meant.slug}/INSTRUCTIONS.md`, 'Theirs.\n');
+  assert.equal((await itemOf(world, meant.slug)).here.id, meant.id);
+});
+
+test('one of the catalog is found by its name too, until it is the user’s under another name', async (t) => {
+  const world = computer(t);
+  const { catalog, store } = world.agents;
+  const shipped = catalog.agent('financial-analyst');
+  put(world, 'agents/numbers/agent.json', agentFile({ name: shipped.name }));
+  put(world, 'agents/numbers/INSTRUCTIONS.md', 'Count twice.\n');
+  assert.deepEqual((await itemOf(world, 'numbers')).here, { id: 'catalog:financial-analyst', name: shipped.name, approved: true });
+  const { id } = await taken(world, 'agent', 'numbers', true);
+  assert.deepEqual([store.get(id).catalogId, store.get(id).instructions, store.list().length], ['financial-analyst', 'Count twice.', 1]);
+  const other = computer(t);
+  const adopted = other.agents.adopt('financial-analyst');
+  other.agents.update(adopted.id, { name: 'Ledger' });
+  put(other, 'agents/numbers/agent.json', agentFile({ name: shipped.name }));
+  put(other, 'agents/numbers/INSTRUCTIONS.md', 'Count twice.\n');
+  assert.equal((await itemOf(other, 'numbers')).state, 'new');
+});
+
 test('the name of an agent of the catalog is taken too, and that agent never changes by itself', async (t) => {
   const world = computer(t);
   const { catalog, store } = world.agents;

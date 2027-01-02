@@ -60,7 +60,7 @@ function NoticeLine({ host }: Readonly<{ host: DialogHost }>): ReactNode {
   if (!notice) return null;
   const error = notice.kind === 'error';
   return (
-    <box position="absolute" right={0} bottom={1} zIndex={error ? 101 : 90} maxWidth="80%" border borderStyle="rounded" borderColor={error ? theme.danger : theme.accent} backgroundColor={theme.raised} paddingLeft={1} paddingRight={1} onMouseDown={() => host.notice.set(() => null)}>
+    <box position="absolute" right={0} bottom={1} zIndex={101} maxWidth="80%" border borderStyle="rounded" borderColor={error ? theme.danger : theme.accent} backgroundColor={theme.raised} paddingLeft={1} paddingRight={1} onMouseDown={() => host.notice.set(() => null)}>
       <text fg={error ? theme.danger : theme.text}>{error ? `Error: ${notice.text}` : notice.text}</text>
     </box>
   );

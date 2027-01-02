@@ -16,7 +16,7 @@ import { askedComment } from '../../src/views/git/scope';
 import type { ComputerMethod } from '../../src/link/computer-methods';
 import { createFakeLink, type Answers } from '../support/fake-link';
 import { createHosts, renderInShell } from '../support/render-view';
-import { keys, open, type Opened } from './git-fixtures';
+import { change, keys, open, repository, type Opened } from './git-fixtures';
 import { answers, keep, kept, keptIn, REPO, SESSION, TWO_HUNKS } from './git-comments-fixtures';
 import { answer, notice, titleOfDialog } from './screen';
 
@@ -274,4 +274,31 @@ test('one whose diff is still read is not said to be gone', async () => {
   assert.equal(notice(opened), 'Reading the diff…');
   assert.equal(askedComment(id), undefined);
   await opened.destroy();
+});
+
+test('a comment of a file Git says was renamed is listed, placed and sent under the new name', async () => {
+  const id = project();
+  keep(id, kept('a'), kept('b', { where: 'branch' }));
+  const renamed = { path: 'src/c.ts', status: 'renamed', oldPath: 'src/b.ts' };
+  const moved = change('src/c.ts', 'RM', { status: 'renamed', oldPath: 'src/b.ts' });
+  // What is staged is the move alone.
+  const diff = (...call: unknown[]): unknown => ({ diff: call[3] === 'unstaged' ? TWO_HUNKS : 'diff --git a/src/b.ts b/src/c.ts\nrename from src/b.ts\nrename to src/c.ts\n' });
+  const listing = { base: { ref: 'main', commit: 'a'.repeat(40) }, changes: [renamed], left: 0 };
+  const opened = await view(id, { engine: { 'get-project-git-info': { repositories: [repository({ changes: [moved] })] }, 'get-project-git-diff': diff }, computer: { 'get-branch-changes': listing, 'get-branch-diff': { ok: true, diff: TWO_HUNKS } } });
+  await opened.see();
+  const screen = await opened.see();
+  assert.match(screen, /src\/c\.ts/);
+  assert.doesNotMatch(screen, /src\/b\.ts|Outdated/);
+  assert.deepEqual(opened.link.callsOf('get-branch-diff')[0]?.[2], { base: 'a'.repeat(40), path: 'src/c.ts', from: 'src/b.ts' });
+  assert.deepEqual(opened.link.callsOf('get-project-git-diff')[0]?.slice(2), ['src/c.ts', 'unstaged']);
+  await opened.destroy();
+});
+
+test('at 80 columns the word Outdated is whole, and the words and the session give way to it', async (t) => {
+  const id = project();
+  keep(id, kept('a', { code: '+GONE', text: 'a long comment '.repeat(8), put: { sessionId: 's1', title: 'A session with a very long name '.repeat(3), at: 5 } }));
+  const opened = await open('git.comments', answers(ENGINE), { target: { projectId: id, folder: REPO }, computer: COMPUTER, width: 80, height: 24 });
+  t.after(() => opened.destroy());
+  await opened.see();
+  assert.match(await opened.see(), /\[ \] Line 2: .*Outdated/);
 });

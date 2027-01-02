@@ -43,7 +43,8 @@ const plural = (count: number, word: string): string => `${count} ${word}${count
 function countParts(counts: Figures['counts']): StatusPart[] {
   if (!counts) return [];
   const { text } = sessionCounts(counts.running, counts.sessions);
-  const parts: StatusPart[] = [{ id: 'sessions', text, short: text.slice(0, text.indexOf(' ')), keep: 70 }];
+  // It keeps its word where the line is short: "1/1" beside a number of folders said of nothing what it counts.
+  const parts: StatusPart[] = [{ id: 'sessions', text, keep: 70 }];
   if (counts.folders) parts.push({ id: 'folders', text: plural(counts.folders, 'folder'), keep: 20 });
   if (counts.projects) parts.push({ id: 'projects', text: plural(counts.projects, 'project'), keep: 25 });
   return parts;

@@ -23,7 +23,7 @@ type Side = 'left' | 'right';
 
 /** To whom they go, or why to nobody. */
 function sessionLine({ sessions, session }: CommentList): string {
-  if (session) return `Session: ${plainText(sessionName(session))}`;
+  if (session) return `Session: ${plainText(sessionName(session, sessions.data ?? []))}`;
   if (sessions.error) return plainText(sessions.error);
   return sessions.data ? NO_SESSION : 'Reading the sessions…';
 }

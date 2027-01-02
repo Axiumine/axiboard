@@ -72,7 +72,10 @@ test('the list of comments has a row for each file, and says what there is of ea
     entries.map((entry) => entryRow(entry, new Set(['a', 'b'])).title),
     ['src/b.ts', '[x] Line 2: words of a', '[ ] Line 2: ', 'z.ts', '[ ] Line 2: half way'],
   );
-  assert.equal(entryRow(entries[1] ?? assert.fail(), new Set()).tone, 'warning');
+  // The word stands apart, where a narrow row never cuts it.
+  const outdated = entryRow(entries[1] ?? assert.fail(), new Set());
+  assert.deepEqual([outdated.tone, outdated.state, outdated.detail], ['warning', 'Outdated', 'Branch · In the prompt of “Cart”']);
+  assert.equal(entryRow(entries[2] ?? assert.fail(), new Set()).state, undefined);
   assert.equal(marksOf(listed[0] ?? assert.fail()), 'Branch · Outdated · In the prompt of “Cart”');
   assert.equal(marksOf(listed[2] ?? assert.fail()), 'Not added yet');
 });

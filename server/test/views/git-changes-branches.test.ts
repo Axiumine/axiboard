@@ -51,6 +51,14 @@ test('the branch line of a new repository, and of one in the middle of a merge',
   assert.equal(branchText(repository({ operation: 'merge' })), 'main ↑1 ↓2 · merge in progress');
 });
 
+test('the row of a repository keeps its counts apart from the branch, which gives way to them', () => {
+  const [row] = changeRows([repository()], flat);
+  const drawn = row && listRowOf(row);
+  assert.deepEqual([drawn?.detail, drawn?.state], ['main ↑1 ↓2', '+3 −1']);
+  const [unread] = changeRows([repository({ error: 'broken' })], flat);
+  assert.equal(unread && listRowOf(unread).detail, undefined);
+});
+
 test('a rebase under way says where it ends, and its row only what it is', async () => {
   const rebasing = repository({ detached: true, head: '1234567890', operation: 'rebase', changes: [] });
   const row = changeRows([rebasing], flat)[0];

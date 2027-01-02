@@ -50,7 +50,7 @@ function CodeColours({ on, children }: Readonly<{ on: boolean; children: ReactNo
 
 /** While the CLI asks something, what is written waits. */
 function Held({ cli, writing, waits }: Readonly<{ cli: string; writing: boolean; waits: boolean }>): ReactNode {
-  return writing && waits ? <Message text={`${cli} is asking: what you write is kept, and can be sent once that is answered.`} tone="warning" /> : null;
+  return writing && waits ? <Message text={`${cli} is asking: what you write is kept, and can be sent once that is answered. Leave the message (esc) to answer it.`} tone="warning" /> : null;
 }
 
 interface Asking {

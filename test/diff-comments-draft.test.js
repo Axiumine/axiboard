@@ -95,7 +95,7 @@ test('the sessions of the project are offered, those in the repository first, th
     found.map((one) => one.sessionId),
     ['later', 'here', 'tree', 'new', 'old', 'nowhere'],
   );
-  assert.deepEqual(found[0], { sessionId: 'later', title: 'later', cli: 'codex', isHere: true, state: 'waiting' });
+  assert.deepEqual(found[0], { sessionId: 'later', title: 'later', cli: 'codex', isHere: true, state: 'waiting', at: 1 });
   assert.deepEqual([found[3].state, found[4].state, found[2].isHere], ['working', 'idle', false]);
   // A repository of Mercurial has no .git to look for: the folder alone says it.
   const hg = tempDir();

@@ -9,6 +9,7 @@ import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useCopy } from '../../ui/clipboard';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
+import { nameText } from '../../ui/plain-text';
 import { PreferencesContext } from '../../ui/preferences';
 import { Message } from '../../ui/state';
 import { Tabs } from '../../ui/tabs';
@@ -87,7 +88,7 @@ function titlesOf(tabs: EditorTabs): { id: string; title: string }[] {
   const labels = editorTabLabels(tabs.tabs.map((tab) => ({ filePath: tab.path })));
   return tabs.tabs.map((tab, at) => {
     const marks = `${tabs.dirty.isDirty(tab) ? '● ' : ''}${tab.pinned ? '★ ' : ''}`;
-    return { id: tab.path, title: `${marks}${String(labels[at])}${tabs.dirty.isUnkept(tab) ? ' (no copy)' : ''}` };
+    return { id: tab.path, title: nameText(`${marks}${String(labels[at])}${tabs.dirty.isUnkept(tab) ? ' (no copy)' : ''}`) };
   });
 }
 

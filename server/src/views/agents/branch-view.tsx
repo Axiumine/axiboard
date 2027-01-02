@@ -9,6 +9,7 @@ import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { escapeIsHeld, useKeys, useShell } from '../../ui/hooks';
 import { Message, plainText, Scroll, State, useCopy, useTheme } from '../../ui/kit';
 import { useLiveSessions, type LiveSessions } from '../../ui/live-sessions';
+import { outputText } from '../../ui/plain-text';
 import { sessionsOf } from '../../ui/sidebar-model';
 import { sessionOf } from '../../ui/target';
 import { showBranch } from '../git/scope';
@@ -52,7 +53,7 @@ function Proof({ step }: Readonly<{ step: Exclude<Step, { at: 'ask' }> }>): Reac
         <b>{RED_PROOF_OUTCOMES[outcome]}</b>
       </text>
       <text fg={theme.muted}>{plainText(reason)}</text>
-      {output ? <text fg={theme.text}>{plainText(output)}</text> : null}
+      {output ? <text fg={theme.text}>{outputText(output)}</text> : null}
     </box>
   );
 }

@@ -58,7 +58,7 @@ const BREATH_MS = 1000;
 export const DOOR_LOOK_MS = 500;
 
 const KEPT = 'Keys typed just after the change were not sent.';
-export const SHUT_WORDS = 'This session waits for an answer, and what you typed was not sent. Press an arrow key or click here to answer.';
+export const SHUT_WORDS = 'This session waits for an answer: what you type is not sent. Press an arrow key or click here to answer.';
 
 /** As many entries as are enough to find what the CLI's prompt shows. */
 const TAIL = 500;
@@ -176,7 +176,7 @@ export async function sendInto(typist: Typist, into: Into, line: Line, wait: (ms
 }
 
 /** What is read of the key just pressed. */
-type Heard = Pick<Typed, 'presses' | 'key' | 'text' | 'repeats' | 'clicked'>;
+type Heard = Pick<Typed, 'presses' | 'key' | 'text' | 'repeats' | 'clicked' | 'prefixed' | 'wrote'>;
 
 /** The keys of the user in one session's terminal on screen. */
 interface KeyDoor {
@@ -190,19 +190,17 @@ interface KeyDoor {
   readonly recheck: () => void;
 }
 
-/** Whether the session is marked as waiting, read now; what cannot be read counts as waiting. */
+/** Whether the CLI may be asking, read now: Axiboard's own question takes nothing typed. What cannot be read counts. */
 const isWaiting = (link: Link, sessionId: string): Promise<boolean> =>
-  link.request('get-session-states').then(
-    (states) => {
-      const state = liveFromStates(isList(states) ? states : [])[sessionId];
-      return !!state?.attention && !state.exited;
-    },
+  waitsNow(link, sessionId).then(
+    (waits) => waits === 'asking' || waits === 'marked',
     () => true,
   );
 
 /**
  * 'asking': whether the session waits is being read, and what is typed meanwhile is held. 'closed': it waits, and
- * nothing was written since the keyboard came. 'shut': something was, and only an act that no sentence holds opens.
+ * nothing was written since the keyboard came. 'shut': something was, or a key that writes brought the keyboard, and
+ * only an act that no sentence holds opens.
  */
 type Door = 'open' | 'asking' | 'closed' | 'shut';
 
@@ -217,21 +215,33 @@ interface Pressed {
   readonly early: boolean;
 }
 
-/** What a door does with a key: sends it and opens, sends it as it is, drops it, or drops it and shuts for good. */
-type Does = 'open' | 'pass' | 'drop' | 'shut';
+/**
+ * What a door does with a key: sends it and opens, sends it as it is, drops it, drops it and shuts for good, or drops it
+ * and opens.
+ */
+type Does = 'open' | 'pass' | 'drop' | 'shut' | 'unlock';
 
-const ACT = /(^|\+)(up|down|left|right|tab)$/;
+/** What moves in a CLI's prompt, and answers nothing there. */
+const ARROW = /(^|\+)(up|down|left|right)$/;
 const DIGIT = /^(shift\+)?\d$/;
 const ENTER: ReadonlySet<string> = new Set(['return', 'kpenter']);
 
-/** Whether the key is one a user who has looked answers with, and no key held down. */
-const answers = ({ key, repeats }: Pressed): boolean => key === 'escape' || ACT.test(key) || DIGIT.test(key) || (ENTER.has(key) && !repeats);
+/**
+ * Whether the key is one a user who has looked answers with, and no key held down. Shift+Tab is none: on a permission of
+ * Claude Code it says yes to every edit.
+ */
+const answers = ({ key, repeats }: Pressed): boolean => key === 'escape' || key === 'tab' || ARROW.test(key) || DIGIT.test(key) || (ENTER.has(key) && !repeats);
+
+/** A shut door. An Escape only denies, and no sentence holds an arrow or tab; Tab adds words to an answer: not sent. */
+function atShut(key: string): Does {
+  if (key === 'escape') return 'pass';
+  if (ARROW.test(key)) return 'open';
+  return key === 'tab' ? 'unlock' : 'drop';
+}
 
 function doesAt(shut: boolean, pressed: Pressed): Does {
+  if (shut) return atShut(pressed.key);
   const { key, text, early } = pressed;
-  // Once something was written: an Escape only denies, and no sentence holds an arrow or tab.
-  if (shut && key === 'escape') return 'pass';
-  if (shut) return ACT.test(key) ? 'open' : 'drop';
   // A digit alone answers; any other writing is a sentence that began.
   if (text && !DIGIT.test(key)) return 'shut';
   return answers(pressed) && !early ? 'open' : 'drop';
@@ -269,8 +279,9 @@ function knock(way: Doorway, pressed: Pressed): void {
   const { state, dialogs } = way;
   const does = state.door === 'open' ? 'pass' : doesAt(state.door === 'shut', pressed);
   if (does === 'open' || does === 'shut') move(way, does);
-  if (state.door === 'open' || does === 'pass') pressed.write();
-  else if (state.door === 'closed') dialogs.notice(KEPT, 'error');
+  if (does === 'unlock') move(way, 'open');
+  else if (state.door === 'open' || does === 'pass') pressed.write();
+  else if (state.door === 'closed') dialogs.notice(KEPT);
 }
 
 /** Reads whether the session waits, and says it, unless the keyboard came again meanwhile. */
@@ -281,11 +292,15 @@ function look({ link, sessionId, state }: Doorway, then: (waits: boolean) => voi
   });
 }
 
-/** Holds what is typed until it is known whether the session waits: one that does not gets all of it. */
-function ask(way: Doorway): void {
+/**
+ * Holds what is typed until it is known whether the session waits: one that does not gets all of it. `wrote`: a key that
+ * writes brought the keyboard, and the door of a session that waits is shut from the start.
+ */
+function ask(way: Doorway, wrote: boolean): void {
   move(way, 'asking');
   look(way, (waits) => {
-    move(way, waits ? 'closed' : 'open');
+    const holds: Door = wrote ? 'shut' : 'closed';
+    move(way, waits ? holds : 'open');
     for (const pressed of way.state.held.splice(0)) knock(way, pressed);
   });
 }
@@ -299,9 +314,11 @@ function openByMouse(way: Doorway): void {
 /**
  * Where the keyboard comes into a session that waits for an answer, what was typed for another part of the interface
  * must not answer it: `t` of the chat and then "ry" and Enter, which on a permission is "1. Yes", however long the pause
- * before the Enter. After a breath, an Enter, an Escape, a digit, an arrow or tab is the answer of a user who looked,
- * and opens the door. Anything written shuts it: then no Enter, digit or "y" passes, and only an arrow, tab, the mouse
- * or coming in again opens it. A click that brings the keyboard is on purpose.
+ * before the Enter. A key that writes and brought the keyboard, as that `t`, shuts the door from the start, also when
+ * more keys came in one piece with it, and so does anything written here: then no Enter, digit or "y" passes, and only
+ * an arrow, tab, the mouse or coming in again opens it. Brought by a key that writes nothing, or after the prefix, the
+ * door takes an Enter, an Escape, a digit, an arrow or tab after a breath, as the answer of a user who looked. A click
+ * is on purpose.
  */
 export function keyDoor(typist: Typist, sessionId: string, heard: Heard, parts: DoorParts): KeyDoor {
   const state: DoorState = { door: 'asking', cameAt: 0, since: heard.presses, held: [], round: 0 };
@@ -312,7 +329,7 @@ export function keyDoor(typist: Typist, sessionId: string, heard: Heard, parts: 
     state.since = heard.presses;
     state.cameAt = parts.now();
     if (heard.clicked) move(way, 'open');
-    else ask(way);
+    else ask(way, (heard.text || heard.wrote) && !heard.prefixed);
   };
   const type = (write: () => void): void => {
     if (state.door === 'open') {

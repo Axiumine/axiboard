@@ -192,7 +192,7 @@ export function GraphView({ target, focused }: ViewProps): ReactNode {
         <RunningLine running={runner.running} />
         {slot.panel(focused)}
         <Opened versions={versions} history={history} ticks={ticks} runner={runner} mover={mover} focused={focused} />
-        {filtering ? <RefFilter listing={listing} picks={picks} picking={picking} hg={versions.vcs === 'hg'} label={shown.label} focused={focused && !slot.open} onClose={() => setFiltering(false)} /> : null}
+        {filtering ? <RefFilter listing={listing} picks={picks} picking={picking} hg={versions.vcs === 'hg'} label={shown.label} focused={focused && !slot.open} onClose={() => setFiltering(false)} menu={{ projectId, versions, history, repos, ticks, runner, slot, picksOf }} /> : null}
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} visible={listed}>
           <Listed versions={versions} history={history} shown={shown} listing={listing} ticks={ticks} mover={mover} focused={focused && listed} info={info} first={target.focusOn?.['commit']} paths={repos.map((repo) => repo.path)} onSelect={(row) => (current.current = row)} onOpen={open} />
         </box>

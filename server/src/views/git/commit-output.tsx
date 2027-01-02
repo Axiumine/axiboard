@@ -8,7 +8,7 @@ import { textOf } from '@axiboard/shared/text-of';
 import { useRef, useState, type ReactNode } from 'react';
 import { useEngineEvent, useKeys } from '../../ui/hooks';
 import { PlainWords } from '../../ui/long-text';
-import { plainText } from '../../ui/plain-text';
+import { outputText } from '../../ui/plain-text';
 import { Scroll } from '../../ui/scroll';
 import { useTheme } from '../../ui/theme';
 
@@ -26,7 +26,7 @@ export function useCommitOutput(folder: string): CommitOutput {
     if (event !== 'git-graph-action-progress') return;
     const [told] = args;
     if (!isRecord(told) || told['folderPath'] !== folder || told['actionId'] !== 'commitStaged') return;
-    setLines((was) => [...was, plainText(textOf(told['text']))].slice(-KEPT));
+    setLines((was) => [...was, outputText(textOf(told['text']))].slice(-KEPT));
   });
   return { lines, clear: () => setLines([]) };
 }

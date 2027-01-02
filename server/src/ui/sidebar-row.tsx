@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { ProjectPicture, useDrawsPictures } from '../views/projects/picture';
 import { PinStar } from './list';
+import { nameText } from './plain-text';
 import type { SidebarRow } from './sidebar-model';
 import { useTheme, type Theme } from './theme';
 import { colorOf } from './tone';
@@ -106,7 +107,7 @@ function Facts({ row, columns }: Readonly<{ row: SidebarRow; columns: number }>)
 }
 
 /** A second line: its title, with `more` after it where both fit; what does not fit ends in "…". */
-function secondLine({ title, more }: SidebarRow, room: number): string {
+function secondLine(title: string, more: string | undefined, room: number): string {
   const both = more ? `${title} · ${more}` : title;
   if (Array.from(both).length <= room) return both;
   const letters = Array.from(title);
@@ -119,6 +120,8 @@ export function SidebarRowText({ row, selected, columns }: Readonly<{ row: Sideb
   const pictures = useDrawsPictures();
   const plain = selected ? theme.selectedText : theme.text;
   const { ref, width, measure } = useWidth(Number.POSITIVE_INFINITY);
+  // A session's or a folder's name is often others' words.
+  const title = nameText(row.title);
   return (
     <>
       {row.indent ? <box width={row.indent} flexShrink={0} /> : null}
@@ -131,7 +134,7 @@ export function SidebarRowText({ row, selected, columns }: Readonly<{ row: Sideb
       ) : null}
       <box ref={ref} onSizeChange={measure} flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden">
         <text wrapMode="none" fg={row.mark || !row.tone ? plain : colorOf(theme, row.tone)}>
-          {row.below ? secondLine(row, width) : row.title}
+          {row.below ? secondLine(title, row.more && nameText(row.more), width) : title}
         </text>
       </box>
       <Facts row={row} columns={columns} />

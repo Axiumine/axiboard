@@ -85,6 +85,12 @@ test('a server that is not installed says how to install it, and where its proje
   assert.equal(notice(screen), 'read only');
 });
 
+test('where the line is narrow, the command that installs the server wraps, and is read to its end', async (t) => {
+  const install = 'npm install -g pyright   (or: pip install basedpyright)';
+  const screen = await editing(t, fakeServer({ open: { unavailable: 'not-installed', label: 'Python', install, command: 'pyright', projectId: 'p1' } }), { content: CONTENT, width: 60 });
+  assert.match((await screen.frame()).replaceAll(/\s+/g, ' '), /\(or: pip install basedpyright\)/);
+});
+
 test('a server left out for too many can be started, and the settings change asks again', async (t) => {
   let open: unknown = { unavailable: 'too-many', label: 'Rust' };
   const server = fakeServer({ computer: { 'lsp-open': () => open } });

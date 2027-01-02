@@ -113,8 +113,11 @@ interface Message {
   readonly agents: readonly MentionAgent[];
 }
 
-/** Sends what the box holds with its files, and drops what was sent once it is typed: what was written meanwhile stays. */
-function useSend({ into, stopWriting }: Composing, { read, write, files, agents }: Message): () => Promise<void> {
+/**
+ * Sends what the box holds with its files, and drops what was sent once it is typed: what was written meanwhile stays.
+ * The box stays open, as the desktop's does: what is typed next is text, never a key of the chat, and Escape leaves.
+ */
+function useSend({ into }: Composing, { read, write, files, agents }: Message): () => Promise<void> {
   const { link, dialogs } = useShell();
   const { run } = useBusy();
   return () =>
@@ -131,7 +134,6 @@ function useSend({ into, stopWriting }: Composing, { read, write, files, agents 
       const now = read();
       if (now.startsWith(written)) write(now.slice(written.length));
       for (const path of paths) files.remove(path);
-      stopWriting();
     });
 }
 

@@ -57,7 +57,8 @@ export interface StripProps {
  * answered, and a permission never. The chat cannot show it, so it says where it is.
  */
 export function StateStrip({ state, cli, waits, shown, writing, now, stop }: StripProps): ReactNode {
-  if (waits) return shown ? null : <Message text="The session waits for your answer: press t to answer it in the terminal." tone="warning" />;
+  // While the box is written "t" is a letter: the line over the box says how to leave it.
+  if (waits) return shown || writing ? null : <Message text="The session waits for your answer: press t to answer it in the terminal." tone="warning" />;
   if (!state || state.exited) return null;
   if (state.quiet) return <Message text={quietText(state.quiet, now)} tone="warning" />;
   return state.busy ? <Working cli={cli} since={state.busySince} writing={writing} stop={stop} /> : <After state={state} now={now} />;

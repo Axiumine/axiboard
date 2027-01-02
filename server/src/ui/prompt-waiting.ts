@@ -12,13 +12,22 @@ import { sendInto, type Into, type Line, type Typist } from './session-input';
 
 const both = (text: string): string => `The prompt of this session holds text that was not sent:\n\n${plainText(text)}\n\nSend it with your message?`;
 
-const ONLY = 'The text that waits is taken out of the prompt first, and is not sent. Comments stay in their list.';
+const ONLY = '"Send only mine" takes that text out of the prompt first, and does not send it. Comments stay in their list.';
 
-/** 'both' or 'only' as the user chose; null for not now. */
+/** One question with the desktop's choices. 'both' or 'only' as the user chose; null for not now, as on Escape. */
 async function ask(dialogs: Dialogs, { text, canDrop }: PromptWaiting): Promise<'both' | 'only' | null> {
-  if (await dialogs.confirm({ title: 'Send what waits in the prompt too?', text: both(text), yes: 'Send both', danger: true, allows: true })) return 'both';
-  if (canDrop && (await dialogs.confirm({ title: 'Send only your message?', text: ONLY, yes: 'Send only mine', danger: true, allows: true }))) return 'only';
-  return null;
+  const chose = { only: false };
+  const alone = {
+    label: 'Send only mine',
+    take: () => {
+      chose.only = true;
+    },
+  };
+  // Only where the text that waits is all that is in the prompt can it be taken out.
+  const said = canDrop ? `${both(text)}\n\n${ONLY}` : both(text);
+  const other = canDrop ? alone : undefined;
+  if (await dialogs.confirm({ title: 'Send what waits in the prompt too?', text: said, yes: 'Send both', no: 'Not now', other, danger: true, allows: true })) return 'both';
+  return chose.only ? 'only' : null;
 }
 
 /** True when a message may be typed: nothing waits in the prompt, or the user said what becomes of it. `seen`: what was chosen about. */

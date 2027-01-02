@@ -328,7 +328,9 @@ test('a message left unsent stays as the draft of the session, and goes once it 
   await screen.press('ctrl+s');
   await screen.run(() => wait(500));
   assert.deepEqual(link.callsOf('terminal-input')[0], ['s1', '\u001b[200~half a thought\u001b[201~']);
-  assert.ok(screen.hints().some((hint) => hint.label === 'write'));
+  // Sent, the box is empty and still written.
+  assert.equal(screen.hosts.stores.drafts.read('chat:s1'), '');
+  assert.ok(screen.hints().some((hint) => hint.label === 'send'));
   await screen.destroy();
 });
 

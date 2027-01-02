@@ -76,6 +76,14 @@ test('the first output of a session reads it, later chunks do not; a terminal is
   assert.deepEqual(session._context, { tokens: 10, window: null });
 });
 
+test('with no setting kept yet, as at a first start, it is on and nothing fails', async (t) => {
+  const h = world(t);
+  h.settings = null;
+  h.open('a');
+  await h.hear('projects-changed', 'sessions');
+  assert.deepEqual(h.reads, ['a']);
+});
+
 test('a transcript that changed is read, one that did not is left alone', async (t) => {
   const h = world(t);
   h.open('a');

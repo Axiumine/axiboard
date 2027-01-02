@@ -48,7 +48,7 @@ export function useCommentActs(list: CommentList, { projectId, repo, from }: Pla
   const { said, put, canPut } = usePut(list);
   const commenting = { store: list.comments.store, dialogs };
   const pickSession = async (sessions: readonly DiffCommentSession[], current: DiffCommentSession): Promise<void> => {
-    const choices = sessions.map((one) => ({ id: one.sessionId, title: plainText(sessionName(one)) }));
+    const choices = sessions.map((one) => ({ id: one.sessionId, title: plainText(sessionName(one, sessions)) }));
     const id = await dialogs.pick({ title: 'Session', choices, initial: current.sessionId });
     if (id !== null) list.pick(id);
   };

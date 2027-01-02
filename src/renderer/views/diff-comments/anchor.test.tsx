@@ -30,7 +30,9 @@ function on(diff: ParsedDiff, first: string, last = first) {
 const DIFF = diffOf([10, [' start', '-old', '+new', '+more', ' end']]);
 
 test('a comment keeps its lines with their signs, the lines beside them and the numbers on both sides', () => {
-  const proof = (at: number, up: string[], down: string[], hasAdded: boolean) => ({ base: '', file: '', at, up, down, within: [], hasAdded, isAtAlone: true, isSole: true });
+  // Nothing at the margin heads these lines, and the hunk does not start the file.
+  const head = { names: [], isReached: false, moved: [] };
+  const proof = (at: number, up: string[], down: string[], hasAdded: boolean) => ({ base: '', file: '', at, up, down, within: [], hasAdded, isAtAlone: true, isSole: true, head });
   expect(on(DIFF, 'new')).toEqual({ old: null, new: [11, 11], code: '+new', more: 0, before: 'old', after: 'more', nth: [0, 1], proof: proof(11, ['start'], ['more', 'end'], true) });
   expect(on(DIFF, 'old')).toEqual({ old: [11, 11], new: null, code: '-old', more: 0, before: 'start', after: 'new', nth: [0, 1], proof: proof(10, ['start'], ['new', 'more', 'end'], false) });
   expect(on(DIFF, 'start', 'end')).toEqual({ old: [10, 12], new: [10, 13], code: ' start\n-old\n+new\n+more\n end', more: 0, before: null, after: null, nth: [0, 1], proof: proof(9, [], [], true) });

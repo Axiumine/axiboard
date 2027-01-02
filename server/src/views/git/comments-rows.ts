@@ -18,11 +18,14 @@ export function entriesOf(listed: readonly Listed[]): CommentEntry[] {
   });
 }
 
+/** Which diff it is on, and whether it is written. */
+const kindOf = ({ where, text, draft }: Listed['comment']): string[] => [where === 'branch' ? 'Branch' : '', unfinished(text, draft)];
+
+const inPrompt = ({ put }: Listed['comment']): string => (put ? `In the prompt of “${plainText(put.title)}”` : '');
+
 /** What is said of a comment beside its lines; '' for one with nothing to say. */
 export function marksOf({ comment, at }: Listed): string {
-  const { where, text, draft, put } = comment;
-  const inPrompt = put ? `In the prompt of “${plainText(put.title)}”` : '';
-  return [where === 'branch' ? 'Branch' : '', unfinished(text, draft), at === null ? 'Outdated' : '', inPrompt].filter(Boolean).join(' · ');
+  return [...kindOf(comment), at === null ? 'Outdated' : '', inPrompt(comment)].filter(Boolean).join(' · ');
 }
 
 export const titleOf = ({ comment, at }: Listed): string => capitalized(rangeName(at ?? comment));
@@ -33,5 +36,8 @@ export function entryRow(entry: CommentEntry, chosen: ReadonlySet<string>): List
   const { comment } = one;
   const box = chosen.has(comment.id) && comment.text ? '[x]' : '[ ]';
   const words = plainText(comment.text || (comment.draft ?? '')).replaceAll('\n', ' ');
-  return { title: `${box} ${titleOf(one)}: ${words}`, detail: marksOf(one), tone: one.at === null ? 'warning' : undefined, indent: 1 };
+  const detail = [...kindOf(comment), inPrompt(comment)].filter(Boolean).join(' · ');
+  // Never cut: the words and the session's name give way to it.
+  const outdated = one.at === null ? { tone: 'warning' as const, state: 'Outdated' } : {};
+  return { title: `${box} ${titleOf(one)}: ${words}`, detail, indent: 1, ...outdated };
 }

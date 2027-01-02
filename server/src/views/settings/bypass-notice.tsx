@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The notice that Claude runs in Bypass mode, under the side bar, as the desktop pins it under the projects list: said once,
 // and it stays until the user keeps the mode or changes it in the settings. The computer says who sees it
-// (src/main/bypass-notice.ts), and it changes no mode by itself. Its two buttons are in the command palette too.
+// (src/main/bypass-notice.ts), and it changes no mode by itself. Its two buttons are in the command palette too, as the box
+// says: the keyboard does not reach them in the box.
 import { BYPASS_NOTICE, PERMISSION_KEY } from '@axiboard/shared/permission-choice';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCommands } from '../../ui/command-registry';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { useTheme } from '../../ui/kit';
+import { useKeysOf } from '../../ui/prefix';
 import { useWaiting } from '../../ui/waiting';
 import { SETTINGS_EVENTS } from './store';
 
@@ -18,6 +20,7 @@ interface Answers {
 
 function Notice({ keep, review }: Answers): ReactNode {
   const theme = useTheme();
+  const palette = useKeysOf('command-palette');
   return (
     <box flexDirection="column" flexShrink={0} border={['top']} borderColor={theme.warning} paddingLeft={1}>
       <text fg={theme.warning}>
@@ -33,6 +36,7 @@ function Notice({ keep, review }: Answers): ReactNode {
           <text fg={theme.accent}>{`[${BYPASS_NOTICE.review}]`}</text>
         </box>
       </box>
+      <text fg={theme.muted}>{`Keyboard: ${palette}, then type Bypass.`}</text>
     </box>
   );
 }

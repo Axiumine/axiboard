@@ -41,6 +41,9 @@ export interface CrashGuardDeps {
   logFile: () => string;
 }
 
+/** child_process.execFile, as far as lsp/locate.ts uses it. */
+export type ShellRunner = (file: string, args: string[], options: { readonly env?: NodeJS.ProcessEnv; readonly timeout?: number; readonly killSignal?: NodeJS.Signals }, callback: (error: Error | null, stdout: string) => void) => unknown;
+
 export interface Desktop {
   dataFolder: () => string;
   /** Takes the data folder until the process ends; who has it, in words, when it is not free. */
@@ -56,6 +59,8 @@ export interface Desktop {
   /** The notice that Claude runs in Bypass (src/main/bypass-notice.ts): whether it is due, and the user's answer. */
   bypassNotice: () => { isDue: () => boolean; keep: () => void };
   loadMain: () => void;
+  /** The PATH of the user's login shell (src/main/lsp/locate.ts), or null where there is none to read. */
+  readLoginPath: (options: { run: ShellRunner }) => Promise<string | null>;
   addSink: AddSink;
   /** An IPC handler of the app, by its channel: 'handle' for ipcMain.handle, 'on' for ipcMain.on. */
   getHandler: (channel: string) => { kind: 'handle' | 'on'; fn: (event: object, ...args: unknown[]) => unknown } | null | undefined;

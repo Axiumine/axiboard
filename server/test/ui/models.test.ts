@@ -10,7 +10,7 @@ import { splitDiff } from '../../src/ui/diff-split';
 import { nextChoice, valuesOf } from '../../src/ui/form-model';
 import { createKeyStore, fitHints, hintsOf, keyLabel } from '../../src/ui/key-store';
 import { closePlace, createNavigationHost, keyOf, openPlace, PLACES, renameSession, type Places } from '../../src/ui/navigation';
-import { plainText } from '../../src/ui/plain-text';
+import { editableText, nameText, outputText, plainText, writtenText } from '../../src/ui/plain-text';
 import { createStore } from '../../src/ui/store';
 import { tabWindow } from '../../src/ui/tabs';
 import { fits, offeredViews, plainTarget, scopeOf, tabsFor, viewsFirst } from '../../src/ui/tabs-model';
@@ -201,8 +201,21 @@ test('the tabs are those of where the interface is, and only of views the engine
   assert.deepEqual([scopeOf({ sessionId: 's' }), scopeOf({ projectId: 'p' }), scopeOf({})], ['session', 'project', 'app']);
 });
 
-test('the text of a program loses what would change the screen', () => {
-  assert.equal(plainText('\x1b[31mred\x1b[0m\r\nten%\r100%\x07\tend\x00'), 'red\n100%\tend');
+test('the text of a program loses what would change the screen, and is left as a terminal would leave it', () => {
+  const said = '\x1b[31mred\x1b[0m\r\nten%\r100%\x07\tend\x00';
+  assert.equal(outputText(said), 'red\n100%\tend');
+  assert.equal(writtenText(said), 'red\n100%\tend');
+  // The joiner of an emoji stays in what is copied, and is not drawn.
+  assert.equal(writtenText('a \u{1F468}\u200D\u{1F469}'), 'a \u{1F468}\u200D\u{1F469}');
+  assert.equal(outputText('a \u{1F468}\u200D\u{1F469}'), 'a \u{1F468}\u{1F469}');
+});
+
+test('a carriage return in what others wrote hides nothing of it, as no other control character does', () => {
+  const title = 'harmless-start\rOVERWRITTEN\b\x07 end\r';
+  const whole = 'harmless-startOVERWRITTEN end';
+  assert.deepEqual([plainText(title), editableText(title), nameText(title)], [whole, whole, whole]);
+  assert.equal(plainText('one\r\ntwo'), 'one\ntwo');
+  assert.equal(nameText('one\r\ntwo'), 'one two');
 });
 
 test('the theme is the one of the setting, light on a light terminal, and every theme of the app can be drawn', () => {

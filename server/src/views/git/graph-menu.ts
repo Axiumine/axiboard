@@ -26,7 +26,10 @@ export interface RowMenu extends RowAsked {
   readonly tick: () => void;
 }
 
-async function archive({ does: { link, dialogs }, id, row }: RowMenu, target: ArchiveTarget): Promise<void> {
+/** A name of the Branches list, which is on no row of its own. */
+export type RefMenu = Pick<RowMenu, 'id' | 'facts' | 'does' | 'repository'> & { readonly row: Pick<RepoRow, 'folder' | 'refs' | 'sha' | 'shortHash'> };
+
+async function archive({ does: { link, dialogs }, id, row }: RefMenu, target: ArchiveTarget): Promise<void> {
   const format = await dialogs.pick({
     title: plainText(`Archive of ${target.suggestedName}`),
     choices: [
@@ -42,7 +45,7 @@ async function archive({ does: { link, dialogs }, id, row }: RowMenu, target: Ar
 }
 
 /** A release's notes can be long: they are read in the dialog over the History. */
-async function tagDetails({ does: { link, dialogs, open }, id, row }: RowMenu, name: string): Promise<void> {
+async function tagDetails({ does: { link, dialogs, open }, id, row }: RefMenu, name: string): Promise<void> {
   await attempt(dialogs, 'Tag details', async () => {
     const { tag } = refused(await link.request('get-git-graph-tag-details', id, row.folder, name));
     const email = tag.email ? ` <${tag.email}>` : '';
@@ -60,7 +63,7 @@ function compareEntries({ shown, base, ticked, compare, tick }: RowMenu): MenuEn
   return [...other, entry(category, 'selectForCompare', ticked ? 'Unselect for Compare' : 'Select for Compare', tick)];
 }
 
-const extrasOf = (menu: RowMenu): RefExtras => ({ tagDetails: (name) => tagDetails(menu, name), archive: (target) => archive(menu, target) });
+const extrasOf = (menu: RefMenu): RefExtras => ({ tagDetails: (name) => tagDetails(menu, name), archive: (target) => archive(menu, target) });
 
 function entriesOfRow(menu: RowMenu): MenuEntry[] {
   const { shown } = menu;
@@ -69,7 +72,7 @@ function entriesOfRow(menu: RowMenu): MenuEntry[] {
   return [...commitEntries(menu), ...refEntries({ ...menu, extras: extrasOf(menu) })];
 }
 
-function hiddenBy({ facts }: RowMenu): (entry: MenuEntry) => boolean {
+function hiddenBy({ facts }: RefMenu): (entry: MenuEntry) => boolean {
   const saved = facts.preferences['contextMenuActionsVisibility'];
   const visibility = isRecord(saved) ? saved : {};
   return ({ category, id }) => {
@@ -84,12 +87,22 @@ function entriesOf(menu: RowMenu): MenuEntry[] {
   return [...own, entry('commit', 'terminal', 'Open a Terminal for this Repository', menu.does.terminal)];
 }
 
+/** Shows a menu and does what is chosen. */
+async function offer({ dialogs }: RowAsked['does'], title: string, entries: readonly MenuEntry[]): Promise<void> {
+  const choices: Choice[] = entries.map((one, at) => ({ id: String(at), title: plainText(one.title) }));
+  const chosen = await dialogs.pick({ title: plainText(title), choices });
+  if (chosen !== null) await entries[Number(chosen)]?.run();
+}
+
 /** Shows the menu of a row and does what is chosen. */
 export async function openRowMenu(menu: RowMenu): Promise<void> {
   const { row, does } = menu;
-  const entries = entriesOf(menu);
-  const choices: Choice[] = entries.map((one, at) => ({ id: String(at), title: plainText(one.title) }));
-  const name = [row.shortHash, row.subject].filter(Boolean).join(' · ');
-  const chosen = await does.dialogs.pick({ title: plainText(name), choices });
-  if (chosen !== null) await entries[Number(chosen)]?.run();
+  await offer(does, [row.shortHash, row.subject].filter(Boolean).join(' · '), entriesOf(menu));
+}
+
+/** The menu of a branch or a tag by its name, with what the desktop's menu of that name has. */
+export async function openRefMenu(menu: RefMenu, name: string): Promise<void> {
+  const hidden = hiddenBy(menu);
+  const entries = refEntries({ ...menu, extras: extrasOf(menu) }).filter((one) => !hidden(one));
+  await offer(menu.does, name, entries);
 }

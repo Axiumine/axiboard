@@ -9,27 +9,29 @@ const { git, repository, write, commit } = require('./helpers/checks-repo');
 
 const { parseUnifiedDiff } = require(paths.file('shared/src/git-diff-model.ts'));
 const { anchorAt, beyondOf, placeIn } = require(paths.file('shared/src/diff-comment-anchor.ts'));
+const { ofFile, placedOn, renamed } = require(paths.file('shared/src/diff-comment-list.ts'));
+const { parsePorcelain } = require(paths.file('src/main/git-parse.ts'));
 
 /** A function of the file: all of them alike but for their name. */
 const fn = (name, result = 0) => [`function ${name}(order) {`, '  const total = sum(order);', '  audit(total);', `  return ${result};`, '}', ''];
 const file = (...parts) => parts.flat().join('\n') + '\n';
 const money = (pay, refund, ship) => file(fn('payInvoice', pay), fn('refund', refund), fn('ship', ship));
 
-/** A repository with money.js committed, and what the Git tab reads of it. */
-function repo(content = money(0, 0, 0)) {
-  const root = repository({ 'money.js': content });
+/** A repository with one file committed, money.js unless named, and what the Git tab reads of it. */
+function repo(content = money(0, 0, 0), name = 'money.js') {
+  const root = repository({ [name]: content });
   let text = content;
   const diff = (...args) => {
-    const out = git(root, 'diff', '--no-color', '--unified=3', ...args, '--', 'money.js');
+    const out = git(root, 'diff', '--no-color', '--unified=3', ...args, '--', name);
     return out ? parseUnifiedDiff(out) : null;
   };
   return {
     root,
     write: (next) => {
       text = next;
-      write(root, { 'money.js': next });
+      write(root, { [name]: next });
     },
-    stage: () => git(root, 'add', 'money.js'),
+    stage: () => git(root, 'add', name),
     commit: (message) => commit(root, message),
     sides: () => ({ unstaged: diff(), staged: diff('--cached'), branch: undefined }),
     /** The name of the function that holds a line of the file on disk. */
@@ -224,4 +226,115 @@ test('a comment on a line that was taken away is never put on one taken away sin
   world.commit('as reviewed');
   world.write(settings('new', 'new'));
   assert.equal(placeIn(kept, world.sides()), null);
+});
+
+const ini = (name, n) => [`[${name}]`, 'host = db', 'port = 1', `retries = ${n}`, 'timeout = 3', 'verbose = no'];
+const yaml = (name, n) => ['---', `env: ${name}`, 'host: a', `retries: ${n}`, 'log: x'];
+const json = (name, n) => [`"name": "${name}",`, '"port": 1,', `"retries": ${n},`, '"log": "x"'];
+const markdown = (name, n) => [`## ${name}`, '', 'host: a', 'port: 1', `retries: ${n}`, 'log: x', ''];
+
+/** Files of two blocks that are alike but for their names, and the line of each that is commented on. */
+const ALIKE = [
+  ['conf.ini', 'retries = 5', (a, b, n) => file(ini(a, n), ini(b, n))],
+  ['docs.yaml', 'retries: 5', (a, b, n) => file(yaml(a, n), yaml(b, n))],
+  ['conf.json', '"retries": 5,', (a, b, n) => file('[', '{', json(a, n), '},', '{', json(b, n), '}', ']')],
+  ['notes.md', 'retries: 5', (a, b, n) => file(markdown(a, n), markdown(b, n))],
+];
+
+test('two alike blocks swap places: a comment goes with its own, and never to the other', () => {
+  for (const [name, line, text] of ALIKE) {
+    const world = repo(text('dev', 'prod', 1), name);
+    world.write(text('dev', 'prod', 5));
+    const comment = on(world, line, 0);
+    const swapped = text('prod', 'dev', 5);
+    world.write(swapped);
+    assert.deepEqual(placeIn(comment, world.sides())?.new[0], swapped.split('\n').lastIndexOf(line) + 1, name);
+    // Its own block has another name now: the one left is not taken for it.
+    world.write(text('qa', 'prod', 5));
+    assert.equal(placeIn(comment, world.sides()), null, name);
+  }
+});
+
+/** A record of a list written with indents: its "{" names nothing. */
+const record = (name, n) => ['  {', `    "name": "${name}",`, `    "retries": ${n},`, '    "a": 1,', '    "b": 2,', '    "c": 3'];
+const commented = (name, n) => [`[${name}]`, '# how many times', `retries = ${n}`, 'timeout = 3', 'verbose = no', 'log = x', ''];
+const tall = (name, n) => [`function ${name}(`, '  order,', ') {', '  const total = sum(order);', '  audit(total);', `  return ${n};`, '}', ''];
+
+/** Blocks whose names are not the line right above them that is less indented. */
+const HIDDEN = [
+  ['list.json', '    "retries": 5,', (a, b, n) => file('[', record(a, n), '  },', record(b, n), '  }', ']')],
+  ['commented.ini', 'retries = 5', (a, b, n) => file(commented(a, n), commented(b, n))],
+  ['tall.js', '  return 5;', (a, b, n) => file(tall(a, n), tall(b, n))],
+];
+
+test('alike blocks swap places where what names them is not plain: a comment is never on the other', () => {
+  for (const [name, line, text] of HIDDEN) {
+    const world = repo(text('dev', 'prod', 1), name);
+    world.write(text('dev', 'prod', 5));
+    const comment = on(world, line, 0);
+    const swapped = text('prod', 'dev', 5);
+    world.write(swapped);
+    const own = swapped.split('\n').lastIndexOf(line) + 1;
+    assert.ok([undefined, own].includes(placeIn(comment, world.sides())?.new[0]), name);
+  }
+});
+
+test('a comment of a new file under the old name of a renamed one is not shown on the renamed one', () => {
+  const diff = { repo: 'r', path: 'b.js', from: 'a.js', where: 'unstaged' };
+  const kept = (base) => ({ repo: 'r', path: 'a.js', where: 'unstaged', proof: { base } });
+  assert.deepEqual(ofFile([kept('0000000')], diff), []);
+  assert.deepEqual(
+    ofFile([kept('1a2b3c4')], diff).map((one) => one.path),
+    ['b.js'],
+  );
+});
+
+test('the commented function moved whole within its file: the comment goes with it', () => {
+  for (const content of [file(fn('refund', -1), fn('ship'), fn('payInvoice', -1)), file(fn('refund', -1), fn('payInvoice', -1), fn('ship'))]) {
+    const all = twins();
+    all.world.write(content);
+    assert.deepEqual(places(all)[0], ['unstaged', 'payInvoice']);
+    // Not where another was like it when it was written, nor where its name is not among the lines it kept.
+    for (const unsure of [{ isSole: false }, { up: [] }]) assert.equal(now(all.world, { ...all.comments[0], proof: { ...all.comments[0].proof, ...unsure } }), null);
+  }
+});
+
+test('a comment kept before names were read is placed as it was', () => {
+  const { world, comments } = twins();
+  const { head, ...proof } = comments[0].proof;
+  assert.deepEqual(head.names, ['function payInvoice(order) {']);
+  world.write(file(['// a', '']) + money(-1, -1, 0));
+  assert.deepEqual(now(world, { ...comments[0], proof }), ['unstaged', 'payInvoice']);
+});
+
+test('where the heading is out of sight, blocks that changed places above leave the comment out of date', () => {
+  const long = (name, n) => [`[${name}]`, ...Array.from({ length: 8 }, (_, i) => `k${i} = ${i}`), `retries = ${n}`, 'z = 0'];
+  const text = (a, b, n) => file(long(a, n), long(b, n));
+  const world = repo(text('dev', 'prod', 1), 'long.ini');
+  world.write(text('dev', 'prod', 5));
+  const comment = on(world, 'retries = 5', 0);
+  world.write(file(['[new]', 'x = 1', '']) + text('dev', 'prod', 5));
+  assert.deepEqual(placeIn(comment, world.sides())?.new, [13, 13]);
+  world.write(text('prod', 'dev', 5));
+  assert.equal(placeIn(comment, world.sides()), null);
+});
+
+test('after git mv the comment is of the name Git says the file has now', () => {
+  const { world, comments } = twins();
+  const kept = { ...comments[0], id: 'one', repo: world.root, path: 'money.js', text: 'why', at: 1 };
+  git(world.root, 'mv', 'money.js', 'cash.js');
+  const changes = parsePorcelain(git(world.root, 'status', '--porcelain=v1', '-z'));
+  const moved = renamed(kept, changes);
+  assert.deepEqual([moved.path, moved.from], ['cash.js', 'money.js']);
+  const diff = (...args) => parseUnifiedDiff(git(world.root, 'diff', '--no-color', '--unified=3', ...args));
+  const sides = { unstaged: diff('--', 'cash.js'), staged: diff('--cached', '-M', '--', 'money.js', 'cash.js'), branch: undefined };
+  assert.equal(placeIn(moved, sides)?.side, 'unstaged');
+  // The diff of the new file shows it, by the old name the diff has.
+  const shown = placedOn([kept], { repo: world.root, path: 'cash.js', from: 'money.js', where: 'unstaged', sides });
+  assert.deepEqual([shown.isAny, shown.under.size, shown.outdated.length], [true, 1, 0]);
+  // A file that is there under its own name is not renamed, and neither is one Git says nothing of.
+  assert.equal(renamed(kept, [{ path: 'money.js', status: 'modified' }, ...changes]), kept);
+  assert.equal(renamed(kept, []), kept);
+  // Renamed once more, it is found by the name it had first.
+  assert.equal(renamed(moved, [{ path: 'bank.js', status: 'renamed', oldPath: 'money.js' }]).path, 'bank.js');
 });

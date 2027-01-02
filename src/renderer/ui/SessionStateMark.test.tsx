@@ -5,7 +5,7 @@ import { act, render } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { must } from '../../../testing/must';
 import { bumpSessionRowStatus } from '../state/session-status';
-import { SessionStateMark } from './SessionStateMark';
+import { SessionStateMark, rowStateOf } from './SessionStateMark';
 
 test.each([
   ['attention', 'row-state is-attention', 'Needs you', 'Needs you'],
@@ -18,6 +18,10 @@ test.each([
   const { container } = render(<SessionStateMark activityOf={() => activity} />);
   const mark = must(container.firstElementChild);
   expect([mark.className, mark.textContent, mark.getAttribute('title')]).toEqual([className, word, title]);
+});
+
+test('the state alone is the same, for who draws it another way', () => {
+  expect(['subagent', 'ready', 'something else'].map(rowStateOf)).toEqual(['working', 'ready', 'stopped']);
 });
 
 test('a change of the sessions draws it again, until it is gone', () => {

@@ -5,7 +5,7 @@
 // in plain Maps (app/shell/state.ts) that nothing observes: `useChatActivity`
 // follows the events that change them.
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
+import { app, attentionSessions, openSessions, projectWindow, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { projectHelpers } from '../projects/helpers-island';
 import { useIpcEvent } from '../../state/useIpcEvent';
 
@@ -50,7 +50,8 @@ export function readSessionInfo(sessionId: string): ChatSessionInfo {
   return {
     cli: cliLabel(session),
     isShell: session?.type === 'terminal',
-    running: !!entry && !entry.closed,
+    // A project's own window has no terminals: what runs is what the main process says.
+    running: entry ? !entry.closed : !!projectWindow() && app.activePtyIds.has(sessionId),
     cwd: entry?.cwd || session?.projectPath,
   };
 }

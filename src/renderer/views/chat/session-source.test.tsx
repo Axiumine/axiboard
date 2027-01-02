@@ -6,13 +6,15 @@ import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 
-const { openSessions, attentionSessions, sessionBusyState, sessions } = vi.hoisted(() => ({
+const { activePtyIds, inWindow, openSessions, attentionSessions, sessionBusyState, sessions } = vi.hoisted(() => ({
+  activePtyIds: new Set<string>(),
+  inWindow: { project: null as object | null },
   openSessions: new Map<string, { session: Record<string, unknown>; closed: boolean; cwd?: string }>(),
   attentionSessions: new Set<string>(),
   sessionBusyState: new Map<string, boolean>(),
   sessions: new Map<string, Record<string, unknown>>(),
 }));
-vi.mock('../../app/shell/state', () => ({ openSessions, attentionSessions, sessionBusyState, sessionMap: () => sessions }));
+vi.mock('../../app/shell/state', () => ({ openSessions, attentionSessions, sessionBusyState, sessionMap: () => sessions, app: { activePtyIds }, projectWindow: () => inWindow.project }));
 vi.mock('../projects/helpers-island', () => ({
   projectHelpers: () => ({ projectForSession: () => ({ project: { root: '/proj', folders: [{ path: '/proj/a' }] } }) }),
 }));

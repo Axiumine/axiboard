@@ -4,7 +4,7 @@
 // the button that adds to it. Over the projects and the sessions the field gives up its room until it has the focus.
 import { SEARCH_OPTIONS } from '../../../../shared/src/list-search';
 import { Icon } from '../../ui/Icon';
-import { PICONS } from '../../ui/icons';
+import { PICONS, mapIcon } from '../../ui/icons';
 import { FIND_OPTION_ICONS } from '../../ui/find/find-icons';
 
 /** The buttons in the field. "Search titles only" is in the other tabs too; the rest is for projects and sessions. */
@@ -65,6 +65,9 @@ export function SearchBar() {
     <div id="search-bar">
       <SearchBox />
       <OrderSelects />
+      <button id="session-map-btn" className="bar-btn" type="button" aria-label="Session map" data-tip="Session map" data-window="session-map">
+        <Icon svg={mapIcon(14)} />
+      </button>
       <button id="proj-new-btn" className="bar-btn" type="button" title="New project" aria-label="New project">
         <Icon svg={PICONS.plus(14)} />
       </button>

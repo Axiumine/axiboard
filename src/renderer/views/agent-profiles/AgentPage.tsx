@@ -16,13 +16,13 @@ import { PICONS } from '../../ui/icons';
 import { Popover } from '../../ui/Popover';
 import { ScrollingTabs } from '../../ui/ScrollingTabs';
 import { agentActions, isStarting, newSessionWithAgent, startingSessions, startProjects } from './agent-actions';
-import { changeAgent, deleteAgent, duplicateAgent, setAgentStatus, showNewAgentMenu } from './agent-changes';
+import { changeAgent, showNewAgentMenu } from './agent-changes';
 import { AgentMark, CLI_NAMES, CliIcon } from './agent-look';
 import { isAgentBusy, useBusyChanges } from './busy-agents';
 import { agentTabs, type AgentTab } from './agent-tabs';
 import { openCatalog } from './catalog-actions';
 import { CatalogPage } from './CatalogPage';
-import { openExportDialog } from './ExportDialog';
+import { agentChangeItems } from './agent-page-menu';
 import { pickAgent } from './agents-page';
 import { useAgentProfile, type LoadedProfile } from './agents-store';
 import { agentTabId, agentsData, selectedAgentId } from './agents-view-state';
@@ -69,17 +69,7 @@ function Chips({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
 }
 
 function showAgentMenu(agent: AgentProfile, anchor: Element): void {
-  const isArchived = agent.status === 'archived';
-  showContextMenu(
-    [
-      { label: 'Duplicate', icon: PICONS.file(13), onClick: () => void duplicateAgent(agent.id) },
-      { label: 'Export…', icon: PICONS.folder(13), onClick: () => openExportDialog(agent) },
-      { label: isArchived ? 'Unarchive' : 'Archive', icon: PICONS.archive(13), onClick: () => void setAgentStatus(agent.id, isArchived ? 'active' : 'archived') },
-      { sep: true },
-      { label: 'Delete…', icon: PICONS.trash(13), danger: true, onClick: () => void deleteAgent(agent) },
-    ],
-    { anchor },
-  );
+  showContextMenu(agentChangeItems(agent), { anchor });
 }
 
 /** The registered buttons, New session and the menu. */

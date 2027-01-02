@@ -80,8 +80,8 @@ test('nothing that is not in the list', () => {
     assert.equal(whyRefused(asked), null);
 });
 
-test('the tabs of a project are those that open in a window, with its sessions; its note is no tab', () => {
-  assert.deepEqual(new Set([...PROJECT_TABS, 'note']), new Set([...PROJECT_WINDOW_TABS, 'session']));
+test('the tabs of a project are those that open in a window; its note is no tab, and a window has its sessions in a tab of its own', () => {
+  assert.deepEqual(new Set([...PROJECT_TABS, 'note', 'sessions']), new Set([...PROJECT_WINDOW_TABS, 'session']));
 });
 
 test('a refused command reaches no window', async () => {

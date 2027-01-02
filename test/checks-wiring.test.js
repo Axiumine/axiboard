@@ -114,7 +114,8 @@ test('a session the app knows nothing of has no folder, and is Claude', async ()
 
 test('a session with no transcript yet is named by the title of its terminal, as in the side bar', async () => {
   const world = setup({ states: [state('live', { projectId: 'p1' })] });
-  world.activeSessions.get('live')._cliTitle = 'Task 1 of alpha';
+  // Kept under the id it started with; the session has another one by now.
+  world.activeSessions.get('key')._cliTitle = 'Task 1 of alpha';
   assert.equal((await world.invoke('get-diff-comment-sessions', 'p1', '/srv/shop'))[0].title, 'Task 1 of alpha');
 });
 

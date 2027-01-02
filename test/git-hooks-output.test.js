@@ -154,7 +154,8 @@ test('a commit that fails says what came on both outputs, as they came', { skip 
   fs.writeFileSync(path.join(repo, 'README.md'), 'changed\n');
   await git.run(['add', 'README.md'], repo);
   mock.method(cp, 'spawn', () => {
-    const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), stdin: { on() {}, end() {} } });
+    const output = () => Object.assign(new EventEmitter(), { destroy() {} });
+    const child = Object.assign(new EventEmitter(), { stdout: output(), stderr: output(), stdin: { on() {}, end() {} } });
     setImmediate(() => {
       child.stderr.emit('data', 'the hook says no\n');
       child.stdout.emit('data', 'nothing to commit');

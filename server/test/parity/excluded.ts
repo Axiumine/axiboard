@@ -43,6 +43,8 @@ const TRACES = 'traces of a run are read into the graph from the computer app: t
 const INSTALLERS = 'the terminal reads and writes the file of the installers at a path of this computer: a phone sends its text';
 const ASKED = "a permission is answered in the session's own terminal, which is here, and from the Overview";
 const CODE = 'no screen of the terminal goes from a name to where it is defined yet: a file is read and edited as text';
+const WINDOWS = 'the shortcuts are those of the windows of the computer app, which the terminal version has not: its own keys are fixed';
+const LOG = 'the log is a file of this computer, in the data folder: it is read with any program';
 const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull request side by side yet';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
@@ -151,6 +153,10 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-code-symbol': CODE,
   'rename-code-symbol': CODE,
   'get-pull-conflicts': CONFLICTS,
+  'get-computer-shortcuts': WINDOWS,
+  'set-computer-shortcut': WINDOWS,
+  'reset-computer-shortcuts': WINDOWS,
+  'read-computer-log': LOG,
   'start-dictation': DICTATION,
   'send-dictation-piece': DICTATION,
   'finish-dictation': DICTATION,
@@ -182,6 +188,8 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-folder-repo-url': PAGE,
   'get-gen-ui-page': PAGE,
+  'get-gen-ui': PAGE,
+  'look-at-prompt': "the terminal version attaches the session's own terminal, where a menu is seen: its Chat sends no message",
   'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',
   'upload-project-file-chunk': HERE,
   'resolve-schedule-launch': CLOCK,

@@ -160,6 +160,17 @@ test('registering the handler prunes the old records', () => {
   ipc.register({ handle() {}, on() {} }, { get: store.get });
 });
 
+test('a paired device reads an interface by its id: what it draws and its session, and null when it is not kept', async () => {
+  require(srcPaths.file('src/main/remote-genui.ts'));
+  const { createRemoteApi } = require(srcPaths.file('src/main/remote-api.ts'));
+  const api = createRemoteApi({ getHandler: () => null });
+  const ask = async (id) => (await api.call('get-gen-ui', [id], { device: { id: 'phone' } })).result;
+  const { id } = store.save({ sessionId: 's1', projectId: 'p1', title: 'Form', source: 'root = Card()' });
+  assert.deepEqual(await ask(id), { title: 'Form', source: 'root = Card()', sessionId: 's1' });
+  assert.equal(await ask('../../etc'), null);
+  assert.match((await api.call('get-gen-ui', ['x'.repeat(41)], null)).error, /Wrong parameter/);
+});
+
 test('getGenUi is a member of window.api that invokes get-gen-ui with the id', () => {
   const { API_TABLE } = require(srcPaths.file('src/common/ipc/api-table.ts'));
   assert.deepEqual(API_TABLE.getGenUi, { kind: 'invoke', channel: 'get-gen-ui', args: ['id'] });

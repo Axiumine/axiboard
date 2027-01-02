@@ -32,6 +32,7 @@ import { TERMINAL_HTML } from '@/terminal/terminal-html.generated';
 import { chrome, colorScheme, colors, fixed, spacing } from '@/theme';
 import { ON_COMPUTER } from '@/shell/words';
 import { refreshTerminal } from '@/terminal/refresh';
+import { openTerminalLink } from '@/terminal/open-link';
 import { useTrouble } from '@/terminal/trouble';
 import { buildSearchRegExp } from '@axiboard/shared/text-search';
 
@@ -65,7 +66,8 @@ const FIND_COLORS = terminalLook ? { match: paint(fixed.terminalMatch, 'backgrou
  * chat in front of it) and takes the focus away from it.
  *
  * A tap on a file's path opens the file, a relative one from the session's
- * folder `cwd` (or found by its name in the project's folders).
+ * folder `cwd` (or found by its name in the project's folders). One on a web address or
+ * on an interface's axiboard-ui:// opens that (terminal/open-link.ts).
  *
  * The toolbar's search button (or `findOpen`, with `onFindOpen` told of each
  * change) shows the find bar: Match Case, Whole Word and Regex, the count,
@@ -311,6 +313,7 @@ export function TerminalView({
       } catch {
         return;
       }
+      if (openTerminalLink(message, idRef.current)) return;
       if (message.type === 'ready') {
         ready.current = true;
         if (themeScript.current) webRef.current?.injectJavaScript(themeScript.current);

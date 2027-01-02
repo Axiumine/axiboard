@@ -72,6 +72,8 @@ let options: Record<string, unknown>;
 let engines: SpeechEngineDto[];
 let isReady: boolean;
 let local: LocalModelsDto;
+/** The shortcuts of the computer; an older one does not say them. */
+let keys: unknown;
 let refusal: string | null;
 const asked = (method: string) => mockRequest.mock.calls.filter(([name]) => name === method).map(([, params]) => params);
 const ANSWERS: Record<string, () => unknown> = {
@@ -81,6 +83,7 @@ const ANSWERS: Record<string, () => unknown> = {
   'get-local-model': () => local,
   'save-global-settings': () => ({ ok: true }),
   'finish-dictation': () => ({ text: 'Good morning.', isPartial: false }),
+  'get-computer-shortcuts': () => keys,
 };
 
 const mounted: ReturnType<typeof createRoot>[] = [];
@@ -92,6 +95,7 @@ beforeEach(() => {
   engines = [engine()];
   isReady = true;
   local = { isRunning: true, problem: null, models: [] };
+  keys = undefined;
   mockMissing = '';
   refusal = null;
   mockIsShown = true;
@@ -262,6 +266,21 @@ describe('what opens the microphone of the computer', () => {
     expect(tab.texts()).toEqual(expect.arrayContaining(['Ctrl+Alt+V', 'Keys are recorded in Axiboard Remote.']));
     await tab.press('Remove');
     expect(asked('set-global-settings')).toEqual([[{ voiceShortcut: '' }]]);
+  });
+
+  it('takes keys chosen from the lists, and none that the system or a command of the computer has', async () => {
+    options = { allFromDevices: true };
+    keys = { isMac: true, changes: {} };
+    const tab = await show();
+    expect(tab.texts()).toContain('⌃⌥V');
+    await tab.press('Change');
+    await tab.press('⌥ Option');
+    await tab.press('⌃ Control');
+    await tab.press('⌘ Command');
+    await tab.press('⇧ Shift');
+    expect(tab.texts()).toContain('⇧⌘V');
+    await tab.press('Use these keys');
+    expect(asked('set-global-settings')).toEqual([[{ voiceShortcut: 'Cmd+Shift+KeyV' }]]);
   });
 
   it('is shown as it is by an older computer, and is not to be changed from here', async () => {

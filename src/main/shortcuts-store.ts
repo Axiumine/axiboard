@@ -3,8 +3,8 @@
 // The keyboard shortcuts of this computer (Settings › Shortcuts): what the user
 // changed from the first keys of src/common/shortcuts/commands.ts, kept in the
 // `shortcuts` setting and told to every window as it changes. A combination
-// belongs to one command: another takes it only when the user says so. Not for
-// a phone: remote-api.ts does not list these channels.
+// belongs to one command: another takes it only when the user says so. A paired
+// device reads and changes them with methods of its own (remote-shortcuts.ts).
 import { firstKeys, holderOf, isCommandId, keysFor, readChanges } from '../common/shortcuts/commands';
 import type { CommandId, ShortcutChanges } from '../common/shortcuts/commands';
 import { isKeys, keysOf, refusal } from '../common/shortcuts/keys';
@@ -56,6 +56,9 @@ function createShortcuts({ getSetting, setSetting, emit, mac }: ShortcutsDeps): 
   }
 
   return {
+    changes,
+    set,
+    reset: () => save({}),
     register(ipcMain) {
       ipcMain.handle('get-shortcuts', () => changes());
       ipcMain.handle('set-shortcut', (_event: unknown, id: unknown, keys: unknown, take: unknown) => set(id, keys, take));

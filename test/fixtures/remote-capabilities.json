@@ -668,6 +668,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-computer-shortcuts": {
+  "params": 0,
+  "kind": "run"
+ },
  "get-confirmations": {
   "params": 0,
   "kind": "channel"
@@ -728,6 +732,10 @@
   "params": 1,
   "kind": "channel",
   "channel": "get-setting"
+ },
+ "get-gen-ui": {
+  "params": 1,
+  "kind": "run"
  },
  "get-gen-ui-page": {
   "params": 0,
@@ -1349,6 +1357,10 @@
   "params": 2,
   "kind": "local"
  },
+ "look-at-prompt": {
+  "params": 1,
+  "kind": "run"
+ },
  "lsp-detect": {
   "params": 1,
   "kind": "channel"
@@ -1501,6 +1513,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "read-computer-log": {
+  "params": 1,
+  "kind": "run"
+ },
  "read-download-chunk": {
   "params": 2,
   "kind": "run"
@@ -1605,6 +1621,10 @@
  "reset-agent-profile": {
   "params": 1,
   "kind": "channel"
+ },
+ "reset-computer-shortcuts": {
+  "params": 0,
+  "kind": "run"
  },
  "reset-overview-layout": {
   "params": 1,
@@ -1805,6 +1825,10 @@
  "set-chosen-remote": {
   "params": 2,
   "kind": "channel"
+ },
+ "set-computer-shortcut": {
+  "params": 2,
+  "kind": "run"
  },
  "set-file-pinned": {
   "params": 2,

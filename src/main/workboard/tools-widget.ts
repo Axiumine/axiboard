@@ -5,7 +5,6 @@
 import { around, moved, roundedBox } from '../../../shared/src/workboard/geometry';
 import { WIDGETS, type WidgetId } from '../../../shared/src/workboard/widgets/registry';
 import type { NewElement } from '../../../shared/src/workboard/types';
-import { dropFile } from './files';
 import { addDrawing, connect, DRAWINGS, PLACE_KEYS } from './tools-add';
 import { fail, only, point, record, type Args } from './tools-args';
 import { bare, Draft } from './tools-draft';
@@ -51,9 +50,7 @@ export function made(draft: Draft, widget: WidgetId, fields: Fields): Record<str
   const { place } = draft.context;
   const { data, file } = part.make(place, fields);
   if (file !== undefined) {
-    draft.undos.push(() => {
-      dropFile(place.project.root, file);
-    });
+    draft.made.push(file);
     draft.notes.push(`Made the file ${file}`);
   }
   return { ...data };

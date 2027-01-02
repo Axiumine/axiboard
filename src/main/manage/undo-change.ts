@@ -14,6 +14,7 @@ import { undoPlan } from './plan-undo';
 import type { ProjectChanges, Target } from './project-changes';
 import type { ScopeRules } from './read-scope';
 import { holds, NOT_YOURS as NOT_YOUR_PROJECT, type SessionChanges } from './session-changes';
+import { workboard } from '../workboard/current';
 
 export interface UndoDeps {
   app: Pick<ManageSources, 'ask' | 'schedules'>;
@@ -32,6 +33,7 @@ const NOT_YOURS = 'There is no change of yours with this id.';
 const DONE = 'That change is already undone.';
 const CONFIRMED = 'That change was confirmed by the user: undo_change does not cover it.';
 const CHANGED = 'It was changed since, so it is left as it is.';
+const NO_BOARD = 'Axiboard cannot reach the Workboard now.';
 const NEEDS_YES = 'Turning a scheduled task on needs the user: use update_schedules with "enable".';
 
 const OPPOSITE: Partial<Record<SessionOp, SessionOp>> = { archive: 'unarchive', unarchive: 'archive', star: 'unstar', unstar: 'star' };
@@ -105,8 +107,16 @@ export class UndoChange {
     return 'error' in result ? result : null;
   }
 
-  private opposite(callerId: string, change: Change): Promise<{ error: string } | null> {
+  /** A change of a board, taken back there but for what was changed again since. */
+  private ofBoard({ targetId, targetProjectId }: Change): { error: string } | null {
+    const answer = workboard.service?.revert(String(targetProjectId), targetId, { asAuthor: !this.deps.byUser });
+    if (!answer) return { error: NO_BOARD };
+    return answer.ok ? null : { error: answer.error };
+  }
+
+  private async opposite(callerId: string, change: Change): Promise<{ error: string } | null> {
     if (change.targetType === 'schedule') return this.ofSchedule(change);
+    if (change.targetType === 'workboard') return this.ofBoard(change);
     return change.targetType === 'session' ? this.ofSession(callerId, change) : this.ofProject(change);
   }
 

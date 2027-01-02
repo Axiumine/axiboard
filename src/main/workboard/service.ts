@@ -11,7 +11,10 @@ import { isWidgetId } from '../../../shared/src/workboard/widgets/registry';
 import type { WidgetAnswer, WidgetRequest } from '../../../shared/src/workboard/widgets/requests';
 import type { FolderFiles } from '../quick-open';
 import { createFile, readFile } from './files';
-import { USER, WorkboardError, type WorkboardStore } from './store';
+import { workboard } from './current';
+import { WorkboardError } from './error';
+import { putFilesBack } from './file-changes';
+import { USER, type WorkboardStore } from './store';
 import type { WidgetPart, WidgetPlace } from './widgets/part';
 import { WIDGET_PARTS } from './widgets/registry';
 
@@ -49,6 +52,15 @@ export class WorkboardService {
   /** What the user changed. What others touched meanwhile is left as it is, and named. */
   change(projectId: string, boardId: string, ops: readonly BoardOp[], by: Author = USER): ChangeAnswer {
     return this.store.change({ projectId, boardId, ops, by, stale: 'skip' });
+  }
+
+  /** Takes back what an agent changed, its files too, but for what was changed again since. */
+  revert(projectId: string, changeId: string, options?: { asAuthor?: boolean }): ChangeAnswer {
+    const { answer, files } = this.store.revert(projectId, changeId, options);
+    if (!answer.ok) return answer;
+    workboard.log?.reverted(changeId);
+    const filesLeft = putFilesBack(this.placeOf(projectId, USER), files);
+    return { ...answer, ...(filesLeft.length > 0 && { filesLeft }) };
   }
 
   async widget(projectId: string, request: WidgetRequest, by: Author = USER): Promise<WidgetAnswer> {

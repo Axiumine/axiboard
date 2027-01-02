@@ -6,16 +6,14 @@ import type { Asker } from '../merge-queue/session-bridge';
 import type { CallOutcome, SessionControl } from '../session-control';
 import type { Tool } from '../tool-schema';
 import { FAILED, Refusal } from '../session-control-messages';
-import { WorkboardError } from './store';
+import { workboard } from './current';
+import { WorkboardError } from './error';
 import type { WorkboardService } from './service';
 import { ownProject, type Where, type WorkboardHost } from './tools-access';
 import { fail, record, type Args } from './tools-args';
 import { aboutWidgets, readBoard } from './tools-read';
 import { READ_WORKBOARD, UPDATE_WORKBOARD, WORKBOARD_TOOLS } from './tools-schema';
 import { updateBoard } from './tools-update';
-
-/** The app's Workboard, once app/workboard-wiring.ts has made it; until then the tools say they cannot reach it. */
-export const workboard: { service: WorkboardService | null } = { service: null };
 
 type Core = SessionControl & { toolsFor(asker: Asker): Promise<Tool[]> };
 

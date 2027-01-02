@@ -4,6 +4,8 @@
 // own. Nothing is written here; at the end the difference from how the board was found is one batch for the store.
 import { applyBatch, patchBetween, type BoardOp, type Kept, type Patch } from '../../../shared/src/workboard/ops';
 import type { Author, BoardElement, NewElement } from '../../../shared/src/workboard/types';
+import { putFilesBack, type FileChange } from './file-changes';
+import { dropFile } from './files';
 import { fail } from './tools-args';
 import type { WidgetPlace } from './widgets/part';
 
@@ -39,8 +41,9 @@ export class Draft {
   readonly added: string[] = [];
   /** What the agent is told besides: files made, looks lost. */
   readonly notes: string[] = [];
-  /** What puts the files back, should the call fail. */
-  readonly undos: (() => void)[] = [];
+  /** The files it made, and those it wrote over. */
+  readonly made: string[] = [];
+  readonly rewritten: FileChange[] = [];
   readonly #start: ReadonlyMap<string, Kept>;
   readonly #now: Map<string, Kept>;
 
@@ -121,8 +124,10 @@ export class Draft {
     return [...this.#now.values()].filter(({ element, isDeleted }) => isDeleted && element.parent === group).map(({ element }) => element.id);
   }
 
-  /** Puts the files back as they were. */
+  /** Puts the files back as they were, as the call was not made. */
   undo(): void {
-    for (const back of this.undos.splice(0).reverse()) back();
+    const { place } = this.context;
+    putFilesBack(place, this.rewritten.splice(0));
+    for (const file of this.made.splice(0)) dropFile(place.project.root, file);
   }
 }

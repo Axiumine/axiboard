@@ -8,8 +8,8 @@ import { BOARD_EXT } from '../../../../shared/src/workboard/paths';
 import type { NewElement } from '../../../../shared/src/workboard/types';
 import type { DrawingRead } from '../../../../shared/src/workboard/widgets/requests';
 import { textOf, type WidgetData } from '../../../../shared/src/workboard/widgets/widget';
-import { createFile, readFile, replaceFile, type WorkboardFolder } from '../files';
-import { WorkboardError } from '../store';
+import { createFile, readFile, replaceFile, type WorkboardFolder, type Replaced } from '../files';
+import { WorkboardError } from '../error';
 import { chosen, orNull, rootOf } from './files';
 import type { Fields, MadeWidget, WidgetPart, WidgetPlace } from './part';
 
@@ -89,7 +89,7 @@ function makeDrawing(kind: Kind, place: WidgetPlace, fields: Fields): MadeWidget
   return { data: { path: file }, file };
 }
 
-function rewriteDrawing(kind: Kind, place: WidgetPlace, data: WidgetData, fields: Fields): () => void {
+function rewriteDrawing(kind: Kind, place: WidgetPlace, data: WidgetData, fields: Fields): Replaced {
   const { version } = fields;
   if (typeof version !== 'string') return fail('Say which "version" of the file you read.');
   const found = fileAt(place, data);

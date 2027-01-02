@@ -21,6 +21,7 @@ import { isReadOnly } from '../agents/launch-policy';
 import type { AgentStartCheck } from '../agents/preflight';
 import type { AgentProfiles } from '../agents/service';
 import type { DbModule } from '../main-types';
+import type { ChangeLog } from '../manage/change-log';
 import type { Confirmations } from '../manage/confirmations';
 import type { Asker } from '../merge-queue/session-bridge';
 import { CliQuestions, type CliQuestionDeps } from '../reasoning/cli-question';
@@ -32,6 +33,7 @@ import { holdScheduleLimit } from '../schedules/agent-limit';
 import { sessionTitle } from '../session-title';
 import { runThroughShell } from '../shell-run';
 import type { Tool } from '../tool-schema';
+import { workboard } from '../workboard/current';
 import { withWorkboardTools } from '../workboard/tools';
 import type { WorkboardHost } from '../workboard/tools-access';
 
@@ -54,6 +56,8 @@ export interface AgentToolsWiringDeps extends Pick<SessionAgentsDeps, 'agents' |
   /** The CLI of a session that runs, by its current id. */
   runtimeOf: (sessionId: string) => string | null | undefined;
   confirmations: () => Pick<Confirmations, 'request'>;
+  /** What the sessions changed in Axiboard. */
+  changes: () => Pick<ChangeLog, 'record' | 'markTargetUndone'>;
   isCliEnabled: (cli: string) => boolean;
   emit: (channel: string, ...args: unknown[]) => void;
   /** Whether there is a window on the computer to ask the user in. */
@@ -255,6 +259,14 @@ export function withAgents<Control extends Core>(control: Control, deps: AgentTo
   });
   const ownTools = { agents: () => agents, projectOf, log };
   // wait_until and the Workboard's tools go under the agents' tools, so that the limit of an agent's session holds for them.
+  workboard.log = {
+    record: (change) => {
+      deps.changes().record(change);
+    },
+    reverted: (id) => {
+      deps.changes().markTargetUndone('workboard', id);
+    },
+  };
   const waiting = withWorkboardTools(
     withWaitTools(control, () => waitTools.deps),
     workboardHostOf(deps),

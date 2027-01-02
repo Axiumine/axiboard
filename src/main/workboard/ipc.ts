@@ -8,7 +8,7 @@ import { isOp, type BoardOp } from '../../../shared/src/workboard/ops';
 import type { WidgetRequest } from '../../../shared/src/workboard/widgets/requests';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { WorkboardService } from './service';
-import { WorkboardError } from './store';
+import { WorkboardError } from './error';
 
 const wrong = (what: string): never => {
   throw new WorkboardError(`${what} is missing or wrong.`);
@@ -65,7 +65,7 @@ export function registerWorkboard(ipcMain: Pick<IpcMainLike, 'handle'>, service:
   );
   ipcMain.handle(
     'revert-workboard-change',
-    guarded((projectId: unknown, changeId: unknown) => store.revert(text(projectId, 'The project'), text(changeId, 'The change'))),
+    guarded((projectId: unknown, changeId: unknown) => service.revert(text(projectId, 'The project'), text(changeId, 'The change'))),
   );
   ipcMain.handle(
     'workboard-widget',

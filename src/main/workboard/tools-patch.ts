@@ -123,7 +123,7 @@ function widgetContent(draft: Draft, element: ElementWith<'widget'>, widget: Wid
   if (Object.keys(content).length === 0) return;
   const part = WIDGET_PARTS[widget];
   if (!part?.rewrite) fail(`What a ${widget} shows is not changed from here.`);
-  else draft.undos.push(part.rewrite(draft.context.place, data, fieldsFor(draft, widget, { ...content, ...picked(set, ['version']) })));
+  else draft.rewritten.push({ id: element.id, data, ...part.rewrite(draft.context.place, data, fieldsFor(draft, widget, { ...content, ...picked(set, ['version']) })) });
   draft.notes.push(`Changed the file of ${element.id}`);
 }
 

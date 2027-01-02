@@ -28,12 +28,20 @@ function isFollowing(set: Patch, before: Kept | undefined): boolean {
   return before?.element.kind === 'connector' && Object.keys(set).every((name) => name === 'box');
 }
 
-export function summaryOf(ops: readonly BoardOp[], before: (id: string) => Kept | undefined): string {
+/** `files` is how many files were written over: what they show is not on the board itself. */
+export function summaryOf(ops: readonly BoardOp[], before: (id: string) => Kept | undefined, files = 0): string {
   const added = ops.flatMap((op) => (op.op === 'put' ? [nounOf(op.element)] : []));
   const patches = ops.flatMap((op) => (op.op === 'patch' && !isFollowing(op.set, before(op.id)) ? [op.set] : []));
   const moved = patches.filter(isOnlyMoved).length;
   const count = (kind: BoardOp['op']): number => ops.filter(({ op }) => op === kind).length;
-  const parts = [added.length > 0 ? `added ${counted(added)}` : '', moved > 0 ? `moved ${moved}` : '', patches.length > moved ? `changed ${patches.length - moved}` : '', count('delete') > 0 ? `removed ${count('delete')}` : '', count('restore') > 0 ? `restored ${count('restore')}` : ''];
+  const parts = [
+    added.length > 0 ? `added ${counted(added)}` : '',
+    moved > 0 ? `moved ${moved}` : '',
+    patches.length > moved ? `changed ${patches.length - moved}` : '',
+    count('delete') > 0 ? `removed ${count('delete')}` : '',
+    count('restore') > 0 ? `restored ${count('restore')}` : '',
+    files > 0 ? `wrote in ${counted(Array.from({ length: files }, () => 'file'))}` : '',
+  ];
   const line = parts.filter(Boolean).join(', ');
   return line.replace(/^./, (first) => first.toUpperCase());
 }

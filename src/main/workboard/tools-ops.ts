@@ -12,7 +12,7 @@ import { bare, type Draft } from './tools-draft';
 import { patchOp } from './tools-patch';
 import { contentsOf, rewire } from './tools-place';
 import { addWidget, fromOrigin, made } from './tools-widget';
-import { WorkboardError } from './store';
+import { WorkboardError } from './error';
 
 const HINTS: Readonly<Record<string, string>> = {
   connector: 'Lines are {connect:[fromId,toId]}.',

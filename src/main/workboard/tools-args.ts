@@ -6,7 +6,7 @@ import { COLORS, PLAIN, isColor } from '../../../shared/src/workboard/colors';
 import { isRecord } from '../../../shared/src/workboard/fields';
 import { LIMITS } from '../../../shared/src/workboard/limits';
 import type { Point } from '../../../shared/src/workboard/types';
-import { WorkboardError } from './store';
+import { WorkboardError } from './error';
 
 export type Args = Readonly<Record<string, unknown>>;
 

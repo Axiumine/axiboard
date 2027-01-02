@@ -13,17 +13,22 @@ import { registerWorkboard } from '../workboard/ipc';
 import { forgetWorkboards } from '../workboard/schema';
 import { WorkboardService } from '../workboard/service';
 import { WorkboardStore } from '../workboard/store';
-import { workboard } from '../workboard/tools';
+import { workboard } from '../workboard/current';
 
 export interface WorkboardWiringDeps {
   db: Pick<DbModule, 'database' | 'getProject' | 'listProjects' | 'listProjectFolders' | 'DATA_DIR'>;
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
+  addSink: (sink: (channel: string, args: unknown[]) => void) => unknown;
 }
 
-export function createWorkboard(ipcMain: Pick<IpcMainLike, 'handle'>, { db, wrappers, emit }: WorkboardWiringDeps): WorkboardService {
+export function createWorkboard(ipcMain: Pick<IpcMainLike, 'handle'>, { db, wrappers, emit, addSink }: WorkboardWiringDeps): WorkboardService {
   const store = new WorkboardStore(db.database, { newId: randomUUID, onChange: (change: WorkboardChanged) => emit('workboard-changed', change) });
   store.sweep();
+  // A session that changes its id stays the one that made what it made, a branch of a conversation too.
+  addSink((channel, [from, to]) => {
+    if ((channel === 'session-detected' || channel === 'session-forked') && typeof from === 'string' && typeof to === 'string' && to) store.rekey(from, to);
+  });
   const service = new WorkboardService({ store, projects: db, listFiles: listFileNames });
   registerWorkboard(ipcMain, service, wrappers);
   // The sessions' tools (agent-tools-wiring.ts) are made before this, and find it here.

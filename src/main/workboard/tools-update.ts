@@ -6,6 +6,7 @@ import type { BoardOp, Kept } from '../../../shared/src/workboard/ops';
 import type { Author, BoardInfo } from '../../../shared/src/workboard/types';
 import { quoted, visible } from '../manage/confirm-text';
 import type { Outcome } from '../manage/confirmations';
+import { workboard } from './current';
 import { boardAmong, mayWrite, type Where } from './tools-access';
 import { fail, only, type Args } from './tools-args';
 import { Draft } from './tools-draft';
@@ -83,13 +84,19 @@ async function ask(call: Call, { title, what }: { title: string; what: string },
   if (outcome !== 'yes') fail(NOT_DONE[outcome]);
 }
 
+/** Puts the change among those the session made, where the user sees them and undoes them too. */
+function logged({ callerId, projectId }: Call, changeId: string, summary: string): void {
+  workboard.log?.record({ sessionId: callerId, projectId, tool: 'update_workboard', op: 'change_workboard', targetType: 'workboard', targetId: changeId, targetProjectId: projectId, before: {}, after: { done: summary } });
+}
+
 function kept(call: Call, draft: Draft) {
   const { service, projectId, board, by } = call;
   const ops = draft.net();
   if (ops.length > LIMITS.ops) fail(`This call changes ${ops.length} elements, more than ${LIMITS.ops} at once: split it.`);
-  const summary = summaryOf(ops, (id) => draft.before(id));
-  const answer = service.store.change({ projectId, boardId: board.id, ops, by, stale: 'refuse', summary });
+  const summary = summaryOf(ops, (id) => draft.before(id), draft.rewritten.length);
+  const answer = service.store.change({ projectId, boardId: board.id, ops, by, stale: 'refuse', summary, files: draft.rewritten });
   if (!answer.ok) return fail(answer.error);
+  if (answer.changeId !== undefined) logged(call, answer.changeId, summary);
   return {
     board: board.name,
     ...(summary && { done: summary }),

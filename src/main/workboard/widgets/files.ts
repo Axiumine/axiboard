@@ -11,8 +11,8 @@ import { textOf, type WidgetData } from '../../../../shared/src/workboard/widget
 import { codeOf } from '../../../common/unknown-values';
 import { resolveProjectEntry } from '../../project-files';
 import { keepLineEnds } from '../../text-line-ends';
-import { createFile, readFile, replaceFile, rewriteFile } from '../files';
-import { WorkboardError } from '../store';
+import { createFile, readFile, replaceFile, rewriteFile, type Replaced } from '../files';
+import { WorkboardError } from '../error';
 import type { Fields, MadeWidget, WidgetPart, WidgetPlace } from './part';
 
 const MOST_BYTES = 2 * 1024 * 1024;
@@ -82,7 +82,7 @@ export function chosen(place: WidgetPlace, { path, root }: Fields): WidgetData {
   return orNull(() => resolveProjectEntry(rootOf(place, data), textOf(data, 'path'))) ? data : fail(`There is no file ${textOf(data, 'path')}.`);
 }
 
-function rewriteMarkdown(place: WidgetPlace, data: WidgetData, { text, version }: Fields): () => void {
+function rewriteMarkdown(place: WidgetPlace, data: WidgetData, { text, version }: Fields): Replaced {
   const path = textOf(data, 'path');
   const root = rootOf(place, data);
   mayWrite(place, path);

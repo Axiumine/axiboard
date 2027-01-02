@@ -13,6 +13,7 @@
 // openRawTerminalSession. The head scripts' window.AccentColor,
 // window.AppTheme and window.AppFont are looked up when used; the editor's
 // preferences come from the editor registry (app/page-vendors.ts).
+import { listTab } from './list-in-sight';
 import { queryInPage } from '../../views/sidebar/page-lookups';
 import { maybe } from '../../../common/maybe';
 import { fieldsOf, isRecord, textOr } from '../../../common/unknown-values';
@@ -268,14 +269,14 @@ export function startInit(): void {
     // A file opened with Axiboard from the system went into the opened files (main.js, app/open-with.ts):
     // the Files tab shows it at once when it is in sight; a later visit reloads it anyway.
     optionalApi()?.onOpenedFilesChanged?.(() => {
-      if (app.activeTab === 'memory') void loadFiles({ keepSearch: true });
+      if (listTab() === 'memory') void loadFiles({ keepSearch: true });
     });
   }
 
   window.api.onProjectsChanged((reason) => {
     // Debounce to avoid rapid re-renders during bulk changes
     if (projectsChangedTimer) clearTimeout(projectsChangedTimer);
-    if (app.activeTab !== 'sessions' && app.activeTab !== 'projects') {
+    if (listTab() !== 'sessions' && listTab() !== 'projects') {
       app.projectsChangedWhileAway = true;
       return;
     }

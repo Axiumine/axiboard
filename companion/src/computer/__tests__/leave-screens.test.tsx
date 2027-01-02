@@ -40,6 +40,7 @@ jest.mock('expo-router/react-navigation', () => ({
 }));
 jest.mock('@/overview/edit/leave', () => ({ leaveOverviews: () => mockLeave() }));
 jest.mock('@/store/prefs', () => ({ loadPrefs: () => ({ sideTab: mockSaved }), savePrefs: () => {} }));
+jest.mock('../SideColumn', () => ({ SideColumn: () => null }));
 jest.mock('../SideStrip', () => ({
   SideStrip: ({ onTab }: { onTab: (name: string) => void }) => {
     mockPick = onTab;

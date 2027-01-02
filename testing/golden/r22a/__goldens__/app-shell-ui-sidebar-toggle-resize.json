@@ -196,7 +196,8 @@
           "sessionNotices": {
             "ready": [],
             "attention": []
-          }
+          },
+          "sidebarCompact": "1"
         },
         "session": {
           "activeSessionId": "a1",
@@ -205,7 +206,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 14
     },
     {
       "step": "expanded",
@@ -261,10 +262,23 @@
       "console": [],
       "errors": [],
       "state": "= the step before",
-      "storage": "= the step before",
+      "storage": {
+        "local": {
+          "activeSessionId": "a1",
+          "lastTab": "projects",
+          "sessionNotices": {
+            "ready": [],
+            "attention": []
+          }
+        },
+        "session": {
+          "activeSessionId": "a1",
+          "sessionWindowLayouts.checked": "1"
+        }
+      },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 15
     },
     {
       "step": "drag started",
@@ -283,7 +297,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 15
     },
     {
       "step": "moved to x=100",
@@ -299,7 +313,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 15
     },
     {
       "step": "moved to x=480",
@@ -315,7 +329,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 15
     },
     {
       "step": "moved to x=900",
@@ -331,7 +345,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 15
     },
     {
       "step": "dropped: the width saved in the global settings, the terminal refitted",
@@ -365,7 +379,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 15
     },
     {
       "step": "moves and ups without a drag do nothing",
@@ -381,7 +395,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 15
     }
   ]
 }

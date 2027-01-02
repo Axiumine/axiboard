@@ -23,3 +23,17 @@ export function bubblePlace(bell: Area, strip: Area, bottom: number): { left: nu
   const top = bell.y + bell.height + TAIL;
   return { left, top, width, maxHeight: bottom - EDGE - top, tail: Math.max(CORNER, Math.min(middle - left, width - CORNER)) };
 }
+
+/** The least height its list is given, where the window has it. */
+const LEAST = 420;
+
+/**
+ * The same beside the column of a compact sidebar, whose whole width is `width`: the tail points at the bell from the
+ * side, `tail` from the top, and the bubble reaches down to it even with a short list.
+ */
+export function bubbleBeside(bell: Area, column: Area, width: number, bottom: number): { left: number; top: number; width: number; minHeight: number; maxHeight: number; tail: number } {
+  const lowest = bottom - EDGE;
+  const top = Math.max(EDGE, Math.min(bell.y - CORNER, lowest - LEAST));
+  const tail = Math.max(CORNER, Math.min(bell.y + bell.height / 2 - top, lowest - top - CORNER));
+  return { left: column.x + column.width + TAIL, top, width: width - 2 * EDGE, minHeight: tail + CORNER, maxHeight: lowest - top, tail };
+}

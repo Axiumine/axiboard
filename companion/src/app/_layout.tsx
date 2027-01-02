@@ -29,6 +29,7 @@ import { useDownload } from '@/files/download';
 import { localFileHref, openedRecently } from '@/files/incoming';
 import { AppStack as Stack } from '@/layout/AppStack';
 import { BottomInsetTaken } from '@/layout/bottomInset';
+import { ListOver } from '@/computer/ListOver';
 import { SidebarDivider } from '@/layout/SidebarDivider';
 import { useDisplaySize } from '@/layout/size';
 import { useSideRoom } from '@/layout/sideRoom';
@@ -195,6 +196,7 @@ export default function RootLayout() {
             <Stack.Screen name="gitlab/ci" options={{ title: 'CI/CD file' }} />
           </Stack>
           <SidebarDivider />
+          <ListOver />
         </WithDownloadBar>
         <NotificationTaps />
         {/* What another app shares opens New session. */}

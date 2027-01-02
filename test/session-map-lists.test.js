@@ -43,6 +43,11 @@ test('one the lists say little of is there all the same, before the computer has
   assert.deepEqual([made.questions, made.things], [[], []]);
 });
 
+test('a shell with no agent in it runs on no CLI', () => {
+  const [{ cli }] = facts([{ sessionId: 'sh', type: 'terminal' }]);
+  assert.equal(cli, 'terminal');
+});
+
 test('it comes from who started it; else from the one it continues, or was asked from', () => {
   const from = { next: { sessionId: 'first', link: 'continued' }, both: { sessionId: 'first', link: 'asked' }, self: { sessionId: 'self', link: 'continued' } };
   const sessions = facts([{ sessionId: 'first', launchedBy: 'first' }, { sessionId: 'next' }, { sessionId: 'both', launchedBy: 'lead' }, { sessionId: 'self' }], { from, titles: { lead: 'The lead' } });

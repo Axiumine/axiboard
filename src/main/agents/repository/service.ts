@@ -148,8 +148,9 @@ export class RepositoryTeams {
       const { what, id } = entry;
       const link = links.get(`${what} ${id}`);
       links.delete(`${what} ${id}`);
-      const mine = link ? link.mine : here.namesake(what, id);
       const read = this.#readOne(root, entry, left);
+      const called = 'reason' in read ? '' : read.name;
+      const mine = link ? link.mine : here.namesake(what, id, called);
       if ('reason' in read) return { what, id, name: mine?.name ?? id, state: 'unreadable', reason: read.reason, here: link ? mine : null };
       const unlinked = mine ? 'another' : 'new';
       return { what, id, name: read.name, state: link ? stateOf(read.hash, here.hashes(what, link.localId, repository), link) : unlinked, reason: '', here: mine };

@@ -35,9 +35,28 @@ test('a new pull request asks the branches, the title, the words and its kind', 
   const found = h.link.callsOf('get-pull-request-branches');
   assert.deepEqual([found[0]?.[2], found[1]?.[2]], [{}, { query: 'ma' }]);
   assert.equal(h.asked[1]?.initial, 'main');
+  // The branch it goes into unless another is picked is said before anything is typed.
+  assert.deepEqual([h.asked[0]?.text, h.asked[2]?.text, h.asked[3]?.initial], ['Find a branch', 'Find a branch. Empty lists them, main selected.', 'main']);
   assert.equal(h.asked[4]?.text, 'Title (feat → main)');
   assert.deepEqual(editsOf(h), [{ kind: 'create', head: 'feat', base: 'main', title: 'Title', body: 'Body', draft: false }]);
   assert.equal(h.sent[0]?.done, 'Pull request created.');
+});
+
+test('from a branch’s menu the request goes into the one named there, else into the repository’s default, which is read', async () => {
+  const usual = harness(BRANCHES, ['', 'main', 'Title', '', 'ready']);
+  await newPull(contextOf(usual), { head: 'feat' });
+  assert.equal(usual.asked[0]?.text, 'Find a branch. Empty lists them, main selected.');
+  assert.equal(usual.link.callsOf('get-pull-request-branches').length, 2);
+  assert.deepEqual(editsOf(usual), [{ kind: 'create', head: 'feat', base: 'main', title: 'Title', body: '', draft: false }]);
+
+  const named = harness(BRANCHES, ['', null]);
+  await newPull(contextOf(named), { head: 'feat', base: 'dev' });
+  assert.deepEqual([named.asked[0]?.text, named.asked[1]?.initial], ['Find a branch. Empty lists them, dev selected.', 'dev']);
+  assert.equal(named.link.callsOf('get-pull-request-branches').length, 1);
+
+  const none = harness({ 'get-pull-request-branches': { ok: true } }, [null]);
+  await newPull(contextOf(none), { head: 'feat' });
+  assert.equal(none.asked[0]?.text, 'Find a branch');
 });
 
 test('a new pull request may be a draft', async () => {

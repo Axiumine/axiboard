@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What tells the lines of a comment from others like them. A place is taken for certain by its numbers, where the
-// version they count in is the same (the diff names both by their blobs), and else by what stands around it: what
-// encloses it, the lines above and below, and how far down the old version it is. Where that does not tell, it is none:
-// a comment never goes to a line it was not written for.
+// What tells the lines of a comment from others like them. Where the file changed, they are only those under the same
+// names (diff-comment-names.ts). Among them a place is taken for certain by its numbers, where the version they count in
+// is the same (the diff names both by their blobs), and else by what stands around it: what encloses it, the lines above
+// and below, and how far down the old version it is; or it is where its whole block was put. Where that does not tell,
+// it is none: a comment never goes to a line it was not written for.
 //
 // Shared with the desktop app and Axiboard Server: no DOM, no Node.
+import { blockOf, isSameName, namingAt, type Naming } from './diff-comment-names';
 import type { DiffComment, LineRange } from './diff-comments';
 import type { ParsedDiff } from './git-diff-model';
 import { present } from './present';
@@ -39,6 +41,8 @@ interface Proof extends Marks {
   /** No other place like it stood as far down the old version, and none had the same lines around it. */
   isAtAlone: boolean;
   isSole: boolean;
+  /** What named it. None in a comment kept by a version that did not read it. */
+  head?: Naming;
 }
 
 /** The indexes in the diff of the first and the last line of a place. */
@@ -144,9 +148,11 @@ function isNear(kept: Marks, found: Marks): boolean {
 function proofOf(parsed: ParsedDiff, own: Ends, alike: readonly Ends[]): Proof {
   const mine = marksAt(parsed, own);
   const others = alike.filter((one) => one.first !== own.first).map((one) => marksAt(parsed, one));
+  const { names, isReached, moved } = namingAt(parsed, own.first, own.last);
   return {
     ...blobsOf(parsed),
     ...mine,
+    head: { names, isReached, moved },
     isAtAlone: others.every((one) => one.at !== mine.at),
     isSole: others.every((one) => !isWithin(mine, one) || !isWhole(mine, one)),
   };
@@ -155,6 +161,13 @@ function proofOf(parsed: ParsedDiff, own: Ends, alike: readonly Ends[]): Proof {
 function only<P>(found: readonly P[], isCertain: boolean): Proven<P> | null {
   const [place] = found;
   return place && found.length === 1 ? { place, isCertain } : null;
+}
+
+/** Those of the places that are under the names the comment was under. In the same version of its file nothing moved. */
+function namedAmong<P extends Found>({ proof }: Proved, parsed: ParsedDiff, alike: readonly P[]): readonly P[] {
+  const { head } = proof;
+  if (!head || isSameBlob(blobsOf(parsed).file, proof.file)) return alike;
+  return alike.filter((place) => isSameName(head, namingAt(parsed, place.first, place.last), proof.up));
 }
 
 /**
@@ -184,10 +197,28 @@ function byNumbers<P extends Found>(comment: Proved, parsed: ParsedDiff, alike: 
   );
 }
 
+/**
+ * A block that was put elsewhere in its file, as a function moved: one place has the line, the lines around it in the
+ * block and the name above it, and the diff adds that name there. None where another was like it when it was written.
+ */
+function byBlock<P extends Found>({ proof }: Proved, parsed: ParsedDiff, named: readonly P[]): Proven<P> | null {
+  const name = proof.head?.names[0];
+  if (name === undefined || !proof.isSole) return null;
+  const mine = blockOf(proof, name);
+  const isMine = (place: P): boolean => {
+    const now = namingAt(parsed, place.first, place.last);
+    const block = now.isBrought && now.names[0] === name ? blockOf(marksAt(parsed, place), name) : null;
+    return !!mine && !!block && startsWith(block.up, mine.up) && startsWith(block.down, mine.down);
+  };
+  return only(named.filter(isMine), false);
+}
+
 /** By what stands around them. */
-function byAround<P extends Found>({ nth, proof }: Proved, parsed: ParsedDiff, alike: readonly P[]): Proven<P> | null {
+function byAround<P extends Found>(comment: Proved, parsed: ParsedDiff, alike: readonly P[]): Proven<P> | null {
+  const { nth, proof } = comment;
   const isBase = isSameBlob(blobsOf(parsed).base, proof.base);
   const pool = alike.map((place) => ({ place, marks: marksAt(parsed, place) })).filter(({ marks }) => isWithin(proof, marks) && isNear(proof, marks) && (!isBase || marks.at === proof.at));
+  if (!pool.length) return byBlock(comment, parsed, alike);
   // How far down the same old version it is pins it; in another one, only that it never had a twin.
   const isPinned = isBase ? proof.isAtAlone : (nth?.[1] ?? 1) === 1;
   const found = isPinned && pool.length === 1 ? pool : pool.filter(({ marks }) => isWhole(proof, marks));
@@ -200,9 +231,10 @@ function byAround<P extends Found>({ nth, proof }: Proved, parsed: ParsedDiff, a
 
 /** The place of `alike` that is the comment's; `onlyCertain`: by its numbers alone. */
 function provenAmong<P extends Found>(comment: Proved, parsed: ParsedDiff, alike: readonly P[], onlyCertain: boolean): Proven<P> | null {
-  const told = byNumbers(comment, parsed, alike);
+  const named = namedAmong(comment, parsed, alike);
+  const told = byNumbers(comment, parsed, named);
   if (told !== undefined) return told;
-  return onlyCertain ? null : byAround(comment, parsed, alike);
+  return onlyCertain ? null : byAround(comment, parsed, named);
 }
 
 export type { Proof, Proved, Proven };

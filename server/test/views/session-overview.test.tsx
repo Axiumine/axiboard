@@ -8,7 +8,9 @@ import { createElement } from 'react';
 import { dockedIds } from '../../src/views/session-overview/dock';
 import { pageMemory, showSession } from '../../src/views/session-overview/memory';
 import { DEFAULT_PAGE, prefsOf } from '../../src/views/session-overview/prefs';
+import { APART_MS, pass } from '../support/harness';
 import { assertInOrder } from '../support/in-order';
+import { pressKey } from '../support/keys';
 import { createHosts, renderInShell } from '../support/render-view';
 import { titleOfDialog } from './screen';
 import { all, cards, closeScreens, engine, show, toClose, withClosed } from './support/overview';
@@ -34,6 +36,18 @@ test('every open session is a card with its live terminal, and the card in front
   assert.equal(await screen.typedIn(), 's2');
   await screen.command('focus-pane-down');
   assert.equal(await screen.typedIn(), 's2');
+});
+
+test('a card that waits and has the keyboard as the page opens takes no Enter within the breath', async () => {
+  const screen = await show({ viewId: cards.id, target: { projectId: 'harbor', sessionId: 's2' } });
+  const sent = (): number => screen.link.callsOf('terminal-input').filter(([id, data]) => id === 's2' && data === '\r').length;
+  // The user may have meant to open the card: its door has just been come into.
+  await screen.run(() => pressKey(screen.setup.mockInput, 'return'));
+  assert.equal(sent(), 0);
+  assert.match(screen.hosts.dialogs.notice.get()?.text ?? '', /just after the change were not sent/);
+  pass(APART_MS);
+  await screen.run(() => pressKey(screen.setup.mockInput, 'return'));
+  assert.equal(sent(), 1);
 });
 
 test('a card can fill the page and come back, by its command and its button', async () => {

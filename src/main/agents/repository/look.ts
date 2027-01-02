@@ -80,7 +80,8 @@ class Bringing {
   agent(fileId: string, replace = false): string {
     this.#check('agent', fileId);
     const { agent, notes } = agentIn(agentFolder(this.#place.root, fileId, this.#left));
-    const { as, localId } = this.#nameFor('agent', fileId, { replace, notes });
+    const { name } = agent.settings;
+    const { as, localId } = this.#nameFor('agent', fileId, { name: typeof name === 'string' ? name : '', replace, notes });
     notes.push(...this.#staying(localId, agent));
     this.agents.push(entryOf(as, agent));
     this.follows.push({ kind: 'agent', as, fileId, fileHash: hashOf(agent), localId, notes });
@@ -91,7 +92,7 @@ class Bringing {
     this.#check('squad', fileId);
     const { squad, notes } = squadIn(squadText(this.#place.root, fileId, this.#left));
     if (isInside && hasSquads(squad)) throw new Refusal('It has squads of its own, and a squad inside another has agents only.');
-    const { as, localId } = this.#nameFor('squad', fileId, { replace, notes });
+    const { as, localId } = this.#nameFor('squad', fileId, { name: squad.name, replace, notes });
     const members = squad.members.map((member) => this.#memberOf(member));
     this.squads.push({ id: as, ...squad, name: this.#freeName(squad, as, notes), members });
     this.follows.push({ kind: 'squad', as, fileId, fileHash: hashOf(squad), localId, notes });
@@ -109,20 +110,28 @@ class Bringing {
   }
 
   /** What it will be called here: as the one that follows it, by its own name when that is free, or by the next one. */
-  #nameFor(kind: RepositoryItemKind, fileId: string, { replace, notes }: { replace: boolean; notes: string[] }): Pick<Followed, 'as' | 'localId'> {
+  #nameFor(kind: RepositoryItemKind, fileId: string, { name, replace, notes }: { name: string; replace: boolean; notes: string[] }): Pick<Followed, 'as' | 'localId'> {
     const link = this.#links.get(`${kind} ${fileId}`);
     if (link) return { as: this.#here.nameOf(kind, link.localId), localId: link.localId };
-    const mine = this.#here.namesake(kind, fileId);
+    const mine = this.#here.namesake(kind, fileId, name);
     if (mine && replace) {
       const other = this.#here.links.of(kind, mine.id);
       if (other?.repository === this.#place.repository) notes.push(`${mine.name} follows ${other.fileId} of this repository: after this it follows ${fileId}.`);
       else if (other) notes.push(`${mine.name} follows ${repositoryName(other.repository)}: after this it follows this repository.`);
-      return { as: fileId, localId: mine.id };
+      return { as: this.#changes(kind, fileId, mine.id), localId: mine.id };
     }
     const as = this.#taken.has(fileId) ? slugOf(fileId, [...this.#taken]) : fileId;
     this.#taken.add(as);
     if (as !== fileId) notes.push(`There is another ${fileId} here, which stays as it is: this one comes in as ${as}.`);
+    // One with its name under another id: said too, as there will be two of that name.
+    else if (mine) notes.push(`There is an agent called ${mine.name} here, which stays as it is: this one comes in beside it.`);
     return { as, localId: '' };
+  }
+
+  /** What the JSON file calls the one that is changed: as its own file is, where that finds it. */
+  #changes(kind: RepositoryItemKind, fileId: string, localId: string): string {
+    if (this.#here.namesake(kind, fileId)?.id === localId) return fileId;
+    return catalogIdOf(localId) ?? this.#here.nameOf(kind, localId);
   }
 
   /** An import takes no skill away, and no file of one: what the folder no longer has is told. */

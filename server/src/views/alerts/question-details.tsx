@@ -47,7 +47,7 @@ export function useAllowing(id: string, focused: boolean): Allowing {
   const prepared = usePrepared(id, focused, () => canBeRead(box.current));
   const whenRead = (run: () => void): void => {
     if (read || endShows(box.current, end.current)) run();
-    else dialogs.notice(notRead(box.current), 'error');
+    else dialogs.notice(notRead(box.current), 'hint');
   };
   return { box, end, read, may, whenRead, prepared };
 }

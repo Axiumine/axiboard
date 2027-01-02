@@ -204,6 +204,24 @@ test('a diff over 256 KB is cut and says so, and its lines cannot be staged in p
   await assert.rejects(git.stageLines(repo, 'big.txt', 'unstaged', side.diffId, [1]), /too long to stage in parts/);
 });
 
+test('a diff longer than the room git has for its answer is shown cut, on each side and against HEAD', async () => {
+  const repo = await makeRepo();
+  // Some 6 MB of diff: more than the 4 MB git's answer is given.
+  write(repo, 'huge.txt', `${'x'.repeat(59)}\n`.repeat(100000));
+  for (const read of [() => git.fileDiff(repo, 'huge.txt'), () => git.sideDiff(repo, 'huge.txt', 'unstaged')]) {
+    const answer = await read();
+    assert.equal(answer.truncated, true);
+    assert.match(answer.diff, /^diff --git [\s\S]*\n… diff truncated by Axiboard …\n$/);
+  }
+  const side = await git.sideDiff(repo, 'huge.txt', 'unstaged');
+  await assert.rejects(git.stageLines(repo, 'huge.txt', 'unstaged', side.diffId, [7]), /too long to stage in parts/);
+  await git.run(['add', 'huge.txt'], repo);
+  for (const read of [() => git.fileDiff(repo, 'huge.txt'), () => git.sideDiff(repo, 'huge.txt', 'staged')]) assert.equal((await read()).truncated, true);
+  await git.run(['commit', '-qm', 'huge'], repo);
+  write(repo, 'huge.txt', `${'y'.repeat(59)}\n`.repeat(100000));
+  assert.equal((await git.sideDiff(repo, 'huge.txt', 'unstaged')).truncated, true);
+});
+
 test('a staged rename lists both of its paths in its diff', async () => {
   const repo = await makeRepo();
   await git.run(['mv', 'f.txt', 'g.txt'], repo);

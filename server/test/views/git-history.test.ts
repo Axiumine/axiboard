@@ -30,6 +30,26 @@ test('the Branches list ticks, takes all, none and the inverse, sorts and shows 
   await opened.destroy();
 });
 
+test('the key line says that Enter ticks, and . has the menu of the branch or tag under the cursor', async () => {
+  const opened = await view();
+  await keys(opened, 'b');
+  // One hint for the two keys that tick.
+  const hints = opened.hints();
+  assert.match(hints.map(({ keys: on, label }) => `${on} ${label}`).join('  '), /enter(\/space)? tick/);
+  assert.ok(!hints.some(({ label }) => label === 'open'));
+  // The first name is feat, a local branch that is not checked out.
+  const local = await keys(opened, '.');
+  assert.match(local, /feat: Checkout Branch/);
+  await keys(opened, 'escape');
+  // The remote one, with what a remote's branch offers.
+  assert.match(await keys(opened, 'down', 'down', '.'), /origin\/main: Delete Remote Branch/);
+  await keys(opened, 'escape');
+  await keys(opened, 't');
+  assert.match(await keys(opened, '.'), /Tag v1: Delete Tag/);
+  await keys(opened, 'escape');
+  await opened.destroy();
+});
+
 test('tags are kept on this terminal, and with no branch selected Select All names them', async () => {
   const opened = await view();
   await keys(opened, 'b', 'd', 't');

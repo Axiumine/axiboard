@@ -76,7 +76,7 @@ test('the form asks for a name, and how to work in each repository', async () =>
   await screen.press('ctrl+s');
   assert.equal(screen.noticed(), 'Give the project a name.');
   await named(screen, ' Shop ');
-  assert.match(await screen.frame(), /choose how to work in it · on main[\s\S]*The search stopped early[\s\S]*Repositories inside \(2 of 2\)[\s\S]*\[x] core\s+submodule[\s\S]*\[x] other/);
+  assert.match(await screen.frame(), /on main · code · choose how to work in it[\s\S]*The search stopped early[\s\S]*Repositories inside \(2 of 2\)[\s\S]*\[x] core\s+submodule[\s\S]*\[x] other/);
   await screen.press('ctrl+s');
   assert.equal(screen.noticed(), 'Choose how to work in each repository first.');
   await openRow(screen, 'code');
@@ -169,9 +169,10 @@ test('a plain folder is used in place, a folder is taken out, and a folder is ad
   await openRow(screen, 'Name');
   await screen.answer('Docs');
   await addPicked(screen, 't:/code/plain');
-  assert.match(await screen.frame(), /in place · code\/plain[\s\S]*Could not look for repositories[\s\S]*Also works in place[\s\S]*code\/plain/);
-  // A note is only said.
-  await openRow(screen, 'Could not look');
+  assert.match(await screen.frame(), /as it is · code\/plain[\s\S]*Could not look for repositories[\s\S]*Also works in place[\s\S]*code\/plain/);
+  // A note is only said: the cursor passes over it, and a click on it does nothing.
+  await screen.press('home');
+  await screen.click('Could not look');
   assert.equal(screen.asked(), '');
   await addPicked(screen, 't:/code/plain');
   await openRow(screen, 'Add a folder…');
@@ -221,6 +222,22 @@ test('where there is room for one side, p shows what Create will make; a project
   await screen.destroy();
 });
 
+test('on a narrow screen what is still to be done is read whole, and the cursor passes over what only informs', async () => {
+  const screen = await open({}, {}, 80);
+  // Down from the name: nothing to open says "None yet", so the cursor goes to the row under it.
+  await screen.press('down', 'return');
+  assert.ok(screen.offered().includes('here'));
+  await screen.answer('here');
+  await screen.run(() => wait(20));
+  await openRow(screen, 'Name');
+  await screen.answer('Shop');
+  const frame = await screen.frame();
+  assert.match(frame, /choose how to work in it/);
+  // Under the list, wrapped where it has to: its last words are there.
+  assert.match(frame.replaceAll(/│[^\n]*/g, '').replaceAll(/\s+/g, ' '), /Choose how to work in each repository first\./);
+  await screen.destroy();
+});
+
 test('what Create says of a form whose folders are still asked about', () => {
   const asked = addFolder({ ...EMPTY, name: 'X' }, '/code');
   assert.equal(createProblem(asked), 'Still looking for repositories.');
@@ -229,7 +246,7 @@ test('what Create says of a form whose folders are still asked about', () => {
   assert.ok(folder);
   assert.equal(folderLine(folder, undefined), 'code · checking…');
   const answered = changeFolder(asked, '/code', () => ({ git: { git: true } }));
-  assert.equal(folderLine(answered.folders[0] ?? folder, undefined), 'choose how to work in it · code');
+  assert.equal(folderLine(answered.folders[0] ?? folder, undefined), 'code');
   assert.equal(previewLines(answered, '/srv/Axiboard').includes('Also works in place'), false);
   assert.deepEqual(createSpec({ ...EMPTY, name: ' Y ' }), { name: 'Y' });
   const used = changeFolder(asked, '/code', () => ({ git: { git: true, branch: 'main' }, mode: 'in-place' }));
@@ -239,7 +256,7 @@ test('what Create says of a form whose folders are still asked about', () => {
     two.folders.map((one) => one.mode),
     ['in-place', null],
   );
-  assert.equal(folderLine(used.folders[0] ?? folder, undefined), 'in place · on main · code');
+  assert.equal(folderLine(used.folders[0] ?? folder, undefined), 'as it is · on main · code');
 });
 
 test('the repositories inside a folder are all ticked, and what could not be told is said', async () => {

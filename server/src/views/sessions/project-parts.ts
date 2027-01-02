@@ -89,7 +89,7 @@ export async function attachFolder(deps: Deps, project: Project): Promise<void> 
   const mode = await deps.dialogs.pick({
     title: 'How to work in it',
     choices: [
-      { id: 'in-place', title: 'In place' },
+      { id: 'in-place', title: 'As it is' },
       { id: 'worktree', title: 'New worktree' },
     ],
   });

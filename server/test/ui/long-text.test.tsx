@@ -173,6 +173,8 @@ test('a yes to a very long text is taken only once its end was on screen', async
   assert.match(await screen.frame(), /echo 0\b[\s\S]*There is more below/);
   await screen.press('y');
   assert.match(screen.hosts.dialogs.notice.get()?.text ?? '', /Read to the end first/);
+  // It says what to do next, and is no error; the next key takes it away, as it stands over the end of the text.
+  assert.equal(screen.hosts.dialogs.notice.get()?.kind, 'hint');
   await screen.press('end');
   await screen.run(() => wait(200));
   assert.match(await screen.frame(), /echo 149999/);

@@ -14,7 +14,7 @@ import { changedFiles, uncommittedChanges } from './hg-graph-changes';
 import { configureWatch } from './hg-graph-watch';
 import type { WatchContext } from './hg-graph-watch';
 import { selectedRefs } from './git-graph-selection';
-import { readWorkingFile } from './git-graph-working-file';
+import { readVersionSide, readWorkingFile, refuseTooLong } from './git-graph-working-file';
 import { messageOf } from '../common/unknown-values';
 import type { GraphLogger, GraphOptions } from './git-graph-service';
 import type { GraphUncommitted } from './git-graph-uncommitted';
@@ -88,7 +88,7 @@ export async function getGitGraphFileAtRevision(dir: string, rev: unknown, relPa
   const revset = hgRevset(rev, 'rev');
   const root = rootOf(dir);
   const { relative } = safeRelative(root, relPath);
-  const content = await fileAt(root, revset, relative, await shelfArgs(root, [rev]));
+  const content = await fileAt(root, revset, relative, await shelfArgs(root, [rev])).catch(refuseTooLong);
   return { ok: true, content };
 }
 
@@ -100,11 +100,11 @@ export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, 
   const root = rootOf(dir);
   const { relative, absolute } = safeRelative(root, relPath);
   const where = await shelfArgs(root, [fromRev, toRevOrNull]);
-  const oldContent = await fileAt(root, from, relative, where).catch(() => '');
-  if (to !== null) return { ok: true, oldContent, newContent: await fileAt(root, to, relative, where).catch(() => '') };
-  const working = await readWorkingFile(absolute);
-  if ('error' in working) return { ok: false, error: working.error };
-  return { ok: true, oldContent, newContent: working.content };
+  const older = await readVersionSide(fileAt(root, from, relative, where));
+  if ('error' in older) return { ok: false, error: older.error };
+  const newer = to === null ? await readWorkingFile(absolute) : await readVersionSide(fileAt(root, to, relative, where));
+  if ('error' in newer) return { ok: false, error: newer.error };
+  return { ok: true, oldContent: older.content, newContent: newer.content };
 }
 
 export { getGitGraphUserDetails, getGitGraphRemotes, getGitGraphTagDetails } from './hg-graph-info';

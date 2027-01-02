@@ -13,7 +13,7 @@ import { textOf } from '@axiboard/shared/text-of';
 import { useRef, useState, type RefObject } from 'react';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf, useEngineEvent, useShell } from '../../ui/hooks';
-import { plainText } from '../../ui/plain-text';
+import { outputText, plainText } from '../../ui/plain-text';
 import { useStillHere } from '../forges/hooks';
 import { endedText, namedRun, useGitRunning } from './git-running';
 
@@ -65,7 +65,7 @@ const CUT_AT = 10;
  */
 function inFull(why: string, heard: readonly string[]): string {
   const lines = why.split('\n');
-  const isCut = lines.length >= CUT_AT && heard.length > lines.length && heard.includes(plainText(String(lines.at(-1)).trim()));
+  const isCut = lines.length >= CUT_AT && heard.length > lines.length && heard.includes(outputText(String(lines.at(-1)).trim()));
   return isCut ? [why, '', 'All that was said:', ...heard].join('\n') : why;
 }
 
@@ -74,7 +74,7 @@ function useProgress(current: RefObject<Running | null>, heard: RefObject<string
     if (event !== 'git-graph-action-progress') return;
     const [told] = args;
     if (!isRecord(told)) return;
-    const text = plainText(textOf(told['text']));
+    const text = outputText(textOf(told['text']));
     const isOf = (run: Running): boolean => run.folder === told['folderPath'] && run.actionId === told['actionId'];
     if (current.current && isOf(current.current)) heard.current = [...heard.current, text].slice(-MOST_HEARD);
     set((was) => (was && isOf(was) ? { ...was, progress: text } : was));
@@ -89,12 +89,12 @@ function useElsewhere(id: string, own: RefObject<Running | null>, after: () => v
     if (!ended.mine) dialogs.notice(endedText(ended), ended.error ? 'error' : 'info');
   });
   const first = running?.find((run) => run.folder === folder) ?? running?.[0];
-  return first ? { label: namedRun(first), actionId: first.actionId, folder: first.folder, progress: plainText(first.lines.at(-1) ?? '') } : null;
+  return first ? { label: namedRun(first), actionId: first.actionId, folder: first.folder, progress: outputText(first.lines.at(-1) ?? '') } : null;
 }
 
 /** Says why something did not go through, and that it did where its view is gone. Answers whether it did. */
 function said(dialogs: Dialogs, label: string, why: string, here: boolean): boolean {
-  if (why) dialogs.notice(plainText(why.startsWith('Wait for ') ? why : `${label}: ${why}`), 'error');
+  if (why) dialogs.notice(outputText(why.startsWith('Wait for ') ? why : `${label}: ${why}`), 'error');
   else if (!here) dialogs.notice(plainText(`${label}: done`));
   return !why;
 }

@@ -3,6 +3,7 @@
 // One way to say what is loading, what is empty and what failed. What was already read stays on screen.
 import type { ReactNode } from 'react';
 import type { Loaded } from './hooks';
+import { plainText } from './plain-text';
 import { useTheme } from './theme';
 import { colorOf, type Tone } from './tone';
 
@@ -11,7 +12,7 @@ export function Message({ text, tone = 'muted' }: Readonly<{ text: string; tone?
   const theme = useTheme();
   return (
     <box paddingLeft={1} paddingRight={1} flexShrink={0}>
-      <text fg={colorOf(theme, tone)}>{text}</text>
+      <text fg={colorOf(theme, tone)}>{plainText(text)}</text>
     </box>
   );
 }

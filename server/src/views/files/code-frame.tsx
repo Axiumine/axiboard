@@ -60,6 +60,24 @@ function ProblemLine({ problem }: Readonly<{ problem: Problem | null }>): ReactN
 
 const HOVER_ROWS = 10;
 
+/** The line under the text: its words, wrapped where a command is among them, so that all of it can be read. */
+function SaidLine({ text, wraps }: Readonly<{ text: string; wraps: boolean }>): ReactNode {
+  const theme = useTheme();
+  // A key each: a line that had one row must not keep that height.
+  if (wraps) {
+    return (
+      <text key="whole" flexShrink={0} wrapMode="word" fg={theme.muted}>
+        {text}
+      </text>
+    );
+  }
+  return (
+    <text key="cut" height={1} flexShrink={0} wrapMode="none" truncate fg={theme.muted}>
+      {text}
+    </text>
+  );
+}
+
 export function CodeStatus({ code }: Readonly<{ code: CodeIntel }>): ReactNode {
   const theme = useTheme();
   const { hover, hint, problem, problems } = code;
@@ -74,11 +92,7 @@ export function CodeStatus({ code }: Readonly<{ code: CodeIntel }>): ReactNode {
         </box>
       ) : null}
       <ProblemLine problem={problem} />
-      {said ? (
-        <text height={1} flexShrink={0} wrapMode="none" truncate fg={theme.muted}>
-          {` ${plainText(said)}`}
-        </text>
-      ) : null}
+      {said ? <SaidLine text={` ${plainText(said)}`} wraps={code.server.status?.state === 'not-installed'} /> : null}
     </box>
   );
 }

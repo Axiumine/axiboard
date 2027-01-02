@@ -3,6 +3,7 @@
 // A list that scrolls, with a filter and a cursor that keys and the mouse move.
 import type { ReactNode } from 'react';
 import { LabelChips, type ColouredLabel } from './chips';
+import { nameText } from './plain-text';
 import { Rows } from './rows';
 import { useTheme } from './theme';
 import { colorOf, type Tone } from './tone';
@@ -89,7 +90,10 @@ function StateWords({ state, after }: Readonly<{ state: string; after: boolean }
 
 function Words({ row, color }: Readonly<{ row: ListRow; color: string }>): ReactNode {
   const theme = useTheme();
-  const { title, detail = '', state } = row;
+  // Titles and names are often others' words: nothing in one changes what stands beside it.
+  const title = nameText(row.title);
+  const detail = nameText(row.detail ?? '');
+  const state = nameText(row.state ?? '');
   const boxes = boxesOf(row);
   return (
     <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row" overflow="hidden">

@@ -80,12 +80,18 @@ export interface Choice {
   readonly disabled?: boolean;
 }
 
+export interface OtherYes {
+  readonly label: string;
+  readonly take: () => void;
+}
+
 export interface Dialogs {
   /**
    * Asks before what cannot be undone: `danger` puts the focus on No. `allows`: the yes runs something or lets something
-   * in, so it is never one letter.
+   * in, so it is never one letter. `no` names the button that refuses. `other` is a second yes, on "o" and its button:
+   * `take` is called, and the answer is false.
    */
-  confirm(asked: { title: string; text: string; yes?: string; danger?: boolean; allows?: boolean }): Promise<boolean>;
+  confirm(asked: { title: string; text: string; yes?: string; no?: string; other?: OtherYes | undefined; danger?: boolean; allows?: boolean }): Promise<boolean>;
   /**
    * One line, or many with `multiline`. null when the user leaves it. `label` says what to type, with an example, where
    * the title does not; `verb` is what the key does.
@@ -99,8 +105,11 @@ export interface Dialogs {
     /** A choice made of what is written in the filter, such as a path, shown first; null when the text makes none. */
     typed?: (text: string) => Choice | null;
   }): Promise<string | null>;
-  /** A line that goes away by itself; an error stays until a key. */
-  notice(text: string, kind?: 'info' | 'error'): void;
+  /**
+   * A line that goes away by itself; an error stays until a key. A 'hint', what to do about a key that was not taken, is
+   * no error, and the next key takes it away too: it stands over what is to be seen.
+   */
+  notice(text: string, kind?: 'info' | 'hint' | 'error'): void;
 }
 
 export interface Navigation {

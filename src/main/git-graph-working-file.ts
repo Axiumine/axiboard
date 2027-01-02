@@ -19,6 +19,23 @@ const NOT_TEXT = 'File type cannot be previewed';
 
 type WorkingFile = { content: string } | { error: string };
 
+/** A file of a version that is longer than the room git's or hg's answer has. */
+const isTooLong = (err: unknown): boolean => codeOf(err) === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER';
+
+/** A version's side of that diff: empty where the version has no such file, refused where it is too long to be read. */
+export async function readVersionSide(read: Promise<string>): Promise<WorkingFile> {
+  try {
+    return { content: await read };
+  } catch (err) {
+    return isTooLong(err) ? { error: TOO_LARGE } : { content: '' };
+  }
+}
+
+/** For a file asked for at a version: one too long to be read is said in the viewer's words, any other failure as it is. */
+export function refuseTooLong(err: unknown): never {
+  throw isTooLong(err) ? new Error(TOO_LARGE, { cause: err }) : err;
+}
+
 /** A file that is not there is an empty side of the diff (it was deleted); any other failure is told. */
 function unreadable(err: unknown): WorkingFile {
   const code = codeOf(err);

@@ -23,7 +23,7 @@ import { untrackedLineCounts } from './git-untracked-stats';
 import { assertEditable, readText, writeUnchanged } from './edited-file';
 import { notTakenOut, withoutLines } from './git-discard-lines';
 import { ownWriteAsync } from './agent-setup/own-writes';
-import { branchExists, errorMessage, MAX_DIFF_LENGTH, refuseOptionLike, runOr, safeRelativePath, STATUS_ARGS } from './git-common';
+import { branchExists, errorMessage, MAX_DIFF_LENGTH, refuseOptionLike, runDiff, runOr, safeRelativePath, STATUS_ARGS } from './git-common';
 import { stageFiles, stagingTarget, workingChanges } from './git-changes';
 import { parseCommits } from './git-history';
 import type { Commit } from './git-history';
@@ -244,12 +244,12 @@ async function fileDiff(dir: string, filePath: string): Promise<{ path: string; 
   let diff: string;
   if (change.status === 'untracked') {
     const nullPath = process.platform === 'win32' ? 'NUL' : '/dev/null';
-    diff = await runRaw(['diff', '--no-color', '--no-index', '--no-ext-diff', '--unified=3', '--', nullPath, absolute], dir, { allowExitCodes: [1] });
+    diff = await runDiff(['diff', '--no-color', '--no-index', '--no-ext-diff', '--unified=3', '--', nullPath, absolute], dir, { allowExitCodes: [1] });
   } else {
     try {
-      diff = await runRaw(['diff', '--no-color', '--no-ext-diff', '--unified=3', 'HEAD', '--', relative], dir);
+      diff = await runDiff(['diff', '--no-color', '--no-ext-diff', '--unified=3', 'HEAD', '--', relative], dir);
     } catch {
-      const [staged, unstaged] = await Promise.all([runOr(['diff', '--no-color', '--cached', '--no-ext-diff', '--unified=3', '--', relative], dir, ''), runOr(['diff', '--no-color', '--no-ext-diff', '--unified=3', '--', relative], dir, '')]);
+      const [staged, unstaged] = await Promise.all([runOr(['diff', '--no-color', '--cached', '--no-ext-diff', '--unified=3', '--', relative], dir, '', runDiff), runOr(['diff', '--no-color', '--no-ext-diff', '--unified=3', '--', relative], dir, '', runDiff)]);
       diff = [staged, unstaged].filter(Boolean).join('\n');
     }
   }
@@ -298,12 +298,12 @@ async function rawSideDiff(dir: string, filePath: string, side: unknown, extra: 
   let diff: string;
   if (side === 'unstaged' && change.status === 'untracked') {
     const nullPath = process.platform === 'win32' ? 'NUL' : '/dev/null';
-    diff = await runRaw([...args, '--no-index', '--', nullPath, relative], top, { ...bytes, allowExitCodes: [1] });
+    diff = await runDiff([...args, '--no-index', '--', nullPath, relative], top, { ...bytes, allowExitCodes: [1] });
   } else if (side === 'unstaged') {
-    diff = await runRaw([...args, '--', relative], top, bytes);
+    diff = await runDiff([...args, '--', relative], top, bytes);
   } else {
     const paths = change.oldPath ? [change.oldPath, relative] : [relative];
-    diff = await runRaw([...args, '--cached', '-M', '--', ...paths], top, bytes);
+    diff = await runDiff([...args, '--cached', '-M', '--', ...paths], top, bytes);
   }
   const truncated = shownText(diff).length > MAX_DIFF_LENGTH;
   return { path: relative, side, diff, truncated, diffId: diffId(diff), change };

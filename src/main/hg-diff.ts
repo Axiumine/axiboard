@@ -90,8 +90,15 @@ async function unlistedDiff(root: string, change: PorcelainChange): Promise<stri
   return wholeDiff(change.path, '+', mode, text);
 }
 
+/** Of a diff longer than the room hg's answer has, as one of a very large file: what had come, which is shown cut. */
+function startOfLong(err: unknown): string {
+  const { code, stdout } = fieldsOf(err);
+  if (code !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw err;
+  return sectionsOf(String(stdout)).join('');
+}
+
 async function changeDiff(root: string, change: PorcelainChange): Promise<string> {
-  return (await trackedDiff(root, pathsOf(change), 3)) || unlistedDiff(root, change);
+  return (await trackedDiff(root, pathsOf(change), 3).catch(startOfLong)) || unlistedDiff(root, change);
 }
 
 function bounded(diff: string): { diff: string; truncated: boolean } {

@@ -44,6 +44,7 @@ test('the command is read whole, and n and y answer it only after a moment', asy
   // Said once, over the box, and the keys of the answer are not offered meanwhile.
   assert.match(await screen.frame(), /Claude is asking: what you write is kept/);
   assert.match(await screen.frame(), /Leave the message \(esc\) to answer/);
+  assert.ok(!screen.hints().some(({ label }) => label === 'deny' || label === 'allow'));
   await screen.press('ctrl+s');
   await screen.run(() => wait(100));
   assert.match(await screen.frame(), /Not sent: Claude is asking something in the terminal/);
@@ -51,6 +52,10 @@ test('the command is read whole, and n and y answer it only after a moment', asy
   assert.equal(link.callsOf('terminal-input').length, 0);
   await screen.press('escape');
   await screen.run(() => wait(750));
+  assert.deepEqual(
+    screen.hints().flatMap(({ label }) => (label === 'deny' || label === 'allow' ? [label] : [])),
+    ['deny', 'allow'],
+  );
   await screen.press('y');
   assert.match(await screen.frame(), /Allow it\? Enter allows it, any other key goes back/);
   assert.equal(link.callsOf('answer-permission').length, 0);
@@ -165,6 +170,13 @@ test('it is read again while the session waits, and goes when nothing is asked',
   const frame = await screen.frame();
   assert.doesNotMatch(frame, /Claude wants/);
   assert.match(frame, /press t to answer it in the terminal/);
+  // While the box is written "t" is a letter, and a plan or a question says "y" or "q": leaving the box comes first.
+  await screen.press('i');
+  const writing = (await screen.frame()).replaceAll(/\s+/g, ' ');
+  assert.doesNotMatch(writing, /press t/);
+  assert.match(writing, /Claude is asking: what you write is kept, .*Leave the message \(esc\) to answer it\./);
+  await screen.press('escape');
+  assert.match(await screen.frame(), /press t to answer it in the terminal/);
   await screen.destroy();
 });
 

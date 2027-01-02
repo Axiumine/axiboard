@@ -16,11 +16,11 @@ export function useListed(projectId: string, repo: string, source: DiffSource): 
   const store = commentsStore(projectId);
   const all = useSyncExternalStore(store.subscribe, store.list, store.list);
   useSyncExternalStore(source.subscribe, source.version, source.version);
-  const here = all.filter((one) => one.repo === repo);
+  const named = all.map((one) => (one.repo === repo ? source.renamed(one) : one));
   useEffect(() => {
-    for (const { path, where } of here) source.request(path, where);
+    for (const { path, where } of named.filter((one) => one.repo === repo)) source.request(path, where);
   });
-  return listOf(all, repo, source.sides);
+  return listOf(named, repo, source.sides);
 }
 
 /** The sessions running now, read again when the user comes back to this window. */

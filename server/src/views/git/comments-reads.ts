@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The diffs the comments of some files are looked for in: both sides of what is not committed, and that of the branch.
-// A side is null where the file has no change or no diff can be given, undefined where it is not asked for.
+// A side is null where the file has no change or no diff can be given, undefined where it is not asked for. A file that
+// Git says was renamed is read under its new name.
 import type { CommentSide, SideDiffs } from '@axiboard/shared/diff-comment-anchor';
+import { renamed, type Change } from '@axiboard/shared/diff-comment-list';
 import { parseUnifiedDiff, type ParsedDiff } from '@axiboard/shared/git-diff-model';
 import { stagingSections } from '@axiboard/shared/git-staging';
 import { isFolderEntry } from '@axiboard/shared/git-tree';
-import type { Change } from '@axiboard/shared/remote/dto-git';
+import type { Change as FileChange } from '@axiboard/shared/remote/dto-git';
 import type { Link } from '../../link/link';
 import { useLoaded, type Loaded } from '../../ui/hooks';
 import { useFolderChanges } from './repos';
@@ -22,10 +24,17 @@ export interface ReadAt {
 /** A file with a comment, and the diff it was written on. */
 export interface CommentedFile {
   readonly path: string;
+  readonly from?: string | undefined;
   readonly where: CommentSide;
 }
 
-export type FileSides = Readonly<Record<string, SideDiffs>>;
+export interface FileSides {
+  /** By the name each file has now. */
+  readonly files: Readonly<Record<string, SideDiffs>>;
+  /** What has a change in the repository, and on its branch: they tell what a comment's file is called now. */
+  readonly own: readonly Change[];
+  readonly branch: readonly Change[];
+}
 
 type Side = ParsedDiff | null;
 
@@ -36,12 +45,12 @@ async function parsedOf(asked: Promise<{ readonly diff?: string | undefined }>):
 }
 
 /** The files of the repository with a change, as it is now. */
-async function changesOf(link: Link, { id, repo }: ReadAt): Promise<readonly Change[]> {
+async function changesOf(link: Link, { id, repo }: ReadAt): Promise<readonly FileChange[]> {
   const info = await link.request('get-project-git-info', id);
   return info.repositories?.find((one) => one.path === repo)?.changes ?? [];
 }
 
-async function ownSide(link: Link, { id, repo }: ReadAt, changes: readonly Change[], { path, side }: { path: string; side: 'staged' | 'unstaged' }): Promise<Side> {
+async function ownSide(link: Link, { id, repo }: ReadAt, changes: readonly FileChange[], { path, side }: { path: string; side: 'staged' | 'unstaged' }): Promise<Side> {
   const section = stagingSections(changes).find((one) => one.side === side);
   if (isFolderEntry(path) || !section?.changes.some((change) => change.path === path)) return null;
   return parsedOf(link.request('get-project-git-diff', id, repo, path, side));
@@ -49,29 +58,34 @@ async function ownSide(link: Link, { id, repo }: ReadAt, changes: readonly Chang
 
 interface Listing {
   readonly base: string;
-  readonly from: ReadonlyMap<string, string | undefined>;
+  readonly changes: readonly Change[];
 }
 
 /** The files of the branch; null where it cannot be told. */
 async function branchOf(link: Link, { id, repo }: ReadAt): Promise<Listing | null> {
   const answer = await link.computer('get-branch-changes', id, repo).catch(() => null);
   if (!answer || 'error' in answer) return null;
-  return { base: answer.base.commit, from: new Map(answer.changes.map((change) => [change.path, change.oldPath])) };
+  return { base: answer.base.commit, changes: answer.changes };
 }
 
 async function branchSide(link: Link, { id, repo }: ReadAt, listing: Listing | null, path: string): Promise<Side> {
-  if (!listing?.from.has(path)) return null;
-  const from = listing.from.get(path);
-  return parsedOf(link.computer('get-branch-diff', id, repo, { base: listing.base, path, ...(from === undefined ? {} : { from }) }));
+  const change = listing?.changes.find((one) => one.path === path);
+  if (!listing || !change) return null;
+  const from = change.oldPath;
+  return parsedOf(link.computer('get-branch-diff', id, repo, { base: listing.base, path, ...(from ? { from } : {}) }));
 }
 
 const UNASKED: SideDiffs = { unstaged: undefined, staged: undefined, branch: undefined };
 
 /** Reads the diffs that tell where the comments of these files are. */
 export async function readSides(link: Link, at: ReadAt, files: readonly CommentedFile[]): Promise<FileSides> {
-  const branch = [...new Set(files.filter((file) => file.where === 'branch').map((file) => file.path))];
-  const own = [...new Set(files.filter((file) => file.where !== 'branch').map((file) => file.path))];
-  const [changes, listing] = await Promise.all([own.length ? changesOf(link, at) : [], branch.length ? branchOf(link, at) : null]);
+  const onBranch = files.filter((file) => file.where === 'branch');
+  const uncommitted = files.filter((file) => file.where !== 'branch');
+  const [changes, listing] = await Promise.all([uncommitted.length ? changesOf(link, at) : [], onBranch.length ? branchOf(link, at) : null]);
+  const listed = listing?.changes ?? [];
+  const namesNow = (some: readonly CommentedFile[], now: readonly Change[]): string[] => [...new Set(some.map((file) => renamed(file, now).path))];
+  const branch = namesNow(onBranch, listed);
+  const own = namesNow(uncommitted, changes);
   const sides = new Map<string, SideDiffs>();
   const put = (path: string, read: Partial<SideDiffs>): void => {
     sides.set(path, { ...(sides.get(path) ?? UNASKED), ...read });
@@ -84,11 +98,11 @@ export async function readSides(link: Link, at: ReadAt, files: readonly Commente
     ...branch.map(async (path) => put(path, { branch: await branchSide(link, at, listing, path) })),
   ]);
   // In one order, whatever came first: a slow look takes another order for another answer.
-  return Object.fromEntries([...sides].toSorted(([a], [b]) => a.localeCompare(b)));
+  return { files: Object.fromEntries([...sides].toSorted(([a], [b]) => a.localeCompare(b))), own: changes, branch: listed };
 }
 
 /** The diffs of a file by side, unread ones while they are on their way. */
-export const sidesOf = (read: FileSides | undefined, path: string): SideDiffs => read?.[path] ?? UNASKED;
+export const sidesOf = (read: FileSides | undefined, path: string): SideDiffs => read?.files[path] ?? UNASKED;
 
 /** Reads them, and again when the repository changes; nothing is read with no file. */
 export function useSides(at: ReadAt, files: readonly CommentedFile[]): Loaded<FileSides> {

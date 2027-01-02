@@ -94,6 +94,63 @@ test('a yes that runs something is never one letter: "y" moves to it, Enter give
   await screen.destroy();
 });
 
+test('with a second yes there are three buttons: the letters, the arrows and a click choose, and no key alone allows', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  let taken = 0;
+  const other = {
+    label: 'Send only mine',
+    take: () => {
+      taken += 1;
+    },
+  };
+  const ask = (allows: boolean) => () => dialogs.confirm({ title: 'Send too?', text: 'the review', yes: 'Send both', no: 'Not now', other, danger: true, allows });
+  /** The answer, and how often the second yes was taken for it. */
+  const chosen = async (keys: string[], allows = true): Promise<[boolean, number]> => {
+    const before = taken;
+    const answer = await answered(screen, ask(allows), keys);
+    return [answer, taken - before];
+  };
+  assert.equal(await answered(screen, ask(true), ['return'], /\[ {2}Send both {2}] +\[ {2}Send only mine {2}] +\[› Not now ‹]/), false);
+  assert.deepEqual(await chosen(['escape']), [false, 0]);
+  assert.deepEqual(await chosen(['n']), [false, 0]);
+  assert.deepEqual(await chosen(['y', 'return']), [true, 0]);
+  assert.deepEqual(await chosen(['o', 'return']), [false, 1]);
+  // From "Not now": right goes round to the first button, left to the second; Enter prepares it, and Enter gives it.
+  assert.deepEqual(await chosen(['right', 'return', 'return']), [true, 0]);
+  assert.deepEqual(await chosen(['left', 'return', 'return']), [false, 1]);
+  assert.deepEqual(await chosen(['tab', 'tab', 'return', 'return']), [false, 1]);
+  // Where the yes allows nothing, its letter and Enter on its button give it at once.
+  assert.deepEqual(await chosen(['o'], false), [false, 1]);
+  assert.deepEqual(await chosen(['left', 'return'], false), [false, 1]);
+  assert.deepEqual(await chosen(['right', 'return'], false), [true, 0]);
+  for (const allows of [true, false]) {
+    const state: { answer?: Promise<boolean> } = {};
+    await screen.run(() => {
+      state.answer = ask(allows)();
+    });
+    const before = taken;
+    await screen.click('Send only mine');
+    assert.deepEqual([await state.answer, taken - before], [false, 1]);
+  }
+  await screen.run(() => {
+    void ask(true)();
+  });
+  await screen.press('o');
+  assert.match(await screen.frame(), /Send only mine\? Enter allows it, any other key goes back/);
+  assert.match(await screen.frame(), /\[› Send only mine ‹]/);
+  await screen.press('x', 'escape');
+  // In a narrow window the buttons go on to a second row, and all three are there.
+  await screen.resize(44, 24);
+  await screen.run(() => {
+    void ask(true)();
+  });
+  const narrow = await screen.frame();
+  for (const label of ['Send both', 'Send only mine', 'Not now']) assert.ok(narrow.includes(label), label);
+  await screen.press('escape');
+  await screen.destroy();
+});
+
 test('a text: one line goes with enter, many with ctrl+s, a secret stays dots, escape leaves', async () => {
   const screen = await open();
   const { dialogs } = screen.hosts.dialogs;
@@ -205,6 +262,13 @@ test('a notice goes by itself, an error stays until a key or a click', (context)
   assert.equal(host.notice.get()?.kind, 'error');
   host.dismiss();
   assert.equal(host.notice.get(), null);
+  // A hint goes by itself, and by the next key too.
+  for (const take of [() => context.mock.timers.tick(NOTICE_MS), () => host.dismiss()]) {
+    host.dialogs.notice('Read on', 'hint');
+    assert.equal(host.notice.get()?.kind, 'hint');
+    take();
+    assert.equal(host.notice.get(), null);
+  }
 });
 
 test('a notice shows above the rest', async () => {

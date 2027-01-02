@@ -32,7 +32,7 @@ const one = {
     { kind: 'review' as const, criteria: 'Safe', reviewerId: '' },
   ],
 };
-const result = (version: 'before' | 'after', pass: boolean) => ({ caseId: 'c1', caseName: 'Cart', version, pass, checks: [{ text: 'npm test', pass, detail: pass ? 'ok' : 'exit 1' }] });
+const result = (version: 'before' | 'after', pass: boolean) => ({ caseId: 'c1', caseName: 'Cart', version, pass, checks: [{ text: 'npm test', pass, detail: pass ? 'ok' : 'fetched 10%\rexit 1' }] });
 const run = { id: 'r', profileId: 'a1', state: 'done' as const, against: 'previous' as const, revision: 3, proposalAt: '', labels: ['v2', 'v3'] as [string, string], cases: 1, done: 2, total: 2, error: '', startedAt: 'x', decided: '' as const, results: [result('before', false), result('after', true)] };
 const planted = { commit: 'aaaa', subject: 'Add a flag', planted: { file: 'b.ts', line: 3, what: 'off by one' }, verdict: 'issues' as const, found: true, note: 'Found it' };
 const clean = { commit: 'bbbb', subject: 'Rename', planted: null, verdict: 'pass' as const, found: false, note: '' };
@@ -93,6 +93,8 @@ test('a case, a result and an answer are read whole', async () => {
   assertInOrder(await screen.frame(), 'Fix the cart', 'abcdef1234', 'A command passes, in at most 5 minutes', 'npm test', '“done”, in a.ts', '“TODO”, in the changes and the answer', 'Clean', 'Tester', 'Safe', 'own CLI');
   await screen.press('escape', 'down', 'return');
   assertInOrder(await screen.frame(), 'before · failed · npm test', 'exit 1', 'after · passed · npm test');
+  // What a command's progress line wrote over is gone, as a terminal would leave it.
+  assert.ok(!(await screen.frame()).includes('fetched'));
   assert.ok(!screen.hints().some((hint) => hint.keys === 'e'));
   await screen.press('escape', 'down', 'return');
   assertInOrder(await screen.frame(), 'Planted in b.ts:3', 'Found it');

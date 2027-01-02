@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A table with a header: the rows scroll and filter as those of a list.
 import type { ReactNode } from 'react';
+import { nameText } from './plain-text';
 import { Rows } from './rows';
 import { useTheme, type Theme } from './theme';
 import { colorOf, type Tone } from './tone';
@@ -37,7 +38,7 @@ function Cell({ width, align, text, color }: CellProps): ReactNode {
   return (
     <box {...size} overflow="hidden" paddingRight={1} flexDirection="row" justifyContent={align === 'right' ? 'flex-end' : 'flex-start'}>
       <text wrapMode="none" truncate fg={color}>
-        {text}
+        {nameText(text)}
       </text>
     </box>
   );

@@ -24,6 +24,7 @@ test('each door loads its module when it is asked for, and passes on what it is 
     'bypass-notice': { bypassNoticeOf: note('bypassNoticeOf', 'the notice') },
     db: 'the database',
     main: {},
+    'lsp/locate': { readLoginPath: note('readLoginPath', 'path') },
     broadcast: { addSink: note('addSink', 'remove') },
     'ipc-registry': { getHandler: note('getHandler', 'handler') },
     'remote-server-client': { forPhones: note('forPhones', ['shaped']) },
@@ -44,6 +45,7 @@ test('each door loads its module when it is asked for, and passes on what it is 
   assert.equal(desktop.firstSteps(), 'the steps');
   assert.equal(desktop.bypassNotice(), 'the notice');
   desktop.loadMain();
+  assert.equal(desktop.readLoginPath('run'), 'path');
   assert.equal(desktop.addSink('sink'), 'remove');
   assert.equal(desktop.getHandler('channel'), 'handler');
   assert.deepEqual(desktop.forPhones('event', [1]), ['shaped']);
@@ -56,6 +58,7 @@ test('each door loads its module when it is asked for, and passes on what it is 
     ['onLocalClient', 'receive'],
     ['firstStepsOf', 'the database'],
     ['bypassNoticeOf', 'the database'],
+    ['readLoginPath', 'run'],
     ['addSink', 'sink'],
     ['getHandler', 'channel'],
     ['forPhones', 'event', [1]],

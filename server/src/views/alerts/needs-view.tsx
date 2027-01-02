@@ -191,7 +191,7 @@ function Board({ read, needs, chosen, focused }: BoardProps): ReactNode {
   const { dialogs } = useShell();
   const whenRead = (run: () => void): void => {
     if (seen || endShows(box.current, end.current)) run();
-    else dialogs.notice(notRead(box.current), 'error');
+    else dialogs.notice(notRead(box.current), 'hint');
   };
   const settled = useSettled(`${needs.map(needKey).join()}\n${key}`);
   const once = useOneAnswer(key);

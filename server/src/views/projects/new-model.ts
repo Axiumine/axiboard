@@ -95,10 +95,13 @@ const chosenFolders = (form: NewProject): ChosenFolder[] => dialogModel().projec
 
 export const hasWorktree = (form: NewProject): boolean => form.folders.some((folder) => folder.mode === 'worktree');
 
+/** A repository with no way of working chosen yet. */
+export const asksHow = (folder: NewFolder): boolean => folder.git?.git === true && folder.mode === null;
+
 /** What stops Create, in the desktop's words; '' for nothing. */
 export function createProblem(form: NewProject): string {
   if (!form.name.trim()) return 'Give the project a name.';
-  if (form.folders.some((folder) => folder.mode === null && folder.git?.git === true)) return 'Choose how to work in each repository first.';
+  if (form.folders.some(asksHow)) return 'Choose how to work in each repository first.';
   return form.folders.some((folder) => folder.scanning || !folder.git) ? 'Still looking for repositories.' : '';
 }
 
@@ -126,14 +129,14 @@ export function previewLines(form: NewProject, root: string): string[] {
   ];
 }
 
-/** A folder's line of detail; `tree` is its worktree in the preview. */
+/** A folder's line of detail; `tree` is its worktree in the preview. That a way is still to be chosen is said beside it. */
 export function folderLine(folder: NewFolder, tree: { dir: string; branch: string } | undefined): string {
   const short = shortProjectPath(folder.path);
   if (!folder.git) return `${short} · checking…`;
   if (tree) return `worktree · repos/${tree.dir} · ${tree.branch}`;
-  if (folder.git.git !== true) return `in place · ${short}`;
-  const how = folder.mode === null ? 'choose how to work in it' : 'in place';
-  return [how, ...(folder.git.branch ? [`on ${folder.git.branch}`] : []), short].join(' · ');
+  if (folder.git.git !== true) return `as it is · ${short}`;
+  const how = asksHow(folder) ? [] : ['as it is'];
+  return [...how, ...(folder.git.branch ? [`on ${folder.git.branch}`] : []), short].join(' · ');
 }
 
 /** What create-project is sent. */

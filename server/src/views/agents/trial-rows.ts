@@ -5,6 +5,7 @@
 import { calibrationScore, passedOf, TRIAL_CASES_MAX, trialScore, type CalibrationRow, type CalibrationRun, type TrialCase, type TrialExpectation, type TrialOverview, type TrialResult, type TrialRun } from '@axiboard/shared/agent-trials';
 import { calibrationOutcome, caseSummary, CHECK_KINDS, RUN_STATES, TRIAL_WORDS } from '@axiboard/shared/agents-away-trials';
 import { plainText, type ListRow } from '../../ui/kit';
+import { outputText } from '../../ui/plain-text';
 import { asWritten } from './skills-model';
 
 export type TrialItem = { readonly id: string; readonly heading: string } | { readonly id: string; readonly one: TrialCase } | { readonly id: string; readonly results: readonly TrialResult[] } | { readonly id: string; readonly answer: CalibrationRow };
@@ -84,7 +85,7 @@ function caseDetail(one: TrialCase, judge: (reviewerId: string) => string): stri
 }
 
 function resultDetail(results: readonly TrialResult[]): string {
-  return results.flatMap((result) => result.checks.map((check) => `**${result.version} · ${passed(check.pass)} · ${check.text}**\n${asWritten(plainText(check.detail))}`)).join('\n\n');
+  return results.flatMap((result) => result.checks.map((check) => `**${result.version} · ${passed(check.pass)} · ${check.text}**\n${asWritten(outputText(check.detail))}`)).join('\n\n');
 }
 
 function answerDetail({ planted, note }: CalibrationRow): string {

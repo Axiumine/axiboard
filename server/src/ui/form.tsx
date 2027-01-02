@@ -85,7 +85,8 @@ function formKeys(props: FormProps, form: FormState): KeyBinding[] {
     { key: 'shift+tab', run: () => form.go(form.at - 1) },
   ];
   if (field) keys.push(...fieldKeys(field, form, { last: form.at === props.fields.length - 1, send }));
-  if (send) keys.push({ key: 'ctrl+s', label: submitLabel.toLowerCase(), run: send });
+  // What a form is for: the last to be left out of a short line of keys.
+  if (send) keys.push({ key: 'ctrl+s', label: submitLabel.toLowerCase(), lead: true, run: send });
   if (onCancel) keys.push({ key: 'escape', label: 'cancel', run: onCancel });
   return keys;
 }

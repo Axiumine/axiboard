@@ -67,7 +67,8 @@ function answerKeys({ may, whenRead, answer, prepared, typing }: Keys): KeyBindi
   const unlessTyping = (run: () => unknown) => (): void => {
     if (!typing.current) run();
   };
-  if (!may) return [];
+  // While the box is written its letters are text: the key line offers none of them.
+  if (!may || typing.current) return [];
   const allow = (): void => whenRead(() => prepared.prepare('Allow it?', () => void answer(true)));
   return [
     { key: 'n', label: 'deny', run: unlessTyping(() => answer(false)) },

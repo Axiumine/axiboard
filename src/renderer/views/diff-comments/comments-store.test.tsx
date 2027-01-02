@@ -32,7 +32,8 @@ afterEach(() => {
 const PROOF = { base: 'aaaaaaa', file: 'bbbbbbb', at: 3, up: ['a'], down: [], within: ['f() {'], hasAdded: true, isAtAlone: true, isSole: false };
 
 test('a comment is there after the window was closed and opened again', () => {
-  const kept = comment('one', { nth: [1, 3], beyond: 2, from: 'b.ts', draft: 'half a', put: { sessionId: 's1', title: 'Fix the cart', at: 5 }, proof: PROOF });
+  const named = { ...PROOF, head: { names: ['[a]'], isReached: true, moved: [] } };
+  const kept = comment('one', { nth: [1, 3], beyond: 2, from: 'b.ts', draft: 'half a', put: { sessionId: 's1', title: 'Fix the cart', at: 5 }, proof: named });
   expect(commentsStore('p1').save(kept)).toBe(true);
   resetStores();
   expect(commentsStore('p1').list()).toEqual([kept]);
@@ -120,6 +121,10 @@ test('what is no list of comments is read as what can be read of it', () => {
     { ...comment('x'), proof: { ...PROOF, up: [7] } },
     { ...comment('x'), proof: { ...PROOF, within: 'a' } },
     { ...comment('x'), proof: { ...PROOF, isSole: 'no' } },
+    { ...comment('x'), proof: { ...PROOF, head: 7 } },
+    { ...comment('x'), proof: { ...PROOF, head: { names: [7], isReached: true, moved: [] } } },
+    { ...comment('x'), proof: { ...PROOF, head: { names: [], isReached: 'yes', moved: [] } } },
+    { ...comment('x'), proof: { ...PROOF, head: { names: [], isReached: true } } },
   ];
   elsewhere(JSON.stringify([...wrong, comment('good'), comment('branch', { where: 'branch' })]));
   expect(ids()).toEqual(['good', 'branch']);

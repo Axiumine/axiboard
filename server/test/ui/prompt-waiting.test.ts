@@ -4,6 +4,7 @@
 // out first, or nothing is typed.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { Dialogs } from '../../src/ui/contract';
 import { sendMessage } from '../../src/ui/prompt-waiting';
 import { messageLine } from '../../src/ui/session-input';
 import { createFakeLink, type FakeLink } from '../support/fake-link';
@@ -43,20 +44,38 @@ test('what waits is shown whole, and on yes goes with the message; more put mean
   assert.deepEqual([done.sent, done.typed], [true, 2]);
 });
 
-test('on no, the message can go alone where the prompt holds nothing else', async () => {
-  const alone = await send(session(true, 'the review'), false, true);
-  assert.deepEqual(alone.claims.at(-1), ['s', 'the review', true]);
-  assert.deepEqual([alone.sent, alone.typed, alone.dialogs.asked.map((one) => one.title)], [true, 2, ['Send what waits in the prompt too?', 'Send only your message?']]);
+/** One question, answered with "Send only mine" where it offers that, else with no. */
+async function sendAlone(link: FakeLink) {
+  const dialogs = fakeDialogs();
+  const asked: Parameters<Dialogs['confirm']>[0][] = [];
+  dialogs.confirm = (given) => {
+    asked.push(given);
+    given.other?.take();
+    return Promise.resolve(false);
+  };
+  const sent = await sendMessage({ link, dialogs }, { current: 's' }, messageLine('hi'), wait);
+  return { sent, asked, claims: link.callsOf('claim-prompt'), typed: link.callsOf('terminal-input').length };
+}
+
+test('one question has the three choices; the message can go alone where the prompt holds nothing else', async () => {
+  const done = await sendAlone(session(true, 'the review'));
+  assert.deepEqual(done.claims.at(-1), ['s', 'the review', true]);
+  assert.deepEqual([done.sent, done.typed, done.asked.length], [true, 2, 1]);
+  const [question] = done.asked;
+  assert.deepEqual([question?.title, question?.yes, question?.other?.label, question?.no, question?.allows], ['Send what waits in the prompt too?', 'Send both', 'Send only mine', 'Not now', true]);
+  assert.match(String(question?.text), /"Send only mine" takes that text out of the prompt first, and does not send it\./);
 });
 
-test('on no to both, and with text of the user there, nothing is typed', async () => {
-  for (const [link, answers, asked] of [
-    [session(true, 'the review'), [false, false], 2],
-    [session(false, 'the review'), [false], 1],
-  ] as const) {
-    const done = await send(link, ...answers);
-    assert.deepEqual([done.sent, done.typed, done.claims.length, done.dialogs.asked.length], [false, 0, 1, asked]);
-  }
+test('with text of the user there only both or not now are offered', async () => {
+  const done = await sendAlone(session(false, 'the review'));
+  assert.deepEqual([done.sent, done.typed, done.claims.length, done.asked.length], [false, 0, 1, 1]);
+  assert.equal(done.asked[0]?.other, undefined);
+  assert.doesNotMatch(String(done.asked[0]?.text), /Send only mine/);
+});
+
+test('on not now, or Escape, nothing is typed', async () => {
+  const done = await send(session(true, 'the review'), false);
+  assert.deepEqual([done.sent, done.typed, done.claims.length, done.dialogs.asked.length], [false, 0, 1, 1]);
 });
 
 test('a session that took another id while it was asked is claimed by the one it has now', async () => {

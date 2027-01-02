@@ -124,10 +124,20 @@ test('chosen files whose diff is too long give their names and no text', { skip:
   assert.match(staged.numstat, /^0\t0\tf\.txt\0\d+\t0\thuge\0$/);
 });
 
+test('of a diff longer than the room of hg, what had come is shown, cut', { skip: fx.skip }, async (t) => {
+  const repo = fx.makeRepo(t);
+  fx.write(repo, { huge: `${'x'.repeat(1023)}\n`.repeat(17 * 1024) });
+  fx.hg(repo, ['add', 'huge']);
+  const { diff, truncated } = await fileDiff(repo, 'huge');
+  assert.equal(truncated, true);
+  assert.match(diff, /^diff --git a\/huge b\/huge\n[\s\S]*\n… diff truncated by Axiboard …\n$/);
+});
+
 test('a diff that fails for another reason is an error', { skip: fx.skipPosix }, async (t) => {
   const repo = fx.makeRepo(t);
   fx.write(repo, { 'f.txt': 'changed\n' });
   await stageFiles(repo, null, true);
   fx.fakeHg(t, 'case "$*" in *" diff "*) echo "abort: broken" >&2; exit 255;; esac\nexec "$REAL_HG" "$@"');
   await assert.rejects(readStagedChanges(repo), { message: 'broken' });
+  await assert.rejects(fileDiff(repo, 'f.txt'), { message: 'broken' });
 });

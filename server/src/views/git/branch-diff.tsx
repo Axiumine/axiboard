@@ -45,7 +45,7 @@ export function BranchDiff(props: BranchDiffProps): ReactNode {
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={`${nameText(name)} · ${status === 'untracked' ? 'Untracked' : 'Branch'}`} />
-      <FileComments at={at} path={path} where="branch" />
+      <FileComments at={at} path={path} from={oldPath} where="branch" />
       <State of={loaded}>
         {(data) => (
           <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>

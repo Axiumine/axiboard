@@ -7,7 +7,7 @@
 // Features) nothing is read and no value is left.
 
 import type { ContextUsage } from '../../shared/src/remote/dto';
-import { fieldOf, fieldsOf, isList, messageOf } from '../common/unknown-values';
+import { fieldsOf, isList, messageOf } from '../common/unknown-values';
 
 /** The least time between two reads of one session. */
 const GAP_MS = 5000;
@@ -67,8 +67,9 @@ class ContextWatch {
     else if (channel === 'global-settings-changed') this.#switched(fieldsOf(args[0]).changed);
   }
 
+  /** On where nothing is set, as at a first start, before any setting is kept. */
   #isOn(): boolean {
-    return fieldOf(this.#get().getSetting('global'), 'showContextUsage') !== false;
+    return fieldsOf(this.#get().getSetting('global')).showContextUsage !== false;
   }
 
   /** The sessions of a CLI that run now, each once under its id. */

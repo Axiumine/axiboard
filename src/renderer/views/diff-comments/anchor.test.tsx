@@ -8,6 +8,8 @@ import { parseUnifiedDiff } from '../../../../shared/src/git-diff-model';
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import { CODE_LINES_MAX, CODE_MAX } from '../../../common/diff-comments';
 import { must } from '../../../../testing/must';
+import { ofFile, renamed, sessionName } from '../../../../shared/src/diff-comment-list';
+import { kept, REPO } from '../../../../testing/diff-comments-kit';
 import { anchorAt, beyondOf, hunkOf, place, placeIn, spanOf, type CommentSide, type SideDiffs } from './anchor';
 
 type Hunk = [start: number, lines: string[], section?: string];
@@ -30,7 +32,9 @@ function on(diff: ParsedDiff, first: string, last = first) {
 const DIFF = diffOf([10, [' start', '-old', '+new', '+more', ' end']]);
 
 test('a comment keeps its lines with their signs, the lines beside them and the numbers on both sides', () => {
-  const proof = (at: number, up: string[], down: string[], hasAdded: boolean) => ({ base: '', file: '', at, up, down, within: [], hasAdded, isAtAlone: true, isSole: true });
+  // Nothing at the margin heads these lines, and the hunk does not start the file.
+  const head = { names: [], isReached: false, moved: [] };
+  const proof = (at: number, up: string[], down: string[], hasAdded: boolean) => ({ base: '', file: '', at, up, down, within: [], hasAdded, isAtAlone: true, isSole: true, head });
   expect(on(DIFF, 'new')).toEqual({ old: null, new: [11, 11], code: '+new', more: 0, before: 'old', after: 'more', nth: [0, 1], proof: proof(11, ['start'], ['more', 'end'], true) });
   expect(on(DIFF, 'old')).toEqual({ old: [11, 11], new: null, code: '-old', more: 0, before: 'start', after: 'new', nth: [0, 1], proof: proof(10, ['start'], ['new', 'more', 'end'], false) });
   expect(on(DIFF, 'start', 'end')).toEqual({ old: [10, 12], new: [10, 13], code: ' start\n-old\n+new\n+more\n end', more: 0, before: null, after: null, nth: [0, 1], proof: proof(9, [], [], true) });
@@ -338,4 +342,27 @@ test('a name of what a hunk is in that only begins like another is another, unle
   expect(place(onBlock(diffOf(indented('def pay'))), diffOf(indented('def pay_later')))).toBeNull();
   const long = `def ${'pay_the_invoice_of_the_month_'.repeat(3)}`;
   expect(place(onBlock(diffOf(indented(long))), diffOf(indented(long.slice(0, 80))))?.new).toEqual([11, 11]);
+});
+
+test('a function moved whole takes its comment where the diff puts its name, not where the name only stands', () => {
+  const comment = on(diffOf([10, [' before', ' more', ' function pay(order) {', '+  total();', ' }', ' after']]), '  total();');
+  const moved = diffOf([1, [' other', '+function pay(order) {', '+  total();', '+}', ' xx']], [30, [' function pay(order) {', '+  total();', ' }', ' zz']]);
+  expect(place(comment, moved)?.new).toEqual([3, 3]);
+});
+
+test('a comment goes with a renamed file by either of its names, but one of a new file under the old name', () => {
+  const changes = [{ path: 'g.ts', status: 'renamed', oldPath: 'f.ts' }];
+  expect(renamed({ path: 'h.ts', from: 'f.ts' }, changes)).toMatchObject({ path: 'g.ts', from: 'f.ts' });
+  const proof = { base: '0000000', file: '', at: 0, up: [], down: [], within: [], hasAdded: true, isAtAlone: true, isSole: true };
+  const shown = ofFile([kept('a'), kept('b', { proof })], { repo: REPO, path: 'g.ts', from: 'f.ts', where: 'unstaged' });
+  expect(shown.map((one) => one.id)).toEqual(['a']);
+});
+
+test('two sessions that would read alike are told apart by when they were used, else by number', () => {
+  const offered = (sessionId: string, minutes?: number) => ({ sessionId, title: 'Fix', cli: 'claude', isHere: true, state: 'idle' as const, ...(minutes !== undefined && { at: Date.now() - minutes * 60_000 }) });
+  const names = (...all: ReturnType<typeof offered>[]) => all.map((one) => sessionName(one, all));
+  expect(names(offered('a', 5), offered('b', 180))).toEqual(['Fix · 5m ago', 'Fix · 3h ago']);
+  expect(names(offered('a', 5), offered('b', 5))).toEqual(['Fix · 1', 'Fix · 2']);
+  expect(names(offered('a'), offered('b'))).toEqual(['Fix · 1', 'Fix · 2']);
+  expect(names(offered('a'))).toEqual(['Fix']);
 });

@@ -10,6 +10,7 @@ import type { ViewProps } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
 import { List } from '../../ui/list';
 import { takeOrder, useOrder } from '../../ui/orders';
+import { outputText } from '../../ui/plain-text';
 import { PreferencesContext } from '../../ui/preferences';
 import { Message, State } from '../../ui/state';
 import { useVcs, type Versions } from '../git/vcs';
@@ -25,7 +26,9 @@ const TONES = { busy: 'warning', ok: 'ok', error: 'danger' } as const;
 
 function StatusLine({ status }: Readonly<{ status: Status | null }>): ReactNode {
   if (!status) return null;
-  const lines = (status.output ?? '').trimEnd().split('\n');
+  const lines = outputText(status.output ?? '')
+    .trimEnd()
+    .split('\n');
   const output = lines.slice(status.whole ? 0 : -6).join('\n');
   return (
     <box flexDirection="column" flexShrink={0}>

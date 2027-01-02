@@ -366,3 +366,9 @@ test('the comments of a file are listed as its lines are, whatever was written f
   await open([kept('last', { code: '+twelve', new: [12, 12], before: 'eleven', after: null }), kept('two'), kept('gone', { code: '+gone', new: [1, 1] }), kept('removed', { code: '-two', old: [2, 2], new: null, before: 'one', after: 'TWO' })]);
   expect(qa(dialog(), '.git-comments-row').map((one) => q(one, '.git-comment-text').textContent)).toEqual(['text of gone', 'text of removed', 'text of two', 'text of last']);
 });
+
+test('a comment of a file Git says was renamed is listed and sent under the new name', async () => {
+  await open([kept('a')], { changes: [changed({ path: 'g.ts', status: 'renamed', oldPath: 'f.ts' })], diffs: { unstaged: { 'g.ts': DIFF.replaceAll('f.ts', 'g.ts') } } });
+  expect(qa(dialog(), 'h4').map((one) => one.textContent)).toEqual(['g.ts']);
+  expect(sent('copy').comments.map((one) => [one.path, one.from, one.isOutdated])).toEqual([['g.ts', 'f.ts', false]]);
+});

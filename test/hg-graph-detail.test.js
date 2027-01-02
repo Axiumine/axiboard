@@ -123,6 +123,17 @@ test('the two sides of a file: two revisions, or a revision and the disk', { ski
   await assert.rejects(sides(repo.first, ''), /Invalid toRev/);
 });
 
+test('a file of a revision too long to be read is refused in words, not shown as empty', { skip }, async () => {
+  const dir = newRepo();
+  // More than the 16 MB hg's answer is given.
+  commit(dir, 'huge', { files: { huge: `${'x'.repeat(1023)}\n`.repeat(17 * 1024) } });
+  const second = commit(dir, 'short', { files: { huge: 'short\n' } });
+  const refused = { ok: false, error: 'File is too large to preview' };
+  assert.deepEqual(await graph.getGitGraphFileDiffBetween(dir, `${second}^`, second, 'huge'), refused);
+  assert.deepEqual(await graph.getGitGraphFileDiffBetween(dir, second, `${second}^`, 'huge'), refused);
+  await assert.rejects(graph.getGitGraphFileAtRevision(dir, `${second}^`, 'huge'), { message: 'File is too large to preview' });
+});
+
 /** A repository with two shelves, the second on a named branch. `config` turns hg's internal phase on. */
 function shelved(...config) {
   const dir = newRepo(...config);

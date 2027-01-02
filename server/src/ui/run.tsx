@@ -17,13 +17,13 @@ import { createFrameGuard } from './frame-guard';
 import { messageOf } from './hooks';
 import { HostContext } from './host';
 import { openGiven } from './open-given';
-import { firstPlace, keepLastPlace } from './last-place';
+import { firstPlace, keepLastPlace, placeUnder } from './last-place';
 import { createLifecycle, type Lifecycle, type ProcessLike } from './lifecycle';
 import { guardOutput, openLog, type Output } from './output-guard';
 import { PicturesOff } from './picture';
-import { createPreferences } from './preferences';
+import { createPreferences, type Preferences } from './preferences';
 import { askedToRestart, becomeNew, type Replaceable } from './restart';
-import { createShellStores, flushStores } from './shell-stores';
+import { createShellStores, flushStores, type ShellStores } from './shell-stores';
 import { offeredViews } from './tabs-model';
 import { askInto } from './window-ask';
 
@@ -102,6 +102,15 @@ function followRestarts(engine: Engine, hosts: AppHosts, { proc, env, lifecycle 
   });
 }
 
+/** The hosts of the interface, on the place it was left: an editor is opened over its list of files. */
+function hostsWhereLeft(views: readonly ViewDefinition[], stores: ShellStores, preferences: Preferences): AppHosts {
+  const left = firstPlace(views, preferences);
+  const under = placeUnder(views, left);
+  const hosts = createAppHosts(views, stores, under ?? left);
+  if (under) hosts.navigation.navigation.open(left.viewId, left.target);
+  return hosts;
+}
+
 async function draw(deps: RunDeps, engine: Engine, { lifecycle, proc, env, outerKey }: Leaving): Promise<AppHosts> {
   const frames = createFrameGuard();
   const log = frames.watch(openLog(path.join(engine.dataDir, 'server', 'logs', 'interface.log')));
@@ -118,7 +127,7 @@ async function draw(deps: RunDeps, engine: Engine, { lifecycle, proc, env, outer
   const views = offeredViews(deps.views, (method) => engine.link.has(method));
   const stores = createShellStores(path.join(engine.dataDir, 'server'), engine.link.second);
   // A second window does not open where the first is: it would take the size of that session from under it.
-  const hosts = createAppHosts(views, stores, firstPlace(views, engine.link.second ? createPreferences(null) : stores.preferences));
+  const hosts = hostsWhereLeft(views, stores, engine.link.second ? createPreferences(null) : stores.preferences);
   frames.follow(renderer, (text) => hosts.dialogs.dialogs.notice(text, 'error'));
   keepLastPlace(hosts.navigation, views, stores.preferences);
   const stopRestarts = followRestarts(engine, hosts, { proc, env, lifecycle });

@@ -16,7 +16,7 @@ import { useGitRunning } from './git-running';
 import type { GitRunning } from '../../link/link';
 import type { KeyBinding } from '../../ui/contract';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
-import { plainText } from '../../ui/plain-text';
+import { outputText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
 import { TextField } from '../../ui/text-field';
 import { useTheme } from '../../ui/theme';
@@ -54,7 +54,7 @@ function useRunningHere({ id, repo, onDone }: CommitPanelProps, own: string | nu
   const running = useGitRunning(id, (ended) => {
     if (own !== null || ended.folder !== repo.path || ended.actionId !== 'commitStaged') return;
     if (!ended.error) onDone(true);
-    else if (waited.current) failed(plainText(commitErrorText(ended.error)));
+    else if (waited.current) failed(outputText(commitErrorText(ended.error)));
     waited.current = false;
   });
   const here = running?.find((run) => run.folder === repo.path && run.actionId === 'commitStaged');
@@ -98,7 +98,7 @@ function useCommit(props: CommitPanelProps) {
       const outcome = commitOutcome(await link.request('commit-project-git-staged', id, repo.path, message.text.trim(), expectedBranch(repo)));
       if (!outcome.ok) {
         // Git and its hooks may colour what they print.
-        const why = plainText(commitErrorText(outcome.error));
+        const why = outputText(commitErrorText(outcome.error));
         setFailure(why);
         throw new Error(lastLines(why));
       }
@@ -107,7 +107,7 @@ function useCommit(props: CommitPanelProps) {
       onDone(true);
     });
   const cancel = (): void => void link.request('cancel-git-graph-action', id, repo.path, 'commitStaged').catch((error: unknown) => dialogs.notice(messageOf(error), 'error'));
-  return { message, busy, failure, suggest, commit, cancel, lines: running ? running.lines.map(plainText) : output.lines };
+  return { message, busy, failure, suggest, commit, cancel, lines: running ? running.lines.map(outputText) : output.lines };
 }
 
 /** While git and its hooks run, esc stops them; else it leaves the panel. */

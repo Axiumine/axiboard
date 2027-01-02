@@ -95,8 +95,8 @@ test('the comments on a diff go to a running session of the project, with its na
   const states = [state('live', { projectId: 'p1', runtime: 'codex', busy: true }), state('bare', { projectPath: null, runtime: null, startedAt: null, attention: true }), state('over', { projectId: 'p1', exited: true }), state('shell', { projectId: 'p1', type: 'terminal' })];
   const world = setup({ states, rows: { live: { summary: 'Fix the cart', modified: '2026-05-01T12:00:00Z' }, bare: { projectPath: '/srv/board', runtime: 'claude' } }, metas: { bare: { projectId: 'p1', name: 'Board' } } });
   assert.deepEqual(await world.invoke('get-diff-comment-sessions', 'p1', '/srv/shop'), [
-    { sessionId: 'live', title: 'Fix the cart', cli: 'codex', isHere: true, state: 'working' },
-    { sessionId: 'bare', title: 'Board', cli: 'claude', isHere: false, state: 'waiting' },
+    { sessionId: 'live', title: 'Fix the cart', cli: 'codex', isHere: true, state: 'working', at: Date.parse('2026-05-01T12:00:00Z') },
+    { sessionId: 'bare', title: 'Board', cli: 'claude', isHere: false, state: 'waiting', at: 0 },
   ]);
   const comment = { path: 'a.ts', where: 'unstaged', old: null, new: [3, 3], code: '+a\u001b[201~\r', more: 0, text: 'Why?\r', isOutdated: false };
   const answer = await world.invoke('draft-diff-comments', 'live', 'type', { repo: '/srv/shop', comments: [comment] });
@@ -109,7 +109,7 @@ test('the comments on a diff go to a running session of the project, with its na
 
 test('a session the app knows nothing of has no folder, and is Claude', async () => {
   const world = setup({ states: [state('new', { projectId: 'p1', projectPath: null, startedAt: null })] });
-  assert.deepEqual(await world.invoke('get-diff-comment-sessions', 'p1', '/srv/shop'), [{ sessionId: 'new', title: 'New session', cli: 'claude', isHere: false, state: 'idle' }]);
+  assert.deepEqual(await world.invoke('get-diff-comment-sessions', 'p1', '/srv/shop'), [{ sessionId: 'new', title: 'New session', cli: 'claude', isHere: false, state: 'idle', at: 0 }]);
 });
 
 test('a session with no transcript yet is named by the title of its terminal, as in the side bar', async () => {

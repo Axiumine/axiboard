@@ -83,9 +83,13 @@ export interface Typed {
   text: boolean;
   /** A button or the wheel of the mouse was used since it. */
   clicked: boolean;
+  /** It was the shell's, as the one after the prefix (ui/prefix.ts). */
+  prefixed: boolean;
+  /** A key that writes came in the same piece of input, before it or after it: a slow line sends several in one. */
+  wrote: boolean;
 }
 
-const unheard = (): Typed => ({ follows: false, repeats: false, name: '', presses: 0, key: '', text: false, clicked: false });
+const unheard = (): Typed => ({ follows: false, repeats: false, name: '', presses: 0, key: '', text: false, clicked: false, prefixed: false, wrote: false });
 
 const TypedContext = createContext<Typed>(unheard());
 
@@ -103,7 +107,9 @@ function count(typed: Typed, key: string, text: boolean): void {
   typed.presses += 1;
   typed.key = key;
   typed.text = text;
+  typed.wrote ||= text;
   typed.clicked = false;
+  typed.prefixed = false;
 }
 
 /** Hears every key before anything can keep it to itself, every paste and the mouse. Answers how to stop. */
@@ -134,6 +140,8 @@ function hear({ keyInput, stdin }: Renderer, typed: Typed): () => void {
     keyInput.prependListener('paste', paste);
   };
   const input = (chunk: Buffer | string): void => {
+    // Heard before the keys of this piece are read.
+    typed.wrote = false;
     // What a click runs was not typed.
     if (pressesMouse(chunk)) typed.follows = false;
     if (usesMouse(chunk)) typed.clicked = true;
@@ -260,7 +268,7 @@ function useAlone(): () => boolean {
   const { dialogs } = useShell();
   const typed = useTyped();
   return () => {
-    if (typed.follows) dialogs.notice(notAlone(typed.name), 'error');
+    if (typed.follows) dialogs.notice(notAlone(typed.name), 'hint');
     return !typed.follows;
   };
 }

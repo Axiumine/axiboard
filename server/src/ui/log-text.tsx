@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The output of a program: plain lines, kept to their end while more come.
 import type { ReactNode } from 'react';
-import { plainText } from './plain-text';
+import { outputText } from './plain-text';
 import { Scroll } from './scroll';
 import { Message } from './state';
 import { useTheme } from './theme';
@@ -18,7 +18,7 @@ export interface LogTextProps {
 
 export function LogText({ text, focused, empty = 'No output yet' }: LogTextProps): ReactNode {
   const theme = useTheme();
-  const lines = plainText(text).split('\n');
+  const lines = outputText(text).split('\n');
   const cut = lines.length - LOG_LINES;
   const shown = cut > 0 ? [`… ${cut} earlier lines`, ...lines.slice(cut)] : lines;
   if (!text) return <Message text={empty} />;

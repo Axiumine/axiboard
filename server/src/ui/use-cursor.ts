@@ -22,6 +22,8 @@ export interface CursorOptions<T> {
   readonly onSelect?: ((item: T) => void) | undefined;
   /** Enter, or a click on the selected item. */
   readonly onOpen?: ((item: T) => void) | undefined;
+  /** What the keys say Enter does, where it is not to open. */
+  readonly openLabel?: string | undefined;
   readonly filterable?: boolean | undefined;
   /** A row the cursor passes over, as a heading. */
   readonly skips?: ((item: T) => boolean) | undefined;
@@ -256,14 +258,14 @@ interface Field {
  * Enter opens; while the filter is written it also leaves the writing, so that the keys act on the row again. With no
  * row it stays in the writing: the keys would act on one that does not show.
  */
-function enterKeys(cursor: Cursor<unknown>, open: (() => void) | null, field: Field | null): KeyBinding[] {
+function enterKeys(cursor: Cursor<unknown>, { open, field, label = 'open' }: Opening): KeyBinding[] {
   const keep = cursor.filtering && cursor.index >= 0 ? field?.keep : undefined;
-  if (!keep) return open ? [{ key: 'return', label: 'open', run: open }] : [];
+  if (!keep) return open ? [{ key: 'return', label, run: open }] : [];
   const run = (): void => {
     keep();
     open?.();
   };
-  return [{ key: 'return', label: open ? 'open' : 'keep', run }];
+  return [{ key: 'return', label: open ? label : 'keep', run }];
 }
 
 function filterKeys({ filtering, filter }: Cursor<unknown>, { toFilter }: Field): KeyBinding[] {
@@ -273,7 +275,14 @@ function filterKeys({ filtering, filter }: Cursor<unknown>, { toFilter }: Field)
   return keys;
 }
 
-function bindingsOf(cursor: Cursor<unknown>, { open, field }: { open: (() => void) | null; field: Field | null }): KeyBinding[] {
+interface Opening {
+  readonly open: (() => void) | null;
+  readonly field: Field | null;
+  readonly label?: string | undefined;
+}
+
+function bindingsOf(cursor: Cursor<unknown>, opening: Opening): KeyBinding[] {
+  const { field } = opening;
   const page = Math.max(1, cursor.height - 1);
   const keys: KeyBinding[] = [
     { key: 'up', label: 'move', run: () => cursor.move(-1) },
@@ -287,7 +296,7 @@ function bindingsOf(cursor: Cursor<unknown>, { open, field }: { open: (() => voi
     { key: 'g', run: () => cursor.to(0) },
     { key: 'shift+g', run: () => cursor.to(cursor.shown.length - 1) },
   ];
-  keys.push(...enterKeys(cursor, open, field));
+  keys.push(...enterKeys(cursor, opening));
   return field ? [...keys, ...filterKeys(cursor, field)] : keys;
 }
 
@@ -339,6 +348,6 @@ export function useCursor<T>(options: CursorOptions<T>): Cursor<T> {
     filtering,
     keep: field.keep,
   };
-  useKeys(focused, bindingsOf(cursor, { open, field: filterable ? field : null }));
+  useKeys(focused, bindingsOf(cursor, { open, field: filterable ? field : null, label: options.openLabel }));
   return cursor;
 }

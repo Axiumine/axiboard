@@ -158,11 +158,13 @@ test('nothing to prune, and a check that fails', async () => {
 });
 
 test('a refused action says why, with what the command printed', async () => {
-  const opened = await view({ 'worktree-attach': { ok: false, output: 'line of output' }, 'worktree-lock': () => Promise.reject(new Error('lost')) });
+  const opened = await view({ 'worktree-attach': { ok: false, output: 'linking 10%\rline of output' }, 'worktree-lock': () => Promise.reject(new Error('lost')) });
   await at(opened, 2);
   const screen = await keys(opened, 'a');
   assert.match(screen, /That did not work/);
   assert.match(screen, /line of output/);
+  // What the command's progress line wrote over is gone, as a terminal would leave it.
+  assert.doesNotMatch(screen, /linking/);
   assert.match(await keys(opened, 'l', 'return'), /lost/);
   await opened.destroy();
 });

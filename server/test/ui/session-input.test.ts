@@ -159,9 +159,9 @@ const answered = (): Promise<void> =>
 /** What writes something, among the keys the tests press: the rest are arrows, Enter and the like. */
 const writing = (key: string): boolean => key === '' || key === 'space' || key.length === 1 || key === 'shift+a';
 
-/** The door of a terminal's keys, with the keys heard as the test says. */
+/** The door of a terminal's keys, with the keys heard as the test says: an Enter brought the keyboard there. */
 function door(answers: Answers = {}) {
-  const heard = { presses: 1, key: 't', text: true, repeats: false, clicked: false };
+  const heard = { presses: 1, key: 'return', text: false, repeats: false, clicked: false, prefixed: false, wrote: false };
   let now = 0;
   const dialogs = fakeDialogs();
   const link = engine(answers);
@@ -178,6 +178,7 @@ function door(answers: Answers = {}) {
     heard.key = key;
     heard.text = writing(key);
     heard.clicked = false;
+    heard.prefixed = false;
     made.type(() => sent.push(key));
   };
   const shut = (): boolean => shows.at(-1) === true;
@@ -195,8 +196,87 @@ test('what is written into a session that waits shuts the door: no Enter, digit 
   }
 });
 
-test('what opens a door shut for good is an arrow, tab or the mouse; an Escape passes and leaves it shut', async () => {
-  for (const act of ['up', 'down', 'left', 'right', 'tab', 'shift+tab']) {
+test('a key that writes and brought the keyboard shuts the door of a session that waits from the start', async () => {
+  for (const key of ['t', 's', '3', 'space', '']) {
+    const { made, heard, type, sent, dialogs, shut } = door();
+    Object.assign(heard, { key, text: true });
+    made.came();
+    await answered();
+    // Said before anything is typed here.
+    assert.equal(shut(), true, key);
+    for (const typed of ['return', '1', 'y', 'shift+tab', 'tab', 'return']) {
+      type(typed, 5000);
+      if (typed === 'shift+tab') assert.deepEqual([sent, shut()], [[], true]);
+    }
+    // Tab opened it, and went nowhere.
+    assert.deepEqual([sent, shut(), dialogs.notices], [['return'], false, []], key);
+  }
+});
+
+test('what is typed before the session is known to wait is held by the same door', async () => {
+  const { made, heard, type, sent, shut } = door();
+  Object.assign(heard, { key: 't', text: true });
+  made.came();
+  type('return', 10);
+  type('down', 10);
+  type('return', 10);
+  await answered();
+  // The arrow opened it, and went nowhere: the Enter gives the choice that was on screen.
+  assert.deepEqual([sent, shut()], [['return'], false]);
+});
+
+test('the key after the prefix brought no keyboard by writing: the door waits for a breath', async () => {
+  const { made, heard, type, sent, shut } = door();
+  Object.assign(heard, { key: 't', text: true, prefixed: true });
+  made.came();
+  await answered();
+  assert.equal(shut(), false);
+  type('return', 1000);
+  assert.deepEqual(sent, ['return']);
+});
+
+test('Shift+Tab, a yes to every edit, and the other keys a prompt answers to pass through an open door alone', async () => {
+  const keys = ['shift+tab', 'ctrl+e', 'ctrl+y', 'ctrl+tab', 'alt+tab', 'shift+return', 'ctrl+a'];
+  const closed = door();
+  closed.made.came();
+  await answered();
+  for (const key of keys) closed.type(key, 5000);
+  assert.deepEqual([closed.sent, closed.shut()], [[], false]);
+  // Nor once it is shut.
+  closed.type('a');
+  for (const key of keys) closed.type(key, 5000);
+  assert.deepEqual([closed.sent, closed.shut()], [[], true]);
+  closed.type('up');
+  for (const key of keys) closed.type(key);
+  assert.deepEqual(closed.sent, keys);
+});
+
+test("a session that waits for Axiboard's own question alone is typed into; one that asks both is not", async () => {
+  const ours = { 'get-confirmations': [{ id: 'c1', sessionId: 's1' }] };
+  const alone = door(ours);
+  Object.assign(alone.heard, { key: 't', text: true });
+  alone.made.came();
+  alone.type('y');
+  await answered();
+  alone.type('return');
+  assert.deepEqual([alone.sent, alone.shut()], [['y', 'return'], false]);
+  const both = door({ ...ours, 'get-asked-permission': permission });
+  both.made.came();
+  await answered();
+  both.type('y');
+  both.type('return', 5000);
+  both.made.recheck();
+  await answered();
+  assert.deepEqual([both.sent, both.shut()], [[], true]);
+  // Its own question answered, the other stays: the door opens.
+  both.link.answer('get-asked-permission', null);
+  both.made.recheck();
+  await answered();
+  assert.equal(both.shut(), false);
+});
+
+test('a door shut for good is opened by an arrow, which is not sent, or by the mouse; an Escape passes and leaves it shut', async () => {
+  for (const act of ['up', 'down', 'left', 'right', 'shift+up']) {
     const { made, type, sent, shut, dialogs } = door();
     made.came();
     type('t');
@@ -207,7 +287,10 @@ test('what opens a door shut for good is an arrow, tab or the mouse; an Escape p
     assert.deepEqual([sent, shut()], [['escape'], true]);
     type(act, 10);
     type('return', 10);
-    assert.deepEqual([sent, shut(), dialogs.notices], [['escape', act, 'return'], false, []]);
+    assert.deepEqual([sent, shut(), dialogs.notices], [['escape', 'return'], false, []], act);
+    // Once open, the arrows are the CLI's.
+    type(act, 10);
+    assert.deepEqual(sent, ['escape', 'return', act]);
   }
   const clicked = door();
   clicked.made.came();

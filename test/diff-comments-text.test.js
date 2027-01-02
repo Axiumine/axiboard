@@ -135,3 +135,20 @@ test('what is no list of comments is refused', () => {
   for (const one of wrong) assert.throws(() => readComments(request(comment(one))), /not a valid request/, JSON.stringify(one));
   assert.throws(() => readComments(request(null)), /not a valid request/);
 });
+
+const { sessionName } = require('../shared/src/diff-comment-list.ts');
+
+const offered = (sessionId, more = {}) => ({ sessionId, title: 'Fix', cli: 'claude', isHere: false, state: 'idle', ...more });
+const names = (...sessions) => sessions.map((one) => sessionName(one, sessions));
+
+test('"in another folder" is said only where one of the sessions is in the repository', () => {
+  assert.deepEqual(names(offered('a'), offered('b', { title: 'Board', state: 'working' })), ['Fix', 'Board (working)']);
+  assert.deepEqual(names(offered('a'), offered('b', { title: 'Board', isHere: true })), ['Fix (in another folder)', 'Board']);
+});
+
+test('two sessions that would read alike are told apart by when they were used, else by number', () => {
+  const ago = (minutes) => Date.now() - minutes * 60_000;
+  assert.deepEqual(names(offered('a', { at: ago(5) }), offered('b', { at: ago(180) })), ['Fix · 5m ago', 'Fix · 3h ago']);
+  assert.deepEqual(names(offered('a', { at: ago(5) }), offered('b', { at: ago(5) }), offered('c', { at: ago(180) })), ['Fix · 1', 'Fix · 2', 'Fix · 3h ago']);
+  assert.deepEqual(names(offered('a'), offered('b')), ['Fix · 1', 'Fix · 2']);
+});

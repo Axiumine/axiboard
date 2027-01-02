@@ -2,14 +2,15 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The desktop's New commands: in the project in front (its folder for sessions), else in the folder of the session in
 // front. A session of a CLI starts with the folder's defaults, as its row of the + menu does; "Start a session…" asks
-// the CLI and then the model; "New, for where you are" starts the project's usual session, or makes a project. A CLI the
+// the CLI and then the model; "New, for where you are" starts the project's usual session, or makes a project. With
+// neither in front, the New menu asks for the project first, as the desktop's + New session of its start page. A CLI the
 // user added is in the + menu and the palette too, and is only started.
 import { isList } from '@axiboard/shared/is-record';
 import { FIELDS, fieldsFor } from '@axiboard/shared/session-config';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
 import type { Project } from '@axiboard/shared/remote/dto';
 import { useContext } from 'react';
-import { START_ONLY, type SavedCli } from '../../../../src/common/other-clis';
+import { START_ONLY, START_ONLY_MEANS, type SavedCli } from '../../../../src/common/other-clis';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import { titleOf, type CommandId } from '../../ui/commands';
 import type { Choice, ViewTarget } from '../../ui/contract';
@@ -36,9 +37,11 @@ interface Here {
   readonly project?: Project | undefined;
 }
 
+const hereIn = (project: Project): Here => ({ where: { projectPath: project.defaultCwd || project.root, projectId: project.id }, name: project.name, project });
+
 function hereOf(target: ViewTarget, data: LiveSessions): Here | null {
   const project = data.projects.find((one) => one.id === target.projectId);
-  if (project) return { where: { projectPath: project.defaultCwd || project.root, projectId: project.id }, name: project.name, project };
+  if (project) return hereIn(project);
   const session = sessionsOf(data).find((one) => one.sessionId === target.sessionId);
   return session ? { where: { projectPath: session.projectPath }, name: shortProjectPath(session.projectPath) } : null;
 }
@@ -52,7 +55,7 @@ interface Item extends Choice {
 }
 
 async function pickAndRun(deps: Deps, title: string, items: readonly Item[]): Promise<void> {
-  const picked = await deps.dialogs.pick({ title, choices: items.map(({ id, title: words }) => ({ id, title: words })) });
+  const picked = await deps.dialogs.pick({ title, choices: items.map(({ id, title: words, detail }) => ({ id, title: words, ...(detail ? { detail } : {}) })) });
   await items.find(({ id }) => id === picked)?.run();
 }
 
@@ -75,12 +78,24 @@ async function newMenu(deps: Deps, here: Here, others: readonly SavedCli[]): Pro
     const clis = await enabledClis(deps);
     await pickAndRun(deps, `New · ${here.name}`, [
       ...clis.map(({ id, title }) => ({ id: `cli:${id}`, title: `New ${title} session`, run: () => startCli(deps, here, id) })),
-      ...others.map((cli) => ({ id: `other:${cli.id}`, title: otherTitle(cli), run: () => startOtherCli(deps, cli, here.where) })),
+      ...others.map((cli) => ({ id: `other:${cli.id}`, title: otherTitle(cli), detail: START_ONLY_MEANS, run: () => startOtherCli(deps, cli, here.where) })),
       { id: 'terminal', title: 'New terminal', run: () => startCli(deps, here, 'terminal') },
       { id: 'form', title: 'New session…', run: () => deps.navigation.open('sessions.new', { ...(projectId ? { projectId } : {}), folder: projectPath }) },
       ...(here.project ? projectItems(deps, here.project) : []),
     ]);
   });
+}
+
+/** The New menu with no project and no session in front: what starts from there, a project's own + menu first. */
+async function anyMenu(deps: Deps, projects: readonly Project[], others: readonly SavedCli[]): Promise<void> {
+  const open = projects.filter((project) => project.status !== 'done').toSorted((a, b) => a.name.localeCompare(b.name));
+  await attempt(deps.dialogs, () =>
+    pickAndRun(deps, 'New', [
+      ...open.map((project) => ({ id: `project:${project.id}`, title: `In ${plainText(project.name)}…`, run: () => newMenu(deps, hereIn(project), others) })),
+      { id: 'form', title: 'New session…', run: () => deps.navigation.open('sessions.new', {}) },
+      ...(deps.link.has('create-project') ? [{ id: 'new-project', title: 'New project', run: () => deps.navigation.open('projects.new', {}) }] : []),
+    ]),
+  );
 }
 
 const OPTION_KEYS: readonly string[] = [...new Set(Object.keys(FIELDS).flatMap((runtime) => fieldsFor(runtime).map(({ key }) => key)))];
@@ -158,5 +173,6 @@ export function useStartCommands(target: ViewTarget, data: LiveSessions, viewId:
   if (!link.has('launch-session')) return [];
   const here = hereOf(where, data);
   const asksNew = !target.sessionId && !MAKES_ITS_OWN.has(viewId);
-  return [...(asksNew ? [newCommand(deps, here)] : []), ...(here ? hereCommands(deps, here, others) : [])];
+  const anywhere = { id: 'new-menu', label: titleOf('new-menu'), group: 'New', run: () => void anyMenu(deps, data.projects, others) };
+  return [...(asksNew ? [newCommand(deps, here)] : []), ...(here ? hereCommands(deps, here, others) : [anywhere])];
 }

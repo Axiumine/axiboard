@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ViewDefinition } from '../../src/ui/contract';
-import { firstPlace, keepLastPlace } from '../../src/ui/last-place';
+import { firstPlace, keepLastPlace, placeUnder } from '../../src/ui/last-place';
 import { createNavigationHost } from '../../src/ui/navigation';
 import { createPreferences } from '../../src/ui/preferences';
 import { pageOnScreen, showPage } from '../../src/views/session-overview/memory';
@@ -12,7 +12,7 @@ import { stayingOn } from '../../src/views/session-overview/staying';
 
 const Nothing = (): null => null;
 const view = (id: string, scope: ViewDefinition['scope'], hidden = false): ViewDefinition => ({ id, title: id, scope, component: Nothing, ...(hidden ? { hidden } : {}) });
-const VIEWS = [view('sessions.projects', 'app'), view('sessions.start', 'app'), view('git.changes', 'project'), view('files.editor', 'project', true), view('sessions.new', 'app')];
+const VIEWS = [view('sessions.projects', 'app'), view('sessions.start', 'app'), view('git.changes', 'project'), view('files.editor', 'project', true), view('files.tree', 'project'), view('files.compare', 'project', true), view('sessions.new', 'app')];
 
 test('the program opens where it was left, else on the start page', () => {
   const preferences = createPreferences(null);
@@ -23,9 +23,16 @@ test('the program opens where it was left, else on the start page', () => {
   host.jump('git.changes', { projectId: 'p', folder: '/w', sessionId: 's', focusOn: { a: 'b' } });
   assert.deepEqual(firstPlace(VIEWS, preferences), { viewId: 'git.changes', target: { projectId: 'p', folder: '/w', sessionId: 's' } });
   // Neither a hidden view nor a form is a place to come back to.
-  host.jump('files.editor', { projectId: 'p' });
+  host.jump('files.compare', { projectId: 'p' });
   host.jump('sessions.new', {});
   assert.equal(firstPlace(VIEWS, preferences).viewId, 'git.changes');
+  // The file in front in an editor is, over the list of files it was opened from.
+  host.jump('files.editor', { projectId: 'p', folder: '/w', focusOn: { path: 'a' } });
+  const left = firstPlace(VIEWS, preferences);
+  assert.deepEqual(left, { viewId: 'files.editor', target: { projectId: 'p', folder: '/w' } });
+  assert.deepEqual(placeUnder(VIEWS, left), { viewId: 'files.tree', target: { projectId: 'p', folder: '/w' } });
+  assert.equal(placeUnder([], left), null);
+  assert.equal(placeUnder(VIEWS, { viewId: 'git.changes', target: {} }), null);
   stop();
   for (const stored of [null, { viewId: 1, target: {} }, { viewId: 'git.changes' }, { viewId: 'git.changes', target: {} }, { viewId: 'gone.view', target: {} }]) {
     preferences.kept.set(() => ({ 'shell.place': stored }));

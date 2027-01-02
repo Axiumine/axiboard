@@ -18,6 +18,7 @@ module.exports = {
   loadMain: () => {
     require('../../../src/main/main');
   },
+  readLoginPath: (options) => require('../../../src/main/lsp/locate').readLoginPath(options),
   addSink: (sink) => require('../../../src/main/broadcast').addSink(sink),
   getHandler: (channel) => require('../../../src/main/ipc-registry').getHandler(channel),
   forPhones: (channel, args) => require('../../../src/main/remote-server-client').forPhones(channel, args),

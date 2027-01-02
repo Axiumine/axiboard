@@ -17,7 +17,7 @@ import { attempt } from './failure';
 import type { ForgePlace } from './forge-links';
 import type { History } from './graph-data';
 import type { BranchPicks } from './history-picks';
-import { openRowMenu } from './graph-menu';
+import { openRefMenu, openRowMenu, type RefMenu } from './graph-menu';
 import type { Ticks } from './graph-ticks';
 import { readMenuFacts, type MenuFacts } from './menu-facts';
 import { wordedDialog, type Immediate, type MenuDoes } from './menu-model';
@@ -87,8 +87,11 @@ function forgeOf({ link, navigation }: Reach, projectId: string, folder: string)
   };
 }
 
+/** All the entries reach but the row under a cursor. */
+export type RefMenuKeys = Omit<RowMenuKeys, 'current'>;
+
 interface Opened {
-  readonly keys: RowMenuKeys;
+  readonly keys: RefMenuKeys;
   readonly folder: string;
   readonly facts: MenuFacts;
 }
@@ -124,12 +127,19 @@ function doesOf(reach: Reach, { keys, folder, facts }: Opened): MenuDoes {
   };
 }
 
+function factsOf({ link }: Reach, { versions, history, repos }: RefMenuKeys, folder: string): Promise<MenuFacts> {
+  const read = { slices: history.slices, configs: history.configs, rows: history.merged.rows };
+  return readMenuFacts({ link, id: versions.id, folder, hg: versions.vcs === 'hg' }, read, repos);
+}
+
+/** The repository, as the "Always Accept" of a checkout knows it. */
+const repositoryOf = ({ versions }: RefMenuKeys, folder: string): string => `${versions.id}\n${folder}`;
+
 async function openFor(reach: Reach, keys: RowMenuKeys, row: RepoRow): Promise<void> {
-  const { versions, history, repos, ticks } = keys;
+  const { versions, history, ticks } = keys;
   const { folder } = row;
   const rows = history.merged.rows;
-  const read = { slices: history.slices, configs: history.configs, rows };
-  const facts = await readMenuFacts({ link: reach.link, id: versions.id, folder, hg: versions.vcs === 'hg' }, read, repos);
+  const facts = await factsOf(reach, keys, folder);
   const baseKey = compareBase(null, ticks.ticked);
   await openRowMenu({
     id: versions.id,
@@ -137,12 +147,31 @@ async function openFor(reach: Reach, keys: RowMenuKeys, row: RepoRow): Promise<v
     row: plainRow(row),
     facts,
     does: doesOf(reach, { keys, folder, facts }),
-    repository: `${versions.id}\n${folder}`,
+    repository: repositoryOf(keys, folder),
     base: rows.find((one) => one.hash === baseKey) ?? null,
     ticked: ticks.ticked.has(row.hash),
     compare: (chosen) => ticks.compare(rows, chosen),
     tick: () => ticks.tick(row.hash),
   });
+}
+
+async function openForRef(reach: Reach, keys: RefMenuKeys, { folder, refs, name }: AskedRef): Promise<void> {
+  const facts = await factsOf(reach, keys, folder);
+  const does = doesOf(reach, { keys, folder, facts });
+  await openRefMenu({ id: keys.versions.id, row: { folder, refs, sha: '', shortHash: '' }, facts, does, repository: repositoryOf(keys, folder) }, name);
+}
+
+/** A branch or a tag by its name, with its repository. */
+interface AskedRef {
+  readonly folder: string;
+  readonly name: string;
+  readonly refs: NonNullable<RefMenu['row']['refs']>;
+}
+
+/** Opens the menu of a name of the Branches list. */
+export function useRefMenu(keys: RefMenuKeys): (asked: AskedRef) => void {
+  const reach = useReach();
+  return (asked) => void attempt(reach.dialogs, 'Actions', () => openForRef(reach, keys, asked));
 }
 
 /** Opens the menu of the row under the cursor. */

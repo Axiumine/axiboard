@@ -9,6 +9,7 @@ import type { FormValues } from '../../ui/form-model';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { Form, Message, plainText, Scroll, useTheme } from '../../ui/kit';
+import { outputText } from '../../ui/plain-text';
 import { PlainWords } from '../../ui/long-text';
 import { useStillHere } from '../forges/hooks';
 import type { ActionDialog, Acts } from './action-dialog';
@@ -31,7 +32,7 @@ const SHORT = 6;
 /** With no panel to say it: what a dialog answered once its view was left. */
 function sayAway(dialogs: Dialogs, title: string, why: string | null): void {
   if (why === null) dialogs.notice(plainText(`${title}: done`));
-  else if (why) dialogs.notice(plainText(`${title}: ${lastLines(why)}`), 'error');
+  else if (why) dialogs.notice(outputText(`${title}: ${lastLines(why)}`), 'error');
 }
 
 /** What the button does, and how it went. */
@@ -149,7 +150,7 @@ export function ActionPanel(props: ActionPanelProps): ReactNode {
       </box>
       {dialog.note ? <Message text={plainText(dialog.note)} tone="warning" /> : null}
       {dialog.link ? <Link url={plainText(dialog.link)} /> : null}
-      {error ? <Failure text={plainText(`Error: ${error}`)} focused={focused} /> : null}
+      {error ? <Failure text={outputText(`Error: ${error}`)} focused={focused} /> : null}
       {busy ? <Message text="Running… (esc cancels)" /> : null}
       {dialog.body === undefined ? <Form fields={fields} focused={idle} submitLabel={dialog.yes} onChange={setValues} onSubmit={submit} onCancel={onClose} /> : <Reading text={plainText(dialog.body)} focused={idle} onClose={onClose} />}
     </box>

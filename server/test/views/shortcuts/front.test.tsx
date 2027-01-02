@@ -20,6 +20,7 @@ const VIEWS: readonly ViewDefinition[] = [
   ...SHORTCUTS,
   view('sessions.list', 'Sessions', 'app'),
   view('sessions.new', 'New session', 'app'),
+  view('projects.new', 'New project', 'app'),
   view('sessions.squad', 'New squad', 'project'),
   view('schedules.edit-project', 'Schedule', 'project'),
   view('agents.list', 'Agents', 'app'),
@@ -171,6 +172,41 @@ test('the new menu has a session of each CLI that is on, a terminal, the form an
   await shell.destroy();
 });
 
+test('with no project in front the new menu asks for one first, or opens a form that asks', async () => {
+  const done = { ...project('old', 'done-work', null), status: 'done' };
+  const shell = await open({ 'get-project-tree': { projects: [...TREE.projects, done] } });
+  await shell.go('settings.settings', {});
+  assert.equal(shell.commandOf('new-menu')?.group, 'New');
+  await shell.run('new-menu');
+  // A finished project starts nothing.
+  assert.deepEqual(shell.choices(), ['In field-notes…', 'In harbor-app…', 'New session…', 'New project']);
+  await shell.reply('project:notes');
+  assert.deepEqual(shell.choices().slice(0, 2), ['New Claude Code session', 'New Codex session']);
+  await shell.reply('cli:codex');
+  assert.deepEqual(shell.launched(), [{ mode: 'new', projectPath: '/work/field-notes', projectId: 'notes', runtime: 'codex' }]);
+  await shell.go('agents.list', {});
+  await shell.run('new-menu');
+  await shell.reply('form');
+  assert.deepEqual([shell.place().viewId, shell.place().target], ['sessions.new', {}]);
+  await shell.go('sessions.list', {});
+  await shell.run('new-menu');
+  await shell.reply('new-project');
+  assert.equal(shell.place().viewId, 'projects.new');
+  await shell.go('sessions.list', {});
+  await shell.run('new-menu');
+  await shell.reply(null);
+  assert.equal(shell.place().viewId, 'sessions.list');
+  await shell.destroy();
+});
+
+test('a computer that makes no project offers none in the new menu', async () => {
+  const shell = await open({}, { missing: ['create-project'] });
+  await shell.run('new-menu');
+  assert.equal(shell.choices().at(-1), 'New session…');
+  await shell.reply(null);
+  await shell.destroy();
+});
+
 test('a CLI the user added is in the new menu and in the palette, and is only started', async () => {
   const shell = await open({}, {}, (link) => {
     link.answer('get-other-clis', [{ id: 'mine', name: 'Mine', command: 'mine' }]);
@@ -180,6 +216,9 @@ test('a CLI the user added is in the new menu and in the palette, and is only st
   assert.equal(shell.commandOf('other-cli:mine')?.label, 'New Mine session (Start only)');
   await shell.run('new-menu');
   assert.deepEqual(shell.choices().slice(3, 5), ['New Mine session (Start only)', 'New terminal']);
+  // The row says what Start only means.
+  const menu = shell.asked();
+  assert.match((menu?.kind === 'pick' && menu.choices[3]?.detail) || '', /^Start only\. Axiboard opens it in a terminal/);
   await shell.reply('other:mine');
   await shell.go('overview.main', { projectId: 'notes' });
   await shell.run('other-cli:mine');

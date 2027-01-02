@@ -38,14 +38,18 @@ function headText({ detached, head, branch, commits }: Repository): string {
 /** How the list, and whatever speaks of one repository among several, names it. */
 export const repoName = (repo: Repository): string => repo.label ?? shortProjectPath(repo.path);
 
-/** "main ↑1 ↓2 · +12 −3", or "main · merge in progress". */
-export function branchText(repo: Repository): string {
+/** "main ↑1 ↓2", or "main · merge in progress". */
+function placeText(repo: Repository): string {
   const sync = [repo.ahead ? `↑${repo.ahead}` : '', repo.behind ? `↓${repo.behind}` : ''].join(' ').trim();
-  // A merge or a rebase under way says more than the counts, and the list has room for one.
   const doing = repo.operation ? `${repo.operation} in progress` : '';
-  const head = headText(repo);
-  return [[head, sync].filter(Boolean).join(' '), doing, doing || head === NO_COMMITS ? '' : statsText(repo)].filter(Boolean).join(' · ');
+  return [[headText(repo), sync].filter(Boolean).join(' '), doing].filter(Boolean).join(' · ');
 }
+
+/** "+12 −3"; nothing during a merge or a rebase, which says more, and the list has room for one. */
+const countsText = (repo: Repository): string => (repo.operation || headText(repo) === NO_COMMITS ? '' : statsText(repo));
+
+/** "main ↑1 ↓2 · +12 −3", or "main · merge in progress". */
+export const branchText = (repo: Repository): string => [placeText(repo), countsText(repo)].filter(Boolean).join(' · ');
 
 /** Why a repository has no list, or what to know of the one it has. */
 function notesOf(repo: Repository, vcs: Vcs): { text: string; tone: Tone }[] {
@@ -100,13 +104,19 @@ function fileListRow(row: Extract<ChangeRow, { kind: 'file' }>): ListRow {
 }
 
 /** Detached in the middle of a rebase, the row has room for what is under way only; the summary says both. */
-const rowDetail = (repo: Repository): string => (repo.detached && repo.operation ? `${repo.operation} in progress` : branchText(repo));
+const rowDetail = (repo: Repository): string => (repo.detached && repo.operation ? `${repo.operation} in progress` : placeText(repo));
+
+/** A repository's row. Its counts are never cut: where the row is narrow the branch gives way to them. */
+function repoRow(repo: Repository): ListRow {
+  const row = { title: repoName(repo), mark: '▪', tone: 'accent' } as const;
+  return repo.git && !repo.error ? { ...row, detail: rowDetail(repo), state: countsText(repo) } : row;
+}
 
 /** How a row reads in the list. */
 export function listRowOf(row: ChangeRow): ListRow {
   switch (row.kind) {
     case 'repo':
-      return { title: repoName(row.repo), detail: row.repo.git && !row.repo.error ? rowDetail(row.repo) : undefined, mark: '▪', tone: 'accent' };
+      return repoRow(row.repo);
     case 'note':
       return { title: row.text, tone: row.tone, indent: 2 };
     case 'section':

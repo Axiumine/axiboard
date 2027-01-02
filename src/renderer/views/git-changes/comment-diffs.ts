@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The diffs the comments are looked for in (views/diff-comments): both sides of a file, the one that is not on screen
 // too, and that of its branch, and where a comment is shown from the list of them.
+import { renamed } from '../../../../shared/src/diff-comment-list';
 import type { CommentSide, SideDiffs } from '../diff-comments/anchor';
 import type { DiffSource } from '../diff-comments/diff-source';
 import { branchRepo, branchView, readBranch } from './branch-view';
@@ -36,6 +37,12 @@ export function sideDiffs(projectId: string, repoPath: string, path: string): Si
   return { unstaged: sideOf(state, repoPath, path, 'unstaged'), staged: sideOf(state, repoPath, path, 'staged'), branch: branchDiff(projectId, repoPath, path) };
 }
 
+/** What has a change where a comment of this side is: in the repository, or on its branch. */
+function changesOf(projectId: string, repoPath: string, side: CommentSide) {
+  const state = side === 'branch' ? branchView(projectId, repoPath).state : tabState(projectId);
+  return state.repositories?.find((one) => one.path === repoPath)?.changes ?? [];
+}
+
 /** Reads the diff of a file, on screen or not: the view is drawn again with it. */
 function requestSide(store: GitTabStore, state: GitTabState, repo: GitRepo, { path, side }: { path: string; side: OwnSide }): void {
   const item = itemOf(state, repo.path, path, side);
@@ -67,6 +74,7 @@ export function diffSource(store: GitTabStore, repoPath: string): DiffSource {
       if (repo) (side === 'branch' ? requestBranch : requestSides)(shownStore(store), repo, path);
     },
     sides: (path) => sideDiffs(id, repoPath, path),
+    renamed: (comment) => renamed(comment, changesOf(id, repoPath, comment.where)),
     show: (path, side) => {
       const branch = branchView(id, repoPath);
       branch.isShown = side === 'branch';

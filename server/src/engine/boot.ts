@@ -14,6 +14,7 @@ import { gitGraphDoors } from './git-graph-doors';
 import { createGitRuns } from './git-running';
 import { createLink } from './link';
 import { logFileOf, ownFolder } from './log-file';
+import { followLoginPath } from './login-path';
 import { keepNotices } from './notices';
 import { logToFile } from './quiet';
 import { startDueSchedules } from './schedules';
@@ -156,6 +157,7 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   proc.env[SESSION_MARK] = '1';
   followSignals(app, proc, log);
   const client = await loadMain(deps, proc, log, logFile);
+  void followLoginPath(proc.env, desktop.readLoginPath);
   const { addSink, forPhones } = desktop;
   const getHandler = gitGraphDoors(desktop);
   const parts = { ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing, runs: createGitRuns(), firstSteps: desktop.firstSteps, bypassNotice: desktop.bypassNotice, stopUpdate: deps.stopUpdate };

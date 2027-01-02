@@ -5,15 +5,17 @@
 import { baseName } from '@axiboard/shared/overview/paths';
 import { projectSlug } from '@axiboard/shared/project-slug';
 import { askFolderBranch, askIcon, askName, addPickedFolder, chooseBranches, chooseTemplate, folderChoices, type Editing } from './new-actions';
-import { changeFolder, createProblem, everyOne, flipped, folderLine, foundRepos, hasWorktree, previewOf, type NewFolder } from './new-model';
+import { asksHow, changeFolder, everyOne, flipped, folderLine, foundRepos, hasWorktree, previewOf, type NewFolder } from './new-model';
 
 export interface NewRow {
   readonly key: string;
   readonly title: string;
   readonly detail?: string;
+  /** What is still to be done on it: never cut, as the rest of the row gives way to it. */
+  readonly state?: string | undefined;
   /** The cursor passes over it. */
   readonly heading?: boolean;
-  /** Said quietly, with nothing to open. */
+  /** Said quietly, with nothing to open: the cursor passes over it too. */
   readonly note?: boolean;
   readonly run?: () => unknown;
   /** Ticks every item of its list, or none. */
@@ -77,8 +79,9 @@ function folderRows(editing: Editing, folder: NewFolder): NewRow[] {
   const { path } = folder;
   const tree = previewOf(form).worktrees.find((one) => one.path === path);
   const branch = { key: `branch:${path}`, title: '  ⎇ Branch', detail: folder.branch || projectSlug(form.name), run: () => askFolderBranch(editing, folder) };
+  const state = asksHow(folder) ? 'choose how to work in it' : undefined;
   return [
-    { key: `folder:${path}`, title: baseName(path), detail: folderLine(folder, tree), run: () => folderChoices(editing, folder) },
+    { key: `folder:${path}`, title: baseName(path), detail: folderLine(folder, tree), state, run: () => folderChoices(editing, folder) },
     ...(folder.scanning ? [note(`scanning:${path}`, 'Looking for repositories inside…')] : []),
     ...(folder.note ? [note(`note:${path}`, folder.note)] : []),
     ...tickRows(editing, folder, repoTicks(editing, folder)),
@@ -103,7 +106,7 @@ function extraRows(editing: Editing, { templates, templateError }: Made): NewRow
 
 function createRow({ form }: Editing, { busy, create }: Made): NewRow {
   const doing = hasWorktree(form) ? 'Creating worktrees…' : 'Creating…';
-  return { key: 'create', title: busy ? doing : 'Create project', detail: createProblem(form), run: create };
+  return { key: 'create', title: busy ? doing : 'Create project', run: create };
 }
 
 export function newRows(editing: Editing, made: Made): NewRow[] {
@@ -111,7 +114,7 @@ export function newRows(editing: Editing, made: Made): NewRow[] {
   return [
     { key: 'name', title: 'Name', detail: form.name || 'Website redesign', run: () => askName(editing) },
     heading('works', 'Works in'),
-    ...(form.folders.length ? form.folders.flatMap((folder) => folderRows(editing, folder)) : [note('none', 'None yet. A project can work in its own folder alone.')]),
+    ...(form.folders.length ? form.folders.flatMap((folder) => folderRows(editing, folder)) : [note('none', 'None yet: its own folder is enough.')]),
     { key: 'add', title: 'Add a folder…', run: () => addPickedFolder(editing) },
     ...branchRows(editing),
     ...extraRows(editing, made),

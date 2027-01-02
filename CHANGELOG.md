@@ -15,11 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The dialogs of a scheduled task and of **Hand over tonight** say when Claude would stop to ask with nobody at the computer.
 - In the Uncommitted Changes you can comment on the lines of a diff, one or more at a time, with the mouse or the keyboard. **Comments** lists them by file and puts the ones you choose in the prompt of a session, without sending them. They stay on this computer until you remove them, follow their lines when the file changes, and say when those lines are gone.
 - The diff of a renamed file, of one that is too long to stage in parts and of a Mercurial repository now shows line numbers.
+- A recipe in the guide starts a session when a ticket gets a label or enters a state in Linear or Jira. It is a script you copy, for macOS and Linux, and it only reads the tickets.
 
 ### Changed
 
 - A new install, of Axiboard Server too, no longer starts Claude sessions in Bypass: until you choose a mode, Claude Code's own setting holds. An existing install keeps its mode.
 - The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
+- When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
 
 ### Fixed
 

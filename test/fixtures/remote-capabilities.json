@@ -27,6 +27,10 @@
   "params": 1,
   "kind": "local"
  },
+ "add-project": {
+  "params": 1,
+  "kind": "local"
+ },
  "add-project-file-bytes": {
   "params": 3,
   "kind": "local"
@@ -1653,6 +1657,10 @@
   "params": 1,
   "kind": "local"
  },
+ "remove-project": {
+  "params": 1,
+  "kind": "local"
+ },
  "remove-project-icon": {
   "params": 1,
   "kind": "channel",
@@ -1729,6 +1737,10 @@
  "restore-memory": {
   "params": 3,
   "kind": "channel"
+ },
+ "retry-plan-migration": {
+  "params": 1,
+  "kind": "local"
  },
  "review-activity": {
   "params": 1,

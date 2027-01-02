@@ -59,6 +59,8 @@ type RemoteEvents = {
   'overview-source-changed': [projectId: string | null, sources: string[]];
   'process-exited': unknown[];
   'project-plan-changed': unknown[];
+  /** A session still wrote plan-tracker.md or todos.md after the project's plan moved into the database: told once for each. */
+  'project-plan-straggler': [projectId: string, writer: { file: string; sessionId: string | null }];
   'projects-changed': unknown[];
   'prompt-improver-settings-changed': unknown[];
   'session-alert': unknown[];
@@ -141,6 +143,7 @@ const REMOTE_EVENTS = [
   'overview-source-changed',
   'process-exited',
   'project-plan-changed',
+  'project-plan-straggler',
   'projects-changed',
   'prompt-improver-settings-changed',
   'session-alert',

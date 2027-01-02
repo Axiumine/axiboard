@@ -16,7 +16,13 @@ import { arrayOf, fields, isBool, isString, isText } from './remote-checks';
 const isId = isString(200);
 const isSpec = fields({ name: isText(500), level: isString(20), readsContent: isBool, everyProject: isBool, projectIds: arrayOf(isId, 1000) }, ['name', 'level', 'readsContent', 'everyProject', 'projectIds']);
 
-const ask = (channel: string, ...params: unknown[]): unknown => present(getHandler(channel), `handler of ${channel}`).fn(null, ...params);
+/** What the computer's own handlers answer (ipc/external-apps.ts), where it is read here. */
+function ask(channel: 'external-apps-state' | 'external-apps-set-on', ...params: unknown[]): ExternalAppsState;
+function ask(channel: 'external-apps-add' | 'external-apps-renew', ...params: unknown[]): NewClient | { error: string };
+function ask(channel: string, ...params: unknown[]): unknown;
+function ask(channel: string, ...params: unknown[]): unknown {
+  return present(getHandler(channel), `handler of ${channel}`).fn(null, ...params);
+}
 
 const stateOf = ({ isOn, hasRemoteAccess, addresses, clients, projects }: ExternalAppsState): ExternalAppsState => ({
   isOn,
@@ -29,11 +35,11 @@ const stateOf = ({ isOn, hasRemoteAccess, addresses, clients, projects }: Extern
 /** The name and the token, for the device that asked, or why there is none. */
 const madeOf = (answer: NewClient | { error: string }): ExternalAppMade => ('error' in answer ? { error: answer.error } : { name: answer.client.name, token: answer.token });
 
-allow('get-external-apps', [], { run: () => stateOf(ask('external-apps-state') as ExternalAppsState) });
-allow('set-external-apps-on', [isBool], { run: (_device: unknown, isOn: boolean) => stateOf(ask('external-apps-set-on', isOn) as ExternalAppsState) });
-allow('add-external-app', [isSpec], { run: (_device: unknown, spec: unknown) => madeOf(ask('external-apps-add', spec) as NewClient | { error: string }) });
+allow('get-external-apps', [], { run: () => stateOf(ask('external-apps-state')) });
+allow('set-external-apps-on', [isBool], { run: (_device: unknown, isOn: boolean) => stateOf(ask('external-apps-set-on', isOn)) });
+allow('add-external-app', [isSpec], { run: (_device: unknown, spec: unknown) => madeOf(ask('external-apps-add', spec)) });
 allow('update-external-app', [isId, isSpec], { run: (_device: unknown, id: string, spec: unknown) => ask('external-apps-update', id, spec) });
-allow('renew-external-app', [isId], { run: (_device: unknown, id: string) => madeOf(ask('external-apps-renew', id) as NewClient | { error: string }) });
+allow('renew-external-app', [isId], { run: (_device: unknown, id: string) => madeOf(ask('external-apps-renew', id)) });
 allow('remove-external-app', [isId], { run: (_device: unknown, id: string) => ask('external-apps-remove', id) });
 
 // The switch, an app or its last use changed. It carries nothing: read them again.

@@ -86,8 +86,8 @@ test('the switch changes the view and the choices, and shows the counts', () => 
   Object.assign(app, { activeTab: 'projects', showArchived: false, sessionListPrefs: { status: 'all', pinned: 'all', order: 'recent', groupByFolders: false } });
   setListState({ view: 'projects', showsEmpty: true, filtersOpen: false });
   const redraw = vi.fn();
-  const newSession = vi.fn();
-  const newProject = vi.fn();
+  const newSession = vi.fn<(anchor: HTMLElement) => void>();
+  const newProject = vi.fn<() => void>();
   wireListSwitch({ redraw, newProject, newSession });
   const button = must(document.getElementById('proj-new-btn'));
   button.click();

@@ -21,6 +21,8 @@ interface Device {
 }
 
 interface Live {
+  /** Who has it open, and hears what the servers find in it. */
+  device: Device;
   id: string;
   path: string;
   text: string;
@@ -73,7 +75,7 @@ export class DeviceLiveFiles {
     this.deps = deps;
     deps.sessions.onProblems((device, filePath, diagnostics) => {
       const file = [...this.openBy(device).values()].find(({ path }) => path === filePath);
-      if (file) (device as Device).send({ event: 'code-problems', args: [file.id, problemsOf(diagnostics, deps.roots())] });
+      if (file) file.device.send({ event: 'code-problems', args: [file.id, problemsOf(diagnostics, deps.roots())] });
     });
   }
 
@@ -88,7 +90,7 @@ export class DeviceLiveFiles {
     // The same file shown twice: one text of it is the server's, that of the editor that came last.
     for (const other of files.values()) if (other.path === target.file) this.close(device, other.id);
     if (files.size >= MOST_OPEN) return { ok: false, error: 'Too many files are open' };
-    const file: Live = { id: crypto.randomUUID(), path: target.file, text: target.disk, asked: { completion: 0, signature: 0 } };
+    const file: Live = { device, id: crypto.randomUUID(), path: target.file, text: target.disk, asked: { completion: 0, signature: 0 } };
     files.set(file.id, file);
     this.files.set(device, files);
     try {

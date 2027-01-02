@@ -129,6 +129,13 @@ function saidOfAdded({ added, rejected, opened, pinned, pinnedProjects }: Added)
   return file === undefined ? { error: rejected[0]?.reason ?? 'Not added' } : { opened, pinned, pinnedProjects, added: file };
 }
 
+/** A handler of the window's own, with what it answers where that is read here. */
+function handlerOf(getHandler: PhoneMethodsDeps['getHandler'], channel: 'add-opened-files'): { fn: (event: null, ...args: unknown[]) => Promise<Added> };
+function handlerOf(getHandler: PhoneMethodsDeps['getHandler'], channel: 'watch-file' | 'unwatch-file'): { fn: (event: null, ...args: unknown[]) => { ok: boolean } };
+function handlerOf(getHandler: PhoneMethodsDeps['getHandler'], channel: 'add-opened-files' | 'watch-file' | 'unwatch-file'): { fn: (event: null, ...args: unknown[]) => unknown } {
+  return present(getHandler(channel), `handler of ${channel}`);
+}
+
 // The sidebar's Files tab, the folders, and the memories.
 function listedFileMethods({ files, getHandler, describeOpenedFilesState }: PhoneMethodsDeps) {
   const { listedFiles, phoneMemories } = files;
@@ -142,7 +149,7 @@ function listedFileMethods({ files, getHandler, describeOpenedFilesState }: Phon
     'get-opened-files': () => describeOpenedFilesState(),
     'remove-opened-file': (_client: ClientHandle, filePath: string) => listedFiles.change(null, () => present(getHandler('remove-opened-file'), 'handler of remove-opened-file').fn(null, filePath)),
     ...createPinnedFiles({ inTurn: (apply) => listedFiles.change(null, apply), change: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args) }),
-    'add-opened-file': async (_client: ClientHandle, filePath: string) => saidOfAdded((await listedFiles.change(null, () => present(getHandler('add-opened-files'), 'handler of add-opened-files').fn(null, [filePath]))) as Added),
+    'add-opened-file': (_client: ClientHandle, filePath: string) => listedFiles.change(null, async () => saidOfAdded(await handlerOf(getHandler, 'add-opened-files').fn(null, [filePath]))),
     'read-listed-file': (_client: ClientHandle, filePath: string) => listedFiles.read(filePath),
     'save-listed-file': (_client: ClientHandle, filePath: string, content: string, expectedVersion?: string) => listedFiles.save(filePath, content, expectedVersion),
   };
@@ -193,7 +200,7 @@ const pathOf =
 
 // The files a device has open, followed by the watches of the viewers.
 function fileWatches({ files, getHandler }: PhoneMethodsDeps) {
-  const ask = (channel: 'watch-file' | 'unwatch-file') => (filePath: string) => present(getHandler(channel), `handler of ${channel}`).fn(null, filePath) as { ok: boolean };
+  const ask = (channel: 'watch-file' | 'unwatch-file') => (filePath: string) => handlerOf(getHandler, channel).fn(null, filePath);
   return createRemoteFileWatch({
     pathOf: pathOf(files),
     probe: probeFile,

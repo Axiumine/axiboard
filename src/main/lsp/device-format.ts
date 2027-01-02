@@ -21,13 +21,16 @@ function placeIn(text: string, offset: number): { line: number; character: numbe
   return { line: before.split('\n').length - 1, character: before.length - before.lastIndexOf('\n') - 1 };
 }
 
+/** What a server answers to a formatting: the edits, or nothing. */
+const areEdits = (answer: unknown): answer is TextEdit[] => isList(answer);
+
 /** The text as the server formats it; null when it does not. */
 async function byServer(open: OpenFile, { text, range, insertSpaces, size }: CodeFormatAt): Promise<string | null> {
   const able = range ? open.capabilities['documentRangeFormattingProvider'] : open.capabilities['documentFormattingProvider'];
   if (!able) return null;
   const params = { textDocument: { uri: open.uri }, options: { tabSize: size, insertSpaces }, ...(range && { range: { start: placeIn(text, range.from), end: placeIn(text, range.to) } }) };
   const edits = await open.request(range ? 'textDocument/rangeFormatting' : 'textDocument/formatting', params);
-  return applyTextEdits(text, isList(edits) ? (edits as TextEdit[]) : []);
+  return applyTextEdits(text, areEdits(edits) ? edits : []);
 }
 
 /** `at.text` of the file formatted, or why it is not. */

@@ -118,7 +118,7 @@ const calls = {
   openFileWindow: vi.fn(() => Promise.resolve(true)),
   openExternal: vi.fn(() => Promise.resolve(true)),
   runInMainWindow: vi.fn(() => Promise.resolve(true)),
-  writeClipboard: vi.fn(),
+  writeClipboard: vi.fn<(text: string) => void>(),
   getWindowOnTop: vi.fn(() => Promise.resolve(false)),
 };
 export const api = { ...calls, onProjectsChanged: heard(listeners.projects), onHandoffsChanged: heard(listeners.handoffs), onTabWindowAction: heard(listeners.actions) };

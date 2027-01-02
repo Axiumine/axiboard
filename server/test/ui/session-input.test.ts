@@ -221,7 +221,8 @@ test('what is typed before the session is known to wait is held by the same door
   type('down', 10);
   type('return', 10);
   await answered();
-  assert.deepEqual([sent, shut()], [['down', 'return'], false]);
+  // The arrow opened it, and went nowhere: the Enter gives the choice that was on screen.
+  assert.deepEqual([sent, shut()], [['return'], false]);
 });
 
 test('the key after the prefix brought no keyboard by writing: the door waits for a breath', async () => {
@@ -247,7 +248,7 @@ test('Shift+Tab, a yes to every edit, and the other keys a prompt answers to pas
   assert.deepEqual([closed.sent, closed.shut()], [[], true]);
   closed.type('up');
   for (const key of keys) closed.type(key);
-  assert.deepEqual(closed.sent, ['up', ...keys]);
+  assert.deepEqual(closed.sent, keys);
 });
 
 test("a session that waits for Axiboard's own question alone is typed into; one that asks both is not", async () => {
@@ -274,7 +275,7 @@ test("a session that waits for Axiboard's own question alone is typed into; one 
   assert.equal(both.shut(), false);
 });
 
-test('what opens a door shut for good is an arrow or the mouse; an Escape passes and leaves it shut', async () => {
+test('a door shut for good is opened by an arrow, which is not sent, or by the mouse; an Escape passes and leaves it shut', async () => {
   for (const act of ['up', 'down', 'left', 'right', 'shift+up']) {
     const { made, type, sent, shut, dialogs } = door();
     made.came();
@@ -286,7 +287,10 @@ test('what opens a door shut for good is an arrow or the mouse; an Escape passes
     assert.deepEqual([sent, shut()], [['escape'], true]);
     type(act, 10);
     type('return', 10);
-    assert.deepEqual([sent, shut(), dialogs.notices], [['escape', act, 'return'], false, []]);
+    assert.deepEqual([sent, shut(), dialogs.notices], [['escape', 'return'], false, []], act);
+    // Once open, the arrows are the CLI's.
+    type(act, 10);
+    assert.deepEqual(sent, ['escape', 'return', act]);
   }
   const clicked = door();
   clicked.made.came();

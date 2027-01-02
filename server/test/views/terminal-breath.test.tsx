@@ -95,11 +95,14 @@ test('"t" shuts the door of a session that waits from the start: nothing typed r
   await screen.press('return');
   assert.deepEqual(screen.sent(), []);
   assert.match(await screen.words(), WORDS);
-  // An arrow is no part of a sentence.
+  // An arrow is no part of a sentence: it opens the terminal, and does not move the choice on screen.
   await screen.press('down');
-  await screen.press('return');
-  assert.deepEqual(screen.sent(), [DOWN, '\r']);
   assert.doesNotMatch(await screen.words(), WORDS);
+  await screen.press('return');
+  assert.deepEqual(screen.sent(), ['\r']);
+  // The next one is the CLI's.
+  await screen.press('down');
+  assert.deepEqual(screen.sent(), ['\r', DOWN]);
 });
 
 test('keys that came in one piece, as on a slow line: a writing one among them shuts the door, an earlier one does not', async () => {

@@ -221,7 +221,7 @@ interface Pressed {
  */
 type Does = 'open' | 'pass' | 'drop' | 'shut' | 'unlock';
 
-/** What moves in a CLI's prompt, and answers nothing there. */
+/** What moves in a CLI's prompt. */
 const ARROW = /(^|\+)(up|down|left|right)$/;
 const DIGIT = /^(shift\+)?\d$/;
 const ENTER: ReadonlySet<string> = new Set(['return', 'kpenter']);
@@ -232,11 +232,13 @@ const ENTER: ReadonlySet<string> = new Set(['return', 'kpenter']);
  */
 const answers = ({ key, repeats }: Pressed): boolean => key === 'escape' || key === 'tab' || ARROW.test(key) || DIGIT.test(key) || (ENTER.has(key) && !repeats);
 
-/** A shut door. An Escape only denies, and no sentence holds an arrow or tab; Tab adds words to an answer: not sent. */
+/**
+ * A shut door. An Escape only denies. No sentence holds an arrow or tab: they open it, and are not sent, as Tab adds words
+ * to an answer and Down on a permission of Claude Code goes to "Yes, and don't ask again", which an Enter would then give.
+ */
 function atShut(key: string): Does {
   if (key === 'escape') return 'pass';
-  if (ARROW.test(key)) return 'open';
-  return key === 'tab' ? 'unlock' : 'drop';
+  return key === 'tab' || ARROW.test(key) ? 'unlock' : 'drop';
 }
 
 function doesAt(shut: boolean, pressed: Pressed): Does {
@@ -316,7 +318,7 @@ function openByMouse(way: Doorway): void {
  * must not answer it: `t` of the chat and then "ry" and Enter, which on a permission is "1. Yes", however long the pause
  * before the Enter. A key that writes and brought the keyboard, as that `t`, shuts the door from the start, also when
  * more keys came in one piece with it, and so does anything written here: then no Enter, digit or "y" passes, and only
- * an arrow, tab, the mouse or coming in again opens it. Brought by a key that writes nothing, or after the prefix, the
+ * an arrow or tab, neither of them sent, the mouse or coming in again opens it. Brought by a key that writes nothing, or after the prefix, the
  * door takes an Enter, an Escape, a digit, an arrow or tab after a breath, as the answer of a user who looked. A click
  * is on purpose.
  */

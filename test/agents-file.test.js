@@ -210,6 +210,36 @@ test('a change of settings alone keeps the user’s yes, and the words of the ca
   assert.deepEqual([agents.store.get(id).approved, agents.store.get(id).instructions], [true, shipped.instructions]);
 });
 
+test('an agent with permissions of its own waits for a new yes when a file changes its CLI, whosever its words are', async (t) => {
+  const world = setup(t);
+  const { agents } = world;
+  const own = agents.create({ name: 'Reader', role: 'Reads', instructions: 'Read it.', cli: 'claude', permissions: { permissionMode: 'plan' } });
+  const { id } = agents.adopt('debugger');
+  agents.update(id, { cli: 'codex', permissions: { codexSandbox: 'read-only' } });
+  const free = agents.create({ name: 'Free', role: 'Reads', instructions: 'Read it.', cli: 'claude' });
+  const { preview } = await brought(world, {
+    agents: [
+      { ...NEW_AGENT, cli: 'codex' },
+      { ...NEW_AGENT, id: 'free', name: 'Free', cli: 'codex' },
+      { ...agents.catalog.agent('debugger'), cli: 'claude' },
+    ],
+  });
+  const said = 'Its CLI changes, and the permissions you gave it are for the one it had: it waits for your approval before it starts again.';
+  assert.deepEqual(
+    ['reader', 'free', 'debugger'].map((one) => itemOf(preview, one).notes.includes(said)),
+    [true, false, true],
+  );
+  assert.deepEqual(
+    [own.id, free.id, id].map((one) => [agents.store.get(one).cli, agents.store.get(one).approved]),
+    [
+      ['codex', false],
+      ['codex', true],
+      ['claude', false],
+    ],
+  );
+  assert.deepEqual(agents.store.get(own.id).permissions, { permissionMode: 'plan' }, 'they stay, for the day it goes back');
+});
+
 test('a skill of the catalog that the user changed is not lost: the catalog’s words wait beside it', async (t) => {
   const world = setup(t);
   const { agents } = world;

@@ -7,6 +7,7 @@
 // they run, so it may be declared after these are made.
 
 import type * as PathModule from 'path';
+import { isShell, type OtherCli } from '../../../shared/src/other-cli';
 import { isOrigin, originId } from '../../../shared/src/session-origin';
 import { isClientSession } from '../external/client-id';
 import { continuations } from '../handoff/continuations';
@@ -34,6 +35,7 @@ interface StartedSession {
   rendererAttached?: boolean;
   firstResize?: boolean;
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   mcpServer?: unknown;
   ideLost?: boolean;
   pty: { kill(): void };
@@ -187,7 +189,7 @@ function endFailedStart(get: GetDeps, sessionId: string, session: StartedSession
 function reattachSession(get: GetDeps, key: string, session: StartedSession, sender: unknown): { ok: true; reattached: true; mcpActive: boolean; ideLost: boolean } {
   const { sessionWindows } = get();
   session.rendererAttached = true;
-  session.firstResize = !session.isPlainTerminal;
+  session.firstResize = !isShell(session);
 
   // The replay answers this window's request, so it goes to the window
   // only; a broadcast would repeat the backlog in every other client.

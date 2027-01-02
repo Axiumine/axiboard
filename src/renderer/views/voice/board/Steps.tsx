@@ -11,7 +11,7 @@ import { Where } from './Where';
 /** The app's own words for what may not come back (src/main/manage/step-risk.ts). */
 const MARKS: Readonly<Record<string, string>> = { deletes: 'Deletes', moves: 'Moves', overwrites: 'Overwrites', publishes: 'Sends or publishes', unsure: 'May change things' };
 const STATES = { waiting: '', running: 'At work', done: 'Done', failed: 'Not done', stopped: 'Stopped' } as const;
-const SESSION_STATES: Readonly<Record<string, string>> = { starting: 'Starting', working: 'At work', waiting: 'Waits for you', idle: 'Finished', exited: 'Ended', closed: 'Closed' };
+const SESSION_STATES: Readonly<Record<string, string>> = { starting: 'Starting', working: 'At work', waiting: 'Waits for you', awaiting: 'Awaiting', idle: 'Finished', exited: 'Ended', closed: 'Closed' };
 
 function Session({ session: { details, sessionId, state }, act }: Readonly<{ session: VoicePlanSession; act: Doing['act'] }>): ReactElement {
   return (

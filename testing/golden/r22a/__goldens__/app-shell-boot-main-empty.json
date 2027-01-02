@@ -48,7 +48,7 @@
       },
       "bodyHtml": [
         "<body>",
-        "  <div id=\"app-container\">",
+        "  <div id=\"app-container\" style=\"--smap-beside: 46%\">",
         "    <div id=\"sidebar-dock-rail\">",
         "      <button aria-label=\"Attach the sidebar to this window\" class=\"sidebar-window-btn\" id=\"sidebar-attach-btn\" title=\"Attach the sidebar to this window\" type=\"button\"></button>",
         "      <button aria-label=\"Show the sidebar window\" class=\"sidebar-window-btn\" id=\"sidebar-show-btn\" title=\"Show the sidebar window\" type=\"button\"></button>",
@@ -80,12 +80,7 @@
         "          <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
         "        </div>",
         "      </div>",
-        "      <div id=\"needs-you\">",
-        "        <section aria-label=\"Needs you\" class=\"needs\">",
-        "          <h2 class=\"needs-head\">Needs you</h2>",
-        "          <p class=\"needs-none\">Nothing needs you</p>",
-        "        </section>",
-        "      </div>",
+        "      <div id=\"needs-you\"></div>",
         "      <div class=\"with-group\" id=\"search-bar\">",
         "        <div id=\"search-box\">",
         "          <label aria-label=\"Search\" class=\"search-lens\" for=\"search-input\"></label>",
@@ -109,6 +104,7 @@
         "          <option value=\"recent\">Recent</option>",
         "          <option value=\"name\">Name</option>",
         "        </select>",
+        "        <button aria-label=\"Session map\" class=\"bar-btn\" data-tip=\"Session map\" data-window=\"session-map\" id=\"session-map-btn\" type=\"button\"></button>",
         "        <button aria-label=\"New project\" class=\"bar-btn\" id=\"proj-new-btn\" title=\"New project\" type=\"button\"></button>",
         "        <p hidden=\"\" id=\"search-error\" role=\"alert\"></p>",
         "      </div>",
@@ -450,6 +446,7 @@
         "        </div>",
         "      </div>",
         "    </div>",
+        "    <div id=\"session-map\"></div>",
         "  </div>",
         "  <div class=\"hidden\" id=\"update-toast\"></div>",
         "  <div id=\"status-bar\">",
@@ -636,6 +633,12 @@
         },
         {
           "method": "onProjectPlanStraggler",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTabWindowAction",
           "args": [
             "[fn]"
           ]
@@ -868,6 +871,12 @@
           ]
         },
         {
+          "method": "onSessionAwaiting",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getSessionStates",
           "args": []
         },
@@ -1050,6 +1059,16 @@
           ]
         },
         {
+          "method": "getOtherClis",
+          "args": []
+        },
+        {
+          "method": "onOtherClisChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onHandoffsChanged",
           "args": [
             "[fn]"
@@ -1109,6 +1128,16 @@
         },
         {
           "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getBypassNotice",
+          "args": []
+        },
+        {
+          "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"
           ]

@@ -3,19 +3,19 @@
 // Whether the account a fixer would run on has no quota left: the software factory's reading and its pause percent
 // (Settings of the Factory tab). A usage that cannot be read holds nothing back, and OpenCode has none to read.
 
-import { fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
+import { getAuthMode } from '../codex-auth';
 import type { ClaudeAccounts } from '../claude-accounts';
 import { createCodexQuotaGate } from '../factory/codex-quota';
 import { createQuotaGate } from '../factory/quota';
 import { FactoryStore } from '../factory/store';
 import type { DbModule } from '../main-types';
 import type * as Projects from '../projects';
-import { claudeUsage } from '../usage-cache';
+import { claudeUsage, codexUsage } from '../usage-cache';
 
 export type QuotaAccounts = Pick<ClaudeAccounts, 'has' | 'configDir'>;
 
 export interface QuotaReaders {
-  claude: (configDir: string | null) => Promise<unknown>;
+  claude: (configDir?: string | null) => Promise<unknown>;
   codex: () => Promise<unknown>;
   codexAuthMode: () => 'chatgpt' | 'apikey' | null;
 }
@@ -27,7 +27,7 @@ export interface QuotaCheckDeps {
   usage?: QuotaReaders;
 }
 
-const APP_USAGE: QuotaReaders = { claude: claudeUsage.raw, codex: fetchCodexUsage, codexAuthMode: getAuthMode };
+const APP_USAGE: QuotaReaders = { claude: claudeUsage.raw, codex: codexUsage.raw, codexAuthMode: getAuthMode };
 
 export function quotaCheck({ db, projects, claudeAccounts, usage = APP_USAGE }: QuotaCheckDeps): (projectId: string, cli: string) => Promise<boolean> {
   const factory = new FactoryStore(db.database);
@@ -40,7 +40,7 @@ export function quotaCheck({ db, projects, claudeAccounts, usage = APP_USAGE }: 
         fetchUsage: usage.claude,
         configDirOf: (projectId) => {
           const account = projects.claudeAccountOf(projectId);
-          return account !== null && claudeAccounts.has(account) ? claudeAccounts.configDir(account) : null;
+          return account !== null && claudeAccounts.has(account) ? claudeAccounts.configDir(account) : undefined;
         },
         settings,
         now,

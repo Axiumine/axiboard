@@ -367,6 +367,7 @@
         "    <option value=\"recent\">Recent</option>",
         "    <option value=\"name\">Name</option>",
         "  </select>",
+        "  <button aria-label=\"Session map\" class=\"bar-btn\" data-tip=\"Session map\" data-window=\"session-map\" id=\"session-map-btn\" type=\"button\"></button>",
         "  <button aria-label=\"New project\" class=\"bar-btn\" id=\"proj-new-btn\" title=\"New project\" type=\"button\"></button>",
         "  <p hidden=\"\" id=\"search-error\" role=\"alert\"></p>",
         "</div>"

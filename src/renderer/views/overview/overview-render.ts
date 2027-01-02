@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A render of the Session Overview (overview.ts): what the model is given, and the groups and cards it draws.
+import { isAwaitingNow } from '../../app/shell/awaiting-now';
 import type { OverviewContext } from './session-overview-model';
 import { layOutModel, rememberModel } from './overview-pages';
 import { currentLaunchIndex, openTerminals, outer, ovState, own, panel, part, vars } from './overview-state';
@@ -26,6 +27,7 @@ export function overviewContext({ resort, docked = [] }: { resort: boolean; dock
     isRunning: (id) => outer.isSessionRunning(id) && !openTerminals().get(id)?.closed,
     needsInput: (id) => outer.attentionSessions.has(id),
     isBusy: (id) => outer.sessionBusyState.get(id) === true,
+    isAwaiting: isAwaitingNow,
     isResponseReady: (id) => outer.responseReadySessions.has(id),
     timeOf: (session) => outer.sessionEventTime(session),
     folderOf: own.overviewFolderOf,

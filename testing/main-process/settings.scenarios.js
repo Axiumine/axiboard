@@ -274,6 +274,20 @@ test('a harness switched on or off restarts the watchers and tells the windows',
   assert.deepEqual(h.need(failing.logCalls.find(([, tag]) => tag === '[harness-toggle]')).slice(0, 3), ['error', '[harness-toggle]', 'disk gone']);
 });
 
+test('a CLI the user adds is kept apart from the global settings, told to the windows, and found by the launch', async () => {
+  const ctx = await fresh();
+  const events = ctx.fakes.remote.events;
+  events.length = 0;
+  const { id } = h.record(ctx.invoke('save-other-cli', null, { name: 'Mine', command: 'mine --fast' }));
+  assert.deepEqual(db().getSetting('otherClis'), [{ id, name: 'Mine', command: 'mine --fast' }]);
+  assert.deepEqual(db().getSetting('global'), {});
+  assert.ok(events.some(([channel]) => channel === 'other-clis-changed'));
+  const launchDeps = ctx.first('register', 'app/open-terminal').args[1]();
+  assert.deepEqual(launchDeps.otherCli(id), { id, name: 'Mine', command: 'mine --fast' });
+  ctx.invoke('remove-other-cli', id);
+  assert.equal(launchDeps.otherCli(id), undefined);
+});
+
 test('a harness is enabled unless the global settings disable it', async () => {
   const ctx = await fresh();
   const { harnessEnabled } = ctx.first('register', 'ipc/app').args[1];

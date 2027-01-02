@@ -48,7 +48,7 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
   // `from=project`: opened on both screens from a project's Session tab, which One screen goes back to.
   const params = useLocalSearchParams<{ id: string; tab?: string; split?: string; from?: string; beside?: string }>();
   const data = useSessionData(params.id);
-  const { sessionId, session, isTerminal, state, running, track, transcript, working } = data;
+  const { sessionId, session, isTerminal, state, running, track, transcript, working, awaiting } = data;
   const [actions, setActions] = useState<Session | null>(null);
   const { opening, remember } = useOpeningView(params.id, parseSessionView(params.tab));
   const { view, showView: setView, terminalOpened } = useSessionView(opening);
@@ -119,7 +119,7 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
   const besideMenu = useBeside(sessionId, openBeside);
 
   const title = session ? sessionTitle(session) : 'Session';
-  const subtitle = session ? sessionSubtitle(session, { track, state, working }) : '';
+  const subtitle = session ? sessionSubtitle(session, { track, state, working, awaiting }) : '';
 
   if (fitsBeside && params.beside) {
     const toOne = (id: string) => (params.from === 'project' && id === sessionId ? router.back() : navigation.setParams({ id, split: '0', beside: undefined }));

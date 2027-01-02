@@ -20,6 +20,8 @@ export const FILE_VERSION = 1;
 const MOST = 2000;
 const MOST_SKILLS = 100;
 const ID = /^[a-z\d][a-z\d-]{0,79}$/;
+export const WRONG_ID = 'Its id is not in lower case letters, digits and dashes, 80 at most.';
+export const isFileId = (value: string): boolean => ID.test(value);
 
 const MAY_BE_UNSAID = ['role', 'instructions', 'icon', 'color'] as const;
 
@@ -50,7 +52,7 @@ export interface Reader extends Runners {
 }
 
 const idOf = (value: unknown): string => {
-  if (typeof value !== 'string' || !ID.test(value)) throw new Refusal('Its id is not in lower case letters, digits and dashes, 80 at most.');
+  if (typeof value !== 'string' || !isFileId(value)) throw new Refusal(WRONG_ID);
   return value;
 };
 

@@ -33,7 +33,7 @@ export function mapPalette(map: Element): MapPalette {
     started: color('started'),
     asked: color('asked'),
     made: color('made'),
-    states: { attention: color('attention'), working: color('working'), ready: color('ready'), idle: color('idle'), stopped: color('stopped') },
+    states: { attention: color('attention'), working: color('working'), awaiting: color('awaiting'), ready: color('ready'), idle: color('idle'), stopped: color('stopped') },
   };
   probe.remove();
   return palette;

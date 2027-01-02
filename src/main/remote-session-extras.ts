@@ -10,6 +10,7 @@ import { ATTENTION_BODY } from './alert-words';
 import { getHandler } from './ipc-registry';
 import { agentWordsStayHere } from './remote-agent-words';
 import { allow, allowEvent } from './remote-api';
+import { stateForPhones } from './remote-background';
 import { arrayOf, type Check, fields, isBool, isInt, isString, isText, optional } from './remote-checks';
 
 const isId = isString(200);
@@ -58,5 +59,14 @@ allow('get-session-changes', [isId]);
 allow('undo-session-change', [isId, isInt(0, Number.MAX_SAFE_INTEGER)]);
 allowEvent('session-changes-changed');
 
-// The quiet mark of the lists, as it comes and goes (get-session-states says it too).
+// The quiet mark of the lists and what a session awaits, as they come and go (get-session-states says them too).
 allowEvent('session-quiet');
+allowEvent('session-awaiting');
+
+/** The window's list, in place of the plain one of remote-api.ts: the names of what runs in the background stay on the computer. */
+async function getSessionStates(): Promise<unknown> {
+  const states = await getHandler('get-session-states')?.fn(null);
+  return isList(states) ? states.map(stateForPhones) : [];
+}
+
+allow('get-session-states', [], { run: getSessionStates });

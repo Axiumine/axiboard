@@ -14,6 +14,7 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn(), confirmOnTar
 import { openAgentPage } from '../agent-profiles/agents-page';
 import { agentsData } from '../agent-profiles/agents-view-state';
 import { claudeAccounts } from '../../state/claude-accounts';
+import { otherClis } from '../../state/other-clis';
 import type { MenuItem } from '../../ui/menu-model';
 import { openNewAccountDialog, openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
 import { setListEnv, setStandIns } from './list-env';
@@ -135,6 +136,16 @@ describe('the new session menu', () => {
     expect(m('launchTerminalSession')).toHaveBeenCalledWith({ ...target, projectPath: '/demo/shop' });
     at(items, 5).onClick?.();
     expect(m('showNewSessionDialog')).toHaveBeenCalledWith(target, 'claude');
+  });
+
+  test('each CLI the user added comes before the terminals, says that Axiboard only starts it, and is opened by its id and name', async () => {
+    otherClis.set([{ id: 'mine', name: 'Mine', command: 'mine --fast' }]);
+    const items = newSessionItems(project(), null);
+    otherClis.set([]);
+    expect(labels(items).slice(0, 5)).toEqual(['Claude', 'Codex', 'OpenCode', 'Mine', 'Terminal']);
+    expect(at(items, 3).hint).toBe('Start only');
+    await at(items, 3).onClick?.();
+    expect(m('launchTerminalSession')).toHaveBeenCalledWith({ ...target, otherCli: { id: 'mine', name: 'Mine' } });
   });
 
   test("several accounts: the project's own first, then each other, then a new one", async () => {

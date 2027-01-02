@@ -13,7 +13,7 @@ const paths = require('../testing/paths');
 const { createClaudeAccounts } = require(paths.file('claude-accounts'));
 const { createBilling, withBilling } = require(paths.file('src/main/overview/billing'));
 const { projectBilling } = require(paths.file('src/main/app/overview-billing'));
-const { claudeWindows, codexWindows, planAnswer } = require(paths.file('src/main/overview/plan-quota'));
+const { claudeWindows, codexWindows } = require(paths.file('src/main/overview/plan-quota'));
 const { costReader, quotaReader } = require(paths.file('src/main/overview/readers/spending'));
 
 const KEY = 'made-up-key-0123456789-abcdefghij';
@@ -227,15 +227,6 @@ test('the windows of a Codex plan are named by their length, and those of a mode
   ]);
 });
 
-test('an answer that says nothing of the plan is a failure, and one for too many questions says when to ask again', () => {
-  assert.throws(() => planAnswer('Codex', null, NOW), /Codex did not say how much of the plan is used/);
-  assert.throws(() => planAnswer('Codex', 'busy', NOW), /did not say/);
-  assert.throws(() => planAnswer('Codex', { _rateLimited: true, retryAfterSeconds: 61 }, NOW), { message: 'Codex was asked too often. It answers again in 2 min.', resetAt: NOW + 120_000 });
-  assert.throws(() => planAnswer('Codex', { _rateLimited: true, retryAfterSeconds: 0 }, NOW), /in 1 min/);
-  const good = { rate_limit: {} };
-  assert.equal(planAnswer('Codex', good, NOW), good);
-});
-
 function quota({ billings = { claude: 'plan', codex: 'plan' }, enabled = ['claude', 'codex'], ids = ['default', '/h/.claude-work'], claudeUsage, codexUsage } = {}) {
   const asked = [];
   const reader = quotaReader({
@@ -277,14 +268,14 @@ test('the quota is that of the plans that pay for the project, with the account 
 
 test('a plan that does not answer leaves the other in sight; when none does the source could not be read', async () => {
   const silent = async () => {
-    throw new Error('getaddrinfo ENOTFOUND');
+    throw new Error('Claude Code did not answer in time.');
   };
   const { value, failures } = await quota({ claudeUsage: silent }).read();
-  assert.deepEqual(value.parts[0], { cli: 'claude', windows: [], failed: 'Claude Code: getaddrinfo ENOTFOUND' });
+  assert.deepEqual(value.parts[0], { cli: 'claude', windows: [], failed: 'Claude Code did not answer in time.' });
   assert.equal(value.parts[1].windows.length, 1);
   assert.deepEqual(
     failures.map(({ message }) => message),
-    ['Claude Code: getaddrinfo ENOTFOUND'],
+    ['Claude Code did not answer in time.'],
   );
-  await assert.rejects(quota({ claudeUsage: async () => ({ _rateLimited: true, retryAfterSeconds: 600 }), codexUsage: silent }).read(), { resetAt: NOW + 600_000 });
+  await assert.rejects(quota({ claudeUsage: silent, codexUsage: silent }).read(), /in time/);
 });

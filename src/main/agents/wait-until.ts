@@ -93,7 +93,7 @@ export class Waits {
   async #news(wait: Wait): Promise<string | null> {
     const { probes, now, log } = this.#deps;
     try {
-      return await waitNews(wait.spec, probes, { createdAt: wait.createdAt, now: now() });
+      return await waitNews(wait.spec, probes, { ...wait, now: now() });
     } catch (err) {
       log.error(`[waits] ${wait.id} could not be looked at`, err);
       return null;

@@ -26,6 +26,8 @@ type PlanSession = {
   /** Empty when it has no title. */
   title: string;
   state: PlanSessionState;
+  /** Its turn is over and it waits for something else than the user. Beside `state`, which is 'open': a phone of before knows no other word. */
+  isAwaiting?: true;
   /** What it was started from, by the text it has now; null when that is gone. */
   item: string | null;
   startedAt: number;

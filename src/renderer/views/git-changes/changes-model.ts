@@ -18,8 +18,8 @@ export interface DiffEntry {
   diffId?: string | null;
   parsed?: ParsedDiff | null;
   error?: string;
+  /** Read before the repository was last read. */
   stale?: boolean;
-  refreshing?: boolean;
 }
 
 /** A file in edit mode (project-git-view.js gitStartEdit); the editor itself stays legacy. */

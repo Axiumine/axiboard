@@ -11,5 +11,6 @@ An agent is a role the user set up: instructions, a CLI and model, memory, skill
 - `update_agent` makes an agent, or changes its name, role or instructions, after the user's yes to the whole text, at the computer or on a paired phone. It never changes permissions, accounts, tools or CLI. For an agent that has trial cases, new instructions are not applied: they wait on its Instructions tab until the user accepts them.
 - In an agent's session, `agent_memory` and `agent_skills` read what it knows and can propose changes, which the user accepts or not.
 - The user makes and changes squads, says which agents sessions may call, and exports or imports both as JSON in Settings, Agents & Squads. No tool of yours changes a squad.
+- A `.axiboard-team` folder in a repository has agents and squads that people share. Its files are proposals: the user imports them in the same page, and approves each agent. No tool of yours does, and a change you make there changes no agent.
 
 To change which agent a conversation has, start a new session.

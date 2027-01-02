@@ -90,6 +90,15 @@ test("OpenCode: another session's records do not change this one, its own do", (
   assert.deepEqual(events.splice(0), [['cli-busy-state', 's1', false]]);
 });
 
+test('what a CLI the user added says of itself is not read: no busy state, no title, no notice', () => {
+  const said = '\x1b]9;4;3;\x07\x1b]0;Working on it\x07\x1b]9;Needs your input\x07' + osc7501('state=blocked:kind=permission:app=other');
+  const mine = wire(null, { isPlainTerminal: true, otherCli: { id: 'mine', name: 'Mine' } });
+  mine.feed(said);
+  assert.deepEqual(mine.events, []);
+  assert.deepEqual([mine.session._cliBusy, mine.session._needsAttention, mine.session._cliTitle], [undefined, undefined, undefined]);
+  assert.deepEqual(mine.session.outputBuffer, [said], 'what it writes is still shown');
+});
+
 test('OpenCode: a new session is known by the id it was started on, before and after its row is there', () => {
   // Before the app has its own record of it: the id the launch chose.
   const launched = wire('opencode', { pendingLaunch: { tag: 'ses_new' } });
@@ -279,10 +288,19 @@ test('Claude: a background command that outlives the turn does not keep the sess
   feed(`${osc7501('state=working:app=claude-code')}\x1b]9;4;3;\x07`);
   feed(osc7501(`state=working:app=claude-code:id=b1hhv6a15:title=${b64('Sleep 60 seconds')}`));
   feed(osc7501(`state=working:app=claude-code:msg=${b64('1 shell still running')}`) + '\x1b]9;4;0;\x07');
-  assert.deepEqual(events, [
-    ['cli-busy-state', 's1', true],
-    ['cli-busy-state', 's1', false],
-  ]);
+  const isNote = ([channel]) => channel === 'session-awaiting';
+  assert.deepEqual(
+    events.filter((event) => !isNote(event)),
+    [
+      ['cli-busy-state', 's1', true],
+      ['cli-busy-state', 's1', false],
+    ],
+  );
+  assert.deepEqual(
+    events.filter(isNote).map(([, , awaiting, background]) => [awaiting, background.count]),
+    [[null, 1]],
+    'a note, which says nothing of the turn',
+  );
 });
 
 test('Claude: its notice that the turn is over ends the working state, whatever was missed, and the words of the conversation ask nothing', () => {
@@ -335,4 +353,36 @@ test('the mouse modes a program has on are followed, set together or apart, and 
   feed('\x1b[?10');
   feed('00;1016h');
   assert.deepEqual(session.mouse, { tracking: '1000', encoding: '1016' });
+});
+
+// --- What the CLI runs in the background, with its turn over (background-tasks.ts) ---
+
+test('a command left in the background is noted and told, and is taken off when it ends; the session stays as it was', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
+  const { feed, events, session } = wire('claude');
+  const noted = () => events.splice(0).filter(([channel]) => channel === 'session-awaiting');
+  feed(osc7501(`state=working:app=claude-code:id=b1:title=${b64('npm run dev')}`));
+  assert.deepEqual(noted(), [['session-awaiting', 's1', null, { count: 1, since: 1000, titles: ['npm run dev'] }]]);
+  t.mock.timers.tick(500);
+  feed(osc7501('state=working:app=claude-code:id=b1'));
+  assert.deepEqual(noted(), [], 'said again, it is the same one');
+  feed(osc7501('state=working:app=claude-code:id=b2'));
+  assert.deepEqual(noted(), [['session-awaiting', 's1', null, { count: 2, since: 1000, titles: ['npm run dev'] }]]);
+  session._awaiting = { since: 1, until: 2, for: [] };
+  feed(osc7501('state=clear:id=b1'));
+  assert.deepEqual(noted(), [['session-awaiting', 's1', { since: 1, until: 2, for: [] }, { count: 1, since: 1500 }]]);
+  feed(osc7501('state=clear:id=b1') + osc7501('state=clear:id=b2'));
+  assert.deepEqual(noted(), [['session-awaiting', 's1', { since: 1, until: 2, for: [] }, null]]);
+  assert.deepEqual([session._background, session._cliBusy, session._needsAttention], [undefined, undefined, undefined]);
+});
+
+test('a name with a token in it is masked and cut, and a program that names task after task does not fill the memory', () => {
+  const { feed, session } = wire('claude');
+  const named = `curl -H ghp_abcdefghijklmnopqrstuvwxyz0123456789 ${'x'.repeat(200)}`;
+  feed(osc7501(`state=working:app=claude-code:id=b0:title=${b64(named)}`));
+  const [title] = session._background.titles;
+  assert.ok(!title.includes('ghp_abcdefghij'), title);
+  assert.ok(title.length <= 80);
+  for (let i = 1; i < 80; i += 1) feed(osc7501(`state=working:app=claude-code:id=b${i}`));
+  assert.equal(session._background.count, 50);
 });

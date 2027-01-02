@@ -18,7 +18,7 @@ import { ScrollingTabs } from '../../ui/ScrollingTabs';
 import { agentActions, isStarting, newSessionWithAgent, startingSessions, startProjects } from './agent-actions';
 import { changeAgent, showNewAgentMenu } from './agent-changes';
 import { AgentMark, CLI_NAMES, CliIcon } from './agent-look';
-import { isAgentBusy, useBusyChanges } from './busy-agents';
+import { isAgentAwaiting, isAgentBusy, useBusyChanges } from './busy-agents';
 import { agentTabs, type AgentTab } from './agent-tabs';
 import { openCatalog } from './catalog-actions';
 import { CatalogPage } from './CatalogPage';
@@ -68,8 +68,8 @@ function Chips({ agent }: Readonly<{ agent: AgentProfile }>): ReactElement {
   );
 }
 
-function showAgentMenu(agent: AgentProfile, anchor: Element): void {
-  showContextMenu(agentChangeItems(agent), { anchor });
+function showAgentMenu(agent: AgentProfile, anchor: HTMLElement): void {
+  showContextMenu(agentChangeItems(agent, anchor), { anchor });
 }
 
 /** The registered buttons, New session and the menu. */
@@ -113,7 +113,7 @@ function TabBar({ tabs, current, row, onPick }: Readonly<{ tabs: readonly AgentT
 
 function Header({ agent, row }: Readonly<HeaderProps>): ReactElement {
   useBusyChanges();
-  const state = agentStateOf(agent, row, isAgentBusy(agent.id));
+  const state = agentStateOf(agent, row, isAgentBusy(agent.id), isAgentAwaiting(agent.id));
   return (
     <div className="ws-title-row">
       <MarkButton agent={agent} />

@@ -124,7 +124,7 @@ test('the command gives the hash of its standard output alone, with or without a
   const dir = fs.mkdtempSync(path.join(root, 'cmd-'));
   fs.writeFileSync(path.join(dir, 'value'), 'one\n');
   assert.deepEqual(await readSignals(onlyCommand('cat value; echo noise >&2'), at(dir), ENV), { state: { '': { command: hash } }, failures: [] });
-  assert.deepEqual(await readSignals(onlyCommand('exit 1'), at(dir), ENV), { state: {}, failures: ['the command failed'] });
+  assert.deepEqual(await readSignals(onlyCommand('exit 10'), at(dir), ENV), { state: {}, failures: ['the command failed (exit code 10)'] });
   const both = await readSignals({ ...COMMITS, command: 'echo one' }, at(dir), ENV);
   assert.deepEqual(both, { state: { '': { command: hash } }, failures: ['no Git repository to check'] });
 });
@@ -142,6 +142,10 @@ test('a command that hangs, prints too much or cannot start has no answer', asyn
   assert.deepEqual(await runCommand('yes', root, ENV, { maxBytes: 1000 }), { failed: 'the command printed too much' });
   assert.deepEqual(await runCommand('true', path.join(root, 'missing'), ENV), { failed: 'the command could not start' });
   assert.deepEqual(await runCommand('true', root, { ...ENV, SHELL: undefined }), { hash: crypto.createHash('sha256').digest('hex') });
+});
+
+test('a command that a signal ends has no exit code to tell', { skip: process.platform === 'win32' }, async () => {
+  assert.deepEqual(await runCommand('kill -9 $$', root, ENV), { failed: 'the command failed' });
 });
 
 test('what a command leaves in the background is not waited for', async () => {

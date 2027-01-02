@@ -61,6 +61,7 @@ export const PROJECT_WINDOW_EVENTS = new Set([
   'process-exited',
   'session-context',
   'session-quiet',
+  'session-awaiting',
   'session-detected',
   'session-forked',
   'handoffs-changed',

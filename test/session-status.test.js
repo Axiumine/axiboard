@@ -62,6 +62,7 @@ function harness() {
         },
         onSessionContext: () => {},
         onSessionQuiet: () => {},
+        onSessionAwaiting: () => {},
         getSessionStates: async () => [],
         onWindowVisibility: (callback) => {
           listeners.visibility = callback;

@@ -9,14 +9,17 @@ import { deleteAgent, duplicateAgent, setAgentStatus } from './agent-changes';
 import { openExportDialog } from './ExportDialog';
 import { openAgentPage } from './agents-page';
 import { agentsData } from './agents-view-state';
+import { REPOSITORY_WORDS } from './repository-words';
+import { openRepositoryShare } from './RepositoryShareDialog';
 import { whyNotStartable } from './startable';
 
-/** Duplicate, Export, Archive and Delete. */
-export function agentChangeItems(agent: Pick<AgentProfile, 'id' | 'name' | 'status'>): MenuItem[] {
+/** Duplicate, Export, share through a repository, Archive and Delete. `opener` has the keyboard again when the dialog closes. */
+export function agentChangeItems(agent: Pick<AgentProfile, 'id' | 'name' | 'status'>, opener: HTMLElement | null = null): MenuItem[] {
   const isArchived = agent.status === 'archived';
   return [
     { label: 'Duplicate', icon: PICONS.file(13), onClick: () => void duplicateAgent(agent.id) },
     { label: 'Export…', icon: PICONS.folder(13), onClick: () => openExportDialog(agent) },
+    { label: REPOSITORY_WORDS.share, icon: PICONS.branch(13), onClick: () => openRepositoryShare({ what: 'agent', id: agent.id, name: agent.name }, { opener }) },
     { label: isArchived ? 'Unarchive' : 'Archive', icon: PICONS.archive(13), onClick: () => void setAgentStatus(agent.id, isArchived ? 'active' : 'archived') },
     { sep: true },
     { label: 'Delete…', icon: PICONS.trash(13), danger: true, onClick: () => void deleteAgent(agent) },

@@ -9,7 +9,7 @@ import { scheduleAgentName } from '@/agents/schedules';
 import { InfoRow, Section, SectionLink } from '@/components/project/Section';
 import { ScheduleCalendar } from '@/components/schedules/ScheduleCalendar';
 import { Sheet, type SheetOption } from '@/components/Sheet';
-import { scheduleSummary, type Schedule } from '@/projects/model';
+import { scheduleSummary, skippedStarts, type Schedule } from '@/projects/model';
 import { usePickedFolders } from '@/projects/picked';
 import { act, useProjectTree } from '@/projects/queries';
 import { shortProjectPath } from '@/sessions/model';
@@ -67,6 +67,7 @@ export default function SchedulesScreen() {
   const actions: SheetOption[] = chosen
     ? [
         { label: 'Run now', onPress: () => run('run-schedule', [chosen.id]) },
+        ...(chosen.skips?.length ? [{ label: 'Skipped starts…', onPress: () => Alert.alert(`“${chosen.name}” did not start`, skippedStarts(chosen).join('\n\n')) }] : []),
         { label: 'Edit…', onPress: () => edit(chosen) },
         { label: chosen.enabled ? 'Pause' : 'Resume', onPress: () => run('update-schedule', [chosen.id, { enabled: !chosen.enabled }]) },
         {

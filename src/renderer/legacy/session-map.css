@@ -27,6 +27,7 @@
   --smap-made: var(--axc-plain-7a7a90);
   --smap-attention: var(--axc-plain-f0a050);
   --smap-working: var(--axc-plain-4fc3f7);
+  --smap-awaiting: var(--axc-plain-9a9ab1);
   --smap-ready: var(--axc-plain-4fc3f7);
   --smap-idle: var(--axc-plain-3ecf5a);
   --smap-stopped: var(--axc-plain-6a6a80);
@@ -126,6 +127,7 @@
 .smap-mark.is-question { fill: var(--smap-asked); }
 .smap-mark.is-attention { fill: var(--smap-attention); }
 .smap-mark.is-working { fill: var(--smap-working); }
+.smap-mark.is-awaiting { fill: var(--smap-awaiting); }
 .smap-mark.is-ready { fill: var(--smap-ready); }
 .smap-mark.is-idle { fill: var(--smap-idle); }
 .smap-mark.is-thing { opacity: 0.6; }

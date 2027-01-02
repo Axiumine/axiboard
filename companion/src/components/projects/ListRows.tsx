@@ -9,12 +9,13 @@ import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { ReorderHandle } from '@/components/reorder/Reorder';
 import { LeaveOutButton } from '@/components/SearchStopBar';
 import { SessionFacts, STATE_COLORS, STATE_WORDS } from '@/components/SessionFacts';
+import { useAwaitingWords } from '@/components/session-extras/AwaitingMark';
 import { SessionMarks } from '@/components/session-extras/SessionMarks';
 import { figuresOf, RamText, StarButton, StopButton } from '@/components/SessionRow';
 import { markTint, projectInitials, trackTint, type DrawerGroup } from '@/projects/drawer';
 import type { Project, RowStat } from '@/projects/model';
 import { useProjectIcon } from '@/projects/queries';
-import { sessionTitle, shortProjectPath, type RowState, type Session } from '@/sessions/model';
+import { sessionTitle, shortProjectPath, type RowState, type Session, type ShownState } from '@/sessions/model';
 import { chrome, rowColors as colors, spacing } from '@/theme';
 import { contextText } from '@axiboard/shared/context-usage-text';
 
@@ -281,7 +282,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
   project: Project | null;
   /** The session open on the right: highlighted, as the desktop marks the one on screen. */
   here?: boolean;
-  state: RowState;
+  state: ShownState;
   showTrack: boolean;
   archived?: boolean;
   /** What the live session uses, in bytes. */
@@ -295,8 +296,9 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
 }) {
   const track = project && session.trackId ? (project.tracks.find((t) => t.id === session.trackId) ?? null) : null;
   const tag = showTrack && project ? { name: track?.name ?? 'General', ...trackTint(project, track) } : null;
+  const awaited = useAwaitingWords(session.sessionId);
   const context = useContextUsage(session.sessionId);
-  const words = [STATE_WORDS[state], tag?.name, session.agentName ? `agent ${session.agentName}` : null, ...figuresOf(session), context ? contextText(context) : null, session.starred ? 'pinned' : null];
+  const words = [awaited ?? STATE_WORDS[state], tag?.name, session.agentName ? `agent ${session.agentName}` : null, ...figuresOf(session), context ? contextText(context) : null, session.starred ? 'pinned' : null];
   return (
     <Pressable
       onPress={() => onPress(session)}

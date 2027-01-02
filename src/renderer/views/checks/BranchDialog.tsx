@@ -8,6 +8,8 @@ import type { SessionBranchReport } from '../../../common/ipc/agents-checks-api'
 import { BRANCH_FILES_SHOWN, BRANCH_PARTIAL, branchComparedText, branchTitle, findingsCount, findingsText } from '../../../../shared/src/agents-quality-checks';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { putInSession } from '../agent-profiles/ask-insert';
+import { openBranch } from '../git-changes/branch-asked';
+import { projectHelpers } from '../projects/helpers-island';
 import { sessionMap } from '../../app/shell/state';
 import { readReport } from './branch-report';
 import { RedProof } from './RedProof';
@@ -101,6 +103,13 @@ function useRepository(sessionId: string, opened: SessionBranchReport) {
   return { report, error, pick };
 }
 
+/** The Changes show only the folders of a project: the one of a worktree that was not attached has no button. */
+function projectWith(sessionId: string, repository: string): string | null {
+  const project = projectHelpers().projectForSession(sessionMap().get(sessionId))?.project;
+  const isAttached = project?.root === repository || project?.folders?.some((one) => one.path === repository);
+  return project && isAttached ? project.id : null;
+}
+
 interface Props {
   sessionId: string;
   report: SessionBranchReport;
@@ -110,6 +119,11 @@ interface Props {
 export function BranchDialog({ sessionId, report: opened, onClose }: Readonly<Props>): ReactElement {
   const { report, error, pick } = useRepository(sessionId, opened);
   const title = branchTitle(findingsCount(report));
+  const projectId = projectWith(sessionId, report.repository);
+  const see = (id: string): void => {
+    onClose();
+    void openBranch(id, report.repository);
+  };
   useGlobalEvent('document', 'keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape') onClose();
   });
@@ -139,6 +153,11 @@ export function BranchDialog({ sessionId, report: opened, onClose }: Readonly<Pr
         ) : null}
         {report.testFiles.length ? <RedProof key={report.repository} sessionId={sessionId} repository={report.repository} /> : null}
         <div className="new-session-actions">
+          {projectId === null ? null : (
+            <button type="button" className="ws-btn ws-btn--sm agp-check-see" onClick={() => see(projectId)}>
+              See the changes
+            </button>
+          )}
           <button type="button" className="new-session-cancel-btn" onClick={onClose}>
             Close
           </button>

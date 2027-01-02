@@ -37,7 +37,7 @@ contextBridge.exposeInMainWorld('api', {
   onClaudeAccountsChanged: (callback) => {
     ipcRenderer.on('claude-accounts-changed', (_event, sessionId) => callback(sessionId));
   },
-  getCodexUsage: () => ipcRenderer.invoke('get-codex-usage'),
+  getCodexUsage: (force) => ipcRenderer.invoke('get-codex-usage', force),
   getMemories: () => ipcRenderer.invoke('get-memories'),
   readMemory: (filePath) => ipcRenderer.invoke('read-memory', filePath),
   saveMemory: (filePath, content) => ipcRenderer.invoke('save-memory', filePath, content),
@@ -363,6 +363,7 @@ contextBridge.exposeInMainWorld('api', {
   listSchedules: () => ipcRenderer.invoke('list-schedules'),
   createSchedule: (spec) => ipcRenderer.invoke('create-schedule', spec),
   updateSchedule: (id, patch) => ipcRenderer.invoke('update-schedule', id, patch),
+  allowScheduleBypass: (id, condition, allowed) => ipcRenderer.invoke('allow-schedule-bypass', id, condition, allowed),
   deleteSchedule: (id) => ipcRenderer.invoke('delete-schedule', id),
   resolveScheduleLaunch: (id) => ipcRenderer.invoke('resolve-schedule-launch', id),
   getScheduleContext: (spec) => ipcRenderer.invoke('get-schedule-context', spec),
@@ -423,6 +424,9 @@ contextBridge.exposeInMainWorld('api', {
   },
   onSessionQuiet: (callback) => {
     ipcRenderer.on('session-quiet', (_event, sessionId, quiet) => callback(sessionId, quiet));
+  },
+  onSessionAwaiting: (callback) => {
+    ipcRenderer.on('session-awaiting', (_event, sessionId, awaiting, background) => callback(sessionId, awaiting, background));
   },
 
   onSessionForked: (callback) => {
@@ -820,11 +824,19 @@ contextBridge.exposeInMainWorld('api', {
   onExternalAppsChanged: (callback) => {
     ipcRenderer.on('external-apps-changed', () => callback());
   },
+  getOtherClis: () => ipcRenderer.invoke('get-other-clis'),
+  saveOtherCli: (id, spec) => ipcRenderer.invoke('save-other-cli', id, spec),
+  removeOtherCli: (id) => ipcRenderer.invoke('remove-other-cli', id),
+  onOtherClisChanged: (callback) => {
+    ipcRenderer.on('other-clis-changed', () => callback());
+  },
   getInstallationParts: () => ipcRenderer.invoke('get-installation-parts'),
   checkInstallationPart: (id) => ipcRenderer.invoke('check-installation-part', id),
   showLog: () => ipcRenderer.invoke('show-log'),
   getFirstSteps: () => ipcRenderer.invoke('get-first-steps'),
   endFirstSteps: () => ipcRenderer.invoke('end-first-steps'),
+  getBypassNotice: () => ipcRenderer.invoke('get-bypass-notice'),
+  endBypassNotice: () => ipcRenderer.invoke('end-bypass-notice'),
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),
   getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),
@@ -874,6 +886,12 @@ contextBridge.exposeInMainWorld('api', {
   pickAgentsFile: () => ipcRenderer.invoke('pick-agents-file'),
   readAgentsFile: (text) => ipcRenderer.invoke('read-agents-file', text),
   importAgentsFile: (token) => ipcRenderer.invoke('import-agents-file', token),
+  getRepositoryAgents: () => ipcRenderer.invoke('get-repository-agents'),
+  lookAtRepositoryItem: (repository, what, id, replace) => ipcRenderer.invoke('look-at-repository-item', repository, what, id, replace),
+  importRepositoryItem: (token) => ipcRenderer.invoke('import-repository-item', token),
+  previewRepositoryWrite: (repository, what, id) => ipcRenderer.invoke('preview-repository-write', repository, what, id),
+  writeRepositoryFiles: (token) => ipcRenderer.invoke('write-repository-files', token),
+  stopFollowingRepository: (what, id) => ipcRenderer.invoke('stop-following-repository', what, id),
   onAgentSquadsChanged: (callback) => {
     ipcRenderer.on('agent-squads-changed', () => callback());
   },
@@ -924,6 +942,10 @@ contextBridge.exposeInMainWorld('api', {
   getFileSessions: (filePath) => ipcRenderer.invoke('get-file-sessions', filePath),
   getAgentExperience: (sessionId) => ipcRenderer.invoke('get-agent-experience', sessionId),
   getFileConflicts: () => ipcRenderer.invoke('get-file-conflicts'),
+  getDiffCommentSessions: (projectId, repo) => ipcRenderer.invoke('get-diff-comment-sessions', projectId, repo),
+  draftDiffComments: (sessionId, how, request) => ipcRenderer.invoke('draft-diff-comments', sessionId, how, request),
+  getBranchChanges: (projectId, repo) => ipcRenderer.invoke('get-branch-changes', projectId, repo),
+  getBranchDiff: (projectId, repo, file) => ipcRenderer.invoke('get-branch-diff', projectId, repo, file),
   getAgentMemory: (id) => ipcRenderer.invoke('get-agent-memory', id),
   getAgentRepositories: () => ipcRenderer.invoke('get-agent-repositories'),
   checkAgentMemory: (id) => ipcRenderer.invoke('check-agent-memory', id),

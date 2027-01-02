@@ -11,7 +11,7 @@ import { SIDE_BACKGROUND } from '@/computer/look';
 import { useSessionMemory } from '@/processes/session-memory';
 import { useTrackTags } from '@/projects/track-tags';
 import { useListUi } from '@/projects/list-ui';
-import { rowState, type Session } from '@/sessions/model';
+import { shownState, type Session } from '@/sessions/model';
 import { previewText, useSessionPreviews } from '@/sessions/previews';
 import { useSessionListModel } from '@/sessions/useSessionListModel';
 import { emptyLabel, filterChips, folderOf, projectOf, resetFilters, type Card, type ListGroup } from '@/sessions/view';
@@ -120,7 +120,7 @@ export function SessionList({
       return (
         <SessionRow
           session={session}
-          state={reviewing?.has(id) ? 'attention' : rowState(id, live[id], notices)}
+          state={reviewing?.has(id) ? 'attention' : shownState(id, live[id], notices)}
           onPress={press}
           onLongPress={showActions}
           onLeaveOut={searching && !inset ? leaveOutRow : undefined}

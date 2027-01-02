@@ -6,7 +6,7 @@ import { ROW_STATE_WORDS, type RowState } from '../../../shared/src/session-stat
 import { useSessionStatusVersion } from '../state/session-status';
 
 /** What the projects' helpers call a session's activity (sessionActivity), as the row says it. */
-const STATES: Readonly<Record<string, RowState>> = { attention: 'attention', running: 'working', subagent: 'working', ready: 'ready', idle: 'idle' };
+const STATES: Readonly<Record<string, RowState>> = { attention: 'attention', running: 'working', subagent: 'working', awaiting: 'awaiting', ready: 'ready', idle: 'idle' };
 
 /** The state a row shows for what its session is doing; none of them is a session that does not run. */
 export const rowStateOf = (activity: string): RowState => STATES[activity] ?? 'stopped';

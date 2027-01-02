@@ -104,7 +104,7 @@ const STATES: Readonly<Record<PlanSession['state'], { state?: string; tone?: Ton
   closed: { button: 'Open' },
 };
 
-function sessionRow({ sessionId, title, state, item, startedAt }: PlanSession, now: number): Row {
+function sessionRow({ sessionId, title, state, isAwaiting, item, startedAt }: PlanSession, now: number): Row {
   const { button, ...said } = STATES[state];
   const open: Action = { op: 'open-session', id: sessionId };
   const when = agoText(startedAt, now);
@@ -112,6 +112,7 @@ function sessionRow({ sessionId, title, state, item, startedAt }: PlanSession, n
     key: sessionId,
     icon: 'session',
     ...said,
+    ...(isAwaiting && { state: 'awaiting' }),
     text: nameOf(title),
     open,
     ...(item !== null && { detail: item }),

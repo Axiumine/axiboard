@@ -48,7 +48,7 @@
       },
       "bodyHtml": [
         "<body class=\"session-window\">",
-        "  <div id=\"app-container\">",
+        "  <div id=\"app-container\" style=\"--smap-beside: 46%\">",
         "    <div id=\"sidebar\">",
         "      <button id=\"sidebar-expand-btn\" title=\"Show sidebar\">",
         "        <span class=\"remote-access-dot\"></span>",
@@ -98,6 +98,7 @@
         "          <option value=\"recent\">Recent</option>",
         "          <option value=\"name\">Name</option>",
         "        </select>",
+        "        <button aria-label=\"Session map\" class=\"bar-btn\" data-tip=\"Session map\" data-window=\"session-map\" id=\"session-map-btn\" type=\"button\"></button>",
         "        <button aria-label=\"New project\" class=\"bar-btn\" id=\"proj-new-btn\" title=\"New project\" type=\"button\"></button>",
         "        <p hidden=\"\" id=\"search-error\" role=\"alert\"></p>",
         "      </div>",
@@ -688,6 +689,7 @@
         "        </div>",
         "      </div>",
         "    </div>",
+        "    <div id=\"session-map\"></div>",
         "  </div>",
         "  <div class=\"hidden\" id=\"update-toast\"></div>",
         "  <div id=\"status-bar\">",
@@ -859,6 +861,12 @@
           ]
         },
         {
+          "method": "onTabWindowAction",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onOverviewCloseAsked",
           "args": [
             "[fn]"
@@ -998,6 +1006,12 @@
         },
         {
           "method": "onSessionQuiet",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onSessionAwaiting",
           "args": [
             "[fn]"
           ]
@@ -1163,6 +1177,16 @@
           ]
         },
         {
+          "method": "getOtherClis",
+          "args": []
+        },
+        {
+          "method": "onOtherClisChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onHandoffsChanged",
           "args": [
             "[fn]"
@@ -1201,6 +1225,12 @@
         {
           "method": "getAppVersion",
           "args": []
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "onPlaceFolderAsked",

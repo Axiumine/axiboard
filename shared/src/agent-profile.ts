@@ -291,7 +291,7 @@ function agentLaunchOptions(profile: Pick<AgentProfile, 'cli' | 'model' | 'effor
 
 /** From the strictest to the loosest, and the CLI's default among them. */
 const STRICTNESS: Record<keyof AgentPermissions, { order: readonly unknown[]; usual: unknown }> = {
-  permissionMode: { order: ['plan', 'dontAsk', null, 'acceptEdits', 'auto', 'bypassPermissions'], usual: null },
+  permissionMode: { order: ['plan', 'dontAsk', 'default', null, 'acceptEdits', 'auto', 'bypassPermissions'], usual: null },
   codexSandbox: { order: ['read-only', '', 'workspace-write', 'danger-full-access'], usual: '' },
   codexApproval: { order: ['on-request', '', 'never'], usual: '' },
   dangerouslySkipPermissions: { order: [false, true], usual: false },

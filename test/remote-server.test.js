@@ -9,7 +9,7 @@ const WebSocket = require('ws');
 
 const { MAX_MESSAGE_LENGTH, createRemoteProtocol } = require(srcPaths.file('shared/src/remote-protocol'));
 const { createRemoteAuth } = require(srcPaths.file('remote-auth'));
-const { createRemoteApi } = require(srcPaths.file('remote-api'));
+const { allowEvent, createRemoteApi } = require(srcPaths.file('remote-api'));
 const { createRemoteServer, reachableAddresses, pairingLink, WS_PATH, CLOSE } = require(srcPaths.file('remote-server'));
 
 const protocol = createRemoteProtocol(nacl);
@@ -169,7 +169,8 @@ test('phones receive their events, with projects-changed at most once a second',
   }
 });
 
-test("a CLI's raw notice reaches the phones without its words", async () => {
+test("a CLI's raw notice and what it runs in the background reach the phones without their words", async () => {
+  allowEvent('session-awaiting');
   const { server, auth, port } = await setup();
   try {
     const device = nacl.box.keyPair();
@@ -177,10 +178,14 @@ test("a CLI's raw notice reaches the phones without its words", async () => {
     const phone = await connectPhone(port, { device, desktopPublicKey: auth.identity().publicKey });
     server.eventSink('terminal-notification', ['s1', 'Use the token sk-secret?', 'attention']);
     server.eventSink('session-alert', [{ sessionId: 's1', body: 'Use the token ***?' }]);
+    server.eventSink('session-awaiting', ['s1', null, { count: 1, since: 5, titles: ['deploy --key sk-secret'] }]);
+    server.eventSink('session-awaiting', ['s1', { since: 1, until: 2, for: [] }, null]);
     await wait(100);
     assert.deepEqual(phone.events, [
       ['terminal-notification', 's1', '', 'attention'],
       ['session-alert', { sessionId: 's1', body: 'Use the token ***?' }],
+      ['session-awaiting', 's1', null, { count: 1, since: 5 }],
+      ['session-awaiting', 's1', { since: 1, until: 2, for: [] }, null],
     ]);
     phone.ws.close();
   } finally {

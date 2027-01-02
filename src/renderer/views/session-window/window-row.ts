@@ -10,7 +10,7 @@ export function rowOfState(id: string, state: SessionStateAnswer): WindowSession
   const now = new Date().toISOString();
   return {
     sessionId: id,
-    summary: terminal ? 'Terminal' : 'New session',
+    summary: terminal ? (state.otherCli?.name ?? 'Terminal') : 'New session',
     firstPrompt: '',
     projectPath: state.projectPath,
     projectId: state.projectId || null,
@@ -21,6 +21,7 @@ export function rowOfState(id: string, state: SessionStateAnswer): WindowSession
     messageCount: 0,
     modified: now,
     created: now,
+    ...(state.otherCli && { otherCli: state.otherCli }),
     ...(terminal ? { type: 'terminal' } : { runtime: state.runtime || 'claude' }),
   };
 }

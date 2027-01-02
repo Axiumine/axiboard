@@ -6,7 +6,7 @@ import type { FoundSessions, TextSearch } from '../../../shared/src/list-search'
 import type { Plan } from '../../../shared/src/plans-list-model';
 import type { GenUiRecord } from '../genui-types';
 import type { GithubStar } from '../repository';
-import type { ClaudeAccountsAnswer, ContextUsage, SessionQuiet } from '../../../shared/src/remote/dto';
+import type { ClaudeAccountsAnswer, ContextUsage } from '../../../shared/src/remote/dto';
 import type { Harness, SessionRead, SidebarCounts } from '../../../shared/src/remote/dto-files';
 import type { Stats, Usage } from '../../renderer/views/stats/types';
 import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/model';
@@ -24,6 +24,7 @@ import type { ForgeApi } from './forge-api';
 import type { SessionLinksApi, ShownInWindow } from './session-map-api';
 import type { SessionLaterApi } from './session-later-api';
 import type { SessionPullRequestsApi } from './session-pull-requests-api';
+import type { SessionQuietApi } from './session-quiet-api';
 import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
 import type { InstallationApi } from './installation-api';
 import type { ListeningApi } from './listening-api';
@@ -31,9 +32,11 @@ import type { LocalModelApi } from './local-model-api';
 import type { MaintenanceApi } from './maintenance-api';
 import type { MergeQueueApi } from './merge-queue-api';
 import type { NotificationsApi } from './notifications-api';
+import type { OtherClisApi } from './other-clis-api';
 import type { OverviewApi } from './overview-api';
-import type { EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer, ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply } from './p3-answers';
+import type { EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer, SquadResult, TranscriptReply } from './p3-answers';
 import type { PlanData } from './plan-api';
+import type { SchedulesApi } from './schedules-api';
 import type { ScreenControlApi } from './screen-control-api';
 import type { SentApi } from './sent-api';
 import type { ShortcutsApi } from './shortcuts-api';
@@ -136,12 +139,15 @@ export interface WindowApi
     MaintenanceApi,
     MergeQueueApi,
     NotificationsApi,
+    OtherClisApi,
     OverviewApi,
+    SchedulesApi,
     ScreenControlApi,
     SentApi,
     SessionChangesApi,
     SessionLaterApi,
     SessionPullRequestsApi,
+    SessionQuietApi,
     ShortcutsApi,
     UntitledApi,
     UpdaterApi,
@@ -160,7 +166,7 @@ export interface WindowApi
   forgetClaudeFolder(account?: unknown): Promise<{ ok?: boolean; error?: string }>;
   chooseClaudeFolder(): Promise<string | null>;
   onClaudeAccountsChanged(callback: (sessionId: string | null) => void): Unsubscribe;
-  getCodexUsage(): Promise<UsageAnswer>;
+  getCodexUsage(force?: unknown): Promise<UsageAnswer>;
   getMemories(): Promise<AgentFiles | null>;
   readMemory(filePath?: unknown): Promise<unknown>;
   saveMemory(filePath?: unknown, content?: unknown): Promise<unknown>;
@@ -341,14 +347,6 @@ export interface WindowApi
   onProjectPlanChanged(callback: (projectId: unknown) => void): Unsubscribe;
   onProjectPlanStraggler(callback: (projectId: unknown, info: unknown) => void): Unsubscribe;
   onProjectNoteChanged(callback: (projectId: unknown, hasNote: unknown) => void): Unsubscribe;
-  listSchedules(): Promise<unknown>;
-  createSchedule(spec?: unknown): Promise<{ error?: string } | null | undefined>;
-  updateSchedule(id?: unknown, patch?: unknown): Promise<{ error?: string } | null | undefined>;
-  deleteSchedule(id?: unknown): Promise<{ error?: string } | null | undefined>;
-  resolveScheduleLaunch(id?: unknown): Promise<ScheduleLaunch | null | undefined>;
-  getScheduleContext(spec?: unknown): Promise<ScheduleContext>;
-  testScheduleCheck(spec?: unknown): Promise<ScheduleCheckAnswer>;
-  onScheduleDue(callback: (launch: ScheduleLaunch) => void): Unsubscribe;
   createTrack(projectId?: unknown, spec?: unknown): Promise<{ error?: string; track: { id: string } }>;
   updateTrack(id?: unknown, patch?: unknown): Promise<{ error?: string } | undefined>;
   deleteTrack(id?: unknown, options?: unknown): Promise<{ error?: string; sessionIds?: string[]; formerTrackName?: string | null } | undefined>;
@@ -370,11 +368,9 @@ export interface WindowApi
   onTerminalData(callback: (sessionId: string, data: string) => void): Unsubscribe;
   onSessionDetected: (callback: (tempId: string, realId: string) => void) => Unsubscribe;
   onProcessExited: (callback: (sessionId: string, exitCode: number | null, signal: string | null | undefined, userStopped: boolean) => void) => Unsubscribe;
-  onTerminalNotification: (callback: (sessionId: string, message: string, kind: unknown) => void) => Unsubscribe;
   onCliBusyState: (callback: (sessionId: string, busy: boolean) => void) => Unsubscribe;
   onCliSubagentState(callback: (sessionId: string, running: boolean) => void): Unsubscribe;
   onSessionContext(callback: (sessionId: string, context: ContextUsage | null) => void): Unsubscribe;
-  onSessionQuiet(callback: (sessionId: string, quiet: SessionQuiet | null) => void): Unsubscribe;
   onSessionForked(callback: (oldId: string, newId: string) => void): Unsubscribe;
   onRemoteAccessStatus(callback: (status: RemoteStatus) => void): Unsubscribe;
   onWindowVisibility(callback: (visible: boolean) => void): Unsubscribe;
@@ -469,15 +465,15 @@ export interface WindowApi
   readonly licenseDocuments: LicenseDocumentsApi;
 }
 
-/** A CLI's usage: the rows the usage API describes, or the flat 5-hour keys; `_error` when it could not be read. */
+/** A CLI's usage: the rows that describe its limits, or the flat 5-hour keys; `readAt` (ms) when it was read, `_error` when it could not be. */
 export interface UsageAnswer {
   limits?: { kind?: string; label?: string; percent: number; reset?: string; runtime?: string; short?: string; model?: string }[];
   session?: number;
   sessionReset?: string;
   /** Codex says its account has no quota left. */
   limitReached?: boolean;
+  readAt?: number;
   _error?: boolean;
-  _rateLimited?: boolean;
   message?: string;
 }
 

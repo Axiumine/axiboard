@@ -44,6 +44,7 @@ import { followHandoffs } from '../../state/handoffs';
 import { followSessionsLater } from '../../state/session-later';
 import { followSessionPullRequests } from '../../state/session-pull-requests';
 import { followMenuClis } from '../../ui/utils';
+import { followOtherClis } from '../../state/other-clis';
 import { offerContinuationWith } from './limit-offer';
 import { showContinueDialog } from '../../views/dialogs/dialogs';
 
@@ -74,6 +75,7 @@ export function bootAppShell(): void {
   step('init', init.startInit);
   step('status-bar', statusBar.startStatusBar);
   step('menu-clis', followMenuClis);
+  step('other-clis', followOtherClis);
   // Read before the projects are, the links are there when the list is first drawn.
   const redraw = (): void => {
     if (app.cachedAllProjects.length) sidebarControls.refreshSidebar();

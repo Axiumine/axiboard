@@ -15,6 +15,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A project's own window has a **Sessions** tab, with the conversation of the session you pick.
 - A web page that a session serves on this computer opens in Axiboard's web view, apart from the other pages.
 - **Needs you** folds to one line with a click on its heading, and opens with another, in Axiboard Mobile and Axiboard Remote too.
+- **Manual**, a permission mode in which Claude asks before most edits, commands and network use. With Manual, update Axiboard Mobile and Axiboard Remote too: up to 2.1.8 they cannot open Hand over tonight and the duel of two agents.
+- **Set up Axiboard** has a step for the permissions of Claude Code, with Auto suggested at the first start. It is saved only with Continue.
+- An install where Claude runs in Bypass says so once, at the foot of the projects list. It changes nothing by itself. Axiboard Server does not show it.
+- The dialogs of a scheduled task and of **Hand over tonight** say when Claude would stop to ask with nobody at the computer.
+- In the Uncommitted Changes you can comment on the lines of a diff, one or more at a time, with the mouse or the keyboard. **Comments** lists them by file and puts the ones you choose in the prompt of a session, without sending them. They stay on this computer until you remove them, follow their lines when the file changes, and say when those lines are gone or can no longer be told from others like them.
+- **Branch**, beside Uncommitted in the heading of the changes, shows all that the checked-out branch has more than its main branch, committed or not, to read and comment in the same way. It is also in the menu of that branch in the History and in the findings on the branch of a session. It uses no network. Git only.
+- The diff of a renamed file, of one that is too long to stage in parts and of a Mercurial repository now shows line numbers.
+- Agents and squads can be shared through a repository, in a `.axiboard-team` folder. Axiboard writes the files and leaves the commit to you. What others wrote there does nothing until you import it, and each agent waits for your approval. Secrets, folders of your computer and tailnet addresses stop a write, and only the strictest permissions are shared.
+- A recipe in the guide starts a session when a ticket gets a label or enters a state in Linear or Jira. It is a script you copy, for macOS and Linux, and it only reads the tickets.
+- **Awaiting**, a state for a session that ended its turn and waits for other sessions, a time, checks or a file. Its row, card and chat say what it waits for and for how long, on Axiboard Mobile and Axiboard Remote too. Axiboard Server does not show it.
+- A Claude Code session whose turn is over says when a command or another task of it still runs in the background.
+- Other CLIs: give a name and a command in Settings › CLIs, and Axiboard opens that CLI in a terminal of the project's folder. Start only: no history, status, usage or Axiboard tools.
 
 ### Changed
 
@@ -25,10 +37,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A paired phone writes to a session that may look at the screen as to any other, and answers its permissions and its changes: before, it could only stop it.
 - A session that cannot look at the screen because it is locked says what to do: unlock the computer by hand, as no phone can.
 - With IDE Emulation on, the sessions started from Axiboard Mobile, Axiboard Remote and Axiboard Server show Claude's changes to review too, there and on the computer.
+- **Needs you** is in the sidebar only while something waits for you. It no longer says “Nothing needs you”.
+- A new install, of Axiboard Server too, no longer starts Claude sessions in Bypass: until you choose a mode, Claude Code's own setting holds. An existing install keeps its mode.
+- The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
+- An agent with permissions of its own waits for your approval again when an import changes its CLI: a permission is for one CLI, and without it the agent would get those of the folder.
+- When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
+- A scheduled task that waits for a command or for updated pull or merge requests no longer starts by itself in Bypass until you say yes in its dialog, once for that task. On OpenCode it always needs the yes, as OpenCode has no mode that asks. Run now always works, and the tasks you already have stay as they are. Axiboard Mobile and Axiboard Remote show why a task did not start.
 
 ### Fixed
 
 - The guide that sessions read no longer says that a new or changed agent is approved at the computer only: a paired phone approves it as well.
+- A session that waits for other sessions, a time, checks or a file no longer counts as finished: you get no notification for it, and the sessions that wait for it go on waiting.
+- The permission mode once called "Default" is described as what it is, Claude Code's own setting, also in the question before a session starts.
+- A session started from a phone or Axiboard Remote before the settings of its folder were read there starts with the folder's permission mode, and no longer with none. In a folder in Bypass it still starts with none.
+- An agent that a session starts in a folder in Dangerous Skip, or in Bypass Approvals and Sandbox for Codex, starts in its own stricter mode, such as Auto. It started in Bypass.
+- A scheduled start that was missed and has to wait is one skipped start, and no longer one more for each minute it waits.
+- In Axiboard Server, an agent keeps the main Claude account chosen for it, which went back to Automatic when its settings were saved.
+- A `schedule-*.md` file with `permission-mode: default` is imported in Manual, and no longer with no mode.
+- Text that Axiboard puts in a session's prompt for you to send, such as an agent's answer or the findings on a branch, could go out with a message that was being sent at the same moment. It now waits for that moment to pass, and if the session has started to work it says so and puts nothing.
+- With `diff.relative` on in the configuration of git, a review of a folder inside a repository sees every file that changed, and no longer only those of the folder.
+- A file that changed while its diff was being read no longer keeps the diff of before in the Uncommitted Changes: it is read once more.
+
+## [2.1.8] - 2027-01-02
+
+This version brings all of 2.1.7, 2.1.6, 2.1.5, 2.1.4, 2.1.3, 2.1.2, 2.1.1 and of the versions below them which were not published.
 
 ## [2.1.7] - 2027-01-02
 

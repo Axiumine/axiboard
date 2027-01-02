@@ -27,7 +27,7 @@ export interface SessionPartsDeps {
   stateOf: (id: string) => string;
 }
 
-type Count = 'openSessions' | 'working' | 'waiting' | 'unread' | 'runningTasks' | 'openPhases' | 'openTodos';
+type Count = 'openSessions' | 'working' | 'waiting' | 'awaiting' | 'unread' | 'runningTasks' | 'openPhases' | 'openTodos';
 type Counts = Partial<Record<Count, number>>;
 
 function starterOf(meta: SessionMeta | null | undefined): string {
@@ -95,7 +95,7 @@ export class SessionParts {
       const project = reads.projectOfSession(sessionId);
       const state = stateOf(sessionId);
       add(project, 'openSessions');
-      if (state === 'working' || state === 'waiting') add(project, state);
+      if (state === 'working' || state === 'waiting' || state === 'awaiting') add(project, state);
     }
     for (const id of app.unread()) add(reads.projectOfSession(id), 'unread');
     for (const { projectPath } of app.runningTasks()) add(reads.projectHolding(projectPath), 'runningTasks');

@@ -18,7 +18,7 @@ import { useOpenSession } from '@/projects/open-session';
 import { pinnedGroup, type OrderGroup } from '@/projects/order';
 import { useSessionMemory } from '@/processes/session-memory';
 import { saveOrder } from '@/projects/save-order';
-import { relativeTime, rowState, shortProjectPath, type Session } from '@/sessions/model';
+import { relativeTime, shownState, shortProjectPath, type Session } from '@/sessions/model';
 import { useLaunchIndex } from '@/sessions/useLaunchIndex';
 import { projectSnoozed, snoozeWakeDescription } from '@axiboard/shared/snooze';
 import { useCapability, useConnection } from '@/store/connection';
@@ -75,7 +75,7 @@ export function ClassicOverview({
   // The same rows as the project's drawer in the Projects tab, as the desktop's track cards are its drawer's.
   // The track is said by its section, except for the pinned ones, which come from any track.
   const sessionRow = (session: Session, { handle = false, showTrack = false } = {}) => (
-    <ProjectSessionRow key={session.sessionId} session={session} project={project} state={rowState(session.sessionId, live[session.sessionId], notices)} showTrack={showTrack} ram={memory.get(session.sessionId)} onPress={openSession} onLongPress={setSessionActions} handle={handle} launches={launches} />
+    <ProjectSessionRow key={session.sessionId} session={session} project={project} state={shownState(session.sessionId, live[session.sessionId], notices)} showTrack={showTrack} ram={memory.get(session.sessionId)} onPress={openSession} onLongPress={setSessionActions} handle={handle} launches={launches} />
   );
   // The pinned ones are listed once, above the tracks.
   const pinned = pinnedSessions(project);

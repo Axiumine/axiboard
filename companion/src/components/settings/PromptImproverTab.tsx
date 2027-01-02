@@ -56,7 +56,13 @@ export function PromptImproverTab() {
         <ToggleRow label={IMPROVER.enabled.label} value={s.enabled} onChange={(enabled) => save({ enabled })} disabled={saving} />
       </SettingRow>
       <SettingRow id="confirm">
-        <ToggleRow label={IMPROVER.confirm.label} help={IMPROVER.confirm.help} value={s.confirm} onChange={(confirm) => save({ confirm })} disabled={saving} />
+        <ToggleRow
+          label={IMPROVER.confirm.label}
+          help="The prompt and its context to correct before each run, and the rewrite beside the original. Off, the rewrite takes the place of your text at once; a long press on the button still opens this."
+          value={s.confirm}
+          onChange={(confirm) => save({ confirm })}
+          disabled={saving}
+        />
       </SettingRow>
       <SettingRow id="engine">
         <View style={styles.card}>

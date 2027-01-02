@@ -178,6 +178,7 @@ const GET_METHODS = [
   'get-session-alerts',
   'get-session-changes',
   'get-session-last-message',
+  'get-session-launch',
   'get-session-map',
   'get-session-notices',
   'get-session-previews',

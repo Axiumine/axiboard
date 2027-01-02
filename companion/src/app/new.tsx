@@ -14,6 +14,7 @@ import { OptionsForm, type Options } from '@/components/OptionsForm';
 import { FolderBrowser } from '@/components/worktrees/FolderBrowser';
 import { returnToProject } from '@/projects/open-session';
 import { sessionTitle, shortProjectPath, type Folder } from '@/sessions/model';
+import { useSessionLaunch } from '@/sessions/launch-again';
 import { useStableOrder } from '@/sessions/stable-order';
 import { splitPane, splitScope } from '@/split/store';
 import { firstMessage } from '@/share/content';
@@ -52,7 +53,8 @@ function targetsOf(tree: ProjectNode[], folders: Folder[]): Target[] {
 
 /**
  * Start a session (mode=new) or resume one with chosen options
- * (mode=resume&sessionId=…), through the computer's launch-session. From the
+ * (mode=resume&sessionId=…), through the computer's launch-session; one that has
+ * no conversation starts again, with the options it had. From the
  * Worktrees tab, `worktree` (with `projectId` and `runtime`) starts it in that
  * worktree, without Claude making another worktree on top of it. From a folder's
  * group in the Sessions list, `folder` starts it in that folder; "Choose a folder…"
@@ -72,6 +74,8 @@ export default function NewSessionScreen() {
   const tree = useQuery({ queryKey: ['project-tree'], queryFn: () => request('get-project-tree', [false]), enabled: online && !resume });
   const harnesses = useQuery({ queryKey: ['harnesses'], queryFn: () => request('get-harnesses'), enabled: online });
   const resumed = resume ? (projects.data || []).flatMap((f) => f.sessions).find((s) => s.sessionId === params.sessionId) : undefined;
+
+  const again = useSessionLaunch(params.sessionId ?? '', resume && !!projects.data && !resumed);
 
   const { worktree, projectId: worktreeProject } = params;
   const [picked, setPicked] = useState<string | null>(null);
@@ -99,7 +103,7 @@ export default function NewSessionScreen() {
   const target = resume ? null : targets.find((t) => t.key === targetKey) || targets[0];
   // The first few, and the chosen one; the rest behind "Show all".
   const shownTargets = showAll ? targets : targets.filter((t, i) => i < TARGETS_SHOWN || t.key === target?.key);
-  const projectPath = resume ? resumed?.projectPath : target?.projectPath;
+  const projectPath = resume ? (resumed ?? again)?.projectPath : target?.projectPath;
   // A folder that is in the list already is chosen there, as a project's sessions are filed in it.
   const pickFolder = (path: string) => {
     const known = listed.find((t) => t.projectPath === path);
@@ -113,7 +117,7 @@ export default function NewSessionScreen() {
   // A sign-in on an account takes no agent.
   const agent = useNewAgent(params.agent ?? (params.account ? null : undefined), { off: resume, projectId: target?.projectId, trackId: target?.trackId, projectPath, runtime: runtimeChoice });
   // With an agent and no CLI picked by hand, the computer starts the agent's own.
-  const runtime = resume ? resumed?.runtime || 'claude' : runtimeChoice || agent.agent?.cli || runtimes[0]?.id || 'claude';
+  const runtime = resume ? (resumed ?? again)?.runtime || 'claude' : runtimeChoice || agent.agent?.cli || runtimes[0]?.id || 'claude';
 
   // The folder's defaults, then whatever is changed here.
   const defaults = useQuery({
@@ -127,7 +131,7 @@ export default function NewSessionScreen() {
   const inWorktree = !!worktree && target?.key === `w:${worktree}`;
   // Only the options this CLI reads, as the desktop's form sends them.
   const keys = new Set(fieldsFor(runtime).map((f) => f.key));
-  const options = Object.fromEntries(Object.entries({ ...(defaults.data || {}), ...(inWorktree ? { worktree: false } : {}), ...edits }).filter(([key]) => keys.has(key)));
+  const options = Object.fromEntries(Object.entries({ ...(defaults.data || {}), ...again?.options, ...(inWorktree ? { worktree: false } : {}), ...edits }).filter(([key]) => keys.has(key)));
   const shared = useSharedForScreen(params.shared);
   const handed = useHandoff('newSession');
   const [prompt, setPrompt] = useState(params.prompt || handed || shared.text);
@@ -172,7 +176,7 @@ export default function NewSessionScreen() {
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <Stack.Screen options={{ title: resume ? 'Resume with options' : 'New session' }} />
+        <Stack.Screen options={{ title: again ? 'Start again with options' : resume ? 'Resume with options' : 'New session' }} />
         {loading ? <ActivityIndicator color={colors.accent} /> : null}
 
         {resume ? (
@@ -233,12 +237,12 @@ export default function NewSessionScreen() {
         {runtime !== 'terminal' && projectPath && !agent.agent ? (
           <>
             <Text style={styles.label}>Options</Text>
-            <OptionsForm runtime={runtime} values={options} resume={resume} onChange={(next) => setEdits({ ...edits, ...next })} />
+            <OptionsForm runtime={runtime} values={options} resume={resume && !again} onChange={(next) => setEdits({ ...edits, ...next })} />
           </>
         ) : null}
 
         <Pressable onPress={start} disabled={starting || !projectPath || agent.blocked} style={[styles.primary, (starting || !projectPath || agent.blocked) && { opacity: 0.5 }]} accessibilityRole="button">
-          {starting ? <ActivityIndicator color={chrome.button.text} /> : <Text style={styles.primaryText}>{resume ? 'Resume' : 'Start'}</Text>}
+          {starting ? <ActivityIndicator color={chrome.button.text} /> : <Text style={styles.primaryText}>{again ? 'Start again' : resume ? 'Resume' : 'Start'}</Text>}
         </Pressable>
       </ScrollView>
       <ScreenKeyboardSpacer />

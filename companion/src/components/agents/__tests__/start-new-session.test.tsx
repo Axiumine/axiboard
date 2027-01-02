@@ -263,3 +263,17 @@ describe('"Choose a folder…" in New session', () => {
     expect(specs()).toEqual([expect.objectContaining({ projectPath: '/demo/api', projectId: 'q' })]);
   });
 });
+
+describe('a session that ended before its first message', () => {
+  it('starts again under its id, with the options it had and those changed here', async () => {
+    desktop.methods.add('get-session-launch');
+    desktop.answers['get-session-launch'] = () => ({ runtime: 'claude', projectPath: '/demo/shop', options: { model: 'opus', worktree: false } });
+    mockParams = { mode: 'resume', sessionId: 'x1' };
+    const screen = await open();
+    expect(mockForm).toMatchObject({ runtime: 'claude', resume: false, values: { model: 'opus', worktree: false, dangerouslySkipPermissions: true } });
+    await act(async () => mockForm!.onChange({ model: 'sonnet' }));
+    await settle();
+    await tap(screen, 'Start again');
+    expect(specs()).toEqual([{ mode: 'resume', sessionId: 'x1', options: { model: 'sonnet', worktree: false, dangerouslySkipPermissions: true } }]);
+  });
+});

@@ -46,6 +46,7 @@ const CODE = 'no screen of the terminal goes from a name to where it is defined 
 const LINKS = 'a session of the terminal is opened from its list, which says who started it: no menu goes from one to another yet';
 const WINDOWS = 'the shortcuts are those of the windows of the computer app, which the terminal version has not: its own keys are fixed';
 const LOG = 'the log is a file of this computer, in the data folder: it is read with any program';
+const LAUNCH = 'no screen of the terminal starts again a session that ended before its first message: a new one is started from the list';
 const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull request side by side yet';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
@@ -190,6 +191,8 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-gen-ui-page': PAGE,
   'get-gen-ui': PAGE,
   'get-handoffs': LINKS,
+  'get-session-launch': LAUNCH,
+  'restart-session': LAUNCH,
   'read-squad-messages': LINKS,
   'look-at-prompt': "the terminal version attaches the session's own terminal, where a menu is seen: its Chat sends no message",
   'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',

@@ -4,7 +4,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { textsOf } from '@/activity/testing/press';
-import { desktop, hook, newDesktop, settle, show, unmountAll } from '@/agents/testing/desktop';
+import { asked, desktop, hook, newDesktop, settle, show, unmountAll } from '@/agents/testing/desktop';
 import { queryClient } from '@/remote/query';
 import { NotRunningCard } from '../NotRunningCard';
 import { useSessionData, wasTerminal } from '../useSessionData';
@@ -61,6 +61,17 @@ describe('a session that is over', () => {
     expect(data.current).toMatchObject({ isTerminal: false, gone: false, unsaved: true });
   });
 
+  it('can start again when the computer has what it was started with, which is asked only then', async () => {
+    desktop.methods.add('get-session-launch');
+    desktop.answers['get-session-launch'] = ([id]) => (id === 'x2' ? { runtime: 'codex', projectPath: '/work/demo', options: {} } : null);
+    expect((await hook(() => useSessionData('x2'))).current).toMatchObject({ unsaved: true, startable: true });
+    expect((await hook(() => useSessionData('x3'))).current).toMatchObject({ unsaved: true, startable: false });
+    sessions = [row('a3')];
+    await listAgain();
+    expect((await hook(() => useSessionData('a3'))).current).toMatchObject({ unsaved: false, startable: false });
+    expect(asked('get-session-launch')).toEqual([['x2'], ['x3']]);
+  });
+
   it('can still be resumed when it is an agent session the list leaves out', async () => {
     desktop.answers['read-session-entries'] = () => ({ entries: [], cursor: 0 });
     const data = await hook(() => useSessionData('a1'));
@@ -75,9 +86,11 @@ describe('a session that is over', () => {
 
   it('is offered no resume and no fork where neither can work', async () => {
     const nothing = jest.fn();
-    const card = (over: { terminal: boolean; unsaved?: boolean }) => <NotRunningCard starting={false} onResume={nothing} onOptions={nothing} onFork={nothing} {...over} />;
+    const card = (over: { terminal: boolean; unsaved?: boolean; startable?: boolean }) => <NotRunningCard starting={false} onResume={nothing} onOptions={nothing} onFork={nothing} {...over} />;
     const renderer = await show(card({ terminal: false, unsaved: true }));
     expect(textsOf(renderer)).toEqual(['Nothing to resume', 'This session has no saved conversation to go on from. Start a new session.']);
+    await renderer.again(card({ terminal: false, unsaved: true, startable: true }));
+    expect(textsOf(renderer)).toEqual(['Ended before its first message', 'Start it again with the options and the first message it had.', 'Start again', 'Start again with options…']);
     await renderer.again(card({ terminal: true }));
     expect(textsOf(renderer)).toEqual(['This terminal has ended.']);
     await renderer.again(card({ terminal: false }));

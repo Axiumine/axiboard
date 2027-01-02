@@ -34,6 +34,7 @@ docs/      guide.md: what the app does, and how to work on it
 - Every action of a workflow is pinned to a commit, with its version in a comment (`uses: owner/action@<sha> # vX.Y.Z`); Dependabot raises the pin. `SECURITY.md` says how to report a vulnerability (GitHub private vulnerability reporting).
 - Every commit on `main` must be signed and verified. A merge made on GitHub is signed by GitHub, and it brings every commit of the branch to `main`; a commit made here is signed by `commit.gpgsign` (an SSH key of the committer, registered on GitHub). Never turn it off for a commit.
 - The last job of `release.yml` attests the build provenance of every release file (`actions/attest`: SLSA, Sigstore); do not publish a release made by hand.
+- GitHub keeps the files of the latest version only: when a release is published, `release-cleanup.yml` deletes the older releases, their drafts and the builds left as artifacts. Tags stay.
 - A change that a user or a packager would notice gets a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog: Added, Changed, Deprecated, Removed, Fixed, Security), in the pull request that makes it. A release moves those lines under its version and date.
 - Tags `vX.Y.Z` only on `main` (`release.yml` stops any other). Production installs and README install lines follow `main` or a release tag.
 - Pushing a release tag starts nothing: a release is started by hand, `gh workflow run release.yml --ref vX.Y.Z`.

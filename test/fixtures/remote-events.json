@@ -11,6 +11,7 @@
  "database-changed",
  "external-apps-changed",
  "factory-changed",
+ "file-draft-changed",
  "git-graph-action-progress",
  "git-graph-repo-changed",
  "global-settings-changed",

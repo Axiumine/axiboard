@@ -9,6 +9,7 @@ import { useReloadHolds } from '@/app-theme/holds';
 import { useHinge } from '@/layout/hinge';
 import { TabShown } from '@/layout/shown';
 import { useAreaWidth } from '@/layout/size';
+import { leaveFiles } from '@/files/drafts/open-files';
 import { leaveOverviews } from '@/overview/edit/leave';
 import { onTouch } from '@/shell/touch';
 import { loadPrefs, savePrefs } from '@/store/prefs';
@@ -32,7 +33,7 @@ type Props = DefaultNavigatorOptions<ParamListBase, string | undefined, TabNavig
 /** Whether what is open over the workspace may close for a tab of it. */
 async function mayLeaveScreens(): Promise<boolean> {
   if (!router.canDismiss()) return true;
-  if (!(await leaveOverviews())) return false;
+  if (!(await leaveOverviews()) || !(await leaveFiles())) return false;
   if (useReloadHolds.getState().count === 0) return true;
   return new Promise((resolve) => {
     Alert.alert(

@@ -51,6 +51,7 @@ const WINDOWS = 'the shortcuts are those of the windows of the computer app, whi
 const LOG = 'the log is a file of this computer, in the data folder: it is read with any program';
 const LAUNCH = 'no screen of the terminal starts again a session that ended before its first message: a new one is started from the list';
 const OUTSIDE = 'the apps outside Axiboard come in through the tunnel of the phone access: no screen of the terminal lists them yet, and a paired device changes them';
+const DRAFTS = 'the editor of the terminal keeps no unsaved text yet: it asks before a text that is not saved is left';
 const PICKED = 'no screen of the terminal picks a file of the computer yet';
 const PROJECTS_ONLY = 'the tasks are those of a project: no screen of the terminal shows a folder outside the projects yet';
 const FIRST = 'the terminal version has no first steps: each thing they set is in its settings';
@@ -210,6 +211,10 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-git-graph-avatar-url': PICTURE,
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-folder-repo-url': PAGE,
+  'get-file-draft': DRAFTS,
+  'save-file-draft': DRAFTS,
+  'drop-file-draft': DRAFTS,
+  'list-file-drafts': DRAFTS,
   'get-gen-ui-page': PAGE,
   'open-lens': PAGE,
   'ask-lens': PAGE,

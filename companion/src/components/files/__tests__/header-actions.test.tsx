@@ -16,7 +16,7 @@ let mockWidth = 385;
 const mockShare = jest.fn<(...args: unknown[]) => Promise<void>>(async () => {});
 const mockBigger = jest.fn();
 
-jest.mock('expo-router', () => ({ Stack: { Screen: ({ options }: { options: { headerRight?: () => ReactNode } }) => options.headerRight?.() ?? null } }));
+jest.mock('expo-router', () => ({ Stack: { Screen: ({ options }: { options: { headerRight?: () => ReactNode } }) => options.headerRight?.() ?? null }, usePreventRemove: () => {} }));
 jest.mock('expo-sharing', () => ({}));
 jest.mock('@/layout/size', () => ({ ...jest.requireActual<typeof import('@/layout/size')>('@/layout/size'), useAreaWidth: () => mockWidth }));
 jest.mock('@/components/composer/ScreenKeyboardSpacer', () => ({ ScreenKeyboardSpacer: () => null }));
@@ -60,7 +60,10 @@ jest.mock('@/files/file-source', () => ({
   sourcePlace: () => ({ root: '/r', path: 'a.txt' }),
   readSource: async () => ({ ok: true, previewType: 'text', content: 'read', version: '1' }),
 }));
-jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: (method: string) => method === 'get-file-sessions' || method === 'read-project-file-chunk' }));
+// The unsaved text has a test of its own (unsaved-text.test.tsx): nothing was left of the file here.
+jest.mock('@/files/drafts/link', () => ({ draftLink: () => null }));
+jest.mock('@/files/drafts/device-copy', () => ({ readCopy: () => null, writeCopy: async () => true, dropCopy: () => {} }));
+jest.mock('@/store/connection', () => ({ useConnection: () => true, onDesktopEvent: () => () => {}, useCapability: (method: string) => method === 'get-file-sessions' || method === 'read-project-file-chunk' }));
 
 let renderer: ReturnType<typeof createRoot>;
 

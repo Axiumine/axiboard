@@ -56,5 +56,5 @@ export function offerRestart(deps: RestartDeps): void {
       return again && launchOf(again);
     },
   });
-  allow('restart-session', [isId], { run: (client: unknown, sessionId: string) => restart(deps, sessionId, originOfClient(client)) });
+  allow('start-session-again', [isId], { run: (client: unknown, sessionId: string) => restart(deps, sessionId, originOfClient(client)) });
 }

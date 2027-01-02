@@ -261,13 +261,13 @@ describe('restarting a session', () => {
     expect(computer.callsOf('stop-session')).toEqual([]);
     // A newer computer does it all, with what the session was started with.
     const { status } = useConnection.getState();
-    computer.offers('restart-session');
-    computer.answers({ 'restart-session': () => ({ sessionId: 'new' }) });
+    computer.offers('start-session-again');
+    computer.answers({ 'start-session-again': () => ({ sessionId: 'new' }) });
     expect(await run({ ...RESTART, id: 'new' })).toBe(true);
-    computer.answers({ 'restart-session': () => ({ error: 'It is not responding.' }) });
+    computer.answers({ 'start-session-again': () => ({ error: 'It is not responding.' }) });
     expect(await run({ ...RESTART, id: 'new' })).toBe(false);
     expect(alerts.texts().at(-1)).toBe('That did not work: It is not responding.');
-    expect([computer.callsOf('restart-session'), computer.callsOf('stop-session')]).toEqual([[['new'], ['new']], []]);
+    expect([computer.callsOf('start-session-again'), computer.callsOf('stop-session')]).toEqual([[['new'], ['new']], []]);
     useConnection.setState({ status });
 
     running = ['s1'];

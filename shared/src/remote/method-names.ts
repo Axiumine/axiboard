@@ -112,6 +112,7 @@ const REMOTE_METHODS = [
   'factory-models',
   'factory-preflight',
   'find-folder-repositories',
+  'find-project-files',
   'find-sessions',
   'finish-dictation',
   'fit-terminal',

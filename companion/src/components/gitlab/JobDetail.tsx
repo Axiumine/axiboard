@@ -10,11 +10,13 @@ import { mono } from '@/components/git/diff-style';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { gitlabFile } from '@/downloads/ci';
 import { DownloadButton } from '@/downloads/DownloadButton';
-import { durationText, errorTitle, isActive, JOB_ACTION_COPY, jobActions, logLines, noticeOf, statusWords, type GitlabRef, type JobAction, type LogKind } from '@/gitlab/model';
+import { durationText, ERASE_JOB_ASK, errorTitle, isActive, isFinished, JOB_ACTION_COPY, jobActions, logLines, noticeOf, statusWords, type GitlabRef, type JobAction, type LogKind } from '@/gitlab/model';
 import { editPipelines, reloadGitlab, setGitlabNotice, useGitlabNotice, useJob, useJobLog } from '@/gitlab/queries';
 import { relativeTime } from '@/sessions/model';
 import { useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
+import { askToDelete } from './ask-delete';
+import { JobArtifacts } from './JobArtifacts';
 import { GitlabLink, Loading, openJob, openPipeline, s, StatusIcon } from './parts';
 
 const LINE_COLORS: Record<LogKind, string> = { plain: colors.text, command: '#8fa7e8', section: colors.accent, error: colors.danger };
@@ -76,6 +78,11 @@ export function JobDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef; id: 
       },
     ]);
   };
+  const remove = async (kind: 'erase-job' | 'delete-artifacts', doing: string) => {
+    setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: doing });
+    const result = await editPipelines(gitlabRef, { kind, jobId: row.id });
+    setGitlabNotice(gitlabRef.projectId, noticeOf(result, 'Done.', 'GitLab did not do it.'));
+  };
   const took = durationText(row.duration);
 
   return (
@@ -113,6 +120,20 @@ export function JobDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef; id: 
               <Text style={[s.buttonText, action === 'cancel-job' && s.dangerText]}>{JOB_ACTION_COPY[action].confirm}</Text>
             </Pressable>
           ))}
+          {isFinished(row.status) && !row.erasedAt ? (
+            <Pressable
+              onPress={() =>
+                askToDelete(ERASE_JOB_ASK, () => {
+                  remove('erase-job', 'Erasing the job…').catch(() => {});
+                })
+              }
+              disabled={!online}
+              style={({ pressed }) => [s.button, s.danger, pressed && s.pressed]}
+              accessibilityRole="button"
+            >
+              <Text style={[s.buttonText, s.dangerText]}>Erase</Text>
+            </Pressable>
+          ) : null}
           {row.pipelineId ? (
             <Pressable onPress={() => openPipeline(gitlabRef, row.pipelineId ?? 0)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
               <Text style={s.buttonText}>Pipeline #{row.pipelineId}</Text>
@@ -123,6 +144,13 @@ export function JobDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef; id: 
           <GitlabLink url={row.webUrl} />
         </View>
         {notice ? <NoticeBar notice={notice} onClose={() => setGitlabNotice(gitlabRef.projectId, null)} /> : null}
+        <JobArtifacts
+          job={row}
+          disabled={!online}
+          onDelete={() => {
+            remove('delete-artifacts', 'Deleting the artifacts…').catch(() => {});
+          }}
+        />
         <View style={styles.logBox}>
           {log.data && !text ? <Text style={s.faint}>{('error' in log.data && log.data.error) || 'There is no log.'}</Text> : null}
           {!log.data ? <Loading text="Reading the log…" /> : null}

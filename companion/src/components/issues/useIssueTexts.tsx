@@ -35,7 +35,8 @@ export function useIssueTexts({ texts, changes, onChange, onEdit }: Props): Text
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
   const textOf = (key: string) => texts.find((text) => text.key === key);
   const isShut = (text: IssueText) => text.hidden !== null && !shown.has(text.key);
-  const react = (text: IssueText, name: string) => onChange(null, changes.react(text, name));
+  const { give } = changes;
+  const react = (text: IssueText, name: string) => give && onChange(null, give.react(text, name));
 
   const remove = (text: IssueText) =>
     Alert.alert('Delete comment', DELETE_COMMENT_TEXT, [
@@ -61,7 +62,7 @@ export function useIssueTexts({ texts, changes, onChange, onEdit }: Props): Text
 
   const optionsOf = ({ kind, text }: Menu): SheetOption[] => {
     if (kind === 'more') return moreOptions(text);
-    if (kind === 'react') return changes.reactions.map(({ name, label }) => ({ label, hint: text.reactions.some((given) => given.name === name && given.isMine) ? 'given' : undefined, onPress: () => react(text, name) }));
+    if (kind === 'react') return (give?.reactions ?? []).map(({ name, label }) => ({ label, hint: text.reactions.some((given) => given.name === name && given.isMine) ? 'given' : undefined, onPress: () => react(text, name) }));
     return (changes.hide?.reasons ?? []).map(({ key, label }) => ({ label, onPress: () => changes.hide && onChange('Hiding the comment', changes.hide.hide(text, key)) }));
   };
   const titleOf = ({ kind, text }: Menu): string => ({ react: 'Add a reaction', hide: 'Hide the comment as…', more: `${text.author}'s ${isDescription(text) ? 'description' : 'comment'}` })[kind];

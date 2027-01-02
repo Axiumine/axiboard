@@ -293,3 +293,11 @@ test("the sidebar's ⋯ menu of a session has the launch items after its own", (
   shown[0].find((entry) => entry.label === 'Open launching session').onClick();
   assert.deepEqual(opened, ['c1']);
 });
+
+test('a session is named for a chip by its name, or else by what is known of it, cut to fit', () => {
+  const { shortTitle } = require(srcPaths.file('shared/src/session-launches'));
+  assert.equal(shortTitle({ sessionId: 'a', name: 'Fix the login', summary: 'Other words' }), 'Fix the login');
+  assert.equal(shortTitle({ sessionId: 'a', firstPrompt: 'Add a test' }), 'Add a test');
+  assert.equal(shortTitle({ sessionId: 'a' }), 'New session');
+  assert.equal(shortTitle({ sessionId: 'a', name: 'x'.repeat(100) }), `${'x'.repeat(39)}…`);
+});

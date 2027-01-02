@@ -3,7 +3,7 @@
 // The forms of the Git Graph's actions: what each one asks, and what it runs once it is filled.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { eachInTurn, isOn, listIn, startValues, textIn } = require('../shared/src/git-graph-form.ts');
+const { defaultsFor, eachInTurn, FORM_DEFAULTS, isOn, listIn, nameIn, startValues, textIn } = require('../shared/src/git-graph-form.ts');
 const forms = require('../shared/src/git-graph-forms.ts');
 const refs = require('../shared/src/git-graph-ref-forms.ts');
 const tree = require('../shared/src/git-graph-tree-forms.ts');
@@ -278,4 +278,12 @@ test('the names of references, and the next one of a tag', () => {
 test('the words of Mercurial, at the start of a label', () => {
   assert.equal(hgWords('Stash uncommitted changes'), 'Shelve uncommitted changes');
   assert.equal(hgWords('Merge Revert-me into main'), 'Merge Revert-me into main');
+});
+
+test("with no preference of the user's, a dialog starts from the defaults, and a name keeps its spaces", () => {
+  assert.deepEqual(defaultsFor('merge'), FORM_DEFAULTS.merge);
+  assert.deepEqual(defaultsFor('merge', { noCommit: true }), { ...FORM_DEFAULTS.merge, noCommit: true });
+  assert.equal(nameIn({ name: ' a b ' }, 'name', undefined), 'a b');
+  // What cannot be taken back is never on by itself.
+  assert.deepEqual([FORM_DEFAULTS.resetCurrentBranchToCommit.mode, FORM_DEFAULTS.pushBranch.force, FORM_DEFAULTS.addTag.pushToRemote], ['mixed', 'none', false]);
 });

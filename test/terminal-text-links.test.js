@@ -4,7 +4,7 @@
 // The links a tap finds in a terminal (shared/src/terminal-text-links.ts): web addresses, an interface's, files.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { findTextLinks, textLinksAt, textLinkAt, linkOfAddress } = require('../shared/src/terminal-text-links.ts');
+const { findGenUiLinks, findTextLinks, textLinksAt, textLinkAt, linkOfAddress } = require('../shared/src/terminal-text-links.ts');
 
 const ID = 'aB3dE6gH9j';
 const found = (text) => findTextLinks(text).map(({ kind, target, start, end }) => [kind, target, text.slice(start, end)]);
@@ -68,4 +68,11 @@ test('a hyperlink opens a web page or an interface, and nothing else', () => {
   assert.deepEqual(linkOfAddress(' https://example.com/a '), { kind: 'web', target: 'https://example.com/a' });
   assert.deepEqual(linkOfAddress(`axiboard-ui://${ID}`), { kind: 'ui', target: ID });
   for (const address of [`axiboard-ui://${ID}x`, `see axiboard-ui://${ID}`, `axiboard-ui://${ID} `.concat('x'), 'file:///etc/hosts', 'javascript:alert(1)', 'https://', 'https:///x', 'https://a b', '']) assert.equal(linkOfAddress(address), null, address);
+});
+
+test('every address of an interface is found with where it stands, and an id is exactly ten letters and digits', () => {
+  const address = `axiboard-ui://${ID}`;
+  const text = `a ${address} b ${address}x ${address}.`;
+  const at = (start) => ({ id: ID, start, end: start + address.length });
+  assert.deepEqual(findGenUiLinks(text), [at(text.indexOf(address)), at(text.lastIndexOf(address))]);
 });

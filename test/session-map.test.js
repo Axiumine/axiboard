@@ -7,7 +7,7 @@ const srcPaths = require('../testing/paths');
 const { API, NOW, from, question, session, thing } = require('../testing/session-map');
 
 const { chainOf, isAlone, mapRoots } = require(srcPaths.file('shared/src/session-map/tree'));
-const { NO_FILTERS, filterChoices, isFiltering, savedFilters, seenMap } = require(srcPaths.file('shared/src/session-map/filters'));
+const { FILTER_KEYS, FILTER_WORDS, NO_FILTERS, filterChoices, isFiltering, savedFilters, seenMap } = require(srcPaths.file('shared/src/session-map/filters'));
 const { CARD_WIDTH, layoutMap } = require(srcPaths.file('shared/src/session-map/layout'));
 
 const roots = (sessions, questions = [], things = []) => mapRoots({ sessions, questions, things });
@@ -203,5 +203,18 @@ describe('the places', () => {
   it('is empty with nothing in sight', () => {
     assert.deepEqual(layoutMap([]), { cards: [], origins: [], lines: [], projects: [], width: 0, height: 0 });
     assert.ok(NOW > 0);
+  });
+});
+
+describe('the filters of the map', () => {
+  it('are each named, start with nothing chosen, and are all kept for another time', () => {
+    assert.deepEqual(Object.keys(NO_FILTERS.chosen), [...FILTER_KEYS]);
+    assert.deepEqual(
+      FILTER_KEYS.map((key) => FILTER_WORDS[key]),
+      ['Project', 'State', 'Agent', 'CLI', 'Kind'],
+    );
+    const chosen = Object.fromEntries(FILTER_KEYS.map((key) => [key, [`a ${key}`]]));
+    assert.deepEqual(savedFilters({ chosen, hides: [...FILTER_KEYS] }).chosen, chosen);
+    assert.deepEqual(savedFilters({ hides: [...FILTER_KEYS] }).hides, [...FILTER_KEYS]);
   });
 });

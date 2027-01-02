@@ -249,3 +249,30 @@ test('the command catalog knows a session by its live state, its cached row or t
   sessions.clear();
   state.rows.clear();
 });
+
+test('the session map finds the pages of the running sessions, from their processes and the ports they listen on', async () => {
+  const ctx = await fresh();
+  Object.assign(ctx.first('createProcessMonitor').result, {
+    snapshot: async () => new Map([[301, { pid: 301, ppid: 1, name: 'node', rssBytes: 1 }]]),
+    openPorts: async () => [{ pid: 301, port: 4321 }],
+  });
+  sessionsOf(ctx).set('served', { exited: false, pty: { pid: 301 } });
+  /** @type {string[]} */
+  const asked = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (address) => {
+    asked.push(String(address));
+    return new Response('<html></html>', { headers: { 'content-type': 'text/html' } });
+  };
+  try {
+    const things = h.list(h.record(await ctx.invoke('get-session-map', ['served'], [])).things).map((thing) => h.record(thing));
+    assert.deepEqual(
+      things.map((thing) => [thing.sessionId, thing.kind, thing.name, thing.note]),
+      [['served', 'page', 'localhost:4321', 'node']],
+    );
+    assert.deepEqual(asked, ['http://localhost:4321/']);
+  } finally {
+    globalThis.fetch = realFetch;
+    sessionsOf(ctx).clear();
+  }
+});

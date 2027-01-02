@@ -127,3 +127,16 @@ test('the folder is kept with what the window asked for, through a start that gi
     { projectPath: '/code/shop', options: { model: 'sonnet' } },
   );
 });
+
+test('what the app kept of a start is found by its session, as long as it has no transcript', () => {
+  const { launchKeptWith } = require(paths.file('src/main/app/restart-wiring'));
+  const { sessionLaunches } = require(paths.file('src/main/app/session-launches'));
+  sessionLaunches.remember('kept-1', { model: 'opus' });
+  sessionLaunches.startedIn('kept-1', '/code/shop');
+  const rows = new Map();
+  const launchKept = launchKeptWith((id) => rows.get(id) ?? null);
+  assert.deepEqual(launchKept('kept-1'), { projectPath: '/code/shop', options: { model: 'opus' } });
+  assert.equal(launchKept('never-started'), null);
+  rows.set('kept-1', { sessionId: 'kept-1' });
+  assert.equal(launchKept('kept-1'), null);
+});

@@ -241,6 +241,9 @@ test('the unsaved text of a file goes with it when a device renames or moves it,
   await methods['manage-project-entry'](client, root, 'c.md', 'trash');
   await methods['paste-project-entry'](client, root, 'c.md', root, '', 'copy');
   assert.equal(await textOf('c.md'), 'typed');
+  // A file that a rename in the code moves takes its unsaved text along too.
+  h.having(ctx.first('createCodeMethods').args[0], 'onMoved').onMoved({ from: path.join(root, 'c.md'), to: path.join(root, 'e.md') });
+  assert.equal(await textOf('e.md'), 'typed');
 });
 
 test('a plan file path the phone knows from before the accounts is looked for in every account', async () => {
@@ -334,4 +337,53 @@ test('an attachment from a phone is saved for its session, and the tasks of a ph
   assert.equal(isSessionFolder('/seen/live'), true);
   db().upsertCachedSessions([{ sessionId: 'old', folder: 'f', projectPath: '/seen/before', modified: new Date().toISOString() }]);
   assert.equal(isSessionFolder('/seen/before'), true);
+});
+
+test('the changes of a phone to the pins, the projects and a plan move reach the handlers of the window, arguments in order', async () => {
+  const ctx = await fresh();
+  const methods = methodsOf(ctx);
+  /** @type {unknown[][]} */
+  const asked = [];
+  const answers = new Map([['retry-plan-migration', { error: 'Not yet' }]]);
+  for (const channel of ['move-pinned-file', 'set-files-project-pinned', 'move-pinned-files-project', 'remove-project', 'retry-plan-migration', 'add-opened-files']) {
+    ctx.handler(channel).fn = (/** @type {unknown} */ _event, /** @type {unknown[]} */ ...args) => {
+      asked.push([channel, ...args]);
+      return answers.get(channel) ?? { channel, added: [], rejected: [] };
+    };
+  }
+  assert.equal(h.record(await methods['move-pinned-file'](client, '/a/b.md', 1)).channel, 'move-pinned-file');
+  await methods['set-files-project-pinned'](client, 'group', true);
+  await methods['move-pinned-files-project'](client, 'group', 2);
+  assert.deepEqual(await methods['remove-project'](client, '/code/shop'), { ok: true });
+  assert.deepEqual(await methods['retry-plan-migration'](client, 'p1'), { error: 'Not yet' });
+  // A file the window neither took nor said why not.
+  assert.deepEqual(await methods['add-opened-file'](client, '/a/c.md'), { error: 'Not added' });
+  assert.deepEqual(asked, [
+    ['move-pinned-file', '/a/b.md', 1],
+    ['set-files-project-pinned', 'group', true],
+    ['move-pinned-files-project', 'group', 2],
+    ['remove-project', '/code/shop'],
+    ['retry-plan-migration', 'p1'],
+    ['add-opened-files', ['/a/c.md']],
+  ]);
+});
+
+test('a phone follows a file of the Files tab, and is told of the draft the computer keeps of one by its id', async () => {
+  const ctx = await fresh();
+  const methods = methodsOf(ctx);
+  const opened = path.join(tmpDir('followed'), 'opened.md');
+  fs.writeFileSync(opened, 'text');
+  void ctx.first('register', 'ipc/app').args[1].saveOpenedFilesState({ opened: [{ filePath: opened, openedAt: new Date().toISOString() }], pinned: [], pinnedProjects: [] });
+  const { draftId } = require(h.src('remote-drafts.ts'));
+  const id = draftId(opened);
+  assert.deepEqual(await methods['watch-open-file'](client, { listed: opened }), { ok: true, id });
+  assert.equal(await methods['unwatch-open-file'](client, id), true);
+  assert.equal(h.record(await methods['watch-open-file'](client, { listed: `${opened}.other` })).ok, false);
+  /** @type {unknown[][]} */
+  const heard = [];
+  h.real('broadcast').addSink((/** @type {string} */ channel, /** @type {unknown[]} */ args) => {
+    if (channel === 'file-draft-changed') heard.push(args);
+  });
+  ctx.handler('draft-set').fn({ sender: null }, opened, { content: 'typed', base: 'text' });
+  assert.deepEqual(heard, [[id, 'dirty']]);
 });

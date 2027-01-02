@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { countsText, factsOf, GITHUB_QUERIES, githubChanges, githubEntry, githubLine, githubPage, ISSUE_STATES, marksOf, mayComment, NOTICE_MS } = require('../shared/src/issues-model.ts');
+const { countsText, DELETE_COMMENT_TEXT, deleteIssueText, factsOf, GITHUB_QUERIES, githubChanges, githubEntry, githubLine, githubPage, ISSUE_STATES, LOCK_REASONS, marksOf, mayComment, NOTICE_MS } = require('../shared/src/issues-model.ts');
 
 const { describe, it } = test;
 
@@ -193,4 +193,17 @@ test('the states of the list, and how long a notice stays', () => {
     ],
   );
   assert.equal(NOTICE_MS, 6000);
+});
+
+test('a conversation is locked for one of the reasons GitHub takes, or for none', () => {
+  assert.deepEqual(
+    LOCK_REASONS.map(([reason]) => reason),
+    ['OFF_TOPIC', 'RESOLVED', 'SPAM', 'TOO_HEATED', null],
+  );
+  assert.ok(LOCK_REASONS.every(([, label]) => label));
+});
+
+test('what cannot be undone is asked first, and a deleted issue says where it goes from', () => {
+  assert.match(DELETE_COMMENT_TEXT, /cannot be undone/);
+  assert.equal(deleteIssueText(7, 'GitLab'), 'Delete issue #7? It goes from GitLab for good, with its comments.');
 });

@@ -9,7 +9,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
-const { createRemoteDrafts, draftId } = require(srcPaths.file('remote-drafts'));
+const { createRemoteDrafts, draftId, pathOfPlace } = require(srcPaths.file('remote-drafts'));
 const { createDraftStore } = require(srcPaths.file('file-drafts'));
 
 function world(t) {
@@ -159,4 +159,13 @@ test('a draft with no date, one that does not answer, one too large and one that
   assert.equal(listed.updatedAt, null);
   draft = { filePath, content: 'a'.repeat(2_000_001), base: '' };
   assert.equal(methods['get-file-draft'](null, place).code, 'TOO_LARGE');
+});
+
+test('a place is a file only when a device may read it', (t) => {
+  const { root, outside, file, dir, cart } = world(t);
+  const may = { roots: () => [root], isListed: (asked) => asked === outside };
+  assert.equal(pathOfPlace(may, cart), file);
+  assert.equal(pathOfPlace(may, { listed: outside }), outside);
+  assert.equal(pathOfPlace(may, { listed: file }), null);
+  assert.equal(pathOfPlace(may, { root: dir, relativePath: 'notes.md' }), null);
 });

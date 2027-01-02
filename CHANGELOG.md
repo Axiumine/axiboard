@@ -61,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The folder chips of a project's header and the folders' tabs of its Files tab show one row; **Show more** adds rows until all show, **Show less** hides them again.
 - A forced push from the Git Graph asks first on the computer too, as on Axiboard Mobile and Axiboard Remote: it replaces the branch on the remote, and the commits that only the remote has are lost.
 - An archive made from the Git Graph of Axiboard Mobile or Axiboard Remote is downloaded to the device, no longer left in the Downloads folder of the computer.
 - In the chat of Axiboard Mobile and Axiboard Remote a message is no longer sent while the CLI shows a menu in place of its prompt, which would take it as its answer: it stays in the field, with a button that opens the terminal. It is so on the computer already.

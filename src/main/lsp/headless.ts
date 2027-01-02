@@ -15,6 +15,9 @@ export type { HeadlessManager, OpenFile } from './headless-client';
 /** The first owner the manager knows such a client by, and the next ones under it: no window has these ids. */
 export const DEVICE_OWNER = -1;
 
+/** The windows of Axiboard Server's interface are owners under this one, far from the devices', which are counted down. */
+export const SERVER_OWNERS = -(2 ** 32);
+
 type Ask<T> = (open: OpenFile) => Promise<T>;
 type Asked<T> = { answer: T } | { unavailable: LspUnavailable };
 

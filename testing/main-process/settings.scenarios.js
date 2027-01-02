@@ -116,7 +116,9 @@ test('what a server says for a window of Axiboard Server goes to every listener,
   const stop = addSink((channel, args) => {
     if (channel === 'lsp-state') heard.push(args);
   });
-  manager.send(-2, 'lsp-state', 's1', { state: 'ready' });
+  /** @type {typeof import('../../src/main/lsp/headless')} */
+  const { SERVER_OWNERS } = require(h.src('lsp/headless.ts'));
+  manager.send(SERVER_OWNERS - 1, 'lsp-state', 's1', { state: 'ready' });
   stop();
   assert.deepEqual(heard, [['s1', { state: 'ready' }]]);
 });

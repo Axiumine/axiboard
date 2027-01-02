@@ -18,6 +18,32 @@ test('the words of a conflict and what was chosen', () => {
   );
 });
 
+test('what each side of a file is as a choice, what a typed text starts from, and what is asked before the push', () => {
+  assert.deepEqual(conflicts.sideLabels({ gone: 'ours' }, 'main'), [
+    ['ours', 'Delete the file, as main does'],
+    ['theirs', 'The file as in this branch'],
+  ]);
+  assert.deepEqual(conflicts.sideLabels({ gone: 'theirs' }, 'main'), [
+    ['ours', 'The file as in main'],
+    ['theirs', 'Delete the file, as this branch does'],
+  ]);
+  assert.equal(conflicts.editOf({ ours: ['a'], theirs: ['b', 'c'] }), 'a\nb\nc');
+  assert.equal(conflicts.pushQuestion('main', 'fix'), 'Merge main into fix with these choices and push the commit to fix. Commit hooks do not run.');
+});
+
+test('what stands in place of Commit and push', () => {
+  const found = { files: [{ path: 'a', resolve: 'blocks' }], more: 0 };
+  const idle = { sent: null, pushing: false };
+  const unresolved = 'Not every conflict can be resolved here: use an agent.';
+  assert.equal(conflicts.standingText(found, idle), null);
+  assert.equal(conflicts.standingText(found, { sent: { error: 'x' }, pushing: false }), null);
+  assert.equal(conflicts.standingText(found, { sent: null, pushing: true }), 'Committing and pushing…');
+  assert.equal(conflicts.standingText(found, { sent: { ok: true, commit: '0123456789', branch: 'fix' }, pushing: false }), 'Pushed 0123456 to fix. Refresh to see the new state of the request.');
+  assert.equal(conflicts.standingText({ files: [], more: 0 }, idle), '');
+  assert.equal(conflicts.standingText({ files: found.files, more: 1 }, idle), unresolved);
+  assert.equal(conflicts.standingText({ files: [{ path: 'a' }], more: 0 }, idle), unresolved);
+});
+
 test('the line over a request that shares files with others', () => {
   assert.equal(conflicts.overlapHeadline(1, 'pull request'), '1 open pull request changes the same files');
   assert.equal(conflicts.overlapHeadline(2, 'merge request'), '2 open merge requests change the same files');
@@ -155,6 +181,7 @@ test('the choices of the merge request menus, and the words the apps share', () 
     filters.FILTERS.map(([key]) => key),
     ['author', 'assignee', 'reviewer', 'labels', 'milestone', 'target', 'draft', 'sort'],
   );
+  assert.deepEqual(Object.keys(filters.FILTER_CHOICES), ['author', 'assignee', 'reviewer', 'milestone', 'target']);
   assert.deepEqual(gitlab.mrPipelineWords('success'), { kind: 'ok', words: 'passed' });
   assert.deepEqual(gitlab.mrPipelineWords('odd_one'), { kind: 'none', words: 'odd one' });
   assert.equal(issues.GITLAB_LOCKED, "This discussion is locked: only the project's members can comment.");

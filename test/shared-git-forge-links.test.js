@@ -3,7 +3,7 @@
 // The pages a branch of the Git Graph leads to: its issue, and a new pull request of it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { isIssueRegex, issueParts, issueUrl, issueUrlOf, newPullRequestUrl, pullRequestUrl, remoteInfo } = require('../shared/src/git-forge-links.ts');
+const { isIssueRegex, issueParts, issueUrl, issueUrlOf, newPullRequestUrl, pullRequestUrl, PROVIDERS, remoteInfo } = require('../shared/src/git-forge-links.ts');
 
 const LINKING = { regex: '#?(\\d+)-(\\w+)', url: 'https://example.com/$2/$1$3' };
 const REMOTES = [
@@ -59,4 +59,12 @@ test('a new pull request opens on the repository it goes to, from the remote the
   assert.equal(newPullRequestUrl({ kind: 'custom' }, {}), null);
   assert.equal(newPullRequestUrl({ kind: 'other' }, {}), null);
   assert.match(newPullRequestUrl({ kind: 'github' }, {}), /undefined/);
+});
+
+test('the services offered, and a custom address with nothing for a side that is not known', () => {
+  assert.deepEqual(
+    PROVIDERS.map(({ value }) => value),
+    ['github', 'gitlab', 'bitbucket', 'custom'],
+  );
+  assert.equal(newPullRequestUrl({ kind: 'custom', templateUrl: 'https://pr.example/$1/$2/$3/$4/$5/$6/$7/$8' }, {}), 'https://pr.example////////');
 });

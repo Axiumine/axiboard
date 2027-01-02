@@ -3,7 +3,7 @@
 // The Pull Requests view's search (search.ts): the cases of marking text and HTML its golden and mark tests do not reach.
 import '../../../../testing/pull-requests-page-setup';
 import { describe, expect, test } from 'vitest';
-import { prMarkPieces, prParseSearch, prRepoRef } from './search';
+import { prGroupedPrompt, prMarkPieces, prParseSearch, prRepoRef } from './search';
 import { prMarkInHtml } from './search-mark-html';
 
 const mark = (html: string, query = 'a'): string => prMarkInHtml(html, prParseSearch(query));
@@ -68,5 +68,18 @@ describe('the repository in a prompt', () => {
     expect(prRepoRef({ nameWithOwner: 'acme/widgets', url: 'file:///acme/widgets' })).toBe('acme/widgets');
     expect(prRepoRef(null)).toBe('');
     expect(prRepoRef(undefined)).toBe('');
+  });
+});
+
+// The terminal asks about the requests of several repositories at once; the search it shares is measured here.
+describe('the prompt of several repositories', () => {
+  test('names each repository with its requests, and leaves out one with none', () => {
+    const text = prGroupedPrompt('numbers', [
+      { repo: { nameWithOwner: 'o/a' }, prs: [{ number: 1 }] },
+      { repo: undefined, prs: [] },
+      { repo: { nameWithOwner: 'o/b' }, prs: [{ number: 2 }] },
+    ]);
+    expect(text).toMatch(/this pull request in o\/a on GitHub: #1\./);
+    expect(text).toMatch(/in o\/b on GitHub: #2\./);
   });
 });

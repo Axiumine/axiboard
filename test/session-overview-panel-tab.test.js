@@ -55,7 +55,8 @@ function tabs({ tab = 'projects' } = {}) {
       addEventListener: (type, fn) => {
         if (type === 'click') listeners.push(fn);
       },
-      click: () => listeners.forEach((fn) => fn()),
+      // A click the app presses by itself: not of the user, so a sidebar that is a column takes it as any other.
+      click: () => listeners.forEach((fn) => fn({ isTrusted: false })),
     };
   });
   const context = vm.createContext({
@@ -71,6 +72,8 @@ function tabs({ tab = 'projects' } = {}) {
     },
     window: { addEventListener() {} },
     setTimeout: () => 0,
+    // A click on a tab closes the list open over the page, and its timer with it.
+    clearTimeout() {},
     initGridObservers() {},
     isListTab: (name) => name === 'projects' || name === 'sessions',
     paintListSwitch() {},

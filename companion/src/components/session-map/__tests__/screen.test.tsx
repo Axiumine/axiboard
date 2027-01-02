@@ -37,8 +37,11 @@ describe('the map on a wide screen', () => {
 
   it('opens a session beside the map, on a second tap too, and closes it', async () => {
     const screen = await open();
+    // Two taps at one time: how long a busy computer takes between them is not what is tried here.
+    const now = jest.spyOn(Date, 'now').mockReturnValue(Date.now());
     await press(screen, CRASH);
     await press(screen, CRASH);
+    now.mockRestore();
     expect(stub(screen, 'project')).toMatchObject({ project: { name: 'Trail Notes' }, start: { tab: 'session', session: 'demo-date-crash' } });
     await layouts(screen, 1200);
     await press(screen, 'Close the panel');

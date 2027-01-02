@@ -13,6 +13,7 @@ import { elementOf } from '../../ui/event-target';
 import { projectHelpers } from '../projects/helpers-island';
 import { mountListHead } from './compact-head';
 import { isListHeld } from './list-held';
+import { byIdInPage, listenOnThisWindow } from './page-lookups';
 
 const KEPT = 'sidebarCompact';
 /** How long the mouse is over a button before its list opens, and less once one is open: it is then going along them. */
@@ -35,7 +36,7 @@ const sidebar = (): HTMLElement => pageElement('sidebar');
 const buttonOf = (tab: string): HTMLElement | null => sidebar().querySelector<HTMLElement>(`.sidebar-lists .sidebar-tab[data-tab="${tab}"]`);
 
 /** Whether the sidebar is in this window, as a column. */
-export const isCompact = (): boolean => document.getElementById('sidebar')?.classList.contains('collapsed') ?? false;
+export const isCompact = (): boolean => byIdInPage('sidebar')?.classList.contains('collapsed') ?? false;
 
 /** The column itself: what in the sidebar is not the list. */
 const COLUMN = '#sidebar-tabs, #sidebar-expand-btn';
@@ -70,7 +71,7 @@ function takeKeys(): void {
   const isInList = sidebar().contains(activeElement) && !activeElement?.closest('#sidebar-tabs');
   if (isInList) return;
   before = activeElement instanceof HTMLElement ? activeElement : null;
-  document.getElementById('sidebar-list-head')?.focus({ preventScroll: true });
+  byIdInPage('sidebar-list-head')?.focus({ preventScroll: true });
 }
 
 function openList(button: HTMLElement, isPinned: boolean): void {
@@ -238,11 +239,12 @@ function onEscape(event: KeyboardEvent): void {
   closeListOver();
 }
 
+// On this window alone: in a window of its own the sidebar is always whole, and has no list over the page.
 function closeFromOutside(): void {
-  document.addEventListener('pointerdown', onPressOutside, { capture: true });
-  document.addEventListener('keydown', onEscape);
+  listenOnThisWindow('document', 'pointerdown', onPressOutside, { capture: true });
+  listenOnThisWindow('document', 'keydown', onEscape);
   // A page inside this one (a web view, a preview) hears its own clicks: here only the keys are seen to go.
-  window.addEventListener('blur', () => {
+  listenOnThisWindow('window', 'blur', () => {
     if (listOver.get()?.isPinned && document.activeElement?.matches('iframe, webview')) closeListOver();
   });
 }

@@ -48,7 +48,7 @@
       },
       "bodyHtml": [
         "<body class=\"project-window\">",
-        "  <div id=\"app-container\" style=\"--smap-beside: 46%\">",
+        "  <div id=\"app-container\" style=\"--smap-beside: 46%; --smap-map-part: 54fr; --smap-page-part: 46fr\">",
         "    <div id=\"sidebar\">",
         "      <button id=\"sidebar-expand-btn\" title=\"Show sidebar\">",
         "        <span class=\"remote-access-dot\"></span>",

@@ -334,6 +334,16 @@ describe('in the column of a compact sidebar', () => {
     advance(350);
     expect([tipEl()?.style.left, tipEl()?.style.top]).toEqual(['150px', '15px']);
   });
+
+  test('a tooltip of the column that was due when the page went away is placed nowhere and breaks nothing', () => {
+    const { other } = column();
+    const { unmount } = render(<SidebarTips strip={strip} />);
+    fireEvent.mouseEnter(other);
+    unmount();
+    advance(350);
+    expect(tipEl()).toBeNull();
+    expect(other.getAttribute('aria-describedby')).toBe('sidebar-tip');
+  });
 });
 
 describe('startSidebarTips', () => {

@@ -10,8 +10,10 @@ import { AuthorPicture, type PictureSource } from '@/components/git/AuthorPictur
 import { DetailsFrame, type FrameGeometry } from '@/components/git/DetailsFrame';
 import { FileViewToggle, type FileView } from '@/components/git/FileViewToggle';
 import { RecordFileMenu } from '@/components/git/RecordFileMenu';
+import { ReviewButton } from '@/components/git/ReviewButton';
 import type { FileChange } from '@/git/compare';
 import type { HistoryRow } from '@/git/history';
+import { useCodeReview } from '@/git/useCodeReview';
 import { STATUS_COLORS, statusLetter, treeRows, type TreeRow } from '@/git/model';
 import { useAreaWidth, useWindowHeight } from '@/layout/size';
 import { request, useConnection } from '@/store/connection';
@@ -95,9 +97,13 @@ export function CommitDetails({
   const files = data?.files || [];
   const range = commit ? { from: commit.parents[0] || EMPTY_TREE, to: commit.hash } : null;
 
+  const review = useCodeReview(projectId, folder, row.hash);
+  const unread = (path: string) => !!review?.reviewed && !review.reviewed.has(path);
+
   const open = (file: FileChange) => {
     if (!range) return;
     onViewed(file.path);
+    review?.seen(file.path);
     router.push({ pathname: '/diff', params: { projectId, folder, path: file.path, ...range } });
   };
   const toggleFolder = (key: string) =>
@@ -121,7 +127,10 @@ export function CommitDetails({
         <View style={width >= TWO_COLUMNS ? styles.column : styles.filesBelow}>
           <View style={styles.filesHeader}>
             <Text style={styles.heading}>{files.length ? `${files.length} file${files.length === 1 ? '' : 's'} changed` : 'No files changed'}</Text>
-            {files.length ? <FileViewToggle view={fileView} onChange={onFileView} /> : null}
+            <View style={styles.filesTools}>
+              {files.length && review ? <ReviewButton review={review} files={files} /> : null}
+              {files.length ? <FileViewToggle view={fileView} onChange={onFileView} /> : null}
+            </View>
           </View>
           {shown.map((item) =>
             item.kind === 'folder' ? (
@@ -145,7 +154,7 @@ export function CommitDetails({
                 accessibilityHint="Opens the diff. Long press for more."
               >
                 <Text style={[styles.letter, { color: STATUS_COLORS[item.item.status] }]}>{statusLetter(item.item)}</Text>
-                <Text style={styles.fileName} numberOfLines={1} ellipsizeMode="middle">
+                <Text style={[styles.fileName, unread(item.item.path) && styles.unread]} numberOfLines={1} ellipsizeMode="middle">
                   {item.name}
                 </Text>
                 {lastViewed === item.item.path ? (
@@ -177,7 +186,7 @@ export function CommitDetails({
       <ScrollView nestedScrollEnabled style={{ maxHeight: scrollHeight }}>
         {content}
       </ScrollView>
-      <RecordFileMenu of={menu && commit && range ? { projectId, folder, file: menu, ...range, detail: `${commit.shortHash} · ${commit.subject}` } : null} onDiff={() => menu && open(menu)} onReset={() => menu && onReset(menu.path)} onClose={() => setMenu(null)} />
+      <RecordFileMenu of={menu && commit && range ? { projectId, folder, file: menu, ...range, detail: `${commit.shortHash} · ${commit.subject}` } : null} onDiff={() => menu && open(menu)} onReset={() => menu && onReset(menu.path)} review={review} onClose={() => setMenu(null)} />
     </DetailsFrame>
   );
 }
@@ -270,7 +279,7 @@ const styles = StyleSheet.create({
   body: { color: colors.textDim, fontSize: 13, lineHeight: 19, marginTop: spacing.xs },
   linkRow: { paddingVertical: spacing.sm, alignSelf: 'flex-start' },
   link: { color: colors.accent },
-  filesHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.xs, paddingRight: spacing.xl },
+  filesHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, marginBottom: spacing.xs, paddingRight: spacing.xl },
   heading: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
   treeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32 },
   pressed: { backgroundColor: colors.raised },
@@ -278,6 +287,8 @@ const styles = StyleSheet.create({
   count: { color: colors.textFaint, fontSize: 12 },
   letter: { width: 12, fontFamily: mono, fontSize: 12, fontWeight: '700' },
   fileName: { flex: 1, color: colors.text, fontSize: 13, fontFamily: mono },
+  unread: { fontWeight: '700' },
+  filesTools: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   eye: { color: colors.accent, fontSize: 12 },
   stat: { fontFamily: mono, fontSize: 12 },
   add: { color: colors.running },

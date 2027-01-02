@@ -12,9 +12,11 @@ import { DiffStat } from '@/components/git/CommitDetails';
 import { mono } from '@/components/git/diff-style';
 import { FileViewToggle, type FileView } from '@/components/git/FileViewToggle';
 import { RecordFileMenu } from '@/components/git/RecordFileMenu';
+import { ReviewButton } from '@/components/git/ReviewButton';
 import { StepDiffPager } from '@/components/git/StepDiffPager';
 import { compareTarget, diffRouteAfter, parseSubjects, type FileChange } from '@/git/compare';
 import { splitParam, stepTitle, useCompareSteps } from '@/git/compare-queries';
+import { useCodeReview } from '@/git/useCodeReview';
 import { STATUS_COLORS, statusLetter, treeRows, type TreeRow } from '@/git/model';
 import { useAreaWidth } from '@/layout/size';
 import { request, useConnection } from '@/store/connection';
@@ -53,6 +55,8 @@ export default function CompareScreen() {
   const online = useConnection((s) => s.status.state === 'online');
   const insets = useSafeAreaInsets();
   const { steps, matrix, loading, error } = useCompareSteps(projectId, folder, hashes);
+  // A review is of two commits, as on the computer: of several steps there is none.
+  const review = useCodeReview(projectId, folder, steps.length === 1 ? `${steps[0].from}..${steps[0].to}` : null);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   const [menu, setMenu] = useState<Chosen | null>(null);
   // Always opens as a tree; the desktop's own choice is not the phone's here.
@@ -76,6 +80,7 @@ export default function CompareScreen() {
   // The chosen cell stays marked, whether the diff opens beside the table or on its own screen.
   const choose = (path: string, step: number) => {
     setChosen({ path, step });
+    review?.seen(path);
     if (wide) return;
     // The time says it is a new choice even when it is the same file and step: the pager starts over.
     const params = { path, step: String(step), n: String(Date.now()) };
@@ -101,7 +106,7 @@ export default function CompareScreen() {
   const menuCell = menu && matrix.find((row) => row.path === menu.path)?.cells[menu.step];
   const menuStep = menu && steps[menu.step];
   const menuOf = menuCell && menuStep ? { projectId, folder, file: menuCell, from: menuStep.from, to: compareTarget(menuStep.to), detail: [labels[menu.step + 1], subjects[menu.step + 1]].filter(Boolean).join(' · ') } : null;
-  const sheet = <RecordFileMenu of={menuOf} onDiff={() => menu && choose(menu.path, menu.step)} onClose={() => setMenu(null)} />;
+  const sheet = <RecordFileMenu of={menuOf} onDiff={() => menu && choose(menu.path, menu.step)} review={review} onClose={() => setMenu(null)} />;
 
   const table = (
     <FlatList
@@ -124,6 +129,7 @@ export default function CompareScreen() {
           ))}
           <View style={styles.summaryLine}>
             <Text style={styles.summary}>{matrix.length ? `${matrix.length} file${matrix.length === 1 ? '' : 's'} changed across ${steps.length} step${steps.length === 1 ? '' : 's'}` : 'No files changed'}</Text>
+            {matrix.length && review ? <ReviewButton review={review} files={matrix} /> : null}
             {matrix.length ? <FileViewToggle view={view} onChange={setView} /> : null}
           </View>
           <View style={styles.cells}>
@@ -147,7 +153,7 @@ export default function CompareScreen() {
             <Text style={styles.count}>{item.count}</Text>
           </Pressable>
         ) : (
-          <FileRow row={item.item} name={item.name} indent={view === 'tree' ? item.depth * INDENT + 16 : 0} chosenStep={chosen?.path === item.item.path ? chosen.step : null} onOpen={choose} onMenu={openMenu} />
+          <FileRow row={item.item} name={item.name} indent={view === 'tree' ? item.depth * INDENT + 16 : 0} chosenStep={chosen?.path === item.item.path ? chosen.step : null} unread={!!review?.reviewed && !review.reviewed.has(item.item.path)} onOpen={choose} onMenu={openMenu} />
         )
       }
     />
@@ -176,7 +182,7 @@ export default function CompareScreen() {
   );
 }
 
-const FileRow = memo(function FileRow({ row, name, indent, chosenStep, onOpen, onMenu }: { row: Row; name: string; indent: number; chosenStep: number | null; onOpen: (path: string, step: number) => void; onMenu: (path: string, step: number) => void }) {
+const FileRow = memo(function FileRow({ row, name, indent, chosenStep, unread, onOpen, onMenu }: { row: Row; name: string; indent: number; chosenStep: number | null; unread: boolean; onOpen: (path: string, step: number) => void; onMenu: (path: string, step: number) => void }) {
   // The name opens the first step where the file changed.
   const first = Math.max(
     0,
@@ -185,7 +191,7 @@ const FileRow = memo(function FileRow({ row, name, indent, chosenStep, onOpen, o
   return (
     <View style={styles.row}>
       <Pressable onPress={() => onOpen(row.path, first)} onLongPress={() => onMenu(row.path, first)} accessibilityRole="button" accessibilityHint="Opens the diff. Long press for more." style={({ pressed }) => [{ paddingLeft: indent }, pressed && styles.pressed]}>
-        <Text style={styles.path} numberOfLines={1} ellipsizeMode="middle">
+        <Text style={[styles.path, unread && styles.unread]} numberOfLines={1} ellipsizeMode="middle">
           {name}
         </Text>
       </Pressable>
@@ -238,6 +244,7 @@ const styles = StyleSheet.create({
   column: { flex: 1, color: colors.text, fontFamily: mono, fontSize: 12, textAlign: 'center' },
   row: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.xs, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   path: { color: colors.text, fontSize: 13, fontFamily: mono },
+  unread: { fontWeight: '700' },
   cell: { flex: 1, minHeight: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.04)' },
   chosen: { backgroundColor: 'rgba(128,136,255,0.28)' },
   pressed: { opacity: 0.6 },

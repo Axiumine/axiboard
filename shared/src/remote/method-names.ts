@@ -192,6 +192,7 @@ const REMOTE_METHODS = [
   'prepare-actions-log',
   'prepare-agent-ask',
   'prepare-agent-learn',
+  'prepare-git-graph-archive',
   'prepare-gitlab-download',
   'prepare-history-download',
   'prepare-red-proof',

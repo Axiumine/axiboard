@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 
 import type { SheetOption } from '@/components/Sheet';
 import type { FileChange } from './compare';
+import type { CodeReview } from './useCodeReview';
 
 export type FileOfRecord = {
   projectId: string;
@@ -22,15 +23,29 @@ const copy = (text: string) => () => {
   Clipboard.setStringAsync(text).catch(() => {});
 };
 
-/** `onDiff` opens the change itself; `onReset` puts the file back as it was at the commit, for the file of one commit. */
-export function fileOptions({ projectId, folder, file, from, to, detail }: FileOfRecord, { onDiff, onReset }: { onDiff: () => void; onReset?: () => void }): SheetOption[] {
+export type FileActions = {
+  /** Opens the change itself. */
+  onDiff: () => void;
+  /** Puts the file back as it was at the commit, for the file of one commit. */
+  onReset?: () => void;
+  /** The Code Review the file is in: one opened from here counts as read. */
+  review?: CodeReview | null;
+};
+
+export function fileOptions({ projectId, folder, file, from, to, detail }: FileOfRecord, { onDiff, onReset, review }: FileActions): SheetOption[] {
   const { path } = file;
   const gone = file.status === 'deleted';
+  const isReviewed = review?.reviewed?.has(path);
+  const go = (to: Parameters<typeof router.push>[0]) => () => {
+    review?.seen(path);
+    router.push(to);
+  };
   return [
     { label: 'View Diff', onPress: onDiff },
-    ...(to && !gone ? [{ label: 'View File at this Revision', onPress: () => router.push({ pathname: '/file-at-revision', params: { projectId, folder, path, revision: to, detail } }) }] : []),
-    ...(to ? [{ label: 'View Diff with Working File', onPress: () => router.push({ pathname: '/diff', params: { projectId, folder, path, from } }) }] : []),
-    ...(gone ? [] : [{ label: 'Open File', onPress: () => router.push({ pathname: '/file', params: { root: folder, path } }) }]),
+    ...(to && !gone ? [{ label: 'View File at this Revision', onPress: go({ pathname: '/file-at-revision', params: { projectId, folder, path, revision: to, detail } }) }] : []),
+    ...(to ? [{ label: 'View Diff with Working File', onPress: go({ pathname: '/diff', params: { projectId, folder, path, from } }) }] : []),
+    ...(gone ? [] : [{ label: 'Open File', onPress: go({ pathname: '/file', params: { root: folder, path } }) }]),
+    ...(review?.reviewed ? [{ label: isReviewed ? 'Mark as Not Reviewed' : 'Mark as Reviewed', onPress: () => void review.mark(path, !isReviewed) }] : []),
     ...(onReset ? [{ label: 'Reset File to this Revision…', destructive: true, onPress: onReset }] : []),
     { label: 'Copy Absolute File Path', onPress: copy(`${folder}/${path}`) },
     { label: 'Copy Relative File Path', onPress: copy(path) },

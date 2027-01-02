@@ -60,7 +60,7 @@ interface Kept<T> {
   failures: number;
   /** It lacked the limits: it is asked once more before that counts as a failure. */
   isOnceMore: boolean;
-  /** It failed while the last answer still stood in for it: it is asked again as soon as that one holds no more. */
+  /** The last answer still held when a reading that failed was started: it is asked again as soon as that one holds no more. */
   hadLast: boolean;
   reading: Promise<void> | null;
   good: { usage: T; readAt: number } | null;
@@ -82,6 +82,7 @@ type Asked<T extends object> = Required<Pick<UsageCacheDeps<T>, 'name' | 'read' 
 async function ask<T extends object>({ name, read, stillOpen, now, log }: Asked<T>, configDir: string | null, kept: Kept<T>): Promise<void> {
   const since = now();
   const took = (): string => `in ${((now() - since) / 1000).toFixed(1)} s`;
+  kept.hadLast = lastOf(kept, stillOpen, since) !== null;
   try {
     kept.good = { usage: await read(configDir), readAt: now() };
     kept.failures = 0;
@@ -92,7 +93,6 @@ async function ask<T extends object>({ name, read, stillOpen, now, log }: Asked<
   } catch (error) {
     kept.isOnceMore = error instanceof NotThisTime && !kept.isOnceMore && kept.failures === 0;
     if (!kept.isOnceMore) kept.failures += 1;
-    kept.hadLast = lastOf(kept, stillOpen, now()) !== null;
     // The words of an error nobody expected may name a folder.
     kept.why = error instanceof NoUsage ? error : new NoUsage(`The usage of ${name} could not be read.`);
     log(`[usage] ${name}: not read ${took()}: ${messageOf(kept.why)}`);

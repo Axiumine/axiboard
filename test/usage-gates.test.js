@@ -39,7 +39,7 @@ const MINUTE = 60_000;
 /** Noon, by the computer's calendar. */
 const START = new Date(2027, 0, 4, 12).getTime();
 
-/** The three gates over one cache. `clock.fails`: what the CLI fails with now, if it does. */
+/** The three gates over one cache. `clock.fails`: what the CLI fails with now, if it does, after `clock.failsAfter`. */
 function gatesOver(clock) {
   const asked = [];
   const cache = createUsageCache({
@@ -47,7 +47,10 @@ function gatesOver(clock) {
     read: async () => {
       asked.push((clock.now - START) / MINUTE);
       const failure = clock.fails();
-      if (failure) throw failure;
+      if (failure) {
+        clock.now += clock.failsAfter;
+        throw failure;
+      }
       return { limits: [{ kind: 'session', percent: 95, resets_at: new Date(START + 300 * MINUTE).toISOString() }] };
     },
     stillOpen: (usage) => usage,
@@ -71,11 +74,11 @@ const MUTE = new NoUsage('Claude Code did not answer in time.');
 const WITHOUT_LIMITS = new NotThisTime('Claude Code gave no limits.');
 
 /**
- * An account at 95% for `minutes`: the bar asks every five minutes, and once more after a minute without an answer, and the
- * gates ask every minute. `failure(minute)`: what the CLI fails with then, if it does; `byHand`: the minutes of the refresh button.
+ * An account at 95% for `minutes`: the bar asks every five minutes and the gates every minute. `failure(minute)`: what the
+ * CLI fails with then, if it does, after `failsAfter`; `byHand`: the minutes of the refresh button.
  */
-async function passing({ minutes, failure, byHand = [] }) {
-  const clock = { now: START, fails: () => failure((clock.now - START) / MINUTE) };
+async function passing({ minutes, failure, failsAfter = 0, byHand = [] }) {
+  const clock = { now: START, failsAfter, fails: () => failure((clock.now - START) / MINUTE) };
   const { asked, bar, open } = gatesOver(clock);
   const opened = [];
   for (let minute = 0; minute <= minutes; minute += 1) {
@@ -98,6 +101,13 @@ test('it is asked again as soon as the last answer holds no more, when it failed
   assert.deepEqual(lacking, { asked: [0, 5, 6, 11, 16, 21, 26], opened: [] });
   const byHand = await passing({ minutes: 30, failure: (minute) => (minute >= 1 && minute <= 13 ? MUTE : null), byHand: [1, 2, 3] });
   assert.deepEqual(byHand, { asked: [0, 1, 2, 3, 8, 13, 16, 21, 26], opened: [] });
+});
+
+test('a reading that started while the last answer held, and failed after it, is made again when a gate next looks', async () => {
+  const { asked, opened } = await passing({ minutes: 30, failure: (minute) => (minute >= 5 && minute <= 15 ? MUTE : null), failsAfter: 45_000 });
+  // The gates looked at 15:45, and look again after a minute.
+  assert.deepEqual(asked, [0, 5, 10, 15, 17, 22, 27]);
+  assert.deepEqual([...new Set(opened.map(({ minute }) => minute))], [15, 16]);
 });
 
 test('a CLI that fails at that moment too is then asked every 15 minutes', async () => {

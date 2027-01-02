@@ -4,10 +4,11 @@
 // that opens its choices. What is chosen is the caller's: the list is read again for it.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useDeferredValue, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorText, Field, PrimaryButton } from '@/components/form';
 import { Sheet } from '@/components/Sheet';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { useChoices, type Choice, type ChoiceKind, type ChoiceSource } from '@/forges/choices';
 import { labelColor } from '@/gitlab/model';
 import { ON_COMPUTER } from '@/shell/words';
@@ -81,7 +82,7 @@ function SearchField({ text, placeholder, hint, onSearch }: ForgeSearch) {
   return (
     <View style={styles.field} accessibilityRole="search">
       <Ionicons name="search" size={ON_COMPUTER ? 14 : 18} color={colors.textDim} />
-      <TextInput value={typed} onChangeText={setTyped} onSubmitEditing={() => onSearch(typed.trim())} placeholder={placeholder} placeholderTextColor={colors.textFaint} style={styles.input} autoCorrect={false} autoCapitalize="none" returnKeyType="search" accessibilityLabel={placeholder} accessibilityHint={hint} />
+      <VoiceInput value={typed} onChangeText={setTyped} onSubmitEditing={() => onSearch(typed.trim())} placeholder={placeholder} placeholderTextColor={colors.textFaint} style={styles.input} autoCorrect={false} autoCapitalize="none" returnKeyType="search" accessibilityLabel={placeholder} accessibilityHint={hint} />
       {typed ? (
         <Pressable
           onPress={() => {

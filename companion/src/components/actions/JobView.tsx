@@ -3,11 +3,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { durationMs, errorTitle, formatDuration, isActive, missingStepLog, stateOf, type Job, type Step } from '@/actions/model';
 import { editActions, useJob, useRun, useStepLog, useWorkflows, type ActionsRef } from '@/actions/queries';
 import { usePullRefresh } from '@/components/PullRefresh';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { actionsLog } from '@/downloads/ci';
 import { DownloadButton } from '@/downloads/DownloadButton';
 import { relativeTime } from '@/sessions/model';
@@ -153,7 +154,7 @@ export function JobView({ actionsRef, jobId, runId, title }: { actionsRef: Actio
 
         <View style={styles.searchRow}>
           <Ionicons name="search" size={14} color={colors.textFaint} />
-          <TextInput value={search} onChangeText={setSearch} placeholder="Search logs" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.searchInput} accessibilityLabel="Search the logs of the steps shown" />
+          <VoiceInput value={search} onChangeText={setSearch} placeholder="Search logs" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.searchInput} accessibilityLabel="Search the logs of the steps shown" />
         </View>
 
         <View style={styles.steps}>

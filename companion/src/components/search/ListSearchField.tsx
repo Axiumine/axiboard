@@ -4,9 +4,10 @@
 // stands `beside` it, and takes the whole row while it is written in.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type TextInputInstance } from 'react-native';
 
 import { searchStyles } from '@/components/search/SearchControls';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { SIDE_FIELD } from '@/computer/look';
 import { ON_COMPUTER } from '@/shell/words';
 import { useCapability } from '@/store/connection';
@@ -57,7 +58,7 @@ export function ListSearchField({ query, onQuery, label, options, onOption, erro
         {/* The frame lights up, not the text in it (page-look.ts). */}
         <View accessibilityRole="search" style={[styles.field, wide && styles.wide, error !== null && styles.wrong]}>
           <Ionicons name="search" size={ON_COMPUTER ? 14 : 18} color={colors.textDim} />
-          <TextInput ref={input} value={query} onChangeText={onQuery} onFocus={enter} onBlur={leave} placeholder="Search" placeholderTextColor={colors.textFaint} style={styles.input} autoCorrect={false} autoCapitalize="none" accessibilityLabel={label} />
+          <VoiceInput ref={input} value={query} onChangeText={onQuery} onFocus={enter} onBlur={leave} placeholder="Search" placeholderTextColor={colors.textFaint} style={styles.input} autoCorrect={false} autoCapitalize="none" accessibilityLabel={label} />
           {query ? (
             <Pressable onPress={() => onQuery('')} hitSlop={6} style={styles.button} accessibilityRole="button" accessibilityLabel="Clear search">
               <Ionicons name="close" size={16} color={colors.textDim} />

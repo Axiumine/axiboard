@@ -17,7 +17,7 @@ let mockInstall: (prompt: string) => void;
 
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('expo-clipboard', () => ({}));
-jest.mock('@/store/connection', () => ({ request: () => Promise.resolve() }));
+jest.mock('@/store/connection', () => ({ useCapability: () => false, request: () => Promise.resolve() }));
 jest.mock('@/components/ModalKeyboard', () => ({ ModalKeyboard: () => null }));
 jest.mock('@/agents/queries', () => ({ useSessionAgents: () => [] }));
 jest.mock('@/catalog/installers', () => ({ useInstallersSupported: () => true, useSkillUsage: () => undefined }));

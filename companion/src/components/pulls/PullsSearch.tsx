@@ -3,9 +3,10 @@
 // The search of the pull requests over their list: the field, the line that says how far it has read, and the words it
 // found marked in a title. And the People filter's choices.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/pulls/Avatar';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { searchLine, type SearchProgress } from '@/pulls/narrowed';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
@@ -15,7 +16,7 @@ export function PullsSearchField({ text, onText }: { text: string; onText: (text
   return (
     <View style={styles.field} accessibilityRole="search">
       <Ionicons name="search" size={ON_COMPUTER ? 14 : 18} color={colors.textDim} />
-      <TextInput
+      <VoiceInput
         value={text}
         onChangeText={onText}
         placeholder="Search titles, comments, files"

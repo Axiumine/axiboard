@@ -21,7 +21,7 @@ jest.mock('@/components/files/FileIcon', () => ({ FileIcon: () => null }));
 jest.mock('@/layout/size', () => ({ useLayoutClass: () => mockClass }));
 jest.mock('@/store/prefs', () => ({ loadPrefs: () => mockPrefs, savePrefs: (patch: object) => Object.assign(mockPrefs, patch) }));
 jest.mock('@/projects/queries', () => ({ useProject: () => ({ project: { id: 'p', name: 'Shop', root: '/plans', folders: [{ path: '/shop' }] } }) }));
-jest.mock('@/store/connection', () => ({ useConnection: () => mockOnline, request: (method: string, params: unknown[]) => mockRequest(method, params) }));
+jest.mock('@/store/connection', () => ({ useCapability: () => false, useConnection: () => mockOnline, request: (method: string, params: unknown[]) => mockRequest(method, params) }));
 
 type Field = { onChangeText(text: string): void; onSubmitEditing(): void };
 const mounted: ReturnType<typeof createRoot>[] = [];

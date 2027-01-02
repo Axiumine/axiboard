@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { ErrorText } from '@/components/form';
 import { ROUTES } from '@/components/RoutePicker';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { usePromptImproverInfo } from '@/prompt-improver/queries';
 import { routesOffered } from '@/remote/client';
 import { useScreenYes } from '@/screen-yes/queries';
@@ -28,7 +29,7 @@ export function SettingsSearchBar({ value, onChange, bare = false }: { value: st
     <View style={!bare && styles.bar}>
       <View style={[styles.field, bare && styles.low]}>
         <Ionicons name="search" size={16} color={colors.textFaint} />
-        <TextInput value={value} onChangeText={onChange} placeholder={bare || !ON_COMPUTER ? 'Search all settings' : 'Search settings'} placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search settings" />
+        <VoiceInput value={value} onChangeText={onChange} placeholder={bare || !ON_COMPUTER ? 'Search all settings' : 'Search settings'} placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} returnKeyType="search" accessibilityLabel="Search settings" />
         {value ? (
           <Pressable onPress={() => onChange('')} hitSlop={10} accessibilityRole="button" accessibilityLabel="Clear the search">
             <Ionicons name="close-circle" size={18} color={colors.textDim} />

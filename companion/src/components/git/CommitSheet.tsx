@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ModalKeyboard } from '@/components/ModalKeyboard';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { useDialogRoom } from '@/layout/useModalKeyboard';
 import { canCommitWith, clearCommitDraft, commitDraft, MAX_MESSAGE, setCommitDraft } from '@/git/commit';
 import { commitStaged } from '@/git/stage-requests';
@@ -132,7 +133,7 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
             <Text style={styles.title}>Commit</Text>
           )}
           {summary && !tight ? <Text style={styles.summary}>{summary}</Text> : null}
-          <TextInput
+          <VoiceInput
             value={message}
             onChangeText={change}
             editable={!running && !writing}

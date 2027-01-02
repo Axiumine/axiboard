@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { countText, errorTitle, GITHUB_PAGES, githubPage, parseQuery, RUN_MENU_LABELS, runMenu, setQualifier, sortWorkflows, STATUS_FILTERS, workflowStateText, type Run, type Workflow } from '@/actions/model';
 import { editActions, setActionsNotice, useActionsNotice, useDispatchForm, useRuns, useWorkflows, type ActionsRef } from '@/actions/queries';
@@ -13,6 +13,7 @@ import { actionStyles, NoticeBar, openGitHubHere, openRun, refParams, RunRow, us
 import { usePullRefresh } from '@/components/PullRefresh';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
 import { Sheet, type SheetOption } from '@/components/Sheet';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { useChosenRemotes } from '@/git/chosen-remotes';
 import { chooseRepo, type RepoRef } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
@@ -222,7 +223,7 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
       </View>
       <View style={styles.searchRow}>
         <Ionicons name="search" size={14} color={colors.textFaint} />
-        <TextInput
+        <VoiceInput
           value={typed}
           onChangeText={setTyped}
           onSubmitEditing={() => apply(typed)}

@@ -3,11 +3,12 @@
 // The page of Settings › Installers: the entries of the list (new ones, changes, deletions), the install prompt, and the user's own entries
 // as a file. Installing is the Installers tab of a session's commands.
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { installerAction, useInstallers } from '@/catalog/installers';
 import { EntryForm } from '@/components/installers/EntryForm';
 import { KButton, KError, KLoading, kstyles } from '@/components/knowledge/parts';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { exportInstallers, importInstallers } from '@/installers/list-files';
 import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -42,7 +43,7 @@ function Page({ data }: { data: DeviceInstallers }) {
       <View style={styles.buttons}>
         <KButton label="Add installer" primary onPress={() => setEditing(null)} />
       </View>
-      <TextInput disableFullscreenUI style={kstyles.input} value={query} onChangeText={setQuery} placeholder="Search installers" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Search installers" />
+      <VoiceInput disableFullscreenUI style={kstyles.input} value={query} onChangeText={setQuery} placeholder="Search installers" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Search installers" />
       {filterInstallers(data.installers, query, '').map((entry) => (
         <Row key={entry.id} entry={entry} onEdit={() => setEditing(entry)} />
       ))}
@@ -98,7 +99,7 @@ function Prompt({ data }: { data: DeviceInstallers }) {
         </View>
       ) : (
         <>
-          <TextInput disableFullscreenUI style={[kstyles.input, styles.prompt]} value={draft} onChangeText={setDraft} multiline autoCapitalize="none" autoCorrect={false} accessibilityLabel="Install prompt" />
+          <VoiceInput disableFullscreenUI style={[kstyles.input, styles.prompt]} value={draft} onChangeText={setDraft} multiline autoCapitalize="none" autoCorrect={false} accessibilityLabel="Install prompt" />
           <View style={styles.buttons}>
             <KButton label="Save" primary disabled={!draft.trim()} onPress={() => save(draft === data.defaultTemplate ? null : draft)} />
             <KButton label="Cancel" onPress={() => setDraft(null)} />

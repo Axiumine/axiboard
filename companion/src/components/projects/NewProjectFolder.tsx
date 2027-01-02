@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { baseName } from '@/files/computer-path';
 import type { NewFolder } from '@/projects/new-project';
 import { colors, spacing } from '@/theme';
@@ -66,7 +67,7 @@ export function NewProjectFolder({
           </View>
         </>
       ) : null}
-      {worktree && ownBranch ? <TextInput value={folder.branch} onChangeText={(branch) => onChange({ branch })} placeholder="Branch (empty: the project name)" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} /> : null}
+      {worktree && ownBranch ? <VoiceInput value={folder.branch} onChangeText={(branch) => onChange({ branch })} placeholder="Branch (empty: the project name)" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} /> : null}
     </View>
   );
 }

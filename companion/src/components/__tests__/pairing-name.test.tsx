@@ -15,7 +15,7 @@ jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () 
 jest.mock('@/components/demo/TryDemo', () => ({ TryDemo: () => null }));
 jest.mock('@/components/RoutePicker', () => ({ RoutePicker: () => null }));
 jest.mock('@/remote/pairing', () => ({ parsePairingLink: () => ({ desktopName: 'Test Server', routes: {} }), pastedLink: () => '' }));
-jest.mock('@/store/connection', () => ({ useConnection: () => () => {} }));
+jest.mock('@/store/connection', () => ({ useCapability: () => false, useConnection: () => () => {} }));
 jest.mock('@/store/switch-computer', () => ({ canLeaveComputer: () => Promise.resolve(true), leaveScreens: () => {} }));
 
 async function proposed(): Promise<unknown> {

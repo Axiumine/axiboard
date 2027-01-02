@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Every field you write in has the microphone at its end in Axiboard Mobile and Axiboard Remote, as the chat's has: searches, names, prompts, comments, the terminal's line, the note and the files being edited. A password, a number, a date and a pairing link have none.
 - Axiboard Mobile and Axiboard Remote add phases to a project's plan, and items to the phase you choose, move phases, items and todos up and down, rename a phase, and delete with **Undo**.
 - Axiboard Mobile and Axiboard Remote snooze a project until a time you write, and snooze again one that is snoozed.
 - Beside each folder of a project, Axiboard Mobile and Axiboard Remote have the button that opens its repository's page (on GitHub, GitLab…) in the browser.

@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { savePromptImproverSettings, usePromptImproverInfo } from '@/prompt-improver/queries';
 import { IMPROVER, IMPROVER_INTRO, templateOwner } from '@/settings/rows';
 import { cliLabel, type ImproverEngine, type ImproverMode, type PromptImproverSettings } from '@axiboard/shared/prompt-improver-model';
@@ -170,7 +171,7 @@ function ModelField({ label, value, onSave }: { label: string; value: string; on
   return (
     <View style={styles.model}>
       <Text style={styles.modelLabel}>{label}</Text>
-      <TextInput
+      <VoiceInput
         value={text}
         onChangeText={setText}
         onEndEditing={() => {

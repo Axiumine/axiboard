@@ -5,12 +5,13 @@ import { useQuery } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useOnFront } from '@/components/git/useReadOnReturn';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { SelectionBar } from '@/components/worktrees/SelectionBar';
 import { repoColors } from '@/git/repo-choice';
 import { openImpact } from '@/knowledge/open-impact';
@@ -341,7 +342,7 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
       <View style={styles.searchRow}>
         <View style={styles.search}>
           <Ionicons name="search" size={15} color={colors.textFaint} />
-          <TextInput value={query} onChangeText={setQuery} placeholder="Filter by branch, folder or kind" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} clearButtonMode="while-editing" style={styles.searchInput} />
+          <VoiceInput value={query} onChangeText={setQuery} placeholder="Filter by branch, folder or kind" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} clearButtonMode="while-editing" style={styles.searchInput} />
         </View>
         <Pressable onPress={() => setMenu({ kind: 'sort' })} style={({ pressed }) => [styles.sort, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Sort: ${sortChoice.label}`}>
           <Ionicons name="swap-vertical" size={15} color={colors.textDim} />

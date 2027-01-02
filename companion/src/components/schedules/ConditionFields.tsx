@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { FactoryButton } from '@/components/factory/FactoryButton';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { request } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { FIRST } from '@axiboard/shared/schedule-templates';
@@ -123,7 +124,7 @@ export function ConditionFields({
             </View>
           ))}
           <Text style={styles.label}>Command</Text>
-          <TextInput
+          <VoiceInput
             value={condition.command ?? ''}
             onChangeText={(command) => {
               setResult('');

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ComponentType, type Ref } from 'react';
+import { useCallback, useEffect, useId, useImperativeHandle, useRef, useState, type ComponentType, type Ref } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } from 'react-native-webview';
 
 import { editorLook } from '@/app-theme/active';
 import { useReloadHold } from '@/app-theme/holds';
+import { Microphone } from '@/components/voice-field/Microphone';
 import { call, languageScript, parseMessage, type CodeAction, type CursorAction, type EditorPlace, type EditorPrefs, type EditorState, type EditorTool, type FileSymbol, type FindOptions, type FindResult, type Indentation, type LiveQuestion, type SymbolAt, type ToFormat } from '@/editor/bridge';
 import { EDITOR_HTML } from '@/editor/editor-html.generated';
 import { EDITOR_LANGUAGES } from '@/editor/editor-languages.generated';
@@ -91,6 +92,7 @@ export type CodeEditorHandle = {
  * what the file is written with; `onSave` and `onFormat` the keys that save and format.
  * `live` is what the file's language server can be asked (src/files/live): while there is one, `onLive` hears what is typed
  * and the page's questions. `problems` and `usages` are marked in the text, and `onProblemHere` hears what is wrong at the cursor.
+ * While it is `editable`, the microphone at its foot writes what is said at the cursor.
  * The text size is the one all editors share (useEditorFont), or `fontSize`.
  * `onChange` is called at every edit (not on a load), for autosave's timer:
  * `onState` only hears of the first edit, as dirty does not change after it.
@@ -386,6 +388,7 @@ export function CodeEditor({
         setSupportMultipleWindows={false}
         accessibilityLabel={filename}
       />
+      {editable && loaded ? <Dictation run={run} /> : null}
       {loaded ? null : (
         <View style={styles.loading}>
           <ActivityIndicator color={colors.accent} />
@@ -395,7 +398,20 @@ export function CodeEditor({
   );
 }
 
+/** The words of a dictation go where the page has its cursor. */
+function Dictation({ run }: { run: (script: string) => void }) {
+  const id = `editor:${useId()}`;
+  const take = useCallback((said: string) => run(call('insertSaid', said)), [run]);
+  return (
+    <View style={styles.dictation} pointerEvents="box-none">
+      <Microphone id={id} take={take} isTall background={colors.raised} isRaised />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  // Beside the bars that scroll the text, which the page draws.
+  dictation: { position: 'absolute', end: 10, bottom: 8, width: '90%', maxWidth: 340, height: 42 },
   container: { flex: 1, backgroundColor: colors.background },
   web: { flex: 1, backgroundColor: colors.background },
   loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },

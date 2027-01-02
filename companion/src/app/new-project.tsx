@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FactoryButton } from '@/components/factory/FactoryButton';
@@ -11,6 +11,7 @@ import { Section, SectionLink } from '@/components/project/Section';
 import { CreatePreview } from '@/components/projects/CreatePreview';
 import { NewProjectFolder } from '@/components/projects/NewProjectFolder';
 import { Sheet } from '@/components/Sheet';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { pickIcon, uploadIcon, type PickedIcon } from '@/projects/icon';
 import { folderSpecs, useNewFolders } from '@/projects/new-project';
 import { usePickedFolders } from '@/projects/picked';
@@ -99,7 +100,7 @@ export default function NewProjectScreen() {
   return (
     <ScrollView style={styles.screen} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }}>
       <Section title="Name">
-        <TextInput value={name} onChangeText={setName} placeholder="Website redesign" placeholderTextColor={colors.textFaint} style={styles.input} autoFocus />
+        <VoiceInput value={name} onChangeText={setName} placeholder="Website redesign" placeholderTextColor={colors.textFaint} style={styles.input} autoFocus />
       </Section>
       <Section title="Works in">
         {folders.length ? null : <Text style={styles.note}>None yet. A project can work in its own folder alone.</Text>}
@@ -116,7 +117,7 @@ export default function NewProjectScreen() {
             <Switch value={shared} onValueChange={setShared} />
           </View>
           {shared ? (
-            <TextInput value={branch} onChangeText={setBranch} placeholder="Empty: the project name" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} />
+            <VoiceInput value={branch} onChangeText={setBranch} placeholder="Empty: the project name" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} />
           ) : (
             <Text style={styles.note}>Each worktree names its own branch above; empty means the project name.</Text>
           )}

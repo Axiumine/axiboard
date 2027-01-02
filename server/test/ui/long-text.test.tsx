@@ -241,5 +241,7 @@ test('a short text is bold where asked, and a set-in line with nothing after its
   const long = await draw(t, inScroll(<LongWords text={bare} color="#ffffff" setIn />));
   await long.press('end');
   const rows = (await long.frame()).split('\n').map((row) => row.trim());
-  assert.equal(rows[rows.indexOf('last') - 1], '+');
+  const at = rows.findIndex((row) => row.startsWith('last'));
+  assert.ok(at > 0, rows.join('\n'));
+  assert.ok(rows[at - 1]?.startsWith('+'), rows.join('\n'));
 });

@@ -87,7 +87,7 @@ interface ProjectRoots {
   roots: SeenRoot[];
 }
 
-/** The trees of each project, in the order its first one comes. */
+/** The trees of each project, in the order its first one comes; the sessions of none are last. */
 function byProject(roots: readonly SeenRoot[]): ProjectRoots[] {
   const groups = new Map<string | null, ProjectRoots>();
   for (const root of roots) {
@@ -96,7 +96,9 @@ function byProject(roots: readonly SeenRoot[]): ProjectRoots[] {
     if (group) group.roots.push(root);
     else groups.set(project.id, { project, roots: [root] });
   }
-  return [...groups.values()];
+  const ofNone = groups.get(null);
+  const ofProjects = [...groups.values()].filter((group) => group !== ofNone);
+  return ofNone ? [...ofProjects, ofNone] : ofProjects;
 }
 
 const isCounted = ({ seen }: PlacedCard): boolean => seen.node.kind === 'session' && !seen.isVeiled;

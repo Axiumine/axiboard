@@ -30,5 +30,5 @@ export function useEditorPrefs(): { prefs: EditorPrefs; canHave: (name: keyof Ed
       .then(() => setChosen(({ [name]: _kept, ...others }) => others))
       .catch((err: Error) => (data ? Alert.alert('The computer did not keep it', err.message) : undefined));
   };
-  return { prefs: { whitespace: has('whitespace'), stickyScroll: has('stickyScroll'), minimap: has('minimap'), vim: has('vim') }, canHave, toggle };
+  return { prefs: { whitespace: has('whitespace'), stickyScroll: has('stickyScroll'), minimap: has('minimap'), vim: has('vim'), usageHints: has('usageHints') }, canHave, toggle };
 }

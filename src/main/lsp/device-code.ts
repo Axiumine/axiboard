@@ -9,19 +9,25 @@ import path from 'path';
 import { resolveProjectEntry, isViewableFile, previewType, sha1Hex } from '../project-files';
 import { devicePlaces, hoverText, serverPlaces, type FilePlace } from './device-places';
 import { carryOut, listOf, planOf, type RenamePlan } from './rename-plan';
+import type { Formatter } from './device-format';
+import type { DeviceSessions } from './device-sessions';
 import type { HeadlessLsp, OpenFile } from './headless';
 import type { LspUnavailable } from './manager-context';
 import { findDefinitionInGraph } from './graph-definition';
-import { findUsagesInGraph, type GraphNavigationDeps } from './graph-navigation';
-import type { CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt } from '../../../shared/src/remote/dto-code';
+import { countUsagesInGraph, findRelativesInGraph, findUsagesInGraph, type GraphNavigationDeps } from './graph-navigation';
+import type { CodeRelatedAnswer, CodeRelation, CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt, CodeUsageCounts } from '../../../shared/src/remote/dto-code';
 
 /** What the language servers and the code graph give (app/lsp-wiring.ts). */
 export interface CodeHost {
-  lsp: Pick<HeadlessLsp, 'open'>;
+  sessions: Pick<DeviceSessions, 'of' | 'onProblems' | 'gone'>;
   graph: GraphNavigationDeps;
+  formatter: Formatter;
 }
 
-export interface DeviceCodeDeps extends CodeHost {
+export interface DeviceCodeDeps {
+  /** The client of the device that asks. */
+  lsp: Pick<HeadlessLsp, 'open'>;
+  graph: GraphNavigationDeps;
   /** The folders whose files a device may manage: the projects' and the attached ones. */
   roots: () => string[];
   /** A file took another name: its unsaved text goes with it. */
@@ -34,7 +40,7 @@ interface Target {
 }
 
 /** The file a device names, if it may read and save it as text; else why not. */
-function targetOf({ roots }: DeviceCodeDeps, root: string, relativePath: string): Target | { error: string } {
+export function targetOf({ roots }: Pick<DeviceCodeDeps, 'roots'>, root: string, relativePath: string): Target | { error: string } {
   if (!roots().includes(root)) return { error: 'Not a folder of a project' };
   try {
     const { resolved } = resolveProjectEntry(root, relativePath);
@@ -156,8 +162,51 @@ async function rename(deps: DeviceCodeDeps, root: string, relativePath: string, 
   return carryOut(made.plan, made.list, deps.onMoved ?? (() => {}));
 }
 
+/** How a relation is asked of a server; it has no question for what a symbol implements. */
+const ASKED: Partial<Record<CodeRelation, { able: string; method: string }>> = {
+  implementations: { able: 'implementationProvider', method: 'textDocument/implementation' },
+  type: { able: 'typeDefinitionProvider', method: 'textDocument/typeDefinition' },
+};
+const NONE: Record<CodeRelation, string> = {
+  implementations: 'No implementation found.',
+  type: 'No type declaration found: it needs a language server.',
+  supers: 'It implements or extends nothing.',
+};
+
+async function serverRelated({ lsp }: DeviceCodeDeps, { file, text }: { file: string; text: string }, at: CodeSymbolAt, relation: CodeRelation): Promise<FilePlace[]> {
+  const asked = ASKED[relation];
+  if (!asked) return [];
+  const got = await lsp.open(file, text, (open) => (open.capabilities[asked.able] ? open.request(asked.method, positionParams(open, at)).catch(() => null) : Promise.resolve(null))).catch(() => null);
+  return got && 'answer' in got ? serverPlaces(got.answer) : [];
+}
+
+async function graphRelated({ graph }: DeviceCodeDeps, file: string, at: CodeSymbolAt, relation: CodeRelation): Promise<FilePlace[]> {
+  if (relation === 'type' || !at.word) return [];
+  const found = await findRelativesInGraph(graph, file, { word: at.word, line: at.line + 1 }, relation).catch(() => null);
+  return found && 'locations' in found ? found.locations.map((place) => ({ file: place.file, line: Math.max(0, place.line - 1), character: Math.max(0, place.column - 1) })) : [];
+}
+
+/** What implements the symbol, its type, or what it implements: from the server, else from the code graph. */
+async function related(deps: DeviceCodeDeps, root: string, relativePath: string, { relation, ...at }: CodeSymbolAt & { relation: CodeRelation }): Promise<CodeRelatedAnswer> {
+  const target = targetOf(deps, root, relativePath);
+  if ('error' in target) return { ok: false, error: target.error };
+  const own = { file: target.file, text: at.text ?? target.disk };
+  const fromServer = await serverRelated(deps, own, at, relation);
+  const places = fromServer.length ? fromServer : await graphRelated(deps, target.file, at, relation);
+  return places.length ? { ok: true, found: devicePlaces(deps.roots(), places, own) } : { ok: true, note: NONE[relation] };
+}
+
+/** How many symbols use each one the file declares; none for a file the code graph does not have. */
+async function usageCounts(deps: DeviceCodeDeps, root: string, relativePath: string): Promise<CodeUsageCounts> {
+  const target = targetOf(deps, root, relativePath);
+  const counts = 'error' in target ? null : await countUsagesInGraph(deps.graph, target.file);
+  return { symbols: counts && 'symbols' in counts ? counts.symbols.map(({ name, line, users, implementers }) => ({ name, line, users, implementers })) : [] };
+}
+
 export function createDeviceCode(deps: DeviceCodeDeps) {
   return {
+    related: (root: string, relativePath: string, at: CodeSymbolAt & { relation: CodeRelation }) => related(deps, root, relativePath, at),
+    usageCounts: (root: string, relativePath: string) => usageCounts(deps, root, relativePath),
     symbolAt: (root: string, relativePath: string, at: CodeSymbolAt) => symbolAt(deps, root, relativePath, at),
     rename: (root: string, relativePath: string, at: CodeRenameAt) => rename(deps, root, relativePath, at),
   };

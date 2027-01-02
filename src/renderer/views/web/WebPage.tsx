@@ -275,6 +275,12 @@ function NavButtons({ page }: Readonly<{ page: PageControls }>) {
 function CopyButton({ current }: Readonly<{ current: Box<string> }>) {
   const [copied, setCopied] = React.useState(false);
   const copyTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(
+    () => () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    },
+    [],
+  );
   return (
     <BarButton
       act="copy"

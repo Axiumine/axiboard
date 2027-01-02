@@ -8,7 +8,7 @@ import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
-import type { CodePlaces } from '@axiboard/shared/remote/dto-code';
+import type { CodePlaces, CodeProblem } from '@axiboard/shared/remote/dto-code';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 /** The most symbols listed at once: the filter finds the rest. */
@@ -17,6 +17,7 @@ const MAX_LISTED = 200;
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const elsewhere = (n: number) => `${count(n, 'place')} outside the project`;
 /** The desktop's key beside a command, on a computer. */
+const WEIGHT: Record<CodeProblem['severity'], number> = { error: 0, warning: 1, info: 2, hint: 3 };
 const key = (text: string, keys: string) => (ON_COMPUTER ? [text, keys].filter(Boolean).join(' · ') : text) || undefined;
 
 function definitionHint({ places, outside }: CodePlaces): string {
@@ -34,6 +35,11 @@ function symbolOptions(code: CodeIntel, { at, answer }: Extract<CodePanel, { kin
     const total = usages.places.length + usages.outside;
     options.push({ label: 'Find usages', hint: key(count(total, 'usage'), 'Shift+F12'), disabled: !total, stay: true, onPress: () => code.places(`Usages of ${at.word}`, usages) });
   }
+  if (code.canRelate) {
+    options.push({ label: 'Go to implementation', hint: key('', 'Cmd/Ctrl+F12'), stay: true, onPress: () => void code.run('implementations', at) });
+    options.push({ label: 'Go to type declaration', stay: true, onPress: () => void code.run('type', at) });
+    options.push({ label: 'Go to what it implements', stay: true, onPress: () => void code.run('supers', at) });
+  }
   if (canRename) options.push({ label: 'Rename symbol…', hint: key('', 'F2'), onPress: () => code.startRename(at) });
   options.push({ label: 'Go to symbol…', hint: key('', 'Cmd/Ctrl+Shift+O'), stay: true, onPress: () => void code.run('symbols') });
   return options;
@@ -41,6 +47,19 @@ function symbolOptions(code: CodeIntel, { at, answer }: Extract<CodePanel, { kin
 
 function placeOptions(code: CodeIntel, found: CodePlaces): SheetOption[] {
   return found.places.map((place) => ({ label: place.text || place.relativePath, hint: `${place.relativePath}:${place.line + 1}`, onPress: () => code.open(place) }));
+}
+
+/** What the language server found, the worst first, each leading to its place. */
+function problemOptions(code: CodeIntel, problems: CodeProblem[]): SheetOption[] {
+  const sorted = [...problems].sort((a, b) => WEIGHT[a.severity] - WEIGHT[b.severity] || a.start.line - b.start.line);
+  return sorted.slice(0, MAX_LISTED).map(({ message, severity, source, start }) => ({
+    label: message,
+    hint: [severity, `line ${start.line + 1}`, source].filter(Boolean).join(' · '),
+    onPress: () => {
+      code.close();
+      code.goTo(start.line, start.character);
+    },
+  }));
 }
 
 /** What the server says of the name: its first line as code, the rest under it. */
@@ -112,7 +131,7 @@ function Files({ code, panel }: { code: CodeIntel; panel: Extract<CodePanel, { k
 }
 
 /** Whatever useCodeIntel has over the editor. */
-export function CodePanels({ code }: { code: CodeIntel }) {
+export function CodePanels({ code, problems }: { code: CodeIntel; problems: CodeProblem[] }) {
   const { panel, close } = code;
   if (!panel) return null;
   switch (panel.kind) {
@@ -126,6 +145,8 @@ export function CodePanels({ code }: { code: CodeIntel }) {
       return <Sheet visible title={panel.title} options={placeOptions(code, panel.found)} onClose={close} footer={panel.found.outside ? elsewhere(panel.found.outside) : undefined} />;
     case 'symbols':
       return <Symbols code={code} panel={panel} />;
+    case 'problems':
+      return <Sheet visible title={problems.length ? 'Problems' : 'No problems'} options={problemOptions(code, problems)} onClose={close} />;
     case 'files':
       return <Files code={code} panel={panel} />;
     case 'message':

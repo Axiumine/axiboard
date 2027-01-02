@@ -34,10 +34,21 @@ test('a rename names the version of the file, and its yes the list that was seen
     assert.ok(refused(params), JSON.stringify(params));
 });
 
-test('both are answered only for a folder of a project', async () => {
-  const methods = createCodeMethods({ lsp: {}, graph: {}, roots: () => [] });
+test('an edit of an open file is what was put between two places, or the whole text', () => {
+  const refused = (edit) => refusal('change-code-file', ['id', edit]);
+  assert.equal(refused({ from: 0, to: 2, insert: 'x', length: 5 }), null);
+  assert.equal(refused({ text: 'x' }), null);
+  for (const edit of [null, {}, { from: 0, to: 2, insert: 'x' }, { from: -1, to: 2, insert: 'x', length: 5 }, { text: 'x', from: 0 }]) assert.ok(refused(edit), JSON.stringify(edit));
+});
+
+test('each is answered only for a folder of a project', async () => {
+  const { methods } = createCodeMethods({ sessions: { of: () => ({}), onProblems: () => {} }, graph: {}, roots: () => [] });
   assert.equal((await methods['get-code-symbol'](null, '/shop', 'a.ts', at)).error, 'Not a folder of a project');
   assert.equal((await methods['rename-code-symbol'](null, '/shop', 'a.ts', rename)).error, 'Not a folder of a project');
+  assert.equal((await methods['find-code-places'](null, '/shop', 'a.ts', { ...at, relation: 'type' })).error, 'Not a folder of a project');
+  assert.equal((await methods['format-code-file'](null, '/shop', 'a.ts', { text: 'x', insertSpaces: true, size: 2 })).error, 'Not a folder of a project');
+  assert.equal((await methods['open-code-file'](null, '/shop', 'a.ts')).error, 'Not a folder of a project');
+  assert.deepEqual(await methods['get-code-usage-counts'](null, '/shop', 'a.ts'), { symbols: [] });
 });
 
 test('an installer is saved only with texts, none of them too long', () => {

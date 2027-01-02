@@ -36,6 +36,11 @@ jest.mock('@/components/TextPrompt', () => {
 });
 
 const at = { word: 'toCents', line: 7, character: 4 };
+const spot = (line: number) => ({ start: { line, character: 2 }, end: { line, character: 5 } });
+const PROBLEMS = [
+  { ...spot(9), severity: 'warning' as const, message: 'never read', source: 'ts' },
+  { ...spot(3), severity: 'error' as const, message: 'not found' },
+];
 const place = { root: '/srv/shop', relativePath: 'src/money.ts', line: 2, character: 13, text: 'export function toCents' };
 const goTo = jest.fn();
 const reload = jest.fn();
@@ -51,12 +56,13 @@ async function shown(over: Partial<CodeFile> = {}) {
   let code!: CodeIntel;
   function Screen() {
     code = useCodeIntel({ ...file, ...over });
-    return <CodePanels code={code} />;
+    return <CodePanels code={code} problems={PROBLEMS} />;
   }
   const renderer = createRoot();
   await act(async () => renderer.render(<Screen />));
   const run = (action: Parameters<CodeIntel['run']>[0], name?: typeof at | null) => act(async () => void (await code.run(action, name)));
-  return { renderer, run, texts: () => textsOf(renderer) };
+  const show = () => act(async () => code.showProblems());
+  return { renderer, run, show, texts: () => textsOf(renderer) };
 }
 
 beforeEach(() => {
@@ -119,5 +125,36 @@ describe('code intelligence over the editor', () => {
     await run('definition');
     expect(texts()).toContain('No name chosen');
     expect(mockRequest).not.toHaveBeenCalled();
+  });
+
+  it('goes to what a name is tied to, or lists it, or says why not', async () => {
+    const { renderer, run, texts } = await shown();
+    mockRequest.mockResolvedValue({ ok: true, found: { places: [place], outside: 0 } });
+    await run('type', at);
+    expect(mockRequest).toHaveBeenCalledWith('find-code-places', ['/srv/shop', 'src/cart.ts', { ...at, text: undefined, relation: 'type' }]);
+    expect(mockPush).toHaveBeenCalled();
+    mockRequest.mockResolvedValue({ ok: true, found: { places: [place, { ...place, line: 5 }], outside: 1 } });
+    await run('implementations', at);
+    expect(texts()).toEqual(expect.arrayContaining(['Implementations: toCents', '1 place outside the project']));
+    mockRequest.mockResolvedValue({ ok: true, note: 'It implements or extends nothing.' });
+    await run('supers', at);
+    expect(texts()).toContain('It implements or extends nothing.');
+    mockRequest.mockRejectedValue(new Error('Not connected'));
+    await run('supers', at);
+    expect(texts()).toContain('Not connected');
+    mockSupported = false;
+    const old = await shown();
+    await old.run('type', at);
+    expect(old.texts().join()).toContain('Update Axiboard on the computer');
+    void renderer;
+  });
+
+  it('lists the problems, the worst first, each leading to its place', async () => {
+    const { renderer, show, texts } = await shown();
+    await show();
+    const lines = texts();
+    expect(lines.indexOf('not found')).toBeLessThan(lines.indexOf('never read'));
+    await pressText(renderer, 'not found');
+    expect(goTo).toHaveBeenLastCalledWith(3, 2);
   });
 });

@@ -29,7 +29,7 @@ const treeProps = (call = 0): TreeProps => {
   if (!element) throw new Error('nothing was drawn');
   return element.props;
 };
-const models = vi.hoisted(() => ({ projectsModel: vi.fn(), flatModel: vi.fn(), agentsModel: vi.fn(), view: 'sessions' }));
+const models = vi.hoisted(() => ({ projectsModel: vi.fn(), flatModel: vi.fn(), agentsModel: vi.fn<(...asked: unknown[]) => unknown>(), view: 'sessions' }));
 
 vi.mock('./env', () => ({ env }));
 vi.mock('../../../app/mount', () => ({ mountIsland }));

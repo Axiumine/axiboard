@@ -55,9 +55,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A **Code Review** of a commit, or of a comparison of two, is made from Axiboard Mobile and Axiboard Remote too: the files not read yet are in bold, one you open counts as read, and the computer and every device go on from the same place.
 - The menus of the Git Graph in Axiboard Mobile and Axiboard Remote open the issue and the new pull request of a branch, as the repository's settings say, and the impact of a commit in Node Knowledge; the menu of a worktree has the impact of its branch. How pull requests are made is set from there too.
 - In Axiboard Mobile and Axiboard Remote a commit is stopped while its hooks run.
+- The editor of Axiboard Mobile and Axiboard Remote works with the computer's language servers as you read and write: the problems of the file marked in the text and listed, suggestions as you type, and the parameters of a call. Each device has servers of its own, which stop when it disconnects.
+- In Axiboard Mobile and Axiboard Remote: **Format document** and **Format selection**, as the computer's editors format; **Go to implementation**, **Go to type declaration** and **Go to what it implements**; and beside each name how many symbols use it, where the computer's editors show it.
 
 ### Changed
 
+- A forced push from the Git Graph asks first on the computer too, as on Axiboard Mobile and Axiboard Remote: it replaces the branch on the remote, and the commits that only the remote has are lost.
 - An archive made from the Git Graph of Axiboard Mobile or Axiboard Remote is downloaded to the device, no longer left in the Downloads folder of the computer.
 - In the chat of Axiboard Mobile and Axiboard Remote a message is no longer sent while the CLI shows a menu in place of its prompt, which would take it as its answer: it stays in the field, with a button that opens the terminal. It is so on the computer already.
 - When a file changes on the computer while you edit it on Axiboard Mobile or Axiboard Remote, you compare the two texts and choose which stays. Saving only said that it could not, and a connection that came back could put the computer's text over yours.

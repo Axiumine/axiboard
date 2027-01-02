@@ -26,7 +26,10 @@ const STAND_INS = {
 };
 const OPEN_UI = ['@openuidev/react-lang', '@openuidev/react-ui', '@openuidev/react-ui/genui-lib'];
 
-/** esbuild's `alias` option for the builders that cannot take a plugin (buildSync): each package is its stand-in. */
+/**
+ * esbuild's `alias` option for the builders that cannot take a plugin (buildSync): each package is its stand-in.
+ * @returns {Record<string, string>}
+ */
 function xtermAliases() {
   const openUi = path.join(__dirname, 'open-ui', 'none.js');
   return Object.fromEntries([...Object.entries(STAND_INS).map(([name, file]) => [name, path.join(__dirname, 'xterm', file)]), ...OPEN_UI.map((name) => [name, openUi])]);

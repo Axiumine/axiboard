@@ -1,0 +1,73 @@
+name: Release cleanup
+
+# GitHub keeps the files of one version, the latest. When a release is published with all its files, this deletes the
+# releases of the versions before it (their drafts too) and the builds that `release.yml` left as artifacts, which are
+# also the files of the release. Tags stay, and so do a newer draft and the reports of the gates: the next release
+# starts from the last results of mutation testing. A release that fails, or stays a draft, deletes nothing.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: delete the older versions
+    # GitHub-hosted on purpose: it only calls the API, with the gh that is there.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Delete the older releases and the builds left as artifacts
+        run: |
+          set -euo pipefail
+          version='^v[0-9]+\.[0-9]+\.[0-9]+$'
+
+          # Only for the latest release: an older one published later, or a pre-release, deletes nothing.
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          if [[ ! $TAG =~ $version || $latest != "$TAG" ]]; then
+            echo "$TAG is not the latest release ($latest): nothing to delete."
+            exit 0
+          fi
+
+          # The files of every app must be there before those of the last version go.
+          files=$(gh release view "$TAG" --json assets --jq '.assets[] | select(.state == "uploaded") | .name')
+          for app in "Axiboard-${TAG#v}" "Axiboard-Mobile-${TAG#v}" "Axiboard-Remote-${TAG#v}" "Axiboard-Server-${TAG#v}"; do
+            if ! grep -qF -- "$app" <<< "$files"; then
+              echo "::error::$TAG has no file of $app: nothing deleted."
+              exit 1
+            fi
+          done
+
+          # True when version $1 comes before $2.
+          before() { [[ $1 != "$2" && $(printf '%s\n' "$1" "$2" | sort -V | head -n 1) == "$1" ]]; }
+
+          # By id: a draft has no address by tag.
+          releases=$(gh api --paginate "repos/$GH_REPO/releases?per_page=100" --jq '.[] | "\(.id) \(.tag_name)"')
+          while read -r id tag; do
+            if [[ $tag =~ $version ]] && before "$tag" "$TAG"; then
+              echo "Release $tag"
+              gh api -X DELETE "repos/$GH_REPO/releases/$id"
+            fi
+          done <<< "$releases"
+
+          builds=$(gh api --paginate "repos/$GH_REPO/actions/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.expired | not) | select(.name | test("^(desktop|companion|server)-")) | "\(.id) \(.name) \(.workflow_run.head_branch)"')
+          while read -r id name tag; do
+            if [[ $tag =~ $version ]] && { [[ $tag == "$TAG" ]] || before "$tag" "$TAG"; }; then
+              echo "Artifact $name of $tag"
+              gh api -X DELETE "repos/$GH_REPO/actions/artifacts/$id"
+            fi
+          done <<< "$builds"

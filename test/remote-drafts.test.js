@@ -105,11 +105,11 @@ test('a draft kept under the name of a link is found, and goes on under it', { s
 
 test('only a file the device may read has a draft for it', async (t) => {
   const { call, api, dir, root, outside, drafts } = world(t);
-  const secret = path.join(dir, 'secret.txt');
-  fs.writeFileSync(secret, 'x');
-  fs.symlinkSync(secret, path.join(root, 'out.txt'));
-  drafts.set(secret, { content: 'never told', base: '' });
-  for (const place of [{ root: dir, relativePath: 'secret.txt' }, { listed: secret }, { root, relativePath: 'out.txt' }, { root, relativePath: '../secret.txt' }, { root, relativePath: '../gone.txt' }]) {
+  const hidden = path.join(dir, 'secret.txt');
+  fs.writeFileSync(hidden, 'x');
+  fs.symlinkSync(hidden, path.join(root, 'out.txt'));
+  drafts.set(hidden, { content: 'never told', base: '' });
+  for (const place of [{ root: dir, relativePath: 'secret.txt' }, { listed: hidden }, { root, relativePath: 'out.txt' }, { root, relativePath: '../secret.txt' }, { root, relativePath: '../gone.txt' }]) {
     assert.equal((await call('get-file-draft', place)).ok, false);
     assert.equal((await call('save-file-draft', place, { content: 'a', base: '' })).ok, false);
     assert.equal((await call('drop-file-draft', place, null)).ok, false);

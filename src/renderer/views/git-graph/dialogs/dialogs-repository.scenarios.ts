@@ -33,7 +33,8 @@ export const REPOSITORY_SCENARIOS: Record<string, Scenario> = {
     responses: { deleteBranch: { error: 'The branch is not fully merged' } },
     steps: [{ check: ['#gg-deletebranch-force', true] }, primary],
   },
-  'pushbranch-default': { open: show('gitGraphShowPushBranchDialog', { name: 'feature', remotes: REMOTES }), steps: [{ select: ['#gg-pushbranch-force', 'lease'] }, primary] },
+  'pushbranch-default': { open: show('gitGraphShowPushBranchDialog', { name: 'feature', remotes: REMOTES }), steps: [{ select: ['#gg-pushbranch-force', 'lease'] }, primary, { confirm: true }] },
+  'pushbranch-force-declined': { open: show('gitGraphShowPushBranchDialog', { name: 'feature', remotes: REMOTES }), steps: [{ select: ['#gg-pushbranch-force', 'force'] }, primary, { confirm: false }] },
   'pushbranch-default-remote': {
     open: show('gitGraphShowPushBranchDialog', { name: 'feature', remotes: [{ name: 'a' }, { name: 'b' }], defaultRemote: 'b' }),
     steps: [{ check: ['#gg-pushbranch-upstream', false] }, primary],

@@ -4,7 +4,7 @@
 'use strict';
 // Declares the tests of half of the scenarios of the project page (0: the even ones, 1: the odd ones).
 const { test } = require('node:test');
-const golden = require('..');
+const golden = /** @type {import('./types').Golden} */ (/** @type {unknown} */ (require('..')));
 const { SCENARIOS, GOLDENS, legacyProjectPage } = require('./scenarios');
 
 const skip = golden.missingDeps(['jsdom']) || false;

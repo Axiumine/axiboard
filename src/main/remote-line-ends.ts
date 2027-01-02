@@ -11,7 +11,7 @@ import { withLineEnds, type LineEnds } from '../../shared/src/line-ends';
 import { messageOf } from '../common/unknown-values';
 import { ownWrite } from './agent-setup/own-writes';
 import { writeFileThrough } from './atomic-write';
-import { sha1Hex } from './project-files';
+import { isViewableFile, previewType, sha1Hex } from './project-files';
 import { allow } from './remote-api';
 import { oneOf, type Check } from './remote-checks';
 import { isPlace } from './remote-drafts';
@@ -21,7 +21,14 @@ import { changedAnswer, type SaveFailure } from './versioned-save';
 const isVersion: Check = (v) => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v);
 allow('set-file-line-ends', [isPlace, oneOf('lf', 'crlf'), isVersion], { local: true });
 
+/** What a save of a device writes too: a text, not too large to show (remote-files.ts, saveProjectFile). */
+function isText(filePath: string): boolean {
+  const stat = fs.statSync(filePath);
+  return stat.isFile() && isViewableFile(filePath, stat) && ['text', 'html'].includes(previewType(filePath));
+}
+
 function convert(filePath: string, ends: LineEnds, version: string): { ok: true; version: string } | SaveFailure {
+  if (!isText(filePath)) return { ok: false, error: 'This is not a text file' };
   const current = fs.readFileSync(filePath);
   if (sha1Hex(current) !== version) return changedAnswer(current);
   if (!isUtf8(current)) return { ok: false, error: NOT_UTF8 };

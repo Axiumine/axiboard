@@ -57,6 +57,15 @@ test('nothing is written when the file changed, is not text, or cannot be read b
   assert.deepEqual(await closed.set('crlf'), { ok: false, error: 'EPERM' });
 });
 
+test('what is not a text is left as it is, also when its bytes could be one', async (t) => {
+  const bytes = Buffer.from('a\r\n\0b\n');
+  const binary = world(t, bytes);
+  assert.deepEqual(await binary.set('lf'), { ok: false, error: 'This is not a text file' });
+  assert.deepEqual(fs.readFileSync(binary.file), bytes);
+  const large = world(t, 'one\n'.repeat(3_000_000));
+  assert.equal((await large.set('crlf')).error, 'This is not a text file');
+});
+
 test('the kind of a text is that of most of its lines', () => {
   assert.equal(lineEndsOf('one'), 'lf');
   assert.equal(lineEndsOf('a\r\nb\n'), 'crlf');

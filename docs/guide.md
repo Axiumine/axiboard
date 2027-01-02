@@ -112,13 +112,15 @@ The search field looks through projects and sessions in every view. Its buttons 
 
 A session's row has three lines: its title, with the star; what it is doing (**Needs you**, **Working**, **Unread**, **Open** or **Closed**), its track, its agent, and who started it or how many it started; then its time, its messages and its other figures.
 
+Axiboard Mobile and Axiboard Remote have the same list, with the same three views, rows and search. On a phone, where no pointer rests on an icon, each has a word beside it (**Projects**, **Agents**, **All**, **New**), the field takes the whole row while you write in it, and a tap on **empty** says in full what it did. With a computer whose Axiboard is older, the search has only **Tt**.
+
 **Terminals** opens the Session Overview, and Stats its page: the list stays where it is. **Files** holds the open and the pinned files, the agents' files and, with the switch on top, the **Plans** of Claude Code. An icon with a page behind it keeps its button to open that page in a window of its own.
 
 With no session open, the main area shows **Pick up where you left off**, the last sessions with what each one is at and a button to answer, open or resume it, and **Start something**: a new session or a new project.
 
 #### What needs you
 
-On top of the sidebar, **Needs you** lists what waits for you in every project. A permission of Claude Code shows the whole command with **Allow** and **Deny**: the answer is the one you would give in the session's terminal, where the request goes away too. What only the terminal can answer (a question of another CLI) has a button that opens it. **Allow** waits a moment when the list has just moved, so that a click meant for one request does not reach another. A click on the heading folds the list to one line, with the number of things that wait and the first of them, and another opens it: nothing can be taken off it, only answered. The same request shows above the message field of the session's **Chat**, and in the [Overview](#needs-you-and-since-you-left) of its project.
+On top of the sidebar, **Needs you** lists what waits for you in every project. A permission of Claude Code shows the whole command with **Allow** and **Deny**: the answer is the one you would give in the session's terminal, where the request goes away too. What only the terminal can answer (a question of another CLI) has a button that opens it. **Allow** waits a moment when the list has just moved, so that a click meant for one request does not reach another. A click on the heading folds the list to one line, with the number of things that wait and the first of them, and another opens it: nothing can be taken off it, only answered. It folds on a phone and in Axiboard Remote too. The same request shows above the message field of the session's **Chat**, and in the [Overview](#needs-you-and-since-you-left) of its project.
 
 ### Continue a session in another
 

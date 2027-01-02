@@ -16,6 +16,7 @@ style.textContent = `
 :focus:not(:focus-visible) { outline: none; }
 :is(${PRESSABLE}):focus-visible { outline: 2px solid ${colors.accent}; outline-offset: -2px; }
 input:focus, textarea:focus { outline: 1px solid ${colors.accent}; outline-offset: -1px; }
+[role="search"] input:focus { outline: none; }
 ::selection { background: rgba(128,136,255,0.35); }
 `;
 document.head.append(style);

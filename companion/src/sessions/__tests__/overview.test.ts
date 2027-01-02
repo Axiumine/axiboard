@@ -5,6 +5,7 @@ import { describe, expect, test } from '@jest/globals';
 import { groupHasActions, groupSize, newSessionParams, sessionsToArchive } from '../group-actions';
 import type { Session } from '../model';
 import { messageSearchCall, titleOrFolderMatches } from '../overview-search';
+import { matcherOf } from '../search-stop';
 import { EMPTY_RETRY_MS, keepPreviews, previewsToAsk, previewText, type PreviewCache } from '../previews';
 import type { ListGroup } from '../view';
 
@@ -15,11 +16,11 @@ describe('search', () => {
   const sessions = [session('a', { name: 'Fix the cart' }), session('b', { summary: 'Docs', projectPath: '/w/cart-api' }), session('c', { aiTitle: 'Tidy' })];
 
   test('by title or folder name, from the first character', () => {
-    expect([...titleOrFolderMatches(sessions, 'cart', [])]).toEqual(['a', 'b']);
-    expect([...titleOrFolderMatches(sessions, ' TI ', [])]).toEqual(['c']);
+    expect([...titleOrFolderMatches(sessions, matcherOf('cart'), [])]).toEqual(['a', 'b']);
+    expect([...titleOrFolderMatches(sessions, matcherOf(' TI '), [])]).toEqual(['c']);
     // A folder reads as its project.
-    expect([...titleOrFolderMatches(sessions, 'shop', [{ id: 'p', name: 'Shop', root: WEB }])]).toEqual(['a', 'c']);
-    expect(titleOrFolderMatches(sessions, '  ', []).size).toBe(0);
+    expect([...titleOrFolderMatches(sessions, matcherOf('shop'), [{ id: 'p', name: 'Shop', root: WEB }])]).toEqual(['a', 'c']);
+    expect(titleOrFolderMatches(sessions, matcherOf('  '), []).size).toBe(0);
   });
 
   test('in messages: the first or last ones where the computer offers it, all of them where it does not', () => {

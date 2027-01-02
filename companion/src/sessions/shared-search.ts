@@ -3,13 +3,15 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 import { create } from 'zustand';
 
+import { PLAIN_SEARCH, textSearchOf, type TextSearch } from '@axiboard/shared/list-search';
 import { NONE, type Excluded } from './useSessionSearch';
 
 // The sidebar's list and the cards beside it are one view of the same sessions:
-// what is searched, what was left out of the search and each Re-sort hold for both.
+// what is searched, with which buttons, what was left out of the search and each Re-sort hold for both.
 
-type Entry = { query: string; left: Excluded; turn: number };
-const EMPTY: Entry = { query: '', left: NONE, turn: 0 };
+type Entry = { query: string; options: TextSearch; left: Excluded; turn: number };
+// "Search titles only" is not among them: each list keeps it in its own way.
+const EMPTY: Entry = { query: '', options: textSearchOf(PLAIN_SEARCH), left: NONE, turn: 0 };
 
 const useStore = create<{ byScope: Record<string, Entry> }>(() => ({ byScope: {} }));
 

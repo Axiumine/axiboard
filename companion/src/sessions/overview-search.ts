@@ -9,11 +9,13 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
 import { request, useCapability, useConnection } from '@/store/connection';
+import { isPreciseSearch, type TextMatcher } from '@axiboard/shared/list-search';
+import { errorIn, findInMessages, idsIn, searchKey, useAsked } from './asked';
 import type { SearchPrefs } from './list-prefs';
 import type { Session } from './model';
 import { titleMatches } from './search-stop';
 import { useShared } from './shared-search';
-import { useDebounced, useLeftOut } from './useSessionSearch';
+import { useLeftOut } from './useSessionSearch';
 import { folderOf, type PlaceProject } from './view';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
@@ -23,13 +25,11 @@ export const MESSAGE_SEARCH_MIN = 3;
 // The most session ids the computer takes in one search-session-ids.
 const MAX_IDS = 5000;
 
-/** The sessions whose title or folder name holds the query. */
-export function titleOrFolderMatches(sessions: readonly Session[], query: string, projects: readonly PlaceProject[]): Set<string> {
-  const q = query.trim().toLowerCase();
+/** The sessions whose title or folder name holds the query (`matches`, search-stop.ts matcherOf). */
+export function titleOrFolderMatches(sessions: readonly Session[], matches: TextMatcher, projects: readonly PlaceProject[]): Set<string> {
   const ids = new Set<string>();
-  if (!q) return ids;
   for (const session of sessions) {
-    if (titleMatches(session, q) || folderOf(session, projects).label.toLowerCase().includes(q)) ids.add(session.sessionId);
+    if (titleMatches(session, matches) || matches(folderOf(session, projects).label)) ids.add(session.sessionId);
   }
   return ids;
 }
@@ -47,26 +47,29 @@ export function useOverviewSearch({ scope, sessions, projects, search }: { scope
   const online = useConnection((s) => s.status.state === 'online');
   const windows = useCapability('search-sessions');
   const [query, setQuery] = useShared(scope, 'query');
-  const asked = useDebounced(query.trim(), SEARCH_DEBOUNCE_MS);
-  const searching = asked.length > 0;
-  const inMessages = search.inMessages && asked.length >= MESSAGE_SEARCH_MIN;
+  const [options, setOptions] = useShared(scope, 'options');
+  const { asked, error } = useAsked(query, options, SEARCH_DEBOUNCE_MS);
+  const text = asked.query;
+  const searching = text.length > 0;
+  const inMessages = search.inMessages && text.length >= MESSAGE_SEARCH_MIN;
   const ids = useMemo(() => sessions.map((s) => s.sessionId), [sessions]);
   const hits = useQuery({
-    queryKey: ['search', 'overview', asked, windows, windows ? search.which : 'all', windows ? search.n : 0, ids.length],
-    queryFn: () => {
-      const call = messageSearchCall(asked, search, windows, ids);
-      return request<string[]>(call.method, call.params);
-    },
+    queryKey: ['search', 'overview', ...searchKey(asked), windows, windows ? search.which : 'all', windows ? search.n : 0, ids.length],
+    queryFn: () =>
+      findInMessages(asked, () => {
+        const call = messageSearchCall(text, search, windows, ids);
+        return request<string[]>(call.method, call.params);
+      }),
     enabled: online && inMessages && ids.length > 0,
   });
   const matchIds = useMemo(() => {
     if (!searching) return null;
-    const found = titleOrFolderMatches(sessions, asked, projects);
-    if (inMessages) for (const id of hits.data || []) found.add(id);
+    const found = titleOrFolderMatches(sessions, asked.matches, projects);
+    if (inMessages) for (const id of idsIn(hits.data)) found.add(id);
     return found;
   }, [searching, sessions, asked, projects, inMessages, hits.data]);
 
-  const { current, leaveOut, restore, queryChanged } = useLeftOut(asked, useShared(scope, 'left'));
+  const { current, leaveOut, restore, queryChanged } = useLeftOut(text, useShared(scope, 'left'));
   const changeQuery = useCallback(
     (text: string) => {
       setQuery(text);
@@ -79,7 +82,11 @@ export function useOverviewSearch({ scope, sessions, projects, search }: { scope
   return {
     query,
     setQuery: changeQuery,
-    search: asked,
+    search: text,
+    options,
+    setOptions,
+    /** Why the text in the field is not what was searched. */
+    error: error ?? (inMessages ? errorIn(hits.data) : null),
     searching,
     matchIds,
     excluded: current.sessions,
@@ -87,7 +94,7 @@ export function useOverviewSearch({ scope, sessions, projects, search }: { scope
     restore,
     /** False while the computer is still searching the messages: more matches may come. */
     settled: !inMessages || hits.isFetched,
-    /** Whether the computer can search the first or last messages alone. */
-    windows,
+    /** Whether the computer can search the first or last messages alone: not with a button of the field on. */
+    windows: windows && !isPreciseSearch(asked.options),
   };
 }

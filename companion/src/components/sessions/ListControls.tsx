@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useHasAgents } from '@/agents/queries';
 import { SearchStopBar } from '@/components/SearchStopBar';
-import { SIDE_FIELD } from '@/computer/look';
+import { ListSearchField } from '@/components/search/ListSearchField';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import type { ListModel } from '@/sessions/useSessionListModel';
 import { agentChoices, choicesOn, cliChoices, countLabel, filterChips, placeChoices } from '@/sessions/view';
@@ -36,8 +36,8 @@ export function Tool({ icon, label, a11y, on, danger, badge, onPress }: { icon?:
  * (the desktop's panel, as a sheet) and Re-sort, how many sessions and what is
  * filtered. `tools` are more pills for the end of the row.
  */
-export function ListControls({ model, tools, hideSearch = false, hideSummary = false }: { model: ListModel; tools?: ReactNode; hideSearch?: boolean; hideSummary?: boolean }) {
-  const { prefs, update, applied, data, search, changeQuery, list, sessions, inProject, resort } = model;
+export function ListControls({ model, tools, hideSummary = false }: { model: ListModel; tools?: ReactNode; hideSummary?: boolean }) {
+  const { prefs, update, applied, data, search, changeQuery, list, sessions, inProject, underField, choosesGroups, resort } = model;
   const { projects } = data.facts;
   const [viewOpen, setViewOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
@@ -53,8 +53,8 @@ export function ListControls({ model, tools, hideSearch = false, hideSummary = f
 
   return (
     <View style={styles.controls}>
-      {hideSearch ? null : <TextInput value={search.query} onChangeText={changeQuery} placeholder="Search sessions…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel="Search sessions" />}
-      {search.query ? (
+      {underField ? null : <ListSearchField query={search.query} onQuery={changeQuery} label="Search sessions" options={search.options} onOption={(option, on) => search.setOptions((before) => ({ ...before, [option]: on }))} error={search.error} />}
+      {search.query && !underField ? (
         <Pressable onPress={() => update({ search: { inMessages: !prefs.search.inMessages } })} style={styles.inMessages} accessibilityRole="checkbox" accessibilityLabel="Search in messages" accessibilityState={{ checked: prefs.search.inMessages }}>
           <Ionicons name={prefs.search.inMessages ? 'checkbox' : 'square-outline'} size={18} color={prefs.search.inMessages ? colors.accent : colors.textDim} />
           <Text style={styles.inMessagesText}>Search in messages</Text>
@@ -87,6 +87,7 @@ export function ListControls({ model, tools, hideSearch = false, hideSummary = f
         places={placeChoices(sessions, projects, applied.filters.place)}
         agents={hasAgents ? agentChoices(sessions, applied.filters.agent) : null}
         windows={search.windows}
+        choosesGroups={choosesGroups}
       />
       <Sheet visible={sortOpen} title="Sort by" options={sortOptions} onClose={() => setSortOpen(false)} />
     </View>
@@ -108,15 +109,6 @@ export function FilterChips({ model }: { model: ListModel }) {
 
 const styles = StyleSheet.create({
   controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.sm },
-  search: {
-    color: colors.text,
-    backgroundColor: colors.surface,
-    borderRadius: 6,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 9,
-    fontSize: 15,
-    ...SIDE_FIELD,
-  },
   inMessages: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 32 },
   inMessagesText: { color: colors.textDim, fontSize: 13 },
   // Out to the screen edges (the parent pads by lg), so the pills scroll under them.

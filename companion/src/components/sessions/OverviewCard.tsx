@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { SessionMarks } from '@/components/session-extras/SessionMarks';
-import { STATE_COLORS, STATE_LABELS } from '@/components/SessionRow';
+import { STATE_COLORS, STATE_WORDS } from '@/components/SessionFacts';
 import { TerminalView } from '@/components/TerminalView';
 import { cliLabel, relativeTime, sessionTitle, type RowState, type Session } from '@/sessions/model';
 import { launchLabel } from '@/sessions/launches';
@@ -58,7 +58,7 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
   const title = sessionTitle(session);
   const where = [project, folder, session.agentName ? `agent ${session.agentName}` : null, launched].filter(Boolean).join(' · ');
   const dot = state === 'idle' ? (live ? colors.running : colors.textFaint) : STATE_COLORS[state];
-  const footer = [STATE_LABELS[state] || (live ? 'running' : 'not running'), cliLabel(session), relativeTime(session.modified || session.created)];
+  const footer = [STATE_WORDS[state === 'idle' && live ? 'running' : state], cliLabel(session), relativeTime(session.modified || session.created)];
   if (earlier) footer.push(`+ ${earlier} earlier`);
   return (
     <View style={[styles.card, { width, height }, state === 'attention' && styles.attention]} accessibilityLabel={`${title}, ${footer.join(', ')}`}>

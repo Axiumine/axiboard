@@ -5,23 +5,26 @@
 
 import type { Project } from '@/projects/model';
 import { projectSessions } from '@/projects/model';
+import { PLAIN_SEARCH, textMatcher, type TextMatcher, type TextSearch } from '@axiboard/shared/list-search';
 import { sessionState, sessionTitle, type LiveState, type Session } from './model';
+
+/** What tells whether a text holds the query, with the buttons of the field; nothing does when it is no regular expression. */
+export const matcherOf = (query: string, options: TextSearch = PLAIN_SEARCH): TextMatcher => textMatcher(query, options).matches ?? (() => false);
 
 /**
  * Whether the title a session row shows, or the name of its agent, contains the query. It catches the
  * sessions the computer's search index has not seen: terminals, and sessions
  * with no transcript yet, which are often the ones still running.
+ * `matches` is the query's (matcherOf).
  */
-export function titleMatches(session: Pick<Session, 'name' | 'aiTitle' | 'summary' | 'agentName'>, query: string): boolean {
-  const q = query.trim().toLowerCase();
-  if (!q) return false;
-  return [session.name, session.aiTitle, session.summary, session.agentName].some((text) => typeof text === 'string' && text.toLowerCase().includes(q));
+export function titleMatches(session: Pick<Session, 'name' | 'aiTitle' | 'summary' | 'agentName'>, matches: TextMatcher): boolean {
+  return [session.name, session.aiTitle, session.summary, session.agentName].some((text) => typeof text === 'string' && matches(text));
 }
 
 /** The search's matches: the index's hits, plus every session whose title matches. */
-export function matchesWithTitles(hitIds: Iterable<string>, sessions: Session[], query: string): Set<string> {
+export function matchesWithTitles(hitIds: Iterable<string>, sessions: Session[], matches: TextMatcher): Set<string> {
   const ids = new Set(hitIds);
-  for (const session of sessions) if (titleMatches(session, query)) ids.add(session.sessionId);
+  for (const session of sessions) if (titleMatches(session, matches)) ids.add(session.sessionId);
   return ids;
 }
 
@@ -39,12 +42,11 @@ export type ProjectResult = { project: Project; sessions: Session[] };
  * left out of this search are gone; a project whose sessions were all left
  * out still shows, as it was found.
  */
-export function projectSearchResults(projects: Project[], { query, matchIds, excludedProjects = new Set(), excludedSessions = new Set(), isRunning }: { query: string; matchIds: Set<string>; excludedProjects?: Set<string>; excludedSessions?: Set<string>; isRunning: (id: string) => boolean }): ProjectResult[] {
-  const q = query.trim().toLowerCase();
+export function projectSearchResults(projects: Project[], { matches, matchIds, excludedProjects = new Set(), excludedSessions = new Set(), isRunning }: { matches: TextMatcher; matchIds: Set<string>; excludedProjects?: Set<string>; excludedSessions?: Set<string>; isRunning: (id: string) => boolean }): ProjectResult[] {
   const results: ProjectResult[] = [];
   for (const project of projects) {
     if (excludedProjects.has(project.id)) continue;
-    const nameMatched = !!q && project.name.toLowerCase().includes(q);
+    const nameMatched = matches(project.name);
     const all = projectSessions(project);
     if (!nameMatched && !all.some((s) => matchIds.has(s.sessionId))) continue;
     const sessions = all.filter((s) => !excludedSessions.has(s.sessionId) && (matchIds.has(s.sessionId) || (nameMatched && isRunning(s.sessionId))));

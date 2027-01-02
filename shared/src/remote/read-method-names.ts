@@ -10,6 +10,7 @@ const READ_METHODS = [
   'read-download-chunk',
   'read-factory-job-file',
   'read-importable-subagent',
+  'read-lens-piece',
   'read-listed-file',
   'read-merge-queue-log',
   'read-overview-source',

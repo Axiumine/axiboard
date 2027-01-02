@@ -24,12 +24,13 @@ import * as startMenu from '../../views/project-page/start-menu';
 import * as trackCard from '../../views/project-page/TrackCard';
 import * as sessionsTab from '../../views/sessions-tab/sessions-tab';
 import * as taskRunner from '../../views/task-runner/task-runner';
+import * as workboard from '../../views/workboard/workboard-island';
 import * as worktrees from '../../views/worktrees/worktrees-tab';
 
 export function wireProjectPage(): void {
   setShellCallModules({ folderGit, overview, projectWindow, reveal, routing, trackCard });
   setTabsCallModules({ files, planModel, planTab, inline, startMenu, settings, movePopover });
-  setShellPageViews({ env, knowledge, mergeQueue, planTab, plans, sessionsTab, settings, taskRunner, worktrees });
+  setShellPageViews({ env, knowledge, mergeQueue, planTab, plans, sessionsTab, settings, taskRunner, workboard, worktrees });
   setProjectChrome(routing);
   bindFilesTabEnv();
 }

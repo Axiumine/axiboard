@@ -23,6 +23,7 @@ const SCREENS = {
   messages: { label: 'View messages', said: ['messag'] },
   'project-overview': { label: 'Project Overview', said: ['panoramic', 'riepilog', 'overview'] },
   'project-sessions': { label: 'Project Sessions', said: ['session'] },
+  'project-workboard': { label: 'Project Workboard', said: ['workboard', 'work board', 'lavagn'] },
   'project-plan': { label: 'Project Plan', said: ['pian', 'plan', 'fasi', 'phases'] },
   'project-todos': { label: 'Project Todos', said: ['todo', 'to do', 'cose da fare'] },
   'project-files': { label: 'Project Files', said: ['file'] },

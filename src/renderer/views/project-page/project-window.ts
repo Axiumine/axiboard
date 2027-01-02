@@ -51,8 +51,23 @@ export type ProjectWindowInfo = {
 };
 
 /** Every tab but Session, whose terminal stays in the main window. */
-export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = { overview: 'Overview', sessions: 'Sessions', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', hg: 'Mercurial', factory: 'Factory', activity: 'Activity', knowledge: 'Node Knowledge', env: 'Preload', queue: 'Queue', settings: 'Settings' };
-export const PROJECT_WINDOW_TAB_ORDER: readonly string[] = ['overview', 'sessions', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings'];
+export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = {
+  overview: 'Overview',
+  sessions: 'Sessions',
+  workboard: 'Workboard',
+  plan: 'Plan',
+  todos: 'Todos',
+  files: 'Files',
+  git: 'Git',
+  hg: 'Mercurial',
+  factory: 'Factory',
+  activity: 'Activity',
+  knowledge: 'Node Knowledge',
+  env: 'Preload',
+  queue: 'Queue',
+  settings: 'Settings',
+};
+export const PROJECT_WINDOW_TAB_ORDER: readonly string[] = ['overview', 'sessions', 'workboard', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings'];
 
 /** What the main window does for this one (main.js PROJECT_WINDOW_RUN). */
 export const PROJECT_WINDOW_RUN: readonly string[] = ['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openAgentPage', 'openTrialDraft', 'openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction', 'goToMapTarget'];

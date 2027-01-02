@@ -81,6 +81,7 @@ interface TabSaid {
 export const TABS: Readonly<Record<SaidTab, TabSaid>> = {
   overview: { label: 'Overview', said: ['panoramica', 'riepilogo', 'overview'] },
   session: { label: 'Sessions', said: ['sessioni', 'sessions'] },
+  workboard: { label: 'Workboard', said: ['workboard', 'work board', 'lavagna', 'lavagne'] },
   plan: { label: 'Plan', said: ['piano', 'plan'] },
   todos: { label: 'Todos', said: ['todo', 'todos', 'to do', 'to dos', 'cose da fare', 'lista delle cose da fare', 'to do list', 'todo list'] },
   files: { label: 'Files', said: ['i file', 'ai file', 'nei file', 'files'] },

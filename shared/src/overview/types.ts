@@ -26,7 +26,7 @@ interface OverviewLayout {
 }
 
 /** A tab of a project, by the key the apps already use. */
-type ProjectTabKey = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'hg' | 'queue' | 'factory' | 'activity' | 'knowledge' | 'env' | 'settings';
+type ProjectTabKey = 'overview' | 'session' | 'workboard' | 'plan' | 'todos' | 'files' | 'git' | 'hg' | 'queue' | 'factory' | 'activity' | 'knowledge' | 'env' | 'settings';
 
 /** What the catalogue says of a widget, before it reads anything. */
 interface CatalogEntry<Id extends string = string> {

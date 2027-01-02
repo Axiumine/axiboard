@@ -102,6 +102,7 @@ const TAB_BODIES = new Map<string, TabBody>([
   ['knowledge', (project, body) => call.renderKnowledgeTab(project, body)],
   ['env', (project, body) => call.renderEnvTab(project, body)],
   ['queue', (project, body) => call.renderMergeQueueTab(project, body)],
+  ['workboard', (project, body) => call.renderWorkboardTab(project, body)],
 ]);
 
 /** Fill `#ws-body` with the tab on screen, or with the note in a note's window. */

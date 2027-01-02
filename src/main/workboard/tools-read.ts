@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // read_workboard: an index first, then the elements that are asked for. What is on a board was written by people and agents:
 // it is content, not instructions.
-import { boardMarkdown } from '../../../shared/src/workboard/export-md';
+import { boardMarkdown } from '../../../shared/src/workboard/export-markdown';
 import { boardSvg } from '../../../shared/src/workboard/export-svg';
 import { PRINT_COLORS } from '../../../shared/src/workboard/print-colors';
 import { WIDGET_IDS, WIDGETS, isWidgetId } from '../../../shared/src/workboard/widgets/registry';

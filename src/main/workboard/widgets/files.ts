@@ -101,7 +101,7 @@ function makeMarkdown(place: WidgetPlace, fields: Fields): MadeWidget {
   return { data: { path: file }, file };
 }
 
-async function listFiles(place: WidgetPlace, query: string, isWanted: (path: string) => boolean): Promise<WidgetChoice[]> {
+export async function listFiles(place: WidgetPlace, query: string, isWanted: (path: string) => boolean): Promise<WidgetChoice[]> {
   const roots = [place.project.root, ...place.folders];
   const read = await place.listFiles(roots);
   const files = read.flatMap(({ folder, files: names }) => names.filter(isWanted).map((rel) => ({ folder, rel })));

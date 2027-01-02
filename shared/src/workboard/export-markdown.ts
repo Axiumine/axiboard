@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// export-md.ts — a board as an outline in Markdown: its frames as headings, what each holds in the order one reads it, and
+// export-markdown.ts — a board as an outline in Markdown: its frames as headings, what each holds in the order one reads it, and
 // then what the connectors join.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.

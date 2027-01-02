@@ -20,9 +20,11 @@ interface BoardFile {
   elements: readonly NewElement[];
   /** What a diagram is drawn from, so that it can be changed. */
   diagram?: DiagramSource;
+  /** Its pictures by their path, as data addresses, so that it can be opened in another project. */
+  assets?: Readonly<Record<string, string>>;
 }
 
-const writeBoardFile = ({ name, paper, elements, diagram }: BoardFile): string => `${JSON.stringify({ format: FORMAT, version: FORMAT_VERSION, name, ...(paper && { paper }), ...(diagram && { diagram }), elements }, null, 1)}\n`;
+const writeBoardFile = ({ name, paper, elements, diagram, assets }: BoardFile): string => `${JSON.stringify({ format: FORMAT, version: FORMAT_VERSION, name, ...(paper && { paper }), ...(diagram && { diagram }), elements, ...(assets && { assets }) }, null, 1)}\n`;
 
 function parsed(text: string): unknown {
   try {
@@ -46,17 +48,29 @@ function wrongElements(elements: unknown): string | null {
   return null;
 }
 
+/** Only pictures held in the file itself: never an address. */
+function picturesOf(assets: unknown): Record<string, string> | undefined {
+  if (!isRecord(assets)) return undefined;
+  const held = Object.entries(assets).flatMap(([path, data]) => (typeof data === 'string' && data.startsWith('data:image/') ? [[path, data] as const] : []));
+  return held.length > 0 ? Object.fromEntries(held) : undefined;
+}
+
 type Read = { ok: true; file: BoardFile } | { ok: false; error: string };
+
+/** What was read and checked, as a board file: only what there is of each part. */
+function fileOf({ name, paper, elements, diagram, assets }: Record<string, unknown>): BoardFile {
+  const pictures = picturesOf(assets);
+  const file = { name: typeof name === 'string' ? name : '', elements: elements as NewElement[] };
+  return { ...file, ...(typeof paper === 'string' && { paper: paper as Paper }), ...(diagram !== undefined && { diagram: diagram as DiagramSource }), ...(pictures && { assets: pictures }) };
+}
 
 function readBoardFile(text: string): Read {
   const value = parsed(text);
   if (!isRecord(value) || value['format'] !== FORMAT) return { ok: false, error: 'This is not a Workboard file.' };
-  const { version, name, paper, elements, diagram } = value;
+  const { version, elements, diagram } = value;
   if (version !== FORMAT_VERSION) return { ok: false, error: 'This file was written by a newer version of Axiboard.' };
   const wrong = wrongElements(elements) ?? (diagram === undefined ? null : sourceCheck(diagram, 'diagram'));
-  if (wrong) return { ok: false, error: `This Workboard file cannot be read: ${wrong}.` };
-  const file = { name: typeof name === 'string' ? name : '', elements: elements as NewElement[] };
-  return { ok: true, file: { ...file, ...(typeof paper === 'string' && { paper: paper as Paper }), ...(diagram !== undefined && { diagram: diagram as DiagramSource }) } };
+  return wrong ? { ok: false, error: `This Workboard file cannot be read: ${wrong}.` } : { ok: true, file: fileOf(value) };
 }
 
 export type { BoardFile };

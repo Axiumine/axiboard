@@ -2,9 +2,3 @@
 /* The id: a project's own window pads its body with a stronger selector than a class. */
 #ws-body.wb-body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
 .wb-tab-root { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-.wb-head { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-bottom: 1px solid var(--axc-border-ffffff0f-3); }
-.wb-title { margin: 0; font-size: 13px; font-weight: 600; color: var(--axc-plain-e0e0ea); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wb-note { padding: 18px 24px; font-size: 13px; line-height: 1.5; color: var(--axc-plain-9a9ab1); }
-.wb-error { color: var(--axc-plain-e36a78); white-space: pre-wrap; overflow-wrap: anywhere; }
-.wb-link-btn { padding: 0; border: 0; background: none; color: var(--axc-plain-a8b9f0); font: inherit; font-size: 12px; cursor: pointer; }
-.wb-link-btn:hover { text-decoration: underline; }

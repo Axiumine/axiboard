@@ -10,7 +10,7 @@ import type { DrawingRead } from '../../../../shared/src/workboard/widgets/reque
 import { textOf, type WidgetData } from '../../../../shared/src/workboard/widgets/widget';
 import { createFile, readFile, replaceFile, type WorkboardFolder, type Replaced } from '../files';
 import { WorkboardError } from '../error';
-import { chosen, orNull, rootOf } from './files';
+import { chosen, listFiles, orNull, rootOf } from './files';
 import type { Fields, MadeWidget, WidgetPart, WidgetPlace } from './part';
 
 const MOST_BYTES = 4 * 1024 * 1024;
@@ -98,8 +98,12 @@ function rewriteDrawing(kind: Kind, place: WidgetPlace, data: WidgetData, fields
   return replaceFile(rootOf(place, data), textOf(data, 'path'), text, version);
 }
 
+/** The diagrams are the drawings of their folder; the others are layouts. */
+const isOf = (kind: Kind, path: string): boolean => path.endsWith(BOARD_EXT) && path.includes('workboard/diagrams/') === (kind.folder === 'diagrams');
+
 const partOf = (kind: Kind): WidgetPart => ({
   read: readDrawing,
+  list: (place, query) => listFiles(place, query, (path) => isOf(kind, path)),
   make: (place, fields) => makeDrawing(kind, place, fields),
   rewrite: (place, data, fields) => rewriteDrawing(kind, place, data, fields),
 });

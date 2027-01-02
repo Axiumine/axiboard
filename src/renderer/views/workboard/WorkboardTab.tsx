@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Workboard tab of a project page: its board fills the body.
+// The Workboard tab of a project page: the project's board, over the whole of the tab.
 import { useEffect } from 'react';
 import type { ReactElement } from 'react';
 import type { PProject } from '../projects/types';

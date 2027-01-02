@@ -166,6 +166,7 @@ test('the model of the local Reasoning is picked among those Ollama has', async 
 });
 
 test('without the names a model is written', async (t) => {
-  const none = [asked(undefined), asked([]), link({}, { 'get-local-model': null }), link({}, {}, { missing: ['get-local-model'] })];
+  const refused = link({}, { 'get-local-model': () => Promise.reject(new Error('No.')) });
+  const none = [asked(undefined), asked([]), refused, link({}, { 'get-local-model': null }), link({}, {}, { missing: ['get-local-model'] })];
   for (const fake of none) assert.doesNotMatch(await offered(t, fake), /Write another name/);
 });

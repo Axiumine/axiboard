@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the settings and a paired phone ask of the check of the installation (service.ts), and the log, which only the
-// computer opens. Of the pages, only the app's own may ask.
+// What the settings and a paired phone ask of the check of the installation (service.ts), and the log's file, which only
+// the computer shows in its folder (a phone reads the log in pieces: log-piece.ts). Of the pages, only the app's own may ask.
 import { isAppPage, type PageEvent } from '../ipc/app-page';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { Installation } from './service';

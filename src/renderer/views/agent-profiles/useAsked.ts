@@ -44,12 +44,14 @@ export function useAsked<T extends object>(ask: (() => Promise<Answer<T>>) | nul
 
 /** What main did with a token. A refusal is thrown, for the dialog to show, once `again` asked for a new one. */
 export async function spent<T extends object>(call: Promise<Answer<T>>, again: () => void): Promise<T> {
+  let answer: Answer<T>;
   try {
-    const answer = await call;
-    if (!('error' in answer)) return answer;
-    throw new Error(answer.error);
+    answer = await call;
   } catch (error) {
     again();
     throw error;
   }
+  if (!('error' in answer)) return answer;
+  again();
+  throw new Error(answer.error);
 }

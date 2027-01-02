@@ -2,37 +2,36 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, Text, type ViewInstance } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 
 import { useLessonsOptions } from '@/agents/learn/useLessonsOptions';
 import { buildKeyOf, itemKeyOf } from '@/factory/mark-model';
 import { useFactoryMarks } from '@/factory/mark-queries';
 import { useFactorySend } from '@/factory/queries';
 import { phaseItemPrompt, phasePrompt, todoPrompt, type Phase, type PlanItem, type ProjectPlan } from '@/projects/model';
-import { hasArchive, keepShowsArchived, phaseKey, shelvesOf, showsArchived } from '@/projects/plan';
-import { act } from '@/projects/queries';
+import { keepShowsArchived, phaseKey, shelvesOf, showsArchived } from '@/projects/plan';
 import { useProjectUi } from '@/projects/ui-store';
-import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { FactoryMark } from '../factory/FactoryMark';
 import { Sheet } from '../Sheet';
 import { TextPrompt } from '../TextPrompt';
+import { entryOptions, textOf, type Entry } from './plan-menu';
 import type { StartRequest } from './StartSheet';
 import { Section, SectionLink } from './Section';
 import { Sought } from './Sought';
-import type { RemoteMethod } from '@axiboard/shared/remote/contract';
-import type { PlanChange } from '@axiboard/shared/remote/dto';
+import { usePlanWrites, type Deleted } from './usePlanWrites';
 
 /** Which part of the plan data a section shows: the phases or the todos. */
 export type PlanPart = 'plan' | 'todos';
-type File = PlanPart;
-type Selected = { file: File; item: PlanItem; phase?: Phase };
-/** A line that is ticked or rewritten: an item, a todo, or a phase's heading. */
-type Line = Pick<PlanItem, 'line' | 'text' | 'id'>;
+/** What the dialog of a new entry makes: a phase, an item of a phase, a todo, or what an older computer puts where it likes. */
+type Adding = 'phase' | 'plan' | 'todo' | { phase: Phase };
+
+const headingOf = (phase: Phase): PlanItem => ({ line: phase.line, text: phase.title, done: phase.done, id: phase.id });
+const titleOf = (adding: Adding | null): string => (adding === 'todo' ? 'New todo' : adding === 'phase' ? 'New phase' : adding && adding !== 'plan' ? `New item in “${adding.phase.title}”` : 'Add to the plan');
 
 /**
- * The plan's phases (`part` 'plan') or the todos ('todos'): tick, add, edit, or
- * start a session on any of them. What is done is in the archive: the archived
+ * The plan's phases (`part` 'plan') or the todos ('todos'): tick, add, edit,
+ * move, delete, or start a session on any of them. What is done is in the archive: the archived
  * phases under the active ones while they are shown (a choice that is kept),
  * the done todos on request, as on the desktop.
  */
@@ -43,6 +42,7 @@ export function PlanSection({
   onChanged,
   onStart,
   onReveal,
+  onDeleted,
 }: {
   projectId: string;
   data: ProjectPlan;
@@ -51,14 +51,14 @@ export function PlanSection({
   onStart: (start: StartRequest) => void;
   /** Scrolls to a phase that was asked for elsewhere. */
   onReveal: (row: ViewInstance) => void;
+  onDeleted: (deleted: Deleted) => void;
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [showArchived, setShowArchived] = useState(showsArchived);
   const [showDone, setShowDone] = useState(false);
-  const [selected, setSelected] = useState<Selected | null>(null);
-  const [selectedPhase, setSelectedPhase] = useState<Phase | null>(null);
-  const [editing, setEditing] = useState<Selected | null>(null);
-  const [adding, setAdding] = useState<File | null>(null);
+  const [selected, setSelected] = useState<Entry | null>(null);
+  const [editing, setEditing] = useState<Entry | null>(null);
+  const [adding, setAdding] = useState<Adding | null>(null);
   const [planPhase, patchUi] = useProjectUi(projectId, (ui) => ui.planPhase ?? null);
   const [sought, setSought] = useState<{ id: string } | null>(null);
   const { plan, todos } = data;
@@ -91,48 +91,38 @@ export function PlanSection({
     patchUi({ planPhase: null });
   };
 
-  const run = async (method: RemoteMethod, params: unknown[]) => {
-    try {
-      await act(method, params);
-    } catch (err: any) {
-      Alert.alert('That did not work', err.message);
-    }
-    onChanged();
-  };
-  // By its id where the computer takes changes by id and keeps one for the line (Axiboard 1.6). Else by the number of the
-  // line, with the text seen on it: an older computer changes nothing if the plan moved meanwhile.
-  const byId = useCapability('apply-plan-ops');
-  const apply = (change: PlanChange) => run('apply-plan-ops', [projectId, [change]]);
-  const tick = (file: File, item: Line, done: boolean) => (byId && item.id ? apply({ op: 'set_done', id: item.id, done }) : run('set-plan-item', [projectId, file, item.line, done, item.text]));
-  const rewrite = (file: File, item: Line, text: string) => (byId && item.id ? apply({ op: 'set_text', id: item.id, text }) : run('edit-plan-item', [projectId, file, item.line, text, item.text]));
-  // The computer picks the phase a new item of the plan goes into, so that one is never added by id.
-  const add = (file: File, text: string) => (byId && file === 'todos' ? apply({ op: 'add_todo', text }) : run('append-plan-item', [projectId, file, text]));
+  const writes = usePlanWrites({ projectId, data, onChanged, onDeleted });
+  const { tick, canArrange } = writes;
   const isOpen = (phase: Phase) => open[phaseKey(phase)] ?? (!phase.archivedAt && phase.line === plan.next?.line);
   const toggleArchived = () => {
     keepShowsArchived(!showArchived);
     setShowArchived(!showArchived);
   };
 
-  const startFor = (target: Selected): StartRequest =>
-    target.file === 'todos'
-      ? { title: target.item.text, prompt: todoPrompt(data, target.item), planItem: { file: 'todos', itemText: target.item.text }, factoryKey: buildKey('todo', target.item.id) }
-      : target.phase && !target.phase.single
-        ? { title: target.item.text, prompt: phaseItemPrompt(data, target.phase, target.item), planItem: { file: 'plan', itemText: target.item.text }, factoryKey: buildKey('plan', target.item.id) }
-        : {
-            title: target.item.text,
-            prompt: phasePrompt(data, target.phase || { title: target.item.text, line: target.item.line, headingDone: null, items: [], ticked: 0, done: target.item.done }),
-            planItem: { file: 'plan', itemText: target.item.text },
-            factoryKey: buildKey('plan', target.phase?.id),
-          };
+  const startFor = (entry: Entry): StartRequest => {
+    const title = textOf(entry);
+    const planItem = { file: entry.file, itemText: title };
+    if (entry.file === 'todos') return { title, prompt: todoPrompt(data, entry.item), planItem, factoryKey: buildKey('todo', entry.item.id) };
+    const { phase, item } = entry;
+    return item ? { title, prompt: phaseItemPrompt(data, phase, item), planItem, factoryKey: buildKey('plan', item.id) } : { title, prompt: phasePrompt(data, phase), planItem, factoryKey: buildKey('plan', phase.id) };
+  };
+  const rename = (entry: Entry, text: string) => void writes.rewrite(entry.file, entry.item ?? headingOf(entry.phase), text);
+  const add = (to: Adding, text: string) => {
+    if (to === 'todo') return void writes.addTodo(text);
+    if (to === 'plan') return void writes.addToPlan(text);
+    if (to === 'phase') return void writes.apply({ op: 'add_phase', text });
+    // The phase it goes into is there to be read from then on.
+    setOpen((before) => ({ ...before, [phaseKey(to.phase)]: true }));
+    void writes.apply({ op: 'add_item', phase: to.phase.id, text });
+  };
 
   const todoRow = (item: PlanItem) => <ItemRow key={item.id ?? item.line} item={item} mark={mark('todo', item.id, item.done)} onTick={(done) => tick('todos', item, done)} onLongPress={() => setSelected({ file: 'todos', item })} />;
-  const headingOf = (phase: Phase): PlanItem => ({ line: phase.line, text: phase.title, done: phase.done, id: phase.id });
   const phaseRow = (phase: Phase) =>
     phase.single ? (
-      <ItemRow key={phaseKey(phase)} item={headingOf(phase)} mark={mark('plan', phase.id, phase.done || !!phase.archivedAt)} onTick={(done) => tick('plan', headingOf(phase), done)} onLongPress={() => setSelected({ file: 'plan', item: headingOf(phase), phase })} />
+      <ItemRow key={phaseKey(phase)} item={headingOf(phase)} mark={mark('plan', phase.id, phase.done || !!phase.archivedAt)} onTick={(done) => tick('plan', headingOf(phase), done)} onLongPress={() => setSelected({ file: 'plan', phase })} />
     ) : (
       <Sought key={phaseKey(phase)} isWanted={!!planPhase && planPhase.id === phase.id} onReveal={reveal}>
-        <Pressable onPress={() => setOpen((o) => ({ ...o, [phaseKey(phase)]: !isOpen(phase) }))} onLongPress={() => setSelectedPhase(phase)} style={({ pressed }) => [styles.phase, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ expanded: isOpen(phase) }}>
+        <Pressable onPress={() => setOpen((o) => ({ ...o, [phaseKey(phase)]: !isOpen(phase) }))} onLongPress={() => setSelected({ file: 'plan', phase })} style={({ pressed }) => [styles.phase, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ expanded: isOpen(phase) }}>
           <Check done={phase.done} onPress={() => tick('plan', headingOf(phase), !phase.done)} />
           <Text style={[styles.phaseTitle, phase.done && styles.doneText]} numberOfLines={2}>
             {phase.title}
@@ -144,6 +134,11 @@ export function PlanSection({
           <Ionicons name={isOpen(phase) ? 'chevron-down' : 'chevron-forward'} size={14} color={colors.textFaint} />
         </Pressable>
         {isOpen(phase) ? phase.items.map((item) => <ItemRow key={item.id ?? item.line} item={item} indent mark={mark('plan', item.id, item.done)} onTick={(done) => tick('plan', item, done)} onLongPress={() => setSelected({ file: 'plan', item, phase })} />) : null}
+        {isOpen(phase) && canArrange && phase.id && !phase.archivedAt ? (
+          <View style={styles.indent}>
+            <SectionLink label="Add an item…" onPress={() => setAdding({ phase })} />
+          </View>
+        ) : null}
       </Sought>
     );
 
@@ -151,10 +146,10 @@ export function PlanSection({
     <>
       {part === 'plan' ? (
         <Section title={plan.total ? `Plan · ${plan.done} of ${plan.total} done` : 'Plan'}>
-          {!data.hasTracker ? <Text style={styles.empty}>{inFiles ? 'No plan tracker yet. Ask a session to write plan-tracker.md, or add the first item.' : 'No plan yet. Ask a session for one, or add the first item.'}</Text> : null}
+          {!data.hasTracker ? <Text style={styles.empty}>{inFiles ? 'No plan tracker yet. Ask a session to write plan-tracker.md, or add the first item.' : canArrange ? 'No plan yet. Ask a session for one, or add the first phase.' : 'No plan yet. Ask a session for one, or add the first item.'}</Text> : null}
           {shelves.phases.map(phaseRow)}
           {!shelves.phases.length && shelves.archived.length ? <Text style={styles.empty}>No active phase: what is done is in the archive.</Text> : null}
-          <SectionLink label="Add to the plan…" onPress={() => setAdding('plan')} />
+          {canArrange ? <SectionLink label="Add a phase…" onPress={() => setAdding('phase')} /> : <SectionLink label="Add to the plan…" onPress={() => setAdding('plan')} />}
           {shelves.archived.length ? <ShowRow label="Show archived" count={shelves.archived.length} on={showArchived} onPress={toggleArchived} /> : null}
           {showArchived ? shelves.archived.map(phaseRow) : null}
         </Section>
@@ -162,7 +157,7 @@ export function PlanSection({
         <Section title={todos.length ? `Todos · ${shelves.todos.length} open` : 'Todos'}>
           {!shelves.todos.length ? <Text style={styles.empty}>{todos.length ? 'Everything is done.' : `Nothing open. Any session can add ${inFiles ? 'to todos.md' : 'a todo'}, or add one here.`}</Text> : null}
           {shelves.todos.map(todoRow)}
-          <SectionLink label="Add a todo…" onPress={() => setAdding('todos')} />
+          <SectionLink label="Add a todo…" onPress={() => setAdding('todo')} />
           {shelves.doneTodos.length ? <ShowRow label="Show done" count={shelves.doneTodos.length} on={showDone} onPress={() => setShowDone(!showDone)} /> : null}
           {showDone ? shelves.doneTodos.map(todoRow) : null}
         </Section>
@@ -170,56 +165,34 @@ export function PlanSection({
 
       <Sheet
         visible={!!selected}
-        title={selected?.item.text}
+        title={selected ? textOf(selected) : undefined}
         options={
           selected
-            ? [
-                { label: 'Start a session on this', onPress: () => onStart(startFor(selected)) },
-                { label: 'Edit…', onPress: () => setEditing(selected) },
-              ]
+            ? entryOptions({
+                data,
+                entry: selected,
+                writes,
+                onStart: () => onStart(startFor(selected)),
+                onEdit: () => setEditing(selected),
+                onAddItem: (phase) => setAdding({ phase }),
+                lessons: selected.item ? [] : lessons(selected.phase),
+              })
             : []
         }
         onClose={() => setSelected(null)}
       />
-      <Sheet
-        visible={!!selectedPhase}
-        title={selectedPhase?.title}
-        options={
-          selectedPhase
-            ? [
-                {
-                  label: 'Start a session on this phase',
-                  onPress: () => onStart({ title: selectedPhase.title, prompt: phasePrompt(data, selectedPhase), planItem: { file: 'plan', itemText: selectedPhase.title }, factoryKey: buildKey('plan', selectedPhase.id) }),
-                },
-                // By its id: an archive is kept by a computer that has the plan in its database.
-                ...(hasArchive(data) && selectedPhase.id
-                  ? [
-                      {
-                        label: selectedPhase.archivedAt ? 'Unarchive' : 'Archive',
-                        onPress: () => {
-                          apply({ op: selectedPhase.archivedAt ? 'unarchive' : 'archive', id: selectedPhase.id });
-                        },
-                      },
-                    ]
-                  : []),
-                ...lessons(selectedPhase),
-              ]
-            : []
-        }
-        onClose={() => setSelectedPhase(null)}
-      />
       <TextPrompt
         visible={!!editing}
-        title="Edit"
-        initialValue={editing?.item.text || ''}
+        title={editing && !editing.item ? 'Rename the phase' : 'Edit'}
+        initialValue={editing ? textOf(editing) : ''}
         onClose={() => setEditing(null)}
         onSubmit={(text) => {
-          if (editing && text && text !== editing.item.text) rewrite(editing.file, editing.item, text);
+          if (editing && text && text !== textOf(editing)) rename(editing, text);
         }}
       />
       <TextPrompt
         visible={!!adding}
-        title={adding === 'todos' ? 'New todo' : 'Add to the plan'}
+        title={titleOf(adding)}
         confirm="Add"
         onClose={() => setAdding(null)}
         onSubmit={(text) => {

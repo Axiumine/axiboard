@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
+import type { SettingsCaps } from '../caps';
 import { settingsTabs } from '../tabs';
 import type { GlobalSettingsInfo, GlobalSettingsValues } from '../types';
 
-const keys = (caps: { global: boolean; knowledge: boolean; improver: boolean }, info?: GlobalSettingsInfo) => settingsTabs(caps, info).map((t) => t.key);
+const keys = (caps: SettingsCaps, info?: GlobalSettingsInfo) => settingsTabs(caps, info).map((t) => t.key);
 
 const all = { global: true, knowledge: false, improver: false };
 // Only what the rule reads: which settings the computer gave.
@@ -52,6 +53,11 @@ describe('settingsTabs', () => {
 
   it('what was read of another connection says nothing offline', () => {
     expect(keys({ ...all, global: false }, read({ showContextUsage: true }))).toEqual(['computer']);
+  });
+
+  it('a computer that lets a device change its keys: Shortcuts, the last', () => {
+    expect(keys({ ...all, improver: true, shortcuts: true }).slice(-2)).toEqual(['improver', 'shortcuts']);
+    expect(keys({ global: false, knowledge: false, improver: false, shortcuts: false })).toEqual(['computer']);
   });
 
   it('labels come from the shared model', () => {

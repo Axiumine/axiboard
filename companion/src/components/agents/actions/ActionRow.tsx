@@ -10,8 +10,9 @@ import { currentSelection } from '@/agents/actions/selection';
 import { useAgentSend } from '@/agents/api';
 import { colors, spacing } from '@/theme';
 import type { AgentAction } from '@axiboard/shared/agent-knowledge';
+import { showKeys } from '@axiboard/shared/agents-actions-keys';
 import { deleteActionQuestion } from '@axiboard/shared/agents-actions-text';
-import { shownKeys } from './ShortcutField';
+import { useKeysOnMac } from './ShortcutField';
 
 interface Props {
   action: AgentAction;
@@ -42,6 +43,7 @@ function useRowWrites(action: AgentAction) {
 
 export function ActionRow({ action, index, count, onEdit }: Props) {
   const { busy, move, remove } = useRowWrites(action);
+  const isMac = useKeysOnMac(action.shortcut);
   const where = action.opens === 'ask' ? 'Ask' : 'New session';
   return (
     <View style={styles.row}>
@@ -49,7 +51,7 @@ export function ActionRow({ action, index, count, onEdit }: Props) {
       <Text style={styles.prompt} numberOfLines={3}>
         {action.prompt}
       </Text>
-      <Text style={styles.meta}>{action.shortcut ? `${where} · ${shownKeys(action.shortcut)}` : where}</Text>
+      <Text style={styles.meta}>{action.shortcut ? `${where} · ${showKeys(action.shortcut, isMac)}` : where}</Text>
       <View style={styles.buttons}>
         <Pressable onPress={() => runAgentAction(action, currentSelection())} style={styles.run} accessibilityRole="button" accessibilityLabel={`Run ${action.name}`}>
           <Text style={styles.runText}>Run</Text>

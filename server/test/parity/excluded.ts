@@ -80,6 +80,17 @@ const OPENED = 'the terminal is the computer: it adds a file to Opened files wit
 const FOLDER_TASKS = 'the terminal is the computer: Tasks reads list-project-tasks for the folder chosen (views/sessions/place-menu.ts)';
 const ARCHIVE_HERE = 'the terminal is on this computer: create-git-graph-archive writes the archive in its Downloads folder';
 const AVATAR = 'the terminal is the computer: views/git/avatar.tsx reads a picture with get-git-graph-avatar-url';
+const PATCHER = 'the terminal saves with set-global-settings and set-folder-settings, which reach the same patcher';
+const NEVER_A_YES = 'it lets a typed or spoken yes count, and typed words are never a yes: questions are answered by a press';
+const NO_MIC = 'a server opens no microphone';
+const TYPED = 'a server opens no microphone: commands are typed, or dictated on a paired phone';
+const MIC_PAGE = 'a server has no microphone page';
+const OWN_DICTATION = "only the computer's own dictation, which a server has none of";
+const PHONE_FIELD = "a phone's dictation goes into the phone's own field";
+const PHONE_DICTATION = "a phone's dictation, which the engine answers: the terminal opens no microphone";
+const PHONE_MICROPHONE = "a phone's question whether it may show its microphone";
+const PHONE_VOICE = "a phone's summary: the terminal reads the turns and the whole board";
+const PHONE_PLAN = "a phone's way: the terminal uses act-on-voice-plan";
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'open-file-externally': OTHER_APP,
@@ -260,4 +271,27 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'use-knowledge-program-file': PICK_BINARY,
   'prepare-git-graph-archive': ARCHIVE_HERE,
   'read-git-graph-avatar': AVATAR,
+  'patch-setting': PATCHER,
+  'confirmation-in-sight': NEVER_A_YES,
+  'get-listening': NO_MIC,
+  'listening-changed': NO_MIC,
+  'open-voice-command': TYPED,
+  'close-microphone': NO_MIC,
+  'open-dictation': NO_MIC,
+  'end-dictation': OWN_DICTATION,
+  'put-dictated': PHONE_FIELD,
+  'dictation-heard': OWN_DICTATION,
+  'get-microphone-wanted': MIC_PAGE,
+  'microphone-wanted': MIC_PAGE,
+  'microphone-heard': MIC_PAGE,
+  'microphone-lost': MIC_PAGE,
+  'microphone-devices-changed': MIC_PAGE,
+  'start-dictation': PHONE_DICTATION,
+  'send-dictation-piece': PHONE_DICTATION,
+  'finish-dictation': PHONE_DICTATION,
+  'cancel-dictation': PHONE_DICTATION,
+  'get-dictation': PHONE_MICROPHONE,
+  'get-voice': PHONE_VOICE,
+  'pause-voice-plan': PHONE_PLAN,
+  'stop-voice-plan': PHONE_PLAN,
 };

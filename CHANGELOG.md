@@ -138,6 +138,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server's Actions have filter menus for the runs, a graph of the jobs by stage, the run time of each job, a warning when GitHub's hourly budget is almost used up, and more of the workflow, cache and deployment pages.
 - Axiboard Server's pipelines have filters and refresh by themselves, open downstream pipelines, hide the values of variables, and show the CI file of any branch and its merged YAML.
 - A paired phone can dictate to Axiboard Server: the server's computer writes what is said with the desktop app's speech engines, which its packages carry the programs for (`transcribe-cpp`, TinyASR). It opens no microphone of its own.
+- Axiboard Server has the voice: `ctrl+]` then `y` opens a field to type what to do, and a paired phone can dictate it. It shows the plan of a task, to approve with two keys, and undoes what it did. It opens no microphone and has no screen.
+- Axiboard Server's **Settings** have **Voice** (speech engines, language, the models of Ollama and what is done without asking), and **CLIs** has who thinks a task through and who may think about your tasks.
 
 ### Changed
 
@@ -157,6 +159,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- In Axiboard Server, a message that the voice writes for a session, as asked on a paired phone, now reaches its prompt: it was refused because the terminal could not be read.
 - Going to a running session with the **Chat** open no longer stops the window for seconds: the terminal hidden behind the chat was drawn again, a character at a time.
 - A stopped session, however long, shows its last messages at once: only the end of its conversation is read, and only what is in sight is drawn.
 - In Axiboard Remote, and in Axiboard Mobile on DeX and tablets, the line between the sidebar and the page is there again to drag, and what is open beside the sidebar follows its width at once, also when the sidebar goes into a window of its own.

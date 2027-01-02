@@ -6,6 +6,7 @@ import type { ClaudeAccount } from '@axiboard/shared/remote/dto';
 import type { UnattendedSettings } from '@axiboard/shared/remote/dto-agents-unattended';
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
 import { SEARCH_GROUPS, searchSettings, searchStatus, searchWhere } from '@axiboard/shared/settings-model';
+import type { AllowedThinker } from '../../../../src/common/ipc/voice-plan-api';
 import type { SavedCli } from '../../../../src/common/other-clis';
 import { firstStepsRow } from '../first-steps/settings-row';
 import { supportRow } from '../support/settings-row';
@@ -16,10 +17,13 @@ import { databaseRows, improverRows, installationRows, installerRows, knowledgeR
 import { otherCliRows } from './other-clis';
 import { catalogRows, type SettingRow } from './rows';
 import { SETTINGS_TABS, isCatalogTab, type SettingsTabKey } from './sections';
+import { thinkerRows } from './thinkers';
 import { updateRows, type UpdateData } from './update';
+import { voiceRows, type VoiceSources } from './voice-rows';
 
 /** What has been read; a tab whose data is missing gives no rows of it. */
-export interface SettingsSources {
+export interface SettingsSources extends VoiceSources {
+  readonly thinkers?: readonly AllowedThinker[] | undefined;
   readonly info?: GlobalSettingsInfo | undefined;
   readonly update?: UpdateData | null | undefined;
   readonly version?: string | null | undefined;
@@ -46,20 +50,27 @@ const OWN_ROWS: Readonly<Record<SettingsTabKey, (sources: SettingsSources) => Se
   agents: ({ away }) => [...awayRows(away), ...outsideRows()],
   squads: squadRows,
   improver: improverRows,
+  voice: none,
   features: none,
   knowledge: knowledgeRows,
   installers: installerRows,
 };
 
-/** The desktop's Other CLIs stand right after the switches of the CLIs. */
-function withOtherClis(settings: readonly SettingRow[], clis: readonly SettingRow[]): SettingRow[] {
-  const after = settings.findLastIndex((row) => row.section === 'CLI Agents') + 1;
-  return [...settings.slice(0, after), ...clis, ...settings.slice(after)];
+/** `more` right after the rows of a section. */
+function after(rows: readonly SettingRow[], section: string, more: readonly SettingRow[]): SettingRow[] {
+  const at = rows.findLastIndex((row) => row.section === section) + 1;
+  return [...rows.slice(0, at), ...more, ...rows.slice(at)];
+}
+
+/** The desktop's Other CLIs stand right after the switches of the CLIs, and who may think after who does the work. */
+function agentRows(settings: readonly SettingRow[], { otherClis, thinkers }: SettingsSources): SettingRow[] {
+  return after(after(settings, 'CLI Agents', otherCliRows(otherClis)), 'Who does the work', thinkerRows(thinkers));
 }
 
 export function rowsOfTab(tab: SettingsTabKey, sources: SettingsSources): SettingRow[] {
   const settings = sources.info && isCatalogTab(tab) ? catalogRows(tab, sources.info) : [];
-  const catalog = tab === 'agents' ? withOtherClis(settings, otherCliRows(sources.otherClis)) : settings;
+  if (tab === 'voice') return voiceRows(settings, sources);
+  const catalog = tab === 'agents' ? agentRows(settings, sources) : settings;
   return [...catalog, ...OWN_ROWS[tab](sources)];
 }
 

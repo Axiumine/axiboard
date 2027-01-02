@@ -14,6 +14,7 @@ import { findSettings, rowsOfTab, type SettingsSources } from './search';
 import { SETTINGS_TABS, type SettingsTabKey } from './sections';
 import { SETTINGS_EVENTS, readSettings, type SettingsData } from './store';
 import { readUpdate } from './update';
+import { useVoiceSources, useWorkSources } from './use-voice-settings';
 
 export interface SettingsPage {
   readonly tab: SettingsTabKey;
@@ -49,18 +50,32 @@ function useSources(tab: SettingsTabKey) {
   const away = useLoaded('settings:away', readAway, AWAY_EVENTS);
   const accounts = useLoaded('settings:accounts', readAccounts, ACCOUNT_EVENTS);
   const others = useLoaded('settings:other-clis', readOtherClis, OTHER_EVENTS);
-  const sources: SettingsSources = { info: settings.data?.info, update: update.data, version: version.data, away: away.data, accounts: accounts.data, otherClis: others.data };
+  const voice = useVoiceSources(tab);
+  const work = useWorkSources(tab);
+  const sources: SettingsSources = {
+    info: settings.data?.info,
+    update: update.data,
+    version: version.data,
+    away: away.data,
+    accounts: accounts.data,
+    otherClis: others.data,
+    speech: voice.speech,
+    localModel: voice.localModel,
+    thinkers: work.thinkers,
+  };
   const reload = (): void => {
-    for (const read of [settings, update, away, accounts, others]) read.reload();
+    for (const read of [settings, update, away, accounts, others, voice, work]) read.reload();
   };
   // Why something of this tab is not there, in the engine's words.
-  const error = [settings.error, tab === 'agents' ? away.error : null, tab === 'agents' ? others.error : null, tab === 'claude' ? accounts.error : null].find(Boolean) ?? null;
+  const errors: Partial<Record<SettingsTabKey, readonly (string | null)[]>> = { agents: [away.error, others.error, work.error], claude: [accounts.error], voice: [voice.error] };
+  const error = [settings.error, ...(errors[tab] ?? [])].find(Boolean) ?? null;
   // No row until what the tab shows is first read: the cursor stays on the row it lands on, and a row another view
   // asks for is still wanted when it comes.
   const own: Partial<Record<SettingsTabKey, Read>> = { application: update, agents: away, claude: accounts };
   const ownRead = own[tab];
-  const reading = unread(settings) || (ownRead !== undefined && unread(ownRead));
-  return { sources, settings, reading, error, reload };
+  const reading = unread(settings) || (ownRead !== undefined && unread(ownRead)) || (tab === 'voice' && voice.reading);
+  const data: SettingsData | undefined = settings.data && { ...settings.data, clis: work.withLocal(settings.data.clis) };
+  return { sources, data, reading, error, reload };
 }
 
 /** Goes where another view asks, each time it opens this one: a target is the same object while it says the same. */
@@ -78,7 +93,7 @@ export function useSettingsPage(target: ViewTarget): SettingsPage {
   const [tab, setTab] = useState<SettingsTabKey>('application');
   const [query, setQuery] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const { sources, settings, reading, error, reload } = useSources(tab);
+  const { sources, data, reading, error, reload } = useSources(tab);
   useAsked(target, (wanted, row) => {
     setTab(wanted);
     setQuery(null);
@@ -92,5 +107,5 @@ export function useSettingsPage(target: ViewTarget): SettingsPage {
     setSelected(row.id);
     setQuery(null);
   };
-  return { tab, setTab, query, setQuery, rows, status: found?.status ?? '', selected, setSelected, goTo, data: settings.data, error, loading: reading, reload };
+  return { tab, setTab, query, setQuery, rows, status: found?.status ?? '', selected, setSelected, goTo, data, error, loading: reading, reload };
 }

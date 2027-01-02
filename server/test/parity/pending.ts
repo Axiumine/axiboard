@@ -30,32 +30,7 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
   // Settings
   10: [],
   // Voice
-  11: [
-    'patch-setting',
-    'confirmation-in-sight',
-    'get-listening',
-    'listening-changed',
-    'open-voice-command',
-    'close-microphone',
-    'open-dictation',
-    'end-dictation',
-    'put-dictated',
-    'dictation-heard',
-    'get-microphone-wanted',
-    'microphone-wanted',
-    'microphone-heard',
-    'microphone-lost',
-    'microphone-devices-changed',
-    'speech-changed',
-    'start-dictation',
-    'send-dictation-piece',
-    'finish-dictation',
-    'cancel-dictation',
-    'get-dictation',
-    'get-voice',
-    'pause-voice-plan',
-    'stop-voice-plan',
-  ],
+  11: [],
   // What main brought in after 2.1.8
   13: [],
   // What main brought in on 2 January, by view. What has no channel of its own is said in the comments.

@@ -51,6 +51,8 @@ const NO_AGENTS = {
   'get-chosen-remotes': [],
   // No CLI was added.
   'get-other-clis': [],
+  // No CLI was let think about the tasks.
+  'get-voice-thinkers': [],
   // Nothing waits unsent in a prompt: a message has its turn.
   'claim-prompt': { waiting: null },
 };

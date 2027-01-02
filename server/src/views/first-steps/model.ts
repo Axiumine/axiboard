@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The first steps in Axiboard, as the desktop app's (src/renderer/views/onboarding) but for the voice, which a server does
-// not have: the steps, and what each says of itself in their list.
+// The first steps in Axiboard, as the desktop app's (src/renderer/views/onboarding) but for the step of the voice, which
+// is about dictating with the computer's own microphone, and a server opens none: the steps, and what each says of itself
+// in their list.
 import type { RemoteDevice, RemoteStatus } from '../../../../src/common/ipc/p3-answers';
 import type { InstallationNow } from '../installers/installation';
 import type { SettingRow } from '../settings/rows';

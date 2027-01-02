@@ -2076,7 +2076,7 @@ The first start opens **Set up Axiboard**: the agents installed, what Claude Cod
 
 **Settings** has the desktop's pages, in its order, as tabs (the left and right arrows), with one search over them all (`/`). A change is saved as it is made. Some pages, or parts of one, open a view of their own: phone access, the check of the installation, the database, **Agents & Squads**, **Prompt Improver**, **Node Knowledge** and **Installers**; **Shortcuts** opens the list of the keys. What differs from the desktop app:
 
-- There is no **Voice** page.
+- **Voice** has no microphone, dictation, shortcut or screen settings: see [Voice in a terminal](#voice-in-a-terminal).
 - The fonts and the mouse's back button are the window's alone. The editor has no minimap, sticky scroll or marks for spaces, so their switches are not shown.
 - **Accent Color** applies to the Axiboard theme alone, made lighter or darker as far as it must to be read.
 
@@ -2183,6 +2183,18 @@ The program types nothing for you (a message, Stop, a command, an install prompt
 **Needs you**, on top of the side bar and counted on the status line while something waits, lists what waits in every project: permissions, questions, plans, proposed changes, and what the factory, the merge queue, pull requests and the agents' setup ask. In its view `y` allows, `n` denies, `b` has the other buttons, `enter` opens it, `tab` moves to the whole of what it asks and `x` dismisses an agent's question. A yes is taken a moment after the list moves, and once the end of a long command was on screen. The Chat shows a permission under the conversation, answered with `y` and `n`; `[` and `]` scroll it. A question ends with its process: after a restart of the computer, only a session that still runs waits for you, and an answer you had not read stays unread.
 
 A question of Axiboard's comes up in a corner over any page, and takes no key: `ctrl+]` then `.` (or a click) opens it. At a limit of Claude or Codex, `ctrl+]` then `l` (or a click on the limit in the session's header or the status line) offers to continue at the reset time or in another CLI, and to stop a session that waits to go on. A session back from **Later** says what you noted, until `ctrl+]` then `,`; in a split, each pane says its own. The commands, questions and words of the agents are shown as the desktop's window shows them: the setting for the phones' alerts binds the phones alone. One that works and has gone quiet says so on the side bar and over its Chat. One whose turn is over and that waits for other sessions, a time, checks or a file is marked `◌`: the Sessions list and the line over it say what it waits for, and so does the line over its message box, which also says when a task of it still runs in the background.
+
+### Voice in a terminal
+
+Axiboard Server has the [voice](#voice), with a field to type in: `ctrl+]` then `y`, or **Voice** in the command palette, opens it from where you are, so "this project" and "this session" are the ones in front. The server opens no microphone. You type a command, or you dictate it on a paired phone or tablet, whose words the server writes with its own speech engine.
+
+- Type what to do and press `enter`. What it was taken for and what came of it stand under the field. `tab` goes to the next part and `i` back to the field. A list is chosen from with its number or `enter`, `z` stops what thinks, and **Done by voice** undoes a change with `u`, after a question. A question of the voice is a card like the other questions.
+- The plan of a task shows on the same page. Once you read it to the end, `y` then `enter` does it and `m` then `enter` guides you; `n` refuses it, `p` pauses it, `s` stops it, `c` asks for a change, and the last line has the other keys. Nothing typed is ever a yes: "yes" written in the field approves nothing.
+- While a plan waits, or the voice asks or could not do something, the status line says so, and a click there opens the voice.
+- What you ask to see opens in the terminal. What needs a window of the desktop app is not done, and "show me where" has no screen to show it on.
+- A second window (`--attach`) has no view of the voice.
+
+**Settings › Voice** has the speech engines (the licence of each, and the size and path of every file, to download, use or delete), the language, the models of Ollama (to download, use and try) and **Without asking**. **Settings › CLIs** has **Reasoning** under **Who does the work**, and the CLIs that have your yes to think about your tasks, each to take back.
 
 ### Notifications and Send
 
@@ -2362,7 +2374,7 @@ As the desktop app: its data in `~/.axiboard` (`AXIBOARD_DATA_DIR` names another
 
 ### What it does not have
 
-Dictation, the voice, the use of the screen, the camera, photos and the phone's widgets. Files draws PNG, JPEG, GIF and WebP pictures; other pictures show as their name, type, size and path, a PDF, a PPTX and a web page [as their text](#files-and-editor), and the code graph as lists. A picture that is cut or broken is not drawn: its name, type and size show, with that it is damaged, and it is not taken as a project's picture. Should the screen fail to draw all the same, the program says so, turns the pictures off until it starts again, and takes no key until the screen draws.
+A microphone, and so no dictation at this computer (a paired phone [dictates](#voice-in-a-terminal)), the use of the screen, the camera, photos and the phone's widgets. Files draws PNG, JPEG, GIF and WebP pictures; other pictures show as their name, type, size and path, a PDF, a PPTX and a web page [as their text](#files-and-editor), and the code graph as lists. A picture that is cut or broken is not drawn: its name, type and size show, with that it is damaged, and it is not taken as a project's picture. Should the screen fail to draw all the same, the program says so, turns the pictures off until it starts again, and takes no key until the screen draws.
 
 ### New versions
 

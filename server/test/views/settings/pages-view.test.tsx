@@ -58,7 +58,7 @@ test('an engine that says nothing of updates has the version alone, with nothing
 });
 
 test('a tab that is none leaves Settings on Application', async (t) => {
-  const screen = await open(t, engine(), { focusOn: { tab: 'voice' } });
+  const screen = await open(t, engine(), { focusOn: { tab: 'nowhere' } });
   await shows(screen, '› Theme');
 });
 

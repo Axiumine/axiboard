@@ -132,11 +132,20 @@ export class TableStore {
   revert(projectId: string, changeId: string, { asAuthor = false }: { asAuthor?: boolean } = {}): TableChangeAnswer {
     const row = history.changeRow(this.#db, projectId, changeId) ?? fail('This change is no longer kept.');
     if (row.revertedAt !== null) fail('This change was taken back already.');
+    const noted = JSON.parse(row.changes) as TableChanges | history.WholeTable;
+    if ('table' in noted) return this.#revertTable(projectId, row, noted);
     const by = asAuthor ? { session: row.sessionId, name: row.author } : USER;
-    const ops = inverseOfTable(JSON.parse(row.changes) as TableChanges);
+    const ops = inverseOfTable(noted);
     const answer = this.#change({ projectId, tableId: row.tableId, ops, by, stale: 'skip', summary: `Took back: ${row.summary}` });
     if (answer.ok) history.markReverted(this.#db, changeId, this.#stamp());
     return answer;
+  }
+
+  /** Notes that an agent made or deleted a whole table; what it is taken back with. */
+  noteTable(projectId: string, tableId: string, by: Author, { table, summary }: { table: history.WholeTable['table']; summary: string }): string {
+    const id = `${history.TABLE_CHANGE}${this.#newId()}`;
+    history.noteChange(this.#db, by, { id, tableId, projectId, at: this.#stamp(), summary, changes: { table, records: [] } });
+    return id;
   }
 
   rekey(from: string, to: string): void {
@@ -145,6 +154,13 @@ export class TableStore {
 
   sweep(): void {
     sweepTables(this.#db, new Date(this.#now().getTime() - KEPT_DAYS * DAY_MS).toISOString());
+  }
+
+  #revertTable(projectId: string, { id, tableId }: { id: string; tableId: string }, { table }: history.WholeTable): TableChangeAnswer {
+    if (table === 'made') this.remove(projectId, tableId);
+    else this.restore(projectId, tableId);
+    history.markReverted(this.#db, id, this.#stamp());
+    return { ok: true, rev: 0, undo: [], stale: [] };
   }
 
   #change(request: TableRequest): TableChangeAnswer {

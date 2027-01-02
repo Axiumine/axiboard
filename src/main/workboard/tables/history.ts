@@ -11,13 +11,19 @@ import type { TableChangeRow } from './schema';
 export const TABLE_CHANGE = 'tbl-';
 const SHOWN = 100;
 
+/** A table that an agent made or deleted, with no change inside it. */
+export interface WholeTable {
+  table: 'made' | 'removed';
+  records: [];
+}
+
 interface Noted {
   id: string;
   tableId: string;
   projectId: string;
   at: string;
   summary: string;
-  changes: TableChanges;
+  changes: TableChanges | WholeTable;
 }
 
 export function noteChange(database: Database.Database, { session, name }: Author, { id, tableId, projectId, at, summary, changes }: Noted): void {

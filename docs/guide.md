@@ -2,8 +2,11 @@
 
 What the desktop app does and how to work on it. Start from the [README](../README.md).
 
+It follows the `main` branch. For the version you installed, open the guide at its tag: `https://github.com/Axiumine/axiboard/blob/vX.Y.Z/docs/guide.md`.
+
 ## Contents
 
+- [Install and first session](#install-and-first-session)
 - [Supported CLIs](#supported-clis)
 - [Features at a glance](#features-at-a-glance)
 - [Sessions](#sessions)
@@ -16,6 +19,23 @@ What the desktop app does and how to work on it. Start from the [README](../READ
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Axiboard Server](#axiboard-server)
 - [Development](#development)
+
+## Install and first session
+
+After these steps an agent works on your code in Axiboard. You need `git` and at least one of Claude Code, Codex and OpenCode 2. Which file to download for your system, and what the system asks the first time, is in the [README](../README.md#install).
+
+1. Open Axiboard. At the first start, **Set up Axiboard** opens by itself. You can skip a step, and find them all again in Settings › Application.
+2. **Agents** says which agents it found. For a missing one, paste the command it shows in a terminal, then press **Check again**. One agent is enough. A command that starts with `npm` needs [Node.js](https://nodejs.org).
+3. In **Permissions**, choose what Claude Code may do without asking. [Permissions](#permissions) says what each mode does.
+4. In **First project**, write a name, press **Add folder** and pick the folder of your code. For a git repository, choose **As it is** to work in that folder, or **New worktree** to work in a copy on a branch of its own. Then press **Create project**.
+5. In the project, press **New session** and pick an agent. Its terminal opens. If it asks you to sign in, do it there, as its maker says.
+6. Write what you want done. When the session waits for you, it is under [Needs you](#what-needs-you), on top of the sidebar.
+
+| If | Then |
+|---|---|
+| An agent you installed is “Not found” | Open a new terminal and run `claude --version`, `codex --version` or `opencode --version`. Axiboard looks for it through your shell: when the terminal does not find it, neither does Axiboard. |
+| **Create project** cannot be pressed | Write a name, and choose **As it is** or **New worktree** for each repository. |
+| You closed the steps | Open them again in Settings › Application, or start with **New project**. |
 
 ## Supported CLIs
 
@@ -60,6 +80,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Voice** — Speak where you would type, or tell Axiboard what to do, in Italian or in English. A speech model you download writes what you say on this computer, and the sound never leaves it. A task can be thought through into a plan, which you read and approve before anything is done. See [Voice](#voice).
 - **Your screen** — Off until you turn it on, at the computer. A session you started can look at a window, after your yes, and [point at something on it](#looking-at-your-screen). On Linux with X11 and on a Mac, Axiboard can also do a step of a plan you approved [with the mouse and the keyboard](#axiboard-at-the-mouse-and-the-keyboard).
 - **Dictation from a phone** — In a session's chat, Axiboard Mobile and Axiboard Remote have a microphone at the end of the message's field: tap it, speak for up to two minutes, tap again. The computer writes what you said with its own engine, and the text goes where the cursor was, beside what was already there. It stays there until you send it, and it is only ever text: no sentence of a dictation is taken for a command. **Cancel** throws it away, and leaving the chat or the app closes the microphone and writes what you had said. The sound goes to your computer over the same encrypted connection as everything else, and neither it nor the text is kept on the disk or in a log. The microphone is there when the computer has an engine for dictation; the system asks for the permission the first time you tap it.
+- **Commands** — **Commands** (Cmd/Ctrl+Shift+K) in a session's terminal lists the slash commands, skills, custom commands, MCP servers, flags and keys of its CLI, with what each one takes. Search for one, then insert it or run it in the session. Axiboard Mobile has the list too, in the chat and in the terminal, where typing `/` suggests them.
 - **Skill usage** — In a session's Commands (Cmd/Ctrl+Shift+K), each of your own skills and commands says how often it was used, “Used 12 times · last 3 days ago” or “Not used”, and **Open file** opens its file in a file window. **Not used**, in the Skills & custom tab, lists only those. The count is the one Claude Code keeps in its `.claude.json` (of the session's account), read when Commands opens and never written; where it cannot be read, and for Codex and OpenCode, which keep none, the line says “Not tracked”. **Settings › Features › Show skill usage** (on) turns it off, and then nothing is read. Computer only.
 - **Installers** — The last tab of a session's Commands lists tools an agent can install (skills, plugins, frameworks), each with a link, a description and a category. Insert an install prompt in the session and change it, run it there, or run it in the background with no session. Add your own, and see [Installers](#installers).
 - **Per-CLI launch options** — Permission mode, worktree, sandbox, approval policy, model, and effort, set per session, per project, or globally.
@@ -89,6 +110,10 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Open Markdown files from the system** — Axiboard is among the apps Finder, Explorer and the Linux file managers offer for `.md` and `.markdown` files (Open With), without becoming the default app for them. A file opened that way goes at the top of the sidebar's Files, under Opened, and opens in a file window of its own, formatted the first time (afterwards as you last left Preview or Source); the main window stays as it is. The same file opened again brings its window to the front. What cannot be opened (a folder, a file that is not there, or one that does not answer within 30 seconds) is said in a message. macOS: `mac.extendInfo` in `package.json` (an Alternate handler for `net.daringfireball.markdown`); Windows: `build/installer.nsh` (Open With only, removed on uninstall); Linux: `MimeType=text/markdown` in the `.desktop` file of the deb and pacman packages (an AppImage registers nothing by itself). The main process takes the paths from `open-file` (macOS) and from the command line of the first or a second launch (`src/main/app/open-with.ts`).
 - **Crashed windows** — A window whose page crashes loads again by itself, and its sessions keep running; after three crashes in five minutes it asks you first.
 - **Updates** — Axiboard looks for a new version by itself and says so, in the status bar and in a small notice. Nothing is downloaded before you press Download, nor installed before you press Restart: in the notice, or in Settings › Application › Updates. Sessions in herdr-core keep running through the restart. On Linux the AppImage replaces itself, and the deb and pacman packages ask for your password. Axiboard Mobile and Axiboard Remote can check, download and restart to install the computer's update too (Settings › Application).
+- **Task Manager** — The memory each session uses, and the space on the disk by project and by code graph.
+- **Themes** — **Theme**, in the settings, is one for the whole app, terminals included: the app's own look, Visual Studio Code themes, Ghostty and more, light and high contrast ones too. Axiboard Mobile has them as well. With the app's own look you also pick the accent color. Their sources and licences are in [shared/THEME-LICENSES.md](../shared/THEME-LICENSES.md).
+- **Fonts** — On the computer, **Interface Font** (the app's own, Inter or the system's) and **Code Font** (the app's own, JetBrains Mono, Fira Code, Source Code Pro, Inconsolata, or Menlo and Consolas) are for everything but the terminals. The app carries the open ones, under the SIL Open Font License.
+- **Size of the text** — `Ctrl` + mouse wheel (`Cmd` too on macOS) over a file's text or a Markdown preview makes it larger or smaller.
 - **Activity stats** — Heatmap of your coding activity across all projects.
 - **First steps** — The first start opens **Set up Axiboard**, six steps in a window over the app: the coding agents found on the computer, with the command that installs a missing one; what Claude Code may do without asking ([Permissions](#permissions)); dictation, with its download and a field to try it in; what to be notified of; the access from a phone, with the code to pair one; and a first project, with its name, its folders and how to work in a repository. Any step can be left out, and nothing starts or is downloaded without a click. The list on the left says how each one is. They open by themselves until you close them, once: an install from before them sees dictation alone. **Settings › Application › Set up Axiboard** opens them all again.
 - **Check of the installation** — Settings › Application › **Installation** says whether what Axiboard works with on the computer is in order: Claude Code, Codex and OpenCode, gh and glab with their sign-in, codebase-memory-mcp, herdr-core, git-mq, the dictation engine, the microphone, Ollama with the model for spoken commands, Axiboard Screen on a Mac, the access from the phone and the data folder. Each row has a version, where the program comes from (Axiboard or the computer), what is wrong in plain words and, where one helps, a command to copy: Axiboard never runs it. A CLI turned off under CLI Agents is not a problem, and what you can do without is marked Optional, as is all that belongs to the voice while you do not use it. The check opens no microphone, asks the system for no permission, starts no dictation engine and loads no model. What cannot be told from there (a program that does not answer, a sign-in whose site is out of reach, sessions that start inside WSL, whether macOS lets Axiboard Screen see the screen and use the mouse and the keyboard) is marked Not known, and is not counted as a problem. The checks start when you reach the section, or with **Check again**, never at the app's start: three at a time, each with a time limit, and one that does not answer holds none of the others. Of the agents' CLIs only `--version` is run, by the name and from the shell a session starts with, so an alias or a function of yours counts. No account name, address, token or personal path is shown. **Show the log** opens the folder of the app's log. A paired phone and Axiboard Remote have the same list, to read, in Settings › Application. A new row goes in one place, `src/main/installation/parts.ts`.
@@ -378,8 +403,6 @@ No session starts, no ticket is lost, and the next check tries again. Nothing no
 
 Axiboard watches every session in the background, whichever CLI runs it, and shows its status on its card in the Session Overview and on its row in the Projects tab's drawers, so you can tell at a glance which sessions need attention while you work in a different one.
 
-![Status Notifications](build/screenshot-notifications.png)
-
 - **Waiting for input** — A session that needs your response is highlighted.
 - **A Claude Code session that does not start** — Claude Code asks some questions before it starts, such as whether you trust a folder, and says nothing of them. A new or resumed session that has not started and has been quiet for 30 seconds shows as waiting for you and notifies you; open it to answer. A slow post-create command that prints nothing can look the same: the mark goes when Claude Code starts.
 - **Permission approval** — A session blocked on a permission grant or approval gets a badge immediately. Axiboard reads each CLI's own wording, so Claude's permission prompts, Codex's approval requests and OpenCode's permission and question prompts all register.
@@ -467,8 +490,6 @@ Settings › Notifications says which notifications there are at all (a session 
 
 **Terminals**, in the sidebar's strip, opens the **Session Overview**, a page of its own with no project header: one card for every open session (one with a live terminal), whichever CLI it runs, with the terminal live inside it. The sidebar keeps the list of projects and sessions, and the page has its own controls. Settings, Folder settings and the Task Manager come back to the page when you close them; a click on **Terminals**, already selected, brings it back from any page that covered it. Cmd/Ctrl+Shift+G toggles it from anywhere: it opens the page, or, with the page open, opens the card in focus in its project.
 
-![Session Overview](build/screenshot-overview.png)
-
 - **Cards** — A card's header shows the state dot, the name and, under it, one line: Needs you or Unread, the project, the CLI when it is not Claude Code, and the context. The one that needs you has an orange border. Then come Commands and Improve prompt, **Open in new window**, **Split**, **Maximize**, Stop while it runs, and ⋯; its footer shows the state in words and the time. A click in a card gives it the keyboard without leaving the page. **Maximize** fills the page with that card; a second click, or Esc outside the terminal, puts it back. The ⋯ button and a right-click on the header open the session's menu: Open in project, Maximize, the split items, Open in new window, then pin, rename, fork, move, archive and the rest.
 - **Opening a session normally** — A double click on a card's header, **Open in project**, Cmd/Ctrl+Shift+G, or a session opened from elsewhere (the Task Manager, a project window), also while another page covers the overview, closes the page and shows that session in the Projects tab, on its project's Sessions tab. A session with no project opens on its own.
 - **The page** — The header says "n sessions · m running", shows each filter that hides sessions as a chip with an ×, the pager ("‹ 1 / 3 ›") in Grid (fit), and **+ New session**, which starts a session in a project, in one of the recent folders, or in a folder you choose (**Choose folder…** adds it, then asks how to start the session). A session started from the page appears on it, with the keyboard, also during a search. A card keeps the keyboard when the page is drawn again and moves it (its group changes with its state).
@@ -492,7 +513,7 @@ A session's page can hold other sessions beside it, in panes, as in tmux. **Spli
 - **Terminal**: a plain terminal, in the session's folder, or, in a project with more folders, in the project folder or an attached one, each on a row of its own, as in **New session**;
 - **Claude Code, configure…** (and the others): the New session form for that CLI, filled in like this session when it is the same CLI, and what it starts goes into the split.
 
-![Split panes](build/screenshot-split.png)
+In a split:
 
 - Each pane has the session's own header, as the terminal header is for a session shown alone, which gives way to them while a split is on screen: the state dot, the name, the session's ID (shortened when the pane is narrow), its state in words (Running, Running · IDE off, Stopped), IDE Emulation when it is on, then buttons that are always there: Commands and Improve prompt (outside a project; in a project they are in the Sessions tab's bar), Browse project files, Open in new window, **Split**, **Maximize**, **Remove from split** (×), Stop and ⋯ last (Maximize, Remove from split, then the session's menu with Split right and Split down). A narrow pane drops the ID, the state's words and some buttons, which stay in ⋯. The terminal header of a session shown alone ends with the same ⋯. Drag a divider to resize. **Maximize** fills the page with one pane until you click it again. **Remove from split** takes the pane out, and its session keeps running. Cmd/Ctrl+Alt+Arrows move between panes.
 - **Drag a session into the split**: an open session of the project (from its row in the project's drawer in the sidebar, or from another pane's header) dropped on a pane, or on the session shown alone, takes the half under the pointer (left, right, top or bottom), which lights up while you drag. A pane dragged elsewhere in the split moves there. Only sessions of the same project, with a live terminal and not in a window of their own, can be dropped.
@@ -505,8 +526,6 @@ A session's page can hold other sessions beside it, in panes, as in tmux. **Spli
 
 **Open in new window** (on a card, a pane, the terminal header, or in the session's menu) moves a session into a window of its own, and the button after **New session** in the Session Overview does it for every live session the page shows, asking first when they are more than six. The window is as large as the main window: the session's header with Commands, Improve prompt (for an agent) and Stop, its terminal, a pin that keeps the window above the others, and Split, which works there as in a project's Sessions tab. The window's title is the session's name. Its terminal carries on where it was, without losing or repeating output. The windows open when you quit come back at the next start, where they were and with their panes, for the sessions that herdr-core kept running; one whose sessions have all ended stays closed.
 
-![A docked session beside the cards, and a session in its own window](build/screenshot-session-window.png)
-
 - In the main window, the session's card, pane or terminal says "In its own window", with **Bring back** and **Show window**. A session you watch in its window is not marked unread. Improve prompt in the main window does not read the prompt of a session in its own window, whose place there still shows the screen it left with: improve it in its window.
 - Closing the window brings its sessions back to the main window, with the layout they had in it, at the main window's size even when they are not on screen there. A session that ends in its window closes the window when it was the last one.
 - A split or a new terminal made in a session window is started by the main window, which hands it over. When it does not start, the window says why at once, and a terminal's row there is not shown as running. A project's window stops showing as running the row of a terminal it asks the main window to start and that does not start; the main window, which comes forward, shows that terminal with the reason.
@@ -515,8 +534,6 @@ A session's page can hold other sessions beside it, in panes, as in tmux. **Spli
 ### IDE emulation and file preview (Claude only)
 
 Axiboard can act as an IDE for Claude Code. It speaks Claude CLI's own IDE protocol, so Codex sessions launch without it. When enabled, Claude's file opens and proposed edits appear in a side panel next to the terminal instead of going to an external editor.
-
-![IDE Emulation](build/screenshot-ide.png)
 
 - **Diff review** — A proposed change shows up as a diff. Accept or reject it in place. In Axiboard Mobile and Axiboard Remote you can also edit the new text before you accept it.
 - **Inline and side-by-side** — Toggle between unified and side-by-side views. The choice is remembered.
@@ -536,8 +553,6 @@ The Session Overview can group sessions by the folder they run in. The **Project
 | **Track** | A line of effort inside a project, with its own sessions. Optional. |
 | **Session** | A session as it is today, plus the project it belongs to. |
 | **Folder** | A path on disk, as the Session Overview's folder groups show it. A project can attach any number. |
-
-![Project View overview](build/project-view-overview.png)
 
 ### The project folder and brief
 
@@ -661,8 +676,6 @@ The chevron before a project in the sidebar opens its **sessions drawer** under 
 - **Search** — The field on top searches projects and sessions, whatever the view. A project with matching sessions shows with its drawer open and only those sessions in it, archived ones included.
 - **No project** — The last row, "No project", holds the sessions that belong to no project, by folder.
 
-![Project View session workspace](build/project-view-session.png)
-
 - **Grouping** — The combo beside the search field groups every drawer by **Time** (today, yesterday, this week...), **Track**, or **State** (needs input, running, idle).
 - **Split pages** — The sessions [split](#split-panes) in one page, terminals too, are one group: a heading with the name of the one at the top left of the page, and all of them indented under it, in the order of their panes. When that one leaves the page (Remove from split, an archive, a terminal that ends), the next one gives the name; a session left alone is a row again. The group stays whole, in the first section that would have one of its sessions (Pinned when one is pinned, Now when one is running), where its first session would be: splitting a session does not move it. A click on the name shows the page, the arrow folds the group; folded, a dot says what its sessions are doing.
 - **Rows** — Each row shows the title, the track, the CLI, its age, and message count. Right-click a project, track, or session for its actions.
@@ -674,19 +687,13 @@ The project's **Settings** tab is a list of rows: the name, the start folder, fo
 
 ### Creating and organizing projects
 
-![Project View new session menu](build/project-view-new-session-menu.png)
-
 - **New project** — Name it, pick a template, and attach the folders it works in. The first folder you add is searched, at any depth, for the repositories inside it, such as submodules (dependency, build and cache folders are skipped); they are listed ticked, and the ones you leave ticked join the project, set up as that folder is. The dialog shows what Create will make: the project folder and its files, each worktree on its branch, and the tracks the template adds. Sessions started from the project's Overview are filed under the project and still belong to their folder in the Session Overview. Axiboard Mobile and Axiboard Remote have the same form (several folders, worktrees, the repositories inside the first one, a template and an icon), without the preview of what Create will make.
 - **Tracks** — Optional lines of work inside a project, each with its own sessions, start folder, and CLI. A track card's "Resume latest" reopens its most recent session. "New" starts one there.
 - **Move to project** — Any session row has a move action. Nothing is filed until you launch it from a project or move it there.
 - **Mark as done** — Done projects drop to the bottom, collapsed. Removing a project keeps its folder and its sessions on disk, with its plan in files; what Axiboard's database holds of it is deleted: its tracks and schedules, the activity of its agents and the jobs of its software factory, with their files. The question offers to download its history first. A project whose factory has jobs that are not over is not removed: let them finish, or reject them.
 - **Snooze** — Right-click a project and choose **Snooze**: in 1 hour, in 3 hours, this evening, tomorrow, next week, or a time you pick. It moves to a collapsed **Snoozed** section below Active, and its sessions keep running. It comes back at that time, or sooner if a session needs your input, marked with a violet dot until you open it. **Wake now** brings it back early. A project waiting on your input can't be snoozed.
 
-![Project View snooze](build/project-view-snooze.png)
-
 ### Plan and Todos tabs
-
-![Project View plan and todos](build/project-view-plan.png)
 
 The Plan tab shows the phases with their items, the Todos tab the todos, and both show which sessions started or finished each one. Tick, edit, add, move and delete items and phases in place (a delete can be undone). A phase that is done goes into the archive with its items, and so does a ticked todo: the Plan tab lists the active phases, then the archived ones while **Show archived** is ticked (one choice for every project, kept across restarts), and the Todos tab shows the done ones with **Show done**. Untick one, or add an open item to an archived phase, and it is active again. A phase's "…" menu has **Archive**, also for one that is dropped unfinished, and **Unarchive**. The progress counts the archive. You can also start a session on a phase or a todo: it opens with that item as its first prompt, filed under the project. A plan written in Claude Code's plan mode can be adopted into a project from the Plans, in the sidebar's Files: each heading with a list under it becomes a phase, and the list its items, after the project's own phases. Axiboard Mobile and Axiboard Remote adopt a plan too (in Files, Plans), and export a project's plan.
 

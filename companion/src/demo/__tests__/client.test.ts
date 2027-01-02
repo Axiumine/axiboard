@@ -44,6 +44,7 @@ const CALLS: Record<string, unknown[]> = {
   'get-session-alerts': [],
   'list-pending-diffs': [],
   'get-confirmations': [],
+  'get-screen-questions': [],
   'set-viewing': ['demo-order-form'],
   'read-session-tail': ['demo-offline-maps', 500],
   'read-session-entries': ['nobody', null],

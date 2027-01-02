@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.axiumine.axiboard'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.axiboardsigning"
+}
+
+dependencies {
+  // The same as expo-secure-store's: one copy in the app.
+  implementation "androidx.biometric:biometric:1.1.0"
+}

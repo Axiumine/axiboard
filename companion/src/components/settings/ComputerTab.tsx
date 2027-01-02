@@ -13,6 +13,7 @@ import { SettingRow, SettingsScroll } from '@/components/settings/found';
 import { isDemo } from '@/demo/demo';
 import { routesOffered } from '@/remote/client';
 import { AtTheComputer } from '@/components/settings/AtTheComputer';
+import { ScreenYesRow } from '@/components/settings/ScreenYesRow';
 import { useSettingsIndexed } from '@/components/settings/SettingsIndex';
 import { COMPUTER, addressesText, desktopVersionText, mobileVersionText, pairedText } from '@/settings/rows';
 import { useCapability, useConnection } from '@/store/connection';
@@ -122,6 +123,7 @@ export function ComputerTab() {
       {hello ? <Row id="device" label={COMPUTER.device} value={hello.device.name} /> : null}
       <Row id="addresses" label={COMPUTER.addresses} value={addressesText(desktop)} />
       <Row id="paired" label={COMPUTER.paired} value={pairedText(desktop)} />
+      <ScreenYesRow />
       <Notifications />
       {status.state === 'offline' ? (
         <SettingRow id="reconnect">

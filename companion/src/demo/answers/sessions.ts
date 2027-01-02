@@ -87,6 +87,7 @@ export const SESSIONS: Answers = {
   'get-session-alerts': () => [],
   'list-pending-diffs': () => [],
   'get-confirmations': () => [],
+  'get-screen-questions': () => ({ can: 'nothing', questions: [] }),
   'set-viewing': viewing,
   'read-session-tail': ({ world }, [id]) => read(world, id),
   'read-session-entries': ({ world }, [id, cursor]) => read(world, id, cursor ?? 0),

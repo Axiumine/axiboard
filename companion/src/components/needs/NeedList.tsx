@@ -64,7 +64,7 @@ export function NeedList({ needs, projects, sessions, refresh, compact = false, 
       {needs.map((need) => {
         const kind = kindOf(need);
         const confirmation = kind === 'confirmation' ? confirmations.find((one) => `confirmation:${one.id}` === need.row.key) : undefined;
-        if (confirmation && online) return <ConfirmationCard key={need.row.key} question={confirmation} busy={own.busy} held={own.held} onAnswer={(yes) => void own.answer(confirmation.id, yes)} />;
+        if (confirmation && online) return <ConfirmationCard key={need.row.key} question={confirmation} busy={own.busy} held={own.held} onAnswer={(yes) => void own.answer(confirmation, yes)} />;
         const id = sessionIdOf(need);
         const session = id ? byId.get(id) : undefined;
         const call = permissionOf(need);

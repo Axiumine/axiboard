@@ -4,6 +4,9 @@ import * as SecureStore from 'expo-secure-store';
 
 import { fromBase64, toBase64, type KeyPair } from '@axiboard/shared/remote-protocol';
 import type { DesktopLink, Hello, InternetRoutes, RouteName } from '@/remote/client';
+import { screenKeyName } from '@/screen-yes/key';
+
+import { removeSigningKey } from '../../modules/axiboard-signing';
 
 // The computers this phone is paired with, in the keychain (iOS) or the
 // Keystore-backed store (Android): each holds this phone's secret key for it.
@@ -112,8 +115,9 @@ export function setActiveDesktop(deviceId: string): Promise<void> {
  * onePerComputer: left there, one would come back in its place). It stays
  * paired there until removed on the computer.
  */
-export function removeDesktop({ deviceId, desktopKey }: Pick<SavedDesktop, 'deviceId' | 'desktopKey'>): Promise<void> {
-  return removeWhere((id, desktop) => id === deviceId || desktop?.desktopKey === desktopKey);
+export async function removeDesktop({ deviceId, desktopKey }: Pick<SavedDesktop, 'deviceId' | 'desktopKey'>): Promise<void> {
+  await removeSigningKey(screenKeyName(desktopKey)).catch(() => {});
+  await removeWhere((id, desktop) => id === deviceId || desktop?.desktopKey === desktopKey);
 }
 
 /** Forget the entries another pairing with the same computer left behind: `desktop` took their place. */

@@ -5,8 +5,9 @@
 // of the user can read it, and can put no phone of theirs in it. A file or a
 // folder that others could have written counts for nothing.
 //
-// The password is asked by the system, in its own question, which says which
-// phone it is and the digits that the phone shows too.
+// The password is asked by the system, in its own question, which shows the code
+// that the phone shows too. Not the name of the phone: whoever asks chooses it,
+// and it could hold another code.
 
 import Foundation
 
@@ -62,7 +63,7 @@ import Foundation
         guard let bytes = try? encoder.encode(phone) else { return false }
         return await ask(
             Self.toAdd(bytes, as: Self.file(of: phone), in: folder, owner: owner),
-            "Axiboard Screen wants to let the phone “\(phone.name)” say yes, with a finger or a face, to what Axiboard may see and do on this Mac.\n\nCode \(code). If the phone does not show this same code now, cancel.")
+            "Axiboard Screen wants to let a phone say yes, with a finger or a face, to what Axiboard may see and do on this Mac.\n\n\(code)\n\nCompare this whole code with the one your phone shows now. If a single letter is different, or there is none, cancel.")
     }
 
     func remove(_ phone: Phone) async -> Bool {

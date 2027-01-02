@@ -159,6 +159,10 @@ private let begin = #"{"id":6,"do":"begin","apps":["Firefox"],"seconds":900}"#
         _ = await world.signed(await world.text(), by: phone)
         world.sight.shown.append(window("4", "1Password"))
         same(await world.why(look), .isPrivate)
+        // Nor is what is written on its window told, after a yes to all that is on the screen.
+        _ = await world.signed(await world.text(#""display":true,"minutes":10"#), by: phone)
+        let told = await world.ask(#"{"id":9,"do":"windows"}"#).windows?.first { $0.app == "1Password" }
+        same([told?.isPrivate, told?.title == nil], [true, true])
     }
 
     await test("a stop takes back what was signed, and what is on its way; the lock of the screen is found out") {
@@ -198,26 +202,15 @@ private let begin = #"{"id":6,"do":"begin","apps":["Firefox"],"seconds":900}"#
         same(await world.why(#"{"id":4,"do":"text-to-sign",\#(safari)}"#), nil)
     }
 
-    await test("a phone promises its key, and the administrator reads the digits it shows") {
-        let (phone, other) = (FakePhone(), FakePhone())
+    await test("the administrator reads the code of the key, and lets in the phone that shows the same") {
+        let phone = FakePhone()
         let world = await greeted([])
-        let theirs = Data(repeating: 7, count: 32)
-        let meet = { () async -> Data? in await world.ask(#"{"id":2,"do":"meet-phone","name":"Pixel","promise":"\#(Phones.promise(phone.key, theirs).base64EncodedString())"}"#).number }
-        let add = { (key: Data) in #"{"id":3,"do":"add-phone","key":"\#(key.base64EncodedString())","number":"\#(theirs.base64EncodedString())"}"# }
-        same(await world.why(add(phone.key)), .notSigned)
-        _ = await meet()
-        same(await world.why(add(other.key)), .notSigned)
-        same(await world.why(add(phone.key)), .notSigned)
-        _ = await meet()
-        world.now += 61
-        same(await world.why(add(phone.key)), .notSigned)
+        let add = { (key: Data) in #"{"id":3,"do":"add-phone","name":"Pixel","key":"\#(key.base64EncodedString())"}"# }
+        same(await world.why(add(Data(count: 65))), .unknown)
         same(world.list.codes, [])
-        let ours = await meet() ?? Data()
-        same(ours.count, 32)
         same(await world.ask(add(phone.key)).phones?.map(\.id), [phone.id])
-        same(world.list.codes, [Phones.code(phone.key, theirs, ours)])
+        same(world.list.codes, [Phones.code(of: phone.key)])
         same(await world.ask(#"{"id":4,"do":"phones"}"#).phones, [ToldPhone(phone.phone())])
-        same(await world.why(#"{"id":2,"do":"meet-phone","name":"Pixel","promise":"AAAA"}"#), .unknown)
     }
 
     await test("after a no the administrator is not asked again at once, and a phone goes only with a yes") {
@@ -234,12 +227,10 @@ private let begin = #"{"id":6,"do":"begin","apps":["Firefox"],"seconds":900}"#
         same(world.list.phones, [])
     }
 
-    await test("the digits and the promise are those the phone makes of the same key and numbers") {
+    await test("the code is the one the phone makes of the same key, and another key has another") {
         // The same in companion/src/screen-yes/__tests__ and test/screen-signing.test.js.
-        let key = Data([4]) + Data(repeating: 1, count: 64)
-        let (theirs, ours) = (Data(repeating: 2, count: 32), Data(repeating: 3, count: 32))
-        same(Phones.promise(key, theirs).prefix(8).base64EncodedString(), "MrPhT5vx+V0=")
-        same(Phones.code(key, theirs, ours), "683 986")
+        same(Phones.code(of: Data([4]) + Data(repeating: 1, count: 64)), "HA4W 9LH3 YYUU YEMZ")
+        same(Phones.code(of: FakePhone().key) == Phones.code(of: FakePhone().key), false)
     }
 
     await test("a name is cut down to what cannot pass for a part of the question") {
@@ -247,6 +238,9 @@ private let begin = #"{"id":6,"do":"begin","apps":["Firefox"],"seconds":900}"#
         same(Phone.plain("Pixel”\n\nCode 111 111. \u{202e}"), "Pixel Code 111 111")
         same(Phone.plain(" \n"), "Phone")
         same(Phone.plain(String(repeating: "a", count: 90)).count, 32)
+        same(Phone.plain("Zoe\u{308}" + String(repeating: "\u{301}", count: 900)), "Zoë")
+        let cut = Phone.plain(String(repeating: "a", count: 31) + " b")
+        same([cut, Phone.plain(cut)], [String(repeating: "a", count: 31), cut])
         same(Phone(name: "Pixel", key: Data(count: 65), user: 501), nil)
     }
 
@@ -264,9 +258,10 @@ private let begin = #"{"id":6,"do":"begin","apps":["Firefox"],"seconds":900}"#
         }
         let (phone, mine) = (FakePhone().phone(), files(getuid(), 501))
         same(mine.all(), [])
-        same(await mine.add(phone, code: "123 456"), true)
+        same(await mine.add(phone, code: "HA4W 9LH3"), true)
         same(mine.all(), [phone])
-        same(words[0].contains("“Pixel”") && words[0].contains("Code 123 456."), true)
+        // Not its name, which whoever asks chooses: it could hold another code.
+        same(words[0].contains("HA4W 9LH3") && !words[0].contains("Pixel"), true)
         same(files(getuid(), 502).all(), [])
         same(files(0, 501).all(), [])
         let file = "\(folder)/501-\(phone.id).json"

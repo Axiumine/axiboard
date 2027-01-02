@@ -102,14 +102,14 @@ describe('a question about the screen of the Mac', () => {
 });
 
 describe('the row that lets a phone in', () => {
-  const MEET = { can: 'meet', questions: [] };
+  const ASK = { can: 'ask', questions: [] };
 
-  it('shows the digits while the Mac asks, then that the phone may', async () => {
+  it('shows the code while the Mac asks, then that the phone may', async () => {
     let may = false;
-    mockRequest.mockImplementation(async () => (may ? { can: 'sign', questions: [] } : MEET));
+    mockRequest.mockImplementation(async () => (may ? { can: 'sign', questions: [] } : ASK));
     let end = () => {};
     mockLetIn.mockImplementation((_key, showCode) => {
-      showCode('683 986');
+      showCode('HA4W 9LH3 YYUU YEMZ');
       return new Promise((resolve) => {
         end = () => {
           may = true;
@@ -120,16 +120,16 @@ describe('the row that lets a phone in', () => {
     const { texts, press } = await draw(<ScreenYesRow />);
     await press(LET_IN);
     expect(mockLetIn).toHaveBeenCalledWith('mac', expect.any(Function));
-    expect(texts()).toContain('683 986');
+    expect(texts()).toContain('HA4W 9LH3 YYUU YEMZ');
     expect(texts()).not.toContain(LET_IN);
     await act(async () => end());
     await turn();
     expect(texts().join('\n')).toContain('This phone may say yes.');
-    expect(texts()).not.toContain('683 986');
+    expect(texts()).not.toContain('HA4W 9LH3 YYUU YEMZ');
   });
 
   it('says why the phone was not let in, and can be tried again', async () => {
-    mockRequest.mockResolvedValue(MEET);
+    mockRequest.mockResolvedValue(ASK);
     mockLetIn.mockRejectedValue(new Error('It was cancelled on the Mac, so nothing changed.'));
     const { texts, press } = await draw(<ScreenYesRow />);
     await press(LET_IN);
@@ -144,7 +144,7 @@ describe('the row that lets a phone in', () => {
 
   it('asks for a fingerprint or a face first, where none is set', async () => {
     mockState = 'not-set';
-    mockRequest.mockResolvedValue(MEET);
+    mockRequest.mockResolvedValue(ASK);
     const { texts } = await draw(<ScreenYesRow />);
     expect(texts().join('\n')).toContain('Set a fingerprint or a face');
     expect(texts()).not.toContain(LET_IN);

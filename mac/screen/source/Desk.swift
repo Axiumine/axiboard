@@ -163,7 +163,7 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
 
     /// Whose windows there are, the system tells everyone. What is written on them is part of what is seen: only with a yes to it.
     private func told(_ window: ScreenWindow) -> ToldWindow {
-        let isPrivate = isUnlocked && privateApps.has(window)
+        let isPrivate = isOpen && privateApps.has(window)
         let mayRead = !isPrivate && (isAllowed(.app(window.app)) || isAllowed(.display))
         return ToldWindow(
             id: window.id, app: window.app, bundle: window.bundle, title: mayRead ? window.title : nil, area: window.area, isPlain: window.isPlain,
@@ -201,10 +201,9 @@ func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".screen") ?? false }
     private func tell(_ ask: PhonesAsk, in answer: inout Answer) async throws {
         switch ask {
         case .all: answer.phones = phones.all.map(ToldPhone.init)
-        case .meet(let name, let promise): answer.number = try phones.meet(name, promise: promise)
-        case .add(let key, let number):
-            guard let (phone, code) = phones.met(key, number, user: getuid()) else { throw Refusal.notSigned }
-            try await change { await self.phones.add(phone, code: code) }
+        case .add(let name, let key):
+            guard let phone = Phone(name: name, key: key, user: getuid()) else { throw Refusal.unknown }
+            try await change { await self.phones.add(phone) }
             answer.phones = [ToldPhone(phone)]
         case .remove(let id): try await change { try await self.phones.remove(id) }
         case .text(let wish):

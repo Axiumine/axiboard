@@ -89,16 +89,11 @@ export class SignedYes {
 
   // --- A phone that is new, and one that goes ---
 
-  /** It promises its key; answers the number that the program gives it back. */
-  async meet(name: string, promise: string): Promise<{ number: string }> {
-    return { number: textOf((await this.ask({ do: 'meet-phone', name, promise })).number) };
-  }
-
-  /** The key it promised: the system asks an administrator, with the digits that the phone shows too. */
-  async add(deviceId: string, key: string, number: string): Promise<void> {
-    const [phone] = phonesIn((await this.ask({ do: 'add-phone', key, number }, ASKED_MS)).phones);
+  /** The system asks an administrator, with the code of the key, which the phone shows too. */
+  async add({ id, name }: Readonly<{ id: string; name: string }>, key: string): Promise<void> {
+    const [phone] = phonesIn((await this.ask({ do: 'add-phone', name, key }, ASKED_MS)).phones);
     this.known = null;
-    if (phone) this.deps.settings.setSetting(SETTING, { ...this.keys(), [deviceId]: phone.id });
+    if (phone) this.deps.settings.setSetting(SETTING, { ...this.keys(), [id]: phone.id });
   }
 
   /** The system asks an administrator. */
@@ -136,6 +131,7 @@ export class SignedYes {
 
   /** What was signed is of no use any more. */
   async takeBack({ app }: Wish): Promise<void> {
+    this.deps.program?.signedFor.remove(app);
     await this.ask({ do: 'unsign', ...(app === null ? { display: true } : { app }) });
   }
 

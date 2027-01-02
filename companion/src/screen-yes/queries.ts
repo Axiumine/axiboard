@@ -28,7 +28,7 @@ async function read(desktopKey: string): Promise<ScreenYes> {
   const isSet = state === 'ready';
   if (told.can !== 'sign' || (await signingKey(screenKeyName(desktopKey))) !== null) return { ...told, isSet };
   // The Mac knows this phone, whose key is gone: its fingerprints changed, or the app was installed again.
-  return { can: 'meet', questions: [], isSet };
+  return { can: 'ask', questions: [], isSet };
 }
 
 export function useScreenYes(): ScreenYes {

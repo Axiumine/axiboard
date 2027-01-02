@@ -16,12 +16,12 @@ import type { SignedYes, Signature } from './screen/signed-yes';
 
 interface ScreenYesDeps {
   confirmations: () => Pick<Confirmations, 'toSign' | 'wishOf' | 'answerSigned'>;
-  signedYes: Pick<SignedYes, 'isHere' | 'phoneOf' | 'meet' | 'add' | 'textFor' | 'take' | 'takeBack'>;
+  signedYes: Pick<SignedYes, 'isHere' | 'phoneOf' | 'add' | 'textFor' | 'take' | 'takeBack'>;
 }
 
-/** What a phone may do here: 'sign', say yes; 'meet', ask to be let in; 'nothing', where no program checks a signature. */
+/** What a phone may do here: 'sign', say yes; 'ask', to be let in; 'nothing', where no program checks a signature. */
 export interface ScreenQuestions {
-  can: 'sign' | 'meet' | 'nothing';
+  can: 'sign' | 'ask' | 'nothing';
   questions: Confirmation[];
 }
 
@@ -30,7 +30,7 @@ const NOT_LET_IN = 'This phone may not say yes to the screen of this Mac yet.';
 const NOT_HERE = 'This computer takes no yes to its screen from a phone.';
 
 const isId = isString(200);
-/** Of some bytes: a promise is 64, a key 65, a number 32, a signature 72 at most, and a text some hundreds. */
+/** Of some bytes: a key is 65, a signature 72 at most, and a text some hundreds. */
 const isBase64 =
   (most: number): Check =>
   (v) =>
@@ -59,7 +59,7 @@ async function forPhone({ device }: ClientHandle): Promise<ScreenYesDeps> {
 async function questionsFor({ device }: ClientHandle): Promise<ScreenQuestions> {
   if (!bound?.signedYes.isHere) return { can: 'nothing', questions: [] };
   const may = (await bound.signedYes.phoneOf(device.id)) !== null;
-  return may ? { can: 'sign', questions: bound.confirmations().toSign() } : { can: 'meet', questions: [] };
+  return may ? { can: 'sign', questions: bound.confirmations().toSign() } : { can: 'ask', questions: [] };
 }
 
 async function textFor(client: ClientHandle, id: string): Promise<{ text: string }> {
@@ -83,10 +83,9 @@ async function answer(client: ClientHandle, id: string, yes: boolean, signed?: S
 }
 
 allow('get-screen-questions', [], { run: questionsFor });
-allow('meet-screen-phone', [isBase64(64)], { run: ({ device }: ClientHandle, promise: string) => here().signedYes.meet(device.name, promise) });
-allow('add-screen-phone', [isBase64(65), isBase64(32)], {
-  run: async ({ device }: ClientHandle, key: string, number: string) => {
-    await here().signedYes.add(device.id, key, number);
+allow('add-screen-phone', [isBase64(65)], {
+  run: async ({ device }: ClientHandle, key: string) => {
+    await here().signedYes.add({ id: device.id, name: device.name }, key);
     return { ok: true };
   },
 });

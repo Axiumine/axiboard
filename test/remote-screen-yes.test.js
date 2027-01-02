@@ -37,7 +37,6 @@ function world(t, { isHere = true, signed = async () => {} } = {}) {
   const signedYes = {
     isHere,
     phoneOf: async (id) => (id === 'pixel' ? { id: 'ab12', name: 'Pixel' } : null),
-    meet: async (...args) => (calls.push(['meet', ...args]), { number: 'bnVt' }),
     add: async (...args) => void calls.push(['add', ...args]),
     textFor: async (wish) => (calls.push(['textFor', wish]), SIGNED.text),
     take: async (...args) => {
@@ -68,7 +67,7 @@ test('only a phone that was let in hears of a question about the screen, without
   assert.deepEqual([confirmations.forPhones(), confirmations.answerFromPhone(id, true)], [[], false]);
   const { can, questions } = await call('pixel', 'get-screen-questions');
   assert.deepEqual([can, questions.map((question) => [question.id, question.details])], ['sign', [[id, [{ label: 'It sees', value: 'The window' }]]]]);
-  assert.deepEqual(await call('other', 'get-screen-questions'), { can: 'meet', questions: [] });
+  assert.deepEqual(await call('other', 'get-screen-questions'), { can: 'ask', questions: [] });
   for (const method of ['get-screen-yes-text', 'answer-screen-question']) await assert.rejects(call('other', method, id, ...(method === 'answer-screen-question' ? [false] : [])), /may not say yes/);
 });
 
@@ -115,19 +114,15 @@ test('a question that takes no signature is out of reach, and so is one for the 
 
 test('a phone asks to be let in with its own name, as the computer knows it', async (t) => {
   const { call, calls } = world(t);
-  assert.deepEqual(await call('other', 'meet-screen-phone', 'cHJvbWlzZQ=='), { number: 'bnVt' });
-  assert.deepEqual(await call('other', 'add-screen-phone', 'a2V5', 'bnVt'), { ok: true });
-  assert.deepEqual(calls, [
-    ['meet', 'My phone', 'cHJvbWlzZQ=='],
-    ['add', 'other', 'a2V5', 'bnVt'],
-  ]);
-  for (const wrong of ['', 'not base64!', 'A'.repeat(200), 7]) await assert.rejects(call('other', 'meet-screen-phone', wrong));
+  assert.deepEqual(await call('other', 'add-screen-phone', 'a2V5'), { ok: true });
+  assert.deepEqual(calls, [['add', { id: 'other', name: 'My phone' }, 'a2V5']]);
+  for (const wrong of ['', 'not base64!', 'A'.repeat(200), 7]) await assert.rejects(call('other', 'add-screen-phone', wrong));
 });
 
 test('a computer that takes no such yes says so', async (t) => {
   const { call } = world(t, { isHere: false });
   assert.deepEqual(await call('pixel', 'get-screen-questions'), { can: 'nothing', questions: [] });
-  await assert.rejects(call('pixel', 'meet-screen-phone', 'cHJvbWlzZQ=='), /takes no yes/);
+  await assert.rejects(call('pixel', 'add-screen-phone', 'a2V5'), /takes no yes/);
   bindRemoteScreenYes(undefined);
   assert.deepEqual(await call('pixel', 'get-screen-questions'), { can: 'nothing', questions: [] });
 });

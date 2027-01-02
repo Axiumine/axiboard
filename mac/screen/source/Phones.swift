@@ -8,9 +8,10 @@
 // minutes, and never all of it, as Touch ID here does.
 //
 // Which phones may, only an administrator of this Mac says (PhoneFiles.swift).
-// Before they do, the phone and the question of the system show the same six
-// digits. The phone promises its key before it hears this program's number, and
-// says it after: so nobody in between can look for a key with the same digits.
+// The phone and the question of the system both show a code made from the key
+// alone, long enough that nobody in between finds a key of theirs with the same.
+// A short one would not do, whatever the two promise each other first: whoever
+// is in between may start this program, and ask it, as often as they like.
 
 import CryptoKit
 import Foundation
@@ -36,12 +37,14 @@ struct Phone: Codable, Equatable {
 
     /// It is shown in a question of the system's: a name that could pass for a part of it is cut down to one that cannot.
     static func plain(_ name: String) -> String {
-        let kept = name.unicodeScalars.compactMap { letter -> UnicodeScalar? in
+        let kept = name.precomposedStringWithCanonicalMapping.unicodeScalars.compactMap { letter -> UnicodeScalar? in
+            if [.nonspacingMark, .enclosingMark].contains(letter.properties.generalCategory) { return nil }
             if CharacterSet.whitespacesAndNewlines.contains(letter) { return " " }
             return CharacterSet.alphanumerics.contains(letter) || "-_'’+".unicodeScalars.contains(letter) ? letter : nil
         }
-        let text = String(String.UnicodeScalarView(kept)).split(separator: " ").joined(separator: " ").prefix(32)
-        return text.isEmpty ? "Phone" : String(text)
+        // By the letter of the computer and not by the one that is seen, which can be as long as one likes.
+        let text = String(String.UnicodeScalarView(String(String.UnicodeScalarView(kept)).split(separator: " ").joined(separator: " ").unicodeScalars.prefix(32))).trimmingCharacters(in: .whitespaces)
+        return text.isEmpty ? "Phone" : text
     }
 
     func hasSigned(_ text: Data, _ signature: Data) -> Bool {
@@ -83,19 +86,11 @@ private struct Yes: Encodable {
 @MainActor final class Phones {
     /// To read it, and to find one's finger.
     static let signedWithin: TimeInterval = 60
-    /// To hear of this program's number and to answer with the key.
-    static let metWithin: TimeInterval = 60
     static let mostOpen = 8
     private nonisolated static let numberSize = 32
 
     private struct Open {
         let wish: Wish
-        let until: TimeInterval
-    }
-    private struct Meeting {
-        let name: String
-        let promise: Data
-        let number: Data
         let until: TimeInterval
     }
 
@@ -105,7 +100,6 @@ private struct Yes: Encodable {
     private let now: () -> TimeInterval
     private let newNumber: () -> Data
     private var open: [Data: Open] = [:]
-    private var meeting: Meeting?
 
     init(list: PhoneList, computer: @escaping () -> String, now: @escaping () -> TimeInterval, newNumber: @escaping () -> Data = Phones.random) {
         (self.list, self.computer, self.now, self.newNumber) = (list, computer, now, newNumber)
@@ -117,31 +111,22 @@ private struct Yes: Encodable {
 
     // --- A phone that is new ---
 
-    /// Answers this program's number, once the phone has promised its key.
-    func meet(_ name: String, promise: Data) throws -> Data {
-        guard promise.count == SHA512.byteCount else { throw Refusal.unknown }
-        let number = newNumber()
-        meeting = Meeting(name: name, promise: promise, number: number, until: now() + Self.metWithin)
-        return number
+    /// False when the administrator said no, or the code is not that of their phone.
+    func add(_ phone: Phone) async -> Bool {
+        guard let key = Data(base64Encoded: phone.key) else { return false }
+        return await list.add(phone, code: Self.code(of: key))
     }
 
-    /// Nil when it is not the key that was promised, or came too late. One try: it is forgotten either way.
-    func met(_ key: Data, _ number: Data, user: UInt32) -> (phone: Phone, code: String)? {
-        defer { meeting = nil }
-        guard let meeting, now() <= meeting.until, number.count == Self.numberSize, Self.promise(key, number) == meeting.promise, let phone = Phone(name: meeting.name, key: key, user: user) else { return nil }
-        return (phone, Self.code(key, number, meeting.number))
+    private nonisolated static let letters = Array("23456789ABCDEFGHJKLMNPQRSTUVWXYZ")
+    private nonisolated static let rounds = 4096
+
+    /// Eighty bits of the key, as sixteen letters, four and four. The rounds make it slow to look for a key whose code is only a little like it, while somebody waits in front of the two.
+    nonisolated static func code(of key: Data) -> String {
+        var sum = Data(SHA512.hash(data: Data("axiboard-screen-code-1".utf8) + key))
+        for _ in 1..<rounds { sum = Data(SHA512.hash(data: sum)) }
+        let all = sum.prefix(16).map { letters[Int($0) % letters.count] }
+        return stride(from: 0, to: all.count, by: 4).map { String(all[$0..<$0 + 4]) }.joined(separator: " ")
     }
-
-    static func promise(_ key: Data, _ number: Data) -> Data { Data(SHA512.hash(data: Data("axiboard-screen-key-1".utf8) + key + number)) }
-
-    /// Six digits, three and three.
-    static func code(_ key: Data, _ theirs: Data, _ ours: Data) -> String {
-        let hash = SHA512.hash(data: Data("axiboard-screen-code-1".utf8) + key + theirs + ours)
-        let digits = String(format: "%06d", hash.prefix(4).reduce(0) { $0 << 8 | Int($1) } % 1_000_000)
-        return "\(digits.prefix(3)) \(digits.suffix(3))"
-    }
-
-    func add(_ phone: Phone, code: String) async -> Bool { await list.add(phone, code: code) }
 
     func remove(_ id: String) async throws -> Bool {
         guard let phone = all.first(where: { $0.id == id }) else { throw Refusal.gone }
@@ -172,7 +157,7 @@ private struct Yes: Encodable {
 
     /// Nothing that is on its way counts any more.
     func stop() {
-        (open, meeting) = ([:], nil)
+        open = [:]
         list.cancel()
     }
 }

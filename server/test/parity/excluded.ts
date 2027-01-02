@@ -145,7 +145,6 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-screen-questions': SCREEN,
   'get-screen-yes-text': SCREEN,
   'answer-screen-question': SCREEN,
-  'meet-screen-phone': SCREEN,
   'add-screen-phone': SCREEN,
   'import-installers-text': INSTALLERS,
   'get-asked-permission': ASKED,

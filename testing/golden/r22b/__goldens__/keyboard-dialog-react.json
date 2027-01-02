@@ -324,6 +324,12 @@
           ]
         },
         {
+          "method": "getSetting",
+          "args": [
+            "project:/work/alpha"
+          ]
+        },
+        {
           "method": "getAgentProfiles",
           "args": []
         },
@@ -398,6 +404,12 @@
           "method": "getEffectiveSettings",
           "args": [
             "/work/alpha"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "project:/work/alpha"
           ]
         },
         {
@@ -755,6 +767,12 @@
           ]
         },
         {
+          "method": "getSetting",
+          "args": [
+            "project:/work/alpha"
+          ]
+        },
+        {
           "method": "getAgentProfiles",
           "args": []
         },
@@ -824,6 +842,12 @@
           "method": "getEffectiveSettings",
           "args": [
             "/work/alpha"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "project:/work/alpha"
           ]
         },
         {
@@ -901,6 +925,12 @@
           "method": "getEffectiveSettings",
           "args": [
             "/work/alpha"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "project:/work/alpha"
           ]
         },
         {
@@ -1467,6 +1497,12 @@
           "method": "getEffectiveSettings",
           "args": [
             "/work/alpha"
+          ]
+        },
+        {
+          "method": "getSetting",
+          "args": [
+            "project:/work/alpha"
           ]
         },
         {

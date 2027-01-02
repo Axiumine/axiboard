@@ -8,10 +8,8 @@ import Foundation
 enum PhonesAsk: Equatable {
     /// Which phones may say yes.
     case all
-    /// A phone wants to: it promises its key, and is told a number.
-    case meet(name: String, promise: Data)
-    /// The key it promised. The administrator of the Mac is asked.
-    case add(key: Data, number: Data)
+    /// A phone wants to. The administrator of the Mac is asked.
+    case add(name: String, key: Data)
     case remove(phone: String)
     /// What a phone has to sign for this.
     case text(Wish)
@@ -21,14 +19,13 @@ enum PhonesAsk: Equatable {
 }
 
 extension PhonesAsk: Decodable {
-    private enum Fields: String, CodingKey { case `do`, name, promise, key, number, phone, app, display, hands, minutes, text, signature }
+    private enum Fields: String, CodingKey { case `do`, name, key, phone, app, display, hands, minutes, text, signature }
 
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: Fields.self)
         switch try fields.decode(String.self, forKey: .do) {
         case "phones": self = .all
-        case "meet-phone": self = .meet(name: try fields.decode(String.self, forKey: .name), promise: try fields.decode(Data.self, forKey: .promise))
-        case "add-phone": self = .add(key: try fields.decode(Data.self, forKey: .key), number: try fields.decode(Data.self, forKey: .number))
+        case "add-phone": self = .add(name: try fields.decode(String.self, forKey: .name), key: try fields.decode(Data.self, forKey: .key))
         case "remove-phone": self = .remove(phone: try fields.decode(String.self, forKey: .phone))
         case "text-to-sign": self = .text(try Self.wish(in: fields))
         case "signed": self = .signed(text: try fields.decode(Data.self, forKey: .text), signature: try fields.decode(Data.self, forKey: .signature), phone: try fields.decode(String.self, forKey: .phone))

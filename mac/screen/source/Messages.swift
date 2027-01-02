@@ -153,11 +153,10 @@ struct Answer: Encodable {
     var thing: Thing?
     var copies: Int?
     var phones: [ToldPhone]?
-    var number: Data?
     var text: Data?
     var body = Data()
 
-    private enum CodingKeys: String, CodingKey { case id, ok, why, event, version, can, windows, width, height, area, target, act, thing, copies, phones, number, text }
+    private enum CodingKeys: String, CodingKey { case id, ok, why, event, version, can, windows, width, height, area, target, act, thing, copies, phones, text }
 
     init(id: Int) { self.id = id }
     init(id: Int, why: Refusal) { self.id = id; self.why = why; ok = false }

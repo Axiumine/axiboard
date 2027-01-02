@@ -16,6 +16,7 @@ import { Section } from '@/components/project/Section';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
 import { SpeechEngines } from '@/components/settings/SpeechEngines';
 import { ThemePicker } from '@/components/settings/ThemePicker';
+import { VoiceThinkers } from '@/components/settings/VoiceThinkers';
 import { VoiceTry } from '@/components/settings/VoiceTry';
 import { VoiceNow } from '@/components/voice/VoiceNow';
 import { modelNames, useLocalModels } from '@/settings/local-model';
@@ -143,6 +144,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
       {tab === 'application' ? <InstallationSection /> : null}
       {tab === 'application' ? <AppUpdateSection /> : null}
       {tab === 'application' ? <DatabaseSection /> : null}
+      {tab === 'agents' ? <VoiceThinkers /> : null}
       {tab === 'agents' ? <ClaudeAccountsSection /> : null}
       {tab === 'agents' ? <AwaySettings /> : null}
       {tab === 'voice' ? (
@@ -272,7 +274,7 @@ function ModelControl(props: ControlProps) {
   return (
     <>
       <TextControl {...props} names={modelNames(models.data)} />
-      <ModelState models={models} />
+      <ModelState models={models} chosen={String(savedValue(props.field, props.info) ?? '')} />
     </>
   );
 }

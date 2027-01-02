@@ -26,6 +26,12 @@ export interface VoiceThinkerDto {
   isLocal: boolean;
 }
 
+/** A CLI that the user let think about their tasks. */
+export interface VoiceAllowedDto {
+  provider: string;
+  label: string;
+}
+
 export interface VoiceBoardDto {
   /** Who thinks now, and at what; with `asks`, who will once the user says yes at the computer: nothing was sent. */
   thinking: { by: VoiceThinkerDto; at: 'plan' | 'change' | 'explanation'; asks: boolean } | null;

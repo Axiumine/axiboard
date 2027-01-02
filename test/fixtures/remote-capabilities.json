@@ -99,6 +99,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "cancel-local-model-download": {
+  "params": 0,
+  "kind": "run"
+ },
  "cancel-night-item": {
   "params": 1,
   "kind": "channel"
@@ -275,6 +279,10 @@
   "params": 1,
   "kind": "local"
  },
+ "disallow-voice-thinker": {
+  "params": 1,
+  "kind": "run"
+ },
  "discard-download": {
   "params": 1,
   "kind": "run"
@@ -290,6 +298,10 @@
  "dismiss-open-question": {
   "params": 1,
   "kind": "channel"
+ },
+ "download-local-model": {
+  "params": 1,
+  "kind": "run"
  },
  "download-speech-engine": {
   "params": 1,
@@ -1081,16 +1093,16 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-session-map": {
+  "params": 2,
+  "kind": "channel"
+ },
  "get-session-notices": {
   "params": 0,
   "kind": "local"
  },
  "get-session-previews": {
   "params": 1,
-  "kind": "channel"
- },
- "get-session-map": {
-  "params": 2,
   "kind": "channel"
  },
  "get-session-pull-requests": {
@@ -1142,6 +1154,10 @@
   "kind": "channel"
  },
  "get-voice": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-voice-thinkers": {
   "params": 0,
   "kind": "run"
  },
@@ -1935,6 +1951,10 @@
  "trust-git-graph-repo-config": {
   "params": 3,
   "kind": "channel"
+ },
+ "try-local-model": {
+  "params": 0,
+  "kind": "run"
  },
  "undo-session-change": {
   "params": 2,

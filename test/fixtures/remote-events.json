@@ -15,6 +15,7 @@
  "harnesses-changed",
  "installers-changed",
  "knowledge-changed",
+ "local-models-changed",
  "mcp-close-all-diffs",
  "mcp-close-tab",
  "mcp-diff-resolved",

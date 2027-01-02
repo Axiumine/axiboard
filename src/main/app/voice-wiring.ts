@@ -284,6 +284,6 @@ export function createVoice(deps: VoiceDeps): Voice {
   const { spoken, immediate } = answeringOf(deps, state, { board, commands, thinking, isPageInFront, shortcut: () => listening.shortcut() });
   const { speech, listening } = createHearing(deps);
   hearOut(listening, immediate, thinking);
-  offerVoice({ board: board.board, plans, turns: () => immediate.turns(), onListening: (watcher) => listening.onChange(watcher), addSink: deps.listening.addSink });
+  offerVoice({ board: board.board, plans, turns: () => immediate.turns(), onListening: (watcher) => listening.onChange(watcher), addSink: deps.listening.addSink, thinkers: board.thinkers });
   return { commands, control, immediate, model, board, spoken, plans, sessions, changes, permissions, speech, listening, leaving: letGoAtLast(plans, model) };
 }

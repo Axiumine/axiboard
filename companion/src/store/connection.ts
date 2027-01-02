@@ -317,6 +317,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           void queryClient.invalidateQueries({ queryKey: ['voice'] });
           return;
         }
+        if (event === 'local-models-changed') {
+          // A download of a local model started or ended, on the computer or from another device.
+          void queryClient.invalidateQueries({ queryKey: ['local-model'] });
+          return;
+        }
         if (event === 'speech-changed') {
           // A speech engine is on its way, came, was chosen or deleted, on the computer or from another device.
           for (const queryKey of SPEECH_KEYS) void queryClient.invalidateQueries({ queryKey });

@@ -165,8 +165,10 @@ test('a code review marks the files seen, and ends', async () => {
 });
 
 test('a review that was under way is read, whatever it holds', async () => {
-  const saved = { codeReview: { [hashOf('merge')]: { reviewedPaths: ['src/a.ts', 7], startedAt: 5 }, other: { reviewedPaths: 'none' } } };
-  const opened = await view(settingsOf(saved as unknown as RepoConfig));
+  // A repository's file may hold anything where the review goes.
+  const saved: RepoConfig = {};
+  Reflect.set(saved, 'codeReview', { [hashOf('merge')]: { reviewedPaths: ['src/a.ts', 7], startedAt: 5 }, other: { reviewedPaths: 'none' } });
+  const opened = await view(settingsOf(saved));
   assert.match(await keys(opened, ...down(MERGE), 'return'), /1 of 2 reviewed/);
   await opened.destroy();
   const odd = await view(settingsOf({ codeReview: { [hashOf('merge')]: { startedAt: 5 } } }));

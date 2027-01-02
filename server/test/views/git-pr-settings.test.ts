@@ -18,8 +18,11 @@ test('the fields start from what is saved', () => {
     ['gitlab', '', 'gone', 'origin', 'next'],
   );
   assert.match(JSON.stringify(fields[2]), /"gone".*"origin".*"fork"/);
+  // A repository's file may hold anything where the provider goes.
+  const unread: RepoConfig = {};
+  Reflect.set(unread, 'pullRequestProvider', 'x');
   assert.deepEqual(
-    prFields({ pullRequestProvider: 'x' } as unknown as RepoConfig, offeredTo([], {})).map((field) => field.value),
+    prFields(unread, offeredTo([], {})).map((field) => field.value),
     ['', '', '', '', 'main'],
   );
   assert.deepEqual(OFFERED.providers.length, 1);

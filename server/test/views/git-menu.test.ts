@@ -222,7 +222,10 @@ test('an issue of the subject is opened from the menu, and a branch gives its is
   assert.match((await menu({ row: on, facts: facts({ config, hg: true }) }, 'fix-12: Create Pull Request…')).opened[0]?.link ?? '', /github\.com/);
   // Detached, the destination is main.
   assert.match((await menu({ row: on, facts: facts({ config, head: { branch: null, head: 'x' } }) }, 'fix-12: Pull Request Address…')).opened[0]?.link ?? '', /compare\/main\.\.\.fix-12/);
-  assert.ok(!(await menu({ row: on, facts: facts({ config: { pullRequestProvider: 'github' } as unknown as RepoConfig }) })).titles.includes('fix-12: Create Pull Request…'));
+  // A repository's file may hold anything where the provider goes.
+  const unread: RepoConfig = {};
+  Reflect.set(unread, 'pullRequestProvider', 'github');
+  assert.ok(!(await menu({ row: on, facts: facts({ config: unread }) })).titles.includes('fix-12: Create Pull Request…'));
 });
 
 test('a commit with one child that is no merge can be dropped', async () => {

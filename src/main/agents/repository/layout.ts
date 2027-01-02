@@ -58,7 +58,7 @@ const STRICTEST: Required<AgentPermissions> = { permissionMode: 'plan', codexSan
 export function strictestOnly(permissions: object): { kept: AgentPermissions; left: string[] } {
   const strict = Object.entries(STRICTEST);
   const isStrict = ([key, value]: [string, unknown]): boolean => strict.some(([one, strictest]) => one === key && strictest === value);
-  const said = Object.entries(permissions);
+  const said: [string, unknown][] = Object.entries(permissions);
   const kept: AgentPermissions = Object.fromEntries(strict.filter(([key]) => said.some((one) => one[0] === key && isStrict(one))));
   return { kept, left: said.filter((one) => !isStrict(one)).map(([key]) => key) };
 }

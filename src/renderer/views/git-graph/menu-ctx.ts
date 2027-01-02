@@ -353,13 +353,10 @@ function menuFileEntries({ project, state, body }: GgCtx, repo: GgRepo): GgMenuC
     onViewDiff: (file: GgMenuFile) => gitGraphOpenFileDiff(project, state, body, { repo, filePath: file.path }),
     onViewFileAtRevision: (file: GgMenuFile) => gitGraphViewFileAtRevision(project, state, body, { repo, file }),
     onViewDiffWithWorkingFile: (file: GgMenuFile) => gitGraphOpenFileDiff(project, state, body, { repo, filePath: file.path, forceWorkingTree: true }),
-    // 'openPath' is the reveal-in-file-manager channel and only accepts a
-    // directory; opening a file with its OS-default application goes through
-    // 'openFileExternally' instead, the same channel every other "open this
-    // file externally" call in the app uses.
     onOpenFile: (file: GgMenuFile) => {
       pageDeps.gitGraphMarkFileReviewedIfActive(project, state, body, file.path);
-      return gitGraphApi('openFileExternally', file.absolutePath || file.path, repo.path);
+      // A window of Axiboard's own: one it cannot show goes on to the program of the system for it (file-window.tsx).
+      return gitGraphApi('openFileWindow', file.absolutePath || file.path);
     },
   };
 }

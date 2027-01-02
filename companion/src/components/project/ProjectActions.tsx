@@ -15,10 +15,10 @@ import type { Project } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { useCapability } from '@/store/connection';
 import { queryClient } from '@/remote/query';
-import { resolveSnoozePresets } from '@axiboard/shared/snooze';
 import type { Rename, Run } from './actions';
 import { RemoveProjectPrompt } from './RemoveProjectPrompt';
 import { RenamePrompt } from './RenamePrompt';
+import { SnoozeSheet } from './SnoozeSheet';
 
 /** Call the computer, say so when it failed, and read the projects again: the list and the project page both show them. */
 const run: Run = async (method, params, after) => {
@@ -129,7 +129,7 @@ export function ProjectActions({
   return (
     <>
       <Sheet visible={!!project} title={target.name} options={options} onClose={onClose} />
-      <Sheet visible={snoozing} title="Snooze until" options={resolveSnoozePresets().map((preset) => ({ label: preset.label, hint: preset.whenLabel, onPress: () => run('update-project', [target.id, { snoozedUntil: preset.snoozedUntil }]) }))} onClose={() => setSnoozing(false)} />
+      <SnoozeSheet project={target} visible={snoozing} onClose={() => setSnoozing(false)} onSnooze={(snoozedUntil) => void run('update-project', [target.id, { snoozedUntil }])} />
       <Sheet
         visible={exporting}
         title="Export plan as Markdown"

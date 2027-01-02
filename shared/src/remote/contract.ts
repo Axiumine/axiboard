@@ -156,6 +156,8 @@ type CoreMethods = {
   'get-effective-settings': { params: [p1?: string | null | undefined]; result: unknown };
   'get-file-timeline': { params: [p1: string, p2: string]; result: Timeline };
   'get-file-timeline-diff': { params: [p1: string, p2: string, p3: string | null, p4?: string | null | undefined, p5?: string | null | undefined]; result: FileTimelineDiff };
+  // Of a folder of a project; `url` null without a remote that has a page.
+  'get-folder-repo-url': { params: [p1: string]; result: { ok?: boolean; url?: string | null; error?: string } };
   'get-harnesses': { params: []; result: Harness[] };
   'get-memories': { params: []; result: MemoriesAnswer };
   'get-opened-files': { params: []; result: OpenedFilesAnswer };

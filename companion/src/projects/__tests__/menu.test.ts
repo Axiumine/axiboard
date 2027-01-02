@@ -43,11 +43,11 @@ describe('projectMenu', () => {
     expect(labels(project({ starred: true }))).not.toContain('Star');
   });
 
-  it('wakes a snoozed project instead of snoozing it', () => {
-    const snoozed = project({ snoozedUntil: '2026-03-11T08:00:00Z' });
-    expect(labels(snoozed)).toContain('Wake now');
-    expect(labels(snoozed)).not.toContain('Snooze…');
-    // A snooze that has ended offers Snooze again.
+  it('wakes a snoozed project, or snoozes it again', () => {
+    const snoozed = labels(project({ snoozedUntil: '2026-03-11T08:00:00Z' }));
+    expect(snoozed.slice(snoozed.indexOf('Wake now')).slice(0, 2)).toEqual(['Wake now', 'Snooze again…']);
+    expect(snoozed).not.toContain('Snooze…');
+    // A snooze that has ended is over.
     expect(labels(project({ snoozedUntil: '2026-03-09T08:00:00Z' }))).toContain('Snooze…');
   });
 

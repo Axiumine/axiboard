@@ -180,6 +180,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-project-icon': PICTURE,
   'get-git-graph-avatar-url': PICTURE,
   'set-git-graph-avatars-gitlab-host': PICTURE,
+  'get-folder-repo-url': PAGE,
   'get-gen-ui-page': PAGE,
   'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',
   'upload-project-file-chunk': HERE,

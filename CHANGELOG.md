@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Axiboard Mobile and Axiboard Remote add phases to a project's plan, and items to the phase you choose, move phases, items and todos up and down, rename a phase, and delete with **Undo**.
+- Axiboard Mobile and Axiboard Remote snooze a project until a time you write, and snooze again one that is snoozed.
+- Beside each folder of a project, Axiboard Mobile and Axiboard Remote have the button that opens its repository's page (on GitHub, GitLab…) in the browser.
+
 ## [2.2.0] - 2027-01-02
 
 ### Added
@@ -36,7 +42,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Claude Code session whose turn is over says when a command or another task of it still runs in the background.
 - Other CLIs: give a name and a command in Settings › CLIs, and Axiboard opens that CLI in a terminal of the project's folder. Start only: no history, status, usage or Axiboard tools.
 - On Android, an image opened in Files of Axiboard Mobile can be zoomed, as on an iPhone: pinch, drag to move around it, double tap to zoom in where you tapped and back. On both it is fitted to the whole view.
-- Axiboard Mobile and Axiboard Remote add phases to a project's plan, and items to the phase you choose, move phases, items and todos up and down, rename a phase, and delete with **Undo**.
 
 ### Changed
 

@@ -118,6 +118,20 @@ test('a terminal found again is adopted: its first paint arrives with the attach
   engine.close();
 });
 
+test('the paint of a shell goes by with its lines; the one of a CLI, also one the user added, is always done again', async () => {
+  const core = fakeCore();
+  const engine = await createHcEngine({ connect: core.connect, log: quiet });
+  const left = async (address, labels) => {
+    core.terminals.push({ address, state: 'live', labels: { app: 'axiboard', ...labels }, pid: 77, cols: 120, rows: 30 });
+    const found = (await engine.list()).find((one) => one.address === address);
+    return (await engine.adopt(found, { history: 500 }))._paint.left;
+  };
+  assert.equal(await left('t1', { kind: 'terminal' }), 560);
+  assert.equal(await left('t2', { kind: 'cli' }), Infinity);
+  assert.equal(await left('t3', { kind: 'terminal', otherCli: 'mine', otherCliName: 'Mine' }), Infinity);
+  engine.close();
+});
+
 test('relabel keeps hc in step, and an empty value removes a label', async () => {
   const core = fakeCore();
   const engine = await createHcEngine({ connect: core.connect, log: quiet });

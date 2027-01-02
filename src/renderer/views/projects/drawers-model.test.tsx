@@ -267,17 +267,18 @@ describe('groupSessions', () => {
   test('by next step: what each does now, then its pull requests', () => {
     const pr = (state: 'OPEN' | 'MERGED') => [{ url: 'https://github.com/o/shop/pull/1', repo: 'o/shop', number: 1, title: '', isDraft: false, review: null, checks: null, state, readAt: 1 }];
     sessionPullRequests.set({ a: pr('OPEN'), d: pr('OPEN'), e: pr('MERGED') });
-    env.projectSessionsAll.mockReturnValue(['a', 'b', 'c', 'd', 'e', 'f'].map((id) => session(id)));
-    env.groupState.mockImplementation(([s]: { sessionId: string }[]) => ({ a: 'attention', b: 'running', c: 'subagent', d: 'ready', e: 'idle', f: '' })[must(s).sessionId]);
+    env.projectSessionsAll.mockReturnValue(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id) => session(id)));
+    env.groupState.mockImplementation(([s]: { sessionId: string }[]) => ({ a: 'attention', b: 'running', c: 'subagent', d: 'ready', e: 'idle', f: '', g: 'awaiting' })[must(s).sessionId]);
     const groups = groupSessions(project(), 'next');
     expect(groups.map((g) => [g.title, ids(g.sessions)])).toEqual([
       ['Needs you', ['a']],
       ['Working', ['b', 'c']],
+      ['Awaiting', ['g']],
       ['In review', ['d']],
       ['Done', ['e']],
       ['Idle', ['f']],
     ]);
-    expect(groups.map((g) => g.color)).toEqual(['#f0b060', '#59d46d', undefined, undefined, undefined]);
+    expect(groups.map((g) => g.color)).toEqual(['#f0b060', '#59d46d', undefined, undefined, undefined, undefined]);
     sessionPullRequests.set({});
   });
 

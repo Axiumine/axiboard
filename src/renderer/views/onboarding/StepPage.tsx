@@ -5,7 +5,7 @@ import * as React from 'react';
 import { present } from '../../../common/present';
 import { StateMark } from '../settings/installation-check';
 
-export type StepId = 'agents' | 'voice' | 'notifications' | 'phone' | 'project';
+export type StepId = 'agents' | 'permissions' | 'voice' | 'notifications' | 'phone' | 'project';
 
 export interface StepState {
   /** How it is now, in few words. */
@@ -14,6 +14,8 @@ export interface StepState {
   isSet: boolean;
   /** It goes on by itself, with nothing to wait for. */
   isGoing?: boolean;
+  /** What Continue does before the next step; one that has it can be continued from, set or not. */
+  onContinue?: () => void;
 }
 
 const PAGE = 'first-page';

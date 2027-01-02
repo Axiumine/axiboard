@@ -51,13 +51,14 @@ export function createSessionTables(db: Database.Database): void {
 }
 
 export function prepareSessionDefaults(db: Database.Database, freshInstall: boolean): void {
-  // A new install starts Claude in bypass mode. It is saved as the user's own
-  // choice, not as the app's default: an install from before keeps its mode.
+  // No permission mode is saved for Claude: until the user chooses one, it starts as they have it in Claude Code. An
+  // install from before keeps what it has: nothing here may write the 'global' row.
   if (freshInstall) {
     const keep = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
-    keep.run('global', JSON.stringify({ permissionMode: 'bypassPermissions' }));
     // It is shown every one of the first steps, until they are closed (onboarding.ts).
     keep.run('onboarding', JSON.stringify('new'));
+    // Its bypass, if it ever has one, is the user's choice (bypass-notice.ts).
+    keep.run('bypassNotice', JSON.stringify('done'));
   }
 
   // Index for fast folder lookups

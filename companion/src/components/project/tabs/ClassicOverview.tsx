@@ -19,7 +19,7 @@ import { pinnedGroup, type OrderGroup } from '@/projects/order';
 import { useSessionMemory } from '@/processes/session-memory';
 import { saveOrder } from '@/projects/save-order';
 import { launchLabel } from '@/sessions/launches';
-import { relativeTime, rowState, shortProjectPath, type Session } from '@/sessions/model';
+import { relativeTime, shownState, shortProjectPath, type Session } from '@/sessions/model';
 import { useLaunchIndex } from '@/sessions/useLaunchIndex';
 import { projectSnoozed, snoozeWakeDescription } from '@axiboard/shared/snooze';
 import { useCapability, useConnection } from '@/store/connection';
@@ -80,7 +80,7 @@ export function ClassicOverview({
       key={session.sessionId}
       session={session}
       project={project}
-      state={rowState(session.sessionId, live[session.sessionId], notices)}
+      state={shownState(session.sessionId, live[session.sessionId], notices)}
       showTrack={showTrack}
       ram={memory.get(session.sessionId)}
       onPress={openSession}

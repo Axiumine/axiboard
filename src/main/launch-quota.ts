@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The usage of the account a session about to be started would run on, for the limit on how full it may be when a session
-// starts another one (launch-limits.ts). Read through the software factory's quota gates (factory/quota.ts): one question
-// a minute for each account, and the last good reading standing in for a while when the provider says to wait. Nothing
-// that cannot be read holds a start back: an API key, or a CLI with no usage to read, has no percent to compare.
+// starts another one (launch-limits.ts). Read through the software factory's quota gates (factory/quota.ts), with the last
+// good reading standing in for a while when the CLI does not answer. Nothing that cannot be read holds a start back: an API
+// key, or a CLI with no usage to read, has no percent to compare.
 import { normalizeFactorySettings } from '../common/factory/settings';
 import { createCodexQuotaGate } from './factory/codex-quota';
 import { createQuotaGate, createQuotaSources } from './factory/quota';
@@ -15,12 +15,12 @@ export interface UsageReading {
   resetsAt: string | null;
 }
 
-/** `account` is the Claude account to read when the session would not run on its project's: null is the default one. */
+/** `account` is the Claude account to read when the session would not run on its project's: null is the app's own. */
 export type ReadUsage = (cli: string, projectId: string | null, account?: string | null) => Promise<UsageReading>;
 
 export interface LaunchQuotaDeps {
   /** usage-cache.ts, shared with the status bar and the factory. */
-  claudeUsage: (configDir: string | null) => Promise<unknown>;
+  claudeUsage: (configDir?: string | null) => Promise<unknown>;
   codexUsage: () => Promise<unknown>;
   codexAuthMode: () => 'chatgpt' | 'apikey' | null;
   claudeAccountOf: (projectId: string) => string | null;
@@ -29,9 +29,9 @@ export interface LaunchQuotaDeps {
 }
 
 export function createLaunchQuota(deps: LaunchQuotaDeps): ReadUsage {
-  // The gates ask by account: '' is the default one.
+  // The gates ask by account: '' is the app's own.
   const settings = () => normalizeFactorySettings({});
-  const configDirOf = (id: string): string | null => (id !== '' && deps.accounts.has(id) ? deps.accounts.configDir(id) : null);
+  const configDirOf = (id: string): string | null | undefined => (id !== '' && deps.accounts.has(id) ? deps.accounts.configDir(id) : undefined);
   const projectAccount = (projectId: string | null): string | null => (projectId ? deps.claudeAccountOf(projectId) : null);
   const sources = createQuotaSources({
     claude: createQuotaGate({ fetchUsage: deps.claudeUsage, configDirOf, settings, now: deps.now }),

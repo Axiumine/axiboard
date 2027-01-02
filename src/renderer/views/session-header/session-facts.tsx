@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the session's header says after the title: its CLI, and how much context it has used.
+// What the session's header says after the title: its CLI, and how much context it has used; of a CLI the user added,
+// that Axiboard only starts it.
 import { contextLevel, contextShare, contextText, contextTokens } from '../../../../shared/src/context-usage-text';
+import { isShell } from '../../../../shared/src/other-cli';
+import { START_ONLY, START_ONLY_MEANS } from '../../../common/other-clis';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { useSessionContext } from '../../state/session-context';
 import { cliLabel } from '../chat/session-source';
@@ -32,9 +35,9 @@ export function clearSessionFacts(parent: Element): void {
   host.remove();
 }
 
-/** Draws them in `parent`, before `before`; a plain terminal, and null, have none. */
+/** Draws them in `parent`, before `before`; a shell, and null, have none. */
 export function paintSessionFacts(parent: Element, before: Element | null, session: FactsSession, sessionId: () => string): void {
-  if (!session || session.type === 'terminal') {
+  if (!session || isShell(session)) {
     clearSessionFacts(parent);
     return;
   }
@@ -46,10 +49,14 @@ export function paintSessionFacts(parent: Element, before: Element | null, sessi
   }
   mountIsland(
     host,
-    <>
-      {cliLabel(session)}
-      <ContextFact sessionId={sessionId} />
-    </>,
+    session.otherCli ? (
+      <span title={START_ONLY_MEANS}>{START_ONLY}</span>
+    ) : (
+      <>
+        {cliLabel(session)}
+        <ContextFact sessionId={sessionId} />
+      </>
+    ),
     { sync: true },
   );
 }

@@ -20,6 +20,7 @@ vi.mock('../claude-account/ClaudeDirPicker', () => ({ openNewAccountDialog }));
 vi.mock('../sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 
 import { claudeAccounts } from '../../state/claude-accounts';
+import { otherClis } from '../../state/other-clis';
 import { showNewSessionPopover } from './new-session-popover';
 import { partly } from '../../../../testing/stand-in';
 
@@ -109,6 +110,21 @@ describe('the rows', () => {
     showNewSessionPopover(PROJECT, anchor);
     fireEvent.click(screen.getByRole('button', { name: 'Terminal' }));
     expect(launchTerminalSession).toHaveBeenCalledWith(PROJECT);
+    expect(popover()).toBeNull();
+  });
+});
+
+describe('the CLIs the user added', () => {
+  afterEach(() => {
+    otherClis.set([]);
+  });
+
+  test('each has a row before the terminal, which says that Axiboard only starts it, and opens it in the folder by its id and name', () => {
+    otherClis.set([{ id: 'mine', name: 'Mine & <b>co</b>', command: 'mine --fast' }]);
+    showNewSessionPopover(PROJECT, anchor);
+    expect(labels()).toEqual(['Claude', 'Claude (Configure...)', 'Mine & <b>co</b> Start only', 'Terminal']);
+    fireEvent.click(screen.getByRole('button', { name: /Start only/ }));
+    expect(launchTerminalSession).toHaveBeenCalledWith({ ...PROJECT, otherCli: { id: 'mine', name: 'Mine & <b>co</b>' } });
     expect(popover()).toBeNull();
   });
 });

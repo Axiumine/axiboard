@@ -12,7 +12,7 @@
       "        </svg>",
       "      </button>",
       "    </div>",
-      "    <div class=\"usage-rate-limited\">Usage API rate limited. Try again in ~2 mins.</div>",
+      "    <div class=\"usage-rate-limited\">Claude Code did not answer in time.</div>",
       "  </div>",
       "  <div class=\"usage-container usage-container-codex\">",
       "    <div class=\"usage-title-row\">",
@@ -23,7 +23,7 @@
       "        </svg>",
       "      </button>",
       "    </div>",
-      "    <div class=\"usage-rate-limited\">Usage API rate limited. Try again later.</div>",
+      "    <div class=\"usage-rate-limited\">Could not fetch usage data.</div>",
       "  </div>",
       "</div>"
     ],

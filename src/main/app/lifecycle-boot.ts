@@ -10,6 +10,7 @@ import type { Event as ElectronEvent } from 'electron';
 import { messageIn } from '../../common/unknown-values';
 import { reconcileMcpServers, shutdownAll as shutdownAllMcp } from '../mcp-bridge';
 import { handlePreviewAssetRequest, PREVIEW_SCHEME } from '../preview-assets';
+import { stopUsage } from '../usage-source';
 import { showWindow } from '../window-lifecycle';
 import { createOverview } from './overview-wiring';
 import { watchPages } from './page-crash';
@@ -20,7 +21,7 @@ import type { Step } from './steps';
 import type { LifecycleHost } from './lifecycle-types';
 
 function bootLaunchSteps(host: LifecycleHost) {
-  const { state, startTerminalEngine, launchHelpers, log, projects, scanSchedules, knowledge } = host;
+  const { state, startTerminalEngine, launchHelpers, log, projects, scanSchedules, knowledge, sessionTools } = host;
   function startTerminals() {
     state.sessionsReady = startTerminalEngine();
     // Once the kept sessions are picked up, the bridge's servers of sessions that ended go, and so do the launches of sessions with no process left.
@@ -32,6 +33,13 @@ function bootLaunchSteps(host: LifecycleHost) {
       },
       () => {},
     );
+    // Who waited for something else when the app closed goes on waiting, or is finished (session-awaiting.ts).
+    void state.sessionsReady
+      .catch(() => {})
+      .then(() => {
+        sessionTools.awaitings.restore();
+      })
+      .catch((err: unknown) => log.error('[sessions] those that were waiting could not be picked up', err));
   }
   function importLegacySchedules() {
     try {
@@ -222,6 +230,7 @@ function bootQuit(host: LifecycleHost, { scheduleClock, factory, mergeQueue }: B
       ['phone server', () => remoteServer.stop()],
       ['session control', () => sessionTools.server.stop()],
       ['installers', () => installerRunner.stopAll()],
+      ['usage of the plans', stopUsage],
       ['factory', factory.stop],
       ['merge queue', () => mergeQueue.stop()],
       ['scheduled checks', scheduleClock.stop],

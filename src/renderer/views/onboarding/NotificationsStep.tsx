@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The third step: what Axiboard calls the user for. They are the settings of Settings › Notifications.
+// The fourth step: what Axiboard calls the user for. They are the settings of Settings › Notifications.
 import * as React from 'react';
 import { ALERT_FIELDS } from '../../../../shared/src/settings-choices';
 import type { AlertField } from '../../../../shared/src/settings-choices';

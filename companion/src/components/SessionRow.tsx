@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { AgentMark } from '@/components/agents/AgentBadge';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
+import { useAwaitingWords } from '@/components/session-extras/AwaitingMark';
 import { SessionMarks } from '@/components/session-extras/SessionMarks';
 import { memoryFigure } from '@/processes/session-memory';
-import { cliLabel, relativeTime, sessionTitle, type RowState, type Session } from '@/sessions/model';
+import { cliLabel, relativeTime, sessionTitle, type Session, type ShownState } from '@/sessions/model';
 import { refreshSessionLists } from '@/sessions/refresh';
 import { stopsFromRow } from '@/sessions/stop';
 import { contextText } from '@axiboard/shared/context-usage-text';
@@ -21,20 +22,25 @@ import { LeaveOutButton } from './SearchStopBar';
 import { ON_COMPUTER } from '@/shell/words';
 import { chrome, rowColors as colors, spacing } from '@/theme';
 
-export const STATE_COLORS: Record<RowState, string> = {
+export const STATE_COLORS: Record<ShownState, string> = {
   attention: colors.attention,
   busy: colors.accent,
   // The same grey as the sessions count on a project row: work goes on, but it is not the main agent's.
   subagent: colors.textFaint,
+  awaiting: colors.textDim,
   unread: colors.unread,
   running: colors.running,
   idle: 'transparent',
 };
 
-export const STATE_LABELS: Record<RowState, string> = {
+/** The dot of a state: full, or only its outline for a session that awaits something else than you, which is no work and no news. */
+export const dotOf = (state: ShownState): ViewStyle => (state === 'awaiting' ? { borderWidth: 1.5, borderColor: STATE_COLORS.awaiting } : { backgroundColor: STATE_COLORS[state] });
+
+export const STATE_LABELS: Record<ShownState, string> = {
   attention: 'waiting for you',
   busy: 'working',
   subagent: 'a subagent is working',
+  awaiting: 'awaiting',
   unread: 'unread',
   running: 'running',
   idle: '',
@@ -117,7 +123,7 @@ export function StopButton({ session }: { session: Session }) {
 
 type Props = {
   session: Session;
-  state: RowState;
+  state: ShownState;
   onPress: (session: Session) => void;
   onLongPress: (session: Session) => void;
   inset?: boolean;
@@ -156,7 +162,9 @@ export const SessionRow = memo(function SessionRow({ session, state, onPress, on
   const extra = !!preview || !!earlier || !!onResume;
   const meta = [cliLabel(session), relativeTime(session.modified || session.created)];
   if (session.messageCount) meta.push(`${session.messageCount} msgs`);
-  if (STATE_LABELS[state]) meta.unshift(STATE_LABELS[state]);
+  // What it awaits is said whole by its mark (SessionMarks), and aloud with the row: the word alone would say less.
+  if (STATE_LABELS[state] && state !== 'awaiting') meta.unshift(STATE_LABELS[state]);
+  const awaited = useAwaitingWords(session.sessionId);
   const middle = !!project || !!folder || !!memoryFigure(ram);
   const where = [project ? `project ${project}` : null, folder ?? null].filter(Boolean);
   return (
@@ -165,7 +173,7 @@ export const SessionRow = memo(function SessionRow({ session, state, onPress, on
       onLongPress={() => onLongPress(session)}
       style={({ pressed }) => [styles.row, inset && styles.inset, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${sessionTitle(session)}, ${[...where, ...meta, ...(session.agentName ? [`agent ${session.agentName}`] : []), ...(context ? [contextText(context)] : [])].join(', ')}${session.starred ? ', pinned' : ''}`}
+      accessibilityLabel={`${sessionTitle(session)}, ${[...where, ...(awaited ? [awaited] : []), ...meta, ...(session.agentName ? [`agent ${session.agentName}`] : []), ...(context ? [contextText(context)] : [])].join(', ')}${session.starred ? ', pinned' : ''}`}
     >
       <View style={styles.text}>
         <View style={styles.line}>
@@ -194,7 +202,7 @@ export const SessionRow = memo(function SessionRow({ session, state, onPress, on
           </View>
         ) : null}
         <View style={styles.line}>
-          {lit ? <View style={[styles.dot, { backgroundColor: STATE_COLORS[state] }]} /> : closed ? <View style={[styles.dot, styles.closedDot]} /> : null}
+          {lit ? <View style={[styles.dot, dotOf(state)]} /> : closed ? <View style={[styles.dot, styles.closedDot]} /> : null}
           <Text style={[styles.meta, (state === 'attention' || state === 'unread') && { color: STATE_COLORS[state] }]} numberOfLines={1}>
             {meta.join(' · ')}
           </Text>

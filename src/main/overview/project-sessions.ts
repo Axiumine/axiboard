@@ -4,6 +4,8 @@
 // of the project's own list (activity/ownership.ts), and what one is called. A session that has just started has no row
 // yet, and one that ended is no longer live: both are looked at. A live one has two ids, the one it was launched with and
 // the one its CLI gave it: it is always told by the second, once there is one.
+import type { OtherCli } from '../../../shared/src/other-cli';
+import type { SessionAwaiting } from '../../../shared/src/remote/dto';
 import { createOwnership, type OwnerOf } from '../activity/ownership';
 import type { DbModule } from '../main-types';
 import { sessionTitle } from '../session-title';
@@ -17,9 +19,12 @@ export interface LiveSession {
   _cliTitle?: string | null;
   exited?: boolean;
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   _openedAt?: number | null;
   _cliBusy?: boolean;
   _subagentsBusy?: boolean;
+  /** What it waits for, its turn over (session-awaiting.ts). */
+  _awaiting?: SessionAwaiting;
   /** Since when it works (session-quiet.ts). */
   _workingSince?: number;
 }

@@ -4,6 +4,7 @@
 
 import { fieldsOf, isList, messageOf } from '../common/unknown-values';
 import { isForPhones } from './manage/confirmations';
+import { backgroundForPhones } from './remote-background';
 import type { createBacklog } from './remote-limits';
 import type { Socket } from './remote-listener';
 import type { KeyPair, RemoteDevice } from './remote-auth';
@@ -108,9 +109,10 @@ export function sendEvent(log: Logger, client: Client, event: string, args: unkn
 /**
  * An event as phones may have it: without the words of a CLI's raw notice, whose secrets nobody masked. Phones say what the
  * session's alert holds (session-alerts.ts), which is masked and which the user can turn off. The questions for the computer
- * alone are left out of the open ones (manage/confirmations.ts).
+ * alone are left out of the open ones (manage/confirmations.ts), and the names of what a session runs in the background.
  */
 export function forPhones(event: string, args: unknown[]): unknown[] {
   if (event === 'confirmations-changed') return args.map((open) => (isList(open) ? open.filter((question) => isForPhones(fieldsOf(question))) : []));
+  if (event === 'session-awaiting') return [...args.slice(0, 2), backgroundForPhones(args[2])];
   return event === 'terminal-notification' ? [args[0], '', ...args.slice(2)] : args;
 }

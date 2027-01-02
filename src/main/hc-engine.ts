@@ -12,6 +12,7 @@
 
 import crypto from 'crypto';
 import path from 'path';
+import { isShell } from '../../shared/src/other-cli';
 import { narrowed } from '../common/narrow';
 import { fieldsOf, messageOf } from '../common/unknown-values';
 import { APP_LABEL, dial, type Core, type HcConnection, type TerminalRecord } from './hc-core';
@@ -19,6 +20,7 @@ import { removeEnded } from './hc-ended';
 import { HcLink, attachAgain, openCore } from './hc-link';
 import { HcPty, type HcLog, type PtyEngine } from './hc-pty';
 import { RUN_LABEL, startTerminal } from './hc-start';
+import { labelledCli } from './other-clis';
 import { tokensIn, withoutSecrets } from './session-mcp-config';
 import type { HcTiming } from './hc-link';
 
@@ -170,9 +172,9 @@ async function adoptIn(parts: Parts, engine: HcEngine, record: TerminalRecord, o
     engine._forget(pty);
     throw err;
   }
-  // A plain terminal's paint has gone by once a screen of lines came after it. A CLI draws its screen over and over: a
+  // A shell's paint has gone by once a screen of lines came after it. A CLI draws its screen over and over: a
   // count of its lines says nothing, and it is always painted again.
-  const left = pty.labels.kind === 'terminal' ? history + 2 * pty.rows : Infinity;
+  const left = isShell({ type: pty.labels.kind, otherCli: labelledCli(pty.labels) }) ? history + 2 * pty.rows : Infinity;
   pty._paint = { cols: pty.cols, rows: pty.rows, left };
   return pty;
 }

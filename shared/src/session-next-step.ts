@@ -26,15 +26,16 @@ type SessionPullRequest = {
   readAt?: number;
 };
 
-type NextStepKey = 'attention' | 'working' | 'review' | 'done' | 'idle';
+type NextStepKey = 'attention' | 'working' | 'awaiting' | 'review' | 'done' | 'idle';
 /** What a session is doing now: `ready` and `stopped` say nothing of what comes next. */
-type DoingNow = 'attention' | 'working' | 'ready' | 'idle' | 'stopped';
+type DoingNow = 'attention' | 'working' | 'awaiting' | 'ready' | 'idle' | 'stopped';
 type PullRequestTone = 'open' | 'draft' | 'trouble' | 'merged' | 'closed' | 'unknown';
 
 /** The groups, in their order. */
 const NEXT_STEPS: [NextStepKey, string][] = [
   ['attention', 'Needs you'],
   ['working', 'Working'],
+  ['awaiting', 'Awaiting'],
   ['review', 'In review'],
   ['done', 'Done'],
   ['idle', 'Idle'],
@@ -49,9 +50,9 @@ const isOpen = ({ state }: SessionPullRequest): boolean => state === 'OPEN';
 const hasFailed = ({ checks }: SessionPullRequest): boolean => checks !== null && FAILED.includes(checks);
 const isTrouble = (pr: SessionPullRequest): boolean => isOpen(pr) && (hasFailed(pr) || pr.review === 'CHANGES_REQUESTED');
 
-/** The first that holds: it asks, it works, one of its pull requests is open, all of them are over, or none of these. */
+/** The first that holds: it asks, it works, it waits for something else than the user, one of its pull requests is open, all of them are over, or none of these. */
 function nextStepOf(now: DoingNow, pullRequests: readonly SessionPullRequest[]): NextStepKey {
-  if (now === 'attention' || now === 'working') return now;
+  if (now === 'attention' || now === 'working' || now === 'awaiting') return now;
   const known = pullRequests.filter(({ state }) => state);
   if (known.some(isOpen)) return 'review';
   return known.length > 0 ? 'done' : 'idle';

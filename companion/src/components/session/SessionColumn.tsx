@@ -39,7 +39,7 @@ export function SessionColumn({
   onIdChange: (id: string) => void;
 }) {
   const data = useSessionData(id, onIdChange);
-  const { sessionId, session, isTerminal, state, running, track, working } = data;
+  const { sessionId, session, isTerminal, state, running, track, working, awaiting } = data;
   const { opening, remember } = useOpeningView(id, undefined);
   const { view, showView: setView, terminalOpened } = useSessionView(opening);
   const [finding, setFinding] = useState(false);
@@ -68,7 +68,7 @@ export function SessionColumn({
       <SessionHeader
         back={back}
         title={session ? sessionTitle(session) : 'Session'}
-        subtitle={session ? sessionSubtitle(session, { track, state, working }) : ''}
+        subtitle={session ? sessionSubtitle(session, { track, state, working, awaiting }) : ''}
         state={state}
         onMore={session ? () => setActions(true) : undefined}
         onFind={(isTerminal ? 'terminal' : view) === 'chat' || running ? () => setFinding(!finding) : undefined}

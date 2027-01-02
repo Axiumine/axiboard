@@ -67,6 +67,29 @@ test('a plain terminal that its project already lists is not listed twice', () =
   );
 });
 
+test('a terminal of a CLI the user added has its name on the row until it is given one, and says which CLI it is', () => {
+  const mine = { isPlainTerminal: true, projectPath: '/work/app', _openedAt: 0, otherCli: { id: 'mine', name: 'Mine' } };
+  cacheState.setRuntime({ DEFAULT_HARNESS: 'claude' }, () => {});
+  cacheState.setCache({
+    indexer: {},
+    activeSessions: new Map([
+      ['t1', mine],
+      ['t2', mine],
+      ['t3', { isPlainTerminal: true, projectPath: '/work/app', _openedAt: 0 }],
+    ]),
+    db: { getAllMeta: () => new Map([['t2', { name: 'Release', starred: 1 }]]), getAllCached: () => [], getAllFolderMeta: () => new Map(), getSetting: () => null },
+  });
+  const [project] = buildProjectsFromCache();
+  assert.deepEqual(
+    project.sessions.map((s) => [s.sessionId, s.type, s.name, s.summary, s.starred, s.otherCli]),
+    [
+      ['t1', 'terminal', 'Mine', 'Mine', 0, { id: 'mine', name: 'Mine' }],
+      ['t2', 'terminal', 'Release', 'Mine', 1, { id: 'mine', name: 'Mine' }],
+      ['t3', 'terminal', null, 'Terminal', 0, undefined],
+    ],
+  );
+});
+
 test('a session of an agent carries the agent on its row, and the others do not', () => {
   const agents = agentStore();
   agents.add('a');

@@ -13,9 +13,11 @@ import type { GgView } from './state';
 import { gitGraphApi, gitGraphDetailsRepo, gitGraphIsMulti, gitGraphPrimaryRepo, gitGraphRepoTag, gitGraphRowRepo, gitGraphRowView, gitGraphSaveUiPrefs, gitGraphViewByPath } from './state';
 import { pageDeps } from './page-deps';
 import { branchNameOf } from '../../../../shared/src/git-graph-branch-name';
+import { splitVcsId } from '../../../../shared/src/vcs-id';
 import { fieldsIn } from '../../../common/unknown-values';
 import { present } from '../../../common/present';
 import { maybe } from '../../../common/maybe';
+import { openBranch } from '../git-changes/branch-asked';
 import { gitGraphCompareBase, gitGraphCompareWithSelected, gitGraphSetSelecting, gitGraphToggleChecked } from './table';
 import { gitGraphOpenFileDiff, gitGraphOpenUncommittedWindow, gitGraphViewFileAtRevision } from './details';
 
@@ -311,6 +313,7 @@ function menuTableEntries({ project, state, body }: GgCtx, repo: GgRepo): GgMenu
     // The Changes have no view of their own any more (they are this row's
     // panel): the menu's item opens them in a window of their own.
     onOpenSourceControlView: () => gitGraphOpenUncommittedWindow(project, state, body, repo.path),
+    ...(splitVcsId(project.id).vcs === 'git' && { onSeeBranchChanges: () => void openBranch(project.id, repo.path) }),
   };
 }
 

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Cmd/Ctrl+F in the diffs shown as text (<pre class="git-diff">): the Git tab's
-// pane and a pull request's tabs. The bar and the search are the message
-// viewer's (views/transcript/message-search.tsx), one line of a diff at a time.
+// Cmd/Ctrl+F in the diffs, those shown as text (<pre class="git-diff">) and those
+// drawn by lines (.git-hunks): the Git tab's pane and a pull request's tabs. The bar
+// and the search are the message viewer's (views/transcript/message-search.tsx), one
+// line of a diff at a time.
 import { registerKeys } from '../../app/keymap/keymap';
 import { elementOf } from '../../ui/event-target';
 import { createMessageSearch } from '../transcript/message-search';
@@ -10,6 +11,8 @@ import type { MessageSearch } from '../transcript/message-search';
 
 /** Where diffs are shown: each gets a bar of its own the first time it is searched. */
 const AREAS = '.git-diff-pane, .pr-tab-body';
+
+const DIFFS = 'pre.git-diff, .git-hunks';
 
 const searches = new WeakMap<Element, { host: HTMLElement; search: MessageSearch }>();
 let installed = false;
@@ -22,7 +25,7 @@ function isFindPress(event: KeyboardEvent): boolean {
   return mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'f';
 }
 
-const searchable = (area: Element): boolean => area.getClientRects().length > 0 && !!area.querySelector('pre.git-diff');
+const searchable = (area: Element): boolean => area.getClientRects().length > 0 && !!area.querySelector(DIFFS);
 
 /** The area of a press: the one it was made in, or the diff beside the list of files of the Changes view it was made in. */
 const areaAt = (target: Element): HTMLElement | null | undefined => target.closest<HTMLElement>(AREAS) ?? target.closest('.git-changes')?.querySelector<HTMLElement>('.git-diff-pane');
@@ -35,13 +38,13 @@ function areaOf(event: KeyboardEvent): HTMLElement | undefined {
   return areas.find((area): area is HTMLElement => !!area && searchable(area));
 }
 
-/** The lines of the diffs that are open (a pre with no lines of its own is searched whole). */
+/** The lines of the diffs that are open (a diff with no lines of its own is searched whole). */
 function lines(area: HTMLElement): Element[] {
-  return [...area.querySelectorAll('pre.git-diff')]
-    .filter((pre) => !pre.closest('[hidden]'))
-    .flatMap((pre) => {
-      const found = [...pre.querySelectorAll('.git-diff-line')];
-      return found.length ? found : [pre];
+  return [...area.querySelectorAll(DIFFS)]
+    .filter((diff) => !diff.closest('[hidden]'))
+    .flatMap((diff) => {
+      const found = [...diff.querySelectorAll('.git-diff-line, .git-dl-text')];
+      return found.length ? found : [diff];
     });
 }
 

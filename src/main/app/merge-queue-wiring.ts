@@ -36,7 +36,7 @@ export interface MergeQueueWiringDeps {
   db: Pick<DbModule, 'database' | 'getSetting' | 'setSetting' | 'deleteSetting' | 'listProjects' | 'listProjectFolders'>;
   projects: Pick<typeof Projects, 'onProjectDeleted' | 'addBriefSection' | 'syncProjectBrief' | 'claudeAccountOf'>;
   claudeAccounts: QuotaAccounts;
-  /** The usage endpoints; the app's own when left out. */
+  /** The usage of the CLIs; the app's own when left out. */
   usage?: QuotaReaders;
   emit: (channel: string, ...args: unknown[]) => void;
   log: { warn: (...args: unknown[]) => void };

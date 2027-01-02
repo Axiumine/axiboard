@@ -7,6 +7,7 @@ import { must } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { app, attentionSessions, responseReadySessions, sessionBusyState } from '../../app/shell/state';
+import { setSessionAwaiting } from '../../state/session-awaiting';
 import { installStartPage } from './install';
 import { latestSessions } from './latest';
 import { StartPage } from './StartPage';
@@ -54,6 +55,9 @@ test('what waits for an answer is first, then the latest, four in all', () => {
   expect(latestSessions().map((one) => one.project)).toEqual(['Fernwood Shop', 'tidewater-api', 'tidewater-api', 'tidewater-api']);
   sessionBusyState.set('gone', true);
   expect(latestSessions()[3]?.says).toBe('working');
+  setSessionAwaiting('open', { since: 1, until: 2, for: [] }, null);
+  expect(latestSessions()[2]).toMatchObject({ state: 'awaiting', says: 'awaiting', action: 'Open' });
+  setSessionAwaiting('open', null, null);
 });
 
 test('each row has its action, one of them filled', () => {

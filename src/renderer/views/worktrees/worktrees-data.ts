@@ -144,5 +144,5 @@ export const WT_KIND_HELP: Record<string, string> = {
 };
 
 /** What a running session is doing, in the words of the project's session dots. */
-export const WT_ACTIVITY_LABELS: Record<string, string> = { attention: 'Needs you', running: 'Working', ready: 'Finished, not read yet', idle: 'Open' };
-export const WT_ACTIVITY_ORDER: readonly string[] = ['attention', 'ready', 'running', 'idle', ''];
+export const WT_ACTIVITY_LABELS: Record<string, string> = { attention: 'Needs you', running: 'Working', awaiting: 'Awaiting', ready: 'Finished, not read yet', idle: 'Open' };
+export const WT_ACTIVITY_ORDER: readonly string[] = ['attention', 'ready', 'running', 'awaiting', 'idle', ''];

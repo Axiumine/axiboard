@@ -73,6 +73,13 @@ test('a plain terminal reattaches with its kind, project and track', async () =>
   expect(api().openTerminal).toHaveBeenLastCalledWith('t', undefined, true, { type: 'terminal', projectId: null, trackId: null });
 });
 
+test('a terminal of a CLI the user added is opened again as that CLI, by its id', async () => {
+  reattachable('t', { session: { sessionId: 't', type: 'terminal', projectPath: '/p', otherCli: { id: 'mine', name: 'Mine' } } });
+  api().openTerminal.mockResolvedValue({ ok: true });
+  await host.reattachHere('t');
+  expect(api().openTerminal).toHaveBeenCalledWith('t', '/p', true, { type: 'terminal', projectId: null, trackId: null, otherCliId: 'mine' });
+});
+
 test('a reattach that throws says why in the terminal and leaves it closed, as one that fails', async () => {
   const e = reattachable('a');
   e.shadow = true;

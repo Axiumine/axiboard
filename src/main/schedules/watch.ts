@@ -185,8 +185,14 @@ class Watch {
     const isWork = channel === 'cli-busy-state' || channel === 'cli-subagent-state';
     if (isWork && value) this.#ending.stop(id);
     else if (isWork) this.#stopped(id);
+    else if (channel === 'session-awaiting') this.#awaits(id, !!value);
     else if (channel === 'process-exited') this.#exited(id);
     else if (channel === 'session-forked' || channel === 'session-detected') this.#renamed(id, String(value));
+  }
+
+  /** One that does not wait for anything else any more has ended its run, unless another turn begins. */
+  #awaits(sessionId: string, isAwaiting: boolean): void {
+    if (!isAwaiting) this.#stopped(sessionId);
   }
 
   #stopped(sessionId: string): void {

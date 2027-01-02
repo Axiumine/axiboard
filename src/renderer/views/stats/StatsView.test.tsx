@@ -98,8 +98,8 @@ describe('a load', () => {
     expect(container.querySelector('.usage-container')).toBeNull();
   });
 
-  test('a Codex panel comes after the Claude one, when Codex has limits, an error or a rate limit', async () => {
-    for (const usage of [codex, { _error: true, message: 'signed out' }, { _rateLimited: true }]) {
+  test('a Codex panel comes after the Claude one, when Codex has limits or an error', async () => {
+    for (const usage of [codex, { _error: true, message: 'signed out' }]) {
       api.getCodexUsage?.mockResolvedValue(usage);
       const { container, unmount } = body();
       await run();
@@ -306,7 +306,7 @@ describe("a panel's refresh", () => {
     await vi.waitFor(() => {
       expect(container.querySelector('.usage-container-claude .usage-card-pct')?.textContent).toBe('90%');
     });
-    expect(api.getUsage).toHaveBeenCalledWith();
+    expect(api.getUsage).toHaveBeenCalledWith(undefined, true);
     expect([...container.querySelectorAll('.usage-container')].map((el) => el.className.split(' ')[1])).toEqual(['usage-container-codex', 'usage-container-claude']);
   });
 
@@ -321,6 +321,7 @@ describe("a panel's refresh", () => {
     await vi.waitFor(() => {
       expect(container.querySelector('.usage-container-codex .usage-card-pct')?.textContent).toBe('7%');
     });
+    expect(api.getCodexUsage).toHaveBeenLastCalledWith(true);
   });
 });
 

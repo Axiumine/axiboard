@@ -32,6 +32,8 @@ export interface Schedule {
   condition?: ScheduleCondition | null;
   /** The last check of the condition, and what it said. */
   lastCheck?: { at: string; text: string } | null;
+  /** The user let it start by itself in Bypass, for what it waits for now. */
+  bypassAllowed?: boolean;
   /** The checks that did not start it, the latest first. */
   skips?: { at: string; text: string; times: number }[];
   /** It has a condition and Settings › Features › Conditions is off: it does not start. */

@@ -4,6 +4,7 @@
 
 import path from 'path';
 import fs from 'fs';
+import type { OtherCli } from '../../shared/src/other-cli';
 import { sessionAgents } from './agents/links';
 import { encodeProjectPath } from './encode-project-path';
 import { startedFrom } from './external/client-id';
@@ -36,6 +37,7 @@ interface ProjectSession {
   squadName?: string | null;
   agentId?: string;
   agentName?: string;
+  otherCli?: OtherCli;
 }
 
 export interface ProjectEntry {
@@ -168,6 +170,31 @@ function addEmptyProjects(projects: Projects, hidden: Set<string>): void {
   }
 }
 
+/**
+ * The row of a live terminal: it has no transcript, so its name and star live only in session_meta. One of a CLI the user
+ * added has that CLI's name until it is given one, as a name: a phone shows a terminal without one as "Terminal".
+ */
+function terminalRow(sessionId: string, session: ActiveSession, projectPath: string, meta: SessionMeta | undefined): ProjectSession {
+  const starred = starredFields(meta);
+  const { otherCli } = session;
+  return {
+    sessionId,
+    summary: 'Terminal',
+    firstPrompt: '',
+    projectPath,
+    ...starred,
+    ...(otherCli && { otherCli, summary: otherCli.name, name: starred.name ?? otherCli.name }),
+    archived: 0,
+    messageCount: 0,
+    modified: new Date(session._openedAt).toISOString(),
+    created: new Date(session._openedAt).toISOString(),
+    type: 'terminal',
+    projectId: session.projectId || null,
+    trackId: session.trackId || null,
+    formerTrackName: session.formerTrackName || null,
+  };
+}
+
 /** Inject active plain terminal sessions so they participate in sorting. */
 function addTerminals(projects: Projects, { metaMap, hidden }: Listing): void {
   for (const [sessionId, session] of cache.activeSessions) {
@@ -176,22 +203,7 @@ function addTerminals(projects: Projects, { metaMap, hidden }: Listing): void {
     if (hidden.has(session.projectPath)) continue;
     const proj = entryOf(projects, session.projectPath);
     if (proj.sessions.some((s) => s.sessionId === sessionId)) continue;
-    // A terminal has no transcript, so its name and star live only in session_meta.
-    proj.sessions.push({
-      sessionId,
-      summary: 'Terminal',
-      firstPrompt: '',
-      projectPath: session.projectPath,
-      ...starredFields(metaMap.get(sessionId)),
-      archived: 0,
-      messageCount: 0,
-      modified: new Date(session._openedAt).toISOString(),
-      created: new Date(session._openedAt).toISOString(),
-      type: 'terminal',
-      projectId: session.projectId || null,
-      trackId: session.trackId || null,
-      formerTrackName: session.formerTrackName || null,
-    });
+    proj.sessions.push(terminalRow(sessionId, session, session.projectPath, metaMap.get(sessionId)));
   }
 }
 

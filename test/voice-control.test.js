@@ -35,7 +35,7 @@ test('a session with a task: the user is asked, the call ends there, and it star
     Project: '"App"',
     Folder: '/Users/demo/app',
     Model: "Claude's default",
-    Permissions: 'Default: Prompt for all actions',
+    Permissions: "Claude Code's own setting: Axiboard adds nothing. Recent versions start in Auto",
     Prompt: 'Fix the parser',
   });
   assert.equal(question.details[0].label, 'CLI', 'which one is said first');
@@ -125,7 +125,7 @@ test('an empty session starts at once; one that would make a worktree asks', asy
   app.world.settings.worktree = true;
   const { value } = await app.call('start_session', { project: 'App' });
   assert.deepEqual([value.status, app.question().title, app.question().tool, app.question().answers], ['waiting', 'Start a Claude session in a new worktree', 'start_empty_session_in_worktree', 'voice-or-click']);
-  assert.deepEqual(labelled(app.question()), { CLI: 'Claude', Project: '"App"', Folder: '/Users/demo/app', Model: "Claude's default", Permissions: 'Default: Prompt for all actions', Worktree: 'yes' });
+  assert.deepEqual(labelled(app.question()), { CLI: 'Claude', Project: '"App"', Folder: '/Users/demo/app', Model: "Claude's default", Permissions: "Claude Code's own setting: Axiboard adds nothing. Recent versions start in Auto", Worktree: 'yes' });
   app.confirmations.answer(app.question().id, true);
   assert.equal((await app.stateOf(value.requestId, { seconds: 5 })).status, 'done');
   assert.equal(app.launches.length, 2);
@@ -139,7 +139,7 @@ test('the fourth empty session a model opens is asked about, each time, in a new
   assert.deepEqual([app.launches.length, app.confirmations.list()], [3, []]);
   const { value } = await open();
   assert.deepEqual([value.status, app.question().title, app.question().tool, app.question().answers], ['waiting', 'Start a Claude session', 'start_more_empty_sessions', 'voice-or-click']);
-  assert.deepEqual(labelled(app.question()), { CLI: 'Claude', Project: '"App"', Folder: '/Users/demo/app', Model: "Claude's default", Permissions: 'Default: Prompt for all actions' });
+  assert.deepEqual(labelled(app.question()), { CLI: 'Claude', Project: '"App"', Folder: '/Users/demo/app', Model: "Claude's default", Permissions: "Claude Code's own setting: Axiboard adds nothing. Recent versions start in Auto" });
   app.confirmations.answer(app.question().id, true);
   assert.equal((await app.stateOf(value.requestId, { seconds: 5 })).status, 'done');
   assert.equal((await open()).value.status, 'waiting');

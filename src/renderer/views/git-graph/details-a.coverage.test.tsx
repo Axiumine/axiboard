@@ -37,6 +37,7 @@ vi.mock('./file-view', () => ({
 vi.mock('../git-changes/GitChangesView', () => ({ GitChangesEmbedded: () => null }));
 vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGraphApi: mocks.api }));
 
+import { branchView } from '../git-changes/branch-view';
 import { pageDeps } from './page-deps';
 import {
   gitGraphCloseDetails,
@@ -113,8 +114,15 @@ test('opening nothing does nothing, and the Uncommitted Changes row opens at onc
   const host = body();
   gitGraphOpenDetails(project, state, host, null);
   expect(mocks.paint).not.toHaveBeenCalled();
+  branchView(project.id, SHOP.path).isShown = true;
   gitGraphOpenDetails(project, state, host, { hash: '#uncommitted', kind: 'uncommitted' });
   expect(state.detailsData).toEqual({ mode: 'single', hash: '#uncommitted', kind: 'uncommitted' });
+  // Its row says "Uncommitted Changes": they open on those, whatever they showed before.
+  expect(branchView(project.id, SHOP.path).isShown).toBe(false);
+  // With no repository read yet there is nothing to go back from.
+  const none = stateOf({ repositories: [], selectedRepo: null, selectedRepos: [] });
+  gitGraphOpenDetails(project, none, host, { hash: '#uncommitted', kind: 'uncommitted' });
+  expect(none.detailsData).toEqual({ mode: 'single', hash: '#uncommitted', kind: 'uncommitted' });
   expect(state.codeReview).toBeNull();
   expect(mocks.api).not.toHaveBeenCalled();
   expect(gitGraphIsUncommittedOpen(state)).toBe(true);

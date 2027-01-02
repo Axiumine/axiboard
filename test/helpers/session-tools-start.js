@@ -350,6 +350,7 @@ function createStart({ assert, fs, os, path, vm, inspect, root, home, P, load, d
       lspManager: { stopAll: quiet },
       taskManager: { shutdown: quiet },
       installerRunner: { stopAll: quiet },
+      stopUsage: quiet,
       sessionsReady: Promise.resolve(),
       processMonitor: {
         stopTree: async (_pid, stop) => {

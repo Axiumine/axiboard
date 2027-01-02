@@ -27,6 +27,17 @@ test('each live session is listed once, under its real id', () => {
   ]);
 });
 
+test('a terminal of a CLI the user added says which one; no other session has the field', () => {
+  const [mine, shell] = sessionStates(
+    new Map([
+      ['a', { isPlainTerminal: true, otherCli: { id: 'mine', name: 'Mine' } }],
+      ['b', { isPlainTerminal: true }],
+    ]),
+  );
+  assert.deepEqual([mine.type, mine.runtime, mine.otherCli], ['terminal', null, { id: 'mine', name: 'Mine' }]);
+  assert.equal('otherCli' in shell, false);
+});
+
 test('attention from the title counts too', () => {
   const [state] = sessionStates(new Map([['x', { runtime: 'codex', _titleAttention: true }]]));
   assert.equal(state.attention, true);
@@ -73,4 +84,17 @@ test("an attention for a question of Axiboard's says that it is one", () => {
   );
   assert.deepEqual([asking.attention, asking.confirming], [true, true]);
   assert.equal('confirming' in other, false);
+});
+
+test('what a session awaits, whether that waits for it in turn, and what it runs in the background go with it', () => {
+  const awaiting = { since: 1, until: 2, for: [] };
+  const background = { count: 1, since: 3 };
+  const [all, none] = sessionStates(
+    new Map([
+      ['a', { _awaiting: awaiting, _inCircle: true, _background: background }],
+      ['b', {}],
+    ]),
+  );
+  assert.deepEqual([all.awaiting, all.inCircle, all.background, all.busy], [awaiting, true, background, false]);
+  for (const field of ['awaiting', 'inCircle', 'background']) assert.equal(field in none, false, field);
 });

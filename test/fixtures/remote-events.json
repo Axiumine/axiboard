@@ -32,6 +32,7 @@
  "prompt-improver-settings-changed",
  "session-alert",
  "session-alert-cleared",
+ "session-awaiting",
  "session-changes-changed",
  "session-context",
  "session-detected",

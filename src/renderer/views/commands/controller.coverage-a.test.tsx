@@ -30,6 +30,7 @@ describe('target, hasCatalog, state', () => {
     expect(controller.hasCatalog({ type: 'terminal' })).toBe(false);
     await controller.loadClis();
     expect(controller.hasCatalog({ type: 'terminal' })).toBe(true);
+    expect(controller.hasCatalog({ type: 'terminal', otherCli: { id: 'mine', name: 'Mine' } })).toBe(false);
     expect(controller.hasCatalog({})).toBe(true);
     expect(controller.hasCatalog({ runtime: 'opencode' })).toBe(false);
   });

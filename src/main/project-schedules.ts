@@ -229,6 +229,16 @@ function saveCondition(scheduleId: string, every: unknown, spec: ScheduleSpec): 
   return true;
 }
 
+/**
+ * The user's yes to a start in Bypass by itself, or its end, for the condition they were shown. No spec and no patch
+ * of a task carries it: only ipc/schedules.ts calls this.
+ */
+export function allowScheduleBypass(id: string, condition: unknown, allowed: boolean) {
+  if (!checks?.allowBypass(id, normalizeCondition(condition), allowed)) return { error: 'This task has changed meanwhile. Open it again to allow Bypass.' };
+  notifyRendererProjectsChanged();
+  return { ok: true };
+}
+
 /** Puts one part of a patch into `clean`, or answers why it cannot be saved. */
 type PatchStep = (clean: Patch, patch: ScheduleSpec, row: ScheduleRow) => string | undefined;
 

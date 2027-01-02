@@ -132,7 +132,9 @@ async function runCommand(command: string, cwd: string, env: NodeJS.ProcessEnv, 
     hash.update(chunk);
   });
   if (ended.why) return { failed: FAILURES[ended.why] };
-  return ended.code === 0 ? { hash: hash.digest('hex') } : { failed: 'the command failed' };
+  if (ended.code === 0) return { hash: hash.digest('hex') };
+  // A command that a signal ended has no exit code.
+  return { failed: ended.code === null ? 'the command failed' : `the command failed (exit code ${ended.code})` };
 }
 
 /** What a program that succeeds prints, or null when it fails or goes past a limit. */

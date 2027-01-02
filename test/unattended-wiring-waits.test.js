@@ -226,3 +226,20 @@ test('the summary names the agent of a handed over task', async (t) => {
   const [row] = await h.invoke('get-morning-summary');
   assert.equal(row.text, 'Fixer: Tidy (night/tidy)');
 });
+
+test('a wait for a session that awaits something itself goes on until that one is done', async (t) => {
+  const h = world(t);
+  running(h);
+  running(h, 'other', { _awaiting: { since: NOW, until: NOW + 3_600_000, for: [] } });
+  waiting(h, { kind: 'session', sessionId: 'other' });
+  await h.tick();
+  assert.deepEqual([h.typed, left(h)], [[], 1]);
+  assert.deepEqual(
+    h.awaited().map(({ sessionId }) => sessionId),
+    ['s'],
+    'and the module that says who awaits reads these rows',
+  );
+  delete h.active.get('other')._awaiting;
+  await h.tick(() => h.typed.length);
+  assert.equal(left(h), 0);
+});

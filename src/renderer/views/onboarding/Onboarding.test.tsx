@@ -14,7 +14,7 @@ afterEach(cleanup);
 test('a new install starts from the agents, and the list says how each step is without opening it', async () => {
   await openSteps();
   expect(screen.getByRole('dialog', { name: 'Set up Axiboard' })).toBeTruthy();
-  expect(['agents', 'voice', 'notifications', 'phone', 'project'].map((id) => step(id).says)).toEqual(['Agents: Claude Code', 'Voice: 39 MB to download', 'Notifications: 3 of 3 on', 'Phone: Off', 'First project: Optional']);
+  expect(['agents', 'permissions', 'voice', 'notifications', 'phone', 'project'].map((id) => step(id).says)).toEqual(['Agents: Claude Code', "Permissions: Claude Code's own setting", 'Voice: 39 MB to download', 'Notifications: 3 of 3 on', 'Phone: Off', 'First project: Optional']);
   expect(step('agents').isOpen).toBe(true);
   expect(document.activeElement?.textContent).toBe('Agents on this computer');
   expect(computer.api.getSpeech).not.toHaveBeenCalled();
@@ -24,6 +24,8 @@ test('a step that is set is done, one that was left out has a dash, and the othe
   await openSteps();
   expect(step('agents').mark).toBe('done');
   await press('Continue');
+  await press('Continue');
+  expect(step('permissions').mark).toBe('done');
   expect(step('voice')).toMatchObject({ isOpen: true, mark: 'open' });
   await press('Skip');
   expect(step('voice')).toMatchObject({ isOpen: false, mark: 'left' });
@@ -35,7 +37,11 @@ test('Back goes to the step before, and any step opens from the list', async () 
   await openSteps();
   expect(foot()).toEqual(['Close setup', 'Continue']);
   await press('Continue');
+  expect(foot()).toEqual(['Close setup', 'Back', 'Continue']);
+  await press('Continue');
   expect(foot()).toEqual(['Close setup', 'Back', 'Skip']);
+  await press('Back');
+  expect(step('permissions').isOpen).toBe(true);
   await press('Back');
   expect(step('agents').isOpen).toBe(true);
   await step('phone').open();

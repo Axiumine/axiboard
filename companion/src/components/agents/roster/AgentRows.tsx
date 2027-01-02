@@ -20,7 +20,7 @@ export type AgentEntry = (agent: AgentProfileRow) => React.ReactNode;
 export function useAgentEntries(): { entry: AgentEntry; menu: React.ReactNode } {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [menu, setMenu] = useState<AgentProfileRow | null>(null);
-  const { isAgentBusy } = useSessionFacts();
+  const { isAgentAwaiting, isAgentBusy } = useSessionFacts();
   const { rowMenu } = useAgentCommands();
   const toggle = (id: string) => {
     const next = new Set(open);
@@ -28,7 +28,7 @@ export function useAgentEntries(): { entry: AgentEntry; menu: React.ReactNode } 
     setOpen(next);
   };
   return {
-    entry: (agent) => <AgentListRow key={agent.id} agent={agent} isOpen={open.has(agent.id)} isBusy={isAgentBusy(agent.id)} onToggle={() => toggle(agent.id)} onMenu={() => setMenu(agent)} />,
+    entry: (agent) => <AgentListRow key={agent.id} agent={agent} isOpen={open.has(agent.id)} isBusy={isAgentBusy(agent.id)} isAwaiting={isAgentAwaiting(agent.id)} onToggle={() => toggle(agent.id)} onMenu={() => setMenu(agent)} />,
     menu: <Sheet visible={!!menu} title={menu?.name} options={menu ? rowMenu(menu) : []} onClose={() => setMenu(null)} />,
   };
 }

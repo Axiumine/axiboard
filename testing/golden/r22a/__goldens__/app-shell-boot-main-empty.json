@@ -80,12 +80,7 @@
         "          <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
         "        </div>",
         "      </div>",
-        "      <div id=\"needs-you\">",
-        "        <section aria-label=\"Needs you\" class=\"needs\">",
-        "          <h2 class=\"needs-head\">Needs you</h2>",
-        "          <p class=\"needs-none\">Nothing needs you</p>",
-        "        </section>",
-        "      </div>",
+        "      <div id=\"needs-you\"></div>",
         "      <div class=\"with-group\" id=\"search-bar\">",
         "        <input id=\"search-input\" placeholder=\"Search projects and sessions\" type=\"text\" @value=\"\">",
         "        <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
@@ -859,6 +854,12 @@
           ]
         },
         {
+          "method": "onSessionAwaiting",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getSessionStates",
           "args": []
         },
@@ -1041,6 +1042,16 @@
           ]
         },
         {
+          "method": "getOtherClis",
+          "args": []
+        },
+        {
+          "method": "onOtherClisChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onHandoffsChanged",
           "args": [
             "[fn]"
@@ -1100,6 +1111,16 @@
         },
         {
           "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getBypassNotice",
+          "args": []
+        },
+        {
+          "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"
           ]

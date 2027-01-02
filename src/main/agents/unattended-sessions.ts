@@ -3,7 +3,12 @@
 // What the unattended work knows of a session and does to it: what it is doing, and a word to it, typed if it runs and
 // as the first message of a resume if it does not.
 
+import { asksUser } from '../session-quiet';
 import type { LiveSession } from '../session-states';
+
+/** What a session is doing. 'awaiting': its turn is over and it goes on by itself (session-awaiting.ts).
+ * 'circle': it awaits the very session that asks, and neither would go on. */
+export type UnattendedState = 'working' | 'waiting' | 'awaiting' | 'circle' | 'idle' | 'ended';
 
 /** What is read of a session, running or not. */
 export interface UnattendedSession {
@@ -18,7 +23,8 @@ export interface UnattendedSession {
 export interface SessionsAccess {
   /** null for a session that neither runs nor has a saved conversation. */
   session: (sessionId: string) => UnattendedSession | null;
-  state: (sessionId: string) => 'working' | 'waiting' | 'idle' | 'ended';
+  /** `waiterId`: the session that waits for it. */
+  state: (sessionId: string, waiterId?: string) => UnattendedState;
   /** Typed when the session waits for input, and kept until it is. */
   type: (sessionId: string, line: string) => void;
   resume: (sessionId: string, line: string) => Promise<{ error?: string | undefined }>;
@@ -36,10 +42,13 @@ export function runningSession<S extends Running>(active: ReadonlyMap<string, S>
   return null;
 }
 
-export function stateOf(session: LiveSession | null): 'working' | 'waiting' | 'idle' | 'ended' {
+/** `waiter`: the session that asks, as it waits for this one. */
+export function stateOf(session: LiveSession | null, waiter?: LiveSession | null): UnattendedState {
   if (!session || session.exited) return 'ended';
-  if (session._needsAttention || session._titleAttention || session._confirming) return 'waiting';
-  return session._cliBusy || session._subagentsBusy ? 'working' : 'idle';
+  if (asksUser(session)) return 'waiting';
+  if (session._cliBusy || session._subagentsBusy) return 'working';
+  if (!session._awaiting) return 'idle';
+  return session._inCircle && waiter?._inCircle ? 'circle' : 'awaiting';
 }
 
 /** Types in a running session, or resumes it with the line: why it could not, or null. */

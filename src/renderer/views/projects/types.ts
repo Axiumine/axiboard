@@ -4,6 +4,7 @@
 // sidebar), as far as legacy projects-view.js touched them. Rows carry more fields than
 // are named here; they pass through untouched.
 
+import type { OtherCli } from '../../../../shared/src/other-cli';
 import type { SessionOrigin } from '../../../../shared/src/session-origin';
 import type { PlanArchive } from '../../../common/ipc/plan-api';
 import type { ProjectTask } from '../task-runner/model';
@@ -34,6 +35,8 @@ export interface PSession {
   /** Where the user started it from, when not from the window. */
   origin?: SessionOrigin;
   squadName?: string | null;
+  /** The CLI the user added that this terminal runs. */
+  otherCli?: OtherCli;
   [key: string]: unknown;
 }
 

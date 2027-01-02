@@ -49,6 +49,7 @@ const CALLS: Record<string, unknown[]> = {
   'read-session-entries': ['nobody', null],
   'launch-session': [{ mode: 'new', projectId: 'weather', runtime: 'terminal' }],
   'search-session-ids': ['leap'],
+  'find-sessions': ['leap', { wholeWord: true }],
   'stop-session': ['demo-dev-server'],
   'toggle-star': ['demo-offline-maps'],
   'rename-session': ['demo-offline-maps', 'Maps'],

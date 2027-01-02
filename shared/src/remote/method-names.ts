@@ -98,6 +98,7 @@ const REMOTE_METHODS = [
   'factory-models',
   'factory-preflight',
   'find-folder-repositories',
+  'find-sessions',
   'finish-dictation',
   'fit-terminal',
   'force-stop-owner',

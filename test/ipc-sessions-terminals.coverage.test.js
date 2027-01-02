@@ -30,6 +30,18 @@ test('search-sessions searches the bodies of every session, or the message windo
   assert.deepEqual(await rec.invoke('search-sessions', 'q', null), { windows: ['q', {}] });
 });
 
+test('find-sessions gives the ids, or why there is none', async () => {
+  const { rec } = sessionsRig();
+  const handler = rec.handlers?.get?.('find-sessions');
+  assert.equal(typeof handler, 'function');
+  const plain = { matchCase: false, wholeWord: false, isRegex: false };
+  assert.deepEqual(await handler({ sender: { id: 4 } }, 'q', { wholeWord: true }), { ids: ['q', { ...plain, wholeWord: true }, 4] });
+  assert.deepEqual(await handler({}, 'q'), { ids: ['q', plain, undefined] }, 'a device has no window');
+  assert.deepEqual(await handler(null, 'q'), { ids: ['q', plain, undefined] });
+  assert.deepEqual(await handler({}, '(', { isRegex: true }), { error: 'Not a valid regular expression' });
+  for (const odd of [5, '  ']) assert.deepEqual(await handler({}, odd), { ids: [] });
+});
+
 test('get-session-previews gives the last message of each session, cut at 300 characters', () => {
   const { rec } = sessionsRig();
   assert.deepEqual(rec.invoke('get-session-previews', ['s1', 's2']), { s1: 'raw-s1:300', s2: 'raw-s2:300' });

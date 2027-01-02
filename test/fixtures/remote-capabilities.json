@@ -363,6 +363,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "find-sessions": {
+  "params": 2,
+  "kind": "channel"
+ },
  "finish-dictation": {
   "params": 2,
   "kind": "run"

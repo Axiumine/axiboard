@@ -69,6 +69,11 @@ export class Sync {
     if (!this.#isSending) this.#idle = this.#flush();
   }
 
+  /** Takes in again, after a close: a view that is shown anew. */
+  resume(): void {
+    this.#isClosed = false;
+  }
+
   /** No more is taken in; what is still to send is sent. */
   close(): Promise<void> {
     this.#isClosed = true;

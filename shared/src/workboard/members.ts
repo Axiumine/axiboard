@@ -7,7 +7,7 @@
 import type { BoardOp } from './ops';
 import { centerOf, isIn } from './geometry';
 import { withMembers } from './removal';
-import type { BoardElement, Box } from './types';
+import type { BoardElement, Box, NewElement } from './types';
 
 /** The outermost group of an element, or the element itself. With `inside`, the outermost under that group. */
 function unitOf(byId: ReadonlyMap<string, BoardElement>, id: string, inside: string | null = null): string {
@@ -24,14 +24,14 @@ const holds = (frame: Box, box: Box): boolean => isIn(frame, centerOf(box));
 const area = ([, , w, h]: Box): number => w * h;
 
 /** The smallest of the frames that hold the centre of a box; a frame is held only by a larger one. */
-function frameAt(frames: readonly BoardElement[], id: string, box: Box): string | undefined {
+function frameAt(frames: readonly NewElement[], id: string, box: Box): string | undefined {
   const isFrame = frames.some((frame) => frame.id === id);
   const around = frames.filter((frame) => frame.id !== id && holds(frame.box, box) && (!isFrame || area(frame.box) > area(box)));
   return around.toSorted((a, b) => area(a.box) - area(b.box))[0]?.id;
 }
 
 /** The changes that put each element of `ids` in the frame that now holds it, or in none. */
-function reframed(elements: readonly BoardElement[], ids: ReadonlySet<string>): BoardOp[] {
+function reframed(elements: readonly NewElement[], ids: ReadonlySet<string>): BoardOp[] {
   const frames = elements.filter(({ kind }) => kind === 'frame');
   return elements.flatMap((element): BoardOp[] => {
     if (!ids.has(element.id) || element.kind === 'connector' || element.kind === 'group') return [];

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // engine.ts — the board on the screen: one layer for the world, moved by a transform, and one over it for what is not part of
 // it. Panning and zooming write the DOM and nothing else; React draws when what is in sight changes (mounting.ts).
-import { around } from '../../../../../../shared/src/workboard/geometry';
+import { around, listed } from '../../../../../../shared/src/workboard/geometry';
 import type { BoardElement, Box, Paper, Point } from '../../../../../../shared/src/workboard/types';
 import type { BoardDoc } from '../model/doc';
 import { Emitter } from '../model/emitter';
@@ -101,7 +101,8 @@ export class Engine {
 
   /** Shows these elements, or all of them. */
   fit(ids?: Iterable<string>, margins?: Margins): void {
-    const boxes = ids ? [...ids].flatMap((id) => this.doc.boxOf(id) ?? []) : this.doc.all().flatMap(({ id, hidden }) => (hidden ? [] : (this.doc.boxOf(id) ?? [])));
+    const shown = ids ? [...ids] : this.doc.all().flatMap(({ id, hidden }) => (hidden ? [] : [id]));
+    const boxes = shown.flatMap((id) => listed(this.doc.boxOf(id)));
     const box = around(boxes);
     if (box && this.size.width > 0) this.show(fitted(box, this.size, margins));
   }

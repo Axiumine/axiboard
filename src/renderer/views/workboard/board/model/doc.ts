@@ -58,6 +58,11 @@ export class BoardDoc {
     return gone ? { element: gone, isDeleted: true } : null;
   };
 
+  /** Keeps an element that was taken away, so that it can be restored here. */
+  remember(element: BoardElement): void {
+    if (!this.#live.has(element.id)) this.#gone.set(element.id, element);
+  }
+
   /** The room an element takes; a connector's is reckoned from its way. */
   boxOf = (id: string): Box | undefined => this.#index.boxOf(id);
 

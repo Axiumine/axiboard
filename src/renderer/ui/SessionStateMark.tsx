@@ -8,6 +8,9 @@ import { useSessionStatusVersion } from '../state/session-status';
 /** What the projects' helpers call a session's activity (sessionActivity), as the row says it. */
 const STATES: Readonly<Record<string, RowState>> = { attention: 'attention', running: 'working', subagent: 'working', ready: 'ready', idle: 'idle' };
 
+/** The state a row shows for what its session is doing; none of them is a session that does not run. */
+export const rowStateOf = (activity: string): RowState => STATES[activity] ?? 'stopped';
+
 /** The dots say more than the word: whose work it is, and that nobody has read the answer. */
 const TITLES: Readonly<Record<string, string>> = { subagent: 'A subagent is working', ready: 'Finished, not read yet' };
 
@@ -15,7 +18,7 @@ const TITLES: Readonly<Record<string, string>> = { subagent: 'A subagent is work
 export function SessionStateMark({ activityOf }: Readonly<{ activityOf: () => string }>): ReactElement {
   useSessionStatusVersion();
   const activity = activityOf();
-  const state = STATES[activity] ?? 'stopped';
+  const state = rowStateOf(activity);
   return (
     <span className={`row-state is-${state}${activity === 'subagent' ? ' is-subagent' : ''}`} title={TITLES[activity] ?? ROW_STATE_WORDS[state]}>
       <span className="row-state-dot" />

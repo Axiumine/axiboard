@@ -11,15 +11,16 @@ export const ROOTS = {
   weather: `${HOME}/code/weather-cli`,
 };
 
-type Seed = { id: string; name: string; projectId: string; path: string; prompt: string; minutes: number; runtime?: string; type?: string; starred?: number };
+type Seed = { id: string; name: string; projectId: string; path: string; prompt: string; minutes: number; runtime?: string; type?: string; starred?: number; launchedBy?: string; agent?: string };
 
 const SEEDS: Seed[] = [
-  { id: 'demo-offline-maps', name: 'Add offline maps', projectId: 'trail', path: ROOTS.trail, prompt: 'Let hikers download a trail map and use it without a signal.', minutes: 2, starred: 1 },
-  { id: 'demo-date-crash', name: 'Fix date picker crash', projectId: 'trail', path: ROOTS.trail, prompt: 'The app crashes when a note is dated on 29 February.', minutes: 9 },
-  { id: 'demo-order-form', name: 'Online order form', projectId: 'bakery', path: ROOTS.bakery, prompt: 'Add an order form for birthday cakes.', minutes: 34 },
+  { id: 'demo-offline-maps', name: 'Add offline maps', projectId: 'trail', path: ROOTS.trail, prompt: 'Let hikers download a trail map and use it without a signal.', minutes: 2, starred: 1, agent: 'Planner' },
+  { id: 'demo-date-crash', name: 'Fix date picker crash', projectId: 'trail', path: ROOTS.trail, prompt: 'The app crashes when a note is dated on 29 February.', minutes: 9, launchedBy: 'demo-offline-maps', agent: 'Reviewer' },
+  { id: 'demo-order-form', name: 'Online order form', projectId: 'bakery', path: ROOTS.bakery, prompt: 'Add an order form for birthday cakes.', minutes: 34, launchedBy: 'demo-deleted' },
   { id: 'demo-dev-server', name: 'Dev server', projectId: 'bakery', path: ROOTS.bakery, prompt: '', minutes: 50, type: 'terminal' },
-  { id: 'demo-release-notes', name: 'Write release notes', projectId: 'trail', path: ROOTS.trail, prompt: 'Write the notes for version 2.1.', minutes: 26 * 60 },
+  { id: 'demo-release-notes', name: 'Write release notes', projectId: 'trail', path: ROOTS.trail, prompt: 'Write the notes for version 2.1.', minutes: 26 * 60, launchedBy: 'demo-offline-maps' },
   { id: 'demo-gallery', name: 'Speed up photo gallery', projectId: 'bakery', path: ROOTS.bakery, prompt: 'The gallery page is slow on old phones.', minutes: 50 * 60, runtime: 'codex' },
+  { id: 'demo-tile-sizes', name: 'Measure tile sizes', projectId: 'trail', path: ROOTS.trail, prompt: 'Say how much space a trail takes.', minutes: 15, launchedBy: 'demo-date-crash' },
   { id: 'demo-json-output', name: 'Add JSON output', projectId: 'weather', path: ROOTS.weather, prompt: 'Add a --json flag to the forecast command.', minutes: 75 * 60 },
 ];
 
@@ -40,6 +41,8 @@ export function demoSession(seed: Seed, now: number): Session {
     starred: seed.starred ?? 0,
     archived: 0,
     trackId: null,
+    ...(seed.launchedBy ? { launchedBy: seed.launchedBy } : {}),
+    ...(seed.agent ? { agentName: seed.agent } : {}),
   };
 }
 

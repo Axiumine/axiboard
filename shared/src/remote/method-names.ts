@@ -273,6 +273,7 @@ const REMOTE_METHODS = [
   'get-session-alerts',
   'get-session-changes',
   'get-session-last-message',
+  'get-session-map',
   'get-session-notices',
   'get-session-previews',
   'get-session-pull-requests',

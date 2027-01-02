@@ -13,6 +13,8 @@ import { commandEnvFiles } from '../command-env-files';
 import { createCpuShare } from '../cpu-share';
 import { createDiskUsage } from '../disk-usage';
 import { register as registerProcessUsage } from '../ipc/process-usage';
+import { register as registerSessionMap } from '../ipc/session-map';
+import { SessionPages } from '../session-map/pages';
 import { register as registerTaskManager } from '../ipc/task-manager';
 import type { TaskManagerDeps } from '../ipc/task-manager';
 import { register as registerTasks } from '../ipc/tasks';
@@ -173,6 +175,16 @@ function createProjectUsage({ ipcMain, dbModule, log, cbmClient, knowledge, regi
   return diskUsage;
 }
 
+/** The pages of the sessions that run, for their map (ipc/session-map.ts). */
+function createSessionPages(deps: ProcessUsageWiringDeps, processMonitor: Monitor, taskManager: Tasks): SessionPages {
+  return new SessionPages({
+    running: () => processOwners(deps, taskManager).flatMap(({ kind, id, pid }) => (kind === 'session' && pid ? [{ id, pid }] : [])),
+    snapshot: () => processMonitor.snapshot(),
+    openPorts: () => processMonitor.openPorts(),
+    fetch: (address, options) => fetch(address, options),
+  });
+}
+
 export function createProcessUsage(deps: ProcessUsageWiringDeps) {
   const { ipcMain, isProcessOwner, mainWindow, ownedSession } = deps;
   const taskManager = createTasks(deps);
@@ -182,6 +194,7 @@ export function createProcessUsage(deps: ProcessUsageWiringDeps) {
   const diskUsage = createProjectUsage(deps, readDisks);
   // The processes', the projects' and the code graphs' usage (ipc/process-usage.ts).
   registerProcessUsage(ipcMain, () => ({ measureProcessUsage, diskUsage }));
+  registerSessionMap(ipcMain, { database: deps.dbModule.database, pages: createSessionPages(deps, processMonitor, taskManager) });
   // The window's actions on sessions and tasks (ipc/task-manager.ts).
   const ownerRootPid = ownerRootPidOf(deps, taskManager);
   registerTaskManager(ipcMain, () => ({ isProcessOwner, mainWindow: mainWindow(), ownerRootPid, processMonitor, taskManager, ownedSession }));

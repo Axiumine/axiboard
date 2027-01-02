@@ -703,6 +703,7 @@ body { display: flex; flex-direction: column; }
 
 /* Over the projects and the sessions: the grouping, and what adds to the list. */
 #projects-group-select,
+#search-bar:not(.with-group) #session-map-btn,
 #search-bar:not(.with-group) #proj-new-btn { display: none; }
 #search-bar.with-group #projects-group-select {
   display: block;
@@ -10437,6 +10438,9 @@ body.session-window #main.project-working #terminal-area { top: 0; }
 /* The tabs of a window, and its name: the row wraps before the name gives way, so the tabs move below it when they do not fit. */
 .ws-header--window .ws-title-row { flex-wrap: wrap; row-gap: 6px; }
 .ws-header--window .ws-title-line { min-width: 0; max-width: 100%; }
+/* The pin is always at the end of the first row, wherever the tabs go. */
+.ws-header--window .ws-title-row { position: relative; padding-right: 38px; }
+.ws-header--window #tool-window-pin { position: absolute; top: 0; right: 0; }
 .ws-window-tab {
   font-size: 12px;
   font-weight: 600;

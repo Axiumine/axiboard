@@ -3,6 +3,7 @@
 // Over the one list of projects and sessions, in two rows: the search, the grouping and New; then By project, By agent or All
 // sessions, and the projects without sessions. With no mouse to rest on an icon, each has a word of its own.
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -15,6 +16,7 @@ import { useListUi } from '@/projects/list-ui';
 import { useOneList } from '@/projects/one-list';
 import { useViewPrefs } from '@/sessions/list-prefs';
 import { useShared } from '@/sessions/shared-search';
+import { useCapability } from '@/store/connection';
 import { SIDE_EDGE, SIDE_FIELD } from '@/computer/look';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
@@ -77,6 +79,18 @@ function GroupButton({ grouping: { label, options } }: { grouping: { label: stri
       </Pressable>
       <Sheet visible={open} title="Group sessions by" options={options} onClose={() => setOpen(false)} />
     </>
+  );
+}
+
+/** The way to the session map, with a computer that has it. */
+function MapButton({ disabled }: { disabled: boolean }) {
+  const has = useCapability('get-session-map');
+  if (!has) return null;
+  return (
+    <Pressable onPress={() => router.push('/session-map' as Href)} disabled={disabled} style={({ pressed }) => [styles.map, pressed && styles.pressed, disabled && styles.off]} accessibilityRole="button" accessibilityLabel="Session map" accessibilityHint="Who started whom" accessibilityState={{ disabled }}>
+      <Ionicons name="git-network-outline" size={ON_COMPUTER ? 16 : 19} color={colors.textDim} />
+      {ON_COMPUTER ? null : <Text style={styles.mapWord}>Map</Text>}
+    </Pressable>
   );
 }
 
@@ -183,6 +197,7 @@ export function OneListControls({ query, onQuery, error, empty, online, onNewPro
   const beside = (
     <>
       {grouping ? <GroupButton grouping={grouping} /> : null}
+      <MapButton disabled={!online} />
       <NewButton disabled={!online} onProject={onNewProject} onSession={onNewSession} />
     </>
   );
@@ -212,6 +227,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: ON_COMPUTER ? 10 : spacing.sm },
   group: { height: FIELD, maxWidth: 130, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: spacing.sm + 2, borderRadius: 8, backgroundColor: colors.surface, ...SIDE_FIELD },
   add: { height: FIELD, minWidth: ON_COMPUTER ? 34 : 46, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: 'rgba(128,136,255,0.4)', backgroundColor: 'rgba(128,136,255,0.12)' },
+  map: { height: FIELD, minWidth: ON_COMPUTER ? 34 : 46, alignItems: 'center', justifyContent: 'center', borderRadius: 8, backgroundColor: colors.surface },
+  mapWord: { color: colors.textDim, fontSize: 11, lineHeight: 13 },
   addWord: { color: colors.accent, fontSize: 11, lineHeight: 13 },
   views: { flexDirection: 'row', flexShrink: 1, flexGrow: ON_COMPUTER ? 0 : 1, padding: 2, borderRadius: 9, backgroundColor: colors.surface },
   view: { flexGrow: ON_COMPUTER ? 0 : 1, flexShrink: 1, height: ON_COMPUTER ? 26 : 40, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingHorizontal: ON_COMPUTER ? 9 : 7, borderRadius: 7 },

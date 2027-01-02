@@ -8,6 +8,7 @@
 import type { BrowserWindow } from 'electron';
 import { logLoad } from './page-load';
 import type { PageWindowSpec, WindowSettings } from './page-windows';
+import { isMapWindow } from '../../common/session-map-window';
 
 export interface ProjectWindowsDeps {
   bringForward: (win: BrowserWindow) => void;
@@ -24,12 +25,17 @@ export interface ProjectWindowsDeps {
 // and whether it stays on top. They close with the main window. A tab's
 // window can move to another tab (switch-project-window-tab). 'note' is the
 // project's note.md (src/renderer/views/files/note-panel.tsx), in a smaller window.
-export const PROJECT_WINDOW_TABS = new Set(['overview', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings', 'note']);
+export const PROJECT_WINDOW_TABS = new Set(['overview', 'sessions', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings', 'note']);
 // webview: the Git tab's Pull Requests can open a pull request's page in a panel.
 export const PROJECT_WINDOW_SPEC = { title: 'Axiboard', width: 1000, height: 760, minWidth: 520, minHeight: 360, onTop: false, webview: true };
+export const MAP_WINDOW_SPEC = { title: 'Session map', width: 1320, height: 860, minWidth: 640, minHeight: 420, onTop: false, webview: true };
 export const NOTE_WINDOW_SPEC = { title: 'Note', width: 560, height: 640, minWidth: 340, minHeight: 260, onTop: false };
 // What a project window asks the main window to do (the renderer's onProjectWindowRun handler, app/shell/init.ts).
-export const PROJECT_WINDOW_RUN = new Set(['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openAgentPage', 'openTrialDraft', 'openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction']);
+const SPECS = new Map<string, PageWindowSpec>([
+  ['note', NOTE_WINDOW_SPEC],
+  ['map', MAP_WINDOW_SPEC],
+]);
+export const PROJECT_WINDOW_RUN = new Set(['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openAgentPage', 'openTrialDraft', 'openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction', 'goToMapTarget']);
 // The events a project's page lives on. Terminal output, notices and the
 // rest stay with the main window. Its session rows show the context, and
 // keep it through a session's change of id.
@@ -49,6 +55,10 @@ export const PROJECT_WINDOW_EVENTS = new Set([
   'merge-queue-changed',
   'merge-queue-dashboard-data',
   'merge-queue-dashboard-exit',
+  'cli-busy-state',
+  'cli-subagent-state',
+  'terminal-notification',
+  'process-exited',
   'session-context',
   'session-quiet',
   'session-detected',
@@ -64,6 +74,8 @@ export const PROJECT_WINDOW_EVENTS = new Set([
   'agent-profiles-changed',
 ]);
 
+const isProjectId = (id: unknown): id is string => typeof id === 'string' && id.length > 0 && id.length <= 200;
+
 export function createProjectWindows(addSink: (sink: (channel: string, args: unknown[]) => void) => unknown, get: () => ProjectWindowsDeps) {
   const projectWindows = new Map<string, BrowserWindow>(); // `${projectId}\n${tab}` → BrowserWindow
 
@@ -74,7 +86,7 @@ export function createProjectWindows(addSink: (sink: (channel: string, args: unk
 
   function openProjectWindow(projectId: unknown, tab: string, { bounds, inactive = false }: { bounds?: WindowSettings | null | undefined; inactive?: boolean } = {}): boolean {
     const { bringForward, createPageWindow, appPaths, rememberOpenWindows } = get();
-    if (typeof projectId !== 'string' || !projectId || projectId.length > 200 || !PROJECT_WINDOW_TABS.has(tab)) return false;
+    if (!isProjectId(projectId) || !(PROJECT_WINDOW_TABS.has(tab) || isMapWindow(projectId, tab))) return false;
     const key = `${projectId}\n${tab}`;
     const open = projectWindows.get(key);
     if (open && !open.isDestroyed()) {
@@ -83,7 +95,7 @@ export function createProjectWindows(addSink: (sink: (channel: string, args: unk
     }
     const kind = `project-${tab}`;
     const sameKind = [...projectWindows.keys()].filter((k) => k.endsWith(`\n${tab}`)).length;
-    const spec = tab === 'note' ? NOTE_WINDOW_SPEC : PROJECT_WINDOW_SPEC;
+    const spec = SPECS.get(tab) ?? PROJECT_WINDOW_SPEC;
     const win = createPageWindow(kind, spec, { offset: 24 * sameKind, bounds, inactive });
     projectWindows.set(key, win);
     logLoad(win.loadFile(appPaths.page('index.html'), { query: { projectWindow: projectId, tab } }), `the ${tab} window of a project`);

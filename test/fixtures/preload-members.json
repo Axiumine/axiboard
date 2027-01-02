@@ -356,6 +356,7 @@
   "getSessionChanges": "function",
   "getSessionLastMessage": "function",
   "getSessionLaunch": "function",
+  "getSessionMap": "function",
   "getSessionOwners": "function",
   "getSessionPreviews": "function",
   "getSessionPullRequests": "function",

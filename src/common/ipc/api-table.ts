@@ -74,7 +74,7 @@ export const API_TABLE = {
   closeSidebarWindow: { kind: 'invoke', channel: 'sidebar-window-close', args: [] },
   focusSidebarWindow: { kind: 'invoke', channel: 'sidebar-window-focus', args: [] },
   getSidebarWindowOnTop: { kind: 'invoke', channel: 'sidebar-window-get-on-top', args: [] },
-  openProjectWindow: { kind: 'invoke', channel: 'open-project-window', args: ['projectId', 'tab'] },
+  openProjectWindow: { kind: 'invoke', channel: 'open-project-window', args: ['projectId', 'tab', 'show'] },
   focusProjectWindow: { kind: 'invoke', channel: 'focus-project-window', args: ['projectId', 'tab'] },
   switchProjectWindowTab: { kind: 'invoke', channel: 'switch-project-window-tab', args: ['tab'] },
   openGitCompareWindow: { kind: 'invoke', channel: 'open-git-compare-window', args: ['projectId', 'repoPath', 'hashes', 'labels', 'subjects'] },

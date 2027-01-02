@@ -107,6 +107,7 @@ const CALLS: Record<string, unknown[]> = {
   'get-stats': [],
   'get-process-usage': [],
   'get-project-disk-usage': [],
+  'get-session-map': [['demo-offline-maps'], []],
 };
 
 describe('the demo computer', () => {
@@ -132,7 +133,7 @@ describe('the demo computer', () => {
   it('gives each demo session its project', async () => {
     const { projects } = await ask('get-project-tree');
     expect(projects.map((p: any) => [p.name, p.sessions.length])).toEqual([
-      ['Trail Notes', 3],
+      ['Trail Notes', 4],
       ['Bakery Website', 3],
       ['Weather CLI', 1],
     ]);

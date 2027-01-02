@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
@@ -8,19 +8,19 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, SectionList, StyleShee
 import { FileIcon } from '@/components/files/FileIcon';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
+import { useFileMenu } from '@/files/file-menu';
 import { localFileHref } from '@/files/incoming';
 import { listedAgain } from '@/files/listed-again';
 import { loadLocalOpened, removeLocalOpened, saveLocalOpened, type LocalOpened } from '@/files/local-opened';
 import { listedFileHref } from '@/files/open-listed';
 import { useShown } from '@/layout/shown';
-import { act, useProjectTree } from '@/projects/queries';
+import { useProjectTree } from '@/projects/queries';
 import { loadPrefs, savePrefs } from '@/store/prefs';
 import { request, useConnection } from '@/store/connection';
 import { SIDE_BACKGROUND, SIDE_EDGE } from '@/computer/look';
 import { colors, spacing } from '@/theme';
 import { DEVICE } from '@/shell/words';
 import { buildFilesSections, FILES_FILTER_KEY, FILES_FILTERS, validFilesFilter, type FileEntry, type FilesFilter } from '@axiboard/shared/files-sections';
-import type { OpenedFilesAnswer } from '@axiboard/shared/remote/dto-files';
 
 type Row = { key: string; file: FileEntry; pinned: boolean; opened: boolean; local?: LocalOpened };
 type Section = { key: string; title: string; data: Row[] };
@@ -42,7 +42,7 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
   const [menu, setMenu] = useState<Row | null>(null);
   // The phone's own history lives outside React: read again when the tab comes into sight or the list changes here.
   const [localVersion, setLocalVersion] = useState(0);
-  const queryClient = useQueryClient();
+  const fileMenu = useFileMenu();
 
   // The computer's lists change as files are opened there: read them again each time the tab comes into sight.
   const shown = useShown();
@@ -131,26 +131,13 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
     router.push(await listedFileHref(file.filePath));
   };
 
-  // Pinning or dropping a file answers with the lists as they are now.
-  const change = async (method: 'set-file-pinned' | 'remove-opened-file', params: unknown[]) => {
-    try {
-      const lists = await act<OpenedFilesAnswer>(method, params);
-      queryClient.setQueryData(['opened-files'], lists);
-    } catch (err: any) {
-      Alert.alert('That did not work', err?.message || String(err));
-    }
-  };
-
   const forgetLocal = (uri: string) => {
     const next = removeLocalOpened(loadLocalOpened(), uri);
     saveLocalOpened(next);
     setLocalVersion((v) => v + 1);
   };
 
-  const menuOptions = (row: Row): SheetOption[] =>
-    row.local
-      ? [{ label: 'Remove from list', destructive: true, onPress: () => forgetLocal(row.local!.uri) }]
-      : [{ label: row.pinned ? 'Unpin' : 'Pin', onPress: () => change('set-file-pinned', [row.file.filePath, !row.pinned]) }, ...(row.opened ? [{ label: 'Remove from list', destructive: true, onPress: () => change('remove-opened-file', [row.file.filePath]) }] : [])];
+  const menuOptions = (row: Row): SheetOption[] => (row.local ? [{ label: 'Remove from list', destructive: true, onPress: () => forgetLocal(row.local!.uri) }] : fileMenu({ path: row.file.filePath, pinned: row.pinned, opened: row.opened }));
 
   // What the computer's part says when it shows nothing: under the phone's own files, or alone.
   let note: string | null = null;

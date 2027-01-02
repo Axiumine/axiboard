@@ -356,6 +356,7 @@
   "getSessionChanges": "invoke get-session-changes",
   "getSessionLastMessage": "invoke get-session-last-message",
   "getSessionLaunch": "invoke get-session-launch",
+  "getSessionMap": "invoke get-session-map",
   "getSessionOwners": "invoke get-session-owners",
   "getSessionPreviews": "invoke get-session-previews",
   "getSessionPullRequests": "invoke get-session-pull-requests",

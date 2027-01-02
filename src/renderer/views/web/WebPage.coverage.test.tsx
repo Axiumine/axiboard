@@ -108,6 +108,16 @@ describe('WebPage', () => {
     expect(focus).toHaveBeenCalledTimes(1);
   });
 
+  test.each(['http://localhost:4780/', 'http://127.0.0.1:3000/a', 'https://localhost:8443/', 'http://localhost'])('a page that a session serves (%s) is in a session of its own', (url) => {
+    mount({ url });
+    expect(webview().getAttribute('partition')).toBe('local-pages');
+  });
+
+  test.each(['https://localhost.example.com/', 'https://example.com/?u=http://localhost:1/'])('an address that only looks like one (%s) is not', (url) => {
+    mount({ url });
+    expect(webview().getAttribute('partition')).toBe(WEB_PAGE_PARTITION);
+  });
+
   test('Back and Forward follow the history once the page is ready, and ignore a webview that throws', () => {
     mount();
     expect(button('back').disabled).toBe(true);
@@ -395,6 +405,13 @@ describe('mountWebWindow and the islands', () => {
     mountWebWindow(root);
     expect(root.querySelector('webview')?.getAttribute('src')).toBe(PR);
     expect(root.classList.contains('web-page')).toBe(true);
+  });
+
+  test('a page that a session serves has its window too', () => {
+    at('?url=http%3A%2F%2Flocalhost%3A4780%2F');
+    const root = document.body.appendChild(document.createElement('div'));
+    mountWebWindow(root);
+    expect(root.querySelector('webview')?.getAttribute('partition')).toBe('local-pages');
   });
 
   test('the window handle focuses the webview it is given', () => {

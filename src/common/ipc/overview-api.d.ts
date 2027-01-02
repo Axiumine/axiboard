@@ -7,8 +7,10 @@ import type { SourceAnswer, SourceData, SourceName } from '../../../shared/src/o
 import type { Action, OverviewLayout, ProjectTabKey } from '../../../shared/src/overview/types';
 import type { ChooseRemoteAnswer, ChosenRemote, ForgeName, OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from '../../../shared/src/remote/dto-overview';
 
+import type { ShownInWindow } from './session-map-api';
+
 /** What the window of a tab does for another one of its project: an action of a widget, or starting to compose the Overview. */
-export type TabWindowAction = Action | { op: 'edit-overview' };
+export type TabWindowAction = Action | { op: 'edit-overview' } | ({ op: 'show-here' } & ShownInWindow);
 
 /** The part of window.api for the Overview (types.d.ts has the rest). */
 export interface OverviewApi {

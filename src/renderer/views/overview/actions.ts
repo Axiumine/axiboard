@@ -124,9 +124,11 @@ async function runFor(project: ShellProject | null | undefined, action: Action, 
 
 /** Does what another window of the project asked for: this window is the one with the tab it is about. */
 export async function runForOverview(action: TabWindowAction, sources: readonly SourceName[]): Promise<void> {
+  // Not the Overview's: a session or a file to show (views/session-map/show-here.ts).
+  if (action.op === 'show-here') return;
   const project = call.findTreeProject(projectWindow()?.projectId);
-  if (project && action.op === 'edit-overview') askEdit(project.id);
-  else if (action.op !== 'edit-overview') await runFor(project, action, sources);
+  if (action.op !== 'edit-overview') await runFor(project, action, sources);
+  else if (project) askEdit(project.id);
 }
 
 /** Does in the main window what the Overview in its own window asked of the sessions, on their project (project-window.ts, PROJECT_WINDOW_RUN). */

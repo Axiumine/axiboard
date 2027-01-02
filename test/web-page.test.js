@@ -71,16 +71,18 @@ test("every webview is checked as it attaches, and the page's new windows go to 
   const sessions = {};
   const session = {
     fromPartition(name) {
-      assert.ok([webPage.WEB_PARTITION, webPage.LENS_PARTITION].includes(name), name);
+      assert.ok([webPage.WEB_PARTITION, webPage.LENS_PARTITION, webPage.LOCAL_PARTITION].includes(name), name);
       if (!sessions[name]) {
         sessions[name] = {
           setPermissionRequestHandler(fn) {
             if (name === webPage.WEB_PARTITION) handlers.request = fn;
-            else handlers.lensRequest = fn;
+            else if (name === webPage.LENS_PARTITION) handlers.lensRequest = fn;
+            else handlers.localRequest = fn;
           },
           setPermissionCheckHandler(fn) {
             if (name === webPage.WEB_PARTITION) handlers.check = fn;
-            else handlers.lensCheck = fn;
+            else if (name === webPage.LENS_PARTITION) handlers.lensCheck = fn;
+            else handlers.localCheck = fn;
           },
         };
       }
@@ -192,6 +194,32 @@ test("every webview is checked as it attaches, and the page's new windows go to 
   assert.equal(stopped, true, 'a web page leaves the Lens for the browser');
   assert.equal(handlers.lensCheck(null, 'clipboard-sanitized-write'), true);
   assert.equal(handlers.lensCheck(null, 'media'), false);
+
+  // A page that a session serves: this computer only as well, and the clipboard alone.
+  const local = new EventEmitter();
+  local.getType = () => 'webview';
+  local.session = sessions[webPage.LOCAL_PARTITION];
+  local.setWindowOpenHandler = () => {};
+  app.emit('web-contents-created', {}, local);
+  const isStoppedAt = (url) => {
+    stopped = false;
+    local.emit(
+      'will-navigate',
+      {
+        preventDefault: () => {
+          stopped = true;
+        },
+      },
+      url,
+    );
+    return stopped;
+  };
+  assert.deepEqual(['http://localhost:4780/two', 'https://example.com/', 'http://192.168.1.5/'].map(isStoppedAt), [false, true, true]);
+  handlers.localRequest(null, 'geolocation', (value) => {
+    granted = value;
+  });
+  assert.equal(granted, false);
+  assert.deepEqual([handlers.localCheck(null, 'clipboard-sanitized-write'), handlers.localCheck(null, 'media')], [true, false]);
   // And a GitHub page cannot go to the Lens.
   stopped = false;
   guest.session = sessions[webPage.WEB_PARTITION];
@@ -217,6 +245,18 @@ test('the Lens shows inside the app only from this computer, over http, in its o
   assert.equal(webPage.guardWebviewAttach({}, { partition: webPage.LENS_PARTITION, src: 'https://github.com/' }), false, 'the Lens session holds nothing else');
   assert.equal(webPage.guardWebviewAttach({}, { partition: webPage.WEB_PARTITION, src: 'http://127.0.0.1:9749/' }), false, "nor GitHub's session the Lens");
   assert.equal(webPage.lensPermission('geolocation'), false);
+});
+
+test('a page that a session serves shows from this computer alone, in a session of its own', () => {
+  for (const url of ['http://localhost:4780/', 'http://127.0.0.1:3000/a?b=1', 'https://localhost:8443/', 'http://localhost/']) assert.equal(webPage.isLocalPageUrl(url), true, url);
+  for (const url of ['http://192.168.1.5:4780/', 'http://localhost.example.com/', 'http://user:pw@localhost:4780/', 'http://user@localhost:4780/', 'file:///etc/hosts', 'not an address', `http://localhost/${'x'.repeat(9000)}`, '', null]) {
+    assert.equal(webPage.isLocalPageUrl(url), false, String(url).slice(0, 60));
+  }
+  const attach = (partition, src) => webPage.guardWebviewAttach({}, { partition, src });
+  assert.equal(attach(webPage.LOCAL_PARTITION, 'http://localhost:4780/'), true);
+  assert.equal(attach(webPage.LOCAL_PARTITION, 'https://github.com/'), false, 'its session holds nothing else');
+  assert.equal(attach(webPage.WEB_PARTITION, 'http://localhost:4780/'), false, "nor GitHub's session such a page");
+  assert.ok(!webPage.LOCAL_PARTITION.startsWith('persist:'), 'what such a page keeps goes when the app quits');
 });
 
 test('a redirect off the Lens or off https is stopped', () => {

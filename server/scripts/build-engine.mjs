@@ -19,9 +19,12 @@ function entry(root, dir, name) {
   return path.join('..', found);
 }
 
-/** The processes of their own: what they write to stdout is read by whoever started them. */
+/**
+ * The processes of their own: what they write to stdout is read by whoever started them. utility-host is the server's own,
+ * which loads the worker of a helper process (src/electron/utility-process.ts).
+ */
 function processes(/** @type {string} */ root) {
-  return { 'main/agent-guard': entry(root, 'main', 'agent-guard'), 'main/ide-bridge': entry(root, 'main', 'ide-bridge') };
+  return { 'main/agent-guard': entry(root, 'main', 'agent-guard'), 'main/ide-bridge': entry(root, 'main', 'ide-bridge'), 'main/utility-host': path.join('src', 'electron', 'utility-host.ts') };
 }
 
 /** The workers. A thread's console is the process's screen: theirs writes to the log. */

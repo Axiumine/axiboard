@@ -41,6 +41,30 @@ test('the paths, those that were set first', () => {
   if (config !== undefined) process.env.XDG_CONFIG_HOME = config;
 });
 
+test('the language of the user is the one of the locale, as Electron names it', (t) => {
+  const { app } = fresh();
+  const names = ['LC_ALL', 'LC_MESSAGES', 'LANG'];
+  const before = names.map((name) => [name, process.env[name]]);
+  t.after(() => {
+    for (const [name, value] of before) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
+  const speaking = (locale) => {
+    for (const name of names) delete process.env[name];
+    Object.assign(process.env, locale);
+    return app.getPreferredSystemLanguages();
+  };
+  assert.deepEqual(speaking({ LANG: 'it_IT.UTF-8' }), ['it-IT']);
+  assert.deepEqual(speaking({ LC_MESSAGES: 'de_AT@euro', LANG: 'it_IT.UTF-8' }), ['de-AT']);
+  assert.deepEqual(speaking({ LC_ALL: 'fr', LC_MESSAGES: 'de_AT', LANG: 'it_IT' }), ['fr']);
+  assert.deepEqual(speaking({ LANG: 'C.UTF-8' }), ['en-US']);
+  assert.deepEqual(speaking({ LANG: 'POSIX' }), ['en-US']);
+  assert.deepEqual(speaking({ LANG: '' }), ['en-US']);
+  assert.deepEqual(speaking({}), ['en-US']);
+});
+
 test('it is ready at once, holds its own lock and takes what only a desktop would', async () => {
   const { app } = fresh();
   assert.equal(app.isReady(), true);

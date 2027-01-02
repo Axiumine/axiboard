@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // scripts/pack/folder.mjs: the folder that runs by itself, made from a Node and a build that are stand-ins.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import { appManifest, checkNative, copyBuild, copyNode, installPackages, loadCheck, NATIVE, prunePackages, writeLauncher, writeUpdater } from '../../scripts/pack/folder.mjs';
+import { fileURLToPath } from 'node:url';
+import { appManifest, checkNative, checkSpeech, copyBuild, copyNode, installPackages, loadCheck, NATIVE, prunePackages, writeLauncher, writeUpdater } from '../../scripts/pack/folder.mjs';
 
 function temp(t) {
   const folder = mkdtempSync(join(tmpdir(), 'axiboard-pack-'));
@@ -152,4 +153,57 @@ test('the build is copied, and one that is missing is said', (t) => {
   put(join(dist, 'out', 'tui', 'index.mjs'), 'ui');
   copyBuild(dist, root);
   assert.equal(read(root, 'app', 'dist', 'out', 'tui', 'index.mjs'), 'ui');
+});
+
+const FOLDER_SCRIPT = fileURLToPath(new URL('../../scripts/pack/folder.mjs', import.meta.url));
+
+/** A packed folder whose Node is this one and whose transcribe-cpp is `library`, the code of its module. */
+function packed(t, library) {
+  const root = temp(t);
+  mkdirSync(join(root, 'node', 'bin'), { recursive: true });
+  symlinkSync(process.execPath, join(root, 'node', 'bin', 'node'));
+  const installed = join(root, 'app', 'node_modules', 'transcribe-cpp');
+  put(join(installed, 'package.json'), JSON.stringify({ name: 'transcribe-cpp', type: 'module', exports: { '.': { import: './index.js' } } }));
+  put(join(installed, 'index.js'), library);
+  return root;
+}
+
+const finding = (answer) => `export const getAvailableBackendsAsync = async () => ${answer};\n`;
+/** With what it writes kept for the test to read. */
+const quiet = (file, args, options) => execFileSync(file, args, { ...options, stdio: 'pipe' });
+
+test('the library of the dictation is asked what it runs on, with no library named by the environment', (t) => {
+  const before = process.env.TRANSCRIBE_LIBRARY;
+  process.env.TRANSCRIBE_LIBRARY = '/elsewhere/libtranscribe.so';
+  t.after(() => {
+    if (before === undefined) delete process.env.TRANSCRIBE_LIBRARY;
+    else process.env.TRANSCRIBE_LIBRARY = before;
+  });
+  const asks = `export const getAvailableBackendsAsync = async () => {
+    if (process.env.TRANSCRIBE_LIBRARY !== undefined) throw new Error('another library');
+    return [{ name: 'CPU' }];
+  };\n`;
+  assert.equal(checkSpeech(packed(t, asks), quiet), true);
+  // An app with no dictation has nothing to load.
+  assert.equal(
+    checkSpeech(temp(t), () => assert.fail('no Node runs')),
+    false,
+  );
+});
+
+test('a library that does not load, or finds nothing to run on, stops the package', (t) => {
+  // By what Node wrote: the error's message holds the code that was run too, with the words of its own error.
+  const saying = (words) => (error) => words.test(String(error.stderr));
+  const broken = packed(t, finding("Promise.reject(new Error('libggml.so: cannot open shared object file'))"));
+  assert.throws(() => checkSpeech(broken, quiet), saying(/Error: libggml\.so: cannot open shared object file/));
+  assert.throws(() => checkSpeech(packed(t, finding('[]')), quiet), saying(/Error: transcribe-cpp found nothing to run on/));
+});
+
+test('the command line checks the dictation of the folder it is given', (t) => {
+  const run = (root) => spawnSync(process.execPath, [FOLDER_SCRIPT, root], { encoding: 'utf8' });
+  assert.equal(run(packed(t, finding("[{ name: 'CPU' }]"))).status, 0);
+  assert.notEqual(run(packed(t, finding('[]'))).status, 0);
+  const none = run(temp(t));
+  assert.equal(none.status, 1);
+  assert.match(none.stderr, /carries no transcribe-cpp/);
 });

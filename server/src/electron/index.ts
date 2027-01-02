@@ -8,4 +8,5 @@ export { dialog } from './dialog';
 export { Notification } from './notification';
 export { powerSaveBlocker } from './power-save';
 export { safeStorage } from './safe-storage';
-export { autoUpdater, clipboard, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, net, powerMonitor, protocol, screen, session, ShareMenu, shell, systemPreferences, utilityProcess } from './absent';
+export { autoUpdater, clipboard, desktopCapturer, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, net, powerMonitor, protocol, screen, session, ShareMenu, shell, systemPreferences } from './absent';
+export { utilityProcess } from './utility-process';

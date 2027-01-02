@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 /** What the programs must have brought with them. */
-const PROGRAM_LICENSES = ['resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', 'resources/bin/git-mq.LICENSE', 'resources/licenses/herdr-core/LICENSE', 'resources/licenses/herdr-core/THIRD-PARTY-NOTICES', 'resources/licenses/node/LICENSE'];
+const PROGRAM_LICENSES = ['resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', 'resources/bin/git-mq.LICENSE', 'resources/bin/tinyasr.LICENSE', 'resources/licenses/herdr-core/LICENSE', 'resources/licenses/herdr-core/THIRD-PARTY-NOTICES', 'resources/licenses/node/LICENSE'];
 
 /** The files of the build's notices a package needs. */
 const NOTICES = ['THIRD-PARTY-NOTICES.txt', 'sbom.cdx.json'];

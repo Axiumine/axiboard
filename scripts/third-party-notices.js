@@ -326,15 +326,23 @@ function carriedPrograms(platform) {
 }
 
 /**
+ * TinyASR, which runs speech models of dictation, at the commit it is compiled from: the desktop app and server/ carry it.
+ * @returns {Program}
+ */
+function tinyAsrEntry() {
+  /** @type {{ TINYASR_REV: string }} */
+  const { TINYASR_REV } = require(path.join(__dirname, 'after-pack-tinyasr'));
+  return { name: 'TinyASR', version: TINYASR_REV, license: 'Apache-2.0', purl: `pkg:github/dkaraush/tinyasr@${TINYASR_REV}` };
+}
+
+/**
  * The programs the desktop app carries: Electron, TinyASR and those of carriedPrograms.
  * @param {string} [platform]
  * @returns {Program[]}
  */
 function shippedPrograms(platform = process.platform) {
   const electron = require('electron/package.json').version;
-  /** @type {{ TINYASR_REV: string }} */
-  const { TINYASR_REV } = require(path.join(__dirname, 'after-pack-tinyasr'));
-  return [{ name: 'Electron', version: electron, license: 'MIT', purl: `pkg:npm/electron@${electron}` }, ...carriedPrograms(platform), { name: 'TinyASR', version: TINYASR_REV, license: 'Apache-2.0', purl: `pkg:github/dkaraush/tinyasr@${TINYASR_REV}` }];
+  return [{ name: 'Electron', version: electron, license: 'MIT', purl: `pkg:npm/electron@${electron}` }, ...carriedPrograms(platform), tinyAsrEntry()];
 }
 
 /**
@@ -421,6 +429,7 @@ module.exports = {
   renderNotices,
   renderSbom,
   carriedPrograms,
+  tinyAsrEntry,
   shippedPrograms,
   buildNotices,
   main,

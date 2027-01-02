@@ -16,6 +16,8 @@ test/           node:test, on Node 26, with OpenTUI's test renderer
 scripts/        the build and the packages
 ```
 
+The one helper process a server runs is the dictation engine, for a paired phone's dictation: `src/electron/utility-process.ts` starts `src/workers/speech-engine.ts` on the carried Node, and refuses every other helper. `src/engine/screen-rows.ts` draws a session's screen from its replay, for what reads a CLI's prompt with no window.
+
 The build writes `dist/`, laid out as the desktop app is, so that `src/main/app-paths.ts` finds everything: `dist/out/main/` (the engine, CommonJS), `dist/out/workers/`, `dist/out/tui/index.mjs` (the interface, an ES module: OpenTUI cannot be `require`d), `dist/agent-guard.js`, `dist/templates/`.
 
 ## Rules

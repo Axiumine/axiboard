@@ -29,8 +29,6 @@ export const systemPreferences = {
   askForMediaAccess: (): Promise<boolean> => Promise.resolve(false),
 };
 
-export const utilityProcess = { fork: refuse('A helper process') };
-
 export const powerMonitor = Object.assign(new EventEmitter(), { getSystemIdleTime: (): number => 0, getSystemIdleState: (): string => 'active' });
 
 export const nativeTheme = Object.assign(new EventEmitter(), { themeSource: 'system', shouldUseDarkColors: true });

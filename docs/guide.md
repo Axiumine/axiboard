@@ -2386,7 +2386,7 @@ npm run build               # dist/
 node scripts/pack.mjs       # out/: the folder, the tar.gz and the deb, for this computer's processor
 ```
 
-`pack.mjs` downloads the Node of `server/node-version.json`, or takes the one in `--node <folder>`, and puts herdr-core, gh, glab and git-mq in the folder with the desktop's own steps and pins (git-mq needs Rust, as for the app). A release builds both processors, and starts each package with no display before it keeps it (`scripts/smoke.mjs`). The Docker image is made from the release's tar.gz only when the release is published (`.github/workflows/server-image.yml`).
+`pack.mjs` downloads the Node of `server/node-version.json`, or takes the one in `--node <folder>`, and puts herdr-core, gh, glab, git-mq and TinyASR in the folder with the desktop's own steps and pins (git-mq and TinyASR need Rust, as for the app; TinyASR also `rustup target add wasm32-unknown-unknown`). Then it loads the native modules and the dictation library with the carried Node, and stops on one that does not load. A release builds both processors, and starts each package with no display before it keeps it (`scripts/smoke.mjs`). The Docker image is made from the release's tar.gz only when the release is published (`.github/workflows/server-image.yml`).
 
 ## Development
 

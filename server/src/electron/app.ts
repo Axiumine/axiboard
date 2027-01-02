@@ -31,6 +31,12 @@ function defaultPath(name: string, userData: string): string {
   return path.join(userData, name);
 }
 
+/** 'it_IT.UTF-8@euro' is 'it-IT'; 'en-US' for the locale that names no language. */
+function languageOf(locale: string): string {
+  const [name = ''] = locale.split(/[.@]/, 1);
+  return ['', 'C', 'POSIX'].includes(name) ? 'en-US' : name.replace('_', '-');
+}
+
 /** Between the two halves of a quit. */
 const QUIT_PAUSE_MS = 250;
 
@@ -65,6 +71,12 @@ export class ServerApp extends EventEmitter {
 
   getAppPath(): string {
     return this.root;
+  }
+
+  /** The user's language, from the locale of the terminal the server was started in; never none. */
+  getPreferredSystemLanguages(): string[] {
+    const { LC_ALL, LC_MESSAGES, LANG } = process.env;
+    return [languageOf(LC_ALL || LC_MESSAGES || LANG || '')];
   }
 
   getPath(name: string): string {

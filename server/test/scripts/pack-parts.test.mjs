@@ -41,12 +41,14 @@ test('every step runs, in the order of the desktop’s', async () => {
 
 test('the steps are the desktop’s own: each says it leaves its program out when told to', async (t) => {
   const said = [];
-  const env = { AXIBOARD_SKIP_HC: '1', AXIBOARD_SKIP_GH: '1', AXIBOARD_SKIP_GLAB: '1', AXIBOARD_SKIP_GIT_MQ: '1' };
+  const env = { AXIBOARD_SKIP_HC: '1', AXIBOARD_SKIP_GH: '1', AXIBOARD_SKIP_GLAB: '1', AXIBOARD_SKIP_GIT_MQ: '1', AXIBOARD_SKIP_TINYASR: '1' };
   await addPrograms(temp(t), 'x64', { env, log: (line) => said.push(line) });
   assert.equal(said.length, STEPS.length);
+  // The dictation's program among them.
+  assert.equal(STEPS.at(-1), 'after-pack-tinyasr');
 });
 
-const PROGRAM_LICENSES = ['resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', 'resources/bin/git-mq.LICENSE', 'resources/licenses/herdr-core/LICENSE', 'resources/licenses/herdr-core/THIRD-PARTY-NOTICES', 'resources/licenses/node/LICENSE'];
+const PROGRAM_LICENSES = ['resources/bin/gh.LICENSE', 'resources/bin/glab.LICENSE', 'resources/bin/git-mq.LICENSE', 'resources/bin/tinyasr.LICENSE', 'resources/licenses/herdr-core/LICENSE', 'resources/licenses/herdr-core/THIRD-PARTY-NOTICES', 'resources/licenses/node/LICENSE'];
 
 test('a package without the licences of what it carries is not made', (t) => {
   const repo = temp(t);

@@ -64,6 +64,8 @@ module.exports = {
     // From https://github.com/theKashey/react-remove-scroll-bar/blob/master/LICENSE
     'react-remove-scroll-bar@2.3.8': mit('Copyright (c) 2025 Anton Korzunov <thekashey@gmail.com>'),
     // From https://github.com/remarkjs/remark-math/blob/main/license (the monorepo's, for both packages).
+    // Axiboard Server: @xterm/headless ships no licence file; it is xterm.js, whose text @xterm/xterm of the same release has.
+    '@xterm/headless@6.0.0': read('..', 'node_modules', '@xterm', 'xterm', 'LICENSE'),
     'rehype-katex@7.0.1': mit('Copyright (c) Junyoung Choi <fluke8259@gmail.com>'),
     'remark-math@6.0.0': mit('Copyright (c) Junyoung Choi <fluke8259@gmail.com>'),
   },

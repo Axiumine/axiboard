@@ -112,3 +112,10 @@ test('a test package may be made without its licences, with a Node of one’s ow
   assert.deepEqual(made, []);
   assert.equal(asked[0], 'install true true');
 });
+
+test('a folder with the library of the dictation is loaded with its Node before it is packed', async (t) => {
+  const { server, out, asked, tools } = setUp(t);
+  const install = ({ root }) => mkdirSync(join(root, 'app', 'node_modules', 'transcribe-cpp'), { recursive: true });
+  await pack({ node: undefined, out, formats: [] }, { server, arch: 'x64', env: { AXIBOARD_PACK_INCOMPLETE: '1' }, tools: { ...tools, install } });
+  assert.ok(asked.includes(join(out, 'Axiboard-Server-1.2.3-linux-x64', 'node', 'bin', 'node')));
+});

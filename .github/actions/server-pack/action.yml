@@ -15,7 +15,7 @@ inputs:
     description: The musl target git-mq is compiled for.
     required: true
   rust-version:
-    description: The Rust that compiles git-mq, as for the desktop app (release.yml, job desktop).
+    description: The Rust that compiles git-mq and TinyASR, as for the desktop app (release.yml, jobs desktop and tinyasr).
     default: "1.99.1"
 runs:
   using: composite
@@ -45,16 +45,17 @@ runs:
           echo "CFLAGS=-include $GITHUB_WORKSPACE/scripts/linux-glibc.h"
         } >> "$GITHUB_ENV"
 
-    - name: Rust for git-mq
+    - name: Rust for git-mq and TinyASR
       shell: bash
       env:
         TARGET: ${{ inputs.rust-target }}
         RUST_VERSION: ${{ inputs.rust-version }}
       run: |
-        rustup toolchain install "$RUST_VERSION" --profile minimal --target "$TARGET"
+        rustup toolchain install "$RUST_VERSION" --profile minimal --target "$TARGET" --target wasm32-unknown-unknown
         {
           echo "RUSTUP_TOOLCHAIN=$RUST_VERSION"
           echo "GIT_MQ_CACHE=$RUNNER_TEMP/git-mq"
+          echo "TINYASR_CACHE=$RUNNER_TEMP/tinyasr"
         } >> "$GITHUB_ENV"
 
     - name: The compiled git-mq
@@ -62,6 +63,13 @@ runs:
       with:
         path: ${{ runner.temp }}/git-mq
         key: git-mq-${{ runner.os }}-${{ runner.arch }}-rust${{ inputs.rust-version }}-${{ hashFiles('scripts/after-pack-git-mq.js', 'scripts/git-mq/Cargo.lock', 'scripts/git-mq/ratatui.patch', 'src/main/merge-queue/git-mq-program.ts') }}
+
+    # The program that runs TinyASR's speech models (scripts/after-pack-tinyasr.js), by its commit and how it is built.
+    - name: The compiled TinyASR
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/tinyasr
+        key: tinyasr-rust${{ inputs.rust-version }}-${{ hashFiles('scripts/after-pack-tinyasr.js', 'src/main/speech/tinyasr-program.ts') }}
 
     # The build of server/ bundles src/ and the page a phone draws an agent's interface in with these. Without the install
     # scripts: they make the Electron app's native modules, which the server does not load.
@@ -114,6 +122,18 @@ runs:
           hold "$file" libstdc++ GLIBCXX 3.4.29
         done
         exit $status
+
+    # The dictation's library where nothing of a graphical desktop is installed, in the image a container runs from, with
+    # only what that image adds for the Node of the program: pack.mjs loaded it on this runner, which has more.
+    - name: The dictation loads with no graphical library
+      shell: bash
+      env:
+        ARCH: ${{ inputs.arch }}
+      run: |
+        name="Axiboard-Server-$(node -p 'require("./server/package.json").version')-linux-$ARCH"
+        image=$(awk '$1 == "FROM" { print $2; exit }' server/docker/Dockerfile)
+        docker run --rm -v "$PWD/server/out/$name:/opt/Axiboard-Server:ro" -v "$PWD/server/scripts/pack:/check:ro" "$image" \
+          sh -ec 'apt-get update && apt-get install -y --no-install-recommends libatomic1 && /opt/Axiboard-Server/node/bin/node /check/folder.mjs /opt/Axiboard-Server'
 
     # The folder as it was packed, then installed from its archive and from its deb: each starts with no display in a
     # pseudo terminal, draws its first screen, stops on SIGTERM and gives the terminal back.

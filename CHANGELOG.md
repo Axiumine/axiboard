@@ -137,6 +137,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server's job logs have colours, search, folding of groups and steps, and the time of each line, and follow a GitLab job that runs.
 - Axiboard Server's Actions have filter menus for the runs, a graph of the jobs by stage, the run time of each job, a warning when GitHub's hourly budget is almost used up, and more of the workflow, cache and deployment pages.
 - Axiboard Server's pipelines have filters and refresh by themselves, open downstream pipelines, hide the values of variables, and show the CI file of any branch and its merged YAML.
+- A paired phone can dictate to Axiboard Server: the server's computer writes what is said with the desktop app's speech engines, which its packages carry the programs for (`transcribe-cpp`, TinyASR). It opens no microphone of its own.
 
 ### Changed
 

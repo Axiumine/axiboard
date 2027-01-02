@@ -125,12 +125,14 @@ test('every package server/ installs now has an accepted licence and its text', 
   const found = components().map((component) => component.name);
   assert.ok(found.includes('@opentui/core'));
   assert.ok(found.includes('react'));
+  // The headless terminal the prompt is read on, and the library of the dictation.
+  assert.ok(found.includes('@xterm/headless') && found.includes('transcribe-cpp'));
 });
 
 test('the programs of a package of the server are Node and those of the desktop app, without Electron', () => {
   assert.deepEqual(
     shippedPrograms().map((program) => program.name),
-    ['Node.js', 'GitHub CLI', 'GitLab CLI', 'herdr-core', 'git-mq'],
+    ['Node.js', 'GitHub CLI', 'GitLab CLI', 'herdr-core', 'git-mq', 'TinyASR'],
   );
 });
 

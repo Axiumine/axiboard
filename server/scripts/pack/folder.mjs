@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -134,9 +134,32 @@ export function checkNative(root, run = execFileSync) {
   return present;
 }
 
+/**
+ * The library of the dictation, transcribe-cpp, is loaded when it is first used and not when it is imported: the code asks
+ * it what it can run on, which a library that does not load cannot say.
+ */
+const SPEECH_CHECK = ["const { getAvailableBackendsAsync } = await import('transcribe-cpp');", 'const found = await getAvailableBackendsAsync();', "if (found.length === 0) throw new Error('transcribe-cpp found nothing to run on: its library did not load');"].join('\n');
+
+/** Loads the library of the dictation the app has with the carried Node. Answers whether it has one. */
+export function checkSpeech(root, run = execFileSync) {
+  const app = path.join(root, 'app');
+  if (!fs.existsSync(path.join(app, 'node_modules', 'transcribe-cpp'))) return false;
+  const env = { ...process.env };
+  // The library that is checked is the one the app carries.
+  delete env.TRANSCRIBE_LIBRARY;
+  run(path.join(root, 'node', 'bin', 'node'), ['--input-type=module', '-e', SPEECH_CHECK], { cwd: app, env, stdio: 'inherit' });
+  return true;
+}
+
 /** app/dist: the build of server/, as it wrote it. */
 export function copyBuild(distDir, root) {
   const entry = path.join(distDir, 'out', 'tui', 'index.mjs');
   if (!fs.existsSync(entry)) throw new Error(`${entry} is missing: npm run build in server/ makes it`);
   fs.cpSync(distDir, path.join(root, 'app', 'dist'), { recursive: true, dereference: true });
+}
+
+// Run, not imported: `node folder.mjs <folder>` checks the dictation of a packed folder on another system, as CI does in
+// the image a container runs from (.github/actions/server-pack).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (!checkSpeech(process.argv[2])) throw new Error(`${process.argv[2]} carries no transcribe-cpp`);
 }

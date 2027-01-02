@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The engine as it is built and run: src/main of the desktop app, on Node with no display, over folders of its own.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { fork, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -39,6 +40,19 @@ const { start } = require(process.argv[2]);
 })().catch((error) => { process.stderr.write(String(error.stack)); process.exit(1); });
 `;
 
+/** The built utility-host gives a worker the port it was written for, and ends with whoever started it. */
+async function hostRunsAWorker(dist, made) {
+  const worker = path.join(made, 'worker.cjs');
+  fs.writeFileSync(worker, "process.parentPort.on('message', ({ data }) => process.parentPort.postMessage({ heard: data }));");
+  const child = fork(path.join(dist, 'out', 'main', 'utility-host.js'), [worker], { serialization: 'advanced', stdio: ['ignore', 'ignore', 'ignore', 'ipc'], execArgv: [] });
+  child.send(Float32Array.of(1));
+  const [said] = await once(child, 'message');
+  assert.deepEqual(said, { heard: Float32Array.of(1) });
+  const ended = once(child, 'exit');
+  child.disconnect();
+  assert.deepEqual(await ended, [0, null]);
+}
+
 test('the built engine starts, runs a session and stops, with nothing on the screen', async (t) => {
   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-engine-'));
   t.after(() => fs.rmSync(made, { recursive: true, force: true }));
@@ -47,6 +61,7 @@ test('the built engine starts, runs a session and stops, with nothing on the scr
   fs.mkdirSync(home);
   await buildEngine(SERVER, dist);
   assert.ok(fs.existsSync(path.join(dist, 'templates')));
+  await hostRunsAWorker(dist, made);
   const inputs = ['engine', 'processes', 'workers'].flatMap((name) => Object.keys(JSON.parse(fs.readFileSync(path.join(dist, 'licenses', 'meta', `${name}.json`), 'utf8')).inputs));
   assert.ok(inputs.includes('../src/main/main.ts') && inputs.includes('../src/main/agent-guard.ts'));
   const probe = path.join(made, 'probe.cjs');
@@ -89,6 +104,7 @@ function repository(t) {
     'server/package.json': '{"version":"4.5.6"}',
     'server/src/electron/index.ts': "export const app = 'stand-in';\n",
     'server/src/electron/updater.ts': '',
+    'server/src/electron/utility-host.ts': "process.stdout.write('the host');\n",
     'server/src/engine/console.ts': 'const console = { log: () => undefined };\nexport { console };\n',
     'server/src/engine/worker-console.ts': "const console = { log: () => 'to the log' };\nexport { console };\n",
     'server/src/engine/entry.ts': "import { app } from 'electron';\nexport const start = () => console.log(app);\n",
@@ -140,4 +156,5 @@ test('a server is built as its engine, with the stand-in for electron, and its i
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(server, 'dist', 'package.json'), 'utf8')), { name: 'axiboard-server', version: '4.5.6', type: 'commonjs' });
   const run = spawnSync(process.execPath, [path.join(out, 'tui', 'index.mjs')], { encoding: 'utf8', env: {} });
   assert.equal(run.stdout, 'the interface');
+  assert.equal(spawnSync(process.execPath, [path.join(out, 'main', 'utility-host.js')], { encoding: 'utf8', env: {} }).stdout, 'the host');
 });

@@ -32,7 +32,7 @@ const EXCEPTIONS = {
   '@opentui/core-linux-arm64': ['LGPL-2.1-or-later'],
 };
 const SOURCE_OFFER = 'FFMPEG-SOURCE.md';
-const ABOUT = ['The programs it carries have theirs in files of their own: Node.js, the GitHub CLI, the GitLab CLI,', 'herdr-core and git-mq, whose Rust crates and libraries are listed below.'];
+const ABOUT = ['The programs it carries have theirs in files of their own: Node.js, the GitHub CLI, the GitLab CLI,', 'TinyASR, herdr-core and git-mq, whose Rust crates and libraries are listed below.'];
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 const posix = (path) => path.split(sep).join('/');
@@ -128,10 +128,10 @@ function offerSource(component, server) {
   return { ...component, texts: [...component.texts, ...beside.map((file) => ({ file, text: readFileSync(join(folder, file), 'utf8') }))] };
 }
 
-/** The programs the server's packages carry: Node, and those the desktop app carries too. */
+/** The programs the server's packages carry: Node, and those the desktop app carries too, TinyASR with them. */
 export function shippedPrograms() {
   const { version } = readJson(join(SERVER, 'node-version.json'));
-  return [{ name: 'Node.js', version, license: 'MIT', purl: `pkg:generic/node@${version}` }, ...Desktop.carriedPrograms('linux')];
+  return [{ name: 'Node.js', version, license: 'MIT', purl: `pkg:generic/node@${version}` }, ...Desktop.carriedPrograms('linux'), Desktop.tinyAsrEntry()];
 }
 
 /** Every component the server ships, with its licence: stops on one that is not accepted or has no text. */

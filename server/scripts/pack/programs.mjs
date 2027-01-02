@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// resources/bin: herdr-core, gh, glab and git-mq, put there by the desktop's own steps (scripts/after-pack-*.js), so their
-// versions, checksums and licences are written in one place for both.
+// resources/bin: herdr-core, gh, glab, git-mq and TinyASR, put there by the desktop's own steps (scripts/after-pack-*.js),
+// so their versions, checksums and licences are written in one place for both.
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 
 /** The steps, in the order of the desktop's after-pack.js. */
-export const STEPS = ['after-pack-herdr', 'after-pack-gh', 'after-pack-glab', 'after-pack-git-mq'];
+export const STEPS = ['after-pack-herdr', 'after-pack-gh', 'after-pack-glab', 'after-pack-git-mq', 'after-pack-tinyasr'];
 
 /** electron-builder's numbers for the processors (builder-util's Arch). */
 const ARCH_NUMBERS = { x64: 1, arm64: 3 };

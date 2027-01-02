@@ -8,14 +8,15 @@
 //
 // The Node is the one of node-version.json (fetch-node.mjs downloads and checks it), or the distribution in --node. It
 // packs for the processor it runs on: the native packages are compiled or chosen for it. The programs it carries are
-// those of the desktop, with its pins (scripts/after-pack-*.js): AXIBOARD_SKIP_HC, _GH, _GLAB and _GIT_MQ leave one out
-// of a test package, whose licence check then stops it unless AXIBOARD_PACK_INCOMPLETE=1.
+// those of the desktop, with its pins (scripts/after-pack-*.js): AXIBOARD_SKIP_HC, _GH, _GLAB, _GIT_MQ and _TINYASR leave
+// one out of a test package, whose licence check then stops it unless AXIBOARD_PACK_INCOMPLETE=1. TinyASR is compiled
+// here, with cargo and the wasm32-unknown-unknown target.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { cacheDir, fetchNode } from './fetch-node.mjs';
-import { checkNative, copyBuild, copyNode, installPackages, prunePackages, writeLauncher, writeUpdater } from './pack/folder.mjs';
+import { checkNative, checkSpeech, copyBuild, copyNode, installPackages, prunePackages, writeLauncher, writeUpdater } from './pack/folder.mjs';
 import { writeLicenses } from './pack/licenses.mjs';
 import { archiveName, buildArchive, buildDeb, writeChecksum } from './pack/packages.mjs';
 import { addPrograms } from './pack/programs.mjs';
@@ -65,6 +66,7 @@ async function stage({ node, out }, { server, arch, version }, tools) {
   writeUpdater(root);
   await tools.programs(root, arch);
   checkNative(root, tools.run);
+  checkSpeech(root, tools.run);
   return root;
 }
 

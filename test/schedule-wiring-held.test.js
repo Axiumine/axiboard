@@ -18,7 +18,7 @@ function rig(t, { row, agent = null, reserve = 0, usage = 0, refusal = null, con
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 0 });
   const database = memoryDatabase();
   createScheduleTables(database);
-  const h = { database, row: { id: 't', projectId: 'p', ...row }, usageAsked: [], refusalAsked: [], emitted: [], errors: [], due: ['t'] };
+  const h = { database, row: { id: 't', projectId: 'p', ...row }, usageAsked: [], refusalAsked: [], emitted: [], errors: [], due: ['t'], missed: [] };
   quotaReserve.connect({
     settings: () => ({ ...UNATTENDED_DEFAULTS, reserveDay: reserve, reserveNight: reserve }),
     usage: async (...args) => {
@@ -40,7 +40,7 @@ function rig(t, { row, agent = null, reserve = 0, usage = 0, refusal = null, con
     db: { database, getSchedule: () => h.row, getSetting: () => null, listSchedules: () => [] },
     projects: {
       dueSchedules: () => h.due,
-      missedSchedules: () => [],
+      missedSchedules: () => h.missed,
       resolveScheduleLaunch: () => ({ schedule: { name: 'Review', every: 'day' } }),
       schedulePausedReason: () => null,
       resolveScheduleContext: () => context ?? { target: { projectPath: '/fern' } },
@@ -56,6 +56,12 @@ function rig(t, { row, agent = null, reserve = 0, usage = 0, refusal = null, con
     clock.start();
     t.mock.timers.tick(60_000);
     for (let i = 0; i < 12; i += 1) await Promise.resolve();
+  };
+  h.minutes = async (count) => {
+    for (let minute = 0; minute < count; minute += 1) {
+      t.mock.timers.tick(60_000);
+      for (let i = 0; i < 12; i += 1) await Promise.resolve();
+    }
   };
   h.skips = () =>
     createCheckStore(database)
@@ -150,7 +156,7 @@ async function heldFor(t, { condition = TICKETS, allowed = false, ...options }) 
 
 test('a task that starts from what others write is held in Bypass until the user says yes, and told how', async (t) => {
   const why = await heldFor(t, { effective: BYPASS });
-  assert.match(why, /^Waits for your yes: .*\(Bypass\).*Allow it in the task.*another permission mode/);
+  assert.match(why, /^Waits for your yes: .*\(Bypass\).*Allow it in the task.*a mode that asks, if its CLI has one\.$/);
   assert.equal(await heldFor(t, { effective: BYPASS, condition: { ...TICKETS, command: null, pulls: true } }), why);
   assert.equal(await heldFor(t, { effective: BYPASS, allowed: true }), 'quota');
   assert.equal(await heldFor(t, { effective: BYPASS, condition: { ...TICKETS, command: null, commits: true } }), 'quota');
@@ -167,8 +173,27 @@ test('the mode is the one the session would get: the folder, the task, its CLI a
   assert.equal(await held({ effective: { codexSandbox: 'danger-full-access' }, row: { cli: 'codex' } }), true);
   assert.equal(await held({ effective: { ...BYPASS, codexSandbox: 'workspace-write' }, row: { cli: 'codex' } }), false);
   assert.equal(await held({ effective: { dangerouslySkipPermissions: true }, row: { cli: 'opencode' } }), true);
+  assert.equal(await held({ effective: {}, row: { cli: 'opencode' } }), true, 'OpenCode asks nothing by itself');
   const agent = { profileId: 'a', approval: { by: 'user', permissions: BYPASS }, config: {} };
   const asAgent = (permissions, effective) => held({ agent, row: { agentProfileId: 'a' }, effective, profile: { id: 'a', cli: 'claude', model: '', effort: '', permissions } });
   assert.equal(await asAgent(BYPASS, { permissionMode: 'auto' }), true);
   assert.equal(await asAgent({ permissionMode: 'default' }, BYPASS), false);
+});
+
+test('a caught-up start that is held is one skipped start, however often it is tried again, and its reason is told again once it is gone', async (t) => {
+  const h = rig(t, { effective: BYPASS });
+  const store = createCheckStore(h.database);
+  const times = () => store.get('t').skips?.map((skip) => skip.times) ?? [];
+  store.saveCondition('t', TICKETS);
+  Object.assign(h, { due: [], missed: ['t'] });
+  await h.start();
+  await h.minutes(30);
+  assert.deepEqual(times(), [1]);
+  store.saveCondition('t', { ...TICKETS, command: 'other' });
+  assert.deepEqual(times(), [], 'what it waits for changed: the old reasons are gone');
+  await h.minutes(3);
+  assert.deepEqual(times(), [1]);
+  h.due = ['t'];
+  await h.minutes(2);
+  assert.deepEqual(times(), [3], 'a start that comes due at its own time is another one');
 });

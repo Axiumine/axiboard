@@ -29,13 +29,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
 - An agent with permissions of its own waits for your approval again when an import changes its CLI: a permission is for one CLI, and without it the agent would get those of the folder.
 - When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
-- A scheduled task that waits for a command or for updated pull or merge requests no longer starts by itself in Bypass until you say yes in its dialog, once for that task. Run now always works, and the tasks you already have stay as they are. Axiboard Mobile and Axiboard Remote show why a task did not start.
+- A scheduled task that waits for a command or for updated pull or merge requests no longer starts by itself in Bypass until you say yes in its dialog, once for that task. On OpenCode it always needs the yes, as OpenCode has no mode that asks. Run now always works, and the tasks you already have stay as they are. Axiboard Mobile and Axiboard Remote show why a task did not start.
 
 ### Fixed
 
 - A session that waits for other sessions, a time, checks or a file no longer counts as finished: you get no notification for it, and the sessions that wait for it go on waiting.
 - The permission mode once called "Default" is described as what it is, Claude Code's own setting, also in the question before a session starts.
 - A session started from a phone or Axiboard Remote before the settings of its folder were read there starts with the folder's permission mode, and no longer with none. In a folder in Bypass it still starts with none.
+- An agent that a session starts in a folder in Dangerous Skip, or in Bypass Approvals and Sandbox for Codex, starts in its own stricter mode, such as Auto. It started in Bypass.
+- A scheduled start that was missed and has to wait is one skipped start, and no longer one more for each minute it waits.
 - In Axiboard Server, an agent keeps the main Claude account chosen for it, which went back to Automatic when its settings were saved.
 - A `schedule-*.md` file with `permission-mode: default` is imported in Manual, and no longer with no mode.
 - Text that Axiboard puts in a session's prompt for you to send, such as an agent's answer or the findings on a branch, could go out with a message that was being sent at the same moment. It now waits for that moment to pass, and if the session has started to work it says so and puts nothing.

@@ -15,15 +15,17 @@ function writtenByOthers(condition: Pick<ScheduleCondition, 'pulls' | 'command'>
 const ASKS_NOTHING = /--dangerously-skip-permissions|bypassPermissions|--dangerously-bypass-approvals-and-sandbox|danger-full-access|(?:^|\s)--(?:yolo|auto)(?:\s|$)/;
 
 /**
- * Whether a session with these options runs everything without asking. Codex with no sandbox does, whatever its
- * approval says: it asks to leave the sandbox, and there is none.
+ * Whether a session of a CLI with these options runs everything without asking. Codex with no sandbox does, whatever
+ * its approval says: it asks to leave the sandbox, and there is none. OpenCode does with any: its own rules allow all
+ * but reading `.env` files (opencode.ai/docs/permissions, Defaults), and only a read-only session of ours has others.
  */
-function asksNothing({ permissionMode, dangerouslySkipPermissions, codexSandbox, customArgs }: Readonly<Record<string, unknown>>): boolean {
+function asksNothing(cli: string, { permissionMode, dangerouslySkipPermissions, codexSandbox, customArgs, agentReadOnly }: Readonly<Record<string, unknown>>): boolean {
+  if (cli === 'opencode') return agentReadOnly !== true;
   if (dangerouslySkipPermissions === true || permissionMode === 'bypassPermissions' || codexSandbox === 'danger-full-access') return true;
   return typeof customArgs === 'string' && ASKS_NOTHING.test(customArgs);
 }
 
 /** Why such a task did not start, in its skipped starts. */
-const WAITS_FOR_YES = 'Waits for your yes: it would run everything without asking for permission (Bypass), and others can write what it starts from. Allow it in the task, on the computer, or choose another permission mode.';
+const WAITS_FOR_YES = 'Waits for your yes: it would run everything without asking for permission (Bypass), and others can write what it starts from. Allow it in the task, on the computer, or choose a mode that asks, if its CLI has one.';
 
 export { writtenByOthers, asksNothing, WAITS_FOR_YES };

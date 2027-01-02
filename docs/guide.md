@@ -301,12 +301,12 @@ Others can write what some tasks start from: a pull or merge request, or what a 
 - **Say yes** in the task's dialog, with **Let it start by itself in Bypass**. The box is there only when the task needs it. In Axiboard Server it is in the menu of the task, after its first start was held. Only you can say yes, at the computer: no session, imported file or phone can.
 - **The yes is for what the task waits for now.** When the command changes, or you tick or untick pull or merge requests, it is gone, and the box asks again.
 - **Until then nothing is lost.** The task does not look, so the same ticket or pull request is still new after your yes, and starts the task at its next time. **Skipped starts…** says why it waits, on Axiboard Mobile and Axiboard Remote too.
-- **What counts is the mode the session would get**: from its folder, its own settings or its agent, with **Dangerous Skip** too. For Codex it is **Full Access**, whatever the approval, and **Bypass Approvals and Sandbox**; for OpenCode, **Auto-approve Permissions**. The same options written in **Custom Arguments** count too.
+- **What counts is the mode the session would get**: from its folder, its own settings or its agent, with **Dangerous Skip** too. For Codex it is **Full Access**, whatever the approval, and **Bypass Approvals and Sandbox**. The same options written in **Custom Arguments** count too. A task on OpenCode always needs the yes, also without **Auto-approve Permissions**: by itself OpenCode asks only before it reads a `.env` file, and it has no mode that asks.
 - **The tasks you had before this rule** start as they did, until you change what they wait for.
 
 Axiboard does not see everything that lets a session run without asking, and a task with one of these starts without your yes:
 
-- a Bypass set outside Axiboard: in Claude Code's own settings, when the mode is **Claude Code's own setting**, or in the configuration of Codex or OpenCode. Choose a mode in the task's **Session Settings** to be sure;
+- a Bypass set outside Axiboard: in Claude Code's own settings, when the mode is **Claude Code's own setting**, or in the configuration of Codex. Choose a mode in the task's **Session Settings** to be sure;
 - a **Pre-launch Command** that changes how the CLI starts;
 - **Allowed Tools** that allow almost everything, such as `Bash`.
 

@@ -119,6 +119,37 @@ test("an agent's mode counts, and nothing is sent where nothing is asked", async
   expect(api.allowScheduleBypass).not.toHaveBeenCalled();
 });
 
+test('a yes taken back is sent with a mode that asks, when its box is gone; one that was left is not touched', async () => {
+  for (const isTakenBack of [true, false]) {
+    api.allowScheduleBypass.mockClear();
+    await open({ schedule: { ...TASK, bypassAllowed: true } });
+    if (isTakenBack) await tick();
+    await write('sd-agent', 'a1');
+    expect(box()).toBeNull();
+    await does(() => fireEvent.click(button('Save')));
+    expect(api.allowScheduleBypass.mock.calls).toEqual(isTakenBack ? [['s1', COMMAND, false]] : []);
+  }
+});
+
+test('a yes taken back with what the task waited for sends nothing: it is gone with it', async () => {
+  await open({ schedule: { ...TASK, bypassAllowed: true } });
+  await tick();
+  await write('sd-command', '');
+  await does(() => fireEvent.click(byId('sd-on-commits')));
+  expect(box()).toBeNull();
+  await does(() => fireEvent.click(button('Save')));
+  expect(api.updateSchedule).toHaveBeenCalledTimes(1);
+  expect(api.allowScheduleBypass).not.toHaveBeenCalled();
+});
+
+test('a task on OpenCode asks for the yes in every mode: it has none that asks', async () => {
+  api.getScheduleContext.mockResolvedValue({ target: { projectPath: '/work/demo' }, runtime: 'opencode' });
+  api.getHarnesses.mockResolvedValue([{ id: 'opencode', label: 'OpenCode', enabled: true }]);
+  api.getEffectiveSettings.mockResolvedValue({ permissionMode: 'default' });
+  await open({ schedule: { ...TASK, cli: 'opencode' } });
+  expect(must(box()).checked).toBe(false);
+});
+
 test('a task that is not saved gives no yes, and a yes that is refused is told', async () => {
   const told = vi.spyOn(window, 'alert').mockImplementation(() => {});
   await open({ schedule: TASK });

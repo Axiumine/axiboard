@@ -157,13 +157,16 @@ function refusalOf({ cli, projectId, projectPath, agent, account }: ScheduleStar
 function bypassHold({ effectiveSettings }: ScheduleWiringDeps, id: string, { cli, projectPath, own }: ScheduleStart, saved: ReturnType<ReturnType<typeof createCheckStore>['get']>): string | null {
   if (!writtenByOthers(saved?.condition) || saved?.bypassAllowed) return null;
   const options = agentLaunches.scheduledOptions(id, cli, resolveOptions(cli, fieldsOf(effectiveSettings?.(projectPath)), own));
-  return asksNothing(options) ? WAITS_FOR_YES : null;
+  return asksNothing(cli, options) ? WAITS_FOR_YES : null;
 }
 
-/** A scheduled start that must wait (Bypass, the reserve, the agent's limit, the preflight): the reason goes with the task's skipped starts. */
-function holdOf(deps: ScheduleWiringDeps): (id: string) => Promise<string | null> | null {
+/**
+ * A scheduled start that must wait (Bypass, the reserve, the agent's limit, the preflight): the reason goes with the
+ * task's skipped starts, once for a start that is tried again and told the same.
+ */
+function holdOf(deps: ScheduleWiringDeps): (id: string, isRetry: boolean) => Promise<string | null> | null {
   const checks = createCheckStore(deps.db.database);
-  return (id) => {
+  return (id, isRetry) => {
     const start = startOf(deps, id);
     if (!start) return null;
     const { cli, projectId, agent, account } = start;
@@ -172,7 +175,7 @@ function holdOf(deps: ScheduleWiringDeps): (id: string) => Promise<string | null
     return Promise.resolve(hold)
       .then((why) => why ?? refusalOf(start))
       .then((why) => {
-        if (why) checks.skip(id, new Date().toISOString(), why, true);
+        if (why && !(isRetry && checks.get(id)?.skips?.[0]?.text === why)) checks.skip(id, new Date().toISOString(), why, true);
         return why;
       });
   };

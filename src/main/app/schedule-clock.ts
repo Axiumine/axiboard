@@ -41,8 +41,11 @@ export interface ScheduleClockDeps {
   };
   /** Why a task is not to start now, or null. */
   pausedReason: (id: string) => string | null;
-  /** The quota reserve and the agent's limit: why this start must wait, or null; null at once when neither is set. */
-  held?: (id: string) => Promise<string | null> | null;
+  /**
+   * The quota reserve and the agent's limit: why this start must wait, or null; null at once when neither is set.
+   * `isRetry`: it waited already, and is asked about again.
+   */
+  held?: (id: string, isRetry: boolean) => Promise<string | null> | null;
   emit: (channel: string, launch: ScheduleLaunch) => void;
   /** Whether the main window is there. */
   windowReady: () => boolean;
@@ -89,11 +92,11 @@ class ScheduleClock {
     this.deps.emit('schedule-due', found);
   }
 
-  private launch(id: string, reason: string): void {
+  private launch(id: string, reason: string, isRetry = false): void {
     if (this.asking.has(id)) return;
     const found = this.resolve(id);
     if (!found) return;
-    const asked = this.deps.held?.(id);
+    const asked = this.deps.held?.(id, isRetry);
     if (!asked) {
       this.waiting.delete(id);
       this.go(id, reason, found);
@@ -133,7 +136,7 @@ class ScheduleClock {
       if (due.has(id)) continue;
       const found = this.deps.pausedReason(id) ? null : this.resolve(id);
       if (!found || timingOf(found) !== timing) this.waiting.delete(id);
-      else if (this.loaded && this.deps.windowReady()) attempt(this.deps.log, 'schedule', `launching ${id}`, () => this.launch(id, reason));
+      else if (this.loaded && this.deps.windowReady()) attempt(this.deps.log, 'schedule', `launching ${id}`, () => this.launch(id, reason, true));
     }
   }
 

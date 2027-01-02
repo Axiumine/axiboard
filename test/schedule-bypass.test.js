@@ -45,7 +45,7 @@ test('each CLI has its own way to ask nothing', () => {
     { customArgs: '--full-auto --auto-review --yolo-mode' },
     { customArgs: '-s workspace-write' },
   ];
-  for (const options of asks) assert.equal(asksNothing(options), false, JSON.stringify(options));
+  for (const options of asks) assert.equal(asksNothing('claude', options), false, JSON.stringify(options));
   const silent = [
     { permissionMode: 'bypassPermissions' },
     { permissionMode: 'default', dangerouslySkipPermissions: true },
@@ -58,7 +58,12 @@ test('each CLI has its own way to ask nothing', () => {
     { customArgs: '-c sandbox_mode="danger-full-access"' },
     { customArgs: '--print-logs --auto' },
   ];
-  for (const options of silent) assert.equal(asksNothing(options), true, JSON.stringify(options));
+  for (const options of silent) assert.equal(asksNothing('claude', options), true, JSON.stringify(options));
+});
+
+test('OpenCode allows everything on its own, with no mode that asks, but for a read-only session', () => {
+  for (const options of [{}, { dangerouslySkipPermissions: false }, { dangerouslySkipPermissions: true }]) assert.equal(asksNothing('opencode', options), true, JSON.stringify(options));
+  assert.equal(asksNothing('opencode', { agentReadOnly: true }), false);
 });
 
 /** A store over a table as it was before the yes, with the tasks of then. */
@@ -140,21 +145,41 @@ test('only the user gives the yes: a window or the interface of Axiboard Server,
   assert.match((await call('allow-schedule-bypass', {}, id, PULLS, true)).error, /changed/);
 });
 
-const MODES = [{}, { permissionMode: 'default' }, { permissionMode: 'bypassPermissions' }, { dangerouslySkipPermissions: true }, { codexSandbox: 'read-only' }, { codexSandbox: 'danger-full-access' }, { codexApproval: 'never' }];
+const MODES = [{}, { permissionMode: 'default' }, { permissionMode: 'auto' }, { permissionMode: 'bypassPermissions' }, { dangerouslySkipPermissions: true }, { codexSandbox: 'read-only' }, { codexSandbox: 'danger-full-access' }, { codexApproval: 'never' }];
 const CLIS = ['claude', 'codex', 'opencode'];
 
 /** The choices a CLI has among these. */
 const of = (cli, mode) => Object.fromEntries(Object.entries(mode).filter(([key]) => key in resolveOptions(cli)));
 
+const STARTS = CLIS.flatMap((cli) => MODES.flatMap((folder) => MODES.flatMap((own) => [null, ...MODES].map((agent) => ({ cli, folder, own: of(cli, own), agent })))));
+
 test('the dialog of a task foresees the permissions its launch gives it, with an agent and without', () => {
-  const all = CLIS.flatMap((cli) => MODES.flatMap((folder) => MODES.flatMap((own) => [null, ...MODES].map((agent) => ({ cli, folder, own: of(cli, own), agent })))));
-  for (const { cli, folder, own, agent } of all) {
+  for (const { cli, folder, own, agent } of STARTS) {
     const options = resolveOptions(cli, folder, own);
     const profile = agent && { cli, model: '', effort: '', permissions: agent };
     const starter = starterOf({ scheduleId: 't' }, { by: 'user', permissions: agent ?? {}, toolLimit: null });
     const launched = profile ? agentPolicy({ options: { ...options, agentOverrides: own }, cli, profile, saved: null, starter }).options : options;
-    assert.equal(asksNothing(startPermissions({ cli, agent: profile ?? undefined, options, own })), asksNothing(launched), JSON.stringify({ cli, folder, own, agent }));
+    assert.equal(asksNothing(cli, startPermissions({ cli, agent: profile ?? undefined, options, own })), asksNothing(cli, launched), JSON.stringify({ cli, folder, own, agent }));
   }
+});
+
+/** A mode of Claude Code's that is chosen puts Dangerous Skip away with it, as the form does. */
+const chosen = (own) => (own.permissionMode ? { ...own, dangerouslySkipPermissions: false } : own);
+
+/** On Codex, in a folder in Bypass Approvals and Sandbox, these agents are no stricter than it: it stays, and the dialog may not say so. */
+const isAsWide = (agent) => agent?.codexApproval === 'never' || agent?.codexSandbox === 'danger-full-access';
+
+test('a task whose prompt a session wrote is not held where the dialog has no box for the yes', () => {
+  const starter = starterOf({ scheduleId: 't' }, { by: 'session', permissions: {}, toolLimit: null });
+  const stuck = STARTS.filter(({ cli, folder, own: given, agent }) => {
+    if (isAsWide(agent)) return false;
+    const own = chosen(given);
+    const options = resolveOptions(cli, folder, own);
+    const profile = { cli, model: '', effort: '', permissions: agent ?? {} };
+    const launched = agentPolicy({ options: { ...options, agentOverrides: own }, cli, profile, saved: null, starter }).options;
+    return asksNothing(cli, launched) && !asksNothing(cli, startPermissions({ cli, agent: profile, options, own }));
+  });
+  assert.deepEqual(stuck, []);
 });
 
 test('the options of a scheduled start are those its agent leaves it', (t) => {
@@ -173,7 +198,7 @@ test('the options of a scheduled start are those its agent leaves it', (t) => {
   rig.add('free', { permissions: { permissionMode: 'bypassPermissions' } });
   rig.add('careful', { permissions: { permissionMode: 'default' } });
   const folder = { permissionMode: 'auto', dangerouslySkipPermissions: false };
-  const mode = (id, options = folder, cli = 'claude') => asksNothing(rig.launches.scheduledOptions(id, cli, options));
+  const mode = (id, options = folder, cli = 'claude') => asksNothing(cli, rig.launches.scheduledOptions(id, cli, options));
   assert.equal(mode('free'), true);
   assert.equal(mode('theirs'), false, 'a session cannot widen what the folder says');
   assert.equal(mode('held', { permissionMode: 'bypassPermissions' }), false);

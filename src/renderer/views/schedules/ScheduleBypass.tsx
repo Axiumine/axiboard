@@ -14,13 +14,12 @@ import type { Schedule } from './schedules-model';
 export function useBypassYes(schedule: Schedule | null) {
   /** What the yes is for, as writtenByOthers says it; null while there is none. */
   const [yesFor, setYesFor] = useState(schedule?.bypassAllowed ? writtenByOthers(schedule.condition) : null);
-  return { yesFor, setYesFor };
+  return { yesFor, setYesFor, isTakenBack: !!schedule?.bypassAllowed && yesFor === null };
 }
 
 type BypassYes = ReturnType<typeof useBypassYes>;
 
-/** What the yes would be for, when the task as the dialog has it needs one. */
-const neededFor = (condition: ScheduleCondition | null | undefined, start: StartAsked): string | null => (asksNothing(startPermissions(start)) ? writtenByOthers(condition) : null);
+const isSilent = (start: StartAsked): boolean => asksNothing(start.cli, startPermissions(start));
 
 interface FieldProps {
   yes: BypassYes;
@@ -29,8 +28,8 @@ interface FieldProps {
 }
 
 export function ScheduleBypassField({ yes, condition, start }: Readonly<FieldProps>): ReactElement | null {
-  const needed = neededFor(condition, start);
-  if (needed === null) return null;
+  const needed = writtenByOthers(condition);
+  if (needed === null || !isSilent(start)) return null;
   return (
     <div className="settings-notice sd-bypass">
       <div id="sd-bypass-why">This task runs everything without asking for permission (Bypass), and others can write what it starts from: a ticket, a pull request. It does not start by itself until you allow it here. Run now always works.</div>
@@ -50,10 +49,10 @@ export function ScheduleBypassField({ yes, condition, start }: Readonly<FieldPro
   );
 }
 
-/** Tells the main process what the user chose, once the task is saved; nothing where nothing was asked. */
+/** Tells the main process what the user chose, once the task is saved: where it was asked, and where a yes was taken back. */
 export async function sendBypassYes({ yes, condition, start }: FieldProps, id: string | undefined): Promise<void> {
-  const needed = neededFor(condition, start);
-  if (needed === null || id === undefined) return;
+  const needed = writtenByOthers(condition);
+  if (needed === null || id === undefined || !(yes.isTakenBack || isSilent(start))) return;
   const answer = await window.api.allowScheduleBypass(id, condition, yes.yesFor === needed);
   if (answer?.error) alertOnTarget(answer.error);
 }

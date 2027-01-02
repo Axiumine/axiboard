@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A file of a commit, or of a comparison, has its menu in Axiboard Mobile and Axiboard Remote, with a long press or a right click: the file at that revision, its diff with the file as it is now, open it, put it back as it was, copy its path.
 - An interactive rebase from the Git Graph of Axiboard Mobile and Axiboard Remote gives its command, to paste in a terminal it opens in the repository.
 - The Git Graph of Axiboard Mobile and Axiboard Remote shows the authors' pictures, where **Fetch avatars** is on, and asks whether to trust the settings a repository keeps in `.axiboard-git-graph.json`.
+- The conflicts of a pull request or a merge request are resolved from Axiboard Mobile and Axiboard Remote too: **Resolve by hand** takes a choice for each conflict, or a text of yours, then commits the merge and pushes it to the request's branch after you confirm; **Resolve with an agent** starts a session that does it.
 
 ### Changed
 

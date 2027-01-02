@@ -28,7 +28,7 @@ let mockMayLand = true;
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('expo-clipboard', () => ({}));
 jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, router: { push: (to: never) => mockPushed(to), back: () => mockBack() } }));
-jest.mock('@/store/connection', () => ({ ...jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection, onDesktopEvent: () => () => {} }));
+jest.mock('@/store/connection', () => ({ ...jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection, onDesktopEvent: () => () => {}, onComputerChange: () => () => {} }));
 jest.mock('@/git/chosen-remotes', () => ({ firstAge: () => ({}) }));
 jest.mock('@/agents/quality/useLandingGuard', () => ({ useLandingGuard: () => async () => mockMayLand }));
 jest.mock('@/overview/gone-rows', () => ({ useGoneRow: (projectId: string, row: unknown, isGone: boolean) => mockGone(projectId, row, isGone) }));

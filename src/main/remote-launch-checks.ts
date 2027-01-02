@@ -12,8 +12,8 @@ export const isLaunchRuntime: Check = (r) =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy, as it was: the CLIs are asked for when a phone names one
   (require('./harnesses') as { allHarnesses(): { id: string; buildLaunchArgs?: unknown }[] }).allHarnesses().some((h) => h.id === r && h.buildLaunchArgs);
 
-/** Started on a phase or a todo of the project's plan, or on an issue or a merge request (LINK_FILES, projects-plan-sessions.ts). */
-const isPlanItem: Check = (p) => isPlainObject(p) && oneOf('plan', 'todos', 'issues', 'gitlab-mrs', 'gitlab-issues')(p.file) && isText(2000)(p.itemText);
+/** Started on a phase or a todo of the project's plan, or on an issue, a pull request or a merge request (LINK_FILES, projects-plan-sessions.ts). */
+const isPlanItem: Check = (p) => isPlainObject(p) && oneOf('plan', 'todos', 'issues', 'gitlab-mrs', 'gitlab-issues', 'github-pulls')(p.file) && isText(2000)(p.itemText);
 
 /** What a launch may say besides its mode, each field with its check, in the order they are looked at. */
 const LAUNCH_FIELDS: readonly (readonly [string, Check])[] = [

@@ -10,7 +10,7 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
-import type { ConflictsAnswer, ConflictsAsk } from './dto-conflicts';
+import type { ConflictsAnswer, ConflictsAsk, ResolveAnswer, ResolveAsk } from './dto-conflicts';
 import type { OverlapAsk, OverlapsAnswer, PullRequestTextsAnswer } from './dto-pulls';
 import type { SquadPresets, SquadRequest, SquadStarted } from './dto-squad';
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
@@ -369,6 +369,7 @@ type CoreMethods = {
   'get-pull-requests': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined]; result: OpenListing };
   'get-pull-requests-page': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; states: ('CLOSED' | 'MERGED')[]; first?: number | null | undefined; after?: string | null | undefined }]; result: PageListing };
   'render-pull-request-markdown': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; text: string }]; result: MarkdownAnswer };
+  'resolve-pull-conflicts': { params: [p1: string, p2: string, p3: ResolveAsk]; result: ResolveAnswer };
   'run-pull-request-action': {
     params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number; action: 'merge' | 'draft' | 'ready' | 'close' | 'reopen'; method?: 'merge' | 'squash' | 'rebase' | null | undefined; deleteBranch?: boolean | null | undefined; headOid?: string | null | undefined }];
     result: ActionAnswer;

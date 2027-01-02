@@ -255,6 +255,21 @@ test('a GitHub search result avatar_url is only followed on the real avatar CDN 
   assert.ok(url);
 });
 
+// --- A picture for a paired device ---
+
+test('cachedPicture gives the picture kept of an address as a data: address, and nothing of a kind a device does not draw', () => {
+  const dir = tmpDir('axiboard-avatars-picture-');
+  avatars.init({ dataDir: dir });
+  const keep = (email, ext) => fs.writeFileSync(path.join(dir, avatars.cacheKeyFor(email) + ext), 'picture');
+  keep('ann@example.com', '.png');
+  keep('bo@example.com', '.img');
+  const body = Buffer.from('picture').toString('base64');
+  assert.equal(avatars.cachedPicture(' Ann@Example.com '), `data:image/png;base64,${body}`);
+  assert.equal(avatars.cachedPicture('bo@example.com'), null);
+  assert.equal(avatars.cachedPicture('nobody@example.com'), null);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 // --- clearCache ---
 
 test('clearCache empties the avatar cache directory', async () => {

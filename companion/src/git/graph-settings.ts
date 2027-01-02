@@ -32,7 +32,7 @@ export async function attempt(title: string, run: () => Promise<unknown>): Promi
   }
 }
 
-const configKey = (projectId: string, folder: string) => ['git-graph-config', projectId, folder];
+export const configKey = (projectId: string, folder: string) => ['git-graph-config', projectId, folder];
 const readConfig = (projectId: string, folder: string) => ({
   queryKey: configKey(projectId, folder),
   queryFn: () => call<Answer & { config?: RepoConfig }>('get-git-graph-repo-config', [projectId, folder]),

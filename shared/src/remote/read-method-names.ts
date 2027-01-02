@@ -9,6 +9,7 @@ const READ_METHODS = [
   'read-computer-log',
   'read-download-chunk',
   'read-factory-job-file',
+  'read-git-graph-avatar',
   'read-importable-subagent',
   'read-lens-piece',
   'read-listed-file',

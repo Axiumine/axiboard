@@ -6,8 +6,10 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { AuthorPicture, type PictureSource } from '@/components/git/AuthorPicture';
 import { DetailsFrame, type FrameGeometry } from '@/components/git/DetailsFrame';
 import { FileViewToggle, type FileView } from '@/components/git/FileViewToggle';
+import { RecordFileMenu } from '@/components/git/RecordFileMenu';
 import type { FileChange } from '@/git/compare';
 import type { HistoryRow } from '@/git/history';
 import { STATUS_COLORS, statusLetter, treeRows, type TreeRow } from '@/git/model';
@@ -52,6 +54,8 @@ export function CommitDetails({
   onViewed,
   isLoaded,
   onOpenCommit,
+  onReset,
+  pictures,
   onClose,
   onShown,
 }: FrameGeometry & {
@@ -65,6 +69,10 @@ export function CommitDetails({
   onViewed: (path: string) => void;
   isLoaded: (hash: string) => boolean;
   onOpenCommit: (hash: string) => void;
+  /** Puts a file back as it was at this commit, after asking. */
+  onReset: (path: string) => void;
+  /** Where the author's picture is asked for; none where the pictures are off. */
+  pictures?: PictureSource;
   onClose: () => void;
   /** Once, when the details are laid out in full: the list can now scroll to show all of them. */
   onShown?: () => void;
@@ -74,6 +82,7 @@ export function CommitDetails({
   const windowHeight = useWindowHeight();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const [all, setAll] = useState(false);
+  const [menu, setMenu] = useState<FileChange | null>(null);
   const detail = useQuery({
     queryKey: ['git-graph-details', projectId, folder, row.hash],
     queryFn: () => request<Detail>('get-git-graph-commit-detail', [projectId, folder, row.hash]),
@@ -108,7 +117,7 @@ export function CommitDetails({
   else {
     content = (
       <View style={width >= TWO_COLUMNS ? styles.columns : styles.stack}>
-        <View style={width >= TWO_COLUMNS ? styles.column : undefined}>{commit ? <CommitFields commit={commit} isLoaded={isLoaded} onOpenCommit={onOpenCommit} /> : null}</View>
+        <View style={width >= TWO_COLUMNS ? styles.column : undefined}>{commit ? <CommitFields commit={commit} pictures={pictures} isLoaded={isLoaded} onOpenCommit={onOpenCommit} /> : null}</View>
         <View style={width >= TWO_COLUMNS ? styles.column : styles.filesBelow}>
           <View style={styles.filesHeader}>
             <Text style={styles.heading}>{files.length ? `${files.length} file${files.length === 1 ? '' : 's'} changed` : 'No files changed'}</Text>
@@ -126,7 +135,15 @@ export function CommitDetails({
                 <Text style={styles.count}>{item.count}</Text>
               </Pressable>
             ) : (
-              <Pressable key={`f:${item.key}`} onPress={() => open(item.item)} disabled={!range} style={({ pressed }) => [styles.treeRow, { paddingLeft: fileView === 'tree' ? item.depth * INDENT + 16 : 0 }, pressed && styles.pressed]} accessibilityRole="button" accessibilityHint="Opens the diff">
+              <Pressable
+                key={`f:${item.key}`}
+                onPress={() => open(item.item)}
+                onLongPress={() => setMenu(item.item)}
+                disabled={!range}
+                style={({ pressed }) => [styles.treeRow, { paddingLeft: fileView === 'tree' ? item.depth * INDENT + 16 : 0 }, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityHint="Opens the diff. Long press for more."
+              >
                 <Text style={[styles.letter, { color: STATUS_COLORS[item.item.status] }]}>{statusLetter(item.item)}</Text>
                 <Text style={styles.fileName} numberOfLines={1} ellipsizeMode="middle">
                   {item.name}
@@ -160,11 +177,12 @@ export function CommitDetails({
       <ScrollView nestedScrollEnabled style={{ maxHeight: scrollHeight }}>
         {content}
       </ScrollView>
+      <RecordFileMenu of={menu && commit && range ? { projectId, folder, file: menu, ...range, detail: `${commit.shortHash} · ${commit.subject}` } : null} onDiff={() => menu && open(menu)} onReset={() => menu && onReset(menu.path)} onClose={() => setMenu(null)} />
     </DetailsFrame>
   );
 }
 
-function CommitFields({ commit, isLoaded, onOpenCommit }: { commit: CommitInfo; isLoaded: (hash: string) => boolean; onOpenCommit: (hash: string) => void }) {
+function CommitFields({ commit, pictures, isLoaded, onOpenCommit }: { commit: CommitInfo; pictures?: PictureSource; isLoaded: (hash: string) => boolean; onOpenCommit: (hash: string) => void }) {
   const authored = new Date(commit.authorDate).toLocaleString();
   const committed = new Date(commit.commitDate).toLocaleString();
   return (
@@ -186,11 +204,14 @@ function CommitFields({ commit, isLoaded, onOpenCommit }: { commit: CommitInfo; 
             ))
           : 'none (root commit)'}
       </Field>
-      <Field label="Author">
-        <Text selectable>
-          {commit.authorName} &lt;{commit.authorEmail}&gt;
-        </Text>
-      </Field>
+      <View style={styles.author}>
+        {pictures ? <AuthorPicture {...pictures} email={commit.authorEmail} name={commit.authorName} size={18} /> : null}
+        <Field label="Author">
+          <Text selectable>
+            {commit.authorName} &lt;{commit.authorEmail}&gt;
+          </Text>
+        </Field>
+      </View>
       <Field label="Committer">
         <Text selectable>{commit.committerName}</Text>
       </Field>
@@ -241,7 +262,8 @@ const styles = StyleSheet.create({
   column: { flex: 1, minWidth: 0 },
   filesBelow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
   fields: { gap: 3, paddingRight: spacing.xl },
-  field: { color: colors.text, fontSize: 12, lineHeight: 17 },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  field: { flexShrink: 1, color: colors.text, fontSize: 12, lineHeight: 17 },
   label: { color: colors.textDim, fontWeight: '700' },
   mono: { fontFamily: mono, fontSize: 12 },
   subject: { color: colors.text, fontSize: 15, fontWeight: '600', marginTop: spacing.sm },

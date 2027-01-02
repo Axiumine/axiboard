@@ -386,6 +386,9 @@ export type TagDetails = { tagger: string | null; email: string | null; date: st
 /** get-git-graph-tag-details. */
 export type TagDetailsAnswer = { ok?: boolean; error?: string; tag: TagDetails };
 
+/** read-git-graph-avatar: the author's picture as a data: address, null when there is none or the pictures are off. */
+export type AvatarPicture = { ok?: boolean; error?: string; picture?: string | null };
+
 /** export-git-graph-repo-config. */
 export type ExportConfigAnswer = { ok?: boolean; error?: string; path?: string };
 

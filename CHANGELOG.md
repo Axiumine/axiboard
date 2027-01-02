@@ -49,6 +49,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Of a long output of a commit's hooks, the first lines are kept too, with how many were left out, not only the last.
 - A file of the computer saved from Axiboard Mobile or Axiboard Remote keeps its line ends, as does a proposed change accepted with edits there: one with Windows (CRLF) or lone CR line ends no longer becomes LF on every line, and **Save** is no longer offered for such a file that nobody touched.
 
+## [2.1.8] - 2027-01-02
+
+This version brings all of 2.1.7, 2.1.6, 2.1.5, 2.1.4, 2.1.3, 2.1.2, 2.1.1 and of the versions below them which were not published.
+
 ## [2.1.7] - 2027-01-02
 
 This version brings all of 2.1.6, 2.1.5, 2.1.4, 2.1.3, 2.1.2, 2.1.1 and of the versions below them which were not published.

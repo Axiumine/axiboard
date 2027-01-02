@@ -14,7 +14,7 @@ const { haveGit, makeRepo, rmrf } = require('./helpers/git-actions-rig');
 
 const git = require(srcPaths.file('git'));
 const pr = require(srcPaths.file('pull-requests'));
-const { resolveText } = require(srcPaths.file('src/main/pull-conflict-parse'));
+const { asItEnded, resolveText, sidesAtEnd } = require(srcPaths.file('src/main/pull-conflict-parse'));
 const { conflicts } = require(srcPaths.file('src/main/pull-request-conflicts'));
 const { resolveConflicts } = require(srcPaths.file('src/main/pull-conflict-resolve'));
 const { pushTarget } = require(srcPaths.file('src/main/pull-conflict-push'));
@@ -265,6 +265,72 @@ test('resolved text replaces each conflict, and only when there is a choice for 
   assert.equal(resolveText(merged, 'AAA', 'BBB', [{ text: '\n' }]), 'a\n\nz');
   assert.equal(resolveText(merged, 'AAA', 'BBB', []), null);
   assert.equal(resolveText('a', 'AAA', 'BBB', []), null);
+});
+
+test('which sides end a resolved file, and how', () => {
+  const merged = ['a', '<<<<<<< AAA', 'o', '=======', 't', '>>>>>>> BBB', ''].join('\n');
+  const at = (choice, text = merged) => sidesAtEnd(text, 'AAA', 'BBB', [choice]);
+  assert.deepEqual([at('ours'), at('theirs'), at('both'), at({ text: 'q' })], [['ours'], ['theirs'], ['theirs'], ['ours', 'theirs']]);
+  // A text typed away, or with an end of its own; a file that goes on after the conflict; no conflict at all.
+  assert.deepEqual([at({ text: '' }), at({ text: 'q\n' }), at('ours', `${merged}z\n`), at('ours', `${merged}\n`), at('ours', 'a\n')], [[], [], [], [], []]);
+  assert.deepEqual(at('both', merged.replace('\nt\n', '\n')), ['ours']);
+  assert.deepEqual([asItEnded('a\no\n', []), asItEnded('a\no\n', ['o']), asItEnded('a\r\no\r\n', ['o'])], ['a\no\n', 'a\no', 'a\r\no']);
+  // A side that ends its file with a line end, one that is empty, and a carriage return that is the side's own.
+  assert.deepEqual([asItEnded('o\n', ['o', 't\n']), asItEnded('o\n', ['']), asItEnded('o', ['o']), asItEnded('o\r\n', ['o\r'])], ['o\n', 'o\n', 'o', 'o\r']);
+});
+
+/** A file with no line end at its end, changed in its last line on both sides. */
+const bare = (eol) => ({
+  start: { f: ['alpha', 'beta', 'gamma'].join(eol) },
+  ours: { f: ['alpha', 'beta', 'gamma main'].join(eol) },
+  theirs: { f: ['alpha', 'beta', 'gamma branch'].join(eol) },
+});
+
+test('a side taken at the end of a file with no last line end adds none', { skip }, async () => {
+  for (const [eol, choice, last] of [
+    ['\n', 'ours', ['gamma main']],
+    ['\r\n', 'theirs', ['gamma branch']],
+    ['\n', 'both', ['gamma main', 'gamma branch']],
+    ['\r\n', { text: 'typed' }, ['typed']],
+  ]) {
+    const { repo, bare: origin } = await diverged(bare(eol));
+    assert.equal((await resolve(repo, pick(choice))).ok, true);
+    assert.equal(await fileAt(origin, 'feature', 'f'), ['alpha', 'beta', ...last].join(eol));
+  }
+});
+
+test('the side a conflict takes keeps its own line end, whatever the other one has', { skip }, async () => {
+  const files = { start: { f: 'a\nb\n' }, ours: { f: 'a\nM\n' }, theirs: { f: 'a\nS' } };
+  for (const [choice, expected] of [
+    ['ours', 'a\nM\n'],
+    ['theirs', 'a\nS'],
+  ]) {
+    const { repo, bare: origin } = await diverged(files);
+    assert.equal((await resolve(repo, pick(choice))).ok, true);
+    assert.equal(await fileAt(origin, 'feature', 'f'), expected);
+  }
+});
+
+test('a file one side renamed is taken as that side has it, its bytes and its end', { skip }, async () => {
+  const lines = (last) => ['a', 'b', 'c', 'd', 'e', 'f', 'g', last].join('\n');
+  const text = await diverged({ start: { f: lines('h\n') }, ours: { f: null, f2: lines('M\n') }, theirs: { f: lines('S') } });
+  assert.equal((await resolve(text.repo, [{ path: 'f2', blocks: ['theirs'] }])).ok, true);
+  assert.equal(await fileAt(text.bare, 'feature', 'f2'), lines('S'));
+
+  const binary = await diverged({ start: { f: `a\0\n${lines('h\n')}` }, ours: { f: null, f2: `a\0\n${lines('M\n')}` }, theirs: { f: `a\0\n${lines('S\n')}` } });
+  const [file] = (await conflicts(binary.repo, ASK)).files;
+  assert.deepEqual([file.path, file.resolve, file.gone], ['f2', 'sides', undefined]);
+  assert.equal((await resolve(binary.repo, [{ path: 'f2', side: 'theirs' }])).ok, true);
+  assert.equal(await fileAt(binary.bare, 'feature', 'f2'), `a\0\n${lines('S\n')}`);
+});
+
+test('a carriage return inside a line stops the typing of a text, and stays when a side is taken', { skip }, async () => {
+  const { repo, bare: origin } = await diverged({ start: { f: 'a\nb\n' }, ours: { f: 'a\nmain\rOVER\n' }, theirs: { f: 'a\nS\n' } });
+  const [file] = (await conflicts(repo, ASK)).files;
+  assert.equal(file.editable, false);
+  assert.match(file.messages.at(-1), /carriage return/);
+  await resolve(repo, pick('ours'));
+  assert.equal(await fileAt(origin, 'feature', 'f'), 'a\nmain\rOVER\n');
 });
 
 test('the page resolves through its own channel', async () => {

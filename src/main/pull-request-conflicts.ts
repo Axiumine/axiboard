@@ -12,9 +12,10 @@ import { randomUUID } from 'crypto';
 import { run, runRaw } from './git-exec';
 import { remoteList } from './git-reads';
 import { targetFor as gitlabTarget } from './gitlab/mr-target';
-import { conflictBlocks, parseMergeTree, type MergedTree } from './pull-conflict-parse';
+import { conflictBlocks, parseMergeTree, parseStages, type MergedTree, type Sides } from './pull-conflict-parse';
+import { present } from '../common/present';
 import * as pr from './pull-requests';
-import type { ConflictCommits, ConflictFile, ConflictsAnswer } from '../common/pull-conflicts';
+import type { ConflictBlock, ConflictCommits, ConflictFile, ConflictsAnswer } from '../common/pull-conflicts';
 import { fieldsIn, messageOf } from '../common/unknown-values';
 
 /** The most files whose conflicts are read. */
@@ -104,17 +105,14 @@ async function fetched(dir: string, { forge, number, base, source }: Request): P
 /** A merge git made in memory: what it wrote, the commits it merged and the name of the target branch. */
 export interface Merge {
   merged: MergedTree;
+  /** What each side has of the conflicting paths. */
+  stages: ReadonlyMap<string, Sides>;
   commits: ConflictCommits;
   branch: string;
 }
 
-/** The entry of a path in a tree (or a commit's), or null when it has none. */
-export async function entryOf(dir: string, tree: string, path: string): Promise<{ mode: string; sha: string } | null> {
-  const output = await run(['--literal-pathspecs', 'ls-tree', '-z', tree, '--', path], dir);
-  // `mode type sha\tpath`, or nothing.
-  const [mode, , sha] = output.split('\t', 1).join('').split(' ');
-  return mode && sha ? { mode, sha } : null;
-}
+/** What each side has of a conflicting path. */
+export const sidesOf = ({ stages }: Merge, path: string): Sides => present(stages.get(path), path);
 
 // The conflicts a person can settle by taking lines or a side's file.
 const BY_HAND = new Set(['CONFLICT (contents)', 'CONFLICT (binary)', 'CONFLICT (modify/delete)']);
@@ -123,6 +121,16 @@ const BY_HAND = new Set(['CONFLICT (contents)', 'CONFLICT (binary)', 'CONFLICT (
 export function byHand({ merged }: Merge, path: string): boolean {
   const about = merged.messages.filter((message) => message.paths.includes(path));
   return about.length > 0 && about.every((message) => BY_HAND.has(message.kind) && message.paths.length === 1);
+}
+
+/**
+ * Why no text can be typed over the conflicts of a file, or '': typed text would not give its bytes back. A carriage
+ * return inside a line is a line break to every text box.
+ */
+function noTyping(bytes: Buffer, blocks: readonly ConflictBlock[]): string {
+  if (!isUtf8(bytes)) return 'This file is not UTF-8 text: take a side of each conflict, as no text can be typed over its lines.';
+  const loneReturn = blocks.some(({ ours, theirs }) => [...ours, ...theirs].some((line) => line.includes('\r')));
+  return loneReturn ? 'A line of this file holds a carriage return, which a text box would turn into a new line: take a side of each conflict.' : '';
 }
 
 /** The merged file in the tree of the merge, or why it is not shown. */
@@ -141,7 +149,8 @@ async function contentOf(dir: string, { merged, commits, branch }: Merge, path: 
   if (bytes.includes(0)) return { ...file, note: 'binary' };
   const { blocks, cut } = conflictBlocks(bytes.toString('utf8'), commits.base, commits.head);
   if (!blocks.length && !cut) return { ...file, note: 'no-text' };
-  return { ...file, blocks, cut, editable: isUtf8(bytes) };
+  const why = noTyping(bytes, blocks);
+  return { ...file, messages: why ? [...words, why] : words, blocks, cut, editable: !why };
 }
 
 /** A conflicting file, with how it can be resolved by hand when it can. */
@@ -149,7 +158,7 @@ async function fileOf(dir: string, merge: Merge, path: string): Promise<Conflict
   const file = await contentOf(dir, merge, path);
   if (!byHand(merge, path)) return file;
   if (!file.note && !file.cut) return { ...file, resolve: 'blocks' };
-  const [ours, theirs] = await Promise.all([entryOf(dir, merge.commits.base, path), entryOf(dir, merge.commits.head, path)]);
+  const { ours, theirs } = sidesOf(merge, path);
   return { ...file, resolve: 'sides', ...(!ours && { gone: 'ours' }), ...(!theirs && { gone: 'theirs' }) };
 }
 
@@ -157,8 +166,9 @@ async function fileOf(dir: string, merge: Merge, path: string): Promise<Conflict
 export async function mergeOf(dir: string, request: Request): Promise<Merge> {
   const commits = await fetched(dir, request);
   // git ends with 1 when the merge has conflicts.
-  const output = await runRaw(['merge-tree', '--write-tree', '-z', '--name-only', '--messages', commits.base, commits.head], dir, { allowExitCodes: [1] });
-  return { merged: parseMergeTree(output), commits, branch: request.base };
+  const mergeTree = (...written: string[]): Promise<string> => runRaw(['merge-tree', '--write-tree', '-z', ...written, commits.base, commits.head], dir, { allowExitCodes: [1] });
+  const [named, staged] = await Promise.all([mergeTree('--name-only', '--messages'), mergeTree('--no-messages')]);
+  return { merged: parseMergeTree(named), stages: parseStages(staged), commits, branch: request.base };
 }
 
 async function read(dir: string, request: Request): Promise<ConflictsAnswer> {

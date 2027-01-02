@@ -11,9 +11,9 @@ import os from 'os';
 import path from 'path';
 
 import { run, runRaw } from './git-exec';
-import { resolveText } from './pull-conflict-parse';
+import { asItEnded, resolveText, sidesAtEnd } from './pull-conflict-parse';
 import { pushTarget, type PushTarget } from './pull-conflict-push';
-import { byHand, entryOf, failureOf, mergeOf, requestOf, MAX_FILE_BYTES, MAX_FILES, type Merge } from './pull-request-conflicts';
+import { byHand, failureOf, mergeOf, requestOf, sidesOf, MAX_FILE_BYTES, MAX_FILES, type Merge } from './pull-request-conflicts';
 import { present } from '../common/present';
 import type { BlockChoice, FileChoice, ResolveAnswer } from '../common/pull-conflicts';
 import { fieldsIn, isList, messageOf } from '../common/unknown-values';
@@ -49,21 +49,40 @@ function choicesOf(value: unknown): Map<string, FileChoice> | null {
   return choices;
 }
 
+/** The mode of a file of a tree. */
+async function modeOf(dir: string, tree: string, file: string): Promise<string> {
+  // `mode type sha\tpath`.
+  const entry = await run(['--literal-pathspecs', 'ls-tree', '-z', tree, '--', file], dir);
+  return entry.split(' ', 1).join('');
+}
+
+/** A side's own file, a byte a character. */
+const sideText = (dir: string, sha: string): Promise<string> => runRaw(['cat-file', 'blob', sha], dir, { encoding: 'latin1', maxBuffer: 64 * MAX_FILE_BYTES });
+
+/** The conflicts of a merged file resolved by their choices, ending as the side that was taken ends. */
+async function resolvedText(dir: string, merge: Merge, file: string, choices: readonly BlockChoice[]): Promise<string> {
+  const { commits, merged } = merge;
+  const text = await runRaw(['cat-file', 'blob', `${merged.tree}:${file}`], dir, { encoding: 'latin1' });
+  const resolved = resolveText(text, commits.base, commits.head, choices);
+  if (resolved === null) throw new Error(`The choices do not match the conflicts of ${file}.`);
+  const sides = sidesAtEnd(text, commits.base, commits.head, choices);
+  // A file with conflicts inside it is there on both sides.
+  const stages = sidesOf(merge, file);
+  return asItEnded(resolved, await Promise.all(sides.map((side) => sideText(dir, present(stages[side], file).sha))));
+}
+
 /** The line of `update-index --index-info` that writes the chosen file, or takes it away. */
 async function recordOf(dir: string, merge: Merge, choice: FileChoice): Promise<string> {
   const { commits, merged } = merge;
   const file = choice.path;
   if (!byHand(merge, file)) throw new Error(`${file} cannot be resolved here: use an agent.`);
   if ('side' in choice) {
-    const entry = await entryOf(dir, choice.side === 'ours' ? commits.base : commits.head, file);
+    const entry = sidesOf(merge, file)[choice.side];
     return entry ? `${entry.mode} ${entry.sha}\t${file}` : `0 ${'0'.repeat(commits.head.length)}\t${file}`;
   }
-  const text = await runRaw(['cat-file', 'blob', `${merged.tree}:${file}`], dir, { encoding: 'latin1' });
-  const resolved = resolveText(text, commits.base, commits.head, choice.blocks);
-  if (resolved === null) throw new Error(`The choices do not match the conflicts of ${file}.`);
+  const resolved = await resolvedText(dir, merge, file, choice.blocks);
   const sha = await run(['hash-object', '-w', '--stdin'], dir, { input: Buffer.from(resolved, 'latin1') });
-  const { mode } = present(await entryOf(dir, merged.tree, file), file);
-  return `${mode} ${sha}\t${file}`;
+  return `${await modeOf(dir, merged.tree, file)} ${sha}\t${file}`;
 }
 
 /** The tree of the merge with the given entries in it, put together in an index of its own. */

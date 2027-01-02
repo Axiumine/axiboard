@@ -98,7 +98,7 @@ beforeEach(() => {
   app.projectsChangedWhileAway = false;
 });
 afterEach(() => {
-  leave();
+  if (document.querySelector('#sidebar')) leave();
   run(closeListOver);
   peekTab(null);
   setProjectWindowInfo(null);
@@ -226,11 +226,13 @@ describe('under the mouse', () => {
     expect(openTab()).toBeNull();
   });
 
-  test('a button that names nothing opens a list with no name', () => {
+  test('a button that names no tab opens nothing under the mouse; a click on it opens a list with no name', () => {
     startCompact();
     over(el('[data-unnamed]'));
     wait(160);
-    expect(listOver.get()).toEqual({ tab: '', name: '', isPinned: false });
+    expect(openTab()).toBeNull();
+    run(() => pressedInColumn(el('[data-unnamed]'), byUser));
+    expect(listOver.get()).toEqual({ tab: '', name: '', isPinned: true });
   });
 });
 

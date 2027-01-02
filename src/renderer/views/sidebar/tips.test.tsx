@@ -301,21 +301,6 @@ describe('the tab of another window', () => {
   });
 });
 
-describe('startSidebarTips', () => {
-  test('without the strip there is nothing to start', () => {
-    strip.remove();
-    expect(startSidebarTips()).toBe(false);
-  });
-
-  test('with the strip the tooltip is mounted for its tabs', () => {
-    const tab = addTab(strip, 'Sessions');
-    expect(startSidebarTips()).toBe(true);
-    fireEvent.mouseEnter(tab);
-    advance(350);
-    expect(tipEl()?.hidden).toBe(false);
-  });
-});
-
 describe('in the column of a compact sidebar', () => {
   function column(): { list: HTMLElement; other: HTMLElement } {
     const sidebar = document.createElement('div');
@@ -348,5 +333,20 @@ describe('in the column of a compact sidebar', () => {
     fireEvent.mouseEnter(other);
     advance(350);
     expect([tipEl()?.style.left, tipEl()?.style.top]).toEqual(['150px', '15px']);
+  });
+});
+
+describe('startSidebarTips', () => {
+  test('without the strip there is nothing to start', () => {
+    strip.remove();
+    expect(startSidebarTips()).toBe(false);
+  });
+
+  test('with the strip the tooltip is mounted for its tabs', () => {
+    const tab = addTab(strip, 'Sessions');
+    expect(startSidebarTips()).toBe(true);
+    fireEvent.mouseEnter(tab);
+    advance(350);
+    expect(tipEl()?.hidden).toBe(false);
   });
 });

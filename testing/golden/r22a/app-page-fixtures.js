@@ -124,6 +124,7 @@ function makeResults(/** @type {AppConfig} */ cfg, /** @type {() => PageWindow} 
     archiveSession: () => Promise.resolve({}),
     listTasksForProjects: () => Promise.resolve({}),
     readSessionTail: () => Promise.resolve(copy(cfg.tail)),
+    readSessionEnd: () => Promise.resolve(copy(cfg.tail)),
     getGitGraphCompareDetail: () => Promise.resolve({ ok: true, files: [] }),
     getSessionMessages: () => Promise.resolve([]),
     getPathForFile: (/** @type {{ name: string }} */ file) => `/drop/${file.name}`,

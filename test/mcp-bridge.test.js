@@ -150,6 +150,8 @@ test('a change a phone accepts with edits keeps the line ends it was proposed wi
     (await reply).result.content.map((one) => one.text),
     ['FILE_SAVED', 'a\r\nB\r\nc\r\n'],
   );
+  bridge.shutdownMcpServer('s-crlf');
+  claude.close();
 });
 
 test('a file, a closed tab, all tabs closed, and diagnostics', async () => {

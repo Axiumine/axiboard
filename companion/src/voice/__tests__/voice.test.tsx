@@ -26,7 +26,7 @@ jest.mock('@/store/connection', () => ({
   useCapability: (method: string) => mockOffered && method !== 'get-voice-board' && method !== 'say-to-voice',
   useConnection: (select: (state: unknown) => unknown) => select({ status: { state: mockState } }),
 }));
-jest.mock('expo-router', () => ({ router: { push: (href: unknown) => mockPush(href) }, usePathname: () => mockPath }));
+jest.mock('expo-router', () => ({ router: { push: (href: unknown) => mockPush(href) }, Stack: { Screen: () => null }, usePathname: () => mockPath }));
 jest.mock('@/components/voice/VoiceSaid', () => ({ VoiceSaid: () => null }));
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));

@@ -23,7 +23,6 @@
         "                <span>folder</span>",
         "              </button>",
         "            </div>",
-        "            <span class=\"ws-flex\"></span>",
         "            <div class=\"ws-actions\">",
         "              <button class=\"ws-btn\" id=\"ws-note\" title=\"The project's notes (note.md), in a panel over the app\" type=\"button\">",
         "                <svg data-icon=\"ce9d239b\"></svg>",

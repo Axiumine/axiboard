@@ -114,8 +114,8 @@ test('the box that asks for a star sits below the projects list, outside it, and
   const island = fs.readFileSync(path.join(__dirname, '../src/renderer/views/star/island.tsx'), 'utf8');
   assert.match(island, /document\.readyState === 'loading'\) document\.addEventListener\('DOMContentLoaded', mount/);
 
-  // The tab handlers are src/renderer/app/shell/tabs.ts since R22a (they were in app.js).
-  const app = fs.readFileSync(srcPaths.file('src/renderer/app/shell/tabs.ts'), 'utf8');
+  // What each tab of the sidebar shows is src/renderer/app/shell/sidebar-areas.ts (it was in tabs.ts, and before R22a in app.js).
+  const app = fs.readFileSync(srcPaths.file('src/renderer/app/shell/sidebar-areas.ts'), 'utf8');
   assert.match(app, /donateBar\.hidden = !isListTab\(tabName\)/);
 });
 

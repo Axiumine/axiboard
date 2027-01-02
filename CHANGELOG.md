@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.2] - 2027-01-02
+
+This version brings all of 2.1.8 and of the versions below it down to 2.0.0, which were not published. What was added for 2.2.0 comes in a later version.
+
 ## [2.1.8] - 2027-01-02
 
 This version brings all of 2.1.7, 2.1.6, 2.1.5, 2.1.4, 2.1.3, 2.1.2, 2.1.1 and of the versions below them which were not published.

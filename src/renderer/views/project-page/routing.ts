@@ -15,10 +15,12 @@ import { followVisit } from './project-visit';
 import { redrawTrackCard } from './TrackCard';
 import type { ShellProject, ShellSession } from './shell-state';
 import { activeElementInPage, queryAllInPage } from '../sidebar/owner-document';
+import { screenOpens } from '../../app/nav/note-screen';
 import { app, el, openSessions, sessionMap } from '../../app/shell/state';
 
 /** Hide every piece of project chrome. Called by hideAllViewers and the other openers. */
 export function hideProjectChrome(): void {
+  screenOpens();
   maybe.closeSessionOverview?.('page');
   const viewer = projectViewerEl();
   if (viewer) viewer.style.display = 'none';

@@ -63,6 +63,8 @@ function fake(waiting: unknown[], extra: Answers = {}, output = 'prompt> '): Fak
         return { seq: 0 };
       },
       'terminal-input': true,
+      // None of them waits for an answer.
+      'get-session-states': [],
       'detach-terminal': true,
       'unfit-terminal': null,
       'set-viewing': true,

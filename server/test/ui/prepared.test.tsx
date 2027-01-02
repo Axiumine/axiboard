@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { canBeRead, inSight } from '../../src/ui/guards';
 import { useKeys } from '../../src/ui/hooks';
 import { Prepared, usePrepared, yesClock, type Yes } from '../../src/ui/prepared';
+import { ReadText, useReading } from '../../src/ui/read-text';
 import { createStore, useStore, type Store } from '../../src/ui/store';
 import { createFakeLink } from '../support/fake-link';
 import { APART_MS, pass } from '../support/harness';
@@ -377,4 +378,25 @@ test('nor when the words that say what Enter allows do not fit their box', async
 
 test('what is not drawn yet is not in sight', () => {
   assert.deepEqual([inSight(null), canBeRead(null)], [false, false]);
+});
+
+/** A text read before a yes, in a box too low for it: the line over it takes the only row. */
+function Cut({ run }: Readonly<{ run: () => void }>): ReactNode {
+  const reading = useReading('a');
+  useKeys(true, [{ key: 'y', label: 'allow', run: () => reading.whenRead(run) }]);
+  return (
+    <box flexDirection="column" height={1} flexShrink={0}>
+      <text flexShrink={0}>the command</text>
+      <ReadText text="rm -rf build" reading={reading} focused={false} rows={1} />
+    </box>
+  );
+}
+
+test('a text that is cut away is not read, and says that the window is too small', async () => {
+  let ran = 0;
+  const screen = await renderInShell(<Cut run={() => (ran += 1)} />, createHosts(createFakeLink(), 'x.y', {}), { width: 120, height: 20 });
+  await screen.press('y');
+  assert.match(notice(screen), SMALL);
+  assert.equal(ran, 0);
+  await screen.destroy();
 });

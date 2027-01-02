@@ -12,7 +12,7 @@ import { own } from './tabs-calls';
 import { changePlan, planReadOnly } from './plan-model';
 import type { PlanOp, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
-import { present } from '../../../common/present';
+import { moveOp } from '../../../../shared/src/plan-entries';
 import { textIn } from '../../../common/unknown-values';
 
 /** Make the changes, then read the plan again and draw the tab. Resolves true when they were made. */
@@ -43,18 +43,6 @@ export async function undoDelete(project: ShellProject, state: PlanTabState): Pr
   if (!undo) return;
   state.undo = null;
   await applyAndReload(project, state, [{ op: 'restore', id: undo.id }]);
-}
-
-/** The change that moves list[index] one place up (-1) or down (1), or null at the end of the list. */
-export function moveOp(list: ReadonlyArray<{ id?: string | undefined }>, index: number, step: -1 | 1): PlanOp | null {
-  const id = list[index]?.id;
-  if (!id) return null;
-  if (step < 0) {
-    if (index <= 0) return null;
-    return { op: 'move', id, after: index >= 2 ? (present(list[index - 2], 'entry two above').id ?? null) : null };
-  }
-  const next = list[index + 1]?.id;
-  return next ? { op: 'move', id, after: next } : null;
 }
 
 interface EntryMenu {

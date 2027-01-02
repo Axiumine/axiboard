@@ -7,7 +7,7 @@ import { HOME } from '../sample/projects';
 import type { Answers, DemoContext } from '../types';
 import type { DemoWorld } from '../world';
 
-// Plans and todos, which can be ticked and added to, and the plan files of the Plans tab.
+// Plans and todos, which can be ticked, added to, moved and deleted, and the plan files of the Plans tab.
 
 const counted = (phases: Phase[]): Phase[] =>
   phases.map((phase) => {
@@ -32,22 +32,46 @@ function planOf(world: DemoWorld, id: string): ProjectPlan {
   };
 }
 
-const lists = (plan: DemoPlan): PlanItem[][] => [plan.todos, ...plan.phases.map((p) => p.items)];
+type Row = PlanItem | Phase;
+/** What was deleted from each plan, and where it was. */
+const gone = new WeakMap<DemoPlan, { row: Row; list: Row[]; at: number }[]>();
+
+const lists = (plan: DemoPlan): Row[][] => [plan.phases, plan.todos, ...plan.phases.map((p) => p.items)];
+
+function restore(plan: DemoPlan, id: string | undefined): boolean {
+  const last = gone.get(plan)?.findLast(({ row }) => row.id === id);
+  last?.list.splice(last.at, 0, last.row);
+  return !!last;
+}
+
+/** After the one named, first for null, last when it is left out. */
+function move(list: Row[], row: Row, after: string | null | undefined): void {
+  list.splice(list.indexOf(row), 1);
+  list.splice(after === undefined ? list.length : list.findIndex(({ id }) => id === after) + 1, 0, row);
+}
+
+/** One change to one entry that is there; false for one the demo does not make. */
+function change(plan: DemoPlan, { op, done, text, after }: PlanChange, { list, row }: { list: Row[]; row: Row }): boolean {
+  if (op === 'set_done') row.done = !!done;
+  else if (op === 'set_text') Object.assign(row, 'title' in row ? { title: text } : { text });
+  else if (op === 'move') move(list, row, after);
+  else if (op === 'delete') {
+    gone.set(plan, [...(gone.get(plan) ?? []), { row, list, at: list.indexOf(row) }]);
+    list.splice(list.indexOf(row), 1);
+  } else return false;
+  return true;
+}
 
 /** One change to one plan; false for one the demo does not make. */
-function apply(plan: DemoPlan, change: PlanChange, id: string): boolean {
-  const added = { id, line: 0, text: change.text ?? '', done: false };
-  if (change.op === 'add_todo') return !!plan.todos.push(added);
-  if (change.op === 'add_item') return !!plan.phases.find((p) => p.id === change.phase)?.items.push(added);
-  if (change.op === 'add_phase') return !!plan.phases.push({ ...added, title: added.text, headingDone: null, items: [], ticked: 0 });
-  const list = lists(plan).find((items) => items.some((i) => i.id === change.id));
-  const item = list?.find((i) => i.id === change.id);
-  if (!list || !item) return false;
-  if (change.op === 'set_done') item.done = !!change.done;
-  else if (change.op === 'set_text') item.text = change.text ?? item.text;
-  else if (change.op === 'delete') list.splice(list.indexOf(item), 1);
-  else return false;
-  return true;
+function apply(plan: DemoPlan, asked: PlanChange, id: string): boolean {
+  const added = { id, line: 0, text: asked.text ?? '', done: false };
+  if (asked.op === 'add_todo') return !!plan.todos.push(added);
+  if (asked.op === 'add_item') return !!plan.phases.find((p) => p.id === asked.phase)?.items.push(added);
+  if (asked.op === 'add_phase') return !!plan.phases.push({ ...added, title: added.text, headingDone: null, items: [], ticked: 0 });
+  if (asked.op === 'restore') return restore(plan, asked.id);
+  const list = lists(plan).find((rows) => rows.some((row) => row.id === asked.id));
+  const row = list?.find((one) => one.id === asked.id);
+  return !!list && !!row && change(plan, asked, { list, row });
 }
 
 function applyOps({ world, emit }: DemoContext, [id, changes]: any[]) {

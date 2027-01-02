@@ -39,7 +39,7 @@ const data = {
 const draw = (part: PlanPart) =>
   screen.draw(
     <QueryClientProvider client={queryClient}>
-      <PlanSection projectId="p" data={data} part={part} onChanged={() => {}} onStart={() => {}} onReveal={() => {}} />
+      <PlanSection projectId="p" data={data} part={part} onChanged={() => {}} onStart={() => {}} onReveal={() => {}} onDeleted={() => {}} />
     </QueryClientProvider>,
   );
 /** Writes in the dialog that is open and submits it. */
@@ -100,8 +100,26 @@ describe('a computer that takes changes by id', () => {
     ]);
   });
 
-  it('rewrites and adds a todo by id, and leaves the phase of a new plan item to the computer', async () => {
+  it('rewrites and adds a todo by id', async () => {
     await draw('todos');
+    await screen.longPress('Write docs');
+    await screen.tap('Edit…');
+    await write('Write the guide');
+    await screen.tap('Add a todo…');
+    await write('Ship it');
+    expect(writes()).toEqual([
+      ['apply-plan-ops', 'p', [{ op: 'set_text', id: 'td', text: 'Write the guide' }]],
+      ['apply-plan-ops', 'p', [{ op: 'add_todo', text: 'Ship it' }]],
+    ]);
+  });
+});
+
+describe('an older computer', () => {
+  beforeEach(() => computer.offers());
+
+  it('ticks, rewrites and adds by the line, with the text seen on it, and picks the phase of a new item itself', async () => {
+    await draw('todos');
+    await tickBox(0);
     await screen.longPress('Write docs');
     await screen.tap('Edit…');
     await write('Write the guide');
@@ -111,28 +129,10 @@ describe('a computer that takes changes by id', () => {
     await screen.tap('Add to the plan…');
     await write('One more');
     expect(writes()).toEqual([
-      ['apply-plan-ops', 'p', [{ op: 'set_text', id: 'td', text: 'Write the guide' }]],
-      ['apply-plan-ops', 'p', [{ op: 'add_todo', text: 'Ship it' }]],
-      ['append-plan-item', 'p', 'plan', 'One more'],
-    ]);
-  });
-});
-
-describe('an older computer', () => {
-  beforeEach(() => computer.offers());
-
-  it('ticks, rewrites and adds by the line, with the text seen on it', async () => {
-    await draw('todos');
-    await tickBox(0);
-    await screen.longPress('Write docs');
-    await screen.tap('Edit…');
-    await write('Write the guide');
-    await screen.tap('Add a todo…');
-    await write('Ship it');
-    expect(writes()).toEqual([
       ['set-plan-item', 'p', 'todos', 0, true, 'Write docs'],
       ['edit-plan-item', 'p', 'todos', 0, 'Write the guide', 'Write docs'],
       ['append-plan-item', 'p', 'todos', 'Ship it'],
+      ['append-plan-item', 'p', 'plan', 'One more'],
     ]);
   });
 });

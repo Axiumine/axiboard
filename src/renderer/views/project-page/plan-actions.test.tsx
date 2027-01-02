@@ -16,7 +16,7 @@ vi.mock('./tabs-calls', () => ({ own: bags.own }));
 vi.mock('./plan-model', async (original) => ({ ...(await original<object>()), changePlan: mocks.changePlan }));
 
 import type { MenuItem } from '../../ui/context-menu';
-import { applyAndReload, deleteEntry, moveOp, showEntryMenu, showPlanMenu, undoDelete } from './plan-actions';
+import { applyAndReload, deleteEntry, showEntryMenu, showPlanMenu, undoDelete } from './plan-actions';
 import type { PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
@@ -87,25 +87,6 @@ describe('deleteEntry and undoDelete', () => {
     expect(state.undo).toBeNull();
     await undoDelete(project, state);
     expect(mocks.changePlan).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('moveOp', () => {
-  test('moving up puts the entry after the one two places before it, or first', () => {
-    expect(moveOp(list, 2, -1)).toEqual({ op: 'move', id: 'c', after: 'a' });
-    expect(moveOp(list, 1, -1)).toEqual({ op: 'move', id: 'b', after: null });
-    expect(moveOp(list, 0, -1)).toBeNull();
-    expect(moveOp([{}, { id: 'b' }, { id: 'c' }], 2, -1)).toEqual({ op: 'move', id: 'c', after: null });
-  });
-
-  test('moving down puts the entry after the next one', () => {
-    expect(moveOp(list, 0, 1)).toEqual({ op: 'move', id: 'a', after: 'b' });
-    expect(moveOp(list, 2, 1)).toBeNull();
-  });
-
-  test('an entry with no id, or past the list, cannot move', () => {
-    expect(moveOp(list, 3, 1)).toBeNull();
-    expect(moveOp(list, 9, -1)).toBeNull();
   });
 });
 

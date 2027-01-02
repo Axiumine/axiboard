@@ -85,6 +85,11 @@
       "url": "https://github.com/stefanpenner/git-mq",
       "description": "A local merge queue for agents that work at the same time: each commits in its own worktree and submits, the queue verifies the commits in batches with your tests and lands only what passes.\nInstall exactly this commit, the one Axiboard is written for: cargo install --git https://github.com/stefanpenner/git-mq --rev f77195b3d0d77eb9443562eae8894c0a2ec45974 --locked\nNeeds Rust (cargo) and Git 2.38 or later. It is tried on macOS and Linux, not on Windows. Do not run git mq init or git mq hook install unless asked.",
       "category": "Development workflow"
+    },
+    {
+      "url": "https://github.com/HKUDS/Game-Anything",
+      "description": "Turns something you want to learn into a game for the browser: describe a topic or an idea, and your agent designs it, builds it and plays it to check that it works. It can also make mods for some games you own, and change Godot, Unity and Unreal projects.\nInstall it in a new folder of its own, not in a project with other work in it: npx --yes game-anything@latest init\nNeeds Node.js 20.10 or later and a large download, with a Chromium of its own. Adds its skills and an MCP server to that folder only. Do not run its full setup (Python, FFmpeg) unless asked.",
+      "category": "Games"
     }
   ]
 }

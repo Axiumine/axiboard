@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { ErrorText, Field, formStyles, PrimaryButton } from '@/components/form';
 import { Sheet } from '@/components/Sheet';
+import { SideRow } from './SideRow';
 import { useChoices, type Choice, type ChoiceKind, type ChoiceSource } from '@/forges/choices';
 import { labelColor } from '@/gitlab/model';
 import { colors, spacing } from '@/theme';
@@ -27,13 +28,7 @@ export function PickRow({ title, source, kind, value, multi, onChange, empty = '
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable onPress={() => setOpen(true)} disabled={!onChange} style={styles.row} accessibilityRole="button" accessibilityLabel={`${title}: ${value.map((item) => item.label).join(', ') || empty}`}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={value.length ? styles.value : styles.empty} numberOfLines={3}>
-          {value.map((item) => item.label).join(', ') || empty}
-        </Text>
-        {onChange ? <Ionicons name="chevron-down" size={15} color={colors.textFaint} /> : null}
-      </Pressable>
+      <SideRow title={title} value={value.map((item) => item.label).join(', ')} empty={empty} onPress={onChange && (() => setOpen(true))} />
       {open && onChange ? (
         <Sheet visible title={title} onClose={() => setOpen(false)}>
           <PickList
@@ -87,10 +82,7 @@ function PickList({ source, kind, value, multi, onDone }: { source: ChoiceSource
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 40, paddingVertical: 4 },
-  title: { color: colors.textDim, fontSize: 13, fontWeight: '600', width: 92 },
   value: { flex: 1, color: colors.text, fontSize: 15 },
-  empty: { flex: 1, color: colors.textFaint, fontSize: 15 },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.xs },
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 42 },
 });

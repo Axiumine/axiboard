@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// src/common/issue-query.ts: the text of the Issues search box, edited by the filter menus and pinned to the repository by main.
+// shared/src/issue-query.ts: the text of the Issues search box, edited by the filter menus and pinned to the repository by main.
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const q = require(srcPaths.file('src/common/issue-query'));
+const q = require(srcPaths.file('shared/src/issue-query'));
 
 test('the defaults and the sorts the menu offers', () => {
   assert.equal(q.DEFAULT_QUERY, 'is:open');

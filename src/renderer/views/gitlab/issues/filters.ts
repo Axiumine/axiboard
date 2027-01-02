@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The filter menus of the list: Author, Labels, Milestones, Assignees, Confidential, Sort. Each one edits the
-// view's filter (common/gitlab-issue-filter.ts) and the list is read for the new filter.
-import { ANY, DEFAULT_SORT, NONE, SORTS } from '../../../../common/gitlab-issue-filter';
-import type { GitlabIssueFilter } from '../../../../common/gitlab-issue-filter';
+// view's filter (shared/src/gitlab-issue-filter.ts) and the list is read for the new filter.
+import { ANY, CONFIDENTIAL_CHOICES, FILTER_CHOICES, NONE, SORTS } from '../../../../../shared/src/gitlab-issue-filter';
+import type { FilterKey, GitlabIssueFilter } from '../../../../../shared/src/gitlab-issue-filter';
 import { showContextMenu } from '../../../ui/context-menu';
 import type { MenuEntry } from '../../../ui/context-menu';
 import { PICONS } from '../../../ui/icons';
@@ -11,21 +11,6 @@ import type { PickItem } from '../../pull-requests/side-picker';
 import type { IssuesController } from './controller';
 import type { Milestone } from './model';
 import { candidates, pickItems } from './pickers';
-
-export type FilterKey = 'author' | 'label' | 'milestone' | 'assignee' | 'confidential' | 'sort';
-
-/** Whether the filter narrows (or orders) by what the menu of `key` picks. */
-export function filterOn(filter: GitlabIssueFilter, key: FilterKey): boolean {
-  const on: Record<FilterKey, boolean> = {
-    author: !!filter.author,
-    assignee: !!filter.assignee,
-    milestone: !!filter.milestone,
-    label: filter.labels.length > 0,
-    confidential: filter.confidential !== 'any',
-    sort: filter.sort !== DEFAULT_SORT,
-  };
-  return on[key];
-}
 
 interface Entry {
   value: string;
@@ -58,7 +43,7 @@ async function openPeople(ctl: IssuesController, key: 'author' | 'assignee', anc
   }
   const logins = (result.items ?? []).map((item) => String(item.login));
   const people = logins.map((login) => ({ value: login, label: login }));
-  const entries = key === 'author' ? [{ value: '', label: 'Any author' }, ...people] : [{ value: '', label: 'Any assignee' }, { value: NONE, label: 'Assigned to nobody' }, { value: ANY, label: 'Assigned to anyone' }, ...people];
+  const entries = [...FILTER_CHOICES[key], ...people];
   const current = ctl.data.filter[key];
   choose(anchor, withCurrent(entries, current), current, (value) => set(ctl, { [key]: value }));
 }
@@ -70,7 +55,7 @@ async function openMilestones(ctl: IssuesController, anchor: Element): Promise<v
     return;
   }
   const titles = (result.items ?? []).map((item) => ({ value: item.title, label: item.title }));
-  const entries = [{ value: '', label: 'Any milestone' }, { value: NONE, label: 'Issues with no milestone' }, { value: ANY, label: 'Issues with a milestone' }, ...titles];
+  const entries = [...FILTER_CHOICES.milestone, ...titles];
   const current = ctl.data.filter.milestone;
   choose(anchor, withCurrent(entries, current), current, (value) => set(ctl, { milestone: value }));
 }
@@ -97,12 +82,7 @@ function confidentialOf(value: string): string {
 }
 
 function openConfidential(ctl: IssuesController, anchor: Element): void {
-  const entries = [
-    { value: 'any', label: 'Any issue' },
-    { value: 'only', label: 'Confidential issues' },
-    { value: 'not', label: 'Issues that are not confidential' },
-  ];
-  choose(anchor, entries, ctl.data.filter.confidential, (value) => set(ctl, { confidential: confidentialOf(value) }));
+  choose(anchor, [...CONFIDENTIAL_CHOICES], ctl.data.filter.confidential, (value) => set(ctl, { confidential: confidentialOf(value) }));
 }
 
 function openSort(ctl: IssuesController, anchor: Element): void {

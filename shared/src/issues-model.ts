@@ -168,6 +168,19 @@ function githubChanges(head: GithubIssueHead): IssueChange[] {
   ];
 }
 
+/** Why a conversation is locked, as GitHub's menu asks; null is no reason. */
+const LOCK_REASONS: readonly (readonly [reason: string | null, label: string])[] = [
+  ['OFF_TOPIC', 'Off topic'],
+  ['RESOLVED', 'Resolved'],
+  ['SPAM', 'Spam'],
+  ['TOO_HEATED', 'Too heated'],
+  [null, 'No reason'],
+];
+
+/** What is asked before what cannot be undone. */
+const DELETE_COMMENT_TEXT = 'Delete this comment? It cannot be undone.';
+const deleteIssueText = (number: number, service: 'GitHub' | 'GitLab'): string => `Delete issue #${number}? It goes from ${service} for good, with its comments.`;
+
 /** "12 open, 30 closed", as far as the counts are known. */
 function countsText(open: number | null | undefined, closed: number | null | undefined): string {
   if (open === null || open === undefined) return '';
@@ -180,4 +193,4 @@ type Notice = { kind: 'busy' | 'ok' | 'error'; text: string };
 /** How long a line that says something was done stays over the pages of the project. */
 const NOTICE_MS = 6000;
 
-export { type RepoRef, ISSUE_STATES, type IssueState, GITHUB_QUERIES, type IssueLine, type IssuePage, type IssueEntry, marksOf, factsOf, githubLine, githubPage, githubEntry, mayComment, type IssueChange, githubChanges, countsText, type Notice, NOTICE_MS };
+export { type RepoRef, ISSUE_STATES, type IssueState, GITHUB_QUERIES, type IssueLine, type IssuePage, type IssueEntry, marksOf, factsOf, githubLine, githubPage, githubEntry, mayComment, type IssueChange, githubChanges, LOCK_REASONS, DELETE_COMMENT_TEXT, deleteIssueText, countsText, type Notice, NOTICE_MS };

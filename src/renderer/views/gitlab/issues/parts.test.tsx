@@ -6,7 +6,8 @@ import { fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { PATH, PROJECT, TARGET, issue, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
 import type { World } from '../../../../../testing/gitlab-issues-kit';
-import { ConfidentialMark, IssueTools, REACTIONS, emojiOf } from './parts';
+import { ConfidentialMark, IssueTools } from './parts';
+import { REACTIONS, emojiOf } from '../../../../../shared/src/gitlab-reactions';
 import { callsOf, must } from '../../../../../testing/must';
 import { unchecked } from '../../../../../testing/stand-in';
 

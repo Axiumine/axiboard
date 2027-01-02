@@ -57,9 +57,11 @@ export interface TerminalBoxProps {
   readonly handle: Ref<TerminalHandle>;
   /** A press of the mouse in it, also when the program takes the mouse and nothing around it hears the press. */
   readonly onPress?: (() => void) | undefined;
+  /** The same for the wheel. */
+  readonly onWheel?: (() => void) | undefined;
 }
 
-export function TerminalBox({ focused, onInput, onResize, handle, onPress }: TerminalBoxProps): ReactNode {
+export function TerminalBox({ focused, onInput, onResize, handle, onPress, onWheel }: TerminalBoxProps): ReactNode {
   const theme = useTheme();
   const { keysFree } = useShell();
   const terminal = useRef<EmbeddedTerminalRenderable>(null);
@@ -91,6 +93,7 @@ export function TerminalBox({ focused, onInput, onResize, handle, onPress }: Ter
   // Not onMouseDown: that one is how the terminal itself takes the mouse.
   const mouse = (event: { readonly type: string }): void => {
     if (event.type === 'down') onPress?.();
+    else if (event.type === 'scroll') onWheel?.();
   };
   // The reconciler gives the focus to whatever has this property; OpenTUI's types leave it out for an added element.
   const focus = { focused: focused && keysFree };

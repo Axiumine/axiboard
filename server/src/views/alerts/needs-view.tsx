@@ -7,11 +7,11 @@ import type { EveryNeed } from '@axiboard/shared/overview/everywhere';
 import { needSub } from '@axiboard/shared/overview/need-words';
 import type { RowButton } from '@axiboard/shared/overview/types';
 import { agoText } from '@axiboard/shared/overview/when';
-import type { ScrollBoxRenderable } from '@opentui/core';
+import type { BoxRenderable, ScrollBoxRenderable } from '@opentui/core';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { present } from '../../../../src/common/present';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
-import { canBeRead, useOneAnswer, useReadToEnd, useSettled } from '../../ui/guards';
+import { canBeRead, endShows, notRead, useOneAnswer, useReadToEnd, useSettled } from '../../ui/guards';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message, Scroll, useTheme, type ListRow } from '../../ui/kit';
 import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
@@ -58,8 +58,10 @@ type Actions = ReturnType<typeof useActions>;
 
 interface Asking {
   readonly actions: Actions;
-  /** A yes is taken now. */
+  /** It has stood there: a yes is taken, once all it asks was read. */
   readonly may: boolean;
+  /** Does what a yes does, or says why not. */
+  readonly whenRead: (run: () => void) => void;
   /** One press answers one need (ui/guards.ts). */
   readonly once: ReturnType<typeof useOneAnswer>;
   /** The answer that waits for Enter. */
@@ -67,18 +69,18 @@ interface Asking {
 }
 
 /** The buttons that are neither yes nor no. A lone one that does more than open a page runs something: Enter gives it. */
-function otherKeys(need: EveryNeed, others: readonly RowButton[], { actions, prepared }: Asking): KeyBinding[] {
+function otherKeys(need: EveryNeed, others: readonly RowButton[], { actions, prepared, whenRead }: Asking): KeyBinding[] {
   const [first] = others;
   if (!first) return [];
   const runs = others.length === 1 && !first.action.op.startsWith('open-');
   const pressed = (): void => actions.others(need, others);
   const label = others.map(({ label: one }) => one.toLowerCase()).join(' / ');
-  return [{ key: 'b', label, run: runs ? () => prepared.prepare(`${first.label}?`, pressed) : pressed }];
+  return [{ key: 'b', label, run: runs ? () => whenRead(() => prepared.prepare(`${first.label}?`, pressed)) : pressed }];
 }
 
 /** What may be done to the need on screen: a yes only once the list is still and all it asks was seen. */
 function answerKeys(need: EveryNeed, asking: Asking): KeyBinding[] {
-  const { actions, may, once, prepared } = asking;
+  const { actions, may, once, prepared, whenRead } = asking;
   const { yes, no, others } = answersOf(need.row);
   const call = questionOf(need.row);
   const keys: KeyBinding[] = [];
@@ -87,9 +89,11 @@ function answerKeys(need: EveryNeed, asking: Asking): KeyBinding[] {
       key: 'y',
       label: 'allow',
       run: () =>
-        prepared.prepare(
-          'Allow it?',
-          once(() => actions.allow(need, yes)),
+        whenRead(() =>
+          prepared.prepare(
+            'Allow it?',
+            once(() => actions.allow(need, yes)),
+          ),
         ),
     });
   if (no) keys.push({ key: 'n', label: no.label.toLowerCase(), run: once(() => actions.press(need, no)) });
@@ -116,25 +120,29 @@ interface DetailProps {
   readonly need: EveryNeed;
   readonly focused: boolean;
   readonly box: RefObject<ScrollBoxRenderable | null>;
+  /** Around what is asked, its command last. */
+  readonly end: RefObject<BoxRenderable | null>;
   readonly hint: string;
   readonly prepared: Yes;
 }
 
-function Detail({ need, focused, box, hint, prepared }: DetailProps): ReactNode {
+function Detail({ need, focused, box, end, hint, prepared }: DetailProps): ReactNode {
   const theme = useTheme();
   const from = [need.from, agoText(need.at, Date.now())].filter(Boolean).join(' · ');
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Scroll key={needKey(need)} focused={focused} box={box} wrap>
         <box flexDirection="column" flexShrink={0} paddingLeft={1}>
-          <text fg={theme.text}>
-            <b>{need.row.text}</b>
-          </text>
-          <text fg={theme.muted}>{needSub(need)}</text>
-          {/* What a yes is for breaks anywhere: a long word cut at the side would never be seen. */}
-          <text fg={theme.text} wrapMode={answersOf(need.row).yes ? 'char' : 'word'}>
-            {bodyOf(need.row)}
-          </text>
+          <box ref={end} flexDirection="column" flexShrink={0}>
+            <text fg={theme.text}>
+              <b>{need.row.text}</b>
+            </text>
+            <text fg={theme.muted}>{needSub(need)}</text>
+            {/* What a yes is for breaks anywhere: a long word cut at the side would never be seen. */}
+            <text fg={theme.text} wrapMode={answersOf(need.row).yes ? 'char' : 'word'}>
+              {bodyOf(need.row)}
+            </text>
+          </box>
           <text fg={theme.muted}>{from}</text>
         </box>
       </Scroll>
@@ -177,13 +185,19 @@ function Board({ read, needs, chosen, focused }: BoardProps): ReactNode {
   const [pane, setPane] = useState<'list' | 'details'>('list');
   const key = shown ? needKey(shown) : '';
   const box = useRef<ScrollBoxRenderable>(null);
+  const end = useRef<BoxRenderable>(null);
   const asks = `${key}\n${shown ? bodyOf(shown.row) : ''}`;
-  const seen = useReadToEnd(box, asks);
+  const seen = useReadToEnd(box, asks, end);
+  const { dialogs } = useShell();
+  const whenRead = (run: () => void): void => {
+    if (seen || endShows(box.current, end.current)) run();
+    else dialogs.notice(notRead(box.current), 'error');
+  };
   const settled = useSettled(`${needs.map(needKey).join()}\n${key}`);
   const once = useOneAnswer(key);
   const prepared = usePrepared(asks, focused, () => canBeRead(box.current));
   const inDetails = pane === 'details';
-  const keys: KeyBinding[] = shown ? [{ key: 'tab', label: 'list or details', run: () => setPane(inDetails ? 'list' : 'details') }, ...answerKeys(shown, { actions, may: settled && seen, once, prepared })] : [];
+  const keys: KeyBinding[] = shown ? [{ key: 'tab', label: 'list or details', run: () => setPane(inDetails ? 'list' : 'details') }, ...answerKeys(shown, { actions, may: settled, whenRead, once, prepared })] : [];
   if (shown && inDetails) keys.push({ key: 'return', label: 'open', run: () => actions.open(shown) });
   useKeys(focused, keys);
   if (!shown) return <Message text="Nothing needs you" />;
@@ -192,7 +206,7 @@ function Board({ read, needs, chosen, focused }: BoardProps): ReactNode {
       <box flexDirection="column" height={Math.min(needs.length, LIST_ROWS)} flexShrink={0}>
         <List items={needs} keyOf={needKey} row={needRow} focused={focused && !inDetails} selected={key} onSelect={choose} onOpen={actions.open} />
       </box>
-      <Detail need={shown} focused={focused && inDetails} box={box} hint={hintOf(answersOf(shown.row), { settled, read: seen })} prepared={prepared} />
+      <Detail need={shown} focused={focused && inDetails} box={box} end={end} hint={hintOf(answersOf(shown.row), { settled, read: seen })} prepared={prepared} />
     </>
   );
 }

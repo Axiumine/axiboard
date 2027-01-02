@@ -26,6 +26,14 @@ export const yesClock = {
   },
 };
 
+/**
+ * Where the size of the window is asked of the system: the renderer hears of a new one a moment later, and a key may
+ * come before it does. A test puts one of its own.
+ */
+export const yesScreen: { stream: { getWindowSize?: () => readonly number[] } } = { stream: process.stdout };
+
+const windowSize = (): string => yesScreen.stream.getWindowSize?.().join('x') ?? '';
+
 /** A letter this soon after another one is part of a word. */
 const ALONE_MS = 3000;
 /** An Enter this soon after the words were painted was typed before they were read. */
@@ -69,13 +77,15 @@ export interface Typed {
   name: string;
   /** How many keys and pastes came. */
   presses: number;
-  /** When the last of them came; never, once the mouse was used since. */
-  at: number;
-  /** How long after the one before it. */
-  gap: number;
+  /** The last of them, as KeyBinding writes it; '' for a paste. */
+  key: string;
+  /** It writes something, as a paste does. */
+  text: boolean;
+  /** A button or the wheel of the mouse was used since it. */
+  clicked: boolean;
 }
 
-const unheard = (): Typed => ({ follows: false, repeats: false, name: '', presses: 0, at: Number.NEGATIVE_INFINITY, gap: Number.POSITIVE_INFINITY });
+const unheard = (): Typed => ({ follows: false, repeats: false, name: '', presses: 0, key: '', text: false, clicked: false });
 
 const TypedContext = createContext<Typed>(unheard());
 
@@ -88,13 +98,12 @@ export const useTyped = (): Typed => useContext(TypedContext);
  */
 const writes = ({ ctrl, meta, sequence }: KeyEvent): boolean => ctrl === meta && sequence >= ' ' && sequence !== '\u007f';
 
-/** Counts a key or a paste that came now, and answers when that is. */
-function count(typed: Typed): number {
-  const now = yesClock.now();
+/** Counts a key or a paste that came now. */
+function count(typed: Typed, key: string, text: boolean): void {
   typed.presses += 1;
-  typed.gap = now - typed.at;
-  typed.at = now;
-  return now;
+  typed.key = key;
+  typed.text = text;
+  typed.clicked = false;
 }
 
 /** Hears every key before anything can keep it to itself, every paste and the mouse. Answers how to stop. */
@@ -103,8 +112,10 @@ function hear({ keyInput, stdin }: Renderer, typed: Typed): () => void {
   let entered = Number.NEGATIVE_INFINITY;
   const key = (event: KeyEvent): void => {
     const letter = writes(event);
-    const enter = keyName(event) === 'return';
-    const now = count(typed);
+    const pressedKey = keyName(event);
+    const enter = pressedKey === 'return';
+    const now = yesClock.now();
+    count(typed, pressedKey, letter);
     typed.name = event.name;
     typed.follows = letter && now - last < ALONE_MS;
     typed.repeats = enter && now - entered < HELD_MS;
@@ -112,7 +123,8 @@ function hear({ keyInput, stdin }: Renderer, typed: Typed): () => void {
     if (enter) entered = now;
   };
   const paste = (): void => {
-    last = count(typed);
+    last = yesClock.now();
+    count(typed, '', true);
   };
   // In front of the others again before each input: one that came since may keep a key from those behind it.
   const first = (): void => {
@@ -124,7 +136,7 @@ function hear({ keyInput, stdin }: Renderer, typed: Typed): () => void {
   const input = (chunk: Buffer | string): void => {
     // What a click runs was not typed.
     if (pressesMouse(chunk)) typed.follows = false;
-    if (usesMouse(chunk)) typed.at = Number.NEGATIVE_INFINITY;
+    if (usesMouse(chunk)) typed.clicked = true;
     first();
   };
   first();
@@ -296,8 +308,8 @@ export function usePrepared(id: string, live: boolean, shown: () => boolean = al
   }, [drop, has]);
   const small = (): void => dialogs.notice(TOO_SMALL, 'error');
   // Said once the key that asked is done: the notices before it go with it.
-  const here = (): boolean => {
-    if (now.current !== id) return false;
+  const here = (size: string) => (): boolean => {
+    if (now.current !== id || windowSize() !== size) return false;
     const can = shown();
     if (!can) queueMicrotask(small);
     return can;
@@ -309,7 +321,7 @@ export function usePrepared(id: string, live: boolean, shown: () => boolean = al
       return;
     }
     drop();
-    held.current = hold(renderer, { here, repeats: () => typed.repeats, give, drop, keep: () => setWaiting({ id, asks, again: true }) });
+    held.current = hold(renderer, { here: here(windowSize()), repeats: () => typed.repeats, give, drop, keep: () => setWaiting({ id, asks, again: true }) });
     setWaiting({ id, asks, again: false });
   };
   const painted = paintedBy(held, () => {

@@ -30,9 +30,9 @@ function useGive(id: string, close: () => void): (yes: boolean) => void {
   };
 }
 
-function answerKeys({ may, prepared }: ReturnType<typeof useAllowing>, give: (yes: boolean) => void): KeyBinding[] {
+function answerKeys({ may, whenRead, prepared }: ReturnType<typeof useAllowing>, give: (yes: boolean) => void): KeyBinding[] {
   const no: KeyBinding = { key: 'n', label: "don't allow", run: () => give(false) };
-  return may ? [no, { key: 'y', label: 'allow', run: () => prepared.prepare('Allow it?', () => give(true)) }] : [no];
+  return may ? [no, { key: 'y', label: 'allow', run: () => whenRead(() => prepared.prepare('Allow it?', () => give(true))) }] : [no];
 }
 
 export function AnswerBox({ close }: Readonly<{ close: () => void }>): ReactNode {

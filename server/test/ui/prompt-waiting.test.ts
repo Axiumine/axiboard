@@ -60,7 +60,8 @@ test('on no to both, and with text of the user there, nothing is typed', async (
 });
 
 test('a session that took another id while it was asked is claimed by the one it has now', async () => {
-  const link = session(true, 'the review');
+  const states = [{ sessionId: 'old' }, { sessionId: 's' }];
+  const link = createFakeLink({ 'get-session-states': states, 'terminal-input': null }, { computer: { 'claim-prompt': (id) => ({ waiting: id === 'old' ? { text: 'the review', canDrop: true } : null }) } });
   const into = { current: 'old' };
   const dialogs = fakeDialogs();
   dialogs.confirm = () => {
@@ -72,4 +73,38 @@ test('a session that took another id while it was asked is claimed by the one it
     ['old', null, false],
     ['s', 'the review', false],
   ]);
+});
+
+/** A session with 'the review' in its prompt, which takes what is typed until `asks` is set: then it asks a permission. */
+function turning(): { link: FakeLink; state: { asks: boolean; gone: boolean } } {
+  const state = { asks: false, gone: false };
+  const claim = (_id: unknown, seen: unknown): unknown => ({ waiting: seen === null ? { text: 'the review', canDrop: true } : null });
+  const states = (): unknown => (state.gone ? [] : [{ sessionId: 's', attention: state.asks }]);
+  const link = createFakeLink({ 'get-session-states': states, 'terminal-input': null, 'read-session-tail': { entries: [] }, 'get-confirmations': [] }, { computer: { 'claim-prompt': claim, 'get-asked-permission': () => (state.asks ? { tool: 'Bash' } : null) } });
+  return { link, state };
+}
+
+test('a session that asks something has nothing claimed and nothing typed: the message waits', async () => {
+  const { link, state } = turning();
+  state.asks = true;
+  const done = await send(link);
+  assert.deepEqual([done.sent, done.typed, done.claims, done.dialogs.asked.length], [false, 0, [], 0]);
+  assert.match(done.dialogs.notices[0] ?? '', /is asking something in the terminal/);
+});
+
+test('one that begins to ask, or ends, while the user chooses what goes with the message takes nothing of it', async () => {
+  for (const [change, said] of [
+    ['asks', /is asking something in the terminal/],
+    ['gone', /the session is not running/],
+  ] as const) {
+    const { link, state } = turning();
+    const dialogs = fakeDialogs();
+    dialogs.confirm = () => {
+      state[change] = true;
+      return Promise.resolve(true);
+    };
+    assert.equal(await sendMessage({ link, dialogs }, { current: 's' }, messageLine('hi'), wait), false);
+    assert.deepEqual(link.callsOf('terminal-input'), []);
+    assert.match(dialogs.notices[0] ?? '', said);
+  }
 });

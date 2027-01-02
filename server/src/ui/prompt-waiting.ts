@@ -31,7 +31,10 @@ async function mayMessage(typist: Typist, into: Into, seen: string | null = null
   return answer !== null && mayMessage(typist, into, waiting.text, answer === 'only');
 }
 
-/** Types a message and presses Enter, asking first when the prompt holds text that was not sent. */
-export async function sendMessage(typist: Typist, into: Into, line: Line, wait?: (ms: number) => Promise<unknown>): Promise<boolean> {
-  return (await mayMessage(typist, into)) && sendInto(typist, into, line, wait);
+/**
+ * Types a message and presses Enter, asking first when the prompt holds text that was not sent. The prompt is claimed
+ * only for a session that may be typed into: none of its text is touched for one that asks something.
+ */
+export function sendMessage(typist: Typist, into: Into, line: Line, wait?: (ms: number) => Promise<unknown>): Promise<boolean> {
+  return sendInto(typist, into, { ...line, before: () => mayMessage(typist, into) }, wait);
 }

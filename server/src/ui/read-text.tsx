@@ -10,7 +10,7 @@
 import type { BoxRenderable, Renderable, ScrollBoxRenderable } from '@opentui/core';
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { present } from '../../../src/common/present';
-import { atEnd, canBeRead, TOO_SMALL, useReadToEnd } from './guards';
+import { atEnd, canBeRead, notRead, useReadToEnd } from './guards';
 import { useShell } from './hooks';
 import { isLong, LongWords, PlainWords } from './long-text';
 import { Scroll } from './scroll';
@@ -38,7 +38,7 @@ export function useReading(key: string): Reading {
   const seen = (): boolean => (read ? shown() : atEnd(box.current));
   const whenRead = (run: () => void): void => {
     if (seen()) run();
-    else dialogs.notice(shown() ? 'Read to the end first: the arrows or page down.' : TOO_SMALL, 'error');
+    else dialogs.notice(notRead(box.current), 'error');
   };
   return { box, read, shown, seen, whenRead };
 }

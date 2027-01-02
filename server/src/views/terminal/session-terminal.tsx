@@ -22,10 +22,11 @@ import { useFocus, useRenderer } from '@opentui/react';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { noteTyped } from '../../ui/agent-shows';
 import { useProgramCopy } from '../../ui/clipboard';
+import { useEvery } from '../../ui/every';
 import { useEngineEvent, useShell } from '../../ui/hooks';
 import { PreferencesContext } from '../../ui/preferences';
 import { useTyped, yesClock } from '../../ui/prepared';
-import { keyDoor } from '../../ui/session-input';
+import { DOOR_LOOK_MS, keyDoor, SHUT_WORDS } from '../../ui/session-input';
 import { Message } from '../../ui/state';
 import { TerminalBox, terminalIn, type TerminalHandle } from '../../ui/terminal-box';
 import { useTheme } from '../../ui/theme';
@@ -196,16 +197,26 @@ interface Typing {
   readonly touch: () => void;
 }
 
+interface Typed {
+  readonly input: (data: string, byUser: boolean) => void;
+  /** The door of the keys is shut: a line says how it opens. */
+  readonly shut: boolean;
+  /** A click or the wheel in the terminal. */
+  readonly acted: () => void;
+}
+
 /** What goes to the program: the user's keys through the door (ui/session-input.ts), the rest as it is. */
-function useTyping({ sessionId, attachment, has, typed, touch }: Typing): (data: string, byUser: boolean) => void {
+function useTyping({ sessionId, attachment, has, typed, touch }: Typing): Typed {
   const { link, dialogs } = useShell();
   const heard = useTyped();
-  const door = useMemo(() => keyDoor({ link, dialogs }, sessionId, heard, () => yesClock.now()), [link, dialogs, sessionId, heard]);
+  const [shutFor, setShutFor] = useState<string | null>(null);
+  const door = useMemo(() => keyDoor({ link, dialogs }, sessionId, heard, { now: () => yesClock.now(), shows: (shut) => setShutFor(shut ? sessionId : null) }), [link, dialogs, sessionId, heard]);
   // Before the next key is read.
   useLayoutEffect(() => {
     if (has) door.came();
   }, [door, has]);
-  return (data, byUser) => {
+  useEvery(DOOR_LOOK_MS, door.recheck);
+  const input = (data: string, byUser: boolean): void => {
     const at = attachment.current;
     const key = byUser && typing(data);
     const send = (): void => {
@@ -219,6 +230,20 @@ function useTyping({ sessionId, attachment, has, typed, touch }: Typing): (data:
     if (key) door.type(send);
     else send();
   };
+  return { input, shut: shutFor === sessionId, acted: door.acted };
+}
+
+/**
+ * Says that what was typed did not reach a session that waits, until it is answered or the door opens. A line of its
+ * own, so that it covers nothing of what the program shows: the terminal is that much lower meanwhile.
+ */
+function ShutLine({ onPress }: Readonly<{ onPress: () => void }>): ReactNode {
+  const theme = useTheme();
+  return (
+    <box flexShrink={0} paddingLeft={1} onMouseDown={onPress}>
+      <text fg={theme.warning}>{SHUT_WORDS}</text>
+    </box>
+  );
 }
 
 /** The panel beside the terminal. */
@@ -229,11 +254,37 @@ interface Beside {
   readonly takeBack: () => void;
 }
 
+interface Saying {
+  readonly state: AttachState;
+  readonly ended: string;
+  /** No program takes keys any more. */
+  readonly over: boolean;
+  /** The door of the keys is shut. */
+  readonly shut: boolean;
+  /** A press on the line that says so. */
+  readonly onPress: () => void;
+}
+
+/** What is said of the terminal under it, or over it. */
+function Said({ state, ended, over, shut, onPress }: Saying): ReactNode {
+  const theme = useTheme();
+  // A line of its own: what the program wrote last may be why it ended.
+  if (over) return <Notice state={state} ended={ended} />;
+  return (
+    <>
+      {shut ? <ShutLine onPress={onPress} /> : null}
+      {/* Over the terminal: a line of its own would change its size, and take the size back from another device. */}
+      <box position="absolute" top={0} right={0} zIndex={16} backgroundColor={theme.raised}>
+        <Notice state={state} ended={ended} />
+      </box>
+    </>
+  );
+}
+
 function Held(props: SessionTerminalProps & Beside): ReactNode {
   const { sessionId, front, onPress, takeBack } = props;
   const focused = props.focused && !props.away;
   const { keysFree } = useShell();
-  const theme = useTheme();
   const renderer = useRenderer();
   // Each box hears the window's focus: a grid of them is no leak.
   useState(() => renderer.setMaxListeners(Number.POSITIVE_INFINITY));
@@ -241,33 +292,26 @@ function Held(props: SessionTerminalProps & Beside): ReactNode {
   const frame = useRef<BoxRenderable>(null);
   const { state, screen, attachment, small, again, resize } = useAttachment(sessionId, marks, props);
   const tools = useTerminalTools({ sessionId, front, focused, terminal: () => terminalIn(frame.current), marks, onCommand: takeBack });
-  // Heard also when the program takes the mouse, and nothing around the terminal hears the press.
-  const pressed = (): void => {
-    takeBack();
-    tools.taken();
-    onPress();
-  };
   const over = state.phase === 'ended' || state.phase === 'failed';
   const touch = useSeen(sessionId, front && !small);
   useLaunchNote(sessionId);
   const ended = useEnding({ ...props, focused }, state.phase, again);
   useRunsAgain(sessionId, state.phase === 'ended', again);
   const takes = useTakesKeys(sessionId, focused && !over && !small && !tools.holdsKeys);
-  const input = useTyping({ sessionId, attachment, has: takes && keysFree, typed: tools.typed, touch });
+  const typing = useTyping({ sessionId, attachment, has: takes && keysFree, typed: tools.typed, touch });
+  // Heard also when the program takes the mouse, and nothing around the terminal hears the press.
+  const pressed = (): void => {
+    takeBack();
+    tools.taken();
+    onPress();
+    typing.acted();
+  };
   return (
     <>
       <box ref={frame} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} onMouseDown={tools.press} onMouseUp={tools.press}>
-        <TerminalBox handle={screen} focused={takes} onInput={(data, source) => input(data, source === 'input')} onResize={resize} onPress={pressed} />
+        <TerminalBox handle={screen} focused={takes} onInput={(data, source) => typing.input(data, source === 'input')} onResize={resize} onPress={pressed} onWheel={typing.acted} />
       </box>
-      {over ? (
-        // A line of its own: what the program wrote last may be why it ended.
-        <Notice state={state} ended={ended} />
-      ) : (
-        // Over the terminal: a line of its own would change its size, and take the size back from another device.
-        <box position="absolute" top={0} right={0} zIndex={16} backgroundColor={theme.raised}>
-          <Notice state={state} ended={ended} />
-        </box>
-      )}
+      <Said state={state} ended={ended} over={over} shut={typing.shut} onPress={typing.acted} />
       {small ? <TooSmall /> : tools.bar}
     </>
   );

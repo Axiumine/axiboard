@@ -72,6 +72,9 @@ function useWriting(writable: boolean) {
 }
 
 /** All the chat holds while it is on screen, whatever stands over it. */
+/** Fewer rows than this show nothing of a plan. */
+const LEAST_PLAN = 3;
+
 function useChat({ sessionId, focused }: Asking) {
   const { link, dialogs, navigation } = useShell();
   const copy = useCopy();
@@ -97,7 +100,7 @@ function useChat({ sessionId, focused }: Asking) {
   const composer = useComposer({ sessionId, into, session: session.kind, folders: session.folders, sent, working: session.busy, suggesting: session.suggestions, attaching: session.attachments, focused: front, writing, stopWriting });
   const tools: BlockTools = { link, dialogs, navigation, sessionId, copy, show, unfold: choices.unfold, opened: choices.opened };
   // The plan that waits for a yes: a permission asked meanwhile comes first.
-  const plan = usePrepared(`${sessionId}\n${openPrompt(rows)?.id ?? ''}`, front && !writing && call === null, () => canBeRead(box.current));
+  const plan = usePrepared(`${sessionId}\n${openPrompt(rows)?.id ?? ''}`, front && !writing && call === null, () => canBeRead(box.current, LEAST_PLAN));
   const approve = (give: () => void): void => {
     // The plan is the last thing said: in sight while Enter is waited for.
     box.current?.scrollTo(box.current.scrollHeight);

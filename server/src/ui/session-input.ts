@@ -41,6 +41,8 @@ export interface Into {
 export interface Line {
   readonly writes: readonly string[];
   readonly enterAfterMs: number;
+  /** Asked once the session may be typed into, before the first write; false types nothing. */
+  readonly before?: (() => Promise<boolean>) | undefined;
 }
 
 /** 'gone': the session does not run. 'asking': a question or a permission is open for sure. 'marked': only its mark says so. */
@@ -49,10 +51,14 @@ type Waits = 'gone' | 'asking' | 'marked' | null;
 /** 'held': nothing is typed. 'overruled': the user said to type although the session is marked as waiting. */
 type Leave = 'free' | 'overruled' | 'held';
 
-/** A key this soon after the one before it was typed in the same breath, before what is on screen now could be seen. */
+/** A key this soon after the keyboard came was typed before what is on screen could be seen. */
 const BREATH_MS = 1000;
 
+/** How often a door that is closed looks whether its session still waits. */
+export const DOOR_LOOK_MS = 500;
+
 const KEPT = 'Keys typed just after the change were not sent.';
+export const SHUT_WORDS = 'This session waits for an answer, and what you typed was not sent. Press an arrow key or click here to answer.';
 
 /** As many entries as are enough to find what the CLI's prompt shows. */
 const TAIL = 500;
@@ -137,20 +143,40 @@ export function messageLine(text: string, paths: readonly string[] = []): Line {
 /** A command as it is typed and run. */
 export const typedLine = (text: string): Line => terminalSend(text.trimEnd(), []);
 
-/** Types a line and presses Enter, unless the session ended or began to ask something meanwhile. */
-export async function sendInto(typist: Typist, into: Into, line: Line, wait: (ms: number) => Promise<unknown> = pause): Promise<boolean> {
-  return typeInto(typist, into, async (write, leave) => {
-    for (const data of line.writes) await write(data);
-    await wait(line.enterAfterMs);
-    const waits = await waitsNow(typist.link, into.current);
-    if (waits === 'gone') throw new Error('Typed, not sent: the session ended.');
-    if (waits === 'asking' || (waits === 'marked' && leave === 'free')) throw new Error('Typed, not sent: the session began to ask something. Answer it in the terminal first.');
-    await write('\r');
-  });
+/** Why a session takes nothing more, read now; null while it may be typed into. */
+async function stopped(link: Link, into: Into, leave: Leave): Promise<'gone' | 'asking' | null> {
+  const waits = await waitsNow(link, into.current);
+  if (waits === 'gone') return 'gone';
+  return waits === 'asking' || (waits === 'marked' && leave === 'free') ? 'asking' : null;
 }
 
-/** What of the keys is read to tell a breath. */
-type Heard = Pick<Typed, 'presses' | 'at' | 'gap'>;
+/** What a line has done before it is written; false types nothing, and a session that waits by then is an error. */
+async function readied(link: Link, into: Into, { before }: Line, leave: Leave): Promise<boolean> {
+  if (!before) return true;
+  if (!(await before())) return false;
+  // The computer, or the user, was asked: the session may wait by now.
+  const now = await stopped(link, into, leave);
+  if (now) throw new Error(now === 'gone' ? 'Not sent: the session is not running.' : heldText(into.cli ?? 'the CLI'));
+  return true;
+}
+
+/** Types a line and presses Enter, unless the session ended or began to ask something meanwhile. */
+export async function sendInto(typist: Typist, into: Into, line: Line, wait: (ms: number) => Promise<unknown> = pause): Promise<boolean> {
+  let ready = true;
+  const typed = await typeInto(typist, into, async (write, leave) => {
+    ready = await readied(typist.link, into, line, leave);
+    if (!ready) return;
+    for (const data of line.writes) await write(data);
+    await wait(line.enterAfterMs);
+    const now = await stopped(typist.link, into, leave);
+    if (now) throw new Error(now === 'gone' ? 'Typed, not sent: the session ended.' : 'Typed, not sent: the session began to ask something. Answer it in the terminal first.');
+    await write('\r');
+  });
+  return typed && ready;
+}
+
+/** What is read of the key just pressed. */
+type Heard = Pick<Typed, 'presses' | 'key' | 'text' | 'repeats' | 'clicked'>;
 
 /** The keys of the user in one session's terminal on screen. */
 interface KeyDoor {
@@ -158,6 +184,10 @@ interface KeyDoor {
   readonly came: () => void;
   /** A key or a paste for the session: `write` sends it, now, later or never. */
   readonly type: (write: () => void) => void;
+  /** A click or the wheel in the terminal. */
+  readonly acted: () => void;
+  /** Looks whether a session whose door is closed still waits. */
+  readonly recheck: () => void;
 }
 
 /** Whether the session is marked as waiting, read now; what cannot be read counts as waiting. */
@@ -171,63 +201,145 @@ const isWaiting = (link: Link, sessionId: string): Promise<boolean> =>
   );
 
 /**
- * 'breath': the keyboard was brought by a key and nothing was typed here yet. 'asking': whether the session waits is being
- * read, and what is typed meanwhile is held. 'shut': it waits, and what follows in the same breath is dropped.
+ * 'asking': whether the session waits is being read, and what is typed meanwhile is held. 'closed': it waits, and
+ * nothing was written since the keyboard came. 'shut': something was, and only an act that no sentence holds opens.
  */
-type Door = 'open' | 'breath' | 'asking' | 'shut';
+type Door = 'open' | 'asking' | 'closed' | 'shut';
+
+/** A key at a door that is not open, as it was when it came. */
+interface Pressed {
+  readonly write: () => void;
+  readonly key: string;
+  readonly text: boolean;
+  /** It is an Enter on the heels of another: a key that is held. */
+  readonly repeats: boolean;
+  /** It came in the breath after the keyboard. */
+  readonly early: boolean;
+}
+
+/** What a door does with a key: sends it and opens, sends it as it is, drops it, or drops it and shuts for good. */
+type Does = 'open' | 'pass' | 'drop' | 'shut';
+
+const ACT = /(^|\+)(up|down|left|right|tab)$/;
+const DIGIT = /^(shift\+)?\d$/;
+const ENTER: ReadonlySet<string> = new Set(['return', 'kpenter']);
+
+/** Whether the key is one a user who has looked answers with, and no key held down. */
+const answers = ({ key, repeats }: Pressed): boolean => key === 'escape' || ACT.test(key) || DIGIT.test(key) || (ENTER.has(key) && !repeats);
+
+function doesAt(shut: boolean, pressed: Pressed): Does {
+  const { key, text, early } = pressed;
+  // Once something was written: an Escape only denies, and no sentence holds an arrow or tab.
+  if (shut && key === 'escape') return 'pass';
+  if (shut) return ACT.test(key) ? 'open' : 'drop';
+  // A digit alone answers; any other writing is a sentence that began.
+  if (text && !DIGIT.test(key)) return 'shut';
+  return answers(pressed) && !early ? 'open' : 'drop';
+}
 
 interface DoorState {
   door: Door;
+  cameAt: number;
   /** The keys heard when the keyboard came. */
   since: number;
   /** What is held while the session is asked about. */
-  held: (() => void)[];
-  /** Goes up each time the keyboard comes: an answer for an earlier one is for nothing. */
+  held: Pressed[];
+  /** Goes up each time the keyboard comes, or the mouse opens: an answer asked for earlier is for nothing. */
   round: number;
 }
 
-/** Holds what is typed until it is known whether the session waits: then all of it is sent, or none. */
-function ask({ link, dialogs }: Typist, sessionId: string, state: DoorState): void {
+interface DoorParts {
+  readonly now: () => number;
+  /** Says whether the door is shut for good, which a line on screen tells. */
+  readonly shows: (shut: boolean) => void;
+}
+
+interface Doorway extends Typist, DoorParts {
+  readonly sessionId: string;
+  readonly state: DoorState;
+}
+
+function move({ state, shows }: Doorway, door: Door): void {
+  state.door = door;
+  shows(door === 'shut');
+}
+
+/** One key, once it is known that the session waits. */
+function knock(way: Doorway, pressed: Pressed): void {
+  const { state, dialogs } = way;
+  const does = state.door === 'open' ? 'pass' : doesAt(state.door === 'shut', pressed);
+  if (does === 'open' || does === 'shut') move(way, does);
+  if (state.door === 'open' || does === 'pass') pressed.write();
+  else if (state.door === 'closed') dialogs.notice(KEPT, 'error');
+}
+
+/** Reads whether the session waits, and says it, unless the keyboard came again meanwhile. */
+function look({ link, sessionId, state }: Doorway, then: (waits: boolean) => void): void {
   const { round } = state;
-  state.door = 'asking';
   void isWaiting(link, sessionId).then((waits) => {
-    if (state.round !== round) return;
-    const held = state.held.splice(0);
-    state.door = waits ? 'shut' : 'open';
-    if (waits) dialogs.notice(KEPT, 'error');
-    else for (const write of held) write();
+    if (state.round === round) then(waits);
   });
 }
 
+/** Holds what is typed until it is known whether the session waits: one that does not gets all of it. */
+function ask(way: Doorway): void {
+  move(way, 'asking');
+  look(way, (waits) => {
+    move(way, waits ? 'closed' : 'open');
+    for (const pressed of way.state.held.splice(0)) knock(way, pressed);
+  });
+}
+
+function openByMouse(way: Doorway): void {
+  way.state.round += 1;
+  way.state.held = [];
+  move(way, 'open');
+}
+
 /**
- * Where a key brought the keyboard into a session that waits for an answer, what is typed in the same breath never reaches
- * it, as it was typed for what was on screen before: `t` of the chat and then "ry" and Enter, which on a permission is
- * "1. Yes". Every key is dropped, and said, until there has been a pause. A press of the mouse is on purpose.
+ * Where the keyboard comes into a session that waits for an answer, what was typed for another part of the interface
+ * must not answer it: `t` of the chat and then "ry" and Enter, which on a permission is "1. Yes", however long the pause
+ * before the Enter. After a breath, an Enter, an Escape, a digit, an arrow or tab is the answer of a user who looked,
+ * and opens the door. Anything written shuts it: then no Enter, digit or "y" passes, and only an arrow, tab, the mouse
+ * or coming in again opens it. A click that brings the keyboard is on purpose.
  */
-export function keyDoor(typist: Typist, sessionId: string, heard: Heard, now: () => number): KeyDoor {
-  const state: DoorState = { door: 'breath', since: heard.presses, held: [], round: 0 };
+export function keyDoor(typist: Typist, sessionId: string, heard: Heard, parts: DoorParts): KeyDoor {
+  const state: DoorState = { door: 'asking', cameAt: 0, since: heard.presses, held: [], round: 0 };
+  const way: Doorway = { ...typist, ...parts, sessionId, state };
   const came = (): void => {
     state.round += 1;
     state.held = [];
     state.since = heard.presses;
-    state.door = now() - heard.at < BREATH_MS ? 'breath' : 'open';
+    state.cameAt = parts.now();
+    if (heard.clicked) move(way, 'open');
+    else ask(way);
   };
-  const pass = (write: () => void): void => {
-    state.door = 'open';
-    write();
-  };
-  const typed = (write: () => void): void => {
-    // The mouse was used since: what follows is meant for what is on screen.
-    if (state.door === 'open' || heard.at === Number.NEGATIVE_INFINITY) pass(write);
-    // No key since the keyboard came: the release of the one that brought it, at most.
-    else if (heard.presses === state.since) return;
-    else if (state.door === 'asking') state.held.push(write);
-    else if (heard.gap >= BREATH_MS) pass(write);
-    else if (state.door === 'shut') typist.dialogs.notice(KEPT, 'error');
-    else {
-      state.held.push(write);
-      ask(typist, sessionId, state);
+  const type = (write: () => void): void => {
+    if (state.door === 'open') {
+      write();
+      return;
     }
+    // No key since the mouse was used: what the terminal makes of it, as the arrows of a wheel.
+    if (heard.clicked) {
+      openByMouse(way);
+      write();
+      return;
+    }
+    // No key since the keyboard came: the release of the one that brought it, at most.
+    if (heard.presses === state.since) return;
+    const { key, text, repeats } = heard;
+    const pressed: Pressed = { write, key, text, repeats, early: parts.now() - state.cameAt < BREATH_MS };
+    if (state.door === 'asking') state.held.push(pressed);
+    else knock(way, pressed);
   };
-  return { came, type: typed };
+  const acted = (): void => {
+    if (state.door !== 'open') openByMouse(way);
+  };
+  const recheck = (): void => {
+    if (state.door === 'open' || state.door === 'asking') return;
+    look(way, (waits) => {
+      if (!waits) move(way, 'open');
+    });
+  };
+  return { came, type, acted, recheck };
 }

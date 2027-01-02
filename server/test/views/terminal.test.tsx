@@ -14,7 +14,7 @@ const later = (): Promise<void> =>
     setImmediate(resolve);
   });
 
-const answers: Answers = { 'fit-terminal': { cols: 80, rows: 24 }, 'attach-terminal': { seq: 0 }, 'terminal-input': true, 'detach-terminal': true, 'unfit-terminal': null, 'set-viewing': true };
+const answers: Answers = { 'fit-terminal': { cols: 80, rows: 24 }, 'attach-terminal': { seq: 0 }, 'terminal-input': true, 'get-session-states': [], 'detach-terminal': true, 'unfit-terminal': null, 'set-viewing': true };
 
 function attached(extra: Answers = {}) {
   const link = createFakeLink({ ...answers, ...extra });

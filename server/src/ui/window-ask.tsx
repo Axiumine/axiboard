@@ -3,13 +3,14 @@
 // A second window that asks to be let in (--attach). It comes by itself under any page and takes no key: its command, or a
 // click, opens the box that is answered. So no key typed into a terminal lets a window in, as for Axiboard's questions.
 // In the box "y" alone lets nobody in: Enter does (prepared.tsx).
-import { useEffect, type ReactNode } from 'react';
+import type { TextRenderable } from '@opentui/core';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { AskListener, WindowAsk } from '../link/window-wire';
 import { useCommands } from './command-registry';
 import type { KeyBinding } from './contract';
 import { Button, DialogBox } from './dialog-box';
 import type { DialogHost } from './dialog-store';
-import { useSettled } from './guards';
+import { inSight, useSettled } from './guards';
 import { useKeys } from './hooks';
 import { useKeysOf } from './prefix';
 import { Prepared, usePrepared } from './prepared';
@@ -46,7 +47,8 @@ function Notice({ code, onPress }: Readonly<{ code: string; onPress: () => void 
 function Answering({ ask, close }: Readonly<{ ask: WindowAsk; close: () => void }>): ReactNode {
   const theme = useTheme();
   const settled = useSettled(ask.code);
-  const prepared = usePrepared(ask.code, true);
+  const words = useRef<TextRenderable>(null);
+  const prepared = usePrepared(ask.code, true, () => inSight(words.current));
   const give = (yes: boolean) => (): void => {
     if (yes && !settled) return;
     ask.answer(yes);
@@ -69,7 +71,7 @@ function Answering({ ask, close }: Readonly<{ ask: WindowAsk; close: () => void 
   useKeys(true, keys);
   return (
     <DialogBox title="Let a second window in?">
-      <text fg={theme.text}>{`A window of Axiboard Server asks to come in, with the code ${ask.code}.`}</text>
+      <text ref={words} fg={theme.text}>{`A window of Axiboard Server asks to come in, with the code ${ask.code}.`}</text>
       <text fg={theme.warning}>Let it in only if the window you started shows this code: it can then do all that you do here, until one of the two closes.</text>
       <box flexDirection="row" paddingTop={1} flexShrink={0}>
         <Button label="Let it in" focused={onYes} onPress={give(true)} />

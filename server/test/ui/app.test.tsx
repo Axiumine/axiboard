@@ -14,6 +14,7 @@ import { VIEWS as TERMINAL } from '../../src/views/terminal/index';
 import { createDemoLink } from '../support/demo-data';
 import type { FakeLink } from '../support/fake-link';
 import { draw, type Screen } from '../support/harness';
+import { pressKey } from '../support/keys';
 
 function body(name: string) {
   return function Body({ target, focused }: ViewProps) {
@@ -209,6 +210,20 @@ test("escape in a session's terminal is the program's", async () => {
   await shell.press('escape');
   assert.deepEqual(shell.link.callsOf('terminal-input').at(-1)?.[0], 's1');
   assert.equal(shell.hosts.navigation.places.get().top.viewId, 'terminal.live');
+  await shell.destroy();
+});
+
+test("the side bar's Enter into a session that waits says that what is typed was not sent", async () => {
+  const shell = await open({ views: [...TERMINAL, ...VIEWS.filter((one) => one.scope === 'app')] });
+  for (let row = 0; row < 12 && !/› +! Fix the map zoom/.test(await shell.frame()); row += 1) await shell.press('down');
+  await shell.press('return');
+  await shell.run(() => pressKey(shell.setup.mockInput, 'y'));
+  await shell.run(() => pressKey(shell.setup.mockInput, 'return'));
+  assert.deepEqual(
+    shell.link.callsOf('terminal-input').filter(([id]) => id === 's2'),
+    [],
+  );
+  assert.match(await shell.frame(), /This session waits for an answer/);
   await shell.destroy();
 });
 

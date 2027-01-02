@@ -102,7 +102,7 @@ test('why a yes or an act did not count is said', async () => {
   const untold = () => {
     throw new Error('the engine is gone');
   };
-  const spoken = plan({ answers: 'voice', steps: [step('s1')] });
+  const spoken = plan({ answers: 'voice-or-click', steps: [step('s1')] });
   const { link, screen } = await onPlan(board({ plan: spoken }), {}, { 'approve-voice-plan': 'It changed.', 'voice-plan-in-sight': untold });
   await wait(screen, 400);
   assert.ok(link.callsOf('voice-plan-in-sight').length > 0);

@@ -31,8 +31,8 @@
       "ignoreDependencies": ["@fontsource-variable/fira-code", "@fontsource-variable/inconsolata", "@fontsource-variable/inter", "@fontsource-variable/jetbrains-mono", "@fontsource-variable/source-code-pro", "material-icon-theme", "secretlint", "@secretlint/secretlint-rule-preset-recommend", "type-coverage"]
     },
     "server": {
-      "entry": ["src/index.tsx", "src/electron/**/*.ts", "src/link/{link,computer-methods}.ts", "src/ui/{contract,hooks}.ts", "src/views/index.ts", "scripts/*.mjs", "test/**/*.test.{ts,tsx,mjs}", "test/**/fixtures/**"],
-      "project": ["src/**/*.{ts,tsx}", "scripts/**/*.mjs", "test/**/*.{ts,tsx,mjs}"],
+      "entry": ["src/index.tsx", "src/engine/xterm-headless.cjs", "src/electron/**/*.ts", "src/link/{link,computer-methods}.ts", "src/ui/{contract,hooks}.ts", "src/views/index.ts", "scripts/*.mjs", "test/**/*.test.{ts,tsx,mjs}", "test/**/fixtures/**"],
+      "project": ["src/**/*.{ts,tsx}", "src/engine/xterm-headless.cjs", "scripts/**/*.mjs", "test/**/*.{ts,tsx,mjs}"],
       "ignoreDependencies": ["@openuidev/lang-core", "better-sqlite3", "dotenv", "js-yaml", "jsonc-parser", "koffi", "node-pty", "prettier", "qrcode-generator", "smol-toml", "transcribe-cpp", "tweetnacl", "ws", "zod"]
     },
     "shared": {

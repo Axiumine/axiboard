@@ -108,7 +108,7 @@ export class SignedYes {
       this.deps.settings.setSetting(SETTING, Object.fromEntries(Object.entries(this.keys()).filter(([, phone]) => phone !== id)));
       return { ok: true };
     } catch (err) {
-      return { ok: false, why: err instanceof Error ? err.message : FAILED };
+      return { ok: false, why: String((err as Partial<Error>).message) };
     } finally {
       this.known = null;
     }

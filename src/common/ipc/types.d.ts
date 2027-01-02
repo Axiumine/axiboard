@@ -32,6 +32,7 @@ import type { LocalModelApi } from './local-model-api';
 import type { MaintenanceApi } from './maintenance-api';
 import type { MergeQueueApi } from './merge-queue-api';
 import type { NotificationsApi } from './notifications-api';
+import type { OpenedFilesApi } from './opened-files-api';
 import type { OtherClisApi } from './other-clis-api';
 import type { OverviewApi } from './overview-api';
 import type { EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer, SquadResult, TranscriptReply } from './p3-answers';
@@ -44,9 +45,10 @@ import type { UntitledApi } from './untitled-api';
 import type { VoiceApi } from './voice-api';
 import type { VoicePlanApi } from './voice-plan-api';
 import type { UpdaterApi } from './updater-api';
-import type { AgentFiles, OpenedFiles } from '../../../shared/src/files-sections';
+import type { WorkboardApi } from './workboard-api';
+import type { AgentFiles } from '../../../shared/src/files-sections';
 import type { TerminalFileTarget } from './terminal-answers';
-import type { AddedFilesAnswer, DraftAnswer, McpDiffData, OpenedFilesAnswer } from './files-answers';
+import type { DraftAnswer, McpDiffData } from './files-answers';
 import type { ImproverInfoAnswer, ImproverSavedAnswer, ImproverSettingsAnswer, KnowledgeBinaryAnswer, KnowledgeConfigAnswer, LicenseDocument, PatchSettingAnswer, TerminalEngineAnswer } from './settings-answers';
 import type {
   FileReadAnswer,
@@ -139,6 +141,7 @@ export interface WindowApi
     MaintenanceApi,
     MergeQueueApi,
     NotificationsApi,
+    OpenedFilesApi,
     OtherClisApi,
     OverviewApi,
     SchedulesApi,
@@ -152,7 +155,8 @@ export interface WindowApi
     UntitledApi,
     UpdaterApi,
     VoiceApi,
-    VoicePlanApi {
+    VoicePlanApi,
+    WorkboardApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;
@@ -170,14 +174,6 @@ export interface WindowApi
   getMemories(): Promise<AgentFiles | null>;
   readMemory(filePath?: unknown): Promise<unknown>;
   saveMemory(filePath?: unknown, content?: unknown): Promise<unknown>;
-  getOpenedFiles(): Promise<OpenedFiles | null>;
-  addOpenedFiles(paths?: unknown): Promise<AddedFilesAnswer>;
-  removeOpenedFile(filePath?: unknown): Promise<OpenedFilesAnswer>;
-  setFilePinned(filePath?: unknown, pinned?: unknown): Promise<OpenedFilesAnswer>;
-  movePinnedFile(filePath?: unknown, toIndex?: unknown): Promise<OpenedFilesAnswer>;
-  setFilesProjectPinned(key?: unknown, pinned?: unknown): Promise<OpenedFilesAnswer>;
-  movePinnedFilesProject(key?: unknown, toIndex?: unknown): Promise<OpenedFilesAnswer>;
-  openFileWindow(filePath?: unknown): Promise<unknown>;
   getProjects(showArchived?: unknown): Promise<ProjectRowAnswer[]>;
   getHarnesses(): Promise<Harness[]>;
   getCodexModels(): Promise<CodexModelAnswer[]>;
@@ -451,7 +447,6 @@ export interface WindowApi
   watchFile(filePath?: unknown): Promise<unknown>;
   unwatchFile(filePath?: unknown): Promise<unknown>;
   onFileChanged(callback: (filePath: unknown) => void): Unsubscribe;
-  onOpenedFilesChanged(callback: () => void): Unsubscribe;
   // Written by hand in the preload.
   getProjectDiskUsage(force?: unknown): Promise<unknown>;
   revealMainFromSidebar(takeFocus?: unknown): Promise<unknown>;

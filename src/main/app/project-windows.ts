@@ -70,6 +70,7 @@ export const PROJECT_WINDOW_EVENTS = new Set([
   'sessions-later-changed',
   'confirmations-changed',
   'overview-layout-changed',
+  'workboard-changed',
   'overview-source-changed',
   'chosen-remote-changed',
   'agent-profiles-changed',

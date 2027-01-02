@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// requests.ts — what a widget asks of the computer. The ways are the same for every widget, and the widget is one of the
+// things they say: a new one needs no channel of its own, here or on a paired device.
+//
+// Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import type { WidgetData } from './widget';
+
+/**
+ * `read`: what it shows now. `act`: to do something with it, which only the widget knows. `list`: what there is to choose
+ * from, for the Insert menu. `make`: to make what a new one will show, as a file.
+ */
+type WidgetRequest = { widget: string } & ({ do: 'read'; data: WidgetData } | { do: 'act'; data: WidgetData; action: Readonly<Record<string, unknown>> } | { do: 'list'; query: string } | { do: 'make'; fields: Readonly<Record<string, unknown>> });
+
+/** One that can be put on a board. */
+interface WidgetChoice {
+  label: string;
+  hint: string;
+  data: WidgetData;
+}
+type WidgetAnswer = { ok: true; value?: unknown; choices?: WidgetChoice[]; data?: WidgetData } | { ok: false; error: string };
+
+/** What the Markdown widget reads: the text and its version, or that the file is not there. */
+type MarkdownRead = { text: string; version: string } | { missing: true };
+/** What a change of the text answers. `changed`: the file has other words now, and nothing was written. */
+type MarkdownSaved = { saved: true; version: string } | { changed: true; version: string };
+/** What the File widget reads. */
+type FileAbout = { size: number; modified: number } | { missing: true };
+
+export type { FileAbout, MarkdownRead, MarkdownSaved, WidgetAnswer, WidgetChoice, WidgetRequest };

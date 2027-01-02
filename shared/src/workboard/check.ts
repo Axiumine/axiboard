@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // check.ts — whether a value is an element of a board: what comes from a page, a phone, a file or an agent is looked at here
-// before it is kept. What a widget holds is its own to check (widgets/registry.ts).
+// before it is kept.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { color } from './colors';
@@ -9,9 +9,11 @@ import { either, flag, isRecord, listOf, number, oneOf, record, string, tuple } 
 import type { Check } from './fields';
 import { LIMITS } from './limits';
 import { isOrder } from './order';
+import { projectPath } from './paths';
 import { richCheck } from './rich';
 import { SHAPES } from './shapes';
-import type { ElementKind, NewElement } from './types';
+import type { ElementKind, NewElement, WidgetProps } from './types';
+import { checkWidget } from './widgets/registry';
 
 const ID = /^[0-9A-Za-z_-]{1,64}$/;
 const id: Check = (value, at) => (typeof value === 'string' && ID.test(value) ? null : `${at} must be an id`);
@@ -29,11 +31,9 @@ const fontSize = number(6, 400);
 const align = oneOf('left', 'center', 'right', 'justify');
 const stroke = record({ tool: oneOf('pen', 'pencil', 'highlighter'), color, width: number(0.25, 80), pts: listOf(place, LIMITS.strokeNumbers) });
 
-/** A file of the project's folder by its path from there: never one that leads out of it. */
-const projectPath: Check = (value, at) => {
-  const isInside = typeof value === 'string' && value.length > 0 && value.length <= 1000 && !/^(?:[\\/]|[A-Za-z]:)/.test(value) && !value.split(/[\\/]/).includes('..') && !value.includes('\0');
-  return isInside ? null : `${at} must be a path inside the project's folder`;
-};
+/** What a widget holds is its own to check; one that this version does not know is kept as it is. */
+const widget: Check = (value, at) => widgetShape(value, at) ?? checkWidget(value as WidgetProps);
+const widgetShape = record({ widget: string(40, 1), v: number(1, 10_000), data: (value, at) => (isRecord(value) ? null : `${at} must be an object`) });
 
 const PROPS: Readonly<Record<ElementKind, Check>> = {
   sticky: record({ text: richCheck, color, size: either('auto or a number', oneOf('auto'), fontSize) }),
@@ -45,7 +45,7 @@ const PROPS: Readonly<Record<ElementKind, Check>> = {
   group: record({}),
   image: record({ path: projectPath, natural: tuple(side, side) }, { crop: tuple(fraction, fraction, fraction, fraction), radius: number(0, 500), decorative: flag }),
   icon: record({ name: string(80, 1), color, stroke: number(0.25, 8) }),
-  widget: record({ widget: string(40, 1), v: number(1, 10_000), data: (value, at) => (isRecord(value) ? null : `${at} must be an object`) }),
+  widget,
 };
 
 /** The fields of where an element is, which a change may take away but for the first two. */
@@ -84,4 +84,4 @@ function checkElement(value: unknown, at = 'element'): Checked {
 }
 
 export type { Checked };
-export { PLACE, checkElement, isKind, projectPath };
+export { PLACE, checkElement, isKind };

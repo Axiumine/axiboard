@@ -10,6 +10,7 @@ import { appliedLook } from '@/app-theme/active';
 import { useReloadHolds } from '@/app-theme/holds';
 import { readSaved } from '@/app-theme/saved';
 import { transferRunning } from '@/files/download';
+import { leaveFiles } from '@/files/drafts/open-files';
 import { settleNote } from '@/notes/panel';
 import { leaveOverviews } from '@/overview/edit/leave';
 import { needShell } from '@/shell/shell';
@@ -32,7 +33,7 @@ async function hasUnsaved(): Promise<boolean> {
 
 /** Whether what is open here may go, after saving what saves by itself. */
 async function mayClose(): Promise<boolean> {
-  if (!(await settleNote()) || !(await leaveOverviews())) return false;
+  if (!(await settleNote()) || !(await leaveOverviews()) || !(await leaveFiles())) return false;
   const unsaved = await hasUnsaved();
   if (!unsaved && !transferRunning()) return true;
   return new Promise((resolve) => {

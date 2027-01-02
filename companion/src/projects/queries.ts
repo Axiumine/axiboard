@@ -54,8 +54,10 @@ export function useProjectIcon({ id, icon }: Pick<Project, 'id' | 'icon'>): stri
 /** Call the computer; a returned { error } becomes a thrown one. `timeoutMs` for a call known to be slow. */
 export async function act<T = any>(method: RemoteMethod, params: unknown[], options?: { timeoutMs?: number }): Promise<T> {
   const result: any = await request<unknown>(method, params, options);
-  if (result && typeof result === 'object' && result.error) throw new Error(result.error);
-  if (result && typeof result === 'object' && result.ok === false) throw new Error(result.error || 'That did not work');
+  // With the code the computer gave it, if any: CHANGED is for the one who saves to settle.
+  const failed = (message: string) => Object.assign(new Error(message), typeof result.code === 'string' && { code: result.code });
+  if (result && typeof result === 'object' && result.error) throw failed(result.error);
+  if (result && typeof result === 'object' && result.ok === false) throw failed('That did not work');
   return result;
 }
 

@@ -30,14 +30,17 @@ export interface DraftsDeps {
   };
   BrowserWindow: Pick<typeof BrowserWindow, 'getAllWindows'>;
   log: { warn(...args: unknown[]): void };
+  /** A file's unsaved text was kept or dropped, for who is not a window (remote-drafts.ts). */
+  changed: (filePath: unknown, state: 'dirty' | 'clean') => void;
 }
 
 export function register(ipcMain: IpcMainLike, get: () => DraftsDeps): void {
-  function tellOtherWindows(sender: WebContents, change: object) {
-    const { BrowserWindow } = get();
+  function tellOtherWindows(sender: WebContents, change: { filePath: unknown; state: 'dirty' | 'clean'; content?: unknown; base?: unknown }) {
+    const { BrowserWindow, changed } = get();
     for (const win of BrowserWindow.getAllWindows()) {
       if (!win.isDestroyed() && win.webContents !== sender) win.webContents.send('draft-changed', change);
     }
+    changed(change.filePath, change.state);
   }
 
   ipcMain.on('draft-get', (event: SyncEvent, filePath: unknown) => {

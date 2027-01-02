@@ -20,6 +20,8 @@ import { replaceDraft } from '@/dictation/dictation';
 import { baseName } from '@/files/computer-path';
 import { downloadProjectFile, downloadProjectFiles, downloadSupported, type DownloadItem, type TransferOutcome } from '@/files/download';
 import { useWhoChangedOptions } from '@/agents/quality/useWhoChangedOptions';
+import { leaveFiles } from '@/files/drafts/open-files';
+import { draftKey } from '@/files/drafts/place';
 import { appendMention, byteSize, chatMention, filesRoots, foldersToList, joinPath, parentRelative, pasteTarget, remapExpanded, treeRows, type FileEntry } from '@/files/model';
 import { afterTrash, downloadItems, trashPicked } from '@/files/selection';
 import { downloadQuestion, transferDoneText, transferFailures, uploadClashQuestion } from '@/files/transfer-text';
@@ -174,23 +176,27 @@ export function FilesTab({ project }: { project: Project }) {
     afterChange();
   };
 
+  /** Whether the file beside the tree can make room for another: what was typed in it and not saved is asked about. */
+  const mayLeave = () => (selected ? leaveFiles(draftKey({ kind: 'project', root, path: selected }, '')) : Promise.resolve(true));
+  const showBeside = async (rel: string, line: number | null) => {
+    if (rel !== selected && !(await mayLeave())) return;
+    setSelectedLine(line);
+    select(rel);
+  };
+
   const open = (entry: FileEntry) => {
     if (entry.type === 'directory') {
       toggle(entry.relativePath);
       return;
     }
-    if (wide) {
-      setSelectedLine(null);
-      select(entry.relativePath);
-    } else router.push({ pathname: '/file', params: { root, path: entry.relativePath } });
+    if (wide) void showBeside(entry.relativePath, null);
+    else router.push({ pathname: '/file', params: { root, path: entry.relativePath } });
   };
 
   /** A search result: the file open at the line of the match. */
   const openAtLine = (path: string, line: number) => {
-    if (wide) {
-      setSelectedLine(line);
-      select(path);
-    } else router.push({ pathname: '/file', params: { root, path, line: String(line) } });
+    if (wide) void showBeside(path, line);
+    else router.push({ pathname: '/file', params: { root, path, line: String(line) } });
   };
 
   // --- Actions ---
@@ -571,7 +577,7 @@ export function FilesTab({ project }: { project: Project }) {
       {roots.map((r) => {
         const active = r.path === root;
         return (
-          <Pressable key={r.path} onPress={() => patchFiles({ root: r.path })} style={[styles.rootTab, active && styles.rootTabActive]} accessibilityRole="tab" accessibilityState={{ selected: active }}>
+          <Pressable key={r.path} onPress={() => void mayLeave().then((isLeft) => isLeft && patchFiles({ root: r.path }))} style={[styles.rootTab, active && styles.rootTabActive]} accessibilityRole="tab" accessibilityState={{ selected: active }}>
             <Ionicons name={r.kind === 'project' ? 'document-text-outline' : r.kind === 'worktree' ? 'git-branch-outline' : 'folder-outline'} size={14} color={active ? colors.accent : colors.textFaint} />
             <Text style={[styles.rootLabel, active && styles.rootLabelActive]} numberOfLines={1}>
               {r.branch ? (
@@ -682,7 +688,7 @@ export function FilesTab({ project }: { project: Project }) {
             ) : null}
           </>
         }
-        detail={selected ? <FileView key={`${root}:${selected}:${selectedLine ?? ''}`} source={{ kind: 'project', root, path: selected }} line={selectedLine ?? undefined} inline /> : null}
+        detail={selected ? <FileView key={`${root}:${selected}`} source={{ kind: 'project', root, path: selected }} line={selectedLine ?? undefined} inline /> : null}
         placeholder="Pick a file to read or edit it here."
         minWidth={TWO_PANE}
         // Search needs more room than the tree.

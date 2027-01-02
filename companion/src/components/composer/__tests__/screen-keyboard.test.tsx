@@ -16,8 +16,9 @@ jest.mock('@/components/composer/KeyboardSpacer', () => {
   return { KeyboardSpacer: () => <View testID="keyboard-spacer" /> };
 });
 jest.mock('@tanstack/react-query', () => ({ QueryClient: class {}, useQuery: () => ({ data: undefined, isLoading: true }), useQueryClient: () => ({}) }));
-jest.mock('expo-router', () => ({ router: {}, Stack: { Screen: () => null }, useLocalSearchParams: () => ({ projectId: 'p' }) }));
-jest.mock('@/store/connection', () => ({ request: jest.fn(), useCapability: () => false, useConnection: () => true }));
+jest.mock('expo-router', () => ({ router: {}, usePreventRemove: () => {}, Stack: { Screen: () => null }, useLocalSearchParams: () => ({ projectId: 'p' }) }));
+jest.mock('@/store/connection', () => ({ request: jest.fn(), useCapability: () => false, useConnection: () => true, onDesktopEvent: () => () => {} }));
+jest.mock('@/files/drafts/device-copy', () => ({ readCopy: () => null, writeCopy: async () => true, dropCopy: () => {} }));
 jest.mock('@/projects/queries', () => ({ act: jest.fn(), useProject: () => ({ project: undefined }), useMinute: () => 0 }));
 
 // What the file view shows, none of which moves for the keyboard.

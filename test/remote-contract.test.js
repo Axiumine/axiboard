@@ -57,6 +57,7 @@ const REMOTE_MODULES = [
   'remote-installation',
   'remote-merge-queue',
   'remote-downloads',
+  'remote-drafts',
   'remote-genui',
   'remote-handoff',
   'remote-installers',

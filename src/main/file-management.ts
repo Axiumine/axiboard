@@ -3,6 +3,7 @@
 import fs from 'fs';
 import path from 'path';
 import { resolveProjectEntry } from './project-files';
+import { emptyWordDocument } from './documents/new-word';
 import { copyEntry, inOrder, moveEntry } from './entry-copy';
 import { topLevelPicks } from '../../shared/src/file-selection';
 import { codeOf, messageOf } from '../common/unknown-values';
@@ -294,7 +295,8 @@ export function createProjectEntry(projectPath: string, folderRelative: string, 
   // The folders on the way must still be inside the root once created.
   resolveProjectEntry(root, path.relative(root, parent));
   if (kind === 'folder') fs.mkdirSync(filePath);
-  else fs.writeFileSync(filePath, '', { flag: 'wx' });
+  // A new Word document has to be one: an empty file would not open.
+  else fs.writeFileSync(filePath, path.extname(filePath).toLowerCase() === '.docx' ? emptyWordDocument() : '', { flag: 'wx' });
   return { action: 'create', kind, projectPath, relativePath: path.relative(root, filePath), filePath };
 }
 

@@ -139,7 +139,9 @@ function stepControlOf(deps: ScreenControlDeps, { hands, frame, ears, followKeys
     thinker: board.thinker,
     who: board.chosen,
     whyNotTo: ({ provider }) => (provider === 'local' ? NOT_TO_THE_LOCAL : ''),
-    allow: (asked, signal) => (isAllowed(asked) ? Promise.resolve() : allowControl(confirmations(), { ...asked, stops: stopsOf(screen.stopKeys(), ears.canHear) }, signal)),
+    allow: async (asked, signal) => {
+      if (!isAllowed(asked)) await allowControl(confirmations(), { ...asked, stops: stopsOf(screen.stopKeys(), ears.canHear), canSign: await screen.canSign() }, signal);
+    },
     mayPressAll: () => permissions.mayPressAll(hasOthersText()),
     isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true,
     isShortcut: screen.isShortcut,

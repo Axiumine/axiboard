@@ -7,12 +7,14 @@
 // The words of a question are the main process's, never an agent's.
 //
 // A question says whether a spoken yes may answer it, and whether it is for the
-// computer alone, as each one about the screen is: no phone then
-// reads it, or answers it. Each way of answering is a method of its own, so that
+// computer alone: no phone then reads it, or answers it. One about the screen of
+// a Mac may also be answered by a phone that signs its yes (remote-screen-yes.ts),
+// and by no other device. Each way of answering is a method of its own, so that
 // whoever answers says which it is.
 
 import { randomUUID } from 'node:crypto';
 import type { Answers, Confirmation, ConfirmationDetail } from '../../common/ipc/confirmations-api';
+import type { Wish } from '../screen/signed-for';
 import { Sight } from './sight';
 
 /** How long a question waits: a tool call may not take much longer. */
@@ -40,6 +42,8 @@ export interface Question {
   answers?: Answers;
   /** 'computer': no paired phone hears of it, or answers it. Left out, every device does. */
   where?: 'computer';
+  /** What a phone may sign for to say yes: the question is then for the computer and for such a phone. */
+  wish?: Wish;
 }
 
 export interface Asked {
@@ -56,6 +60,7 @@ interface ConfirmationsDeps {
 
 interface Open {
   question: Confirmation;
+  wish: Wish | null;
   sight: Sight;
   settle: (outcome: Outcome) => void;
 }
@@ -67,8 +72,8 @@ export function whyNotHeard(spokenAt: number, sight: Sight, now: number): 'not-i
   return spokenAt >= since + SPOKEN_WAIT_MS && spokenAt <= now ? null : 'too-soon';
 }
 
-/** Whether a paired phone may hear of a question, and answer it. */
-export const isForPhones = ({ where }: { readonly where?: unknown }): boolean => where !== 'computer';
+/** Whether any paired phone may hear of a question, and answer it. */
+export const isForPhones = ({ where }: { readonly where?: unknown }): boolean => where === undefined;
 
 export class Confirmations {
   private readonly deps: ConfirmationsDeps;
@@ -87,8 +92,20 @@ export class Confirmations {
     return this.list().filter(isForPhones);
   }
 
+  /** Those that a phone may sign for, without what is for who is at the computer. */
+  toSign(): Confirmation[] {
+    return this.list()
+      .filter(({ where }) => where === 'signed')
+      .map((question) => ({ ...question, details: question.details.filter(({ here }) => !here) }));
+  }
+
+  /** What a phone has to sign for to say yes; null when the question is not open, or takes no such yes. */
+  wishOf(id: string): Wish | null {
+    return this.stillOpen(id)?.wish ?? null;
+  }
+
   /** Asks the user; null when the session already has a question open. */
-  request(question: Question, { timeoutMs = ANSWER_MS, signal }: { timeoutMs?: number; signal?: AbortSignal } = {}): Asked | null {
+  request({ wish, ...question }: Question, { timeoutMs = ANSWER_MS, signal }: { timeoutMs?: number; signal?: AbortSignal } = {}): Asked | null {
     if (this.list().some((other) => other.sessionId === question.sessionId)) return null;
     const id = randomUUID();
     if (signal?.aborted) return { id, answer: Promise.resolve('cancelled') };
@@ -102,7 +119,8 @@ export class Confirmations {
       }, timeoutMs);
       signal?.addEventListener('abort', cancelled, { once: true });
       this.open.set(id, {
-        question: { ...question, id, askedAt, expiresAt: askedAt + timeoutMs },
+        question: { ...question, ...(wish ? { where: 'signed' as const } : {}), id, askedAt, expiresAt: askedAt + timeoutMs },
+        wish: wish ?? null,
         sight: new Sight(),
         settle: (outcome) => {
           clearTimeout(timer);
@@ -124,6 +142,11 @@ export class Confirmations {
   answerFromPhone(id: string, yes: boolean): boolean {
     const entry = this.stillOpen(id);
     return !!entry && isForPhones(entry.question) && this.answer(id, yes);
+  }
+
+  /** The same from a phone that may sign. A yes comes here only once the program that sees has found it signed (screen/signed-yes.ts). */
+  answerSigned(id: string, yes: boolean): boolean {
+    return this.wishOf(id) !== null && this.answer(id, yes);
   }
 
   /**

@@ -85,7 +85,7 @@ test('what is not about a session of a CLI is passed over', () => {
   hear('something-else', 's');
   hear('session-detected', 's', null);
   hear('session-forked', 's', '');
-  for (const isForPhones of [true, false]) hear('terminal-notification', 's', confirmWords('Delete it?', isForPhones), 'attention');
+  for (const where of [undefined, 'computer', 'signed']) hear('terminal-notification', 's', confirmWords('Delete it?', where), 'attention');
   pass(FINISHED_DELAY_MS);
   assert.deepEqual([changed, mark(), recorder.unwritten()], [[], null, []]);
 });

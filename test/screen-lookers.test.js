@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Who may look at the screen (src/main/screen/lookers.ts): a session the user
-// started, after a yes of theirs, from the computer or a paired phone.
+// started, after a yes of theirs, at the computer or signed on a phone.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
@@ -22,13 +22,14 @@ const settled = () =>
 
 /** Sessions, what is known of them, and the questions they ask. */
 function world(meta = {}) {
-  const state = { now: 0, metas: { s1: meta }, live: true, minutes: CONSENT_MINUTES, keys: 'Ctrl+Shift+Backspace', info: { aiTitle: 'Fix the parser' } };
+  const state = { now: 0, metas: { s1: meta }, live: true, minutes: CONSENT_MINUTES, keys: 'Ctrl+Shift+Backspace', canSign: false, info: { aiTitle: 'Fix the parser' } };
   const confirmations = new Confirmations({ changed: () => {} });
   const consents = new Consents({ changed: () => {}, now: () => state.now });
   const lookers = new SessionLookers({
     consents,
     stopKeys: () => state.keys,
     minutes: () => Promise.resolve(state.minutes),
+    canSign: () => Promise.resolve(state.canSign),
     app: { confirmations: () => confirmations },
     settingsFor: () => ({ agentSessions: true }),
     db: { getMeta: (id) => state.metas[id], getCachedSessionInfo: () => state.info },
@@ -66,6 +67,24 @@ test('a drawing is signed with the name the user gave, else the title of the con
   assert.equal(nameOf({}, { aiTitle: 'Fix the parser', summary: 'It fails' }), 'Fix the parser');
   assert.equal(nameOf({}, { summary: 'It fails' }), 'It fails');
   assert.equal(nameOf(null, null), null);
+});
+
+test('where a phone may sign, the question says what for; what the user picks at the computer is no such thing', async () => {
+  const { state, confirmations, lookerOf } = world();
+  state.canSign = true;
+  const wishOf = async (wanted) => {
+    const allowed = lookerOf('s1').allow(wanted, { signal: new AbortController().signal, code: '417' });
+    allowed.catch(() => {});
+    await settled();
+    const [{ id, where }] = confirmations.list();
+    const [wish, told] = [confirmations.wishOf(id), confirmations.toSign()[0]?.details ?? []];
+    confirmations.answer(id, true);
+    await allowed;
+    return [where, wish, told.some(({ value }) => value.includes('417'))];
+  };
+  assert.deepEqual(await wishOf(FIREFOX), ['signed', { app: 'Firefox', hands: false, minutes: 10 }, false]);
+  assert.deepEqual(await wishOf({ kind: 'screen' }), ['signed', { app: null, hands: false, minutes: 10 }, false]);
+  assert.deepEqual(await wishOf({ kind: 'picked' }), ['computer', null, false]);
 });
 
 test("a session of the user's asks them, on the computer alone, and a click answers", async () => {

@@ -40,8 +40,8 @@ test('its limits hold', { skip }, (t) => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'screen-limits-'));
   try {
     const tests = path.join(folder, 'tests');
-    const files = ['Frames', 'Messages', 'HandsMessages', 'PrivateApps', 'NeverApps', 'Acts', 'Hands', 'Desk'].map((name) => path.join(SCREEN, 'source', `${name}.swift`));
-    run('/usr/bin/xcrun', ['swiftc', '-swift-version', '5', '-j4', '-module-name', 'AxiboardScreen', '-target', 'arm64-apple-macos14.0', ...files, ...['main', 'HandsTests'].map((name) => path.join(SCREEN, 'tests', `${name}.swift`)), '-o', tests], 10);
+    const files = ['Frames', 'Messages', 'HandsMessages', 'PrivateApps', 'NeverApps', 'Acts', 'Hands', 'Phones', 'PhonesMessages', 'PhoneFiles', 'Desk'].map((name) => path.join(SCREEN, 'source', `${name}.swift`));
+    run('/usr/bin/xcrun', ['swiftc', '-swift-version', '5', '-j4', '-module-name', 'AxiboardScreen', '-target', 'arm64-apple-macos14.0', ...files, ...['main', 'HandsTests', 'PhonesTests'].map((name) => path.join(SCREEN, 'tests', `${name}.swift`)), '-o', tests], 10);
     const said = run(tests, [HANDS], 2);
     assert.match(said, /^all passed$/m);
     for (const [, what] of said.matchAll(/^SKIPPED (.+)$/gm)) {

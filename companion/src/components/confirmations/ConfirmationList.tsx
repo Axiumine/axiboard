@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Confirmation } from '@axiboard/shared/remote/dto';
 import { useSettled } from '@/components/confirmations/use-settled';
 import { useConfirmations } from '@/confirmations/queries';
+import { answerScreenQuestion } from '@/screen-yes/sign';
 import { request } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
@@ -32,6 +33,7 @@ export function ConfirmationCard({ question, busy, held, onAnswer }: CardProps) 
           </Text>
         </View>
       ))}
+      {question.where === 'signed' ? <Text style={styles.label}>Allow asks for your fingerprint or your face.</Text> : null}
       <Text style={styles.label}>No answer by {new Date(question.expiresAt).toLocaleTimeString()} counts as a no.</Text>
       <View style={styles.actions}>
         <Pressable onPress={() => onAnswer(false)} disabled={busy} style={[styles.button, styles.no]} accessibilityRole="button">
@@ -51,11 +53,11 @@ export function useAnswerConfirmation(layout: string) {
   const [answered, setAnswered] = useState(0);
   const settled = useSettled(`${answered},${layout}`);
 
-  const answer = async (id: string, yes: boolean) => {
+  const answer = async ({ id, where }: Confirmation, yes: boolean) => {
     setBusy(true);
     try {
-      const result = await request('answer-confirmation', [id, yes]);
-      if (!result.ok) Alert.alert('No longer open', 'This question was answered or closed already.');
+      const result = where === 'signed' ? await answerScreenQuestion(id, yes) : await request('answer-confirmation', [id, yes]);
+      if (result && !result.ok) Alert.alert('No longer open', 'This question was answered or closed already.');
     } catch (err) {
       Alert.alert('Could not answer', (err as Error).message);
     } finally {
@@ -73,7 +75,7 @@ export function ConfirmationList() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}>
-      {questions.length ? questions.map((question) => <ConfirmationCard key={question.id} question={question} busy={busy} held={held} onAnswer={(yes) => answer(question.id, yes)} />) : <Text style={styles.empty}>No question waits for your answer.</Text>}
+      {questions.length ? questions.map((question) => <ConfirmationCard key={question.id} question={question} busy={busy} held={held} onAnswer={(yes) => answer(question, yes)} />) : <Text style={styles.empty}>No question waits for your answer.</Text>}
     </ScrollView>
   );
 }

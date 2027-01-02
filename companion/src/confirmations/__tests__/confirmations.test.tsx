@@ -15,7 +15,7 @@ let mockOffered = true;
 let mockPath = '/';
 const mockRequest = jest.fn<(method: string, params?: unknown[]) => Promise<unknown>>();
 const mockPush = jest.fn();
-jest.mock('@/store/connection', () => ({ useCapability: () => mockOffered, request: (method: string, params?: unknown[]) => mockRequest(method, params) }));
+jest.mock('@/store/connection', () => ({ useCapability: () => mockOffered, useConnection: () => undefined, request: (method: string, params?: unknown[]) => mockRequest(method, params) }));
 jest.mock('expo-router', () => ({ router: { push: (href: unknown) => mockPush(href) }, usePathname: () => mockPath }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ bottom: 0, top: 0, left: 0, right: 0 }) }));
 

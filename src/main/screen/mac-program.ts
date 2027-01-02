@@ -23,6 +23,7 @@ import type { On } from '../hands/performer';
 import type { Point } from './coordinates';
 import { isDebugged } from './debugged';
 import { FrameReader, frameFor, type Frame } from './mac-frames';
+import { SignedFor } from './signed-for';
 
 const VERSION = 1;
 /** macOS 14, by the number of its kernel: the first with what the program uses. */
@@ -40,6 +41,12 @@ export type MacCommand =
   | { do: 'look'; window: string }
   | { do: 'allow'; app: string }
   | { do: 'allow'; display: true }
+  | { do: 'phones' }
+  | { do: 'add-phone'; name: string; key: string }
+  | { do: 'remove-phone'; phone: string }
+  | ({ do: 'text-to-sign'; hands: boolean; minutes: number } & ({ app: string } | { display: true }))
+  | { do: 'signed'; phone: string; text: string; signature: string }
+  | ({ do: 'unsign' } & ({ app: string } | { display: true }))
   | ({ do: 'begin' } & Permit)
   | { do: 'ask-to-act' | 'end' | 'front' | 'copies' | 'let-go' }
   | { do: 'under'; at: Point }
@@ -132,8 +139,14 @@ interface MacProgramDeps {
 }
 
 const isUnlock = (does: string): boolean => does === 'unlock' || does === 'unlock-hands';
+/** The user is asked by the system, and may take their time: what is asked meanwhile waits. */
+const isQuestion = (does: string): boolean => isUnlock(does) || does === 'add-phone' || does === 'remove-phone';
+/** What opens something, or leads to it. */
+const isOpening = (does: string): boolean => isQuestion(does) || does === 'begin' || does === 'text-to-sign' || does === 'signed';
 
 export class MacProgram {
+  /** What a phone signed for. It ends as what was unlocked does. */
+  readonly signedFor = new SignedFor();
   private readonly deps: MacProgramDeps;
   private running: Running | null = null;
   /** Whether what one that is gone had down is up again. */
@@ -148,10 +161,10 @@ export class MacProgram {
    * system that the user leaves open is a no of theirs.
    */
   async ask(command: MacCommand, within = ANSWER_MS): Promise<MacAnswer> {
-    if ((isUnlock(command.do) || command.do === 'begin') && this.isDebugged) throw new NotDone('debugged');
+    if (isOpening(command.do) && this.isDebugged) throw new NotDone('debugged');
     const running = this.running ?? this.start();
     await running.greeted;
-    if (isUnlock(command.do)) return this.unlock(running, command, within);
+    if (isQuestion(command.do)) return this.unlock(running, command, within);
     await running.unlocking;
     return this.send(running, command, within);
   }
@@ -183,6 +196,7 @@ export class MacProgram {
 
   /** At once, before all that waits its turn, and only to one that runs. */
   tell(command: { do: 'stop' | 'end' }): void {
+    if (command.do === 'stop') this.signedFor.clear();
     if (this.running)
       this.send(this.running, command, ANSWER_MS).catch(() => {
         /* It has ended, and so has what it allowed. */
@@ -259,7 +273,7 @@ export class MacProgram {
         return;
       }
       const late = (): void => {
-        fail(new NotDone(isUnlock(command.do) ? 'not-unlocked' : 'failed'));
+        fail(new NotDone(isQuestion(command.do) ? 'not-unlocked' : 'failed'));
         this.leave();
       };
       running.asked.set(id, { answer, fail, timer: setTimeout(late, within), does: command.do });
@@ -281,6 +295,7 @@ export class MacProgram {
     if (!isRecord(fields)) throw new Error('This is no answer.');
     if (fields.event === 'stopped') {
       [running.isUnlocked, running.isUnlockedToAct] = [false, false];
+      this.signedFor.clear();
       this.deps.stopped();
     }
     if (fields.event === 'touched') this.deps.touched();
@@ -321,7 +336,10 @@ export class MacProgram {
   }
 
   private forget(running: Running): void {
-    if (this.running === running) this.running = null;
+    if (this.running === running) {
+      this.running = null;
+      this.signedFor.clear();
+    }
     if ([...running.asked.values()].some(({ does }) => does === 'act')) {
       running.mayHold = true;
       this.rescue = running.ended.then((code) => code === 0 || this.letGo());

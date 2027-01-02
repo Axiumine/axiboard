@@ -62,6 +62,7 @@ const REMOTE_MODULES = [
   'remote-code',
   'remote-overview',
   'remote-schedules',
+  'remote-screen-yes',
   'remote-session-extras',
   'remote-speech',
   'remote-squad',

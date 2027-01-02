@@ -19,6 +19,10 @@
   "params": 3,
   "kind": "local"
  },
+ "add-screen-phone": {
+  "params": 1,
+  "kind": "run"
+ },
  "adopt-catalog-agent": {
   "params": 1,
   "kind": "channel"
@@ -38,6 +42,10 @@
  "answer-permission": {
   "params": 3,
   "kind": "channel"
+ },
+ "answer-screen-question": {
+  "params": 3,
+  "kind": "run"
  },
  "append-plan-item": {
   "params": 3,
@@ -1044,6 +1052,14 @@
  "get-schedule-context": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-screen-questions": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-screen-yes-text": {
+  "params": 1,
+  "kind": "run"
  },
  "get-send-targets": {
   "params": 0,

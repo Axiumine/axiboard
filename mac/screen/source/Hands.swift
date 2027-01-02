@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The mouse and the keyboard, and their limits, whoever asks. To see the screen
 // is no yes to use it: the user unlocks the hands by themselves, with a question
-// that says so (Password.swift), and even then nothing is done without a permit,
-// which is for some programs and some minutes and ends with each stop.
+// that says so (Password.swift), or signs on a phone for one program and some
+// minutes (Phones.swift). Even then nothing is done without a permit, which is
+// for some programs and some minutes and ends with each stop.
 //
 // Before each thing it does it asks the system again whose the window is, there
 // and then. It ends at the first sign of somebody else at the mouse or the
@@ -121,6 +122,8 @@ struct Limits {
 
     private let deps: Deps
     private(set) var isUnlocked = false
+    /// What a phone signed for, and until when.
+    private var signed: [String: TimeInterval] = [:]
     private var permit: Permit?
     /// Raised by each end: an act that was going on then is over.
     private var ends = 0
@@ -147,22 +150,36 @@ struct Limits {
     /// The user said yes to that very question.
     func unlock() { isUnlocked = true }
 
+    /// The user said yes on a phone to this program alone.
+    func sign(_ app: String, until: TimeInterval) { signed[app] = max(signed[app] ?? until, until) }
+    func unsign(_ app: String) { signed[app] = nil }
+    func forgetSigned() { signed = [:] }
+
+    /// How long these programs may be used; nil when one of them may not.
+    private func mayUntil(_ apps: [String]) -> TimeInterval? {
+        if isUnlocked { return .infinity }
+        let times = apps.compactMap { signed[$0] }.filter { $0 > deps.now() }
+        return times.count == apps.count ? times.min() : nil
+    }
+
     func begin(apps: [String], seconds: TimeInterval) throws {
         guard deps.touch.mayAct else { throw Refusal.noAccessibility }
-        guard isUnlocked else { throw Refusal.notUnlocked }
+        guard let most = mayUntil(apps) else { throw Refusal.notUnlocked }
         if deps.isAway() { throw Refusal.screenLocked }
         // One that has ended already only has to come to its end.
         if let going, going.ends == ends { throw Refusal.failed }
         guard !apps.isEmpty, apps.allSatisfy({ !letters(of: $0).isEmpty }), seconds > 0 else { throw Refusal.unknown }
-        let isNever = { (app: String) in self.why(ScreenWindow(id: "", app: app, bundle: nil, title: nil, pid: 0, area: Area(x: 0, y: 0, width: 0, height: 0), isPlain: true)) != nil }
         if apps.contains(where: isNever) { throw Refusal.notAllowed }
         guard deps.touch.watch() else { throw Refusal.failed }
         // What came before nobody asked for.
         _ = deps.touch.touches()
         touchedAt = -.infinity
-        permit = Permit(apps: apps, until: deps.now() + min(seconds, Self.mostSeconds))
+        permit = Permit(apps: apps, until: min(deps.now() + min(seconds, Self.mostSeconds), most))
         deps.changed(apps)
     }
+
+    /// By its name alone: no yes is of use for it.
+    func isNever(_ app: String) -> Bool { why(ScreenWindow(id: "", app: app, bundle: nil, title: nil, pid: 0, area: Area(x: 0, y: 0, width: 0, height: 0), isPlain: true)) != nil }
 
     /// Nothing is down, nobody is watched, and nothing is done without another `begin`.
     func end() {
@@ -177,6 +194,7 @@ struct Limits {
     func lock() {
         end()
         isUnlocked = false
+        forgetSigned()
     }
 
     /// Looked at now and then while there is a permit, or something is down: its time, and whoever is at the mouse. An act looks for itself.

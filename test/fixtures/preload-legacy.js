@@ -157,6 +157,8 @@ contextBridge.exposeInMainWorld('api', {
   cancelRemotePairing: () => ipcRenderer.invoke('remote-access-cancel-pairing'),
   listRemoteDevices: () => ipcRenderer.invoke('remote-access-list-devices'),
   revokeRemoteDevice: (id) => ipcRenderer.invoke('remote-access-revoke-device', id),
+  getScreenPhones: () => ipcRenderer.invoke('get-screen-phones'),
+  removeScreenPhone: (id) => ipcRenderer.invoke('remove-screen-phone', id),
 
   // Settings
   getSetting: (key) => ipcRenderer.invoke('get-setting', key),

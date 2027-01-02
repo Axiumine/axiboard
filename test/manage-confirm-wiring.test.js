@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The questions put together with the app: who hears of them and answers, what
 // makes one a no, and what a tool does with the answer.
+const Module = require('node:module');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 const { appPageEvent } = require('../testing/app-page-event');
 
-const { createConfirmations } = require(srcPaths.file('src/main/app/confirmation-wiring'));
+const { createConfirmations, electronWindowOf } = require(srcPaths.file('src/main/app/confirmation-wiring'));
 const { sessionStates } = require(srcPaths.file('src/main/session-states'));
 const { createAskUser } = require(srcPaths.file('src/main/manage/ask-user'));
 const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
@@ -319,4 +320,18 @@ test('a prompt a session wrote is known until it is written again', () => {
   assert.equal(prompts.isAgentWritten('s', 'Do it.'), true);
   assert.equal(prompts.isAgentWritten('s', 'Do other.'), false);
   assert.equal(prompts.isAgentWritten('t', 'Do it.'), false);
+});
+
+test('the window of a page is the one Electron knows, and Electron is asked only then', (t) => {
+  const name = require.resolve('electron');
+  const had = require.cache[name];
+  t.after(() => {
+    if (had) require.cache[name] = had;
+    else delete require.cache[name];
+  });
+  const fake = new Module(name);
+  fake.exports = { BrowserWindow: { fromWebContents: (page) => ({ of: page }) } };
+  fake.loaded = true;
+  require.cache[name] = fake;
+  assert.deepEqual(electronWindowOf('a page'), { of: 'a page' });
 });

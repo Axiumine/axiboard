@@ -786,6 +786,12 @@
           ]
         },
         {
+          "method": "getSetting",
+          "args": [
+            "project:/work/alpha"
+          ]
+        },
+        {
           "method": "getAgentProfiles",
           "args": []
         },

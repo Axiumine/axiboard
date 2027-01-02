@@ -260,6 +260,7 @@ const REMOTE_METHODS = [
   'set-chosen-remote',
   'set-computer-shortcut',
   'set-external-apps-on',
+  'set-file-line-ends',
   'set-file-pinned',
   'set-files-project-pinned',
   'set-folder-settings',

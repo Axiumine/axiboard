@@ -14,7 +14,7 @@ import type { KnownContent } from '@/files/download';
 import { WHO_CHANGED } from '@axiboard/shared/agents-quality-checks';
 
 /** What the file view does itself. */
-export type MenuPick = 'find' | 'raw' | 'undo' | 'redo' | 'window';
+export type MenuPick = 'find' | 'raw' | 'undo' | 'redo' | 'window' | 'tools';
 
 type Props = {
   visible: boolean;
@@ -28,7 +28,8 @@ type Props = {
   known: KnownContent | undefined;
   read: () => Promise<string> | undefined;
   findOpen: boolean;
-  raw: boolean;
+  /** What the button of the preview does now. */
+  previewLabel: string;
   canUndo: boolean;
   canRedo: boolean;
   onPick: (pick: MenuPick) => void;
@@ -41,7 +42,7 @@ const row = (label: string, onPress: (() => void) | null): SheetOption[] => (onP
 const AFTER_SHEET_MS = Platform.OS === 'ios' ? 450 : 0;
 const later = (run: (() => void) | null): (() => void) | null => run && (() => void setTimeout(run, AFTER_SHEET_MS));
 
-export function FileMenu({ visible, keys, name, root, path, filePath, known, read, findOpen, raw, canUndo, canRedo, onPick, onClose }: Props) {
+export function FileMenu({ visible, keys, name, root, path, filePath, known, read, findOpen, previewLabel, canUndo, canRedo, onPick, onClose }: Props) {
   const ask = useAskSelection(filePath, read);
   const who = useWhoChanged(filePath);
   const share = useShareFile(root, path, name, known);
@@ -49,13 +50,17 @@ export function FileMenu({ visible, keys, name, root, path, filePath, known, rea
   const rows: Partial<Record<FileButtonKey, SheetOption[]>> = {
     find: row(findOpen ? 'Close find' : 'Find in file', () => onPick('find')),
     size: sizes,
-    raw: row(raw ? 'Show formatted' : 'Show raw Markdown', () => onPick('raw')),
+    raw: row(previewLabel, () => onPick('raw')),
     // These stay: one step is seldom enough.
     undo: [{ label: 'Undo', onPress: () => onPick('undo'), disabled: !canUndo, stay: true }],
     redo: [{ label: 'Redo', onPress: () => onPick('redo'), disabled: !canRedo, stay: true }],
     ask: row(ASK_SELECTION, later(ask)),
     who: row(WHO_CHANGED, later(who)),
     share: row(`Share ${name}`, later(share)),
+    tools: row(
+      'Lines, folds and language…',
+      later(() => onPick('tools')),
+    ),
     window: row('Open in a window of its own', () => onPick('window')),
   };
   return <Sheet visible={visible} title={name} options={keys.flatMap((key) => rows[key] ?? [])} onClose={onClose} />;

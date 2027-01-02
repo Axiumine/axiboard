@@ -225,6 +225,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'watch-open-file': ON_DISK,
   'unwatch-open-file': ON_DISK,
   'get-file-change-base': ON_DISK,
+  'set-file-line-ends': ON_DISK,
   'find-project-files': GO_TO,
   'get-gen-ui-page': PAGE,
   'open-lens': PAGE,

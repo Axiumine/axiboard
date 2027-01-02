@@ -22,6 +22,7 @@ import { useWhoChangedOptions } from '@/agents/quality/useWhoChangedOptions';
 import { EditorArea } from '@/components/files/editors/EditorArea';
 import { activeTab, closeUnder, openTab, openToSide, renamed, type OpenTab } from '@/files/editors/model';
 import { useEditors } from '@/files/editors/useEditors';
+import { useKnowledgeStatus, useKnowledgeSupported } from '@/knowledge/queries';
 import { useGoToFileKey } from '@/files/go-to-key';
 import { appendMention, byteSize, chatMention, filesRoots, foldersToList, joinPath, parentRelative, pasteTarget, remapExpanded, treeRows, type FileEntry } from '@/files/model';
 import { afterTrash, downloadItems, trashPicked } from '@/files/selection';
@@ -44,6 +45,10 @@ import { FileDrop } from '@/shell/FileDrop';
 import { DEVICE } from '@/shell/words';
 
 /** What Cut or Copy picked, for Paste: in this tab or another project's. */
+/** The file chosen with Select for Compare, until another one is. */
+const useCompared = create<{ file: { root: string; rel: string; name: string } | null }>(() => ({ file: null }));
+onComputerChange(() => useCompared.setState({ file: null }));
+
 const useFilesClipboard = create<{ clip: { mode: 'copy' | 'cut'; root: string; rel: string; name: string } | null }>(() => ({ clip: null }));
 // A path of one computer means nothing, or another file, on the next.
 onComputerChange(() => useFilesClipboard.setState({ clip: null }));
@@ -108,6 +113,9 @@ export function FilesTab({ project }: { project: Project }) {
   const canSplit = useLayoutClass() !== 'compact';
   const openInWindow = useFileWindow();
   const clip = useFilesClipboard((s) => s.clip);
+  const compared = useCompared((s) => s.file);
+  // The folders that are code graphs: a file of one has its symbols there.
+  const graph = useKnowledgeStatus(project.id, useKnowledgeSupported()).data;
   const [menu, setMenu] = useState<FileEntry | 'root' | null>(null);
   const [chats, setChats] = useState<{ entry: FileEntry; sessions: Session[] } | null>(null);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
@@ -551,6 +559,11 @@ export function FilesTab({ project }: { project: Project }) {
         },
       });
       options.push({ label: `Add ${kind} to New Chat`, onPress: () => addToNewChat(entry) });
+      if (!isDir) {
+        options.push({ label: 'Select for Compare', onPress: () => useCompared.setState({ file: { root, rel, name: entry.name } }) });
+        if (compared && !(compared.root === root && compared.rel === rel)) options.push({ label: 'Compare with Selected', hint: compared.name, onPress: () => router.push({ pathname: '/compare-files', params: { otherRoot: compared.root, other: compared.rel, root, path: rel } }) });
+        if (graph?.folders?.some((folder) => folder.path === root && folder.indexed)) options.push({ label: 'Symbols in Node Knowledge', onPress: () => router.push({ pathname: '/knowledge/file', params: { projectId: project.id, folder: root, path: rel } }) });
+      }
       if (can.timeline) {
         options.push({ label: 'Open Timeline', onPress: () => router.push({ pathname: '/timeline', params: { root, path: rel, name: entry.name, dir: isDir ? '1' : '', projectId: project.id } }) });
       }

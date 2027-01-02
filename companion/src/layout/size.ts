@@ -54,6 +54,11 @@ export function useDisplaySize(): number {
   return Platform.OS === 'android' ? scale : 0;
 }
 
+/** Whether the window is wider than a phone's, whatever part of it this is drawn in: for what a phone does not have at all. */
+export function useWideWindow(): boolean {
+  return layoutClass(useWindowDimensions().width) !== 'compact';
+}
+
 /** The class of the area now (it follows rotation, Split View, multi-window and a Surface Duo's screens). */
 export function useLayoutClass(): LayoutClass {
   return layoutClass(useAreaWidth());

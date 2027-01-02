@@ -26,6 +26,10 @@ jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));
 jest.mock('@/components/files/DocumentView', () => ({ DocumentView: () => null }));
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
 jest.mock('@/components/files/ImagePreview', () => ({ ImagePreview: () => null }));
+jest.mock('@/components/files/HtmlPreview', () => ({ HtmlPreview: () => null }));
+jest.mock('@/components/files/JsonTree', () => ({ JsonTree: () => null }));
+jest.mock('@/components/files/EditorTools', () => ({ EditorStatusLine: () => null, EditorToolsSheet: () => null, saveFirst: () => {} }));
+jest.mock('@/editor/prefs', () => ({ useEditorPrefs: () => ({ prefs: {}, canHave: () => true, toggle: () => {} }) }));
 jest.mock('@/components/files/MarkdownPreview', () => ({ MarkdownPreview: () => null }));
 jest.mock('@/components/HeaderButton', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -102,7 +106,7 @@ describe('the buttons of an open file on a phone', () => {
     await open();
     expect(labels()).toEqual(['Find in file', 'More actions', 'Edit a.txt']);
     await pressText(renderer, 'More actions');
-    expect(labels().slice(3)).toEqual(['row Smaller text', 'row Larger text', 'row Ask an agent about the selection', `row ${WHO_CHANGED}`, 'row Share a.txt']);
+    expect(labels().slice(3)).toEqual(['row Smaller text', 'row Larger text', 'row Ask an agent about the selection', `row ${WHO_CHANGED}`, 'row Share a.txt', 'row Lines, folds and language…']);
     await pressText(renderer, 'row Larger text');
     expect(mockBigger).toHaveBeenCalledTimes(1);
     // iOS (as jest-expo is) opens nothing over a sheet still closing.
@@ -121,12 +125,12 @@ describe('the buttons of an open file on a phone', () => {
     await pressText(renderer, 'Edit a.txt');
     expect(labels()).toEqual(['Cancel', 'Undo', 'More actions', 'Save']);
     await pressText(renderer, 'More actions');
-    expect(labels().slice(4)).toEqual(['row Find in file', 'row Smaller text', 'row Larger text', 'row Redo']);
+    expect(labels().slice(4)).toEqual(['row Find in file', 'row Smaller text', 'row Larger text', 'row Redo', 'row Lines, folds and language…']);
   });
 });
 
 describe('the buttons of an open file with room', () => {
-  const all = ['Find in file', 'Smaller text', 'Larger text', 'Ask an agent about the selection', WHO_CHANGED, 'Share a.txt', 'Edit a.txt'];
+  const all = ['Find in file', 'Smaller text', 'Larger text', 'Ask an agent about the selection', WHO_CHANGED, 'Share a.txt', 'Lines, folds and language', 'Edit a.txt'];
 
   it('are all in the header', async () => {
     mockWidth = 900;

@@ -34,7 +34,9 @@ test('at the margin the heading of the block names a line, and what is indented 
   assert.deepEqual(named(hunk(5, ' ---', ' env: dev', ' server:', '+  port: 1'), '  port: 1'), [['server:', 'env: dev'], true]);
   // A brace on a line of its own names nothing: the head before it does.
   assert.deepEqual(named(hunk(5, ' function a()', ' {', '+  x();'), '  x();'), [['function a()'], false]);
-  assert.deepEqual(named(hunk(5, ' [a]', ' {', '+x'), 'x'), [['[a]'], true]);
+  assert.deepEqual(named(hunk(5, ' [a]', ' {', ' ', '+x'), 'x'), [['[a]'], true]);
+  // The first line in it is its own name.
+  assert.deepEqual(named(hunk(5, ' [a]', ' {', '+x'), 'x'), [[], true]);
   // A deeper line holds nothing, and one that both closes and opens is a head.
   assert.deepEqual(named(hunk(5, ' } else {', '   deeper();', '+x();'), 'x();'), [['} else {'], true]);
   assert.deepEqual(named(hunk(5, ' } else {', '+  x();'), '  x();'), [['} else {'], true]);
@@ -106,4 +108,16 @@ test('a block goes up to its name and down to where it ends', () => {
   assert.deepEqual(down('b', '[next]', 'c'), ['b']);
   assert.deepEqual(down('  x', '},', 'c'), ['  x', '}']);
   assert.deepEqual(down('b', 'c'), ['b', 'c']);
+});
+
+test('the first line of a paragraph that had lines put above it still names its lines, and no other block’s does', () => {
+  const kept = { names: ['server dev'], isReached: true, moved: [] };
+  const up = ['port 1', 'server dev'];
+  const isSame = (...lines) => isSameName(kept, naming(hunk(1, ...lines), 'retries 5'), up);
+  assert.equal(isSame('+first', ' server dev', ' port 1', ' retries 5'), true);
+  // Another line between the name and the place, and another block.
+  assert.equal(isSame('+first', ' server dev', '+port 2', ' retries 5'), false);
+  assert.equal(isSame(' server prod', ' port 1', ' retries 5'), false);
+  // A name that was not among the lines kept above it cannot be checked.
+  assert.equal(isSameName(kept, naming(hunk(1, '+first', ' server dev', ' retries 5'), 'retries 5'), []), false);
 });

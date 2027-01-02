@@ -167,7 +167,7 @@ function only<P>(found: readonly P[], isCertain: boolean): Proven<P> | null {
 function namedAmong<P extends Found>({ proof }: Proved, parsed: ParsedDiff, alike: readonly P[]): readonly P[] {
   const { head } = proof;
   if (!head || isSameBlob(blobsOf(parsed).file, proof.file)) return alike;
-  return alike.filter((place) => isSameName(head, namingAt(parsed, place.first, place.last)));
+  return alike.filter((place) => isSameName(head, namingAt(parsed, place.first, place.last), proof.up));
 }
 
 /**

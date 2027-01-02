@@ -22,8 +22,14 @@ interface Naming {
   moved: string[];
 }
 
+/** The lines from a place up to the first of its paragraph, the nearest first; `at`: which of its names that one is. */
+interface Paragraph {
+  at: number;
+  lines: string[];
+}
+
 /** `isBrought`: the nearest name is a line the diff adds, as that of a block put there. */
-type Named = Naming & { isBrought: boolean };
+type Named = Naming & { isBrought: boolean; paragraph?: Paragraph | undefined };
 
 const CLIP = 200;
 const indentOf = (text: string): number => text.length - text.trimStart().length;
@@ -146,6 +152,21 @@ function movedAbove(parsed: ParsedDiff, first: number): string[] {
   });
 }
 
+/** Of the paragraph whose first line is among the names found; undefined where none is. */
+function paragraphOf(found: readonly Found[], lines: readonly Line[], from: number): Paragraph | undefined {
+  const at = found.findIndex(isParagraph);
+  const head = found[at];
+  return (
+    head && {
+      at,
+      lines: lines
+        .slice(lines.indexOf(head.line), from)
+        .reverse()
+        .map((line) => line.text.slice(0, CLIP).trim()),
+    }
+  );
+}
+
 /** What names the lines from `first` to `last` of a diff. Lines that are all taken away are named in the old version. */
 function namingAt(parsed: ParsedDiff, first: number, last: number): Named {
   const hunk = present(
@@ -163,20 +184,30 @@ function namingAt(parsed: ParsedDiff, first: number, last: number): Named {
   const moved = isGone ? [] : movedAbove(parsed, first);
   if (isOwnName(present(chosen[0], 'first line of the place'), beforeOf(lines, from, isFromTop))) return { names: [], isReached: true, moved, isBrought: false };
   const { found, isReached } = walk(lines, from, depths.length ? Math.min(...depths) : 0, isFromTop);
-  return { names: found.map((one) => one.line.text.trim().slice(0, CLIP)), isReached, moved, isBrought: found[0]?.line.kind === 'add' };
+  const names = found.map((one) => one.line.text.trim().slice(0, CLIP));
+  return { names, isReached, moved, isBrought: found[0]?.line.kind === 'add', paragraph: paragraphOf(found, lines, from) };
 }
 
 const isAlike = (one: readonly string[], other: readonly string[]): boolean => one.length === other.length && one.every((name, i) => name === other[i]);
 
+/** Lines were put above the first of a paragraph: the one kept is still in it, with the same lines down to the place. */
+function isStillIn(name: string, paragraph: readonly string[], up: readonly string[]): boolean {
+  const head = up.findIndex((line) => line.trim() === name);
+  return head >= 0 && up.slice(0, head + 1).every((line, i) => paragraph[i] === line.trim());
+}
+
 /**
- * Whether the names a comment kept are those of a place. Where one of the two hunks does not reach up to its last name,
- * those both see must agree, and no block above may have changed places since. The same where nothing names the place,
- * as in an object of a list, whose "{" says nothing: such blocks are all that could tell.
+ * Whether the names a comment kept are those of a place; `up`: the lines it kept above itself. Where one of the two hunks
+ * does not reach up to its last name, those both see must agree, and no block above may have changed places since. The
+ * same where nothing names the place, as in an object of a list, whose "{" says nothing: such blocks are all that could
+ * tell.
  */
-function isSameName(kept: Naming, found: Naming): boolean {
-  if (kept.isReached && found.isReached) return isAlike(kept.names, found.names) && (kept.names.length > 0 || isAlike(kept.moved, found.moved));
+function isSameName(kept: Naming, found: Naming & { paragraph?: Paragraph | undefined }, up: readonly string[] = []): boolean {
+  const { paragraph } = found;
+  const isName = (name: string, i: number): boolean => name === found.names[i] || (paragraph?.at === i && isStillIn(name, paragraph.lines, up));
+  if (kept.isReached && found.isReached) return kept.names.length === found.names.length && kept.names.every(isName) && (kept.names.length > 0 || isAlike(kept.moved, found.moved));
   const seen = Math.min(kept.names.length, found.names.length);
-  return isAlike(kept.names.slice(0, seen), found.names.slice(0, seen)) && isAlike(kept.moved, found.moved);
+  return kept.names.slice(0, seen).every(isName) && isAlike(kept.moved, found.moved);
 }
 
 /** The lines of a place's block around it: up to its name, and down to where the block ends. */

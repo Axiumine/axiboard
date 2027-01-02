@@ -231,7 +231,7 @@ test('a comment on a line that was taken away is never put on one taken away sin
 const ini = (name, n) => [`[${name}]`, 'host = db', 'port = 1', `retries = ${n}`, 'timeout = 3', 'verbose = no'];
 const yaml = (name, n) => ['---', `env: ${name}`, 'host: a', `retries: ${n}`, 'log: x'];
 const json = (name, n) => [`"name": "${name}",`, '"port": 1,', `"retries": ${n},`, '"log": "x"'];
-const markdown = (name, n) => [`## ${name}`, '', 'host: a', 'port: 1', `retries: ${n}`, 'log: x', ''];
+const markdown = (name, n) => [`## ${name}`, '', `retries: ${n}`, 'log: x', 'port: 1', 'host: a', ''];
 
 /** Files of two blocks that are alike but for their names, and the line of each that is commented on. */
 const ALIKE = [
@@ -253,6 +253,16 @@ test('two alike blocks swap places: a comment goes with its own, and never to th
     world.write(text('qa', 'prod', 5));
     assert.equal(placeIn(comment, world.sides()), null, name);
   }
+});
+
+test('a title out of sight when the comment was written cannot tell it after a swap: it is on neither block', () => {
+  const far = (name, n) => [`## ${name}`, '', 'host: a', 'port: 1', `retries: ${n}`, 'log: x', ''];
+  const text = (a, b, n) => file(far(a, n), far(b, n));
+  const world = repo(text('dev', 'prod', 1), 'notes.md');
+  world.write(text('dev', 'prod', 5));
+  const comment = on(world, 'retries: 5', 0);
+  world.write(text('prod', 'dev', 5));
+  assert.equal(placeIn(comment, world.sides()), null);
 });
 
 /** A record of a list written with indents: its "{" names nothing. */

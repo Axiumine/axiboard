@@ -31,6 +31,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Mobile and Axiboard Remote a session that ended before its first message starts again with the options and the message it had, or with other options, and **Restart** works for a session with no conversation yet.
 - **Improve the prompt** in Axiboard Mobile and Axiboard Remote opens a dialog: correct the prompt, choose its context, compare the rewrite with the original, correct it, or ask for another. With “Ask before improving” off it still rewrites at once, and a long press opens the dialog.
 - The **View** menu of the sessions' cards in Axiboard Remote and on a tablet sets the width and the height of a card, the way the carousels go (across or down) and whether their cards fit or scroll, and **Reset view** puts the sizes back.
+- The pull requests of Axiboard Mobile and Axiboard Remote are searched by title, description, comment and changed file, and filtered by author (**People**), and **Prompt** copies a prompt about those shown. A check opens in the Actions view, and the page of a pull request or a merge request says which other open ones change the same files.
 
 ### Changed
 

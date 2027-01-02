@@ -8,6 +8,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 
 import { useLandingGuard } from '@/agents/quality/useLandingGuard';
 import { PullConflicts } from '@/components/pulls/PullConflicts';
+import { PullOverlap } from '@/components/pulls/PullOverlap';
 import { ChatMarkdown } from '@/components/chat/ChatMarkdown';
 import { DiffLines } from '@/components/git/DiffLines';
 import { mono } from '@/components/git/diff-style';
@@ -47,7 +48,7 @@ import { useGoneRow } from '@/overview/gone-rows';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import { GitlabLink, Loading, MrIcon, openGitlabPage, openPipeline, openWrite, Pills, s, StatusIcon } from './parts';
+import { GitlabLink, Loading, MrIcon, openGitlabPage, openMergeRequest, openPipeline, openWrite, Pills, s, StatusIcon } from './parts';
 import { MergeRequestSide } from './MergeRequestSide';
 import { useStartOnItem } from '@/components/project/useStartOnItem';
 import { mrKey, mrPrompt } from '@axiboard/shared/forge-prompts';
@@ -157,6 +158,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
           }}
         />
         {head.state === 'opened' && head.hasConflicts ? <PullConflicts projectId={gitlabRef.projectId} folder={gitlabRef.folder} remote={gitlabRef.remote} forge="gitlab" number={head.iid} base={head.targetBranch} /> : null}
+        {head.state === 'opened' ? <PullOverlap projectId={gitlabRef.projectId} folder={gitlabRef.folder} remote={gitlabRef.remote} forge="gitlab" number={head.iid} onOpen={(other) => openMergeRequest(gitlabRef, other.number, other.title)} /> : null}
         <View style={[s.buttons, styles.pad]}>
           {head.state === 'opened' && advice.allowed ? (
             <Pressable onPress={() => run(advice.auto ? 'merge-auto' : 'merge')} disabled={!online} style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]} accessibilityRole="button">

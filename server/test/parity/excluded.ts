@@ -56,6 +56,8 @@ const PROJECTS_ONLY = 'the tasks are those of a project: no screen of the termin
 const FIRST = 'the terminal version has no first steps: each thing they set is in its settings';
 const STAR = 'the terminal version asks for no star';
 const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull request side by side yet';
+const OVERLAP = 'no screen of the terminal says which other pull requests change the same files yet';
+const TEXTS = 'the list of pull requests of the terminal has no search yet';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-agent-page': AGENTS,
@@ -163,6 +165,8 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-code-symbol': CODE,
   'rename-code-symbol': CODE,
   'get-pull-conflicts': CONFLICTS,
+  'get-overlapping-pulls': OVERLAP,
+  'get-pull-request-texts': TEXTS,
   'get-computer-shortcuts': WINDOWS,
   'set-computer-shortcut': WINDOWS,
   'reset-computer-shortcuts': WINDOWS,

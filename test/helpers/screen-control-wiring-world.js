@@ -201,13 +201,15 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
     });
     handlers.get('ask-screen-control')(page(), 'do-it');
   };
-  const start = async (mode = 'do-it') => {
+  /** `fromDevice`: pressed on a paired device. */
+  const start = async (mode = 'do-it', { fromDevice = false } = {}) => {
     control.propose({ goal: 'x', steps: [step({ text: 'Write the total', apps: ['Numbers'] })] }, control.startConversation());
     const plan = plans.current();
     plans.inSight(plan, 1, true);
     t.mock.timers.tick(1000);
     plans.inSight(plan, 1, true);
-    plans.approve(plan, mode);
+    if (fromDevice) plans.approveFromDevice(plan, mode);
+    else plans.approve(plan, mode);
     await turns();
   };
   const question = () => app.confirmations.list()[0];

@@ -52,6 +52,8 @@ export interface PlanView extends Exact {
   /** Since when it says what it says now. */
   proposedAt: number;
   expiresAt: number;
+  /** A paired device approved it, or had it go on: whoever did is not known for sure, so the screen takes a yes of its own (screen-control-wiring.ts). */
+  isFromDevice: boolean;
 }
 
 interface PlanProposalsDeps {
@@ -74,6 +76,7 @@ interface Kept extends Exact {
   mode: Mode | null;
   /** The user lets plans begin with no question: this one, and what is left of it without a step. */
   isPermitted: boolean;
+  isFromDevice: boolean;
   sight: Sight;
   steps: Map<string, Progress>;
   running: ApprovedStep | null;
@@ -200,6 +203,21 @@ export class PlanProposals {
     return 'approved';
   }
 
+  /** The same, pressed on a paired device. `exact` is what the device showed, which no window here can tell. */
+  approveFromDevice(exact: Exact, mode: Mode): Approval {
+    const plan = this.open();
+    if (plan?.state !== 'proposed') return 'not-open';
+    if (!isSame(plan, exact)) return 'changed';
+    this.touch(Object.assign(plan, { state: 'approved', mode, isFromDevice: true }));
+    return 'approved';
+  }
+
+  /** What comes next of it was asked for on a paired device. */
+  goesOnFromDevice(): void {
+    const plan = this.open();
+    if (plan) plan.isFromDevice = true;
+  }
+
   /** The same, said: only where this conversation lets it be, and once the plan could be read. */
   approveByVoice(mode: Mode, spokenAt: number): Approval {
     const plan = this.open();
@@ -299,7 +317,8 @@ export class PlanProposals {
   private put({ id, revision: before }: Pick<Exact, 'id' | 'revision'>, { content, level, isPermitted, steps }: Pick<Kept, 'content' | 'level' | 'isPermitted' | 'steps'>): PlanView {
     const revision = before + 1;
     const now = this.now();
-    const isPaused = this.kept?.id === id && this.kept.state === 'paused';
+    const isSamePlan = this.kept?.id === id;
+    const isPaused = isSamePlan && this.kept?.state === 'paused';
     this.kept = {
       id,
       revision,
@@ -307,6 +326,7 @@ export class PlanProposals {
       content,
       level,
       isPermitted,
+      isFromDevice: isSamePlan && this.kept?.isFromDevice === true,
       steps,
       ...startOf(isPermitted, isPaused),
       sight: new Sight(),
@@ -371,7 +391,7 @@ export class PlanProposals {
     return view;
   }
 
-  private viewOf({ id, revision, hash, state, mode, level, content, steps, proposedAt, touchedAt }: Kept): PlanView {
+  private viewOf({ id, revision, hash, state, mode, level, content, steps, proposedAt, touchedAt, isFromDevice }: Kept): PlanView {
     return {
       id,
       revision,
@@ -384,6 +404,7 @@ export class PlanProposals {
       apps: appsOf(content),
       proposedAt,
       expiresAt: touchedAt + PLAN_MS,
+      isFromDevice,
       steps: [...steps].map(([stepId, progress]) => ({ id: stepId, ...progress })),
     };
   }

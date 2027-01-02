@@ -2,9 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The voice and its board for a paired phone: to look at, and to pause or stop
 // the plan that is being carried out. Nothing here approves, changes or goes on
-// with one: that is done in front of the screen it may use.
+// with one: remote-voice-plan.ts does, for a device that knows how.
 //
-// What was said or typed never goes to a phone, nor what holds it: the task,
+// What was said or typed never goes to a phone by these, nor what holds it: the task,
 // the texts that left the computer, the prompts of the sessions, the text of a
 // step that uses the screen. Each field that goes is named here, one by one.
 import type { ListeningNow } from '../common/ipc/listening-api';

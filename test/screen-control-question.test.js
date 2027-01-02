@@ -71,7 +71,13 @@ test('on a Mac that is locked for it, the code of the question that follows come
 test('a phone that may sign is asked too: for that app, with the mouse and the keyboard, and never with the code', (t) => {
   const { question, confirmations } = asking(t, { code: '407', canSign: true });
   assert.deepEqual([question.where, confirmations.wishOf(question.id)], ['signed', { app: 'Numbers', hands: true, minutes: 15 }]);
-  assert.equal(JSON.stringify(confirmations.toSign()).includes('407'), false);
+  const [sent] = confirmations.toSign();
+  assert.equal(
+    sent.details.some(({ label }) => label === 'Then your Mac asks'),
+    false,
+  );
+  // Nor is the code anywhere else in what is signed. The id and the times are left out: they may hold its digits by chance.
+  assert.doesNotMatch(JSON.stringify({ ...sent, id: '', askedAt: 0, expiresAt: 0 }), /407/);
   assert.deepEqual([confirmations.forPhones(), confirmations.answerFromPhone(question.id, true)], [[], false]);
 });
 

@@ -6,26 +6,19 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { Chips, Field, Hint, Label, PrimaryButton, SwitchRow } from '@/components/form';
 import { Sheet } from '@/components/Sheet';
+import { pickedTime, TIME_SHAPE, timeText } from '@/projects/picked-time';
 import { setLater } from '@/session-extras/later';
 import { runAction } from '@/session-extras/run';
 import { sessionTitle, type Session } from '@/sessions/model';
 import { request } from '@/store/connection';
 import { spacing } from '@/theme';
 import type { SetAsideDto } from '@axiboard/shared/remote/dto-session-extras';
-import { resolveSnoozePresets, toLocalInputValue } from '@axiboard/shared/snooze';
+import { resolveSnoozePresets } from '@axiboard/shared/snooze';
 
 const MAX_NOTE = 200;
 
-/** The date field's text: local time, to the minute. */
-const inField = (time: string) => toLocalInputValue(new Date(time)).replace('T', ' ');
-
-/** The time the field says, or null for text that is none. */
-function timeOf(text: string): Date | null {
-  const parts = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})$/.exec(text.trim());
-  if (!parts) return null;
-  const [, year, month, day, hour, minute] = parts.map(Number);
-  return new Date(year, month - 1, day, hour, minute);
-}
+/** The date field's text. */
+const inField = (time: string) => timeText(new Date(time));
 
 const tomorrowMorning = () =>
   resolveSnoozePresets()
@@ -45,7 +38,7 @@ export function LaterDialog({ target: { session, running, before }, onClose }: {
   const presets = resolveSnoozePresets(now).map(({ id, label, snoozedUntil }) => ({ key: inField(snoozedUntil), label, id }));
 
   const submit = async () => {
-    const at = timeOf(until);
+    const at = pickedTime(until);
     if (!at || at.getTime() <= Date.now()) {
       Alert.alert('Pick a time in the future.', 'As year-month-day hour:minute.');
       return;
@@ -66,7 +59,7 @@ export function LaterDialog({ target: { session, running, before }, onClose }: {
         <Hint>The session leaves the lists and waits under “Later”. It comes back sooner if it asks you something.</Hint>
         <Label>Comes back</Label>
         <Chips items={presets} selected={until} onSelect={setUntil} />
-        <Field value={until} onChangeText={setUntil} accessibilityLabel="Date and time" placeholder="YYYY-MM-DD HH:MM" />
+        <Field value={until} onChangeText={setUntil} accessibilityLabel="Date and time" placeholder={TIME_SHAPE} />
         <Label>Why (optional)</Label>
         <Field value={note} onChangeText={setNote} accessibilityLabel="Why (optional)" maxLength={MAX_NOTE} autoCapitalize="sentences" />
         {running ? <SwitchRow label="Stop the session too" value={stops} onChange={setStops} /> : null}

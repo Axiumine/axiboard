@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useNavigationState } from 'expo-router/react-navigation';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { RepoPageButton } from '@/components/project/RepoPageButton';
 import { ProjectMark } from '@/components/projects/ListRows';
 import type { FolderChip } from '@/files/model';
 import { useHinge } from '@/layout/hinge';
@@ -81,24 +82,27 @@ export function ProjectHeader({
   );
 }
 
-/** The attached folders, each with its branch, and the button that attaches another. */
+/** The attached folders, each with its branch and its repository's page, and the button that attaches another. */
 function Folders({ chips, onAttach }: { chips: readonly FolderChip[]; onAttach: () => void }) {
   return (
     <View style={styles.folders}>
       {chips.map((chip) => (
-        <View key={chip.path} style={styles.folder} accessible accessibilityLabel={chip.branch ? `${chip.name}, branch ${chip.branch}` : chip.name}>
-          <Ionicons name={chip.kind === 'worktree' ? 'git-branch-outline' : 'folder-outline'} size={14} color={colors.textDim} />
-          <Text style={styles.folderName} numberOfLines={1}>
-            {chip.name}
-          </Text>
-          {chip.branch ? (
-            <>
-              <Ionicons name="git-branch-outline" size={12} color={colors.textFaint} />
-              <Text style={styles.branch} numberOfLines={1}>
-                {chip.branch}
-              </Text>
-            </>
-          ) : null}
+        <View key={chip.path} style={styles.folder}>
+          <View style={styles.folderAbout} accessible accessibilityLabel={chip.branch ? `${chip.name}, branch ${chip.branch}` : chip.name}>
+            <Ionicons name={chip.kind === 'worktree' ? 'git-branch-outline' : 'folder-outline'} size={14} color={colors.textDim} />
+            <Text style={styles.folderName} numberOfLines={1}>
+              {chip.name}
+            </Text>
+            {chip.branch ? (
+              <>
+                <Ionicons name="git-branch-outline" size={12} color={colors.textFaint} />
+                <Text style={styles.branch} numberOfLines={1}>
+                  {chip.branch}
+                </Text>
+              </>
+            ) : null}
+          </View>
+          <RepoPageButton path={chip.path} name={chip.name} />
         </View>
       ))}
       <Pressable onPress={onAttach} style={({ pressed }) => [styles.attach, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Attach a folder">
@@ -133,6 +137,7 @@ const styles = StyleSheet.create({
   dot: { width: 8, height: 8, borderRadius: 4 },
   folders: { flex: 1, minWidth: 120, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14, rowGap: 2, marginLeft: 6 },
   folder: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 24, maxWidth: '100%' },
+  folderAbout: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
   folderName: { flexShrink: 1, color: colors.textDim, fontSize: 13, fontFamily: mono },
   branch: { flexShrink: 1, color: colors.textFaint, fontSize: 13, fontFamily: mono },
   attach: { width: 28, height: 28, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },

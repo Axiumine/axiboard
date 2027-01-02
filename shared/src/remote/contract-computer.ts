@@ -5,7 +5,8 @@
 // contract.ts, which has the rules).
 
 import type { PermissionCall } from '../permission-call';
-import type { ComputerLogPiece, DeviceShortcutChange, DeviceShortcuts, DeviceShortcutSaved } from './dto-computer';
+import type { ClientSpec, ExternalAppsState } from '../external-apps';
+import type { ComputerLogPiece, DeviceShortcutChange, DeviceShortcuts, DeviceShortcutSaved, ExternalAppMade } from './dto-computer';
 import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
@@ -178,6 +179,13 @@ type ComputerMethods = {
   'get-computer-shortcuts': { params: []; result: DeviceShortcuts };
   'set-computer-shortcut': { params: [p1: string, p2: DeviceShortcutChange]; result: DeviceShortcutSaved };
   'reset-computer-shortcuts': { params: []; result: { ok: true } };
+  // remote-external-apps.ts: the apps outside Axiboard. A token is in the answer to the device that made it, and nowhere else.
+  'get-external-apps': { params: []; result: ExternalAppsState };
+  'set-external-apps-on': { params: [p1: boolean]; result: ExternalAppsState };
+  'add-external-app': { params: [p1: ClientSpec]; result: ExternalAppMade };
+  'update-external-app': { params: [p1: string, p2: ClientSpec]; result: { ok: true } | { error: string } };
+  'renew-external-app': { params: [p1: string]; result: ExternalAppMade };
+  'remove-external-app': { params: [p1: string]; result: { ok: boolean } };
   // remote-maintenance.ts: the room the computer's database takes, and a project's old data in it. A day is YYYY-MM-DD, the computer's.
   'compact-database': { params: []; result: CompactResult | { error: string } };
   'delete-old-project-data': { params: [p1: string, p2: string, p3: OldDataPart[]]; result: OldDataDeleted | { error: string } };

@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Axiboard Mobile and Axiboard Remote add phases to a project's plan, and items to the phase you choose, move phases, items and todos up and down, rename a phase, and delete with **Undo**.
+- Axiboard Mobile and Axiboard Remote snooze a project until a time you write, and snooze again one that is snoozed.
+- Beside each folder of a project, Axiboard Mobile and Axiboard Remote have the button that opens its repository's page (on GitHub, GitLab…) in the browser.
 - Axiboard Mobile and Axiboard Remote change the keyboard shortcuts of the computer, in Settings › **Shortcuts**, and read its log, in Settings › Application › Installation. Axiboard Remote records the keys; on a phone you choose what is held and the key from lists, for the microphone of the computer and the actions of an agent too.
+- Axiboard Mobile and Axiboard Remote have **Apps outside Axiboard** whole, in Settings › CLIs: turn them on, add one, change what it may do, give it a new token, remove it. A token is shown once, on the device that made it, and no other device gets it. The tunnel they come through is still set up at the computer.
+- Axiboard Mobile and Axiboard Remote add any file of the computer to its Files (**Add a file of the computer…**), choose any file of it as the codebase-memory-mcp program, and run the tasks of a folder that is in no project, from the menu of its sessions.
 - The chat of Axiboard Mobile and Axiboard Remote has the list of your **Prompts**, under the two arrows that go from one to another: tap one to go to it.
 - In the terminal of Axiboard Mobile and Axiboard Remote a web address opens in the browser, and the link of an interface that an agent showed opens the interface.
 - A session's menu in Axiboard Mobile and Axiboard Remote opens the session it continues, the one that started it and those it started, and the messages of its squad.
@@ -52,7 +57,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Claude Code session whose turn is over says when a command or another task of it still runs in the background.
 - Other CLIs: give a name and a command in Settings › CLIs, and Axiboard opens that CLI in a terminal of the project's folder. Start only: no history, status, usage or Axiboard tools.
 - On Android, an image opened in Files of Axiboard Mobile can be zoomed, as on an iPhone: pinch, drag to move around it, double tap to zoom in where you tapped and back. On both it is fitted to the whole view.
-- Axiboard Mobile and Axiboard Remote add phases to a project's plan, and items to the phase you choose, move phases, items and todos up and down, rename a phase, and delete with **Undo**.
 
 ### Changed
 

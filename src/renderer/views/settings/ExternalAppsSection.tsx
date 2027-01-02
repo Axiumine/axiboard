@@ -4,15 +4,13 @@
 // use Axiboard's tools from the Internet, at which address, and which apps may
 // do what (src/main/external). Each change is saved at once.
 import * as React from 'react';
-import { CLIENT_LEVELS, type ClientSpec, type ExternalAddress, type ExternalAppsState, type ExternalClient, type NewClient } from '../../../common/external-apps';
+import { describeClient, EXTERNAL_WORDS as WORDS, NEW_APP, TUNNEL_NAMES, type ClientSpec, type ExternalAddress, type ExternalAppsState, type ExternalClient, type NewClient } from '../../../common/external-apps';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { formatDate } from '../../ui/utils';
 import { openRemoteAccess } from '../remote-access/island';
-import { AppDialog, NEW_APP, TokenDialog } from './ExternalAppDialogs';
-
-const TUNNELS: Record<ExternalAddress['tunnel'], string> = { cloudflare: 'Cloudflare', ngrok: 'ngrok' };
+import { AppDialog, TokenDialog } from './ExternalAppDialogs';
 
 /** What the main process has, read again each time it says that something changed; null until it is known. */
 function useExternalApps(): { state: ExternalAppsState | null; setState: (state: ExternalAppsState) => void } {
@@ -38,27 +36,23 @@ function useExternalApps(): { state: ExternalAppsState | null; setState: (state:
   return { state, setState };
 }
 
-/** "Read and plan · reads sessions · 2 projects · last used 3m ago" */
-function describe({ level, readsContent, everyProject, projectIds, lastUsedAt }: ExternalClient): string {
-  const chosen = `${projectIds.length} project${projectIds.length === 1 ? '' : 's'}`;
-  return [CLIENT_LEVELS.find(({ value }) => value === level)?.label, ...(readsContent ? ['reads what was said'] : []), everyProject ? 'every project' : chosen, lastUsedAt === null ? 'never used' : `last used ${formatDate(new Date(lastUsedAt))}`].join(' · ');
-}
+const describe = (client: ExternalClient): string => describeClient(client, (at) => formatDate(new Date(at)));
 
 function Address({ address: { tunnel, url, isUp } }: Readonly<{ address: ExternalAddress }>): React.ReactElement {
   return (
     <div className="settings-field">
       <div className="settings-field-info">
-        <span className="settings-label">Address through {TUNNELS[tunnel]}</span>
+        <span className="settings-label">Address through {TUNNEL_NAMES[tunnel]}</span>
         <div className="settings-description">
           <code>{url}</code>
         </div>
-        <div className="settings-description">{isUp ? 'It answers now.' : 'It does not answer now: the tunnel is not running.'}</div>
+        <div className="settings-description">{isUp ? WORDS.isUp : WORDS.isDown}</div>
       </div>
       <div className="settings-field-control">
         <button
           type="button"
           className="settings-check-updates-btn"
-          aria-label={`Copy the address through ${TUNNELS[tunnel]}`}
+          aria-label={`Copy the address through ${TUNNEL_NAMES[tunnel]}`}
           onClick={() => {
             void window.api.writeClipboard(url);
           }}
@@ -135,7 +129,7 @@ function AddAppRow({ count, add }: Readonly<{ count: number; add: () => void }>)
   return (
     <div className="settings-field">
       <div className="settings-field-info">
-        <div className="settings-description">{count ? 'Each app has a token of its own, so that you can remove one and keep the others.' : 'No app yet.'}</div>
+        <div className="settings-description">{count ? WORDS.hasApps : WORDS.noApps}</div>
       </div>
       <div className="settings-field-control">
         <button type="button" className="settings-check-updates-btn" onClick={add}>
@@ -168,13 +162,13 @@ function Apps({ state: { addresses, clients, projects } }: Readonly<{ state: Ext
     setOpen('token' in answer ? { kind: 'token', made: answer } : null);
   };
   const renew = async ({ id, name }: ExternalClient): Promise<void> => {
-    if (!confirmOnTarget(`Give ${name} a new token?\n\nThe one it has stops working at once, and what it is doing now is stopped.`)) return;
+    if (!confirmOnTarget(`Give ${name} a new token?\n\n${WORDS.renewHelp}`)) return;
     const answer = await window.api.renewExternalApp(id);
     setError('error' in answer ? answer.error : '');
     if ('token' in answer) setOpen({ kind: 'token', made: answer });
   };
   const remove = ({ id, name }: ExternalClient): void => {
-    if (confirmOnTarget(`Remove ${name}?\n\nIts token stops working at once. The sessions it started go on.`)) void window.api.removeExternalApp(id);
+    if (confirmOnTarget(`Remove ${name}?\n\n${WORDS.removeHelp}`)) void window.api.removeExternalApp(id);
   };
   return (
     <>
@@ -211,18 +205,18 @@ export function ExternalAppsSection(): React.ReactElement {
   };
   return (
     <div className="settings-section" id="sv-external-apps">
-      <div className="settings-section-title">Apps outside Axiboard</div>
+      <div className="settings-section-title">{WORDS.section}</div>
       <div className="settings-field">
         <div className="settings-field-info">
-          <span className="settings-label">Let other apps use Axiboard</span>
-          <div className="settings-description">An app such as Claude, on the web or on your phone, can read your projects and plans here, and more if you allow it. It comes from the Internet, through the tunnel of Mobile access, with a token you give it. Cloudflare or ngrok, which carry it, can see what passes.</div>
+          <span className="settings-label">{WORDS.allow}</span>
+          <div className="settings-description">{WORDS.allowHelp}</div>
         </div>
         <div className="settings-field-control">
           <label className="settings-toggle">
             <input
               type="checkbox"
               role="switch"
-              aria-label="Let other apps use Axiboard"
+              aria-label={WORDS.allow}
               disabled={state === null}
               checked={state?.isOn ?? false}
               onChange={(event) => {

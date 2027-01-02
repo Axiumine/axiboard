@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A project's tasks (tasks.json) for a paired phone: list them, see a run,
 // start, stop and restart, and type into a running one. Only for the folders
-// of a project (project roots and attached folders), whatever folder the
-// phone names. Resizing is not offered: it would reflow the desktop's view.
+// of a project (project roots and attached folders) and those that sessions
+// ran in, which the Sessions lists show, whatever folder the phone names. Resizing is not offered: it would reflow the desktop's view.
 // The phone asks per project, so list-tasks-for-projects is not offered
 // either. Task output and state changes reach phones as events.
 
@@ -31,6 +31,8 @@ const isLabel = isString(200);
 const isStart = optional(isInt(0, Number.MAX_SAFE_INTEGER));
 
 allow('list-project-tasks', [isPath], { local: true });
+// The same for a folder that is in no project: a computer without it refuses such a folder to all of these.
+allow('list-folder-tasks', [isPath], { local: true });
 allow('get-task-run', [isPath, isLabel], { local: true });
 allow('start-task', [isPath, isLabel], { local: true });
 allow('stop-task', [isPath, isLabel, isStart], { local: true });
@@ -44,17 +46,18 @@ allowEvent('task-state-changed');
 /**
  * The local methods for createRemoteApi, over `taskManager` (task-manager.js),
  * each answering { error: 'Not a folder of a project' } without calling it for
- * a folder `roots()` does not list.
+ * a folder `roots()` does not list and no session ran in.
  */
-function createRemoteTasks({ roots, taskManager }: { roots: () => string[]; taskManager: TaskManager }) {
+function createRemoteTasks({ roots, isSessionFolder, taskManager }: { roots: () => string[]; isSessionFolder: (folder: string) => boolean; taskManager: TaskManager }) {
   const refused = { error: 'Not a folder of a project' };
   const inFolder =
     <A extends unknown[]>(call: (projectPath: string, ...rest: A) => unknown) =>
     (_client: unknown, projectPath: string, ...rest: A) =>
-      roots().includes(projectPath) ? call(projectPath, ...rest) : refused;
+      roots().includes(projectPath) || isSessionFolder(projectPath) ? call(projectPath, ...rest) : refused;
   return {
     methods: {
       'list-project-tasks': inFolder((projectPath) => taskManager.listTasks(projectPath)),
+      'list-folder-tasks': inFolder((projectPath) => taskManager.listTasks(projectPath)),
       'get-task-run': inFolder((projectPath, label: string) => taskManager.getRun(projectPath, label)),
       'start-task': inFolder((projectPath, label: string) => taskManager.startTask(projectPath, label)),
       'stop-task': inFolder((projectPath, label: string, startedAt?: number) =>

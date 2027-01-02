@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Chips, ErrorText, Field, Hint, Label, MONO, SelectRow, SwitchRow } from '@/components/form';
 import { AwaySettings } from '@/components/agents/away/AwaySettings';
 import { DatabaseSection } from '@/components/database/DatabaseSection';
+import { ExternalAppsSection } from '@/components/external-apps/ExternalAppsSection';
 import { InstallationSection } from '@/components/installation/InstallationSection';
 import { AppUpdateSection } from '@/components/settings/AppUpdateSection';
 import { OnlyOn } from '@/components/settings/AtTheComputer';
@@ -148,6 +149,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
       {tab === 'agents' ? <VoiceThinkers /> : null}
       {tab === 'agents' ? <ClaudeAccountsSection /> : null}
       {tab === 'agents' ? <AwaySettings /> : null}
+      {tab === 'agents' ? <ExternalAppsSection /> : null}
       {tab === 'voice' ? (
         <Section title={VOICE_TRY.title}>
           <VoiceTry />

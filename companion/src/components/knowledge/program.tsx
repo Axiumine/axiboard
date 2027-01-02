@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
 
 import { KButton, KError, kstyles } from '@/components/knowledge/parts';
-import { Sheet } from '@/components/Sheet';
+import { FileBrowser } from '@/components/pick/FileBrowser';
+import { Sheet, type SheetOption } from '@/components/Sheet';
 import { knowledgeAction, SLOW_TIMEOUT_MS } from '@/knowledge/queries';
 import { request, useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -41,6 +42,8 @@ function useAction() {
 export function ProgramActions({ bin }: { bin: KnowledgeBinary }) {
   const { busy, run } = useAction();
   const [choosing, setChoosing] = useState(false);
+  const [browsing, setBrowsing] = useState(false);
+  const canBrowse = useCapability('use-knowledge-program-file');
   const [programs, setPrograms] = useState<KnowledgeProgram[]>([]);
   const [preview, setPreview] = useState<string | null>(null);
   const found = bin.found;
@@ -54,6 +57,11 @@ export function ProgramActions({ bin }: { bin: KnowledgeBinary }) {
       setChoosing(true);
     });
   const pick = (file: string) => run('choose', 'Not changed', () => knowledgeAction('use-knowledge-program', [file]));
+  const pickFile = (file: string) => {
+    setBrowsing(false);
+    void run('choose', 'Not changed', () => knowledgeAction('use-knowledge-program-file', [file]));
+  };
+  const another: SheetOption[] = canBrowse ? [{ label: 'Another file of the computer…', onPress: () => setBrowsing(true) }] : [];
   const restart = () => run('restart', 'Not restarted', () => knowledgeAction('knowledge-restart', []));
   const showChanges = () =>
     run('agents', 'Not set up', async () => {
@@ -88,17 +96,10 @@ export function ProgramActions({ bin }: { bin: KnowledgeBinary }) {
           />
         ) : null}
       </View>
-      <Sheet
-        visible={choosing}
-        title="The program the computer runs"
-        onClose={() => setChoosing(false)}
-        footer={programs.length ? undefined : 'The computer has no codebase-memory-mcp.'}
-        options={programs.map((p) => ({
-          label: programLabel(p),
-          hint: p.path,
-          onPress: () => pick(p.path),
-        }))}
-      />
+      <Sheet visible={choosing} title="The program the computer runs" onClose={() => setChoosing(false)} footer={programs.length ? undefined : 'The computer has no codebase-memory-mcp.'} options={[...programs.map((p) => ({ label: programLabel(p), hint: p.path, onPress: () => pick(p.path) })), ...another]} />
+      <Sheet visible={browsing} title="Choose codebase-memory-mcp" onClose={() => setBrowsing(false)}>
+        <FileBrowser onPick={pickFile} />
+      </Sheet>
       <Sheet visible={preview !== null} title="Set up codebase-memory-mcp for your agents" onClose={() => setPreview(null)} options={[{ label: 'Install', onPress: install }]}>
         <Text style={styles.text}>codebase-memory-mcp&apos;s installer registers its MCP server with every coding agent it finds on the computer, and adds its skill, its hooks (context only: they never block a tool) and its graph agents. This is what it would change:</Text>
         <Text style={styles.output} selectable>

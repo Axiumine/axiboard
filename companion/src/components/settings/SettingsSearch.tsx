@@ -48,6 +48,7 @@ export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label
   const config = useKnowledgeConfig(!!binary.data?.found?.ok);
   const improver = usePromptImproverInfo();
   const away = useCapability('get-unattended-settings');
+  const externalApps = useCapability('get-external-apps');
   const hello = status.state === 'online' ? status.hello : null;
   const screenYes = useScreenYes().can !== 'nothing';
   const routes = desktop ? routesOffered(desktop.internet, desktop.route ?? 'lan') : [];
@@ -69,6 +70,7 @@ export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label
     config: config.data,
     improver: improver.data,
     away,
+    externalApps,
   });
   const queries = [global, binary, config, improver];
   return {

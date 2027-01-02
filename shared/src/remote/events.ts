@@ -26,6 +26,8 @@ type RemoteEvents = {
   'database-changed': [];
   /** The questions of sessions that wait for a yes or no: all of them. */
   'confirmations-changed': [open: Confirmation[]];
+  /** The apps outside Axiboard, their switch or the last use of one changed. Read them again: it carries no token. */
+  'external-apps-changed': [];
   /** A project's factory changed: its id. Read its state again. */
   'factory-changed': [projectId: string];
   'git-graph-action-progress': unknown[];
@@ -116,6 +118,7 @@ const REMOTE_EVENTS = [
   'computer-shortcuts-changed',
   'confirmations-changed',
   'database-changed',
+  'external-apps-changed',
   'factory-changed',
   'git-graph-action-progress',
   'git-graph-repo-changed',

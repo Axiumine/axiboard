@@ -61,6 +61,9 @@ export function cacheReads(stmts: Statements) {
     return stmts.cacheGetByFolder.all(folder);
   }
 
+  /** Whether a session ran in this folder, in a project or not. */
+  const hasSessionsIn = (projectPath: string): boolean => stmts.cacheGetOneIn.get(projectPath) !== undefined;
+
   /** { slug, sessionId, projectPath, created, modified, projectId, archived } for every session with a slug. */
   function getSlugSessions(): Array<Omit<SlugSessionRow, 'archived'> & { archived: boolean }> {
     return stmts.cacheGetSlugSessions.all().map((r) => ({ ...r, archived: !!r.archived }));
@@ -80,7 +83,7 @@ export function cacheReads(stmts: Statements) {
     return stmts.cacheUpdateAiTitle.run(aiTitle, sessionId, runtime).changes;
   }
 
-  return { isCachePopulated, getAllCached, getCachedByFolder, getSlugSessions, getCachedSession, getCachedSessionInfo, updateCachedAiTitle };
+  return { isCachePopulated, getAllCached, getCachedByFolder, hasSessionsIn, getSlugSessions, getCachedSession, getCachedSessionInfo, updateCachedAiTitle };
 }
 
 /** A value that is left out of a row, or empty, is stored as null. */

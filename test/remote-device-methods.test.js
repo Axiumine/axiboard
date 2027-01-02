@@ -22,6 +22,7 @@ standIn('src/main/knowledge.ts', {
   },
 });
 standIn('src/main/cbm-locator.ts', {
+  readVersion: (file) => (file.endsWith('cbm') ? [1, 2, 0] : null),
   listCbm: () => [
     { path: '/opt/cbm', source: 'installed', version: '1.0.0', ok: true },
     { path: '/usr/bin/cbm', source: 'agents', version: '0.9.0', ok: false },
@@ -226,6 +227,15 @@ test('a device chooses the code graph program among those found, and no other', 
     (await ask('list-knowledge-programs')).programs.map((program) => program.inUse),
     [false, false],
   );
+});
+
+test('a device names any program of the computer, which is kept once it says its version', async () => {
+  knowledge.set.length = 0;
+  assert.deepEqual(await ask('use-knowledge-program-file', ['/usr/bin/true']), { error: 'This file does not say a version of codebase-memory-mcp' });
+  assert.deepEqual(knowledge.set, []);
+  await ask('use-knowledge-program-file', ['/home/demo/cbm']);
+  assert.deepEqual(knowledge.set, [{ binaryPath: '/home/demo/cbm' }]);
+  await refused('use-knowledge-program-file', ['']);
 });
 
 test('the env files of a folder that is no project yet are named, not read', async () => {

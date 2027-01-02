@@ -30,9 +30,7 @@
 // opens only with its sign in sight, and a yes to the screen is given at the
 // computer or signed by a phone (remote-screen-yes.ts), whatever these say.
 //
-// Still desktop-only: get-setting and set-setting of any other key; a CBM program
-// of the device's choosing (set-knowledge-global, knowledge-pick-binary; a
-// device picks among those found, remote-knowledge.ts), the Lens (ui_enabled and
+// Still desktop-only: get-setting and set-setting of any other key, the Lens (ui_enabled and
 // ui_port: a web page on the desktop, without a login) and
 // open-path (which opens the Finder).
 

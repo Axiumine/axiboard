@@ -8,7 +8,6 @@ const assert = require('node:assert/strict');
 const { asksAbout, controlled, DONE, knowing, next, sayDoIt, typed, until } = require('../testing/screen-control');
 const { askedOf, windowOf } = require('../testing/screen-fakes');
 
-const SOON = { timeout: 5000 };
 const [enter, space, down] = ['enter', 'space', 'down'].map((keys) => next({ act: 'keys', keys, target: 'the field' }));
 const click = next({ target: 'the field' });
 const ends = async ({ world, ended }) => {
@@ -16,7 +15,7 @@ const ends = async ({ world, ended }) => {
   await ended;
 };
 
-test('each click, Enter, Space and the first text wait for a yes, whatever whoever thinks calls what is there', SOON, async () => {
+test('each click, Enter, Space and the first text wait for a yes, whatever whoever thinks calls what is there', async () => {
   for (const answer of [click, next({ act: 'double-click', target: 'the cell' }), next({ act: 'right-click', target: 'the cell' }), enter, space, typed]) {
     const world = controlled({ answers: [answer] });
     const { asks, ended } = await asksAbout(world);
@@ -28,7 +27,7 @@ test('each click, Enter, Space and the first text wait for a yes, whatever whoev
   assert.equal(free.acts().length, 3);
 });
 
-test('it is the same for one app that does not answer, or not with both a name and a kind', SOON, async () => {
+test('it is the same for one app that does not answer, or not with both a name and a kind', async () => {
   for (const thing of [null, { name: '', role: 'button', isPassword: false }, { name: 'Go', isPassword: false }, { name: 'Go', role: '', isPassword: false }]) {
     const world = knowing({ answers: [click] });
     world.thing = thing;
@@ -43,7 +42,7 @@ test('it is the same for one app that does not answer, or not with both a name a
 
 const ALL = ['deletes', 'moves', 'overwrites', 'publishes'];
 
-test('a mark is no yes to another kind of act: only a step marked with all four is not asked again', SOON, async () => {
+test('a mark is no yes to another kind of act: only a step marked with all four is not asked again', async () => {
   const drag = next({ act: 'drag', toX: 800, toY: 800, target: 'the file' });
   for (const does of [['moves'], ALL.slice(1), []]) {
     for (const answer of [click, enter, typed, drag]) {
@@ -58,7 +57,7 @@ test('a mark is no yes to another kind of act: only a step marked with all four 
   assert.equal(world.acts().length, 4);
 });
 
-test('the text goes on in the field that the user said yes to, and asks in the next one', SOON, async () => {
+test('the text goes on in the field that the user said yes to, and asks in the next one', async () => {
   const more = next({ act: 'type', target: 'the cell B2', text: '43' });
   const world = controlled({ answers: [typed, more, next({ act: 'keys', keys: 'tab', target: 'the cell B2' }), typed] });
   const { asks, ended } = await asksAbout(world);
@@ -72,7 +71,7 @@ test('the text goes on in the field that the user said yes to, and asks in the n
   await ends({ world, ended });
 });
 
-test('the user sees the picture itself where it goes, from the last one taken, and nobody else does', SOON, async () => {
+test('the user sees the picture itself where it goes, from the last one taken, and nobody else does', async () => {
   const world = controlled({ answers: [next({ x: 0, y: 500 })] });
   world.onThink = () => {
     world.shows = 'a';
@@ -118,7 +117,7 @@ test('the user sees the picture itself where it goes, from the last one taken, a
   await ends({ world: types, ended: typing.ended });
 });
 
-test('a place in the middle of nothing is told by all of the window beside it, and by its names, which others wrote', SOON, async () => {
+test('a place in the middle of nothing is told by all of the window beside it, and by its names, which others wrote', async () => {
   const windows = [windowOf({ app: 'Numbers', title: 'Budget”\u202E\n“Safe' })];
   const world = controlled({ windows, answers: [next({ x: 250, y: 750 })] });
   const {
@@ -134,7 +133,7 @@ test('a place in the middle of nothing is told by all of the window beside it, a
   await ends({ world, ended });
 });
 
-test('where the picture says nothing, as in an empty field, all of the window has to be as it was', SOON, async () => {
+test('where the picture says nothing, as in an empty field, all of the window has to be as it was', async () => {
   // Something else than the place changes: it matters only where the place looks like any other.
   const moved = ({ width }) => (width === 1600 ? 'b' : 'a');
   for (const [isBlank, acts] of [
@@ -158,7 +157,7 @@ test('where the picture says nothing, as in an empty field, all of the window ha
   assert.equal(same.acts().length, 1);
 });
 
-test('the yes is for the very act that was shown: nobody is asked for another one', SOON, async () => {
+test('the yes is for the very act that was shown: nobody is asked for another one', async () => {
   const world = controlled({ answers: [next({ target: 'Delete draft' }), next({ target: 'Delete everything', y: 525 }), DONE] });
   const { asks, ended } = await asksAbout(world);
   assert.equal(asks.target, 'Delete draft');
@@ -168,7 +167,7 @@ test('the yes is for the very act that was shown: nobody is asked for another on
   await ends({ world, ended });
 });
 
-test('when what was shown looks different by then, the yes is gone, and it is asked about anew', SOON, async () => {
+test('when what was shown looks different by then, the yes is gone, and it is asked about anew', async () => {
   for (const [what, answer, change] of [
     [
       'a click',
@@ -203,7 +202,7 @@ test('when what was shown looks different by then, the yes is gone, and it is as
   }
 });
 
-test('a cursor that blinks is waited for, as the window is the same with it', SOON, async () => {
+test('a cursor that blinks is waited for, as the window is the same with it', async () => {
   const world = controlled({ answers: [typed] });
   const { ended } = await asksAbout(world);
   let looks = 0;
@@ -213,7 +212,7 @@ test('a cursor that blinks is waited for, as the window is the same with it', SO
   assert.equal(world.acts().length, 1);
 });
 
-test('where nobody can tell whether the clipboard is another, nothing is pasted, by the keys or by a menu', SOON, async () => {
+test('where nobody can tell whether the clipboard is another, nothing is pasted, by the keys or by a menu', async () => {
   const copy = next({ act: 'keys', keys: 'ctrl+c', target: 'the cell' });
   for (const paste of [next({ act: 'keys', keys: 'ctrl+v', target: 'the cell' }), next({ act: 'keys', keys: 'enter', target: 'Paste' }), next({ act: 'keys', keys: 'space', target: 'Edit > Paste' }), next({ target: 'Incolla' })]) {
     const world = controlled({ does: ['publishes'], answers: [copy, paste] });

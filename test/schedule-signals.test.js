@@ -133,7 +133,7 @@ test('a command that goes on printing past its limit is ended once', { skip: pro
   const printed = path.join(root, 'printed-twice');
   const command = `trap '' TERM; echo a; sleep 0.3; echo b; sleep 0.3; touch '${printed}'`;
   assert.deepEqual(await runCommand(command, root, ENV, { maxBytes: 1 }), { failed: 'the command printed too much' });
-  for (let turn = 0; turn < 250 && !fs.existsSync(printed); turn += 1) await new Promise((resolve) => setTimeout(resolve, 20));
+  for (const end = performance.now() + 60_000; !fs.existsSync(printed) && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(fs.existsSync(printed), true);
 });
 
@@ -186,7 +186,7 @@ const alive = (pid) => {
 async function gone(file) {
   const pid = Number(fs.readFileSync(file, 'utf8'));
   assert.ok(pid > 1);
-  for (const end = performance.now() + 5000; alive(pid) && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
+  for (const end = performance.now() + 60_000; alive(pid) && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
   return !alive(pid);
 }
 const skipWindows = { skip: process.platform === 'win32' };

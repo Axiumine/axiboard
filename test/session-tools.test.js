@@ -66,17 +66,13 @@ inApp('a launch that does not start leaves nothing, also one that had a token', 
   assert.equal((await world.use(lead, 'list_projects')).length, 1, 'the session that runs was never touched');
 });
 
-inApp(
-  'when the token or the file cannot be made, the session starts without the tools, and keeps the graph',
-  async (world) => {
-    const app = await world.start();
-    const tokens = []; // the ones made for the launch being tested
-    for (const one of brokenLaunches(launchFailures({ world, app, tokens }))) await launchWithoutTools({ world, app, tokens }, one);
+inApp('when the token or the file cannot be made, the session starts without the tools, and keeps the graph', async (world) => {
+  const app = await world.start();
+  const tokens = []; // the ones made for the launch being tested
+  for (const one of brokenLaunches(launchFailures({ world, app, tokens }))) await launchWithoutTools({ world, app, tokens }, one);
 
-    await unusableIdsAndFailedUndo({ world, app });
-  },
-  { limit: 100_000 },
-);
+  await unusableIdsAndFailedUndo({ world, app });
+});
 
 // --- herdr-core ---
 

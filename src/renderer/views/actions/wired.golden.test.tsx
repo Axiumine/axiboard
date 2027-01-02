@@ -32,7 +32,6 @@ const { installGitGraphRender } = require('../../../../testing/git-graph-render-
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r8/__goldens__');
 const LEGACY = path.join(import.meta.dirname, '../../legacy');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 /** The scripts of the page the tab leans on at call time (the Pull Requests view's repositories and notice helpers, the dialogs). */
 // The Pull Requests view's helpers the tab borrows (prRelative, prNoticeHtml, prLoadRepositories…) are tab.ts's, installed per page.
@@ -41,7 +40,7 @@ const HOST_SCRIPTS = ['session-config.js', 'utils.js'];
 const PAGE = '<!doctype html><html><head></head><body><div id="git-workspace-view" class="git-workspace-view git-tab-body act-tab-body"></div></body></html>';
 
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
-  test(`actions tab wired React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
+  test(`actions tab wired React equals legacy: ${name}`, { skip }, async () => {
     resetActionsTabState();
     const menus: unknown[] = [];
     const lastMenu: { label?: string; onClick?: () => void }[] = [];

@@ -31,7 +31,6 @@ const require = createRequire(import.meta.url);
 const { installRepoTabs } = unchecked<{ installRepoTabs(context: unknown, tabs: unknown): unknown }>(require('../../../../testing/repo-tabs-vm.js'));
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 const REPO = '/home/user/demo-shop';
 const REPO2 = '/home/user/demo-api';
@@ -131,7 +130,7 @@ type Snap = (label: string) => void;
 
 /** Runs a scenario in a fresh window; its steps are the golden. */
 function scenario(name: string, opts: { override?: Results; localStorage?: Record<string, string>; project?: typeof PROJECT }, drive: (view: View, snap: Snap, menus: Menus) => Promise<void>) {
-  test(`pull requests list golden: ${name}`, { skip, timeout: TIMEOUT }, async () => {
+  test(`pull requests list golden: ${name}`, { skip }, async () => {
     const results = answers(opts.override);
     const menus: Menus = { last: null };
     const view = await openView(results, opts.project || PROJECT, opts.localStorage || {}, menus);

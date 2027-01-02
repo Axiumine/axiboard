@@ -58,7 +58,6 @@ async function load(api: Record<string, unknown> | undefined) {
 const BOTH = { onGitGraphRepoChanged: true, onGitGraphActionProgress: true };
 
 // Each test loads the page's modules again: the first load can be slow on a busy machine.
-vi.setConfig({ testTimeout: 30_000 });
 
 let n = 0;
 beforeEach(() => {

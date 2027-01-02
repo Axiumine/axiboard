@@ -24,7 +24,6 @@ import { fieldsOf } from '../../../../common/unknown-values';
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r8/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 interface Controller {
   setPage(page: RunPageRef): void;
@@ -101,7 +100,7 @@ function menuRow(item: MenuItem): string {
 }
 
 for (const name of Object.keys(SCENARIOS)) {
-  test(`run React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
+  test(`run React equals legacy: ${name}`, { skip }, async () => {
     const { react, controller, initial } = await renderRun(name);
     const out = await drive(react, must(SCENARIOS[name], name).steps, {
       usageTab: () => react.run(() => controller.setPage({ kind: 'run', runId: initial.runId, attempt: initial.attempt, tab: 'usage' })),

@@ -34,7 +34,6 @@ const golden = unchecked<Harness>(load('../../../../testing/golden/index.js'));
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r2/__goldens__');
 const missing: string = golden.missingDeps();
 const skip = !!missing;
-const TIMEOUT = 60_000;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 
 const AGENT_ENTRIES = [
@@ -216,7 +215,7 @@ export async function windowScenario(view: View, name: string) {
 
 const reactEntry = path.join(import.meta.dirname, 'CommandPalette.tsx');
 for (const [name, { url, results }] of Object.entries(WINDOW_SCENARIOS)) {
-  test(`commands window React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+  test(`commands window React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry) }, async () => {
     const { renderCommandsWindow } = await import('../../../../testing/page-names/views/commands/CommandPalette');
     const react = await renderCommandsWindow(golden, { url, results, time: NOW });
     react.window.close = () => {
@@ -319,7 +318,7 @@ const MAIN_RESULTS = { getCommandCatalogClis: ok(['claude']), getCommandCatalog:
 const { r21InstallDropZone } = unchecked<{ r21InstallDropZone(win: { eval(code: string): unknown }): unknown }>(load('../../../../testing/r21-islands-classic.js'));
 const indexIslands = (env: { window: { eval(code: string): unknown } }) => r21InstallDropZone(env.window);
 
-test('commands main window React equals legacy', { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+test('commands main window React equals legacy', { skip: skip || !fs.existsSync(reactEntry) }, async () => {
   const log: unknown[][] = [];
   const { renderCommandsMain } = await import('../../../../testing/page-names/views/commands/CommandPalette');
   const react = await renderCommandsMain(golden, { page: 'index', scripts: MAIN_SCRIPTS, results: MAIN_RESULTS, time: NOW, beforeScripts: indexIslands });

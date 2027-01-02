@@ -28,7 +28,6 @@ vi.mock('../projects/helpers-island', async (a) => (await import('../../../../te
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 /** The classic script new-project-model.js: its CommonJS exports, or the window global it sets when there is no module. */
 const exported = fieldsIn(modelModule).default;
@@ -36,7 +35,7 @@ const MODEL = fieldsIn(exported).projectFolders ? exported : fieldsIn(window).Ne
 
 describe('new project dialog, React twin against the legacy goldens', () => {
   for (const [name, build] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       const { results, run } = build();
       const effects: unknown[] = [];
       const host = makeHost(effects);

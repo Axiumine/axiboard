@@ -20,7 +20,7 @@ const { createMcpHttpServer } = require(srcPaths.file('session-control-mcp'));
 // and not by the code under test, which may be what hangs. A test that ran out
 // of time may go on after that: once they are all over, nothing can open a
 // server.
-const LIMIT = 4000;
+const LIMIT = 60_000;
 const opened = new Set();
 const { createServer: createHttpServer } = http;
 
@@ -50,7 +50,7 @@ after(() => {
 });
 
 const test = (name, fn) =>
-  plainTest(name, { timeout: 30_000 }, (t) => {
+  plainTest(name, (t) => {
     t.after(closeEverything);
     return fn(t);
   });

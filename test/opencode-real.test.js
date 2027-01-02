@@ -40,7 +40,7 @@ const fs = require('node:fs');
 
 // --- The tests ---
 
-test('the service is found and checked, has the route, and the app never starts it', { skip, timeout: 120_000 }, async (t) => {
+test('the service is found and checked, has the route, and the app never starts it', { skip }, async (t) => {
   const model = await startFakeModel(t);
   const world = isolate(t, model.port);
   const { createOpencodeService } = require(srcPaths.file('opencode-service'));
@@ -60,7 +60,7 @@ test('the service is found and checked, has the route, and the app never starts 
   assert.equal(fs.statSync(registration).mode & 0o777, 0o600);
 });
 
-test('a first turn through the launch script, in two TUIs of one folder: each call is its own session, with the instructions', { skip: skipTui, timeout: 180_000 }, async (t) => {
+test('a first turn through the launch script, in two TUIs of one folder: each call is its own session, with the instructions', { skip: skipTui }, async (t) => {
   const model = await startFakeModel(t);
   const world = isolate(t, model.port);
   const name = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
@@ -94,7 +94,7 @@ test('a first turn through the launch script, in two TUIs of one folder: each ca
   assert.deepEqual([...app.texts].sort(), [first.launchId, second.launchId].sort(), 'both texts are recorded');
 });
 
-test('a subagent acts as its main session', { skip: skipTui, timeout: 180_000 }, async (t) => {
+test('a subagent acts as its main session', { skip: skipTui }, async (t) => {
   const model = await startFakeModel(t);
   const world = isolate(t, model.port);
   model.serverName = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
@@ -113,7 +113,7 @@ test('a subagent acts as its main session', { skip: skipTui, timeout: 180_000 },
   );
 });
 
-test('after the service restarts, the folder is connected again and a new session has the tools in its first turn', { skip: skipTui, timeout: 240_000 }, async (t) => {
+test('after the service restarts, the folder is connected again and a new session has the tools in its first turn', { skip: skipTui }, async (t) => {
   const model = await startFakeModel(t);
   const world = isolate(t, model.port);
   model.serverName = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
@@ -156,7 +156,7 @@ test(
 
 // --- States, stops, model and effort (design 5c) ---
 
-test("states: each TUI's own records are its session's, and the service sees a question one waits for", { skip: skipTui, timeout: 240_000 }, async (t) => {
+test("states: each TUI's own records are its session's, and the service sees a question one waits for", { skip: skipTui }, async (t) => {
   const model = await startFakeModel(t);
   const world = isolate(t, model.port);
   model.serverName = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
@@ -190,7 +190,7 @@ test("states: each TUI's own records are its session's, and the service sees a q
   endTui(world, app, asking);
 });
 
-test('stop: a session and its subagent, which runs a command through opencode-pty, are stopped, and nothing is deleted', { skip: skipTui, timeout: 240_000 }, async (t) => {
+test('stop: a session and its subagent, which runs a command through opencode-pty, are stopped, and nothing is deleted', { skip: skipTui }, async (t) => {
   const model = await startFakeModel(t);
   const world = isolate(t, model.port);
   model.serverName = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);
@@ -229,7 +229,7 @@ test('stop: a session and its subagent, which runs a command through opencode-pt
   endTui(world, app, main);
 });
 
-test('model and effort: a new session gets them in its one POST, a resumed one before its TUI opens, and wrong names are refused', { skip: skipTui, timeout: 240_000 }, async (t) => {
+test('model and effort: a new session gets them in its one POST, a resumed one before its TUI opens, and wrong names are refused', { skip: skipTui }, async (t) => {
   const model = await startFakeModel(t);
   const world = isolate(t, model.port);
   model.serverName = require(srcPaths.file('opencode-tools')).serverName(world.at('app-data'), world.env.HOME);

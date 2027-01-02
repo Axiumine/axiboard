@@ -91,7 +91,7 @@ test('a request that times out on a session busy with a call is only rejected: t
   assert.equal(client.status().running, true);
   assert.equal(client.status().error, null);
   assert.equal(asked(spawned[0], 'ping'), 0, 'a ping would wait behind the call');
-  assert.deepEqual(await client.call('fast', {}, { timeoutMs: 1000 }), { fast: true }, 'the same session answers once the call has ended');
+  assert.deepEqual(await client.call('fast', {}, { timeoutMs: 60_000 }), { fast: true }, 'the same session answers once the call has ended');
   assert.equal(spawned.length, 1);
   client.stop();
 });

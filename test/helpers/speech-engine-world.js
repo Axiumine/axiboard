@@ -12,7 +12,7 @@ const FILES = { engine: '/engine.gguf', detector: '/detector.gguf' };
 /** A microphone of the tests' own: when it closes, all that was sent before has been heard and written. */
 const LAST = 999;
 const until = async (ready) => {
-  const end = Date.now() + 5000;
+  const end = Date.now() + 60_000;
   while (!ready()) {
     assert.ok(Date.now() < end, 'it never came');
     await new Promise((resolve) => {

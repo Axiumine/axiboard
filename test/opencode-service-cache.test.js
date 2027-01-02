@@ -112,7 +112,7 @@ async function countingServer(t, onRequest = (_req, res) => res.end('{}')) {
   return { seen, port: server.address().port };
 }
 
-test('neither the requests nor the WebSocket go through a proxy, in any case of the variables', { timeout: 20_000 }, async (t) => {
+test('neither the requests nor the WebSocket go through a proxy, in any case of the variables', async (t) => {
   const proxy = await countingServer(t);
   const service = await countingServer(t, (req, res) => res.end(JSON.stringify({ pid: 1, version: '2.4.1' })));
   const upgrades = [];

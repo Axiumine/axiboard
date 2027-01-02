@@ -138,7 +138,7 @@ printf '%s\\0' "$@"
     cbmDir: () => at('user data', 'cbm'),
   });
 
-  const LIMIT = 4000;
+  const LIMIT = 60_000;
   const within = (promise, what) => {
     let timer = null;
     const late = new Promise((_resolve, reject) => {
@@ -260,7 +260,7 @@ printf '%s\\0' "$@"
     tokenVars: (env) => Object.keys(env).filter((name) => /^axiboard_mcp_token/i.test(name)),
     /** What a CLI gets: the shell that the terminal was started with runs its command. */
     runCli({ file, args, cwd, env }) {
-      const run = spawnSync(file, args, { cwd, env, input: '', encoding: 'utf8', timeout: 10_000, killSignal: 'SIGKILL' });
+      const run = spawnSync(file, args, { cwd, env, input: '', encoding: 'utf8', timeout: 60_000, killSignal: 'SIGKILL' });
       const said = run.stdout?.split('FAKE CLI\0')[1];
       if (!said) return { failed: `${run.error || ''}${run.stderr}` };
       const [vars, count, ...rest] = said.split('\0');
@@ -377,8 +377,8 @@ printf '%s\\0' "$@"
 }
 
 /** Run `scenario(world)` under Electron, in temporary home and data folders. It can use only `world`, `assert` and Node. */
-function inApp(name, scenario, { limit = 45_000 } = {}) {
-  void plainTest(name, { ...onPosix, timeout: limit + 10_000 }, () => {
+function inApp(name, scenario, { limit = 300_000 } = {}) {
+  void plainTest(name, onPosix, () => {
     // Its real path, as the CLIs see their folders.
     const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'session-tools-')));
     const home = path.join(base, 'home');

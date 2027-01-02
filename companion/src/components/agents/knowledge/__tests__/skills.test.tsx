@@ -198,8 +198,7 @@ describe('a change a session proposed to a skill', () => {
     expect(shows(screen, 'Too many changes to mark: here is the new text, then the old one.')).toBe(true);
     expect(textsOf(screen).some((text) => text.includes('new 1599'))).toBe(true);
     expect(textsOf(screen).some((text) => text.includes('old 1599'))).toBe(true);
-    // Comparing two long texts takes seconds on a busy computer.
-  }, 30_000);
+  });
 });
 
 describe('what a skill shows of itself', () => {

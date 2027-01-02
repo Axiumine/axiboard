@@ -30,7 +30,6 @@ wireShell();
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r1/__goldens__');
 const missing: string = golden.missingDeps();
 const skip = !!missing;
-const TIMEOUT = 60_000;
 
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const MB = 1024 ** 2;
@@ -333,7 +332,7 @@ export async function scenario(view: View, name: string) {
 
 const reactEntry = path.join(import.meta.dirname, 'TaskManager.tsx');
 for (const [name, { results, dialogs }] of Object.entries(SCENARIOS)) {
-  test(`task manager React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+  test(`task manager React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry) }, async () => {
     const { renderTaskManagerWindow } = await import('./TaskManager');
     const react: View & { unmount(): Promise<void> } = await renderTaskManagerWindow(golden, { results, dialogs, time: NOW });
     const out = await scenario(react, name);
@@ -454,7 +453,7 @@ export async function mainScenario(view: MainView, log: unknown[][]) {
 
 const mainResults = { ...must(SCENARIOS.typical).results, stopOwner: ok({ ok: true }) };
 
-test('task manager React equals legacy: main window', { skip: skip || !fs.existsSync(path.join(import.meta.dirname, 'ProcessViewer.tsx')), timeout: TIMEOUT }, async () => {
+test('task manager React equals legacy: main window', { skip: skip || !fs.existsSync(path.join(import.meta.dirname, 'ProcessViewer.tsx')) }, async () => {
   const log: unknown[][] = [];
   const { renderProcessViewer } = await import('../../../../testing/page-names/views/task-manager/ProcessViewer');
   const react: MainView & { unmount(): Promise<void> } = await renderProcessViewer(golden, {

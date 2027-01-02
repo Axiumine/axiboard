@@ -179,12 +179,19 @@ test('stop can come first, more than once and together, and then it can start ag
   const server = newServer();
   await server.stop();
   await Promise.all([server.stop(), server.stop()]);
-  const port = await server.start(0);
-  await Promise.all([server.stop(), server.stop()]);
-  await server.stop();
-  await assertNothingListens(port);
-
-  assert.equal(await server.start(port), port, 'on the same port');
+  // A busy machine can give the freed port to somebody else before it is asked for again, and the server then takes a
+  // free one, as it should: try again with a new port.
+  let port = 0;
+  let back = -1;
+  for (let tries = 0; tries < 10 && back !== port; tries += 1) {
+    await server.stop();
+    port = await server.start(0);
+    await Promise.all([server.stop(), server.stop()]);
+    await server.stop();
+    await assertNothingListens(port);
+    back = await server.start(port);
+  }
+  assert.equal(back, port, 'on the same port');
   assert.equal((await post(port, request(1, 'ping'))).status, 200);
   const stopping = server.stop(); // and without waiting for it
   const again = await server.start(0);

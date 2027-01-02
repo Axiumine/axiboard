@@ -31,7 +31,6 @@ type Golden = {
 
 const golden = createRequire(import.meta.url)('../../../../testing/golden/index.js') as Golden;
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const GB = 1024 ** 3;
@@ -104,7 +103,7 @@ async function open() {
   return { view, asked, rows, row };
 }
 
-test('a folder of the disk legend opens to its largest entries, and those open too', { skip, timeout: TIMEOUT }, async () => {
+test('a folder of the disk legend opens to its largest entries, and those open too', { skip }, async () => {
   const { view, asked, rows, row } = await open();
   await view.click('[data-expand^="disk:project"]');
   expect(rows()).toEqual(['demoproject folder']);
@@ -128,7 +127,7 @@ test('a folder of the disk legend opens to its largest entries, and those open t
   await view.unmount();
 });
 
-test('the keyboard opens a folder, and an empty or unreadable one says so', { skip, timeout: TIMEOUT }, async () => {
+test('the keyboard opens a folder, and an empty or unreadable one says so', { skip }, async () => {
   const { view, rows } = await open();
   await view.click('[data-expand^="disk:project"]');
   await view.keydown('[data-expand="dir:/work/demo"]', 'Enter');
@@ -141,7 +140,7 @@ test('the keyboard opens a folder, and an empty or unreadable one says so', { sk
   await view.unmount();
 });
 
-test('"Other files" opens the disk, and a folder with projects in it says so', { skip, timeout: TIMEOUT }, async () => {
+test('"Other files" opens the disk, and a folder with projects in it says so', { skip }, async () => {
   const { view, asked, rows } = await open();
   expect(view.document.querySelector('[data-expand="disk:other-files"]')?.getAttribute('aria-expanded')).toBe('false');
   await view.click('[data-expand="disk:other-files"]');
@@ -154,7 +153,7 @@ test('"Other files" opens the disk, and a folder with projects in it says so', {
   await view.unmount();
 });
 
-test('"Measure again" reads the open folders again and forgets the closed ones', { skip, timeout: TIMEOUT }, async () => {
+test('"Measure again" reads the open folders again and forgets the closed ones', { skip }, async () => {
   const { view, asked } = await open();
   await view.click('[data-expand^="disk:project"]');
   await view.click('[data-expand="dir:/work/demo"]');
@@ -172,7 +171,7 @@ test('"Measure again" reads the open folders again and forgets the closed ones',
   await view.unmount();
 });
 
-test('"N more" opens to the next entries, closes again, and stays open when measured again', { skip, timeout: TIMEOUT }, async () => {
+test('"N more" opens to the next entries, closes again, and stays open when measured again', { skip }, async () => {
   listing['/work/demo'] = { ok: true, entries: Array.from({ length: 130 }, (_, i) => entry('/work/demo', `f${i}`, MB, false)), others: none };
   const { view, asked, rows } = await open();
   await view.click('[data-expand^="disk:project"]');

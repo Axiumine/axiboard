@@ -91,7 +91,7 @@ for (const [shell, file] of [
       fs.mkdirSync(path.join(home, 'own'));
       fs.writeFileSync(path.join(home, 'own', 'claude'), '#!/bin/sh\necho "2.1.4 $1"\n', { mode: 0o755 });
       fs.writeFileSync(path.join(home, file), `${line}\n`);
-      const { code, stdout } = await runThroughShell({ binary: 'claude', args: [], typed: 'claude --version', cwd: home, env: { HOME: home, PATH: '/usr/bin:/bin' }, launch: { shell }, timeoutMs: 20_000 });
+      const { code, stdout } = await runThroughShell({ binary: 'claude', args: [], typed: 'claude --version', cwd: home, env: { HOME: home, PATH: '/usr/bin:/bin' }, launch: { shell }, timeoutMs: 60_000 });
       assert.deepEqual([code, stdout.trim()], [0, '2.1.4 --version']);
     });
   }

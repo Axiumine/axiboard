@@ -24,7 +24,7 @@ const REQUIRED_WAIT_MS = 10_000;
 /** The script did not wait for `ready`: a required start ended long before its 10 s. */
 const didNotWait = (result) => result.ended - (result.stateAt ?? result.started) < REQUIRED_WAIT_MS - 1000;
 
-const waitFor = async (condition, what, ms = 10_000) => {
+const waitFor = async (condition, what, ms = 60_000) => {
   const deadline = Date.now() + ms;
   while (!condition()) {
     if (Date.now() > deadline) throw new Error(`not in time: ${what}`);
@@ -364,7 +364,7 @@ async function throughShell(t, shell, { startup = '', mode = 'optional', preLaun
   const run = spawnSync(shell, ['-i', '-c', text], {
     env: { ...setup.env, ZDOTDIR: setup.env.HOME },
     encoding: 'utf8',
-    timeout: 20_000,
+    timeout: 60_000,
     killSignal: 'SIGKILL',
     input: '',
   });

@@ -231,7 +231,7 @@ describe('the steps and their logs', () => {
     expect(q('.act-log').textContent).not.toContain('inner-line-text');
   });
 
-  test('says when the first lines of a very long log are left out', { timeout: 60_000 }, async () => {
+  test('says when the first lines of a very long log are left out', async () => {
     const long = Array.from({ length: 4010 }, (_, i) => `2026-01-01T15:00:01.0000000Z line ${i}`).join('\n');
     await open({ getActionsStepLog: { ok: true, text: long, truncated: false } });
     expect(q('.act-log-note').textContent).toContain('The first 10 lines are left out');

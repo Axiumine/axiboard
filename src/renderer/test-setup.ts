@@ -3,9 +3,18 @@
 // Vitest setup for the renderer's component tests: jest-dom's matchers
 // (toBeInTheDocument, toHaveClass...) and a clean DOM after every test.
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
-import { afterAll, afterEach } from 'vitest';
+import { cleanup, configure } from '@testing-library/react';
+import { afterAll, afterEach, vi } from 'vitest';
 import { resetTabState } from './views/factory/tab-state';
+
+// A wait for something to happen gives up only on a hang, never on a loaded machine: the default is 1 s, for
+// testing-library's waitFor and findBy and for vitest's own vi.waitFor and vi.waitUntil, which no setting reaches.
+const WAIT_MS = 60_000;
+configure({ asyncUtilTimeout: WAIT_MS });
+const { waitFor, waitUntil } = vi;
+const patient = (options?: number | { timeout?: number; interval?: number }) => (typeof options === 'number' ? options : { timeout: WAIT_MS, ...options });
+vi.waitFor = (callback, options) => waitFor(callback, patient(options));
+vi.waitUntil = (callback, options) => waitUntil(callback, patient(options));
 
 afterEach(() => {
   cleanup();

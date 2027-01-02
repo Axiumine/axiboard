@@ -13,11 +13,10 @@ import { DonateBoxContent } from './DonateBox';
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r6/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 const box = (): Promise<GoldenPage> => golden.renderReact(React.createElement('div', { className: 'donate-box' }, React.createElement(DonateBoxContent)), { localStorage: {} });
 
-test('the box of the Settings, and Donate', { skip, timeout: TIMEOUT }, async () => {
+test('the box of the Settings, and Donate', { skip }, async () => {
   const view = await box();
   await view.click('.donate-btn');
   const out = { ...view.snapshot('.donate-box', {}), storage: view.localStorage.dump() };
@@ -25,7 +24,7 @@ test('the box of the Settings, and Donate', { skip, timeout: TIMEOUT }, async ()
   golden.matchGolden('donate-box-settings', out, { dir: GOLDENS });
 });
 
-test('another amount opens its own PayPal page', { skip, timeout: TIMEOUT }, async () => {
+test('another amount opens its own PayPal page', { skip }, async () => {
   const view = await box();
   await view.change('.donate-amount', '4.99');
   await view.click('.donate-btn');

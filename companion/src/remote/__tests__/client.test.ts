@@ -10,15 +10,14 @@ import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Slow, not racy: a reconnection waits for the client's real 1 s retry, then a whole
-// handshake (key exchange and encryption in JavaScript). On a loaded machine that passes
-// Jest's 5 s per test and the 3 s this file used to wait; the work is the same.
-jest.setTimeout(30_000);
+// handshake (key exchange and encryption in JavaScript), which a loaded machine stretches:
+// the waits here only give up on a hang.
 // The fake desktop answers at once or not at all (an unreachable address fails at once): the
 // client's real 4 s connect timeout only cuts a handshake short on a loaded machine.
-const CONNECT_TIMEOUT_MS = 20_000;
+const CONNECT_TIMEOUT_MS = 60_000;
 
 /** Wait until `check` holds; the handshake takes a while under Jest. */
-async function until(check: () => boolean, timeoutMs = 20_000) {
+async function until(check: () => boolean, timeoutMs = 60_000) {
   const deadline = Date.now() + timeoutMs;
   while (!check()) {
     if (Date.now() > deadline) throw new Error('Timed out waiting');

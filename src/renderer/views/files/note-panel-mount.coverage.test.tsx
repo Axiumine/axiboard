@@ -8,7 +8,6 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 vi.mock('../../app/mount', async (original) => ({ ...(await original<object>()), mountIsland: vi.fn() }));
 
 // The first load of the page's modules is slow on a busy machine.
-vi.setConfig({ testTimeout: 30_000 });
 
 beforeEach(() => {
   Object.assign(window, { api: { focusProjectWindow: () => Promise.resolve(false) } });

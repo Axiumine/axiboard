@@ -32,7 +32,6 @@ const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r5/__
 const missing = golden.missingDeps();
 // Skipped, with the reason in the title, while jsdom or React are missing.
 const skip = !!missing;
-const TIMEOUT = 60_000;
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const PROJECT = '/home/user/demo-shop';
 
@@ -328,7 +327,7 @@ const SCENARIOS: Record<string, { run: (view: View, log: unknown[][]) => Promise
 
 const reactEntry = path.join(import.meta.dirname, 'SettingsPanel.tsx');
 for (const [name, s] of Object.entries(SCENARIOS)) {
-  test(`settings React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
+  test(`settings React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry) }, async () => {
     const log: unknown[][] = [];
     const { renderSettings } = await import('../../../../testing/page-names/views/settings/SettingsPanel');
     const react: View & { unmount(): Promise<void> } = await renderSettings(golden, {

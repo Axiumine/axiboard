@@ -36,6 +36,13 @@ test('the last days of activity, with the days nothing happened', () => {
   ]);
 });
 
+test('the rows say when they were read, when the computer tells it', () => {
+  const usage = { limits: [{ label: 'Current session', percent: 42 }] };
+  const { readAt, ...rest } = limitRows({ ...usage, readAt: new Date(2027, 0, 2, 14, 30).getTime() });
+  assert.equal(readAt, '14:30');
+  assert.deepStrictEqual(rest, limitRows(usage));
+});
+
 test('an answer that says little still reads', () => {
   assert.deepStrictEqual(limitRows({ _error: true }), { rows: [], note: 'Could not read the usage.' });
   assert.deepStrictEqual(limitRows({ _rateLimited: true }), { rows: [], note: 'Asked too often; try again in 1 minutes.' });

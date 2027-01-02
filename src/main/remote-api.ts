@@ -380,8 +380,10 @@ allow('get-claude-accounts', [optional(isId)]);
 // An account is a folder of the computer: adding or forgetting one carries no sign-in, which happens in a session there.
 allow('add-claude-folder', [isString(4096), optional(isBool)]);
 allow('forget-claude-folder', [isString(4096)]);
-allow('get-usage', [optional(isString(4096))]);
-allow('get-codex-usage');
+// A phone gives up after 20 seconds, and a CLI that is asked how much is used may take longer: then it is told so.
+const usageWait = (client: unknown): unknown[] => (originOfClient(client) === 'phone' ? [false, 15_000] : []);
+allow('get-usage', [optional(isString(4096))], { added: usageWait });
+allow('get-codex-usage', [], { added: usageWait });
 allow('get-stats', [optional(isString(4096))]);
 // The Stats tab's Refresh: the account's statistics worked out again (`claude "/stats"` on the computer), and its usage read.
 allow('refresh-stats', [optional(isString(4096))]);

@@ -39,8 +39,9 @@ export function limitLines(title: string, read: Read, width: number): Line[] {
   const head: Line = { text: title, tone: 'accent', strong: true };
   if (read.data === undefined && read.loading) return [head, { text: '  Loading…', tone: 'muted' }];
   if (read.error) return [head, { text: `  ${read.error}`, tone: 'danger' }];
-  const { rows, note } = limitRows(read.data);
-  return [head, ...(note ? [{ text: `  ${note}`, tone: 'muted' as const }] : []), ...rows.flatMap((row) => barLines(row, width))];
+  const { rows, readAt, note } = limitRows(read.data);
+  const muted = (text: string | undefined): Line[] => (text ? [{ text: `  ${text}`, tone: 'muted' }] : []);
+  return [head, ...muted(note), ...rows.flatMap((row) => barLines(row, width)), ...muted(readAt && `Read at ${readAt}`)];
 }
 
 const dayText = (iso: string): string => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });

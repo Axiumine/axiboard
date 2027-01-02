@@ -19,8 +19,8 @@ function quota(over = {}) {
     },
     codexUsage: async () => ({ rate_limit: { secondary_window: { used_percent: 70, limit_window_seconds: 604800 } } }),
     codexAuthMode: () => 'chatgpt',
-    claudeAccountOf: (id) => ({ work: 'w', gone: 'x' })[id] ?? null,
-    accounts: { has: (id) => id === 'w', configDir: () => '/config/w' },
+    claudeAccountOf: (id) => ({ work: 'w', home: 'default', gone: 'x' })[id] ?? null,
+    accounts: { has: (id) => id === 'w' || id === 'default', configDir: (id) => (id === 'w' ? '/config/w' : null) },
     now: () => 1000,
     ...over,
   });
@@ -32,7 +32,9 @@ test('each CLI is read from its own account, and a project from its Claude accou
   assert.equal((await read('claude', 'work')).weekPercent, 40);
   await read('claude', 'gone');
   await read('claude', null);
-  assert.deepEqual(asked, ['/config/w', null]);
+  await read('claude', 'home');
+  await read('claude', null, 'default');
+  assert.deepEqual(asked, ['/config/w', undefined, null], "no account chosen is the app's own, and not ~/.claude");
   assert.equal((await read('codex', 'work')).weekPercent, 70);
   assert.equal((await read('opencode', 'work')).weekPercent, null);
 });

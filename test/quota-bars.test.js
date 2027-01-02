@@ -4,7 +4,7 @@
 const paths = require('../testing/paths');
 const assert = require('node:assert/strict');
 const { describe, it } = require('node:test');
-const { limitReached, quotaGroup, quotaTitle } = require(paths.file('shared/src/quota-bars'));
+const { limitReached, quotaGroup, quotaTitle, readTime } = require(paths.file('shared/src/quota-bars'));
 
 describe('the quotas of the status bar', () => {
   it('has a bar for each limit, named as the desktop names it, with its level', () => {
@@ -31,6 +31,16 @@ describe('the quotas of the status bar', () => {
   it('takes the names Codex gives its windows, and the session alone of an older answer', () => {
     assert.strictEqual(quotaGroup('Codex', { limits: [{ short: '5h', label: '5 hours', percent: 3 }] })?.rows[0]?.short, '5h');
     assert.deepStrictEqual(quotaGroup('Claude', { session: 7, sessionReset: 'soon' })?.rows, [{ short: '5h', percent: 7, level: 'low', line: 'Claude — Current session: 7% — resets soon' }]);
+  });
+  it('says when the figures were read, and is the same bars without', () => {
+    const readAt = new Date(2027, 0, 2, 9, 5).getTime();
+    const usage = { limits: [{ kind: 'session', label: 'Current session', percent: 12, reset: 'at 14:00' }], session: 12 };
+    const group = quotaGroup('Claude', { ...usage, readAt });
+    assert.strictEqual(group?.rows[0]?.line, 'Claude — Current session: 12% — resets at 14:00 — read at 09:05');
+    const bars = (one) => one.rows.map(({ short, percent, level }) => [short, percent, level]);
+    assert.deepStrictEqual(bars(group), bars(quotaGroup('Claude', usage)));
+    assert.strictEqual(readTime({ readAt }), '09:05');
+    for (const older of [usage, null, { readAt: 'now' }, { readAt: Number.NaN }]) assert.strictEqual(readTime(older), null);
   });
   it('is nothing when the computer has no figures', () => {
     for (const usage of [undefined, null, {}, 'no', { _error: true, message: 'signed out' }, { limits: [] }, { limits: [{ label: 'x' }] }]) assert.strictEqual(quotaGroup('Claude', usage), null);

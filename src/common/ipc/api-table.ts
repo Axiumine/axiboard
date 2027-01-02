@@ -43,7 +43,7 @@ export const API_TABLE = {
   forgetClaudeFolder: { kind: 'invoke', channel: 'forget-claude-folder', args: ['account'] },
   chooseClaudeFolder: { kind: 'invoke', channel: 'choose-claude-folder', args: [] },
   onClaudeAccountsChanged: { kind: 'on', channel: 'claude-accounts-changed', args: ['sessionId'] },
-  getCodexUsage: { kind: 'invoke', channel: 'get-codex-usage', args: [] },
+  getCodexUsage: { kind: 'invoke', channel: 'get-codex-usage', args: ['force'] },
   getMemories: { kind: 'invoke', channel: 'get-memories', args: [] },
   readMemory: { kind: 'invoke', channel: 'read-memory', args: ['filePath'] },
   saveMemory: { kind: 'invoke', channel: 'save-memory', args: ['filePath', 'content'] },

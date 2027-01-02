@@ -37,7 +37,7 @@ contextBridge.exposeInMainWorld('api', {
   onClaudeAccountsChanged: (callback) => {
     ipcRenderer.on('claude-accounts-changed', (_event, sessionId) => callback(sessionId));
   },
-  getCodexUsage: () => ipcRenderer.invoke('get-codex-usage'),
+  getCodexUsage: (force) => ipcRenderer.invoke('get-codex-usage', force),
   getMemories: () => ipcRenderer.invoke('get-memories'),
   readMemory: (filePath) => ipcRenderer.invoke('read-memory', filePath),
   saveMemory: (filePath, content) => ipcRenderer.invoke('save-memory', filePath, content),

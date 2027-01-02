@@ -81,7 +81,7 @@ describe('the status bar', () => {
     expect(open).toHaveBeenCalledTimes(3);
   });
 
-  test('the gauge shows the bars of each CLI behind its logo, with the account and why a Claude account has no bars', () => {
+  test('the gauge shows the bars of each CLI behind its logo, with the account, when they were read and why a CLI has no bars', () => {
     const openQuota = vi.fn();
     const { container } = render(<StatusBar onOpenQuota={openQuota} />);
     act(() => {
@@ -99,8 +99,8 @@ describe('the status bar', () => {
             ],
             account: { label: 'work', dir: '/home/me/.claude-work' },
           },
-          { runtime: 'codex', rows: [{ short: '5h', label: 'Five hours', percent: 20, runtime: 'codex' }] },
-          { runtime: 'claude', rows: [], account: { label: 'other', dir: '/x', note: 'Sign in again' } },
+          { runtime: 'codex', rows: [{ short: '5h', label: 'Five hours', percent: 20, runtime: 'codex' }], readAt: '09:05' },
+          { runtime: 'claude', rows: [], account: { label: 'other', dir: '/x' }, note: 'Sign in again' },
         ],
       });
     });
@@ -115,6 +115,7 @@ describe('the status bar', () => {
     expect(items.at(2)?.className).toBe('quota-item');
     expect(items.at(2)?.querySelector('.quota-fill')?.className).toBe('quota-fill');
     expect(items.at(3)?.dataset.tip).toBe('Codex — Odd: 0%');
+    expect(items.at(5)?.dataset.tip).toBe('Codex — Five hours: 20% — read at 09:05');
     expect(first(nth(items, 3), '.quota-fill').style.width).toBe('1%');
     expect(first(nth(items, 4), '.quota-fill').style.width).toBe('100%');
     expect(container.querySelector('.quota-group-codex .quota-runtime-icon')?.getAttribute('data-tip')).toBe('Codex');

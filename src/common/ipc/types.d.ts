@@ -160,7 +160,7 @@ export interface WindowApi
   forgetClaudeFolder(account?: unknown): Promise<{ ok?: boolean; error?: string }>;
   chooseClaudeFolder(): Promise<string | null>;
   onClaudeAccountsChanged(callback: (sessionId: string | null) => void): Unsubscribe;
-  getCodexUsage(): Promise<UsageAnswer>;
+  getCodexUsage(force?: unknown): Promise<UsageAnswer>;
   getMemories(): Promise<AgentFiles | null>;
   readMemory(filePath?: unknown): Promise<unknown>;
   saveMemory(filePath?: unknown, content?: unknown): Promise<unknown>;
@@ -468,15 +468,15 @@ export interface WindowApi
   readonly licenseDocuments: LicenseDocumentsApi;
 }
 
-/** A CLI's usage: the rows the usage API describes, or the flat 5-hour keys; `_error` when it could not be read. */
+/** A CLI's usage: the rows that describe its limits, or the flat 5-hour keys; `readAt` (ms) when it was read, `_error` when it could not be. */
 export interface UsageAnswer {
   limits?: { kind?: string; label?: string; percent: number; reset?: string; runtime?: string; short?: string; model?: string }[];
   session?: number;
   sessionReset?: string;
   /** Codex says its account has no quota left. */
   limitReached?: boolean;
+  readAt?: number;
   _error?: boolean;
-  _rateLimited?: boolean;
   message?: string;
 }
 

@@ -14,7 +14,7 @@ const window = (percent, seconds, extra = {}) => ({ used_percent: percent, limit
 const HOURS5 = 5 * 3600;
 const WEEK = 7 * 86_400;
 
-/** A gate over scripted answers of the usage endpoint. */
+/** A gate over scripted answers of Codex. */
 function setup({ answers = [], mode = 'chatgpt', settings = SETTINGS, stored } = {}) {
   const calls = { fetch: 0 };
   const clock = { t: NOW };
@@ -79,12 +79,14 @@ test('not signed in, an unreadable answer, a failed ask: the gate fails closed u
   assert.equal((await free.gate.check('p')).pausedBy, null);
 });
 
-test("a 429 of the endpoint is held back like Claude Code's: the last good reading stands in", async () => {
-  const { gate, calls, clock } = setup({ answers: [{ rate_limit: { primary_window: window(30, HOURS5) } }, { _rateLimited: true, retryAfterSeconds: 300 }] });
+test("a failed ask is held back like Claude Code's: the last good reading stands in, as old as Codex said it", async () => {
+  const { gate, calls, clock } = setup({ answers: [{ rate_limit: { primary_window: window(30, HOURS5) }, readAt: NOW - 14 * 60_000 }, new Error('x'), new Error('x')] });
   await gate.check('p');
   clock.t += 60_000;
   assert.equal((await gate.check('p')).sessionPercent, 30);
   assert.equal(calls.fetch, 2);
+  clock.t += 60_000;
+  assert.equal((await gate.check('p')).pausedBy, 'unreadable');
 });
 
 test('an API key has no window to read: nothing is asked, and the factory is not paused by it', async () => {

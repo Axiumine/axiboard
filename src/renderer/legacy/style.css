@@ -162,7 +162,7 @@ body { display: flex; flex-direction: column; }
   white-space: nowrap;
   cursor: pointer;
 }
-/* One bar per limit window; count varies with what the usage API reports. */
+/* One bar per limit window; count varies with what the CLI reports. */
 .quota-item {
   display: flex;
   align-items: center;

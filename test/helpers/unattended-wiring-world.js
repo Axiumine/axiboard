@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // app/unattended-wiring.ts put together over a database in memory, a folder of its own and stand-ins for what asks the
-// outside world: the usage endpoints, GitHub, the worktrees and the sessions.
+// outside world: the usage of the CLIs, GitHub, the worktrees and the sessions.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -26,7 +26,7 @@ process.env.XDG_DATA_HOME = path.join(home, 'data');
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.ANTHROPIC_AUTH_TOKEN;
 
-standIn('src/main/codex-auth.ts', { getAuthMode: () => outside.codexMode, fetchUsage: async () => outside.codexUsage });
+standIn('src/main/codex-auth.ts', { getAuthMode: () => outside.codexMode });
 standIn('src/main/usage-cache.ts', {
   claudeUsage: {
     raw: async (configDir) => {
@@ -34,6 +34,7 @@ standIn('src/main/usage-cache.ts', {
       return outside.claudeUsage;
     },
   },
+  codexUsage: { raw: async () => outside.codexUsage },
 });
 standIn('src/main/pull-request-detail.ts', {
   checks: async (folder, at) => ({ checks: [{ bucket: 'fail', name: `unit ${at.number}` }], folder }),

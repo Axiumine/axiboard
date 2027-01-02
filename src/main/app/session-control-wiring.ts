@@ -36,9 +36,9 @@ import { createSessionTextIndex } from '../manage/session-text-index';
 import { restoreStarPlace } from '../manage/star-place';
 import { newMessageId } from '../opencode-sessions';
 import type { createOpencodeTools } from '../opencode-tools';
-import { fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
+import { getAuthMode } from '../codex-auth';
 import { createLaunchQuota } from '../launch-quota';
-import { claudeUsage } from '../usage-cache';
+import { claudeUsage, codexUsage } from '../usage-cache';
 import { lastMessages, type createSessionControl } from '../session-control';
 import { withScreenTools, type ScreenTools } from '../screen/screen-tools';
 import { withQueueTools, type QueueSessions } from '../merge-queue/session-bridge';
@@ -361,7 +361,7 @@ export class SessionControlWiring {
 
   private launchQuota(): ReturnType<typeof createLaunchQuota> {
     const { claudeAccounts, projects } = this.deps;
-    return createLaunchQuota({ claudeUsage: claudeUsage.raw, codexUsage: fetchCodexUsage, codexAuthMode: getAuthMode, accounts: claudeAccounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() });
+    return createLaunchQuota({ claudeUsage: claudeUsage.raw, codexUsage: codexUsage.raw, codexAuthMode: getAuthMode, accounts: claudeAccounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() });
   }
 
   /** What the tools that look at Axiboard itself read of it (manage/). */

@@ -3,6 +3,7 @@
 // What the page of an open issue does to it, one function for each thing a button or a menu offers: each is a
 // change to GitHub (issue-controller.ts, change) and then the page read again. They answer { ok } or
 // { error }, so what asked can show the error where it was asked.
+import { DELETE_COMMENT_TEXT, deleteIssueText } from '../../../../shared/src/issues-model';
 import { confirmDestructive } from '../../ui/form-dialog';
 import { change, changeIssue } from './issue-controller';
 import type { IssuesController } from './controller';
@@ -47,7 +48,7 @@ export const hideComment = (ctx: IssueCtx, message: Message, reason: string): Pr
 export const showComment = (ctx: IssueCtx, message: Message): Promise<Answer> => run(ctx, { kind: 'comment-unhide', id: message.id });
 
 export async function deleteComment(ctx: IssueCtx, message: Message): Promise<Answer | null> {
-  if (!(await confirmDestructive('Delete this comment? It cannot be undone.'))) return null;
+  if (!(await confirmDestructive(DELETE_COMMENT_TEXT))) return null;
   return run(ctx, { kind: 'comment-delete', type: 'issue', id: message.id });
 }
 
@@ -81,7 +82,7 @@ export const pin = (ctx: IssueCtx, pinned: boolean): Promise<Answer> => run(ctx,
 
 /** The issue is deleted from GitHub, after asking; the list is shown again. */
 export async function deleteIssue(ctx: IssueCtx): Promise<Answer | null> {
-  if (!(await confirmDestructive(`Delete issue #${ctx.number}? It goes from GitHub for good, with its comments.`))) return null;
+  if (!(await confirmDestructive(deleteIssueText(ctx.number, 'GitHub')))) return null;
   const answer = await change(ctx.ctl, ctx.path, { kind: 'delete', issueId: ctx.head.id, confirmed: true });
   if (answer.ok) {
     ctx.ctl.repoData(ctx.path).details.delete(ctx.number);

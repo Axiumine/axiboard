@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The filter menus of the list, as GitHub's: Author, Labels, Milestones, Assignees, Sort. Each one edits the
-// search box's query (common/issue-query.ts) and the list is read for the new query.
-import { DEFAULT_SORT, SORTS, sortOf, stateOf, valuesOf, withValues } from '../../../common/issue-query';
+// search box's query (shared/src/issue-query.ts) and the list is read for the new query.
+import { FILTER_CHOICES, SORTS, filterValues, sortOf, stateOf, withFilter, withSort, withValues, type FilterKey } from '../../../../shared/src/issue-query';
 import { showContextMenu } from '../../ui/context-menu';
 import type { MenuEntry } from '../../ui/context-menu';
 import { PICONS } from '../../ui/icons';
@@ -11,32 +11,13 @@ import type { IssuesController } from './controller';
 import type { Milestone } from './model';
 import { candidates, pickItems } from './pickers';
 
-export type FilterKey = 'author' | 'label' | 'milestone' | 'assignee' | 'sort';
-
-/** The query's values of a filter: `no:assignee` is the assignee's "nobody". */
-export function filterValues(query: string, key: FilterKey): string[] {
-  if (key === 'sort') return sortOf(query) === DEFAULT_SORT ? [] : [sortOf(query)];
-  const none = key === 'milestone' || key === 'assignee' ? valuesOf(query, 'no').filter((value) => value === key) : [];
-  return [...valuesOf(query, key === 'label' ? 'label' : key), ...none.map(() => 'none')];
-}
-
 const check = (on: boolean): string => (on ? PICONS.check(13) : '');
 
 /** A menu that picks one value of a qualifier (or none, or "nobody"): the current one ticked. */
-function choose({ ctl, path, key, entries, anchor }: { ctl: IssuesController; path: string; key: FilterKey; entries: { value: string; label: string }[]; anchor: Element }): void {
+function choose({ ctl, path, key, entries, anchor }: { ctl: IssuesController; path: string; key: 'author' | 'assignee' | 'milestone'; entries: { value: string; label: string }[]; anchor: Element }): void {
   const query = ctl.repoData(path).query;
   const current = filterValues(query, key)[0] ?? '';
-  const apply = (value: string): void => {
-    let next = withValues(
-      withValues(query, key, []),
-      'no',
-      valuesOf(query, 'no').filter((item) => item !== key),
-    );
-    if (value === 'none') next = withValues(next, 'no', [...valuesOf(next, 'no'), key]);
-    else if (value) next = withValues(next, key, [value]);
-    ctl.setQuery(path, next);
-  };
-  const items: MenuEntry[] = entries.map((entry) => ({ label: entry.label, icon: check(entry.value === current), onClick: () => apply(entry.value) }));
+  const items: MenuEntry[] = entries.map((entry) => ({ label: entry.label, icon: check(entry.value === current), onClick: () => ctl.setQuery(path, withFilter(query, key, entry.value)) }));
   showContextMenu(items, { anchor });
 }
 
@@ -50,12 +31,7 @@ async function openPeople(ctl: IssuesController, path: string, key: 'author' | '
   }
   const current = filterValues(ctl.repoData(path).query, key)[0];
   const logins = (result.items || []).map((item) => item.login).filter(isText);
-  const entries = [
-    { value: '', label: key === 'author' ? 'Any author' : 'Any assignee' },
-    ...(key === 'assignee' ? [{ value: 'none', label: 'Assigned to nobody' }] : []),
-    ...(current && current !== 'none' && !logins.includes(current) ? [{ value: current, label: current }] : []),
-    ...logins.map((login) => ({ value: login, label: login })),
-  ];
+  const entries = [...FILTER_CHOICES[key], ...(current && current !== 'none' && !logins.includes(current) ? [{ value: current, label: current }] : []), ...logins.map((login) => ({ value: login, label: login }))];
   choose({ ctl, path, key, entries, anchor });
 }
 
@@ -67,7 +43,7 @@ async function openMilestones(ctl: IssuesController, path: string, anchor: Eleme
   }
   const titles = (result.items || []).map((item) => item.title);
   const current = filterValues(ctl.repoData(path).query, 'milestone')[0];
-  const entries = [{ value: '', label: 'Any milestone' }, { value: 'none', label: 'Issues with no milestone' }, ...(current && current !== 'none' && !titles.includes(current) ? [{ value: current, label: current }] : []), ...titles.map((title) => ({ value: title, label: title }))];
+  const entries = [...FILTER_CHOICES.milestone, ...(current && current !== 'none' && !titles.includes(current) ? [{ value: current, label: current }] : []), ...titles.map((title) => ({ value: title, label: title }))];
   choose({ ctl, path, key: 'milestone', entries, anchor });
 }
 
@@ -106,7 +82,7 @@ function openSort(ctl: IssuesController, path: string, anchor: Element): void {
       ...SORTS.map((sort) => ({
         label: sort.label,
         icon: check(sort.key === current),
-        onClick: () => ctl.setQuery(path, withValues(query, 'sort', sort.key === DEFAULT_SORT ? [] : [sort.key])),
+        onClick: () => ctl.setQuery(path, withSort(query, sort.key)),
       })),
     ],
     { anchor },

@@ -3,11 +3,11 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { firstAge } from '@/git/chosen-remotes';
-import type { IssueState } from '@/issues/model';
 import { projectNotices } from '@/issues/notices';
 import { queryClient } from '@/remote/query';
 import { useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
+import type { GitlabIssueFilter } from '@axiboard/shared/gitlab-issue-filter';
 import {
   isActive,
   pollDelay,
@@ -91,13 +91,13 @@ export function useMergeRequestPart(ref: GitlabRef, iid: number, part: 'overview
   });
 }
 
-/** The issues of a state, a page at a time. */
-export function useIssues(ref: GitlabRef | null, state: IssueState, enabled = true) {
+/** The issues a filter leaves, a page at a time. */
+export function useIssues(ref: GitlabRef | null, filter: GitlabIssueFilter, enabled = true) {
   const online = useOnline();
   return useInfiniteQuery({
-    queryKey: ref ? key('issues', ref, state) : ['gitlab', 'issues', 'none'],
+    queryKey: ref ? key('issues', ref, filter) : ['gitlab', 'issues', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam, queryKey }) => okOrThrow(await ask<IssuesAnswer>('get-gitlab-issues', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { filter: { state }, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS), 'The issues could not be read.'),
+    queryFn: async ({ pageParam, queryKey }) => okOrThrow(await ask<IssuesAnswer>('get-gitlab-issues', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { filter, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS), 'The issues could not be read.'),
     getNextPageParam: (last) => ('nextPage' in last ? (last.nextPage ?? undefined) : undefined),
     enabled: enabled && online && !!ref,
     staleTime: STALE_MS,

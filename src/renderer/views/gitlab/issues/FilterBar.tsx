@@ -3,22 +3,12 @@
 // Over the list: the search box, the filter menus, and the tabs of open, closed and all issues with how many each
 // holds for the filter.
 import type { ReactElement } from 'react';
-import { defaultFilter, isDefaultFilter } from '../../../../common/gitlab-issue-filter';
-import type { StateFilter } from '../../../../common/gitlab-issue-filter';
+import { FILTERS, defaultFilter, filterOn, isDefaultFilter } from '../../../../../shared/src/gitlab-issue-filter';
+import type { StateFilter } from '../../../../../shared/src/gitlab-issue-filter';
 import type { IssuesController } from './controller';
-import { filterOn, openFilter } from './filters';
-import type { FilterKey } from './filters';
+import { openFilter } from './filters';
 import { Icon, Svg } from './parts';
 import { PICONS } from '../../../ui/icons';
-
-const BUTTONS: readonly [key: FilterKey, label: string][] = [
-  ['author', 'Author'],
-  ['label', 'Labels'],
-  ['milestone', 'Milestones'],
-  ['assignee', 'Assignees'],
-  ['confidential', 'Confidential'],
-  ['sort', 'Sort'],
-];
 
 function SearchBox({ ctl, search }: Readonly<{ ctl: IssuesController; search: string }>): ReactElement {
   return (
@@ -61,7 +51,7 @@ export function FilterBar({ ctl }: Readonly<{ ctl: IssuesController }>): ReactEl
     <>
       <div className="iss-filters">
         <SearchBox ctl={ctl} search={filter.search} />
-        {BUTTONS.map(([key, label]) => (
+        {FILTERS.map(([key, label]) => (
           <button key={key} type="button" className={`ws-btn ws-btn--sm pr-filter-btn${filterOn(filter, key) ? ' is-on' : ''}`} id={`iss-filter-${key}`} aria-haspopup="menu" onClick={(event) => openFilter(ctl, key, event.currentTarget)}>
             <span>{label}</span>
             <Icon name="chevronDown" size={10} />

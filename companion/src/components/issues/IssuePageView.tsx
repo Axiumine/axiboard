@@ -12,12 +12,14 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
 import type { IssueEntry, IssuePage } from '@/issues/model';
 import type { Notice } from '@/issues/notices';
+import { DESCRIPTION } from '@/issues/texts';
 import { useAreaWidth } from '@/layout/size';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { IssueIcon, ShowMore, type Paged } from './IssueListView';
 import { LabelPills, Loading } from './parts';
+import type { TextTools } from './useIssueTexts';
 
 export type IssueButton = { label: string; destructive?: boolean; onPress: () => void };
 
@@ -40,6 +42,7 @@ export function IssuePageView({
   service,
   children,
   side,
+  tools,
 }: {
   number: number;
   title?: string;
@@ -59,6 +62,8 @@ export function IssuePageView({
   children?: ReactNode;
   /** The rows that change labels, assignees and milestone; with them the head does not repeat those. */
   side?: ReactNode;
+  /** The reactions and the menu under each text, with the sheet they open. */
+  tools?: TextTools;
 }) {
   const online = useConnection((c) => c.status.state === 'online');
   const pull = usePullRefresh(() => (online ? onReload() : undefined));
@@ -148,17 +153,19 @@ export function IssuePageView({
         {notice ? <NoticeBar notice={notice} onClose={onCloseNotice} /> : null}
         <View style={styles.pad}>
           {page.body.trim() ? <ChatMarkdown text={page.body} width={width} /> : <Text style={s.faint}>No description.</Text>}
+          {tools?.under(DESCRIPTION)}
           {children}
           <Text style={[s.sectionTitle, styles.gap]}>Activity</Text>
-          {entries.length ? entries.map((entry) => <Entry key={entry.key} entry={entry} width={width} />) : <Text style={s.faint}>No comments yet.</Text>}
+          {entries.length ? entries.map((entry) => <Entry key={entry.key} entry={entry} width={width} tools={tools} />) : <Text style={s.faint}>No comments yet.</Text>}
           {query.hasNextPage ? <ShowMore query={query} /> : null}
         </View>
       </ScrollView>
+      {tools?.sheet}
     </View>
   );
 }
 
-function Entry({ entry, width }: { entry: IssueEntry; width: number }) {
+function Entry({ entry, width, tools }: { entry: IssueEntry; width: number; tools?: TextTools }) {
   if (entry.kind === 'event')
     return (
       <Text style={[s.faint, styles.event]}>
@@ -171,8 +178,8 @@ function Entry({ entry, width }: { entry: IssueEntry; width: number }) {
         {entry.byline} · {relativeTime(entry.at)}
         {entry.marks}
       </Text>
-      <ChatMarkdown text={entry.body} width={width - spacing.md * 2} />
-      {entry.reactions ? <Text style={s.faint}>{entry.reactions}</Text> : null}
+      <ChatMarkdown text={tools?.shownBody(entry.key) ?? entry.body} width={width - spacing.md * 2} />
+      {tools ? tools.under(entry.key) : entry.reactions ? <Text style={s.faint}>{entry.reactions}</Text> : null}
     </View>
   );
 }

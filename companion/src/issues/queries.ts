@@ -6,7 +6,7 @@ import { firstAge } from '@/git/chosen-remotes';
 import { queryClient } from '@/remote/query';
 import { useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
-import { GITHUB_QUERIES, type GithubIssueDetailAnswer, type GithubIssueEditAnswer, type GithubIssuesAnswer, type IssueState, type RepoRef } from './model';
+import type { GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer, RepoRef } from './model';
 import { projectNotices } from './notices';
 
 // GitHub's issues, read by gh on the computer.
@@ -27,13 +27,13 @@ async function page<T extends { ok?: boolean; error?: string }>(method: 'get-iss
   return answer;
 }
 
-/** The issues of a state, a page at a time, newest first. */
-export function useGithubIssues(ref: RepoRef | null, state: IssueState, enabled: boolean) {
+/** The issues a search of GitHub's finds (`is:open label:bug`), a page at a time. */
+export function useGithubIssues(ref: RepoRef | null, query: string, enabled: boolean) {
   const online = useConnection((s) => s.status.state === 'online');
   return useInfiniteQuery({
-    queryKey: key('list', ref, state),
+    queryKey: key('list', ref, query),
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam, queryKey }) => page<GithubIssuesAnswer>('get-issues', ref as RepoRef, { query: GITHUB_QUERIES[state], after: pageParam, ...firstAge(queryKey) }, 'The issues could not be read.'),
+    queryFn: ({ pageParam, queryKey }) => page<GithubIssuesAnswer>('get-issues', ref as RepoRef, { query, after: pageParam, ...firstAge(queryKey) }, 'The issues could not be read.'),
     getNextPageParam: (last) => (last.hasNextPage ? last.endCursor : undefined),
     enabled: enabled && online && !!ref,
     staleTime: STALE_MS,

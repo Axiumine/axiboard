@@ -11,11 +11,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor';
 import { CursorBar } from '@/components/files/CursorBar';
 import { FindBar } from '@/components/files/FindBar';
+import { UnsavedNotes } from '@/components/files/UnsavedNotes';
 import { LINE_STYLES, mono } from '@/components/git/diff-style';
 import { useOnFront } from '@/components/git/useReadOnReturn';
 import { HeaderButton } from '@/components/HeaderButton';
 import { Sheet } from '@/components/Sheet';
 import type { EditorState, FindResult } from '@/editor/bridge';
+import { AskOnLeave } from '@/files/drafts/AskOnLeave';
+import { useUnsaved, type DiskText } from '@/files/drafts/useUnsaved';
 import { lineDiff } from '@/git/history';
 import { diffLines, isFolderEntry } from '@/git/model';
 import { readEditFile, refreshGit, saveEditFile, stageFiles, stageLines, useCanEdit, useCanStage, type EditFile } from '@/git/stage-requests';
@@ -304,14 +307,14 @@ const CLEAN: EditorState = { dirty: false, canUndo: false, canRedo: false, curso
  * Edit mode: the file as it is on the computer, editable, with what differs
  * from its staged copy marked as it is typed (`note` says what it is compared
  * with). Save writes it and stays here; the edit becomes a change to stage.
- * Exit Edit Mode goes back to the diff and drops what is not saved. A file
- * changed on the computer since it was opened is overwritten only after asking.
+ * Exit Edit Mode goes back to the diff, after asking about what is not saved,
+ * which is kept meanwhile as in every editor (useUnsaved). Of a file changed on
+ * the computer since it was opened the user says which text stays.
  */
 function GitFileEditor({ projectId, folder, path, note, onExit }: { projectId: string; folder: string; path: string; note: string; onExit: () => void }) {
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
   const editor = useRef<CodeEditorHandle>(null);
-  const version = useRef('');
   const [file, setFile] = useState<EditFile | null>(null);
   const [error, setError] = useState('');
   const [edit, setEdit] = useState<EditorState>(CLEAN);
@@ -324,14 +327,14 @@ function GitFileEditor({ projectId, folder, path, note, onExit }: { projectId: s
     setFound(null);
   };
 
-  // Read once: reading again would put the computer's text over the edits.
+  const [times, setTimes] = useState(0);
+  const readAgain = () => setTimes((n) => n + 1);
+  // Read when it opens, and again when the computer says that it changed: what is typed here stays (useUnsaved).
   useEffect(() => {
     let cancelled = false;
     readEditFile(projectId, folder, path)
       .then((read) => {
-        if (cancelled) return;
-        version.current = read.version;
-        setFile(read);
+        if (!cancelled) setFile(read);
       })
       .catch((err: any) => {
         if (!cancelled) setError(err?.message || String(err));
@@ -339,42 +342,42 @@ function GitFileEditor({ projectId, folder, path, note, onExit }: { projectId: s
     return () => {
       cancelled = true;
     };
-  }, [projectId, folder, path]);
+  }, [projectId, folder, path, times]);
 
-  const save = async (overwrite = false) => {
-    if (!editor.current || saving) return;
+  const read = useMemo<DiskText | null>(() => file && { text: file.content, version: file.version }, [file]);
+  const unsaved = useUnsaved({ source: { kind: 'project', root: folder, path }, name, read, editor, onUnsaved: () => {}, readAgain, save: () => save() });
+
+  /** Whether it was saved. */
+  const save = async (): Promise<boolean> => {
+    if (!editor.current || saving) return false;
+    if (unsaved.conflict) {
+      Alert.alert('Choose which text stays', 'The bar over the text shows the two there are.');
+      return false;
+    }
     setSaving(true);
     try {
       const text = await editor.current.getText();
-      const outcome = await saveEditFile(projectId, folder, path, text, overwrite ? null : version.current);
+      const outcome = await saveEditFile(projectId, folder, path, text, unsaved.disk?.version ?? null);
       if (outcome.ok) {
-        version.current = outcome.version;
-        editor.current?.saved(text);
+        await unsaved.saved(text, outcome.version);
         // The lists, with the edit to stage.
         await refreshGit(queryClient, projectId);
-      } else if (outcome.changed) {
-        Alert.alert(`“${name}” changed on the computer`, 'It changed after you started editing it, perhaps by an agent. Saving puts your text in its place, and what changed there is lost.', [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Overwrite',
-            style: 'destructive',
-            onPress: () => {
-              save(true).catch(() => {});
-            },
-          },
-        ]);
-      } else {
-        Alert.alert('Could not save', outcome.error);
+        return true;
       }
+      // Changed after the edit began, perhaps by an agent: the two texts are shown, and the user says which stays.
+      if (outcome.changed) readAgain();
+      else Alert.alert('Could not save', outcome.error);
     } catch (err: any) {
       Alert.alert('Could not save', err?.message || String(err));
     } finally {
       setSaving(false);
     }
+    return false;
   };
 
   return (
     <>
+      <AskOnLeave isHeld={unsaved.isHeld} leave={unsaved.leave} />
       <Stack.Screen
         options={{
           title: name,
@@ -393,7 +396,23 @@ function GitFileEditor({ projectId, folder, path, note, onExit }: { projectId: s
         <>
           <Text style={styles.editNote}>{note}</Text>
           {findOpen ? <FindBar target={editor} result={found} canReplace textLength={file.content.length} onClose={closeFind} /> : null}
-          <CodeEditor ref={editor} text={file.content} base={file.base} filename={name} editable onState={setEdit} onFind={setFound} onOpenFind={() => setFindOpen(true)} />
+          <UnsavedNotes unsaved={unsaved} name={name} />
+          <CodeEditor
+            ref={editor}
+            text={unsaved.disk?.text ?? file.content}
+            base={file.base}
+            filename={name}
+            editable
+            follows
+            unsaved={unsaved.unsaved}
+            onChange={unsaved.onChange}
+            onState={(next) => {
+              setEdit(next);
+              unsaved.onDirty(next.dirty);
+            }}
+            onFind={setFound}
+            onOpenFind={() => setFindOpen(true)}
+          />
           <CursorBar cursors={edit.cursors} onAction={(action) => editor.current?.cursors(action)} />
         </>
       ) : (
@@ -402,7 +421,7 @@ function GitFileEditor({ projectId, folder, path, note, onExit }: { projectId: s
       <View style={[styles.bar, { paddingBottom: insets.bottom + spacing.md }]}>
         <View style={[styles.barButtons, styles.barEnd]}>
           {saving ? <ActivityIndicator size="small" color={colors.accent} /> : null}
-          <BarButton label="Exit Edit Mode" disabled={saving} onPress={onExit} />
+          <BarButton label="Exit Edit Mode" disabled={saving} onPress={() => void unsaved.leave().then((isLeft) => (isLeft ? onExit() : undefined))} />
           {file ? (
             <BarButton
               label={saving ? 'Saving…' : 'Save'}

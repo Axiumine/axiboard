@@ -6,7 +6,7 @@ import { runDuration, runState, type StateBucket } from '../../../../shared/src/
 import { oneLine } from '../../../../shared/src/overview/plain-text';
 import type { BranchHealth, DeployItem, DeploymentsSource, HealthSource, RunItem, RunsSource, RunVerdict } from '../../../../shared/src/overview/sources-forge';
 import type { Deployment, DeploymentsAnswer, Run, RunsAnswer } from '../../../../shared/src/remote/dto-actions';
-import { quote } from '../../../common/issue-query';
+import { quote } from '../../../../shared/src/issue-query';
 import { fieldsOf } from '../../../common/unknown-values';
 import type { BriefPipeline } from '../../gitlab/pipelines-brief';
 import { CHOSEN_REMOTE, listIn, partsOf, type Good, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';

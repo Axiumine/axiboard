@@ -78,6 +78,7 @@ const GET_METHODS = [
   'get-factory-state',
   'get-factory-work-items',
   'get-file-conflicts',
+  'get-file-draft',
   'get-file-sessions',
   'get-file-timeline',
   'get-file-timeline-diff',

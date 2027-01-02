@@ -5,8 +5,8 @@
 // how many issues there are open and closed for the same filter. What an issue shows and what is changed in it are
 // issues-detail.ts and issues-edits.ts.
 
-import { PAGE_SIZE, filterParams, normalizeFilter, queryOf } from '../../common/gitlab-issue-filter';
-import type { GitlabIssueFilter } from '../../common/gitlab-issue-filter';
+import { PAGE_SIZE, filterParams, normalizeFilter, queryOf } from '../../../shared/src/gitlab-issue-filter';
+import type { GitlabIssueFilter } from '../../../shared/src/gitlab-issue-filter';
 import { projectEndpoint, restGet } from './api';
 import type { RestOk, RestResult } from './api';
 import { badRequest, flag, labelOf, list as listOf, milestoneOf, num, obj, personOf, rec, str, summary, targetFor, text, validNumber } from './issues-common';

@@ -3,7 +3,7 @@
 // The Issues view's data: what main answers (issues.ts, issue-detail.ts), what a project keeps of it
 // while the app runs, and the words made from an issue (its Start prompt, the name its sessions are filed
 // under).
-import { DEFAULT_QUERY } from '../../../common/issue-query';
+import { DEFAULT_QUERY } from '../../../../shared/src/issue-query';
 import type { IssueLink, IssuesRepository } from './page-deps';
 
 export type IssueState = 'OPEN' | 'CLOSED';

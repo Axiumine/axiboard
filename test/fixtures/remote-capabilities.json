@@ -339,6 +339,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "drop-file-draft": {
+  "params": 2,
+  "kind": "local"
+ },
  "duplicate-agent-profile": {
   "params": 1,
   "kind": "channel"
@@ -731,6 +735,10 @@
  "get-file-conflicts": {
   "params": 0,
   "kind": "channel"
+ },
+ "get-file-draft": {
+  "params": 1,
+  "kind": "local"
  },
  "get-file-sessions": {
   "params": 1,
@@ -1361,6 +1369,10 @@
   "params": 2,
   "kind": "run"
  },
+ "list-file-drafts": {
+  "params": 0,
+  "kind": "local"
+ },
  "list-folder-env-files": {
   "params": 1,
   "kind": "run"
@@ -1813,6 +1825,10 @@
  "save-factory-settings": {
   "params": 2,
   "kind": "run"
+ },
+ "save-file-draft": {
+  "params": 2,
+  "kind": "local"
  },
  "save-installer": {
   "params": 2,

@@ -112,6 +112,15 @@ test('an agent here with the same name stays as it is: the file comes in beside 
   assert.deepEqual(names(late), ['Reviewer']);
 });
 
+test('an agent.json with no name is looked at by what its folder is called, and refused with a word', async (t) => {
+  const world = computer(t);
+  put(world, 'agents/nameless/agent.json', { ...agentFile(), name: undefined });
+  put(world, 'agents/nameless/INSTRUCTIONS.md', 'Theirs.\n');
+  const look = await looked(world, 'agent', 'nameless');
+  assert.ok(look.error && !look.token, JSON.stringify(look));
+  assert.equal(world.agents.store.list().length, 0);
+});
+
 test('an agent is the one here with its name, whatever its folder is called: said, and changed only when asked', async (t) => {
   const world = computer(t);
   const own = world.agents.create({ name: 'Harbor Keeper', instructions: 'Mine.' });

@@ -163,11 +163,44 @@ export async function readStagedChanges(dir: string, ctx?: ActionContext | null)
 
 // --- Commit ----------------------------------------------------------------
 
-// How much of what git and its hooks wrote an error keeps, from the end.
-const COMMIT_OUTPUT_TAIL = 16_000;
+// How much of what git and its hooks wrote an error keeps: the start, which often says why a check failed, and the end.
+const COMMIT_OUTPUT_HEAD = 4000;
+const COMMIT_OUTPUT_TAIL = 12_000;
 // How long after git itself exits to wait for its output to close: a hook
 // that left a process running in the background keeps the pipe open.
 const COMMIT_DRAIN_MS = 1000;
+
+const linesIn = (text: string): number => text.split('\n').length - 1;
+
+/** The whole lines of the start and of the end, and between them how many are not there; `lines` are all there were. */
+function withGap(head: string, tail: string, lines: number): string {
+  const whole = head.slice(0, head.lastIndexOf('\n') + 1);
+  const last = tail.slice(tail.indexOf('\n') + 1);
+  const left = lines - linesIn(whole) - linesIn(last);
+  const gap = left ? `… ${left} lines left out …` : '… part of a long line left out …';
+  const first = whole || head.concat('\n');
+  return `${first}${gap}\n${last}`;
+}
+
+/** What a commit writes to one of its streams: all of it, or its first and its last lines. */
+function keptOutput(): { add: (chunk: Buffer | string) => void; text: () => string } {
+  let head = '';
+  let tail = '';
+  let lines = 0;
+  let cut = false;
+  return {
+    add: (chunk) => {
+      const text = String(chunk);
+      const room = COMMIT_OUTPUT_HEAD - head.length;
+      head += text.slice(0, room);
+      tail += text.slice(room);
+      lines += linesIn(text);
+      cut ||= tail.length > COMMIT_OUTPUT_TAIL;
+      tail = tail.slice(-COMMIT_OUTPUT_TAIL);
+    },
+    text: () => (cut ? withGap(head, tail, lines) : head + tail),
+  };
+}
 
 /**
  * `git commit -F -`: the message goes in on stdin, so none of it is ever an
@@ -180,8 +213,8 @@ function commitFromStdin(message: string, { cwd, signal, onProgress }: GitSpawnO
   return new Promise<void>((resolve, reject) => {
     // Its hooks end with it.
     const { child, unstop } = startStoppable({ args: ['commit', '-F', '-'], cwd, env: { GIT_TERMINAL_PROMPT: '0', LC_MESSAGES: 'C' }, signal });
-    let stdout = '';
-    let stderr = '';
+    const stdout = keptOutput();
+    const stderr = keptOutput();
     let settled = false;
     let drain: NodeJS.Timeout | undefined;
     // Done or stopped, let go of the output: a hook may still hold it open.
@@ -201,15 +234,15 @@ function commitFromStdin(message: string, { cwd, signal, onProgress }: GitSpawnO
           return;
         }
         // Hooks write to stderr; "nothing to commit" and the like go to stdout.
-        reject(new Error(stderr.trim() || stdout.trim() || `git commit failed with code ${code}`));
+        reject(new Error(stderr.text().trim() || stdout.text().trim() || `git commit failed with code ${code}`));
       });
     const heard = heardLines(onProgress);
     maybe(child.stdout)?.on('data', (chunk: Buffer | string) => {
-      stdout = (stdout + String(chunk)).slice(-COMMIT_OUTPUT_TAIL);
+      stdout.add(chunk);
       heard(chunk);
     });
     maybe(child.stderr)?.on('data', (chunk: Buffer | string) => {
-      stderr = (stderr + String(chunk)).slice(-COMMIT_OUTPUT_TAIL);
+      stderr.add(chunk);
       heard(chunk);
     });
     child.on('error', (err) => settle(() => reject(err)));

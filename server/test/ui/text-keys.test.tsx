@@ -153,3 +153,50 @@ test('where the caret stays in a text made elsewhere', () => {
   // Inside what was changed: as near as it can be.
   assert.equal(keptCursor('a-long-one-z', 'a-z', 8), 2);
 });
+
+for (const [name, multiline] of [
+  ['many lines', true],
+  ['one line', false],
+] as const) {
+  test(`what is typed or pasted over a selection is one step to undo and to redo, in a field of ${name}`, async () => {
+    const screen = await field('abcdef', multiline);
+    await screen.press('ctrl+home', 'right', 'right', 'shift+right');
+    await screen.type('x');
+    assert.equal(screen.written(), 'abxdef');
+    await screen.press('ctrl+z');
+    assert.equal(screen.written(), 'abcdef');
+    await screen.press('ctrl+y');
+    assert.equal(screen.written(), 'abxdef');
+    // What is typed after it is a step of its own.
+    await screen.type('y');
+    await screen.press('ctrl+z');
+    assert.equal(screen.written(), 'abxdef');
+    await screen.press('ctrl+home', 'shift+end');
+    await screen.paste('all');
+    assert.equal(screen.written(), 'all');
+    await screen.press('ctrl+z');
+    assert.equal(screen.written(), 'abxdef');
+    await screen.destroy();
+  });
+}
+
+test('a pasted line break alone writes nothing over a selection of a field of one line', async () => {
+  const screen = await field('abc', false);
+  await screen.press('ctrl+home', 'shift+end');
+  await screen.paste('\n');
+  assert.equal(screen.written(), 'abc');
+  await screen.destroy();
+});
+
+test('a field keeps the line ends of its text, says no change of its own and keeps its history', async () => {
+  const screen = await field('one\r\ntwo', true);
+  assert.equal(screen.written(), 'one\r\ntwo');
+  await screen.type('X');
+  assert.equal(screen.written(), 'one\r\ntwoX');
+  await screen.press('ctrl+z');
+  assert.equal(screen.written(), 'one\r\ntwo');
+  await screen.give('three\r\nfour');
+  assert.match(await screen.frame(), /three[\s\S]*four/);
+  assert.equal(screen.written(), 'three\r\nfour');
+  await screen.destroy();
+});

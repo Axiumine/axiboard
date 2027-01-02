@@ -7,6 +7,7 @@ import fs from 'fs';
 import { codeOf } from '../common/unknown-values';
 import { ownWriteAsync } from './agent-setup/own-writes';
 import { NOT_UTF8 } from './text-bytes';
+import { keepLineEnds } from './text-line-ends';
 
 const MAX_EDIT_BYTES = 2_000_000;
 const codedError = (message: string, code: string): Error => Object.assign(new Error(message), { code });
@@ -35,14 +36,17 @@ async function readText(abs: string): Promise<{ buffer: Buffer; content: string 
 
 type SaveAnswer = { ok: true; version: string } | { ok: false; code: 'CHANGED'; error: string; version: string };
 
-/** Write `content`; with `expectedVersion`, a file changed on disk since is left as it is and answers CHANGED. Over bytes that are not UTF-8, nothing. */
+/**
+ * Write `content`, with the file's own line ends (text-line-ends.ts); with `expectedVersion`, a file changed on disk
+ * since is left as it is and answers CHANGED. Over bytes that are not UTF-8, nothing.
+ */
 async function writeUnchanged(abs: string, content: string, expectedVersion: string | undefined, versionOf: (buffer: Uint8Array) => string): Promise<SaveAnswer> {
   const current = await fs.promises.readFile(abs);
   const version = versionOf(current);
   if (expectedVersion && version !== expectedVersion) return { ok: false, code: 'CHANGED', error: 'The file changed on disk after it was opened', version };
   // Written again since it was read, by an agent say: the marks it would be shown with would go over its bytes.
   if (!isUtf8(current)) throw codedError(NOT_UTF8, 'NOT_UTF8');
-  const buffer = Buffer.from(content, 'utf8');
+  const buffer = Buffer.from(keepLineEnds(current.toString('utf8'), content), 'utf8');
   await ownWriteAsync([abs], () => fs.promises.writeFile(abs, buffer));
   return { ok: true, version: versionOf(buffer) };
 }

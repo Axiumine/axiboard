@@ -197,6 +197,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server refuses `ctrl+c`, `ctrl+d`, `ctrl+z`, `ctrl+s` and `ctrl+q` as the prefix key; resetting a command whose first key another one has got asks; an improved prompt opens at its first line; the palette's rows of a project name it; and the question of a second window no longer covers what is typed in the palette.
 - A task that ignores **Stop** says so after five seconds, and **Stop** again kills it with all it started.
 - After a restart, the lists and the counts of sessions include every session herdr-core kept running, also when they were read while it was still being picked up.
+- Staging or unstaging a line added after a last line that had no line end no longer glues the two into one line: the index holds exactly the lines you picked.
+- Saving a file with more than one kind of line end from an editor (the desktop's, Axiboard Server's or a phone's) keeps the line end of every line you did not touch, and a line holding a lone carriage return is no longer split. Choosing a line ending for the whole file still changes it.
+- Where a filter of the repository changes a file, the refusal to discard some of its lines names the filter, instead of advising to discard the whole file, which would lose what the filter takes away.
+- Of a long output of a commit's hooks, the first lines are kept too, with how many were left out, not only the last.
+- In Axiboard Server, one `ctrl+z` takes back what was typed or pasted over a selection, and a text with Windows line ends (a note, a brief, a text of a forge) keeps them when it is edited.
 
 ## [2.1.5] - 2027-01-01
 

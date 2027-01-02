@@ -8,6 +8,7 @@ import { messageOf } from '../common/unknown-values';
 import { ownWrite } from './agent-setup/own-writes';
 import { sha1Hex } from './project-files';
 import { NOT_UTF8 } from './text-bytes';
+import { keepLineEnds } from './text-line-ends';
 import { changedAnswer, saveText } from './versioned-save';
 
 export interface PanelSaveOptions {
@@ -34,8 +35,9 @@ export function savePanelFile(deps: PanelSaveDeps, filePath: string, content: st
 
 /** A save with no version: never over bytes that were shown as marks, which it would write in their place. */
 function writePlain(fs: PanelSaveDeps['fs'], resolved: string, content: string): object {
-  if (!isUtf8(fs.readFileSync(resolved))) return { ok: false, error: NOT_UTF8 };
-  fs.writeFileSync(resolved, content, 'utf8');
+  const current = fs.readFileSync(resolved);
+  if (!isUtf8(current)) return { ok: false, error: NOT_UTF8 };
+  fs.writeFileSync(resolved, keepLineEnds(current.toString('utf8'), content), 'utf8');
   return { ok: true };
 }
 

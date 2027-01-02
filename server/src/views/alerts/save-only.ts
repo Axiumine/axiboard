@@ -5,6 +5,7 @@
 import { diffsFrom, type PendingDiff } from '@axiboard/shared/ide-diffs';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
+import { isHeld } from '../../ui/line-endings';
 import { openDocument, saveDocument } from '../files/document';
 
 export const pendingOf = async (link: Link): Promise<PendingDiff[]> => Object.values(diffsFrom(await link.request('list-pending-diffs')));
@@ -59,7 +60,7 @@ export async function saveOnly({ link, dialogs }: { link: Link; dialogs: Dialogs
   if (now.kind !== 'text') return saveUncompared({ link, dialogs }, diff, text);
   if (now.missing) throw new Error('The file is not there: accept the change to make it.');
   let { version } = now;
-  let changed = now.content !== base;
+  let changed = !isHeld(now.content, base);
   for (;;) {
     if (changed) {
       const choice = await askWhat(dialogs, 'The file changed on the computer');

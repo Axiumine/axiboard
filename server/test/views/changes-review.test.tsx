@@ -85,6 +85,22 @@ test('a file with CRLF lines keeps them, edited or not', async () => {
   await screen.destroy();
 });
 
+test('a file of mixed line ends still holds what was saved to it, its own ends kept by the computer', async () => {
+  const { link, screen } = await open({ ...diff, oldContent: 'one\r\ntwo\n', newContent: 'one\r\nthree\n' });
+  await pause(screen, 1100);
+  await screen.press('s', 'ctrl+s');
+  assert.equal(notice(screen), 'Saved!');
+  const [, text] = link.callsOf('save-file-for-panel')[0] ?? [];
+  assert.equal(text, 'one\r\nthree\n');
+  link.answer('read-file-for-panel', read('one\nthree\r\n', 'v2'));
+  await screen.press('s', 'ctrl+s');
+  assert.equal(titleOfDialog(screen), undefined);
+  // Opened and left as it was, its line ends are no edit.
+  await screen.press('e', 'ctrl+s');
+  assert.deepEqual(link.callsOf('mcp-diff-response'), [['s1', 'd1', 'accept']]);
+  await screen.destroy();
+});
+
 test('a change answered elsewhere while its text is written is not saved to the file', async () => {
   const { link, screen } = await open();
   await pause(screen, 1100);

@@ -9,6 +9,7 @@ import { extend, useKeyboard } from '@opentui/react';
 import { useRef } from 'react';
 import { keyName, useShell } from './hooks';
 import { edgeOf, keptCursor } from './text-cursor';
+import { wholeStep, writeOver } from './text-history';
 
 /** While `active`, `take` is asked about each key; one it answers true for does not reach the text area. */
 export function useTextKeys(active: boolean, take: (key: KeyEvent) => boolean): void {
@@ -81,12 +82,36 @@ class TextArea extends TextareaRenderable {
     const selecting: Selecting = (shift, before) => this.updateSelectionForMovement(shift, before);
     return edited({ area: this, selecting, smart: true }, key) || super.handleKeyPress(key);
   }
+
+  override insertText(text: string): void {
+    writeOver(this, () => super.insertText(text));
+  }
+
+  override undo(): boolean {
+    return wholeStep(this, 'after', () => super.undo());
+  }
+
+  override redo(): boolean {
+    return wholeStep(this, 'before', () => super.redo());
+  }
 }
 
 class TextInput extends InputRenderable {
   override handleKeyPress(key: KeyEvent): boolean {
     const selecting: Selecting = (shift, before) => this.updateSelectionForMovement(shift, before);
     return edited({ area: this, selecting, smart: false }, key) || super.handleKeyPress(key);
+  }
+
+  override insertText(text: string): void {
+    writeOver(this, () => super.insertText(text));
+  }
+
+  override undo(): boolean {
+    return wholeStep(this, 'after', () => super.undo());
+  }
+
+  override redo(): boolean {
+    return wholeStep(this, 'before', () => super.redo());
   }
 
   override get value(): string {

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { act as actOn } from '../../../src/ui/act';
-import { asRead, withLf } from '../../../src/ui/line-endings';
+import { asRead, asTyped, isHeld, withLf } from '../../../src/ui/line-endings';
 import { isRecord } from '../../../src/ui/record';
 import { createDocument, EMPTY_VERSION, openDocument, refKey, refName, refPath, saveDocument } from '../../../src/views/files/document';
 import { saveDraft } from '../../../src/views/files/editor-save';
@@ -33,6 +33,21 @@ test('the line endings of a file are kept', () => {
   assert.equal(asRead('a\nb', 'x\r\ny\r\n'), 'a\r\nb');
   assert.equal(asRead('a\nb', 'x\ny\r\nz\n'), 'a\nb');
   assert.equal(asRead('a\nb', 'no line at all'), 'a\nb');
+  // A lone carriage return is a line end to a textarea; and a tie counts as CRLF, as in the editors.
+  assert.equal(withLf('a\r\nb\rc\n'), 'a\nb\nc\n');
+  assert.equal(asRead('a\nb', 'x\ny\r\nz'), 'a\r\nb');
+});
+
+test('a text typed in a textarea is the text it was given until more than its line ends differ', () => {
+  assert.equal(asTyped('a\nb\nc', 'a\r\nb\rc'), 'a\r\nb\rc');
+  assert.equal(asTyped('a\nc', 'a\r\nb'), 'a\r\nc');
+});
+
+test('a file with more than one kind of line end still says a text that differs from it in those alone', () => {
+  assert.equal(isHeld('a\r\nb\n', 'a\nb\n'), true);
+  assert.equal(isHeld('a\r\nb\r\n', 'a\nb\n'), false);
+  assert.equal(isHeld('a\r\nb\n', 'a\nc\n'), false);
+  assert.equal(isHeld('a', 'b'), false);
 });
 
 test('the project of a view, or that it is gone', async () => {

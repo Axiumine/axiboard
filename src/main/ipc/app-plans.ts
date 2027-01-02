@@ -7,6 +7,7 @@ import type * as PlansSourceModule from '../plans-source';
 import { messageIn } from '../../common/unknown-values';
 import { sha1Hex } from '../project-files';
 import { NOT_UTF8 } from '../text-bytes';
+import { keepLineEnds } from '../text-line-ends';
 import { saveText } from '../versioned-save';
 import type { AppDeps } from './app-types';
 import type { IpcMainLike, Saved } from './handler-types';
@@ -94,8 +95,9 @@ function savePlan(ctx: AppDeps, filePath: string, content: string, options: { ex
     const held = options?.expectedVersion;
     const there = fs.existsSync(resolved);
     if (typeof held === 'string' && there) return saveText(resolved, content, held);
-    if (there && !isUtf8(fs.readFileSync(resolved))) return { ok: false, error: NOT_UTF8 };
-    fs.writeFileSync(resolved, content, 'utf8');
+    const current = there ? fs.readFileSync(resolved) : Buffer.alloc(0);
+    if (!isUtf8(current)) return { ok: false, error: NOT_UTF8 };
+    fs.writeFileSync(resolved, keepLineEnds(current.toString('utf8'), content), 'utf8');
     return { ok: true };
   } catch (err) {
     console.error('Error saving plan:', err);

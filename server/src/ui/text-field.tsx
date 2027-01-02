@@ -9,6 +9,7 @@ import { decodePasteBytes, type InputRenderable, type TextareaRenderable } from 
 import { useKeyboard, usePaste } from '@opentui/react';
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { useShell, useTyping } from './hooks';
+import { asTyped, withLf } from './line-endings';
 import { showText } from './text-keys';
 import { useTheme } from './theme';
 
@@ -63,9 +64,11 @@ function useWritten({ value, onChange }: TextFieldProps): (next: string) => void
   const given = useRef(value);
   given.current = value;
   return (next) => {
-    if (next === given.current) return;
-    given.current = next;
-    onChange(next);
+    // A textarea has LF alone: the value keeps its own line ends.
+    const typed = asTyped(next, given.current);
+    if (typed === given.current) return;
+    given.current = typed;
+    onChange(typed);
   };
 }
 
@@ -80,7 +83,7 @@ function ManyLines(props: TextFieldProps): ReactNode {
   const first = useRef(value);
   // A view that changes the text, as one that puts in it what it read, is shown.
   useEffect(() => {
-    if (area.current && area.current.plainText !== value) showText(area.current, value);
+    if (area.current && area.current.plainText !== withLf(value)) showText(area.current, value);
   }, [value]);
   // The cursor starts after what is there, as in a field of one line; with atStart, before it.
   const atEnd = useRef(!props.atStart);

@@ -5,7 +5,7 @@
 import type { TextareaRenderable } from '@opentui/core';
 import { useState, type RefObject } from 'react';
 import { messageOf, useShell, type Shell } from '../../ui/hooks';
-import { withLf } from '../../ui/line-endings';
+import { isHeld, withLf } from '../../ui/line-endings';
 import { openDocument, refPath, type FileRef, type OpenedDocument } from './document';
 import { useWatched } from './use-watch';
 
@@ -120,7 +120,7 @@ export function useDisk(file: FileRef, editor: Editor): Disk {
     const now = await openDocument(link, file).catch(() => null);
     if (now?.kind !== 'text') return;
     const known = written.saved.current.content;
-    if (now.content === known) {
+    if (isHeld(now.content, known)) {
       // The question of a draft that started from another text is not answered by a write that changed nothing.
       if (written.saved.current.base === undefined) forget();
       return;

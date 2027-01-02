@@ -11,7 +11,7 @@ import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useSettled } from '../../ui/guards';
 import { escapeIsHeld, useKeys, useLoaded, useShell, type Shell } from '../../ui/hooks';
 import { DiffView, List, Message, State, type DiffViewProps, type ListRow } from '../../ui/kit';
-import { asRead } from '../../ui/line-endings';
+import { asTyped } from '../../ui/line-endings';
 import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
 import { attempt } from '../attempt';
 import { createKept } from '../files/kept';
@@ -64,10 +64,10 @@ function useAnswer(reload: () => void): Answering {
     });
     reload();
   };
-  // The field gives lines that end in LF alone: a file with CRLF keeps its own.
+  // A field holds lines with LF alone: a file with CRLF keeps its own, and a text left as it was keeps every end.
   const asked = async (diff: PendingDiff, asking: { title: string; initial?: string; saves?: boolean }): Promise<string | null> => {
     const text = await dialogs.prompt({ initial: textOf(diff), ...asking, multiline: true });
-    return text === null ? null : asRead(text, textOf(diff));
+    return text === null ? null : asTyped(text, textOf(diff));
   };
   const save = async (diff: PendingDiff, initial: string): Promise<void> => {
     const text = await asked(diff, { title: 'Save to the file, without answering', initial, saves: true });

@@ -132,7 +132,18 @@ test('the note about the end of the file stays with a line that was kept', () =>
     ['remove', 'eof', 'add', 'eof'],
   );
   assert.equal(G.buildPartialPatch(both, [1]), `@@ -1,1 +0,0 @@\n-a\n${NO_EOL}\n`);
-  assert.equal(G.buildPartialPatch(both, [3]), `@@ -1,1 +1,2 @@\n a\n${NO_EOL}\n+b\n${NO_EOL}\n`);
+  // The line left out is followed by the added one: it gets a line end there, or git would glue the two.
+  assert.equal(G.buildPartialPatch(both, [3]), `@@ -1,1 +1,2 @@\n-a\n${NO_EOL}\n+a\n+b\n${NO_EOL}\n`);
+});
+
+test('the end a line is given is the one the lines before it in its file have', () => {
+  const crlf = G.parseUnifiedDiff(diff('@@ -1,2 +1,2 @@', ' a\r', '-b', NO_EOL, '+c', NO_EOL));
+  assert.equal(G.buildPartialPatch(crlf, [4]), `@@ -1,2 +1,3 @@\n a\r\n-b\n${NO_EOL}\n+b\r\n+c\n${NO_EOL}\n`);
+  // Put back before one that stays, it is given the end its own file has, not the other's.
+  assert.equal(G.buildPartialPatch(crlf, [2], { reverse: true }), `@@ -1,3 +1,2 @@\n a\r\n-b\r\n c\n${NO_EOL}\n`);
+  // A carriage return that is there already is not doubled.
+  const lone = G.parseUnifiedDiff(diff('@@ -1 +1 @@', '-a\r', NO_EOL, '+b'));
+  assert.equal(G.buildPartialPatch(lone, [3]), `@@ -1,1 +1,2 @@\n-a\r\n${NO_EOL}\n+a\r\n+b\n`);
 });
 
 test('a new file staged in part is created with the lines picked, and unstaged in part it is changed', () => {

@@ -225,3 +225,20 @@ test('with no file named, Files is where one is chosen', async () => {
   assert.match(await screen.frame(), /Choose a file in Files\./);
   await screen.destroy();
 });
+
+test('a file of mixed line ends that reads back after a save is not one changed under what is typed since', async () => {
+  const link = createFakeLink({ 'read-project-file': text('a\r\nb\nc'), 'save-project-file': saved });
+  const screen = await open(link);
+  await screen.type('X');
+  await screen.press('ctrl+s');
+  await screen.type('Y');
+  // What the computer wrote: every line with its own end.
+  link.answer('read-project-file', { ...text('Xa\r\nb\nc'), version: V2 });
+  await screen.run(() => link.emit('file-changed', '/w/notes.txt'));
+  assert.doesNotMatch(await screen.frame(), /Changed on disk/);
+  // Another text there is one to ask about.
+  link.answer('read-project-file', { ...text('theirs\r\nb\nc'), version: V9 });
+  await screen.run(() => link.emit('file-changed', '/w/notes.txt'));
+  assert.match(await screen.frame(), /Changed on disk/);
+  await screen.destroy();
+});

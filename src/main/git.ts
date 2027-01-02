@@ -21,7 +21,7 @@ import { parsePorcelain, parseShortStat } from './git-parse';
 import type { PorcelainChange, ShortStat } from './git-parse';
 import { untrackedLineCounts } from './git-untracked-stats';
 import { assertEditable, readText, writeUnchanged } from './edited-file';
-import { withoutLines } from './git-discard-lines';
+import { notTakenOut, withoutLines } from './git-discard-lines';
 import { ownWriteAsync } from './agent-setup/own-writes';
 import { branchExists, errorMessage, MAX_DIFF_LENGTH, refuseOptionLike, runOr, safeRelativePath, STATUS_ARGS } from './git-common';
 import { stageFiles, stagingTarget, workingChanges } from './git-changes';
@@ -350,7 +350,7 @@ async function takeOut(top: string, relative: string, picked: { hunks: readonly 
   const abs = path.join(top, ...relative.split('/'));
   await assertEditable(abs);
   const next = withoutLines(await fs.promises.readFile(abs, 'latin1'), picked.hunks, picked.chosen);
-  if (next === null) throw new Error('Could not discard these lines: the file does not hold them as the diff shows them. Discard the whole file instead.');
+  if (next === null) throw new Error(notTakenOut(await run(['check-attr', '-z', 'filter', '--', relative], top)));
   await ownWriteAsync([abs], () => fs.promises.writeFile(abs, next, 'latin1'));
 }
 

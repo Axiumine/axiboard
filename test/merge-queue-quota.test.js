@@ -10,8 +10,8 @@ test('a full window holds a fixer back, an unreadable one and OpenCode do not', 
     const { quotaCheck } = require(${file('src/main/app/merge-queue-quota')});
     const asked = [];
     const answers = { full: { five_hour: { utilization: 100 } }, free: { five_hour: { utilization: 1 } } };
-    const accounts = { has: id => id !== 'unknown', configDir: id => id };
-    const account = { a: 'full', b: 'free', c: 'unknown', d: null };
+    const accounts = { has: id => id !== 'unknown', configDir: id => (id === 'default' ? null : id) };
+    const account = { a: 'full', b: 'free', c: 'unknown', d: null, e: 'default' };
     const full = quotaCheck({
       db, projects: { claudeAccountOf: id => account[id] }, claudeAccounts: accounts,
       usage: {
@@ -22,9 +22,10 @@ test('a full window holds a fixer back, an unreadable one and OpenCode do not', 
     });
     assert.deepEqual([await full('a', 'claude'), await full('b', 'claude'), await full('c', 'claude')], [true, false, false]);
     assert.equal(await full('d', 'claude'), false);
+    assert.equal(await full('e', 'claude'), false);
     assert.equal(await full('b', 'codex'), true);
     assert.equal(await full('a', 'opencode'), false);
-    assert.deepEqual(asked, ['full', 'free', null]);
+    assert.deepEqual(asked, ['full', 'free', undefined, null]);
     // The app's own readers are asked only when a check is made.
     assert.equal(typeof quotaCheck({ db, projects: {}, claudeAccounts: accounts }), 'function');
   `);

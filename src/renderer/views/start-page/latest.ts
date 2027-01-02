@@ -4,6 +4,7 @@
 import { textOr } from '../../../common/unknown-values';
 import { sessionEventTime } from '../../app/shell/activity';
 import { type AppSession, app, attentionSessions, responseReadySessions, sessionBusyState, sessionSubagentState } from '../../app/shell/state';
+import { isAwaiting } from '../../state/session-awaiting';
 import { cleanDisplayName, formatDate } from '../../ui/utils';
 import { projectHelpers } from '../projects/helpers-island';
 import { isSessionRunning } from '../sidebar/sessions/model';
@@ -14,7 +15,7 @@ export interface Latest {
   session: AppSession;
   title: string;
   project: string;
-  state: 'attention' | 'ready' | 'busy' | 'open' | 'closed';
+  state: 'attention' | 'ready' | 'busy' | 'awaiting' | 'open' | 'closed';
   says: string;
   action: LatestAction;
 }
@@ -26,18 +27,20 @@ function stateOf(id: string): Latest['state'] {
   if (attentionSessions.has(id)) return 'attention';
   if (responseReadySessions.has(id)) return 'ready';
   if (sessionBusyState.get(id) || sessionSubagentState.get(id)) return 'busy';
-  return isSessionRunning(id) ? 'open' : 'closed';
+  if (!isSessionRunning(id)) return 'closed';
+  return isAwaiting(id) ? 'awaiting' : 'open';
 }
 
 const WORDS: Record<Latest['state'], (when: string) => string> = {
   attention: () => 'waits for your answer',
   ready: (when) => `finished ${when}`,
   busy: () => 'working',
+  awaiting: () => 'awaiting',
   open: (when) => `open, ${when}`,
   closed: (when) => `closed, ${when}`,
 };
 
-const ACTIONS: Record<Latest['state'], LatestAction> = { attention: 'Answer', ready: 'Read', busy: 'Open', open: 'Open', closed: 'Resume' };
+const ACTIONS: Record<Latest['state'], LatestAction> = { attention: 'Answer', ready: 'Read', busy: 'Open', awaiting: 'Open', open: 'Open', closed: 'Resume' };
 
 function projectName(session: AppSession): string {
   const found = projectHelpers().projectForSession(session);

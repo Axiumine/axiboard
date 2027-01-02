@@ -38,6 +38,21 @@ test('checkoutBranchImmediate reports git errors via ctx.onActionError, never a 
   assert.equal(refreshed, false);
 });
 
+test('the changes of the branch that is checked out are one click away, of no other branch and only where they can be shown', () => {
+  resetWindowApi();
+  let seen = 0;
+  const menu = (name, more) => menus.gitGraphBuildLocalBranchMenu({ projectId: 'p', folderPath: '/repo', head: { hash: 'h', branch: 'work' }, localBranch: { name, hash: 'h' }, remotes: [], selectedBranchKeys: new Set(), ...more });
+  const onSeeBranchChanges = () => {
+    seen += 1;
+  };
+  const [first] = menu('work', { onSeeBranchChanges });
+  assert.equal(first.label, 'See Branch Changes');
+  first.onClick();
+  assert.equal(seen, 1);
+  assert.equal(labels(menu('main', { onSeeBranchChanges })).includes('See Branch Changes'), false);
+  assert.equal(labels(menu('work', {})).includes('See Branch Changes'), false);
+});
+
 // --- Remote branch menu ---
 
 test('remote branch menu always shows Delete Remote Branch, Merge and Pull; Fetch-into-local only for a same-name non-current local branch', () => {

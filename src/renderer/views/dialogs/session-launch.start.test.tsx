@@ -115,6 +115,23 @@ describe('a raw terminal whose start throws', () => {
   });
 });
 
+describe('a terminal of a CLI the user added', () => {
+  it('has the name of the CLI on its row, and is started by its id', async () => {
+    api.openTerminal.mockResolvedValue({ ok: true });
+    const otherCli = { id: 'mine', name: 'Mine' };
+    const id = await launchTerminalSession({ projectPath: '/work', projectId: 'p1', otherCli });
+    expect(api.openTerminal).toHaveBeenCalledWith(id, '/work', true, { type: 'terminal', projectId: 'p1', trackId: null, otherCliId: 'mine' });
+    expect(pendingSessions.get(id ?? '')?.session).toMatchObject({ type: 'terminal', summary: 'Mine', otherCli });
+  });
+
+  it('a shell has no such field', async () => {
+    api.openTerminal.mockResolvedValue({ ok: true });
+    const id = await launchTerminalSession({ projectPath: '/work' });
+    expect(pendingSessions.get(id ?? '')?.session).toMatchObject({ summary: 'Terminal' });
+    expect(pendingSessions.get(id ?? '')?.session).not.toHaveProperty('otherCli');
+  });
+});
+
 describe('a raw terminal whose start fails', () => {
   it('is shown to the one who asked for it, with the reason in it', async () => {
     api.openTerminal.mockResolvedValue({ ok: false, error: 'no shell' });

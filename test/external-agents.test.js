@@ -43,7 +43,7 @@ test('the question names the agent, and the agent’s bypass never reaches a ses
   assert.match(question.details[0].value, /Test writer/);
   const details = detailsOf(question);
   assert.deepEqual([details.Model, details.Prompt], ['opus', 'Cover the parser']);
-  assert.equal(details.Permissions, 'Default: Prompt for all actions');
+  assert.equal(details.Permissions, "Claude Code's own setting: Axiboard adds nothing. Recent versions start in Auto");
   assert.doesNotMatch(JSON.stringify(question), /Secret words/);
   const [{ what, launch }] = app.launches;
   assert.equal(what.runtime, 'claude');

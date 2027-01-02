@@ -13,6 +13,7 @@ import { filterSessionsByPrefs, flatSessionsFolder, orderRenderItems, sessionFil
 import type { RenderItem } from '../session-list';
 import type { OrderEntry, SidebarFolder, SidebarSession } from '../types';
 import { present } from '../../../../common/present';
+import { isAwaiting } from '../../../state/session-awaiting';
 import { env } from './env';
 import { underHeadings } from './headings';
 import { inSavedOrder, worktreesByParent } from './model-folders';
@@ -147,6 +148,7 @@ function stateClasses(id: string): string[] {
   if (env.responseReadySessions.has(id)) classes.push('response-ready');
   if (env.sessionBusyState.get(id)) classes.push('cli-busy');
   if (env.sessionSubagentState && env.sessionSubagentState.get(id)) classes.push('subagent-busy');
+  if (isAwaiting(id)) classes.push('session-awaiting');
   return classes;
 }
 

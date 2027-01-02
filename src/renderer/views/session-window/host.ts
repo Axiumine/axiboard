@@ -62,6 +62,7 @@ import { tileIds } from '../tiles/tile-layout-model';
 import { newTileLayoutId, refreshTileHeaderButtons, refreshTileView, syncTileLayout, tileCurrentId, tileState, tileViewState } from '../tiles/tile-view';
 import { PopOutPlaceholder } from './PopOutPlaceholder';
 import { launchFor, terminalAsked, terminalStarted } from './window-start';
+import { terminalOptions } from '../../terminal/terminal-options';
 import { dropClosedWindowLayouts } from './restored-window';
 import { dropStaleWindowLayouts, endTerminalReplay, holdTerminalReplies, muteTerminalInput, rememberSessionRekey } from './session-window';
 import type { OpenTerminalAnswer, SessionWindowArgs } from '../../../common/ipc/types';
@@ -253,7 +254,7 @@ function dropBufferedOutput(id: string): void {
 }
 
 /** What open-terminal is told of a plain terminal, so that it is listed as it was. */
-const reopenOptions = (s: HostSession) => (s.type === 'terminal' ? { type: 'terminal', projectId: s.projectId || null, trackId: s.trackId || null } : null);
+const reopenOptions = (s: HostSession) => (s.type === 'terminal' ? terminalOptions(s) : null);
 
 /** A session that cannot be reattached says why in its terminal, which is closed. */
 function sayNotReattached(id: string, entry: HostEntry, error: string | undefined): void {

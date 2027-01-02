@@ -18,16 +18,20 @@ import { optionalApi } from '../../state/optional-api';
 import type { PendingSession } from './state';
 import { queryInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { app, attentionSessions, el, openSessions, pendingSessions, sessionMap, sessionSubagentState } from './state';
-import { bumpSessionEvent, clearAttention, clearNotifications, clearUnread, isSessionSeen, markUnread, rekeySessionActivity, setActivity, setSubagentActivity } from './activity';
+import { bumpSessionEvent, clearAttention, clearNotifications, clearUnread, endAwaiting, isSessionSeen, markUnread, rekeySessionActivity, seedAwaiting, setActivity, setAwaiting, setSubagentActivity } from './activity';
+import { tellBusyChange } from './busy-changes';
 import { setActiveSession } from './core';
 import { pollActiveSessions } from './running';
 import { rekeySessionContext, seedSessionContext, setSessionContext } from '../../state/session-context';
+import { holdsItsEnd, rekeySessionAwaiting } from '../../state/session-awaiting';
 import { rekeySessionQuiet, seedSessionQuiet, setSessionQuiet } from '../../state/session-quiet';
 import { refreshSidebar } from './sidebar-controls';
 import { destroySession, rekeyTerminalHistory, wasIntentionalExit } from '../../terminal/terminal-manager';
 import { moveTerminalOutput, receiveTerminalOutput } from '../../terminal/terminal-output';
 import { dropChatDraft, rekeyChatDraft } from '../../views/chat/chat-drafts';
 import { rekeyFilePanelState } from '../../views/files/file-panel';
+import { isShell } from '../../../../shared/src/other-cli';
+import { CHECK_COMMAND } from '../../../common/other-clis';
 import { loadProjects } from './projects';
 import { isRestarting } from './restarting';
 import { gridCards } from '../../views/grid/grid-view';
@@ -57,6 +61,7 @@ function onNotice(sessionId: string, message: string, kind: unknown): void {
   }
   if (kind === 'attention' && !isSessionSeen(sessionId)) {
     attentionSessions.add(sessionId);
+    tellBusyChange();
     bumpSessionEvent(sessionId);
     // The same session can be on screen in both tabs.
     queryAllInPage(`.session-item[data-session-id="${sessionId}"]`).forEach((item) => item.classList.add('needs-attention'));
@@ -65,8 +70,9 @@ function onNotice(sessionId: string, message: string, kind: unknown): void {
     // A completion notification is authoritative even if a quick turn never
     // produced a busy frame, or its busy state arrived under a temporary ID.
     // Active sessions are already being viewed, so they only need to go idle.
+    // One that awaits something has not finished: setAwaiting says when it has.
     setActivity(sessionId, false);
-    if (!isSessionSeen(sessionId)) markUnread(sessionId);
+    if (!isSessionSeen(sessionId) && !holdsItsEnd(sessionId)) markUnread(sessionId);
   }
 
   // Show in header if active
@@ -75,11 +81,12 @@ function onNotice(sessionId: string, message: string, kind: unknown): void {
   }
 }
 
-/** Its subagents, its context and its silence went with its process. */
+/** Its subagents, its context, its silence and what it awaited went with its process. */
 function endLiveFigures(sessionId: string): void {
   if (sessionSubagentState.has(sessionId)) setSubagentActivity(sessionId, false);
   setSessionContext(sessionId, null);
   setSessionQuiet(sessionId, null);
+  endAwaiting(sessionId);
 }
 
 /**
@@ -97,12 +104,14 @@ function endedToBeResumed(sessionId: string): boolean {
 function rekeyLiveFigures(oldId: string, newId: string): void {
   rekeySessionContext(oldId, newId);
   rekeySessionQuiet(oldId, newId);
+  rekeySessionAwaiting(oldId, newId);
 }
 
 /** What main says of the live sessions, and what was already known when this window loaded. */
 function followLiveFigures(): void {
   window.api.onSessionContext(setSessionContext);
   window.api.onSessionQuiet(setSessionQuiet);
+  window.api.onSessionAwaiting(setAwaiting);
   // A test's preload may lack it.
   optionalApi()
     ?.getSessionStates?.()
@@ -111,6 +120,7 @@ function followLiveFigures(): void {
         if (state.subagents) setSubagentActivity(state.sessionId, true);
         if (state.context) seedSessionContext(state.sessionId, state.context);
         if (state.quiet) seedSessionQuiet(state.sessionId, state.quiet);
+        if (state.awaiting || state.background) seedAwaiting(state.sessionId, state);
       }
     })
     .catch(() => {});
@@ -197,7 +207,7 @@ function showGridCount(): void {
 }
 
 /**
- * A Claude session that died stays mounted behind an exit banner so the user
+ * A CLI's session that died stays mounted behind an exit banner so the user
  * can read the error it printed (claude / devbox / shell stderr) — without
  * this, a fast-failing pre-launch command tears the terminal down before the
  * error is readable. Cleanup is deferred to openSession, which destroys the
@@ -209,6 +219,7 @@ function keepDeadSession(sessionId: string, entry: OpenEntry | undefined, exitCo
     try {
       const reason = signal ? `signal ${signal}` : `code ${exitCode}`;
       entry.terminal.write(`\r\n\x1b[33m── session exited (${reason}) ──\x1b[0m\r\n`);
+      if (entry.session.otherCli && !signal) entry.terminal.write(`${CHECK_COMMAND}\r\n`);
     } catch {
       // A terminal already disposed of has nowhere to write it: the clean-up below goes on.
     }
@@ -258,7 +269,7 @@ function onProcessExited(sessionId: string, exitCode: number | null, signal: str
   if (endedToBeResumed(sessionId)) return;
 
   const intentional = wasIntentionalExit({ exitCode, signal, userStopped });
-  if (session?.type !== 'terminal' && !intentional) {
+  if (!isShell(session ?? {}) && !intentional) {
     keepDeadSession(sessionId, entry, exitCode, signal);
     return;
   }

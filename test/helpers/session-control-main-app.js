@@ -297,6 +297,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     shutdownAllMcp: nothing,
     taskManager: { shutdown: nothing },
     installerRunner: { stopAll: nothing },
+    stopUsage: nothing,
     startIdeBridge: nothing,
     reconcileMcpServers: async () => {},
     stopProjectsWatcher: nothing,

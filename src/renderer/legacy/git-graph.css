@@ -713,6 +713,7 @@
 .gg-dialog[aria-busy="true"] .gg-dialog-primary:disabled { opacity: 0.85; }
 .gg-dialog[aria-busy="true"] .gg-dialog-cancel:disabled { opacity: 0.45; }
 .gg-dialog .gg-dialog-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.gg-dialog .gg-dialog-primary[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 .gg-dialog-spinner { width: 11px; height: 11px; flex: none; border: 2px solid currentColor; border-right-color: transparent;
   border-radius: 50%; animation: gg-dialog-spin 0.7s linear infinite; }
 @keyframes gg-dialog-spin { to { transform: rotate(360deg); } }

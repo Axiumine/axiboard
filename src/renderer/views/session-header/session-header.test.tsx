@@ -33,6 +33,15 @@ test('after the title: the CLI, and the context while it is known; nothing for a
   act(() => setSessionContext('s1', null));
 });
 
+test('a CLI the user added says that Axiboard only starts it, and no context', () => {
+  const node = line();
+  act(() => setSessionContext('s1', { tokens: 71_000, window: null }));
+  paint(node, { sessionId: 's1', type: 'terminal', otherCli: { id: 'mine', name: 'Mine' } });
+  expect(node.querySelector('.session-facts')?.textContent).toBe('Start only');
+  expect(node.querySelector('.session-facts span')?.getAttribute('title')).toBe('Start only. Axiboard opens it in a terminal: no history, status, usage or Axiboard tools.');
+  act(() => setSessionContext('s1', null));
+});
+
 test('the terminal’s title is not said when it repeats the session’s title or the CLI’s name', () => {
   const element = document.createElement('span');
   const shown = (title: string, name = 'Fix cart total rounding') => {

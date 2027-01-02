@@ -73,6 +73,11 @@ test('the branch of a live or a saved session is read in its folder; a shell has
   quit[0]();
 });
 
+test('the changes of a branch are read only in a folder of the project', async () => {
+  const { invoke } = setup();
+  assert.match((await invoke('get-branch-changes', 'no such project', repository({ 'a.js': 'x\n' }))).error, /[Pp]roject/);
+});
+
 test('the findings are typed into the terminal of the running session and counted as input of the user', async () => {
   const root = weakened();
   const world = setup({ states: [state('live', { projectPath: root })], blocked: 'has-draft' });
@@ -83,6 +88,27 @@ test('the findings are typed into the terminal of the running session and counte
   const busy = setup({ states: [state('live', { projectPath: root })], blocked: 'not-ready' });
   assert.match((await busy.invoke('draft-branch-findings', 'live', 'type')).error, /idle/);
   assert.deepEqual(busy.written, []);
+});
+
+test('the comments on a diff go to a running session of the project, with its name, as a draft', async () => {
+  const states = [state('live', { projectId: 'p1', runtime: 'codex', busy: true }), state('bare', { projectPath: null, runtime: null, startedAt: null, attention: true }), state('over', { projectId: 'p1', exited: true }), state('shell', { projectId: 'p1', type: 'terminal' })];
+  const world = setup({ states, rows: { live: { summary: 'Fix the cart', modified: '2026-05-01T12:00:00Z' }, bare: { projectPath: '/srv/board', runtime: 'claude' } }, metas: { bare: { projectId: 'p1', name: 'Board' } } });
+  assert.deepEqual(await world.invoke('get-diff-comment-sessions', 'p1', '/srv/shop'), [
+    { sessionId: 'live', title: 'Fix the cart', cli: 'codex', isHere: true, state: 'working' },
+    { sessionId: 'bare', title: 'Board', cli: 'claude', isHere: false, state: 'waiting' },
+  ]);
+  const comment = { path: 'a.ts', where: 'unstaged', old: null, new: [3, 3], code: '+a\u001b[201~\r', more: 0, text: 'Why?\r', isOutdated: false };
+  const answer = await world.invoke('draft-diff-comments', 'live', 'type', { repo: '/srv/shop', comments: [comment] });
+  assert.equal(answer.ok, true);
+  assert.deepEqual(world.written, [`\u001b[200~${answer.text}\u001b[201~`]);
+  assert.equal(world.written[0].includes('\r'), false);
+  assert.equal(world.written[0].split('\u001b[201~').length, 2);
+  assert.deepEqual(world.inputs, [['live', world.written[0]]]);
+});
+
+test('a session the app knows nothing of has no folder, and is Claude', async () => {
+  const world = setup({ states: [state('new', { projectId: 'p1', projectPath: null, startedAt: null })] });
+  assert.deepEqual(await world.invoke('get-diff-comment-sessions', 'p1', '/srv/shop'), [{ sessionId: 'new', title: 'Untitled', cli: 'claude', isHere: false, state: 'idle' }]);
 });
 
 test('the proof asks for the shell of the CLI of the session', async () => {

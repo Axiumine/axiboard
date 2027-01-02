@@ -7,7 +7,8 @@
 // Run: npx vitest run src/renderer/views/git-changes/changes-panel.test.tsx
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import * as DiffModel from '../../../../shared/src/git-diff-model';
-import { diffMenuItems, renderProjectGitTab } from './GitChangesView';
+import { diffMenuItems } from './diff-menu';
+import { renderProjectGitTab } from './GitChangesView';
 import { storeFor, tabState } from './changes-store';
 import type { DiffEntry, GitRepo, Item } from './changes-model';
 import { must } from '../../../../testing/must';

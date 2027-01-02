@@ -9,7 +9,7 @@ import type { ChangeTarget } from '../../../../shared/src/git-change-actions';
 import { GICONS, PICONS, htmlNodes } from './changes-html';
 import { GIT_SIDES, buildGitChangeTree, gitCodeClass, gitEditKey, gitSelectionKey, gitSideCode, gitSideLists, gitTreeRows } from './changes-model';
 import type { GitChange, GitRepo, GitTabState, Item, Side, TreeRow } from './changes-model';
-import { canDiscardFolder, canDiscardRow, canDiscardTarget, rowParts } from './folder-entry';
+import { canDiscardFolder, canDiscardRow, canDiscardTarget, rowParts, sideLabel } from './folder-entry';
 import type { RowParts } from './folder-entry';
 import { elementOf } from '../../ui/event-target';
 
@@ -129,7 +129,7 @@ interface FileRowProps {
 function FileRow({ actions, repo, side, change, selected, tree, depth = 0, name: treeName }: Readonly<FileRowProps>): React.ReactElement {
   const key = gitSelectionKey(side, change.path);
   const code = gitSideCode(change, side);
-  const parts = rowParts(change, side, treeName);
+  const parts = rowParts(change, sideLabel(repo, side, change), treeName);
   const editing = actions.state.editors.has(gitEditKey(repo, change.path));
   const discardable = side === 'unstaged' && actions.canDiscard && canDiscardRow(repo, change.path);
   const icon = parts.folder ? actions.fileIcon(parts.folder, { dir: true, open: false }) : actions.fileIcon(parts.name);
@@ -147,10 +147,12 @@ function FileRow({ actions, repo, side, change, selected, tree, depth = 0, name:
     >
       <span className={`git-file-code ${gitCodeClass(code)}`}>{code}</span>
       <FileNames parts={parts} tree={tree} editing={editing} icon={icon} />
-      <RowActs>
-        {discardable ? <DiscardButton name={parts.name} /> : null}
-        <StageButton side={side} name={parts.name} />
-      </RowActs>
+      {repo.base ? null : (
+        <RowActs>
+          {discardable ? <DiscardButton name={parts.name} /> : null}
+          <StageButton side={side} name={parts.name} />
+        </RowActs>
+      )}
     </div>
   );
 }

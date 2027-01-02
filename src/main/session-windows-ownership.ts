@@ -3,6 +3,7 @@
 // How a session passes from a window to another, for session-windows.ts.
 
 import type { WebContents } from 'electron';
+import { isShell } from '../../shared/src/other-cli';
 import { RETURNING, client, live } from './session-windows-base';
 import type { SessionWindowList, SessionWindowsDeps, WindowedSession } from './session-windows-base';
 import type { WindowLookup } from './session-windows-lookup';
@@ -20,11 +21,12 @@ function takes(session: WindowedSession, next: number | null, windows: SessionWi
 /** The buffer of a session, sent to the window that shows it, all in one step. */
 function replay(target: WebContents, sessionId: string, session: WindowedSession): void {
   // If TUI is in alternate screen mode, send escape to switch into it
-  if (session.altScreen && !session.isPlainTerminal) target.send('terminal-data', sessionId, '\x1b[?1049h');
+  if (session.altScreen && !isShell(session)) target.send('terminal-data', sessionId, '\x1b[?1049h');
   // Send buffered output for reattach
   for (const chunk of session.outputBuffer) target.send('terminal-data', sessionId, chunk);
   // Hide cursor after buffer replay — the live PTY stream or resize nudge
-  // will re-show it at the correct position, avoiding a stale cursor artifact
+  // will re-show it at the correct position, avoiding a stale cursor artifact. In a terminal it stays: a CLI the user
+  // added may not show it again.
   if (!session.isPlainTerminal) target.send('terminal-data', sessionId, '\x1b[?25l');
   target.send('terminal-replayed', sessionId);
 }

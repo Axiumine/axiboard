@@ -37,7 +37,7 @@ export interface LifecycleHost {
   notifyRendererProjectsChanged: (scope?: string) => void;
   effectiveSettings: NonNullable<ScheduleWiringDeps['effectiveSettings']>;
   userNotifications: ScheduleWiringDeps['notifications'] & FactoryWiringDeps['notifications'];
-  sessionTools: MergeQueueWiringDeps['sessions'] & { server: { start: () => Promise<unknown>; stop: () => unknown } };
+  sessionTools: MergeQueueWiringDeps['sessions'] & { awaitings: { restore: () => void }; server: { start: () => Promise<unknown>; stop: () => unknown } };
   claudeAccounts: MergeQueueWiringDeps['claudeAccounts'] & FactoryWiringDeps['claudeAccounts'] & OverviewWiringDeps['claudeAccounts'];
   guarded: OverviewWiringDeps['wrappers']['guarded'];
   guardedEvent: OverviewWiringDeps['wrappers']['guardedEvent'];

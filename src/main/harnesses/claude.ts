@@ -18,7 +18,7 @@ import { basename, join } from 'node:path';
 import { scanLines } from '../jsonl-scan';
 import { claudeFolderPath } from '../claude-accounts';
 import { encodeProjectPath } from '../encode-project-path';
-import { parseTitleState, isOwnTitle, titleFromTerminal, classifyNotification, parseStatusReport, statusId, liveStatus } from './claude-signals';
+import { parseTitleState, isOwnTitle, titleFromTerminal, classifyNotification, parseStatusReport, parseTaskReport, statusId, liveStatus } from './claude-signals';
 import { buildLaunchArgs } from './claude-launch';
 import { id, entryOf, readSessionFile } from './claude-session';
 import type { Harness, PendingLaunch } from './types';
@@ -300,6 +300,7 @@ const harness = {
   titleFromTerminal,
   classifyNotification,
   parseStatusReport,
+  parseTaskReport,
   statusId,
   liveStatus,
   buildLaunchArgs,

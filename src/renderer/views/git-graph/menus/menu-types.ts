@@ -76,6 +76,8 @@ export interface MenuCtx {
   onCommitsOrderChange?: (order: string) => void;
   /** The Uncommitted Changes in a window of their own (its id and name kept from when it opened the Changes view). */
   onOpenSourceControlView?: () => void;
+  /** All that the checked-out branch has more than its main one, in that window; none where there is no such thing. */
+  onSeeBranchChanges?: () => void;
   codeReview?: { key?: string; reviewedPaths?: Set<string> } | null;
   onMarkFileReviewed?: (path: string | undefined, reviewed: boolean) => void;
   onViewDiff?: (file: Partial<GgFile>) => void;

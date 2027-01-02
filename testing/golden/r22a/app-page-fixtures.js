@@ -99,6 +99,7 @@ function makeResults(/** @type {AppConfig} */ cfg, /** @type {() => PageWindow} 
     getCodexUsage: () => (cfg.codexUsage instanceof Error ? Promise.reject(cfg.codexUsage) : Promise.resolve(copy(cfg.codexUsage))),
     ...overviewResults(NOW, (id) => cfg.tree.projects?.find((row) => row.id === id)),
     listSchedules: () => Promise.resolve([]),
+    getOtherClis: () => Promise.resolve([]),
     // No agent: what the shell and the header of a session read of them.
     getAgentProfiles: () => Promise.resolve([]),
     getAgentActions: () => Promise.resolve([]),

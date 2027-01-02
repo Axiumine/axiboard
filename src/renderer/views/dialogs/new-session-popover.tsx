@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The "new session" popover of a folder's + button (the former dialogs.js,
 // showNewSessionPopover): one pair of rows per enabled CLI (launch with the
-// folder's defaults, or configure first) and a Terminal row. React, portalled
+// folder's defaults, or configure first), one per CLI the user added and a Terminal row. React, portalled
 // to the end of the body of the window the user is in (ui/overlay-target.ts: the
 // detached sidebar's when they last pressed there), marked data-react-owned so
 // views/sidebar/two-windows.ts leaves it where React put it: a click outside closes it.
@@ -14,6 +14,7 @@ import { listenOnBothWindows } from '../sidebar/owner-document';
 import { escapeHtml, harnessIcon } from '../../ui/utils';
 import { ICONS } from '../../ui/icons';
 import { claudeAccounts, severalAccounts } from '../../state/claude-accounts';
+import { otherClis } from '../../state/other-clis';
 import { openNewAccountDialog } from '../claude-account/ClaudeDirPicker';
 import { showNewSessionDialog } from './dialogs';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
@@ -27,6 +28,7 @@ import { launchTerminalSession, resolveDefaultSessionOptions } from './session-l
 import { withReveal } from '../sidebar/reveal';
 import { nodeOf } from '../../ui/event-target';
 import { maybe } from '../../../common/maybe';
+import { START_ONLY } from '../../../common/other-clis';
 
 /** One CLI of window.api.getHarnesses(). */
 interface Harness {
@@ -167,23 +169,29 @@ async function popoverAgents(project: LaunchProject): Promise<AgentProfileRow[]>
   return defaultFirst(agents, byDefault);
 }
 
-/**
- * One pair of rows per CLI, built from what main reports rather than
- * hardcoded, so a CLI added later appears without a change here. Switching
- * one off in settings is what takes it out of the list. Then the Terminal row.
- */
-function popoverOptions(project: LaunchProject, harnesses: Harness[], close: () => void): PopoverOption[] {
-  const terminal: PopoverOption = {
-    key: 'terminal',
-    html: terminalIcon(16, 'popover-option-icon terminal-icon') + ' Terminal',
+/** The rows of terminals: each CLI the user added, which Axiboard only starts, then the user's own shell. */
+function terminalRows(project: LaunchProject, close: () => void): PopoverOption[] {
+  const row = (key: string, text: string, place: LaunchProject): PopoverOption => ({
+    key,
+    html: `${terminalIcon(16, 'popover-option-icon terminal-icon')} ${text}`,
     className: 'popover-option-terminal',
     // As the page's global did (island.ts): from the detached sidebar, the main window comes forward first.
     onClick: () => {
       close();
-      void withReveal('launchTerminalSession', launchTerminalSession)(project);
+      void withReveal('launchTerminalSession', launchTerminalSession)(place);
     },
-  };
-  return [...harnesses.flatMap((h) => harnessOptions(project, h, close)), terminal];
+  });
+  const others = otherClis.get().map(({ id, name }) => row(`other-cli-${id}`, `${escapeHtml(name)} <span class="popover-option-account">${START_ONLY}</span>`, { ...project, otherCli: { id, name } }));
+  return [...others, row('terminal', 'Terminal', project)];
+}
+
+/**
+ * One pair of rows per CLI, built from what main reports rather than
+ * hardcoded, so a CLI added later appears without a change here. Switching
+ * one off in settings is what takes it out of the list. Then the terminals.
+ */
+function popoverOptions(project: LaunchProject, harnesses: Harness[], close: () => void): PopoverOption[] {
+  return [...harnesses.flatMap((h) => harnessOptions(project, h, close)), ...terminalRows(project, close)];
 }
 
 /** Whether it goes above its button: decided at its first drawing, and kept. */

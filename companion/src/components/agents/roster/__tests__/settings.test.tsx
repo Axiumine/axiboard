@@ -167,7 +167,7 @@ describe('the choices of the settings', () => {
     editable();
     const screen = await open();
     await pick(screen, 'Permissions: Same as the folder', 'Bypass');
-    expect(textsOf(screen)).toContain('Auto-accept all tool calls');
+    expect(textsOf(screen)).toContain('Runs everything without asking');
     await pick(screen, 'Permissions: Bypass', 'Same as the folder');
     expect(writes()).toEqual([{ permissions: { permissionMode: 'bypassPermissions' } }, { permissions: {} }]);
   });

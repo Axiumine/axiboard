@@ -3,6 +3,7 @@
 // The scheduled tasks, put together from what main.ts has: the clock that starts
 // them (schedule-clock.ts) and the watch of their conditions (schedules/watch.ts),
 // which reads the repositories and hears what the sessions do.
+import { asksNothing, WAITS_FOR_YES, writtenByOthers } from '../../../shared/src/schedule-bypass';
 import { resolveOptions } from '../../../shared/src/session-config';
 import { agentLaunches } from '../agents/agent-launch';
 import { quotaReserve } from '../agents/quota-reserve';
@@ -32,6 +33,7 @@ interface ScheduledSession {
   _titleAttention?: boolean;
   _needsAttention?: boolean;
   _statusAttention?: boolean;
+  _awaiting?: unknown;
 }
 
 export interface ScheduleWiringDeps {
@@ -64,7 +66,8 @@ export interface ScheduleWiringDeps {
 function sessionNow(session: ScheduledSession | undefined): SessionNow | null {
   if (!session) return null;
   return {
-    busy: !!(session._cliBusy || session._subagentsBusy),
+    // One that waits for other sessions, a time, checks or a file goes on by itself (session-awaiting.ts): its run is not over.
+    busy: !!(session._cliBusy || session._subagentsBusy || session._awaiting),
     asking: !!(session._titleAttention || session._needsAttention || session._statusAttention),
     worked: session._cliBusy !== undefined,
     exited: !!session.exited,
@@ -135,7 +138,7 @@ function startOf(deps: ScheduleWiringDeps, id: string) {
   const cli = context.runtime ?? row.cli ?? 'claude';
   const agent = row.agentProfileId ? agentLaunches.scheduled(id) : null;
   const own = fieldsOf(agent?.config[cli] ?? fieldsOf(row.sessionConfig)[cli]);
-  return { cli, projectPath, projectId: row.projectId ?? null, agent, account: cli === 'claude' ? chosenAccount(deps, projectPath, own) : undefined };
+  return { cli, projectPath, projectId: row.projectId ?? null, agent, own, account: cli === 'claude' ? chosenAccount(deps, projectPath, own) : undefined };
 }
 
 type ScheduleStart = NonNullable<ReturnType<typeof startOf>>;
@@ -147,19 +150,32 @@ function refusalOf({ cli, projectId, projectPath, agent, account }: ScheduleStar
   return agentLaunches.startRefusal({ profileId: agent.profileId, projectId, projectPath, bySession: agent.bySession, ...(on && { cli: on }), ...(account && { claudeConfigDir: account }) });
 }
 
-/** A scheduled start that must wait (the reserve, the agent's limit, the preflight): the reason goes with the task's skipped starts. */
-function holdOf(deps: ScheduleWiringDeps): (id: string) => Promise<string | null> | null {
+/**
+ * A task that starts from what others can write waits for the user's yes, when its session would ask nothing. The
+ * condition is not read: what it waits for is still news after the yes.
+ */
+function bypassHold({ effectiveSettings }: ScheduleWiringDeps, id: string, { cli, projectPath, own }: ScheduleStart, saved: ReturnType<ReturnType<typeof createCheckStore>['get']>): string | null {
+  if (!writtenByOthers(saved?.condition) || saved?.bypassAllowed) return null;
+  const options = agentLaunches.scheduledOptions(id, cli, resolveOptions(cli, fieldsOf(effectiveSettings?.(projectPath)), own));
+  return asksNothing(cli, options) ? WAITS_FOR_YES : null;
+}
+
+/**
+ * A scheduled start that must wait (Bypass, the reserve, the agent's limit, the preflight): the reason goes with the
+ * task's skipped starts, once for a start that is tried again and told the same.
+ */
+function holdOf(deps: ScheduleWiringDeps): (id: string, isRetry: boolean) => Promise<string | null> | null {
   const checks = createCheckStore(deps.db.database);
-  return (id) => {
+  return (id, isRetry) => {
     const start = startOf(deps, id);
     if (!start) return null;
     const { cli, projectId, agent, account } = start;
-    const reserve = quotaReserve.holdStart({ cli, projectId, agentId: agent?.profileId, account, bySession: agent?.bySession });
-    if (!reserve && !agent) return null;
-    return Promise.resolve(reserve)
+    const hold = bypassHold(deps, id, start, checks.get(id)) ?? quotaReserve.holdStart({ cli, projectId, agentId: agent?.profileId, account, bySession: agent?.bySession });
+    if (!hold && !agent) return null;
+    return Promise.resolve(hold)
       .then((why) => why ?? refusalOf(start))
       .then((why) => {
-        if (why) checks.skip(id, new Date().toISOString(), why, true);
+        if (why && !(isRetry && checks.get(id)?.skips?.[0]?.text === why)) checks.skip(id, new Date().toISOString(), why, true);
         return why;
       });
   };

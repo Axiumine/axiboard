@@ -14,6 +14,7 @@
 // Everything is read when asked, from memory and small files: opening the
 // palette starts no process.
 
+import type { OtherCli } from '../../shared/src/other-cli';
 import { catalogClis } from './harnesses/commands';
 import { messageOf } from '../common/unknown-values';
 
@@ -44,6 +45,7 @@ interface Snapshot {
 export interface SessionContext {
   runtime?: string;
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   transcript?: unknown;
   projectPath?: string | null;
   addDirs?: string[];
@@ -206,9 +208,10 @@ export function createCommandCatalog({ loadSnapshot = () => require('./harnesses
    * The catalog of a session: `ctx` is { runtime, isPlainTerminal,
    * transcript, projectPath, addDirs }. A plain terminal gets the catalog of
    * `cli` (Claude when not given), aimed at a shell; a CLI without a catalog
-   * gives null.
+   * gives null, and so does one the user added.
    */
   function forSession(ctx: SessionContext = {}, { cli }: { cli?: string | undefined } = {}) {
+    if (ctx.otherCli) return null;
     if (ctx.isPlainTerminal) {
       const chosen = cli || 'claude';
       return buildCatalog(sources, { cli: chosen, target: 'terminal', version: versionsFor({ cli: chosen }) }, ctx);

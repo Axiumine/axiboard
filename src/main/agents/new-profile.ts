@@ -22,6 +22,12 @@ export interface CliPick {
   isCliEnabled(cli: string): boolean;
 }
 
+/**
+ * Whether a change of CLI leaves behind what the user allowed the agent: a permission is of one CLI, and says nothing to
+ * another. The agent then waits for a new yes, also with the words of the catalog: it would get what its folder allows.
+ */
+export const losesPermissions = ({ cli, permissions }: AgentProfile, draft: AgentDraft): boolean => draft.cli !== undefined && draft.cli !== cli && Object.keys(permissions).length > 0;
+
 /** The name itself, or with the first number that makes it new. */
 function freeName(name: string, others: readonly AgentProfile[]): string {
   const taken = new Set(others.map((profile) => profile.name));

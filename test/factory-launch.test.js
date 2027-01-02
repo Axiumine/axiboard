@@ -20,7 +20,7 @@ function launchDeps(over = {}) {
   ]);
   return {
     projects: {
-      claudeAccountOf: (projectId) => ({ work: '/home/me/.claude-work', stale: '/gone' })[projectId] ?? null,
+      claudeAccountOf: (projectId) => ({ work: '/home/me/.claude-work', home: 'default', stale: '/gone' })[projectId] ?? null,
       envFilesFor: async (projectId, cwd) => [`${cwd}/.axiboard.env`],
       launchContext: () => ({ addDirs: ['/other'], env: { CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD: '1', AXIBOARD_MCP_TOKEN: 'secret', GONE: undefined } }),
     },
@@ -99,11 +99,12 @@ test('the env files that cannot be read are left out and logged, the run goes on
   assert.deepEqual(warned, [['[factory] environment files', 'disk gone']]);
 });
 
-test("configDirOf is the folder of the project's account, null for the default one or none", () => {
+test("configDirOf is the folder of the project's account, null for ~/.claude, and nothing for a project that chose none", () => {
   const deps = launchDeps();
   assert.equal(configDirOf(deps, 'work'), '/home/me/.claude-work');
-  assert.equal(configDirOf(deps, 'plain'), null);
-  assert.equal(configDirOf(deps, 'stale'), null);
+  assert.equal(configDirOf(deps, 'home'), null);
+  assert.equal(configDirOf(deps, 'plain'), undefined, "the app's own, which a CLAUDE_CONFIG_DIR may name");
+  assert.equal(configDirOf(deps, 'stale'), undefined);
 });
 
 test("the gate runs the folder's check command in the worktree, with the folder's launch, and measures from the base on the remote", async () => {

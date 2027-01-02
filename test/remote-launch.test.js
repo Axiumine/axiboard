@@ -9,7 +9,7 @@ const { createSessionLauncher } = require(srcPaths.file('remote-launch'));
 const { postCreatePrefix } = require(srcPaths.file('worktree-setup'));
 
 /** A launcher over a recorded openTerminal and a small session cache. */
-function setup({ active = new Map(), openResult = { ok: true } } = {}) {
+function setup({ active = new Map(), openResult = { ok: true }, folder = { permissionMode: 'acceptEdits', model: 'opus', mcpEmulation: true, unrelated: 'x' } } = {}) {
   const opened = [];
   const launched = [];
   const launcher = createSessionLauncher({
@@ -17,7 +17,7 @@ function setup({ active = new Map(), openResult = { ok: true } } = {}) {
       opened.push(args);
       return openResult;
     },
-    effectiveSettings: () => ({ permissionMode: 'acceptEdits', model: 'opus', mcpEmulation: true, unrelated: 'x' }),
+    effectiveSettings: () => folder,
     sessionConfig,
     getCachedSession: (id) =>
       ({
@@ -66,6 +66,12 @@ test('where the user starts a session from is said by the main process alone, an
 test('a plain terminal can be started too', async () => {
   const { launcher, opened } = setup();
   await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal' });
+  assert.deepEqual(opened[0][3], { type: 'terminal' });
+});
+
+test('a phone starts no CLI the user added: the id it sends with a terminal is dropped', async () => {
+  const { launcher, opened } = setup();
+  await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal', otherCliId: 'mine', otherCli: { id: 'mine', name: 'Mine' } }, { origin: 'phone' });
   assert.deepEqual(opened[0][3], { type: 'terminal' });
 });
 
@@ -230,6 +236,90 @@ test('a fork started from the phone is told its final id, and the CLI is started
   assert.equal(result.sessionId, id, 'the reply is the id the session runs under');
   const args = claude.buildLaunchArgs({ sessionId: id, isNew, options });
   assert.deepEqual(args.slice(args.indexOf('--resume'), args.indexOf('--resume') + 5), ['--resume', 'claude-1', '--fork-session', '--session-id', result.sessionId]);
+});
+
+const WAYS = [
+  { mode: 'new', projectPath: '/p/app' },
+  { mode: 'resume', sessionId: 'claude-1' },
+  { mode: 'fork', sessionId: 'claude-1' },
+];
+
+/** The options a session opens with when a phone sends `options`, in a folder with these settings. */
+async function openedWith(folder, spec) {
+  const { launcher, opened } = setup({ folder });
+  await launcher.launch(spec, { origin: 'phone' });
+  return opened[0];
+}
+
+test("what a client leaves out of a session's options is the folder's, so that Claude starts in the folder's mode", async () => {
+  const claude = require(srcPaths.file('harnesses/claude'));
+  for (const way of WAYS) {
+    for (const sent of [{}, { worktree: false }, { model: 'haiku' }]) {
+      const said = `${way.mode} ${JSON.stringify(sent)}`;
+      const [sessionId, , isNew, options] = await openedWith({ permissionMode: 'default', model: 'opus' }, { ...way, options: sent });
+      const args = claude.buildLaunchArgs({ sessionId, isNew, options });
+      assert.equal(args[args.indexOf('--permission-mode') + 1], 'default', said);
+      assert.equal(options.model, sent.model ?? 'opus', said);
+    }
+  }
+});
+
+test('what a client sends stays as it is, no mode at all too', async () => {
+  for (const way of WAYS) {
+    const [, , , options] = await openedWith({ permissionMode: 'default', model: 'opus', chrome: true }, { ...way, options: { permissionMode: null, model: '', chrome: false } });
+    assert.deepEqual([options.permissionMode, options.model, options.chrome], [null, '', false], way.mode);
+  }
+});
+
+test('only a new session takes from the folder what is read when one starts: a fork would get a worktree of its own', async () => {
+  const folder = { permissionMode: 'default', worktree: true, worktreeName: 'wt', claudeConfigDir: '/acc' };
+  for (const way of WAYS) {
+    const [, , , options] = await openedWith(folder, { ...way, options: {} });
+    const taken = ['worktree', 'worktreeName', 'claudeConfigDir'].map((key) => options[key]);
+    assert.deepEqual(taken, way.mode === 'new' ? [true, 'wt', '/acc'] : [undefined, undefined, undefined], way.mode);
+  }
+});
+
+test('a folder that runs without checks does not pass that on to a client that left it out: its form showed something else', async () => {
+  for (const way of WAYS) {
+    for (const sent of [{}, { worktree: false }, { model: 'haiku' }, { permissionMode: 'default' }, { codexSandbox: 'read-only' }]) {
+      const said = `${way.mode} ${JSON.stringify(sent)}`;
+      const [, , , bypass] = await openedWith({ permissionMode: 'bypassPermissions', model: 'opus' }, { ...way, options: sent });
+      assert.deepEqual([bypass.permissionMode, bypass.model], [sent.permissionMode, sent.model ?? 'opus'], said);
+      const [, , , skips] = await openedWith({ permissionMode: 'acceptEdits', dangerouslySkipPermissions: true }, { ...way, options: sent });
+      assert.deepEqual([skips.permissionMode, skips.dangerouslySkipPermissions], [sent.permissionMode ?? 'acceptEdits', undefined], said);
+    }
+  }
+});
+
+test("Codex's full access is not passed on either, and a narrower sandbox is", async () => {
+  const codex = require(srcPaths.file('harnesses/codex'));
+  for (const [folder, sandbox] of [
+    ['danger-full-access', undefined],
+    ['workspace-write', 'workspace-write'],
+  ]) {
+    for (const way of [
+      { mode: 'new', projectPath: '/p/api', runtime: 'codex' },
+      { mode: 'resume', sessionId: 'codex-1' },
+      { mode: 'fork', sessionId: 'codex-1' },
+    ]) {
+      const [sessionId, , isNew, options] = await openedWith({ codexSandbox: folder }, { ...way, options: {} });
+      assert.equal(options.codexSandbox, sandbox, `${way.mode} ${folder}`);
+      assert.equal(codex.buildLaunchArgs({ sessionId, isNew, options }).join(' ').includes('danger-full-access'), false, way.mode);
+    }
+  }
+});
+
+test('with no options at all a session starts as the folder says, in Bypass too', async () => {
+  for (const way of WAYS) {
+    const [, , , options] = await openedWith({ permissionMode: 'bypassPermissions', codexSandbox: 'danger-full-access', dangerouslySkipPermissions: true }, way);
+    assert.deepEqual([options.permissionMode, options.codexSandbox, options.dangerouslySkipPermissions], ['bypassPermissions', 'danger-full-access', true], way.mode);
+  }
+});
+
+test("a task's options are its own, and take nothing more from the folder", async () => {
+  const [, , , options] = await openedWith({ permissionMode: 'default', model: 'opus' }, { mode: 'new', projectPath: '/p/app', scheduleId: 'nightly', options: { model: 'haiku' } });
+  assert.deepEqual([options.model, 'permissionMode' in options], ['haiku', false]);
 });
 
 test('a launch that another one was faster than says which session is open, under the id it has now', async () => {

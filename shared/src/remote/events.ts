@@ -5,7 +5,7 @@
 // allowEvent(). Their arguments are what the desktop's IPC event carries.
 
 import type { NotificationCounts, OwnCounts, UserNotification } from '../notifications-model';
-import type { Confirmation, ContextUsage, SessionQuiet } from './dto';
+import type { Confirmation, ContextUsage, SessionAwaiting, SessionBackground, SessionQuiet } from './dto';
 
 /** Each event, by name, with its arguments. */
 type RemoteEvents = {
@@ -55,6 +55,8 @@ type RemoteEvents = {
   'prompt-improver-settings-changed': unknown[];
   'session-alert': unknown[];
   'session-alert-cleared': unknown[];
+  /** What a session whose turn is over waits for, or runs in the background, changed; null for what there is none of. */
+  'session-awaiting': [sessionId: string, awaiting: SessionAwaiting | null, background: SessionBackground | null];
   /** A session changed something with its tools, or a change was undone: the sessions that changed something. */
   'session-changes-changed': [sessionIds: string[]];
   /** The tokens in an open session's context changed; null when they are no longer known. */
@@ -131,6 +133,7 @@ const REMOTE_EVENTS = [
   'prompt-improver-settings-changed',
   'session-alert',
   'session-alert-cleared',
+  'session-awaiting',
   'session-changes-changed',
   'session-context',
   'session-detected',

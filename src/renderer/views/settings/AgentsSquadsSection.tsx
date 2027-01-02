@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Settings › Agents & Squads: the squads, the agents, and the JSON files of both. The squads and the agents of Axiboard
-// are read from the app and only what the user changes is kept, so each can go back to what it was. The main process has
-// it all (src/main/agents/squads-ipc.ts); an agent's memory, skills and permissions are on its page.
+// Settings › Agents & Squads: the squads, the agents, those that the repositories share, and the JSON files of both. The
+// squads and the agents of Axiboard are read from the app and only what the user changes is kept, so each can go back to
+// what it was. The main process has it all (src/main/agents/squads-ipc.ts); an agent's memory, skills and permissions are
+// on its page.
 import * as React from 'react';
 import type { SquadRow } from '../../../../shared/src/agent-squads';
 import { SQUADS_WORDS, matchingSquads, squadLine, squadMark, squadProblems } from '../../../../shared/src/agents-squads-text';
@@ -16,6 +17,7 @@ import { openSquadEditor } from '../agent-profiles/SquadEditor';
 import { squadsData, useSquadsSync } from '../agent-profiles/squads-store';
 import { AgentsFilesSection } from './AgentsFilesSection';
 import { AgentsListSection } from './AgentsListSection';
+import { AgentsRepositoriesSection } from './AgentsRepositoriesSection';
 
 function Squad({ squad }: Readonly<{ squad: SquadRow }>): React.ReactElement {
   return (
@@ -115,6 +117,7 @@ export function AgentsSquadsSection(): React.ReactElement {
     <>
       <SquadsSection />
       <AgentsListSection />
+      <AgentsRepositoriesSection />
       <AgentsFilesSection />
     </>
   );

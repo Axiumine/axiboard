@@ -44,6 +44,12 @@ test("the program of an agent's session is lowered, whether it was started now o
   );
 });
 
+test('a CLI the user added is lowered too, though its session is a terminal', () => {
+  const { low, asked } = world();
+  low.sessionBegan(41, { kind: 'terminal', otherCli: 'mine', otherCliName: 'Mine' });
+  assert.deepEqual(asked, [[41, LOW]]);
+});
+
 test('a terminal of the user keeps the priority of any other program', () => {
   const { low, asked } = world();
   low.sessionBegan(41, { kind: 'terminal' });

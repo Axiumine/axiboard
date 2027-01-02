@@ -102,7 +102,7 @@ function useStatsRefresh(account: string | null) {
 }
 
 function Limits({ title, loading, usage }: { title: string; loading: boolean; usage: unknown }) {
-  const { rows, note } = limitRows(usage);
+  const { rows, readAt, note } = limitRows(usage);
   return (
     <View style={styles.block}>
       <Text style={styles.title}>{title}</Text>
@@ -111,6 +111,7 @@ function Limits({ title, loading, usage }: { title: string; loading: boolean; us
       {rows.map((row) => (
         <LimitBar key={row.label} row={row} />
       ))}
+      {readAt ? <Text style={styles.meta}>Read at {readAt}</Text> : null}
     </View>
   );
 }

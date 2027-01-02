@@ -6,10 +6,10 @@
 // the app that reads one of those asks here where it is, and for which account.
 //
 // An account's id is 'default' (~/.claude, with CLAUDE_CONFIG_DIR unset) or its
-// folder exactly as CLAUDE_CONFIG_DIR holds it: on macOS the name of its
-// Keychain entry is a hash of that text (claude-auth.ts), so it is never
-// rewritten. Setting the variable to ~/.claude is not the same as leaving it
-// unset, for the same reason.
+// folder exactly as CLAUDE_CONFIG_DIR holds it: on macOS Claude Code names its
+// Keychain entry after a hash of that text, so it is never rewritten. Setting
+// the variable to ~/.claude is not the same as leaving it unset, for the same
+// reason.
 //
 // The folders are learned from the sessions that use them
 // (app/claude-account-watch.ts) and from the ones the user adds, and kept in

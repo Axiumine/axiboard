@@ -9,6 +9,7 @@ import type Database from 'better-sqlite3';
 import { createTrialTables, TRIALS_OF_PROJECT } from './trials/schema';
 import { QUALITY_OF_PROJECT, createQualityTables } from './quality/schema';
 import { createUnattendedTables } from './unattended-tables';
+import { createLinkTable } from './repository/links';
 
 const SCHEMA = `
   CREATE TABLE IF NOT EXISTS agent_profiles (
@@ -137,6 +138,7 @@ export function createAgentTables(db: Database.Database): void {
   createTrialTables(db);
   createQualityTables(db);
   createUnattendedTables(db);
+  createLinkTable(db);
   for (const [table, column, type, fill = ''] of ADDED) {
     const columns = db.prepare<[], { name: string }>(`PRAGMA table_info(${table})`).all();
     // Both or neither: a column that is there is never filled again.

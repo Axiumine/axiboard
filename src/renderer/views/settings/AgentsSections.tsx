@@ -6,6 +6,7 @@ import { UnattendedSettingsSection } from '../unattended/UnattendedSettings';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import { Field, HarnessRow, Toggle, selectedValue, useCtx } from './fields';
+import { OtherClisSection } from './OtherClisSection';
 import { WhoWorksSection } from './WhoWorksSection';
 
 /** Sessions that start sessions: whether they may, how far, and what they may read of each other. A folder sets only the first. */
@@ -59,7 +60,7 @@ function AgentSessionsSection() {
   );
 }
 
-/** Which CLIs there are, and which of them does what: the second for the global settings only. */
+/** Which CLIs there are, those the user added, and which of them does what: the last two for the global settings only. */
 function CliSections() {
   const { d, fields } = useCtx();
   return (
@@ -72,7 +73,12 @@ function CliSections() {
           ))}
         </div>
       ) : null}
-      {d.isProject ? null : <WhoWorksSection settings={d.current} harnesses={d.harnesses} fields={fields} />}
+      {d.isProject ? null : (
+        <>
+          <OtherClisSection />
+          <WhoWorksSection settings={d.current} harnesses={d.harnesses} fields={fields} />
+        </>
+      )}
     </>
   );
 }
@@ -102,17 +108,11 @@ function PermissionModeSelect() {
         fieldValue('permissionMode'),
       )}
     >
-      {modes.map((m) =>
-        m.value === null ? (
-          <option key="" value="">
-            Default (none)
-          </option>
-        ) : (
-          <option key={m.value} value={m.value}>
-            {m.label}
-          </option>
-        ),
-      )}
+      {modes.map(({ value, label }) => (
+        <option key={value} value={value ?? ''}>
+          {label}
+        </option>
+      ))}
     </select>
   );
 }

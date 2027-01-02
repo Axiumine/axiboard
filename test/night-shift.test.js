@@ -138,6 +138,10 @@ test('an idle session counts as over only after it had the time to begin, and on
   w.time += MINUTE;
   await w.shift.tick();
   assert.equal(w.get().status, 'running');
+  w.states['s-n1'] = 'awaiting'; // it goes on by itself
+  w.time += 60 * MINUTE;
+  await w.shift.tick();
+  assert.deepEqual([w.get().status, w.get().detail], ['running', '']);
   w.states['s-n1'] = 'waiting';
   await w.shift.tick();
   assert.equal(w.get().detail, 'Waits for you in its session.');

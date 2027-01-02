@@ -5,6 +5,7 @@
 // (`SessionRowData`); a row whose rename is open stays as it was until the next render.
 import { useCallback } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement } from 'react';
+import { AwaitingMark } from '../../../ui/AwaitingMark';
 import { ContextMeter } from '../../../ui/ContextMeter';
 import { SessionAgentMark } from '../../agent-profiles/session-agent';
 import { FileConflictMark } from '../../checks/FileConflictMark';
@@ -206,6 +207,7 @@ function RowMeta({ row }: Readonly<{ row: SessionRowData }>): ReactElement {
       <SessionAgentMark session={row.session} size={14} />
       <ContextMeter sessionId={id} />
       <QuietMark sessionId={id} />
+      <AwaitingMark sessionId={id} />
       <PullRequestMark sessionId={id} />
       <SendBackButton sessionId={id} session={row.session} />
       <LaterMark sessionId={id} />

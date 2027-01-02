@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { pressLabel, pressText, textsOf } from '@/activity/testing/press';
-import { asked, newDesktop, settle, show, unmountAll } from '@/agents/testing/desktop';
+import { asked, desktop, newDesktop, settle, show, unmountAll } from '@/agents/testing/desktop';
 import { computer, figures, nav, profile, propsOf, resetNav, row, watchAlerts } from '@/agents/testing/roster-words';
 import { AgentHeader } from '@/components/agents/roster/AgentHeader';
 import type { AgentProfile, AgentProfileRow } from '@axiboard/shared/agent-profile';
@@ -38,6 +38,14 @@ describe('the head of an agent', () => {
     expect(textsOf(screen)).toEqual(expect.arrayContaining(['Reviewer', 'Needs you', 'Reads the changes', 'Claude Code · opus · high', 'Work']));
     await pressLabel(screen, 'Account: Work');
     expect(tabs).toEqual(['settings']);
+  });
+
+  it('says Awaiting when an open session of it waits for something else than you', async () => {
+    desktop.answers['get-projects'] = () => [{ sessions: [{ sessionId: 's1', agentId: profile().id }] }];
+    desktop.state.live = { s1: { awaiting: { since: 1, until: 2, for: [{ kind: 'time', at: 2 }] } } };
+    const screen = await head({}, 'memory', row({ figures: figures({ running: 1 }) }));
+    expect(textsOf(screen)).toContain('Awaiting');
+    desktop.state.live = {};
   });
 
   it('says Automatic, a folder it does not know, and the login of another CLI', async () => {

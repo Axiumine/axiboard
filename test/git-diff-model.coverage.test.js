@@ -101,6 +101,18 @@ test('lines are picked on their own only for a plain diff of one file with hunks
   assert.equal(G.canPickLines({ ...parsed, files: 2 }), false);
 });
 
+test('lines take comments wherever they can be told apart, renames and mode changes too, but not in a submodule or a conflict', () => {
+  const parsed = G.parseUnifiedDiff(twoHunks);
+  assert.equal(G.canCommentLines(parsed), true);
+  assert.equal(G.canCommentLines({ ...parsed, isRename: true, hasModeChange: true }), true);
+  for (const none of [null, undefined, G.parseUnifiedDiff('')]) assert.equal(G.canCommentLines(none), false);
+  for (const change of [{ binary: true }, { combined: true }, { files: 2 }]) assert.equal(G.canCommentLines({ ...parsed, ...change }), false);
+  const submodule = (...header) => G.parseUnifiedDiff(diff('diff --git a/lib b/lib', ...header, '--- a/lib', '+++ b/lib', '@@ -1 +1 @@', '-Subproject commit 1', '+Subproject commit 2', ''));
+  assert.equal(G.canCommentLines(submodule('index 111..222 160000')), false);
+  assert.equal(G.canCommentLines(submodule('new file mode 160000', 'index 000..222')), false);
+  assert.equal(G.canCommentLines(submodule('index 111..222 100644')), true);
+});
+
 test('a patch with nothing picked is null, and picks may come as an array, a set or nothing', () => {
   const parsed = G.parseUnifiedDiff(twoHunks);
   assert.equal(G.buildPartialPatch(parsed, []), null);

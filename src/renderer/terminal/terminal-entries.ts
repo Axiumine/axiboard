@@ -4,6 +4,7 @@
 import type { Terminal } from '@xterm/xterm';
 import type { FitAddon } from '@xterm/addon-fit';
 import type { SearchAddon } from '@xterm/addon-search';
+import type { OtherCli } from '../../../shared/src/other-cli';
 import { openSessions } from '../app/shell/state';
 
 /** A session row, as the app shell keeps it (the fields the terminals read). */
@@ -17,6 +18,8 @@ export interface TerminalSession {
   archived?: number | boolean;
   modified?: string;
   created?: string;
+  /** The CLI the user added that this terminal runs. */
+  otherCli?: OtherCli;
   [key: string]: unknown;
 }
 

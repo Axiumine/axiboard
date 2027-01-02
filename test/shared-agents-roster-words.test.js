@@ -41,14 +41,18 @@ test('a row says the model, the effort and what the agent has learned', () => {
 });
 
 test('the chip of an agent says what stops it first, then what it is doing', () => {
-  const state = (agent, more, busy = false) => list.agentStateOf({ status: 'active', approved: true, ...agent }, more && { figures: figures(more) }, busy);
+  const state = (agent, more, ...doing) => list.agentStateOf({ status: 'active', approved: true, ...agent }, more && { figures: figures(more) }, ...doing);
   assert.deepEqual(state({ status: 'archived', approved: false }, { attention: 1 }), { text: 'Archived', tone: 'done' });
   assert.deepEqual(state({ approved: false }, { running: 1 }), { text: 'Not approved', tone: 'snoozed' });
   assert.deepEqual(state({}, { attention: 1, running: 1 }), { text: 'Needs you', tone: 'snoozed' });
   assert.deepEqual(state({}, {}), { text: 'Ready', tone: '' });
   assert.deepEqual(state({}, null), { text: 'Ready', tone: '' });
   assert.deepEqual(state({}, { running: 1 }, true), { text: 'Working', tone: 'active' });
-  assert.deepEqual(state({}, { running: 1 }), { text: 'Idle', tone: '' });
+  assert.deepEqual(state({}, { running: 1 }, false), { text: 'Idle', tone: '' });
+  // One of its sessions awaits something and none works.
+  assert.deepEqual(state({}, { running: 2 }, false, true), { text: 'Awaiting', tone: '' });
+  assert.deepEqual(state({}, { running: 2 }, true, true), { text: 'Working', tone: 'active' });
+  assert.deepEqual(state({}, {}, false, true), { text: 'Ready', tone: '' });
 });
 
 test('a delete says what goes with it, and then how many tasks it paused', () => {

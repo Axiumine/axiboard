@@ -11,7 +11,7 @@ import { createAgentBilling } from '../agents/billing';
 import { registerAgentPreflight } from '../agents/ipc-preflight';
 import { createAgentStartCheck, type AgentStartCheck, type PreflightDeps, type PreflightFolder } from '../agents/preflight';
 import type { ClaudeAccounts } from '../claude-accounts';
-import { fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
+import { getAuthMode } from '../codex-auth';
 import { findBinary } from '../find-binary';
 import { agentPresence, type Agent } from '../installation/agents';
 import type { IpcMainLike } from '../ipc/handler-types';
@@ -19,7 +19,7 @@ import { createLaunchQuota } from '../launch-quota';
 import { buildPtyEnv } from '../pty-env';
 import { isWslShell, resolveShell } from '../shell-profiles';
 import { runThroughShell } from '../shell-run';
-import { claudeUsage } from '../usage-cache';
+import { claudeUsage, codexUsage } from '../usage-cache';
 import { createClaudeFinder, createCodexFinder } from './factory-launch';
 import { findOpenCode } from './factory-opencode';
 
@@ -98,7 +98,8 @@ export function createAgentPreflight(deps: AgentPreflightWiringDeps): AgentStart
       lastUsedIn: (folder) => accounts.lastUsedIn(folder),
     },
     billing: createAgentBilling({ env, accounts, codexAuthMode: getAuthMode }),
-    usage: createLaunchQuota({ claudeUsage: claudeUsage.raw, codexUsage: fetchCodexUsage, codexAuthMode: getAuthMode, accounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() }),
+    // A start does not wait for a CLI to answer: what was read last, while a new answer is read for the next one.
+    usage: createLaunchQuota({ claudeUsage: claudeUsage.latest, codexUsage: codexUsage.latest, codexAuthMode: getAuthMode, accounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() }),
     codexAuthMode: getAuthMode,
     codexEfforts: (model) => effortsOf(deps.codexHarness(), model),
     home: os.homedir(),

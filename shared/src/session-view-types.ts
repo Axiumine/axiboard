@@ -10,7 +10,8 @@ type Cli = 'claude' | 'codex' | 'opencode' | 'terminal';
 type SortBy = 'activity' | 'priority' | 'created' | 'name' | 'status' | 'place';
 type SortDir = 'desc' | 'asc';
 type GroupBy = 'none' | 'folder' | 'project' | 'cli' | 'kind' | 'status' | 'period' | 'pinned' | 'launcher' | 'next' | 'agent';
-type LiveStateKey = 'attention' | 'working' | 'ready' | 'idle' | 'stopped';
+/** `awaiting`: its turn is over and it waits for something else than the user (session-awaiting-text.ts). */
+type LiveStateKey = 'attention' | 'working' | 'awaiting' | 'ready' | 'idle' | 'stopped';
 type Place = { kind: 'folder'; path: string } | { kind: 'project'; id: string };
 
 type SessionFilters = {
@@ -59,7 +60,9 @@ type FilterContext<S> = StatusContext & {
   projectOf(session: S): { id: string; name: string } | null;
 };
 
-type CardContext<S> = FilterContext<S> & { isBusy(id: string): boolean; isResponseReady(id: string): boolean; inProject?: boolean };
+type DoingContext = StatusContext & { isBusy(id: string): boolean; isResponseReady(id: string): boolean; /** Left out where it is not known. */ isAwaiting?(id: string): boolean };
+
+type CardContext<S> = FilterContext<S> & DoingContext & { inProject?: boolean };
 
 type GroupContext<S> = {
   folderOf(session: S): { key: string; label: string };
@@ -100,4 +103,4 @@ type SessionGroup<C> = {
 
 type Choices<V> = [V, string][];
 
-export type { StatusFilter, PinFilter, Period, Cli, SortBy, SortDir, GroupBy, LiveStateKey, Place, SessionFilters, SessionView, ViewSession, StatusContext, FilterContext, CardContext, GroupContext, ListContext, SessionCard, SessionGroup, Choices };
+export type { StatusFilter, PinFilter, Period, Cli, SortBy, SortDir, GroupBy, LiveStateKey, Place, SessionFilters, SessionView, ViewSession, StatusContext, FilterContext, DoingContext, CardContext, GroupContext, ListContext, SessionCard, SessionGroup, Choices };

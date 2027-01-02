@@ -232,6 +232,8 @@ console.log(JSON.stringify({ type: 'assistant', usage_report: { rate_limits: { l
     ['codex', server],
   ])
     fs.writeFileSync(path.join(home, name), `#!${process.execPath}\n${text}\n`, { mode: 0o755 });
+  // A login shell may set PATH anew (Debian's /etc/profile does): the two programs stay the first it finds.
+  for (const startup of ['.profile', '.zprofile']) fs.writeFileSync(path.join(home, startup), 'PATH="$HOME:$PATH"\n');
   const lines = [];
   connectUsageSource({ getSetting: () => ({ shellProfile: 'auto' }), env: { HOME: home, PATH: `${home}:${process.env.PATH}` }, version: '1', log: { info: (line) => lines.push(line) } });
   assert.equal((await claudeUsage.transformed(undefined)).weekAll, 11, "the app's own account");

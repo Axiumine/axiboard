@@ -314,7 +314,7 @@ allow(
 // they are, and pinning or dropping one. Its files are read and saved one by one, only
 // those the lists hold (remote-listed-files.js): their folders stay closed to the phone.
 // get-memories is local: main remembers the agent files it answered with; set-file-pinned too,
-// so a phone cannot add a file of its choosing to the lists by pinning it; get-opened-files, so
+// so a phone adds no file by pinning it (add-opened-file adds one: remote-folder-files.ts); get-opened-files, so
 // it does not reindex. A file is opened off the main thread before it is read or saved: a macOS
 // prompt for a guarded folder (Downloads, Documents…) would otherwise freeze the app.
 allow('get-opened-files', [], { local: true });

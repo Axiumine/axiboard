@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Axiboard Mobile and Axiboard Remote change the keyboard shortcuts of the computer, in Settings › **Shortcuts**, and read its log, in Settings › Application › Installation. Axiboard Remote records the keys; on a phone you choose what is held and the key from lists, for the microphone of the computer and the actions of an agent too.
+- Axiboard Mobile and Axiboard Remote add any file of the computer to its Files (**Add a file of the computer…**), choose any file of it as the codebase-memory-mcp program, and run the tasks of a folder that is in no project, from the menu of its sessions.
 - The chat of Axiboard Mobile and Axiboard Remote has the list of your **Prompts**, under the two arrows that go from one to another: tap one to go to it.
 - In the terminal of Axiboard Mobile and Axiboard Remote a web address opens in the browser, and the link of an interface that an agent showed opens the interface.
 - A session's menu in Axiboard Mobile and Axiboard Remote opens the session it continues, the one that started it and those it started, and the messages of its squad.

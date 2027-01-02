@@ -80,6 +80,7 @@ export interface MainDb {
   setName: (sessionId: string, name: string | null) => void;
   setArchived: (sessionId: string, archived: unknown) => void;
   isCachePopulated: () => boolean;
+  hasSessionsIn: (projectPath: string) => boolean;
   getFolderMeta: (folder: string) => { folder: string; projectPath: string | null; indexMtimeMs: number | null } | null;
   deleteCachedFolder: (folder: string) => void;
   deleteSearchFolder: (folder: string) => void;

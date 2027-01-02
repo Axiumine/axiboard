@@ -48,6 +48,7 @@ const REMOTE_MODULES = [
   'remote-notifications',
   'remote-sent',
   'remote-factory',
+  'remote-folder-files',
   'remote-activity',
   'remote-maintenance',
   'remote-installation',

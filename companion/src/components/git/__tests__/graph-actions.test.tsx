@@ -10,6 +10,10 @@ import { textsOf } from '@/activity/testing/press';
 import { rowActions, type GraphAction } from '@/git/actions';
 import { useGraphActions, type GraphActions } from '../useGraphActions';
 
+const mockPush = jest.fn();
+const mockCopy = jest.fn(async (_text: string): Promise<boolean> => true);
+jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
+jest.mock('expo-clipboard', () => ({ setStringAsync: (text: string) => mockCopy(text) }));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 const mockListeners = new Set<(event: string, args: unknown[]) => void>();
 jest.mock('@/store/connection', () => ({
@@ -50,9 +54,9 @@ afterEach(async () => {
   jest.restoreAllMocks();
 });
 
-const offered = (kind: Partial<typeof row> | object = {}): GraphAction[] => rowActions({ ...row, ...kind }, { currentBranch: 'main', remotes: ['origin', 'fork'] });
-const named = (label: string, list = offered()): GraphAction => {
-  const found = list.find((action) => action.label === label);
+const offered = (): GraphAction[] => rowActions(row, { currentBranch: 'main', remotes: ['origin', 'fork'], interactive: true });
+const named = (label: string): GraphAction => {
+  const found = offered().find((action) => action.label === label);
   if (!found) throw new Error(`No action ${label}`);
   return found;
 };
@@ -223,6 +227,26 @@ it('is sent once by the return key too, and a stop that does not arrive is no er
   });
   expect(ran()).toEqual([['renameBranch', { oldName: 'topic', newName: 'subject' }]]);
   expect(questions.asked).toEqual([]);
+});
+
+it('an interactive rebase gives its command, to paste in a terminal of the repository', async () => {
+  desktop.answers[RUN] = () => ({ ok: true, command: 'git rebase -i abc1234def' });
+  desktop.answers['launch-session'] = () => ({ sessionId: 's1' });
+  const rebase = async () => {
+    const screen = await choose(named('Rebase main onto this commit…'));
+    await tap(screen, 'Launch Interactive Rebase in new Terminal');
+    await tap(screen, 'Rebase');
+    expect(questions.last()).toMatchObject({ title: 'Interactive rebase', message: 'Run this in a terminal of the repository:\n\ngit rebase -i abc1234def' });
+  };
+  await rebase();
+  expect(ran()).toEqual([['rebaseInteractive', { upstream: row.hash, refType: 'hash', remote: undefined }]]);
+  mockCopy.mockRejectedValueOnce(new Error('no clipboard'));
+  await questions.answer('Copy');
+  expect([mockCopy.mock.calls, asked('launch-session')]).toEqual([[['git rebase -i abc1234def']], []]);
+  await rebase();
+  await questions.answer('Copy and open a terminal');
+  expect(asked('launch-session')).toEqual([[{ mode: 'new', projectPath: FOLDERS[0], projectId: 'p', runtime: 'terminal' }]]);
+  expect(mockPush).toHaveBeenCalledWith({ pathname: '/session/[id]', params: { id: 's1', tab: 'terminal' } });
 });
 
 it('a hard reset asks once more', async () => {

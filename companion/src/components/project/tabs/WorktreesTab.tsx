@@ -13,6 +13,8 @@ import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
 import { SelectionBar } from '@/components/worktrees/SelectionBar';
 import { repoColors } from '@/git/repo-choice';
+import { openImpact } from '@/knowledge/open-impact';
+import { useKnowledgeSupported } from '@/knowledge/queries';
 import type { Project } from '@/projects/model';
 import { useOpenSession } from '@/projects/open-session';
 import { plainProjectId, vcsOf } from '@/git/vcs';
@@ -82,6 +84,8 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   const supported = useCapability('get-project-worktrees');
   // A desktop older than 5.9 cannot list a worktree's uncommitted files and unpushed commits.
   const canChanges = useCapability('worktree-changes');
+  // What its branch changes against its base, in the code graph, which reads Git alone.
+  const canImpact = useKnowledgeSupported() && !hg;
   const online = useConnection((s) => s.status.state === 'online');
   const listing = useProjectWorktrees(supported ? pid : undefined);
   const notice = useNotice(pid);
@@ -243,6 +247,7 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
     const folder = folderFor(project.folders, wt);
     options.push(folder ? { label: `Show in ${tool}`, onPress: () => router.push({ pathname: '/git', params: { projectId: pid, title: project.name, folder: folder.path } }) } : { label: `Show in ${tool}`, hint: 'attach it first', onPress: notAttached(tool) });
     options.push(folder ? { label: `Show in ${history}`, onPress: () => router.push({ pathname: '/graph', params: { projectId: pid, folder: folder.path } }) } : { label: `Show in ${history}`, hint: 'attach it first', onPress: notAttached(hg ? 'History' : 'The Git Graph') });
+    if (canImpact && !wt.isMain) options.push(folder ? { label: 'Impact in Node Knowledge', hint: 'the branch against its base', onPress: () => openImpact(pid, folder.path, 'branch') } : { label: 'Impact in Node Knowledge', hint: 'attach it first', onPress: notAttached('Node Knowledge') });
     if (wt.attached) options.push({ label: 'Detach from project', hint: 'keeps the folder', onPress: () => detach(repo, wt) });
     else if (wt.exists) options.push({ label: 'Attach to project', hint: 'listed with its folders, added to its new sessions', onPress: () => attach(wt) });
     if (wt.isMain) return options;

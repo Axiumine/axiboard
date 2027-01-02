@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { parseWindowSpec, windowTitle, WINDOW_TABS } from '../window-spec';
+import { pageParams, parseWindowSpec, WINDOW_TABS, windowTitle } from '../window-spec';
 
 describe('a window spec', () => {
   it('reads a project tab, Stats and the Task Manager back from their JSON', () => {
@@ -33,6 +33,21 @@ describe('a window spec', () => {
     expect(parseWindowSpec('{"kind":"project","projectId":"p1","tab":"session"}')).toBeNull();
     expect(parseWindowSpec('{"kind":"project","tab":"git"}')).toBeNull();
     expect(parseWindowSpec('{"kind":"terminal"}')).toBeNull();
+  });
+
+  it('reads a file and a comparison back, with what their screens need', () => {
+    for (const spec of [
+      { kind: 'file', params: { root: '/shop', path: 'src/cart.ts' } },
+      { kind: 'file', params: { listed: '/notes.md' } },
+      { kind: 'diff', params: { projectId: 'p', folder: '/shop', path: 'src/cart.ts', side: 'staged' } },
+      { kind: 'file-diff', params: { root: '/shop', path: 'src/cart.ts', hash: 'abc' } },
+    ] as const)
+      expect(parseWindowSpec(JSON.stringify(spec))).toEqual(spec);
+    expect(windowTitle({ kind: 'file', params: { root: '/shop', path: 'src/cart.ts' } })).toBe('cart.ts');
+    expect(windowTitle({ kind: 'file', params: { listed: '/notes.md' } })).toBe('notes.md');
+    expect(windowTitle({ kind: 'diff', params: { path: 'src/cart.ts' } })).toBe('Changes · cart.ts');
+    for (const params of [undefined, 'x', {}, { root: '/shop' }, { path: 7 }]) expect(parseWindowSpec(JSON.stringify({ kind: 'file', params }))).toBeNull();
+    expect(pageParams({ root: '/shop', path: 'a', line: undefined, side: '' })).toEqual({ root: '/shop', path: 'a' });
   });
 
   it('offers the tabs the desktop pops out: not the Session tab, as a session has a window of its own', () => {

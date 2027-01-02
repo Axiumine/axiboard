@@ -5,7 +5,7 @@
 //
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
 import type { ActionForm } from './git-graph-form';
-import { addTagForm, checkoutCommitForm, cherryPickForm, createBranchForm, dropCommitForm, mergeForm, pullBranchForm, rebaseForm, resetToCommitForm, revertForm } from './git-graph-forms';
+import { addTagForm, checkoutCommitForm, cherryPickForm, createBranchForm, dropCommitForm, mergeForm, pullBranchForm, rebaseForm, resetFileForm, resetToCommitForm, revertForm } from './git-graph-forms';
 import { checkoutRemoteBranchForm, deleteBranchForm, deleteRemoteBranchForm, deleteTagForm, fetchIntoLocalBranchForm, pushBranchForm, pushTagForm, renameBranchForm } from './git-graph-ref-forms';
 import { cleanUntrackedForm, dropStashForm, resetUncommittedForm, restoreStashForm, stashBranchForm, stashPushForm } from './git-graph-tree-forms';
 import { suggestNextTagName } from './git-ref-name';
@@ -182,6 +182,9 @@ function rowActions(row: ActionRow, context: ActionContext): GraphAction[] {
   return hg ? actions.map(inHg) : actions;
 }
 
+/** Puts a file back as it was at a commit, from the menu of a file of that commit. */
+const resetFileAction = ({ hash, shortHash }: Pick<ActionRow, 'hash' | 'shortHash'>, path: string): GraphAction => asking('Reset File to this Revision', 'resetFileToRevision', resetFileForm({ commit: hash, short: shortHash, path }));
+
 const NETWORK_ACTIONS: readonly string[] = ['fetchAllRemotes', 'fetchIntoLocalBranch', 'pullBranch', 'pushBranch', 'pushTag', 'deleteRemoteBranch'];
 
 /** Whether an action talks to a remote, as Pull does: one of them at a time, as on the desktop. */
@@ -203,4 +206,4 @@ function archiveTargets(row: Pick<ActionRow, 'kind' | 'refs' | 'hash' | 'shortHa
 
 export type { GraphAction, ActionRow, ActionContext, ArchiveTarget };
 
-export { defaultRemote, pushAction, rowActions, usesNetwork, archiveTargets };
+export { defaultRemote, pushAction, rowActions, resetFileAction, usesNetwork, archiveTargets };

@@ -15,7 +15,8 @@ import { Sheet, type SheetOption } from '@/components/Sheet';
 import { useContentMatches } from '@/files/content-search';
 import { useFileMenu, useGroupMenu } from '@/files/file-menu';
 import { useFileDrafts } from '@/files/drafts/useFileDrafts';
-import { computerSections, draftHref, draftSections, localSections, type FileGroup, type FileRow } from '@/files/file-rows';
+import { untitledLeft } from '@/files/untitled';
+import { computerSections, localSections, unsavedSections, type FileGroup, type FileRow } from '@/files/file-rows';
 import { localFileHref } from '@/files/incoming';
 import { listedAgain } from '@/files/listed-again';
 import { loadLocalOpened, removeLocalOpened, saveLocalOpened } from '@/files/local-opened';
@@ -70,24 +71,26 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const local = useMemo(() => loadLocalOpened(), [shown, localVersion]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- read again each time the page comes into sight
+  const untitled = useMemo(() => untitledLeft(), [shown]);
   const ofComputer = useMemo(() => computerSections({ memories: memories.data, opened: opened.data, filter, projects: (tree.data?.projects || []).map((p) => ({ id: p.id, name: p.name, root: p.root, folders: p.folders })) }), [opened.data, memories.data, filter, tree.data]);
   const drafts = useFileDrafts();
   const matches = useContentMatches(IN_FILES, query);
   const sections = useMemo(() => {
     const files = [...localSections(`On this ${DEVICE}`, local), ...ofComputer];
     const wanted = query.trim().toLowerCase();
-    if (!wanted) return [...draftSections(drafts), ...files];
+    if (!wanted) return [...unsavedSections(untitled, drafts), ...files];
     const all = files;
     return all.map((section) => ({ ...section, data: section.data.filter(({ file }) => matches?.has(file.filePath) || `${file.filename ?? ''} ${file.filePath}`.toLowerCase().includes(wanted)) })).filter((section) => section.data.length);
-  }, [local, ofComputer, drafts, query, matches]);
+  }, [local, ofComputer, untitled, drafts, query, matches]);
 
   const chooseFilter = (value: FilesFilter) => {
     setFilter(value);
     savePrefs({ [FILES_FILTER_KEY]: value });
   };
 
-  const toggle = ({ file, local: own, draft }: FileRow) => {
-    if (own || draft) return;
+  const toggle = ({ file, local: own, unsaved }: FileRow) => {
+    if (own || unsaved) return;
     const next = new Set(picked);
     if (!next.delete(file.filePath)) next.add(file.filePath);
     setPicked(next.size ? next : null);
@@ -100,8 +103,8 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
       router.push(localFileHref(row.local.uri) as Href);
       return;
     }
-    if (row.draft && !row.draft.unreachable) {
-      router.push(draftHref(row.draft));
+    if (row.unsaved?.href) {
+      router.push(row.unsaved.href);
       return;
     }
     // One the computer could not reach is looked up again there.
@@ -159,13 +162,13 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
         renderItem={({ item }) => (
           <Pressable
             onPress={() => (picked ? toggle(item) : open(item))}
-            onLongPress={() => (picked ? toggle(item) : item.draft ? undefined : setMenuKey(item.key))}
+            onLongPress={() => (picked ? toggle(item) : item.unsaved ? undefined : setMenuKey(item.key))}
             style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             accessibilityRole={picked ? 'checkbox' : 'button'}
-            accessibilityState={picked ? { checked: picked.has(item.file.filePath), disabled: !!item.local || !!item.draft } : undefined}
+            accessibilityState={picked ? { checked: picked.has(item.file.filePath), disabled: !!item.local || !!item.unsaved } : undefined}
             accessibilityLabel={`${item.file.filename || item.file.filePath}${item.pinned ? ', pinned' : ''}`}
           >
-            {picked && !item.local && !item.draft ? <Ionicons name={picked.has(item.file.filePath) ? 'checkbox' : 'square-outline'} size={20} color={picked.has(item.file.filePath) ? colors.accent : colors.textDim} /> : null}
+            {picked && !item.local && !item.unsaved ? <Ionicons name={picked.has(item.file.filePath) ? 'checkbox' : 'square-outline'} size={20} color={picked.has(item.file.filePath) ? colors.accent : colors.textDim} /> : null}
             <FileIcon name={String(item.file.filename || '')} />
             <View style={styles.rowText}>
               <Text style={[styles.name, item.file.unreachable ? styles.away : item.file.exists === false && styles.gone]} numberOfLines={1}>

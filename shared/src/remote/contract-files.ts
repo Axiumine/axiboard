@@ -3,8 +3,9 @@
 // The methods of the Files page: the files opened and pinned in the app, and the agents' files (part of contract.ts, which
 // has the rules).
 
+import type { LineEnds } from '../line-ends';
 import type { DraftPlace, FileDraftAnswer, FileDraftKept, ListedDraft } from './dto-drafts';
-import type { FileWatched, MemoriesAnswer, OpenedFileAdded, OpenedFilesAnswer, ProjectFile, SidebarCounts } from './dto-files';
+import type { FileWatched, FoundFiles, MemoriesAnswer, OpenedFileAdded, OpenedFilesAnswer, ProjectFile, SidebarCounts } from './dto-files';
 
 type FilesPageMethods = {
   'get-memories': { params: []; result: MemoriesAnswer };
@@ -27,6 +28,10 @@ type FilesPageMethods = {
   'watch-open-file': { params: [p1: DraftPlace]; result: FileWatched };
   'unwatch-open-file': { params: [p1: string]; result: boolean };
   'get-file-change-base': { params: [p1: DraftPlace]; result: { base: string | null } };
+  // Go to File: what is typed, over the folders of a project. The computer matches, with the rules of quick-open-match.
+  'find-project-files': { params: [p1: string[], p2: string, p3?: number | null]; result: FoundFiles };
+  // The line ends of the whole file, changed in it while it is still of `p3`, the version read.
+  'set-file-line-ends': { params: [p1: DraftPlace, p2: LineEnds, p3: string]; result: { ok: boolean; version?: string; error?: string; code?: string } };
   'save-listed-file': { params: [p1: string, p2: string, p3?: string | null | undefined]; result: unknown };
 };
 

@@ -23,6 +23,8 @@ import { VoiceThinkers } from '@/components/settings/VoiceThinkers';
 import { VoiceTry } from '@/components/settings/VoiceTry';
 import { VoiceNow } from '@/components/voice/VoiceNow';
 import { modelNames, useLocalModels } from '@/settings/local-model';
+import { isSettingHere } from '@/editor/wide-only';
+import { useWideWindow } from '@/layout/size';
 import { currentGlobalSettings, saveGlobalSettings, useGlobalSettings } from '@/settings/queries';
 import { VOICE_TRY } from '@/settings/rows';
 import type { GlobalSettingsInfo } from '@/settings/types';
@@ -98,6 +100,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
   const online = useConnection((s) => s.status.state === 'online');
   const saves = useSaves();
   const info = query.data;
+  const isWide = useWideWindow();
   const clis = useCliChoices(tab === 'agents' ? info : undefined);
 
   if (!info) {
@@ -110,7 +113,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
   const sections = fieldsFor(tab)
     .map(({ section, fields }) => ({
       section,
-      fields: fields.filter((f) => isFieldShown(f, shownWith) && computerHas(f, info) && (f.kind !== 'harnesses' || info.options.harnesses.length > 0)),
+      fields: fields.filter((f) => isSettingHere(f.key, isWide) && isFieldShown(f, shownWith) && computerHas(f, info) && (f.kind !== 'harnesses' || info.options.harnesses.length > 0)),
     }))
     .filter((s) => s.fields.length > 0);
 

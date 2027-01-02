@@ -5,11 +5,13 @@
 import { FocusedRouteKeyContext, IsFocusedContext } from 'expo-router/build/react-navigation/core/useIsFocused';
 import { ScreenRemovalPreventionSetterContext } from 'expo-router/build/global-state/removalPrevention';
 import { NavigationContainerRefContext, NavigationContext, NavigationRouteContext } from 'expo-router/react-navigation';
+import { LocalRouteParamsContext } from 'expo-router/build/Route';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { chrome, colors, spacing } from '@/theme';
+import { InWindow } from '@/windows/in-window';
 
 // A window of its own shows one screen and goes nowhere: it has no Expo
 // Router of its own (the router is global, the main window's). The screens
@@ -52,8 +54,9 @@ function windowNavigation(setOptions: (options: HeaderOptions) => void) {
  * `tabs` sit in the header after the title, before the screen's buttons;
  * `action` is a button the window itself has, which its screen does not.
  * `bare`: no header here, the screen draws its own.
+ * `params` are what a screen that opens with an address reads from it.
  */
-export function WindowNavigation({ title, tabs, action, bare = false, children }: { title: string; tabs?: ReactNode; action?: ReactNode; bare?: boolean; children: ReactNode }) {
+export function WindowNavigation({ title, tabs, action, bare = false, params, children }: { title: string; tabs?: ReactNode; action?: ReactNode; bare?: boolean; params?: Record<string, string>; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   const [options, setOptions] = useState<HeaderOptions>({});
   const navigation = useMemo(() => windowNavigation((next) => setOptions((now) => ({ ...now, ...next }))), []);
@@ -80,7 +83,11 @@ export function WindowNavigation({ title, tabs, action, bare = false, children }
                       ) : null}
                     </View>
                   )}
-                  <View style={styles.body}>{children}</View>
+                  <View style={styles.body}>
+                    <InWindow.Provider value>
+                      <LocalRouteParamsContext.Provider value={params}>{children}</LocalRouteParamsContext.Provider>
+                    </InWindow.Provider>
+                  </View>
                 </View>
               </ScreenRemovalPreventionSetterContext.Provider>
             </FocusedRouteKeyContext.Provider>

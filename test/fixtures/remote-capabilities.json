@@ -415,6 +415,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "find-project-files": {
+  "params": 3,
+  "kind": "local"
+ },
  "find-sessions": {
   "params": 2,
   "kind": "channel"
@@ -1545,6 +1549,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "prepare-git-graph-archive": {
+  "params": 3,
+  "kind": "run"
+ },
  "prepare-gitlab-download": {
   "params": 3,
   "kind": "run"
@@ -1607,6 +1615,10 @@
  },
  "read-factory-job-file": {
   "params": 4,
+  "kind": "run"
+ },
+ "read-git-graph-avatar": {
+  "params": 3,
   "kind": "run"
  },
  "read-importable-subagent": {
@@ -1949,6 +1961,10 @@
  "set-external-apps-on": {
   "params": 1,
   "kind": "run"
+ },
+ "set-file-line-ends": {
+  "params": 3,
+  "kind": "local"
  },
  "set-file-pinned": {
   "params": 2,

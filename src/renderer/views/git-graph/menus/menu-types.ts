@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The shapes of the Git Graph's context menus (menus.ts): an item, and what the History gives a menu builder.
+import type { IssueLinking, PullRequestProvider, RemoteAddress } from '../../../../../shared/src/git-forge-links';
 import type { MenuItem } from '../../../ui/menu-model';
 
 /** An item of a Git Graph menu: showContextMenu's, with the id the menu visibility preferences name it by and the state of a toggle. */
@@ -9,10 +10,7 @@ export interface GgMenuItem extends MenuItem {
   checked?: boolean;
 }
 
-export interface GgRemote {
-  name: string;
-  url?: string;
-}
+export type GgRemote = RemoteAddress;
 export interface GgHead {
   hash?: string | null;
   branch?: string | null;
@@ -41,19 +39,6 @@ export interface GgTag {
   annotated?: boolean;
 }
 export type SelectedBranchKeys = 'all' | Set<string> | string[] | null;
-export interface IssueLinking {
-  regex?: string;
-  url?: string;
-}
-export interface PullRequestProvider {
-  kind?: string;
-  name?: string;
-  templateUrl?: string;
-  sourceRemote?: string;
-  destRemote?: string;
-  destBranch?: string;
-}
-
 /** What the History view gives a menu builder (the fields each menu reads). */
 export interface MenuCtx {
   projectId?: string;

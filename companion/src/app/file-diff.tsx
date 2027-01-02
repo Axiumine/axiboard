@@ -13,6 +13,7 @@ import { HeaderButton } from '@/components/HeaderButton';
 import { lineDiff } from '@/git/history';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
+import { PopOutButton } from '@/windows/PopOut';
 import type { FileTimelineDiff as Change } from '@axiboard/shared/remote/dto-git';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -64,7 +65,12 @@ export default function FileDiffScreen() {
       <Stack.Screen
         options={{
           title: title || path,
-          headerRight: () => (change.data?.ok ? <HeaderButton icon={isWhole ? 'git-compare-outline' : 'document-text-outline'} accessibilityLabel={isWhole ? 'Show the changes' : 'Show the file at this version'} onPress={() => setWhole(!isWhole)} /> : null),
+          headerRight: () => (
+            <View style={styles.buttons}>
+              {change.data?.ok ? <HeaderButton icon={isWhole ? 'git-compare-outline' : 'document-text-outline'} accessibilityLabel={isWhole ? 'Show the changes' : 'Show the file at this version'} onPress={() => setWhole(!isWhole)} /> : null}
+              <PopOutButton kind="file-diff" params={{ root, path, title, hash, repoPath, oldPath, detail, view: isWhole ? 'file' : 'changes' }} />
+            </View>
+          ),
         }}
       />
       {detail ? (
@@ -81,6 +87,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   detail: { color: colors.textDim, fontSize: 12, fontFamily: mono, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   body: { flex: 1 },
+  buttons: { flexDirection: 'row', alignItems: 'center' },
   content: { paddingVertical: spacing.sm },
   line: { fontFamily: mono, fontSize: 12, lineHeight: 17, paddingHorizontal: spacing.md, color: colors.text },
   note: { color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl, paddingHorizontal: spacing.lg },

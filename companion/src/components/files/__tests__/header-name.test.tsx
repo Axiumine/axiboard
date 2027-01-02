@@ -37,6 +37,10 @@ jest.mock('@/components/files/ImagePreview', () => ({ ImagePreview: () => null }
 jest.mock('@/components/files/ShareButton', () => ({ ShareButton: () => null }));
 jest.mock('@/components/HeaderButton', () => ({ HeaderButton: () => null }));
 jest.mock('@/files/download', () => ({ downloadSupported: () => false }));
+jest.mock('@/components/files/HtmlPreview', () => ({ HtmlPreview: () => null }));
+jest.mock('@/components/files/JsonTree', () => ({ JsonTree: () => null }));
+jest.mock('@/components/files/EditorTools', () => ({ EditorStatusLine: () => null, EditorToolsSheet: () => null, saveFirst: () => {} }));
+jest.mock('@/editor/prefs', () => ({ useEditorPrefs: () => ({ prefs: {}, canHave: () => true, toggle: () => {} }) }));
 jest.mock('@/components/files/MarkdownPreview', () => ({ MarkdownPreview: () => null }));
 jest.mock('@/files/markdown-mode', () => ({ initialRaw: () => false, rememberRaw: () => {} }));
 jest.mock('@/files/file-source', () => ({

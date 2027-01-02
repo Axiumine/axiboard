@@ -29,11 +29,17 @@ export type CodeRenameAnswer = {
   error?: string;
   token?: string;
   files?: { root: string; relativePath: string; edits: number }[];
+  /** The files outside the projects' folders, and those that take another name: only for who asks with `outside`. */
+  outside?: { path: string; edits: number }[];
+  moves?: { from: string; to: string }[];
   applied?: boolean;
 };
 
 /** Where in the file, and the name there; `text` is the device's unsaved text, when it has one. */
 export type CodeSymbolAt = { line: number; character: number; word?: string; text?: string };
 
-/** `version` is that of the saved file the device shows; `token` that of the list of files the user agreed to. */
-export type CodeRenameAt = { line: number; character: number; name: string; version: string; token?: string };
+/**
+ * `version` is that of the saved file the device shows; `token` that of the list of files the user agreed to. `outside`: the
+ * device shows the files outside the projects and the new names too. Without it such a rename is refused.
+ */
+export type CodeRenameAt = { line: number; character: number; name: string; version: string; token?: string; outside?: boolean };

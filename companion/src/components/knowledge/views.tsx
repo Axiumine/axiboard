@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { router } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
@@ -10,6 +10,7 @@ import { Sheet } from '@/components/Sheet';
 import { AskAgent, IgnoreRules } from '@/components/knowledge/ask';
 import { baseName } from '@/files/computer-path';
 import { act } from '@/projects/queries';
+import { useProjectUi } from '@/projects/ui-store';
 import { knowledgeAction, knowledgeQuery, useKnowledgeModules, useKnowledgeQuery, type KnowledgeStatus } from '@/knowledge/queries';
 import { ADR_MAX_BYTES, ADR_TEMPLATE, countText, IMPACT_AGAINST, impactArgs, type ImpactAgainst } from '@axiboard/shared/knowledge-view';
 import {
@@ -285,12 +286,12 @@ export function ImpactView({ projectId, folder }: ViewProps) {
   const [result, setResult] = useState<Impact | null>(null);
   const [testResult, setTestResult] = useState<TestImpact | null>(null);
 
-  const run = async () => {
+  const run = async (ask = { against, ref, tests }) => {
     setBusy(true);
     setError(null);
     try {
-      const r = await knowledgeQuery(projectId, folder, 'detect_changes', impactArgs({ against, ref, scope: tests ? 'tests' : 'impact' }));
-      if (tests) {
+      const r = await knowledgeQuery(projectId, folder, 'detect_changes', impactArgs({ against: ask.against, ref: ask.ref, scope: ask.tests ? 'tests' : 'impact' }));
+      if (ask.tests) {
         setTestResult(testImpactModel(r));
         setResult(null);
       } else {
@@ -303,6 +304,21 @@ export function ImpactView({ projectId, folder }: ViewProps) {
     setBusy(false);
   };
 
+  // Asked from the Git tab (a commit, the uncommitted changes, a worktree's branch): it starts by itself.
+  const [asked, patchUi] = useProjectUi(projectId, (ui) => ui.knowledgeImpact ?? null);
+  const start = useEffectEvent((ask: NonNullable<typeof asked>) => {
+    setAgainst(ask.against);
+    setRef(ask.ref);
+    setTests(false);
+    patchUi({ knowledgeImpact: null });
+    void run({ ...ask, tests: false });
+  });
+  useEffect(() => {
+    if (!asked) return;
+    const timer = setTimeout(() => start(asked), 0);
+    return () => clearTimeout(timer);
+  }, [asked]);
+
   return (
     <ScrollView contentContainerStyle={kstyles.page} keyboardShouldPersistTaps="handled">
       <KSeg label="Compare with" value={against} onChange={setAgainst} options={IMPACT_AGAINST} />
@@ -314,7 +330,7 @@ export function ImpactView({ projectId, folder }: ViewProps) {
         <Text style={kstyles.help}>Tests to run (experimental)</Text>
       </View>
       <View style={kstyles.bar}>
-        <KButton label="Analyse" primary onPress={run} busy={busy} />
+        <KButton label="Analyse" primary onPress={() => void run()} busy={busy} />
         <AskAgent projectId={projectId} folder={folder} kind="review" defaults={{ change: against === 'uncommitted' ? 'the uncommitted changes' : ref.trim() || 'this branch', base_branch: against === 'branch' ? ref.trim() : '' }} />
       </View>
       <KError error={error} />

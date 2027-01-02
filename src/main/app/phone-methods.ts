@@ -13,10 +13,12 @@ import { closeDeviceDashboards } from '../remote-merge-queue-dashboard';
 import { deviceDownloadsGone } from '../remote-downloads';
 import { createRemoteDrafts, draftId, pathOfPlace, type RemoteDraftsDeps } from '../remote-drafts';
 import { createRemoteFileWatch } from '../remote-file-watch';
+import { createRemoteLineEnds } from '../remote-line-ends';
 import { createFolder, listFoldersForPhone } from '../remote-files';
 import '../remote-folder-files';
 import { lensGone } from '../remote-lens';
 import { createRemoteTasks } from '../remote-tasks';
+import { createRemoteQuickOpen } from '../remote-quick-open';
 import { createRepoPage } from '../remote-repo-page';
 import { probeFile } from '../remote-listed-files';
 import { createPinnedFiles, type PinChannel } from '../remote-pinned-files';
@@ -27,6 +29,7 @@ import { drawForRemote } from './terminal-io';
 import type { CodeHost } from '../lsp/device-code';
 import type { DraftStore } from '../file-drafts';
 import type { ClientHandle } from '../remote-server';
+import type { DraftPlace } from '../../../shared/src/remote/dto-drafts';
 import type { OpenedFileAdded, OpenedFilesAnswer } from '../../../shared/src/remote/dto-files';
 import type { createPhoneFileAccess } from './phone-files';
 import type { NoticesModule, MainSession } from '../main-types';
@@ -182,11 +185,17 @@ function draftMethods({ files, drafts, emit }: PhoneMethodsDeps) {
   });
 }
 
+/** Where a file a device may read is. */
+const pathOf =
+  ({ readRoots, isListed }: PhoneAccess) =>
+  (place: DraftPlace): string | null =>
+    pathOfPlace({ roots: readRoots, isListed }, place);
+
 // The files a device has open, followed by the watches of the viewers.
 function fileWatches({ files, getHandler }: PhoneMethodsDeps) {
   const ask = (channel: 'watch-file' | 'unwatch-file') => (filePath: string) => present(getHandler(channel), `handler of ${channel}`).fn(null, filePath) as { ok: boolean };
   return createRemoteFileWatch({
-    pathOf: (place) => pathOfPlace({ roots: files.readRoots, isListed: files.isListed }, place),
+    pathOf: pathOf(files),
     probe: probeFile,
     watches: { watch: ask('watch-file'), unwatch: ask('unwatch-file') },
     addSink,
@@ -221,10 +230,10 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...sessionMethods(deps),
     ...listedFileMethods(deps),
     ...projectEntryMethods(deps),
-    ...{ ...draftMethods(deps), ...watches.methods },
+    ...{ ...draftMethods(deps), ...watches.methods, ...createRemoteLineEnds({ pathOf: pathOf(files), probe: probeFile }) },
     ...folderMethods(deps),
-    ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots }),
-    ...createRepoPage({ roots: files.phoneRoots }),
+    ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots, onMoved: ({ from, to }) => deps.drafts.follow({ action: 'rename', filePath: from, newFilePath: to }) }),
+    ...{ ...createRepoPage({ roots: files.phoneRoots }), ...createRemoteQuickOpen({ roots: files.phoneRoots }) },
     // plan.md, plan-tracker.md and todos.md of a project whose plan is in the
     // database are read (and plan.md saved) there (remote-plan.ts withPlanFiles).
     ...files.phonePlanFiles,

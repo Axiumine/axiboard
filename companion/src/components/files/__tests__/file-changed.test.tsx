@@ -44,6 +44,10 @@ jest.mock('@/components/files/ImagePreview', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return { ImagePreview: ({ uri }: { uri: string }) => <Text>{`picture ${uri}`}</Text> };
 });
+jest.mock('@/components/files/HtmlPreview', () => ({ HtmlPreview: () => null }));
+jest.mock('@/components/files/JsonTree', () => ({ JsonTree: () => null }));
+jest.mock('@/components/files/EditorTools', () => ({ EditorStatusLine: () => null, EditorToolsSheet: () => null, saveFirst: () => {} }));
+jest.mock('@/editor/prefs', () => ({ useEditorPrefs: () => ({ prefs: {}, canHave: () => true, toggle: () => {} }) }));
 jest.mock('@/components/files/MarkdownPreview', () => ({ MarkdownPreview: () => null }));
 jest.mock('@/components/files/ShareButton', () => ({ ShareButton: () => null }));
 jest.mock('@/components/HeaderButton', () => {

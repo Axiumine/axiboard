@@ -15,6 +15,8 @@ interface ListedSession {
   modified?: string | null;
   messageCount?: number;
   runtime?: string | null;
+  /** 'terminal' for a shell with no agent in it. */
+  type?: string;
   launchedBy?: string | null;
   launchedFrom?: string;
   origin?: SessionOrigin;
@@ -84,7 +86,7 @@ function factsFromLists<T extends ListedSession>(lists: MapLists<T>, answer: Ses
     track: lists.trackOf(session),
     agent: agentOf(session),
     squad: session.squadName ?? null,
-    cli: session.runtime ?? 'claude',
+    cli: session.type === 'terminal' ? 'terminal' : (session.runtime ?? 'claude'),
     model: links.models[session.sessionId] ?? null,
     startedAt: timeOf(session.created),
     at: timeOf(session.modified),

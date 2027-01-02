@@ -9,7 +9,6 @@ import { useCapability, useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
 import {
   DEFAULT_FILE_VIEW,
-  PAGE_SIZE,
   type ActionAnswer,
   type BranchesAnswer,
   type CandidatesAnswer,
@@ -99,6 +98,9 @@ export type PagedState = {
   totalCount: number | undefined;
 };
 
+/** Where a page after the first starts, and how many pull requests it has. */
+export type PageCursor = { cursor: string; first: number };
+
 /** The key a repository's pages are kept under: they belong to one remote and one set of states. */
 export function pagesKey(target: PullTarget, states: readonly PageState[]): string {
   return `${target.folder}|${target.remote ?? ''}|${states.join(',')}`;
@@ -107,17 +109,18 @@ export function pagesKey(target: PullTarget, states: readonly PageState[]): stri
 /**
  * Closed and/or merged pull requests of several repositories, PAGE_SIZE at a
  * time: one query per repository and page. `cursors` (by `pagesKey`) are where
- * each page after the first starts, as earlier pages said (`next`); the view
- * adds one to read the next. The answers come in the order of `targets`.
+ * each page after the first starts, as earlier pages said (`next`), and how long
+ * it is; the view adds one to read the next. `size` is the first page's. The
+ * answers come in the order of `targets`.
  */
-export function usePagedPullRequestsMany(projectId: string | undefined, targets: readonly PullTarget[], states: PageState[], cursors: Record<string, string[]>, enabled = true): PagedState[] {
+export function usePagedPullRequestsMany(projectId: string | undefined, targets: readonly PullTarget[], states: PageState[], { cursors, size }: { cursors: Record<string, PageCursor[]>; size: number }, enabled = true): PagedState[] {
   const online = useConnection((s) => s.status.state === 'online');
-  const entries = targets.flatMap((target, at) => [null, ...(cursors[pagesKey(target, states)] ?? [])].map((cursor) => ({ ...target, cursor, at })));
+  const entries = targets.flatMap((target, at) => [{ cursor: null, first: size }, ...(cursors[pagesKey(target, states)] ?? [])].map((page) => ({ ...target, ...page, at })));
   return useQueries({
-    queries: entries.map(({ folder, remote, cursor }) => ({
+    queries: entries.map(({ folder, remote, cursor, first }) => ({
       queryKey: ['pull-requests-page', projectId, folder, remote ?? '', states.join(','), cursor ?? ''],
       queryFn: async () => {
-        const answer = await ask<PageListing>('get-pull-requests-page', [projectId, folder, remoteOpts(remote, { states, first: PAGE_SIZE, ...(cursor ? { after: cursor } : {}) })], LIST_TIMEOUT_MS);
+        const answer = await ask<PageListing>('get-pull-requests-page', [projectId, folder, remoteOpts(remote, { states, first, ...(cursor ? { after: cursor } : {}) })], LIST_TIMEOUT_MS);
         if (!answer.ok) throw new Error(answer.error || 'The pull requests could not be read.');
         return answer;
       },

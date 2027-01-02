@@ -69,10 +69,10 @@ export function DocumentEmpty({ title, detail, onOpen, onReveal }: Readonly<Empt
       <h2>{title}</h2>
       <p>{detail}</p>
       <div>
-        <button type="button" className="viewer-document-open" onClick={onOpen}>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" onClick={onOpen}>
           Open in the default app
         </button>
-        <button type="button" className="viewer-conflict-btn" onClick={onReveal}>
+        <button type="button" className="ws-btn ws-btn--sm" onClick={onReveal}>
           {window.api.platform === 'darwin' ? 'Reveal in Finder' : 'Show in folder'}
         </button>
       </div>

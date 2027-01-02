@@ -33,7 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The controls over the list of projects take two rows: a search field that widens when you use it, the grouping and New project, then the views as icons and the projects without sessions as a checkbox with their number. In Axiboard Mobile each icon has a word beside it.
 - A session's row in the sidebar, in Axiboard Mobile and in Axiboard Remote has three lines: its title, then what it is doing in words, its track, its agent and who started it, then its figures. More of it is in sight.
 - The question before a session asks an agent of another provider is answered on Axiboard Mobile and Axiboard Remote too.
-- The questions about the screen and those of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. Only one that a Mac follows with Touch ID or the password stays at that Mac.
+- The questions of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. One about the screen is answered at the computer, and its notification on a phone says so.
 - A paired phone writes to a session that may look at the screen as to any other, and answers its permissions and its changes: before, it could only stop it.
 - A session that cannot look at the screen because it is locked says what to do: unlock the computer by hand, as no phone can.
 - With IDE Emulation on, the sessions started from Axiboard Mobile, Axiboard Remote and Axiboard Server show Claude's changes to review too, there and on the computer.

@@ -31,14 +31,14 @@ test('the yes to the plan is enough only when nothing leaves the computer, the s
   assert.deepEqual([needs({}), needs({ who: claude }), needs({ step: stepOf({ marks: ['deletes'] }) }), needs({ step: stepOf({ marks: ['unsure'] }) }), needs({ code: '123' })], [false, true, true, true, true]);
 });
 
-test('it says which app, for how long, who looks and what leaves the computer; a paired phone answers it too', async (t) => {
+test('it says which app, for how long, who looks and what leaves the computer; no paired phone hears of it, or answers it', async (t) => {
   const { confirmations, question, said, allowed } = asking(t, { who: claude });
-  assert.deepEqual([question.title, question.answers, question.where, confirmations.forPhones()], ['Let Axiboard use "Numbers" for 15 minutes?', 'voice-or-click', undefined, [question]]);
+  assert.deepEqual([question.title, question.answers, question.where, confirmations.forPhones(), confirmations.answerFromPhone(question.id, true)], ['Let Axiboard use "Numbers" for 15 minutes?', 'voice-or-click', 'computer', [], false]);
   assert.equal(said['Step 2'], 'Write the total');
   assert.match(said['Who looks'], /^Claude Code, with your own login\. Before each action it gets the text of the step and a picture of the window/);
   assert.deepEqual([said['To pause it'], said['To end it']], ['Touch the mouse.', 'Click Stop.']);
   assert.match(said['It does'], /It touches no other app/);
-  assert.equal(confirmations.answerFromPhone(question.id, true), true);
+  assert.equal(confirmations.answer(question.id, true), true);
   assert.equal(await allowed, 'yes');
 });
 

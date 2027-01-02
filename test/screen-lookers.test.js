@@ -68,7 +68,7 @@ test('a drawing is signed with the name the user gave, else the title of the con
   assert.equal(nameOf(null, null), null);
 });
 
-test("a session of the user's asks them, wherever they are, and a click answers", async () => {
+test("a session of the user's asks them, on the computer alone, and a click answers", async () => {
   const { allow } = world();
   const { title, from, tool, where, answers, details, sessionId } = await allow(FIREFOX);
   assert.deepEqual(
@@ -77,7 +77,7 @@ test("a session of the user's asks them, wherever they are, and a click answers"
       title: 'Look at "Firefox" on your screen for 10 minutes',
       from: '"Fix the parser"',
       tool: 'look_at_screen',
-      where: undefined,
+      where: 'computer',
       answers: undefined,
       sessionId: 's1',
     },
@@ -111,25 +111,19 @@ test('the question of the whole screen, and of what the user picks, say what is 
   );
 });
 
-test('a paired phone hears of it, and its yes counts as one on the computer', async () => {
-  const { lookerOf, confirmations, consents } = world();
-  const allowed = lookerOf('s1').allow(FIREFOX, { signal: new AbortController().signal, code: null });
-  await settled();
-  const [{ id }] = confirmations.forPhones();
-  assert.equal(confirmations.answerFromPhone(id, true), true);
-  await allowed;
-  assert.equal(consents.has('s1', 'Firefox'), true);
+test('no paired phone hears of it or says yes to it, whether the Mac asks for Touch ID too or not', async () => {
+  for (const code of [null, '417']) await staysHere(code);
 });
 
-test('where the Mac asks for Touch ID too, only the computer hears of it: the code is for who is there', async () => {
+async function staysHere(code) {
   const { lookerOf, confirmations } = world();
-  const allowed = lookerOf('s1').allow(FIREFOX, { signal: new AbortController().signal, code: '417' });
+  const allowed = lookerOf('s1').allow(FIREFOX, { signal: new AbortController().signal, code });
   await settled();
   const [{ id }] = confirmations.list();
   assert.deepEqual([confirmations.forPhones(), confirmations.answerFromPhone(id, true)], [[], false]);
   confirmations.answer(id, false);
   await assert.rejects(allowed, saying(/The user said no/));
-});
+}
 
 test('a yes lasts some minutes, for that app, and a no does not count as one', async () => {
   const { allow, state } = world();

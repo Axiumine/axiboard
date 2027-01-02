@@ -7,7 +7,7 @@
 // The words of a question are the main process's, never an agent's.
 //
 // A question says whether a spoken yes may answer it, and whether it is for the
-// computer alone, as the one before a Mac asks for Touch ID is: no phone then
+// computer alone, as each one about the screen is: no phone then
 // reads it, or answers it. Each way of answering is a method of its own, so that
 // whoever answers says which it is.
 

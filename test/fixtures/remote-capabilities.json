@@ -1738,6 +1738,10 @@
   "params": 2,
   "kind": "run"
  },
+ "resolve-pull-conflicts": {
+  "params": 3,
+  "kind": "channel"
+ },
  "resolve-schedule-launch": {
   "params": 1,
   "kind": "channel"

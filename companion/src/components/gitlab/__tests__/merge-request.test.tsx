@@ -28,6 +28,7 @@ jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }
 jest.mock('@/components/Sheet', () => ({ Sheet: () => null }));
 jest.mock('@/components/TextPrompt', () => ({ TextPrompt: () => null }));
 jest.mock('@/components/chat/ChatMarkdown', () => ({ ChatMarkdown: () => null }));
+jest.mock('@/components/pulls/PullConflicts', () => ({ PullConflicts: () => null }));
 jest.mock('@/components/pulls/PullOverlap', () => ({ PullOverlap: ({ forge, number, onOpen }: { forge: string; number: number; onOpen: (item: object) => void }) => mockOverlap({ forge, number, onOpen }) }));
 jest.mock('@/components/git/DiffLines', () => ({ DiffLines: () => null }));
 jest.mock('@/components/form', () => ({ Chips: () => null }));

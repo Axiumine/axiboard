@@ -14,6 +14,7 @@ import { DiffLines } from '@/components/git/DiffLines';
 import { mono } from '@/components/git/diff-style';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Avatar } from '@/components/pulls/Avatar';
+import { useStartOnItem } from '@/components/project/useStartOnItem';
 import { PullConflicts } from '@/components/pulls/PullConflicts';
 import { PullOverlap } from '@/components/pulls/PullOverlap';
 import { CommitFiles, PullRequestFiles } from '@/components/pulls/PullRequestFiles';
@@ -105,6 +106,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
   const [menu, setMenu] = useState<Menu | null>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const notice = usePullNotice(pullRef.projectId);
+  const onItem = useStartOnItem(pullRef.projectId);
 
   const conversation = useConversation(pullRef);
   const pages = conversation.data?.pages;
@@ -419,7 +421,9 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
               <Ionicons name="ellipsis-horizontal" size={20} color={colors.textDim} />
             </Pressable>
           </View>
-          {head?.state === 'OPEN' && head.mergeable === 'CONFLICTING' ? <PullConflicts projectId={pullRef.projectId} folder={pullRef.folder} remote={pullRef.remote} forge="github" number={pullRef.number} base={head.base} /> : null}
+          {head?.state === 'OPEN' && head.mergeable === 'CONFLICTING' ? (
+            <PullConflicts projectId={pullRef.projectId} folder={pullRef.folder} remote={pullRef.remote} forge="github" number={pullRef.number} base={head.base} branch={head.head} project={repo?.nameWithOwner} title={`#${head.number} ${head.title}`} start={onItem.start} />
+          ) : null}
           {head?.state === 'OPEN' ? (
             <PullOverlap projectId={pullRef.projectId} folder={pullRef.folder} remote={pullRef.remote} forge="github" number={pullRef.number} onOpen={({ number, title: other }) => router.push({ pathname: '/pulls/[number]', params: { ...routeParams({ ...pullRef, number }), title: other } })} />
           ) : null}
@@ -446,6 +450,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
         {body}
       </ScrollView>
 
+      {onItem.sheet}
       <Sheet visible={!!menu} title={sheetTitle} options={sheetOptions()} onClose={() => setMenu(null)} />
       <TextPrompt visible={editingTitle} title="Edit title" initialValue={head?.title ?? ''} confirm="Save" onSubmit={saveTitle} onClose={() => setEditingTitle(false)} />
     </View>

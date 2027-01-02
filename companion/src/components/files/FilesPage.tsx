@@ -15,7 +15,7 @@ import { SIDE_BACKGROUND, SIDE_EDGE, SIDE_FIELD } from '@/computer/look';
 import { ON_COMPUTER } from '@/shell/words';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import { useCanOpenWindows } from '@/windows/open';
+import { useBesideSidebar } from '@/windows/open';
 import { OpenedFiles } from './OpenedFiles';
 
 export type FilesView = 'files' | 'plans';
@@ -33,7 +33,7 @@ export function FilesPage({ view: first }: { view: FilesView }) {
   const [query, setQuery] = useState('');
   const hasPlans = useCapability('get-plans');
   const counts = useCounts();
-  const sidebar = useCanOpenWindows() || ON_COMPUTER;
+  const sidebar = useBesideSidebar() || ON_COMPUTER;
   const shown: FilesView = hasPlans ? view : 'files';
   const named = (label: string, count: number | undefined) => (count === undefined ? label : `${label} ${count}`);
   return (

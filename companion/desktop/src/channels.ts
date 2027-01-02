@@ -22,6 +22,7 @@ export const CHANNEL = {
   windowOpen: 'shell:window-open',
   windowTitle: 'shell:window-title',
   windowInMain: 'shell:window-in-main',
+  windowOnTop: 'shell:window-on-top',
   windowsClose: 'shell:windows-close',
   windowAnswer: 'shell:window-answer',
   pointer: 'shell:pointer',

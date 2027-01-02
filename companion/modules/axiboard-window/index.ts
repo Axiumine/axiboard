@@ -7,6 +7,8 @@ import { requireOptionalNativeModule } from 'expo';
 
 type Native = {
   open(window: string, title: string): boolean;
+  isOnDesktop?(): boolean;
+  close?(window: string): void;
   watchPaletteKey?(): void;
   addListener?(event: 'onPaletteKey', listener: () => void): { remove(): void };
 };
@@ -16,9 +18,19 @@ const native = requireOptionalNativeModule<Native>('AxiboardWindow');
 /** Whether this build can open windows. */
 export const windowsAvailable = !!native;
 
+/** Whether the window in front is on a desktop: Samsung DeX, or a monitor. An app built before it was asked says no. */
+export function isOnDesktop(): boolean {
+  return native?.isOnDesktop?.() ?? false;
+}
+
 /** Opens `window` (what WindowRoot shows, as JSON) titled `title`; false when it cannot. */
 export function openNativeWindow(window: string, title: string): boolean {
   return native ? native.open(window, title) : false;
+}
+
+/** Closes the windows that show `window`. */
+export function closeNativeWindow(window: string): void {
+  native?.close?.(window);
 }
 
 /** Calls `onKey` at Ctrl+Shift+P (or Meta) on a hardware keyboard; gives back what stops it. */

@@ -35,7 +35,7 @@ jest.mock('@/layout/hinge', () => ({ hasSidebar: () => true, useHinge: () => ({ 
 jest.mock('@/layout/size', () => ({ useAreaWidth: () => 914 }));
 jest.mock('@/projects/list-ui', () => ({ useListUi: () => 0 }));
 jest.mock('@/shell/touch', () => ({ onTouch: () => ({}) }));
-jest.mock('@/windows/open', () => ({ useCanOpenWindows: () => false }));
+jest.mock('@/windows/open', () => ({ useBesideSidebar: () => false }));
 
 describe('the tabs side by side', () => {
   afterEach(unmountAll);

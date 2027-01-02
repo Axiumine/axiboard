@@ -23,6 +23,8 @@ export type WindowState = {
 export const MIN_SIZE = { width: 400, height: 560 };
 export const DEFAULT_SIZE = { width: 1280, height: 820 };
 export const OWNED_SIZE = { width: 960, height: 720 };
+/** The kinds of windows that open smaller or larger than that the first time. */
+export const FIRST_SIZES: Readonly<Record<string, Size>> = { sidebar: { width: 420, height: 820 }, 'session-map': { width: 1320, height: 860 }, note: { width: 560, height: 640 }, 'prompt-improver': { width: 560, height: 640 } };
 
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 

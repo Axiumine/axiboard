@@ -47,14 +47,20 @@ export function useEditors(projectId: string, roots: readonly string[]): [Editor
   return [inMemory ?? saved, change];
 }
 
+/** Opens a file in the Files tab of its project, beside the tree: what shows that tab finds it there. */
+export function openInFiles(projectId: string, tab: OpenTab, roots: readonly string[]): void {
+  changeEditors(projectId, roots, (now) => openTab(now, tab));
+  const { get, patch } = useProjectUiStore.getState();
+  patch(projectId, { files: { ...get(projectId).files, root: tab.root } });
+}
+
 /** Shows a file of a project: in its Files tab where the tree and the files are side by side (`isWide`), else on a page of its own. */
 export function showFile(projectId: string, tab: OpenTab, { isWide, roots }: { isWide: boolean; roots: readonly string[] }): void {
   if (!isWide) {
     router.replace({ pathname: '/file', params: { root: tab.root, path: tab.path, ...(tab.line ? { line: String(tab.line) } : {}) } });
     return;
   }
-  changeEditors(projectId, roots, (now) => openTab(now, tab));
-  const { get, patch } = useProjectUiStore.getState();
-  patch(projectId, { tab: 'files', files: { ...get(projectId).files, root: tab.root } });
+  openInFiles(projectId, tab, roots);
+  useProjectUiStore.getState().patch(projectId, { tab: 'files' });
   router.dismissTo({ pathname: '/project/[id]', params: { id: projectId } });
 }

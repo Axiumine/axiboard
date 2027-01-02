@@ -24,6 +24,8 @@ jest.mock('@/store/connection', () => ({ ...jest.requireActual<typeof import('@/
 // Defined on the copy: a getter written after a spread is read once, when the two are put together.
 jest.mock('@/shell/words', () => Object.defineProperty({ ...jest.requireActual<object>('@/shell/words') }, 'ON_COMPUTER', { get: () => mockComputer }));
 jest.mock('@/layout/size', () => ({ ...jest.requireActual<object>('@/layout/size'), useWindowWidth: () => mockWidth, useWindowHeight: () => mockHeight }));
+let mockPopOut: (() => void) | null = null;
+jest.mock('@/windows/SessionPopOut', () => ({ SESSION_WINDOW: 'Open in new window', useSessionPopOut: () => mockPopOut }));
 jest.mock('@/layout/hinge', () => ({ useHinge: () => null, isDuoModel: () => false }));
 jest.mock('@/components/session/useSessionData', () => ({ ...jest.requireActual<object>('@/components/session/useSessionData'), useSessionData: () => mockData }));
 jest.mock('@/sessions/session-view', () => ({ useOpeningView: (_id: string, asked?: string) => ({ opening: asked ?? 'chat', remember: () => {} }) }));

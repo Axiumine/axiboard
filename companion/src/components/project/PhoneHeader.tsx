@@ -19,6 +19,8 @@ type Props = {
   /** With a session in sight, the ⋯ is the session's. */
   onSessionActions?: (() => void) | undefined;
   onActions: () => void;
+  /** In a panel: it closes that, in place of going back. */
+  onClose?: (() => void) | undefined;
 };
 
 function goBack() {
@@ -30,13 +32,13 @@ function goBack() {
  * A project's header on a phone: back, its name with the folders button (how many are attached, and a sheet with each and
  * its branch), the note, New session and the actions; then the thin line of the computer in use, on every tab of the project.
  */
-export function PhoneHeader({ project, onFolders, onNewSession, onSessionActions, onActions }: Props) {
+export function PhoneHeader({ project, onFolders, onNewSession, onSessionActions, onActions, onClose }: Props) {
   const { top } = useSafeAreaInsets();
   return (
     <View style={[styles.header, { paddingTop: top }]}>
       <View style={styles.bar}>
-        <Pressable onPress={goBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="chevron-back" size={24} color={chrome.header.text} />
+        <Pressable onPress={onClose ?? goBack} style={styles.back} accessibilityRole="button" accessibilityLabel={onClose ? 'Close the panel' : 'Back'}>
+          <Ionicons name={onClose ? 'close' : 'chevron-back'} size={24} color={chrome.header.text} />
         </Pressable>
         <View style={styles.titles}>
           <Text style={styles.title} numberOfLines={1} accessibilityRole="header">

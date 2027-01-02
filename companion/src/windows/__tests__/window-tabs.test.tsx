@@ -15,10 +15,10 @@ jest.mock('@/merge-queue/queries', () => ({ useMergeQueueSupported: () => mockQu
 
 const onChange = jest.fn<(tab: string) => void>();
 let renderer: ReturnType<typeof createRoot>;
-async function show() {
+async function show(hasSessions = true) {
   renderer = createRoot();
   await act(async () => {
-    renderer.render(<WindowTabs projectId="p" active="plan" onChange={onChange} />);
+    renderer.render(<WindowTabs projectId="p" hasSessions={hasSessions} active="plan" onChange={onChange} />);
   });
 }
 
@@ -33,6 +33,13 @@ describe('the tabs in the header of a project window', () => {
     await show();
     expect(await pressText(renderer, 'Queue')).toBe(true);
     expect(onChange).toHaveBeenCalledWith('queue');
+  });
+
+  it('has Sessions when the project has any', async () => {
+    await show();
+    expect(textsOf(renderer)).toContain('Sessions');
+    await show(false);
+    expect(textsOf(renderer)).not.toContain('Sessions');
   });
 
   it('has no Queue with a computer that does not offer it, and no tab of a repository the project lacks', async () => {

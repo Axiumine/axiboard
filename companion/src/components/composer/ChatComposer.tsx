@@ -25,7 +25,9 @@ import { DictationStrip } from './DictationStrip';
 import { HeldNotice, useHeldMessage } from './HeldNotice';
 import { useImproveButton } from './ImproveButton';
 import { SendButton, StopButton } from './SendButton';
+import { putAtSlash, slashTyped, withoutSlash } from './slash';
 import { StateStrip } from './StateStrip';
+import { useWriting } from './useWriting';
 import { useAskedCard } from '@/components/session/PermissionAnswer';
 import { useAttachments } from './useAttachments';
 
@@ -43,6 +45,8 @@ const ESC = '\x1b';
  * the field writes what is said into it (DictationButton); Send waits for it.
  * After a Send with no answer, the next one asks before it types (sendOrAsk).
  * While the CLI shows a menu in place of its prompt, nothing is sent (HeldNotice).
+ * On a phone the field covers the buttons at its left while the user writes (useWriting), and the keyboard's "/" opens the
+ * commands where the cursor is.
  */
 export function ChatComposer({
   sessionId,
@@ -72,14 +76,23 @@ export function ChatComposer({
   const computer = useConnection((s) => s.desktop?.name);
 
   const write = useCallback((data: string) => request('terminal-input', [idNow(sessionId), data]), [sessionId]);
+  const writing = useWriting(draft.text);
+  const putIn = ({ text, cursor }: { text: string; cursor: number }) => {
+    setDraftText(sessionId, text);
+    cursorMoved(sessionId, cursor);
+  };
   const commands = useCommandsPanel({
     sessionId,
     session,
     state,
     write,
-    onInsert: (text) => replaceDraft(sessionId, applyToDraft(draft.text, text)),
+    onInsert: (text, at) => {
+      if (at === null) replaceDraft(sessionId, applyToDraft(draft.text, text));
+      else putIn(putAtSlash(draft.text, at, text));
+    },
     // A command that opens a picker shows it in the terminal.
-    onRan: (entry) => {
+    onRan: (entry, at) => {
+      if (at !== null) putIn({ text: withoutSlash(draft.text, at), cursor: at });
       if (entry.flags?.includes('opensMenu')) onOpenTerminal();
     },
   });
@@ -122,6 +135,13 @@ export function ChatComposer({
     write(ESC).catch((err: unknown) => tellNotTyped('Could not stop', err));
   };
 
+  const type = (text: string) => {
+    setDraftText(sessionId, text);
+    // On a phone the keyboard's "/" is the button that the field covers.
+    const at = writing.isPhone ? slashTyped(draft.text, text) : null;
+    if (at !== null) commands.openAt?.(at);
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.column}>
@@ -133,13 +153,18 @@ export function ChatComposer({
         {/* The Commands panel pinned in the page, over the row it types into. */}
         {commands.dock}
         <View style={styles.row}>
-          {canAttach ? <AttachButton attachments={attachments} /> : null}
-          {commands.button}
-          {improve}
+          {/* Out of sight and not gone: their sheets and the improver's run are theirs. */}
+          <View style={[styles.tools, writing.isWriting && styles.covered]} accessibilityElementsHidden={writing.isWriting} importantForAccessibility={writing.isWriting ? 'no-hide-descendants' : 'auto'} testID="composer-tools">
+            {canAttach ? <AttachButton attachments={attachments} /> : null}
+            {commands.button}
+            {improve}
+          </View>
           <View style={styles.field}>
             <ComposerField
               value={draft.text}
-              onChangeText={(text) => setDraftText(sessionId, text)}
+              onChangeText={type}
+              onFocus={writing.onFocus}
+              onBlur={writing.onBlur}
               onSelectionChange={({ nativeEvent }) => cursorMoved(sessionId, nativeEvent.selection.end)}
               placeholder={`Message ${cli}…`}
               note={doubtHint(doubt)}
@@ -162,6 +187,9 @@ const styles = StyleSheet.create({
   // On a wide window, as wide as the conversation's column.
   column: { width: '100%', maxWidth: CHAT_COLUMN, alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, padding: spacing.sm },
+  tools: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  // The row's gap goes with them.
+  covered: { width: 0, marginEnd: -spacing.sm, overflow: 'hidden' },
   field: { flex: 1, flexDirection: 'row' },
   besideMicrophone: { paddingRight: DICTATION_ROOM },
 });

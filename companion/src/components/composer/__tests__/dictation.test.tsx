@@ -53,6 +53,7 @@ jest.mock('../CommandSuggestions', () => ({
   },
 }));
 jest.mock('../ImproveButton', () => ({ useImproveButton: () => null }));
+jest.mock('../useWriting', () => ({ useWriting: () => ({ isPhone: false, isWriting: false }) }));
 jest.mock('../StateStrip', () => ({ StateStrip: () => null }));
 
 type Root = ReturnType<typeof createRoot>;

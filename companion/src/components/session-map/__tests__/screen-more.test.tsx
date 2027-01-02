@@ -56,7 +56,7 @@ describe('with more to show', () => {
     expect(asked('get-session-map').at(-1)![1]).toContain('never-listed');
     await press(screen, '3 more files');
     await text(screen, 'Beside the map');
-    expect(stub(screen, 'session').id).toBe('demo-offline-maps');
+    expect(stub(screen, 'project').start.session).toBe('demo-offline-maps');
     await holdDown(screen);
   });
 

@@ -8,13 +8,15 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTabBar } from '@/components/AppTabBar';
+import { SidebarRail } from '@/computer/SidebarRail';
 import { SideStrip } from '@/computer/SideStrip';
+import { useSidebar } from '@/layout/sidebar';
 import { hasSidebar, useHinge } from '@/layout/hinge';
 import { TabShown } from '@/layout/shown';
 import { useListUi } from '@/projects/list-ui';
 import { onTouch } from '@/shell/touch';
 import { useAreaWidth } from '@/layout/size';
-import { useCanOpenWindows } from '@/windows/open';
+import { useBesideSidebar } from '@/windows/open';
 
 // The tabs on a Surface Duo, and beside the sidebar in a wide window (DeX, a
 // tablet), where the sidebar is the left screen. With both screens to themselves (the root of the
@@ -68,7 +70,8 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
   // Across both panes: the area goes past the band between them.
   const both = !!hinge && width > hinge.x + hinge.width;
   const sidebar = hasSidebar();
-  const asOnComputer = useCanOpenWindows();
+  const isDetached = useSidebar((s) => s.isDetached) && sidebar;
+  const asOnComputer = useBesideSidebar();
   // The tab on the right side by side: the last one in use other than Projects.
   const [rightTab, setRightTab] = useState(focused.name === 'projects' ? (asOnComputer ? 'index' : 'needs') : focused.name);
   if (focused.name !== 'projects' && focused.name !== rightTab) setRightTab(focused.name);
@@ -135,9 +138,15 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
             const pane = !visible ? styles.hidden : both && hinge ? { width: left ? hinge.x : width - hinge.x - hinge.width, flexShrink: left ? 0 : 1 } : styles.fill;
             return (
               <View key={name} style={pane} {...(both ? onTouch(() => focus(name)) : {})}>
-                <TabShown.Provider value={visible && rootShown}>{route ? scene(route.key) : null}</TabShown.Provider>
-                {/* Side by side, the bar sits under Projects, as the desktop's strip tops its sidebar. */}
-                {left ? bar : null}
+                {left && isDetached ? (
+                  <SidebarRail />
+                ) : (
+                  <>
+                    <TabShown.Provider value={visible && rootShown}>{route ? scene(route.key) : null}</TabShown.Provider>
+                    {/* Side by side, the bar sits under Projects, as the desktop's strip tops its sidebar. */}
+                    {left ? bar : null}
+                  </>
+                )}
               </View>
             );
           })}

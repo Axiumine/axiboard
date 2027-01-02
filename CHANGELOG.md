@@ -58,6 +58,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Mobile and Axiboard Remote a commit is stopped while its hooks run.
 - The editor of Axiboard Mobile and Axiboard Remote works with the computer's language servers as you read and write: the problems of the file marked in the text and listed, suggestions as you type, and the parameters of a call. Each device has servers of its own, which stop when it disconnects.
 - In Axiboard Mobile and Axiboard Remote: **Format document** and **Format selection**, as the computer's editors format; **Go to implementation**, **Go to type declaration** and **Go to what it implements**; and beside each name how many symbols use it, where the computer's editors show it.
+- In Axiboard Remote, and in Axiboard Mobile on Samsung DeX, everything that has a window of its own on the computer has one there too: the session map, a project on its Sessions tab or on a file, a comparison of commits, a file at a revision, a file with no name yet, the prompt improver, the board of the voice, and the sidebar itself. A session has the button in its header and on its card, and a project in its menu. On DeX they are there however narrow the app's window is. A window of Axiboard Remote can stay above the others.
+- On a phone the field of the chat grows over the buttons at its left while you write, and they come back when you leave it. A “/” typed at the start of a word opens the commands, and the one you pick goes where the cursor is.
 
 ### Changed
 
@@ -66,6 +68,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An archive made from the Git Graph of Axiboard Mobile or Axiboard Remote is downloaded to the device, no longer left in the Downloads folder of the computer.
 - In the chat of Axiboard Mobile and Axiboard Remote a message is no longer sent while the CLI shows a menu in place of its prompt, which would take it as its answer: it stays in the field, with a button that opens the terminal. It is so on the computer already.
 - When a file changes on the computer while you edit it on Axiboard Mobile or Axiboard Remote, you compare the two texts and choose which stays. Saving only said that it could not, and a connection that came back could put the computer's text over yours.
+- The session map opens beside the sidebar, which stays in sight: what you open from there shows beside the map, or in its place when nothing is beside it. Its button closes it too.
+- In Axiboard Mobile and Axiboard Remote a card opened beside the session map shows the whole page of its project, with all its tabs, and not the session's chat and terminal alone.
+- The status bar of Axiboard Remote, and of Axiboard Mobile on DeX, is laid out as the computer's: the figures at the left, the quotas at the right, each behind the mark of Claude or Codex.
 
 ### Fixed
 

@@ -49,7 +49,7 @@ import { useStarDue } from '@/store/star';
 import { SideNeeds } from '@/components/needs/SideNeeds';
 import { SIDE_BACKGROUND } from '@/computer/look';
 import { ON_COMPUTER } from '@/shell/words';
-import { useCanOpenWindows } from '@/windows/open';
+import { useBesideSidebar } from '@/windows/open';
 import { chrome, colors, spacing } from '@/theme';
 
 /**
@@ -111,7 +111,7 @@ export default function ProjectsScreen() {
   const how = useMemo(() => ({ ...options, titlesOnly: choice.titlesOnly }), [options, choice.titlesOnly]);
   const { query, setQuery, search, error, matches, searching, matchIds, excludedSessions, excludedProjects, leftOut, leaveOut, restore } = useSessionSearch('projects', allSessions, shared, how);
   const byProject = choice.view === 'projects';
-  const sidebar = useCanOpenWindows() || ON_COMPUTER;
+  const sidebar = useBesideSidebar() || ON_COMPUTER;
   const empty = useMemo(() => projects.filter((project) => !projectSessions(project).some((one) => !one.archived)), [projects]);
   const isRunning = useCallback((id: string) => isLive(live[id]), [live]);
   const clearSearchOverrides = useListUi((s) => s.clearSearchOverrides);

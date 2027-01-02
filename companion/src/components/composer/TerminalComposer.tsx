@@ -92,7 +92,7 @@ export function TerminalComposer({
     onInsert: (pick) => replaceDraft(line, session?.type === 'terminal' ? appendToLine(getDraft(line).text, pick) : applyToDraft(getDraft(line).text, pick)),
   });
 
-  const improve = useImproveButton({ sessionId, session, text, getText: () => getDraft(line).text, setText: (next) => replaceDraft(line, next) });
+  const improve = useImproveButton({ sessionId, draftId: line, session, text, getText: () => getDraft(line).text, setText: (next) => replaceDraft(line, next) });
 
   const empty = () => !getDraft(line).text && !(canAttach && getDraft(sessionId).attachments.length);
   const submit = () => {

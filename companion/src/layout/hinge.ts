@@ -3,7 +3,7 @@
 import * as Device from 'expo-device';
 import { Dimensions, PixelRatio, useWindowDimensions } from 'react-native';
 
-import { sidebarSplit, useSidebar } from '@/layout/sidebar';
+import { sidebarSplit, sidebarWidth, useSidebar } from '@/layout/sidebar';
 import { layoutClass } from '@/layout/size';
 
 // Surface Duo and Duo 2 run one app across two screens, and the hinge between
@@ -49,13 +49,13 @@ export function splitFor(model: string | null, width: number, scale: number, sid
 /** The band between the panes in this window now, or null. */
 export function useHinge(): Hinge | null {
   const { width } = useWindowDimensions();
-  const sidebar = useSidebar((s) => s.width);
+  const sidebar = useSidebar(sidebarWidth);
   return splitFor(Device.modelName, width, PixelRatio.get(), sidebar);
 }
 
 /** The band between the panes for a window this wide, read outside React (a card's animation). */
 export function splitNow(width: number): Hinge | null {
-  return splitFor(Device.modelName, width, PixelRatio.get(), useSidebar.getState().width);
+  return splitFor(Device.modelName, width, PixelRatio.get(), sidebarWidth(useSidebar.getState()));
 }
 
 /** Whether the panes are a sidebar and a workspace (a wide window) rather than a Duo's two screens. */

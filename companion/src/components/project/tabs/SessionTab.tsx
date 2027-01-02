@@ -31,6 +31,7 @@ import { useViewOverTurn } from '@/sessions/turn';
 import { useViewing } from '@/sessions/viewing';
 import { onTouch } from '@/shell/touch';
 import { colors, spacing } from '@/theme';
+import { SESSION_WINDOW, useSessionPopOut } from '@/windows/SessionPopOut';
 
 type Props = {
   projectId: string;
@@ -96,6 +97,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
     useCallback(() => showView('chat'), [showView]),
   );
   const context = useContextUsage(data.sessionId);
+  const popOut = useSessionPopOut(data.sessionId);
   const { session, state, track, working, awaiting, isTerminal, running } = data;
   const canFind = (isTerminal ? 'terminal' : view) === 'chat' || running;
   // Asked again for a view (a resumed session opens on its terminal).
@@ -173,6 +175,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
               <PhoneTitle session={session} state={state} subtitle={subtitle} />
               <ContextMeter usage={context} />
               {splitMenu.add && view === 'terminal' ? <BarButton icon="albums-outline" label="Add to split" onPress={splitMenu.add} /> : null}
+              {popOut ? <BarButton icon="open-outline" label={SESSION_WINDOW} onPress={popOut} /> : null}
               {canFind ? <BarButton icon={finding ? 'close' : 'search-outline'} label={finding ? 'Close find' : 'Find'} onPress={() => setFinding(!finding)} /> : null}
               {onOpenActions ? <BarButton icon="ellipsis-horizontal" label="Session actions" onPress={onOpenActions} /> : null}
             </SessionsSwitchBar>

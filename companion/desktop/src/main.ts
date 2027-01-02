@@ -22,7 +22,7 @@ import { MICROPHONE_SETTINGS, pagePermission } from './permissions';
 import { createSockets, type WsConstructor } from './sockets';
 import { createVault } from './vault';
 import { guardWebview, isBrowserUrl, isWebPageUrl, WEB_PARTITION, webPageMayLoad, webPagePermission } from './web-pages';
-import { DEFAULT_SIZE, MIN_SIZE, placeBeside, readWindowState, usableBounds, writeWindowState, type WindowState } from './window-state';
+import { DEFAULT_SIZE, FIRST_SIZES, MIN_SIZE, placeBeside, readWindowState, usableBounds, writeWindowState, type WindowState } from './window-state';
 import { clampZoom, zoomFactor } from './zoom';
 
 // Axiboard Remote: the phone app (exported for the web) in a window, and what a
@@ -298,8 +298,11 @@ function start() {
     // Several opened together (the sessions of a list) go down as steps, not one over the other.
     const last = [...views.values()].filter((view) => view.spec !== null && kindOf(view.spec) === kind).at(-1);
     const place = (last?.window ?? from).getBounds();
-    const view = openView(spec, title, placeBeside(state.owned[kind], place, screen.getDisplayMatching(place).workArea));
+    const view = openView(spec, title, placeBeside(state.owned[kind] ?? FIRST_SIZES[kind], place, screen.getDisplayMatching(place).workArea));
     const created = view.window;
+    created.on('closed', () => {
+      if (main && !quitting) send(main, CHANNEL.command, { type: 'window-closed', spec } satisfies ShellCommand);
+    });
     let stuck = false;
     created.on('unresponsive', () => {
       stuck = true;
@@ -547,6 +550,9 @@ function start() {
     const texts = typeof carried === 'string' && carried.length <= 1_000_000 ? { carried } : {};
     command({ type: 'push', path: to, ...texts });
     show();
+  });
+  on(CHANNEL.windowOnTop, (view, onTop: unknown) => {
+    if (view.spec !== null) view.window.setAlwaysOnTop(onTop === true, 'floating');
   });
   handle(CHANNEL.windowsClose, closeOwned);
   on(CHANNEL.windowAnswer, (view, goes: unknown) => {

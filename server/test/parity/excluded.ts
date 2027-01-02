@@ -22,6 +22,7 @@ const SPEECH = 'the models of dictation and of the voice, which the terminal ver
 const VOICE = 'the terminal version has no voice';
 const PICTURE = 'a terminal draws no picture: it shows the name, type, size and path';
 const PAGE = 'a terminal shows no web page';
+const PINS = 'the terminal pins and unpins a file: it does not put the pinned ones in order, or pin a project, yet';
 const HERE = 'the files are on this computer already: there is nothing to send from another device';
 const CLOCK = "the computer's clock opens a task's session with it: the views ask run-schedule";
 const SCREEN = 'a yes to the screen of a Mac, which a phone signs in its chip: the terminal version sees no screen';
@@ -50,6 +51,8 @@ const LAUNCH = 'no screen of the terminal starts again a session that ended befo
 const OUTSIDE = 'the apps outside Axiboard come in through the tunnel of the phone access: no screen of the terminal lists them yet, and a paired device changes them';
 const PICKED = 'no screen of the terminal picks a file of the computer yet';
 const PROJECTS_ONLY = 'the tasks are those of a project: no screen of the terminal shows a folder outside the projects yet';
+const FIRST = 'the terminal version has no first steps: each thing they set is in its settings';
+const STAR = 'the terminal version asks for no star';
 const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull request side by side yet';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
@@ -162,6 +165,9 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'set-computer-shortcut': WINDOWS,
   'reset-computer-shortcuts': WINDOWS,
   'read-computer-log': LOG,
+  'get-first-steps': FIRST,
+  'end-first-steps': FIRST,
+  'get-github-star': STAR,
   'get-external-apps': OUTSIDE,
   'set-external-apps-on': OUTSIDE,
   'add-external-app': OUTSIDE,
@@ -203,6 +209,9 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-folder-repo-url': PAGE,
   'get-gen-ui-page': PAGE,
+  'move-pinned-file': PINS,
+  'move-pinned-files-project': PINS,
+  'set-files-project-pinned': PINS,
   'get-gen-ui': PAGE,
   'get-handoffs': LINKS,
   'get-session-launch': LAUNCH,

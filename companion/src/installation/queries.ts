@@ -32,12 +32,14 @@ export interface InstallationNow {
   problem: string | undefined;
 }
 
-export function useInstallation(isOpen: boolean): InstallationNow {
+/** `only`: the parts to ask for, where not all of them are shown. */
+export function useInstallation(isOpen: boolean, only?: readonly string[]): InstallationNow {
   const online = useConnection((s) => s.status.state === 'online');
   const enabled = isOpen && online;
   const listed = useQuery({ queryKey: [KEY, 'parts'], queryFn: () => act<InstallationPart[]>('get-installation-parts', []), enabled, retry: false });
+  const wanted = listed.data?.filter(({ id }) => !only || only.includes(id));
   const answers = useQueries({
-    queries: (listed.data ?? []).map(({ id }) => ({
+    queries: (wanted ?? []).map(({ id }) => ({
       queryKey: [KEY, 'part', id],
       queryFn: () => act<InstallationRow>('check-installation-part', [id], { timeoutMs: PART_TIMEOUT_MS }),
       enabled,
@@ -45,7 +47,7 @@ export function useInstallation(isOpen: boolean): InstallationNow {
     })),
   });
   return {
-    parts: listed.data?.map((part, at) => ({ part, row: answers[at]?.data, isWaiting: answers[at]?.isFetching === true })),
+    parts: wanted?.map((part, at) => ({ part, row: answers[at]?.data, isWaiting: answers[at]?.isFetching === true })),
     problem: [listed, ...answers].find(({ error }) => error)?.error?.message,
   };
 }

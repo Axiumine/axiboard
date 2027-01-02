@@ -12,8 +12,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote add phases to a project's plan, and items to the phase you choose, move phases, items and todos up and down, rename a phase, and delete with **Undo**.
 - Axiboard Mobile and Axiboard Remote snooze a project until a time you write, and snooze again one that is snoozed.
 - Beside each folder of a project, Axiboard Mobile and Axiboard Remote have the button that opens its repository's page (on GitHub, GitLab…) in the browser.
+- The plans of Axiboard Mobile and Axiboard Remote are filtered by folder, date and session too, and the search of their Files looks inside the plans and the files, not at their names alone.
+- In the Files of Axiboard Mobile and Axiboard Remote the pinned files go up and down, a project is pinned to the top, and several files are pinned, unpinned or taken off the list together.
 - Axiboard Mobile and Axiboard Remote change the keyboard shortcuts of the computer, in Settings › **Shortcuts**, and read its log, in Settings › Application › Installation. Axiboard Remote records the keys; on a phone you choose what is held and the key from lists, for the microphone of the computer and the actions of an agent too.
 - Axiboard Mobile and Axiboard Remote have **Apps outside Axiboard** whole, in Settings › CLIs: turn them on, add one, change what it may do, give it a new token, remove it. A token is shown once, on the device that made it, and no other device gets it. The tunnel they come through is still set up at the computer.
+- **Set up Axiboard** opens from Axiboard Mobile and Axiboard Remote too: from a notice over the projects while a new install has not been set up, and in Settings › Application at any time. Pairing a phone is still done at the computer.
+- The box that asks for a star on GitHub is in Axiboard Mobile and Axiboard Remote too, after an hour of use and only when the computer's GitHub account has not given one.
 - Axiboard Mobile and Axiboard Remote add any file of the computer to its Files (**Add a file of the computer…**), choose any file of it as the codebase-memory-mcp program, and run the tasks of a folder that is in no project, from the menu of its sessions.
 - The chat of Axiboard Mobile and Axiboard Remote has the list of your **Prompts**, under the two arrows that go from one to another: tap one to go to it.
 - In the terminal of Axiboard Mobile and Axiboard Remote a web address opens in the browser, and the link of an interface that an agent showed opens the interface.

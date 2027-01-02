@@ -3,14 +3,12 @@
 // The first step: which coding agents this computer has. It is the check of Settings › Application › Installation
 // (src/main/installation) for the agents alone: it asks their version, and installs nothing.
 import * as React from 'react';
+import { FIRST_AGENTS, FIRST_STEPS } from '../../../../shared/src/first-steps';
 import type { InstallationRow } from '../../../../shared/src/installation';
 import { Command, useInstallation } from '../settings/installation-check';
 import type { Checked } from '../settings/installation-check';
 import { MarkedRow, StepPage } from './StepPage';
 import type { StepState } from './StepPage';
-
-/** As src/main/installation/parts.ts names them. */
-const AGENTS = ['claude', 'codex', 'opencode'];
 
 export interface AgentsState extends StepState {
   checked: Checked;
@@ -24,7 +22,7 @@ function lineOf({ parts, waiting, problem }: Checked, working: readonly string[]
 }
 
 export function useAgents(): AgentsState {
-  const { checked, check } = useInstallation(AGENTS);
+  const { checked, check } = useInstallation(FIRST_AGENTS);
   const start = React.useCallback(() => {
     void check();
   }, [check]);
@@ -51,7 +49,7 @@ export function AgentsStep({ agents }: Readonly<{ agents: AgentsState }>): React
   const isChecking = waiting.size > 0;
   const isSomeMissing = [...rows.values()].some(({ command }) => command);
   return (
-    <StepPage title="Agents on this computer" text="Axiboard runs the coding agents installed here. One is enough to start.">
+    <StepPage {...FIRST_STEPS.agents}>
       {parts?.map(({ id, label }) => (
         <Agent key={id} label={label} row={rows.get(id)} isWaiting={waiting.has(id)} isOneThere={isSet} />
       ))}

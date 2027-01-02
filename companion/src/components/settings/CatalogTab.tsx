@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Chips, ErrorText, Field, Hint, Label, MONO, SelectRow, SwitchRow } from '@/components/form';
 import { AwaySettings } from '@/components/agents/away/AwaySettings';
 import { DatabaseSection } from '@/components/database/DatabaseSection';
+import { FirstStepsRow } from '@/components/first-steps/FirstStepsNotice';
 import { ExternalAppsSection } from '@/components/external-apps/ExternalAppsSection';
 import { InstallationSection } from '@/components/installation/InstallationSection';
 import { AppUpdateSection } from '@/components/settings/AppUpdateSection';
@@ -143,6 +144,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
           ))}
         </Section>
       ))}
+      {tab === 'application' ? <FirstStepsRow /> : null}
       {tab === 'application' ? <InstallationSection /> : null}
       {tab === 'application' ? <AppUpdateSection /> : null}
       {tab === 'application' ? <DatabaseSection /> : null}
@@ -157,6 +159,15 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
       ) : null}
     </SettingsScroll>
   );
+}
+
+/** Some settings by themselves, each saved as it changes: the first steps show them (components/first-steps). */
+export function SettingFields({ keys }: { keys: readonly string[] }) {
+  const info = useGlobalSettings().data;
+  const saves = useSaves();
+  if (!info) return null;
+  const fields = (FIELDS as SettingsField[]).filter((field) => keys.includes(field.key) && computerHas(field, info));
+  return fields.map((field) => <Control key={field.key} field={field} info={info} {...saves} />);
 }
 
 /**

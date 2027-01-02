@@ -2,10 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The first steps in Axiboard (views/onboarding): who sees them, and that they were seen. An install that is new gets all
 // of them (db-schema.ts marks it when it makes the database), one from before only what is new to it, the voice. Each once:
-// closing them is enough. AXIBOARD_ONBOARDING=off shows them to nobody, for the tests that drive the app.
+// closing them is enough, there or on a paired device, which has the same steps but the pairing of a phone
+// (remote-first-steps.ts). AXIBOARD_ONBOARDING=off shows them to nobody, for the tests that drive the app.
 import type { FirstSteps } from '../common/ipc/onboarding-api';
 import { isAppPage, type PageEvent } from './ipc/app-page';
 import type { IpcMainLike, Wrappers } from './ipc/handler-types';
+import { offerFirstSteps } from './remote-first-steps';
 
 /** The setting: 'new' from the first start until the steps are closed, then 'done'. */
 const KEY = 'onboarding';
@@ -22,7 +24,13 @@ function stepsToShow({ getSetting, env = process.env }: OnboardingDeps): FirstSt
   return kept === 'new' ? 'all' : 'voice';
 }
 
+/** They were closed, and are not shown again by themselves. */
+const endSteps = ({ setSetting }: Pick<OnboardingDeps, 'setSetting'>): void => {
+  setSetting(KEY, 'done');
+};
+
 export function registerOnboarding(ipcMain: IpcMainLike, { guardedEvent }: Pick<Wrappers, 'guardedEvent'>, deps: OnboardingDeps): void {
+  offerFirstSteps({ steps: () => stepsToShow(deps), end: () => endSteps(deps) });
   ipcMain.handle(
     'get-first-steps',
     guardedEvent((event: PageEvent | null) => (isAppPage(event) ? stepsToShow(deps) : null)),
@@ -30,7 +38,7 @@ export function registerOnboarding(ipcMain: IpcMainLike, { guardedEvent }: Pick<
   ipcMain.handle(
     'end-first-steps',
     guardedEvent((event: PageEvent | null) => {
-      if (isAppPage(event)) deps.setSetting(KEY, 'done');
+      if (isAppPage(event)) endSteps(deps);
     }),
   );
 }

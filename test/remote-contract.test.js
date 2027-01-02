@@ -49,6 +49,7 @@ const REMOTE_MODULES = [
   'remote-sent',
   'remote-external-apps',
   'remote-factory',
+  'remote-first-steps',
   'remote-folder-files',
   'remote-activity',
   'remote-maintenance',
@@ -63,6 +64,7 @@ const REMOTE_MODULES = [
   'remote-new-project',
   'remote-code',
   'remote-overview',
+  'remote-pinned-files',
   'remote-repo-page',
   'remote-schedules',
   'remote-screen-yes',
@@ -82,6 +84,7 @@ desktop('remote-dictation').offerDictation({ open: () => null, isReady: async ()
 desktop('remote-look-at-prompt').offerLookAtPrompt({ sessionOf: () => undefined });
 desktop('remote-speech').offerEngines({}, {});
 desktop('remote-installation').offerLog(() => '');
+desktop('remote-first-steps').offerFirstSteps({});
 desktop('remote-shortcuts').offerShortcuts({ shortcuts: {}, isMac: false });
 desktop('remote-local-model').offerLocalModels({});
 desktop('remote-voice').offerVoice({ board: { view: () => null }, plans: {}, turns: () => [], onListening() {}, addSink() {}, thinkers: {} });
@@ -203,7 +206,9 @@ if (process.env.REMOTE_CONTRACT_UPDATE) {
   });
 
   test('the remote contract gives each method the parameters the desktop checks', () => {
-    const source = ['contract.ts', 'contract-forges.ts', 'contract-computer.ts', 'contract-agents.ts', ...['ask', 'catalog', 'knowledge', 'profiles', 'quality', 'squads', 'unattended'].map((part) => `contract-agents-${part}.ts`)].map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8')).join('\n');
+    const source = ['contract.ts', 'contract-files.ts', 'contract-forges.ts', 'contract-computer.ts', 'contract-agents.ts', ...['ask', 'catalog', 'knowledge', 'profiles', 'quality', 'squads', 'unattended'].map((part) => `contract-agents-${part}.ts`)]
+      .map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8'))
+      .join('\n');
     // Where each method's parameters begin; they end at the first `]; result:` after that.
     const heads = [...source.matchAll(/^ {2}'?([\w-]+)'?: \{\s*params: \[/gm)];
     for (const [method, { params }] of Object.entries(read(CAPABILITIES))) {

@@ -18,7 +18,7 @@
 // helpers), openSettingsViewer and closeSettingsViewer (settingsMain()),
 // openProcessViewer and closeProcessViewer (processViewerMain()). Everything is
 // read when a screen is recorded or brought back, never at load.
-import { planKey } from '../../views/plans/plan-key';
+import { planKey } from '../../views/plans/plans-list';
 import { createNavHistory, type NavEntry, type NavHistory } from './nav-history';
 import { byIdInPage, queryInPage, listenOnThisWindow } from '../../views/sidebar/page-lookups';
 import { app, openSessions, projectWindow, sessionWindow } from '../shell/state';

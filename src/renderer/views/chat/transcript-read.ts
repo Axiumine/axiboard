@@ -86,13 +86,20 @@ function take(follow: Follow, show: Show, result: Answer, first: boolean): void 
   show.setError('');
 }
 
+/** How many messages come before the first ones shown: counted while they are there already, as it can take the whole file. */
+async function findPlace(id: string, show: Show, { cursor, shown, messages }: Answer, live: () => boolean): Promise<void> {
+  const place = await window.api.readSessionPlace(id, cursor, shown, messages).catch(() => null);
+  if (live() && place && typeof place.earlier === 'number') show.setLeft({ earlier: place.earlier, before: place.before });
+}
+
 /** One read, of what comes after the last one; nothing is said once the session is another. */
 async function readOnce(follow: Follow, show: Show, id: string, live: () => boolean): Promise<void> {
   try {
     const first = follow.cursor === 0;
-    const result = first ? await window.api.readSessionTail(id, FIRST_ENTRIES) : await window.api.readSessionEntries(id, follow.cursor);
+    const result = first ? await window.api.readSessionEnd(id, FIRST_ENTRIES) : await window.api.readSessionEntries(id, follow.cursor);
     if (!live()) return;
     if (result) take(follow, show, result, first);
+    if (first && result && !result.error && result.before === undefined) void findPlace(id, show, result, live);
   } catch (err) {
     if (!live()) return;
     show.setError(messageOf(err));

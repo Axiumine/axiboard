@@ -207,6 +207,13 @@ test('read-session-jsonl, get-session-last-message, read-session-entries, -tail 
   assert.deepEqual(await rec.invoke('read-session-before', 's1', 4, 6), { before: 1, asked: [4, 6] });
 });
 
+test('read-session-end gives a window the end of a session at once, and read-session-place where it starts', async () => {
+  const { rec } = sessionsRig();
+  const end = await rec.invoke('read-session-end', 's1', 2);
+  assert.deepEqual(end, { entries: [{ text: 'claude' }, { text: 'last' }, { side: 's1' }], cursor: 10, messages: 1, asked: 2, shown: 2 }, 'what was asked aside is not of the conversation');
+  assert.deepEqual(await rec.invoke('read-session-place', 's1', end.cursor, end.shown, end.messages), { before: 3, earlier: 2, asked: { cursor: 10, shown: 2, messages: 1 } });
+});
+
 test('the size a caller gives for its answer goes to the read, and the window gives none', async () => {
   const asked = [];
   const read =
@@ -235,5 +242,7 @@ test('the reading channels answer an error for a session that is not in the cach
   assert.deepEqual(await rec.invoke('get-session-last-message', 'nope'), missing);
   assert.deepEqual(await rec.invoke('read-session-entries', 'nope', 0), missing);
   assert.deepEqual(await rec.invoke('read-session-tail', 'nope', 3), missing);
+  assert.deepEqual(await rec.invoke('read-session-end', 'nope', 3), missing);
+  assert.deepEqual(await rec.invoke('read-session-place', 'nope', 10, 3, 1), missing);
   assert.deepEqual(await rec.invoke('read-session-before', 'nope', 1, 3), missing);
 });

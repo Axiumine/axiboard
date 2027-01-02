@@ -102,6 +102,84 @@ test('the tail, and the pages before it, are what the whole conversation gives',
   assert.deepEqual(await run(claudeLike, { op: 'before', row, before: 10 ** 6, count: 3 }), conversationBefore(all, 10 ** 6, 3));
 });
 
+test('the end of a conversation comes alone, and its place apart: together they are the tail', async (t) => {
+  // Larger than the first windows read from the end, with the last line still being written.
+  const file = fixture(t, conversation(300, { result: 4000 }), { tail: '{"type":"user"' });
+  const row = { runtime: 'claude', file };
+  const all = wholeFile(file);
+  for (const [count, maxBytes] of [
+    [1, undefined],
+    [7, undefined],
+    [500, undefined],
+    [5000, undefined],
+    [500, 9000],
+  ]) {
+    const { entries, cursor, messages, ...rest } = await run(claudeLike, { op: 'end', row, count, maxBytes });
+    assert.deepEqual(rest, {}, 'where they start is not known yet');
+    const place = await run(claudeLike, { op: 'place', row, cursor, shown: entries.length, messages });
+    assert.deepEqual({ entries, ...place }, conversationTail(all, count, maxBytes), `${count} entries, ${maxBytes} bytes at most`);
+    assert.equal(cursor, fs.statSync(file).size - 14, 'the line that is being written waits');
+    assert.deepEqual(await run(claudeLike, { op: 'tail', row, count, maxBytes }), { entries, ...place, cursor });
+  }
+});
+
+test('the end is read as far as it takes: as many entries as asked for, or as an answer holds', async (t) => {
+  const open = fs.promises.open;
+  let bytes = 0;
+  t.mock.method(fs.promises, 'open', async (...args) => {
+    const handle = await open.apply(fs.promises, args);
+    const read = handle.read.bind(handle);
+    handle.read = async (...of) => {
+      const answer = await read(...of);
+      bytes += answer.bytesRead;
+      return answer;
+    };
+    return handle;
+  });
+  const size = (file) => fs.statSync(file).size;
+  const read = async (file, request) => {
+    bytes = 0;
+    const end = await run(claudeLike, { op: 'end', row: { runtime: 'claude', file }, ...request });
+    assert.deepEqual(end.entries, conversationTail(wholeFile(file), request.count, request.maxBytes).entries);
+    return bytes;
+  };
+  const many = fixture(t, conversation(3000, { result: 2000 }));
+  assert.ok((await read(many, { count: 50 })) < size(many) / 10);
+  // Fewer than asked for in the whole file, each of them large.
+  const few = fixture(t, conversation(30, { result: 400_000 }));
+  assert.ok((await read(few, { count: 500, maxBytes: 600_000 })) < size(few) / 2);
+});
+
+test('the place is of the end that was shown, whatever was written since', async (t) => {
+  const file = fixture(t, conversation(20));
+  const row = { runtime: 'claude', file };
+  const before = conversationTail(wholeFile(file), 5);
+  const { entries, cursor, messages } = await run(claudeLike, { op: 'end', row, count: 5 });
+  fs.appendFileSync(file, `${JSON.stringify(says('user', 'later'))}\n`);
+  const place = { op: 'place', row, cursor, shown: entries.length, messages };
+  assert.deepEqual(await run(claudeLike, place), { before: before.before, earlier: before.earlier });
+  const next = await run(claudeLike, { op: 'tail', row, count: 5 });
+  assert.equal(next.before, before.before + 1);
+  assert.deepEqual(await run(claudeLike, place), { before: before.before, earlier: before.earlier }, 'asked again after the file was counted further');
+});
+
+test('a conversation with nothing in it has an end and a place', async (t) => {
+  const file = fixture(t, [{ type: 'summary', summary: 's' }]);
+  const row = { runtime: 'claude', file };
+  const end = await run(claudeLike, { op: 'end', row, count: 5 });
+  assert.deepEqual(end, { entries: [], messages: 0, cursor: fs.statSync(file).size });
+  assert.deepEqual(await run(claudeLike, { op: 'place', row, cursor: end.cursor, shown: 0, messages: 0 }), { before: 0, earlier: 0 });
+});
+
+test('a CLI whose transcript is not the conversation line by line says at once where its end starts', async (t) => {
+  const file = fixture(t, conversation(30));
+  const mapped = { ...claudeLike, id: 'codex', toViewerEntries: (entries) => entries.map((entry) => ({ ...entry, viewer: true })) };
+  const expected = { ...conversationTail(mapped.toViewerEntries(wholeFile(file)), 6), cursor: fs.statSync(file).size };
+  for (const op of ['end', 'tail']) assert.deepEqual(await run(mapped, { op, row: { file }, count: 6 }), expected);
+  const database = { ...claudeLike, id: 'opencode', readEntriesSince: () => ({ entries: wholeFile(file), cursor: 42, reset: false }) };
+  for (const op of ['end', 'tail']) assert.deepEqual(await run(database, { op, row: {}, count: 6 }), { ...conversationTail(wholeFile(file), 6), cursor: 42 });
+});
+
 test('every entry of a session, the last line with no newline too, mapped by the CLI', async (t) => {
   const file = fixture(t, conversation(5), { tail: JSON.stringify(says('assistant', 'unfinished')) });
   const mapped = { ...claudeLike, toViewerEntries: (entries) => entries.map((entry) => ({ ...entry, viewer: true })) };

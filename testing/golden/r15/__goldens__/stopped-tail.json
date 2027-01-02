@@ -37,7 +37,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500
@@ -108,7 +108,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500
@@ -179,7 +179,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500
@@ -250,10 +250,19 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500
+          ]
+        },
+        {
+          "method": "readSessionPlace",
+          "args": [
+            "s1",
+            "[undefined]",
+            "[undefined]",
+            "[undefined]"
           ]
         }
       ],
@@ -321,7 +330,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500

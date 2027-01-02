@@ -50,7 +50,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s2",
             500

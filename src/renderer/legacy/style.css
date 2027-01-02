@@ -1648,17 +1648,7 @@ body { display: flex; flex-direction: column; }
   background: var(--axc-plain-ffffff0a);
 }
 
-#sidebar.collapsed {
-  width: 42px;
-  min-width: 42px;
-  max-width: 42px;
-}
-#sidebar.collapsed > *:not(#sidebar-expand-btn) {
-  display: none;
-}
-#sidebar.collapsed #sidebar-expand-btn {
-  display: flex;
-}
+/* Compact, the sidebar is a column: sidebar-nav.css. */
 #sidebar.collapsed + #sidebar-resize-handle {
   display: none;
 }
@@ -10592,6 +10582,9 @@ body.tm-window #stats-viewer { position: fixed; inset: 0; display: flex; }
 /* Over the sheet's top border, which it opens. */
 .notif-tail { position: absolute; top: -10px; left: calc(var(--tail) - 11px); z-index: 1; overflow: visible; }
 .notif-tail path { fill: var(--axc-plain-22222e); stroke: var(--axc-plain-ffffff1f); stroke-width: 1; stroke-linejoin: round; }
+/* Out of the column of a compact sidebar: the tail is on the side, --tail from the top. */
+.notif-bubble.is-beside { transform-origin: -10px var(--tail); }
+.is-beside > .notif-tail { top: calc(var(--tail) - 5.5px); left: -15.5px; transform: rotate(-90deg); }
 .notif-sheet {
   display: flex;
   flex-direction: column;

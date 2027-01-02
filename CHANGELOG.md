@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The sidebar can be **compact**, on the computer, in Axiboard Remote and, on DeX and tablets, in Axiboard Mobile: its buttons stay in sight in a column, with their numbers, and Projects, Agents and Files open their list over the page, which does not move. Under the mouse the list stays for as long as the mouse is there; clicked, or tapped, until you click elsewhere, press Escape or choose something. A dot on Projects says that something needs you. It is kept between one start and the next. In the two apps the button is the last of the strip, and Agents opens its page as before.
+
+### Changed
+
+- **Hide sidebar** leaves the buttons of the sidebar in a column, where it left only the one that shows it again. The shortcuts that go to a list, and the one of the search, open the list over the page while the sidebar is compact.
+
+### Fixed
+
+- In Axiboard Remote, and in Axiboard Mobile on DeX and tablets, the line between the sidebar and the page is there again to drag, and what is open beside the sidebar follows its width at once, also when the sidebar goes into a window of its own.
+
 ## [2.2.1] - 2027-01-02
 
 This version brings all of 2.2.0 and of the versions below it down to 2.0.0, which were not published.

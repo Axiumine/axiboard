@@ -40,6 +40,8 @@ const switchChat = vi.hoisted(() => vi.fn());
 const closed = vi.hoisted(() => vi.fn());
 const askEdit = vi.hoisted(() => vi.fn());
 vi.mock('../../views/overview/edit/open-edits', async (original) => ({ ...(await original<object>()), askEdit }));
+const openListOver = vi.hoisted(() => vi.fn<(tab?: string) => boolean>(() => false));
+vi.mock('../../views/sidebar/compact', async (original) => ({ ...(await original<object>()), openListOver }));
 vi.mock('./close-pane', () => ({ closePane: closed }));
 vi.mock('./asked-commands', () => ({ runAsked: world.runAsked }));
 const hold = vi.hoisted(() => vi.fn());
@@ -388,20 +390,21 @@ test('Show or hide the sidebar does nothing to one in a window of its own: it is
   expect(collapse).toHaveBeenCalledOnce();
 });
 
-test('Search goes to the field on screen, in a sidebar that is shown for it', () => {
-  const expand = vi.fn();
+test('Search goes to the field on screen, in the list of a compact sidebar when there is no other', () => {
   const own = made('input', { className: 'ovp-search-input' });
   const shared = made('input', { id: 'search-input', hidden: true });
-  page(made('div', { id: 'sidebar', className: 'collapsed' }), own, shared, made('button', { id: 'sidebar-expand-btn', onclick: expand }));
+  page(own, shared);
   run('search');
-  expect(expand).toHaveBeenCalledTimes(1);
   expect(document.activeElement).toBe(own);
-  byId('sidebar').className = '';
+  expect(openListOver).not.toHaveBeenCalled();
   own.hidden = true;
-  shared.hidden = false;
+  openListOver.mockImplementationOnce(() => {
+    shared.hidden = false;
+    return true;
+  });
   run('search');
+  expect(openListOver).toHaveBeenCalledTimes(1);
   expect(document.activeElement).toBe(shared);
-  expect(expand).toHaveBeenCalledTimes(1);
   expect(api.focusSidebarWindow).not.toHaveBeenCalled();
   // In the detached sidebar, its window comes forward for it.
   const sidebar = document.implementation.createHTMLDocument();
@@ -474,11 +477,9 @@ test('a command the main process asks for is answered with whether it was done',
   });
 });
 
-test('New agent brings out a hidden sidebar first, and does nothing where there is no Agents tab', () => {
-  const expand = vi.fn();
-  page(made('div', { id: 'sidebar', className: 'collapsed' }), made('button', { id: 'sidebar-expand-btn', onclick: expand }));
+test('New agent does nothing where there is no Agents tab', () => {
+  page();
   expect(RUN['new-agent']?.()).toBe(false);
-  expect(expand).toHaveBeenCalledTimes(1);
   page(made('button', { className: 'agp-new-agent' }));
   expect(RUN['new-agent']?.()).toBe(false);
 });

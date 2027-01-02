@@ -38,7 +38,8 @@ interface ZoneState {
 
 const isFileDrag = (e: DragEvent) => Array.from(e.dataTransfer?.types || []).includes('Files');
 
-const canDrop = (sidebar: HTMLElement) => !sidebar.classList.contains('collapsed');
+/** Not on the column of a compact sidebar, which has no room to say what a drop does; on a list open from it, yes. */
+const canDrop = (sidebar: HTMLElement) => !sidebar.classList.contains('collapsed') || sidebar.classList.contains('peeking');
 
 /** The drop zone's state outside React: how deep the drag is in the sidebar, and what shows. */
 function dropZone(sidebar: HTMLElement, setState: Dispatch<SetStateAction<ZoneState>>) {

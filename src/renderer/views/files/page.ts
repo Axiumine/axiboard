@@ -5,6 +5,7 @@
 // modules that define them, always read at call time, so a test can stand in
 // for one. They run in index.html only (the main window, the
 // project, session and note windows), where every one of them is there.
+import { listTab } from '../../app/shell/list-in-sight';
 import { fileIconHtml } from '../../ui/file-icons';
 import { projectChrome } from './project-chrome';
 import { app, el as appEl, openSessions, projectWindow } from '../../app/shell/state';
@@ -123,7 +124,7 @@ function viewerPanel(host: HTMLElement, options: PanelOptions): unknown {
 const projectTree = (): { projects?: FilesProject[] } | undefined => app.cachedProjectTreeAll;
 
 export const page = {
-  activeTab: (): string | undefined => app.activeTab,
+  activeTab: (): string | undefined => listTab(),
   projects: (): FilesProject[] => projectTree()?.projects || [],
   sessionIds: (): string[] => [...openSessions.keys()],
   filePanelIds: (): string[] => [...getFilePanelState().keys()],

@@ -12,6 +12,7 @@
 // confirmStopWork and stopRunningWork are the project flows' (projectFlows()),
 // openSettingsViewer the Settings page's (settingsMain()), openProcessViewer the
 // Task Manager's (processViewerMain()), projectsUi the Projects view's state.
+import { listTab } from './list-in-sight';
 import { createElement } from 'react';
 import { mountIsland } from '../mount';
 import { Icon } from '../../ui/Icon';
@@ -82,14 +83,14 @@ export function leaveOutOfSearch({ sessionId, projectId }: { sessionId?: string;
 /** The sessions the current search shows in the visible tab, once each. */
 export function searchShownSessions(): FlowSession[] {
   if (app.searchMatchIds === null) return [];
-  if (!isListTab(app.activeTab)) return [];
+  if (!isListTab(listTab())) return [];
   const shown = shownView() === 'projects' ? projectsUi().searchShown || [] : sidebarPage.sessionsRender.getSidebarSearchShown();
   return uniqueSessions<FlowSession>(shown);
 }
 
 /** The bar under the search box: how many show, and Stop for the running ones. */
 export function updateSearchActions(): void {
-  const searching = app.searchMatchIds !== null && (app.activeTab === 'sessions' || app.activeTab === 'projects');
+  const searching = app.searchMatchIds !== null && (listTab() === 'sessions' || listTab() === 'projects');
   const now = searchActionsView.get();
   // A search that ends only hides the bar: the elements keep their last text.
   if (!searching) {
@@ -169,16 +170,16 @@ export function clearSearch(): void {
     searchDebounceTimer = null;
   }
   forgetSearch();
-  if (app.activeTab === 'sessions' || app.activeTab === 'projects') {
+  if (listTab() === 'sessions' || listTab() === 'projects') {
     app.searchMatchIds = null;
     app.searchMatchProjectPaths = null;
     resetSearchExclusions();
     refreshSidebar({ resort: true });
-  } else if (app.activeTab === 'plans') {
+  } else if (listTab() === 'plans') {
     sidebarPage.plans.setPlansSearchMatch(null);
-  } else if (app.activeTab === 'memory') {
+  } else if (listTab() === 'memory') {
     renderFiles();
-  } else if (app.activeTab === 'agents') {
+  } else if (listTab() === 'agents') {
     setAgentQuery('');
   }
 }
@@ -317,12 +318,12 @@ async function runSearch(): Promise<void> {
   }
 
   try {
-    if (app.activeTab === 'sessions' || app.activeTab === 'projects') await searchSessions(query);
-    else if (app.activeTab === 'plans') await searchPlans(query);
-    else if (app.activeTab === 'memory') await searchFiles(query);
-    else if (app.activeTab === 'agents') setAgentQuery(query);
+    if (listTab() === 'sessions' || listTab() === 'projects') await searchSessions(query);
+    else if (listTab() === 'plans') await searchPlans(query);
+    else if (listTab() === 'memory') await searchFiles(query);
+    else if (listTab() === 'agents') setAgentQuery(query);
   } catch {
-    if (app.activeTab === 'sessions' || app.activeTab === 'projects') {
+    if (listTab() === 'sessions' || listTab() === 'projects') {
       app.searchMatchIds = null;
       app.searchMatchProjectPaths = null;
       resetSearchExclusions();

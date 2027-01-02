@@ -8,6 +8,7 @@ import { sessionFiltersActive } from '../../views/sidebar/session-list';
 import { emptyProjects, listState, setListState, shownView } from '../../views/sidebar/list-view';
 import { queryAllInPage, queryInPage } from '../../views/sidebar/page-lookups';
 import { tabFigures } from '../../views/sidebar/tab-figures';
+import { listTab } from './list-in-sight';
 import { app, el } from './state';
 
 /** The tabs with the list of projects and sessions under them: its own, and the pages that leave it there. */
@@ -49,10 +50,11 @@ function paintLists(view: ListView): void {
 
 /** Draws the switch and the lists as the tab and the choices say. */
 export function paintListSwitch(): void {
-  const list = isListTab(app.activeTab);
-  show('#list-switch', list || isFileTab(app.activeTab));
+  const tab = listTab();
+  const list = isListTab(tab);
+  show('#list-switch', list || isFileTab(tab));
   show('#list-choices', list);
-  show('#files-switch', isFileTab(app.activeTab));
+  show('#files-switch', isFileTab(tab));
   if (!list) return;
   const view = shownView();
   paintViewButtons(view);

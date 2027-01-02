@@ -13,6 +13,7 @@ import type { ObservableValue } from '../../state/observable';
 import { useValue } from '../../state/useStore';
 import { Icon } from '../../ui/Icon';
 import { ICONS, PICONS } from '../../ui/icons';
+import { SIDEBAR_MIN_WIDTH } from '../../app/shell/state';
 import { listenOnBothWindows } from '../sidebar/page-lookups';
 import { NotificationCenter } from './NotificationCenter';
 import { SendButton } from './NotificationDialogs';
@@ -36,11 +37,32 @@ export function bubblePlace(bell: Box, sidebar: Box): { left: number; top: numbe
   return { left, top, width, maxHeight: sidebar.bottom - EDGE - top, tail: Math.max(CORNER, Math.min(middle, width - CORNER)) };
 }
 
+/** The least height the list of the notifications is given, where the window has it. */
+const LEAST = 420;
+
+/**
+ * The same beside the column of a compact sidebar, whose whole width is `width`: the tail points at the bell from the
+ * side, `tail` from the top, and the bubble reaches down to it even with a short list.
+ */
+export function bubbleBeside(bell: Box, column: Box, width: number): { left: number; top: number; width: number; minHeight: number; maxHeight: number; tail: number } {
+  const bottom = column.bottom - EDGE;
+  const top = Math.max(column.top + EDGE, Math.min(bell.top - CORNER, bottom - LEAST));
+  const tail = Math.max(CORNER, Math.min((bell.top + bell.bottom) / 2 - top, bottom - top - CORNER));
+  return { left: bell.right + TAIL + EDGE, top, width: width - 2 * EDGE, minHeight: tail + CORNER, maxHeight: bottom - top, tail };
+}
+
+/** How wide the sidebar is when it is whole, as it was left (style.css has the least). */
+const wholeWidth = (sidebar: HTMLElement): number => parseInt(sidebar.style.width) || SIDEBAR_MIN_WIDTH;
+
+const columnOf = (bell: HTMLElement): HTMLElement | null => bell.closest<HTMLElement>('#sidebar.collapsed');
+
 /** The place of the bubble, again whenever the window changes size. */
 function usePlace(bell: HTMLElement): CSSProperties {
   const now = (): CSSProperties => {
     const sidebar = bell.closest('#sidebar') ?? bell.ownerDocument.body;
-    const { tail, ...box } = bubblePlace(bell.getBoundingClientRect(), sidebar.getBoundingClientRect());
+    const column = columnOf(bell);
+    const at = bell.getBoundingClientRect();
+    const { tail, ...box } = column ? bubbleBeside(at, column.getBoundingClientRect(), wholeWidth(column)) : bubblePlace(at, sidebar.getBoundingClientRect());
     return { ...box, ['--tail' as string]: `${tail}px` };
   };
   const [place, setPlace] = useState(now);
@@ -109,7 +131,7 @@ function Bubble({ bell, onClose }: Readonly<{ bell: HTMLElement; onClose: () => 
     onClose();
   };
   return createPortal(
-    <div className="notif-bubble" role="dialog" aria-label="Notifications" data-react-owned="" tabIndex={-1} style={place} ref={bubble}>
+    <div className={columnOf(bell) ? 'notif-bubble is-beside' : 'notif-bubble'} role="dialog" aria-label="Notifications" data-react-owned="" tabIndex={-1} style={place} ref={bubble}>
       <svg className="notif-tail" width="22" height={TAIL + 1} viewBox="0 0 22 11" aria-hidden="true">
         <path d="M0 11 11 1 22 11" />
       </svg>

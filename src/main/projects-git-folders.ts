@@ -20,6 +20,7 @@ import { git, state } from './projects-state';
 import { isDirectory } from './projects-fs';
 import { LEGACY_ENV_FILE_NAME } from './projects-env';
 import type { ProjectFolderRow, ProjectRow } from './projects-types';
+import { fileText, type FileText } from './text-bytes';
 
 // The block Axiboard keeps in the .gitignore of a project folder that is a Git
 // repository: the project's own local files and the repositories inside it.
@@ -115,17 +116,17 @@ function projectGitignoreLines(project: ProjectRow): string[] {
   return lines;
 }
 
-/** The .gitignore as it is, '' when there is none; null when it is to be left alone (a link, or it cannot be read). */
-function currentGitignore(file: string): string | null {
+/** The .gitignore as it is, empty when there is none; null when it is to be left alone (a link, or it cannot be read). */
+function currentGitignore(file: string): FileText | null {
   let stat: fs.Stats;
   try {
     stat = fs.lstatSync(file);
   } catch {
-    return '';
+    return fileText(Buffer.alloc(0));
   }
   if (!stat.isFile()) return null;
   try {
-    return fs.readFileSync(file, 'utf8');
+    return fileText(fs.readFileSync(file));
   } catch {
     return null;
   }
@@ -150,15 +151,16 @@ function withoutBlock(text: string): string {
 export function ensureProjectGitignore(project: ProjectRow): boolean {
   if (!projectRootIsRepo(project)) return false;
   const file = path.join(project.root, GITIGNORE_FILE);
-  const text = currentGitignore(file);
-  if (text === null) return false;
-  const block = [GITIGNORE_START, ...projectGitignoreLines(project), GITIGNORE_END].join('\n');
+  const read = currentGitignore(file);
+  if (read === null) return false;
+  const { text, into, bytes } = read;
+  const block = into([GITIGNORE_START, ...projectGitignoreLines(project), GITIGNORE_END].join('\n'));
   const tail = withoutBlock(text).replace(/^\n+/, '');
   const rest = tail ? `\n${tail}` : '';
   const next = `${block}\n${rest}`;
   if (next === text) return false;
   try {
-    fs.writeFileSync(file, next, 'utf8');
+    fs.writeFileSync(file, bytes(next));
   } catch (err) {
     state.log.error?.(`[projects] could not write ${file}`, errMessage(err));
     return false;

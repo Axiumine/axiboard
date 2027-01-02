@@ -8,6 +8,9 @@ import { chrome } from '@/theme';
 import { useRevealActive } from './useRevealActive';
 
 const FADE = 28;
+// The pop-out button is a small icon: its target grows up, down and into the tab's edge, but never over the word, or a
+// tap on a short one ("Git") would open a window.
+const POP_OUT_SLOP = { top: 16, bottom: 16, left: 2, right: 14 };
 
 /**
  * A page's tabs (the project page's, Settings'): a row that scrolls sideways when it does not fit,
@@ -32,7 +35,7 @@ export function TabBar<K extends string>({ tabs, active, onChange, meta, dots, o
               {meta?.[key] ? <Text style={styles.meta}>{meta[key]}</Text> : null}
               {dots?.[key] ? <View style={[styles.dot, { backgroundColor: dots[key] }]} /> : null}
               {onPopOut && popOut?.includes(key) ? (
-                <Pressable onPress={() => onPopOut(key)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Open ${label} in a window`}>
+                <Pressable onPress={() => onPopOut(key)} hitSlop={POP_OUT_SLOP} accessibilityRole="button" accessibilityLabel={`Open ${label} in a window`}>
                   <Ionicons name="open-outline" size={13} color={chrome.pageTabs.meta} />
                 </Pressable>
               ) : null}

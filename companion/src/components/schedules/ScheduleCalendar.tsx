@@ -23,6 +23,7 @@ export function ScheduleCalendar({ projectId, onOpen }: { projectId?: string; on
     queryKey: ['schedule-calendar', projectId || '', month.getTime()],
     queryFn: () => request('get-schedule-calendar', [{ year: month.getFullYear(), month: month.getMonth(), firstDay: FIRST_DAY, projectId }]),
     enabled: online,
+    refetchOnMount: 'always',
   });
   const days: ScheduleCalendarDay[] = calendar.data?.days || [];
   const day = days.find((d) => d.key === chosen) || days.find((d) => d.today);

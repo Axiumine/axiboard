@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePullRefresh } from '@/components/PullRefresh';
 import type { TimelineEntry } from '@/files/model';
@@ -21,6 +22,7 @@ type Row = { key: string; entry: TimelineEntry | null; subject: string; meta: st
 export default function TimelineScreen() {
   const { root, path, name, dir } = useLocalSearchParams<{ root: string; path: string; name?: string; dir?: string }>();
   const online = useConnection((s) => s.status.state === 'online');
+  const insets = useSafeAreaInsets();
   const timeline = useQuery({
     queryKey: ['timeline', root, path],
     queryFn: () => request('get-file-timeline', [root, path]),
@@ -64,6 +66,7 @@ export default function TimelineScreen() {
         data={rows}
         keyExtractor={(row) => row.key}
         refreshControl={pull}
+        contentContainerStyle={{ paddingBottom: insets.bottom }}
         renderItem={({ item }) => (
           <Pressable
             onPress={() => openChange(item)}

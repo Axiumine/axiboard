@@ -47,8 +47,19 @@ export type ConnectionStatus = { state: 'connecting' } | { state: 'online'; addr
  */
 export class ConnectionError extends Error {}
 
-/** The connection was there, and the answer did not come in the time the call had. The message has only the name of the method. */
-export class TimeoutError extends ConnectionError {}
+/** The call left and no answer came: the computer may have done it, or may do it yet. */
+export class UnansweredError extends ConnectionError {}
+
+/** The connection was there, and the answer did not come in the time the call had. */
+export class TimeoutError extends UnansweredError {
+  constructor(
+    message: string,
+    /** The answer, should it come after all: resolves when the computer did what was asked. */
+    readonly late?: Promise<unknown>,
+  ) {
+    super(message);
+  }
+}
 
 export class RejectedError extends Error {
   constructor(
@@ -254,7 +265,7 @@ type ClientOptions = {
 /** A paired computer: stays connected, reconnecting until closed or rejected. */
 export class RemoteClient {
   private connection: Connection | null = null;
-  private pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+  private pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void; timer?: ReturnType<typeof setTimeout> }>();
   private nextId = 1;
   private retry = 0;
   /** When the connection in use opened. */
@@ -351,7 +362,7 @@ export class RemoteClient {
   private rejectPending() {
     for (const [, waiting] of this.pending) {
       clearTimeout(waiting.timer);
-      waiting.reject(new ConnectionError('The connection was lost'));
+      waiting.reject(new UnansweredError('The connection was lost'));
     }
     this.pending.clear();
   }
@@ -379,16 +390,21 @@ export class RemoteClient {
     if (!connection) return Promise.reject(new ConnectionError('Not connected to the computer'));
     const id = this.nextId++;
     return new Promise<unknown>((resolve, reject) => {
-      const timer = setTimeout(
-        () => {
-          this.pending.delete(id);
-          reject(new TimeoutError(`${method} took too long`));
-        },
-        timeoutMs ?? this.options.requestTimeoutMs ?? 20000,
-      );
+      // In words for the user, who may read it in a dialog: no name of a method.
+      const timer = setTimeout(() => reject(new TimeoutError('The computer took too long to answer.', this.lateAnswer(id))), timeoutMs ?? this.options.requestTimeoutMs ?? 20000);
       this.pending.set(id, { resolve, reject, timer });
       connection.ws.send(connection.channel.seal({ id, method, params }));
     });
+  }
+
+  /** Goes on listening for the answer of a call that gave up waiting, as long as the connection lasts. */
+  private lateAnswer(id: number): Promise<unknown> {
+    const late = new Promise<unknown>((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+    });
+    // Nobody may be listening: a refusal is no error then.
+    late.catch(() => {});
+    return late;
   }
 
   /**

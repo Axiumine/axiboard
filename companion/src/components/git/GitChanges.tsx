@@ -4,8 +4,10 @@ import { Stack, useFocusEffect } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RepositoryBlock } from '@/components/git/RepositoryBlock';
+import { useOnFront } from '@/components/git/useReadOnReturn';
 import { HeaderButton } from '@/components/HeaderButton';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { useGitInfo, useRefreshOnRepoChange } from '@/git/info-query';
@@ -31,6 +33,8 @@ export function GitChanges({ projectId, folder, title }: { projectId: string; fo
   // Staging needs both of the computer's requests; an older computer keeps the read-only list.
   const canStage = useCanStage();
   const queryClient = useQueryClient();
+  // The last row scrolls clear of the navigation bar, or the home indicator.
+  const insets = useSafeAreaInsets();
   const [tree, setTree] = useState(false);
   const info = useGitInfo(projectId);
   const all = info.data?.repositories;
@@ -44,6 +48,10 @@ export function GitChanges({ projectId, folder, title }: { projectId: string; fo
       refetch();
     }, [refetch]),
   );
+  // Back to the app, which focus does not tell.
+  useOnFront(() => {
+    void queryClient.invalidateQueries({ queryKey: ['git-info', projectId] }, { cancelRefetch: false });
+  });
   const refresh = useCallback(() => (folder ? refreshRepo(queryClient, projectId, folder) : refreshGit(queryClient, projectId)), [queryClient, projectId, folder]);
   const pull = usePullRefresh(refresh);
 
@@ -68,7 +76,7 @@ export function GitChanges({ projectId, folder, title }: { projectId: string; fo
           ),
         }}
       />
-      <ScrollView refreshControl={pull} keyboardShouldPersistTaps="handled">
+      <ScrollView refreshControl={pull} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: insets.bottom }}>
         {info.isLoading ? <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} /> : null}
         {info.data?.error ? <Text style={styles.empty}>{info.data.error}</Text> : null}
         {!info.isLoading && !repositories.length && !info.data?.error ? <Text style={styles.empty}>{folder ? 'This folder is not attached to the project.' : 'No folder of this project is attached yet.'}</Text> : null}

@@ -44,10 +44,10 @@ async function textOf(file: string): Promise<string> {
 
 const linesOf = (text: string): string[] => text.split('\n').map((line) => line.replace(/\r$/, ''));
 
-/** `file` with `patterns` added after its text, one a line. */
+/** `file` with `patterns` added after its text, one a line. Added to, never written again: what it holds stays byte for byte. */
 async function append(file: string, text: string, patterns: string[]): Promise<void> {
   const lead = text && !text.endsWith('\n') ? '\n' : '';
-  await fs.promises.writeFile(file, `${text}${lead}${patterns.join('\n')}\n`);
+  await fs.promises.appendFile(file, `${lead}${patterns.join('\n')}\n`);
 }
 
 /** Take what Git tracks under `relatives` out of the index; answers how many files that is. */

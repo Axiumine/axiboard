@@ -101,7 +101,7 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
   const body = (key: GitView): ReactNode => {
     switch (key) {
       case 'history':
-        return hg && loading ? <ActivityIndicator style={styles.loading} color={colors.accent} /> : <HistoryView project={project} repositories={repositories} selection={selection} colorOf={tints} lead={barInHistory ? viewBar : null} />;
+        return hg && loading ? <ActivityIndicator style={styles.loading} color={colors.accent} /> : <HistoryView project={project} repositories={repositories} selection={selection} colorOf={tints} lead={barInHistory ? viewBar : null} active={shows(key)} />;
       case 'worktrees':
         return <WorktreesTab project={project} active={shows(key)} />;
       case 'pulls':
@@ -159,7 +159,7 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
  * The Git Graph of the selected repositories, merged, with its actions. Its Uncommitted Changes row opens the changes of
  * that repository, to stage and commit.
  */
-function HistoryView({ project, repositories, selection, colorOf, lead }: { project: Project; repositories: RepoRef[]; selection: RepoSelection; colorOf: Record<string, string>; lead: ReactNode }) {
+function HistoryView({ project, repositories, selection, colorOf, lead, active }: { project: Project; repositories: RepoRef[]; selection: RepoSelection; colorOf: Record<string, string>; lead: ReactNode; active: boolean }) {
   if (!selection.primary) {
     const none = vcsOf(project.id) === 'hg' ? 'No Mercurial repository in this project.' : 'No folder of this project is attached yet.';
     return (
@@ -170,7 +170,7 @@ function HistoryView({ project, repositories, selection, colorOf, lead }: { proj
   }
   return (
     // Its own state (open row, selection, pages) belongs to the repositories it shows.
-    <GitGraphView key={selection.paths.join('\n')} projectId={project.id} folders={selection.paths} primary={selection.primary} repoColors={colorOf} repos={repositories} embedded lead={lead} />
+    <GitGraphView key={selection.paths.join('\n')} projectId={project.id} folders={selection.paths} primary={selection.primary} repoColors={colorOf} repos={repositories} embedded lead={lead} active={active} />
   );
 }
 

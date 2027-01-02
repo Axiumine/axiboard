@@ -10,6 +10,7 @@
 
 import { fieldsOf, isList } from '../common/unknown-values';
 import { originOfClient } from './local-client';
+import { savingFor } from './text-line-ends';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
 import { DEVICE_ANSWER_BYTES } from './remote-limits';
 import { phoneWords } from './remote-typing';
@@ -479,7 +480,7 @@ export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo 
     const refused = refusal(method, args) ?? heldBack(method, args);
     if (refused !== null) return { error: refused };
     try {
-      const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args, client));
+      const result = await savingFor(originOfClient(client), () => (handler.local ? handler.local(client, ...args) : handler.fn(null, ...withAdded(spec, args, client))));
       return { result: forPhone(method, result) };
     } catch (err) {
       return failure(err);

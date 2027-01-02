@@ -57,6 +57,14 @@ test('a folder with a graph inside gets the block in a new .cbmignore, with the 
   assert.equal(fs.readFileSync(path.join(rig.outer, '.cbmignore'), 'utf8'), `${START}\n/in\\[ner\\]\\ /\n${END}\n`);
 });
 
+test('a .cbmignore that is not UTF-8 gets the block with the bytes of its own rules as they were', async () => {
+  const rig = nested();
+  const file = path.join(rig.outer, '.cbmignore');
+  write(file, Buffer.from('r\xe9sum\xe9/\n', 'latin1'));
+  await index(rig);
+  assert.deepEqual(fs.readFileSync(file), Buffer.from(`r\xe9sum\xe9/\n\n${START}\n/in\\[ner\\]\\ /\n${END}\n`, 'latin1'));
+});
+
 test('the block goes after the rules of the user, replaces an old one, and is the last thing in the file', async () => {
   const rig = nested();
   const file = path.join(rig.outer, '.cbmignore');

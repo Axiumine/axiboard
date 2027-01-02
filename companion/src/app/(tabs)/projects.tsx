@@ -34,6 +34,7 @@ import { groupProjects, projectSessions, type Project } from '@/projects/model';
 import { openSessionFromTabs } from '@/projects/open-session';
 import { useSessionMemory } from '@/processes/session-memory';
 import { useMinute, useProjectTree } from '@/projects/queries';
+import { isLowWindow, useWindowHeight } from '@/layout/size';
 import { launchIndex, launchLabel } from '@/sessions/launches';
 import { rowState, shownState, type Session } from '@/sessions/model';
 import { isLive, projectSearchResults, runningAmong } from '@/sessions/search-stop';
@@ -78,6 +79,8 @@ export default function ProjectsScreen() {
   const canSetIcon = useCapability('import-project-icon');
   const donateDue = useDonateBoxDue();
   const closeDonate = useDonate((s) => s.close);
+  // A phone on its side: the floating button would lie on the search and the sort over the list.
+  const low = isLowWindow(useWindowHeight());
 
   const projects = useMemo(() => tree.data?.projects || [], [tree.data]);
   // The folders of the Sessions tab, for the sessions no project claims.
@@ -277,6 +280,7 @@ export default function ProjectsScreen() {
         <PageHeader title="Projects">
           <PageButton icon="calendar-outline" label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
           <PageButton icon="folder-open-outline" label="New project" disabled={!online} onPress={newProject} />
+          {low ? <PageButton icon="add" label="New session" disabled={!online} onPress={() => router.push('/new')} /> : null}
         </PageHeader>
       )}
       <ConnectionBanner />
@@ -318,7 +322,7 @@ export default function ProjectsScreen() {
       {donateDue ? <DonateBox onClose={closeDonate} style={styles.donate} /> : null}
       <SessionActions session={actionsFor} onClose={() => setActionsFor(null)} />
       <ProjectActions project={projectActionsFor} now={now} onClose={() => setProjectActionsFor(null)} />
-      {ON_COMPUTER ? null : <NewSessionFab />}
+      {ON_COMPUTER || low ? null : <NewSessionFab />}
     </View>
   );
 }

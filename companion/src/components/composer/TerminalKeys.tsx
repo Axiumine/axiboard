@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, View, type AccessibilityActionEvent, type GestureResponderEvent } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View, type AccessibilityActionEvent, type GestureResponderEvent } from 'react-native';
+import { create } from 'zustand';
 
 import { Sheet } from '@/components/Sheet';
+import { isLowWindow, useWindowHeight } from '@/layout/size';
+import { ON_COMPUTER } from '@/shell/words';
 import { sendTerminalCommand } from '@/terminal/commands';
 import { encode, holdsAny, parseAction, spoken, type BarButton, type Command, type Modifiers } from '@/terminal/keys';
 import { TERMINAL_BUTTONS } from '@/terminal/terminal-buttons.generated';
@@ -15,6 +19,8 @@ const { look, rows, fn, more } = TERMINAL_BUTTONS;
 const REPEATS = new Set(TERMINAL_BUTTONS.repeat);
 // How far up the finger goes for a key's swipe-up action, in points.
 const SWIPE = 18;
+// A key's height in a low window: the label and the swipe-up one still fit.
+const LOW_KEY = 36;
 const REPEAT_DELAY = 400;
 const REPEAT_EVERY = 60;
 
@@ -26,7 +32,7 @@ type Gesture = { y: number; mode: Press; repeated: boolean; delay?: ReturnType<t
  * small and faint above the key's own, and lights up while the finger is up
  * there). Keys of terminal-buttons.yml's repeat_while_held repeat while held.
  */
-function BarKey({ button, lit, sheet, onAction }: { button: BarButton; lit?: boolean; sheet?: boolean; onAction: (action: string) => void }) {
+function BarKey({ button, lit, sheet, low, onAction }: { button: BarButton; lit?: boolean; sheet?: boolean; low?: boolean; onAction: (action: string) => void }) {
   const [press, setPress] = useState<Press>('idle');
   const gesture = useRef<Gesture>({ y: 0, mode: 'idle', repeated: false });
 
@@ -91,7 +97,7 @@ function BarKey({ button, lit, sheet, onAction }: { button: BarButton; lit?: boo
 
   return (
     <View
-      style={[styles.key, { height: look.height }, sheet ? styles.sheetKey : styles.barKey, press !== 'idle' && styles.pressed, lit && styles.lit]}
+      style={[styles.key, { height: low ? LOW_KEY : look.height }, sheet ? styles.sheetKey : styles.barKey, press !== 'idle' && styles.pressed, lit && styles.lit]}
       onStartShouldSetResponder={() => true}
       onResponderTerminationRequest={() => false}
       onResponderGrant={onGrant}
@@ -106,15 +112,40 @@ function BarKey({ button, lit, sheet, onAction }: { button: BarButton; lit?: boo
       onAccessibilityAction={onAccessibilityAction}
     >
       {button.up ? (
-        <Text style={[styles.upText, { fontSize: look.swipeText.size, opacity: press === 'up' ? 1 : look.swipeText.opacity }, press === 'up' && styles.upActive, lit && styles.litText]} numberOfLines={1}>
+        <Text style={[styles.upText, { fontSize: look.swipeText.size, opacity: press === 'up' ? 1 : look.swipeText.opacity }, press === 'up' && styles.upActive, lit && styles.litText]} numberOfLines={1} adjustsFontSizeToFit>
           {button.up.label}
         </Text>
       ) : null}
-      <Text style={[styles.keyText, { fontSize: look.keyText }, press === 'up' && styles.faded, lit && styles.litText]} numberOfLines={1}>
+      {/* Eight keys share a phone's width: with larger text a word like PASTE is made smaller, not cut. */}
+      <Text style={[styles.keyText, { fontSize: look.keyText }, press === 'up' && styles.faded, lit && styles.litText]} numberOfLines={1} adjustsFontSizeToFit>
         {button.label}
       </Text>
     </View>
   );
+}
+
+/** At the end of a low window's one row: shows the other one. Lit while a modifier waits there. */
+function OtherKeys({ lit, onPress }: { lit: boolean; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={({ pressed }) => [styles.key, styles.barKey, styles.lowKey, pressed && styles.pressed, lit && styles.lit]} accessibilityRole="button" accessibilityLabel="Other keys" accessibilityState={{ selected: lit }}>
+      <Ionicons name="swap-vertical-outline" size={18} color={lit ? colors.background : colors.text} />
+    </Pressable>
+  );
+}
+
+// How many key bars each session has up in a low window: what only informs over its terminal steps aside.
+const useLowBars = create<Record<string, number>>(() => ({}));
+
+/** Whether the keys of this session take the room of a low window. */
+export const useKeysInLowWindow = (sessionId: string): boolean => useLowBars((bars) => !!bars[sessionId]);
+
+function useCountedWhileLow(sessionId: string, low: boolean): void {
+  useEffect(() => {
+    if (!low) return undefined;
+    const count = (by: number) => useLowBars.setState((bars) => ({ [sessionId]: (bars[sessionId] ?? 0) + by }));
+    count(1);
+    return () => count(-1);
+  }, [sessionId, low]);
 }
 
 /**
@@ -122,10 +153,15 @@ function BarKey({ button, lit, sheet, onAction }: { button: BarButton; lit?: boo
  * src/terminal/terminal-buttons.yml lays them out. CTRL, ALT, FN and ⌘ stay
  * lit until the next key of the bar, or the next character typed in the
  * field (`held` is shared with the composer for that). Paste, Copy and Select
- * All happen in the terminal; ⋯ opens the More keys sheet.
+ * All happen in the terminal; ⋯ opens the More keys sheet. In a low window (a
+ * phone on its side) the rows take turns, so that the terminal keeps some room.
  */
 export function TerminalKeys({ sessionId, send, held, onHeldChange }: { sessionId: string; send: (data: string) => void; held: Modifiers; onHeldChange: (held: Modifiers) => void }) {
   const [moreOpen, setMoreOpen] = useState(false);
+  const height = useWindowHeight();
+  const low = isLowWindow(height) && !ON_COMPUTER;
+  useCountedWhileLow(sessionId, low);
+  const [turn, setTurn] = useState(0);
 
   const run = (command: Command) => {
     if (command === 'more') setMoreOpen(true);
@@ -154,13 +190,17 @@ export function TerminalKeys({ sessionId, send, held, onHeldChange }: { sessionI
     return parsed?.kind === 'modifier' ? !!held[parsed.modifier] : undefined;
   };
 
+  const shown = low ? rows.slice(turn, turn + 1) : rows;
+  const litElsewhere = rows.some((row) => !shown.includes(row) && row.some(litFor));
+
   return (
-    <View style={styles.bar}>
-      {rows.map((row, r) => (
+    <View style={[styles.bar, low && styles.lowBar]}>
+      {shown.map((row, r) => (
         <View key={r} style={styles.row}>
           {row.map((button, k) => (
-            <BarKey key={k} button={button} lit={litFor(button)} onAction={act} />
+            <BarKey key={k} button={button} lit={litFor(button)} low={low} onAction={act} />
           ))}
+          {low ? <OtherKeys lit={litElsewhere} onPress={() => setTurn((turn + 1) % rows.length)} /> : null}
         </View>
       ))}
       <Sheet visible={moreOpen} title="More keys" onClose={() => setMoreOpen(false)}>
@@ -185,6 +225,8 @@ export function TerminalKeys({ sessionId, send, held, onHeldChange }: { sessionI
 
 const styles = StyleSheet.create({
   bar: { gap: 4, paddingHorizontal: spacing.sm, paddingVertical: 6 },
+  lowBar: { paddingVertical: 4 },
+  lowKey: { height: LOW_KEY },
   row: { flexDirection: 'row', gap: 4 },
   key: { minWidth: 0, borderRadius: 6, backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
   barKey: { flex: 1 },

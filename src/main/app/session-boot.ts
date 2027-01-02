@@ -55,6 +55,7 @@ export function bootLauncher(host: SessionHost) {
     getCachedSession,
     onLaunched: () => notifyRendererProjectsChanged('sessions'),
     resolveScheduleLaunch: (id) => activity.scheduling.resolveScheduleLaunch(id),
+    missingCli: (cli, projectId, projectPath) => preflight.missingCli(cli, projectId, projectPath),
   });
 
   // What the agents did, and the review of it (app/activity-wiring.ts).

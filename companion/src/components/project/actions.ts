@@ -31,12 +31,18 @@ export function trackOptions(project: Project, track: Track, run: Run, setRename
   ];
 }
 
+/** Run now starts a session on the computer and shows nothing of it here: say so. A refusal is said by who asked. */
+export function sayStarted(name: string): void {
+  Alert.alert('Started', `A new session runs “${name}”.`);
+}
+
 export function scheduleOptions(project: Project, schedule: Schedule, run: Run): SheetOption[] {
   return [
     {
       label: 'Run now',
       onPress: () =>
-        run('run-schedule', [schedule.id]).then(() => {
+        run('run-schedule', [schedule.id], () => {
+          sayStarted(schedule.name);
           useConnection.getState().refreshLive();
         }),
     },

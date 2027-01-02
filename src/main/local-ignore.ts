@@ -13,6 +13,7 @@ import { readHg } from './hg-exec';
 import { setHgrcValue } from './hg-actions-hgrc';
 import { hgRootOf } from './hg-status';
 import { isHgRoot } from './vcs-detect';
+import { fileText, type FileText } from './text-bytes';
 import { codeOf } from '../common/unknown-values';
 
 const EXCLUDE_FILE = 'axiboard-ignore';
@@ -50,12 +51,12 @@ async function isIgnored(dir: string, name: string): Promise<boolean | null> {
   return answers.includes(true) ? true : null;
 }
 
-function textOf(file: string): string {
+function textOf(file: string): FileText {
   try {
-    return fs.readFileSync(file, 'utf8');
+    return fileText(fs.readFileSync(file));
   } catch (err) {
     if (codeOf(err) !== 'ENOENT') throw err;
-    return '';
+    return fileText(Buffer.alloc(0));
   }
 }
 
@@ -63,12 +64,12 @@ function textOf(file: string): string {
 function hgExclude(root: string, dir: string, name: string): { pattern: string; file: string } {
   const pattern = rootglob(inRepo(root, dir, name));
   const file = path.join(root, '.hg', EXCLUDE_FILE);
-  const text = textOf(file);
-  if (!text.split('\n').includes(pattern)) fs.writeFileSync(file, `${text}${text && !text.endsWith('\n') ? '\n' : ''}${pattern}\n`);
+  const { text, into } = textOf(file);
+  if (!text.split('\n').includes(into(pattern))) fs.appendFileSync(file, `${text && !text.endsWith('\n') ? '\n' : ''}${pattern}\n`);
   const config = path.join(root, '.hg', 'hgrc');
   const before = textOf(config);
-  const after = setHgrcValue(before, 'ui', 'ignore.axiboard', `.hg/${EXCLUDE_FILE}`);
-  if (after !== before) fs.writeFileSync(config, after);
+  const after = setHgrcValue(before.text, 'ui', 'ignore.axiboard', `.hg/${EXCLUDE_FILE}`);
+  if (after !== before.text) fs.writeFileSync(config, before.bytes(after));
   return { pattern, file };
 }
 
@@ -106,16 +107,16 @@ function ensureHgignore(root: string, local: readonly string[]): boolean {
   if (!isHgRoot(root)) return false;
   const file = path.join(root, '.hgignore');
   if (fs.lstatSync(file, { throwIfNoEntry: false })?.isFile() === false) return false;
-  const text = textOf(file);
+  const { text, into, bytes } = textOf(file);
   const lines = text.split('\n');
   const start = lines.findIndex((line) => line.trim() === BLOCK_START);
   const closing = lines.findIndex((line, at) => at > start && line.trim() === BLOCK_END);
   const rest = start < 0 ? text : [...lines.slice(0, start), ...lines.slice((closing < 0 ? start : closing) + 1)].join('\n');
-  const block = [BLOCK_START, ...local.map(rootglob), BLOCK_END].join('\n');
+  const block = into([BLOCK_START, ...local.map(rootglob), BLOCK_END].join('\n'));
   const tail = rest.replace(/^\n+/, '');
   const next = tail ? `${block}\n\n${tail}` : `${block}\n`;
   if (next === text) return false;
-  fs.writeFileSync(file, next, 'utf8');
+  fs.writeFileSync(file, bytes(next));
   return true;
 }
 

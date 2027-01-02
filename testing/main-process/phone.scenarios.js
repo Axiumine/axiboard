@@ -167,8 +167,8 @@ test('the notices and the alerts a phone reads and marks go to the session notic
 test('a phone runs a schedule, lists and makes folders, and edits the plan through main', async () => {
   const ctx = await fresh({ 'projects.changePlanLine': (/** @type {unknown[]} */ ...args) => ({ planLine: args }), 'projects.addProjectFileBytes': (/** @type {unknown[]} */ ...args) => ({ added: args }) });
   const methods = methodsOf(ctx);
-  Object.assign(ctx.first('createSessionLauncher').result, { runSchedule: (/** @type {string} */ id) => ({ ran: id }) });
-  assert.deepEqual(methods['run-schedule'](client, 'sched-1'), { ran: 'sched-1' });
+  Object.assign(ctx.first('createSessionLauncher').result, { runSchedule: (/** @type {string} */ id, /** @type {object} */ trusted) => ({ ran: id, trusted }) });
+  assert.deepEqual(methods['run-schedule'](client, 'sched-1'), { ran: 'sched-1', trusted: { unseen: true } });
   const base = tmpDir('folders');
   fs.mkdirSync(path.join(base, 'visible'));
   fs.mkdirSync(path.join(base, '.hidden'));

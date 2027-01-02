@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { act } from '@/projects/queries';
 import type { CommandCatalog } from '@axiboard/shared/command-catalog-model';
-import { hasCommandCatalog, runCommand as typeAndEnter } from '@axiboard/shared/command-catalog-use';
+import { hasCommandCatalog } from '@axiboard/shared/command-catalog-use';
 import { useCapability, useConnection } from '@/store/connection';
 
 // The command catalog of a session, from the computer (command-catalog.js,
@@ -46,11 +46,4 @@ export function useCommandCatalog(sessionId: string, { enabled, cli, runtime }: 
     enabled: online && enabled && !!sessionId,
     staleTime: 30_000,
   });
-}
-
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-/** Run a picked command in the session (command-catalog-use.ts), waiting before its Enter. */
-export function runCommand(write: (data: string) => unknown, text: string, wait: (ms: number) => Promise<void> = sleep): Promise<void> {
-  return typeAndEnter(write, text, wait);
 }

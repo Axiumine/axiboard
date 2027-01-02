@@ -4,10 +4,12 @@
 // everyone who works there has it. The user sees the change first; the file is written only on their yes, when it still
 // reads as they saw it, and then the private entry goes.
 
+import { isUtf8 } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AgentMemory } from '../../../shared/src/agent-knowledge';
 import { Refusal } from '../session-control-messages';
+import { NOT_UTF8 } from '../text-bytes';
 import type { AgentMemoryBook } from './agent-memory';
 import { MOST_READ } from './references';
 
@@ -156,7 +158,9 @@ function textOfFile(file: string): string {
   const { real, isNew } = placeOf(file);
   if (isNew) return '';
   if (fs.statSync(real).size > MOST_READ) throw new Refusal('This file is too long to change here.');
-  return fs.readFileSync(real, 'utf8');
+  const bytes = fs.readFileSync(real);
+  if (!isUtf8(bytes)) throw new Refusal(NOT_UTF8);
+  return bytes.toString('utf8');
 }
 
 export function movePreview(deps: MemoryMoveDeps, id: string, wanted: string | null): MovePreview {

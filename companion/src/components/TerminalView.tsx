@@ -13,22 +13,26 @@ import { paint, terminalLook } from '@/app-theme/active';
 import { useFileOpener } from '@/components/chat/OpenFile';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { FindBar } from '@/components/files/FindBar';
+import { FitNote } from '@/components/FitNote';
+import { LOW_TOOLS_BUTTON, LowTools } from '@/components/LowTools';
 import { TerminalTools } from '@/components/TerminalTools';
 import type { FindOptions, FindResult } from '@/editor/bridge';
 import type { FindTarget } from '@/files/find';
-import { useLayoutClass } from '@/layout/size';
+import { isLowWindow, useLayoutClass, useWindowHeight } from '@/layout/size';
 import { onDesktopEvent, request, useConnection } from '@/store/connection';
 import { useAppActive } from '@/terminal/app-active';
 import { attachTerminal, detachTerminal } from '@/terminal/attachments';
 import { onTerminalCommand } from '@/terminal/commands';
+import { useFitAfterTurn, useTextSize } from '@/terminal/fit-turn';
 import { createFitWatch } from '@/terminal/fit-watch';
 import { cardFontSize } from '@/sessions/overview-layout';
 import { typeIn } from '@/sessions/type-in';
-import { DEFAULT_FONT_SIZE, FIT_BY_DEFAULT, MAX_FONT_SIZE, MIN_FONT_SIZE, fitNote, sizeLabel } from '@/terminal/defaults';
+import { DEFAULT_FONT_SIZE, FIT_BY_DEFAULT, fitRows, sizeLabel } from '@/terminal/defaults';
 import { TERMINAL_HTML } from '@/terminal/terminal-html.generated';
 import { chrome, colorScheme, colors, fixed, spacing } from '@/theme';
 import { ON_COMPUTER } from '@/shell/words';
 import { refreshTerminal } from '@/terminal/refresh';
+import { useTrouble } from '@/terminal/trouble';
 import { buildSearchRegExp } from '@axiboard/shared/text-search';
 
 // react-native-webview types its class as WebView<P = undefined>, which makes
@@ -50,6 +54,10 @@ const FIND_COLORS = terminalLook ? { match: paint(fixed.terminalMatch, 'backgrou
  * is off on every visit and undone when the screen closes, the chat comes in
  * front, the app goes to the background (not for a photo or file picker: app-active.ts)
  * or the connection drops. It also goes off when the computer takes its size back.
+ * A turn of the phone keeps it, and the text's size (terminal/fit-turn.ts).
+ *
+ * In a low window (a phone on its side) the toolbar and the note are behind a
+ * button in the terminal's corner (LowTools), and the terminal has the room.
  *
  * A spinner covers it until the replay is drawn. The page comes a frame
  * after the spinner, so the tap that opened the terminal shows at once.
@@ -115,10 +123,9 @@ export function TerminalView({
   const keyboardOpen = useKeyboardState((state) => state.isVisible);
   const compact = keyboardOpen && layout !== 'expanded';
   const [fitToPhone, setFitToPhone] = useState(FIT_BY_DEFAULT);
-  const [fontSize, setFontSize] = useState(DEFAULT_FONT_SIZE);
   const [size, setSize] = useState({ cols: 0, rows: 0, width: 0 });
   const [viewWidth, setViewWidth] = useState(0);
-  const [error, setError] = useState('');
+  const { error, answered, heard, failed } = useTrouble();
   const [page, setPage] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [ownFind, setOwnFind] = useState(false);
@@ -149,6 +156,8 @@ export function TerminalView({
     else pending.current.push(js);
   }, []);
 
+  const [fontSize, stepFontSize] = useTextSize(sessionId, run, card);
+
   const send = useCallback((data: string) => {
     void typeIn(idRef.current, data);
   }, []);
@@ -161,6 +170,16 @@ export function TerminalView({
     setFitToPhone(false);
     run('ax.unfit()');
   }, [run]);
+
+  // Before the effects below: attaching measures for a switch that is on, and without a connection it goes off.
+  const fittedSession = useCallback(() => (fitRef.current ? idRef.current : null), []);
+  const restoreFit = useCallback(() => {
+    fitRef.current = true;
+    setFitToPhone(true);
+  }, []);
+  // A card, or a view built out of sight, must not use up what is left for the view the user sees.
+  const [takesFit] = useState(!card && visible);
+  useFitAfterTurn(sessionId, fittedSession, takesFit ? restoreFit : null);
 
   useEffect(() => {
     onInput?.(send);
@@ -234,9 +253,11 @@ export function TerminalView({
           plain.current = !!meta?.plain;
           if (fit.sized(meta?.cols, meta?.rows)) takenBack();
           run(`ax.reset(${JSON.stringify(data)}, ${meta?.cols || 0}, ${meta?.rows || 0})`);
+          heard();
         } else if (event === 'terminal-data') {
           lastSeq.current = args[2];
           run(`ax.write(${JSON.stringify(args[1])})`);
+          heard();
         } else if (event === 'terminal-size') {
           if (fit.sized(args[1], args[2])) takenBack();
           run(`ax.resize(${args[1]}, ${args[2]})`);
@@ -246,7 +267,7 @@ export function TerminalView({
           request('attach-terminal', [idRef.current]).catch(() => {});
         }
       }),
-    [run, fit, takenBack],
+    [run, fit, takenBack, heard],
   );
 
   // Detached (background, offline): the computer has its own size back, so
@@ -270,17 +291,17 @@ export function TerminalView({
     attachTerminal(idRef, lastSeq.current)
       .then(() => {
         if (cancelled) return;
-        setError('');
+        answered();
         if (fitRef.current) run('ax.measure()');
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message);
+        if (!cancelled) failed(err);
       });
     return () => {
       cancelled = true;
       detachTerminal(idRef, fitRef.current);
     };
-  }, [attached, run]);
+  }, [attached, run, answered, failed]);
 
   const onMessage = useCallback(
     (event: WebViewMessageEvent) => {
@@ -313,7 +334,7 @@ export function TerminalView({
         sizeRef.current = { cols: message.cols || 0, rows: message.rows || 0 };
         setSize({ ...sizeRef.current, width: message.width || 0 });
       } else if (message.type === 'measure' && fitRef.current && message.cols && message.rows) {
-        fit.ask(idRef.current, message.cols, message.rows);
+        fit.ask(idRef.current, message.cols, fitRows(message.rows));
       } else if (message.type === 'file' && typeof message.reference === 'string') {
         // The tap did not focus the terminal: it does now, unless a file opens.
         const focus = () => webRef.current?.injectJavaScript('ax.focus();true;');
@@ -348,16 +369,11 @@ export function TerminalView({
   );
 
   const refresh = () => {
-    refreshTerminal({ id: () => idRef.current, size: () => sizeRef.current, plain: () => plain.current, fitted: () => fitRef.current, fit }).then(
-      () => setError(''),
-      (err: Error) => setError(err.message),
-    );
+    refreshTerminal({ id: () => idRef.current, size: () => sizeRef.current, plain: () => plain.current, fitted: () => fitRef.current, fit }).then(answered, failed);
   };
 
   const changeFont = (delta: number) => {
-    const next = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, fontSize + delta));
-    setFontSize(next);
-    run(`ax.fontSize(${next})`);
+    stepFontSize(delta);
     if (fitRef.current) run('ax.measure()');
   };
 
@@ -387,6 +403,11 @@ export function TerminalView({
   // A tablet wide enough for the computer's terminal has nothing to fit.
   const roomy = layout === 'expanded' && !fitToPhone && size.width > 0 && viewWidth > 0 && size.width <= viewWidth;
 
+  // A phone on its side has no room for bars over its terminal.
+  const height = useWindowHeight();
+  const over = isLowWindow(height) && !ON_COMPUTER && !card && !compact;
+  const barWidth = over ? viewWidth - LOW_TOOLS_BUTTON : viewWidth;
+
   // A phone's toolbar is over the terminal; a computer's is a small one in its corner.
   const tools =
     compact || card ? null : (
@@ -394,9 +415,9 @@ export function TerminalView({
         roomy={roomy}
         fitToPhone={fitToPhone}
         onFit={() => setFit(!fitToPhone)}
-        narrow={viewWidth > 0 && viewWidth < NARROW}
+        narrow={barWidth > 0 && barWidth < NARROW}
         onRefresh={refresh}
-        size={viewWidth < NARROW && canAsk ? '' : sizeLabel(size.cols, size.rows)}
+        size={barWidth < NARROW && canAsk ? '' : sizeLabel(size.cols, size.rows)}
         onAsk={canAsk ? () => run('ax.ask()') : undefined}
         finding={finding}
         onFind={() => setFinding(!finding)}
@@ -405,22 +426,14 @@ export function TerminalView({
       />
     );
 
+  const note = fitToPhone && !compact ? <FitNote computer={computer} onOff={() => setFit(false)} /> : null;
+
   return (
     <View style={styles.container}>
       {/* A computer's windows say it themselves: the status bar, and the banner of a window of its own. */}
       {card || underBanner || ON_COMPUTER ? null : <ConnectionBanner />}
-      {ON_COMPUTER ? null : tools}
-      {fitToPhone && !compact ? (
-        <View style={styles.note}>
-          <Ionicons name="resize-outline" size={16} color={colors.attention} />
-          <Text style={styles.noteText} numberOfLines={2}>
-            {fitNote(computer)}
-          </Text>
-          <Pressable onPress={() => setFit(false)} hitSlop={8} style={styles.noteAction} accessibilityRole="button">
-            <Text style={styles.noteActionText}>Turn off</Text>
-          </Pressable>
-        </View>
-      ) : null}
+      {ON_COMPUTER || over ? null : tools}
+      {over ? null : note}
       {finding ? <FindBar target={findTarget} result={found} placeholder="Find in terminal" onClose={() => setFinding(false)} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <View style={[styles.web, background]}>
@@ -450,6 +463,13 @@ export function TerminalView({
             <Text style={styles.loadingText}>Loading the terminal…</Text>
           </View>
         )}
+        {over ? (
+          // Find opens its own bar: the tools get out of its way.
+          <LowTools key={String(finding)} on={fitToPhone}>
+            {tools}
+            {note}
+          </LowTools>
+        ) : null}
         {ON_COMPUTER ? tools : null}
         {card && attached ? (
           <Pressable onPress={refresh} hitSlop={6} style={({ pressed }) => [styles.refresh, pressed && styles.refreshPressed]} accessibilityRole="button" accessibilityLabel="Refresh the terminal">
@@ -464,10 +484,6 @@ export function TerminalView({
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  note: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: 'rgba(224,160,80,0.12)', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(224,160,80,0.3)' },
-  noteText: { flex: 1, color: colors.attention, fontSize: 13 },
-  noteAction: { minHeight: 44, justifyContent: 'center' },
-  noteActionText: { color: colors.attention, fontSize: 15, fontWeight: '700' },
   error: { color: colors.attention, fontSize: 13, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
   web: { flex: 1 },
   loading: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl, backgroundColor: colors.background },

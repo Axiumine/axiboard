@@ -118,6 +118,20 @@ test('the phases are told with those of the archive, the todos without', () => {
   assert.deepEqual(said(view, 'todos'), { value: '1', open: { op: 'open-tab', tab: 'todos' } });
 });
 
+test('one of a thing is said in the singular, and one at least in the plural', () => {
+  const words = (view) => ['waiting', 'todos', 'pulls', 'checks'].map((key) => figure(view, key).label);
+  const all = {
+    waiting: { items: [{ sessionId: 'a', session: 'A', kind: 'permission', askedAt: NOW - HOUR }] },
+    plan: planOf([], [itemOf('a')]),
+    pulls: { parts: [partOf([pull(1, { checks: 'FAILURE' })])] },
+  };
+  assert.deepEqual(words(viewWith(all)), ['needs you', 'open todo', 'open PR', 'check failed']);
+  const never = partOf([], { ...LAB, readAt: null, failed: { message: 'No answer.' } });
+  const least = viewWith({ ...all, pulls: { parts: [...all.pulls.parts, never] } }, { mine: undefined });
+  assert.deepEqual([said(least, 'waiting').value, said(least, 'pulls').value], ['1+', '1+']);
+  assert.deepEqual(words(least), ['need you', 'open todo', 'open PRs', 'checks failed']);
+});
+
 test('the pull requests of all the repositories are counted together, with those whose checks failed', () => {
   const lab = partOf([pull(1, { service: 'gitlab', checks: 'FAILURE' })], LAB);
   const view = viewWith({ pulls: { parts: [partOf([pull(1), pull(2, { checks: 'ERROR' }), pull(3, { checks: 'PENDING' })]), lab] } });

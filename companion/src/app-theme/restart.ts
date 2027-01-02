@@ -36,7 +36,7 @@ export function setPlace(routes: readonly string[], path: string) {
 }
 
 export function activityNow(): Activity {
-  const drafts = Object.values(useDrafts.getState().bySession).some((draft) => !!draft.text.trim() || draft.attachments.length > 0) || Object.values(usePullDraft.getState().drafts).some((text) => !!text.trim());
+  const drafts = Object.values(useDrafts.getState().bySession).some((draft) => !!draft.text.trim() || draft.attachments.length > 0 || !!draft.doubt) || Object.values(usePullDraft.getState().drafts).some((text) => !!text.trim());
   return {
     routes: place.routes,
     active: AppState.currentState === 'active',

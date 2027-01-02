@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
@@ -13,6 +13,7 @@ import { SessionSettings, type Configs } from '@/components/schedules/SessionSet
 import { Sheet } from '@/components/Sheet';
 import { dateText, scheduleFields, scheduleSummary, type Schedule } from '@/projects/model';
 import { act, useProject } from '@/projects/queries';
+import { refreshSchedules } from '@/projects/refresh-schedules';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { TEMPLATES, withoutCondition, type TemplateFill } from '@axiboard/shared/schedule-templates';
@@ -47,6 +48,7 @@ export default function ScheduleScreen() {
 function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: string; existing?: Schedule }) {
   const { project } = useProject(projectId);
   const online = useConnection((s) => s.status.state === 'online');
+  const client = useQueryClient();
   const harnesses = useQuery({ queryKey: ['harnesses'], queryFn: () => request('get-harnesses'), enabled: online });
 
   // A new task asked from an agent's page is named after it, until a name is typed.
@@ -114,6 +116,8 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
     try {
       if (existing) await act('update-schedule', [existing.id, fields]);
       else await act('create-schedule', [{ ...fields, ...(projectId ? { projectId } : { cwd }) }]);
+      // The list under the form reads again, and so does its calendar.
+      void refreshSchedules(client);
       router.back();
     } catch (err: any) {
       Alert.alert('Could not save the schedule', err.message);

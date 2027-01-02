@@ -6,7 +6,8 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { RefObject } from 'react';
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import { present } from '../../../common/present';
-import { anchorAt, placeIn, type CommentSide, type SideDiffs } from './anchor';
+import { anchorAt, placeIn, type CommentSide, type Place, type SideDiffs } from './anchor';
+import { removedNote, savedNote } from './comment-words';
 import { commentsStore, type KeptComment } from './comments-store';
 
 /** The diff on screen. */
@@ -21,11 +22,17 @@ export interface CommentTarget {
   sides: SideDiffs;
 }
 
+/** A comment with the lines it is on now, which may not be those it was written on. */
+export interface PlacedComment {
+  comment: KeptComment;
+  at: Place;
+}
+
 export interface LineComments {
   /** Whether the file has some, on this side or on the other. */
   isAny: boolean;
   /** By the index of the last line each is on. */
-  under: ReadonlyMap<number, readonly KeptComment[]>;
+  under: ReadonlyMap<number, readonly PlacedComment[]>;
   /** Those whose lines are in no diff of the file any more. */
   outdated: readonly KeptComment[];
   /** What keeps them from being saved; '' for nothing. */
@@ -52,14 +59,14 @@ export function added(comment: KeptComment, text: string): KeptComment {
 const ANY_PLUS = '.git-dl-add[tabindex="0"]';
 
 function placed(comments: readonly KeptComment[], { repo, path, where, sides }: CommentTarget): Pick<LineComments, 'isAny' | 'under' | 'outdated'> {
-  const under = new Map<number, KeptComment[]>();
+  const under = new Map<number, PlacedComment[]>();
   const outdated: KeptComment[] = [];
   const here = comments.filter((one) => one.repo === repo && one.path === path);
   for (const comment of here) {
     const at = placeIn(comment, sides);
     // One being written stays in sight while the other side is read.
     if (at === null || (!at && comment.draft !== undefined)) outdated.push(comment);
-    else if (at?.side === where) under.set(at.last, [...(under.get(at.last) ?? []), comment]);
+    else if (at?.side === where) under.set(at.last, [...(under.get(at.last) ?? []), { comment, at }]);
   }
   return { isAny: here.length > 0, under, outdated };
 }
@@ -100,9 +107,10 @@ function changesOf({ store }: Comments, { sides }: CommentTarget, focusNext: Foc
     const at = placeIn(comment, sides);
     focusNext(...(at ? [plusOf(at.last)] : []), ANY_PLUS);
   };
-  const remove = (comment: KeptComment): void => {
+  const drop = (comment: KeptComment, note: () => string): void => {
     backToLine(comment);
     store.remove(comment.id);
+    store.tellDone(comment.repo, note());
   };
   return {
     write: (comment, draft) => {
@@ -110,23 +118,29 @@ function changesOf({ store }: Comments, { sides }: CommentTarget, focusNext: Foc
     },
     add: (comment) => {
       const text = comment.draft?.trim();
-      if (text && store.save(added(comment, text), comment)) backToLine(comment);
+      if (!text || !store.save(added(comment, text), comment)) return;
+      backToLine(comment);
+      store.tellDone(comment.repo, savedNote({ ...comment, ...placeIn(comment, sides) }, store.addedIn(comment.repo)));
     },
     cancel: (comment) => {
       if (!comment.text) {
-        remove(comment);
+        drop(comment, () => 'Comment canceled.');
         return;
       }
       const before = { ...comment };
       delete before.draft;
       focusNext(editOf(comment));
       store.save(before);
+      store.tellDone(comment.repo, 'Change canceled.');
     },
     edit: (comment) => {
       focusNext(fieldOf(comment));
       store.save({ ...comment, draft: comment.text });
+      store.tellDone(comment.repo, '');
     },
-    remove,
+    remove: (comment) => {
+      drop(comment, () => removedNote(store.list().filter((one) => one.repo === comment.repo).length));
+    },
   };
 }
 
@@ -136,7 +150,7 @@ export function useLineComments(projectId: string, target: CommentTarget | null,
   const wanted = useFocusAfterDraw(pane);
   if (!target) return null;
   const { store, all, loose, problem } = comments;
-  const { repo, path, from, where, parsed, sides } = target;
+  const { repo, path, from, where, parsed } = target;
   const shown = placed(all, target);
   const focusNext: FocusNext = (...selectors) => {
     wanted.current = selectors;
@@ -144,7 +158,7 @@ export function useLineComments(projectId: string, target: CommentTarget | null,
   /** The one being written on exactly these lines, or the one there was no room for. */
   const openOn = (first: number, last: number): KeptComment | undefined => {
     if (loose?.draft) return loose;
-    return shown.under.get(last)?.find((one) => one.draft !== undefined && placeIn(one, sides)?.first === first);
+    return shown.under.get(last)?.find(({ comment, at }) => comment.draft !== undefined && at.first === first)?.comment;
   };
   return {
     ...shown,

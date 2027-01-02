@@ -26,9 +26,9 @@ function on(diff: ParsedDiff, first: string, last = first) {
 const DIFF = diffOf([10, [' start', '-old', '+new', '+more', ' end']]);
 
 test('a comment keeps its lines with their signs, the lines beside them and the numbers on both sides', () => {
-  expect(on(DIFF, 'new')).toEqual({ old: null, new: [11, 11], code: '+new', more: 0, before: 'old', after: 'more' });
-  expect(on(DIFF, 'old')).toEqual({ old: [11, 11], new: null, code: '-old', more: 0, before: 'start', after: 'new' });
-  expect(on(DIFF, 'start', 'end')).toEqual({ old: [10, 12], new: [10, 13], code: ' start\n-old\n+new\n+more\n end', more: 0, before: null, after: null });
+  expect(on(DIFF, 'new')).toEqual({ old: null, new: [11, 11], code: '+new', more: 0, before: 'old', after: 'more', nth: [0, 1] });
+  expect(on(DIFF, 'old')).toEqual({ old: [11, 11], new: null, code: '-old', more: 0, before: 'start', after: 'new', nth: [0, 1] });
+  expect(on(DIFF, 'start', 'end')).toEqual({ old: [10, 12], new: [10, 13], code: ' start\n-old\n+new\n+more\n end', more: 0, before: null, after: null, nth: [0, 1] });
   // Picked from the last to the first, they are the same lines.
   expect(on(DIFF, 'end', 'start')).toEqual(on(DIFF, 'start', 'end'));
 });
@@ -63,20 +63,51 @@ test('a comment follows its line when lines are added above it', () => {
   expect(moved.lines[found.last]).toBe('+new');
 });
 
-test('a brace that is everywhere is matched by the line beside it, and by the nearest of those', () => {
+test('a brace that is everywhere is matched by the line beside it, and by which one it was of those that are the same', () => {
   const body = (start: number, text: string): [number, string[]] => [start, [' {', `+${text}`, ' }', ' ']];
   const before = diffOf(body(10, 'a();'), body(50, 'b();'));
   const second = must(anchorAt(before, must(before.hunks[1]?.lines[2]).index, must(before.hunks[1]?.lines[2]).index));
-  expect(second).toMatchObject({ code: ' }', before: 'b();', after: '' });
+  expect(second).toMatchObject({ code: ' }', before: 'b();', after: '', nth: [1, 2] });
   // Its own line went away with the one above it: none of the other braces is taken, though the line under them is the same.
   const gone = diffOf([10, [' {', '+a();', ' }', '+x']], [50, [' {', '+c();', ' }', '+y']]);
   expect(place(second, gone)).toBeNull();
-  // Two lines taken away that are the same, by their old numbers.
+  // As many as there were: it is the second still, however far they went.
+  expect(must(place(second, diffOf(body(20, 'b();'), body(90, 'b();')))).new).toEqual([92, 92]);
+  // One more, or one less: which of them it was cannot be told.
+  expect(place(second, diffOf(body(20, 'b();'), body(50, 'b();'), body(90, 'b();')))).toBeNull();
+  expect(place(second, diffOf(body(50, 'b();')))).toBeNull();
+  // Lines taken away too, by their old numbers.
   const removed = (...starts: number[]): ParsedDiff => diffOf(...starts.map((start): [number, string[]] => [start, [' {', '-x();', ' }']]));
-  expect(must(place(on(removed(30), 'x();'), removed(5, 28, 60))).old).toEqual([29, 29]);
-  // Two that are the same: the nearest to where it was.
-  const twice = diffOf(body(20, 'b();'), body(44, 'b();'), body(90, 'b();'));
-  expect(must(place(second, twice)).new).toEqual([46, 46]);
+  expect(must(place(on(removed(30), 'x();'), removed(28))).old).toEqual([29, 29]);
+  expect(place(on(removed(30), 'x();'), removed(5, 29, 60))).toBeNull();
+});
+
+/** A new file with a line of its own, then these functions, which all start with the same guard. */
+function guarded(imports: number, ...names: string[]): ParsedDiff {
+  const body = (name: string): string[] => [`+function ${name}(x) {`, '+  if (!x) {', '+    return null;', '+  }', `+  return ${name}s(x);`, '+}', '+'];
+  const lines = [...Array.from({ length: imports }, (_, i) => `+import './${i}';`), '+', ...names.flatMap(body)];
+  return parseUnifiedDiff(['diff --git a/f b/f', 'new file mode 100644', '--- /dev/null', '+++ b/f', `@@ -0,0 +1,${lines.length} @@`, ...lines, ''].join('\n'));
+}
+
+test('among functions that start alike a comment stays in its own, however many lines are added above, and never goes to another', () => {
+  const before = guarded(0, 'a', 'b', 'c');
+  const line = must(before.hunks[0]?.lines.find((one) => one.newLine === 11));
+  const comment = must(anchorAt(before, line.index, line.index));
+  expect(comment).toMatchObject({ code: '+    return null;', nth: [1, 3] });
+  for (const added of [0, 1, 3, 4, 5, 7, 40]) expect(must(place(comment, guarded(added, 'a', 'b', 'c'))).new, `${added} lines`).toEqual([11 + added, 11 + added]);
+  // The function it was in is gone, or there is another like it.
+  expect(place(comment, guarded(0, 'a', 'c'))).toBeNull();
+  expect(place(comment, guarded(0, 'a', 'b', 'c', 'd'))).toBeNull();
+});
+
+test('a comment kept before it was known which of its like it was is where there is one such place, and nowhere when there are more', () => {
+  const { nth, ...comment } = on(DIFF, 'new');
+  expect(nth).toEqual([0, 1]);
+  expect(must(place(comment, DIFF)).new).toEqual([11, 11]);
+  // Nor is it anywhere with numbers that no one wrote.
+  expect(place({ ...comment, nth: [3, 1] }, DIFF)).toBeNull();
+  const twice = diffOf([10, [' start', '-old', '+new', '+more', ' end']], [40, [' start', '-old', '+new', '+more', ' end']]);
+  expect(place(comment, twice)).toBeNull();
 });
 
 test('a line that was changed, or whose both neighbours were, is not in the diff any more', () => {

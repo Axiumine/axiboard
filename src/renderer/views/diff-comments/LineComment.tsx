@@ -12,8 +12,10 @@ import type { LineComments } from './use-line-comments';
 interface Props {
   comment: KeptComment;
   comments: LineComments;
-  isOutdated?: boolean;
+  /** The lines it is on now; null when they are gone, and it has only those it was written on. */
+  at: Pick<KeptComment, 'old' | 'new'> | null;
 }
+type PartProps = Pick<Props, 'comment' | 'comments'>;
 
 /** Said in words, not by a colour alone. */
 export function CommentMarks({ comment, isOutdated }: Readonly<{ comment: KeptComment; isOutdated: boolean }>): ReactElement {
@@ -46,7 +48,7 @@ function placeCaret(field: HTMLTextAreaElement, id: string): void {
   field.setSelectionRange(start, end);
 }
 
-function Field({ comment, comments }: Readonly<Props>): ReactElement {
+function Field({ comment, comments, name }: Readonly<PartProps & { name: string }>): ReactElement {
   const { draft = '', text } = comment;
   const field = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => placeCaret(present(field.current, 'field of the comment'), comment.id), [comment.id]);
@@ -71,7 +73,7 @@ function Field({ comment, comments }: Readonly<Props>): ReactElement {
         className="git-comment-field"
         rows={3}
         maxLength={COMMENT_MAX}
-        aria-label={`Comment on ${rangeName(comment)}`}
+        aria-label={name}
         placeholder="What should change here?"
         value={draft}
         onChange={(event) => comments.write(comment, event.target.value)}
@@ -92,7 +94,7 @@ function Field({ comment, comments }: Readonly<Props>): ReactElement {
   );
 }
 
-function Card({ comment, comments }: Readonly<Props>): ReactElement {
+function Card({ comment, comments }: Readonly<PartProps>): ReactElement {
   return (
     <>
       <div className="git-comment-text">{comment.text}</div>
@@ -108,17 +110,17 @@ function Card({ comment, comments }: Readonly<Props>): ReactElement {
   );
 }
 
-export function LineComment({ comment, comments, isOutdated = false }: Readonly<Props>): ReactElement {
-  const name = rangeName(comment);
-  const Body = comment.draft === undefined ? Card : Field;
+export function LineComment({ comment, comments, at }: Readonly<Props>): ReactElement {
+  const range = rangeName(at ?? comment);
+  const name = `Comment on ${range}`;
   return (
-    <div className="git-comment" role="group" aria-label={`Comment on ${name}`} data-comment={comment.id}>
+    <div className="git-comment" role="group" aria-label={name} data-comment={comment.id}>
       <div className="git-comment-head">
-        <span>{capitalized(name)}</span>
-        <CommentMarks comment={comment} isOutdated={isOutdated} />
+        <span>{capitalized(range)}</span>
+        <CommentMarks comment={comment} isOutdated={!at} />
       </div>
-      {isOutdated ? <CommentCode comment={comment} /> : null}
-      <Body comment={comment} comments={comments} />
+      {at ? null : <CommentCode comment={comment} />}
+      {comment.draft === undefined ? <Card comment={comment} comments={comments} /> : <Field comment={comment} comments={comments} name={name} />}
     </div>
   );
 }
@@ -135,7 +137,7 @@ export function LooseComments({ comments }: Readonly<{ comments: LineComments }>
       {comments.outdated.length ? (
         <div className="git-comments-outdated">
           {comments.outdated.map((one) => (
-            <LineComment key={one.id} comment={one} comments={comments} isOutdated />
+            <LineComment key={one.id} comment={one} comments={comments} at={null} />
           ))}
         </div>
       ) : null}

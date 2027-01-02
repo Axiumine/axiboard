@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The + of the lines of a diff: one stop of Tab for all of them, the arrows from one to the next, Shift and the arrows
-// for more lines of a hunk, and Esc for one line again. One handler for the diff, as it may have thousands of lines.
+// The + of the lines of a diff: one stop of Tab for all of them, the arrows from one to the next, Page Up and Page Down
+// from hunk to hunk, Home and End, Shift with them for more lines of a hunk, and Esc for one line again. One handler for
+// the diff, as it may have thousands of lines.
 import { useMemo, useState } from 'react';
 import type { FocusEvent, KeyboardEvent, MouseEvent, SyntheticEvent } from 'react';
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
@@ -22,17 +23,42 @@ function lineOf(event: SyntheticEvent): number | null {
   return line === undefined ? null : Number(line);
 }
 
-const STEPS: Partial<Record<string, number>> = { ArrowUp: -1, ArrowDown: 1 };
+/** The lines that have a +, in order, and the first one of each hunk. */
+interface Lines {
+  order: readonly number[];
+  starts: readonly number[];
+}
+
+const lineBy =
+  (step: number) =>
+  ({ order }: Lines, line: number): number | undefined =>
+    order[order.indexOf(line) + step];
+const hunkBy =
+  (step: number) =>
+  ({ starts }: Lines, line: number): number | undefined =>
+    starts[starts.findLastIndex((one) => one <= line) + step];
+
+/** Where each key goes from a line; undefined where there is none further. */
+const MOVES: Partial<Record<string, (lines: Lines, line: number) => number | undefined>> = {
+  ArrowUp: lineBy(-1),
+  ArrowDown: lineBy(1),
+  PageUp: (lines, line) => hunkBy(-1)(lines, line) ?? lines.order[0],
+  PageDown: (lines, line) => hunkBy(1)(lines, line) ?? lines.order.at(-1),
+  Home: ({ order }) => order[0],
+  End: ({ order }) => order.at(-1),
+};
 
 export function useLineButtons(parsed: ParsedDiff, start: (first: number, last: number) => void): LineButtons {
-  const order = useMemo(() => parsed.hunks.flatMap((hunk) => linesOf(hunk).map((line) => line.index)), [parsed]);
+  const lines = useMemo(() => {
+    const byHunk = parsed.hunks.map((hunk) => linesOf(hunk).map((line) => line.index));
+    return { order: byHunk.flat(), starts: byHunk.flatMap((hunk) => hunk.slice(0, 1)) };
+  }, [parsed]);
   const [range, setRange] = useState<{ anchor: number; active: number } | null>(null);
   // The diff may have changed since.
   const chosen = range ? spanOf(parsed, [range.anchor, range.active]) : null;
   const isChosen = (line: number): boolean => chosen !== null && line >= chosen.first && line <= chosen.last;
 
-  const move = (event: KeyboardEvent<HTMLElement>, line: number, step: number): void => {
-    const next = order[order.indexOf(line) + step];
+  const move = (event: KeyboardEvent<HTMLElement>, line: number, next: number | undefined): void => {
     event.preventDefault();
     event.stopPropagation();
     if (next === undefined || (event.shiftKey && hunkOf(parsed, next) !== hunkOf(parsed, line))) return;
@@ -42,14 +68,16 @@ export function useLineButtons(parsed: ParsedDiff, start: (first: number, last: 
   };
 
   return {
-    stop: chosen && range ? range.active : order[0],
+    stop: chosen && range ? range.active : lines.order[0],
     chosen,
     handlers: {
       onClick: (event) => {
         const line = lineOf(event);
         if (line === null) return;
-        if (chosen && isChosen(line)) start(chosen.first, chosen.last);
-        else start(line, line);
+        const { first, last } = chosen && isChosen(line) ? chosen : { first: line, last: line };
+        // The focus comes back to the last of them: its + then says what it would do, whichever way they were chosen.
+        setRange({ anchor: first, active: last });
+        start(first, last);
       },
       onFocus: (event) => {
         const line = lineOf(event);
@@ -59,9 +87,9 @@ export function useLineButtons(parsed: ParsedDiff, start: (first: number, last: 
       },
       onKeyDown: (event) => {
         const line = lineOf(event);
-        const step = STEPS[event.key];
+        const goes = MOVES[event.key];
         if (line === null || event.metaKey || event.ctrlKey || event.altKey) return;
-        if (step !== undefined) move(event, line, step);
+        if (goes) move(event, line, goes(lines, line));
         else if (event.key === 'Escape' && chosen && chosen.count > 1) {
           event.stopPropagation();
           setRange({ anchor: line, active: line });

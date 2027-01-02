@@ -104,7 +104,7 @@ function rowsOf(hunk: Hunk, { verb, picked, comments }: HunksProps, { stop, chos
     const isChosen = range !== null && index >= range.first && index <= range.last;
     const row = <HunkLine key={index} line={line} verb={verb} isPicked={picked.has(index)} plus={comments && plusOf(line)} isStop={index === stop} isChosen={isChosen} />;
     const under = comments?.under.get(index);
-    return comments && under ? [row, ...under.map((one) => <LineComment key={one.id} comment={one} comments={comments} />)] : [row];
+    return comments && under ? [row, ...under.map(({ comment, at }) => <LineComment key={comment.id} comment={comment} comments={comments} at={at} />)] : [row];
   });
 }
 

@@ -35,6 +35,7 @@
       "      <div class=\"git-section-heading\">",
       "        <span>Changes</span>",
       "        <span class=\"git-heading-right\">",
+      "          <span class=\"git-comments-told\" role=\"status\"></span>",
       "          <button aria-busy=\"false\" aria-label=\"Refresh\" class=\"git-refresh-btn\" title=\"Refresh\" type=\"button\">",
       "            <svg fill=\"none\" height=\"13\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" viewBox=\"0 0 24 24\" width=\"13\">",
       "              <path d=\"M20 7v5h-5\"></path>",

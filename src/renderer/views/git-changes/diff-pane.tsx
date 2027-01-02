@@ -12,6 +12,7 @@ import { gitDiffKey, gitDiffNote, gitDiffSideLabel, gitEditKey, gitStagesLines, 
 import type { DiffEntry, EditSession, GitChange, GitEditSession, GitRepo, GitTabState, Item, Side } from './changes-model';
 import type { gitEditState, gitWatchEdit } from './edit-mode';
 import { FolderPane, entryNoun, isFolderEntry } from './folder-entry';
+import { tellHeadHeight } from './head-height';
 import { Hunks } from './diff-lines';
 import { present } from '../../../common/present';
 import { spanOf, type SideDiffs } from '../diff-comments/anchor';
@@ -160,7 +161,7 @@ function DiffHead({ edit, ...head }: Readonly<HeadProps & { edit: EditSession | 
   else if (actions.canStage) buttons = <StageActions {...head} />;
   const label = edit ? 'Editing' : gitDiffSideLabel(side, change);
   return (
-    <div className="git-diff-title">
+    <div className="git-diff-title" ref={tellHeadHeight}>
       <span className="git-diff-file mono" title={renamed}>
         {renamed}
       </span>

@@ -203,6 +203,23 @@ test('a process that was held gives the keys it has not read yet their time', as
   assert.deepEqual(all.written, ['Go on.', '\r']);
 });
 
+test('a process that was held while a draft waited reads the Enter of a window before it puts the draft', async (t) => {
+  const all = world(t);
+  const { sendInput } = chatOf(t, all);
+  sendInput('live', 'Go on.');
+  await all.wait(50);
+  const put = all.draftInto('live', 'the comments');
+  await turn();
+  // The wait is over and the process was held past it: what the window sent meanwhile is read only now.
+  t.mock.timers.tick(1400);
+  for (let i = 0; i < 5; i++) await turn();
+  sendInput('live', '\r');
+  await all.wait(2500);
+  assert.deepEqual(all.written, ['Go on.', '\r']);
+  // The two seconds a draft waits at most went by with the hold.
+  assert.equal(await put, 'typing');
+});
+
 test('in a quiet session the draft is there at once, one paste with no Enter, and it holds what would join it', async (t) => {
   const all = world(t);
   assert.equal(await all.draftInto('live', 'one\r\u001b[201~\rtwo\nthree\u0003'), 'put');

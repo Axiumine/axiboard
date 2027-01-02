@@ -21,8 +21,10 @@ const PREFIX = 'diffComments:';
 const FULL = `This project has ${COMMENTS_MAX} comments, the most it can keep. Remove some to add this one.`;
 const NOT_SAVED = 'The comments are not saved on this computer, which has no room for them: they are lost when this window closes.';
 
-const isRange = (value: unknown): boolean => value === null || (isList(value) && value.length === 2 && value.every(isWhole));
+const isPair = (value: unknown): boolean => isList(value) && value.length === 2 && value.every(isWhole);
 const isTextOrNull = (value: unknown): boolean => value === null || typeof value === 'string';
+const isRange = (value: unknown): boolean => value === null || isPair(value);
+const isPairOrNone = (value: unknown): boolean => value === undefined || isPair(value);
 const isTextOrNone = (value: unknown): boolean => value === undefined || typeof value === 'string';
 
 function isPlaced({ where, old, new: now, before, after, more }: Record<string, unknown>): boolean {
@@ -33,23 +35,30 @@ const isPut = (value: unknown): boolean => value === undefined || (isRecord(valu
 
 function isComment(value: unknown): value is KeptComment {
   if (!isRecord(value) || !holdsTexts(value, ['id', 'repo', 'path', 'code', 'text']) || !isPlaced(value)) return false;
-  const { at, from, draft, put } = value;
-  return typeof at === 'number' && isTextOrNone(from) && isTextOrNone(draft) && isPut(put);
+  const { at, from, draft, put, nth } = value;
+  return typeof at === 'number' && isTextOrNone(from) && isTextOrNone(draft) && isPairOrNone(nth) && isPut(put);
 }
 
-function read(key: string): KeptComment[] {
+/** What is kept: the comments, and what this version does not know, as a later one may have written it. */
+interface Kept {
+  comments: readonly KeptComment[];
+  others: readonly unknown[];
+}
+
+function read(key: string): Kept {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    return isList(value) ? value.filter(isComment) : [];
+    if (isList(value)) return { comments: value.filter(isComment), others: value.filter((one) => !isComment(one)) };
   } catch {
     // Written by no one who knows how, or a window that may keep nothing: there are none.
-    return [];
   }
+  return { comments: [], others: [] };
 }
 
-function write(key: string, comments: readonly KeptComment[]): boolean {
+function write(key: string, { comments, others }: Kept): boolean {
   try {
-    if (comments.length) localStorage.setItem(key, JSON.stringify(comments));
+    const all = [...comments, ...others];
+    if (all.length) localStorage.setItem(key, JSON.stringify(all));
     else localStorage.removeItem(key);
     return true;
   } catch {
@@ -59,19 +68,24 @@ function write(key: string, comments: readonly KeptComment[]): boolean {
 
 export class CommentsStore {
   private comments: readonly KeptComment[];
+  private others: readonly unknown[];
   private opened: KeptComment | null = null;
   private isSaved = true;
   private isRefused = false;
+  private note = { repo: '', text: '' };
   private readonly listeners = new Set<() => void>();
   private readonly key: string;
 
   constructor(projectId: string) {
     this.key = PREFIX + projectId;
-    this.comments = read(this.key);
+    ({ comments: this.comments, others: this.others } = read(this.key));
   }
 
   /** The same list until something changes. */
   list = (): readonly KeptComment[] => this.comments;
+
+  /** Those of a repository that were added, and not only begun. */
+  addedIn = (repo: string): number => this.comments.filter((one) => one.repo === repo && one.text).length;
 
   /** The one being written that is not in the list: nothing was written in it yet, or there was no room for it. */
   loose = (): KeptComment | null => this.opened;
@@ -81,6 +95,14 @@ export class CommentsStore {
     if (this.isRefused) return FULL;
     return this.isSaved ? '' : NOT_SAVED;
   };
+
+  /** What was done last in a repository, for who does not see it; '' once something else is begun, so that the same words are news again. */
+  told = (repo: string): string => (this.note.repo === repo ? this.note.text : '');
+
+  tellDone(repo: string, text: string): void {
+    this.note = { repo, text };
+    this.tell();
+  }
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -92,6 +114,7 @@ export class CommentsStore {
   /** Opens a comment to write, in place of one in which nothing was written. Kept here, as the view may be drawn again. */
   open(comment: KeptComment): void {
     this.opened = comment;
+    this.note = { repo: '', text: '' };
     this.tell();
   }
 
@@ -133,12 +156,15 @@ export class CommentsStore {
 
   /** What is on the disk now, which another window may have written; what this one could not write, while it cannot. */
   private latest(): readonly KeptComment[] {
-    return this.isSaved ? read(this.key) : this.comments;
+    if (!this.isSaved) return this.comments;
+    const { comments, others } = read(this.key);
+    this.others = others;
+    return comments;
   }
 
   private keep(comments: readonly KeptComment[]): void {
     this.comments = comments;
-    this.isSaved = write(this.key, comments);
+    this.isSaved = write(this.key, { comments, others: this.others });
     this.tell();
   }
 

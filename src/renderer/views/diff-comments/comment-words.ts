@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// How the lines of a comment are called on screen and by a screen reader.
+// How the lines of a comment are called on screen and by a screen reader, and what is said of what was done to it.
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import type { DiffComment } from '../../../common/diff-comments';
 import { present } from '../../../common/present';
@@ -21,6 +21,11 @@ export function rangeName({ old, new: now }: Pick<DiffComment, 'old' | 'new'>): 
   const range = first === last ? `line ${first}` : `lines ${first}–${last}`;
   return now ? range : `removed ${range}`;
 }
+
+/** Once a comment was added, or changed when it had been already; `added`: how many the repository has now. */
+export const savedNote = (before: Pick<DiffComment, 'old' | 'new' | 'text'>, added: number): string => (before.text ? `Comment on ${rangeName(before)} saved.` : `Comment added, ${added} in all.`);
+
+export const removedNote = (left: number): string => `Comment removed, ${left || 'none'} left.`;
 
 export const capitalized = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 

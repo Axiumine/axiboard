@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Where a comment on a diff is. A comment keeps the lines it is on and the two beside them; when the diff changes it is
-// looked for again by those: the nearest place with the same lines and at least one of the two beside them, as a lone
-// "}" is everywhere. One that is in no place stays with the lines it kept, and is out of date.
+// looked for again by those: a place with the same lines and at least one of the two beside them, as a lone "}" is
+// everywhere. Code repeats itself, so it also keeps how many such places there were and which one was its own: with
+// another number of them nobody can tell, and the wrong function is worse than none. One that is in no place stays with
+// the lines it kept, and is out of date.
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
 import { present } from '../../../common/present';
 import { clipCode, clipLine, type DiffComment, type LineRange } from '../../../common/diff-comments';
@@ -15,6 +17,8 @@ export interface Anchor extends Pick<DiffComment, 'old' | 'new' | 'code' | 'more
   /** The lines beside them, without their sign; null at the end of a hunk. */
   before: string | null;
   after: string | null;
+  /** Which one it was of the places that are alike in the diff, from 0, and how many they were. None in a comment kept by a version that did not count them. */
+  nth?: readonly [which: number, of: number];
 }
 
 /** Where a comment is in a diff: the indexes of its first and last line there, and their numbers. */
@@ -65,7 +69,9 @@ export function anchorAt(parsed: ParsedDiff, one: number, other: number): Anchor
   const [from = -1, to = -1] = [at(one), at(other)].sort((a, b) => a - b);
   if (from < 0) return null;
   const chosen = lines.slice(from, to + 1);
-  return { ...numbersOf(chosen), ...clipCode(chosen.map((line) => SIGNS[line.kind] + line.text)), ...besideOf(lines, from, to) };
+  const anchor = { ...numbersOf(chosen), ...clipCode(chosen.map((line) => SIGNS[line.kind] + line.text)), ...besideOf(lines, from, to) };
+  const alike = placesLike(anchor, parsed);
+  return { ...anchor, nth: [alike.findIndex((place) => place.first === chosen[0]?.index), alike.length] };
 }
 
 /** The same text, both taken away or both there: an added line that was staged is context, or added again. */
@@ -81,8 +87,8 @@ function isBeside(kept: Anchor, now: Pick<Anchor, 'before' | 'after'>): boolean 
 /** The first of its lines, by its number now, or before when it was taken away. */
 export const startOf = ({ old, new: now }: Pick<DiffComment, 'old' | 'new'>): number => present(now ?? old, 'numbers of the lines')[0];
 
-/** Where the lines of a comment are in a diff now; null when they are not in it. */
-export function place(anchor: Anchor, parsed: ParsedDiff): Place | null {
+/** Every place of a diff with the lines of a comment, in order. */
+function placesLike(anchor: Anchor, parsed: ParsedDiff): Place[] {
   const kept = anchor.code.split('\n');
   const span = kept.length + anchor.more;
   const found: Place[] = [];
@@ -95,9 +101,14 @@ export function place(anchor: Anchor, parsed: ParsedDiff): Place | null {
       found.push({ ...numbersOf(chosen), first: present(chosen[0], 'first line').index, last: present(chosen.at(-1), 'last line').index });
     }
   }
-  const distance = (one: Place): number => Math.abs(startOf(one) - startOf(anchor));
-  found.sort((a, b) => distance(a) - distance(b));
-  return found[0] ?? null;
+  return found;
+}
+
+/** Where the lines of a comment are in a diff now; null when they are not in it, or it cannot be told which of those alike they are. */
+export function place(anchor: Anchor, parsed: ParsedDiff): Place | null {
+  const [which, of] = anchor.nth ?? [0, 1];
+  const alike = placesLike(anchor, parsed);
+  return alike.length === of ? (alike[which] ?? null) : null;
 }
 
 /** The diffs of a file by side: null when that side has no change, undefined while it is being read. */

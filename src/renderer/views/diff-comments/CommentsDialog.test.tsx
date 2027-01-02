@@ -115,6 +115,16 @@ test('the message is shown before it goes, follows what is chosen, and is put in
   expect(within(dialog()).getByRole('button', { name: 'Put in the prompt' })).toHaveFocus();
 });
 
+test('each control says which comment and which file it is for', async () => {
+  const other = DIFF.replaceAll('f.ts', 'a.ts');
+  await open([kept('a'), kept('b', { path: 'a.ts' })], { changes: [changed(), changed({ path: 'a.ts' })], diffs: { unstaged: { 'f.ts': DIFF, 'a.ts': other } } });
+  const groups = within(dialog()).getAllByRole('group');
+  expect(groups.map((one) => one.querySelector('h4')?.textContent)).toEqual(['a.ts', 'f.ts']);
+  expect(must(groups[0])).toHaveAccessibleName('a.ts');
+  for (const name of ['Show', 'Remove']) expect(within(must(groups[1])).getByRole('button', { name })).toHaveAccessibleDescription('Line 2');
+  expect(within(dialog()).getByRole('region', { name: 'The message' })).toHaveTextContent('s1: text of b, text of a');
+});
+
 test('pressed again while it waits for the prompt to be free, it is put there once', async () => {
   await open([kept('a')]);
   const button = within(dialog()).getByRole('button', { name: 'Put in the prompt' });
@@ -142,6 +152,7 @@ test('a refusal keeps the comments and says why, and they can still be copied', 
   getDiffCommentSessions.mockResolvedValue([session('s1', { state: 'waiting' })]);
   await press('Put in the prompt');
   expect(within(dialog()).getByRole('status')).toHaveTextContent('The session is working.');
+  expect(within(dialog()).queryByRole('alert')).toBeNull();
   expect(commentsStore(project).list()[0]).not.toHaveProperty('put');
   // The sessions are read again: what it does now is shown.
   expect(within(dialog()).getByRole('combobox')).toHaveTextContent('Title s1 (waiting for you)');
@@ -166,7 +177,7 @@ test('with no session running they can be copied only, and sessions that could n
   getDiffCommentSessions.mockResolvedValue({ error: 'Could not read them.' });
   fireEvent.focus(window);
   await settle();
-  expect(dialog().textContent).toContain('Could not read them.');
+  expect(within(dialog()).getByRole('alert')).toHaveTextContent('Could not read them.');
   getDiffCommentSessions.mockRejectedValue(new Error('no answer'));
   fireEvent.focus(window);
   await settle();
@@ -214,13 +225,22 @@ test('one that was being written is added from the list, and any is removed ther
   expect(commentsStore(project).list()[1]).toMatchObject({ text: 'half a thought' });
   expect(boxes()[1]).toBeChecked();
   expect(boxes()[1]).toHaveFocus();
+  // Told once, by the region of the dialog: the one under it says nothing.
+  const told = (): (string | null)[] => [within(dialog()).getByRole('status').textContent, under().textContent];
+  const under = (): HTMLElement => q(view.body, '.git-section-heading [role="status"]');
+  expect(told()).toEqual(['Comment added, 3 in all.', '']);
   fireEvent.click(within(must(rows()[0])).getByRole('button', { name: 'Remove' }));
   await settle();
   expect(rows()).toHaveLength(2);
   expect(boxes()[0]).toHaveFocus();
+  expect(told()).toEqual(['Comment removed, 2 left.', '']);
+  fireEvent.click(within(must(rows()[1])).getByRole('button', { name: 'Save Comment' }));
+  expect(told()).toEqual(['Comment on line 2 saved.', '']);
   fireEvent.click(within(must(rows()[1])).getByRole('button', { name: 'Remove' }));
   expect(boxes()[0]).toHaveFocus();
   fireEvent.click(within(must(rows()[0])).getByRole('button', { name: 'Remove' }));
+  // The dialog went with the last one, and its region with it.
+  expect(under()).toHaveTextContent('Comment removed, none left.');
   // The last one: there is nothing left to list, and no button to open it with.
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(q(view.body, '.git-heading-right button')).toHaveFocus();

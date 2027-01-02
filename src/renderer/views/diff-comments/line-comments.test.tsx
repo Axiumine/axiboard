@@ -7,27 +7,8 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { COMMENTS_MAX, COMMENT_MAX } from '../../../common/diff-comments';
 import { must } from '../../../../testing/must';
-import { commentsStore, resetStores, type KeptComment } from './comments-store';
-import { changed, DIFF, kept, mountChanges, q, qa, resetChanges, rowMenu, settle, type Mounted } from '../../../../testing/diff-comments-kit';
-
-const plus = (view: Mounted, index: number): HTMLElement => q(view.body, `.git-dl[data-line="${index}"] .git-dl-add`);
-const field = (view: Mounted): HTMLTextAreaElement => must(view.body.querySelector<HTMLTextAreaElement>('.git-comment textarea'), 'the field');
-const button = (view: Mounted, name: string): HTMLElement =>
-  must(
-    qa(view.body, 'button').find((one) => one.textContent === name),
-    name,
-  );
-const list = (view: Mounted): readonly KeptComment[] => commentsStore(view.projectId).list();
-/** The line of the diff a comment is drawn under. */
-const above = (view: Mounted): string | undefined => must(q(view.body, '.git-comment').previousElementSibling).getAttribute('data-line') ?? undefined;
-function type(view: Mounted, text: string): void {
-  fireEvent.change(field(view), { target: { value: text } });
-}
-function write(view: Mounted, index: number, text: string): void {
-  fireEvent.click(plus(view, index));
-  type(view, text);
-  fireEvent.keyDown(field(view), { key: 'Enter', ctrlKey: true });
-}
+import { commentsStore, resetStores } from './comments-store';
+import { above, button, changed, DIFF, field, kept, list, mountChanges, plus, q, qa, resetChanges, rowMenu, settle, type, write } from '../../../../testing/diff-comments-kit';
 
 beforeEach(() => {
   localStorage.clear();
@@ -109,7 +90,9 @@ test('with the keyboard: one stop of Tab, arrows, Shift and arrows for more line
   type(view, 'Both');
   fireEvent.keyDown(field(view), { key: 'Enter', metaKey: true });
   expect(list(view)).toMatchObject([{ code: '+TWO\n three', old: [3, 3], new: [2, 3], text: 'Both' }]);
+  // The lines are still chosen: the + with the focus says so, though they were chosen from the last to the first.
   expect(plus(view, 7)).toHaveFocus();
+  expect(plus(view, 7)).toHaveAccessibleName('Comment on 2 lines, to line 3');
 });
 
 test('Esc in the field cancels, stops there, and leaves nothing behind', async () => {
@@ -282,6 +265,10 @@ test('a comment goes with its lines when the diff changes, and the words being w
   await view.change({ unstaged: DIFF.replace('@@ -1,3 +1,3 @@\n one', '@@ -1,3 +1,5 @@\n+zero\n+half\n one').replace('@@ -10,1 +10,3 @@\n ten', '@@ -10,1 +12,4 @@\n+nine\n ten') });
   expect(above(view)).toBe('8');
   expect(q(view.body, '.git-comment-text').textContent).toBe('On TWO');
+  // By the number its line has now, as in the list and in the message.
+  expect(q(view.body, '.git-comment-head').textContent).toBe('Line 4');
+  expect(q(view.body, '.git-comment').getAttribute('aria-label')).toBe('Comment on line 4');
+  expect(field(view)).toHaveAccessibleName('Comment on line 15');
   expect(field(view)).toHaveFocus();
   expect(field(view).value).toBe('half a thought');
   expect(field(view).selectionStart).toBe(4);

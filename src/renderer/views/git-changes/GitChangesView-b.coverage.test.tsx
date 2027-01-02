@@ -6,7 +6,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { fireEvent } from '@testing-library/react';
 import * as DiffModel from '../../../../shared/src/git-diff-model';
-import { diffMenuItems, renderProjectGitTab } from './GitChangesView';
+import { diffMenuItems } from './diff-menu';
+import { renderProjectGitTab } from './GitChangesView';
 import { storeFor, tabState } from './changes-store';
 import { gitEditSessions } from './edit-mode';
 import { pageDeps } from './page-deps';

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// "Comments (3)" in the heading of the Changes: how many the repository has, and the way to their list.
-import { useEffect, useSyncExternalStore } from 'react';
+// "Comments (3)" in the heading of the Changes: how many the repository has, and the way to their list. And what was done
+// to one in the diff, told to who does not see it.
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { openInBody } from '../dialogs/open-in-body';
 import { CommentsDialog } from './CommentsDialog';
@@ -30,6 +31,21 @@ function openComments(button: HTMLElement, props: Omit<Parameters<typeof Comment
       />
     ),
     { holdsFocus: true },
+  );
+}
+
+/** Always there, as the button is not: a screen reader tells only what changes in a region it knows. */
+export function CommentsTold({ projectId, repo }: Readonly<Pick<Props, 'projectId' | 'repo'>>): ReactElement {
+  const store = commentsStore(projectId);
+  const read = (): string => store.told(repo);
+  const told = useSyncExternalStore(store.subscribe, read, read);
+  // What was told before this region was there, as when the page is drawn again, is no news.
+  const [old, setOld] = useState(told);
+  if (old && told !== old) setOld('');
+  return (
+    <span className="git-comments-told" role="status">
+      {told === old ? '' : told}
+    </span>
   );
 }
 

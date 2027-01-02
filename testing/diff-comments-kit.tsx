@@ -11,7 +11,7 @@ import { pageDeps } from '../src/renderer/views/git-changes/page-deps';
 import { wireGitChanges } from '../src/renderer/app/wire/git-changes';
 import { unmountIsland } from '../src/renderer/app/mount';
 import type { MenuEntry, MenuItem } from '../src/renderer/ui/context-menu';
-import type { KeptComment } from '../src/renderer/views/diff-comments/comments-store';
+import { commentsStore, type KeptComment } from '../src/renderer/views/diff-comments/comments-store';
 import { must } from './must';
 
 export const REPO = '/work/shop';
@@ -45,6 +45,26 @@ export interface Mounted {
   change: (diffs: Diffs, changes?: GitChange[]) => Promise<void>;
   /** The page is drawn again, as at every change of a session: the view goes with its focus, and another comes. */
   redraw: () => void;
+}
+
+// What a test does in the Changes, and looks for in them.
+export const plus = (view: Mounted, index: number): HTMLElement => q(view.body, `.git-dl[data-line="${index}"] .git-dl-add`);
+export const field = (view: Mounted): HTMLTextAreaElement => must(view.body.querySelector<HTMLTextAreaElement>('.git-comment textarea'), 'the field');
+export const button = (view: Mounted, name: string): HTMLElement =>
+  must(
+    qa(view.body, 'button').find((one) => one.textContent === name),
+    name,
+  );
+export const list = (view: Mounted): readonly KeptComment[] => commentsStore(view.projectId).list();
+/** The line of the diff a comment is drawn under. */
+export const above = (view: Mounted): string | undefined => must(q(view.body, '.git-comment').previousElementSibling).getAttribute('data-line') ?? undefined;
+export function type(view: Mounted, text: string): void {
+  fireEvent.change(field(view), { target: { value: text } });
+}
+export function write(view: Mounted, index: number, text: string): void {
+  fireEvent.click(plus(view, index));
+  type(view, text);
+  fireEvent.keyDown(field(view), { key: 'Enter', ctrlKey: true });
 }
 
 const mounted: HTMLElement[] = [];

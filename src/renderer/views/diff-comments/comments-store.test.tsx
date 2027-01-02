@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 test('a comment is there after the window was closed and opened again', () => {
-  const kept = comment('one', { from: 'b.ts', draft: 'half a', put: { sessionId: 's1', title: 'Fix the cart', at: 5 } });
+  const kept = comment('one', { nth: [1, 3], from: 'b.ts', draft: 'half a', put: { sessionId: 's1', title: 'Fix the cart', at: 5 } });
   expect(commentsStore('p1').save(kept)).toBe(true);
   resetStores();
   expect(commentsStore('p1').list()).toEqual([kept]);
@@ -98,6 +98,8 @@ test('what is no list of comments is read as what can be read of it', () => {
     {},
     { ...comment('x'), id: 7 },
     { ...comment('x'), where: 'branch' },
+    { ...comment('x'), nth: 1 },
+    { ...comment('x'), nth: null },
     { ...comment('x'), new: [1] },
     { ...comment('x'), old: null, new: null },
     { ...comment('x'), more: 'a' },
@@ -111,6 +113,29 @@ test('what is no list of comments is read as what can be read of it', () => {
   ];
   elsewhere(JSON.stringify([...wrong, comment('good')]));
   expect(ids()).toEqual(['good']);
+});
+
+test('what this version does not know, as a later one may write, is kept as it is through every change', () => {
+  const later = { ...comment('later'), where: 'branch', base: 'main' };
+  elsewhere(JSON.stringify([later, comment('one'), 7]));
+  const store = commentsStore('p1');
+  expect(ids()).toEqual(['one']);
+  store.save(comment('two'));
+  expect(ids()).toEqual(['one', 'two']);
+  expect(onDisk()).toEqual([comment('one'), comment('two'), later, 7]);
+  // While the disk takes nothing too.
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new DOMException('full', 'QuotaExceededError');
+  });
+  store.save(comment('three'));
+  full.mockRestore();
+  store.remove('two');
+  expect(onDisk()).toEqual([comment('one'), comment('three'), later, 7]);
+  // The last one this version knows is not the last one there is.
+  store.remove('one');
+  store.remove('three');
+  expect(ids()).toEqual([]);
+  expect(onDisk()).toEqual([later, 7]);
 });
 
 test('when the disk takes nothing the comments stay on screen, it is said, and they are written once it does', () => {

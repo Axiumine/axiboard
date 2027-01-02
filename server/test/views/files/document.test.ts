@@ -130,7 +130,7 @@ test('a save answers the new version, or that the file changed', async () => {
 });
 
 test('a kind of line end the user picked is said in the save, which then goes as the window saves', async () => {
-  const link = createFakeLink({ 'save-file-for-panel': { ok: true, version: V2 } });
+  const link = createFakeLink({}, { computer: { 'save-file-for-panel': { ok: true, version: V2 } } });
   assert.deepEqual(await saveDocument(link, ref, { content: 'y\r\n', version: V1, eolChosen: true }), { version: V2 });
   assert.deepEqual(link.callsOf('save-file-for-panel'), [['/w/src/a.ts', 'y\r\n', { expectedVersion: V1, eolChosen: true }]]);
 });

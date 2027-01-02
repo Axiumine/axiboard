@@ -87,6 +87,7 @@ jest.mock('@/components/notes/NoteEditor', () => ({}));
 jest.mock('@/components/notifications/NotificationDialogs', () => ({}));
 jest.mock('@/components/pulls/PullRequestWebPage', () => ({}));
 jest.mock('../SessionWindow', () => ({}));
+jest.mock('../SidebarWindow', () => ({}));
 
 const open = (spec: object) =>
   act(async () => {

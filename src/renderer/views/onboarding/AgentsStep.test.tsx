@@ -16,7 +16,7 @@ const stateOf = (name: string) => screen.getByRole('group', { name }).dataset.st
 
 test('with one agent that works, one that is missing is no problem, and has its command', async () => {
   await openSteps();
-  expect(row('Claude Code').getByText('2.1.0')).toBeTruthy();
+  expect(row('Claude Code').getByText('2.1.358')).toBeTruthy();
   expect(row('Claude Code').queryByText('Copy')).toBeNull();
   expect([stateOf('Claude Code'), stateOf('Codex')]).toEqual(['ok', 'optional']);
   expect(screen.queryByText('GitHub CLI (gh)')).toBeNull();

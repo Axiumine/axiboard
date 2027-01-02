@@ -24,8 +24,8 @@ function valueOf(lines: readonly string[], name: string, separator: string): str
   return null;
 }
 
-/** The git folder that the checkouts of a repository share, and the folder of the checkout; null outside git. */
-function gitFoldersOf(folder: string): { common: string; top: string } | null {
+/** The git folder of the checkout, the one that the checkouts of a repository share, and the folder of the checkout; null outside git. */
+function gitFoldersOf(folder: string): { own: string; common: string; top: string } | null {
   for (let dir = path.resolve(folder); ; dir = path.dirname(dir)) {
     const dot = path.join(dir, '.git');
     if (fs.existsSync(dot)) {
@@ -33,7 +33,7 @@ function gitFoldersOf(folder: string): { common: string; top: string } | null {
       const named = valueOf((read(dot) ?? '').split('\n'), 'gitdir', ':');
       const own = named === null ? dot : path.resolve(dir, named);
       const shared = read(path.join(own, 'commondir'));
-      return { common: shared === null ? own : path.resolve(own, shared.trim()), top: dir };
+      return { own, common: shared === null ? own : path.resolve(own, shared.trim()), top: dir };
     }
     if (path.dirname(dir) === dir) return null;
   }
@@ -41,6 +41,24 @@ function gitFoldersOf(folder: string): { common: string; top: string } | null {
 
 export function isGitFolder(folder: string): boolean {
   return gitFoldersOf(folder) !== null;
+}
+
+export interface WorkingCopy {
+  root: string;
+  /** The first checkout of the repository, and no worktree of it. */
+  isMain: boolean;
+  /** '' outside git, or on no branch. */
+  branch: string;
+}
+
+const HEAD_BRANCH = 'ref: refs/heads/';
+
+/** The working copy a folder is in; outside git, the folder itself. */
+export function workingCopyOf(folder: string): WorkingCopy {
+  const found = gitFoldersOf(folder);
+  if (!found) return { root: path.resolve(folder), isMain: true, branch: '' };
+  const head = read(path.join(found.own, 'HEAD')) ?? '';
+  return { root: found.top, isMain: found.own === found.common, branch: head.startsWith(HEAD_BRANCH) ? head.slice(HEAD_BRANCH.length).trim() : '' };
 }
 
 /** The host and the path of an address: a URL, or `user@host:path`; null for a path of this computer. */

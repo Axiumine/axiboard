@@ -10,6 +10,7 @@ import type { HoverPreview } from './hover-preview';
 import type { SessionLaunches } from './session-launches';
 import { bumpSessionRowStatus } from '../../state/session-status';
 import { createSessionRowViews, isReactOwned, keepStarColor } from './session-row';
+import { setSessionAwaiting } from '../../state/session-awaiting';
 import { setSessionContext } from '../../state/session-context';
 import type { RowHelpers } from './session-row';
 import type { PProject, PSession } from './types';
@@ -106,10 +107,12 @@ describe('what a row shows', () => {
     s.env.responseReadySessions?.add('s1');
     s.env.sessionBusyState?.set('s1', true);
     s.env.sessionSubagentState?.set('s1', true);
+    setSessionAwaiting('s1', { since: 1, until: 2, for: [] }, null);
     s.env.isSessionRunning.mockReturnValue(true);
     s.helpers.sessionActivity.mockReturnValue('running');
     const running = render(<s.views.SessionRow project={project()} session={session()} className="mine" extraClass="extra" />).container;
-    expect(first(running, ':scope > *').className).toBe('mine here running needs-attention response-ready cli-busy subagent-busy has-fork extra');
+    expect(first(running, ':scope > *').className).toBe('mine here running needs-attention response-ready cli-busy subagent-busy session-awaiting has-fork extra');
+    setSessionAwaiting('s1', null, null);
     expect(running.querySelector('.row-state')?.className).toBe('row-state is-working');
 
     s.helpers.sessionActivity.mockReturnValue('attention');

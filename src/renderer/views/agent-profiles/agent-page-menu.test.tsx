@@ -5,6 +5,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 
 vi.mock('./agents-page', () => ({ openAgentPage: vi.fn(), pickAgent: vi.fn() }));
 vi.mock('./ExportDialog', () => ({ openExportDialog: vi.fn() }));
+vi.mock('./RepositoryShareDialog', () => ({ openRepositoryShare: vi.fn() }));
 vi.mock('./agent-changes', () => ({ deleteAgent: vi.fn(), duplicateAgent: vi.fn(), setAgentStatus: vi.fn() }));
 vi.mock('./agent-actions', () => ({ startOrTell: vi.fn(), startProjects: () => projects, targetOf: (project: { root: string; id: string }) => ({ projectPath: project.root, projectId: project.id }) }));
 
@@ -17,6 +18,8 @@ import { deleteAgent, duplicateAgent, setAgentStatus } from './agent-changes';
 import { agentMenuItems } from './agent-page-menu';
 import { openAgentPage } from './agents-page';
 import { agentsData } from './agents-view-state';
+import { REPOSITORY_WORDS } from './repository-words';
+import { openRepositoryShare } from './RepositoryShareDialog';
 
 const projects: { id: string; name: string; root: string }[] = [];
 const row = agentRow();
@@ -31,16 +34,17 @@ beforeEach(() => {
 
 test('it starts a session in a project, opens the agent, and has what its page has', () => {
   const items = agentMenuItems(row.id);
-  expect(labels(items)).toEqual([row.name, 'New session', 'Open agent', '—', 'Duplicate', 'Export…', 'Archive', '—', 'Delete…']);
+  expect(labels(items)).toEqual([row.name, 'New session', 'Open agent', '—', 'Duplicate', 'Export…', REPOSITORY_WORDS.share, 'Archive', '—', 'Delete…']);
   const [start] = must(item(items, 'New session').submenu);
   const first = typeof start === 'object' && start ? start : null;
   expect(first?.label).toBe('Fernwood Shop');
   first?.onClick?.();
   expect(startOrTell).toHaveBeenCalledWith(row, { projectPath: '/work/shop', projectId: 'p1' });
-  for (const label of ['Open agent', 'Duplicate', 'Export…', 'Archive', 'Delete…']) item(items, label).onClick?.();
+  for (const label of ['Open agent', 'Duplicate', 'Export…', REPOSITORY_WORDS.share, 'Archive', 'Delete…']) item(items, label).onClick?.();
   expect(openAgentPage).toHaveBeenCalledWith(row.id);
   expect(duplicateAgent).toHaveBeenCalledWith(row.id);
   expect(openExportDialog).toHaveBeenCalledWith(row);
+  expect(openRepositoryShare).toHaveBeenCalledWith({ what: 'agent', id: row.id, name: row.name }, { opener: null });
   expect(setAgentStatus).toHaveBeenCalledWith(row.id, 'archived');
   expect(deleteAgent).toHaveBeenCalledWith(row);
 });

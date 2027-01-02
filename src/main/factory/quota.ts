@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// quota.ts — the usage window the software factory paces itself on. It reads the usage endpoint of the account a
-// project's Claude runs under (one reading per config folder every minute) and says whether no new stage should start.
-// When the endpoint answers 429 or cannot be read, the last good reading stands in for it, but only while it is at most 15
-// minutes old: an older one is no reading, and no reading pauses the factory (fail closed). The last good reading is kept in
-// the factory store too, so a new process (the app was restarted) has a stand-in before its first answer. After a 429 the
-// endpoint is not asked again until its retry-after has passed (at most 15 minutes).
+// quota.ts — the usage window the software factory paces itself on. It reads the usage of the account a project's Claude
+// runs under and says whether no new stage should start. How often the CLI itself is asked is up to usage-cache.ts: here an
+// answer is only looked at again after a minute. When there is none, the last good reading stands in for it, but only while
+// it is at most 15 minutes old and for the windows that did not start again since: an older one is no reading, and no
+// reading pauses the factory (fail closed). The last good reading is kept in the factory store too, so a new process (the
+// app was restarted) has a stand-in before its first answer.
 import type { FactorySettings, QuotaView, StageProvider } from '../../common/factory/types';
 import { isList } from '../../common/unknown-values';
 
 export interface QuotaDeps {
-  /** claude-auth.ts fetchUsage */
-  fetchUsage(configDir: string | null): Promise<unknown>;
-  configDirOf(projectId: string): string | null;
+  /** usage-cache.ts: the usage, with when it was read (`readAt`). */
+  fetchUsage(configDir?: string | null): Promise<unknown>;
+  /** The account of a project: null is ~/.claude, undefined the one the app was started for. */
+  configDirOf(projectId: string): string | null | undefined;
   settings(projectId: string): FactorySettings;
   now(): number;
   /** Where the last good reading of each config folder is kept across restarts (the factory store); none keeps it in memory only. */
@@ -28,28 +29,26 @@ interface Reading {
   resetsAt: string | null;
 }
 
-/** A reading the endpoint really gave, and when. */
+/** A reading the CLI really gave, and when. */
 interface Good {
   at: number;
   reading: Reading;
 }
 
-/** What is kept for a config folder: when it was asked, until when it is not to be asked again, and the last good reading. */
+/** What is kept for a config folder: when it was asked, and the last good reading. */
 interface Entry {
   at: number;
-  retryAt: number;
   lastGood: Good | null;
 }
 
 const CACHE_MS = 60_000;
-/** A reading older than this does not stand in for an answer of 429. */
+/** A reading older than this does not stand in for an answer. */
 const STALE_MS = 15 * 60_000;
 /** The week is at this percent: no new stage, whatever the 5-hour window says. */
 const WEEK_PAUSE_PERCENT = 95;
-/** What the retry-after of a 429 may hold the next ask back: a reading older than STALE_MS stands in for nothing anyway. */
-const MAX_RETRY_MS = STALE_MS;
-/** The cache key of the default config folder. */
+/** The cache key of ~/.claude, and what comes before the folder in that of the account the app was started for: another start may be for another. */
 const DEFAULT_KEY = '\0default';
+const OWN_KEY = '\0own';
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 const isPercent = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -93,16 +92,16 @@ function readingOf(raw: unknown): Reading | null {
   return { sessionPercent: session?.percent ?? null, weekPercent: week?.percent ?? null, resetsAt: known.resetsAt };
 }
 
-/** Asks for the usage: a reading, null for a failed ask or an unreadable answer, or 'limited' with the retry-after (seconds) for a 429. */
-async function ask(deps: QuotaDeps, configDir: string | null): Promise<Reading | { limited: number } | null> {
+/** Asks for the usage: a reading with when it was read, `at` when the answer does not say, or null for a failed ask or an unreadable answer. */
+async function ask(deps: QuotaDeps, configDir: string | null | undefined, at: number): Promise<Good | null> {
   let raw: unknown;
   try {
     raw = await deps.fetchUsage(configDir);
   } catch {
     return null;
   }
-  if (isRecord(raw) && raw._rateLimited === true) return { limited: isPercent(raw.retryAfterSeconds) && raw.retryAfterSeconds > 0 ? raw.retryAfterSeconds : 0 };
-  return readingOf(raw);
+  const reading = readingOf(raw);
+  return reading && { at: isRecord(raw) && isPercent(raw.readAt) ? raw.readAt : at, reading };
 }
 
 /** A reading of the shape the gate keeps, or null; what the store gave is not trusted. */
@@ -114,9 +113,13 @@ function goodOf(raw: unknown): Good | null {
   return { at: raw.at, reading: { sessionPercent: session, weekPercent: week, resetsAt } };
 }
 
-/** The last good reading while it is recent enough to stand in for a 429, otherwise nothing. */
+/** What the last good reading still says: nothing when it is too old, and nothing of the window that started again since. */
 function standIn(lastGood: Good | null, now: number): Reading | null {
-  return lastGood !== null && now - lastGood.at <= STALE_MS ? lastGood.reading : null;
+  if (lastGood === null || now - lastGood.at > STALE_MS) return null;
+  const { sessionPercent: session, weekPercent: week, resetsAt } = lastGood.reading;
+  if (resetsAt === null || Date.parse(resetsAt) > now) return lastGood.reading;
+  // The reset is the one of the 5-hour window when there is one (readingOf): of the week it only says how full it is.
+  return session !== null && week !== null ? { sessionPercent: null, weekPercent: week, resetsAt: null } : null;
 }
 
 function viewOf(reading: Reading | null, settings: FactorySettings): QuotaView {
@@ -148,22 +151,20 @@ export function createQuotaGate(deps: QuotaDeps) {
 
   /** The entry of a config folder; a new process starts from the reading the store kept, never asked yet. */
   function entryOf(key: string): Entry {
-    const known = cache.get(key) ?? { at: Number.NEGATIVE_INFINITY, retryAt: 0, lastGood: remembered(key) };
+    const known = cache.get(key) ?? { at: Number.NEGATIVE_INFINITY, lastGood: remembered(key) };
     cache.set(key, known);
     return known;
   }
 
   async function check(projectId: string): Promise<QuotaView> {
     const configDir = deps.configDirOf(projectId);
-    const key = configDir ?? DEFAULT_KEY;
+    const key = configDir === undefined ? `${OWN_KEY}${process.env.CLAUDE_CONFIG_DIR ?? ''}` : (configDir ?? DEFAULT_KEY);
     let known = entryOf(key);
     const at = deps.now();
-    if (at - known.at >= CACHE_MS && at >= known.retryAt) {
-      const asked = await ask(deps, configDir);
-      const good = asked !== null && !('limited' in asked) ? { at, reading: asked } : null;
+    if (at - known.at >= CACHE_MS) {
+      const good = await ask(deps, configDir, at);
       if (good !== null) remember(key, good);
-      const wait = asked !== null && 'limited' in asked ? Math.min(asked.limited * 1000, MAX_RETRY_MS) : 0;
-      known = { at, retryAt: at + wait, lastGood: good ?? known.lastGood };
+      known = { at, lastGood: good ?? known.lastGood };
       cache.set(key, known);
     }
     return viewOf(standIn(known.lastGood, deps.now()), deps.settings(projectId));

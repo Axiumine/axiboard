@@ -199,7 +199,7 @@ export async function toggleProjectStar(project: PProject): Promise<void> {
 }
 
 // The dot states a project row shows; the others leave it out.
-export const PROJECT_ROW_DOT_STATES = new Set(['running', 'subagent', 'ready', 'attention', 'idle', 'woke']);
+export const PROJECT_ROW_DOT_STATES = new Set(['running', 'subagent', 'awaiting', 'ready', 'attention', 'idle', 'woke']);
 
 /** What a project row shows: worked out when the list renders, then changed by the updates above. */
 export interface RowData {

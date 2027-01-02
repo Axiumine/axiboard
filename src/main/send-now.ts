@@ -10,7 +10,7 @@ import type { SquadDelivery, SquadDeliveryOptions } from './squad-delivery';
 
 /** 'left-there': it is in the prompt of the session, where it was not sent. */
 export type SentNow = 'sent' | 'not-ready' | 'has-draft' | 'left-there' | 'failed';
-type SendNowOptions = Pick<SquadDeliveryOptions, 'stateOf' | 'write' | 'confirmIdle' | 'sendPrompt' | 'newMessageId'>;
+type SendNowOptions = Pick<SquadDeliveryOptions, 'stateOf' | 'write' | 'confirmIdle' | 'sendPrompt' | 'newMessageId' | 'onSent'>;
 export interface WithSendNow {
   sendNow(sessionId: string, text: string): Promise<SentNow>;
   canSendNow(sessionId: string): 'not-ready' | 'has-draft' | null;
@@ -21,7 +21,7 @@ const pause = (ms: number): Promise<void> =>
     setTimeout(resolve, ms);
   });
 
-export function withSendNow<D extends Pick<SquadDelivery, 'hasDraft' | 'onUserInput'>>(delivery: D, { stateOf, write, confirmIdle, sendPrompt, newMessageId }: SendNowOptions): D & WithSendNow {
+export function withSendNow<D extends Pick<SquadDelivery, 'hasDraft' | 'onUserInput'>>(delivery: D, { stateOf, write, confirmIdle, sendPrompt, newMessageId, onSent }: SendNowOptions): D & WithSendNow {
   const isApi = (id: string): boolean => stateOf(id)?.channel === 'api';
 
   function canSendNow(id: string): 'not-ready' | 'has-draft' | null {
@@ -37,7 +37,7 @@ export function withSendNow<D extends Pick<SquadDelivery, 'hasDraft' | 'onUserIn
     return (await sendPrompt(id, text, newMessageId())) === 'sent' ? 'sent' : 'failed';
   }
 
-  async function sendNow(id: string, text: string): Promise<SentNow> {
+  async function send(id: string, text: string): Promise<SentNow> {
     const why = canSendNow(id);
     if (why) return why;
     if (isApi(id)) return throughService(id, text);
@@ -51,6 +51,12 @@ export function withSendNow<D extends Pick<SquadDelivery, 'hasDraft' | 'onUserIn
     }
     write(id, '\r');
     return 'sent';
+  }
+
+  async function sendNow(id: string, text: string): Promise<SentNow> {
+    const sent = await send(id, text);
+    if (sent === 'sent') onSent?.(id);
+    return sent;
   }
 
   // The delivery itself, not a copy: whoever holds it has one and the same.

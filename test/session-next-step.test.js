@@ -13,13 +13,14 @@ const merged = pr(1, { state: 'MERGED' });
 const closed = pr(2, { state: 'CLOSED' });
 const unknown = pr(3, { state: undefined, readAt: undefined });
 
-test('the first rule that holds: it asks, it works, a pull request is open, all are over, none of these', () => {
+test('the first rule that holds: it asks, it works, it awaits something, a pull request is open, all are over, none of these', () => {
   assert.deepEqual(
     NEXT_STEPS.map(([, label]) => label),
-    ['Needs you', 'Working', 'In review', 'Done', 'Idle'],
+    ['Needs you', 'Working', 'Awaiting', 'In review', 'Done', 'Idle'],
   );
   assert.equal(nextStepOf('attention', [pr(4)]), 'attention');
   assert.equal(nextStepOf('working', [merged]), 'working');
+  assert.equal(nextStepOf('awaiting', [pr(4)]), 'awaiting', 'it goes on by itself, before its pull request is looked at');
   for (const now of ['ready', 'idle', 'stopped']) {
     assert.equal(nextStepOf(now, [merged, pr(4)]), 'review', now);
     assert.equal(nextStepOf(now, [merged, closed]), 'done', now);

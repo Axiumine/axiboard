@@ -75,7 +75,10 @@ function startupImports(P) {
   const squadStart = load('app/squad-start');
   /** @type {typeof import('../shared/src/session-config')} */
   const sessionConfig = require(path.join(__dirname, '..', 'shared', 'src', 'session-config.ts'));
+  /** @type {typeof import('../src/main/other-clis')} */
+  const otherClis = load('other-clis');
   return {
+    otherClis: otherClis.createOtherClis({ getSetting: () => null, setSetting() {} }),
     createWireSessionPty: sessionWiring.createWireSessionPty,
     createSpawnSessionPty: openTerminal.createSpawnSessionPty,
     registerOpenTerminal: openTerminal.register,

@@ -118,6 +118,8 @@ test('a session started from the plan says from what, and how it is', () => {
   const noTime = without(row('d', 'Open', { text: 'New session' }), 'meta');
   assert.deepEqual(rowsOf(view), [row('a', 'Open', { state: 'working', tone: 'busy' }), row('b', 'Answer', { state: 'needs you', tone: 'warn' }), noItem, noTime]);
   assert.deepEqual([view.count, view.total], ['1 working', 9]);
+  // It is open for a phone of before, which knows no other word.
+  assert.equal(rowsOf(viewIn('plansessions', { planSessions: { total: 1, sessions: [of('e', 'open', { isAwaiting: true })] } }))[0].state, 'awaiting');
   assert.equal(viewIn('plansessions', { planSessions: { total: 1, sessions: [of('c', 'open')] } }).count, undefined);
 });
 

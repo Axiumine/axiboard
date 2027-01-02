@@ -119,3 +119,16 @@ test('on a Mac the key is Cmd+F, elsewhere Ctrl+F', () => {
   expect(press(document.body, { metaKey: true, ctrlKey: false })).toBe(false);
   expect(press(document.body, { metaKey: false })).toBe(true);
 });
+
+test('a diff drawn by lines is searched by their text, and not by their numbers or the comments among them', async () => {
+  document.body.innerHTML =
+    '<div class="git-diff-pane"><div class="git-hunks"><div class="git-hunk"><div class="git-hunk-head">needle</div>' +
+    '<div class="git-dl"><span class="git-dl-gutter">12</span><button class="git-dl-add"></button><span class="git-dl-text">a needle</span></div>' +
+    '<div class="git-comment">needle</div>' +
+    '<div class="git-dl"><span class="git-dl-gutter">13</span><button class="git-dl-add"></button><span class="git-dl-text">a needle 12</span></div></div></div></div>';
+  expect(press(q('.git-dl-add'))).toBe(true);
+  await type('needle');
+  expect(count()).toBe('1 of 2');
+  await type('12');
+  expect(count()).toBe('1 of 1');
+});

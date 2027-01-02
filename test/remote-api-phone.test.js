@@ -172,6 +172,25 @@ test('find-sessions takes a text and VS Code’s three buttons, and nothing else
   for (const options of [{ isRegex: 'yes' }, { limit: 1 }, 'regex']) assert.match((await api.call('find-sessions', ['login', options])).error, /Wrong parameter 2/, JSON.stringify(options));
 });
 
+test('the usage is asked for a phone with how long it waits, which it cannot choose; the terminal interface of this process waits for it', async () => {
+  const { api, calls } = setup({ 'get-usage': () => ({}), 'get-codex-usage': () => ({}) });
+  const phone = { device: { id: 'a-phone' } };
+  await api.call('get-usage', ['/work'], phone);
+  await api.call('get-usage', [], phone);
+  await api.call('get-codex-usage', [], phone);
+  const { DESKTOP } = require(srcPaths.file('shared/src/send-model'));
+  await api.call('get-usage', ['/work'], { device: { id: DESKTOP } });
+  await api.call('get-codex-usage', [], { device: { id: DESKTOP } });
+  assert.deepEqual(calls, [
+    ['get-usage', null, '/work', false, 15_000],
+    ['get-usage', null, undefined, false, 15_000],
+    ['get-codex-usage', null, false, 15_000],
+    ['get-usage', null, '/work'],
+    ['get-codex-usage', null],
+  ]);
+  assert.match((await api.call('get-usage', ['/work', true], phone)).error, /Wrong parameters/);
+});
+
 test("the Sessions tab's search in messages and previews take only what the window would send", async () => {
   const { api, calls } = setup({ 'search-sessions': () => ['s1'], 'get-session-previews': () => ({ s1: 'Done' }) });
   assert.ok(api.capabilities().includes('search-sessions'));

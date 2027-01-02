@@ -5,11 +5,12 @@ import { memo } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
+import { useAwaitingWords } from '@/components/session-extras/AwaitingMark';
 import { SessionFacts, STATE_WORDS } from '@/components/SessionFacts';
 import { SessionMarks } from '@/components/session-extras/SessionMarks';
 import type { TrackTag } from '@/projects/track-tags';
 import { memoryFigure } from '@/processes/session-memory';
-import { cliLabel, relativeTime, sessionTitle, type RowState, type Session } from '@/sessions/model';
+import { cliLabel, relativeTime, sessionTitle, type Session, type ShownState } from '@/sessions/model';
 import { refreshSessionLists } from '@/sessions/refresh';
 import { stopsFromRow } from '@/sessions/stop';
 import { contextText } from '@axiboard/shared/context-usage-text';
@@ -90,7 +91,7 @@ export function StopButton({ session }: { session: Session }) {
 
 type Props = {
   session: Session;
-  state: RowState;
+  state: ShownState;
   onPress: (session: Session) => void;
   onLongPress: (session: Session) => void;
   inset?: boolean;
@@ -120,8 +121,8 @@ type Props = {
 };
 
 /** What a screen reader says of a row after its title. */
-function rowWords({ session, state, project, folder, track }: Pick<Props, 'session' | 'state' | 'project' | 'folder' | 'track'>, context: string | null): string {
-  return [STATE_WORDS[state], project ? `project ${project}` : null, folder, track ? `track ${track.name}` : null, session.agentName ? `agent ${session.agentName}` : null, ...figuresOf(session), context, session.starred ? 'pinned' : null].filter(Boolean).join(', ');
+function rowWords({ session, state, project, folder, track }: Pick<Props, 'session' | 'state' | 'project' | 'folder' | 'track'>, awaited: string | null, context: string | null): string {
+  return [awaited ?? STATE_WORDS[state], project ? `project ${project}` : null, folder, track ? `track ${track.name}` : null, session.agentName ? `agent ${session.agentName}` : null, ...figuresOf(session), context, session.starred ? 'pinned' : null].filter(Boolean).join(', ');
 }
 
 /** The CLI, when it last moved, how many messages. */
@@ -138,6 +139,7 @@ export function figuresOf(session: Session): string[] {
  */
 export const SessionRow = memo(function SessionRow({ session, state, onPress, onLongPress, inset, onLeaveOut, folder, project, track, ram, handle, launches, hidesAgent, preview, earlier, earlierOpen, onToggleEarlier, onResume }: Props) {
   const context = useContextUsage(session.sessionId);
+  const awaited = useAwaitingWords(session.sessionId);
   const place = folder ? (
     <Text style={styles.folder} numberOfLines={1}>
       {folder}
@@ -149,7 +151,7 @@ export const SessionRow = memo(function SessionRow({ session, state, onPress, on
       onLongPress={() => onLongPress(session)}
       style={({ pressed }) => [styles.row, inset && styles.inset, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${sessionTitle(session)}, ${rowWords({ session, state, project, folder, track }, context ? contextText(context) : null)}`}
+      accessibilityLabel={`${sessionTitle(session)}, ${rowWords({ session, state, project, folder, track }, awaited, context ? contextText(context) : null)}`}
     >
       <View style={styles.text}>
         <View style={styles.line}>

@@ -160,6 +160,40 @@ describe('<FormDialog>', () => {
     expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-busy');
   });
 
+  test('a primary button that is off says so and stays where Tab finds it', () => {
+    const { rerender } = render(<FormDialog title="T" onCancel={() => {}} isPrimaryOff />);
+    expect(primary()).toHaveAttribute('aria-disabled', 'true');
+    expect(primary()).toBeEnabled();
+    rerender(<FormDialog title="T" onCancel={() => {}} isPrimaryOff={false} />);
+    expect(primary()).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('the focus that a busy dialog takes from its button comes back when the action is refused', async () => {
+    // A browser moves the focus to the page when the button that has it goes off; here a field that goes away does.
+    const refused = vi.fn(() => {
+      const field = document.body.appendChild(document.createElement('input'));
+      field.focus();
+      field.remove();
+      return Promise.reject(new Error('No'));
+    });
+    render(<FormDialog title="T" onCancel={() => {}} onSubmit={refused} />);
+    primary().focus();
+    await settled(() => fireEvent.click(primary()));
+    expect(screen.getByRole('alert')).toHaveTextContent('No');
+    expect(primary()).toHaveFocus();
+  });
+
+  test('a focus that went somewhere else in the dialog meanwhile stays there', async () => {
+    render(
+      <FormDialog title="T" onCancel={() => {}} onSubmit={() => screen.getByRole('link').focus()}>
+        <a href="#there">there</a>
+      </FormDialog>,
+    );
+    primary().focus();
+    await settled(() => fireEvent.click(primary()));
+    expect(screen.getByRole('link')).toHaveFocus();
+  });
+
   test('a body of HTML, a class, a single button and a danger primary', () => {
     render(<FormDialog title="T" bodyHtml="<p id='raw'>raw</p>" className="pr-dialog" onCancel={() => {}} singleButton primaryDanger primaryLabel="Delete" cancelLabel="No" />);
     expect(document.getElementById('raw')).not.toBeNull();

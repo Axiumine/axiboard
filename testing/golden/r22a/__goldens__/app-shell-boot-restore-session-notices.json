@@ -505,6 +505,12 @@
           ]
         },
         {
+          "method": "onTabWindowAction",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onOverviewCloseAsked",
           "args": [
             "[fn]"
@@ -737,6 +743,12 @@
           ]
         },
         {
+          "method": "onSessionAwaiting",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getSessionStates",
           "args": []
         },
@@ -919,6 +931,16 @@
           ]
         },
         {
+          "method": "getOtherClis",
+          "args": []
+        },
+        {
+          "method": "onOtherClisChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onHandoffsChanged",
           "args": [
             "[fn]"
@@ -978,6 +1000,16 @@
         },
         {
           "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getBypassNotice",
+          "args": []
+        },
+        {
+          "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"
           ]

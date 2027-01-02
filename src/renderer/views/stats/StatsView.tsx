@@ -22,7 +22,7 @@ interface StatsApi {
   getStats(account?: string): Promise<Stats | null>;
   getUsage(account?: string, force?: boolean): Promise<Usage>;
   getClaudeAccounts?: () => Promise<ClaudeAccountsAnswer | null | undefined>;
-  getCodexUsage?: () => Promise<Usage>;
+  getCodexUsage?: (force?: boolean) => Promise<Usage>;
 }
 
 /** window.api, read when called (tests and the preload set it). */
@@ -113,10 +113,10 @@ async function readAccount(args: [] | [string]): Promise<Read> {
 function panelsOf(account: string | null, usage: Usage, codexUsage: Usage): Panel[] {
   const next: Panel[] = [];
   if (keys(usage).length) {
-    next.push({ runtime: 'claude', title: 'Claude Rate Limits', usage, refetch: () => (account ? api().getUsage(account, true) : api().getUsage()), version: 0 });
+    next.push({ runtime: 'claude', title: 'Claude Rate Limits', usage, refetch: () => api().getUsage(account ?? undefined, true), version: 0 });
   }
-  if (codexUsage.limits?.length || codexUsage._error || codexUsage._rateLimited) {
-    next.push({ runtime: 'codex', title: 'Codex Rate Limits', usage: codexUsage, refetch: () => narrowed(api(), givesCodex, 'a Codex usage').getCodexUsage(), version: 0 });
+  if (codexUsage.limits?.length || codexUsage._error) {
+    next.push({ runtime: 'codex', title: 'Codex Rate Limits', usage: codexUsage, refetch: () => narrowed(api(), givesCodex, 'a Codex usage').getCodexUsage(true), version: 0 });
   }
   return next;
 }

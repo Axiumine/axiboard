@@ -17,6 +17,7 @@ import type { LocalClientParts } from '../local-client';
 import { createRemoteAccessRun } from '../remote-access-run';
 import { createRemoteApi } from '../remote-api';
 import { createRemoteServer, pairingLink, reachableAddresses } from '../remote-server';
+import { registerBypassNotice } from '../bypass-notice';
 import { registerOnboarding } from '../onboarding';
 import { purgeDownloads } from '../remote-downloads';
 import { createPowerSaveGuard } from '../window-lifecycle';
@@ -169,6 +170,7 @@ export function createRemoteBoot(deps: RemoteBootDeps) {
   const remoteRun = createRemoteAccessRun({ server: remoteServer, tunnels: remoteTunnels, settings: remoteAccessSettings });
   const remoteAccessStatus = registerHandlers(deps, { remoteServer, remoteTunnels, remoteAccessSettings, remoteRun });
   registerOnboarding(ipcMain, installation.wrappers, { getSetting, setSetting });
+  registerBypassNotice(ipcMain, installation.wrappers, { getSetting, setSetting });
   createInstallation(ipcMain, { ...installation, shell, log, getSetting, userDataDir: app.getPath('userData'), phoneAccess: remoteAccessStatus, systemPreferences });
   return { remoteServer, remoteTunnels, remoteAccessSettings, startRemoteAccess: remoteRun.start };
 }

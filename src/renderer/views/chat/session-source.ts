@@ -5,6 +5,7 @@
 // in plain Maps (app/shell/state.ts) that nothing observes: `useChatActivity`
 // follows the events that change them.
 import { useEffect, useReducer, useRef, useState } from 'react';
+import type { OtherCli } from '../../../../shared/src/other-cli';
 import { app, attentionSessions, openSessions, projectWindow, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { projectHelpers } from '../projects/helpers-island';
 import { useIpcEvent } from '../../state/useIpcEvent';
@@ -23,7 +24,7 @@ export type ChatSessionInfo = {
   cwd: string | undefined;
 };
 
-type SessionLike = { sessionId: string; runtime?: string; type?: string; projectPath?: string };
+type SessionLike = { sessionId: string; runtime?: string; type?: string; otherCli?: OtherCli; projectPath?: string };
 
 const LABELS: Record<string, string> = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
 

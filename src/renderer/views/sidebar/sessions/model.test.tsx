@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Sessions list works out of a folder's sessions: which rows and groups show, in which order, and what each row says.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { setSessionAwaiting } from '../../../state/session-awaiting';
 import { ICONS } from '../../../ui/icons';
 import { harnessIcon } from '../../../ui/utils';
 import { fakeEnv, folderData, sessionData } from './sessions-fixtures.scenarios';
@@ -250,8 +251,10 @@ describe('sessionRow', () => {
     fakeEnv.responseReadySessions.add('a');
     fakeEnv.sessionBusyState.set('a', true);
     fakeEnv.sessionSubagentState = new Map([['a', true]]);
+    setSessionAwaiting('a', { since: 1, until: 2, for: [] }, null);
     const row = sessionRow(sessionData('a', { archived: 1 }));
-    expect(row.className).toBe('session-item archived-item has-running-pty needs-attention response-ready cli-busy subagent-busy');
+    setSessionAwaiting('a', null, null);
+    expect(row.className).toBe('session-item archived-item has-running-pty needs-attention response-ready cli-busy subagent-busy session-awaiting');
     expect(row.archiveTitle).toBe('Unarchive');
     expect(row.unreadTitle).toBe('Mark as read');
     expect(row.unreadIconHtml).toBe(ICONS.markRead(14));

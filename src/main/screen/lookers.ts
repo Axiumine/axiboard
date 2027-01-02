@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Who may look at the screen, and with which yes of the user's: a session they
-// started themselves, which asks for each app and for some minutes, on the
-// computer and on a paired phone. Where the system then has a question of its own, this one says the
+// started themselves, which asks on the computer for each app and for some
+// minutes: a device says who it is with what any program of the user can write
+// (remote-auth.ts). Where the system then has a question of its own, this one says the
 // code that one will show (unlock.ts): it is asked again each time the system is.
 
 import { starterIdOf } from '../../../shared/src/session-origin';
@@ -51,8 +52,7 @@ function questionOf(wanted: Wanted, { cli, stopKeys, minutes, code }: About): As
   return {
     tool: 'look_at_screen',
     title: `Look at ${what} for ${minutes} minutes`,
-    // Who says yes has to be at the Mac then, and to have read the code there.
-    ...(code === null ? {} : { where: 'computer' }),
+    where: 'computer',
     details: [
       ...(code === null ? [] : [{ label: 'Then your Mac asks', value: macAsks(code) }]),
       { label: 'It sees', value: SEES[wanted.kind] },

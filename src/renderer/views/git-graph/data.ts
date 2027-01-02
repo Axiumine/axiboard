@@ -33,6 +33,7 @@ import {
 import { createElement } from 'react';
 import { GitGraphReadingRepository, gitGraphCatchUp, gitGraphClearForSelection, gitGraphGoOn, gitGraphPaint } from './paint';
 import { gitGraphDraw } from './root';
+import { leaveBranch } from '../git-changes/branch-view';
 import { gitGraphIsUncommittedOpen, gitGraphOpenDetails } from './details';
 import { gitGraphBindKeyboard } from './keyboard';
 import { gitGraphEnsureWatcherBound } from './watcher';
@@ -179,6 +180,7 @@ export function gitGraphOpenPendingUncommitted(project: GgProject, state: GgStat
   const repoPath = state.pendingUncommittedRepo;
   if (!repoPath) return;
   state.pendingUncommittedRepo = null;
+  leaveBranch(project.id, repoPath);
   const tag = gitGraphIsMulti(state) ? gitGraphRepoTag(state, repoPath) : null;
   if (!tag && state.selectedRepo !== repoPath) return;
   const key = tag ? gitGraphRepoKey(tag, '#uncommitted') : '#uncommitted';

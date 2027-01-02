@@ -4,6 +4,7 @@
 // title and refresh button, then the limits as bars, or the notice of an
 // error or a rate limit, and the account facts Codex reports.
 import * as React from 'react';
+import { readTime } from '../../../../shared/src/quota-bars';
 import { maybe } from '../../../common/maybe';
 import type { Panel } from './StatsView';
 import type { Usage } from './types';
@@ -29,23 +30,15 @@ export function usageItems(usage: Usage): Item[] {
   ];
 }
 
-/** Plan, credit balance and reset credits, as one line. */
+/** Plan, credit balance, reset credits and when it was all read, as one line. */
 export function accountFacts(usage: Usage): string[] {
   const facts: string[] = [];
   if (usage.planType) facts.push(`Plan: ${usage.planType}`);
   if (usage.credits && !usage.credits.unlimited && usage.credits.balance != null && usage.credits.balance !== '0') facts.push(`Credits: ${usage.credits.balance}`);
   if (usage.resetCredits) facts.push(`${usage.resetCredits} limit reset${usage.resetCredits !== 1 ? 's' : ''} available`);
+  const time = readTime(usage);
+  if (time) facts.push(`Read at ${time}`);
   return facts;
-}
-
-export function rateLimitText(usage: Usage): string {
-  if (!usage._rateLimited) return usage.message || 'Could not fetch usage data.';
-  const secs = usage.retryAfterSeconds || 0;
-  if (secs > 0) {
-    const mins = Math.ceil(secs / 60);
-    return `Usage API rate limited. Try again in ~${mins} min${mins !== 1 ? 's' : ''}.`;
-  }
-  return 'Usage API rate limited. Try again later.';
 }
 
 /** One limit as a bar; nothing for a limit with no value. */
@@ -97,11 +90,11 @@ export function UsageSection({ panel, onFresh }: Readonly<{ panel: Panel; onFres
     </div>
   );
 
-  if (usage._rateLimited || usage._error) {
+  if (usage._error) {
     return (
       <div className={`usage-container usage-container-${runtime}`}>
         {titleRow}
-        <div className="usage-rate-limited">{rateLimitText(usage)}</div>
+        <div className="usage-rate-limited">{usage.message || 'Could not fetch usage data.'}</div>
       </div>
     );
   }

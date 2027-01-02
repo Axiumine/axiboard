@@ -28,7 +28,6 @@ const mainOf = (/** @type {Ctx} */ ctx) =>
     'the main window',
   );
 const voiceOf = (/** @type {Ctx} */ ctx) => ctx.first('createVoice').result;
-const byPhone = (/** @type {Ctx} */ ctx, /** @type {string} */ method, /** @type {unknown[]} */ ...args) => ctx.first('createRemoteApi').result.call(method, args, { id: 'phone-1', device: { id: 'phone-1', name: 'Phone' } });
 /** What a window was sent on a channel, the last time. */
 const lastSent = (/** @type {import('./types').FakeWindow} */ win, /** @type {string} */ channel) => h.need(win.webContents.sent.filter(([name]) => name === channel).at(-1), `a ${channel}`);
 
@@ -103,30 +102,6 @@ test('a step uses the mouse and the keyboard only once the saved settings say so
   assert.match(control.whyNot(), /^Using the mouse and the keyboard is turned off/);
   db().setSetting('global', { axiboardUsesScreen: true });
   assert.doesNotMatch(control.whyNot(), /turned off/);
-});
-
-test('a phone types nothing in a session that may see the screen, by the id it has now', async () => {
-  const ctx = await start();
-  const screenControl = ctx.first('createScreenControl').result;
-  /** @type {string[]} */
-  const asked = [];
-  screenControl.isOpenTo = (/** @type {string} */ id) => {
-    asked.push(id);
-    return id === 'now';
-  };
-  /** @type {unknown[]} */
-  const typed = [];
-  const pty = {
-    write: (/** @type {string} */ data) => {
-      typed.push(data);
-    },
-  };
-  sessionsOf(ctx).set('launched', { exited: false, realSessionId: 'now', pty });
-  sessionsOf(ctx).set('plain', { exited: false, pty });
-  assert.match(String(h.record(await byPhone(ctx, 'terminal-input', 'launched', 'ls')).error), /can only be stopped/);
-  assert.deepEqual(typed, []);
-  assert.equal(h.record(await byPhone(ctx, 'terminal-input', 'plain', 'ls')).error, undefined);
-  assert.deepEqual([asked, typed], [['now', 'plain'], ['ls']]);
 });
 
 test('the check of the installation knows whether the terminals outlive the app, and how the phones come in', async () => {

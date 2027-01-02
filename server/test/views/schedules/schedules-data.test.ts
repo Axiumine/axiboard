@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Project, Schedule } from '@axiboard/shared/remote/dto';
+import { WAITS_FOR_YES } from '@axiboard/shared/schedule-bypass';
 import { TEMPLATES } from '@axiboard/shared/schedule-templates';
 import { chosenDay, dayNames, dayText, monthTitle, moveDay, runText, skippedText, stepMonth, weeksOf } from '../../../src/views/schedules/calendar-data';
 import { conditionFields, conditionOf, initialCondition, NOTHING_TICKED } from '../../../src/views/schedules/condition';
@@ -84,6 +85,25 @@ test('run, pause, delete with a question, and what fails is said', async () => {
     dialogs.notices.map((one) => one.text),
     ['Started “Morning triage”', 'locked'],
   );
+});
+
+test('a task held for Bypass says so, and starts by itself once the user has read why and allowed it', async () => {
+  const condition = { commits: false, checks: false, pulls: false, command: 'tickets check' };
+  const held = other({ condition, skips: [{ at: '2026-12-01T09:00:00.000Z', text: WAITS_FOR_YES, times: 2 }] });
+  const detail = (schedule: Schedule) => scheduleRow({ key: 's', schedule }).detail;
+  assert.match(String(detail(held)), /waits for your yes to Bypass$/);
+  for (const free of [{ ...held, bypassAllowed: true }, { ...held, skips: [{ at: '', text: 'nothing new', times: 1 }] }, SCHEDULE]) assert.doesNotMatch(String(detail(free)), /Bypass/);
+  assert.equal(await chooseAction(fakeDialogs('allow'), held), 'allow');
+
+  const link = createFakeLink({}, { computer: { 'allow-schedule-bypass': { ok: true } } });
+  const dialogs = fakeDialogs(false, true, true);
+  assert.equal(await doAction({ link, dialogs }, 'allow', held), false);
+  assert.equal(await doAction({ link, dialogs }, 'allow', held), true);
+  assert.equal(await doAction({ link, dialogs }, 'allow', { ...held, condition: { ...condition, command: null, pulls: true } }), true);
+  assert.deepEqual(link.callsOf('allow-schedule-bypass'), [
+    ['s1', condition, true],
+    ['s1', { ...condition, command: null, pulls: true }, true],
+  ]);
 });
 
 test('a task of no project asks where it goes', async () => {

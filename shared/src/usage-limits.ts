@@ -3,7 +3,7 @@
 // Usage limits (get-usage, get-codex-usage) and Claude's activity
 // (get-stats, from ~/.claude/stats-cache.json), as the desktop shows them.
 import { isList } from './is-record';
-import { fieldsOf } from './quota-bars';
+import { fieldsOf, readTime } from './quota-bars';
 
 type LimitRow = { label: string; percent: number; reset: string | null; warning: boolean };
 type Fields = Record<string, unknown>;
@@ -35,13 +35,14 @@ function rowsOf({ limits, session, sessionReset, weekAll, weekAllReset }: Fields
   return rows;
 }
 
-/** The limits of one CLI, or a note on why there are none. */
-function limitRows(usage: unknown): { rows: LimitRow[]; note?: string } {
+/** The limits of one CLI with when they were read, if it is known, or a note on why there are none. */
+function limitRows(usage: unknown): { rows: LimitRow[]; readAt?: string; note?: string } {
   const fields = fieldsOf(usage);
   const failure = failureOf(fields);
   if (failure !== null) return { rows: [], note: failure };
   const rows = rowsOf(fields);
-  return rows.length ? { rows } : { rows: [], note: UNUSED };
+  const readAt = readTime(fields);
+  return rows.length ? { rows, ...(readAt !== null && { readAt }) } : { rows: [], note: UNUSED };
 }
 
 type DayActivity = { date: string; messages: number; sessions: number };

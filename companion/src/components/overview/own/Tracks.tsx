@@ -19,7 +19,7 @@ import { trackTint } from '@/projects/drawer';
 import type { Project, Track } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { useSessionsLater } from '@/session-extras/later';
-import { rowState, type Session } from '@/sessions/model';
+import { shownState, type Session } from '@/sessions/model';
 import { useLaunchIndex } from '@/sessions/useLaunchIndex';
 import { useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -84,7 +84,7 @@ function TrackGroupRows({ heights, launches, memory, onPress, onLongPress, ...he
       <TrackHead {...head} height={heights.head} />
       {head.group.shown.map((session) => (
         <View key={session.sessionId} style={[styles.row, { height: heights.row }]}>
-          <ProjectSessionRow session={session} project={head.project} state={rowState(session.sessionId, live[session.sessionId], notices)} showTrack={false} ram={memory.get(session.sessionId)} launches={launches} onPress={onPress} onLongPress={onLongPress} />
+          <ProjectSessionRow session={session} project={head.project} state={shownState(session.sessionId, live[session.sessionId], notices)} showTrack={false} ram={memory.get(session.sessionId)} launches={launches} onPress={onPress} onLongPress={onLongPress} />
         </View>
       ))}
     </>

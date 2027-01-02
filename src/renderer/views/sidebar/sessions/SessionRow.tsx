@@ -5,6 +5,7 @@
 // (`SessionRowData`); a row whose rename is open stays as it was until the next render.
 import { useCallback } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement } from 'react';
+import { AwaitingMark } from '../../../ui/AwaitingMark';
 import { ContextMeter } from '../../../ui/ContextMeter';
 import { SessionAgentMark } from '../../agent-profiles/session-agent';
 import { FileConflictMark } from '../../checks/FileConflictMark';
@@ -188,6 +189,7 @@ function RowFacts({ row }: Readonly<{ row: SessionRowData }>): ReactElement {
   return (
     <div className="session-middle">
       <SessionStateMark activityOf={() => env.sessionActivity(row.session)} />
+      <AwaitingMark sessionId={row.sessionId} />
       {row.owner ? (
         <span className="session-project" title={`Project: ${row.owner.name}`}>
           {row.owner.name}

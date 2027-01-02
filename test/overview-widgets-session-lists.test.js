@@ -50,6 +50,8 @@ test('a session of the latest says how it is now, and nothing when it does not r
     ['busy', openSession('busy', { busy: true }), { state: 'working', tone: 'busy' }],
     ['sub', openSession('sub', { subagents: true }), { state: 'working', tone: 'busy' }],
     ['open', openSession('open'), { state: 'open', tone: 'neutral' }],
+    ['awaits', openSession('awaits', { awaiting: { since: NOW, until: NOW, for: [] } }), { state: 'awaiting', tone: 'neutral' }],
+    ['awaits-at-work', openSession('awaits-at-work', { busy: true, awaiting: { since: NOW, until: NOW, for: [] } }), { state: 'working', tone: 'busy' }],
     ['ended', openSession('ended', { exited: true }), {}],
   ];
   const view = viewIn('recent', {

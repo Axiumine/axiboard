@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The export and import of agents (agents/agent-package*.ts), put together from what main.ts has: the folders that
-// must not leave the computer, and the system's dialogs.
+// The export and import of agents (agents/agent-package*.ts), and those a repository has (agents/repository), put together
+// from what main.ts has: the folders that must not leave the computer, and the system's dialogs.
 
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
@@ -12,11 +12,15 @@ import type { KnownFolder } from '../agents/agent-package-mask';
 import type { Runners } from '../agents/agent-package-plan';
 import { AgentPackages } from '../agents/agent-package-service';
 import { AgentsFiles } from '../agents/agents-file/service';
+import { registerRepositoryAgents } from '../agents/repository/ipc';
+import { RepositoryLinks } from '../agents/repository/links';
+import { RepositoryTeams } from '../agents/repository/service';
 import { registerSquadsIpc } from '../agents/squads-ipc';
 import type { AgentProfiles } from '../agents/service';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { DbModule } from '../main-types';
 import { bindRemoteAgentPackages } from '../remote-agents-package';
+import { folderAnswers } from '../remote-folder-probe';
 import { defaultCliOf, type AgentsWiringDeps } from './agents-wiring';
 
 export interface AgentPackageWiringDeps {
@@ -78,11 +82,25 @@ function registerSquads({ ipcMain, agents, dialog }: AgentPackageWiringDeps, run
   });
 }
 
+/** The agents and the squads that the repositories of the projects have (agents/repository). */
+function registerRepositories({ ipcMain, agents, db }: AgentPackageWiringDeps, runners: Runners): void {
+  const teams = new RepositoryTeams({
+    ...{ ...runners, agents, links: new RepositoryLinks(db.database) },
+    projectIds: () => db.listProjects().map(({ id }) => id),
+    foldersOf: (projectId) => foldersOf(db, projectId),
+    knownFolders: () => knownFolders(db),
+    answers: (folder) => folderAnswers(folder),
+    newId: () => randomUUID(),
+  });
+  registerRepositoryAgents(ipcMain, teams);
+}
+
 export function registerAgentPackages(deps: AgentPackageWiringDeps): void {
   const { db, dialog, windowOf, isCliEnabled } = deps;
   const windowOfEvent = (event: unknown): BrowserWindow | null => (isInvoke(event) ? windowOf(event.sender) : null);
   const runners: Runners = { defaultCli: () => defaultCliOf(deps), isCliEnabled, codexModels: () => modelsOf(deps.codexHarness()) };
   registerSquads(deps, runners, windowOfEvent);
+  registerRepositories(deps, runners);
   const packages = new AgentPackages({
     ...{ agents: deps.agents, ...runners },
     knownFolders: () => knownFolders(db),

@@ -10,6 +10,7 @@ import type { RowState } from '@axiboard/shared/session-state-word';
 export const MAP_STATE_COLORS: Readonly<Record<RowState, string>> = {
   attention: STATE_COLORS.attention,
   working: STATE_COLORS.busy,
+  awaiting: STATE_COLORS.awaiting,
   ready: STATE_COLORS.unread,
   idle: STATE_COLORS.running,
   stopped: colors.textFaint,

@@ -66,7 +66,7 @@ export const instructionsFile = ({ instructions }: AgentProfile, mask: Mask): Ag
 export const noticeFile = (notice: string): AgentPackageFile[] => (notice ? [{ path: 'NOTICE.txt', text: notice }] : []);
 
 /** Its SKILL.md, and the files it brings. */
-export function skillFiles({ name, description, body, files }: StoredSkill, mask: Mask): AgentPackageFile[] {
+export function skillFiles({ name, description, body, files }: Pick<StoredSkill, 'name' | 'description' | 'body' | 'files'>, mask: Mask): AgentPackageFile[] {
   const folder = `skills/${name}`;
   const path = `${folder}/SKILL.md`;
   const text = `---\nname: ${JSON.stringify(name)}\ndescription: ${JSON.stringify(mask(path, description))}\n---\n\n${mask(path, body)}\n`;

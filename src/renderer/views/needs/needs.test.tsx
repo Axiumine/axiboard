@@ -41,6 +41,15 @@ const mount = async (): Promise<void> => {
     await Promise.resolve();
   });
 };
+/** What waits is now `next`, and the sidebar is told. */
+const change = async (next: unknown[]): Promise<void> => {
+  items = next;
+  const changed = must(api.onOverviewSourceChanged.mock.calls.at(-1))[0];
+  await act(async () => {
+    changed('p1', ['waiting']);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+};
 const press = async (button: HTMLElement): Promise<void> => {
   await act(async () => {
     button.click();
@@ -67,10 +76,58 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('says so when nothing waits', async () => {
+test('shows nothing while it is being read and while nothing waits: it comes with the first thing and goes with the last', async () => {
   items = [];
   await mount();
-  await vi.waitFor(() => expect(host().textContent).toContain('Nothing needs you'));
+  expect(host()).toBeEmptyDOMElement();
+  await vi.waitFor(() => expect(api.readOverviewSource).toHaveBeenCalled());
+  await change([]);
+  expect(host()).toBeEmptyDOMElement();
+  await change([PERMISSION]);
+  await vi.waitFor(() => expect(host().querySelector('.needs-head')?.textContent).toBe('Needs you 1'));
+  await change([]);
+  await vi.waitFor(() => expect(host()).toBeEmptyDOMElement());
+});
+
+test('when the last one goes with the button the keyboard was on, the keyboard goes to the search field under it', async () => {
+  const field = document.body.appendChild(document.createElement('input'));
+  field.id = 'search-input';
+  items = [PERMISSION];
+  await mount();
+  await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
+  byLabel('Deny: Checkout bug').focus();
+  items = [];
+  await press(byLabel('Deny: Checkout bug'));
+  await vi.waitFor(() => expect(host()).toBeEmptyDOMElement());
+  expect(field).toHaveFocus();
+});
+
+test('a keyboard that went elsewhere is left where it is when the last one goes', async () => {
+  const other = document.body.appendChild(document.createElement('button'));
+  const deny = (): HTMLButtonElement => byLabel('Deny: Checkout bug');
+  const goneAfter = async (moves: () => void): Promise<void> => {
+    await change([PERMISSION]);
+    await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
+    deny().focus();
+    moves();
+    await change([]);
+    await vi.waitFor(() => expect(host()).toBeEmptyDOMElement());
+  };
+  await mount();
+  // With no search field there is nowhere to go.
+  await goneAfter(() => undefined);
+  expect(document.body).toHaveFocus();
+  document.body.appendChild(document.createElement('input')).id = 'search-input';
+  await goneAfter(() => {
+    deny().blur();
+    other.focus();
+  });
+  expect(other).toHaveFocus();
+  await goneAfter(() => {
+    other.focus();
+    other.blur();
+  });
+  expect(document.body).toHaveFocus();
 });
 
 test('the title folds the list: it keeps the number and says what comes first', async () => {
@@ -135,21 +192,16 @@ test("a question of Axiboard's own is answered as in its dialog, and one that is
 test('a source that changes is read again', async () => {
   items = [];
   await mount();
-  await vi.waitFor(() => expect(host().textContent).toContain('Nothing needs you'));
-  items = [PERMISSION];
-  const changed = must(api.onOverviewSourceChanged.mock.calls.at(-1))[0];
-  await act(async () => {
-    changed('p1', ['waiting']);
-    await Promise.resolve();
-  });
+  await change([PERMISSION]);
   await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
 });
 
-test('is mounted in the main window, where its element is', () => {
+test('is mounted in the main window, where its element is', async () => {
+  items = [PERMISSION];
   act(() => {
     installNeeds();
   });
-  expect(host().querySelector('.needs')).not.toBeNull();
+  await vi.waitFor(() => expect(host().querySelector('.needs')).not.toBeNull());
 });
 
 test('before the projects are read, what the sessions ask is told all the same', async () => {

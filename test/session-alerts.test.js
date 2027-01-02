@@ -422,11 +422,79 @@ test('what the voice asks goes to the phones alone: its window shows it on the c
   const h = harness();
   h.send('client-question', 'user:voice', 'Waits for your answer: Start a Claude session');
   h.advance(ATTENTION_DELAY_MS);
-  assert.deepEqual(
-    h.said().map(({ sessionId, body }) => [sessionId, body]),
-    [['user:voice', 'Waits for your answer: Start a Claude session']],
-  );
-  assert.deepEqual([h.shown.size, h.recorded], [0, []]);
+  const said = h.said().map(({ sessionId, body }) => [sessionId, body]);
   h.send('client-question-over', 'user:voice');
-  assert.deepEqual(h.events.at(-1), ['session-alert-cleared', 'user:voice']);
+  assert.deepEqual([said, h.shown.size, h.recorded, h.events.at(-1)], [[['user:voice', 'Waits for your answer: Start a Claude session']], 0, [], ['session-alert-cleared', 'user:voice']]);
+});
+
+// --- A session whose turn is over and that waits for others (session-awaiting.ts) ---
+
+const AWAITS = { since: 1, until: 2, for: [] };
+
+test('a turn that ends while the session awaits something is not said, and is said once when it awaits nothing', () => {
+  const h = harness();
+  h.send('cli-busy-state', 'a', true);
+  h.send('session-awaiting', 'a', AWAITS, null);
+  h.send('cli-busy-state', 'a', false);
+  h.send('terminal-notification', 'a', 'Claude is waiting for your input', 'idle');
+  h.advance(60_000);
+  assert.deepEqual(h.said(), []);
+  h.send('session-awaiting', 'a', null, null);
+  h.send('session-awaiting', 'a', null, null);
+  h.advance(FINISHED_DELAY_MS);
+  assert.deepEqual(
+    h.said().map(({ sessionId, kind }) => [sessionId, kind]),
+    [['a', 'finished']],
+  );
+});
+
+test('the answer to what the user wrote meanwhile is said when it ends, once, and the end of the wait is another end', () => {
+  const h = harness();
+  const ANSWERS = { ...AWAITS, answering: true };
+  h.send('cli-busy-state', 'a', true);
+  h.send('session-awaiting', 'a', AWAITS, null);
+  h.send('cli-busy-state', 'a', false);
+  h.send('session-awaiting', 'a', ANSWERS, null);
+  h.send('cli-busy-state', 'a', true);
+  h.send('cli-busy-state', 'a', false);
+  h.advance(FINISHED_DELAY_MS);
+  assert.equal(h.said().length, 1);
+  h.send('terminal-notification', 'a', 'Claude is waiting for your input', 'idle');
+  h.advance(60_000);
+  assert.equal(h.said().length, 1);
+  h.send('session-awaiting', 'a', null, null);
+  h.advance(FINISHED_DELAY_MS);
+  assert.equal(h.said().length, 2);
+});
+
+test('a session that goes on by itself is finished only at the end of its last turn', () => {
+  const h = harness();
+  h.send('cli-busy-state', 'a', true);
+  h.send('session-awaiting', 'a', AWAITS, null);
+  h.send('cli-busy-state', 'a', false);
+  h.send('cli-busy-state', 'a', true);
+  h.send('session-awaiting', 'a', null, null);
+  h.advance(60_000);
+  assert.deepEqual(h.said(), []);
+  h.send('cli-busy-state', 'a', false);
+  h.advance(FINISHED_DELAY_MS);
+  assert.equal(h.said().length, 1);
+});
+
+test('what a session that awaits asks the user is said at once, and its end says no more than that', () => {
+  const h = harness();
+  h.send('session-awaiting', 'a', AWAITS, null);
+  h.send('terminal-notification', 'a', 'Claude needs your permission: Bash', 'attention');
+  h.advance(ATTENTION_DELAY_MS);
+  assert.deepEqual(
+    h.said().map(({ kind }) => kind),
+    ['attention'],
+  );
+  h.send('process-exited', 'a', 0);
+  h.send('session-awaiting', 'a', null, null);
+  h.advance(60_000);
+  assert.deepEqual(
+    h.said().filter(({ kind }) => kind === 'finished'),
+    [],
+  );
 });

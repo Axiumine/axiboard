@@ -3,7 +3,7 @@
 // One rate-limit panel: the limits as bars, the notice of an error or a rate limit, the account facts and the refresh button.
 import { act, fireEvent, render } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
-import { accountFacts, rateLimitText, UsageSection, usageItems } from './UsageSection';
+import { accountFacts, UsageSection, usageItems } from './UsageSection';
 import type { Panel } from './StatsView';
 import type { Usage } from './types';
 import { must } from '../../../../testing/must';
@@ -56,23 +56,10 @@ describe('accountFacts', () => {
   });
 });
 
-describe('rateLimitText', () => {
-  test('a rate limit says when to try again, in minutes, rounded up', () => {
-    expect(rateLimitText({ _rateLimited: true, retryAfterSeconds: 90 })).toBe('Usage API rate limited. Try again in ~2 mins.');
-    expect(rateLimitText({ _rateLimited: true, retryAfterSeconds: 30 })).toBe('Usage API rate limited. Try again in ~1 min.');
-  });
-
-  test('a rate limit with no wait, an error with its message, and an error without one', () => {
-    expect(rateLimitText({ _rateLimited: true })).toBe('Usage API rate limited. Try again later.');
-    expect(rateLimitText({ _error: true, message: 'Codex is signed out.' })).toBe('Codex is signed out.');
-    expect(rateLimitText({ _error: true })).toBe('Could not fetch usage data.');
-  });
-});
-
 describe('UsageSection', () => {
-  test('a rate limited or failed panel shows its notice and no bars', () => {
-    const { container } = render(<UsageSection panel={panel({ _rateLimited: true, retryAfterSeconds: 90 })} onFresh={vi.fn()} />);
-    expect(container.querySelector('.usage-rate-limited')?.textContent).toBe('Usage API rate limited. Try again in ~2 mins.');
+  test('a panel that could not be read says why, when that is known, and has no bars', () => {
+    const { container } = render(<UsageSection panel={panel({ _error: true, message: 'Claude Code did not answer in time.' })} onFresh={vi.fn()} />);
+    expect(container.querySelector('.usage-rate-limited')?.textContent).toBe('Claude Code did not answer in time.');
     expect(container.querySelector('.usage-grid')).toBeNull();
     expect(container.querySelector('.usage-container-claude')).not.toBeNull();
     const failed = render(<UsageSection panel={panel({ _error: true }, undefined, 'codex')} onFresh={vi.fn()} />);
@@ -102,6 +89,12 @@ describe('UsageSection', () => {
     expect(fill(cards[3])?.className).toBe('usage-fill');
     expect(cards[3]?.querySelector('.usage-card-reset')).toBeNull();
     expect(cards[3]?.querySelector('.usage-card-pct')?.textContent).toBe('12%');
+  });
+
+  test('when the figures were read is the last of the facts under the bars', () => {
+    const readAt = new Date(2027, 0, 2, 9, 5).getTime();
+    const { container } = render(<UsageSection panel={panel({ limits: [{ label: 'A', percent: 1 }], planType: 'pro', readAt })} onFresh={vi.fn()} />);
+    expect(container.querySelector('.usage-account-facts')?.textContent).toBe('Plan: pro · Read at 09:05');
   });
 
   test('the account facts are one line under the bars, and no line when there are none', () => {

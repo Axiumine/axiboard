@@ -39,7 +39,6 @@ const isModels = (value: unknown): value is { slug: string; efforts: string[]; v
 
 /** How much of each limit is used, or why that is not known. */
 function usedOf(answer: PlanUsage | null | undefined) {
-  if (answer?._rateLimited) return { problem: `It was asked too often. Try again in ${answer.retryAfterSeconds ?? 60} seconds.` };
   if (answer?._error) return { problem: answer.message ?? 'It could not be read.' };
   if (!answer?.limits?.length) return { problem: 'Nothing is known: the CLI is turned off, or not signed in.' };
   return { limits: answer.limits.map(({ label, percent, reset }) => ({ what: label, usedPercent: percent, ...(reset ? { resets: reset } : {}) })) };
@@ -92,7 +91,7 @@ export class AppParts {
   async quota({ id }: Caller) {
     const { app } = this.deps;
     const { accounts, current } = narrowed(await app.ask('get-claude-accounts', id), isAccounts, 'the Claude accounts');
-    // Always with the account's id: without one, the API is asked at every call.
+    // Always with the account's id: without one, it is the app's own.
     const [claude, codex] = await Promise.all([this.usage('get-usage', current), this.codexUsage()]);
     const label = accounts.length > 1 ? accounts.find((account) => account.id === current)?.label : undefined;
     return { claude: { ...(label ? { account: label } : {}), ...usedOf(claude) }, codex: usedOf(codex) };
@@ -103,7 +102,7 @@ export class AppParts {
     return narrowed(await this.deps.app.ask(channel, ...args), isPlanUsage, 'the use of a plan');
   }
 
-  /** Kept for a minute: nothing else keeps it, and several agents may ask. */
+  /** Kept for a minute: several agents may ask. */
   private codexUsage(): Promise<PlanUsage | null | undefined> {
     if (!this.codex || this.deps.app.now() - this.codex.at >= CODEX_MAX_AGE_MS) {
       this.codex = { at: this.deps.app.now(), answer: this.usage('get-codex-usage') };

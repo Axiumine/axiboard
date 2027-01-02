@@ -5,10 +5,11 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
+import { AwaitingMark } from '@/components/session-extras/AwaitingMark';
 import { SessionMarks } from '@/components/session-extras/SessionMarks';
-import { STATE_COLORS, STATE_WORDS } from '@/components/SessionFacts';
+import { dotOf, STATE_WORDS } from '@/components/SessionFacts';
 import { TerminalView } from '@/components/TerminalView';
-import { cliLabel, relativeTime, sessionTitle, type RowState, type Session } from '@/sessions/model';
+import { cliLabel, relativeTime, sessionTitle, type Session, type ShownState } from '@/sessions/model';
 import { launchLabel } from '@/sessions/launches';
 import { CARD_HEIGHT } from '@/sessions/overview-layout';
 import { useLaunchIndex } from '@/sessions/useLaunchIndex';
@@ -17,7 +18,7 @@ import { chrome, colors, spacing } from '@/theme';
 type Props = {
   session: Session;
   /** What it is doing; a closed session is idle. */
-  state: RowState;
+  state: ShownState;
   /** Whether it has a live process: its terminal is in the card. */
   live: boolean;
   width: number;
@@ -57,13 +58,13 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
   const launched = launchLabel(session, useLaunchIndex());
   const title = sessionTitle(session);
   const where = [project, folder, session.agentName ? `agent ${session.agentName}` : null, launched].filter(Boolean).join(' · ');
-  const dot = state === 'idle' ? (live ? colors.running : colors.textFaint) : STATE_COLORS[state];
+  const dot = state === 'idle' ? { backgroundColor: live ? colors.running : colors.textFaint } : dotOf(state);
   const footer = [STATE_WORDS[state === 'idle' && live ? 'running' : state], cliLabel(session), relativeTime(session.modified || session.created)];
   if (earlier) footer.push(`+ ${earlier} earlier`);
   return (
     <View style={[styles.card, { width, height }, state === 'attention' && styles.attention]} accessibilityLabel={`${title}, ${footer.join(', ')}`}>
       <View style={styles.header}>
-        <View style={[styles.dot, { backgroundColor: dot }]} />
+        <View style={[styles.dot, dot]} />
         <View style={styles.titles}>
           <Text style={styles.title} numberOfLines={1}>
             {title}
@@ -103,8 +104,10 @@ export const OverviewCard = memo(function OverviewCard({ session, state, live, w
       </View>
       <View style={styles.footer}>
         <Text style={[styles.footerText, state === 'attention' && { color: colors.attention }]} numberOfLines={1}>
-          {footer.join(' · ')}
+          {/* What it awaits is said whole by its mark. */}
+          {footer.slice(state === 'awaiting' ? 1 : 0).join(' · ')}
         </Text>
+        <AwaitingMark sessionId={session.sessionId} />
         <SessionMarks sessionId={session.sessionId} />
         <ContextMeter usage={context} />
       </View>

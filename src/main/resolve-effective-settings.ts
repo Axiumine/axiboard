@@ -8,7 +8,7 @@
  * Only `undefined` — the key was never saved at that scope — falls through to
  * the next-broader value. An explicit `null` is a real, deliberate choice and
  * wins like any other value. The settings panel relies on this: it persists
- * permissionMode's "Default (none)" option as `value || null`, so `null` there
+ * permissionMode's "Claude Code's own setting" option as `value || null`, so `null` there
  * means "pass no --permission-mode flag", not "unset".
  *
  * Used by main.js's shared effectiveSettings helper so the settings IPC and

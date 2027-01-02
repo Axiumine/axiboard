@@ -11,18 +11,24 @@ import { isStarting, newSessionWithAgent, startingSessions } from './agent-actio
 import { AgentMark, CliIcon } from './agent-look';
 import { openAgentSession, projectName, sessionAge, sessionTitleOf, useAgentSessions } from './agent-sessions';
 import { openAgentPage } from './agents-page';
-import { isAgentBusy, useBusyChanges } from './busy-agents';
+import { isAgentAwaiting, isAgentBusy, useBusyChanges } from './busy-agents';
 import { whyNotStartable } from './startable';
 
 /** How many of its last sessions the drawer shows. */
 const IN_DRAWER = 3;
+
+/** What its open sessions do: the class of the dot and its word. */
+function doingOf(agentId: string): [dot: string, word: string] {
+  if (isAgentBusy(agentId)) return ['running', 'Working'];
+  return isAgentAwaiting(agentId) ? ['awaiting', 'Awaiting'] : ['idle', 'Open'];
+}
 
 /** The dot of what its open sessions do, with how many. */
 function RowStatus({ agent }: Readonly<{ agent: AgentProfileRow }>): ReactElement | null {
   const { attention, running } = agent.figures;
   useBusyChanges();
   if (!attention && !running) return null;
-  const [open, word] = isAgentBusy(agent.id) ? ['running', 'Working'] : ['idle', 'Open'];
+  const [open, word] = doingOf(agent.id);
   return (
     <span className="proj-status">
       <span className={`proj-dot ${attention ? 'attention' : open}`} title={attention ? 'Needs you' : word} />

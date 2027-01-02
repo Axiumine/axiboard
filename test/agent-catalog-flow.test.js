@@ -108,7 +108,7 @@ test('an agent never reads the memory of another, be it of the same place in the
 /** An agent of the catalog that worked, was changed and learnt; and the export of it, saved in `out`. */
 async function workedAgent(out) {
   const app = createAgentApp();
-  const { agents } = app;
+  const { agents, database } = app;
   const { actions, memories, skillBook } = agents.knowledge;
   const { id } = agents.adopt('financial-analyst');
   agents.store.links.linkSession(session('s1', { id, name: 'Financial Analyst' }));
@@ -122,7 +122,7 @@ async function workedAgent(out) {
   registerAgentPackages({
     ipcMain: { handle: (channel, fn) => handlers.set(channel, fn) },
     agents,
-    db: { getProject: () => null, listProjects: () => [{ id: 'p1', name: 'Fernwood Shop' }], listProjectFolders: () => [] },
+    db: { database, getProject: () => null, listProjects: () => [{ id: 'p1', name: 'Fernwood Shop' }], listProjectFolders: () => [] },
     dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [out] }) },
     windowOf: () => ({}),
     isCliEnabled: () => true,

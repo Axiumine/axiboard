@@ -16,7 +16,7 @@ import { useEveryNeeds } from '@/needs/useEveryNeeds';
 import { useEverySession, useProjectNames } from '@/needs/useEverySession';
 import { useShown } from '@/layout/shown';
 import { useSessionMemory } from '@/processes/session-memory';
-import { rowState, type Session } from '@/sessions/model';
+import { shownState, type Session } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { useAsItWasAt } from '@/store/last-online';
 import { colors, spacing } from '@/theme';
@@ -37,7 +37,7 @@ function Sessions({ title, sessions, projectNames }: { title: string; sessions: 
         {title} <Text style={styles.count}>{sessions.length}</Text>
       </Text>
       {sessions.map((session) => (
-        <SessionRow key={session.sessionId} session={session} state={rowState(session.sessionId, live[session.sessionId], notices)} project={projectNames.get(session.sessionId)} ram={memory.get(session.sessionId)} onPress={(one) => openSession(one.sessionId, 'chat')} onLongPress={setActionsFor} />
+        <SessionRow key={session.sessionId} session={session} state={shownState(session.sessionId, live[session.sessionId], notices)} project={projectNames.get(session.sessionId)} ram={memory.get(session.sessionId)} onPress={(one) => openSession(one.sessionId, 'chat')} onLongPress={setActionsFor} />
       ))}
       <SessionActions session={actionsFor} onClose={() => setActionsFor(null)} />
     </View>
@@ -55,7 +55,7 @@ export function NeedsPage() {
   const { needs, known, projects, refresh } = useEveryNeeds(useShown());
   const sessions = useEverySession();
   const projectNames = useProjectNames(projects);
-  const inState = (states: readonly string[]) => sessions.filter((session) => states.includes(rowState(session.sessionId, live[session.sessionId], notices)));
+  const inState = (states: readonly string[]) => sessions.filter((session) => states.includes(shownState(session.sessionId, live[session.sessionId], notices)));
   const working = inState(['busy', 'subagent']);
   const unread = inState(['unread']);
   const pull = usePullRefresh(refresh);

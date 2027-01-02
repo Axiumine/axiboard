@@ -5,11 +5,16 @@
 // was written: a question asked after some work, in the same piece of output,
 // is asked still.
 
-import { oscSequences, type CliStateSession, type LiveStatus, type StatusEvent, type StatusReport } from '../cli-state';
+import type { OtherCli } from '../../../shared/src/other-cli';
+import { oscSequences, type CliStateSession, type LiveStatus, type StatusEvent, type StatusReport, type TaskReport } from '../cli-state';
+import { noteTask, type BackgroundSession } from '../background-tasks';
+import { sayAwaiting } from '../session-awaiting';
 import { present } from '../../common/present';
 
 export interface SignalHarness {
   parseStatusReport?(payload: string): StatusReport | null;
+  /** A record of what the CLI runs in the background, or null. */
+  parseTaskReport?(payload: string): TaskReport | null;
   statusId?: (id: string | null | undefined) => unknown;
   parseTitleState(title: string): string | null;
   titleFromTerminal?(title: string): string | null;
@@ -19,7 +24,7 @@ export interface SignalHarness {
   liveStatus?(account: string | undefined, sessionId: string): LiveStatus | null;
 }
 
-export interface SignalSession extends CliStateSession {
+export interface SignalSession extends CliStateSession, BackgroundSession {
   realSessionId?: string | null;
   opencode?: { openCodeId: string } | null;
   pendingLaunch?: { tag?: string | null } | null;
@@ -34,6 +39,8 @@ export interface SignalSession extends CliStateSession {
   _recordsHeard?: boolean;
   _liveLook?: ReturnType<typeof setTimeout>;
   exited?: boolean;
+  /** A CLI the user added: what its terminal says of it is not read (other-clis.ts). */
+  otherCli?: OtherCli;
   /** The Claude account it runs with (claude-accounts.ts). */
   claudeAccount?: string;
 }
@@ -42,7 +49,7 @@ export interface SignalDeps {
   isOwnStatusReport(report: StatusReport, ownId: unknown): boolean;
   applyStatusReport(session: SignalSession, report: StatusReport): Iterable<StatusEvent>;
   log: { debug(...args: unknown[]): void; info(...args: unknown[]): void };
-  emit(channel: string, ...args: unknown[]): void;
+  emit: (channel: string, ...args: unknown[]) => void;
   getCachedSession(sessionId: string): unknown;
   notifyRendererProjectsChanged(): void;
   markBusy(session: SignalSession): boolean;
@@ -78,11 +85,14 @@ function idInCli({ opencode, pendingLaunch }: SignalSession, id: string): string
  * tabs share the folder's, and one with no id that sums them up. Only this
  * session's own records say what it does, under the id OpenCode has for it (the
  * one its launch chose, for a new one), and the summary's idle
- * (isOwnStatusReport). Claude's: whether it waits for the user.
+ * (isOwnStatusReport). Claude's: whether it waits for the user, and, in those
+ * with an id, what it runs in the background.
  */
 function readRecord(heard: Heard, payload: string): void {
   const { id, session, harness, deps } = heard;
   if (!harness) return;
+  const task = harness.parseTaskReport?.(payload);
+  if (task && noteTask(session, task)) sayAwaiting(deps.emit, id, session);
   const report = harness.parseStatusReport?.(payload);
   if (!report || !deps.isOwnStatusReport(report, present(harness.statusId, 'status id reader')(idInCli(session, id)))) return;
   session._recordsHeard = true;
@@ -260,5 +270,6 @@ const READERS = new Map<string, (heard: Heard, payload: string) => void>([
 
 /** Reads what some output says of its session. */
 export function readSignals(heard: Heard, text: string): void {
+  if (heard.session.otherCli) return;
   for (const { code, payload } of oscSequences(text)) READERS.get(code)?.(heard, payload);
 }

@@ -85,6 +85,14 @@ test('in a plain terminal: another one in its folder', async () => {
   expect(env.launchNewSession).not.toHaveBeenCalled();
 });
 
+test('in a terminal of a CLI the user added: another one of it', async () => {
+  const otherCli = { id: 'mine', name: 'Mine' };
+  at({ kind: 'session', session: { ...SESSION, type: 'terminal', otherCli } });
+  newHere();
+  await settle();
+  expect(env.launchTerminalSession).toHaveBeenCalledWith({ projectPath: '/work/app/web', projectId: 'p1', trackId: 't1', otherCli });
+});
+
 test.each(['overview', 'git', 'settings', 'session'])("on a project's %s tab: the first of its + menu", async (tab) => {
   at({ kind: 'project', project: PROJECT, tab });
   newHere();

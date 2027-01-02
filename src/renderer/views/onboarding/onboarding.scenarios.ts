@@ -16,7 +16,7 @@ import { Onboarding } from './Onboarding';
 type Row = InstallationRow | { error: string };
 
 const AGENT_NAMES = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' } as const;
-export const found = (id: keyof typeof AGENT_NAMES, version = '2.1.0'): InstallationRow => ({ id, label: AGENT_NAMES[id], state: 'ok', version, text: 'Sessions can start with it.' });
+export const found = (id: keyof typeof AGENT_NAMES, version = '2.1.358'): InstallationRow => ({ id, label: AGENT_NAMES[id], state: 'ok', version, text: 'Sessions can start with it.' });
 export const missing = (id: keyof typeof AGENT_NAMES): InstallationRow => ({ id, label: AGENT_NAMES[id], state: 'fix', text: 'Not found.', command: `install ${id}` });
 export const phone = (id: string, name: string): RemoteDevice => ({ id, name, pairedAt: 1 });
 export const code = (more: Partial<RemotePairingAnswer> = {}): RemotePairingAnswer => ({ qrSvg: '<svg></svg>', link: 'axiboard://pair', expiresAt: Date.now() + 120_000, addresses: ['computer.local'], port: 47210, ...more });
@@ -114,10 +114,10 @@ export function makeComputer() {
   };
 }
 
-/** The window over the app, with every answer it asks for at first. */
-export async function openSteps(steps: FirstSteps = 'all', saved: Record<string, unknown> = {}) {
+/** The window over the app, with every answer it asks for at first: of a new install, or opened again from the settings. */
+export async function openSteps(steps: FirstSteps = 'all', saved: Record<string, unknown> = {}, isFirstTime = true) {
   const close = vi.fn();
-  const view = render(createElement(Onboarding, { steps, saved, close }));
+  const view = render(createElement(Onboarding, { steps, saved, isFirstTime, close }));
   await settle();
   return { close, ...view };
 }

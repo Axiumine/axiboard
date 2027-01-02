@@ -19,6 +19,7 @@ import { Icon } from '../../ui/Icon';
 import { mountIsland } from '../../app/mount';
 import { INSTALLERS_TAB, InstallersController } from './installers-controller';
 import { actOnPalette, openPaletteWindow } from './palette-act';
+import { isShell, type OtherCli } from '../../../../shared/src/other-cli';
 import { catalogApi, readPalette, showNewerCatalog } from './palette-catalog';
 import { paletteKey } from './palette-keys';
 import { unusedOnly } from './skill-usage';
@@ -27,7 +28,7 @@ import type { SkillUsageMap } from '../../../common/ipc/commands-api';
 const ENTER_AFTER_MS = 80;
 const COMMAND_PALETTE_PIN_KEY = 'commandPalette.pinned';
 
-export type Session = { sessionId?: string; runtime?: string | undefined; type?: string | undefined; name?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string };
+export type Session = { sessionId?: string; runtime?: string | undefined; type?: string | undefined; otherCli?: OtherCli; name?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string };
 /** `shadow`: the session is in a window of its own, and its terminal here is not the one the user sees. */
 export type TerminalEntry = { session?: Session; terminal?: { focus(): void }; shadow?: boolean };
 
@@ -203,7 +204,7 @@ export class CommandPaletteController {
 
   hasCatalog(session: Session | null): boolean {
     if (!session) return false;
-    if (session.type === 'terminal') return this.clis.length > 0;
+    if (session.type === 'terminal') return isShell(session) && this.clis.length > 0;
     return this.clis.includes(session.runtime || 'claude');
   }
 

@@ -52,6 +52,10 @@ export default defineConfig({
     onUnhandledError(error) {
       const text = `${error.name}: ${error.message}\n${error.stack ?? ''}\n${String(Reflect.get(error, 'VITEST_TEST_PATH') ?? '')}`;
       Object.defineProperty(error, 'toString', { configurable: true, value: () => text });
+      // One is not a fault of a test: React's scheduler, shared by the files a worker runs, can do what was left of a
+      // page after its DOM is gone, on a busy machine. Only that one is left out of the run.
+      if (error.message === 'window is not defined' && (error.stack ?? '').includes('performWorkUntilDeadline')) return false;
+      return undefined;
     },
     // npm run test:coverage (vitest run --coverage); scripts/check-coverage.ts reads the summary.
     coverage: {

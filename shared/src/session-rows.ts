@@ -4,7 +4,7 @@
 // live state and its marks. The phone app and Axiboard Server read it.
 
 import { isList } from './is-record';
-import type { ContextUsage, Folder, LiveState, Session } from './remote/dto';
+import type { AwaitedThing, ContextUsage, Folder, LiveState, Session, SessionAwaiting, SessionBackground } from './remote/dto';
 
 type SessionState = 'attention' | 'busy' | 'subagent' | 'running' | 'idle';
 
@@ -16,6 +16,9 @@ type Notices = { ready: Set<string>; attention: Set<string> };
 
 /** What a row shows: the live states, plus finished and not yet read. */
 type RowState = SessionState | 'unread';
+
+/** The same, for a program that also shows a session whose turn is over and that waits for something else than the user. */
+type ShownState = RowState | 'awaiting';
 
 type LiveMap = Record<string, LiveState>;
 
@@ -116,6 +119,12 @@ function rowState(sessionId: string, live: LiveState | undefined, notices: Notic
   return state;
 }
 
+/** As rowState, with 'awaiting' before unread: the session has not finished, and goes on by itself. */
+function shownState(sessionId: string, live: LiveState | undefined, notices: Notices): ShownState {
+  const state = rowState(sessionId, live, notices);
+  return live?.awaiting && state !== 'attention' && sessionState(live) === 'running' ? 'awaiting' : state;
+}
+
 /** A context as the computer sends it (a state's `context`, or the session-context event); none for anything else. */
 function contextOf(raw: unknown): ContextUsage | undefined {
   if (!isRecord(raw)) return undefined;
@@ -125,6 +134,20 @@ function contextOf(raw: unknown): ContextUsage | undefined {
 }
 
 const isQuiet = (value: unknown): value is NonNullable<LiveState['quiet']> => isRecord(value) && typeof value['workingSince'] === 'number' && typeof value['since'] === 'number';
+
+/** What a session awaits, as the computer sends it. A kind of thing this program does not know stays, and no words are made of it. */
+function awaitingOf(raw: unknown): SessionAwaiting | undefined {
+  if (!isRecord(raw)) return undefined;
+  const { since, until, for: things } = raw;
+  if (typeof since !== 'number' || typeof until !== 'number' || !isList(things)) return undefined;
+  return { since, until, for: things.filter((thing): thing is AwaitedThing => isRecord(thing)) };
+}
+
+function backgroundOf(raw: unknown): SessionBackground | undefined {
+  if (!isRecord(raw)) return undefined;
+  const { count, since } = raw;
+  return typeof count === 'number' && typeof since === 'number' ? { count, since } : undefined;
+}
 
 /** `state` with that start of work, or with none. */
 function withBusySince(state: LiveState, busySince: number | undefined): LiveState {
@@ -148,6 +171,16 @@ function withQuiet(state: LiveState, quiet: unknown): LiveState {
   return next;
 }
 
+function withAwaiting(state: LiveState, awaiting: unknown, background: unknown): LiveState {
+  const next: LiveState = { ...state };
+  const [awaited, running] = [awaitingOf(awaiting), backgroundOf(background)];
+  if (awaited) next.awaiting = awaited;
+  else delete next.awaiting;
+  if (running) next.background = running;
+  else delete next.background;
+  return next;
+}
+
 /** What a map holds of a session, if anything. */
 const known = (live: LiveMap, id: string): LiveState | undefined => live[id];
 
@@ -158,7 +191,7 @@ function liveRow(row: Record<string, unknown>, before: LiveState | undefined): L
   if (state.busy && before?.busy) state = withBusySince(state, before.busySince);
   if (state.exited) return state;
   // The computer keeps the last value of a session that ended: a row that is not running shows none.
-  return withQuiet(withContext(state, contextOf(row['context'])), row['quiet']);
+  return withAwaiting(withQuiet(withContext(state, contextOf(row['context'])), row['quiet']), row['awaiting'], row['background']);
 }
 
 /**
@@ -207,6 +240,10 @@ function quietEvent({ live, id, current, args }: Change): LiveMap {
   return known(live, id) ? { ...live, [id]: withQuiet(current, args[1]) } : live;
 }
 
+function awaitingEvent({ live, id, current, args }: Change): LiveMap {
+  return known(live, id) ? { ...live, [id]: withAwaiting(current, args[1], args[2]) } : live;
+}
+
 /** The value the computer sent for a session's context, or took back. The same map when the row reads the same. */
 function contextEvent({ live, id, current, args }: Change): LiveMap {
   const context = contextOf(args[1]);
@@ -217,7 +254,7 @@ function contextEvent({ live, id, current, args }: Change): LiveMap {
 
 function exitedEvent({ live, id, current }: Change): LiveMap {
   const stopped = { ...current, exited: true, busy: false, attention: false, subagents: false };
-  return { ...live, [id]: withContext(withBusySince(stopped, undefined), undefined) };
+  return { ...live, [id]: withAwaiting(withContext(withBusySince(stopped, undefined), undefined), null, null) };
 }
 
 /** The session got another id: its live state moves to it. */
@@ -234,6 +271,7 @@ const EVENTS: Partial<Record<string, (change: Change) => LiveMap>> = {
   'cli-subagent-state': subagentEvent,
   'terminal-notification': attentionEvent,
   'session-quiet': quietEvent,
+  'session-awaiting': awaitingEvent,
   'session-context': contextEvent,
   'process-exited': exitedEvent,
   'session-detected': movedEvent,
@@ -258,12 +296,14 @@ function elapsedLabel(ms: number): string {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
-type Doing = { track?: string | null; state: SessionState; working?: string };
+/** `working`: how long it has worked. `awaiting`: what it waits for, its turn over (session-awaiting-text.ts). */
+type Doing = { track?: string | null; state: SessionState; working?: string; awaiting?: string };
 
-function doingWords({ state, working }: Doing): string {
+function doingWords({ state, working, awaiting }: Doing): string {
   if (state === 'busy') return working ? `working ${working}` : 'working';
   if (state === 'attention') return 'waiting for you';
   if (state === 'subagent') return 'a subagent is working';
+  if (state === 'running' && awaiting) return awaiting;
   return state === 'idle' ? 'not running' : '';
 }
 
@@ -273,5 +313,5 @@ function sessionSubtitle(session: Pick<Session, 'type' | 'runtime' | 'projectPat
   return [cliLabel(session), doing.track, folder, doingWords(doing)].filter(Boolean).join(' · ');
 }
 
-export { cleanDisplayName, sessionTitle, shortProjectPath, runtimeLabel, cliLabel, canFork, relativeTime, sessionState, noticesFrom, rowState, liveFromStates, applyLiveEvent, elapsedLabel, sessionSubtitle };
-export type { SessionState, RowState, Notices, Session, Folder, LiveState };
+export { cleanDisplayName, sessionTitle, shortProjectPath, runtimeLabel, cliLabel, canFork, relativeTime, sessionState, noticesFrom, rowState, shownState, liveFromStates, applyLiveEvent, elapsedLabel, sessionSubtitle };
+export type { SessionState, RowState, ShownState, Notices, Session, Folder, LiveState };

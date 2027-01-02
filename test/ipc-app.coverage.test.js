@@ -12,8 +12,11 @@ const os = require('node:os');
 const path = require('node:path');
 const { createClaudeAccounts } = require(srcPaths.file('claude-accounts'));
 const app = require(srcPaths.file('ipc/app'));
+const { claudeUsage, codexUsage } = require(srcPaths.file('usage-cache'));
 
 let home, work, accounts, settings;
+/** What the usage of the CLIs (usage-cache.ts, stood in here) was asked for: the folder, and whether by hand. */
+let asked;
 const write = (file, text) => {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, text);
@@ -33,8 +36,18 @@ beforeEach(() => {
   });
   fs.mkdirSync(path.join(home, '.claude', 'projects'), { recursive: true });
   work = accounts.add('~/.claude-work').id;
+  asked = { claude: [], codex: [] };
+  mock.method(claudeUsage, 'transformed', async (dir, isByHand) => {
+    asked.claude.push([dir ?? null, isByHand]);
+    return { usage: dir ?? null };
+  });
+  mock.method(codexUsage, 'transformed', async (dir, isByHand) => {
+    asked.codex.push([dir ?? null, isByHand]);
+    return { codex: 1 };
+  });
 });
 afterEach(() => {
+  mock.restoreAll();
   mock.timers.reset();
   fs.rmSync(home, { recursive: true, force: true });
 });
@@ -62,7 +75,6 @@ function world(over = {}) {
     CLAUDE_DIR: claudeDir,
     cleanPtyEnv: { PATH: '/bin' },
     clipboard: { writeText: (text) => (log.clip = text) },
-    codexAuth: { fetchAndTransformUsage: async () => ({ codex: 1 }) },
     console: { error: (...args) => consoleErrors.push(args[0]) },
     dbModule: { getSlugSessions: () => ['slug'], listProjects: () => ['row'] },
     DEFAULT_HARNESS: 'claude',
@@ -75,7 +87,6 @@ function world(over = {}) {
         return { response: log.response ?? 0 };
       },
     },
-    fetchAndTransformUsage: async (dir) => ({ usage: dir ?? null }),
     folderToShortPath: (folder) => `short${folder}`,
     fs,
     getSetting: () => ({}),
@@ -243,6 +254,7 @@ test('a stats refresh runs the CLI in a terminal of its own, with the account fo
   const result = await w.invoke('refresh-stats', work);
   assert.equal(result.file, path.join(work, 'stats-cache.json'));
   assert.deepEqual(result.usage, { usage: work });
+  assert.deepEqual(asked.claude, [[work, true]], 'the user asked for it');
   const run = result.ran;
   assert.equal(run.shell, '/bin/zsh');
   assert.deepEqual(run.args, ['/bin/zsh', `PREFIX(/bin/zsh,${work}) claude "/stats"`, '-l']);
@@ -254,21 +266,16 @@ test('a stats refresh runs the CLI in a terminal of its own, with the account fo
   assert.deepEqual(w.log.spawned, ['shell', ['a'], { o: 1 }]);
 });
 
-test("the app's own stats refresh has no config folder or prefix, uses the default shell profile, and a failing usage is {}", async () => {
+test("the app's own stats refresh has no config folder or prefix, and uses the default shell profile", async () => {
   const w = world({
     getSetting: () => null,
-    fetchAndTransformUsage: async () => {
-      throw new Error('offline');
-    },
     resolveShell: () => ({ path: '/bin/sh' }),
   });
   const result = await w.invoke('refresh-stats');
   assert.equal(result.file, path.join(home, '.claude', 'stats-cache.json'));
-  assert.deepEqual(result.usage, {});
+  assert.deepEqual(result.usage, { usage: null });
   assert.deepEqual(result.ran.args, ['/bin/sh', 'claude "/stats"']);
   assert.equal('CLAUDE_CONFIG_DIR' in result.ran.options.env, false);
-  const empty = world({ fetchAndTransformUsage: async () => null });
-  assert.deepEqual((await empty.invoke('refresh-stats')).usage, {});
   const shells = [];
   const named = world({
     resolveShell: (name) => {
@@ -302,68 +309,35 @@ test('a stats refresh that is running is joined, an error of the refresh is logg
   assert.equal((await w.invoke('refresh-stats', '/nope')).usage._error, true);
 });
 
-/** Runs `fn` with the app's usage cache (usage-cache.ts, the status bar's and the factory's) answering as `transformed` does. */
-async function withUsage(transformed, fn) {
-  const { claudeUsage } = require(srcPaths.file('usage-cache'));
-  const real = claudeUsage.transformed;
-  claudeUsage.transformed = transformed;
-  try {
-    await fn();
-  } finally {
-    claudeUsage.transformed = real;
-  }
-}
-
-test('the usage is asked of the shared cache for the account folder, forced only by a literal true, and a failure answers {}', async () => {
-  const asked = [];
-  await withUsage(
-    async (dir, force) => {
-      asked.push([dir ?? null, force]);
-      return dir ? { usage: dir } : null;
-    },
-    async () => {
-      const w = world();
-      assert.deepEqual(await w.invoke('get-usage'), {}, 'the app own account: nothing from the API is {}');
-      assert.deepEqual(await w.invoke('get-usage', work), { usage: path.join(home, '.claude-work') });
-      await w.invoke('get-usage', work, true);
-      await w.invoke('get-usage', work, 'yes');
-      const folder = path.join(home, '.claude-work');
-      assert.deepEqual(asked, [
-        [null, false],
-        [folder, false],
-        [folder, true],
-        [folder, false],
-      ]);
-      assert.equal((await w.invoke('get-usage', '/nope'))._error, true);
-      assert.equal(asked.length, 4, 'an account that is gone is not asked for');
-      assert.deepEqual(await world({ harnessEnabled: () => false }).invoke('get-usage'), {});
-    },
-  );
-  await withUsage(
-    async () => {
-      throw new Error('limit');
-    },
-    async () => {
-      const failing = world();
-      assert.deepEqual(await failing.invoke('get-usage', work), {});
-      assert.deepEqual(failing.log.errors, ['Error fetching usage:']);
-    },
-  );
+test('the usage is that of the folder of the account, read by hand only for a literal true, and an account that is gone has none', async () => {
+  const w = world();
+  assert.deepEqual(await w.invoke('get-usage'), { usage: null });
+  const folder = path.join(home, '.claude-work');
+  assert.deepEqual(await w.invoke('get-usage', work), { usage: folder });
+  await w.invoke('get-usage', work, true);
+  await w.invoke('get-usage', work, 'yes');
+  assert.deepEqual(asked.claude, [
+    [null, false],
+    [folder, false],
+    [folder, true],
+    [folder, false],
+  ]);
+  assert.equal((await w.invoke('get-usage', '/nope'))._error, true);
+  assert.equal(asked.claude.length, 4, 'an account that is gone is not asked for');
+  assert.deepEqual(await world({ harnessEnabled: () => false }).invoke('get-usage'), {});
 });
 
-test('the codex usage is fetched only for a CLI that is on, and a failure answers {}', async () => {
+test('the codex usage is asked only for a CLI that is on, and read by hand only for a literal true', async () => {
   assert.deepEqual(await world().invoke('get-codex-usage'), { codex: 1 });
+  await world().invoke('get-codex-usage', true);
+  await world().invoke('get-codex-usage', 'yes');
+  assert.deepEqual(asked.codex, [
+    [null, false],
+    [null, true],
+    [null, false],
+  ]);
   assert.deepEqual(await world({ harnessEnabled: () => false }).invoke('get-codex-usage'), {});
-  assert.deepEqual(await world({ codexAuth: { fetchAndTransformUsage: async () => null } }).invoke('get-codex-usage'), {});
-  const failing = world({
-    codexAuth: {
-      fetchAndTransformUsage: async () => {
-        throw new Error('signed out');
-      },
-    },
-  });
-  assert.deepEqual(await failing.invoke('get-codex-usage'), {});
-  assert.deepEqual(failing.log.errors, ['Error fetching codex usage:']);
+  assert.equal(asked.codex.length, 3);
 });
 
 test('a memory is read when it is a .md file under ~/.claude or one that exists, and saved only when it exists', () => {

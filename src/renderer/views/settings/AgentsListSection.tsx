@@ -19,6 +19,8 @@ import { openAgentPage } from '../agent-profiles/agents-page';
 import { agentsData } from '../agent-profiles/agents-view-state';
 import { NO_CATALOG, agentCatalog } from '../agent-profiles/catalog-state';
 import { changing } from '../agent-profiles/changing';
+import { REPOSITORY_WORDS } from '../agent-profiles/repository-words';
+import { openRepositoryShare } from '../agent-profiles/RepositoryShareDialog';
 import { Toggle } from '../agent-profiles/settings-fields';
 import { isAgreed } from '../agent-profiles/squad-actions';
 import { changedAgents, loadChangedAgents } from './agents-changed';
@@ -82,10 +84,13 @@ async function openInstructions(one: ListedAgent): Promise<void> {
   ));
 }
 
-function showAgentMenu(one: ListedAgent, anchor: Element): void {
+function showAgentMenu(one: ListedAgent, anchor: HTMLElement): void {
   const { row, agent, name, isChanged } = one;
   const restore = isChanged && row && { label: 'Restore…', onClick: () => isAgreed(restoreAgentQuestion(name)) && changing(() => window.api.restoreDefaultAgent(row.id)) };
-  showContextMenu([{ label: 'Name and description…', onClick: () => openWords(one) }, { label: 'Instructions…', onClick: () => openInstructions(one) }, { label: 'Open its page', hint: 'Memory, skills and permissions', onClick: () => openAgentPage(row?.id ?? catalogRef(String(agent?.id))) }, restore], { anchor });
+  // One of the catalog that is nobody's yet is on every computer already.
+  const share = row && { label: REPOSITORY_WORDS.share, onClick: () => openRepositoryShare({ what: 'agent', id: row.id, name }, { opener: anchor }) };
+  const items = [{ label: 'Name and description…', onClick: () => openWords(one) }, { label: 'Instructions…', onClick: () => openInstructions(one) }, { label: 'Open its page', hint: 'Memory, skills and permissions', onClick: () => openAgentPage(row?.id ?? catalogRef(String(agent?.id))) }, share, restore];
+  showContextMenu(items, { anchor });
 }
 
 function markOf({ agent, isChanged }: ListedAgent): string {

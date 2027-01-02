@@ -10,7 +10,7 @@ import type { Project } from '@/projects/model';
 import { act, useProjectTree } from '@/projects/queries';
 import { useTrackTags } from '@/projects/track-tags';
 import { useSessionPullRequests } from '@/session-extras/pull-requests';
-import { rowState, sessionTitle, type Session } from '@/sessions/model';
+import { shownState, sessionTitle, type Session } from '@/sessions/model';
 import { projectOf } from '@/sessions/view';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { factsFromLists, missingStarters, type MapLists } from '@axiboard/shared/session-map/from-lists';
@@ -22,7 +22,7 @@ export const SESSION_MAP_MS = 15000;
 /** The most ids the computer takes in one question. */
 const MOST_IDS = 5000;
 
-const WORD: Readonly<Record<ReturnType<typeof rowState>, RowState>> = { attention: 'attention', busy: 'working', subagent: 'working', unread: 'ready', running: 'idle', idle: 'stopped' };
+const WORD: Readonly<Record<ReturnType<typeof shownState>, RowState>> = { attention: 'attention', busy: 'working', subagent: 'working', awaiting: 'awaiting', unread: 'ready', running: 'idle', idle: 'stopped' };
 
 function useSessions() {
   const online = useConnection((s) => s.status.state === 'online');
@@ -71,7 +71,7 @@ function useLists(sessions: readonly Session[], projects: readonly Project[]): M
   return {
     sessions,
     titleOf: sessionTitle,
-    stateOf: (session) => WORD[rowState(session.sessionId, live[session.sessionId], notices)],
+    stateOf: (session) => WORD[shownState(session.sessionId, live[session.sessionId], notices)],
     projectOf: (session) => projectOf(session, projects as Project[]) ?? null,
     trackOf: (session) => tracks.get(session.trackId ?? '')?.name ?? null,
     scheduleName: (id) => schedules.get(id) ?? null,

@@ -1,25 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Codex account usage.
-//
-// Mirrors claude-auth.js: read the CLI's stored OAuth token, ask its account
-// endpoint how much quota is left, and hand back rows in the shape the status
-// bar gauge and stats view already render.
-//
-// Endpoint and headers were read out of the codex binary. `/backend-api/wham/usage`
-// is the one that answers; the `/api/codex/usage` alias in its strings is
-// internal and returns 403 from outside.
+// How the codex CLI is signed in, and how much of its plan is used as the status bar and Stats show it, from what Codex
+// answers (codex-app-server.ts).
 
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { fieldsOf, messageOf, isList } from '../common/unknown-values';
-
-/** The tokens the codex CLI stores after login. */
-export interface CodexOAuth {
-  accessToken: string;
-  accountId: string | null;
-}
+import { fieldsOf, isList } from '../common/unknown-values';
 
 /** One gauge row. */
 export interface CodexGaugeRow {
@@ -42,37 +29,11 @@ export interface CodexUsage {
   limitReached?: boolean;
 }
 
-/** What is answered for a 429 of a usage endpoint (claude-auth.ts's too). */
-export interface RateLimited {
-  _rateLimited: true;
-  retryAfterSeconds: number;
-}
-
-export function isRateLimited(answer: object): answer is RateLimited {
-  const { _rateLimited: limited, retryAfterSeconds } = fieldsOf(answer);
-  return limited === true && typeof retryAfterSeconds === 'number';
-}
-
-export const USAGE_URL = 'https://chatgpt.com/backend-api/wham/usage';
-
 /** A field of what a program wrote, as text. */
 export const asText = (value: unknown): string => String(value);
 
 export function codexHome(): string {
   return process.env.CODEX_HOME ? path.resolve(process.env.CODEX_HOME) : path.join(os.homedir(), '.codex');
-}
-
-/** OAuth tokens the codex CLI stores after login. Null if not signed in. */
-export function getOAuthToken(): CodexOAuth | null {
-  try {
-    const raw = fs.readFileSync(path.join(codexHome(), 'auth.json'), 'utf8');
-    const tokens = fieldsOf(fieldsOf(JSON.parse(raw)).tokens);
-    const { access_token: accessToken, account_id: accountId } = tokens;
-    if (!accessToken) return null;
-    return { accessToken: asText(accessToken), accountId: accountId ? asText(accountId) : null };
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -229,62 +190,4 @@ function extraRows(extras: unknown): CodexGaugeRow[] {
     }
   }
   return rows;
-}
-
-type UsageResponse = Record<string, unknown> | RateLimited | null;
-
-/** A question to a usage endpoint, with when it was asked. */
-export interface UsageAsked<T> {
-  at: number;
-  answer: Promise<T>;
-}
-
-let last: UsageAsked<UsageResponse> | null = null;
-
-/** The last question about the account, whoever asked it: who can do with an older answer does not ask again (usage-cache.ts). */
-export const lastUsage = (): UsageAsked<UsageResponse> | null => last;
-
-export function fetchUsage(): Promise<UsageResponse> {
-  last = { at: Date.now(), answer: askUsage() };
-  return last.answer;
-}
-
-async function askUsage(): Promise<UsageResponse> {
-  const oauth = getOAuthToken();
-  if (!oauth?.accessToken) return null;
-
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${oauth.accessToken}`,
-    'Content-Type': 'application/json',
-    originator: 'codex_cli_rs',
-  };
-  if (oauth.accountId) headers['chatgpt-account-id'] = oauth.accountId;
-
-  const res = await fetch(USAGE_URL, { headers, signal: AbortSignal.timeout(10000) });
-
-  if (res.status === 429) {
-    const retryAfter = parseInt(res.headers.get('retry-after') || '0', 10);
-    return { _rateLimited: true, retryAfterSeconds: retryAfter };
-  }
-  if (!res.ok) {
-    console.error('[codex-auth] Usage API error:', res.status, res.statusText);
-    return null;
-  }
-  const body: unknown = await res.json();
-  return body === null ? null : fieldsOf(body);
-}
-
-export async function fetchAndTransformUsage(): Promise<CodexUsage | RateLimited | { _error: true; message: string }> {
-  try {
-    const raw = await fetchUsage();
-    if (raw === null) {
-      return { _error: true, message: 'Could not fetch Codex usage (not signed in, or API error)' };
-    }
-    if (isRateLimited(raw)) {
-      return { _rateLimited: true, retryAfterSeconds: raw.retryAfterSeconds };
-    }
-    return transformUsageResponse(raw);
-  } catch (err) {
-    return { _error: true, message: messageOf(err) };
-  }
 }

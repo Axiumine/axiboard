@@ -17,7 +17,9 @@ const mocks = vi.hoisted(() => ({
   openFileDiff: vi.fn(),
   openUncommittedWindow: vi.fn(),
   viewFileAtRevision: vi.fn(),
+  openBranch: vi.fn(() => Promise.resolve()),
 }));
+vi.mock('../git-changes/branch-asked', () => ({ openBranch: mocks.openBranch }));
 vi.mock('./data', () => ({ gitGraphLoadGraph: mocks.loadGraph, gitGraphReloadSlice: mocks.reloadSlice }));
 vi.mock('./paint', () => ({ gitGraphPaint: mocks.paint }));
 vi.mock('./table', () => ({
@@ -211,6 +213,10 @@ test('the context a menu is given reads a state with nothing in it as empty, and
   expect(pageDeps.gitGraphPatchRepoConfig).toHaveBeenCalledWith(project, state, { commitsOrder: 'topo' });
   invoke(ctx, 'onOpenSourceControlView');
   expect(mocks.openUncommittedWindow).toHaveBeenCalledWith(project, state, body, REPO.path);
+  invoke(ctx, 'onSeeBranchChanges');
+  expect(mocks.openBranch).toHaveBeenCalledWith(project.id, REPO.path);
+  // A Mercurial branch has no main one it is measured from.
+  expect(gitGraphBuildMenuCtx({ project: { id: 'hg:p' }, state, body }, REPO)).not.toHaveProperty('onSeeBranchChanges');
 });
 
 test('the context knows untracked files, the review in progress and the compare base of this repository', () => {

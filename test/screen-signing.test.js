@@ -1,28 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 'use strict';
-// The phone's side of what it says to the program that sees: the digits that
-// both show, and what a text that is to be signed is for.
+// The phone's side of what it says to the program that sees: the code of its key,
+// which both show, and what a text that is to be signed is for.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createHash } = require('node:crypto');
 const srcPaths = require('../testing/paths');
 
-const { codeOf, promiseOf, wishIn, wordsOf } = require(srcPaths.file('shared/src/screen-signing'));
+const { codeOf, wishIn, wordsOf } = require(srcPaths.file('shared/src/screen-signing'));
 
 const sha512 = (bytes) => new Uint8Array(createHash('sha512').update(bytes).digest());
 const yes = (more = {}) => JSON.stringify({ app: 'Safari', computer: 'Desk', for: 'axiboard-screen-yes', hands: false, minutes: 10, number: 'AAAA', version: 1, ...more });
 
-test('the digits and the promise are those the program makes of the same key and numbers', () => {
+test('the code of a key is the one that the program makes of it, and another key has another', () => {
   // The same in mac/screen/tests/PhonesTests.swift.
-  const key = new Uint8Array([4, ...new Uint8Array(64).fill(1)]);
-  const [phoneNumber, macNumber] = [new Uint8Array(32).fill(2), new Uint8Array(32).fill(3)];
-  assert.equal(Buffer.from(promiseOf(sha512, key, phoneNumber).slice(0, 8)).toString('base64'), 'MrPhT5vx+V0=');
-  assert.equal(codeOf(sha512, { key, phoneNumber, macNumber }), '683 986');
-  assert.equal(
-    codeOf(() => new Uint8Array(64), { key, phoneNumber, macNumber }),
-    '000 000',
-  );
+  assert.equal(codeOf(sha512, new Uint8Array([4, ...new Uint8Array(64).fill(1)])), 'HA4W 9LH3 YYUU YEMZ');
+  assert.notEqual(codeOf(sha512, new Uint8Array(65)), codeOf(sha512, new Uint8Array(65).fill(1)));
 });
 
 test('what is signed is read out of the text itself, in words', () => {

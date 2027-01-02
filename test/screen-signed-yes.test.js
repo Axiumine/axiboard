@@ -21,7 +21,7 @@ const SIGNED = { text: 'dGV4dA==', signature: 'c2lnbmVk' };
 
 /** The app's side with a program that is made up; `says` is what it answers, by command. */
 function world(t, says = {}, { isHere = true, settings = { screenPhones: { phone: PIXEL.id } } } = {}) {
-  const answers = { hello: { version: 1 }, phones: { phones: [PIXEL] }, 'meet-phone': { number: 'bnVtYmVy' }, 'add-phone': { phones: [PIXEL] }, 'text-to-sign': { text: SIGNED.text }, ...says };
+  const answers = { hello: { version: 1 }, phones: { phones: [PIXEL] }, 'add-phone': { phones: [PIXEL] }, 'text-to-sign': { text: SIGNED.text }, ...says };
   const mac = fakeMacProgram(({ do: does }) => answers[does] ?? {});
   const state = { isDebugged: false, stopped: 0 };
   const program = new MacProgram({ start: mac.start, stopped: () => (state.stopped += 1), touched: () => {}, isDebugged: () => state.isDebugged });
@@ -51,24 +51,22 @@ test('there are none without a program, or when it cannot tell, or tells what is
   assert.deepEqual(await world(t, { phones: { phones: [{ id: 4 }, 'x', PIXEL] } }).signedYes.phones(), [PIXEL]);
 });
 
-test('a phone is let in: it promises its key, and the key that the administrator took is the one of that device', async (t) => {
+test('a phone is let in, and the key that the administrator took is the one of that device', async (t) => {
   const { signedYes, settings, asked, names } = world(t, {}, { settings: { screenPhones: { old: 'cd34', broken: 7 } } });
-  assert.deepEqual(await signedYes.meet('Pixel', 'cHJvbWlzZQ=='), { number: 'bnVtYmVy' });
-  await signedYes.add('phone', 'a2V5', 'bnVtYmVy');
+  await signedYes.add({ id: 'phone', name: 'Pixel' }, 'a2V5');
   assert.deepEqual(settings.screenPhones, { old: 'cd34', phone: PIXEL.id });
-  assert.deepEqual([asked('meet-phone'), asked('add-phone')], [[{ name: 'Pixel', promise: 'cHJvbWlzZQ==' }], [{ key: 'a2V5', number: 'bnVtYmVy' }]]);
+  assert.deepEqual(asked('add-phone'), [{ name: 'Pixel', key: 'a2V5' }]);
   await signedYes.phones();
   assert.equal(names().filter((name) => name === 'phones').length, 1, 'the list is read again after it');
 });
 
 test('a phone that was not let in is none, and says why', async (t) => {
   const { signedYes, settings, answers } = world(t, { 'add-phone': { why: 'not-unlocked' } }, { settings: {} });
-  await assert.rejects(signedYes.add('phone', 'a2V5', 'bnVtYmVy'), /cancelled on the Mac/);
+  const phone = { id: 'phone', name: 'Pixel' };
+  await assert.rejects(signedYes.add(phone, 'a2V5'), /cancelled on the Mac/);
   answers['add-phone'] = {};
-  await signedYes.add('phone', 'a2V5', 'bnVtYmVy');
+  await signedYes.add(phone, 'a2V5');
   assert.equal(settings.screenPhones, undefined);
-  answers['meet-phone'] = {};
-  assert.deepEqual(await signedYes.meet('Pixel', 'cHJvbWlzZQ=='), { number: '' });
 });
 
 test('a phone is taken away with the yes of the administrator, and a device that is no longer paired takes its key along', async (t) => {
@@ -107,6 +105,8 @@ test('a yes for the mouse and the keyboard is one to look too, and one for the d
   await signedYes.take('phone', SIGNED, display);
   assert.equal(eyes.unlockCode({ kind: 'screen' }, false), null);
   await signedYes.takeBack(display);
+  assert.match(eyes.unlockCode({ kind: 'screen' }, false), /^\d{3}$/, 'here it counts no more either');
+  assert.equal(eyes.unlockCode({ kind: 'app', app: 'Safari' }, true), null);
   await signedYes.takeBack(SAFARI);
   assert.deepEqual(asked('unsign'), [{ display: true }, { app: 'Safari' }]);
 });

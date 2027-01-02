@@ -42,8 +42,7 @@ export type MacCommand =
   | { do: 'allow'; app: string }
   | { do: 'allow'; display: true }
   | { do: 'phones' }
-  | { do: 'meet-phone'; name: string; promise: string }
-  | { do: 'add-phone'; key: string; number: string }
+  | { do: 'add-phone'; name: string; key: string }
   | { do: 'remove-phone'; phone: string }
   | ({ do: 'text-to-sign'; hands: boolean; minutes: number } & ({ app: string } | { display: true }))
   | { do: 'signed'; phone: string; text: string; signature: string }

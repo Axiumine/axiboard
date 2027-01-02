@@ -5,8 +5,8 @@
 
 import type { Confirmation } from './dto';
 
-/** 'sign': this phone may say yes. 'meet': it has to be let in first, at the Mac. 'nothing': this computer takes no such yes. */
-type ScreenQuestions = { can: 'sign' | 'meet' | 'nothing'; questions: Confirmation[] };
+/** 'sign': this phone may say yes. 'ask': it has to be let in first, at the Mac. 'nothing': this computer takes no such yes. */
+type ScreenQuestions = { can: 'sign' | 'ask' | 'nothing'; questions: Confirmation[] };
 
 /** What was signed and the signature, in base64. */
 type ScreenSignature = { text: string; signature: string };

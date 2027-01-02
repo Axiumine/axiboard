@@ -342,7 +342,6 @@ const REMOTE_METHODS = [
   'mark-unread',
   'mcp-diff-accept-edited',
   'mcp-diff-response',
-  'meet-screen-phone',
   'merge-queue-action',
   'merge-queue-dashboard-input',
   'move-agent-action',

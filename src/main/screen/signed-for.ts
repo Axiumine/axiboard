@@ -36,6 +36,11 @@ export class SignedFor {
     return this.open.some((wish) => wish.until > this.now() && wish.app === app && (wish.hands || !isToAct));
   }
 
+  /** What was signed for an app, or for all that is on the screen. */
+  remove(app: string | null): void {
+    this.open = this.open.filter((wish) => wish.app !== app);
+  }
+
   clear(): void {
     this.open = [];
   }

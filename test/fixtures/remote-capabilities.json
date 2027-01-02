@@ -20,7 +20,7 @@
   "kind": "local"
  },
  "add-screen-phone": {
-  "params": 2,
+  "params": 1,
   "kind": "run"
  },
  "adopt-catalog-agent": {
@@ -1340,10 +1340,6 @@
  "mcp-diff-response": {
   "params": 3,
   "kind": "local"
- },
- "meet-screen-phone": {
-  "params": 1,
-  "kind": "run"
  },
  "merge-queue-action": {
   "params": 2,

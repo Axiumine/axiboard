@@ -212,7 +212,7 @@ The **+** menu, a project's menu and the split menu say the mode each CLI starts
 
 | What starts | Its mode |
 |---|---|
-| A session from the **+**, a menu, a shortcut, a todo, an issue or a pull request, and a fork | The folder's own, else your last choice |
+| A session from the **+**, a menu, a shortcut, a todo, an issue or a pull request, a fork, and one you bring back with **Resume**, whatever mode it had | The folder's own, else your last choice |
 | **Configure…** | The same, shown in the form: what you change there is your next last choice |
 | A session you resume or continue from its form | The same, shown in the form: what you change there is for that session |
 | **Like this session**, in the split menu | The one that session started with |
@@ -222,7 +222,7 @@ The **+** menu, a project's menu and the split menu say the mode each CLI starts
 | A session that the voice or an app outside Axiboard asks for | The same, and when it asks you before it starts, the question says it |
 | The software factory and installs in the background | Permissions of their own |
 
-The mode of an agent comes before the folder's; in a session that another one starts, only when it comes before the folder's in this order: Plan Mode, Don't Ask, Manual, Claude Code's own setting, Accept Edits, Auto, Bypass. So an agent with Claude Code's own setting, started in a folder with Accept Edits, can start in Auto. In a mode that asks, the session stops and shows under **Needs you** until somebody answers; in Auto it can stop too, after several blocked actions. The dialogs of a scheduled task and of **Hand over tonight** say so when the mode is Manual, Accept Edits or Plan Mode. Those two and the one of a squad also say when a session would start in Bypass, or with Full Access for Codex. They only tell: nothing is asked and nothing is held.
+The mode of an agent comes before the folder's; in a session that another one starts, only when it comes before the folder's in this order: Plan Mode, Don't Ask, Manual, Claude Code's own setting, Accept Edits, Auto, Bypass. So an agent with Claude Code's own setting, started in a folder with Accept Edits, can start in Auto. In a mode that asks, the session stops and shows under **Needs you** until somebody answers; in Auto it can stop too, after several blocked actions. The dialogs of a scheduled task and of **Hand over tonight** say so when the mode is Manual, Accept Edits or Plan Mode. Those two and the one of a squad also say when a session would start in Bypass, or with Full Access for Codex; for a squad of agents, only of the session that leads it, not of its members. They only tell: nothing is asked and nothing is held.
 
 Up to 2.1.8, a new install saved Bypass as the mode of every session. An update does not change the mode you have: an install with Bypass says so once, in a box at the foot of the projects list, until you press **Keep Bypass** or choose another mode. Axiboard Server does not show it: look at its settings.
 

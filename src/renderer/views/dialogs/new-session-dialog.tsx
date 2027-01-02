@@ -70,7 +70,7 @@ function useNewSession(props: NewSessionDialogProps) {
     }
     const prompt = message.trim();
     props.onClose();
-    props.onSubmit(prompt ? { ...options, initialPrompt: prompt } : options, form.agentId ? null : chosenPermissions(form.model));
+    props.onSubmit(prompt ? { ...options, initialPrompt: prompt } : options, form.agentId ? null : chosenPermissions(form.model, props.own));
   };
 
   const pickAgent = (id: string): void => setForm(formOf(props, id));

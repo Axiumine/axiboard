@@ -100,6 +100,29 @@ test('picking a permission mode, the dangerous skip, then Default', () => {
   expect(onChange).toHaveBeenCalledTimes(4);
 });
 
+test('the dangerous skip pressed twice puts back what the row had before it', () => {
+  const twice = (model: FormModel): FormModel => {
+    model.pickPermission('dangerous-skip');
+    model.pickPermission('dangerous-skip');
+    return model;
+  };
+  const model = twice(new FormModel({ runtime: 'claude', defaults: { permissionMode: 'default' }, overrides: { chrome: true } }));
+  expect(model.values).toEqual(model.initial);
+  expect(model.saved, 'the row follows its folder again').toEqual({ chrome: true });
+
+  model.pickPermission('plan');
+  expect(twice(model).values).toMatchObject({ permissionMode: 'plan', dangerouslySkipPermissions: false });
+
+  const resumed = new FormModel({ runtime: 'claude', overrides: { permissionMode: 'acceptEdits' }, resume: true });
+  expect(twice(resumed).getOverrides()).toEqual({ permissionMode: 'acceptEdits' });
+});
+
+test('a dangerous skip the form opened with has no mode before it: taken off, the mode is the one of the CLI', () => {
+  const model = new FormModel({ runtime: 'claude', defaults: { permissionMode: 'bypassPermissions' }, overrides: { dangerouslySkipPermissions: true } });
+  model.pickPermission('dangerous-skip');
+  expect(model.values).toMatchObject({ permissionMode: null, dangerouslySkipPermissions: false });
+});
+
 test('forgetting a row drops its own values and shows the default again, without telling the listeners', () => {
   const onChange = vi.fn();
   const model = new FormModel({ runtime: 'claude', onChange, defaults: { model: 'sonnet' } });

@@ -11,7 +11,7 @@ vi.mock('../../app/shell/projects', () => ({ loadProjects: vi.fn() }));
 
 import { showSquadDialog } from './squad-dialog';
 
-const api = { getAgentSquads: vi.fn(), getScheduleContext: vi.fn(), getEffectiveSettings: vi.fn(), startSquad: vi.fn() };
+const api = { getAgentSquads: vi.fn(), getScheduleContext: vi.fn(), getEffectiveSettings: vi.fn<(folder: string) => Promise<Record<string, unknown>>>(), startSquad: vi.fn() };
 const PROJECT = { id: 'p', name: 'Demo', tracks: [{ id: 't', name: 'Track', status: 'open' }] };
 const CLAUDE = 'Claude starts in Bypass: it runs everything without asking.';
 const CODEX = 'Codex starts in Full Access: it runs with no sandbox.';

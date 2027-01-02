@@ -34,21 +34,24 @@ const pick = (model: FormModel, key: string, value: string | boolean): void =>
 
 describe('what of the form is the last choice', () => {
   test('nothing, when no permission was changed, whatever else was', () => {
-    for (const runtime of ['claude', 'codex', 'opencode']) expect(chosenPermissions(form(runtime, {}))).toBeNull();
+    for (const runtime of ['claude', 'codex', 'opencode']) expect(chosenPermissions(form(runtime, {}), {})).toBeNull();
     const claude = form('claude', { permissionMode: 'plan' });
     pick(claude, 'model', 'opus');
-    expect(chosenPermissions(claude)).toBeNull();
+    expect(chosenPermissions(claude, {})).toBeNull();
   });
 
   test('nothing, when the form is back on what it opened with', () => {
     const model = form('claude', { permissionMode: 'auto' });
     model.pickPermission('plan');
     model.pickPermission('auto');
-    expect(chosenPermissions(model)).toBeNull();
+    expect(chosenPermissions(model, {})).toBeNull();
+    model.pickPermission('dangerous-skip');
+    model.pickPermission('dangerous-skip');
+    expect(chosenPermissions(model, {})).toBeNull();
   });
 
   test('nothing, of what a split opens the form with: the user did not change it', () => {
-    expect(chosenPermissions(form('claude', { permissionMode: 'auto' }, { permissionMode: 'plan' }))).toBeNull();
+    expect(chosenPermissions(form('claude', { permissionMode: 'auto' }, { permissionMode: 'plan' }), {})).toBeNull();
   });
 
   test.each([
@@ -58,36 +61,58 @@ describe('what of the form is the last choice', () => {
   ])('of Claude, the mode; Dangerous Skip is Bypass: %s', (pressed, permissionMode) => {
     const model = form('claude', { permissionMode: 'auto' });
     model.pickPermission(pressed);
-    expect(chosenPermissions(model)).toEqual({ permissionMode });
+    expect(chosenPermissions(model, {})).toEqual({ permissionMode });
   });
 
   test('of Claude, the mode shown when a skip the form opened with is put away', () => {
     const model = form('claude', {}, { dangerouslySkipPermissions: true });
     model.pickPermission('auto');
-    expect(chosenPermissions(model)).toEqual({ permissionMode: 'auto' });
+    expect(chosenPermissions(model, {})).toEqual({ permissionMode: 'auto' });
   });
 
   test('of Codex, only what was changed: what the folder says of the other is no choice', () => {
     const model = form('codex', { codexSandbox: 'workspace-write', codexApproval: 'never' });
     pick(model, 'codexSandbox', 'read-only');
-    expect(chosenPermissions(model)).toEqual({ codexSandbox: 'read-only' });
+    expect(chosenPermissions(model, {})).toEqual({ codexSandbox: 'read-only' });
     pick(model, 'codexApproval', '');
-    expect(chosenPermissions(model)).toEqual({ codexSandbox: 'read-only', codexApproval: '' });
+    expect(chosenPermissions(model, {})).toEqual({ codexSandbox: 'read-only', codexApproval: '' });
   });
 
   test('of Codex, Bypass Approvals and Sandbox is Full Access and Never; taken off, both as the form shows them', () => {
     const on = form('codex', { codexSandbox: 'read-only' });
     pick(on, 'dangerouslySkipPermissions', true);
-    expect(chosenPermissions(on)).toEqual({ codexSandbox: 'danger-full-access', codexApproval: 'never' });
+    expect(chosenPermissions(on, {})).toEqual({ codexSandbox: 'danger-full-access', codexApproval: 'never' });
     const off = form('codex', { codexSandbox: 'workspace-write', codexApproval: 'on-request' }, { dangerouslySkipPermissions: true });
     pick(off, 'dangerouslySkipPermissions', false);
-    expect(chosenPermissions(off)).toEqual({ codexSandbox: 'workspace-write', codexApproval: 'on-request' });
+    expect(chosenPermissions(off, {})).toEqual({ codexSandbox: 'workspace-write', codexApproval: 'on-request' });
+  });
+
+  test('with Bypass Approvals and Sandbox taken off, not what the folder has of its own, unless it was changed', () => {
+    const folder = { codexSandbox: 'danger-full-access', codexApproval: 'never' };
+    const off = (): FormModel => {
+      const model = form('codex', folder, { dangerouslySkipPermissions: true });
+      pick(model, 'dangerouslySkipPermissions', false);
+      return model;
+    };
+    expect(chosenPermissions(off(), folder)).toBeNull();
+    expect(chosenPermissions(off(), { codexSandbox: 'danger-full-access' })).toEqual({ codexApproval: 'never' });
+    const changed = off();
+    pick(changed, 'codexSandbox', 'read-only');
+    expect(chosenPermissions(changed, folder)).toEqual({ codexSandbox: 'read-only' });
+  });
+
+  test('of Claude too: a Dangerous Skip taken off in a folder with a mode of its own is no choice for the others', () => {
+    const model = form('claude', { permissionMode: null }, { dangerouslySkipPermissions: true, permissionMode: null });
+    model.pickPermission('dangerous-skip');
+    expect(chosenPermissions(model, { permissionMode: null })).toBeNull();
+    model.pickPermission('plan');
+    expect(chosenPermissions(model, { permissionMode: null })).toEqual({ permissionMode: 'plan' });
   });
 
   test('of OpenCode, nothing: it has no setting for it', () => {
     const model = form('opencode', {});
     pick(model, 'dangerouslySkipPermissions', true);
-    expect(chosenPermissions(model)).toBeNull();
+    expect(chosenPermissions(model, {})).toBeNull();
   });
 });
 

@@ -11,6 +11,7 @@ const { createSettingsReads } = require(srcPaths.file('src/main/app/settings-rea
 const { createSettingsPatcher } = require(srcPaths.file('settings-patch'));
 /** @type {typeof import('../src/main/remote-launch')} */
 const { createSessionLauncher } = require(srcPaths.file('remote-launch'));
+/** @type {typeof import('../shared/src/session-config')} */
 const sessionConfig = require(srcPaths.file('public/session-config'));
 
 /** @typedef {Record<string, unknown>} Values */
@@ -23,7 +24,7 @@ const BYPASS = { permissionMode: 'bypassPermissions' };
  * @param {{ path?: string, own?: Values }} [folder]
  */
 async function lastChoice(choice = BYPASS, { path = '', own } = {}) {
-  /** @type {Map<string, any>} */
+  /** @type {Map<string, Values>} */
   const rows = new Map([['global', { sidebarWidth: 340 }]]);
   if (own) rows.set(`project:${path}`, own);
   const patcher = createSettingsPatcher({

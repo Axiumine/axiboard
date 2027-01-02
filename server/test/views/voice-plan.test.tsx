@@ -89,9 +89,11 @@ test('y then Enter approves only once the end was read; a lone y, another key an
     [EXACT, 'do-it'],
     [EXACT, 'guide'],
   ]);
-  link.answer('get-voice-board', board({ plan: plan({ state: 'approved' }) }));
+  // Another text is read from its beginning: the end seen of the one before counts for nothing.
+  link.answer('get-voice-board', board({ plan: plan({ hash: 'h2' }) }));
   await screen.run(() => link.emit('voice-board-changed'));
   await wait(screen, 300);
+  assert.match(await screen.frame(), /There is more below/);
   assert.deepEqual(link.callsOf('voice-plan-in-sight').at(-1), [EXACT, false]);
   await screen.destroy();
 });

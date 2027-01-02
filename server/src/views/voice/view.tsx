@@ -110,7 +110,8 @@ function Voice({ focused }: Readonly<{ focused: boolean }>): ReactNode {
       <LastTurn turn={turns.at(-1)} />
       {listed ? <CardList key={listed.turn.id} listed={listed} focused={has('list')} onPress={() => setPart('list')} /> : null}
       {board ? (
-        <PlanPart board={board} focused={has('plan')} onPress={() => setPart('plan')} />
+        // Another text of the plan is read from its beginning, as on the desktop: nothing seen of the one before counts.
+        <PlanPart key={board.plan?.hash ?? ''} board={board} focused={has('plan')} onPress={() => setPart('plan')} />
       ) : (
         <Done turns={turns} listed={listed} onSay={say}>
           <Changes changes={done} reload={changes.reload} focused={has('changes')} undoes={focused && part !== 'field'} onPress={() => setPart('changes')} />

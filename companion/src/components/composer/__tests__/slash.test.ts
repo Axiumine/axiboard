@@ -2,34 +2,32 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { expect, it } from '@jest/globals';
 
-import { putAtSlash, slashTyped, withoutSlash } from '../slash';
+import { putAtSlash, slashBefore } from '../slash';
 
-// The "/" of the keyboard: where it opens the commands, and what a pick does to the text around it.
-
-it.each([
-  ['', '/', 0],
-  ['fix it ', 'fix it /', 7],
-  ['fix it now', 'fix it /now', 7],
-  ['line\n', 'line\n/', 5],
-])('opens the commands at the start of a word: %j, then %j', (before, after, at) => expect(slashTyped(before, after)).toBe(at));
+// A command typed in the chat's field of a phone: where it is, and what a pick does to the text around it.
 
 it.each([
-  ['src', 'src/'],
-  ['http:/', 'http://'],
-  ['on 2', 'on 2/'],
-  ['fix', 'fix '],
-  ['', '/compact'],
-  ['a /b', 'a b'],
-  ['a b', 'x /b'],
-])('does not inside a word, nor for a text that came otherwise: %j, then %j', (before, after) => expect(slashTyped(before, after)).toBeNull());
+  ['/', 1, { at: 0, typed: '/' }],
+  ['/comp', 5, { at: 0, typed: '/comp' }],
+  ['fix it /', 8, { at: 7, typed: '/' }],
+  ['fix it /re now', 10, { at: 7, typed: '/re' }],
+  ['line\n/re', 8, { at: 5, typed: '/re' }],
+  // The cursor says what was typed: here the "/" was put before a word that was there.
+  ['fix it /now', 8, { at: 7, typed: '/' }],
+])('finds the one that ends at the cursor: %j at %d', (text, cursor, found) => expect(slashBefore(text, cursor)).toEqual(found));
 
-it('puts the pick in place of the slash, and the cursor after it', () => {
-  expect(putAtSlash('/', 0, '/compact ')).toEqual({ text: '/compact ', cursor: 9 });
-  expect(putAtSlash('fix it / now', 7, '/review')).toEqual({ text: 'fix it /review now', cursor: 15 });
-  expect(putAtSlash('fix it /now', 7, '/review')).toEqual({ text: 'fix it /review now', cursor: 15 });
-});
+it.each([
+  ['', 0],
+  ['fix it', 6],
+  ['src/', 4],
+  ['on 2/3', 6],
+  ['/comp now', 9],
+  ['/comp ', 6],
+  ['/comp', 0],
+])('finds none inside a word, nor once the cursor left it: %j at %d', (text, cursor) => expect(slashBefore(text, cursor)).toBeNull());
 
-it('takes the slash away once a command was run, and nothing else', () => {
-  expect(withoutSlash('fix it / now', 7)).toBe('fix it  now');
-  expect(withoutSlash('fix it', 2)).toBe('fix it');
+it('puts the pick in place of what was typed of it, and the cursor after it', () => {
+  expect(putAtSlash('/comp', { at: 0, typed: '/comp' }, '/compact ')).toEqual({ text: '/compact ', cursor: 9 });
+  expect(putAtSlash('fix it /re now', { at: 7, typed: '/re' }, '/review ')).toEqual({ text: 'fix it /review now', cursor: 15 });
+  expect(putAtSlash('fix it /now', { at: 7, typed: '/' }, '/review ')).toEqual({ text: 'fix it /review now', cursor: 15 });
 });

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useMemo } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useSessionAgents } from '@/agents/queries';
 import { hasCommandCatalog, useCommandCatalog, useCommandCatalogClis } from '@/catalog/queries';
@@ -13,7 +13,6 @@ import { colors, spacing } from '@/theme';
 
 type SessionOfField = Pick<Session, 'type' | 'runtime'> | null | undefined;
 
-const MOST_COMMANDS = 5;
 /** There are some two hundred ready agents: the rest come as their name is typed. */
 const MOST_AGENTS = 40;
 
@@ -31,7 +30,7 @@ function useCommands(sessionId: string, session: SessionOfField, text: string): 
   const typing = hasCommandCatalog(clis, session) && session?.type !== 'terminal' && !!typedCommand(text);
   // Asked once, when a command is first typed; kept half a minute.
   const { data: catalog } = useCommandCatalog(sessionId, { enabled: typing, runtime: session?.runtime || 'claude' });
-  return useMemo(() => (typing && catalog ? suggestionsFor(catalog, text, { limit: MOST_COMMANDS }) : []), [typing, catalog, text]);
+  return useMemo(() => (typing && catalog ? suggestionsFor(catalog, text, { limit: Infinity }) : []), [typing, catalog, text]);
 }
 
 /** The field's text once an entry is picked: an agent completes its mention and leaves what was written before it. */
@@ -41,7 +40,8 @@ const picked = (entry: CommandDoc, text: string): string | null => (isMentionEnt
  * Above a composer's field: the agents that complete an `@` being typed, and,
  * while the field holds only a command being typed (`/comp`, `$dep` for a Codex
  * skill, `@rev` for an OpenCode one), the commands of the session's CLI that
- * complete it. A tap puts it and a space in the field, ready for what follows.
+ * complete it, all of them while only the first character is there, as on the
+ * desktop. A tap puts it and a space in the field, ready for what follows.
  * Nothing in a plain terminal, or for a computer that has neither.
  */
 export function CommandSuggestions({ sessionId, session, text, onPick }: { sessionId: string; session: SessionOfField; text: string; onPick: (text: string) => void }) {
@@ -50,11 +50,18 @@ export function CommandSuggestions({ sessionId, session, text, onPick }: { sessi
   const items = [...mentions, ...commands];
   if (!items.length) return null;
   return (
-    <ScrollView style={styles.list} keyboardShouldPersistTaps="handled" nestedScrollEnabled accessibilityRole="menu" accessibilityLabel={mentions.length ? 'Matching agents' : 'Matching commands'}>
-      {items.map((entry) => (
-        <Suggestion key={entry.id} entry={entry} next={picked(entry, text)} onPick={onPick} />
-      ))}
-    </ScrollView>
+    <FlatList
+      // Another text, another list: it starts from its best match.
+      key={text}
+      data={items}
+      keyExtractor={(entry) => entry.id}
+      renderItem={({ item }) => <Suggestion entry={item} next={picked(item, text)} onPick={onPick} />}
+      style={styles.list}
+      keyboardShouldPersistTaps="handled"
+      nestedScrollEnabled
+      accessibilityRole="menu"
+      accessibilityLabel={mentions.length ? 'Matching agents' : 'Matching commands'}
+    />
   );
 }
 

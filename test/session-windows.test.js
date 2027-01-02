@@ -300,6 +300,7 @@ test('schedule-due and remote events never reach a session window', async () => 
     'session-owner-changed',
     'session-context',
     'session-quiet',
+    'session-awaiting',
     'handoffs-changed',
     'session-changes-changed',
     'session-pull-requests-changed',

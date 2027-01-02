@@ -5937,7 +5937,7 @@ button.cm-status-item:disabled { cursor: default; }
 }
 
 /* Keep an inactive session dot from reserving space after the task count. */
-.proj-status > .proj-dot:not(.running, .subagent, .ready, .attention, .idle, .woke) {
+.proj-status > .proj-dot:not(.running, .subagent, .awaiting, .ready, .attention, .idle, .woke) {
   display: none;
 }
 
@@ -7643,7 +7643,7 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 }
 
 .ws-tab--session { display: inline-flex; align-items: center; gap: 6px; }
-.ws-tab--session .proj-dot:not(.running, .subagent, .ready, .attention, .idle) { display: none; }
+.ws-tab--session .proj-dot:not(.running, .subagent, .awaiting, .ready, .attention, .idle) { display: none; }
 
 .pane-seg {
   display: inline-flex;
@@ -11467,6 +11467,33 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
   color: var(--axc-plain-f0a050);
 }
 
+/* ---- A session that waits for something else than the user (ui/AwaitingMark.tsx) ----
+   Grey and still, with an hourglass and a hollow dot: orange that pulses is the one that waits for the user. Its logo and
+   its title stay as they are. Work, a subagent's too, and a question hide it. */
+.awaiting-mark {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--axc-plain-9a9ab1);
+}
+.awaiting-mark > svg { flex-shrink: 0; }
+.awaiting-mark-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A title it waits for can be long: the line stays in the row, and the mark gives way, not the chip beside it. */
+.session-item .session-footer .session-meta:has(> .awaiting-mark) { flex-shrink: 1; min-width: 0; }
+.session-meta:has(> .awaiting-mark) > .session-launch-chip { flex-shrink: 0; max-width: 60px; }
+.session-item.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .session-status-dot,
+.session-item.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .session-status-dot.running,
+.pane-session.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .pane-dot,
+.proj-dot.awaiting {
+  display: block;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--axc-plain-9a9ab1);
+}
+
 /* ---- The pull request of a session (ui/PullRequestMark.tsx) ---- */
 .pr-mark {
   flex-shrink: 0;
@@ -11537,13 +11564,14 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 /* A project's session row is too narrow for the bar: the share and its colour say as much. */
 .pane-meta > .context-meter > .context-meter-track { display: none; }
 /* A session row with a meter: the tags, the date and the count end in an ellipsis to leave it whole. */
-.pane-meta:has(> :is(.context-meter, .quiet-mark, .pr-mark, .later-mark)) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter):not(.quiet-mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pane-meta:has(> :is(.context-meter, .quiet-mark, .pr-mark, .later-mark)) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }
+.pane-meta:has(> :is(.context-meter, .quiet-mark, .awaiting-mark, .pr-mark, .later-mark)) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter):not(.quiet-mark):not(.awaiting-mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pane-meta:has(> :is(.context-meter, .quiet-mark, .awaiting-mark, .pr-mark, .later-mark)) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }
 /* A card's footer: between the status and the time. */
-.grid-card-footer > :is(.context-meter, .quiet-mark, .pr-mark, .later-mark) { order: 1; }
+.grid-card-footer > :is(.context-meter, .quiet-mark, .awaiting-mark, .pr-mark, .later-mark) { order: 1; }
 .grid-card-footer > span:nth-child(2) { order: 2; }
 /* The chat's header: one quiet line over the conversation. */
 .quiet-mark.chat-context { padding: 4px 18px 0; text-align: right; }
+.awaiting-mark.chat-context { padding: 4px 18px 0; justify-content: flex-end; white-space: normal; }
 
 /* --- The project's Queue tab (views/merge-queue): the lists of commits, the output of a check and the live dashboard.
    Its buttons, notes and the screen that turns it on are the Factory tab's (factory.css). --- */

@@ -210,10 +210,12 @@ function createStarting(deps: SessionControlDeps, { live, limits, squadLinks, ru
 }
 
 /** wait_for_sessions and stop_session. */
-function createWaitAndStop({ stopSession, stopEnded = () => null, log }: SessionControlDeps, { live, limits, reachableId }: Core, reads: SessionReads) {
+function createWaitAndStop({ stopSession, stopEnded = () => null, beginWait = () => () => {}, log }: SessionControlDeps, { live, limits, reachableId }: Core, reads: SessionReads) {
   async function waitForSessions(caller: FollowedSession, { sessionIds, until, timeoutSeconds }: { sessionIds: string[]; until?: string; timeoutSeconds: number }, signal?: AbortSignal) {
     const ids = sessionIds.map((id) => reachableId(caller, id));
-    const result = await live.waitFor(ids, { until, seconds: timeoutSeconds, signal });
+    // The CLI may end the turn with the call still open: the session then waits for these, and is not finished.
+    const end = beginWait(caller.id, ids, timeoutSeconds);
+    const result = await live.waitFor(ids, { until, seconds: timeoutSeconds, signal }).finally(end);
     return result ?? refuse(CANCELLED);
   }
 

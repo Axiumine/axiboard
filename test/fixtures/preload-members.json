@@ -501,6 +501,7 @@
   "onRemoteViewing": "function",
   "onScheduleDue": "function",
   "onScreenControlChanged": "function",
+  "onSessionAwaiting": "function",
   "onSessionChangesChanged": "function",
   "onSessionContext": "function",
   "onSessionDetected": "function",

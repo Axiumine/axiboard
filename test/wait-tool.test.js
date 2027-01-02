@@ -192,6 +192,14 @@ test('a session waits for the user before it is at work, and at work before it i
   assert.equal(stateOf({}), 'idle');
 });
 
+test('a session that awaits something is not idle, unless it is a circle that nothing else would open', () => {
+  const _awaiting = { since: 1, until: 2, for: [] };
+  assert.equal(stateOf({ _awaiting }), 'awaiting');
+  assert.equal(stateOf({ _awaiting, _cliBusy: true }), 'working');
+  assert.equal(stateOf({ _awaiting, _needsAttention: true }), 'waiting');
+  assert.equal(stateOf({ _awaiting, _inCircle: true }), 'idle');
+});
+
 test('a word to a running session is typed, one to an ended session resumes it, and a failed resume is said', async () => {
   const typed = [];
   const resumed = [];

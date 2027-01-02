@@ -5,7 +5,7 @@
 import type { Plan } from '../../../shared/src/plans-list-model';
 import type { GenUiRecord } from '../genui-types';
 import type { GithubStar } from '../repository';
-import type { ClaudeAccountsAnswer, ContextUsage, SessionQuiet } from '../../../shared/src/remote/dto';
+import type { ClaudeAccountsAnswer, ContextUsage } from '../../../shared/src/remote/dto';
 import type { SessionRead } from '../../../shared/src/remote/dto-files';
 import type { Stats, Usage } from '../../renderer/views/stats/types';
 import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/model';
@@ -23,6 +23,7 @@ import type { ForgeApi } from './forge-api';
 import type { HandoffApi } from './handoff-answers';
 import type { SessionLaterApi } from './session-later-api';
 import type { SessionPullRequestsApi } from './session-pull-requests-api';
+import type { SessionQuietApi } from './session-quiet-api';
 import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
 import type { InstallationApi } from './installation-api';
 import type { ListeningApi } from './listening-api';
@@ -142,6 +143,7 @@ export interface WindowApi
     SessionChangesApi,
     SessionLaterApi,
     SessionPullRequestsApi,
+    SessionQuietApi,
     ShortcutsApi,
     UntitledApi,
     UpdaterApi,
@@ -373,7 +375,6 @@ export interface WindowApi
   onCliBusyState: (callback: (sessionId: string, busy: boolean) => void) => Unsubscribe;
   onCliSubagentState(callback: (sessionId: string, running: boolean) => void): Unsubscribe;
   onSessionContext(callback: (sessionId: string, context: ContextUsage | null) => void): Unsubscribe;
-  onSessionQuiet(callback: (sessionId: string, quiet: SessionQuiet | null) => void): Unsubscribe;
   onSessionForked(callback: (oldId: string, newId: string) => void): Unsubscribe;
   onRemoteAccessStatus(callback: (status: RemoteStatus) => void): Unsubscribe;
   onWindowVisibility(callback: (visible: boolean) => void): Unsubscribe;

@@ -48,6 +48,8 @@ import type { createMcpHttpServer, createRpcHandler } from '../session-control-m
 import type { ControlTokens, createControlTokens } from '../session-control-tokens';
 import type { ProjectSessionRow } from '../session-control-types';
 import type { SessionAlert } from '../session-alerts';
+import { SessionAwaitings, type AwaitingDeps } from '../session-awaiting';
+import { sessionTitle } from '../session-title';
 import { awaitsPostCreate } from '../worktree-setup';
 import { withSendNow, type WithSendNow } from '../send-now';
 import type { createSquadDelivery, SquadDeliveryOptions } from '../squad-delivery';
@@ -187,9 +189,20 @@ function taskMarks(deps: SessionControlWiringDeps): Pick<ManageSources, 'markAge
   };
 }
 
+function launchQuotaOf({ claudeAccounts, projects }: SessionControlWiringDeps): ReturnType<typeof createLaunchQuota> {
+  return createLaunchQuota({ claudeUsage: claudeUsage.raw, codexUsage: codexUsage.raw, codexAuthMode: getAuthMode, accounts: claudeAccounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() });
+}
+
+/** Who waits for something else than the user (session-awaiting.ts). `live` is there once the tools are made. */
+function awaitingsOf({ activeSessions, db, emit, getSetting, setSetting }: SessionControlWiringDeps, live: AwaitingDeps['live']): SessionAwaitings {
+  const titleOf = (id: string): string => sessionTitle({ meta: db.getMeta(id), row: db.getCachedSessionInfo(id), live: activeSessions.get(id) });
+  return new SessionAwaitings({ sessions: () => activeSessions, live, titleOf, emit, getSetting, setSetting });
+}
+
 export class SessionControlWiring {
   readonly squads: SquadStore;
   readonly delivery: ReturnType<typeof createSquadDelivery> & WithSendNow;
+  readonly awaitings: SessionAwaitings;
   readonly control: ReturnType<typeof withQueueTools> & WithMentions;
   /** What the core is made from, for the tools of the apps outside Axiboard too (external-apps-wiring.ts). */
   readonly host: ControlDeps & { app: ManageSources };
@@ -219,6 +232,7 @@ export class SessionControlWiring {
     this.squads = make.createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
     this.delivery = this.makeDelivery();
     this.confirmations = createConfirmations(deps);
+    this.awaitings = awaitingsOf(deps, () => this.control.shared.live);
     this.host = this.controlDeps();
     const withQueue = withQueueTools(make.createSessionControl(this.host), () => this.queueSessions);
     const [asks, live] = [() => this.confirmations, (id: string) => this.liveStateOf(id)];
@@ -235,6 +249,7 @@ export class SessionControlWiring {
     registerSessionAgents(deps.ipcMain, this.control, (id) => this.sessionHasTools(id));
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
+    addSink((channel) => this.awaitings.onEvent(channel)); // after it, as it knows the ids the sessions have now
     addSink((channel, args) => {
       this.wakeOn(channel, args);
     });
@@ -343,7 +358,8 @@ export class SessionControlWiring {
       isCliEnabled,
       log,
       notify,
-      usage: this.launchQuota(),
+      usage: launchQuotaOf(this.deps),
+      beginWait: (callerId, ids, seconds) => this.awaitings.begin(callerId, ids, seconds),
       newId: () => randomUUID(),
       squads: this.squads,
       wake: (id, line) => {
@@ -357,11 +373,6 @@ export class SessionControlWiring {
       agents: sessionAgentsOf(this.deps, (id) => this.liveStateOf(id)),
       app: this.sources(),
     };
-  }
-
-  private launchQuota(): ReturnType<typeof createLaunchQuota> {
-    const { claudeAccounts, projects } = this.deps;
-    return createLaunchQuota({ claudeUsage: claudeUsage.raw, codexUsage: codexUsage.raw, codexAuthMode: getAuthMode, accounts: claudeAccounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() });
   }
 
   /** What the tools that look at Axiboard itself read of it (manage/). */

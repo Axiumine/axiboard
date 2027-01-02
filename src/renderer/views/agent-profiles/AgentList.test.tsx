@@ -14,6 +14,7 @@ import { must } from '../../../../testing/must';
 import { busyChanges } from '../../app/shell/busy-changes';
 import { openInApp } from '../../app/shell/open-in-app';
 import { app, sessionBusyState, sessionMap } from '../../app/shell/state';
+import { setSessionAwaiting } from '../../state/session-awaiting';
 import { closeContextMenu } from '../../ui/context-menu';
 import { tabFigures } from '../sidebar/tab-figures';
 import { AgentList } from './AgentList';
@@ -190,18 +191,24 @@ test('a row says what the agent runs on and has learned', async () => {
   expect(rowOf('b').querySelector('.proj-sub')).toHaveTextContent('default model · 3 memories · 1 skill');
 });
 
-test('the dot says Needs you, Working or Open, as its sessions are', async () => {
+test('the dot says Needs you, Working, Awaiting or Open, as its sessions are', async () => {
   sessionMap().set('s1', { sessionId: 's1', agentId: 'works' });
   await show([agentRow({ id: 'asks', figures: { attention: 2, running: 3 } }), agentRow({ id: 'works', figures: { running: 1 } }), agentRow({ id: 'open', figures: { running: 4 } })]);
   const dot = (id: string): string => `${must(rowOf(id).querySelector('.proj-dot')).getAttribute('title')} ${rowOf(id).querySelector('.proj-count')?.textContent}`;
   expect(dot('asks')).toBe('Needs you 2');
   expect(dot('works')).toBe('Open 1');
   act(() => {
+    setSessionAwaiting('s1', { since: 1, until: 2, for: [] }, null);
+    busyChanges.set(busyChanges.get() + 1);
+  });
+  expect(dot('works')).toBe('Awaiting 1');
+  act(() => {
     sessionBusyState.set('s1', true);
     busyChanges.set(busyChanges.get() + 1);
   });
   expect(dot('works')).toBe('Working 1');
   expect(dot('open')).toBe('Open 4');
+  setSessionAwaiting('s1', null, null);
 });
 
 test('a row opens its agent by click, Enter and Space, but not by another key or a key on its buttons', async () => {

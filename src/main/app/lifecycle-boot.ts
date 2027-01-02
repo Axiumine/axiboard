@@ -21,7 +21,7 @@ import type { Step } from './steps';
 import type { LifecycleHost } from './lifecycle-types';
 
 function bootLaunchSteps(host: LifecycleHost) {
-  const { state, startTerminalEngine, launchHelpers, log, projects, scanSchedules, knowledge } = host;
+  const { state, startTerminalEngine, launchHelpers, log, projects, scanSchedules, knowledge, sessionTools } = host;
   function startTerminals() {
     state.sessionsReady = startTerminalEngine();
     // Once the kept sessions are picked up, the bridge's servers of sessions that ended go, and so do the launches of sessions with no process left.
@@ -33,6 +33,13 @@ function bootLaunchSteps(host: LifecycleHost) {
       },
       () => {},
     );
+    // Who waited for something else when the app closed goes on waiting, or is finished (session-awaiting.ts).
+    void state.sessionsReady
+      .catch(() => {})
+      .then(() => {
+        sessionTools.awaitings.restore();
+      })
+      .catch((err: unknown) => log.error('[sessions] those that were waiting could not be picked up', err));
   }
   function importLegacySchedules() {
     try {

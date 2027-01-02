@@ -423,6 +423,12 @@ A session can work for an hour, or wait for an hour on a command that hangs: fro
 
 After 30 minutes you are told, with a notification on the computer and on the paired phones: once a turn, and it is taken back when the session moves again. **Axiboard stops nothing**: some commands are long. **Settings › Notifications › When a Working Session Is Quiet For** sets the minutes (0: never; under 5, the mark appears as soon), and **Settings › Features › Show quiet sessions** (on) turns the mark and the notification off. The command comes from the project's Activity: where that is turned off, a long command shows as silence. The time the computer slept does not count towards the notification.
 
+### Sessions that await something
+
+A session can end its turn and still have work to do: it asked Axiboard to wait for other sessions (`wait_for_sessions`), or for a time, the checks of a pull request, a file or the end of a session (`wait_until`). It has not finished and it asks you nothing, so it is neither idle nor waiting for you: it is **Awaiting**. Its row, its card of the Session Overview and the line above its chat say what it waits for and for how long, as “Awaiting 3 sessions · 12m”, with a grey hourglass that does not move; the tooltip also says until when at most. You get no notification that it has finished, and the sessions that wait for it go on waiting. When what it waited for has come or its time is over, it starts again by itself, and if it does not, Axiboard says some seconds later that it has finished. Two sessions that wait only for each other do not count.
+
+What Claude Code still runs in the background after its turn, such as a command or a monitor, is no wait: the session is idle, and its row says “Background task running · 12m”. To have a session awaited until such a command ends, have the command write a file at its end and the session wait for that file. A paired phone and Axiboard Remote show both marks, without the names of the background tasks; an older one shows the session as before.
+
 ### Pull requests of a session
 
 A session's row in the sidebar and in a project's Sessions, and its card of the Session Overview, show its pull request: “#204” in the colour of its state (open, draft, merged, closed), “#204 ✕” when its checks failed or changes were requested, and “+1” when there are more. The tooltip says which, and lists them all with their titles; a click opens the one shown on GitHub.
@@ -436,8 +442,9 @@ Their state comes from GitHub through `gh`, one request for each repository: onc
 
 | Group | Its sessions |
 |---|---|
-| **Needs you** | ask you something |
+| **Needs you** (`waiting`) | ask you something, and stop until you answer: an orange dot that pulses |
 | **Working** | are in a turn, or have a subagent at work |
+| **Awaiting** (`awaiting`) | ended their turn and wait for other sessions, a time, checks or a file; they go on by themselves, and nothing is asked of you: a still grey hourglass |
 | **In review** | have at least one open pull request |
 | **Done** | had pull requests, and all of them are merged or closed |
 | **Idle** | none of these |
@@ -1077,11 +1084,11 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | Tool | What it does |
 |---|---|
 | `list_projects` | The projects, with their folders, tracks, and where a new session starts in each; the archived ones too with `archived`, marked `done`. |
-| `list_sessions` | The sessions of the caller's squad, with their state (`starting`, `working`, `waiting` for you, `idle`, `exited`, `closed`), status and claimed files; or, with `scope: "project"`, the sessions of its project, the running ones first, with their rows only, 50 at a time (`offset`), the archived ones too with `archived`. `project` names another project, which needs **Every project** in the settings. A row says when the session was last active, its track, and whether it is the caller (`you`), unread, starred or archived. |
+| `list_sessions` | The sessions of the caller's squad, with their state (`starting`, `working`, `waiting` for you, [`awaiting`](#sessions-that-await-something) something else, `idle`, `exited`, `closed`), status and claimed files; or, with `scope: "project"`, the sessions of its project, the running ones first, with their rows only, 50 at a time (`offset`), the archived ones too with `archived`. `project` names another project, which needs **Every project** in the settings. A row says when the session was last active, its track, and whether it is the caller (`you`), unread, starred or archived. |
 | `start_session` | Starts a session with a prompt (up to 100,000 characters). It runs in the caller's project, track and folder unless the agent names others, with the CLI, the model and the effort of [Who does the work](#who-does-the-work) unless it names them: a project and a track by name or id, a folder Axiboard knows (a folder of a project, or one that already has sessions), `claude`, `codex` or `opencode`, a model and an effort, a name in the squad, and a new git worktree (`worktree`). With `resume` or `forkFrom` it goes on from another session instead: see [Resume and fork](#resume-and-fork). It returns once the session has started. |
 | `schedule_task` | Schedules one session to start once, later, at a date and time within the next year (`at`, such as `2026-12-24T09:00`, in the computer's time, or with a zone). It takes the project, track and CLI the way `start_session` does, runs in the folder's own settings when its time comes, and is made to catch up if Axiboard is closed then. It shows in the scheduled tasks, where the user can change or delete it, and in `read_axiboard`'s `schedules`. At most 50 one-time tasks wait at once. Nothing starts when it is called. |
 | `read_session` | The last 1 to 50 messages (5 by default) of a session of the squad, or of any other that [the settings let it read](#what-a-session-can-read): text only, without tool calls or reasoning. `skip` leaves out the last ones, to read further back. |
-| `wait_for_sessions` | Waits until one of up to 10 sessions of the squad is done (idle after working, or ended), for at most 570 seconds (300 by default). |
+| `wait_for_sessions` | Waits until one of up to 10 sessions of the squad is done (idle after working, or ended; one that is `awaiting` is not done), for at most 570 seconds (300 by default). |
 | `stop_session` | Stops a session the caller started, or one those started. The sessions it started keep running. |
 | `send_message` | A message to a session of the squad by its name, to `parent`, to `all`, or to `owner` (you). |
 | `notify_user` | A notification to you, with a `title` of 1 to 120 characters and a `message` of up to 2,000, when you asked to be told about something: the agent sends it at that moment and goes on with its work. It stays in the [notification center](#notification-center) until you read it. It is refused, and the agent is told why, with those notifications off in Settings › Notifications or 20 of the session's still unread. |

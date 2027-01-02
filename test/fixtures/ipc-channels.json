@@ -499,6 +499,7 @@
   "onRemoteViewing": "on remote-viewing",
   "onScheduleDue": "on schedule-due",
   "onScreenControlChanged": "on screen-control-changed",
+  "onSessionAwaiting": "on session-awaiting",
   "onSessionChangesChanged": "on session-changes-changed",
   "onSessionContext": "on session-context",
   "onSessionDetected": "on session-detected",

@@ -18,7 +18,7 @@ import { ScrollingTabs } from '../../ui/ScrollingTabs';
 import { agentActions, isStarting, newSessionWithAgent, startingSessions, startProjects } from './agent-actions';
 import { changeAgent, deleteAgent, duplicateAgent, setAgentStatus, showNewAgentMenu } from './agent-changes';
 import { AgentMark, CLI_NAMES, CliIcon } from './agent-look';
-import { isAgentBusy, useBusyChanges } from './busy-agents';
+import { isAgentAwaiting, isAgentBusy, useBusyChanges } from './busy-agents';
 import { agentTabs, type AgentTab } from './agent-tabs';
 import { openCatalog } from './catalog-actions';
 import { CatalogPage } from './CatalogPage';
@@ -123,7 +123,7 @@ function TabBar({ tabs, current, row, onPick }: Readonly<{ tabs: readonly AgentT
 
 function Header({ agent, row }: Readonly<HeaderProps>): ReactElement {
   useBusyChanges();
-  const state = agentStateOf(agent, row, isAgentBusy(agent.id));
+  const state = agentStateOf(agent, row, isAgentBusy(agent.id), isAgentAwaiting(agent.id));
   return (
     <div className="ws-title-row">
       <MarkButton agent={agent} />

@@ -74,3 +74,16 @@ test("an attention for a question of Axiboard's says that it is one", () => {
   assert.deepEqual([asking.attention, asking.confirming], [true, true]);
   assert.equal('confirming' in other, false);
 });
+
+test('what a session awaits, whether that waits for it in turn, and what it runs in the background go with it', () => {
+  const awaiting = { since: 1, until: 2, for: [] };
+  const background = { count: 1, since: 3 };
+  const [all, none] = sessionStates(
+    new Map([
+      ['a', { _awaiting: awaiting, _inCircle: true, _background: background }],
+      ['b', {}],
+    ]),
+  );
+  assert.deepEqual([all.awaiting, all.inCircle, all.background, all.busy], [awaiting, true, background, false]);
+  for (const field of ['awaiting', 'inCircle', 'background']) assert.equal(field in none, false, field);
+});

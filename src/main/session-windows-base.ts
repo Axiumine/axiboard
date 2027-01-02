@@ -26,6 +26,7 @@ export const SESSION_WINDOW_EVENTS = [
   'session-owner-changed',
   'session-context',
   'session-quiet',
+  'session-awaiting',
   'handoffs-changed',
   'session-changes-changed',
   'session-pull-requests-changed',

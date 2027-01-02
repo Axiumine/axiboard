@@ -130,6 +130,7 @@ function wiringOf(h) {
     app: { getPath: () => h.userData, on: (event, run) => (h.quit = run) },
     agents: { store: { get: (id) => h.profiles[id] ?? null, links: { linkOf: (id) => h.links[id] ?? null } } },
     sessionTools: {
+      awaitings: { serveRows: (rows) => (h.awaited = rows) },
       delivery: { enqueue: (...args) => h.typed.push(args) },
       squads: { post: (message) => ({ number: h.posted.push(message) }) },
       control: { shared: { live: { currentId: (id) => h.ids[id] ?? id } } },

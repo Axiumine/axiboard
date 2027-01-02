@@ -6,10 +6,17 @@
 // its agent runs in OpenCode's service: a wait for "idle" also asks the service
 // (agentState, design 5c) before it calls such a session done.
 
-import type { AgentAnswer, FollowedSession, LiveSessionsOptions, Look, SessionStateName, Timer, WaitOptions, WaitResult } from './session-control-live-types';
+import type { SessionAwaiting } from '../../shared/src/remote/dto';
+import { awaitedText } from '../../shared/src/session-awaiting-text';
+import type { AgentAnswer, AwaitingNote, FollowedSession, LiveSessionsOptions, Look, SessionStateName, Timer, WaitOptions, WaitResult } from './session-control-live-types';
 
 // How soon the service is asked again when it said that a session works, or did not answer.
 const AGENT_RECHECK_MS = 2000;
+
+const IN_CIRCLE = 'It was waiting for a session that waits for it in turn: neither would have gone on.';
+
+/** What a session waits for, for the tools: without the names of the sessions, which the caller may not read. */
+export const awaitingNote = (awaiting: SessionAwaiting): Omit<AwaitingNote, 'sessionId'> => ({ for: awaitedText(awaiting, Date.now(), false), until: new Date(awaiting.until).toISOString() });
 
 /** Is a session, as `look` sees it, what a wait is for? A question asked before any work is not. */
 function isDone({ state, hasWorked }: Look, until: string | undefined): boolean {
@@ -116,10 +123,13 @@ function checkWait(targets: FollowedSession[], { look, until, service }: { look:
     .map((session) => service.confirmed(session, isFinal))
     .filter((session): session is NonNullable<typeof session> => Boolean(session));
   const isDoneId = new Set(done.map((session) => session.sessionId));
+  const pending = sessions.filter((session) => !isDoneId.has(session.sessionId));
+  const awaiting = pending.flatMap(({ sessionId, state, awaiting: what }) => (state === 'awaiting' && what ? [{ sessionId, ...awaitingNote(what) }] : []));
   return {
-    done: done.map(({ sessionId, state }) => ({ sessionId, state })),
-    pending: sessions.filter((session) => !isDoneId.has(session.sessionId)).map((session) => session.sessionId),
+    done: done.map(({ sessionId, state, awaiting: what }) => ({ sessionId, state, ...(what && { note: IN_CIRCLE }) })),
+    pending: pending.map((session) => session.sessionId),
     timedOut: done.length === 0,
+    ...(awaiting.length && { awaiting }),
   };
 }
 

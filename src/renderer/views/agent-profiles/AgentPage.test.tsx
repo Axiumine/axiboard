@@ -19,6 +19,7 @@ import { spiedPage } from '../../../../testing/agent-tab-kit';
 import { callsOf, must } from '../../../../testing/must';
 import { app, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { claudeAccounts } from '../../state/claude-accounts';
+import { setSessionAwaiting } from '../../state/session-awaiting';
 import { closeContextMenu } from '../../ui/context-menu';
 import { launchNewSession } from '../../app/shell/open-session';
 import { AgentPage } from './AgentPage';
@@ -116,14 +117,20 @@ test.each([
   ['Ready', {}, {}, false],
   ['Idle', {}, { running: 1 }, false],
   ['Working', {}, { running: 1 }, true],
+  ['Awaiting', {}, { running: 1 }, false],
 ])('the header says %s', async (text, over, figures, isBusy) => {
   agentsData.set({ status: 'ready', rows: [agentRow({ figures })], error: '' });
   if (isBusy) {
     sessionMap().set('s1', { sessionId: 's1', agentId: 'a1' });
     sessionBusyState.set('s1', true);
   }
+  if (text === 'Awaiting') {
+    sessionMap().set('s1', { sessionId: 's1', agentId: 'a1' });
+    setSessionAwaiting('s1', { since: 1, until: 2, for: [] }, null);
+  }
   await show(agent(over));
   expect(status()).toBe(text);
+  setSessionAwaiting('s1', null, null);
 });
 
 test('an agent not yet in the list is Ready and its tabs have no figures', async () => {

@@ -125,7 +125,7 @@ export function waitingReader({ pendingDiffs, sessions, marks }: WaitingDeps): S
 }
 
 /** No more of a live session than the widgets say. */
-const liveOf = ({ busy, attention, exited, starting, subagents, context, quiet }: SessionState): OpenSession['live'] => ({ busy, attention, exited, starting, subagents, ...(context && { context }), ...(quiet && { quiet }) });
+const liveOf = ({ busy, attention, exited, starting, subagents, context, quiet, awaiting }: SessionState): OpenSession['live'] => ({ busy, attention, exited, starting, subagents, ...(context && { context }), ...(quiet && { quiet }), ...(awaiting && { awaiting }) });
 
 /** Since when it works; nothing for one that does not. */
 const workingSince = ({ _workingSince: since }: OpenTerminal['session'], { busy, subagents, exited }: SessionState): { workingSince?: number } => (since !== undefined && (busy || subagents) && !exited ? { workingSince: since } : {});
@@ -144,7 +144,7 @@ function openSession({ id, session }: OpenTerminal, state: SessionState, { title
 export function sessionsReader({ pendingDiffs, sessions }: OpenSessionsDeps): SourceReader<SessionsSource, 'now'> {
   return {
     kind: 'now',
-    events: [...OPEN_EVENTS, 'session-context', 'session-quiet', 'projects-changed'],
+    events: [...OPEN_EVENTS, 'session-context', 'session-quiet', 'session-awaiting', 'projects-changed'],
     async read({ id: projectId }, { ask }) {
       const { states, asking } = await openStates(ask, { pendingDiffs, sessions });
       const open = sessions.openIn(projectId).flatMap((one) => {

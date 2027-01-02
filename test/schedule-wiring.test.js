@@ -118,6 +118,13 @@ test('a task with a condition is looked at when saved, starts on a commit, and n
   w.tick(10000);
   assert.equal(w.row(id).state, null);
   session._subagentsBusy = false;
+  // It waits for another session: it goes on by itself.
+  session._awaiting = { since: 1, until: 2, for: [] };
+  w.event('session-awaiting', 's1', session._awaiting, null);
+  w.event('cli-busy-state', 's1', false);
+  w.tick(10000);
+  assert.equal(w.row(id).state, null);
+  delete session._awaiting;
   for (const asking of ['_titleAttention', '_needsAttention', '_statusAttention']) {
     session[asking] = true;
     w.event('cli-subagent-state', 's1', false);

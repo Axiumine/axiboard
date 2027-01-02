@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The members of window.api about what sessions do besides their terminals: what they changed, what they continue, their pull
+// The members of window.api about what sessions do besides their terminals: what they await, what they changed, what they continue, their pull
 // requests, until when they are set aside, and the apps outside Axiboard with tools like theirs. Part of API_TABLE (api-table.ts), in a file of its own.
 
 export const SESSIONS_TABLE = {
+  // What a session whose turn is over waits for (src/main/session-awaiting.ts, src/common/ipc/session-quiet-api.d.ts).
+  onSessionAwaiting: { kind: 'on', channel: 'session-awaiting', args: ['sessionId', 'awaiting', 'background'] },
   // What sessions change and show with their tools (src/main/ipc/session-changes.ts, src/common/ipc/session-changes-api.d.ts).
   getChangedSessions: { kind: 'invoke', channel: 'get-changed-sessions', args: [] },
   getSessionChanges: { kind: 'invoke', channel: 'get-session-changes', args: ['sessionId'] },

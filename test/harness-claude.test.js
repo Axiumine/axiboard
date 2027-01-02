@@ -470,6 +470,15 @@ test("Claude's status record says whether it waits for the user, and nothing abo
   assert.equal(claude.statusId('any'), null);
 });
 
+test('a record with an id is of something that runs in the background: whether it still does, and its name', () => {
+  const parse = claude.parseTaskReport;
+  const b64 = (text) => Buffer.from(text).toString('base64');
+  assert.deepEqual(parse(`state=working:app=claude-code:id=b1:title=${b64('npm run dev')}`), { id: 'b1', isRunning: true, title: 'npm run dev' });
+  assert.deepEqual(parse('state=blocked:app=claude-code:id=b1'), { id: 'b1', isRunning: true });
+  for (const state of ['clear', 'done', 'idle', 'error']) assert.deepEqual(parse(`state=${state}:id=b1`), { id: 'b1', isRunning: false }, state);
+  for (const none of ['state=working:app=claude-code', 'state=later:id=b1', 'state=working:app=opencode:id=b1', '?', undefined]) assert.equal(parse(none), null, String(none));
+});
+
 test("a title Claude Code sets itself says that it has started; a shell's title does not", () => {
   for (const title of ['Claude Code', '✳ Claude Code', '✳ Fix the login form', '⠋ Claude Code']) assert.equal(claude.isOwnTitle(title), true, title);
   for (const title of ['dev@host: ~/claude', 'npm ci', '', null]) assert.equal(claude.isOwnTitle(title), false, String(title));

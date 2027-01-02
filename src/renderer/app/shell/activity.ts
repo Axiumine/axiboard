@@ -17,6 +17,8 @@ import { tellBusyChange } from './busy-changes';
 import { SESSION_NOTICES_KEY, app, attentionSessions, projectWindow, responseReadySessions, sessionBusyState, sessionEventTimes, sessionMap, sessionSubagentState, sessionWindow } from './state';
 import { activityPage } from './seams';
 import { projectHelpers } from '../../views/projects/helpers-island';
+import type { SessionAwaiting, SessionBackground } from '../../../../shared/src/remote/dto';
+import { isAwaiting, isHeard, setSessionAwaiting } from '../../state/session-awaiting';
 
 // --- Activity tracking ---
 //
@@ -129,10 +131,10 @@ function pinRow(sessionId: string): void {
   if (session) sessionEventTimes.set(sessionId, sessionEventTime(session));
 }
 
-/** A turn ended: the row moves, and the session is response-ready if the user isn't looking at it. */
+/** A turn ended: the row moves, and the session is response-ready if the user isn't looking at it and it awaits nothing more. */
 function endTurn(sessionId: string): void {
   bumpSessionEvent(sessionId);
-  if (!isSessionSeen(sessionId)) responseReadySessions.add(sessionId);
+  if (!isSessionSeen(sessionId) && !isAwaiting(sessionId)) responseReadySessions.add(sessionId);
 }
 
 // Central activity dispatcher
@@ -188,6 +190,7 @@ export function clearNotifications(sessionId: string): void {
 /** The session waits for the user no more. */
 export function clearAttention(sessionId: string): void {
   attentionSessions.delete(sessionId);
+  tellBusyChange();
   forEachSessionItem(sessionId, (item) => item.classList.remove('needs-attention'));
   projectHelpers().updateProjectStatusDots();
   saveSessionNotices();
@@ -205,9 +208,38 @@ export function clearAttention(sessionId: string): void {
 export function setSubagentActivity(sessionId: string, running: boolean | undefined): void {
   if (running) sessionSubagentState.set(sessionId, true);
   else sessionSubagentState.delete(sessionId);
+  tellBusyChange();
   forEachSessionItem(sessionId, (item) => item.classList.toggle('subagent-busy', !!running));
   projectHelpers().updateProjectStatusDots();
 }
+
+/** What `sessionId` awaits is shown on every copy of its row. */
+function showAwaiting(sessionId: string, awaiting: SessionAwaiting | null, background: SessionBackground | null): void {
+  const was = isAwaiting(sessionId);
+  setSessionAwaiting(sessionId, awaiting, background);
+  if (was === !!awaiting) return;
+  tellBusyChange();
+  forEachSessionItem(sessionId, (item) => item.classList.toggle('session-awaiting', !!awaiting));
+  projectHelpers().updateProjectStatusDots();
+}
+
+/**
+ * What main says a session awaits. One that awaits nothing more and has not gone back to work has finished only now:
+ * its turn ended before, and was no end (endTurn).
+ */
+export function setAwaiting(sessionId: string, awaiting: SessionAwaiting | null, background: SessionBackground | null): void {
+  const hasEnded = isAwaiting(sessionId) && !awaiting && !sessionBusyState.get(sessionId);
+  showAwaiting(sessionId, awaiting, background);
+  if (hasEnded && !isSessionSeen(sessionId)) markUnread(sessionId);
+}
+
+/** What the window finds when it loads, unless an event already said something newer. */
+export function seedAwaiting(sessionId: string, { awaiting, background }: { awaiting?: SessionAwaiting; background?: SessionBackground }): void {
+  if (!isHeard(sessionId)) showAwaiting(sessionId, awaiting ?? null, background ?? null);
+}
+
+/** Its process is over, and what it awaited with it: that is no turn that ended. */
+export const endAwaiting = (sessionId: string): void => showAwaiting(sessionId, null, null);
 
 /** Every top-level function of this range, for the tests' page globals (testing/page-names/app/shell/install.ts). */
 export const globals = {

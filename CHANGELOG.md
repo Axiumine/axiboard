@@ -17,6 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Branch**, beside Uncommitted in the heading of the changes, shows all that the checked-out branch has more than its main branch, committed or not, to read and comment in the same way. It is also in the menu of that branch in the History and in the findings on the branch of a session. It uses no network. Git only.
 - The diff of a renamed file, of one that is too long to stage in parts and of a Mercurial repository now shows line numbers.
 - A recipe in the guide starts a session when a ticket gets a label or enters a state in Linear or Jira. It is a script you copy, for macOS and Linux, and it only reads the tickets.
+- **Awaiting**, a state for a session that ended its turn and waits for other sessions, a time, checks or a file. Its row, card and chat say what it waits for and for how long, on Axiboard Mobile and Axiboard Remote too. Axiboard Server does not show it.
+- A Claude Code session whose turn is over says when a command or another task of it still runs in the background.
 
 ### Changed
 
@@ -26,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A session that waits for other sessions, a time, checks or a file no longer counts as finished: you get no notification for it, and the sessions that wait for it go on waiting.
 - The permission mode once called "Default" is described as what it is, Claude Code's own setting, also in the question before a session starts.
 - A session started from a phone or Axiboard Remote before the settings of its folder were read there starts with the folder's permission mode, and no longer with none. In a folder in Bypass it still starts with none.
 - In Axiboard Server, an agent keeps the main Claude account chosen for it, which went back to Automatic when its settings were saved.

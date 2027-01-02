@@ -5,6 +5,9 @@
 
 import type { LiveSession } from '../session-states';
 
+/** What a session is doing. 'awaiting': its turn is over and it goes on by itself (session-awaiting.ts). */
+export type UnattendedState = 'working' | 'waiting' | 'awaiting' | 'idle' | 'ended';
+
 /** What is read of a session, running or not. */
 export interface UnattendedSession {
   name: string;
@@ -18,7 +21,7 @@ export interface UnattendedSession {
 export interface SessionsAccess {
   /** null for a session that neither runs nor has a saved conversation. */
   session: (sessionId: string) => UnattendedSession | null;
-  state: (sessionId: string) => 'working' | 'waiting' | 'idle' | 'ended';
+  state: (sessionId: string) => UnattendedState;
   /** Typed when the session waits for input, and kept until it is. */
   type: (sessionId: string, line: string) => void;
   resume: (sessionId: string, line: string) => Promise<{ error?: string | undefined }>;
@@ -36,10 +39,11 @@ export function runningSession<S extends Running>(active: ReadonlyMap<string, S>
   return null;
 }
 
-export function stateOf(session: LiveSession | null): 'working' | 'waiting' | 'idle' | 'ended' {
+export function stateOf(session: LiveSession | null): UnattendedState {
   if (!session || session.exited) return 'ended';
   if (session._needsAttention || session._titleAttention || session._confirming) return 'waiting';
-  return session._cliBusy || session._subagentsBusy ? 'working' : 'idle';
+  if (session._cliBusy || session._subagentsBusy) return 'working';
+  return session._awaiting && !session._inCircle ? 'awaiting' : 'idle';
 }
 
 /** Types in a running session, or resumes it with the line: why it could not, or null. */

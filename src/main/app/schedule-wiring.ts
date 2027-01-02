@@ -32,6 +32,7 @@ interface ScheduledSession {
   _titleAttention?: boolean;
   _needsAttention?: boolean;
   _statusAttention?: boolean;
+  _awaiting?: unknown;
 }
 
 export interface ScheduleWiringDeps {
@@ -64,7 +65,8 @@ export interface ScheduleWiringDeps {
 function sessionNow(session: ScheduledSession | undefined): SessionNow | null {
   if (!session) return null;
   return {
-    busy: !!(session._cliBusy || session._subagentsBusy),
+    // One that waits for other sessions, a time, checks or a file goes on by itself (session-awaiting.ts): its run is not over.
+    busy: !!(session._cliBusy || session._subagentsBusy || session._awaiting),
     asking: !!(session._titleAttention || session._needsAttention || session._statusAttention),
     worked: session._cliBusy !== undefined,
     exited: !!session.exited,

@@ -81,6 +81,13 @@ test('overview: each open project with what is not zero', async () => {
   assert.equal((await createManageApp(world).part('overview')).length, 2, 'and without the plans');
 });
 
+test('overview: who awaits something else than the user is counted apart, and is neither at work nor waiting', async () => {
+  const world = createWorld();
+  Object.assign(world.live.get('child'), { awaiting: { since: 1, until: 2, for: [{ kind: 'session', sessionId: 'lead' }] } });
+  const [app] = await createManageApp(world).part('overview');
+  assert.deepEqual(app, { project: 'App', projectId: 'app', openSessions: 3, awaiting: 1 });
+});
+
 test('waiting: the sessions that wait for the user and what kind of thing each asks; of others only how many', async () => {
   const world = createWorld();
   for (const id of ['neighbour', 'stranger', 'child']) world.live.get(id).attention = true;

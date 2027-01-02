@@ -110,6 +110,12 @@ function sessionRoutes(on: AlertEvents): [string, Route][] {
         on.exited(id);
       },
     ],
+    [
+      'session-awaiting',
+      (id, args) => {
+        on.awaitingChanged(id, !!args[1]);
+      },
+    ],
     // Of an app outside Axiboard (app/confirmation-wiring.ts).
     [
       'client-question',
@@ -328,6 +334,21 @@ function createStates(deps: SessionAlertsDeps, voice: Voice) {
 
 type States = ReturnType<typeof createStates>;
 
+/**
+ * A turn that ended while the session waits for another, a time, checks or a file (session-awaiting.ts) is said once the
+ * session does not wait any more, unless another turn began.
+ */
+function createHold(stateOf: States['stateOf'], finished: (id: string) => void) {
+  return (id: string, isAwaiting: boolean): void => {
+    const state = stateOf(id);
+    const wasHeld = state.isHeld;
+    state.isAwaiting = isAwaiting;
+    // One that is found waiting, after a restart, ended its turn before.
+    state.isHeld = isAwaiting && !state.busy;
+    if (wasHeld && !isAwaiting && !state.busy) finished(id);
+  };
+}
+
 /** What the turns of a session raise: a question, its end, the start of another. */
 function createTurns({ sessions, stateOf, read, schedule, quoting }: States, now: () => number) {
   function words(id: string, text: string): void {
@@ -349,7 +370,8 @@ function createTurns({ sessions, stateOf, read, schedule, quoting }: States, now
   function finished(id: string): void {
     const state = stateOf(id);
     state.busy = false;
-    if (state.said || asks(latest(state))) return;
+    state.isHeld = !!state.isAwaiting;
+    if (state.isHeld || state.said || asks(latest(state))) return;
     state.said = true;
     schedule(state, { sessionId: id, kind: 'finished', body: FINISHED_BODY }, FINISHED_DELAY_MS);
   }
@@ -365,11 +387,12 @@ function createTurns({ sessions, stateOf, read, schedule, quoting }: States, now
     state.busy = true;
     state.over = false;
     state.said = false;
+    state.isHeld = false;
     // A question was answered, or a new turn began.
     read(id);
   }
 
-  return { words, attention, finished, busyChanged };
+  return { words, attention, finished, busyChanged, awaitingChanged: createHold(stateOf, finished) };
 }
 
 /** What ends an alert, or moves it: a change that is gone, a CLI that ended, a session with a new id. */
@@ -385,9 +408,7 @@ function createEndings({ sessions, read }: States, voice: Voice) {
     if (!state) return;
     // A question nobody can answer any more goes; "finished" stays true.
     if (latest(state)?.kind === 'attention') read(id);
-    state.busy = false;
-    state.over = true;
-    state.said = false;
+    Object.assign(state, { busy: false, over: true, said: false, isAwaiting: false, isHeld: false });
   }
 
   function rekey(oldId: string, newId: unknown): void {

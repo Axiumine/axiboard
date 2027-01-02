@@ -291,6 +291,9 @@
 /* The line says the context, and that it needs you. */
 .ov-card .grid-card-footer .context-meter { display: none; }
 .ov-card .grid-card-footer [data-state='attention'] { visibility: hidden; }
+/* The mark says it, with what it waits for; the dot is the one of its row. */
+.ov-card .grid-card-footer [data-state='awaiting'] { display: none; }
+.ov-card[data-state='awaiting'] .grid-card-dot.running { background: transparent; box-shadow: inset 0 0 0 1.5px var(--axc-plain-9a9ab1); }
 .ov-btn:hover,
 .ov-btn.active {
   color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));

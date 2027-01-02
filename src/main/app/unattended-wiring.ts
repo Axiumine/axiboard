@@ -366,6 +366,7 @@ export function wireUnattended(host: SessionHost, wiring: UnattendedWiring): voi
   const morning = morningOf(host, made.nightApp, made.night);
   connectReserve(host, wiring, made.usage);
   connectWaitTool(host, wiring, made);
+  wiring.sessionTools.awaitings.serveRows(() => made.waits.list());
   registerUnattended(ipcMain, unattendedHandlers({ ...made, db: dbModule, sent: sentBackOf(host, wiring), morning: () => morning(summarySince(host)), now: () => Date.now() }), log);
   // A session goes on under another id when its CLI gives it the real one, and in the same process after /clear, a plan
   // accepted or a fork: what waits for it, and what it waits for, follow.

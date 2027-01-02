@@ -3,7 +3,7 @@
 // A snapshot of every live PTY, for a client that connects after the
 // busy / attention transitions it would otherwise have heard about.
 
-import type { ContextUsage, SessionQuiet } from '../../shared/src/remote/dto';
+import type { ContextUsage, SessionAwaiting, SessionBackground, SessionQuiet } from '../../shared/src/remote/dto';
 
 /** What the snapshot reads of a live session. */
 export interface LiveSession {
@@ -24,6 +24,9 @@ export interface LiveSession {
   _openedAt?: number | null;
   _context?: ContextUsage;
   _quiet?: SessionQuiet;
+  _awaiting?: SessionAwaiting;
+  _inCircle?: boolean;
+  _background?: SessionBackground;
 }
 
 /** The snapshot of one live session. */
@@ -46,6 +49,12 @@ export interface SessionState {
   context?: ContextUsage;
   /** It works, and has been quiet for a while (session-quiet.ts). */
   quiet?: SessionQuiet;
+  /** Its turn is over, or will be, and it waits for something else than the user (session-awaiting.ts). */
+  awaiting?: SessionAwaiting;
+  /** What it waits for waits for it in turn: the tools and the waits take it for idle. */
+  inCircle?: boolean;
+  /** What its CLI runs in the background (background-tasks.ts). */
+  background?: SessionBackground;
 }
 
 /** Which session it is, and where. */
@@ -78,11 +87,14 @@ function activityOf(session: LiveSession): Pick<SessionState, 'busy' | 'subagent
 }
 
 /** When it started, and what is known of it besides. */
-function knownOf(session: LiveSession): Pick<SessionState, 'startedAt' | 'context' | 'quiet'> {
+function knownOf(session: LiveSession): Pick<SessionState, 'startedAt' | 'context' | 'quiet' | 'awaiting' | 'inCircle' | 'background'> {
   return {
     startedAt: session._openedAt || null,
     ...(session._context && { context: session._context }),
     ...(session._quiet && { quiet: session._quiet }),
+    ...(session._awaiting && { awaiting: session._awaiting }),
+    ...(session._inCircle && { inCircle: true }),
+    ...(session._background && { background: session._background }),
   };
 }
 

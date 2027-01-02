@@ -35,7 +35,7 @@ import { groupWithLater, LATER_KEY, laterGroupLast } from '@axiboard/shared/sess
 import type { SessionPullRequest } from '@axiboard/shared/session-next-step';
 import { launchGroupOf } from './launches';
 import { folderLabel, folderOf, isPathInside, isWorktreePath, projectOf, type PlaceProject } from '@axiboard/shared/session-places';
-import type { LiveState, Notices, Session } from './model';
+import { shownState, type LiveState, type Notices, type Session } from './model';
 
 // Where a session is, shared with Axiboard Server: shared/src/session-places.ts.
 export { folderLabel, folderOf, isPathInside, isWorktreePath, projectOf };
@@ -122,6 +122,7 @@ export function modelContext(facts: SessionFacts, options: Pick<ListOptions, 'in
     isRunning,
     needsInput: (id) => !!live[id]?.attention || notices.attention.has(id) || !!reviewing?.has(id),
     isBusy: (id) => !!live[id]?.busy,
+    isAwaiting: (id) => shownState(id, live[id], notices) === 'awaiting',
     isResponseReady: (id) => notices.ready.has(id),
     timeOf: (session) => {
       const state = live[session.sessionId];

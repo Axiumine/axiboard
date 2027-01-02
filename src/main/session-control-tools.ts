@@ -84,7 +84,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'list_sessions',
     description:
-      'List sessions and their state. The states are "starting" (it has not worked yet), "working", "waiting" (for the user), "idle", "exited" and "closed" (not open in Axiboard). In "squad", "name" is the session\'s name in your squad. A row says "you", "unread" (it finished and the user has not looked), "starred" and "archived" only when they hold.',
+      'List sessions and their state. The states are "starting" (it has not worked yet), "working", "waiting" (for the user: it asked something), "awaiting" (its turn is over and it waits for sessions, a time, checks or a file: it goes on by itself), "idle", "exited" and "closed" (not open in Axiboard). In "squad", "name" is the session\'s name in your squad. A row says "you", "unread" (it finished and the user has not looked), "starred" and "archived" only when they hold.',
     inputSchema: schema({
       scope: choice('"squad": every session of your squad, including the ended ones. "project": the sessions of your project, 50 at a time, the running ones first and then the most recent.', ['squad', 'project'], 'squad'),
       project: text("The sessions of this project instead, by its name or its id. One that is not yours needs the user's word (Settings › CLIs)."),
@@ -155,7 +155,7 @@ export const TOOLS: Tool[] = [
   {
     name: 'wait_for_sessions',
     description:
-      'Wait until at least one of these sessions of your squad is done. It does not wait for all of them: it returns as soon as one is done, or at once if one already is. "done" lists every session done at that moment and "pending" the ids of the others; to wait for those too, call it again with "pending". "timedOut" is true only if none was done in time.',
+      'Wait until at least one of these sessions of your squad is done. It does not wait for all of them: it returns as soon as one is done, or at once if one already is. "done" lists every session done at that moment and "pending" the ids of the others; to wait for those too, call it again with "pending". "timedOut" is true only if none was done in time. "awaiting" says which of the pending ones wait for something else, and what for.',
     inputSchema: schema(
       {
         sessionIds: { type: 'array', description: 'The sessions to wait for.', items: { type: 'string' }, minItems: 1, maxItems: 10 },

@@ -3,12 +3,14 @@
 // What a session can wait for, and whether it has happened: a time, the end of another session, the checks of a branch
 // or a pull request, a file that changes. `continue` is the user's: the session goes on when its usage limit resets.
 
+import type { UnattendedState } from './unattended-sessions';
+
 export type WaitSpec = { kind: 'time'; at: number } | { kind: 'continue'; at: number } | { kind: 'session'; sessionId: string } | { kind: 'ci'; folder: string; branch?: string; pullRequest?: number } | { kind: 'file'; path: string; stamp: string };
 
 export type CheckState = 'pending' | 'success' | 'failure' | 'none' | 'unknown';
 
 export interface WaitProbes {
-  sessionState: (sessionId: string) => 'working' | 'waiting' | 'idle' | 'ended';
+  sessionState: (sessionId: string) => UnattendedState;
   checks: (folder: string, ref: { branch?: string; pullRequest?: number }) => Promise<CheckState>;
   /** The size and time of a file, '' when there is none. */
   stampOf: (path: string) => string;
@@ -20,7 +22,8 @@ const NO_CHECKS_AFTER_MS = 5 * 60_000;
 
 const clockOf = (at: number): string => new Date(at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 
-const checkName = ({ branch, pullRequest }: { branch?: string; pullRequest?: number }): string => (pullRequest === undefined ? `branch ${branch ?? ''}` : `pull request #${pullRequest}`);
+/** What the checks are of, in words. */
+export const checkName = ({ branch, pullRequest }: { branch?: string; pullRequest?: number }): string => (pullRequest === undefined ? `branch ${branch ?? ''}` : `pull request #${pullRequest}`);
 
 /** What a session waits for, in words. */
 export function describeWait(spec: WaitSpec): string {

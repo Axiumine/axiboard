@@ -38,6 +38,9 @@ const mocks = vi.hoisted(() => ({
     rekeySessionActivity: vi.fn(),
     setActivity: vi.fn(),
     setSubagentActivity: vi.fn(),
+    setAwaiting: vi.fn(),
+    seedAwaiting: vi.fn(),
+    endAwaiting: vi.fn(),
   },
 }));
 
@@ -51,6 +54,9 @@ vi.mock('./activity', () => ({
   rekeySessionActivity: mocks.fns.rekeySessionActivity,
   setActivity: mocks.fns.setActivity,
   setSubagentActivity: mocks.fns.setSubagentActivity,
+  setAwaiting: mocks.fns.setAwaiting,
+  seedAwaiting: mocks.fns.seedAwaiting,
+  endAwaiting: mocks.fns.endAwaiting,
 }));
 vi.mock('./core', () => ({ setActiveSession: mocks.fns.setActiveSession }));
 vi.mock('./running', () => ({ pollActiveSessions: mocks.fns.pollActiveSessions }));

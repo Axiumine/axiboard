@@ -417,3 +417,56 @@ test('the question of an app outside Axiboard is told of, and taken back with it
   h.send('client-question-over', 'client:c1');
   assert.equal(h.shown.has('client:c1'), false);
 });
+
+// --- A session whose turn is over and that waits for others (session-awaiting.ts) ---
+
+const AWAITS = { since: 1, until: 2, for: [] };
+
+test('a turn that ends while the session awaits something is not said, and is said once when it awaits nothing', () => {
+  const h = harness();
+  h.send('cli-busy-state', 'a', true);
+  h.send('session-awaiting', 'a', AWAITS, null);
+  h.send('cli-busy-state', 'a', false);
+  h.send('terminal-notification', 'a', 'Claude is waiting for your input', 'idle');
+  h.advance(60_000);
+  assert.deepEqual(h.said(), []);
+  h.send('session-awaiting', 'a', null, null);
+  h.send('session-awaiting', 'a', null, null);
+  h.advance(FINISHED_DELAY_MS);
+  assert.deepEqual(
+    h.said().map(({ sessionId, kind }) => [sessionId, kind]),
+    [['a', 'finished']],
+  );
+});
+
+test('a session that goes on by itself is finished only at the end of its last turn', () => {
+  const h = harness();
+  h.send('cli-busy-state', 'a', true);
+  h.send('session-awaiting', 'a', AWAITS, null);
+  h.send('cli-busy-state', 'a', false);
+  h.send('cli-busy-state', 'a', true);
+  h.send('session-awaiting', 'a', null, null);
+  h.advance(60_000);
+  assert.deepEqual(h.said(), []);
+  h.send('cli-busy-state', 'a', false);
+  h.advance(FINISHED_DELAY_MS);
+  assert.equal(h.said().length, 1);
+});
+
+test('what a session that awaits asks the user is said at once, and its end says no more than that', () => {
+  const h = harness();
+  h.send('session-awaiting', 'a', AWAITS, null);
+  h.send('terminal-notification', 'a', 'Claude needs your permission: Bash', 'attention');
+  h.advance(ATTENTION_DELAY_MS);
+  assert.deepEqual(
+    h.said().map(({ kind }) => kind),
+    ['attention'],
+  );
+  h.send('process-exited', 'a', 0);
+  h.send('session-awaiting', 'a', null, null);
+  h.advance(60_000);
+  assert.deepEqual(
+    h.said().filter(({ kind }) => kind === 'finished'),
+    [],
+  );
+});

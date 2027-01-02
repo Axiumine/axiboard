@@ -9,11 +9,12 @@ import { AgentMark } from '@/components/agents/AgentBadge';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { ReorderHandle } from '@/components/reorder/Reorder';
 import { LeaveOutButton } from '@/components/SearchStopBar';
-import { LaunchChip, RamText, StarButton, STATE_COLORS, StopButton } from '@/components/SessionRow';
+import { dotOf, LaunchChip, RamText, StarButton, STATE_COLORS, StopButton } from '@/components/SessionRow';
+import { AwaitingMark } from '@/components/session-extras/AwaitingMark';
 import { markTint, projectInitials, trackTint, type DrawerGroup } from '@/projects/drawer';
 import type { Project, RowStat } from '@/projects/model';
 import { useProjectIcon } from '@/projects/queries';
-import { cliLabel, relativeTime, sessionTitle, shortProjectPath, type RowState, type Session } from '@/sessions/model';
+import { cliLabel, relativeTime, sessionTitle, shortProjectPath, type RowState, type Session, type ShownState } from '@/sessions/model';
 import { chrome, rowColors as colors, spacing } from '@/theme';
 import { contextText } from '@axiboard/shared/context-usage-text';
 
@@ -256,7 +257,7 @@ export function FolderHead({ projectPath, count, open, top, onPress, onPlus }: {
   );
 }
 
-const STATE_WORDS: Partial<Record<RowState, string>> = { attention: 'waiting for you', busy: 'working', subagent: 'a subagent is working', unread: 'unread', running: 'running' };
+const STATE_WORDS: Partial<Record<ShownState, string>> = { attention: 'waiting for you', busy: 'working', subagent: 'a subagent is working', awaiting: 'awaiting', unread: 'unread', running: 'running' };
 
 /**
  * A session of a project, as the desktop's rows of a project (drawer, track
@@ -282,7 +283,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
   project: Project | null;
   /** The session open on the right: highlighted, as the desktop marks the one on screen. */
   here?: boolean;
-  state: RowState;
+  state: ShownState;
   showTrack: boolean;
   archived?: boolean;
   /** What the live session uses, in bytes. */
@@ -318,17 +319,18 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({
           <StarButton session={session} />
         </View>
         <View style={styles.sessionMeta}>
-          {lit ? <View style={[styles.smallDot, { backgroundColor: STATE_COLORS[state] }]} /> : null}
+          {lit ? <View style={[styles.smallDot, dotOf(state)]} /> : null}
           {showTrack && tint ? (
             <Text style={[styles.tag, { color: tint.fg, backgroundColor: tint.bg }]} numberOfLines={1}>
               {track?.name ?? 'General'}
             </Text>
           ) : null}
           <Text style={[styles.sessionMetaText, (state === 'attention' || state === 'unread') && { color: STATE_COLORS[state] }]} numberOfLines={1}>
-            {[lit ? STATE_WORDS[state] : null, cliLabel(session), when].filter(Boolean).join(' · ')}
+            {[lit && state !== 'awaiting' ? STATE_WORDS[state] : null, cliLabel(session), when].filter(Boolean).join(' · ')}
             {session.messageCount ? ` · ${session.messageCount} msgs` : ''}
           </Text>
           <ContextMeter usage={context} />
+          <AwaitingMark sessionId={session.sessionId} />
           <AgentMark agentId={session.agentId} name={session.agentName} />
           <LaunchChip label={launch} />
           <View style={styles.flex} />

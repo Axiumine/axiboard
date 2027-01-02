@@ -34,8 +34,8 @@ const TEAM = '.axiboard-team/agents/reviewer';
 beforeEach(() => {
   page = fakeApi();
   lists([SHOP]);
-  fake('previewRepositoryWrite').mockResolvedValue(writeOf());
-  fake('writeRepositoryFiles').mockResolvedValue({ ok: true, folder: '/work/shop', files: 2 });
+  fake('previewRepositoryWrite').mockImplementation((repository) => Promise.resolve(writeOf(repository === SITE.repository ? { folder: SITE.folder, branch: '' } : {})));
+  fake('writeRepositoryFiles').mockResolvedValue({ ok: true, folder: '/work/shop', files: 2, projectId: 'p2' });
   fake('openGitChangesWindow').mockResolvedValue(true);
   closed.mockClear();
 });
@@ -134,7 +134,7 @@ test('once written it says what changed, and the changes of the repository are o
   expect(button('Open Changes')).toHaveFocus();
   expect(repositoriesData.get().list).toHaveLength(1);
   await press(button('Open Changes'));
-  expect(fake('openGitChangesWindow')).toHaveBeenCalledWith('p1', '/work/shop');
+  expect(fake('openGitChangesWindow')).toHaveBeenCalledWith('p2', '/work/shop');
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(closed).toHaveBeenCalledOnce();
 });
@@ -151,9 +151,25 @@ test('from a menu the focus goes back to the button of the menu, and there is no
   expect(closed).not.toHaveBeenCalled();
 });
 
+test('where it writes is what the preview has read: the branch may not be that of the list any more', async () => {
+  fake('previewRepositoryWrite').mockResolvedValue(writeOf({ folder: '/work/shop-two', branch: 'other-work' }));
+  const dialog = await open();
+  expect(dialog).toHaveTextContent('shop: /work/shop-two, on other-work');
+  expect(dialog).not.toHaveTextContent('main');
+});
+
+test('when no project has the very folder there are no changes to open: the window would show another repository', async () => {
+  fake('writeRepositoryFiles').mockResolvedValue({ ok: true, folder: '/work/shop', files: 2, projectId: null });
+  await open();
+  await press(write());
+  expect(status()).toHaveTextContent('2 files changed in /work/shop.');
+  expect(screen.queryByRole('button', { name: 'Open Changes' })).toBeNull();
+  expect(button('Close')).toHaveFocus();
+});
+
 test('a repository that has it already, and a folder outside git, have no changes to open', async () => {
-  fake('previewRepositoryWrite').mockResolvedValue(writeOf({ files: [] }));
-  fake('writeRepositoryFiles').mockResolvedValue({ ok: true, folder: '/work/shop', files: 0 });
+  fake('previewRepositoryWrite').mockResolvedValueOnce(writeOf({ files: [] }));
+  fake('writeRepositoryFiles').mockResolvedValue({ ok: true, folder: '/work/shop', files: 0, projectId: 'p1' });
   await open();
   expect(status()).toHaveTextContent('The repository has it already, as it is here. No file changes.');
   await press(write());
@@ -161,7 +177,7 @@ test('a repository that has it already, and a folder outside git, have no change
   expect(screen.queryByRole('button', { name: 'Open Changes' })).toBeNull();
   await press(button('Close'));
   expect(screen.queryByRole('dialog')).toBeNull();
-  fake('writeRepositoryFiles').mockResolvedValue({ ok: true, folder: '/work/site', files: 1 });
+  fake('writeRepositoryFiles').mockResolvedValue({ ok: true, folder: '/work/site', files: 1, projectId: 'p1' });
   await open(SITE);
   await press(write());
   expect(status()).toHaveTextContent('1 file changed in /work/site.');

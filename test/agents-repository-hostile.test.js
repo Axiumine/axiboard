@@ -255,6 +255,28 @@ test('the main checkout is the one that is read, else the first worktree, from a
   assert.deepEqual(git(main, 'status', '--porcelain').trim(), `?? ${TEAM}/`, 'nothing is staged or committed');
 });
 
+test('a write names the project that has the very folder it wrote in, and none when there is no such project', async (t) => {
+  const world = computer(t);
+  const root = fs.realpathSync(temp(t));
+  const [main, worktree] = ['shop', 'shop-one'].map((name) => path.join(root, name));
+  fs.mkdirSync(main);
+  git(main, 'init', '-q', '-b', 'main');
+  git(main, 'commit', '-q', '--allow-empty', '-m', 'first');
+  git(main, 'worktree', 'add', '-q', '-b', 'feat/one', worktree);
+  const inside = path.join(main, 'packages');
+  fs.mkdirSync(inside);
+  const { id } = reviewer(world);
+  const writtenIn = async (projects) => {
+    const teams = teamsOf(world, projects);
+    await teams.list();
+    const { token } = await teams.preview(main, 'agent', id);
+    const { folder, projectId } = await teams.write(token);
+    return [folder, projectId];
+  };
+  assert.deepEqual(await writtenIn({ p1: [worktree], p2: [inside, main], p3: [main] }), [main, 'p2']);
+  assert.deepEqual(await writtenIn({ p1: [inside] }), [main, null]);
+});
+
 test('a folder outside git is its own place, as one of Mercurial', async (t) => {
   const world = computer(t);
   const hg = path.join(temp(t), 'ledger');

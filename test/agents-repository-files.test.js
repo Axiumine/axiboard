@@ -232,7 +232,7 @@ test('a write changes what changed and takes away what the agent no longer has, 
   const folder = `${TEAM}/agents/reviewer`;
   assert.deepEqual(preview.files, [{ path: `${folder}/INSTRUCTIONS.md`, text: 'Read it twice.\n', before: 'Read the change.\n\nThen say what is wrong.\n' }]);
   assert.deepEqual(preview.removed, [`${folder}/skills/ship/SKILL.md`, `${folder}/skills/ship/run/go.sh`, `${folder}/skills/ship/logo.png`]);
-  assert.deepEqual([answer, preview.folder, preview.branch], [{ ok: true, folder: project, files: 4 }, project, 'main']);
+  assert.deepEqual([answer, preview.folder, preview.branch], [{ ok: true, folder: project, files: 4, projectId: 'p1' }, project, 'main']);
   assert.deepEqual(files(world), ['agents/reviewer/agent.json', 'agents/reviewer/INSTRUCTIONS.md', 'agents/reviewer/README.md']);
   assert.equal(fs.statSync(at(world, 'agents/reviewer/INSTRUCTIONS.md')).mode & 0o100, 0o100);
   assert.deepEqual(fs.readdirSync(path.join(project, '.git')).toSorted(), ['HEAD', 'config'], 'git was not touched');

@@ -93,6 +93,14 @@ export interface RepositoryWritePreview {
   notes: string[];
 }
 
+export interface RepositoryWritten {
+  folder: string;
+  /** How many were written or taken out. */
+  files: number;
+  /** A project that has this very folder, whose Changes show them; null when they have only another copy of the repository, or a folder inside. */
+  projectId: string | null;
+}
+
 export interface RepositoryAgentsApi {
   /** Reads the team folder of every repository of the projects. It writes nothing. */
   getRepositoryAgents(): Promise<RepositoryAgents[] | Failed>;
@@ -102,7 +110,7 @@ export interface RepositoryAgentsApi {
   /** Shows what a write of an agent or of a squad, by its id here, would put in the working copy. */
   previewRepositoryWrite(repository: string, what: RepositoryItemKind, id: string): Promise<RepositoryWritePreview | Failed>;
   /** Writes the files that were shown. It makes no commit. */
-  writeRepositoryFiles(token: string): Promise<{ ok: true; folder: string; files: number } | Failed>;
+  writeRepositoryFiles(token: string): Promise<({ ok: true } & RepositoryWritten) | Failed>;
   /** The agent or the squad stays here, and its files stay there. */
   stopFollowingRepository(what: RepositoryItemKind, id: string): Promise<{ ok: true } | Failed>;
 }

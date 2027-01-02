@@ -74,7 +74,7 @@ function LookDialog({ repository, item, onClose }: Readonly<LookProps>): ReactEl
   };
   return (
     <FormDialog title={`${name}, from ${repository.name}`} primaryLabel="Import" className="agp-package agp-repository-dialog" onSubmit={take} onCancel={() => onClose('')} canSubmit={() => look !== null} isPrimaryOff={look === null} modifierEnterOnly>
-      <div className="agp-repository-text">{placeText(repository)}</div>
+      <div className="agp-repository-text">{placeText(look ?? repository)}</div>
       <div className="agp-repository-text">{REPOSITORY_WORDS.author}</div>
       <ReplaceMine item={item} isOn={isReplaced} onChange={setReplaced} />
       <div className="agp-repository-status" role="status">

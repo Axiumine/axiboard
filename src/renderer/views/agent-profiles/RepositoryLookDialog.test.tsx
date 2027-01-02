@@ -64,6 +64,13 @@ test('it says where the texts are, that the name of a repository vouches for nob
   expect(screen.queryByRole('checkbox')).toBeNull();
 });
 
+test('where the texts are is what the look has read: the branch may not be that of the list any more', async () => {
+  fake('lookAtRepositoryItem').mockResolvedValue(lookOf({ folder: '/work/shop-two', branch: 'other-work' }));
+  const dialog = await open();
+  expect(dialog).toHaveTextContent('/work/shop-two, on other-work');
+  expect(dialog).not.toHaveTextContent('on main');
+});
+
 test('nothing is imported while it is read, and the button says so', async () => {
   let answer: (value: unknown) => void = () => {};
   fake('lookAtRepositoryItem').mockReturnValue(new Promise((resolve) => (answer = resolve)));

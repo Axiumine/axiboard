@@ -5,7 +5,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { removedLines } from '../../../../shared/src/agents-learn-package';
-import type { RepositoryAgents, RepositoryItemKind, RepositoryWritePreview } from '../../../common/ipc/agents-repository-api';
+import type { RepositoryAgents, RepositoryItemKind, RepositoryWritePreview, RepositoryWritten } from '../../../common/ipc/agents-repository-api';
 import { present } from '../../../common/present';
 import { FormDialog } from '../../ui/FormDialog';
 import { openInBody } from '../dialogs/open-in-body';
@@ -20,11 +20,6 @@ export interface SharedOne {
   what: RepositoryItemKind;
   id: string;
   name: string;
-}
-
-interface Written {
-  folder: string;
-  files: number;
 }
 
 const isFollowed = ({ items }: RepositoryAgents, { what, id }: SharedOne): boolean => items.some((item) => item.what === what && item.state !== 'another' && item.here?.id === id);
@@ -66,9 +61,9 @@ function Repositories({ share: { repositories, chosen, pick } }: Readonly<{ shar
       <span className="gg-field-label">{REPOSITORY_WORDS.repository}</span>
       <select className="gg-field-input" value={chosen?.repository ?? ''} onChange={(event) => pick(event.target.value)}>
         {chosen ? null : <option value="">{REPOSITORY_WORDS.pick}</option>}
-        {repositories.map(({ repository, name, branch }) => (
+        {repositories.map(({ repository, name }) => (
           <option key={repository} value={repository}>
-            {branch ? `${name} · ${branch}` : name}
+            {name}
           </option>
         ))}
       </select>
@@ -88,7 +83,7 @@ function Preview({ preview }: Readonly<{ preview: RepositoryWritePreview }>): Re
   );
 }
 
-function statusOf({ repositories, isReading, preview, error }: Share, written: Written | null): string {
+function statusOf({ repositories, isReading, preview, error }: Share, written: RepositoryWritten | null): string {
   if (written) return writtenText(written);
   if (isReading) return REPOSITORY_WORDS.reading;
   if (preview) return writeText(preview);
@@ -100,7 +95,7 @@ function Before({ share, isGiven }: Readonly<{ share: Share; isGiven: boolean }>
   return (
     <>
       {isGiven ? null : <Repositories share={share} />}
-      {chosen ? <div className="agp-repository-text">{`${chosen.name}: ${placeText(chosen)}`}</div> : null}
+      {chosen ? <div className="agp-repository-text">{`${chosen.name}: ${placeText(preview ?? chosen)}`}</div> : null}
       <div className="agp-repository-text">{`${REPOSITORY_WORDS.readers} ${REPOSITORY_WORDS.git}`}</div>
       {error ? <div role="alert">{error}</div> : null}
       {preview ? <Preview preview={preview} /> : null}
@@ -110,8 +105,8 @@ function Before({ share, isGiven }: Readonly<{ share: Share; isGiven: boolean }>
 
 function ShareDialog({ shared, given, onClose }: Readonly<{ shared: SharedOne; given: RepositoryAgents | undefined; onClose: () => void }>): ReactElement {
   const share = useShare(shared, given);
-  const { chosen, preview, again } = share;
-  const [written, setWritten] = useState<Written | null>(null);
+  const { preview, again } = share;
+  const [written, setWritten] = useState<RepositoryWritten | null>(null);
   const status = useRef<HTMLDivElement>(null);
   const hasWritten = useRef(false);
   const token = preview?.token ?? null;
@@ -126,12 +121,12 @@ function ShareDialog({ shared, given, onClose }: Readonly<{ shared: SharedOne; g
     if (hasWritten.current) status.current?.closest('[role="dialog"]')?.querySelector<HTMLElement>('.gg-dialog-primary')?.focus();
   };
   // A folder outside git has no changes to show.
-  const projectId = written?.files && chosen?.branch ? chosen.projectIds[0] : undefined;
+  const projectId = written?.files && preview?.branch ? written.projectId : null;
   const finish = (): void => {
     onClose();
-    if (projectId !== undefined && written) void window.api.openGitChangesWindow(projectId, written.folder);
+    if (projectId !== null && written) void window.api.openGitChangesWindow(projectId, written.folder);
   };
-  const last = projectId === undefined ? { primaryLabel: 'Close', singleButton: true } : { primaryLabel: REPOSITORY_WORDS.changes, cancelLabel: 'Close' };
+  const last = projectId === null ? { primaryLabel: 'Close', singleButton: true } : { primaryLabel: REPOSITORY_WORDS.changes, cancelLabel: 'Close' };
   const action = written ? { ...last, onSubmit: finish } : { primaryLabel: 'Write', onSubmit: write, canSubmit: () => token !== null, isPrimaryOff: token === null };
   return (
     <FormDialog title={`Share ${shared.name} in a repository`} className="agp-package agp-repository-dialog" onCancel={onClose} onIdle={focusNext} modifierEnterOnly {...action}>

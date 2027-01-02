@@ -6,7 +6,7 @@
 // brings or changes waits for the user's approval. A write goes in the working copy, and git is the user's.
 
 import path from 'node:path';
-import type { RepositoryAgents, RepositoryImported, RepositoryItem, RepositoryItemKind, RepositoryItemState, RepositoryLook, RepositoryWritePreview } from '../../../common/ipc/agents-repository-api';
+import type { RepositoryAgents, RepositoryImported, RepositoryItem, RepositoryItemKind, RepositoryItemState, RepositoryLook, RepositoryWritePreview, RepositoryWritten } from '../../../common/ipc/agents-repository-api';
 import { messageOf } from '../../../common/unknown-values';
 import { Refusal } from '../../session-control-messages';
 import type { KnownFolder } from '../agent-package-mask';
@@ -100,7 +100,7 @@ export class RepositoryTeams {
   }
 
   /** The change is made again and must be the one that was shown: it is written whole, or nothing is. */
-  async write(token: string): Promise<{ folder: string; files: number }> {
+  async write(token: string): Promise<RepositoryWritten> {
     const { print, ...asked } = this.#writes.take(token);
     const place = await this.#placeOf(asked.repository);
     const writing = this.#writing(place, asked);
@@ -110,7 +110,8 @@ export class RepositoryTeams {
       for (const link of links) this.#deps.links.save(link);
       putTeam(place.root, change);
     });
-    return { folder: place.root, files: change.files.length + change.removed.length };
+    const projectId = this.#deps.projectIds().find((one) => this.#deps.foldersOf(one).includes(place.root)) ?? null;
+    return { folder: place.root, files: change.files.length + change.removed.length, projectId };
   }
 
   /** It stays here as it is, and its files stay in the repository. */

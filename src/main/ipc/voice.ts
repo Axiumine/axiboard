@@ -10,7 +10,7 @@ import type { PageEvent } from './app-page';
 import type { IpcMainLike } from './handler-types';
 
 /** Longer than this nobody types to be done at once; it is for a session. */
-const MAX_CHARS = 4000;
+export const MAX_CHARS = 4000;
 
 /** A call, and which page made it. */
 type CallOfPage = PageEvent & { sender: WebContents };

@@ -28,7 +28,9 @@ export type Heard =
   /** Always listening heard it, and it is a yes: a sound of the computer can say it too. `how`: what the user does instead. */
   | { did: 'by-hand'; how: string }
   /** It came from a paired device, whose yes is a press. */
-  | { did: 'by-press' }
+  | { did: 'by-press'; isOnServer: boolean }
+  /** Axiboard Server has no screen to show a place of. */
+  | { did: 'no-screen' }
   /** No window in front of the user shows what it answers: it is to be shown, and answered then. */
   | { did: 'look-first' }
   /** A question and a plan both wait: a yes would be for one of the two. */
@@ -72,6 +74,8 @@ export interface SpokenControlDeps {
   /** How something is said with the microphone opened by hand (common/shortcuts/say-by-hand.ts). */
   byHand: (what: string) => string;
   now?: () => number;
+  /** Axiboard Server. */
+  isServer?: boolean;
 }
 
 /** What waits for the user's yes now, and since when. */
@@ -110,13 +114,20 @@ export class SpokenControl {
   async hear(said: string, startedAt: number, by: SaidBy): Promise<Heard | null> {
     const control = controlIn(said);
     if (!control) return this.#think(said, planWordsIn(said, this.#onBoard()), by);
+    // Whoever asks, and before who may is looked at: nobody can be shown a place there.
+    if (control.kind === 'show-where' && this.#deps.isServer) return { did: 'no-screen' };
     if (!mayDecide(control.kind, by) && !this.#beginsNothing(control)) return this.#notByWords(control, by);
+    return this.#carryOut(control, startedAt);
+  }
+
+  /** A word that may decide is carried out. */
+  async #carryOut(control: Control, at: number): Promise<Heard | null> {
     if (control.kind === 'undo') return this.#deps.changes.undoLast();
-    if (control.kind === 'pick') return this.#pick(control.place, startedAt);
-    if (control.kind === 'pause') return this.#pause(control.orNo === true, startedAt);
-    if (control.kind === 'remove-step') return this.#removeStep(control.step, startedAt);
+    if (control.kind === 'pick') return this.#pick(control.place, at);
+    if (control.kind === 'pause') return this.#pause(control.orNo === true, at);
+    if (control.kind === 'remove-step') return this.#removeStep(control.step, at);
     if (control.kind === 'explain-step') return this.#explainStep(control.step);
-    return this.#decisions[control.kind](startedAt);
+    return this.#decisions[control.kind](at);
   }
 
   readonly #decisions: Readonly<Record<Exclude<Word, 'undo' | 'pause'>, (at: number) => Heard | null>> = {
@@ -142,7 +153,7 @@ export class SpokenControl {
   /** A yes that always listening heard, or that a device sent in words, counts for nothing. With nothing to say it to, it is no yes. */
   #notByWords(control: Control, by: SaidBy): Heard | null {
     if (!this.#isYesToSomething(control)) return this.#expired(control);
-    return by === 'device' ? { did: 'by-press' } : this.#instead(control);
+    return by === 'device' ? { did: 'by-press', isOnServer: this.#deps.isServer === true } : this.#instead(control);
   }
 
   /** What the user does in its place. The keys are not named where a yes said after them would not count either. */

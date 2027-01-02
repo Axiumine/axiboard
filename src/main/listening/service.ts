@@ -45,9 +45,12 @@ export interface ListeningServiceDeps extends AccessDeps, Omit<ListeningWindowDe
   inSession: InSessionDeps;
   /** Every page of the app is told. */
   broadcast: (channel: string, value: unknown) => void;
+  /** This computer opens no microphone (Axiboard Server). The settings are read and kept as everywhere. */
+  noMicrophone?: boolean;
 }
 
 const NO_ENGINE = 'Download an engine first, in Settings › Voice.';
+const NO_MICROPHONE = 'A server opens no microphone: dictate from a paired phone.';
 const ALWAYS_IS_OFF = 'Always listening is off: its engine was not ready.';
 /** The microphone may be open for so long without its sign. */
 const SIGN_EVERY_MS = 500;
@@ -129,6 +132,10 @@ export class ListeningService {
 
   private get hasEngine(): boolean {
     return this.engine === 'ready';
+  }
+
+  private get mayListen(): boolean {
+    return this.hasEngine && !this.deps.noMicrophone;
   }
 
   get now(): ListeningNow {
@@ -245,8 +252,8 @@ export class ListeningService {
   }
 
   private canOpen(): boolean {
-    if (!this.hasEngine) this.listener.refuse(NO_ENGINE);
-    return this.hasEngine;
+    if (!this.mayListen) this.listener.refuse(this.deps.noMicrophone ? NO_MICROPHONE : NO_ENGINE);
+    return this.mayListen;
   }
 
   private async settle(): Promise<void> {
@@ -257,9 +264,9 @@ export class ListeningService {
     const mayBeAlways = this.look(engine);
     const { shortcut, isAlwaysListening, dictation } = this.deps.choices();
     this.dictation = dictation;
-    this.shortcut.set(this.hasEngine ? shortcut : '');
+    this.shortcut.set(this.mayListen ? shortcut : '');
     if (this.shortcut.state.isOn) this.window.prepare();
-    this.listener.setAlways(mayBeAlways && isAlwaysListening);
+    this.listener.setAlways(mayBeAlways && !this.deps.noMicrophone && isAlwaysListening);
     if (isAlwaysListening && !mayBeAlways && engine !== 'unknown') await this.giveUpAlways();
   }
 

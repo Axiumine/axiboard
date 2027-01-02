@@ -5,7 +5,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { offerLocalClient, onLocalClient, originOfClient } = require(srcPaths.file('src/main/local-client.ts'));
+const { offerComputerVoice, offerLocalClient, onComputerVoice, onLocalClient, onScreenRows, originOfClient, screenRows } = require(srcPaths.file('src/main/local-client.ts'));
 const { originOf, originWords } = require(srcPaths.file('shared/src/session-origin.ts'));
 
 test('the parts go to whoever asked for them, and nowhere in the desktop app', () => {
@@ -25,4 +25,23 @@ test('a session the terminal of Axiboard Server starts is told apart from one of
   assert.deepEqual(originWords('terminal'), { name: 'terminal', how: 'from the terminal' });
   // An app that does not know it says nothing of it.
   assert.equal(originWords('tablet'), null);
+});
+
+test('the door to the voice goes to whoever asked for it, and nowhere in the desktop app', () => {
+  offerComputerVoice('nobody asked');
+  const got = [];
+  onComputerVoice((voice) => got.push(voice));
+  offerComputerVoice('server');
+  onComputerVoice(null);
+  offerComputerVoice('gone');
+  assert.deepEqual(got, ['server']);
+});
+
+test('what reads the screen of a session is what was given last, and nothing until one is', () => {
+  assert.equal(screenRows(), null);
+  const draw = async () => [];
+  onScreenRows(draw);
+  assert.equal(screenRows(), draw);
+  onScreenRows(null);
+  assert.equal(screenRows(), null);
 });

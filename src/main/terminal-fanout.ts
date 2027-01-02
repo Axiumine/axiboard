@@ -77,7 +77,7 @@ export interface TerminalFanout {
  * Turns the program's mouse modes on again, which the buffer may have lost: with
  * them a drag on the phone scrolls the program (companion/scripts/terminal-scroll.ts).
  */
-function mouseModes({ mouse }: FanoutSession): string {
+function mouseModes({ mouse }: ReplayedSession): string {
   return [mouse?.tracking, mouse?.encoding].map((mode) => (mode ? `\x1b[?${mode}h` : '')).join('');
 }
 
@@ -87,8 +87,11 @@ function idOf(session: FanoutSession, fallback: string): string {
   return session.realSessionId || fallback;
 }
 
+/** What of a session its replay is made of. */
+export type ReplayedSession = Pick<FanoutSession, 'altScreen' | 'mouse' | 'isPlainTerminal' | 'otherCli' | 'outputBuffer'>;
+
 /** The replay a terminal starts from: the window's reattach, and the mouse modes. */
-function replayOf(session: FanoutSession): string {
+export function replayOf(session: ReplayedSession): string {
   let text = '';
   if (session.altScreen && !isShell(session)) text += '\x1b[?1049h';
   text += (session.outputBuffer || []).join('');

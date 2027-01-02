@@ -43,9 +43,13 @@ export class AppCommands {
     this.#deps = deps;
     this.#answerMs = answerMs;
     deps.ipcMain.on('answer-app-command', ({ sender }: { sender: WebContents }, id: number, isDone: unknown) => {
-      const waiting = this.#waiting.get(id);
-      if (waiting?.page === sender) waiting.answered(isDone === true || isDone === 'in-sidebar' ? isDone : false);
+      if (this.#waiting.get(id)?.page === sender) this.answer(id, isDone);
     });
+  }
+
+  /** Whether the command `id`, which was asked for, was done: from its page, or from the terminal of Axiboard Server, which is no page. */
+  answer(id: number, isDone: unknown): void {
+    this.#waiting.get(id)?.answered(isDone === true || isDone === 'in-sidebar' ? isDone : false);
   }
 
   async run(command: AppCommand): Promise<AppCommandAnswer> {

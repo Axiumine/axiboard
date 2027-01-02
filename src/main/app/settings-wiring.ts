@@ -6,6 +6,7 @@
 // what follows a CLI switched on or off, and the CLIs the user added (ipc/other-clis.ts). Moved from main.ts unchanged.
 
 import { messageIn } from '../../common/unknown-values';
+import { runsInServer } from '../data-lock';
 import { registerOtherClis } from '../ipc/other-clis';
 import { register as registerSettings } from '../ipc/settings';
 import type { SettingsDeps } from '../ipc/settings';
@@ -109,6 +110,7 @@ export function createSettingsWiring({ ipcMain, state, late, launchableHarnessId
     harnessSetChanged,
     launchableHarnessIds,
     settingsPatcher,
+    isServer: runsInServer(),
     get opencodeTools() {
       return late().opencodeTools;
     },

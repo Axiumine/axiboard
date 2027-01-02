@@ -54,11 +54,15 @@ export interface ListeningWiringDeps extends FromElectron {
   /** The notification center, for what the user must learn of. */
   notifications: { send(sessionId: string, sent: SentNotification, options: { always: boolean }): unknown };
   log: { error(...args: unknown[]): void };
+  /** Axiboard Server, which opens no microphone: the user types there, and dictates from a paired phone. */
+  isServer?: boolean;
 }
 
 const ALWAYS_IS_OFF: SentNotification = { kind: 'agent', title: 'Always listening is off', body: 'Its engine was not ready on this computer. Check the engines in Settings › Voice, then turn it on again there.' };
 
-export interface Listening extends Pick<ListeningService, 'onCommand' | 'onChange' | 'during' | 'openCommand' | 'close' | 'putInSession' | 'bounds'> {
+export interface Listening extends Pick<ListeningService, 'onCommand' | 'onChange' | 'during' | 'openCommand' | 'close' | 'putInSession' | 'bounds' | 'keepClosed'> {
+  /** The engines to download, use and delete, as the settings choose among them. */
+  engines: EngineChoices;
   /** Once Electron is ready. */
   start(): void;
   /** The keys that open the microphone from any app, as they are now. */
@@ -131,8 +135,10 @@ const inSessionOf = ({ sessionOf, inChat, inTerminal }: ListeningWiringDeps): In
 });
 
 /** What the rest of the app has of the microphone. */
-function faceOf(service: ListeningService, { session, app }: ListeningWiringDeps, report: (err: unknown) => void): Listening {
+function faceOf(service: ListeningService, { session, app }: ListeningWiringDeps, report: (err: unknown) => void, engines: EngineChoices): Listening {
   return {
+    engines,
+    keepClosed: () => service.keepClosed(),
     start: () => {
       guardMicrophone(session.defaultSession);
       afterFirstWindow(app, () => {
@@ -184,6 +190,7 @@ export function createListening(deps: ListeningWiringDeps): Listening {
     },
     giveUpAlways: () => giveUpAlways(deps),
     inSession: inSessionOf(deps),
+    noMicrophone: deps.isServer === true,
   });
   const engines = engineChoices(deps, choices);
   registerListening(ipcMain, service, engines);
@@ -194,5 +201,5 @@ export function createListening(deps: ListeningWiringDeps): Listening {
     const ofVoice = changed.filter((key): key is string => typeof key === 'string' && key.startsWith('voice'));
     if (ofVoice.length > 0) service.settingsChanged(ofVoice).catch(report);
   });
-  return faceOf(service, deps, report);
+  return faceOf(service, deps, report, engines);
 }

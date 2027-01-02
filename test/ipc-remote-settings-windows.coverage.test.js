@@ -190,6 +190,16 @@ test('get-global-settings gives the values in force and the options a phone need
   assert.equal(answer.options.templatesDir, null);
 });
 
+test('Axiboard Server shows no setting of a microphone or of a screen, which it does not have', async () => {
+  const kept = { theme: 'dark', voiceLanguage: 'it', voiceMayWrite: true };
+  const gone = { voiceDictationButton: true, voiceWriteWhileSpeaking: true, voiceShortcut: 'F6', voiceMicrophone: 'USB', voiceAlwaysListening: true, voiceMayUseScreen: true, agentsSeeScreen: true, axiboardUsesScreen: true };
+  const getSetting = () => ({ ...kept, ...gone });
+  const server = settingsRig({ getSetting, isServer: true });
+  assert.deepEqual((await server.rec.invoke('get-global-settings')).values, kept);
+  const desktop = settingsRig({ getSetting });
+  assert.deepEqual((await desktop.rec.invoke('get-global-settings')).values, { ...kept, ...gone });
+});
+
 test('set-setting stores the value, tells OpenCode, and signals a changed set of CLIs', () => {
   const { rec, log } = settingsRig();
   assert.deepEqual(rec.invoke('set-setting', 'other', { x: 1 }), { ok: true });

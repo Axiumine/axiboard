@@ -93,7 +93,8 @@ abstract class SystemEyes implements Eyes {
   }
 }
 
-class NoEyes extends SystemEyes {
+/** Where nothing of the screen can be seen. */
+export class NoEyes extends SystemEyes {
   override readonly sees: Eyes['sees'] = 'nothing';
 
   override lookAt(): Promise<null> {

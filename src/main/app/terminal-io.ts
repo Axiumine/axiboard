@@ -35,7 +35,7 @@ export interface RemoteTerminalsDeps<S extends IoSession = IoSession> {
 const DRAW_AGAIN_MS = 50;
 
 /** The size of a terminal that never said one. */
-const USUAL_SIZE = { cols: 120, rows: 30 };
+export const USUAL_SIZE = { cols: 120, rows: 30 };
 
 /**
  * The size Axiboard Server's own interface gives a program: it is what the window is there, so a phone gives that size

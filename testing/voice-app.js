@@ -99,9 +99,10 @@ function fakeListening(/** @type {Record<string, unknown>} */ settings = {}) {
 
 /**
  * `answer`: what the launcher answers for the nth session, when it does not start it. `windowOf`: null for Electron's own.
- * @param {{ world?: ReturnType<typeof createWorld>; answer?: (nth: number) => { error?: string } | null; dictation?: Dictation; listening?: ReturnType<typeof fakeListening>['listening']; windowOf?: import('../src/main/app/voice-wiring').VoiceDeps['windowOf'] | null; windows?: import('../src/main/app/voice-wiring').VoiceDeps['windows']; reasoning?: Partial<import('../src/main/app/voice-wiring').VoiceDeps['reasoning']> }} [options]
+ * `isServer`: the voice of Axiboard Server. `mainWindow`: the app's, for its commands; none unless a test gives one.
+ * @param {{ world?: ReturnType<typeof createWorld>; answer?: (nth: number) => { error?: string } | null; dictation?: Dictation; listening?: ReturnType<typeof fakeListening>['listening']; windowOf?: import('../src/main/app/voice-wiring').VoiceDeps['windowOf'] | null; windows?: import('../src/main/app/voice-wiring').VoiceDeps['windows']; reasoning?: Partial<import('../src/main/app/voice-wiring').VoiceDeps['reasoning']>; isServer?: boolean; mainWindow?: import('../src/main/app/voice-wiring').VoiceDeps['mainWindow'] }} [options]
  */
-function createVoiceApp({ world = createWorld({ permissionMode: null }), answer = () => null, dictation = NO_DICTATION, listening = fakeListening().listening, windowOf = () => null, windows = NO_WINDOWS, reasoning = {} } = {}) {
+function createVoiceApp({ world = createWorld({ permissionMode: null }), answer = () => null, dictation = NO_DICTATION, listening = fakeListening().listening, windowOf = () => null, windows = NO_WINDOWS, reasoning = {}, isServer = false, mainWindow = () => null } = {}) {
   const app = createManageApp(world);
   const launches = /** @type {Launched[]} */ ([]);
   const logged = /** @type {string[]} */ ([]);
@@ -143,7 +144,8 @@ function createVoiceApp({ world = createWorld({ permissionMode: null }), answer 
         handlers.set(channel, handler);
       },
     },
-    mainWindow: () => null,
+    isServer,
+    mainWindow,
     focusedWindow: () => null,
     isPlace: () => false,
     bringForward() {},

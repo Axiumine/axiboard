@@ -25,7 +25,7 @@ import { Looks } from '../screen/looks';
 import { ScreenTools } from '../screen/screen-tools';
 import { SignedYes } from '../screen/signed-yes';
 import { StopKeys } from '../screen/stop-keys';
-import { eyesFor, type EyesDeps } from '../screen/system-eyes';
+import { eyesFor, NoEyes, type EyesDeps } from '../screen/system-eyes';
 import type { Eyes } from '../screen/eyes';
 import { MacEyes } from '../screen/mac-eyes';
 import { MacProgram, foundProgram, type MacProgramFound } from '../screen/mac-program';
@@ -52,6 +52,8 @@ export interface ScreenDeps extends Pick<EyesDeps, 'platform' | 'arch' | 'env'> 
   spawn?: SpawnHands;
   /** The program that runs: the app's own when it is left out. */
   execPath?: string;
+  /** Axiboard Server: it has no screen, so nothing is seen, no window is listed and there are no hands. */
+  isServer?: boolean;
 }
 
 /** The switches it is under: of the sessions that look, and of Axiboard's own mouse and keyboard. */
@@ -259,11 +261,12 @@ class ScreenAccess {
   }
 
   private ofThisSystem(): Eyes {
-    const { platform, arch, env, electron } = this.deps;
+    const { platform, arch, env, electron, isServer } = this.deps;
     if (this.mac) return new MacEyes({ program: this.mac.program, nativeImage: electron.nativeImage, name: this.mac.name });
     // What it prints goes nowhere: it knows the titles of the windows.
     const lister = new WindowLister({ fork: () => electron.utilityProcess.fork(worker('window-list'), [], { serviceName: 'Axiboard Windows', stdio: 'ignore' }) });
-    return eyesFor({ platform, arch, env, electron, lister, aside: (look) => this.drawings.aside(look) });
+    const deps: EyesDeps = { platform, arch, env, electron, lister, aside: (look) => this.drawings.aside(look) };
+    return isServer ? new NoEyes(deps) : eyesFor(deps);
   }
 
   private hands({ touched }: { touched: () => void }): Hands | null {
@@ -271,8 +274,9 @@ class ScreenAccess {
       env,
       electron: { screen },
       spawn = spawnProcess,
+      isServer,
     } = this.deps;
-    if (whyNotTried(hereOf(this.deps))) return null;
+    if (isServer || whyNotTried(hereOf(this.deps))) return null;
     if (this.mac) {
       this.touched = touched;
       return this.mac.hands;

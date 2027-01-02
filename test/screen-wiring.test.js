@@ -32,6 +32,19 @@ test('off, which it is until the user turns it on, no session is told of it', ()
   }
 });
 
+test('Axiboard Server has no screen: no session is told of it, no window is listed and there are no hands', () => {
+  const app = world({ isServer: true, settings: { agentsSeeScreen: true, axiboardUsesScreen: true } });
+  assert.deepEqual(app.tools.toolsFor({ callerId: 's1' }), []);
+  assert.equal(app.screen.sees, 'nothing');
+  assert.equal(
+    app.screen.hands({
+      touched() {},
+    }),
+    null,
+  );
+  assert.deepEqual(app.forked, []);
+});
+
 /** Whether all has ended: nothing drawn, the image gone, and a new question for the next look. */
 async function hasEnded(app, shot) {
   assert.equal(app.drawnNow(), 0);

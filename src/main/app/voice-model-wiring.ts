@@ -33,7 +33,7 @@ export async function placeInFront({ core, host }: VoiceToolsDeps['sources']): P
   return { projectId: core.placeOf(sessionId, host.db.getCachedSessionInfo(sessionId)?.projectPath).project?.id ?? null, sessionId };
 }
 
-export function createVoiceModel(deps: VoiceModelDeps): { model: LocalModel; control: VoiceControl; thinking: Thinking } {
+export function createVoiceModel(deps: VoiceModelDeps): { model: LocalModel; control: VoiceControl; thinking: Thinking; setup: ModelSetup } {
   const {
     chosenModel,
     env,
@@ -73,5 +73,5 @@ export function createVoiceModel(deps: VoiceModelDeps): { model: LocalModel; con
   });
   registerLocalModel(ipcMain, setup);
   const tellDevices = offerLocalModels(setup, log);
-  return { model, control, thinking: new Thinking({ model, control, now: () => Date.now(), log }) };
+  return { model, control, thinking: new Thinking({ model, control, now: () => Date.now(), log }), setup };
 }

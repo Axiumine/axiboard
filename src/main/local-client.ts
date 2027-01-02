@@ -4,6 +4,8 @@
 // for it before main.ts is loaded. The desktop app has none.
 import { DESKTOP } from '../../shared/src/send-model';
 import type { SessionOrigin } from '../../shared/src/session-origin';
+import type { Row } from '../../shared/src/tui-prompt-reader';
+import type { ComputerVoice } from './app/voice-computer';
 import type { otherCliStartOf } from './other-cli-start';
 import type { createRemoteApi } from './remote-api';
 import type { LaunchResult, TrustedLaunch } from './remote-launch';
@@ -42,3 +44,34 @@ export function onLocalClient(receive: ((parts: LocalClientParts) => void) | nul
 export function offerLocalClient(parts: LocalClientParts): void {
   receiver?.(parts);
 }
+
+let voiceReceiver: ((voice: ComputerVoice) => void) | null = null;
+
+/**
+ * Ask for the door to the voice of the engine that is about to be loaded (app/voice-computer.ts).
+ * @public Axiboard Server asks (server/src/engine/desktop.cjs), by a path knip does not follow.
+ */
+export function onComputerVoice(receive: ((voice: ComputerVoice) => void) | null): void {
+  voiceReceiver = receive;
+}
+
+/** The voice is made (app/voice-boot.ts). */
+export function offerComputerVoice(voice: ComputerVoice): void {
+  voiceReceiver?.(voice);
+}
+
+/** Draws what a session's terminal was written on a screen of `cols` by `rows`, and gives the rows of it. */
+export type ScreenRows = (replay: string, cols: number, rows: number) => Promise<Row[]>;
+
+let screenDrawer: ScreenRows | null = null;
+
+/**
+ * Give what reads the screen of a session where no window has its terminal (app/screenless-prompt.ts).
+ * @public Axiboard Server gives it (server/src/engine/desktop.cjs), by a path knip does not follow.
+ */
+export function onScreenRows(draw: ScreenRows | null): void {
+  screenDrawer = draw;
+}
+
+/** What reads a screen, or null when nobody gave it. */
+export const screenRows = (): ScreenRows | null => screenDrawer;

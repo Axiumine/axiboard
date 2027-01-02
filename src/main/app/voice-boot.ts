@@ -8,9 +8,12 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { app, BrowserWindow, desktopCapturer, globalShortcut, nativeImage, net, powerMonitor, screen, session as electronSession, systemPreferences, utilityProcess } from 'electron';
 import * as appPaths from '../app-paths';
+import { runsInServer } from '../data-lock';
+import { offerComputerVoice, screenRows } from '../local-client';
 import { offerDictation } from '../remote-dictation';
 import { offerLookAtPrompt } from '../remote-look-at-prompt';
 import { runThroughShell } from '../shell-run';
+import { screenlessPrompt, type ScreenlessDeps } from './screenless-prompt';
 import { createScreenControl } from './screen-control-wiring';
 import type { ScreenControlDeps } from './screen-control-wiring';
 import { createScreen } from './screen-wiring';
@@ -41,16 +44,26 @@ export interface VoiceBootDeps {
   log: VoiceDeps['log'] & ScreenDeps['log'] & ScreenControlDeps['log'];
   db: VoiceDeps['db'] & ScreenDeps['db'];
   saveSettings: Listening['saveSettings'];
-  sessionOf: Listening['sessionOf'];
+  sessionOf: ScreenlessDeps['sessionOf'];
   inChat: Listening['inChat'];
   inTerminal: Listening['inTerminal'];
   notifications: Listening['notifications'];
 }
 
-function createVoiceServices(deps: VoiceBootDeps) {
+/**
+ * Where what is dictated or sent goes. A server has no page with a session's Chat, and none with its terminal: the screen
+ * is drawn from what the terminal was written (screenless-prompt.ts).
+ */
+function writingOf({ inChat, inTerminal, sessionOf, sessionTools: { delivery } }: VoiceBootDeps, isServer: boolean): Pick<VoiceBootDeps, 'inChat' | 'inTerminal'> {
+  if (!isServer) return { inChat, inTerminal };
+  return { inChat: () => Promise.resolve(false), inTerminal: screenlessPrompt({ sessionOf, screenRows, delivery }) };
+}
+
+function createVoiceServices(deps: VoiceBootDeps, isServer: boolean) {
   const { addSink, mainWindow, isPlace, bringForward, windows, contextOf, newOpencodeId, hideSession, isCliEnabled, getSetting, setSetting, sessionTools, launcher, log, db } = deps;
   const { ipcMain, saveSettings, sessionOf, inChat, inTerminal, notifications } = deps;
   return createVoice({
+    isServer,
     ipcMain,
     mainWindow,
     focusedWindow: () => BrowserWindow.getFocusedWindow(),
@@ -89,10 +102,14 @@ function createVoiceServices(deps: VoiceBootDeps) {
 
 export function createVoiceAndScreen(deps: VoiceBootDeps) {
   const { ipcMain, addSink, sessionTools, log, db, getSetting } = deps;
-  const voice = createVoiceServices(deps);
+  const isServer = runsInServer();
+  const here = { ...deps, ...writingOf(deps, isServer) };
+  const voice = createVoiceServices(here, isServer);
+  offerComputerVoice(voice.computer);
   const phoneDictations = offerDictation(voice.speech);
-  offerLookAtPrompt(deps);
+  offerLookAtPrompt(here);
   const screenOfApp = createScreen({
+    isServer,
     platform: process.platform,
     arch: process.arch,
     env: process.env,

@@ -84,7 +84,7 @@ function fakeSpeech(ready, settings) {
 }
 
 /** The app around it. `global` are the settings, which `saves` holds back or refuses to save, `sessions` the open sessions, `access` what macOS says of the microphone. */
-async function setUp(t, { global = {}, downloaded = ['one'], platform = 'linux', access = 'granted', asked = true, sessions = {}, env = {}, isDrawn = true, isUnknown = false, chat = true, terminal = { ok: true } } = {}) {
+async function setUp(t, { global = {}, downloaded = ['one'], platform = 'linux', access = 'granted', asked = true, sessions = {}, env = {}, isDrawn = true, isUnknown = false, chat = true, terminal = { ok: true }, isServer = false } = {}) {
   const electron = fakeElectron();
   const settings = { global: { ...global } };
   const speech = fakeSpeech(new Set(downloaded), settings);
@@ -120,6 +120,7 @@ async function setUp(t, { global = {}, downloaded = ['one'], platform = 'linux',
     powerMonitor,
     platform,
     env,
+    isServer,
     speech,
     run: async () => ({ stdout: desktop.isLocked ? 'yes\n' : 'no\n' }),
     systemPreferences: { getMediaAccessStatus: () => access, askForMediaAccess: async () => asked },

@@ -48,7 +48,7 @@ function appOf({ main = {}, answerMs } = {}) {
     },
   };
   const commands = new AppCommands(deps, answerMs);
-  return Object.assign(world, { run: (asked) => commands.run(asked) });
+  return Object.assign(world, { commands, run: (asked) => commands.run(asked) });
 }
 
 /** The window of a project or of a session, in front. */
@@ -201,4 +201,18 @@ test('only the page that was asked answers, once; one that does not is not waite
   const next = world.run(command('settings'));
   world.answer({ sender: world.main.webContents }, world.main.lastId, 'yes');
   assert.deepEqual(await next, { outcome: 'no-place' }, 'only what the page may say is done');
+});
+
+test('the terminal of Axiboard Server is no page, and answers a command by its number', async () => {
+  for (const [said, outcome] of [
+    [true, 'done'],
+    ['in-sidebar', 'done'],
+    ['yes', 'no-place'],
+  ]) {
+    const world = appOf({ main: { isDone: null } });
+    const running = world.run(command('commands'));
+    world.commands.answer(world.main.lastId + 1, true);
+    world.commands.answer(world.main.lastId, said);
+    assert.deepEqual(await running, { outcome }, String(said));
+  }
 });

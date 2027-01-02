@@ -26,9 +26,9 @@ const settled = () =>
 
 /**
  * A desktop with Firefox on it, of X11 unless it is said otherwise, and a test package, which has all there is on every system.
- * @param {Partial<Pick<ScreenDeps, 'platform' | 'arch' | 'env' | 'execPath' | 'macProgram' | 'spawn'>> & { settings?: Record<string, boolean> }} [options]
+ * @param {Partial<Pick<ScreenDeps, 'platform' | 'arch' | 'env' | 'execPath' | 'macProgram' | 'spawn' | 'isServer'>> & { settings?: Record<string, boolean> }} [options]
  */
-function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE: 'x11' }, execPath = 'axiboard-test', macProgram, spawn, settings = { agentsSeeScreen: true } } = {}) {
+function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE: 'x11' }, execPath = 'axiboard-test', macProgram, spawn, settings = { agentsSeeScreen: true }, isServer = false } = {}) {
   const state = {
     settings,
     idle: 'active',
@@ -98,6 +98,7 @@ function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE:
     arch,
     env,
     execPath,
+    isServer,
     db,
     log: { error: () => {} },
     addSink: (sink) => sinks.push(sink),

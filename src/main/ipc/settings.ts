@@ -50,6 +50,17 @@ export interface SettingsDeps {
   SettingsModel: { effectiveGlobalValues(global: unknown, defaults: unknown): unknown };
   settingsPatcher: { patch(key: string, patch: unknown): Promise<unknown>; saveSidebarWidth(width: unknown): unknown };
   terminalEngineStatus: unknown;
+  /** Axiboard Server, which opens no microphone and has no screen. */
+  isServer?: boolean;
+}
+
+/** What a server neither shows nor obeys: a phone hides the switch of a setting it is not given (shared/src/settings-fields.ts). */
+const NOT_ON_A_SERVER: ReadonlySet<string> = new Set(['voiceDictationButton', 'voiceWriteWhileSpeaking', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening', 'voiceMayUseScreen', 'agentsSeeScreen', 'axiboardUsesScreen']);
+
+/** The global values in force, as this computer shows them. */
+function shownValues({ getSetting, SettingsModel, SETTING_DEFAULTS, isServer }: Pick<SettingsDeps, 'getSetting' | 'SettingsModel' | 'SETTING_DEFAULTS' | 'isServer'>): unknown {
+  const values = SettingsModel.effectiveGlobalValues(getSetting('global') || {}, SETTING_DEFAULTS);
+  return isServer ? Object.fromEntries(Object.entries(fieldsOf(values)).filter(([key]) => !NOT_ON_A_SERVER.has(key))) : values;
 }
 
 /** The global settings with nothing on that is not for this computer yet, whoever writes them. */
@@ -81,7 +92,7 @@ function registerGlobalSettings(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
   // The global settings as a phone shows them: the values in force, and the
   // options its fields need (only what a phone reads, no folder listings).
   ipcMain.handle('get-global-settings', async () => ({
-    values: ctx.SettingsModel.effectiveGlobalValues(ctx.getSetting('global') || {}, ctx.SETTING_DEFAULTS),
+    values: shownValues(ctx),
     options: {
       harnesses: ctx
         .allHarnesses()

@@ -15,7 +15,7 @@ import type { IpcMainLike } from './handler-types';
 
 /** Longer than this nobody writes what they want otherwise. */
 const MAX_CHARS = 4000;
-const NOT_DONE = 'It was not done.';
+export const NOT_DONE = 'It was not done.';
 
 /** A call, and which page made it. */
 type CallOfPage = PageEvent & { sender: WebContents };

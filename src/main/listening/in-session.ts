@@ -12,8 +12,8 @@ import type { QuietSession } from '../session-quiet';
 /** A session as far as this reads it. */
 export type SessionToWriteIn = Pick<QuietSession, 'exited' | '_titleAttention' | '_needsAttention' | '_confirming'> & { cliHarness?: string };
 
-/** What the terminal's page is asked to do (prompt-improver-windows.ts). */
-interface TerminalRequest {
+/** What the terminal's page is asked to do (prompt-improver-windows.ts), or on a server the screen of the session (app/screenless-prompt.ts). */
+export interface TerminalRequest {
   how: 'dictate' | 'look';
   sessionId: string;
   cli: string;

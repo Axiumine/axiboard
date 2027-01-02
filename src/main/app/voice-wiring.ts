@@ -35,13 +35,14 @@ import { VoiceSessions, type VoiceLauncher } from '../voice/voice-sessions';
 import { sayable } from '../voice/words';
 import { AppCommands } from './app-commands';
 import type { AppCommandsDeps } from './app-commands';
+import { createComputerVoice, type ComputerVoice } from './voice-computer';
 import { electronWindowOf } from './confirmation-wiring';
 import { lastRequest, type LastRequest } from './last-request';
 import { createListening, type Listening, type ListeningWiringDeps } from './listening-wiring';
 import type { SessionControlWiring } from './session-control-wiring';
 import { createPlans, createVoiceBoard, registerVoiceBoard, type ReasoningDeps, type VoiceBoardOfApp } from './voice-board-wiring';
 import { createVoiceModel, placeInFront } from './voice-model-wiring';
-import { createVoiceWindow, type VoiceWindowWiringDeps } from './voice-window-wiring';
+import { createVoiceWindow, type VoiceWindowOfApp, type VoiceWindowWiringDeps } from './voice-window-wiring';
 
 export interface VoiceDeps extends AppCommandsDeps {
   ipcMain: AppCommandsDeps['ipcMain'] & Pick<IpcMainLike, 'handle' | 'on'>;
@@ -60,8 +61,10 @@ export interface VoiceDeps extends AppCommandsDeps {
   /** The languages of the computer, the first one before the others ('it-IT'). */
   systemLanguages: () => string[];
   /** What the microphone needs of Electron, of the settings and of the sessions. */
-  listening: Omit<ListeningWiringDeps, 'ipcMain' | 'speech' | 'log'>;
+  listening: Omit<ListeningWiringDeps, 'ipcMain' | 'speech' | 'log' | 'isServer'>;
   log: { info(...args: unknown[]): void; error(...args: unknown[]): void };
+  /** Axiboard Server: no microphone, no window of the voice, and the words for it. */
+  isServer?: boolean;
 }
 
 export interface Voice {
@@ -91,10 +94,12 @@ export interface Voice {
   listening: Listening;
   /** As the app quits, what the local model saw of the screen leaves the memory. */
   leaving: LastRequest;
+  /** What the terminal of Axiboard Server asks and does here, as it has no page. */
+  computer: ComputerVoice;
 }
 
 /** Dictation and the microphone, as Settings › Voice has them. */
-function createHearing({ db, net, utilityProcess, systemLanguages, ipcMain, log, listening: hearing }: VoiceDeps): Pick<Voice, 'speech' | 'listening'> {
+function createHearing({ db, net, utilityProcess, systemLanguages, ipcMain, log, listening: hearing, isServer }: VoiceDeps): Pick<Voice, 'speech' | 'listening'> {
   const choices = (): VoiceChoices => voiceChoices(hearing.getSettings());
   const speech = createSpeech({
     dataDir: db.DATA_DIR,
@@ -114,7 +119,7 @@ function createHearing({ db, net, utilityProcess, systemLanguages, ipcMain, log,
       listening.enginesChanged();
     },
   });
-  const listening = createListening({ ...hearing, ipcMain, speech, log });
+  const listening = createListening({ ...hearing, ipcMain, speech, log, isServer: isServer === true });
   return { speech, listening };
 }
 
@@ -222,16 +227,28 @@ interface Answerers extends Answering {
   shortcut: () => ReturnType<Listening['shortcut']>;
 }
 
+/** Axiboard Server has no window of the voice: its terminal shows what waits, and says when it is looked at (voice-computer.ts). */
+const NO_WINDOW: VoiceWindowOfApp = {
+  open: () => {
+    /* There is none to open. */
+  },
+  show: () => {
+    /* Nor to bring in front. */
+  },
+};
+
 /** What answers a phrase, spoken or typed, and the small window it answers in. */
 function answeringOf(deps: VoiceDeps, state: VoiceState, { board, commands, thinking, isPageInFront, shortcut }: Answerers) {
   const {
     listening: { screen, addSink, platform },
     log,
     ipcMain,
+    isServer,
   } = deps;
   const { confirmations, plans, changes, finder, sessions, projectInFront, atOnce, permissions, host } = state;
-  const byHand = (what: string): string => sayByHand(what, shortcut(), platform === 'darwin');
-  const spoken = new SpokenControl({ confirmations, plans, changes, byHand, projects: () => finder.projects().map(({ name }) => name), ...board });
+  // A server has no microphone to open by hand: what waits there is answered with a press.
+  const byHand = (what: string): string => (isServer ? 'On the screen, press' : sayByHand(what, shortcut(), platform === 'darwin'));
+  const spoken = new SpokenControl({ confirmations, plans, changes, byHand, projects: () => finder.projects().map(({ name }) => name), isServer: isServer === true, ...board });
   const immediate: Immediate = new Immediate({
     spoken,
     commands,
@@ -251,7 +268,7 @@ function answeringOf(deps: VoiceDeps, state: VoiceState, { board, commands, thin
       window.show();
     },
   });
-  const window = createVoiceWindow({ windows: deps.windows, mainWindow: deps.mainWindow, screen, addSink, confirmations, immediate: () => immediate, board: board.board });
+  const window = isServer ? NO_WINDOW : createVoiceWindow({ windows: deps.windows, mainWindow: deps.mainWindow, screen, addSink, confirmations, immediate: () => immediate, board: board.board });
   registerVoice(ipcMain, immediate, {
     isPageInFront,
     openWindow: () => {
@@ -278,7 +295,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   const state = stateOf(deps);
   const { plans, sessions, changes, permissions } = state;
   const commands = new AppCommands(deps);
-  const { model, control, thinking } = modelOf(deps, state, commands, (id, text) => listening.putInSession(id, text));
+  const { model, control, thinking, setup } = modelOf(deps, state, commands, (id, text) => listening.putInSession(id, text));
   const board = voiceBoardOf(deps, state, { model, commands, thinking }, () => immediate.by);
   state.followedBy(board);
   const isPageInFront = (page: WebContents): boolean => isInFront(windowOf(page));
@@ -289,5 +306,9 @@ export function createVoice(deps: VoiceDeps): Voice {
   offerVoice({ board: board.board, plans, turns: () => immediate.turns(), onListening: (watcher) => listening.onChange(watcher), addSink: deps.listening.addSink, thinkers: board.thinkers });
   offerPlan({ board: board.board, acts: board.acts, addSink: deps.listening.addSink });
   offerSaying({ immediate, addSink: deps.listening.addSink, log: deps.log });
-  return { commands, control, immediate, model, board, spoken, plans, sessions, changes, permissions, speech, listening, leaving: letGoAtLast(plans, model) };
+  const computer = createComputerVoice({
+    ...{ immediate, thinking, plans, commands, setup, board: board.board, acts: board.acts, thinkers: board.thinkers },
+    ...{ engines: listening.engines, keepClosed: () => listening.keepClosed(), saveSettings: deps.listening.saveSettings },
+  });
+  return { commands, control, immediate, model, board, spoken, plans, sessions, changes, permissions, speech, listening, leaving: letGoAtLast(plans, model), computer };
 }

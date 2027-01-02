@@ -168,9 +168,17 @@ test('a hover with nothing to say, one that fails and one with no server say so'
   assert.equal(notice(none), 'No language server says anything here');
   const moving = fakeServer({ replies: { 'textDocument/hover': NEVER } });
   const moved = await editing(t, moving, { content: CONTENT });
-  await moved.command('hover');
+  const asked = () => moving.of('textDocument/hover');
+  // On a busy computer the server may not have joined yet, and the cursor moves a moment after the key: else the late
+  // answer is never given to one that has moved.
+  for (let tries = 0; tries < 100 && !asked().length; tries += 1) {
+    await moved.command('hover');
+    await pause(moved, 10);
+  }
   await moved.press('right');
-  await moved.run(() => moving.say({ id: moving.of('textDocument/hover')[0]?.id, result: { contents: 'late' } }));
+  await pause(moved, 20);
+  assert.equal(moved.cursor().col, 1);
+  await moved.run(() => moving.say({ id: asked()[0]?.id, result: { contents: 'late' } }));
   assert.doesNotMatch(await moved.frame(), /late/);
 });
 

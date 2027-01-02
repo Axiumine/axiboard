@@ -3,6 +3,7 @@
 // What a viewer panel holds and draws whatever it shows: its state, the markup's, the notice and the watched file
 // (ViewerPanel, viewer-panel.ts, is made of this and the classes over it).
 import { createElement } from 'react';
+import { isBoardPath } from '../../../../shared/src/workboard/paths';
 import { mountIsland } from '../../app/mount';
 import { editorGlobal, requireEditorGlobal } from '../../editor/factories';
 import type { PageEditor } from '../../app/page-vendors';
@@ -166,6 +167,7 @@ export abstract class ViewerState {
   _previewLabel(): string {
     if (this.previewMode) return 'Back to editor';
     if (this.previewType === 'html') return 'Preview HTML';
+    if (isBoardPath(this.filePath)) return 'See the drawing';
     if (this._isJson(this.filePath)) return 'Read JSON as a tree';
     return 'Toggle markdown preview';
   }

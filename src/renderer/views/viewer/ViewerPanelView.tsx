@@ -22,6 +22,8 @@ import { ZoomableImage } from '../../ui/ZoomableImage';
 import { DocumentBar, DocumentEmpty, DocumentNotice } from '../../documents/DocumentParts';
 import type { DocumentNoticeState, EmptyContent } from '../../documents/DocumentParts';
 import type { DocumentToolbarItem } from '../../../../shared/src/document-protocol';
+import type { BoardFile } from '../../../../shared/src/workboard/file';
+import { Drawing } from '../workboard/widgets/Drawing';
 
 /** What the preview shows (nothing when null). `key` is new for each draw: a new element, as the hand-built panel made. */
 export type ViewerPreviewContent =
@@ -30,6 +32,7 @@ export type ViewerPreviewContent =
   | { kind: 'image'; key: number; alt: string; src: string }
   | { kind: 'json'; key: number; tree: JsonReaderNode; state: JsonReaderState; firstRender: boolean }
   | { kind: 'json-error'; key: number; message: string; onJump: () => void }
+  | { kind: 'drawing'; key: number; label: string; file: BoardFile }
   | ({ kind: 'document-empty'; key: number } & EmptyContent);
 
 /** Which of the two bars above the editor exist, last made first (each was put right under the toolbar). */
@@ -168,6 +171,8 @@ function previewChildren(content: ViewerPreviewContent | null): ReactElement | n
       return <PreviewImage key={content.key} alt={content.alt} src={content.src} />;
     case 'json':
       return <JsonReaderTree key={content.key} tree={content.tree} state={content.state} firstRender={content.firstRender} />;
+    case 'drawing':
+      return <Drawing key={content.key} elements={content.file.elements} pictures={content.file.assets} label={content.label} isWhole />;
     case 'document-empty':
       return <DocumentEmpty key={content.key} title={content.title} detail={content.detail} onOpen={content.onOpen} onReveal={content.onReveal} />;
     // The last kind: 'json-error'.

@@ -3,6 +3,8 @@
 // The preview of a viewer panel: Markdown, a JSON tree, an image, a PDF, a page or a deck, its find bar and its text size.
 import { present } from '../../../common/present';
 import { headingSlugs } from '../../../../shared/src/markdown-links';
+import { readBoardFile } from '../../../../shared/src/workboard/file';
+import { isBoardPath } from '../../../../shared/src/workboard/paths';
 import { sanitizeMarkdownHtml } from '../../ui/markdown-html';
 import { requireEditorGlobal } from '../../editor/factories';
 import { pageEditor } from '../../app/page-vendors';
@@ -39,6 +41,8 @@ export abstract class ViewerPreview extends ViewerState {
       return { className: `${media} viewer-media-preview--image`, display: 'flex', preview };
     }
     if (this.previewType === 'html') return { className: media, preview: this._htmlPreview(key, name) };
+    const drawing = this._drawingPreview(key, name);
+    if (drawing) return { className: `${media} viewer-media-preview--document`, preview: drawing };
     if (this._isJson(this.filePath)) return { className: 'json-reader', preview: this._jsonPreview(key) };
     // Relative images and videos, and uploaded videos (markdown-images.ts).
     const walkTokens = previewMedia(this.filePath);
@@ -63,6 +67,13 @@ export abstract class ViewerPreview extends ViewerState {
     }
     doc.head.prepend(policy);
     return { kind: 'frame', key, title: `HTML preview: ${name}`, srcDoc: '<!DOCTYPE html>\n' + doc.documentElement.outerHTML, isolated: true };
+  }
+
+  /** A file of the Workboard, drawn; null for any other, and for one that cannot be drawn, which is read as the JSON it is. */
+  _drawingPreview(key: number, name: string): ViewerPreviewContent | null {
+    if (!isBoardPath(this.filePath)) return null;
+    const read = readBoardFile(this.getContent());
+    return read.ok ? { kind: 'drawing', key, label: read.file.name || name, file: read.file } : null;
   }
 
   /** The tree from the live buffer, or where the file breaks and a way to get there. */
@@ -160,7 +171,7 @@ export abstract class ViewerPreview extends ViewerState {
   }
 
   _canFindInPreview(): boolean {
-    return this.previewMode && !this._isMedia() && this.previewType !== 'html' && !!pageEditor()?.cmCreatePreviewFind;
+    return this.previewMode && !this._isMedia() && this.previewType !== 'html' && this._ui.preview?.kind !== 'drawing' && !!pageEditor()?.cmCreatePreviewFind;
   }
 
   _previewFind() {

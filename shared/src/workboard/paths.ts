@@ -14,4 +14,7 @@ const projectPath: Check = (value, at) => {
 /** What a board, a diagram or a layout kept as a file ends in (file.ts). */
 const BOARD_EXT = '.workboard.json';
 
-export { BOARD_EXT, projectPath };
+/** Whether a file is a drawing of the Workboard, by its name. */
+const isBoardPath = (path: string): boolean => path.toLowerCase().endsWith(BOARD_EXT);
+
+export { BOARD_EXT, isBoardPath, projectPath };

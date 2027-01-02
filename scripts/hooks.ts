@@ -3,19 +3,19 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 /*
  * The checks of the git hooks (.githooks/pre-commit and .githooks/pre-push call this). docs/quality-gates.md
- * has the whole pipeline and why each check runs where it does. pre-commit takes seconds; pre-push takes minutes, as it
- * runs the tests. Every check runs again when a version is tagged, and its release waits for them.
+ * has the whole pipeline and why each check runs where it does. Neither hook loads the computer: pre-commit takes
+ * seconds, pre-push about a minute. ESLint on the whole tree, the tests and their coverage run in CI, which runs every
+ * check when a version is tagged, and its release waits for them.
  *
  *   pre-commit  what the staged files can break, in seconds: secrets, Prettier, ESLint on the staged files
  *               (companion/ and server/ have their own), licence headers, code caps, shellcheck and actionlint (when installed).
- *   pre-push    the static checks of the whole tree side by side (typecheck, ESLint,
- *               Prettier, Knip, dependency-cruiser, code caps, secrets, companion/'s own when it or shared/ changed, and
- *               server/'s own, its tests and coverage too, when it, shared/ or the engine's code changed), then the two test suites with coverage, side by side too, and the gates of the coverage (every file at 100%)
- *               and of the type coverage (every tsconfig at 100%). CI runs the same checks again.
- *               With AXIBOARD_SKIP_SLOW_CHECKS=1 in the environment, without what loads a computer for minutes:
- *               ESLint on the whole tree (companion/'s and server/'s too), the tests and both coverage gates. pre-commit linted
- *               what changed, and the release runs them all.
- *   check       no hook (npm run check, by hand): the same tasks as pre-push, companion/ and server/ checked whatever changed.
+ *   pre-push    the static checks of the whole tree side by side: typecheck, Prettier, Knip, dependency-cruiser, code
+ *               caps, secrets, the typechecks of companion/ when it or shared/ changed, and the typecheck and the type
+ *               coverage of server/ when it, shared/ or the engine's code changed. No ESLint: pre-commit linted what
+ *               changed. No test and no coverage.
+ *   check       no hook (npm run check, by hand): everything, ESLint, then the two test suites with coverage side by
+ *               side, then the gates of the coverage (every file at 100%) and of the type coverage (every tsconfig at
+ *               100%), companion/ and server/ whatever changed. It loads a computer for minutes: CI is the place for it.
  *
  *   node scripts/hooks.ts pre-commit|pre-push|check
  *
@@ -43,8 +43,6 @@ const FIRST = /^#!|^\/\*\* @jest-environment /;
 const UNHEADED = [/(^|\/)node_modules\//, /^test\/fixtures\//, /^testing\/classic\//, /\.generated\./];
 const SPDX = '// SPDX-License-Identifier: GPL-3.0-only';
 const COPYRIGHT = '// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni';
-/** Set to 1, the pre-push hook leaves ESLint and the tests with coverage out. Nothing else reads it: not pre-commit, not `npm run check`. */
-const SKIP_SLOW_CHECKS = 'AXIBOARD_SKIP_SLOW_CHECKS';
 const ESLINT_CACHE = ['--cache', '--cache-location', 'node_modules/.cache/eslint/'];
 
 interface Task {
@@ -73,8 +71,6 @@ interface Context {
   readonly refs: () => string;
   /** The version of the Node that runs the hook, as process.version gives it. */
   readonly node: string;
-  /** The environment the hook reads its own variable from (SKIP_SLOW_CHECKS). */
-  readonly env: NodeJS.ProcessEnv;
 }
 
 const bin = (root: string, name: string): string => join(root, 'node_modules', '.bin', name);
@@ -167,13 +163,12 @@ function preCommitTasks(files: readonly string[], root: string = ROOT, has: Cont
   return tasks;
 }
 
-/** The static checks of the whole tree, with the ones of companion/ and server/ as `apps` says. */
+/** The static checks of the whole tree but ESLint, with the ones of companion/ and server/ as `apps` says. */
 function staticTasks(apps: readonly Task[], caps: Task, root: string): Task[] {
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- git from the PATH, as every hook
   const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root }).toString('utf8').split('\0').filter(Boolean);
   return [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
-    { name: 'eslint', command: 'npm', args: ['run', '--silent', 'lint'] },
     { name: 'prettier', command: 'npm', args: ['run', '--silent', 'format:check'] },
     script('check-knip.ts'),
     { name: 'dependency-cruiser', command: 'npm', args: ['run', '--silent', 'deps'] },
@@ -183,32 +178,26 @@ function staticTasks(apps: readonly Task[], caps: Task, root: string): Task[] {
   ];
 }
 
+/** ESLint on the whole tree: two workers, each of about 5 GB. */
+const LINT: Task = { name: 'eslint', command: 'npm', args: ['run', '--silent', 'lint'] };
+
 /** The two test suites with coverage, side by side: each writes its report in a folder of its own. */
 const MEASURED: Task[] = ['node', 'vitest'].map((suite) => ({ name: `tests with coverage (${suite})`, command: 'npm', args: ['run', '--silent', `test:coverage:${suite}`] }));
 
-/** The static checks, then the tests with coverage, then the two coverage gates: 100% of every file, and of the types, which takes memory. */
-function gated(statics: Task[]): Task[][] {
-  return [statics, MEASURED, [script('check-coverage.ts'), script('check-type-coverage.ts')]];
+/** What a push waits for: no ESLint, test or coverage. The apps of their own read git's refs to know whether they are reached. */
+function prePushTasks(refs: string, root: string = ROOT): Task[][] {
+  const apps = ['check-companion.ts', 'check-server.ts'].map((name) => ({ ...script(name), input: refs }));
+  return [staticTasks(apps, capsTask(pushedFiles(root)), root)];
 }
 
-/** The checks of the apps of their own, on a push: each reads git's refs to know whether it is reached. */
-function appTasks(refs: string, companion: readonly string[], server: readonly string[]): Task[] {
-  return [
-    { ...script('check-companion.ts', ...companion), input: refs },
-    { ...script('check-server.ts', ...server), input: refs },
-  ];
-}
-
-function prePushTasks(refs: string, root: string = ROOT, { slow = true }: { readonly slow?: boolean } = {}): Task[][] {
-  const caps = capsTask(pushedFiles(root));
-  if (slow) return gated(staticTasks(appTasks(refs, [], []), caps, root));
-  const statics = staticTasks(appTasks(refs, ['--no-lint'], ['--no-slow']), caps, root);
-  return [statics.filter(({ name }) => name !== 'eslint')];
-}
-
-/** What `npm run check` runs: nothing is being pushed, so companion/ and server/ are checked whatever changed, their tests too. */
+/**
+ * What `npm run check` runs: the static checks, then the tests with coverage, then the two coverage gates: 100% of every
+ * file, and of the types, which takes memory. Nothing is being pushed, so companion/ and server/ are checked whatever
+ * changed, their tests too.
+ */
 function checkTasks(root: string = ROOT): Task[][] {
-  return gated(staticTasks([script('check-companion.ts', '--all'), script('check-server.ts', '--all')], capsTask(), root));
+  const apps = [script('check-companion.ts', '--all'), script('check-server.ts', '--all')];
+  return [[LINT, ...staticTasks(apps, capsTask(), root)], MEASURED, [script('check-coverage.ts'), script('check-type-coverage.ts')]];
 }
 
 /**
@@ -279,8 +268,8 @@ function readStdin(): string {
   return readFileSync(0, 'utf8');
 }
 
-/** The repository of this file, its tools and the process's own input and environment. */
-const DEFAULTS: Context = { root: ROOT, has: onPath, refs: readStdin, node: process.version, env: process.env };
+/** The repository of this file, its tools and the process's own input. */
+const DEFAULTS: Context = { root: ROOT, has: onPath, refs: readStdin, node: process.version };
 
 async function preCommit(write: (text: string) => void, root: string, has: Context['has']): Promise<number> {
   const files = stagedFiles(root);
@@ -294,23 +283,20 @@ async function preCommit(write: (text: string) => void, root: string, has: Conte
 }
 
 /** The checks of the whole tree, on the Node of CI (package.json, engines.node): another one fails them for reasons of its own. */
-async function wholeTree(hook: 'pre-push' | 'check', write: (text: string) => void, { root, refs, node, env }: Omit<Context, 'has'>): Promise<number> {
+async function wholeTree(hook: 'pre-push' | 'check', write: (text: string) => void, { root, refs, node }: Omit<Context, 'has'>): Promise<number> {
   const range = requiredNode();
   if (!satisfies(node, range)) {
     write(`${hook}: Axiboard needs Node ${range}; this is Node ${node.replace(/^v/, '')}. Switch to it (.nvmrc).\n`);
     return 1;
   }
-  if (hook === 'check') return runGroups(hook, checkTasks(root), write, root);
-  const slow = env[SKIP_SLOW_CHECKS] !== '1';
-  if (!slow) write(`${hook}: ${SKIP_SLOW_CHECKS}=1, so ESLint and the tests with coverage are left out. The release runs them, and npm run check does now.\n`);
-  return runGroups(hook, prePushTasks(refs(), root, { slow }), write, root);
+  return runGroups(hook, hook === 'check' ? checkTasks(root) : prePushTasks(refs(), root), write, root);
 }
 
 async function main(argv: readonly string[], write = STDERR, context: Partial<Context> = {}): Promise<number> {
-  const { root, has, refs, node, env } = { ...DEFAULTS, ...context };
+  const { root, has, refs, node } = { ...DEFAULTS, ...context };
   const [hook] = argv;
   if (hook === 'pre-commit') return preCommit(write, root, has);
-  if (hook === 'pre-push' || hook === 'check') return wholeTree(hook, write, { root, refs, node, env });
+  if (hook === 'pre-push' || hook === 'check') return wholeTree(hook, write, { root, refs, node });
   write('usage: node scripts/hooks.ts pre-commit|pre-push|check\n');
   return 2;
 }

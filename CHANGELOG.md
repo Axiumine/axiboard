@@ -12,6 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote add phases to a project's plan, and items to the phase you choose, move phases, items and todos up and down, rename a phase, and delete with **Undo**.
 - Axiboard Mobile and Axiboard Remote snooze a project until a time you write, and snooze again one that is snoozed.
 - Beside each folder of a project, Axiboard Mobile and Axiboard Remote have the button that opens its repository's page (on GitHub, GitLab…) in the browser.
+- The plans of Axiboard Mobile and Axiboard Remote are filtered by folder, date and session too, and the search of their Files looks inside the plans and the files, not at their names alone.
+- In the Files of Axiboard Mobile and Axiboard Remote the pinned files go up and down, a project is pinned to the top, and several files are pinned, unpinned or taken off the list together.
 - Axiboard Mobile and Axiboard Remote change the keyboard shortcuts of the computer, in Settings › **Shortcuts**, and read its log, in Settings › Application › Installation. Axiboard Remote records the keys; on a phone you choose what is held and the key from lists, for the microphone of the computer and the actions of an agent too.
 
 ## [2.2.0] - 2027-01-02

@@ -22,6 +22,7 @@ const SPEECH = 'the models of dictation and of the voice, which the terminal ver
 const VOICE = 'the terminal version has no voice';
 const PICTURE = 'a terminal draws no picture: it shows the name, type, size and path';
 const PAGE = 'a terminal shows no web page';
+const PINS = 'the terminal pins and unpins a file: it does not put the pinned ones in order, or pin a project, yet';
 const HERE = 'the files are on this computer already: there is nothing to send from another device';
 const CLOCK = "the computer's clock opens a task's session with it: the views ask run-schedule";
 const SCREEN = 'a yes to the screen of a Mac, which a phone signs in its chip: the terminal version sees no screen';
@@ -188,6 +189,9 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-folder-repo-url': PAGE,
   'get-gen-ui-page': PAGE,
+  'move-pinned-file': PINS,
+  'move-pinned-files-project': PINS,
+  'set-files-project-pinned': PINS,
   'get-gen-ui': PAGE,
   'look-at-prompt': "the terminal version attaches the session's own terminal, where a menu is seen: its Chat sends no message",
   'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',

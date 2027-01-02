@@ -1417,6 +1417,14 @@
   "params": 2,
   "kind": "local"
  },
+ "move-pinned-file": {
+  "params": 2,
+  "kind": "local"
+ },
+ "move-pinned-files-project": {
+  "params": 2,
+  "kind": "local"
+ },
  "open-merge-queue-dashboard": {
   "params": 2,
   "kind": "run"
@@ -1831,6 +1839,10 @@
   "kind": "run"
  },
  "set-file-pinned": {
+  "params": 2,
+  "kind": "local"
+ },
+ "set-files-project-pinned": {
   "params": 2,
   "kind": "local"
  },

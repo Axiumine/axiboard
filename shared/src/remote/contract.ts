@@ -228,6 +228,10 @@ type CoreMethods = {
   /** The statistics worked out again, or why not, with the account's usage. */
   'refresh-stats': { params: [p1?: string | null | undefined]; result: { stats?: unknown; statsError?: string | null; usage?: unknown } | null };
   'remove-opened-file': { params: [p1: string]; result: OpenedFilesAnswer };
+  // Among the pinned ones: the place it takes. A project's group is named by its `folder` of get-memories.
+  'move-pinned-file': { params: [p1: string, p2: number]; result: OpenedFilesAnswer };
+  'move-pinned-files-project': { params: [p1: string, p2: number]; result: OpenedFilesAnswer };
+  'set-files-project-pinned': { params: [p1: string, p2: boolean]; result: OpenedFilesAnswer };
   'rename-session': { params: [p1: string, p2?: string | null | undefined]; result: unknown };
   'replace-in-project-files': {
     params: [

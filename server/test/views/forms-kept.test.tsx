@@ -29,3 +29,26 @@ test('another preset of a squad starts with its own CLI for each member, also af
   assert.deepEqual(spec['clis'], { reviewer: 'codex' });
   await screen.destroy();
 });
+
+test('a squad says of each CLI that would start with nothing to stop it in the folder of its track', async () => {
+  const presets = {
+    one: [
+      { name: 'lead', cli: 'claude' },
+      { name: 'reviewer', cli: 'codex' },
+    ],
+  };
+  const harnesses = ['claude', 'codex'].map((id) => ({ id, label: id, enabled: true }));
+  const link = createFakeLink({
+    ...store,
+    'get-squad-presets': { presets, clis: ['claude', 'codex'] },
+    'get-harnesses': harnesses,
+    'get-schedule-context': { target: { projectPath: '/r/web' }, runtime: 'claude' },
+    'get-effective-settings': { permissionMode: 'bypassPermissions' },
+    'get-claude-accounts': { accounts: [] },
+  });
+  const screen = await renderView(viewIn(VIEWS, 'sessions.squad'), { projectId: 'p1' }, link, { width: 120, height: 40 });
+  const frame = await screen.frame();
+  assert.match(frame, /Claude starts in Bypass.*: it runs everything without asking\./);
+  assert.doesNotMatch(frame, /Codex starts in/);
+  await screen.destroy();
+});

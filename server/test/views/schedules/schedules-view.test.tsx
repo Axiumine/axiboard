@@ -280,6 +280,14 @@ test('with conditions off none is offered, a task that has one says it does not 
   await plain.destroy();
 });
 
+test('the editor says that a task would start in Bypass, and that others can write what it starts from', async () => {
+  const task = { ...SCHEDULE, condition: { commits: false, checks: false, pulls: true, command: null } };
+  const link = fake({ 'list-schedules': [task], 'get-effective-settings': { permissionMode: 'bypassPermissions' }, 'test-schedule-check': { starts: true, lines: [] } });
+  const screen = await renderView(edit, { projectId: 'p1', focusOn: { id: 's1' } }, link, { width: 160, height: 80 });
+  assert.match(await flat(screen), /Claude starts in Bypass[^:]*: it runs everything without asking\. Others can write what this task starts from, and nothing checks what it does\./);
+  await screen.destroy();
+});
+
 test('a task says when it ran and runs next, and is deleted from its editor after a yes', async () => {
   const link = fake({ 'list-schedules': [{ ...SCHEDULE, lastRunAt: new Date(Date.now() - 5 * 60_000).toISOString() }] });
   const screen = await renderView(edit, { projectId: 'p1', focusOn: { id: 's1' } }, link, { width: 160, height: 60 });

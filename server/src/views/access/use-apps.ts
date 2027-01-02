@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The apps outside Axiboard and what is done with them. A new token is kept only here, on screen: it is never logged and
 // cannot be read again.
-import type { ExternalAppsState, ExternalClient, NewClient } from '../../../../src/common/external-apps';
+import type { ExternalAppsState, ExternalClient, NewClient } from '@axiboard/shared/external-apps';
 import { useState } from 'react';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { attempt } from '../attempt';

@@ -9,7 +9,7 @@ import { ErrorText, Hint } from '@/components/form';
 import { useInstallation } from '@/installation/queries';
 import { saveGlobalSettings, useGlobalSettings } from '@/settings/queries';
 import { colors, spacing } from '@/theme';
-import { BYPASS_MODE, FIRST_STEPS, SUGGESTED_MODE, choicesWith, noteOn, type Mode, type ModeChoice } from '@axiboard/shared/first-steps';
+import { NO_ASKING_MODE, FIRST_STEPS, SUGGESTED_MODE, choicesWith, noteOn, type Mode, type ModeChoice } from '@axiboard/shared/first-steps';
 
 const WORDS = FIRST_STEPS.permissions;
 
@@ -66,7 +66,7 @@ export function PermissionsStep({ permissions: { choices, picked, pick, note, pr
           <ModeRow key={choice.value} choice={choice} isPicked={choice.value === picked} pick={pick} />
         ))}
       </View>
-      {picked === BYPASS_MODE ? <Text style={styles.warning} accessibilityLiveRegion="polite">{`${WORDS.bypass} ${WORDS.bypassWhy}`}</Text> : null}
+      {picked === NO_ASKING_MODE ? <Text style={styles.warning} accessibilityLiveRegion="polite">{`${WORDS.bypass} ${WORDS.bypassWhy}`}</Text> : null}
       <Hint>{WORDS.more}</Hint>
       <ErrorText>{problem}</ErrorText>
     </>

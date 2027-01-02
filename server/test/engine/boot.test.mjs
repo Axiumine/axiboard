@@ -9,10 +9,11 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { ServerApp } from '../../src/electron/app.ts';
 import { boot } from '../../src/engine/boot.ts';
+import { screenRows } from '../../src/engine/screen-rows.ts';
 import { attachWindow } from '../../src/link/window-client.ts';
 import { SESSION_MARK, windowSocket } from '../../src/link/window-wire.ts';
 
-function setup(t, { held = null, load = () => undefined, offers = true, failed = false, env = {}, states = null, terminals = null, login = null } = {}) {
+function setup(t, { held = null, load = () => undefined, offers = true, failed = false, env = {}, states = null, terminals = null, login = null, voice = null } = {}) {
   const made = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-boot-'));
   t.after(() => fs.rmSync(made, { recursive: true, force: true }));
   fs.writeFileSync(path.join(made, 'package.json'), '{"version":"1.2.3"}');
@@ -25,6 +26,7 @@ function setup(t, { held = null, load = () => undefined, offers = true, failed =
   const seen = { steps: [], errors: [], sinks: [], published: [], info: [] };
   let heard;
   let receive;
+  let hearVoice;
   const log = {
     info: (...data) => seen.info.push(data.join(' ')),
     warn() {},
@@ -44,6 +46,8 @@ function setup(t, { held = null, load = () => undefined, offers = true, failed =
     appRoot: () => made,
     log: () => log,
     onLocalClient: (fn) => (receive = fn),
+    onComputerVoice: (fn) => (hearVoice = fn),
+    onScreenRows: (fn) => (seen.screenRows = fn),
     installCrashGuard: () => seen.steps.push('guard'),
     startFailed: () => failed,
     readLoginPath: async () => {
@@ -53,6 +57,7 @@ function setup(t, { held = null, load = () => undefined, offers = true, failed =
     loadMain: () => {
       seen.argvAtLoad = proc.argv;
       load({ app, heard: (text) => heard(text) });
+      if (voice) hearVoice(voice);
       if (offers) receive(client);
     },
     addSink: (sink) => {
@@ -236,4 +241,33 @@ test('the log says that the program came up, what stopped it and that it stopped
   proc.emit('SIGHUP');
   await new Promise((resolve) => setTimeout(resolve, 400));
   assert.deepEqual(seen.info.slice(1), ['[server] SIGHUP: stopping', '[server] stopped']);
+});
+
+test('the door to the voice goes to both windows, its view to the first alone, and main.ts can read a screen', async (t) => {
+  const shown = [];
+  const voice = { turns: () => [{ id: 1 }], opened: () => shown.push('opened'), closed: () => shown.push('closed') };
+  const { deps, dataDir, seen } = setup(t, { voice });
+  const engine = await boot(deps);
+  assert.equal(seen.screenRows, screenRows);
+  assert.deepEqual(await engine.link.computer('get-voice-turns'), [{ id: 1 }]);
+  engine.link.voiceShown(true);
+  engine.link.voiceShown(false);
+  assert.deepEqual(shown, ['opened', 'closed']);
+  const stopAsking = engine.onWindowAsk((ask) => {
+    queueMicrotask(() => ask.answer(true));
+    return () => undefined;
+  });
+  const second = await attachWindow(dataDir, '1.2.3', () => undefined);
+  stopAsking();
+  assert.deepEqual(await second.link.computer('get-voice-turns'), [{ id: 1 }]);
+  assert.equal(second.link.voiceShown, undefined);
+  await engine.stop();
+  await second.stop();
+});
+
+test('an engine that offers no voice has none, and says so to who asks', async (t) => {
+  const engine = await boot(setup(t).deps);
+  assert.equal(engine.link.voiceShown, undefined);
+  await assert.rejects(engine.link.computer('get-voice-turns'), /Not available on this computer: get-voice-turns/);
+  await engine.stop();
 });

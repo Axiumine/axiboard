@@ -56,6 +56,7 @@ export const PLACES: readonly PlaceCommand[] = [
   tab('features', 'Features'),
   tab('agents', 'CLIs'),
   { ...page('squads', 'Agents & Squads', 'agents.settings'), needs: 'get-agents' },
+  tab('voice', 'Voice'),
   tab('editor', 'Editor'),
   { ...page('knowledge', 'Node Knowledge', 'knowledge.program'), needs: 'get-knowledge-binary' },
   { ...page('improver', 'Prompt Improver', 'prompt-improver.settings'), needs: 'get-prompt-improver-settings' },

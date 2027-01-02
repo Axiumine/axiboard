@@ -12,6 +12,8 @@ module.exports = {
   installCrashGuard: (deps) => require('../../../src/main/app/crash-guard').installCrashGuard(deps),
   startFailed: () => require('../../../src/main/app/crash-guard').startFailed(),
   onLocalClient: (receive) => require('../../../src/main/local-client').onLocalClient(receive),
+  onComputerVoice: (receive) => require('../../../src/main/local-client').onComputerVoice(receive),
+  onScreenRows: (draw) => require('../../../src/main/local-client').onScreenRows(draw),
   // Over the settings main.ts keeps: asked once it is loaded.
   firstSteps: () => require('../../../src/main/onboarding').firstStepsOf(require('../../../src/main/db')),
   bypassNotice: () => require('../../../src/main/bypass-notice').bypassNoticeOf(require('../../../src/main/db')),

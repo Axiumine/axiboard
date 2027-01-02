@@ -35,6 +35,7 @@ import { VIEWS as projects } from './projects/index';
 import { VIEWS as shortcuts } from './shortcuts/index';
 import { VIEWS as firstSteps } from './first-steps/index';
 import { VIEWS as support } from './support/index';
+import { VIEWS as voice } from './voice/index';
 import type { ViewDefinition } from '../ui/contract';
 
 export const ALL_VIEWS: readonly ViewDefinition[] = [
@@ -72,4 +73,5 @@ export const ALL_VIEWS: readonly ViewDefinition[] = [
   ...shortcuts,
   ...firstSteps,
   ...support,
+  ...voice,
 ];

@@ -22,6 +22,7 @@ export interface CommandName {
 
 const NAMES = [
   { id: 'command-palette', title: 'Command palette', where: 'everywhere', key: 'space', hint: 'palette' },
+  { id: 'voice', title: 'Voice', where: 'everywhere', key: 'y', hint: 'voice' },
   { id: 'focus', title: 'Side bar or view', where: 'everywhere', key: 'f', hint: 'side bar' },
   { id: 'next-tab', title: 'Next tab', where: 'everywhere', key: 'n', hint: 'tab' },
   { id: 'previous-tab', title: 'Previous tab', where: 'everywhere', key: 'p', hint: 'tab' },

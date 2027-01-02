@@ -10,6 +10,11 @@ import { useLoaded, useShell } from '../../ui/hooks';
 /** What the user chose for a project that has both, while the program runs. */
 const chosen = new Map<string, Vcs>();
 
+/** Which of the two the views of a project read when it has both, as a command that names one asks. */
+export const chooseVcs = (projectId: string, vcs: Vcs): void => {
+  chosen.set(projectId, vcs);
+};
+
 export interface Versions {
   /** The id the calls of these views carry. */
   readonly id: string;

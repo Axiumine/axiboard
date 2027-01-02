@@ -28,7 +28,8 @@ test('a command has the key the user gave it, else its first one while no other 
   assert.equal(keyOf('resume', {}), null);
   assert.equal(keyOf('view:x', {}), null);
   assert.equal(holderOf('return', {}), 'command-palette');
-  assert.equal(holderOf('y', {}), null);
+  assert.equal(holderOf('y', {}), 'voice');
+  assert.equal(holderOf('r', {}), null);
   assert.equal(titleOf('zoom'), 'Zoom the view');
   assert.equal(titleOf('unknown'), 'unknown');
 });

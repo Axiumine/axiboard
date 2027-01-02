@@ -32,7 +32,12 @@ export type ComputerEvent =
   | 'lsp-state'
   | 'language-servers-changed'
   | 'opened-files-changed'
-  | 'draft-changed';
+  | 'draft-changed'
+  | 'voice-turns-changed'
+  | 'voice-board-changed'
+  | 'voice-thinkers-changed'
+  | 'local-model-changed'
+  | 'app-command-asked';
 
 /** A Git action that a window of this program started and that has not ended. */
 export interface GitRunning {
@@ -71,6 +76,11 @@ export interface Link {
   readonly gitRunning?: () => Promise<readonly GitRunning[]>;
   /** Gives up the download of a new version, or its check. None where the program does not download one. */
   readonly stopUpdate?: () => Promise<void>;
+  /**
+   * The view of the voice came on screen, or left it: the local model is read before it is asked, and a list is no longer
+   * there to choose from. None where there is no voice, as in a second window.
+   */
+  readonly voiceShown?: (isShown: boolean) => void;
 }
 
 /** What a system notification of the app says: a session needs the person or has finished, or an agent tells something. */

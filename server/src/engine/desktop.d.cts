@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What desktop.cjs gives of src/main, written out here: only what the server uses.
+import type { Row } from '@axiboard/shared/tui-prompt-reader';
+import type { SpeechEngines } from '../../../src/common/ipc/listening-api';
+import type { LocalModelState, ModelTry } from '../../../src/common/ipc/local-model-api';
+import type { VoiceTurn } from '../../../src/common/ipc/voice-api';
+import type { AllowedThinker, VoiceBoard, VoicePlan, VoicePlanMode } from '../../../src/common/ipc/voice-plan-api';
 
 export interface EngineLog {
   info: (...data: unknown[]) => void;
@@ -33,6 +38,44 @@ export interface LocalClientParts {
   startOtherCli: (otherCliId: unknown, place: unknown) => Promise<unknown>;
 }
 
+/** Why it was not done, or null. */
+interface Done {
+  error: string | null;
+}
+
+/** The text of a plan that is shown. */
+export type ShownPlan = Pick<VoicePlan, 'id' | 'revision' | 'hash'>;
+
+/** The engine's door to the voice for a terminal (src/main/app/voice-computer.ts). */
+export interface ComputerVoice {
+  say: (text: string, startedAt: number) => Promise<void>;
+  pick: (turn: number, place: number) => Promise<boolean>;
+  turns: () => VoiceTurn[];
+  listInSight: (turn: number, isInSight: boolean) => void;
+  stopThinking: () => void;
+  opened: () => void;
+  closed: () => void;
+  board: () => VoiceBoard | null;
+  planInSight: (exact: ShownPlan, isInSight: boolean) => void;
+  approve: (exact: ShownPlan, mode: VoicePlanMode) => string;
+  act: (value: unknown) => Promise<string>;
+  thinkers: () => AllowedThinker[];
+  disallow: (provider: string) => void;
+  answerCommand: (id: number, isDone: unknown) => void;
+  speech: () => Promise<SpeechEngines>;
+  downloadEngine: (id: string) => Promise<Done>;
+  cancelDownload: (id: string) => void;
+  deleteEngine: (id: string) => Promise<Done>;
+  useEngine: (id: string) => Promise<Done>;
+  localModel: () => Promise<LocalModelState>;
+  downloadModel: (name: string) => Promise<void>;
+  cancelModelDownload: () => void;
+  tryModel: () => Promise<ModelTry>;
+}
+
+/** Draws what a session's terminal was written, and gives the rows of it (src/main/local-client.ts). */
+export type ScreenRows = (replay: string, cols: number, rows: number) => Promise<Row[]>;
+
 export interface CrashGuardDeps {
   process: Pick<NodeJS.Process, 'on'>;
   app: { exit: (code?: number) => void; isReady: () => boolean; whenReady: () => Promise<void> };
@@ -54,6 +97,8 @@ export interface Desktop {
   installCrashGuard: (deps: CrashGuardDeps) => (err: unknown) => void;
   startFailed: () => boolean;
   onLocalClient: (receive: (parts: LocalClientParts) => void) => void;
+  onComputerVoice: (receive: (voice: ComputerVoice) => void) => void;
+  onScreenRows: (draw: ScreenRows) => void;
   /** The first steps in Axiboard (src/main/onboarding.ts): who is to see them, and that they were seen. */
   firstSteps: () => { show: () => 'all' | 'voice' | null; end: () => void };
   /** The notice that Claude runs in Bypass (src/main/bypass-notice.ts): whether it is due, and the user's answer. */

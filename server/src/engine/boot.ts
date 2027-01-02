@@ -9,7 +9,7 @@ import path from 'node:path';
 import type { ServerApp } from '../electron/app';
 import type { Engine } from '../link/link';
 import { SESSION_MARK, windowSocket } from '../link/window-wire';
-import type { Desktop, EngineLog, LocalClientParts } from './desktop.cjs';
+import type { ComputerVoice, Desktop, EngineLog, LocalClientParts } from './desktop.cjs';
 import { gitGraphDoors } from './git-graph-doors';
 import { createGitRuns } from './git-running';
 import { createLink } from './link';
@@ -18,6 +18,7 @@ import { followLoginPath } from './login-path';
 import { keepNotices } from './notices';
 import { logToFile } from './quiet';
 import { startDueSchedules } from './schedules';
+import { screenRows } from './screen-rows';
 import { createAsker } from './window-door';
 import { serveWindows } from './window-server';
 
@@ -78,18 +79,36 @@ function followSignals(app: ServerApp, proc: NodeJS.Process, log: EngineLog): vo
   proc.on('SIGUSR1', () => undefined);
 }
 
+/** What main.ts hands over as it loads: its remote API, and the door to its voice. */
+type Handed = LocalClientParts & { voice?: ComputerVoice | undefined };
+
+/** Asked before main.ts is loaded, which offers them as it loads; answers what it offered. */
+function askedOfMain(desktop: Desktop): () => Handed | undefined {
+  const offered: LocalClientParts[] = [];
+  const voices: ComputerVoice[] = [];
+  desktop.onLocalClient((parts) => {
+    offered.push(parts);
+  });
+  desktop.onComputerVoice((voice) => {
+    voices.push(voice);
+  });
+  // A session's screen, for what is typed into its CLI's prompt with no window to read it.
+  desktop.onScreenRows(screenRows);
+  return () => {
+    const [client] = offered;
+    return client && { ...client, voice: voices[0] };
+  };
+}
+
 /** main.ts, up to the end of its start. A start that fails throws what the desktop app would show in its box. */
-async function loadMain(deps: BootDeps, proc: NodeJS.Process, log: EngineLog, logFile: string): Promise<LocalClientParts> {
+async function loadMain(deps: BootDeps, proc: NodeJS.Process, log: EngineLog, logFile: string): Promise<Handed> {
   const { desktop, app, dialog, onDialog } = deps;
   let box = 'The engine could not start';
   onDialog((text) => {
     box = text;
     log.error(text);
   });
-  const offered: LocalClientParts[] = [];
-  desktop.onLocalClient((parts) => {
-    offered.push(parts);
-  });
+  const handed = askedOfMain(desktop);
   const leave = app.leave;
   app.leave = () => undefined;
   desktop.installCrashGuard({ process: proc, app, dialog, log, logFile: () => logFile });
@@ -108,7 +127,7 @@ async function loadMain(deps: BootDeps, proc: NodeJS.Process, log: EngineLog, lo
   }
   if (desktop.startFailed()) throw new Error(box);
   app.leave = leave;
-  const [client] = offered;
+  const client = handed();
   if (!client) throw new Error(`The engine did not give its remote API. The log has the details: ${logFile}`);
   return client;
 }

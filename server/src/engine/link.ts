@@ -9,10 +9,11 @@ import { BrowserWindow } from '../electron/window';
 import { COMPUTER, type ComputerMethod, type ComputerParams, type ComputerResult } from '../link/computer-methods';
 import type { ComputerEvent, GitRunning, Link, LinkEvent } from '../link/link';
 import { STOP_UPDATE } from '../link/window-wire';
-import type { Desktop, LocalClientParts } from './desktop.cjs';
+import type { ComputerVoice, Desktop, LocalClientParts } from './desktop.cjs';
 import type { GitRuns } from './git-running';
 import { createLastOutput } from './last-output';
 import { lspDoors } from './lsp-doors';
+import { VOICE_DOORS } from './voice-doors';
 
 /** Their handlers ask for a file in a dialog: the call's parameter answers it. */
 const ASKS_FOR_A_FILE: ReadonlySet<string> = new Set<ComputerMethod>(['export-installers', 'import-installers', 'knowledge-import-traces-file']);
@@ -26,7 +27,7 @@ const BATCH_MS = 5;
  * a file on screen that was written to; a session that continues another one; a session that still writes a plan's old
  * files; a project's note that was written to; the access of the phones as it changes; where an update of the program
  * is; a Claude account that came or went; an app outside Axiboard that changed; what a language server says; a change
- * of the opened files.
+ * of the opened files; what the voice was told, its plan, who may think for it and its local model.
  */
 const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>([
   'status-update',
@@ -45,13 +46,23 @@ const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>([
   'lsp-state',
   'opened-files-changed',
   'other-clis-changed',
+  'voice-turns-changed',
+  'voice-board-changed',
+  'voice-thinkers-changed',
+  'local-model-changed',
 ]);
 
-/** What a second window does not hear: open_in_axiboard moves the first window alone, as it moves the desktop's main one. */
-const FIRST_WINDOW_ONLY: ReadonlySet<string> = new Set<ComputerEvent>(['open-in-app', 'place-folder-asked']);
+/**
+ * What a second window does not hear: open_in_axiboard and a command of the app that was asked for move the first window
+ * alone, as they move the desktop's main one.
+ */
+const FIRST_WINDOW_ONLY: ReadonlySet<string> = new Set<ComputerEvent>(['open-in-app', 'place-folder-asked', 'app-command-asked']);
 
-/** Those main.ts sends to the page of its window alone: read_axiboard asks what the user has in front, and the keyboard shortcuts say when they change. */
-const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-asked', 'language-servers-changed', 'draft-changed', 'shortcuts-changed']);
+/**
+ * Those main.ts sends to the page of its window alone: read_axiboard asks what the user has in front, the keyboard
+ * shortcuts say when they change, and the voice asks for a command of the app.
+ */
+const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-asked', 'language-servers-changed', 'draft-changed', 'shortcuts-changed', 'app-command-asked']);
 
 /** As for a phone: 'projects-changed' comes several times a minute for each running session. */
 const PROJECTS_CHANGED_MS = 1000;
@@ -66,6 +77,8 @@ export interface LinkParts extends Pick<LocalClientParts, 'api' | 'onClientClose
   runs?: GitRuns;
   /** Gives up the download of a new version (electron/updater.ts). */
   stopUpdate?: (() => void) | undefined;
+  /** The engine's door to the voice (voice-doors.ts). */
+  voice?: ComputerVoice | undefined;
 }
 
 /** The same calls by name, as they come over a socket: what they take and give is the caller's to say. */
@@ -157,6 +170,11 @@ function computerClient(name: string, emit: Emit, bufferedAmount: () => number) 
 
 type Handler = NonNullable<ReturnType<LinkParts['getHandler']>>;
 
+function voiceOf({ voice }: LinkParts, channel: string): ComputerVoice {
+  if (!voice) throw new Error(`Not available on this computer: ${channel}`);
+  return voice;
+}
+
 /** Their handlers take only a page of the window, which the terminal is not: what is behind them is asked. */
 const BEHIND: ReadonlyMap<string, (parts: LinkParts, params: unknown[]) => unknown> = new Map<ComputerMethod, (parts: LinkParts, params: unknown[]) => unknown>([
   // The window's open-terminal takes a CLI the user added from a window alone: the engine's own start for this interface.
@@ -165,6 +183,7 @@ const BEHIND: ReadonlyMap<string, (parts: LinkParts, params: unknown[]) => unkno
   ['end-first-steps', ({ firstSteps }) => firstSteps().end()],
   ['get-bypass-notice', ({ bypassNotice }) => bypassNotice().isDue()],
   ['end-bypass-notice', ({ bypassNotice }) => bypassNotice().keep()],
+  ...VOICE_DOORS.map(([channel, door]) => [channel, (parts: LinkParts, params: unknown[]) => door(voiceOf(parts, channel), params)] as const),
 ]);
 
 /**
@@ -249,6 +268,12 @@ function stoppable(stop: LinkParts['stopUpdate'], raw: RawCalls): { raw: RawCall
   return { raw: { ...raw, computer }, doors: { stopUpdate } };
 }
 
+/** The view of the voice is on screen, or left it: the first window's alone, which has that view. */
+function voiceShownOf({ voice, buffered }: LinkParts): Pick<Link, 'voiceShown'> {
+  if (!voice || buffered) return {};
+  return { voiceShown: (isShown) => (isShown ? voice.opened() : voice.closed()) };
+}
+
 export function createLink(parts: LinkParts): LocalLink {
   const { api, addSink, forPhones, onClientClosed, desktopName, log, buffered, runs } = parts;
   const { emit, add } = listeners(log);
@@ -281,5 +306,5 @@ export function createLink(parts: LinkParts): LocalLink {
     projects.stop();
     onClientClosed(client);
   };
-  return { link: { ...calls(raw), ...noted.doors, ...doors, onEvent: add }, raw, close };
+  return { link: { ...calls(raw), ...noted.doors, ...doors, ...voiceShownOf(parts), onEvent: add }, raw, close };
 }

@@ -20,7 +20,7 @@ export interface CommandRow {
 export type Row = CommandRow | { readonly kind: 'head'; readonly key: string; readonly title: string } | { readonly kind: 'prefix'; readonly key: 'prefix-key'; readonly title: string };
 
 /** The desktop's commands there is no use for here: each opens a window of its own, the microphone or a grid to drag. */
-const LEFT_OUT: ReadonlySet<string> = new Set(['new-untitled-file', 'session-window', 'voice', 'dictate', 'detach-sidebar']);
+const LEFT_OUT: ReadonlySet<string> = new Set(['new-untitled-file', 'session-window', 'dictate', 'detach-sidebar']);
 
 /** The first row, where the cursor starts. */
 export const PREFIX_ROW: Row = { kind: 'prefix', key: 'prefix-key', title: 'Prefix key' };

@@ -30,13 +30,14 @@ test('the rows are the prefix, the desktop’s groups that a terminal can run, t
   assert.deepEqual(heads, ['New', 'Session', 'Project', 'Project tabs', 'App', 'Terminal']);
   assert.equal(rows[0]?.kind, 'prefix');
   assert.equal(new Set(rows.map((one) => one.key)).size, rows.length);
-  for (const left of ['voice', 'dictate', 'session-window', 'detach-sidebar', 'new-untitled-file'])
+  for (const left of ['dictate', 'session-window', 'detach-sidebar', 'new-untitled-file'])
     assert.equal(
       rows.some((one) => one.key === left),
       false,
       left,
     );
   assert.equal(row('stop').desktop, 'stop');
+  assert.deepEqual([row('voice').title, row('voice').desktop, keysText(row('voice'), { prefixKey: 'ctrl+]', after: {}, desktop: {} }).startsWith('ctrl+] y · ')], ['Voice', 'voice', true]);
   assert.equal(row('zoom').desktop, null);
 });
 
@@ -49,15 +50,15 @@ test('a row says both keys, and one no terminal sends', () => {
 
 test('a key after the prefix is kept; one that is taken is asked about, or said', async () => {
   const { deps, dialogs, kept } = setup([false, true]);
-  await setAfterPrefix(deps, row('reload'), 'y');
-  assert.deepEqual(kept(), { reload: 'y' });
+  await setAfterPrefix(deps, row('reload'), 'r');
+  assert.deepEqual(kept(), { reload: 'r' });
   await setAfterPrefix(deps, row('reload'), 'wrong');
   await setAfterPrefix(deps, row('reload'), 'ctrl+i');
   await setAfterPrefix(deps, row('reload'), '3');
   await setAfterPrefix(deps, row('reload'), 'return');
   assert.deepEqual(dialogs.notices, ['wrong is no key', 'Most terminals cannot tell ctrl+i from tab', '3 is taken: Go to tab', 'enter is taken: Command palette']);
   await setAfterPrefix(deps, row('reload'), 'z');
-  assert.deepEqual(kept(), { reload: 'y' });
+  assert.deepEqual(kept(), { reload: 'r' });
   await setAfterPrefix(deps, row('reload'), 'z');
   assert.deepEqual(kept(), { reload: 'z', zoom: null });
   assert.equal(dialogs.asked.at(-1)?.asked['text'], 'ctrl+] z is the shortcut of “Zoom the view”.');

@@ -19,7 +19,7 @@ test('each door loads its module when it is asked for, and passes on what it is 
     'data-lock': { dataFolder: note('dataFolder', '/data'), holdDataFolder: note('holdDataFolder', null) },
     'app-paths': { appRoot: '/built' },
     'app/crash-guard': { installCrashGuard: note('installCrashGuard', 'fail'), startFailed: note('startFailed', false) },
-    'local-client': { onLocalClient: note('onLocalClient') },
+    'local-client': { onLocalClient: note('onLocalClient'), onComputerVoice: note('onComputerVoice'), onScreenRows: note('onScreenRows') },
     onboarding: { firstStepsOf: note('firstStepsOf', 'the steps') },
     'bypass-notice': { bypassNoticeOf: note('bypassNoticeOf', 'the notice') },
     db: 'the database',
@@ -42,6 +42,8 @@ test('each door loads its module when it is asked for, and passes on what it is 
   assert.equal(desktop.installCrashGuard('deps'), 'fail');
   assert.equal(desktop.startFailed(), false);
   desktop.onLocalClient('receive');
+  desktop.onComputerVoice('hear');
+  desktop.onScreenRows('draw');
   assert.equal(desktop.firstSteps(), 'the steps');
   assert.equal(desktop.bypassNotice(), 'the notice');
   desktop.loadMain();
@@ -56,6 +58,8 @@ test('each door loads its module when it is asked for, and passes on what it is 
     ['installCrashGuard', 'deps'],
     ['startFailed'],
     ['onLocalClient', 'receive'],
+    ['onComputerVoice', 'hear'],
+    ['onScreenRows', 'draw'],
     ['firstStepsOf', 'the database'],
     ['bypassNoticeOf', 'the database'],
     ['readLoginPath', 'run'],

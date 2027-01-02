@@ -43,6 +43,8 @@ interface Here {
   // The picture comes as its bytes: a terminal has no preview address to read it from (engine/git-graph-doors.ts).
   'get-git-graph-avatar-url': (id: string, folder: string, email: string) => Promise<{ picture?: string | undefined }>;
   'confirm-git-graph-avatars-gitlab-host': (id: string, folder: string, host: string | null) => Promise<{ ok?: boolean; error?: string; cancelled?: boolean }>;
+  // As a phone chooses an engine of dictation: window.api has no member for it.
+  'use-speech-engine': (id: string) => Promise<{ error: string | null }>;
 }
 
 /** A name that is no channel does not compile. */
@@ -214,6 +216,29 @@ export const COMPUTER = {
   'draft-diff-comments': true,
   // Before the Chat types a message: what waits unsent in the session's prompt, and its turn to be typed.
   'claim-prompt': true,
+  // The voice (views/voice) and its settings. The window's handlers refuse a caller with no page, so the engine's door
+  // for this terminal answers them (engine/voice-doors.ts). Typed words are commands and never a yes.
+  'get-voice-turns': true,
+  'say-to-voice': true,
+  'pick-for-voice': true,
+  'voice-list-in-sight': true,
+  'stop-voice-thinking': true,
+  'answer-app-command': true,
+  'get-voice-board': true,
+  'voice-plan-in-sight': true,
+  'approve-voice-plan': true,
+  'act-on-voice-plan': true,
+  'get-voice-thinkers': true,
+  'disallow-voice-thinker': true,
+  'get-speech': true,
+  'download-speech-engine': true,
+  'cancel-speech-download': true,
+  'delete-speech-engine': true,
+  'use-speech-engine': true,
+  'get-local-model': true,
+  'download-local-model': true,
+  'cancel-local-model-download': true,
+  'try-local-model': true,
 } as const satisfies Channels;
 
 export type ComputerMethod = keyof typeof COMPUTER;

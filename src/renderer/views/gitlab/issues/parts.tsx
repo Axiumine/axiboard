@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The small pieces the GitLab Issues view draws everywhere that the GitHub one does not have: the
-// emoji of the awards, the confidential mark, the tools of an issue's address and its Start button.
+// confidential mark, the tools of an issue's address and its Start button.
 import type { ReactElement } from 'react';
 import { PICONS } from '../../../ui/icons';
 import { Svg } from '../../issues/parts';
@@ -11,21 +11,6 @@ import { issueKey, issuePrompt } from './model';
 import type { Issue, IssuesTarget } from './model';
 
 export { Icon, Label, NoticeLine, StateBadge, Svg, stateMark } from '../../issues/parts';
-
-/** The awards GitLab's menu offers, by name: the emoji and the words. */
-export const REACTIONS: readonly [name: string, emoji: string, words: string][] = [
-  ['thumbsup', '👍', '+1'],
-  ['thumbsdown', '👎', '-1'],
-  ['smile', '😄', 'Smile'],
-  ['tada', '🎉', 'Tada'],
-  ['confused', '😕', 'Confused'],
-  ['heart', '❤️', 'Heart'],
-  ['rocket', '🚀', 'Rocket'],
-  ['eyes', '👀', 'Eyes'],
-];
-
-/** The emoji of an award, or its name between colons when it is not one of the menu's. */
-export const emojiOf = (name: string): string => REACTIONS.find(([known]) => known === name)?.[1] ?? `:${name}:`;
 
 export const ConfidentialMark = (): ReactElement => (
   <span className="pr-assoc iss-confidential" title="Only the project's members can see this issue">

@@ -3,7 +3,7 @@
 // The GitLab Issues view's controller: reading the list a page at a time, keeping it while it is fresh, the filter, the
 // page that is open, and the sessions filed under its issues.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { defaultFilter } from '../../../../common/gitlab-issue-filter';
+import { defaultFilter } from '../../../../../shared/src/gitlab-issue-filter';
 import { PATH, PROJECT, TARGET, flush, head, issue, makeCtl, setUpWorld, tearDownWorld, timeline } from '../../../../../testing/gitlab-issues-kit';
 import type { World } from '../../../../../testing/gitlab-issues-kit';
 import { ISSUES_STALE_MS, IssuesController, issuesController, resetIssuesControllers } from './controller';

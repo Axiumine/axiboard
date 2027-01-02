@@ -3,21 +3,12 @@
 // Over the list, as GitHub's: the search box (GitHub's own query, `is:open label:bug`), the filter menus, and
 // the tabs of open and closed issues with how many each holds.
 import type { ReactElement } from 'react';
-import { DEFAULT_QUERY, isDefaultQuery, withState } from '../../../common/issue-query';
+import { DEFAULT_QUERY, FILTERS, filterValues, isDefaultQuery, withState } from '../../../../shared/src/issue-query';
 import { PICONS } from '../../ui/icons';
 import type { IssuesController } from './controller';
-import { filterValues, openFilter, stateTab } from './filters';
-import type { FilterKey } from './filters';
+import { openFilter, stateTab } from './filters';
 import type { IssuesRepoData } from './model';
 import { Icon, Svg } from './parts';
-
-const BUTTONS: readonly [key: FilterKey, label: string][] = [
-  ['author', 'Author'],
-  ['label', 'Labels'],
-  ['milestone', 'Milestones'],
-  ['assignee', 'Assignees'],
-  ['sort', 'Sort'],
-];
 
 function SearchBox({ ctl, path, query }: Readonly<{ ctl: IssuesController; path: string; query: string }>): ReactElement {
   return (
@@ -57,7 +48,7 @@ export function FilterBar({ ctl, path, data }: Readonly<{ ctl: IssuesController;
     <>
       <div className="iss-filters">
         <SearchBox ctl={ctl} path={path} query={query} />
-        {BUTTONS.map(([key, label]) => (
+        {FILTERS.map(([key, label]) => (
           <button key={key} type="button" className={`ws-btn ws-btn--sm pr-filter-btn${filterValues(query, key).length ? ' is-on' : ''}`} id={`iss-filter-${key}`} aria-haspopup="menu" onClick={(event) => openFilter(ctl, path, key, event.currentTarget)}>
             <span>{label}</span>
             <Icon name="chevronDown" size={10} />

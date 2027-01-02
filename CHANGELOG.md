@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Improve the prompt** in Axiboard Mobile and Axiboard Remote opens a dialog: correct the prompt, choose its context, compare the rewrite with the original, correct it, or ask for another. With “Ask before improving” off it still rewrites at once, and a long press opens the dialog.
 - The **View** menu of the sessions' cards in Axiboard Remote and on a tablet sets the width and the height of a card, the way the carousels go (across or down) and whether their cards fit or scroll, and **Reset view** puts the sizes back.
 - The pull requests of Axiboard Mobile and Axiboard Remote are searched by title, description, comment and changed file, and filtered by author (**People**), and **Prompt** copies a prompt about those shown. A check opens in the Actions view, and the page of a pull request or a merge request says which other open ones change the same files.
+- The issues of Axiboard Mobile and Axiboard Remote, on GitHub and on GitLab, have the computer's search and filters, and every change the computer makes to one: edit the description and the comments, give reactions, hide a comment (GitHub), delete a comment, lock, pin (GitHub), set the due date and the confidentiality (GitLab), close or reopen with a comment, and delete the issue, which is asked first.
 
 ### Changed
 

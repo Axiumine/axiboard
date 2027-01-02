@@ -183,7 +183,9 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
             save(doing, params).catch(() => {});
           }}
         />
-        {head.state === 'opened' && head.hasConflicts ? <PullConflicts projectId={gitlabRef.projectId} folder={gitlabRef.folder} remote={gitlabRef.remote} forge="gitlab" number={head.iid} base={head.targetBranch} /> : null}
+        {head.state === 'opened' && head.hasConflicts ? (
+          <PullConflicts projectId={gitlabRef.projectId} folder={gitlabRef.folder} remote={gitlabRef.remote} forge="gitlab" number={head.iid} base={head.targetBranch} branch={head.sourceBranch} project={host && path ? `${host} ${path}` : undefined} title={`!${head.iid} ${head.title}`} start={onItem.start} />
+        ) : null}
         {head.state === 'opened' ? <PullOverlap projectId={gitlabRef.projectId} folder={gitlabRef.folder} remote={gitlabRef.remote} forge="gitlab" number={head.iid} onOpen={(other) => openMergeRequest(gitlabRef, other.number, other.title)} /> : null}
         <View style={[s.buttons, styles.pad]}>
           {head.state === 'opened' && advice.allowed ? (

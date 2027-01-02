@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The issues of Axiboard Mobile and Axiboard Remote, on GitHub and on GitLab, have the computer's search and filters, and every change the computer makes to one: edit the description and the comments, give reactions, hide a comment (GitHub), delete a comment, lock, pin (GitHub), set the due date and the confidentiality (GitLab), close or reopen with a comment, and delete the issue, which is asked first.
 - Axiboard Mobile and Axiboard Remote filter the merge requests and the pipelines of GitLab as the computer does, edit a merge request's description and your comments on it, list its commits, and choose whether a merge squashes the commits and deletes the source branch. They also delete a pipeline, erase a job and delete its artifacts, each asked first.
 - **Create status badge…** of a workflow, in Axiboard Mobile and Axiboard Remote, takes a branch and an event, as on the computer.
+- The conflicts of a pull request or a merge request are resolved from Axiboard Mobile and Axiboard Remote too: **Resolve by hand** takes a choice for each conflict, or a text of yours, then commits the merge and pushes it to the request's branch after you confirm; **Resolve with an agent** starts a session that does it.
 
 ### Changed
 

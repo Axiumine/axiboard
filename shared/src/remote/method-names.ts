@@ -221,6 +221,7 @@ const REMOTE_METHODS = [
   'reset-computer-shortcuts',
   'reset-overview-layout',
   'resize-merge-queue-dashboard',
+  'resolve-pull-conflicts',
   'resolve-schedule-launch',
   'restart-task',
   'restore-agent-revision',

@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Projects shows the sessions **By agent** too, between By project and All sessions, on the computer, in Axiboard Mobile and in Axiboard Remote.
 - The search of projects and sessions has the buttons of an editor: match case, match whole word and regular expression, beside "titles only". Axiboard Mobile and Axiboard Remote have them too, with a computer on this version.
 - **Session map**, the button before New project: who started whom, the questions asked to agents, and the files and web pages that came out of each session, as a map with arrows or as a tree, with a small map of the whole in a corner. Each card opens in a new window, beside the map or where it lives, and has its usual right-click menu; filters dim or hide the rest, and what is in sight is saved as SVG, PNG or Markdown. It is in Axiboard Mobile and Axiboard Remote too.
+- On a Mac, a question about the screen, the mouse or the keyboard can be answered on Axiboard Mobile with a yes signed by your fingerprint or your face. Let the phone in once at the Mac (on the phone: Settings › Computer › Yes to the screen); Settings › Features on the Mac lists such phones and removes them.
 - A project's own window has a **Sessions** tab, with the conversation of the session you pick.
 - A web page that a session serves on this computer opens in Axiboard's web view, apart from the other pages.
 - **Needs you** folds to one line with a click on its heading, and opens with another, in Axiboard Mobile and Axiboard Remote too.
@@ -35,7 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The controls over the list of projects take two rows: a search field that widens when you use it, the grouping and New project, then the views as icons and the projects without sessions as a checkbox with their number. In Axiboard Mobile each icon has a word beside it.
 - A session's row in the sidebar, in Axiboard Mobile and in Axiboard Remote has three lines: its title, then what it is doing in words, its track, its agent and who started it, then its figures. More of it is in sight.
 - The question before a session asks an agent of another provider is answered on Axiboard Mobile and Axiboard Remote too.
-- The questions of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. One about the screen is answered at the computer, and its notification on a phone says so.
+- The questions of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. One about the screen is answered at the computer, or on a phone that signs its yes, and its notification says so.
 - A paired phone writes to a session that may look at the screen as to any other, and answers its permissions and its changes: before, it could only stop it.
 - A session that cannot look at the screen because it is locked says what to do: unlock the computer by hand, as no phone can.
 - With IDE Emulation on, the sessions started from Axiboard Mobile, Axiboard Remote and Axiboard Server show Claude's changes to review too, there and on the computer.

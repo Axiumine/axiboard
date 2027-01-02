@@ -114,7 +114,7 @@ function saveDraft(deps: RemoteDraftsDeps, place: DraftPlace, { content, base, s
 }
 
 /** What is unsaved goes: the device saved it, or its user chose to lose it. The other editors then show the file as it is on disk. */
-async function dropDraft(deps: RemoteDraftsDeps, place: DraftPlace, seen: string | null = null): Promise<FileDraftKept> {
+async function dropDraft(deps: RemoteDraftsDeps, place: DraftPlace, seen: string | null): Promise<FileDraftKept> {
   const found = findDraft(deps, place);
   if (!found) return REFUSED;
   const { filePath, draft } = found;

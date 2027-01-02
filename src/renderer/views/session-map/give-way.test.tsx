@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 type Show = (sessionId: string, ...rest: unknown[]) => unknown;
-const host = vi.hoisted(() => ({ show: null, active: 'here' }));
+const host = vi.hoisted((): { show: unknown; active: string | null } => ({ show: null, active: 'here' }));
 vi.mock('../../terminal/terminal-manager', () => ({
   wrapShowSession: (wrap: (current: Show) => Show) => {
     host.show = wrap(shownBelow);

@@ -140,6 +140,30 @@ describe('on GitLab', () => {
     ]);
   });
 
+  it('changes the texts of a merge request, and closes or opens it again with a comment', async () => {
+    const description = await open({ target: 'mr', edit: 'description' });
+    expect(field(description).props.placeholder).toBe('Describe the merge request');
+    await write(description, 'What it does');
+    await tap(description, 'Update description');
+    await unmountAll();
+    const note = await open({ target: 'mr', edit: '31' });
+    await write(note, 'Fixed');
+    await tap(note, 'Update comment');
+    await unmountAll();
+    const closing = await open({ target: 'mr', close: '1' });
+    await write(closing, 'Not now');
+    await tap(closing, 'Close merge request');
+    await unmountAll();
+    await tap(await open({ target: 'mr', reopen: '1' }), 'Reopen merge request');
+    expect(sent('edit-gitlab-merge-request')).toEqual([
+      { kind: 'description', iid: 12, description: 'What it does' },
+      { kind: 'note-edit', iid: 12, noteId: 31, body: 'Fixed' },
+      { kind: 'comment', iid: 12, body: 'Not now' },
+      { kind: 'close', iid: 12 },
+      { kind: 'reopen', iid: 12 },
+    ]);
+  });
+
   it('writes on a merge request: a comment, or a reply to a thread', async () => {
     const screen = await open({ target: 'mr' });
     await write(screen, 'Hello');
@@ -159,5 +183,10 @@ describe('on GitLab', () => {
     const lost = await show(<GitlabWriteScreen />);
     await write(lost, 'Hello');
     expect(await pressText(lost, 'Comment')).toBe(false);
+    await unmountAll();
+    mockParams = { target: 'mr', number: '12', thread: 'abc' };
+    const noReply = await show(<GitlabWriteScreen />);
+    await write(noReply, 'Hello');
+    expect(await pressText(noReply, 'Reply')).toBe(false);
   });
 });

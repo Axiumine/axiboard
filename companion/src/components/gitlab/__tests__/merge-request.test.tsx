@@ -20,6 +20,7 @@ jest.mock('@/gitlab/queries', () => ({
   useMergeRequestPart: (_ref: unknown, _iid: number, part: string) => ({ data: part === 'overview' ? mockAnswer : undefined, isLoading: false, refetch: () => undefined }),
   useGitlabNotice: () => null,
 }));
+jest.mock('@/pulls/queries', () => ({ setPullDraft: () => undefined }));
 jest.mock('@/overview/gone-rows', () => ({ useGoneRow: (projectId: string, row: unknown, isGone: boolean) => mockGone(projectId, row, isGone) }));
 jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false }));
 jest.mock('@/layout/size', () => ({ useAreaWidth: () => 400 }));

@@ -1,17 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { NoticeBar } from '@/components/actions/parts';
 import { usePullRefresh } from '@/components/PullRefresh';
-import { durationText, errorTitle, jobCounts, noticeOf, PIPELINE_ACTION_COPY, pipelineActions, pipelineTitle, statusWords, type GitlabRef, type JobRow, type PipelineAction } from '@/gitlab/model';
+import { deletePipelineAsk, durationText, errorTitle, jobCounts, noticeOf, PIPELINE_ACTION_COPY, pipelineActions, pipelineTitle, statusWords, type GitlabRef, type JobRow, type PipelineAction } from '@/gitlab/model';
 import { editPipelines, reloadGitlab, setGitlabNotice, useGitlabNotice, usePipeline } from '@/gitlab/queries';
 import { useGoneRow } from '@/overview/gone-rows';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
+import { askToDelete } from './ask-delete';
 import { GitlabLink, Loading, openJob, openMergeRequest, s, StatusIcon } from './parts';
 
 const KINDS: Record<PipelineAction, string> = { retry: 'retry-pipeline', cancel: 'cancel-pipeline' };
@@ -26,7 +28,8 @@ export function PipelineDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef;
   const notice = useGitlabNotice(gitlabRef.projectId);
   const pull = usePullRefresh(() => (online ? reloadGitlab(gitlabRef) : undefined));
   const answer = query.data;
-  useGoneRow(gitlabRef.projectId, { kind: 'run', repoPath: gitlabRef.folder, id }, !!answer && !('pipeline' in answer) && answer.code === 'not-found');
+  const [isDeleted, setDeleted] = useState(false);
+  useGoneRow(gitlabRef.projectId, { kind: 'run', repoPath: gitlabRef.folder, id }, isDeleted || (!!answer && !('pipeline' in answer) && answer.code === 'not-found'));
 
   if (!answer) {
     return (
@@ -66,6 +69,14 @@ export function PipelineDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef;
       },
     ]);
   };
+  const remove = async () => {
+    setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: 'Deleting the pipeline…' });
+    const result = await editPipelines(gitlabRef, { kind: 'delete-pipeline', pipelineId: pipeline.id });
+    setGitlabNotice(gitlabRef.projectId, noticeOf(result, 'The pipeline is deleted.', 'GitLab did not delete it.'));
+    if (!result.ok) return;
+    setDeleted(true);
+    router.back();
+  };
   const took = durationText(pipeline.duration);
 
   return (
@@ -104,6 +115,19 @@ export function PipelineDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef;
               <Text style={[s.buttonText, action === 'cancel' && s.dangerText]}>{PIPELINE_ACTION_COPY[action].confirm}</Text>
             </Pressable>
           ))}
+          <Pressable
+            onPress={() =>
+              askToDelete(deletePipelineAsk(pipeline), () => {
+                remove().catch(() => {});
+              })
+            }
+            disabled={!online}
+            style={({ pressed }) => [s.button, s.danger, pressed && s.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Delete the pipeline"
+          >
+            <Text style={[s.buttonText, s.dangerText]}>Delete</Text>
+          </Pressable>
           {pipeline.mrIid ? (
             <Pressable onPress={() => openMergeRequest(gitlabRef, pipeline.mrIid ?? 0)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
               <Ionicons name="git-pull-request" size={14} color={colors.textDim} />

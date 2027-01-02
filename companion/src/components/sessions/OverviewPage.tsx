@@ -11,6 +11,7 @@ import { SessionActions } from '@/components/SessionActions';
 import type { SheetOption } from '@/components/Sheet';
 import { TerminalView } from '@/components/TerminalView';
 import { SIDE_BACKGROUND } from '@/computer/look';
+import { groupOptions } from '@/sessions/archive-many';
 import { shownState, sessionTitle, type Session } from '@/sessions/model';
 import { NO_CHOICE, overviewShape, parseOverviewView, useOverviewView } from '@/sessions/overview-view';
 import { loadPrefs } from '@/store/prefs';
@@ -24,12 +25,13 @@ import { includesClosed } from '@axiboard/shared/session-view-model';
 import { colors, spacing } from '@/theme';
 import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
+import { OlderRow } from './OlderRow';
 import { OverviewCard } from './OverviewCard';
 import { OverviewHeader } from './OverviewHeader';
 import { OverviewViewButton } from './OverviewViewButton';
 import { useStateChips } from './StateChips';
 
-type Item = { kind: 'row'; key: string; cards: Card[] } | { kind: 'older'; groupKey: string; count: number };
+type Item = { kind: 'row'; key: string; cards: Card[] } | { kind: 'older'; groupKey: string; cards: Card[] };
 
 type Section = { key: string; group: ListGroup; data: Item[] };
 type OnViewable = NonNullable<SectionListProps<Item, Section>['onViewableItemsChanged']>;
@@ -95,7 +97,7 @@ export function OverviewPage({
     const collapsed = new Set(grouped ? applied.group.collapsed : []);
     return groups.map((group) => {
       const rows: Item[] = rowsOf(group.cards, carousels ? group.cards.length || 1 : columns).map((cards) => ({ kind: 'row', key: cards.map((c) => c.id).join('|'), cards }));
-      if (group.older.length) rows.push({ kind: 'older', groupKey: group.key, count: group.older.length });
+      if (group.older.length) rows.push({ kind: 'older', groupKey: group.key, cards: group.older });
       return { key: group.key, group, data: collapsed.has(group.key) ? [] : rows };
     });
   }, [groups, grouped, applied.group.collapsed, columns, carousels]);
@@ -146,13 +148,7 @@ export function OverviewPage({
 
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
-      if (item.kind === 'older') {
-        return (
-          <Pressable onPress={() => setExpanded((set) => new Set(set).add(item.groupKey))} style={({ pressed }) => [styles.older, pressed && styles.pressed]} accessibilityRole="button">
-            <Text style={styles.olderText}>{`+ ${item.count} older`}</Text>
-          </Pressable>
-        );
-      }
+      if (item.kind === 'older') return <OlderRow cards={item.cards} inset={false} onShow={() => setExpanded((set) => new Set(set).add(item.groupKey))} />;
       const cards = item.cards.map((card) => {
         const session = card.session;
         const folder = folderOf(session, projects).label;
@@ -253,7 +249,7 @@ export function OverviewPage({
           </View>
         }
       />
-      <SessionActions session={selected} onClose={() => setSelected(null)} extra={rowOptions} />
+      <SessionActions session={selected} onClose={() => setSelected(null)} extra={rowOptions} trailing={groupOptions(list.groups, selected)} />
       <GroupMenu group={groupMenu} sessions={data.sessions} inProject={inProject} onClose={() => setGroupMenu(null)} />
     </View>
   );
@@ -265,8 +261,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: CARD_GAP, marginBottom: CARD_GAP },
   viewRow: { alignItems: 'flex-end', paddingHorizontal: spacing.lg },
   pressed: { backgroundColor: colors.raised },
-  older: { paddingVertical: spacing.md },
-  olderText: { color: colors.accent, fontSize: 13 },
   maximizedBar: { height: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   maximizedTitle: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
   restore: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border },

@@ -2,18 +2,16 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ProjectActions } from '@/components/project/ProjectActions';
 import { useFolderSettingsSupported, openFolderSettings } from '@/settings/folder';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { useMinute, useProjectTree } from '@/projects/queries';
+import { askToArchive, countOf } from '@/sessions/archive-many';
 import { groupHasActions, groupSize, newSessionParams, sessionsToArchive } from '@/sessions/group-actions';
 import { shortProjectPath, type Session } from '@/sessions/model';
-import { refreshSessionLists } from '@/sessions/refresh';
-import { isLive } from '@/sessions/search-stop';
 import { projectOf, type ListGroup } from '@/sessions/view';
-import { request, useConnection } from '@/store/connection';
 import { chrome, colors, spacing } from '@/theme';
 
 const newSessionIn = (group: ListGroup) => {
@@ -65,22 +63,6 @@ function HeaderAction({ icon, label, onPress }: { icon: 'add' | 'ellipsis-horizo
   );
 }
 
-/** Stop what runs, then archive: as the desktop's "Archive all sessions…" of a folder. */
-async function archiveAll(sessions: Session[]) {
-  const live = useConnection.getState().live;
-  try {
-    for (const session of sessions) {
-      if (isLive(live[session.sessionId])) await request('stop-session', [session.sessionId]);
-      await request('archive-session', [session.sessionId, 1]);
-    }
-  } catch (err: any) {
-    Alert.alert('That did not work', err?.message || String(err));
-  } finally {
-    useConnection.getState().refreshLive();
-    refreshSessionLists();
-  }
-}
-
 /**
  * The ⋯ of a group: a project's own menu, or a folder's new session, its
  * project, its settings and "Archive all sessions…". The desktop's folder
@@ -119,17 +101,7 @@ export function GroupMenu({
       options.push({
         label: 'Archive all sessions…',
         destructive: true,
-        onPress: () =>
-          Alert.alert(`Archive all ${archive.length} session${archive.length > 1 ? 's' : ''} in ${shortProjectPath(path)}?`, undefined, [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Archive',
-              style: 'destructive',
-              onPress: () => {
-                archiveAll(archive);
-              },
-            },
-          ]),
+        onPress: () => askToArchive(`Archive all ${countOf(archive.length)} in ${shortProjectPath(path)}?`, archive),
       });
     }
   }

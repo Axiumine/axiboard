@@ -279,7 +279,14 @@ test('the permissions are said as the computer will put them: the agent over the
   assert.match(previewText(plan('claude', {}, skips)), /Skip all permission prompts/);
   // The agent asks for a mode: the bypass of the folder does not hold.
   assert.match(previewText(plan('claude', { permissionMode: 'plan' }, skips)), /Permissions: Plan Mode/);
-  assert.match(previewText(plan('claude', {})), /Permissions: Claude Code's own setting\. A question of permission waits for you\./);
+  // The mode of Claude Code's own settings is not known here: nothing is said of it, nor of Auto.
+  assert.match(previewText(plan('claude', {})), /Permissions: Claude Code's own setting\.\n/);
+  assert.doesNotMatch(previewText(plan('claude', {})), /question of permission|asks for permission/);
+  assert.match(previewText(plan('claude', { permissionMode: 'auto' })), /Permissions: Auto\.\n/);
+  // A mode that asks is said once, by the desktop's line.
+  const asking = previewText(plan('claude', { permissionMode: 'default' }));
+  assert.match(asking, /Permissions: Manual\.\nClaude asks for permission here \(Manual\)\./);
+  assert.doesNotMatch(asking, /question of permission/);
   assert.match(previewText(plan('claude', { permissionMode: 'dontAsk' })), /Permissions: Don't Ask\. What is not allowed is refused, with no question\./);
   // The new worktree is attached to the project, and what is attached is trusted (app/folder-trust.ts).
   assert.match(previewText(plan('claude', {})), /Claude Code is told to trust it/);

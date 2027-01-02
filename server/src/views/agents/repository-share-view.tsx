@@ -116,12 +116,12 @@ function Shown({ title, repository, preview, focused, onWritten, again }: ShownP
   const { token: seen, branch } = preview;
   const text = sharePage(repository, preview);
   const close = (): void => navigation.close();
-  if (seen === null) return <PlainDetail title={title} text={text} focused={focused} close={close} />;
+  if (seen === null) return <PlainDetail title={title} text={text} focused={focused} close={close} setIn />;
   const write = async (): Promise<void> => {
     const done = await attempt(dialogs, async () => onWritten({ ...(await ask(link, 'write-repository-files', seen)), branch }));
     if (!done) again();
   };
-  return <Preview title={title} text={text} yes="Write" focused={focused} onYes={() => void writing.run(write)} onNo={close} />;
+  return <Preview title={title} text={text} yes="Write" focused={focused} onYes={() => void writing.run(write)} onNo={close} setIn />;
 }
 
 export function RepositoryShareView({ target, focused }: ViewProps): ReactNode {

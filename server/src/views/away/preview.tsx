@@ -18,9 +18,11 @@ interface PreviewProps {
   readonly focused: boolean;
   readonly onYes: () => void;
   readonly onNo: () => void;
+  /** Its lines that are set in go on set in, as those of a file shown in a page (ui/read-text.tsx). */
+  readonly setIn?: boolean;
 }
 
-export function Preview({ title, text, yes, focused, onYes, onNo }: PreviewProps): ReactNode {
+export function Preview({ title, text, yes, focused, onYes, onNo, setIn }: PreviewProps): ReactNode {
   const reading = useReading(text);
   const prepared = usePrepared(`${title}\n${text}`, focused, reading.shown);
   // On Yes with nothing prepared: the end of the text was not seen yet.
@@ -45,7 +47,7 @@ export function Preview({ title, text, yes, focused, onYes, onNo }: PreviewProps
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={title} tone="accent" />
-      <ReadText text={text} reading={reading} focused={focused} />
+      <ReadText text={text} reading={reading} focused={focused} setIn={setIn} />
       <box flexDirection="row" flexShrink={0} paddingLeft={1}>
         <Button label={yes} focused={chosen} onPress={() => reading.whenRead(onYes)} />
         <Button label="No" focused={!chosen} onPress={onNo} />

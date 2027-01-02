@@ -161,12 +161,12 @@ const askedText = (screen: Awaited<ReturnType<typeof start>>['screen']): string 
 test('the yes says what each agent may do without asking, its own permissions over those of the folder', async () => {
   const plain = await start(two, ['/work/fernwood']);
   await plain.screen.press('ctrl+s');
-  assert.match(askedText(plain.screen), /Reviewer may: Claude Code's own setting\. A question of permission waits for you\.\nSecond may: Sandbox .+, approval .+\./);
+  assert.match(askedText(plain.screen), /Reviewer may: Claude Code's own setting\.\nSecond may: Sandbox .+, approval .+\./);
   assert.deepEqual(plain.link.callsOf('get-effective-settings'), [['/work/fernwood']]);
   const careful = [row({ permissions: { permissionMode: 'plan' } }), row({ id: 'a2', name: 'Second', cli: 'codex' })];
   const skipping = await start(careful, ['/work/fernwood'], target, { 'get-effective-settings': { dangerouslySkipPermissions: true } });
   await skipping.screen.press('ctrl+s');
-  assert.match(askedText(skipping.screen), /Reviewer may: Plan Mode\. .*\nSecond may: Bypass approvals and sandbox: no sandbox and nothing is asked\./);
+  assert.match(askedText(skipping.screen), /Reviewer may: Plan Mode\. A question of permission waits for you\.\nSecond may: Bypass approvals and sandbox: no sandbox and nothing is asked\./);
 });
 
 test('without the settings of the folder nothing is asked, and a second ctrl+s while they are read does nothing', async () => {

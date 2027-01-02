@@ -10,7 +10,7 @@ import type { WorktreeSettings } from '@axiboard/shared/remote/dto-git';
 import { AGENTS_MODE_HINT, askingModeNote } from '@axiboard/shared/start-permissions';
 import { textOf } from '@axiboard/shared/text-of';
 import { runsWith } from '../agents/model';
-import { optionsOf, permissionWords } from '../agents/permission-words';
+import { optionsOf, permissionName, permissionWords } from '../agents/permission-words';
 import { line } from './model';
 
 export interface Plan {
@@ -66,6 +66,13 @@ const HOLDS = [
   'It starts only while Axiboard Server runs: what misses its window is not started.',
 ];
 
+/** What the agent may do. A mode that asks is said by the desktop's line under it, and not here too. */
+function permissionLines({ agent, folder }: Plan): string[] {
+  const asking = askingLines(agent, folder);
+  const words = asking.length ? permissionName : permissionWords;
+  return [`Permissions: ${words(agent, folder, ', with nobody watching')}`, ...asking];
+}
+
 export function previewText(plan: Plan): string {
   const { agent, project, repository, entries, parallel, startAt, until } = plan;
   const tasks = entries.map((entry) => `• ${line(entry.text)} (${entry.phase ? line(entry.phase) : 'Todo'})`);
@@ -76,8 +83,7 @@ export function previewText(plan: Plan): string {
     `Project: ${line(project)}`,
     `Repository: ${line(repository)}, each in a new worktree and a branch night/…`,
     `Agent: ${line(agent.name)} · ${line(runsWith(agent))}`,
-    `Permissions: ${permissionWords(agent, plan.folder, ', with nobody watching')}`,
-    ...askingLines(agent, plan.folder),
+    ...permissionLines(plan),
     ...extras(plan).map(line),
     ...checks(plan).map(line),
     '',

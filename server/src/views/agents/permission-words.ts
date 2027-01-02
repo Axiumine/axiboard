@@ -25,16 +25,31 @@ const BYPASS: Readonly<Record<AgentCli, string>> = {
   opencode: 'Auto-approve permissions: nothing is asked',
 };
 
-/** `bypassed` ends what is said where nothing is asked. */
-export function permissionWords(agent: AgentProfileRow, folder: Folder, bypassed = ''): string {
+const QUESTION = 'A question of permission waits for you.';
+
+/**
+ * What is said of a Claude mode after its name. Nothing of the one of Claude Code's own settings, which is not known
+ * here, nor of Auto: as the desktop says nothing of them.
+ */
+const AFTER = new Map<unknown, string>([
+  ['default', QUESTION],
+  ['acceptEdits', QUESTION],
+  ['plan', QUESTION],
+  ['dontAsk', 'What is not allowed is refused, with no question.'],
+]);
+
+/** The name of what the session may do, and what follows it. */
+function partsOf(agent: AgentProfileRow, folder: Folder, bypassed: string): readonly [name: string, then?: string | undefined] {
   const { cli } = agent;
   const options = optionsOf(agent, folder);
-  if (options['dangerouslySkipPermissions'] === true || (cli === 'claude' && options['permissionMode'] === 'bypassPermissions')) return `${BYPASS[cli]}${bypassed}.`;
-  if (cli === 'claude') {
-    const mode = options['permissionMode'];
-    const unasked = mode === 'dontAsk' ? 'What is not allowed is refused, with no question.' : 'A question of permission waits for you.';
-    return `${labelOf(PERMISSION_MODES, mode)}. ${unasked}`;
-  }
-  if (cli === 'codex') return `Sandbox ${labelOf(CODEX_SANDBOX_MODES, options['codexSandbox'])}, approval ${labelOf(CODEX_APPROVAL_POLICIES, options['codexApproval'])}.`;
-  return 'As OpenCode’s own configuration says.';
+  if (options['dangerouslySkipPermissions'] === true || (cli === 'claude' && options['permissionMode'] === 'bypassPermissions')) return [`${BYPASS[cli]}${bypassed}.`];
+  if (cli === 'claude') return [`${labelOf(PERMISSION_MODES, options['permissionMode'])}.`, AFTER.get(options['permissionMode'])];
+  if (cli === 'codex') return [`Sandbox ${labelOf(CODEX_SANDBOX_MODES, options['codexSandbox'])}, approval ${labelOf(CODEX_APPROVAL_POLICIES, options['codexApproval'])}.`];
+  return ['As OpenCode’s own configuration says.'];
 }
+
+/** `bypassed` ends what is said where nothing is asked. */
+export const permissionWords = (agent: AgentProfileRow, folder: Folder, bypassed = ''): string => partsOf(agent, folder, bypassed).filter(Boolean).join(' ');
+
+/** The name alone, for where the desktop's line on a mode that asks is said too. */
+export const permissionName = (agent: AgentProfileRow, folder: Folder, bypassed = ''): string => partsOf(agent, folder, bypassed)[0];

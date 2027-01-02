@@ -7,6 +7,7 @@ import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { Message, plainText, Scroll, useTheme } from '../../ui/kit';
 import { plainLines, sourceText } from '../../ui/plain-text';
+import { SetInText } from '../../ui/read-text';
 import { StyledLines, type Line } from '../../ui/styled-lines';
 import { attempt } from '../attempt';
 
@@ -21,17 +22,21 @@ interface Opened {
   readonly text: string;
 }
 
-/** One text, whole. */
-export function PlainDetail({ title, text, focused, close }: Readonly<Opened & { focused: boolean; close: () => void }>): ReactNode {
+/** One text, whole. `setIn`: its lines that are set in go on set in (ui/read-text.tsx). */
+export function PlainDetail({ title, text, focused, close, setIn = false }: Readonly<Opened & { focused: boolean; close: () => void; setIn?: boolean }>): ReactNode {
   const theme = useTheme();
   useKeys(focused, [{ key: 'escape', label: 'back', run: close }]);
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Message text={plainText(title)} tone="accent" />
       <Scroll focused={focused} wrap>
-        <text fg={theme.text} flexShrink={0} wrapMode="word">
-          {sourceText(text)}
-        </text>
+        {setIn ? (
+          <SetInText text={sourceText(text)} color={theme.text} />
+        ) : (
+          <text fg={theme.text} flexShrink={0} wrapMode="word">
+            {sourceText(text)}
+          </text>
+        )}
       </Scroll>
     </box>
   );

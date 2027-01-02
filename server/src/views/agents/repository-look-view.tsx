@@ -54,7 +54,7 @@ function Shown({ look, asked, replace, focused, again }: ShownProps): ReactNode 
     if (!done) again();
   };
   const title = nameText(`${asked.name}, from ${asked.from}`);
-  return <Preview title={title} text={lookPage(look, { what: asked.what, mine: asked.mine, replace })} yes="Import" focused={focused} onYes={() => void importing.run(take)} onNo={() => navigation.close()} />;
+  return <Preview title={title} text={lookPage(look, { what: asked.what, mine: asked.mine, replace })} yes="Import" focused={focused} onYes={() => void importing.run(take)} onNo={() => navigation.close()} setIn />;
 }
 
 export function RepositoryLookView({ target, focused }: ViewProps): ReactNode {

@@ -177,6 +177,16 @@ const PREVIEW = {
   warnings: [{ file: 'analyst.md', what: 'email address', count: 1 }],
   notes: ['The memory stays here.'],
 };
+test('a long line of a file goes on set in as it began, never where a line of the page does', async () => {
+  const shown = look(false);
+  const text = 'word '.repeat(60).trim();
+  const long = { ...shown, items: shown.items.map((one) => ({ ...one, files: [{ path: 'agent.md', text }] })) };
+  const { screen } = await page('agents.look', LOOK, { 'look-at-repository-item': long });
+  const rows = (await screen.frame()).split('\n').filter((row) => row.includes('word word'));
+  assert.ok(rows.length > 1);
+  assert.equal(new Set(rows.map((row) => row.indexOf('word'))).size, 1);
+});
+
 const SHARE = { what: 'agent', id: 'a2', name: 'Analyst' };
 const WRITTEN = { ok: true, folder: '/work/app', files: 2, projectId: 'p1' };
 

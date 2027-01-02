@@ -18,6 +18,7 @@ import { Switcher } from '../ui/Switcher';
 import { keyDown, keyUp } from './hands/keys';
 import { useKit, useUi } from './kit';
 import type { Shelf } from './shelf/shelf';
+import { EditorBeside, EditorHere } from './views/EditorFrame';
 import { Surface } from './views/Surface';
 
 const PANELS = { properties: Properties, activity: ActivityPanel, deleted: DeletedPanel } as const;
@@ -47,10 +48,12 @@ export function Stage({ shelf, surface, isLoaded }: Readonly<{ shelf: Shelf; sur
         <ZoomBar />
         <Minimap />
         <QuickBar />
+        <EditorHere />
         <Notices isLoaded={isLoaded} />
         <Popups />
       </div>
       {Right ? <Right /> : null}
+      <EditorBeside />
     </div>
   );
 }

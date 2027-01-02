@@ -7,7 +7,7 @@ import { isEmpty, joined } from '../../../../../shared/src/workboard/rich';
 import type { BoardElement, ElementWith, Rich } from '../../../../../shared/src/workboard/types';
 import { lineUp, order, setLock, spread } from '../board/commands/edit';
 import { elementMenu } from '../board/commands/menus';
-import { openWidget } from '../board/hands/double';
+import { openWidget } from '../board/commands/open';
 import type { Kit } from '../board/kit';
 import { chosen } from '../board/session/select';
 import { startWriting } from '../board/session/writing';
@@ -111,7 +111,12 @@ function drawingItems(kit: Kit, elements: readonly BoardElement[]): QuickItem[] 
 
 function kindItems(kit: Kit, elements: readonly BoardElement[]): QuickItem[] {
   const [first, more] = elements;
-  if (first?.kind === 'widget' && !more) return [{ icon: 'open', label: 'Open', onClick: () => openWidget(kit, first) }];
+  if (first?.kind === 'widget' && !more) {
+    return [
+      { icon: 'layout', label: 'Open beside', onClick: () => openWidget(kit, first, 'beside') },
+      { icon: 'open', label: 'Open in a window', onClick: () => openWidget(kit, first, 'window') },
+    ];
+  }
   if (first?.kind === 'connector' && !more) return wireItems(kit, first);
   return drawingItems(kit, elements);
 }

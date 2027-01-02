@@ -30,9 +30,10 @@ export function pinch(kit: Kit, fingers: ReadonlyMap<number, Finger>): Gesture {
 }
 
 export function wheel(kit: Kit, event: WheelEvent): void {
-  if (event.target instanceof Element && event.target.closest('[data-scrolls]')) return;
+  const isZoom = event.ctrlKey || event.metaKey;
+  if (!isZoom && event.target instanceof Element && event.target.closest('[data-scrolls]')) return;
   event.preventDefault();
-  if (!event.ctrlKey && !event.metaKey) {
+  if (!isZoom) {
     kit.engine.panBy(-event.deltaX, -event.deltaY);
     return;
   }

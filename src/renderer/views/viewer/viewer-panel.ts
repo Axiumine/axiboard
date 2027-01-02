@@ -58,7 +58,7 @@ import type { ViewerPreviewContent } from './ViewerPanelView';
 import { VIEWER_FONT_STEP_EVENT, VIEWER_FONT_STEP_KEY, readViewerFontStep } from './viewer-font-step';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { elementOf } from '../../ui/event-target';
-import { parseMarkdownLink } from '../../../../shared/src/markdown-links';
+import { followLink } from './follow-link';
 import { maybe } from '../../../common/maybe';
 import { present } from '../../../common/present';
 import { messageIn, messageOf } from '../../../common/unknown-values';
@@ -86,6 +86,8 @@ export interface ViewerPanelOptions {
   onClose?: () => void;
   onPopOut?: () => void;
   autosaveMs?: number;
+  /** With `autosaveMs`: a draft that was there is shown, and saved only once something is typed. */
+  keepDraftUntilTyped?: boolean;
   copyPath?: boolean;
   copyContent?: boolean;
   language?: string;
@@ -171,39 +173,16 @@ abstract class ViewerNavigation extends ViewerEditing {
     this.openLink(link.getAttribute('href')).catch((err: unknown) => alertOnTarget(messageIn(err) || 'Could not open the link.'));
   }
 
-  /**
-   * What the link `href` of the shown file does. A file with no preview is
-   * shown in the file manager, never launched: a Markdown file may be
-   * somebody else's text.
-   */
+  /** What the link `href` of the shown file does (follow-link.ts). */
   async openLink(href: string | null): Promise<void> {
-    const link = parseMarkdownLink(href);
-    if (link.kind === 'anchor') {
-      this.showAnchor(link.anchor);
-      return;
-    }
-    // The main process opens web addresses only.
-    if (link.kind === 'external') {
-      await api().openExternal(link.url);
-      return;
-    }
-    if (link.kind !== 'file') return;
     const from = this.filePath;
-    const target = await api().resolveDocumentLink(link.path, from);
-    if (this.filePath !== from) return;
-    if (!target) {
-      alertOnTarget(`${link.path} was not found`);
-      return;
-    }
-    if (target.directory) {
-      await api().openPath(target.filePath);
-      return;
-    }
-    if (!target.viewable) {
-      await api().revealFile(target.filePath);
-      return;
-    }
-    await this._openLinked(target, link.anchor, from);
+    await followLink(href, from, {
+      anchor: (anchor) => this.showAnchor(anchor),
+      open: (target, anchor) => this._openLinked(target, anchor, from),
+      isStale: () => this.filePath !== from,
+      missing: (path) => alertOnTarget(`${path} was not found`),
+      api: api(),
+    });
   }
 
   /** A file a link names that the viewer shows: gone to here when it is the shown one, else opened. */

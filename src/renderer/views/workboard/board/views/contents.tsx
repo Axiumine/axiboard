@@ -16,6 +16,7 @@ import { WidgetCard } from './WidgetCard';
 interface ContentProps {
   element: BoardElement;
   isEditing: boolean;
+  isSelected: boolean;
 }
 
 const FONTS = { sans: 'var(--ui-font, system-ui, sans-serif)', serif: 'Georgia, "Times New Roman", serif', mono: 'var(--code-font, ui-monospace, Menlo, monospace)' } as const;
@@ -71,7 +72,7 @@ function Frame({ element, isEditing }: Readonly<{ element: ElementWith<'frame'>;
   return <div className="wb-frame-title">{isEditing ? <TitleInput id={element.id} /> : element.props.title || 'Frame'}</div>;
 }
 
-export const Contents = memo(function Contents({ element, isEditing }: ContentProps): ReactElement | null {
+export const Contents = memo(function Contents({ element, isEditing, isSelected }: ContentProps): ReactElement | null {
   switch (element.kind) {
     case 'sticky':
       return <Sticky element={element} isEditing={isEditing} />;
@@ -84,7 +85,7 @@ export const Contents = memo(function Contents({ element, isEditing }: ContentPr
     case 'image':
       return <Picture element={element} />;
     case 'widget':
-      return <WidgetCard element={element} />;
+      return <WidgetCard element={element} isSelected={isSelected} />;
     default:
       return null;
   }

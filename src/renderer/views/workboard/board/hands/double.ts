@@ -3,21 +3,12 @@
 // double.ts — a double click or tap: writes in what is there, opens a widget, enters a group, or writes a new note.
 import { unitOf } from '../../../../../../shared/src/workboard/members';
 import type { BoardElement, Point } from '../../../../../../shared/src/workboard/types';
-import { readWidget } from '../../../../../../shared/src/workboard/widgets/registry';
+import { openWidget } from '../commands/open';
 import type { Kit } from '../kit';
-import { select, tell } from '../session/select';
+import { select } from '../session/select';
 import { canWrite, startWriting } from '../session/writing';
 import { place } from './create';
 import { hitTest } from './hit';
-
-export function openWidget(kit: Kit, element: BoardElement): void {
-  if (element.kind !== 'widget') return;
-  const known = readWidget(element.props);
-  const path = known?.data['path'];
-  const root = known?.data['root'];
-  if (typeof path !== 'string') tell(kit, 'There is nothing to open.');
-  else kit.host.open(kit.projectId, { path, ...(typeof root === 'string' && { root }) });
-}
 
 /** Writes in an element or opens it: what Enter does too. */
 export function act(kit: Kit, element: BoardElement): void {

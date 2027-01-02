@@ -105,6 +105,8 @@ export function pointerDown(kit: Kit, event: ReactPointerEvent): void {
   endWriting(kit);
   kit.focus();
   kit.ui.setState({ popup: null });
+  // A press on the board ends the writing in a widget, which saves.
+  if (kit.ui.getState().editor?.where === 'here') kit.ui.setState({ editor: null });
   if (kit.ui.getState().tool === 'select' && tick(kit, event.nativeEvent, target)) return;
   const from = event.nativeEvent;
   event.currentTarget.setPointerCapture(event.pointerId);

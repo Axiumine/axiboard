@@ -8,18 +8,6 @@
 // scripts (phase A); once they are gone the TypeScript page must give the same HTML, window.api
 // calls, stand-in calls, dialogs and saved choices. R20B_CONVERTED=1 runs the converted island
 // beside the legacy file for what it publishes (see testing/golden/r20b/project-page.js).
-// Scenarios: testing/golden/r20b/scenarios.js.
-const { test } = require('node:test');
-const golden = require('../testing/golden');
-const { SCENARIOS, GOLDENS, legacyProjectPage } = require('../testing/golden/r20b/scenarios');
-
-const skip = golden.missingDeps(['jsdom']) || false;
-
-for (const [name, run] of Object.entries(SCENARIOS)) {
-  test(`project page: ${name}`, { skip }, async () => {
-    const out = await run(golden);
-    // Written from the legacy scripts only; the TypeScript page is compared, never written.
-    if (legacyProjectPage()) golden.expectGolden(`project-page-${name}`, out, { dir: GOLDENS });
-    else golden.matchGolden(`project-page-${name}`, out, { dir: GOLDENS });
-  });
-}
+// Scenarios: testing/golden/r20b/scenarios.js. One process runs out of memory on all of them: this file runs every other
+// one, and project-page-golden-2.test.js the rest.
+require('../testing/golden/r20b/run-half')(0);

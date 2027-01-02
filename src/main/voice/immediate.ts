@@ -10,7 +10,6 @@
 import type { AppCommand } from '../../common/shortcuts/app-commands';
 import type { VoiceCardRow, VoiceTurn } from '../../common/ipc/voice-api';
 import type { AppCommandAnswer } from '../app/app-commands';
-import type { OpenedBy } from '../listening/listener';
 import type { Confirmations } from '../manage/confirmations';
 import { asksOfAgents, NO_ASKS, type AgentAsks } from './agent-names';
 import type { AtOnce } from './at-once';
@@ -19,6 +18,7 @@ import { Refusal } from '../session-control-messages';
 import { wordsOf } from './heard-words';
 import { goTo, meaningOf, type Doable, type Meaning, type MeaningDeps } from './meaning';
 import { messageToSession, type Message, type Told } from './message-words';
+import type { SaidBy } from './levels';
 import { LIST_MS } from './offered-list';
 import type { Heard, SpokenControl } from './spoken-control';
 import type { Audience, Choice, Spoken, Thinking } from './thinking';
@@ -88,8 +88,8 @@ export class Immediate {
   /** What is waited for after a yes: only a stop ends it, not what is said next. */
   #looking: Looking | null = null;
 
-  /** How the microphone was opened for what was said last. */
-  by: OpenedBy = 'hand';
+  /** How what was said last came. */
+  by: SaidBy = 'hand';
 
   constructor(deps: ImmediateDeps) {
     this.#deps = deps;
@@ -111,7 +111,7 @@ export class Immediate {
   }
 
   /** What was said or typed, which began at `startedAt`. Over when it is done, or the user is asked. Never throws. */
-  async said(text: string, startedAt: number, by: OpenedBy): Promise<void> {
+  async said(text: string, startedAt: number, by: SaidBy): Promise<void> {
     this.by = by;
     const turn = this.#turns.begin(text);
     await this.#guarded(turn, async () => {
@@ -125,10 +125,11 @@ export class Immediate {
     });
   }
 
-  /** The user clicked a line of the list of a turn. */
-  async pick(turn: number, place: number): Promise<void> {
-    if (this.#list?.turn !== turn || !this.#deps.spoken.list.count()) return;
-    await this.#guarded(turn, () => this.#pick(turn, place));
+  /** The user clicked a line of the list of a turn, here or on a device. False when it is no longer there to choose from. */
+  async pick(turn: number, place: number, by: SaidBy = 'hand'): Promise<boolean> {
+    if (this.#list?.turn !== turn || !this.#deps.spoken.list.count()) return false;
+    await this.#guarded(turn, () => this.#pick(turn, place, by));
+    return true;
   }
 
   /** A page shows all of the list of a turn, or does not any more. */
@@ -160,7 +161,7 @@ export class Immediate {
   }
 
   /** What there is by the name: done, or the user says which. */
-  async #amongThose(turn: number, by: OpenedBy, { found, isClear, near }: Pick<Meaning, 'found' | 'isClear' | 'near'>): Promise<void> {
+  async #amongThose(turn: number, by: SaidBy, { found, isClear, near }: Pick<Meaning, 'found' | 'isClear' | 'near'>): Promise<void> {
     const only = found.length === 1 ? found.at(0) : undefined;
     if (only && isClear) await this.#do(turn, only, by);
     else if (found.length) this.#offer(turn, only ? 'Is this what you want?' : 'Which one?', found);
@@ -318,7 +319,7 @@ export class Immediate {
     });
   }
 
-  async #pick(turn: number, place: number): Promise<void> {
+  async #pick(turn: number, place: number, by: SaidBy = 'hand'): Promise<void> {
     const chosen = this.#list?.from[place - 1];
     if (!chosen) return;
     this.#deps.spoken.list.offer(0);
@@ -326,7 +327,7 @@ export class Immediate {
     this.#turns.bringLast(turn);
     this.#closeList(`Number ${place} was chosen.`);
     // With the app's name alone nothing is chosen that starts (spoken-control.ts).
-    await this.#do(turn, chosen, 'hand');
+    await this.#do(turn, chosen, by);
   }
 
   /** The list is no longer there to choose from. */
@@ -339,7 +340,7 @@ export class Immediate {
 
   // --- Doing it ---
 
-  async #do(turn: number, doable: Offered, by: OpenedBy): Promise<void> {
+  async #do(turn: number, doable: Offered, by: SaidBy): Promise<void> {
     this.#turns.change(turn, { action: doable.action, name: doable.name, outcome: '', state: 'working', card: null });
     if ('does' in doable) return doable.does();
     if ('goesOn' in doable) {

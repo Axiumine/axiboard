@@ -12,8 +12,7 @@ import type { Approval, Mode, PlanProposals, PlanView } from '../manage/plan-pro
 import type { Board, Began } from '../reasoning/board';
 import type { PlanWork, SaidDone } from '../reasoning/plan-work';
 import type { SaidWhere, ShowWhere } from '../show-where/show-where';
-import type { OpenedBy } from '../listening/listener';
-import { mayDecide } from './levels';
+import { isMeant, mayDecide, type SaidBy } from './levels';
 import { OfferedList } from './offered-list';
 import { planWordsIn, type OnBoard, type PlanWords } from './plan-words';
 import type { Undone, VoiceChanges } from './voice-changes';
@@ -28,6 +27,8 @@ export type Heard =
   | { did: 'click-only' | 'too-soon' }
   /** Always listening heard it, and it is a yes: a sound of the computer can say it too. `how`: what the user does instead. */
   | { did: 'by-hand'; how: string }
+  /** It came from a paired device, whose yes is a press. */
+  | { did: 'by-press' }
   /** No window in front of the user shows what it answers: it is to be shown, and answered then. */
   | { did: 'look-first' }
   /** A question and a plan both wait: a yes would be for one of the two. */
@@ -106,10 +107,10 @@ export class SpokenControl {
   }
 
   /** What was said, which began at `startedAt`, with the microphone opened so; null when it decides nothing, and is for the model. */
-  async hear(said: string, startedAt: number, by: OpenedBy): Promise<Heard | null> {
+  async hear(said: string, startedAt: number, by: SaidBy): Promise<Heard | null> {
     const control = controlIn(said);
     if (!control) return this.#think(said, planWordsIn(said, this.#onBoard()), by);
-    if (!mayDecide(control.kind, by) && !this.#beginsNothing(control)) return this.#byHandOnly(control);
+    if (!mayDecide(control.kind, by) && !this.#beginsNothing(control)) return this.#notByWords(control, by);
     if (control.kind === 'undo') return this.#deps.changes.undoLast();
     if (control.kind === 'pick') return this.#pick(control.place, startedAt);
     if (control.kind === 'pause') return this.#pause(control.orNo === true, startedAt);
@@ -138,9 +139,10 @@ export class SpokenControl {
     return kind === 'step-done' && !this.#deps.work.doneBeginsNext();
   }
 
-  /** A yes that always listening heard counts for nothing. With nothing to say it to, it is no yes. */
-  #byHandOnly(control: Control): Heard | null {
-    return this.#isYesToSomething(control) ? this.#instead(control) : this.#expired(control);
+  /** A yes that always listening heard, or that a device sent in words, counts for nothing. With nothing to say it to, it is no yes. */
+  #notByWords(control: Control, by: SaidBy): Heard | null {
+    if (!this.#isYesToSomething(control)) return this.#expired(control);
+    return by === 'device' ? { did: 'by-press' } : this.#instead(control);
   }
 
   /** What the user does in its place. The keys are not named where a yes said after them would not count either. */
@@ -275,13 +277,13 @@ export class SpokenControl {
     return this.#began(this.#deps.board.change(wanted), 'change');
   }
 
-  #think(said: string, words: PlanWords | null, by: OpenedBy): Heard | null {
+  #think(said: string, words: PlanWords | null, by: SaidBy): Heard | null {
     if (!words) return null;
     const { board } = this.#deps;
     if (words.wants === 'which-plan') return { did: 'which-plan' };
     if (words.wants === 'think' && !words.hasTask) return { did: 'no-task' };
     // The name alone has something new thought through, and leaves a plan that waits or is at work as it is.
-    if (by !== 'hand' && (words.wants !== 'think' || this.#isBoardTaken())) return { did: 'by-hand', how: this.#deps.byHand('it') };
+    if (!isMeant(by) && (words.wants !== 'think' || this.#isBoardTaken())) return { did: 'by-hand', how: this.#deps.byHand('it') };
     if (words.wants === 'change') return this.changeBoard(said);
     return this.#began(words.wants === 'think-with' ? board.thinkWith(words.provider) : board.think(said), 'plan');
   }

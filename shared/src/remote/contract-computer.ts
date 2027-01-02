@@ -11,7 +11,7 @@ import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, Ac
 import type { Dictated } from '../dictation';
 import type { LocalModelsDto, LocalModelTry } from './dto-local-model';
 import type { SpeechEnginesDto } from './dto-speech';
-import type { VoiceAllowedDto, VoiceNowDto } from './dto-voice';
+import type { VoiceAllowedDto, VoiceNowDto, VoiceTurnDto } from './dto-voice';
 import type { InstallationPart, InstallationRow } from '../installation';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type { FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto, FactoryStateDto, FactoryWorkItemDto } from './dto-factory';
@@ -152,6 +152,11 @@ type ComputerMethods = {
   'get-voice': { params: []; result: VoiceNowDto };
   'pause-voice-plan': { params: [p1: string]; result: { error: string | null } };
   'stop-voice-plan': { params: [p1: string]; result: { error: string | null } };
+  // remote-voice-said.ts: what the device says to the voice, which goes on without it. Each answers, and get-voice-turns reads, what this device said alone; words from a device answer no question.
+  'get-voice-turns': { params: []; result: VoiceTurnDto[] };
+  'say-to-voice': { params: [p1: string]; result: VoiceTurnDto[] };
+  'pick-for-voice': { params: [p1: number, p2: number]; result: { ok: boolean } };
+  'stop-voice-thinking': { params: []; result: { ok: true } };
   // The CLIs that the user let think about their tasks, by their provider. Taking a yes back answers those that are left.
   'get-voice-thinkers': { params: []; result: VoiceAllowedDto[] };
   'disallow-voice-thinker': { params: [p1: string]; result: VoiceAllowedDto[] };

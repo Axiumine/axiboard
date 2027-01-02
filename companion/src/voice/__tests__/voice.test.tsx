@@ -26,6 +26,7 @@ jest.mock('@/store/connection', () => ({
   useConnection: (select: (state: unknown) => unknown) => select({ status: { state: mockState } }),
 }));
 jest.mock('expo-router', () => ({ router: { push: (href: unknown) => mockPush(href) }, usePathname: () => mockPath }));
+jest.mock('@/components/voice/VoiceSaid', () => ({ VoiceSaid: () => null }));
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 
@@ -139,7 +140,7 @@ describe('the board on a device', () => {
       await queryClient.invalidateQueries({ queryKey: ['voice'] });
     });
     await settle();
-    expect(all()).toBe('Off\nNo plan now. Ask the voice, at the computer, to think a task through.');
+    expect(all()).toBe('Off\nNo plan now. Ask the voice to think a task through.');
   });
 
   it('is not asked of a computer from before it, nor shown once the connection is lost', async () => {

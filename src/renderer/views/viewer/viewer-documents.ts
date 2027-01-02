@@ -3,7 +3,7 @@
 // The documents of a viewer panel: which preview they get, and what their editor (documents/viewer-document.ts) asks of the panel.
 import { alertOnTarget } from '../../ui/overlay-target';
 import { messageOf } from '../../../common/unknown-values';
-import { emptyDocument } from '../../documents/kinds';
+import { EDITORS, emptyDocument } from '../../documents/kinds';
 import { ViewerDocument } from '../../documents/viewer-document';
 import type { DocumentPanel, DocumentRead } from '../../documents/viewer-document';
 import type { ViewerPreviewContent } from './ViewerPanelView';
@@ -102,13 +102,13 @@ export function documentPreview(panel: ViewerPanel, key: number, name: string): 
   return {
     kind: 'frame',
     key,
-    title: `PDF: ${name}`,
+    title: `Document: ${name}`,
     src: panel.previewUrl,
     isolated: true,
     onLoad: (frame) => {
       if (panel._document !== document_ || !frame.contentWindow) return;
       // The page around the document in the app theme, now and when it changes.
-      page().AppTheme?.frame(frame, 'document-pdf.css');
+      page().AppTheme?.frame(frame, EDITORS[panel.previewType]?.stylesheet ?? '');
       document_.attach(frame);
     },
   };

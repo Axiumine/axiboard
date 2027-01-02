@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Needs you** is in the sidebar only while something waits for you. It no longer says “Nothing needs you”.
 - A new install, of Axiboard Server too, no longer starts Claude sessions in Bypass: until you choose a mode, Claude Code's own setting holds. An existing install keeps its mode.
 - The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
 - When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.

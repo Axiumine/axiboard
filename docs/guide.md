@@ -141,7 +141,7 @@ With no session open, the main area shows **Pick up where you left off**, the la
 
 #### What needs you
 
-On top of the sidebar, **Needs you** lists what waits for you in every project. A permission of Claude Code shows the whole command with **Allow** and **Deny**: the answer is the one you would give in the session's terminal, where the request goes away too. What only the terminal can answer (a question of another CLI) has a button that opens it. **Allow** waits a moment when the list has just moved, so that a click meant for one request does not reach another. The same request shows above the message field of the session's **Chat**, and in the [Overview](#needs-you-and-since-you-left) of its project.
+On top of the sidebar, **Needs you** lists what waits for you in every project, and is there only while something does. A permission of Claude Code shows the whole command with **Allow** and **Deny**: the answer is the one you would give in the session's terminal, where the request goes away too. What only the terminal can answer (a question of another CLI) has a button that opens it. **Allow** waits a moment when the list has just moved, so that a click meant for one request does not reach another. The same request shows above the message field of the session's **Chat**, and in the [Overview](#needs-you-and-since-you-left) of its project.
 
 ### Continue a session in another
 

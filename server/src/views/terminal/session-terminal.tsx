@@ -19,11 +19,13 @@ import type { BoxRenderable } from '@opentui/core';
 import { isList } from '@axiboard/shared/is-record';
 import { liveFromStates } from '@axiboard/shared/session-rows';
 import { useFocus, useRenderer } from '@opentui/react';
-import { useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { noteTyped } from '../../ui/agent-shows';
 import { useProgramCopy } from '../../ui/clipboard';
 import { useEngineEvent, useShell } from '../../ui/hooks';
 import { PreferencesContext } from '../../ui/preferences';
+import { useTyped, yesClock } from '../../ui/prepared';
+import { keyDoor } from '../../ui/session-input';
 import { Message } from '../../ui/state';
 import { TerminalBox, terminalIn, type TerminalHandle } from '../../ui/terminal-box';
 import { useTheme } from '../../ui/theme';
@@ -183,6 +185,42 @@ function useTakesKeys(sessionId: string, takes: boolean): boolean {
   return takes;
 }
 
+interface Typing {
+  readonly sessionId: string;
+  readonly attachment: RefObject<Attachment | null>;
+  /** The terminal has the keyboard. */
+  readonly has: boolean;
+  /** The user typed into the session. */
+  readonly typed: () => void;
+  /** The session is seen. */
+  readonly touch: () => void;
+}
+
+/** What goes to the program: the user's keys through the door (ui/session-input.ts), the rest as it is. */
+function useTyping({ sessionId, attachment, has, typed, touch }: Typing): (data: string, byUser: boolean) => void {
+  const { link, dialogs } = useShell();
+  const heard = useTyped();
+  const door = useMemo(() => keyDoor({ link, dialogs }, sessionId, heard, () => yesClock.now()), [link, dialogs, sessionId, heard]);
+  // Before the next key is read.
+  useLayoutEffect(() => {
+    if (has) door.came();
+  }, [door, has]);
+  return (data, byUser) => {
+    const at = attachment.current;
+    const key = byUser && typing(data);
+    const send = (): void => {
+      if (byUser && !passive(data)) touch();
+      if (key) {
+        noteTyped(link, sessionId);
+        typed();
+      }
+      at?.input(data, byUser);
+    };
+    if (key) door.type(send);
+    else send();
+  };
+}
+
 /** The panel beside the terminal. */
 interface Beside {
   /** It has the keyboard, not the terminal. */
@@ -194,7 +232,7 @@ interface Beside {
 function Held(props: SessionTerminalProps & Beside): ReactNode {
   const { sessionId, front, onPress, takeBack } = props;
   const focused = props.focused && !props.away;
-  const { link } = useShell();
+  const { keysFree } = useShell();
   const theme = useTheme();
   const renderer = useRenderer();
   // Each box hears the window's focus: a grid of them is no leak.
@@ -212,17 +250,10 @@ function Held(props: SessionTerminalProps & Beside): ReactNode {
   const over = state.phase === 'ended' || state.phase === 'failed';
   const touch = useSeen(sessionId, front && !small);
   useLaunchNote(sessionId);
-  const input = (data: string, typed: boolean): void => {
-    if (typed && !passive(data)) touch();
-    if (typed && typing(data)) {
-      noteTyped(link, sessionId);
-      tools.typed();
-    }
-    attachment.current?.input(data, typed);
-  };
   const ended = useEnding({ ...props, focused }, state.phase, again);
   useRunsAgain(sessionId, state.phase === 'ended', again);
   const takes = useTakesKeys(sessionId, focused && !over && !small && !tools.holdsKeys);
+  const input = useTyping({ sessionId, attachment, has: takes && keysFree, typed: tools.typed, touch });
   return (
     <>
       <box ref={frame} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} onMouseDown={tools.press} onMouseUp={tools.press}>

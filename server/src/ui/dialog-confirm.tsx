@@ -19,8 +19,8 @@ export function ConfirmDialog({ asked }: Readonly<{ asked: Extract<Asked, { kind
   const theme = useTheme();
   const screen = useTerminalDimensions();
   const [onYes, setOnYes] = useState(!asked.danger && !asked.allows);
-  const prepared = usePrepared(String(asked.id), true);
   const reading = useReading(String(asked.id));
+  const prepared = usePrepared(String(asked.id), true, reading.shown);
   const give = (): void => asked.answer(true);
   const yes = (): void => {
     if (!asked.allows) {

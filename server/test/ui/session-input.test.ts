@@ -4,7 +4,7 @@
 // as waiting.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { askedPermission, heldText, insertText, messageLine, pause, sendInto, shownPrompt, typedLine, typeInto } from '../../src/ui/session-input';
+import { askedPermission, heldText, insertText, keyDoor, messageLine, pause, sendInto, shownPrompt, typedLine, typeInto } from '../../src/ui/session-input';
 import { createFakeLink, type Answers, type FakeLinkOptions } from '../support/fake-link';
 import { fakeDialogs } from '../views/support/fakes';
 
@@ -148,4 +148,100 @@ test('the question shown and the permission asked, each by itself', async () => 
   assert.equal(await shownPrompt(engine(), 's1'), null);
   assert.equal(await askedPermission(engine({ 'get-asked-permission': permission }), 's1'), true);
   await pause(1);
+});
+
+const KEPT = 'Keys typed just after the change were not sent.';
+const answered = (): Promise<void> =>
+  new Promise((resolve) => {
+    setImmediate(resolve);
+  });
+
+/** The door of a terminal's keys, with the keys heard as the test says. A key brought the keyboard there, at 0. */
+function door(answers: Answers = {}) {
+  const heard = { presses: 1, at: 0, gap: Number.POSITIVE_INFINITY };
+  let now = 0;
+  const dialogs = fakeDialogs();
+  const link = engine(answers);
+  const sent: string[] = [];
+  const made = keyDoor({ link, dialogs }, 's1', heard, () => now);
+  const later = (ms: number): void => {
+    now += ms;
+  };
+  /** A key `ms` after what came before. */
+  const type = (data: string, ms = 50): void => {
+    later(ms);
+    heard.gap = now - heard.at;
+    heard.at = now;
+    heard.presses += 1;
+    made.type(() => sent.push(data));
+  };
+  return { made, heard, later, type, sent, dialogs, link };
+}
+
+test('what is typed in the same breath as the key that brought the keyboard never reaches a session that waits', async () => {
+  const { made, type, sent, dialogs } = door();
+  made.came();
+  type('r');
+  type('y');
+  await answered();
+  type('\r');
+  type('x', 999);
+  assert.deepEqual([sent, dialogs.notices], [[], [KEPT, KEPT, KEPT]]);
+  // After a pause it is an answer of its own, and what follows it goes as it is typed.
+  type('1', 1000);
+  type('2', 10);
+  assert.deepEqual(sent, ['1', '2']);
+});
+
+test('a session that waits for nothing gets all of it, in order', async () => {
+  for (const states of [running, [{ sessionId: 's1', attention: true, exited: true }], null]) {
+    const { made, type, sent, dialogs } = door({ 'get-session-states': states });
+    made.came();
+    type('l');
+    type('s');
+    await answered();
+    type('\r');
+    assert.deepEqual([sent, dialogs.notices], [['l', 's', '\r'], []]);
+  }
+});
+
+test('one who pauses first, or whose keyboard no key brought there, is not held at all', () => {
+  const paused = door();
+  paused.made.came();
+  paused.type('1', 1000);
+  assert.deepEqual([paused.sent, paused.link.callsOf('get-session-states')], [['1'], []]);
+  // Drawn long after the key that asked for it.
+  const slow = door();
+  slow.later(1000);
+  slow.made.came();
+  slow.type('1', 10);
+  assert.deepEqual(slow.sent, ['1']);
+  // A press of the mouse since is on purpose.
+  const clicked = door();
+  clicked.made.came();
+  clicked.heard.at = Number.NEGATIVE_INFINITY;
+  clicked.made.type(() => clicked.sent.push('1'));
+  assert.deepEqual(clicked.sent, ['1']);
+});
+
+test('what comes with no key of its own, as the release of the one that brought the keyboard, is not sent', async () => {
+  const { made, sent } = door();
+  made.came();
+  made.type(() => sent.push('release'));
+  await answered();
+  assert.deepEqual(sent, []);
+});
+
+test('what cannot be read of the session holds the keys, and an answer for a keyboard gone is for nothing', async () => {
+  const unread = door({ 'get-session-states': () => Promise.reject(new Error('gone')) });
+  unread.made.came();
+  unread.type('y');
+  await answered();
+  assert.deepEqual([unread.sent, unread.dialogs.notices], [[], [KEPT]]);
+  const again = door({ 'get-session-states': running });
+  again.made.came();
+  again.type('y');
+  again.made.came();
+  await answered();
+  assert.deepEqual([again.sent, again.dialogs.notices], [[], []]);
 });

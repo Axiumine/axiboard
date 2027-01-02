@@ -197,6 +197,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server a pairing code past its time is taken off the screen, and the name a paired device gives itself can no longer send control sequences to your terminal.
 - Axiboard Server's offer to continue in another CLI at a limit follows a CLI that is turned on or off.
 - In Axiboard Server, a word ending in `y` followed by `enter`, a `tab` sent with its `enter`, or a click before `enter` allows nothing, and a long question is read to its end before it can be allowed.
+- In Axiboard Server, a word typed in the wrong place no longer answers a permission: what is typed just after a key brought you into a waiting session is not sent, an emoji counts before a `y` as a letter does, a `y` is taken only three seconds after other typing, another size of the window takes a prepared yes back, and none is taken where what it allows is out of sight.
 - Axiboard Server no longer types into a session that asks something or does not run: a message, a command or an install prompt is held, and its text is kept.
 - In Axiboard Server the text of a file can no longer send control sequences to your terminal from a diff.
 - In Axiboard Server, Shift with an arrow selects what the cursor passed over, as in the desktop app: what you type, cut or delete no longer takes the character under the cursor too.

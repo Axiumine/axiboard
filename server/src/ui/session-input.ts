@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The one way the interface types into a session. A session that waits for an answer to a permission or a question takes
 // what is typed as the answer, and Enter on a permission is a yes: nothing types into one. Every part of the interface
-// that writes in a session's terminal by itself uses this, never 'terminal-input' of its own (the keys the user presses
-// in a terminal on screen are theirs, and go as they are).
+// that writes in a session's terminal by itself uses this, never 'terminal-input' of its own. The keys the user presses
+// in a terminal on screen are theirs, and go as they are, but through keyDoor: what was typed for another part of the
+// interface, just before a key brought the keyboard there, never answers what the session asks.
 //
 //   await insertText(typist, { current: sessionId, cli: 'Codex' }, text);          puts it at the prompt
 //   await sendInto(typist, { current: sessionId }, messageLine(text, paths));      puts it there and presses Enter
@@ -22,6 +23,7 @@ import { liveFromStates } from '@axiboard/shared/session-rows';
 import type { Link } from '../link/link';
 import { attempt } from './attempt';
 import type { Dialogs } from './contract';
+import type { Typed } from './prepared';
 
 export interface Typist {
   readonly link: Link;
@@ -46,6 +48,11 @@ type Waits = 'gone' | 'asking' | 'marked' | null;
 
 /** 'held': nothing is typed. 'overruled': the user said to type although the session is marked as waiting. */
 type Leave = 'free' | 'overruled' | 'held';
+
+/** A key this soon after the one before it was typed in the same breath, before what is on screen now could be seen. */
+const BREATH_MS = 1000;
+
+const KEPT = 'Keys typed just after the change were not sent.';
 
 /** As many entries as are enough to find what the CLI's prompt shows. */
 const TAIL = 500;
@@ -140,4 +147,87 @@ export async function sendInto(typist: Typist, into: Into, line: Line, wait: (ms
     if (waits === 'asking' || (waits === 'marked' && leave === 'free')) throw new Error('Typed, not sent: the session began to ask something. Answer it in the terminal first.');
     await write('\r');
   });
+}
+
+/** What of the keys is read to tell a breath. */
+type Heard = Pick<Typed, 'presses' | 'at' | 'gap'>;
+
+/** The keys of the user in one session's terminal on screen. */
+interface KeyDoor {
+  /** The terminal has just been given the keyboard. */
+  readonly came: () => void;
+  /** A key or a paste for the session: `write` sends it, now, later or never. */
+  readonly type: (write: () => void) => void;
+}
+
+/** Whether the session is marked as waiting, read now; what cannot be read counts as waiting. */
+const isWaiting = (link: Link, sessionId: string): Promise<boolean> =>
+  link.request('get-session-states').then(
+    (states) => {
+      const state = liveFromStates(isList(states) ? states : [])[sessionId];
+      return !!state?.attention && !state.exited;
+    },
+    () => true,
+  );
+
+/**
+ * 'breath': the keyboard was brought by a key and nothing was typed here yet. 'asking': whether the session waits is being
+ * read, and what is typed meanwhile is held. 'shut': it waits, and what follows in the same breath is dropped.
+ */
+type Door = 'open' | 'breath' | 'asking' | 'shut';
+
+interface DoorState {
+  door: Door;
+  /** The keys heard when the keyboard came. */
+  since: number;
+  /** What is held while the session is asked about. */
+  held: (() => void)[];
+  /** Goes up each time the keyboard comes: an answer for an earlier one is for nothing. */
+  round: number;
+}
+
+/** Holds what is typed until it is known whether the session waits: then all of it is sent, or none. */
+function ask({ link, dialogs }: Typist, sessionId: string, state: DoorState): void {
+  const { round } = state;
+  state.door = 'asking';
+  void isWaiting(link, sessionId).then((waits) => {
+    if (state.round !== round) return;
+    const held = state.held.splice(0);
+    state.door = waits ? 'shut' : 'open';
+    if (waits) dialogs.notice(KEPT, 'error');
+    else for (const write of held) write();
+  });
+}
+
+/**
+ * Where a key brought the keyboard into a session that waits for an answer, what is typed in the same breath never reaches
+ * it, as it was typed for what was on screen before: `t` of the chat and then "ry" and Enter, which on a permission is
+ * "1. Yes". Every key is dropped, and said, until there has been a pause. A press of the mouse is on purpose.
+ */
+export function keyDoor(typist: Typist, sessionId: string, heard: Heard, now: () => number): KeyDoor {
+  const state: DoorState = { door: 'breath', since: heard.presses, held: [], round: 0 };
+  const came = (): void => {
+    state.round += 1;
+    state.held = [];
+    state.since = heard.presses;
+    state.door = now() - heard.at < BREATH_MS ? 'breath' : 'open';
+  };
+  const pass = (write: () => void): void => {
+    state.door = 'open';
+    write();
+  };
+  const typed = (write: () => void): void => {
+    // The mouse was used since: what follows is meant for what is on screen.
+    if (state.door === 'open' || heard.at === Number.NEGATIVE_INFINITY) pass(write);
+    // No key since the keyboard came: the release of the one that brought it, at most.
+    else if (heard.presses === state.since) return;
+    else if (state.door === 'asking') state.held.push(write);
+    else if (heard.gap >= BREATH_MS) pass(write);
+    else if (state.door === 'shut') typist.dialogs.notice(KEPT, 'error');
+    else {
+      state.held.push(write);
+      ask(typist, sessionId, state);
+    }
+  };
+  return { came, type: typed };
 }

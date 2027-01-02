@@ -16,8 +16,8 @@ export const pass = (ms: number): void => {
   time += ms;
 };
 
-/** How far apart a person presses two keys of `press`. */
-export const APART_MS = 1100;
+/** How far apart a person presses two keys of `press`: long enough for a yes to be taken (ui/prepared.tsx). */
+export const APART_MS = 3100;
 
 export interface ScreenOptions {
   readonly width?: number | undefined;

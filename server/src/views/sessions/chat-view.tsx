@@ -9,6 +9,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useCopy } from '../../ui/clipboard';
 import { useShell } from '../../ui/hooks';
+import { canBeRead } from '../../ui/guards';
 import { Prepared, usePrepared } from '../../ui/prepared';
 import { Scroll } from '../../ui/scroll';
 import { Message } from '../../ui/state';
@@ -96,7 +97,7 @@ function useChat({ sessionId, focused }: Asking) {
   const composer = useComposer({ sessionId, into, session: session.kind, folders: session.folders, sent, working: session.busy, suggesting: session.suggestions, attaching: session.attachments, focused: front, writing, stopWriting });
   const tools: BlockTools = { link, dialogs, navigation, sessionId, copy, show, unfold: choices.unfold, opened: choices.opened };
   // The plan that waits for a yes: a permission asked meanwhile comes first.
-  const plan = usePrepared(`${sessionId}\n${openPrompt(rows)?.id ?? ''}`, front && !writing && call === null);
+  const plan = usePrepared(`${sessionId}\n${openPrompt(rows)?.id ?? ''}`, front && !writing && call === null, () => canBeRead(box.current));
   const approve = (give: () => void): void => {
     // The plan is the last thing said: in sight while Enter is waited for.
     box.current?.scrollTo(box.current.scrollHeight);

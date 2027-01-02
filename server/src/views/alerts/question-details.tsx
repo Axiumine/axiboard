@@ -6,7 +6,7 @@
 import type { Confirmation } from '@axiboard/shared/remote/dto';
 import type { ScrollBoxRenderable } from '@opentui/core';
 import { useRef, type ReactNode, type RefObject } from 'react';
-import { useReadToEnd, useSettled } from '../../ui/guards';
+import { canBeRead, useReadToEnd, useSettled } from '../../ui/guards';
 import { useShell } from '../../ui/hooks';
 import { Scroll, useTheme } from '../../ui/kit';
 import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
@@ -37,7 +37,7 @@ export function useAllowing(id: string, focused: boolean): Allowing {
   const box = useRef<ScrollBoxRenderable>(null);
   const read = useReadToEnd(box, id);
   const settled = useSettled(id);
-  const prepared = usePrepared(id, focused);
+  const prepared = usePrepared(id, focused, () => canBeRead(box.current));
   return { box, read, may: settled && read, prepared };
 }
 

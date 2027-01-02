@@ -205,6 +205,8 @@ type CoreMethods = {
   'merge-queue-dashboard-input': { params: [p1: string, p2: string]; result: unknown };
   'resize-merge-queue-dashboard': { params: [p1: string, p2: { cols: number; rows: number }]; result: unknown };
   'close-merge-queue-dashboard': { params: [p1: string]; result: unknown };
+  'get-gen-ui': { params: [p1: string]; result: { title: string; source: string; sessionId: string } | null };
+  'look-at-prompt': { params: [p1: string]; result: { isHidden: boolean } };
   'get-gen-ui-page': { params: []; result: { html?: string; error?: string } };
   'get-squad-presets': { params: []; result: SquadPresets };
   'start-squad': { params: [p1: SquadRequest]; result: SquadStarted };

@@ -10,31 +10,16 @@
 import type { IDisposable, ILink, ILinkProvider } from '@xterm/xterm';
 import { logicalLine } from '../../../shared/src/terminal-links';
 import type { XtermTerminal } from '../../../shared/src/terminal-links';
-import { GENUI_ID_PATTERN } from '../../../shared/src/chat/genui';
+import { findGenUiLinks, linkOfAddress } from '../../../shared/src/terminal-text-links';
 import { present } from '../../common/present';
-
-/** A link in a text: its id, and where it starts and ends (end exclusive). */
-export type GenUiMatch = { id: string; start: number; end: number };
 
 /** The hint shown while the mouse is on the link. */
 export const GENUI_LINK_HINT = 'Open the interface';
 
-// The id is exactly ten letters and digits: a longer run is not an id.
-// eslint-disable-next-line security/detect-non-literal-regexp -- built from GENUI_ID_PATTERN, a constant of the app: nothing from outside is in it
-const matcher = () => new RegExp(`${GENUI_ID_PATTERN}(?![A-Za-z0-9])`, 'g');
-
-/** Every `axiboard-ui://<id>` in a text, in order. */
-export function findGenUiLinks(text: string): GenUiMatch[] {
-  const found: GenUiMatch[] = [];
-  for (const match of text.matchAll(matcher())) found.push({ id: present(match[1], 'id of the link'), start: match.index, end: match.index + match[0].length });
-  return found;
-}
-
 /** The id of an `axiboard-ui://<id>` URI (an OSC 8 link's), or null for any other URI. */
 export function genUiIdOfUri(uri: string): string | null {
-  // eslint-disable-next-line security/detect-non-literal-regexp -- built from GENUI_ID_PATTERN, a constant of the app: nothing from outside is in it
-  const match = new RegExp(`^${GENUI_ID_PATTERN}$`).exec(uri.trim());
-  return match ? present(match[1], 'id of the link') : null;
+  const link = linkOfAddress(uri);
+  return link?.kind === 'ui' ? link.target : null;
 }
 
 type LinkEvent = { clientX: number; clientY: number };

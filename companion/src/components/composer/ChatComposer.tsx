@@ -22,6 +22,7 @@ import { CommandSuggestions } from './CommandSuggestions';
 import { ComposerField } from './ComposerField';
 import { DICTATION_ROOM, DictationButton } from './DictationButton';
 import { DictationStrip } from './DictationStrip';
+import { HeldNotice, useHeldMessage } from './HeldNotice';
 import { useImproveButton } from './ImproveButton';
 import { SendButton, StopButton } from './SendButton';
 import { StateStrip } from './StateStrip';
@@ -41,6 +42,7 @@ const ESC = '\x1b';
  * improves the draft (ImproveButton), Undo taking it back. The microphone in
  * the field writes what is said into it (DictationButton); Send waits for it.
  * After a Send with no answer, the next one asks before it types (sendOrAsk).
+ * While the CLI shows a menu in place of its prompt, nothing is sent (HeldNotice).
  */
 export function ChatComposer({
   sessionId,
@@ -97,7 +99,8 @@ export function ChatComposer({
   const dictating = useDictation((s) => s.sessionId === sessionId && s.phase !== 'idle');
   // Either composer's Send holds the other's: they share the attachments and what may wait at the prompt.
   const line = useDraft(lineOf(sessionId));
-  const busy = !!draft.sending || !!line.sending || !!doubt?.pressing;
+  const { held, looking, unlessHidden } = useHeldMessage(sessionId, draft.text);
+  const busy = looking || !!draft.sending || !!line.sending || !!doubt?.pressing;
   // A write in doubt can be run with nothing written.
   const canSend = !busy && !dictating && (draftReady(draft, canAttach) || (!!doubt && empty));
 
@@ -113,7 +116,7 @@ export function ChatComposer({
   };
   const nothingNow = () => !getDraft(sessionId).text.trim() && !(canAttach && getDraft(sessionId).attachments.length);
   const submit = () => {
-    if (canSend) sendOrAsk(sessionId, nothingNow, () => void post());
+    if (canSend) unlessHidden(() => sendOrAsk(sessionId, nothingNow, () => void post()));
   };
   const interrupt = () => {
     write(ESC).catch((err: unknown) => tellNotTyped('Could not stop', err));
@@ -126,6 +129,7 @@ export function ChatComposer({
         {canAttach ? <AttachmentStrip attachments={attachments} hint={uploadHint(attachments.items, computer)} /> : null}
         <CommandSuggestions sessionId={sessionId} session={session} text={draft.text} onPick={(text) => replaceDraft(sessionId, text)} />
         <DictationStrip sessionId={sessionId} isShown={visible} />
+        {held ? <HeldNotice cli={cli} onOpenTerminal={onOpenTerminal} /> : null}
         {/* The Commands panel pinned in the page, over the row it types into. */}
         {commands.dock}
         <View style={styles.row}>

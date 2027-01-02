@@ -38,14 +38,15 @@ const { quietReplies, isFocusReport } = pageFunctions('terminal-replies.ts');
 const { programScroll } = pageFunctions('terminal-scroll.ts');
 // Where the view rests on a terminal taller than the phone.
 const { restingTop } = pageFunctions('terminal-follow.ts');
-// The file paths in the terminal's lines, as the desktop's terminal finds them
-// (@axiboard/shared/terminal-links): a tap on one opens the file. The page
-// gets it as a classic script that sets TerminalFileLinks.
+// The links in the terminal's lines, as the desktop's terminal finds them
+// (@axiboard/shared/terminal-text-links): a file's path, a web address, and the
+// axiboard-ui:// of an interface an agent showed. A tap on one opens it. The
+// page gets it as a classic script that sets TerminalTextLinks.
 const terminalLinksJs = createRequire(import.meta.url)('esbuild').buildSync({
-  entryPoints: [createRequire(import.meta.url).resolve('@axiboard/shared/terminal-links')],
+  entryPoints: [createRequire(import.meta.url).resolve('@axiboard/shared/terminal-text-links')],
   bundle: true,
   format: 'iife',
-  globalName: 'TerminalFileLinks',
+  globalName: 'TerminalTextLinks',
   platform: 'neutral',
   write: false,
   logLevel: 'silent',
@@ -170,6 +171,27 @@ const bridge = `
       theme: OWN_THEME,
       // The search addon marks its matches with decorations, which xterm still calls a proposed API.
       allowProposedApi: true,
+      // A hyperlink (OSC 8), whose text may say another address than the one it opens: the app asks first.
+      linkHandler: {
+        allowNonHttpProtocols: true,
+        activate: function (e, address) { openLink(TerminalTextLinks.linkOfAddress(address), true); },
+      },
+    });
+    // What the app does with a link; asks: it shows the address and asks before it opens a web page.
+    function openLink(link, asks) {
+      if (!link) return;
+      if (link.kind === 'file') post({ type: 'file', reference: link.target });
+      else if (link.kind === 'ui') post({ type: 'ui', id: link.target });
+      else post({ type: 'web', url: link.target, asks: !!asks });
+    }
+    // A mouse: a click on a web address or an interface's opens it, as on the desktop.
+    term.registerLinkProvider({
+      provideLinks: function (y, done) {
+        var links = TerminalTextLinks.textLinksAt(term, y).filter(function (link) { return link.kind !== 'file'; });
+        done(links.length ? links.map(function (link) {
+          return { text: link.target, range: link.range, activate: function () { openLink(link); } };
+        }) : undefined);
+      },
     });
     var fit = new FitAddon.FitAddon();
     term.loadAddon(fit);
@@ -285,26 +307,16 @@ const bridge = `
       keepNewestInView();
     }
 
-    // The file path under a point of the screen, as the desktop's terminal
-    // finds them (TerminalFileLinks), or null.
-    function fileAt(clientX, clientY) {
+    // The link under a point of the screen, as the desktop's terminal finds
+    // them (TerminalTextLinks), or null.
+    function linkAt(clientX, clientY) {
       var s = screen();
-      if (!s || !window.TerminalFileLinks) return null;
+      if (!s) return null;
       var rect = s.getBoundingClientRect();
       var col = Math.floor((clientX - rect.left) / cellWidth()) + 1;
       var row = Math.floor((clientY - rect.top) / cellHeight());
       if (col < 1 || col > term.cols || row < 0 || row >= term.rows) return null;
-      var y = term.buffer.active.viewportY + row + 1;
-      var line = TerminalFileLinks.logicalLine(term, y);
-      if (!line) return null;
-      var found = TerminalFileLinks.findFileReferences(line.text);
-      for (var i = 0; i < found.length; i++) {
-        for (var k = found[i].start; k < found[i].end; k++) {
-          var cell = line.positions[k];
-          if (cell && cell.start.y === y && col >= cell.start.x && col <= cell.end.x) return found[i].reference;
-        }
-      }
-      return null;
+      return TerminalTextLinks.textLinkAt(term, col, term.buffer.active.viewportY + row + 1);
     }
 
     // On the alternate screen there is no scrollback: the program scrolls, at
@@ -351,12 +363,12 @@ const bridge = `
     wrap.addEventListener('touchend', function (e) {
       var done = touch;
       touch = null;
-      // A tap on a file's path: the app opens it, and focuses the terminal
-      // instead when the computer finds no such file. Not focusing it here
-      // keeps the keyboard down while the file opens.
+      // A tap on a link: the app opens it, and focuses the terminal instead
+      // when the computer finds no such file. Not focusing it here keeps the
+      // keyboard down while it opens.
       if (done && !done.axis && e.timeStamp - done.at < 500) {
-        var reference = fileAt(done.x, done.y);
-        if (reference) { e.preventDefault(); post({ type: 'file', reference: reference }); }
+        var link = linkAt(done.x, done.y);
+        if (link) { e.preventDefault(); openLink(link); }
         return;
       }
       if (!done || !done.axis || done.moves.length < 2) return;
@@ -384,8 +396,9 @@ const bridge = `
     // A mouse: Ctrl (Cmd on a Mac) and a click on a file's path opens it, as on the desktop.
     wrap.addEventListener('click', function (e) {
       if (!(apple ? e.metaKey : e.ctrlKey) || term.hasSelection()) return;
-      var reference = fileAt(e.clientX, e.clientY);
-      if (reference) post({ type: 'file', reference: reference });
+      var link = linkAt(e.clientX, e.clientY);
+      // The others are the link provider's.
+      if (link && link.kind === 'file') openLink(link);
     });
     // A trackpad or mouse on a tablet: sideways wheel pans, up/down stays xterm's.
     wrap.addEventListener('wheel', function (e) {

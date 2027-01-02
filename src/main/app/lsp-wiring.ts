@@ -20,7 +20,7 @@ import { findDefinitionInGraph } from '../lsp/graph-definition';
 import { locateServer, loginPath, serverPath } from '../lsp/locate';
 import { createLspManager } from '../lsp/manager';
 import { createProjectServers } from '../lsp/project-servers';
-import { DEVICE_OWNER } from '../lsp/headless';
+import { DEVICE_OWNER, SERVER_OWNERS } from '../lsp/headless';
 import { DeviceSessions } from '../lsp/device-sessions';
 import { readSourceText } from '../ipc/editor-navigation';
 import type { CodeHost } from '../lsp/device-code';
@@ -70,13 +70,13 @@ function createServers({ db, log, getSetting }: LspWiringDeps) {
     projectServers: lspProjects,
     locate: (server, context) => locateServer(server, context),
     send: (ownerId, channel, ...args) => {
-      if (ownerId <= DEVICE_OWNER) {
-        sessions.receive(ownerId, channel, ...args);
+      // The windows of Axiboard Server's interface hear the engine as a client does (broadcast.ts).
+      if (ownerId < SERVER_OWNERS) {
+        emit(channel, ...args);
         return;
       }
-      // Below it are the windows of Axiboard Server's interface, which hear the engine as a client does (broadcast.ts).
-      if (ownerId < DEVICE_OWNER) {
-        emit(channel, ...args);
+      if (ownerId <= DEVICE_OWNER) {
+        sessions.receive(ownerId, channel, ...args);
         return;
       }
       const target = webContents.fromId(ownerId);

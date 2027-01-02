@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The language servers for one window of the terminal. The window's handlers ask which window calls: one of Axiboard
-// Server says it by a number of its own, below the one a paired device has (src/main/lsp/headless.ts). A window that
+// Server says it by a number of its own, far below those of the paired devices (src/main/lsp/headless.ts). A window that
 // ends closes the servers it opened, as the desktop's closed window does.
 import { isRecord } from '@axiboard/shared/is-record';
+import { SERVER_OWNERS } from '../../../src/main/lsp/headless';
 import type { Desktop } from './desktop.cjs';
 
 const CHANNELS: ReadonlySet<string> = new Set(['lsp-open', 'lsp-send', 'lsp-close', 'lsp-restart']);
 
-/** -1 is the paired devices' one. */
-let last = -1;
+let last = SERVER_OWNERS;
 
 interface LspDoors {
   readonly getHandler: Desktop['getHandler'];

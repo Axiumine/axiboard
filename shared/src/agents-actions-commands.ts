@@ -66,6 +66,7 @@ const COMMANDS = list([
 
   { id: 'project-overview', group: 'Project tabs', label: 'Project Overview', ...none },
   { id: 'project-sessions', group: 'Project tabs', label: 'Project Sessions', ...none },
+  { id: 'project-workboard', group: 'Project tabs', label: 'Project Workboard', ...none },
   { id: 'project-plan', group: 'Project tabs', label: 'Project Plan', ...none },
   { id: 'project-todos', group: 'Project tabs', label: 'Project Todos', ...none },
   { id: 'project-files', group: 'Project tabs', label: 'Project Files', ...none },

@@ -6,6 +6,7 @@ import type { Author } from '../../../../shared/src/workboard/types';
 import type { WidgetChoice } from '../../../../shared/src/workboard/widgets/requests';
 import type { WidgetData } from '../../../../shared/src/workboard/widgets/widget';
 import type { FolderFiles } from '../../quick-open';
+import type { Replaced } from '../files';
 
 /** Where it does it, and for whom. */
 export interface WidgetPlace {
@@ -29,4 +30,6 @@ export interface WidgetPart {
   act?(place: WidgetPlace, data: WidgetData, action: Fields): unknown;
   list?(place: WidgetPlace, query: string): Promise<WidgetChoice[]>;
   make?(place: WidgetPlace, fields: Fields): MadeWidget;
+  /** Changes the file it shows, for an agent: `fields` has the new content and the `version` that was read. */
+  rewrite?(place: WidgetPlace, data: WidgetData, fields: Fields): Replaced;
 }

@@ -13,8 +13,11 @@ interface BoardAnswer {
 interface BoardDelta extends BoardAnswer {
   gone: string[];
 }
-/** `stale`: what somebody else changed meanwhile, and was left as it is. `changeId`: what an agent takes back its batch with. */
-type ChangeAnswer = { ok: true; rev: number; changed: string[]; elements?: BoardElement[]; gone: string[]; stale: string[]; changeId?: string } | { ok: false; error: string; stale?: string[] };
+/**
+ * `stale`: what somebody else changed meanwhile, and was left as it is. `changeId`: what a batch of an agent is taken back
+ * with. `filesLeft`: the files that were not put back when it was, as they have changed since.
+ */
+type ChangeAnswer = { ok: true; rev: number; changed: string[]; elements?: BoardElement[]; gone: string[]; stale: string[]; changeId?: string; filesLeft?: string[] } | { ok: false; error: string; stale?: string[] };
 
 interface DeletedElement {
   element: BoardElement;
@@ -27,6 +30,8 @@ interface AgentChange {
   at: string;
   summary: string;
   ids: string[];
+  /** The files it wrote over. */
+  files: string[];
   isReverted: boolean;
 }
 /** The event `workboard-changed`. With no board, the list of them changed. */

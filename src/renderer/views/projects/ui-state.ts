@@ -108,7 +108,7 @@ export function saveProjectsUi(ui: ProjectsUi): void {
   writeKept('projects.otherOpen', ui.otherOpen ? '1' : null);
 }
 
-export const PROJECT_WORKSPACE_TABS: ReadonlySet<string> = new Set(['overview', 'session', 'sessions', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
+export const PROJECT_WORKSPACE_TABS: ReadonlySet<string> = new Set(['overview', 'session', 'sessions', 'workboard', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
 // The two tabs drawn from the project's plan data (get-project-plan): the phases and the todos.
 export const PLAN_TABS: ReadonlySet<string> = new Set(['plan', 'todos']);
 

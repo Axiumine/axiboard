@@ -11,7 +11,7 @@ import path from 'path';
 import { codeOf } from '../../common/unknown-values';
 import { writeFileThrough } from '../atomic-write';
 import { resolveProjectEntry, sha1Hex } from '../project-files';
-import { WorkboardError } from './store';
+import { WorkboardError } from './error';
 
 export const WORKBOARD_DIR = 'workboard';
 export type WorkboardFolder = 'documents' | 'diagrams' | 'layouts' | 'assets';
@@ -92,11 +92,32 @@ export function readFile(root: string, relative: string, most: number): FileRead
 
 /** Writes over a file that still has the bytes of `version`; otherwise nothing is written. */
 export function rewriteFile(root: string, relative: string, bytes: string | Buffer, version: string): Rewritten {
-  const { resolved } = resolveProjectEntry(root, relative);
+  const { root: real, resolved } = resolveProjectEntry(root, relative);
+  // A link could point at a file that is not written from a board, whatever its own name says.
+  if (resolved !== path.resolve(real, relative)) throw new WorkboardError(`${relative} is a link: nothing is written through it.`);
   const now = sha1Hex(fs.readFileSync(resolved));
   if (now !== version) return { ok: false, changed: true, version: now };
   writeFileThrough(resolved, bytes);
   return { ok: true, version: sha1Hex(Buffer.from(bytes)) };
+}
+
+/** What a file was before it was written over, and the version it got: with both it can be put back. */
+export interface Replaced {
+  before: string;
+  version: string;
+}
+
+/** Writes over a text file that was read, and gives what it was. */
+export function replaceFile(root: string, relative: string, bytes: string, version: string): Replaced {
+  const before = fs.readFileSync(resolveProjectEntry(root, relative).resolved, 'utf8');
+  const written = rewriteFile(root, relative, bytes, version);
+  if (!written.ok) throw new WorkboardError(`${relative} has changed since it was read: read it again and send the new "version".`);
+  return { before, version: written.version };
+}
+
+/** Puts back what a file was; false when it has changed since, as it is then left as it is. */
+export function putBack(root: string, relative: string, { before, version }: Replaced): boolean {
+  return rewriteFile(root, relative, before, version).ok;
 }
 
 /** Takes away a file that was just made, when what it was made for failed. */

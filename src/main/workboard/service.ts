@@ -11,7 +11,10 @@ import { isWidgetId } from '../../../shared/src/workboard/widgets/registry';
 import type { WidgetAnswer, WidgetRequest } from '../../../shared/src/workboard/widgets/requests';
 import type { FolderFiles } from '../quick-open';
 import { createFile, readFile } from './files';
-import { USER, WorkboardError, type WorkboardStore } from './store';
+import { workboard } from './current';
+import { WorkboardError } from './error';
+import { putFilesBack } from './file-changes';
+import { USER, type WorkboardStore } from './store';
 import type { WidgetPart, WidgetPlace } from './widgets/part';
 import { WIDGET_PARTS } from './widgets/registry';
 
@@ -19,6 +22,7 @@ export interface WorkboardDeps {
   store: WorkboardStore;
   projects: {
     getProject(id: string): { id: string; root: string } | null | undefined;
+    listProjects(): { id: string; name: string }[];
     listProjectFolders(projectId: string): { path: string }[];
   };
   listFiles: (folders: string[]) => Promise<FolderFiles[]>;
@@ -50,6 +54,15 @@ export class WorkboardService {
     return this.store.change({ projectId, boardId, ops, by, stale: 'skip' });
   }
 
+  /** Takes back what an agent changed, its files too, but for what was changed again since. */
+  revert(projectId: string, changeId: string, options?: { asAuthor?: boolean }): ChangeAnswer {
+    const { answer, files } = this.store.revert(projectId, changeId, options);
+    if (!answer.ok) return answer;
+    workboard.log?.reverted(changeId);
+    const filesLeft = putFilesBack(this.placeOf(projectId, USER), files);
+    return { ...answer, ...(filesLeft.length > 0 && { filesLeft }) };
+  }
+
   async widget(projectId: string, request: WidgetRequest, by: Author = USER): Promise<WidgetAnswer> {
     const { widget } = request;
     const part = isWidgetId(widget) ? WIDGET_PARTS[widget] : fail(`There is no widget ${widget}.`);
@@ -60,6 +73,12 @@ export class WorkboardService {
     const project = this.#deps.projects.getProject(projectId) ?? fail('There is no such project.');
     const folders = this.#deps.projects.listProjectFolders(projectId).map(({ path }) => path);
     return { project: { id: project.id, root: project.root }, folders, by, listFiles: this.#deps.listFiles };
+  }
+
+  /** The id of the project an agent named, by id or by name; null when there is none. */
+  projectNamed(given: string): string | null {
+    const rows = this.#deps.projects.listProjects();
+    return (rows.find(({ id }) => id === given) ?? rows.find(({ name }) => name.toLowerCase() === given.toLowerCase()))?.id ?? null;
   }
 
   /** Keeps a picture in the project's folder, and gives its path from there. */

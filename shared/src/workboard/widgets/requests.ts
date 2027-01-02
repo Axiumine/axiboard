@@ -4,6 +4,8 @@
 // things they say: a new one needs no channel of its own, here or on a paired device.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import type { DiagramSource } from '../layout/diagram';
+import type { NewElement } from '../types';
 import type { WidgetData } from './widget';
 
 /**
@@ -24,7 +26,12 @@ type WidgetAnswer = { ok: true; value?: unknown; choices?: WidgetChoice[]; data?
 type MarkdownRead = { text: string; version: string } | { missing: true };
 /** What a change of the text answers. `changed`: the file has other words now, and nothing was written. */
 type MarkdownSaved = { saved: true; version: string } | { changed: true; version: string };
+/**
+ * What the Diagram and Layout widgets read: the elements of their file, with their places from 0, 0, and its version; or
+ * that the file is not there, or is not one that can be shown.
+ */
+type DrawingRead = { elements: readonly NewElement[]; version: string; diagram?: DiagramSource } | { missing: true } | { error: string };
 /** What the File widget reads. */
 type FileAbout = { size: number; modified: number } | { missing: true };
 
-export type { FileAbout, MarkdownRead, MarkdownSaved, WidgetAnswer, WidgetChoice, WidgetRequest };
+export type { DrawingRead, FileAbout, MarkdownRead, MarkdownSaved, WidgetAnswer, WidgetChoice, WidgetRequest };

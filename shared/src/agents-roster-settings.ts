@@ -114,7 +114,7 @@ function withToolGroup(groups: AgentProfile['toolGroups'], group: AgentToolGroup
 /** The parts of Axiboard an agent's sessions may use, by the names the user reads. */
 const TOOL_GROUPS: Readonly<Record<AgentToolGroup, { label: string; what: string }>> = {
   read: { label: 'Read', what: 'Looking at projects, sessions and what was done, and answering its own squad and you.' },
-  plan: { label: 'Plan and todos', what: 'Reading and changing the plan and the todos of projects.' },
+  plan: { label: 'Plan, todos and Workboard', what: 'Reading and changing the plan and the todos of projects, and changing the Workboard.' },
   sessions: { label: 'Sessions', what: 'Starting, stopping and arranging sessions, asking agents and planning tasks.' },
   projects: { label: 'Projects', what: 'Changing projects, folders and agents, running project tasks and the merge queue.' },
   devices: { label: 'Devices', what: 'Sending texts and files to your other devices.' },

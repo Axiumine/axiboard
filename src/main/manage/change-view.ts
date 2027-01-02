@@ -119,11 +119,13 @@ const LINES = new Map<string, (names: Names, value: unknown, values: Values) => 
 /** A pin's colour and place are kept for the undo only. */
 const lines = (names: Names, values: Values): string[] => Object.entries(values).flatMap(([key, value]) => LINES.get(key)?.(names, value, values) ?? []);
 
+const onBoard = (names: Names, { targetProjectId, after }: Change): string => `On the Workboard of ${projectName(names, String(targetProjectId))}: ${[after.done].join('')}`;
+
 /** A change in words, and whether it can be undone. */
 export const changeRow = (names: Names, change: Change): SessionChangeRow => ({
   id: change.id,
   at: change.at,
-  what: described(names, change),
+  what: change.targetType === 'workboard' ? onBoard(names, change) : described(names, change),
   before: lines(names, change.before),
   after: lines(names, change.after),
   canUndo: !isFinal(change) && change.targetType !== 'task' && change.undoneAt === null,

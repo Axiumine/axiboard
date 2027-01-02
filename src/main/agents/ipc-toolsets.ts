@@ -10,6 +10,7 @@ import type { IpcMainLike } from '../ipc/handler-types';
 import { QUEUE_TOOLS } from '../merge-queue/session-tools';
 import { SCREEN_TOOLS } from '../screen/screen-tools';
 import { TOOLS } from '../session-control-tools';
+import { WORKBOARD_TOOLS } from '../workboard/tools-schema';
 import { AGENT_TOOLS } from './agent-tools';
 import { toolsOfSet } from './agent-toolsets';
 import { WAIT_TOOL } from './wait-tools';
@@ -17,7 +18,7 @@ import { WAIT_TOOL } from './wait-tools';
 const firstSentence = (description: string): string => description.replace(/(?<=\.)\s[^]*$/, '');
 
 export function agentToolSets(): AgentToolSet[] {
-  const described = new Map([...TOOLS, ...AGENT_TOOLS, ...SCREEN_TOOLS, ...QUEUE_TOOLS, WAIT_TOOL].map(({ name, description }) => [name, firstSentence(description)]));
+  const described = new Map([...TOOLS, ...AGENT_TOOLS, ...SCREEN_TOOLS, ...QUEUE_TOOLS, ...WORKBOARD_TOOLS, WAIT_TOOL].map(({ name, description }) => [name, firstSentence(description)]));
   return AGENT_TOOL_GROUPS.map((group) => ({ group, tools: toolsOfSet(group).map((name) => ({ name, what: present(described.get(name), `description of ${name}`) })) }));
 }
 

@@ -11,8 +11,8 @@ import { textOf, type WidgetData } from '../../../../shared/src/workboard/widget
 import { codeOf } from '../../../common/unknown-values';
 import { resolveProjectEntry } from '../../project-files';
 import { keepLineEnds } from '../../text-line-ends';
-import { createFile, readFile, rewriteFile } from '../files';
-import { WorkboardError } from '../store';
+import { createFile, readFile, replaceFile, rewriteFile, type Replaced } from '../files';
+import { WorkboardError } from '../error';
 import type { Fields, MadeWidget, WidgetPart, WidgetPlace } from './part';
 
 const MOST_BYTES = 2 * 1024 * 1024;
@@ -22,7 +22,7 @@ const MARKDOWN = /\.(?:md|mdx|markdown)$/i;
 const NOT_FOR_AGENTS = new Set(['note.md', 'claude.md', 'agents.md', 'memory.md', 'gemini.md']);
 
 /** The folder a widget's file is in: the project's, or one that is still attached to it. */
-function rootOf({ project, folders }: WidgetPlace, data: WidgetData): string {
+export function rootOf({ project, folders }: WidgetPlace, data: WidgetData): string {
   const root = textOf(data, 'root');
   if (!root) return project.root;
   return folders.find((folder) => folder === root) ?? fail('This folder is no longer attached to the project.');
@@ -33,7 +33,7 @@ function fail(message: string): never {
 
 const isGone = (err: unknown): boolean => codeOf(err) === 'ENOENT' || codeOf(err) === 'ENOTDIR';
 /** What `read` gives; null when the file is not there. */
-function orNull<T>(read: () => T): T | null {
+export function orNull<T>(read: () => T): T | null {
   try {
     return read();
   } catch (err) {
@@ -75,16 +75,26 @@ function changeMarkdown(place: WidgetPlace, data: WidgetData, action: Fields): M
 }
 
 /** The file that `path` and `root` name, once it is there. */
-function chosen(place: WidgetPlace, { path, root }: Fields): WidgetData {
+export function chosen(place: WidgetPlace, { path, root }: Fields): WidgetData {
   const data = { path, ...(typeof root === 'string' && root && { root }) };
   const wrong = projectPath(path, 'path');
   if (wrong) fail(wrong);
   return orNull(() => resolveProjectEntry(rootOf(place, data), textOf(data, 'path'))) ? data : fail(`There is no file ${textOf(data, 'path')}.`);
 }
 
+function rewriteMarkdown(place: WidgetPlace, data: WidgetData, { text, version }: Fields): Replaced {
+  const path = textOf(data, 'path');
+  const root = rootOf(place, data);
+  mayWrite(place, path);
+  if (typeof version !== 'string') return fail('Say which "version" of the document you read.');
+  if (typeof text !== 'string' || Buffer.byteLength(text) > MOST_BYTES) return fail('"text" must be the whole new text of the document.');
+  const before = readFile(root, path, MOST_BYTES).bytes.toString('utf8');
+  return replaceFile(root, path, keepLineEnds(before, text), version);
+}
+
 function makeMarkdown(place: WidgetPlace, fields: Fields): MadeWidget {
-  if (fields['path'] !== undefined) return { data: chosen(place, fields) };
   const { name, text } = fields;
+  if (fields['path'] !== undefined) return text === undefined ? { data: chosen(place, fields) } : fail('Give "path" for a document that is there, or "name" and "text" for a new one, not both.');
   if (typeof text === 'string' && Buffer.byteLength(text) > MOST_BYTES) return fail('The text is too long for a document.');
   const base = typeof name === 'string' ? name.replace(MARKDOWN, '') : '';
   const file = createFile(place.project.root, { folder: 'documents', name: base, ext: '.md', bytes: typeof text === 'string' ? text : '' });
@@ -102,6 +112,7 @@ export const markdownPart: WidgetPart = {
   read: readMarkdown,
   act: changeMarkdown,
   make: makeMarkdown,
+  rewrite: rewriteMarkdown,
   list: (place, query) => listFiles(place, query, (path) => MARKDOWN.test(path)),
 };
 

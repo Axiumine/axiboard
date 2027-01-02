@@ -114,14 +114,6 @@ export interface Merge {
 /** What each side has of a conflicting path. */
 export const sidesOf = ({ stages }: Merge, path: string): Sides => present(stages.get(path), path);
 
-/** The entry of a path in a tree (or a commit's), or null when it has none. */
-export async function entryOf(dir: string, tree: string, path: string): Promise<{ mode: string; sha: string } | null> {
-  const output = await run(['--literal-pathspecs', 'ls-tree', '-z', tree, '--', path], dir);
-  // `mode type sha\tpath`, or nothing.
-  const [mode, , sha] = output.split('\t', 1).join('').split(' ');
-  return mode && sha ? { mode, sha } : null;
-}
-
 // The conflicts a person can settle by taking lines or a side's file.
 const BY_HAND = new Set(['CONFLICT (contents)', 'CONFLICT (binary)', 'CONFLICT (modify/delete)']);
 

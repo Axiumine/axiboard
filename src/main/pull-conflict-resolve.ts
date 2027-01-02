@@ -13,7 +13,7 @@ import path from 'path';
 import { run, runRaw } from './git-exec';
 import { asItEnded, resolveText, sidesAtEnd } from './pull-conflict-parse';
 import { pushTarget, type PushTarget } from './pull-conflict-push';
-import { byHand, entryOf, failureOf, mergeOf, requestOf, sidesOf, MAX_FILE_BYTES, MAX_FILES, type Merge } from './pull-request-conflicts';
+import { byHand, failureOf, mergeOf, requestOf, sidesOf, MAX_FILE_BYTES, MAX_FILES, type Merge } from './pull-request-conflicts';
 import { present } from '../common/present';
 import type { BlockChoice, FileChoice, ResolveAnswer } from '../common/pull-conflicts';
 import { fieldsIn, isList, messageOf } from '../common/unknown-values';
@@ -49,6 +49,13 @@ function choicesOf(value: unknown): Map<string, FileChoice> | null {
   return choices;
 }
 
+/** The mode of a file of a tree. */
+async function modeOf(dir: string, tree: string, file: string): Promise<string> {
+  // `mode type sha\tpath`.
+  const entry = await run(['--literal-pathspecs', 'ls-tree', '-z', tree, '--', file], dir);
+  return entry.split(' ', 1).join('');
+}
+
 /** A side's own file, a byte a character. */
 const sideText = (dir: string, sha: string): Promise<string> => runRaw(['cat-file', 'blob', sha], dir, { encoding: 'latin1', maxBuffer: 64 * MAX_FILE_BYTES });
 
@@ -75,8 +82,7 @@ async function recordOf(dir: string, merge: Merge, choice: FileChoice): Promise<
   }
   const resolved = await resolvedText(dir, merge, file, choice.blocks);
   const sha = await run(['hash-object', '-w', '--stdin'], dir, { input: Buffer.from(resolved, 'latin1') });
-  const { mode } = present(await entryOf(dir, merged.tree, file), file);
-  return `${mode} ${sha}\t${file}`;
+  return `${await modeOf(dir, merged.tree, file)} ${sha}\t${file}`;
 }
 
 /** The tree of the merge with the given entries in it, put together in an index of its own. */

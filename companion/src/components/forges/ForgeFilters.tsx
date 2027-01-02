@@ -35,7 +35,7 @@ export type ForgeFilter = {
 
 export type ForgeSearch = { text: string; placeholder: string; hint?: string; onSearch: (text: string) => void };
 
-type Props = { search?: ForgeSearch; filters: readonly ForgeFilter[]; /** Takes every filter away; without it there is none. */ onClear?: () => void };
+type Props = { search?: ForgeSearch | readonly ForgeSearch[]; filters: readonly ForgeFilter[]; /** Takes every filter away; without it there is none. */ onClear?: () => void };
 
 export function ForgeFilters({ search, filters, onClear }: Props) {
   const [open, setOpen] = useState<string | null>(null);
@@ -43,7 +43,11 @@ export function ForgeFilters({ search, filters, onClear }: Props) {
   return (
     <View style={styles.bar}>
       {/* A search that a filter changed is a new field, with the new text. */}
-      {search ? <SearchField key={search.text} {...search} /> : null}
+      <View style={styles.fields}>
+        {[search ?? []].flat().map((field) => (
+          <SearchField key={`${field.placeholder}:${field.text}`} {...field} />
+        ))}
+      </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.buttons} keyboardShouldPersistTaps="handled">
         {filters.map(({ key, label, isOn }) => (
           <Pressable key={key} onPress={() => setOpen(key)} style={[styles.button, isOn && styles.on]} accessibilityRole="button" accessibilityState={{ selected: isOn }}>
@@ -87,7 +91,7 @@ function SearchField({ text, placeholder, hint, onSearch }: ForgeSearch) {
           hitSlop={6}
           style={styles.clear}
           accessibilityRole="button"
-          accessibilityLabel="Clear search"
+          accessibilityLabel={placeholder.startsWith('Search') ? 'Clear search' : `Clear ${placeholder.toLowerCase()}`}
         >
           <Ionicons name="close" size={16} color={colors.textDim} />
         </Pressable>
@@ -156,7 +160,8 @@ function ChoiceList({ filter, own, onDone }: ChoicesProps & { own: readonly Draw
 
 const styles = StyleSheet.create({
   bar: { gap: spacing.sm },
-  field: { height: ON_COMPUTER ? 34 : 44, flexDirection: 'row', alignItems: 'center', paddingStart: spacing.sm + 2, paddingEnd: 4, borderRadius: 8, backgroundColor: colors.surface },
+  fields: { flexDirection: 'row', gap: spacing.sm },
+  field: { flex: 1, minWidth: 0, height: ON_COMPUTER ? 34 : 44, flexDirection: 'row', alignItems: 'center', paddingStart: spacing.sm + 2, paddingEnd: 4, borderRadius: 8, backgroundColor: colors.surface },
   input: { flex: 1, minWidth: 0, alignSelf: 'stretch', paddingHorizontal: 6, paddingVertical: 0, color: colors.text, fontSize: ON_COMPUTER ? 13 : 15 },
   clear: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   buttons: { gap: spacing.sm, alignItems: 'center' },

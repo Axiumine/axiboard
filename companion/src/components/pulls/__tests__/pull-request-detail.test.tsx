@@ -24,6 +24,7 @@ jest.mock('@/components/TextPrompt', () => ({ TextPrompt: () => null }));
 jest.mock('@/components/chat/ChatMarkdown', () => ({ ChatMarkdown: () => null }));
 jest.mock('@/components/git/DiffLines', () => ({ DiffLines: () => null }));
 jest.mock('@/components/agents/away/SaveAsTrialButton', () => ({ SaveAsTrialButton: () => null }));
+jest.mock('@/components/project/useStartOnItem', () => ({ useStartOnItem: () => ({ start: null, sheet: null }) }));
 jest.mock('../PullConflicts', () => ({ PullConflicts: () => null }));
 jest.mock('../PullRequestFiles', () => ({ PullRequestFiles: () => null, CommitFiles: () => null }));
 jest.mock('../PullRequestWebPage', () => ({ openInAppBrowser: () => {} }));

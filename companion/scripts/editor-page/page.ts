@@ -24,6 +24,9 @@
 // setText(text) puts an unsaved text in the editor, over the file's. follow(text): the file is now this one on disk;
 // an editor with nothing unsaved shows it, where it is, and one with edits keeps them.
 //
+// setMarksBase(text) marks the lines that differ from it (marks.ts), as the desktop's editor does; it outlives load() and
+// revert().
+//
 // Find and replace (find.js): find(query, options), findNext(direction),
 // replace(text, options), replaceAll(text, options), clearFind(). The query
 // outlives load() and revert(), as the bar over the editor does.
@@ -82,6 +85,7 @@ import { codeExtension, currentSymbol, goTo } from './code';
 import { fileSymbols } from './symbols';
 import { held } from './held';
 import { changeTo } from './replace';
+import { changeMarks, markFrom } from './marks';
 import type { EditorPalette } from '@axiboard/shared/app-themes';
 
 // ── Languages ────────────────────────────────────────────────────────
@@ -288,6 +292,8 @@ let shown: { filename: string; wrap: boolean; base: string | null } = { filename
 
 /** The changes from `base` in the text itself, as they are typed: added lines marked, removed ones shown between. */
 const compareWith = (base?: string | null) => (typeof base === 'string' ? unifiedMergeView({ original: base, mergeControls: false, gutter: true, highlightChanges: true, syntaxHighlightDeletions: true }) : []);
+/** What the marks beside the lines are measured from; null for none. It outlives load() and revert(). */
+let marksBase: string | null = null;
 let lastState = '';
 
 const editableExtension = (on: boolean) => [EditorView.editable.of(on), EditorState.readOnly.of(!on)];
@@ -322,6 +328,7 @@ function createState(text: string, filename: string, wrap: boolean, base?: strin
     doc: text,
     extensions: [
       lineNumbers(),
+      changeMarks(marksBase),
       highlightSpecialChars(),
       history(),
       indentOnInput(),
@@ -486,8 +493,15 @@ function follow(text: string) {
   postState(view.state);
 }
 
+/** The marks beside the line numbers show what differs from `text`; null takes them away. */
+function setMarksBase(text: string | null) {
+  marksBase = text;
+  markFrom(view, text);
+}
+
 (window as PageWindow).ax = {
   load,
+  setMarksBase,
   setText,
   follow,
   setEditable,

@@ -48,8 +48,8 @@ function useRowMenu({ versions, history, ticks, runner, current }: GraphKeys): (
           id: versions.id,
           row,
           base: rows.find((one) => one.hash === baseKey) ?? null,
-          context: { currentBranch: info.currentBranch, remotes: (answer.remotes ?? []).map((remote) => remote.name), upstreams: info.upstreams, hg: versions.vcs === 'hg' },
-          act: (action) => void runner.act(row.folder, action),
+          context: { ...info, remotes: (answer.remotes ?? []).map((remote) => remote.name), hg: versions.vcs === 'hg', defaults: history.read.data?.defaults },
+          act: (action, about) => void runner.act(row.folder, action, about),
           compare: (chosen) => ticks.compare(rows, chosen),
           tick: () => ticks.tick(row.hash),
           copy: (text) => {

@@ -19,11 +19,11 @@ import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { Sheet, type SheetOption } from '../Sheet';
 
-/** What to start and why: a phase, an item or a todo of the project's plan, or an issue or merge request. */
+/** What to start and why: a phase, an item or a todo of the project's plan, or an issue, a pull request or a merge request. */
 export type StartRequest = {
   title: string;
   prompt: string;
-  planItem: { file: 'plan' | 'todos' | 'issues' | 'gitlab-issues' | 'gitlab-mrs'; itemText: string };
+  planItem: { file: 'plan' | 'todos' | 'issues' | 'gitlab-issues' | 'gitlab-mrs' | 'github-pulls'; itemText: string };
   /** The factory's key of the item, when the factory could build it (it is on and no job works on it): the sheet then offers "Build with the factory". */
   factoryKey?: string | null;
 };

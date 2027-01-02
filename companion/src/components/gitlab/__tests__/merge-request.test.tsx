@@ -20,6 +20,7 @@ jest.mock('@/gitlab/queries', () => ({
   useMergeRequestPart: (_ref: unknown, _iid: number, part: string) => ({ data: part === 'overview' ? mockAnswer : undefined, isLoading: false, refetch: () => undefined }),
   useGitlabNotice: () => null,
 }));
+jest.mock('@/pulls/queries', () => ({ setPullDraft: () => undefined }));
 jest.mock('@/overview/gone-rows', () => ({ useGoneRow: (projectId: string, row: unknown, isGone: boolean) => mockGone(projectId, row, isGone) }));
 jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false }));
 jest.mock('@/layout/size', () => ({ useAreaWidth: () => 400 }));
@@ -27,6 +28,7 @@ jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }
 jest.mock('@/components/Sheet', () => ({ Sheet: () => null }));
 jest.mock('@/components/TextPrompt', () => ({ TextPrompt: () => null }));
 jest.mock('@/components/chat/ChatMarkdown', () => ({ ChatMarkdown: () => null }));
+jest.mock('@/components/pulls/PullConflicts', () => ({ PullConflicts: () => null }));
 jest.mock('@/components/pulls/PullOverlap', () => ({ PullOverlap: ({ forge, number, onOpen }: { forge: string; number: number; onOpen: (item: object) => void }) => mockOverlap({ forge, number, onOpen }) }));
 jest.mock('@/components/git/DiffLines', () => ({ DiffLines: () => null }));
 jest.mock('@/components/form', () => ({ Chips: () => null }));

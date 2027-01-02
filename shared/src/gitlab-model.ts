@@ -165,7 +165,12 @@ function mergeAdvice(head: MergeRequestHead): { allowed: boolean; reason: string
   return { allowed: true, reason: head.mergeability.tone === 'blocked' ? head.mergeability.text : null, auto: head.mergeability.code === 'ci_still_running' && !head.mergeWhenPipelineSucceeds };
 }
 
-function mergeParams(action: MrAction, head: MergeRequestHead): Record<string, unknown> {
+/** How a merge is made: squashing its commits, taking its source branch away. */
+type MergeOptions = { squash: boolean; removeSourceBranch: boolean };
+
+function mergeParams(action: MrAction, head: MergeRequestHead, options: MergeOptions | undefined): Record<string, unknown> {
+  // What was chosen is said whole: a choice taken away must not fall back on what the merge request asks for.
+  if (options) return { kind: 'merge', iid: head.iid, ...(head.sha ? { sha: head.sha } : {}), ...options, whenPipelineSucceeds: action === 'merge-auto' };
   return {
     kind: 'merge',
     iid: head.iid,
@@ -176,10 +181,10 @@ function mergeParams(action: MrAction, head: MergeRequestHead): Record<string, u
   };
 }
 
-/** The parameters of edit-gitlab-merge-request for an action on a merge request. */
-function mrEditParams(action: MrAction, head: MergeRequestHead): Record<string, unknown> {
+/** The parameters of edit-gitlab-merge-request for an action on a merge request; `options` are a merge's. */
+function mrEditParams(action: MrAction, head: MergeRequestHead, options?: MergeOptions): Record<string, unknown> {
   const iid = head.iid;
-  if (action === 'merge' || action === 'merge-auto') return mergeParams(action, head);
+  if (action === 'merge' || action === 'merge-auto') return mergeParams(action, head, options);
   if (action === 'approve') return { kind: 'approve', iid, ...(head.sha ? { sha: head.sha } : {}) };
   if (action === 'ready' || action === 'draft') return { kind: 'draft', iid, title: head.title, draft: action === 'draft' };
   return { kind: action, iid };
@@ -231,6 +236,7 @@ const FILE_MARKS: Record<FileStatus, string> = { added: 'A', deleted: 'D', renam
 
 export {
   type GitlabRef,
+  type MergeOptions,
   type GitlabView,
   parseGitlabView,
   gitlabOffered,

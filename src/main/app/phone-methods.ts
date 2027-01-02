@@ -5,17 +5,20 @@
 // when a phone asks. Moved from main.ts unchanged.
 
 import { present } from '../../common/unknown-values';
+import { addSink } from '../broadcast';
 import { register as registerAttachments } from '../ipc/attachments';
 import { originOfClient } from '../local-client';
 import { resolvePendingDiff, listPendingDiffs } from '../mcp-bridge';
 import { closeDeviceDashboards } from '../remote-merge-queue-dashboard';
 import { deviceDownloadsGone } from '../remote-downloads';
-import { createRemoteDrafts, draftId, type RemoteDraftsDeps } from '../remote-drafts';
+import { createRemoteDrafts, draftId, pathOfPlace, type RemoteDraftsDeps } from '../remote-drafts';
+import { createRemoteFileWatch } from '../remote-file-watch';
 import { createFolder, listFoldersForPhone } from '../remote-files';
 import '../remote-folder-files';
 import { lensGone } from '../remote-lens';
 import { createRemoteTasks } from '../remote-tasks';
 import { createRepoPage } from '../remote-repo-page';
+import { probeFile } from '../remote-listed-files';
 import { createPinnedFiles, type PinChannel } from '../remote-pinned-files';
 import { createPlanMove } from '../remote-plan-move';
 import { createSessionFolders, type FolderChannel } from '../remote-session-folders';
@@ -52,7 +55,7 @@ export interface PhoneMethodsDeps {
     changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
     addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
   };
-  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files' | 'retry-plan-migration' | PinChannel | FolderChannel) => { fn: (event: null, ...args: unknown[]) => unknown } | null;
+  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files' | 'watch-file' | 'unwatch-file' | 'retry-plan-migration' | PinChannel | FolderChannel) => { fn: (event: null, ...args: unknown[]) => unknown } | null;
   describeOpenedFilesState: () => unknown;
   notificationMethods: object;
   dictations: () => { clientClosed: (client: ClientHandle) => unknown };
@@ -179,6 +182,17 @@ function draftMethods({ files, drafts, emit }: PhoneMethodsDeps) {
   });
 }
 
+// The files a device has open, followed by the watches of the viewers.
+function fileWatches({ files, getHandler }: PhoneMethodsDeps) {
+  const ask = (channel: 'watch-file' | 'unwatch-file') => (filePath: string) => present(getHandler(channel), `handler of ${channel}`).fn(null, filePath) as { ok: boolean };
+  return createRemoteFileWatch({
+    pathOf: (place) => pathOfPlace({ roots: files.readRoots, isListed: files.isListed }, place),
+    probe: probeFile,
+    watches: { watch: ask('watch-file'), unwatch: ask('unwatch-file') },
+    addSink,
+  });
+}
+
 // The folders of the lists of sessions, and the move of a plan into the database.
 function folderMethods({ getHandler }: PhoneMethodsDeps) {
   const change = (channel: 'retry-plan-migration' | FolderChannel, asked: string) => present(getHandler(channel), `handler of ${channel}`).fn(null, asked);
@@ -190,6 +204,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
   const isSessionFolder = (folder: string): boolean => deps.hasSessionsIn(folder) || [...activeSessions.values()].some((session) => session.projectPath === folder);
   const phoneTasks = createRemoteTasks({ roots: files.phoneRoots, isSessionFolder, taskManager });
   const phoneAttachments = registerAttachments(ipcMain, attachmentsDir);
+  const watches = fileWatches(deps);
 
   // A phone's change to a line of the plan, only if the line still holds the
   // text the phone saw there (remote-plan.ts), checked and made in one go on
@@ -206,7 +221,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...sessionMethods(deps),
     ...listedFileMethods(deps),
     ...projectEntryMethods(deps),
-    ...draftMethods(deps),
+    ...{ ...draftMethods(deps), ...watches.methods },
     ...folderMethods(deps),
     ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots }),
     ...createRepoPage({ roots: files.phoneRoots }),
@@ -227,6 +242,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     closeDeviceDashboards(client);
     deviceDownloadsGone(client);
     lensGone(client);
+    watches.gone(client);
     deps.dictations().clientClosed(client);
     for (const session of new Set(activeSessions.values())) terminals.releaseRemoteFit(session, client);
   };

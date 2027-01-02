@@ -4,7 +4,10 @@
 // while the app runs (one state for each project and folder), and the words made from a merge request (its Start
 // prompt, the name its sessions are filed under).
 
-export type MrState = 'opened' | 'merged' | 'closed' | 'all';
+import { emptyFilters, type Filters, type MrStateFilter as MrState } from '../../../../../shared/src/gitlab-mr-filter';
+
+export { DEFAULT_SORT, emptyFilters } from '../../../../../shared/src/gitlab-mr-filter';
+export type { Filters, MrState };
 
 export interface Person {
   id: number;
@@ -192,20 +195,6 @@ export interface Notice {
   text: string;
 }
 
-/** What the list is filtered by; an empty text (or list) is "any". */
-export interface Filters {
-  state: MrState;
-  author: string;
-  assignee: string;
-  reviewer: string;
-  labels: string[];
-  milestone: string;
-  draft: '' | 'yes' | 'no';
-  target: string;
-  search: string;
-  sort: string;
-}
-
 export type Tab = 'overview' | 'commits' | 'changes' | 'pipelines';
 
 /** One part of a merge request's page (commits, changes, pipelines): what was read of it. */
@@ -297,21 +286,6 @@ export interface PlanLink {
   kind: string;
   at: string;
 }
-
-export const DEFAULT_SORT = 'created-desc';
-
-export const emptyFilters = (state: MrState = 'opened'): Filters => ({
-  state,
-  author: '',
-  assignee: '',
-  reviewer: '',
-  labels: [],
-  milestone: '',
-  draft: '',
-  target: '',
-  search: '',
-  sort: DEFAULT_SORT,
-});
 
 const emptyPart = <T>(): Part<T> => ({ data: null, loading: false, error: null, request: 0, truncated: false });
 

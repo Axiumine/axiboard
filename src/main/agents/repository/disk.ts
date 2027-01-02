@@ -4,12 +4,13 @@
 // no link is followed, nothing large is read, and a name is a name or it is told why it is not. It is written inside that
 // folder only, all of a change or none of it, and git is never asked anything.
 
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AgentPackageFile } from '../../../common/ipc/agents-package-api';
 import type { RepositoryItemKind } from '../../../common/ipc/agents-repository-api';
 import { Refusal } from '../../session-control-messages';
-import { readPackageFolder, readPlainFile, type PackageFolder } from '../agent-package-read';
+import { IGNORED, readPackageFolder, readPlainFile, type PackageFolder } from '../agent-package-read';
 import { isFileId, WRONG_ID } from '../agents-file/read';
 import { isSkillPath } from '../skill-files';
 import { TEAM_FOLDER, withLf } from './layout';
@@ -131,7 +132,7 @@ export interface TeamChange {
   files: readonly AgentPackageFile[];
   /** The files that go. */
   removed: readonly string[];
-  /** The folders that go when their files are gone. */
+  /** The folders of the skills that go, once their files are gone. */
   emptied: readonly string[];
 }
 
@@ -151,13 +152,13 @@ function makeFolders(root: string, at: string, undo: Undo): void {
   }
 }
 
-/** The bytes of a plain file, or null when there is none. */
-function bytesOf(file: string, shown: string): Buffer | null {
-  const stat = fs.lstatSync(file, { throwIfNoEntry: false });
-  if (!stat) return null;
-  if (!stat.isFile()) throw new Refusal(`${shown} is not a file, or is a link: nothing was written.`);
+function plainBytes(file: string, shown: string): Buffer {
+  if (!fs.lstatSync(file).isFile()) throw new Refusal(`${shown} is not a file, or is a link: nothing was written.`);
   return fs.readFileSync(file);
 }
+
+/** The bytes of a plain file, or null when there is none. */
+const bytesOf = (file: string, shown: string): Buffer | null => (fs.lstatSync(file, { throwIfNoEntry: false }) ? plainBytes(file, shown) : null);
 
 function putOne(root: string, { path: at, text }: AgentPackageFile, undo: Undo): void {
   makeFolders(root, at, undo);
@@ -177,15 +178,45 @@ function removeOne(root: string, at: string, undo: Undo): void {
   undo.push(() => fs.writeFileSync(file, before, { mode }));
 }
 
-/** Writes all of a change; when a part of it fails, what was there is put back. */
+/**
+ * Takes away a folder whose files are gone, with the empty ones in it. Any other file in it is one that nobody was shown:
+ * it stops the change.
+ */
+function removeFolder(root: string, at: string, undo: Undo): void {
+  for (const entry of entriesOf(root, at)) {
+    const under = `${at}/${entry.name}`;
+    if (entry.isDirectory()) removeFolder(root, under, undo);
+    else if (entry.name === IGNORED) removeOne(root, under, undo);
+    else throw new Refusal(`${under} came after this was shown: nothing was written. Look at it again.`);
+  }
+  const dir = inside(root, at);
+  const { mode } = fs.lstatSync(dir);
+  fs.rmdirSync(dir);
+  undo.push(() => fs.mkdirSync(dir, { mode }));
+}
+
+/** What the files of a change are on the disk now, byte by byte, for who must know that they are still those that were shown. */
+export function printsOf(root: string, { files, removed }: TeamChange): string[] {
+  return [...files.map(({ path: at }) => at), ...removed].map((at) => {
+    const file = inside(root, at);
+    // Not lstat: it fails where a file is in the place of a folder above this one.
+    return fs.existsSync(file) ? createHash('sha256').update(plainBytes(file, at)).digest('hex') : '';
+  });
+}
+
+/**
+ * Writes all of a change; when a part of it fails, what was there is put back. What goes is taken away first: where the
+ * case of a name does not count, a file that only changes it would be taken away after it was written, and a file can
+ * give its name to a folder.
+ */
 export function putTeam(root: string, { files, removed, emptied }: TeamChange): void {
   const undo: Undo = [];
   try {
-    for (const file of files) putOne(root, file, undo);
     for (const at of removed) removeOne(root, at, undo);
+    for (const at of emptied) removeFolder(root, at, undo);
+    for (const file of files) putOne(root, file, undo);
   } catch (err) {
     for (const back of undo.toReversed()) back();
     throw err;
   }
-  for (const at of emptied) fs.rmSync(inside(root, at), { recursive: true, force: true });
 }

@@ -5,7 +5,6 @@
 // repository that is opened, attached or updated does nothing by itself; an import writes what was shown, and an agent it
 // brings or changes waits for the user's approval. A write goes in the working copy, and git is the user's.
 
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import type { RepositoryAgents, RepositoryImported, RepositoryItem, RepositoryItemKind, RepositoryItemState, RepositoryLook, RepositoryWritePreview } from '../../../common/ipc/agents-repository-api';
 import { messageOf } from '../../../common/unknown-values';
@@ -59,7 +58,7 @@ function stateOf(fileHash: string, hashes: readonly string[], link: RepositoryLi
 export class RepositoryTeams {
   readonly #deps: RepositoryTeamsDeps;
   readonly #looks: TeamLooks;
-  readonly #writes: KeptPlans<AskedToWrite & { seen: string }>;
+  readonly #writes: KeptPlans<AskedToWrite & Pick<TeamWriting, 'print'>>;
   /** The working copies the last list had: only these are read and written. */
   #roots = new Map<string, string>();
 
@@ -96,16 +95,17 @@ export class RepositoryTeams {
   /** What a write would change. Nothing is written. */
   async preview(repository: string, what: RepositoryItemKind, id: string): Promise<RepositoryWritePreview> {
     const asked = { repository, what, id };
-    const { shown } = this.#writing(await this.#placeOf(repository), asked);
-    return { ...shown, token: shown.stops.length > 0 ? null : this.#writes.keep({ ...asked, seen: this.#seenOf(shown) }) };
+    const { shown, print } = this.#writing(await this.#placeOf(repository), asked);
+    return { ...shown, token: shown.stops.length > 0 ? null : this.#writes.keep({ ...asked, print }) };
   }
 
   /** The change is made again and must be the one that was shown: it is written whole, or nothing is. */
   async write(token: string): Promise<{ folder: string; files: number }> {
-    const { seen, ...asked } = this.#writes.take(token);
+    const { print, ...asked } = this.#writes.take(token);
     const place = await this.#placeOf(asked.repository);
-    const { shown, change, links } = this.#writing(place, asked);
-    if (this.#seenOf(shown) !== seen) throw new Refusal('Something changed here or in the repository since this was shown. Look at it again.');
+    const writing = this.#writing(place, asked);
+    const { change, links } = writing;
+    if (writing.print !== print) throw new Refusal('Something changed here or in the repository since this was shown. Look at it again.');
     this.#deps.agents.store.atOnce(() => {
       for (const link of links) this.#deps.links.save(link);
       putTeam(place.root, change);
@@ -187,9 +187,5 @@ export class RepositoryTeams {
       writing.squad(squad);
     }
     return writing;
-  }
-
-  #seenOf(shown: TeamWriting['shown']): string {
-    return createHash('sha256').update(JSON.stringify(shown)).digest('hex');
   }
 }

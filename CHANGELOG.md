@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Needs you** is in the sidebar only while something waits for you. It no longer says “Nothing needs you”.
 - A new install, of Axiboard Server too, no longer starts Claude sessions in Bypass: until you choose a mode, Claude Code's own setting holds. An existing install keeps its mode.
 - The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
+- An agent with permissions of its own waits for your approval again when an import changes its CLI: a permission is for one CLI, and without it the agent would get those of the folder.
 - When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
 - A scheduled task that waits for a command or for updated pull or merge requests no longer starts by itself in Bypass until you say yes in its dialog, once for that task. Run now always works, and the tasks you already have stay as they are. Axiboard Mobile and Axiboard Remote show why a task did not start.
 

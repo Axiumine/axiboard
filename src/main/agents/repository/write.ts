@@ -5,6 +5,7 @@
 // the user's that it is made of, when the repository has not got them from here. A file that somebody else shared is
 // never written over: one with the same name goes beside it.
 
+import { createHash } from 'node:crypto';
 import { slugOf, type AgentProfile } from '../../../../shared/src/agent-profile';
 import { isSquadMember, type AgentSquad, type SquadMember } from '../../../../shared/src/agent-squads';
 import type { AgentPackageFile } from '../../../common/ipc/agents-package-api';
@@ -14,7 +15,7 @@ import type { KnownFolder } from '../agent-package-mask';
 import { shippedTexts } from '../agents-file/entry';
 import { repositoryName } from '../repository-key';
 import { agentPieces, checkPieces, squadPieces, type Checked } from './check';
-import { agentFolder, isTeamId, NOTICE, noticeText, placeOf, squadText, teamEntries, type TeamChange, type TeamEntry } from './disk';
+import { agentFolder, isTeamId, NOTICE, noticeText, placeOf, printsOf, squadText, teamEntries, type TeamChange, type TeamEntry } from './disk';
 import type { TeamHere } from './here';
 import { agentFiles, agentIn, hashOf, squadFile, squadIn, strictestOnly, type TeamAgent } from './layout';
 import type { RepositoryLink } from './links';
@@ -85,6 +86,13 @@ export class TeamWriting {
     return { files: this.#files, removed: this.#removed, emptied: this.#emptied };
   }
 
+  /** What the preview says and what the disk has of it: a write is of the same, or is not made. */
+  get print(): string {
+    return createHash('sha256')
+      .update(JSON.stringify([this.shown, printsOf(this.#place.root, this.change)]))
+      .digest('hex');
+  }
+
   /** Who follows what once it is written. */
   get links(): readonly RepositoryLink[] {
     return this.#links;
@@ -95,6 +103,8 @@ export class TeamWriting {
     const { repository } = this.#place;
     const link = this.#here.links.of('agent', profile.id);
     const { agent, localHash, waiting } = this.#here.shared(profile, link?.repository === repository ? this.#there('agent', link.fileId).agent : null);
+    const bad = agent.skills.find((skill) => !isTeamId(skill.name));
+    if (bad) throw new Refusal(`${bad.name}, a skill of ${profile.name}, cannot be the name of a folder on every computer. Give it another name.`);
     const textsFrom = store.textsFrom(profile.id);
     const wanted: Wanted = { kind: 'agent', localId: profile.id, name: profile.name, id: this.#here.known.fileIdOfProfile(profile), hash: hashOf(agent), localHash };
     const { fileId, there } = this.#target(wanted);
@@ -208,7 +218,10 @@ export class TeamWriting {
     const paths = new Set(files.map(({ path }) => path));
     this.#files.push(...files.filter(({ path, text }) => !isSaid(path, texts.get(path), text)).map(({ path, text }) => ({ path, text, before: texts.get(path) ?? null })));
     const gone = [...texts.keys()].filter((path) => !paths.has(path) && path.split('/')[3] !== NOTICE);
-    const emptied = gone.filter((path) => path.endsWith('/SKILL.md')).map((path) => path.slice(0, -'/SKILL.md'.length));
+    // Of a skill, and not of a folder in it that has a SKILL.md too.
+    const emptied = gone.map((path) => path.split('/')).flatMap((names) => (names.length === 6 && names[5] === 'SKILL.md' ? [names.slice(0, -1).join('/')] : []));
+    const covered = others.filter((path) => paths.has(path));
+    if (covered.length > 0) this.#notes.push(`These files are in the folder and are no text that can be shown. They are written over: ${covered.join(', ')}.`);
     this.#emptied.push(...emptied);
     this.#removed.push(...gone, ...others.filter((path) => emptied.some((folder) => path.startsWith(`${folder}/`))));
   }

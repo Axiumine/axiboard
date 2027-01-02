@@ -8,7 +8,7 @@ import type { AgentCli, AgentDraft, AgentProfile } from '../../../../shared/src/
 import type { CatalogAgent } from '../../../../shared/src/agent-catalog';
 import type { AgentsImportItem } from '../../../common/ipc/agents-squads-api';
 import { previewOf, type ImportPlan } from '../agent-package-plan';
-import { newProfile, type CliPick } from '../new-profile';
+import { losesPermissions, newProfile, type CliPick } from '../new-profile';
 import type { AgentProfiles } from '../service';
 import type { KnownAgents } from '../squads/members';
 import { entryOfCatalog, entryOfProfile, sameWords, type AgentEntry, type EntrySkill } from './entry';
@@ -102,6 +102,7 @@ function notesOf(entry: AgentEntry, found: Found, changes: Changes): string[] {
     [!now, 'It waits for your approval before it can start.'],
     [profile && now && changedIn([...LIMITS, 'archived'], entry, now).length, 'What it may do stays as you set it here.'],
     [isToApprove(entry, found, changes), 'Its words change: it waits for your approval before it starts again.'],
+    [profile && losesPermissions(profile, changes.draft), 'Its CLI changes, and the permissions you gave it are for the one it had: it waits for your approval before it starts again.'],
   ];
   return notes.flatMap(([isSo, note]) => (isSo ? [note] : []));
 }

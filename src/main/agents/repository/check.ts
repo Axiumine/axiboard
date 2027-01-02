@@ -31,9 +31,9 @@ const isText = (value: unknown): value is string => typeof value === 'string';
 
 /** Every text of an agent, by the file it goes in. */
 export function agentPieces({ settings, instructions, skills }: TeamAgent, folder: string): Piece[] {
-  const { name, role, model } = settings;
+  const { name, role, model, effort } = settings;
   return [
-    ...[name, role, model].filter(isText).map((text) => ({ file: `${folder}/agent.json`, text })),
+    ...[name, role, model, effort].filter(isText).map((text) => ({ file: `${folder}/agent.json`, text })),
     { file: `${folder}/INSTRUCTIONS.md`, text: instructions },
     ...skills.flatMap((skill) => {
       const at = `${folder}/skills/${skill.name}`;

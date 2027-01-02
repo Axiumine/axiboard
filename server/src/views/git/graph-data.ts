@@ -16,6 +16,8 @@ export interface Read {
   readonly configs: Readonly<Record<string, RepoConfig>>;
   /** The lane colours of the computer's preferences; none when it has none. */
   readonly palette: readonly string[];
+  /** What the user set the dialogs of the actions to start from. */
+  readonly defaults: unknown;
 }
 
 export interface History {
@@ -42,20 +44,19 @@ async function sliceOf(link: Link, id: string, asked: { folder: string; limit: n
   return { folder, data: { ...NO_HISTORY, ...answer }, limit };
 }
 
-async function paletteOf(link: Link): Promise<string[]> {
-  if (!link.has('get-git-graph-global-preferences')) return [];
-  const answer = await link.request('get-git-graph-global-preferences').catch(() => null);
-  return answer?.preferences?.graphColours ?? [];
+async function preferencesOf(link: Link): Promise<Pick<Read, 'palette' | 'defaults'>> {
+  const answer = link.has('get-git-graph-global-preferences') ? await link.request('get-git-graph-global-preferences').catch(() => null) : null;
+  return { palette: answer?.preferences?.graphColours ?? [], defaults: answer?.preferences?.['dialogDefaults'] };
 }
 
 async function readHistory(link: Link, id: string, folders: readonly string[], limits: Readonly<Record<string, number>>): Promise<Read> {
   const first = initialLimit(folders.length);
   const configured = await Promise.all(folders.map(async (folder) => ({ folder, limit: limits[folder] ?? first, config: await configOf(link, id, folder) })));
   const slices = await Promise.all(configured.map((asked) => sliceOf(link, id, asked)));
-  return { slices, configs: Object.fromEntries(configured.map(({ folder, config }) => [folder, config])), palette: await paletteOf(link) };
+  return { slices, configs: Object.fromEntries(configured.map(({ folder, config }) => [folder, config])), ...(await preferencesOf(link)) };
 }
 
-const NOTHING: Read = { slices: [], configs: {}, palette: [] };
+const NOTHING: Read = { slices: [], configs: {}, palette: [], defaults: null };
 
 export function useHistory(versions: Versions, folders: readonly string[]): History {
   const limits = useRef<Record<string, number>>({});

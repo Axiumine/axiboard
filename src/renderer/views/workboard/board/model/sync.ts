@@ -32,9 +32,6 @@ export class Sync {
   #rev = 0;
   #isSending = false;
   #isBehind = false;
-  #isClosed = false;
-  /** Settles when nothing is left to send. */
-  #idle: Promise<void> = Promise.resolve();
 
   constructor(deps: SyncDeps) {
     this.#deps = deps;
@@ -44,10 +41,14 @@ export class Sync {
     return this.#rev;
   }
 
+  /** Whether the board was read once: what comes after is taken in by revision. */
+  get isLoaded(): boolean {
+    return this.#rev > 0;
+  }
+
   async load(): Promise<void> {
     const { host, projectId, boardId, doc } = this.#deps;
     const answer = await host.read(projectId, boardId);
-    if (this.#isClosed) return;
     if ('error' in answer) {
       this.#deps.onError(answer.error);
       return;
@@ -59,31 +60,26 @@ export class Sync {
 
   send(ops: readonly BoardOp[]): void {
     for (let from = 0; from < ops.length; from += LIMITS.ops) this.#queue.push(ops.slice(from, from + LIMITS.ops));
-    if (!this.#isSending) this.#idle = this.#flush();
+    if (!this.#isSending) void this.#flush();
   }
 
   /** Others changed the board up to a revision. */
   behind(rev: number): void {
     if (rev <= this.#rev) return;
     this.#isBehind = true;
-    if (!this.#isSending) this.#idle = this.#flush();
+    if (!this.#isSending) void this.#flush();
   }
 
-  /** Takes in again, after a close: a view that is shown anew. */
-  resume(): void {
-    this.#isClosed = false;
-  }
-
-  /** No more is taken in; what is still to send is sent. */
-  close(): Promise<void> {
-    this.#isClosed = true;
-    return this.#idle;
+  /** Asks for what changed since, as after a time with nobody listening. */
+  refresh(): void {
+    this.#isBehind = true;
+    if (!this.#isSending) void this.#flush();
   }
 
   async #flush(): Promise<void> {
     this.#isSending = true;
     try {
-      while (this.#queue.length > 0 || (this.#isBehind && !this.#isClosed)) {
+      while (this.#queue.length > 0 || this.#isBehind) {
         const ops = this.#queue[0];
         if (ops) await this.#sendOne(ops);
         else await this.#pull();
@@ -101,7 +97,6 @@ export class Sync {
     const { host, projectId, boardId } = this.#deps;
     const answer = await host.change(projectId, boardId, ops);
     this.#queue.shift();
-    if (this.#isClosed) return;
     if (answer.ok) this.#confirmed(answer, ops);
     else {
       this.#deps.onError(answer.error);
@@ -124,7 +119,6 @@ export class Sync {
     const { host, projectId, boardId } = this.#deps;
     this.#isBehind = false;
     const answer = await host.read(projectId, boardId, this.#rev);
-    if (this.#isClosed) return;
     if ('error' in answer) {
       this.#deps.onError(answer.error);
       return;

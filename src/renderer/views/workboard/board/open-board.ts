@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// open-board.ts — what runs while a board is open: reading it, following what others change, the notices, and remembering
-// where the view was, on this device.
+// open-board.ts — what runs while a board is shown: reading it or taking in what changed since, following what others
+// change, the notices, and remembering where the view was, on this device.
 import type { BoardInfo } from '../../../../../shared/src/workboard/types';
 import type { WorkboardHost } from '../host';
 import type { View } from './engine/camera';
 import { Engine } from './engine/engine';
+import { heldBoard, type Held } from './held';
 import type { Kit } from './kit';
-import { BoardStore, type Notice } from './model/store';
+import type { Notice } from './model/store';
 import { arrived } from './session/arrivals';
 import { Assets } from './session/assets';
 import { tell } from './session/select';
@@ -17,9 +18,17 @@ import { endWriting, staleWords } from './session/writing';
 const counted = (count: number): string => (count === 1 ? '1 element' : `${count} elements`);
 const viewKey = (boardId: string): string => `workboard-view:${boardId}`;
 
-export function makeKit(host: WorkboardHost, projectId: string, board: BoardInfo, focus: () => void): Kit {
-  const store = new BoardStore({ host, projectId, board });
-  return { projectId, host, store, engine: new Engine(store.doc), ui: createUi(), assets: new Assets(host, projectId), focus };
+export interface Shown {
+  kit: Kit;
+  held: Held;
+}
+
+export function makeShown(host: WorkboardHost, projectId: string, board: BoardInfo, focus: () => void): Shown {
+  const held = heldBoard(host, projectId, board);
+  const { store } = held;
+  const ui = createUi();
+  ui.setState({ conflict: held.conflict });
+  return { held, kit: { projectId, host, store, engine: new Engine(store.doc), ui, assets: new Assets(host, projectId), focus } };
 }
 
 function savedView(boardId: string): View | null {
@@ -44,19 +53,41 @@ function pruneSelection(kit: Kit): void {
   if (there.length !== selection.size) kit.ui.setState({ selection: new Set(there) });
 }
 
-async function load(kit: Kit): Promise<void> {
-  await kit.store.sync.load();
+function look(kit: Kit, held: Held): void {
   kit.engine.setPaper(kit.store.board.paper);
-  const view = savedView(kit.store.board.id);
+  const view = held.view ?? savedView(kit.store.board.id);
   if (view) kit.engine.show(view);
   else kit.engine.fit(undefined, { margin: 64 });
 }
 
-/** Opens the board of a kit; the answer closes it. */
-export function openBoard(kit: Kit, whenLoaded: () => void): () => void {
+/** A board read before is shown at once, and then takes in what changed while it was away. */
+async function load(kit: Kit, held: Held): Promise<void> {
+  const { sync } = kit.store;
+  if (sync.isLoaded) {
+    look(kit, held);
+    sync.refresh();
+    return;
+  }
+  await sync.load();
+  look(kit, held);
+}
+
+function remember({ kit, held }: Shown): void {
+  endWriting(kit);
+  if (!kit.store.sync.isLoaded) return;
+  held.view = kit.engine.view;
+  localStorage.setItem(viewKey(kit.store.board.id), JSON.stringify(held.view));
+}
+
+function follow({ kit, held }: Shown): (() => void)[] {
   const { store, host, engine, projectId } = kit;
-  const stops = [
-    store.notices.on((said) => notice(kit, said)),
+  held.hear = (said) => notice(kit, said);
+  for (const said of held.missed.splice(0)) held.hear(said);
+  // A window that closes takes no view away first.
+  const leaving = (): void => remember({ kit, held });
+  window.addEventListener('pagehide', leaving);
+  return [
+    () => window.removeEventListener('pagehide', leaving),
     store.doc.changed.on((change) => {
       pruneSelection(kit);
       arrived(kit, change);
@@ -66,16 +97,17 @@ export function openBoard(kit: Kit, whenLoaded: () => void): () => void {
       if (change.projectId === projectId && change.boardId === store.board.id) store.sync.behind(change.rev);
     }),
   ];
-  let isLoaded = false;
-  store.sync.resume();
-  void load(kit).then(() => {
-    isLoaded = true;
-    whenLoaded();
-  });
+}
+
+/** Shows a board; the answer takes it away, and keeps what is to be found again. */
+export function openBoard(shown: Shown, whenLoaded: () => void): () => void {
+  const { kit, held } = shown;
+  const stops = follow(shown);
+  void load(kit, held).then(whenLoaded);
   return () => {
-    endWriting(kit);
-    if (isLoaded) localStorage.setItem(viewKey(store.board.id), JSON.stringify(engine.view));
+    remember(shown);
+    held.conflict = kit.ui.getState().conflict;
+    held.hear = null;
     for (const stop of stops) stop();
-    void store.sync.close();
   };
 }

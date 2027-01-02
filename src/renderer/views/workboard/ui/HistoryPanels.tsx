@@ -41,9 +41,13 @@ function show(kit: Kit, ids: readonly string[]): void {
 
 async function revert(kit: Kit, change: AgentChange): Promise<void> {
   const answer = await kit.host.revert(kit.projectId, change.id);
-  if (!answer.ok) tell(kit, answer.error);
-  else tell(kit, answer.stale.length > 0 ? 'Reverted, but for what was changed again since.' : 'Reverted.');
-  if (answer.ok) kit.store.sync.behind(answer.rev);
+  if (!answer.ok) {
+    tell(kit, answer.error);
+    return;
+  }
+  const isPartly = answer.stale.length > 0 || (answer.filesLeft?.length ?? 0) > 0;
+  tell(kit, isPartly ? 'Reverted, but for what was changed again since.' : 'Reverted.');
+  kit.store.sync.behind(answer.rev);
 }
 
 function Change({ change }: Readonly<{ change: AgentChange }>): ReactElement {

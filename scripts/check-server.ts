@@ -5,13 +5,13 @@
  * The checks of server/ (Axiboard Server), an app of its own on a Node of its own: its packages, its ESLint, its tests.
  * scripts/hooks.ts runs it.
  *
- *   node scripts/check-server.ts        what the pre-push hook runs: its typecheck, lint, type coverage, tests and
- *                                       coverage, when the pushed commits change it, shared/ (the modules it takes), or
- *                                       src/main/, src/workers/ or src/common/ (the engine it runs), or what else it
- *                                       takes from the root (REACHES). git gives the hook one line per ref:
- *                                       <local ref> <local sha> <remote ref> <remote sha>. With --no-slow, the
- *                                       typecheck and the type coverage alone (AXIBOARD_SKIP_SLOW_CHECKS, hooks.ts)
- *   node scripts/check-server.ts --all  what `npm run check` runs: the same, whatever changed
+ *   node scripts/check-server.ts        what the pre-push hook runs: its typecheck and type coverage, when the pushed
+ *                                       commits change it, shared/ (the modules it takes), or src/main/, src/workers/
+ *                                       or src/common/ (the engine it runs), or what else it takes from the root
+ *                                       (REACHES). git gives the hook one line per ref:
+ *                                       <local ref> <local sha> <remote ref> <remote sha>
+ *   node scripts/check-server.ts --all  what `npm run check` runs: the same, the lint, the tests and their coverage,
+ *                                       whatever changed
  *
  * The checks run on the Node of server/node-version.json, which server/scripts/fetch-node.mjs downloads once: the hook
  * itself runs on the Node of the rest of the repository. On another system than Linux, or without the packages of
@@ -32,7 +32,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REACHES = [/^(?:server|shared|templates)\//, /^src\/(?:main|workers|common)\//, /^(?:tsconfig\.base\.json|agent-guard\.js|btw-hook\.js)$/, /^scripts\/(?:third-party-|after-pack|git-mq|licenses\/)/, /^testing\/hang-guard\.cjs$/];
 const ITSELF = /^server\//;
 const SKIPPED = 77;
-/** In the order they run; `slow` ones are left out with --no-slow. */
+/** In the order they run; the `slow` ones with --all alone: a push does not wait for them. */
 const CHECKS = [
   { name: 'typecheck', slow: false },
   { name: 'type-coverage', slow: false },
@@ -70,7 +70,7 @@ function nodeFolder({ root, env, write }: Context): string | null {
 }
 
 /**
- * Runs npm's `names` in server/ on its own Node, every one of them: a push takes minutes, and one that fails tells all
+ * Runs npm's `names` in server/ on its own Node, every one of them: one that fails tells all
  * it can. What the failed ones wrote, or ''.
  */
 function failures(root: string, folder: string, env: NodeJS.ProcessEnv, names: readonly string[]): string {
@@ -105,7 +105,7 @@ function main(argv: readonly string[], given: Partial<Context> = {}): number {
   }
   const folder = nodeFolder(context);
   if (folder === null) return 1;
-  const names = CHECKS.filter(({ slow }) => !slow || !argv.includes('--no-slow')).map(({ name }) => name);
+  const names = CHECKS.filter(({ slow }) => all || !slow).map(({ name }) => name);
   const failed = failures(root, folder, env, names);
   if (failed !== '') write(failed);
   return failed === '' ? 0 : 1;

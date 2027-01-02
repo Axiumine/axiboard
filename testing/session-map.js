@@ -9,7 +9,7 @@ const API = { id: 'api', name: 'Tidewater API' };
 const YOU = { kind: 'user', name: 'You' };
 
 /** A session that moved `minutes` ago. */
-const session = (id, minutes, over = {}) => ({
+const session = (/** @type {string} */ id, /** @type {number} */ minutes, /** @type {Record<string, unknown>} */ over = {}) => ({
   id,
   title: `Title of ${id}`,
   project: SHOP,
@@ -29,14 +29,14 @@ const session = (id, minutes, over = {}) => ({
   origin: YOU,
   ...over,
 });
-const from = (sessionId, link = 'started') => ({ from: { sessionId, link } });
-const question = (id, sessionId, over = {}) => ({ id, sessionId, agent: { id: 'dba', name: 'Database' }, cli: 'codex', text: 'Which columns hold money?', at: NOW - 5 * MINUTE, outcome: 'answered', ...over });
-const thing = (id, sessionId, over = {}) => ({ id, sessionId, kind: 'file', name: `${id}.ts`, place: `src/${id}.ts`, note: 'Edited', at: null, ...over });
+const from = (/** @type {string} */ sessionId, link = 'started') => ({ from: { sessionId, link } });
+const question = (/** @type {string} */ id, /** @type {string} */ sessionId, /** @type {Record<string, unknown>} */ over = {}) => ({ id, sessionId, agent: { id: 'dba', name: 'Database' }, cli: 'codex', text: 'Which columns hold money?', at: NOW - 5 * MINUTE, outcome: 'answered', ...over });
+const thing = (/** @type {string} */ id, /** @type {string} */ sessionId, /** @type {Record<string, unknown>} */ over = {}) => ({ id, sessionId, kind: 'file', name: `${id}.ts`, place: `src/${id}.ts`, note: 'Edited', at: null, ...over });
 
 const words = {
-  ago: (at) => `${(NOW - at) / MINUTE}m ago`,
-  cli: (cli) => cli[0].toUpperCase() + cli.slice(1),
-  bytes: (bytes) => `${bytes / 1_000_000} MB`,
+  ago: (/** @type {number} */ at) => `${(NOW - at) / MINUTE}m ago`,
+  cli: (/** @type {string} */ cli) => cli.charAt(0).toUpperCase() + cli.slice(1),
+  bytes: (/** @type {number} */ bytes) => `${bytes / 1_000_000} MB`,
 };
 
 module.exports = { API, MINUTE, NOW, SHOP, from, question, session, thing, words };

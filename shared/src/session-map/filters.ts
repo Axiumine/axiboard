@@ -5,7 +5,7 @@
 import { PLAIN_SEARCH, textMatcher, textSearchOf } from '../list-search';
 import type { TextMatcher, TextSearch } from '../list-search';
 import { ROW_STATE_WORDS } from '../session-state-word';
-import { isRecord } from '../is-record';
+import { isList, isRecord } from '../is-record';
 import { allOf, isAlone } from './tree';
 import type { MapRoot } from './tree';
 import type { MapNode } from './types';
@@ -37,7 +37,7 @@ const KINDS: readonly (readonly [string, string])[] = [
 const NO_FILTERS: MapFilters = { chosen: { project: [], state: [], agent: [], cli: [], kind: [] }, hides: [], query: '', options: textSearchOf(PLAIN_SEARCH), showsAlone: false };
 
 const isText = (value: unknown): value is string => typeof value === 'string';
-const textsOf = (value: unknown): string[] => (Array.isArray(value) ? value.filter(isText) : []);
+const textsOf = (value: unknown): string[] => (isList(value) ? value.filter(isText) : []);
 const isLeaves = (value: string): value is Leaves => value === 'query' || FILTER_KEYS.some((key) => key === value);
 
 /** The choices kept from another time. What was searched is not among them. */

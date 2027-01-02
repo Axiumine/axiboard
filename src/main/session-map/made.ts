@@ -13,7 +13,7 @@ const FILES_EACH = 5;
 // eslint-disable-next-line sonarjs/publicly-writable-directories -- they are left out of what is read, and nothing is written there
 const TEMPORARY = ['/tmp/%', '/private/tmp/%', '/var/folders/%', '/private/var/folders/%', '%\\AppData\\Local\\Temp\\%'];
 
-const among = (values: Iterable<string>): string => [...values].map((value) => `'${value}'`).join(', ');
+const among = (values: ReadonlySet<string>): string => [...values].map((value) => `'${value}'`).join(', ');
 
 /** The files each session wrote last, the newest first, with how many it wrote. */
 const FILES = `

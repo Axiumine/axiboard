@@ -9,7 +9,7 @@
 // Which key is that of a paired device is written in the settings, as a hint:
 // one that is wrong is a signature that is refused.
 
-import { fieldsOf, isList, isRecord } from '../../common/unknown-values';
+import { fieldsOf, isList, isRecord, messageOf } from '../../common/unknown-values';
 import { whyOf, type MacCommand, type MacProgram } from './mac-program';
 import type { Wish } from './signed-for';
 
@@ -103,7 +103,7 @@ export class SignedYes {
       this.deps.settings.setSetting(SETTING, Object.fromEntries(Object.entries(this.keys()).filter(([, phone]) => phone !== id)));
       return { ok: true };
     } catch (err) {
-      return { ok: false, why: String((err as Partial<Error>).message) };
+      return { ok: false, why: messageOf(err) };
     } finally {
       this.known = null;
     }

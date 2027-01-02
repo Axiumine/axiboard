@@ -70,7 +70,8 @@ async function open(client: ClientHandle, projectId: string, folder: string, wor
 async function bytesOf(answer: Response): Promise<Buffer> {
   const pieces: Uint8Array[] = [];
   let size = 0;
-  for await (const piece of (answer.body ?? []) as AsyncIterable<Uint8Array>) {
+  const body: AsyncIterable<Uint8Array> | null = answer.body;
+  for await (const piece of body ?? []) {
     size += piece.byteLength;
     if (size > MOST_BYTES) throw new Error('The answer of the Lens is too large for a device');
     pieces.push(piece);

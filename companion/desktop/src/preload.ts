@@ -90,7 +90,7 @@ const shell: AxiboardShell = {
     pickFolder: () => files('pickFolder'),
     saveAs: (from, name) => files('saveAs', from, name),
   },
-  servePage: (html) => ipcRenderer.invoke(CHANNEL.servePage, html),
+  servePage: (html, makesParts) => ipcRenderer.invoke(CHANNEL.servePage, html, makesParts),
   notifications: {
     show: (notification) => ipcRenderer.send(CHANNEL.notify, notification),
     dismiss: (id) => ipcRenderer.send(CHANNEL.dismiss, id),

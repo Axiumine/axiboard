@@ -91,6 +91,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "ask-lens": {
+  "params": 1,
+  "kind": "run"
+ },
  "attach-project-folder": {
   "params": 2,
   "kind": "channel"
@@ -1453,6 +1457,10 @@
   "params": 2,
   "kind": "local"
  },
+ "open-lens": {
+  "params": 3,
+  "kind": "run"
+ },
  "open-merge-queue-dashboard": {
   "params": 2,
   "kind": "run"
@@ -1564,6 +1572,10 @@
  "read-importable-subagent": {
   "params": 1,
   "kind": "channel"
+ },
+ "read-lens-piece": {
+  "params": 2,
+  "kind": "run"
  },
  "read-listed-file": {
   "params": 1,
@@ -2057,6 +2069,10 @@
   "kind": "channel"
  },
  "try-local-model": {
+  "params": 0,
+  "kind": "run"
+ },
+ "turn-on-lens": {
   "params": 0,
   "kind": "run"
  },

@@ -16,7 +16,7 @@ import { colors, spacing } from '@/theme';
 
 const SAVED_MS = 1600;
 const CONFIG_NOTE = "codebase-memory-mcp's own settings: every CBM process reads them, your agents' sessions too. Each one saves as it changes; the watcher ones apply when CBM's daemon next starts.";
-const CLOSING = "The Lens is in the computer's Settings.";
+const CLOSING = "The Lens is turned on from a project's Node Knowledge, and its port is in the computer's Settings.";
 const OLD_CLOSING = "Choosing or downloading the program, setting it up for your agents and the Lens are in the computer's Settings.";
 
 type Note = { saved: true } | { error: string };
@@ -25,7 +25,7 @@ type Note = { saved: true } | { error: string };
  * Settings' Node Knowledge tab: which codebase-memory-mcp the computer runs,
  * managed with ProgramActions, and CBM's own settings, in the desktop's order, each saved as it
  * changes. A refused value says why under its field, which shows the saved
- * value again. The Lens stays on the computer.
+ * value again. The port of the Lens stays on the computer.
  */
 export function KnowledgeSettingsTab() {
   const online = useConnection((s) => s.status.state === 'online');

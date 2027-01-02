@@ -37,6 +37,7 @@ const REMOTE_MODULES = [
   'remote-git-graph',
   'remote-worktrees',
   'remote-knowledge',
+  'remote-lens',
   'remote-prompt-improver',
   'remote-settings',
   'remote-pull-requests',

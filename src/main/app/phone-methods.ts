@@ -12,6 +12,7 @@ import { closeDeviceDashboards } from '../remote-merge-queue-dashboard';
 import { deviceDownloadsGone } from '../remote-downloads';
 import { createFolder, listFoldersForPhone } from '../remote-files';
 import '../remote-folder-files';
+import { lensGone } from '../remote-lens';
 import { createRemoteTasks } from '../remote-tasks';
 import { createRepoPage } from '../remote-repo-page';
 import { createCodeMethods } from '../remote-code';
@@ -189,6 +190,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     terminalFanout.detachClient(client);
     closeDeviceDashboards(client);
     deviceDownloadsGone(client);
+    lensGone(client);
     deps.dictations().clientClosed(client);
     for (const session of new Set(activeSessions.values())) terminals.releaseRemoteFit(session, client);
   };

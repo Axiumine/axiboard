@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New session** in Axiboard Mobile and Axiboard Remote starts in any folder of the computer, one never used before too: **Choose a folder…** under the list of places.
 - In Axiboard Mobile and Axiboard Remote, **Move to project…** makes a new track for the session (**New track from here…**), the button beside “+ N older” archives them all, and the menu of a closed session archives every session of its conversation.
 - A project's page in Axiboard Mobile and Axiboard Remote says why a scheduled task did not start: **Skipped starts…** in the task's menu, which only the Schedules page had.
+- The **Lens** of Node Knowledge, with its 3D map of the code, is in Axiboard Mobile and Axiboard Remote too. It comes through the encrypted connection with the computer, which opens no port for it.
 
 ### Changed
 

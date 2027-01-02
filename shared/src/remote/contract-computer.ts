@@ -11,6 +11,7 @@ import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { Dictated } from '../dictation';
+import type { LensAnswer, LensOpened, LensPiece, LensRequest } from './dto-lens';
 import type { LocalModelsDto, LocalModelTry } from './dto-local-model';
 import type { SpeechEnginesDto } from './dto-speech';
 import type { VoiceAllowedDto, VoiceNowDto, VoiceTurnDto } from './dto-voice';
@@ -172,6 +173,11 @@ type ComputerMethods = {
   // remote-installation.ts: whether what Axiboard works with on the computer is in order, to read. A computer that lists them has the Installation section; one part is checked at a time, by its id in the list.
   'check-installation-part': { params: [p1: string]; result: InstallationRow | { error: string } };
   'get-installation-parts': { params: []; result: InstallationPart[] | { error: string } };
+  // remote-lens.ts: codebase-memory-mcp's own page, which listens on the computer alone: the computer asks it for the device. `isClosed`: it is to be opened again first.
+  'open-lens': { params: [p1: string, p2: string, p3?: string | null]; result: LensOpened | { error: string } };
+  'ask-lens': { params: [p1: LensRequest]; result: LensAnswer | { error: string; isClosed?: true } };
+  'read-lens-piece': { params: [p1: string, p2: number]; result: LensPiece | { error: string } };
+  'turn-on-lens': { params: []; result: { error?: string } };
   // remote-first-steps.ts: who has still to see Set up Axiboard ('all': nobody closed it in a new install), that it was closed, and whether the computer's GitHub account starred Axiboard.
   'get-first-steps': { params: []; result: 'all' | 'voice' | null };
   'end-first-steps': { params: []; result: { ok: true } };

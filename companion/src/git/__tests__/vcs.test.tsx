@@ -13,6 +13,7 @@ import { buildLayoutInput } from '../history';
 import type { Change } from '../model';
 import { stagingSections } from '../staging';
 import { mercurialProject, plainProjectId, useProjectVcs, vcsOf, vcsTabs, type VcsTabs } from '../vcs';
+import { eachInTurn, startValues } from '@axiboard/shared/git-graph-form';
 
 const mockRequest = jest.fn<(method: string, params?: unknown[]) => Promise<unknown>>();
 let mockSupported = true;
@@ -149,15 +150,20 @@ describe('on a Mercurial repository', () => {
     expect(pushAction('feature', null, ['mirror'], true)?.label).toBe('Push feature to mirror');
     expect(pushAction('feature', null, [], true)).toBeNull();
     const actions = rowActions(row({ refs: { heads: ['feature'], remotes: [], tags: [] } }), { currentBranch: 'default', remotes: ['default'], hg: true });
-    expect(actions.map((action) => action.label)).toContain('Push feature to default');
+    const push = actions.find((action) => action.label === 'Push feature…')?.form;
+    expect(push && startValues(push)).toEqual({ remotes: ['default'], force: 'none' });
   });
 
-  it('asks a shelve by its name, which its history row keeps', () => {
+  it('asks a shelve by its name, which its history row keeps', async () => {
     const base = { hash: 'c1', shortHash: 'c1', parents: [], authorName: 'Alex', authorEmail: '', authorDate: '2026-11-01T08:00:00Z', commitDate: '2026-11-01T08:00:00Z', subject: 'First' };
     const [shelf] = buildLayoutInput([base], [{ hash: 'f00', index: 0, ref: 'default-01', message: 'WIP', date: '2026-11-01T11:00:00Z', baseCommitHash: 'c1' }], null, 'c1');
     expect(shelf.stashRef).toBe('default-01');
     const actions = rowActions(shelf, { currentBranch: 'default', remotes: [], hg: true });
-    expect(actions.map((action) => action.params)).toEqual(actions.map(() => ({ stashRef: 'default-01', stashHash: 'f00' })));
+    expect(actions.map((action) => action.label)).toEqual(['Unshelve and Keep…', 'Unshelve…', 'New branch from Shelve…', 'Delete Shelve…']);
+    const run = jest.fn(async (_actionId: string, _params: Record<string, unknown>) => ({ ok: true }));
+    for (const { form } of actions) await form?.run({ ...startValues(form), name: 'x' }, { run, runEach: eachInTurn(run), confirm: async () => true });
+    expect(run).toHaveBeenCalledTimes(4);
+    for (const [, params] of run.mock.calls) expect(params).toMatchObject({ stashRef: 'default-01', stashHash: 'f00' });
   });
 
   it('offers .hgignore in the menu of a changed file, but not to .hgignore itself', () => {

@@ -78,6 +78,11 @@ test('a list asks the name first, takes the message of an annotated tag, and the
   assert.equal((await ask(form, 'v1', null)).values, null);
 });
 
+test('a default the form does not have shows as nothing chosen', async () => {
+  const { said } = await ask(mergeForm({ into: 'main', given: { squashCommits: true, squashMessageFormat: 'odd' } }), null);
+  assert.match(said[0] ?? '', /Squash Message Format: $/);
+});
+
 test('what cannot be sent is said, and a choice that is no longer there changes nothing', async () => {
   const { values, said } = await ask(pushBranchForm({ name: 'f', remotes: ['origin'] }), 'send', 'gone', 'remotes\norigin', 'send');
   assert.deepEqual(values, { remotes: ['origin'], upstream: true, force: 'none' });

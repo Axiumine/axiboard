@@ -219,6 +219,18 @@ test('a push goes to every remote chosen, one at least, and says each failure', 
   ]);
 });
 
+test('a push that replaces nothing asks nothing, and a form of no branch names none', async () => {
+  const phone = app();
+  await send(refs.pushBranchForm({ name: 'f', remotes: ['a'], to: 'a', asksForce: true }), {}, phone);
+  assert.deepEqual([phone.asked, actionsOf(phone)], [[], ['pushBranch']]);
+  const none = [refs.renameBranchForm({}), refs.deleteBranchForm({ remotes: [] }), refs.pushBranchForm({ remotes: ['a'] }), refs.pushTagForm({ remotes: ['a'] })];
+  assert.deepEqual(
+    none.map((form) => form.title),
+    ['Rename Branch ', 'Delete Branch ', 'Push Branch ', 'Push Tag '],
+  );
+  assert.deepEqual([startValues(none[0]).name, startValues(none[2]).remotes], ['', []]);
+});
+
 test('a branch is renamed, checked out from a remote and fetched under the name written', async () => {
   const phone = app();
   await send(refs.renameBranchForm({ oldName: 'a', spaces: 'underscore' }), { name: 'b c' }, phone);

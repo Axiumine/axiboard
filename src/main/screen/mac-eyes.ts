@@ -15,7 +15,7 @@ import { DEBUGGED } from './debugged';
 import type { Eyes, Picture, SeenDisplay, SeenWindow, Wanted } from './eyes';
 import { haveTurnedOn, missingFor, turnOn } from './mac-permissions';
 import { whyOf, type MacAnswer, type MacCommand, type MacProgram } from './mac-program';
-import { notSeen, type WhyNotSeen } from './not-seen';
+import { notSeen, UNLOCK_BY_HAND, type WhyNotSeen } from './not-seen';
 import { ImagePicture } from './picture';
 import { NotUnlocked, newCode } from './unlock';
 
@@ -29,7 +29,7 @@ const UNREAD = 'The windows on the screen could not be read';
 const toBoth = (why: string): WhyNotSeen => [why, why];
 /** What whoever looks is told, by what the program says. */
 const WHY: Partial<Record<string, WhyNotSeen>> = {
-  'screen-locked': toBoth('The screen is locked, so nothing was looked at.'),
+  'screen-locked': toBoth(`The screen is locked, so nothing was looked at. ${UNLOCK_BY_HAND}`),
   'not-allowed': ['The yes of the user has ended, so nothing was looked at. To look again, call look_at_screen.', 'The look had ended, so nothing was looked at. Ask again.'],
   private: ['A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.', 'A password manager is on the screen, so nothing was looked at. Close or hide it first.'],
   debugged: toBoth(DEBUGGED),

@@ -182,21 +182,6 @@ const ISSUE_REACTIONS: readonly [content: string, emoji: string, name: string][]
   ['EYES', '👀', 'Eyes'],
 ];
 
-/** The awards GitLab's menu offers, by name: the emoji and the words. */
-const GITLAB_REACTIONS: readonly [name: string, emoji: string, words: string][] = [
-  ['thumbsup', '👍', '+1'],
-  ['thumbsdown', '👎', '-1'],
-  ['smile', '😄', 'Smile'],
-  ['tada', '🎉', 'Tada'],
-  ['confused', '😕', 'Confused'],
-  ['heart', '❤️', 'Heart'],
-  ['rocket', '🚀', 'Rocket'],
-  ['eyes', '👀', 'Eyes'],
-];
-
-/** The emoji of an award, or its name between colons when it is not one of the menu's. */
-const emojiOf = (name: string): string => GITLAB_REACTIONS.find(([known]) => known === name)?.[1] ?? `:${name}:`;
-
 /** Why a comment of an issue is hidden. */
 const ISSUE_HIDE_REASONS: readonly [reason: string, label: string][] = [
   ['SPAM', 'Spam'],
@@ -207,8 +192,8 @@ const ISSUE_HIDE_REASONS: readonly [reason: string, label: string][] = [
   ['RESOLVED', 'Resolved'],
 ];
 
-/** Why a conversation is locked; null is no reason. */
-const ISSUE_LOCK_REASONS: readonly [reason: string | null, label: string][] = [
+/** Why a conversation is locked, as GitHub's menu asks; null is no reason. */
+const LOCK_REASONS: readonly (readonly [reason: string | null, label: string])[] = [
   ['OFF_TOPIC', 'Off topic'],
   ['RESOLVED', 'Resolved'],
   ['SPAM', 'Spam'],
@@ -239,6 +224,10 @@ function wholeUploads(text: string, base: { host: string; path: string }): strin
   return text.replace(/]\(\/uploads\//g, `](https://${base.host}/${base.path}/uploads/`);
 }
 
+/** What is asked before what cannot be undone. */
+const DELETE_COMMENT_TEXT = 'Delete this comment? It cannot be undone.';
+const deleteIssueText = (number: number, service: 'GitHub' | 'GitLab'): string => `Delete issue #${number}? It goes from ${service} for good, with its comments.`;
+
 /** "12 open, 30 closed", as far as the counts are known. */
 function countsText(open: number | null | undefined, closed: number | null | undefined): string {
   if (open === null || open === undefined) return '';
@@ -253,14 +242,14 @@ const NOTICE_MS = 6000;
 
 export {
   ISSUE_REACTIONS,
-  GITLAB_REACTIONS,
-  emojiOf,
   ISSUE_HIDE_REASONS,
-  ISSUE_LOCK_REASONS,
+  LOCK_REASONS,
   ISSUE_ROLES,
   lockedWords,
   GITLAB_LOCKED,
   wholeUploads,
+  DELETE_COMMENT_TEXT,
+  deleteIssueText,
   type RepoRef,
   ISSUE_STATES,
   type IssueState,

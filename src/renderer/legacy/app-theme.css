@@ -22,6 +22,11 @@
     20px 0 0 var(--vs-activity-bar-background), 20px -8px 0 var(--vs-activity-bar-background);
 }
 
+/* Compact, they are a column of their own. */
+:root[data-app-theme] #sidebar.collapsed #sidebar-tabs { box-shadow: none; }
+:root[data-app-theme] #sidebar.collapsed #sidebar-expand-btn { color: var(--vs-activity-bar-inactive-foreground); }
+:root[data-app-theme] #sidebar-list-head { color: var(--vs-sidebar-foreground); }
+
 :root[data-app-theme] #sidebar-tabs button { color: var(--vs-activity-bar-inactive-foreground); }
 :root[data-app-theme] #sidebar-tabs button:hover,
 :root[data-app-theme] #sidebar-tabs button.sidebar-tab.active,

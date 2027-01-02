@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The filter menus of the list: Author, Labels, Milestones, Assignees, Confidential, Sort. Each one edits the
-// view's filter (common/gitlab-issue-filter.ts) and the list is read for the new filter.
-import { CONFIDENTIAL_ENTRIES, DEFAULT_SORT, milestoneEntries, peopleEntries, SORTS, withCurrent } from '../../../../common/gitlab-issue-filter';
-import type { FilterEntry, GitlabIssueFilter } from '../../../../common/gitlab-issue-filter';
+// view's filter (shared/src/gitlab-issue-filter.ts) and the list is read for the new filter.
+import { ANY, CONFIDENTIAL_CHOICES, FILTER_CHOICES, NONE, SORTS } from '../../../../../shared/src/gitlab-issue-filter';
+import type { FilterKey, GitlabIssueFilter } from '../../../../../shared/src/gitlab-issue-filter';
 import { showContextMenu } from '../../../ui/context-menu';
 import type { MenuEntry } from '../../../ui/context-menu';
 import { PICONS } from '../../../ui/icons';
@@ -12,27 +12,23 @@ import type { IssuesController } from './controller';
 import type { Milestone } from './model';
 import { candidates, pickItems } from './pickers';
 
-export type FilterKey = 'author' | 'label' | 'milestone' | 'assignee' | 'confidential' | 'sort';
-
-/** Whether the filter narrows (or orders) by what the menu of `key` picks. */
-export function filterOn(filter: GitlabIssueFilter, key: FilterKey): boolean {
-  const on: Record<FilterKey, boolean> = {
-    author: !!filter.author,
-    assignee: !!filter.assignee,
-    milestone: !!filter.milestone,
-    label: filter.labels.length > 0,
-    confidential: filter.confidential !== 'any',
-    sort: filter.sort !== DEFAULT_SORT,
-  };
-  return on[key];
+interface Entry {
+  value: string;
+  label: string;
 }
 
 const check = (on: boolean): string => (on ? PICONS.check(13) : '');
 
 /** A menu that picks one value: the current one ticked. */
-function choose(anchor: Element, entries: readonly FilterEntry[], current: string, apply: (value: string) => void): void {
+function choose(anchor: Element, entries: Entry[], current: string, apply: (value: string) => void): void {
   const items: MenuEntry[] = entries.map((entry) => ({ label: entry.label, icon: check(entry.value === current), onClick: () => apply(entry.value) }));
   showContextMenu(items, { anchor });
+}
+
+/** The entries, with the current value among them even when the list the server gave does not hold it. */
+function withCurrent(entries: Entry[], current: string): Entry[] {
+  const special = [NONE, ANY].includes(current);
+  return !current || special || entries.some((entry) => entry.value === current) ? entries : [...entries.slice(0, 1), { value: current, label: current }, ...entries.slice(1)];
 }
 
 const set = (ctl: IssuesController, change: Partial<GitlabIssueFilter>): void => {
@@ -46,8 +42,10 @@ async function openPeople(ctl: IssuesController, key: 'author' | 'assignee', anc
     return;
   }
   const logins = (result.items ?? []).map((item) => String(item.login));
+  const people = logins.map((login) => ({ value: login, label: login }));
+  const entries = [...FILTER_CHOICES[key], ...people];
   const current = ctl.data.filter[key];
-  choose(anchor, withCurrent(peopleEntries(key, logins), current), current, (value) => set(ctl, { [key]: value }));
+  choose(anchor, withCurrent(entries, current), current, (value) => set(ctl, { [key]: value }));
 }
 
 async function openMilestones(ctl: IssuesController, anchor: Element): Promise<void> {
@@ -56,9 +54,10 @@ async function openMilestones(ctl: IssuesController, anchor: Element): Promise<v
     ctl.notice({ kind: 'error', text: result.error || 'The milestones could not be read.' });
     return;
   }
-  const titles = (result.items ?? []).map((item) => item.title);
+  const titles = (result.items ?? []).map((item) => ({ value: item.title, label: item.title }));
+  const entries = [...FILTER_CHOICES.milestone, ...titles];
   const current = ctl.data.filter.milestone;
-  choose(anchor, withCurrent(milestoneEntries(titles), current), current, (value) => set(ctl, { milestone: value }));
+  choose(anchor, withCurrent(entries, current), current, (value) => set(ctl, { milestone: value }));
 }
 
 /** The labels in the Pull Requests' popover, the ones the filter names ticked. */
@@ -83,7 +82,7 @@ function confidentialOf(value: string): string {
 }
 
 function openConfidential(ctl: IssuesController, anchor: Element): void {
-  choose(anchor, CONFIDENTIAL_ENTRIES, ctl.data.filter.confidential, (value) => set(ctl, { confidential: confidentialOf(value) }));
+  choose(anchor, [...CONFIDENTIAL_CHOICES], ctl.data.filter.confidential, (value) => set(ctl, { confidential: confidentialOf(value) }));
 }
 
 function openSort(ctl: IssuesController, anchor: Element): void {

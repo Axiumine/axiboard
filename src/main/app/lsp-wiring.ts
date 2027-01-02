@@ -20,7 +20,8 @@ import { findDefinitionInGraph } from '../lsp/graph-definition';
 import { locateServer, loginPath, serverPath } from '../lsp/locate';
 import { createLspManager } from '../lsp/manager';
 import { createProjectServers } from '../lsp/project-servers';
-import { createHeadlessLsp, DEVICE_OWNER } from '../lsp/headless';
+import { DEVICE_OWNER } from '../lsp/headless';
+import { DeviceSessions } from '../lsp/device-sessions';
 import { readSourceText } from '../ipc/editor-navigation';
 import type { CodeHost } from '../lsp/device-code';
 import { buildPtyEnv } from '../pty-env';
@@ -63,14 +64,14 @@ function createServers({ db, log, getSetting }: LspWiringDeps) {
     log,
     locate: (server) => locateServer(server, { root: '', dataDir: lspDataDir() }),
   });
-  // What a paired device asks of a server goes through a client with no window (lsp/headless.ts).
-  const headless = createHeadlessLsp(() => lspManager);
+  // What a paired device asks of a server goes through a client with no window, one for each device (lsp/device-sessions.ts).
+  const sessions = new DeviceSessions(() => lspManager);
   const lspManager = createLspManager({
     projectServers: lspProjects,
     locate: (server, context) => locateServer(server, context),
     send: (ownerId, channel, ...args) => {
-      if (ownerId === DEVICE_OWNER) {
-        headless.receive(channel, args[0], args[1]);
+      if (ownerId <= DEVICE_OWNER) {
+        sessions.receive(ownerId, channel, ...args);
         return;
       }
       // Below it are the windows of Axiboard Server's interface, which hear the engine as a client does (broadcast.ts).
@@ -86,7 +87,7 @@ function createServers({ db, log, getSetting }: LspWiringDeps) {
     env: async () => ({ ...buildPtyEnv(process.env), PATH: serverPath({ login: await loginPath() }) }),
     isOn: languageServersOn,
   });
-  return { lspProjects, lspManager, languageServersOn, headless };
+  return { lspProjects, lspManager, languageServersOn, sessions };
 }
 
 /** A window's servers stop with it. */
@@ -105,7 +106,7 @@ function createOwnerWatch(lspManager: { closeOwner: (ownerId: number) => unknown
 
 export function createLspWiring(deps: LspWiringDeps) {
   const { ipcMain, log, projects, wrappers, late } = deps;
-  const { lspProjects, lspManager, languageServersOn, headless } = createServers(deps);
+  const { lspProjects, lspManager, languageServersOn, sessions } = createServers(deps);
   const watchLspOwner = createOwnerWatch(lspManager);
   // A folder that joins a project turns on the servers of the languages it has
   // (with the switch off it is looked at later, the first time a server is needed).
@@ -128,7 +129,8 @@ export function createLspWiring(deps: LspWiringDeps) {
     log,
   }));
   const codeHost: CodeHost = {
-    lsp: headless,
+    sessions,
+    formatter,
     graph: {
       folderOf: (f) => lspProjects.folderOf(f),
       query: (projectId, folder, tool, args) => Promise.resolve(late().knowledge.query(projectId, folder, tool, args)),

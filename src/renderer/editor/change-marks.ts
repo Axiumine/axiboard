@@ -5,6 +5,8 @@
 // where lines were removed (red). They are measured from a base text the
 // editor's host gives (setChangeBase): git's staged copy of the file, or the
 // text as it was opened (viewer-panel.js). With no base there are no marks.
+// Which line is what is in shared/src/change-marks.ts, which the editor of the
+// phone app reads too.
 import { StateEffect, StateField, Text } from '@codemirror/state';
 import type { Extension, Transaction } from '@codemirror/state';
 import { EditorView, GutterMarker, gutter } from '@codemirror/view';
@@ -12,16 +14,8 @@ import type { BlockInfo, ViewUpdate } from '@codemirror/view';
 import { Chunk } from '@codemirror/merge';
 import { effectsOf } from './effects';
 import { present } from '../../common/present';
-import { alignLines } from '../../../shared/src/line-align';
-
-type LineKind = 'added' | 'changed';
-
-/** What a line is marked as: new or edited, and whether lines were removed just above or below it. */
-interface LineMark {
-  kind: LineKind | null;
-  deletedAbove: boolean;
-  deletedBelow: boolean;
-}
+import { alignLines, barEnds, blockMark, chunkLines, lineMarks } from '../../../shared/src/change-marks';
+import type { LineKind, LineMark } from '../../../shared/src/change-marks';
 
 interface ChangeState {
   base: Text | null;
@@ -33,68 +27,6 @@ interface ChangeState {
 const DIFF = { scanLimit: 500 };
 
 const setChangeBase = StateEffect.define<string | null>();
-
-// ── Which line is what: pure, so the tests can check it ─────────────
-
-/** The lines of `doc` a chunk covers on one side ([from, to), empty when from is to). */
-function chunkLines(doc: Text, from: number, to: number): { first: number; lines: string[] } {
-  if (from >= to) return { first: from > doc.length ? doc.lines + 1 : doc.lineAt(from).number, lines: [] };
-  const first = doc.lineAt(from).number;
-  const last = doc.lineAt(Math.min(to - 1, doc.length)).number;
-  const lines: string[] = [];
-  for (let n = first; n <= last; n++) lines.push(doc.line(n).text);
-  return { first, lines };
-}
-
-/** The mark of line `line`, made the first time it is asked for. */
-function markOf(marks: Map<number, LineMark>, line: number): LineMark {
-  let value = marks.get(line);
-  if (!value) {
-    value = { kind: null, deletedAbove: false, deletedBelow: false };
-    marks.set(line, value);
-  }
-  return value;
-}
-
-/** Marks that lines were removed before line `line`; past the last line, below it. */
-function markRemoval(marks: Map<number, LineMark>, doc: Text, line: number): void {
-  if (line > doc.lines) markOf(marks, doc.lines).deletedBelow = true;
-  else markOf(marks, line).deletedAbove = true;
-}
-
-/** The marks of one change: its new lines against its old ones. */
-function markChunk(marks: Map<number, LineMark>, base: Text, doc: Text, chunk: Chunk): void {
-  const before = chunkLines(base, chunk.fromA, chunk.toA).lines;
-  const { first, lines: after } = chunkLines(doc, chunk.fromB, chunk.toB);
-  const pairs = alignLines(before, after);
-  let next = 0; // the first old line not yet accounted for
-  // One pair for each new line.
-  for (const [j, i] of pairs.entries()) {
-    if (i < 0) {
-      markOf(marks, first + j).kind = 'added';
-      continue;
-    }
-    if (i > next) markRemoval(marks, doc, first + j);
-    next = i + 1;
-    if (before[i] !== after[j]) markOf(marks, first + j).kind = 'changed';
-  }
-  if (next < before.length) markRemoval(marks, doc, first + after.length);
-}
-
-/**
- * The marks of `doc` against `base`, by line number: { kind: 'added' |
- * 'changed' | null, deletedAbove, deletedBelow }.
- */
-function lineMarks(base: Text, doc: Text, chunks: readonly Chunk[]): Map<number, LineMark> {
-  const marks = new Map<number, LineMark>();
-  // An empty file has one empty line that is not a line of it: all is new.
-  if (!base.length) {
-    if (doc.length) for (let n = 1; n <= doc.lines; n++) markOf(marks, n).kind = 'added';
-    return marks;
-  }
-  for (const chunk of chunks) markChunk(marks, base, doc, chunk);
-  return marks;
-}
 
 const NO_MARKS: ChangeState = { base: null, text: null, chunks: [], marks: new Map() };
 
@@ -164,29 +96,6 @@ class ChangeMarker extends GutterMarker {
   }
 }
 
-/** The lines `first` to `last` as one: their kind ('changed' wins), and whether lines were removed above them, or inside or below them. */
-function blockMark(marks: Map<number, LineMark>, first: number, last: number): LineMark {
-  let kind: LineKind | null = null;
-  let deletedBelow = false;
-  for (let n = first; n <= last; n++) {
-    const mark = marks.get(n);
-    if (!mark) continue;
-    if (mark.kind && kind !== 'changed') kind = mark.kind;
-    if (mark.deletedBelow || (n > first && mark.deletedAbove)) deletedBelow = true;
-  }
-  return { kind, deletedAbove: !!marks.get(first)?.deletedAbove, deletedBelow };
-}
-
-/** The rounded ends of the bar of `block`, the lines `first` to `last`: whether it begins there and whether it ends there. */
-function barEnds(marks: Map<number, LineMark>, first: number, last: number, { kind, deletedAbove, deletedBelow }: LineMark): { start: boolean; end: boolean } {
-  if (!kind) return { start: false, end: false };
-  const next = marks.get(last + 1);
-  return {
-    start: deletedAbove || marks.get(first - 1)?.kind !== kind,
-    end: deletedBelow || !!next?.deletedAbove || next?.kind !== kind,
-  };
-}
-
 /** The marker of the lines `first` to `last` (more than one for a folded block), or null. */
 function markerFor(marks: Map<number, LineMark>, first: number, last: number): ChangeMarker | null {
   const block = blockMark(marks, first, last);
@@ -244,5 +153,4 @@ function setEditorChangeBase(view: EditorView | null | undefined, text: string |
   if (current.text !== next) present(view, 'view').dispatch({ effects: setChangeBase.of(next) });
 }
 
-export { changeMarks, setEditorChangeBase, changeField, setChangeBase, markerFor, chunkLines };
-export { alignLines } from '../../../shared/src/line-align';
+export { changeMarks, setEditorChangeBase, changeField, setChangeBase, alignLines, markerFor, chunkLines };

@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the list is asked for: the filters of the view as the options of a call to main, which of them are on, and the
-// words of the menus (the sorts, the draft choice). Shared with Axiboard Server (shared/src/gitlab-mr-filters.ts).
+// The filters of the list are the shared module's, which the phone app has too; here are the tabs over it.
 import type { MrState } from './model';
 
-export { anyOn, cleared, DRAFTS, isOn, listOptions, SORTS } from '../../../../../shared/src/gitlab-mr-filters';
-export type { FilterKey } from '../../../../../shared/src/gitlab-mr-filters';
+export { DRAFTS, FILTERS, FILTER_CHOICES, SORTS, anyOn, cleared, isOn, listOptions, type FilterKey } from '../../../../../shared/src/gitlab-mr-filter';
 
 export const STATE_TABS: readonly [state: MrState, label: string][] = [
   ['opened', 'Open'],

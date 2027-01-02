@@ -25,12 +25,12 @@ export function PartIcon({ part, size }: { part: ComputerPart; size: number }) {
   );
 }
 
-/** Claude's mark in its colour, and OpenAI's, for Codex, in the text's. */
-export function CliMark({ cli, size }: { cli: keyof typeof CLI_MARKS; size: number }) {
-  const { box, color, path } = CLI_MARKS[cli];
+/** Claude's mark in its colour, and OpenAI's, for Codex, in the text's or in `color`. */
+export function CliMark({ cli, size, color = colors.text }: { cli: keyof typeof CLI_MARKS; size: number; color?: string }) {
+  const { box, color: own, path } = CLI_MARKS[cli];
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${box} ${box}`}>
-      <Path d={path} fill={color ?? colors.text} />
+      <Path d={path} fill={own ?? color} />
     </Svg>
   );
 }

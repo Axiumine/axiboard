@@ -294,6 +294,7 @@ const isSearchQuery = {
   preserveCase: optional(isBool),
   include: optional(isString(2000)),
   exclude: optional(isString(2000)),
+  includeIgnored: optional(isBool),
 };
 const isReplaceMatch = fields({ line: isInt(1, 100_000_000), column: isInt(0, 100_000_000), length: isInt(0, 100_000_000), text: isString(100_000) }, ['line', 'column', 'text']);
 allow('search-project-files', [isPath, fields({ ...isSearchQuery, maxResults: optional(isInt(1, 20000)) }, ['query'])], { local: true });
@@ -316,7 +317,7 @@ allow(
 // they are, and pinning or dropping one. Its files are read and saved one by one, only
 // those the lists hold (remote-listed-files.js): their folders stay closed to the phone.
 // get-memories is local: main remembers the agent files it answered with; set-file-pinned too,
-// so a phone cannot add a file of its choosing to the lists by pinning it; get-opened-files, so
+// so a phone adds no file by pinning it (add-opened-file adds one: remote-folder-files.ts); get-opened-files, so
 // it does not reindex. A file is opened off the main thread before it is read or saved: a macOS
 // prompt for a guarded folder (Downloads, Documents…) would otherwise freeze the app.
 allow('get-opened-files', [], { local: true });

@@ -11,6 +11,7 @@ import type { Session } from '@/sessions/model';
 import { useChangesExtra } from './useChangesExtra';
 import { useContinueExtra } from './useContinueExtra';
 import { useLaterExtra } from './useLaterExtra';
+import { useLaunchesExtra } from './useLaunchesExtra';
 import { usePullRequestExtra } from './usePullRequestExtra';
 
 export function useSessionExtras(session: Session | null, running: boolean) {
@@ -18,12 +19,14 @@ export function useSessionExtras(session: Session | null, running: boolean) {
   const changes = useChangesExtra(session);
   const next = useContinueExtra(session);
   const later = useLaterExtra(session, running);
+  const launches = useLaunchesExtra(session);
   // Of the agents: ask one, learn from the session, judge its work, send it back.
   const agents = [useAskExtra(session), useLearnExtra(session), useQualityExtra(session), useAwayExtra(session)];
   return {
-    options: [...next.options, ...changes.options, ...pulls.options, ...agents.flatMap((part) => part.options), ...later.options],
+    options: [...launches.options, ...next.options, ...changes.options, ...pulls.options, ...agents.flatMap((part) => part.options), ...later.options],
     dialogs: (
       <>
+        {launches.dialog}
         {next.dialog}
         {changes.dialog}
         {pulls.dialog}

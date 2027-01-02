@@ -55,3 +55,6 @@ export function setMapPlace(change: Partial<MapPlace>): void {
 export const openSessionMap = (): void => setMapPlace({ isOpen: true });
 
 export const closeSessionMap = (): void => setMapPlace({ isOpen: false, isBeside: false, page: null, chosen: null });
+
+/** Its button, which the map leaves in sight. */
+export const toggleSessionMap = (): void => (mapPlace.get().isOpen ? closeSessionMap() : openSessionMap());

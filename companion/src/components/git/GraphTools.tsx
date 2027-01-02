@@ -3,9 +3,10 @@
 // The commands of the desktop's Git Graph bar that stand in sight on a phone (Push, Branches) and the Find field.
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { branchesLabel, toggledBranch } from '@/git/history-find';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
@@ -99,7 +100,7 @@ export function FindBar({ query, onQuery, matches, at, onStep, onClose }: FindPr
   );
   return (
     <View style={styles.find}>
-      <TextInput value={query} onChangeText={onQuery} onSubmitEditing={() => onStep(1)} autoFocus placeholder="Find in the history…" placeholderTextColor={colors.textFaint} style={styles.input} autoCorrect={false} autoCapitalize="none" accessibilityLabel="Find in the history" />
+      <VoiceInput value={query} onChangeText={onQuery} onSubmitEditing={() => onStep(1)} autoFocus placeholder="Find in the history…" placeholderTextColor={colors.textFaint} style={styles.input} autoCorrect={false} autoCapitalize="none" accessibilityLabel="Find in the history" />
       {query.trim() ? <Text style={styles.count}>{matches ? `${at + 1} of ${matches}` : 'No matches'}</Text> : null}
       {button('chevron-up', 'Previous match', () => onStep(-1))}
       {button('chevron-down', 'Next match', () => onStep(1))}

@@ -118,12 +118,16 @@ function toggleFilter(filter: readonly PrFilterKey[], key: PrFilterKey): PrFilte
   return PR_FILTERS.map(({ key: k }) => k).filter((k) => next.includes(k));
 }
 
-function wordList(words: string[]): string {
+function wordList(words: readonly string[]): string {
   return words.length > 1 ? `${words.slice(0, -1).join(', ')} or ${words[words.length - 1]}` : words[0] || '';
 }
 
-function emptyText(filter: readonly PrFilterKey[]): string {
-  return `No ${wordList(PR_FILTERS.filter(({ key }) => filter.includes(key)).map(({ label }) => label.toLowerCase()))} pull requests`;
+/** The line of an empty list: of which states, by whom, matching what. */
+function emptyText(filter: readonly PrFilterKey[], people: readonly string[] = [], search = ''): string {
+  const states = wordList(PR_FILTERS.filter(({ key }) => filter.includes(key)).map(({ label }) => label.toLowerCase()));
+  const by = people.length ? ` by ${wordList(people)}` : '';
+  const matching = search ? ` matching “${search}”` : '';
+  return `No ${states} pull requests${by}${matching}`;
 }
 
 /** "closed", "merged" or "closed and merged", for the pages' footer. */

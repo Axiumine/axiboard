@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { countsText, factsOf, GITHUB_QUERIES, githubChanges, githubEntry, githubLine, githubPage, ISSUE_STATES, marksOf, mayComment, NOTICE_MS } = require('../shared/src/issues-model.ts');
+const { countsText, DELETE_COMMENT_TEXT, deleteIssueText, factsOf, GITHUB_QUERIES, githubChanges, githubEntry, githubLine, githubPage, ISSUE_STATES, LOCK_REASONS, marksOf, mayComment, NOTICE_MS } = require('../shared/src/issues-model.ts');
 
 const { describe, it } = test;
 
@@ -197,18 +197,24 @@ test('the states of the list, and how long a notice stays', () => {
 
 const shared = require('../shared/src/issues-model.ts');
 
-test('the choices of an issue page, the emoji of an award and the words of a locked conversation', () => {
+test('the choices of an issue page and the words of a locked conversation', () => {
   assert.equal(shared.ISSUE_REACTIONS.length, 8);
-  assert.equal(shared.GITLAB_REACTIONS.length, 8);
-  assert.equal(shared.emojiOf('thumbsup'), '👍');
-  assert.equal(shared.emojiOf('party'), ':party:');
   assert.equal(shared.lockedWords({ lockReason: null }), 'This conversation is locked: only collaborators can comment.');
   assert.equal(shared.lockedWords({ lockReason: 'spam' }), 'This conversation is locked as spam: only collaborators can comment.');
   assert.equal(shared.wholeUploads('![a](/uploads/x.png)', { host: 'h.example.test', path: 'g/p' }), '![a](https://h.example.test/g/p/uploads/x.png)');
-  assert.deepEqual(
-    shared.ISSUE_LOCK_REASONS.map(([reason]) => reason),
-    ['OFF_TOPIC', 'RESOLVED', 'SPAM', 'TOO_HEATED', null],
-  );
   assert.equal(shared.ISSUE_HIDE_REASONS[0][0], 'SPAM');
   assert.equal(shared.ISSUE_ROLES.MEMBER, 'Member');
+});
+
+test('a conversation is locked for one of the reasons GitHub takes, or for none', () => {
+  assert.deepEqual(
+    LOCK_REASONS.map(([reason]) => reason),
+    ['OFF_TOPIC', 'RESOLVED', 'SPAM', 'TOO_HEATED', null],
+  );
+  assert.ok(LOCK_REASONS.every(([, label]) => label));
+});
+
+test('what cannot be undone is asked first, and a deleted issue says where it goes from', () => {
+  assert.match(DELETE_COMMENT_TEXT, /cannot be undone/);
+  assert.equal(deleteIssueText(7, 'GitLab'), 'Delete issue #7? It goes from GitLab for good, with its comments.');
 });

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// shared/src/line-align.ts: which old line each new line of a change comes from.
+// shared/src/change-marks.ts, alignLines: which old line each new line of a change comes from.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { alignLines } = require('../shared/src/line-align.ts');
+const { alignLines } = require('../shared/src/change-marks.ts');
 
 test('equal lines stay together, then the most alike; the others are new', () => {
   assert.deepEqual(alignLines(['a', 'b', 'c'], ['a', 'b', 'c']), [0, 1, 2]);

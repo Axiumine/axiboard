@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView, type LegacyPanGesture } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
+import { InSight } from '@/components/voice-field/in-sight';
 import { swipeTab, type ProjectTab } from '@/projects/tabs';
 
 /** How far a finger moves sideways before the swipe takes the touch, or up or down before it gives it up. */
@@ -39,11 +40,16 @@ export function useSwipeHold(isHeld: boolean): void {
 
 /**
  * A tab's body, which stays mounted while hidden: what holds the swipe in it does so only while it is the one in sight
- * (a picture left zoomed in Files must not stop the swipe on the other tabs).
+ * (a picture left zoomed in Files must not stop the swipe on the other tabs), and the microphone of a field in it closes
+ * as it goes.
  */
 export function SwipePane({ isShown, children }: { isShown: boolean; children: ReactNode }) {
   const hold = useContext(HoldSwipe);
-  return <HoldSwipe.Provider value={isShown ? hold : null}>{children}</HoldSwipe.Provider>;
+  return (
+    <InSight.Provider value={isShown}>
+      <HoldSwipe.Provider value={isShown ? hold : null}>{children}</HoldSwipe.Provider>
+    </InSight.Provider>
+  );
 }
 
 /**

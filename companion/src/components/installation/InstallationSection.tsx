@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import * as Clipboard from 'expo-clipboard';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { Code, ErrorText, Hint } from '@/components/form';
-import { Section } from '@/components/project/Section';
+import { Section, SectionLink } from '@/components/project/Section';
+import { useLogOffered } from '@/installation/log';
 import { checkAgain, useInstallation, useInstallationSupported, type PartNow } from '@/installation/queries';
 import { colors, spacing } from '@/theme';
 import { copyText, notChecked, partStateText, summaryOfParts } from '@axiboard/shared/installation';
@@ -32,7 +34,8 @@ function Command({ label, command }: { label: string; command: string }) {
   );
 }
 
-function PartRow({ part, row, isWaiting }: PartNow) {
+/** A part as the computer found it, with the command that helps, to copy. */
+export function PartRow({ part, row, isWaiting }: PartNow) {
   const copy = row ? copyText(row) : '';
   return (
     <View style={styles.row} accessibilityState={{ busy: isWaiting }}>
@@ -55,6 +58,7 @@ function PartRow({ part, row, isWaiting }: PartNow) {
  */
 export function InstallationSection() {
   const supported = useInstallationSupported();
+  const hasLog = useLogOffered();
   const [open, setOpen] = useState(false);
   const { parts, problem } = useInstallation(open);
   if (!supported) return null;
@@ -69,6 +73,7 @@ export function InstallationSection() {
       {open && parts && !problem ? <Text style={styles.summary}>{summaryOfParts(parts)}</Text> : null}
       {open && problem ? <ErrorText>{notChecked(problem)}</ErrorText> : null}
       {open ? parts?.map((one) => <PartRow key={one.part.id} {...one} />) : null}
+      {hasLog ? <SectionLink label="Show the log" onPress={() => router.push('/computer-log')} /> : null}
     </Section>
   );
 }

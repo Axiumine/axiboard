@@ -92,5 +92,7 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
     // The session map, a view of its own: who started whom, the questions to agents, the files and the pages.
     'get-session-map',
     // With no channel: in the menus that start a session, the mode each CLI starts with, and "this folder".
+    // The Chat of a session (the desktop's composer): before it sends, it looks whether a menu covers the prompt.
+    'look-at-prompt',
   ],
 };

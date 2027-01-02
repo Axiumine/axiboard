@@ -3,7 +3,6 @@
 // The sidebar of an issue's page, as GitHub's: assignees, labels, the milestone (each with its gear, for those
 // who may), who took part, and locking, pinning and deleting the issue.
 import type { ReactElement, ReactNode } from 'react';
-import { ISSUE_LOCK_REASONS as LOCK_REASONS } from '../../../../shared/src/issues-model';
 import { showContextMenu } from '../../ui/context-menu';
 import { Avatar } from '../pull-requests/commits-checks';
 import type { PickItem } from '../pull-requests/side-picker';
@@ -11,6 +10,7 @@ import { deleteIssue, lock, pin, setIds, setMilestone, unlock } from './issue-ac
 import type { IssueCtx } from './issue-actions';
 import { pickItems, pickMilestone } from './pickers';
 import { Icon, Label } from './parts';
+import { LOCK_REASONS } from '../../../../shared/src/issues-model';
 
 /** A section of a sidebar: its title, its gear (for those who may edit it) and what it holds. */
 export function Section({ title, onEdit, children }: Readonly<{ title: string; onEdit: ((anchor: HTMLElement) => void) | null; children: ReactNode }>): ReactElement {

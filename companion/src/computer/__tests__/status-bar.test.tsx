@@ -22,6 +22,10 @@ jest.mock('../Hover', () => ({
     return props.children;
   },
 }));
+jest.mock('@/components/page/FigureIcons', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { CliMark: ({ cli, color }: { cli: string; color?: string }) => <Text>{`mark of ${cli}${color ? ` in ${color}` : ''}`}</Text> };
+});
 jest.mock('../useBarFigures', () => ({ useBarFigures: () => mockFigures }));
 jest.mock('@/windows/open', () => ({ useCanOpenWindows: () => mockCanOpen, openWindow: (spec: unknown) => mockOpenWindow(spec) }));
 jest.mock('@/components/ComputerSwitcher', () => ({ ComputerChoices: () => null }));
@@ -65,7 +69,8 @@ beforeEach(() => {
 describe('the status bar', () => {
   it('shows the counts, the memory and the quotas, and a click opens the page of each', async () => {
     await show();
-    for (const text of ['13/406 sessions · 2 folders', 'RAM 6 / 19 / 32 GB', 'Claude', '42%', 'Studio']) expect(textsOf(renderer)).toContain(text);
+    for (const text of ['13/406 sessions · 2 folders', 'RAM 6 / 19 / 32 GB', 'mark of claude', '42%', 'Studio']) expect(textsOf(renderer)).toContain(text);
+    expect(textsOf(renderer)).not.toContain('Claude');
     await pressText(renderer, 'RAM 6 / 19 / 32 GB');
     await pressText(renderer, '42%');
     expect(mockNavigate.mock.calls).toEqual([['/processes'], ['/stats']]);
@@ -120,6 +125,18 @@ describe('the status bar', () => {
     await wait(LINGER_MS);
     expect(textsOf(renderer)).not.toContain(OPEN);
     jest.useRealTimers();
+  });
+
+  it('has the figures of the computer at the left, and at the right the quotas behind the mark of each CLI, with the account', async () => {
+    mockFigures = { ...(mockFigures as object), quotas: [quotaGroup('Claude', { session: 42 }, 'Work'), quotaGroup('Codex', { session: 7 })] };
+    await show();
+    expect(textsOf(renderer)).toEqual(['13/406 sessions · 2 folders', '·', 'RAM 6 / 19 / 32 GB', '·', 'Disk 364 / 460 GB', 'mark of claude', 'Work', '5h', '42%', 'mark of codex in #10a37f', '5h', '7%', 'Studio']);
+  });
+
+  it('has no dot before the memory where there are no counts', async () => {
+    mockFigures = { ...(mockFigures as object), counts: null, quotas: [] };
+    await show();
+    expect(textsOf(renderer)).toEqual(['RAM 6 / 19 / 32 GB', '·', 'Disk 364 / 460 GB', 'Studio']);
   });
 
   it('leaves out what the computer does not say', async () => {

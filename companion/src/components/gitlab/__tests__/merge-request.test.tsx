@@ -9,6 +9,8 @@ import type { MergeRequestAnswer, MergeRequestHead, MrApprovals, MrPerson } from
 import { MergeRequestDetail } from '../MergeRequestDetail';
 
 let mockAnswer: MergeRequestAnswer | undefined;
+const mockOpened = jest.fn<(ref: unknown, iid: number, title: string) => void>();
+const mockOverlap = jest.fn<(props: { forge: string; number: number; onOpen: (item: object) => void }) => null>(() => null);
 const mockGone = jest.fn<(projectId: string, row: unknown, isGone: boolean) => void>();
 
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
@@ -18,6 +20,7 @@ jest.mock('@/gitlab/queries', () => ({
   useMergeRequestPart: (_ref: unknown, _iid: number, part: string) => ({ data: part === 'overview' ? mockAnswer : undefined, isLoading: false, refetch: () => undefined }),
   useGitlabNotice: () => null,
 }));
+jest.mock('@/pulls/queries', () => ({ setPullDraft: () => undefined }));
 jest.mock('@/overview/gone-rows', () => ({ useGoneRow: (projectId: string, row: unknown, isGone: boolean) => mockGone(projectId, row, isGone) }));
 jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false }));
 jest.mock('@/layout/size', () => ({ useAreaWidth: () => 400 }));
@@ -25,6 +28,8 @@ jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }
 jest.mock('@/components/Sheet', () => ({ Sheet: () => null }));
 jest.mock('@/components/TextPrompt', () => ({ TextPrompt: () => null }));
 jest.mock('@/components/chat/ChatMarkdown', () => ({ ChatMarkdown: () => null }));
+jest.mock('@/components/pulls/PullConflicts', () => ({ PullConflicts: () => null }));
+jest.mock('@/components/pulls/PullOverlap', () => ({ PullOverlap: ({ forge, number, onOpen }: { forge: string; number: number; onOpen: (item: object) => void }) => mockOverlap({ forge, number, onOpen }) }));
 jest.mock('@/components/git/DiffLines', () => ({ DiffLines: () => null }));
 jest.mock('@/components/form', () => ({ Chips: () => null }));
 jest.mock('@/components/actions/parts', () => ({ actionStyles: {}, NoticeBar: () => null }));
@@ -37,6 +42,7 @@ jest.mock('../parts', () => ({
   Pills: () => null,
   StatusIcon: () => null,
   openGitlabPage: () => undefined,
+  openMergeRequest: (ref: unknown, iid: number, title: string) => mockOpened(ref, iid, title),
   openPipeline: () => undefined,
   openWrite: () => undefined,
 }));
@@ -105,6 +111,7 @@ async function show(given: MrApprovals | null, of: Partial<MergeRequestHead> = {
 
 beforeEach(() => {
   mockGone.mockClear();
+  mockOverlap.mockClear();
 });
 
 describe('the page of a merge request', () => {
@@ -118,6 +125,17 @@ describe('the page of a merge request', () => {
     expect(await show(approvals({ required: 2, left: 2 }))).toEqual(['2 approvals needed']);
     expect(await show(approvals({ required: 2, left: 1, approvedBy: [ann] }))).toEqual(['1 approval needed · ann']);
     expect(await show(null)).toEqual([]);
+  });
+
+  it('says which other open ones change the same files, and opens one', async () => {
+    await show(null);
+    const props = mockOverlap.mock.calls[0]?.[0];
+    expect(props).toMatchObject({ forge: 'gitlab', number: 12 });
+    props?.onOpen({ number: 3, title: 'Other' });
+    expect(mockOpened).toHaveBeenCalledWith({ projectId: 'p', folder: '/work/widgets', remote: undefined }, 3, 'Other');
+    mockOverlap.mockClear();
+    await show(null, { state: 'merged' });
+    expect(mockOverlap).not.toHaveBeenCalled();
   });
 
   it('tells the Overview once it is not open any more', async () => {

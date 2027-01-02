@@ -90,7 +90,7 @@ const shell: AxiboardShell = {
     pickFolder: () => files('pickFolder'),
     saveAs: (from, name) => files('saveAs', from, name),
   },
-  servePage: (html) => ipcRenderer.invoke(CHANNEL.servePage, html),
+  servePage: (html, makesParts, isFile) => ipcRenderer.invoke(CHANNEL.servePage, html, makesParts, isFile),
   notifications: {
     show: (notification) => ipcRenderer.send(CHANNEL.notify, notification),
     dismiss: (id) => ipcRenderer.send(CHANNEL.dismiss, id),
@@ -104,11 +104,19 @@ const shell: AxiboardShell = {
     open: (spec, title) => ipcRenderer.send(CHANNEL.windowOpen, spec, title),
     setTitle: (title) => ipcRenderer.send(CHANNEL.windowTitle, title),
     openInMain: (path, carried) => ipcRenderer.send(CHANNEL.windowInMain, path, carried),
+    setOnTop: (onTop) => ipcRenderer.send(CHANNEL.windowOnTop, onTop),
     closeAll: () => ipcRenderer.invoke(CHANNEL.windowsClose),
     answerClose: (goes) => ipcRenderer.send(CHANNEL.windowAnswer, goes),
     setPointer: (pointer) => ipcRenderer.send(CHANNEL.pointer, pointer),
   },
   focused: () => focused,
+  onPageGoes(listener) {
+    const hear = (_event: unknown, url: string) => listener(url);
+    ipcRenderer.on(CHANNEL.pageGoes, hear);
+    return () => {
+      ipcRenderer.removeListener(CHANNEL.pageGoes, hear);
+    };
+  },
   onFocus(listener) {
     focusListeners.add(listener);
     return () => {

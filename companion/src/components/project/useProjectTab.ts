@@ -28,6 +28,17 @@ export type ProjectNav = {
   openSession: (sessionId: string, view?: SessionView) => void;
 };
 
+/** Leaves the tab on show: an Overview that is being composed only once the user said what becomes of it. */
+export function useLeaveTab(projectId: string, tab: ProjectTab): (go: () => void) => void {
+  return useCallback(
+    (go: () => void) => {
+      if (tab === 'overview') afterOverview(projectId, go);
+      else go();
+    },
+    [tab, projectId],
+  );
+}
+
 /**
  * The project page's tab and session, and the functions that change them.
  * Opened without a tab (from the list) the page is on the tab it was last on,
@@ -67,14 +78,7 @@ export function useProjectTab(projectId: string, running = false): ProjectNav {
     if (gitView && parseTab(tabParam) === 'git') patchUi({ gitView });
   }, [tabParam, patchUi]);
 
-  // An Overview that is being composed is left only once the user said what becomes of it.
-  const leaveTab = useCallback(
-    (go: () => void) => {
-      if (tab === 'overview') afterOverview(projectId, go);
-      else go();
-    },
-    [tab, projectId],
-  );
+  const leaveTab = useLeaveTab(projectId, tab);
   const selectTab = useCallback(
     (next: ProjectTab) => {
       const go = () => navigation.setParams({ tab: next });

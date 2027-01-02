@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 const { appPageEvent } = require('../testing/app-page-event');
 const { firstStepsOf, registerOnboarding } = require(paths.file('src/main/onboarding'));
+const { createRemoteApi } = require(paths.file('src/main/remote-api'));
 
 const PAGE = appPageEvent();
 const guardedEvent = (fn) => fn;
@@ -69,4 +70,14 @@ test("Axiboard Server's interface, which is no page, asks and ends them behind t
   steps.end();
   assert.equal(store.get('onboarding'), 'done');
   assert.equal(steps.show(), null);
+});
+
+test('a paired device reads them and closes them for the computer too, and asks of the star by the same handler', async () => {
+  const app = setUp('new');
+  const api = createRemoteApi({ getHandler: (channel) => (channel === 'get-github-star' ? { fn: () => 'starred' } : null) });
+  const call = async (method) => (await api.call(method, [], { device: { id: 'phone' } })).result;
+  assert.equal(await call('get-first-steps'), 'all');
+  assert.deepEqual(await call('end-first-steps'), { ok: true });
+  assert.deepEqual([await call('get-first-steps'), app.first()], [null, null]);
+  assert.equal(await call('get-github-star'), 'starred');
 });

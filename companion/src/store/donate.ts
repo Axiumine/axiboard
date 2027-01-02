@@ -6,6 +6,7 @@ import { create } from 'zustand';
 
 import { addDonateUsage, closeDonateBox, donateBoxDue, donateState, markDonated, type DonateState } from '@axiboard/shared/donate';
 import { loadPrefs, savePrefs } from '@/store/prefs';
+import { starPrompt } from '@/store/star';
 
 // The donation box, as the desktop has it (donate.js has the rule): the one
 // under the projects list shows after an hour of use, its X puts it away for
@@ -42,7 +43,8 @@ export const useDonateBoxDue = () => useDonate((state) => donateBoxDue(state));
 const STEP_MS = 60 * 1000;
 
 /**
- * Counts the time the app is in the foreground: a minute at a time, and what
+ * Counts the time the app is in the foreground, for the donation box and for
+ * the one that asks for a star (store/star.ts): a minute at a time, and what
  * is left when it goes to the background. Mounted once, by the root layout.
  */
 export function useDonateUsage() {
@@ -52,6 +54,7 @@ export function useDonateUsage() {
       if (since === null) return;
       const now = Date.now();
       useDonate.getState().addUsage(now - since);
+      void starPrompt.use(now - since);
       since = now;
     };
     const timer = setInterval(flush, STEP_MS);

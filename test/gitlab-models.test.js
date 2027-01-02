@@ -30,7 +30,14 @@ const {
 } = require('../shared/src/gitlab-model.ts');
 const {
   bucketOf,
+  deleteArtifactsAsk,
+  deletePipelineAsk,
   durationText,
+  ERASE_JOB_ASK,
+  isFinished,
+  PIPELINE_SOURCES,
+  PIPELINE_STATUSES,
+  sourceWords,
   gitlabEntry,
   gitlabLine,
   gitlabPage,
@@ -47,10 +54,6 @@ const {
   pipelineTitle,
   pollDelay,
   statusWords,
-  sourceWords,
-  PIPELINE_SOURCES,
-  PIPELINE_STATUSES,
-  failureWords,
 } = require('../shared/src/gitlab-ci-model.ts');
 
 const { describe, it } = test;
@@ -210,6 +213,10 @@ describe('merge requests', () => {
       removeSourceBranch: true,
       whenPipelineSucceeds: true,
     });
+    // What was chosen is said whole, over what the merge request asks for.
+    const chosen = { squash: false, removeSourceBranch: false };
+    assert.deepEqual(mrEditParams('merge', head({ squash: true }), chosen), { kind: 'merge', iid: 12, sha: 'a'.repeat(40), ...chosen, whenPipelineSucceeds: false });
+    assert.deepEqual(mrEditParams('merge-auto', head({ sha: '' }), { ...chosen, squash: true }), { kind: 'merge', iid: 12, squash: true, removeSourceBranch: false, whenPipelineSucceeds: true });
     assert.deepEqual(mrEditParams('approve', head()), { kind: 'approve', iid: 12, sha: 'a'.repeat(40) });
     assert.deepEqual(mrEditParams('approve', head({ sha: '' })), { kind: 'approve', iid: 12 });
     assert.deepEqual(mrEditParams('draft', head({ title: 'Fix login' })), { kind: 'draft', iid: 12, title: 'Fix login', draft: true });
@@ -472,15 +479,20 @@ describe('what a merge request and a pipeline say', () => {
   });
 });
 
-describe('the words of the pipelines and of a failed job', () => {
-  it('names what started a pipeline, and what the filters offer', () => {
-    assert.deepEqual(['push', 'merge_request_event', 'ondemand_dast_scan', ''].map(sourceWords), ['Push', 'Merge request', 'Ondemand dast scan', 'Unknown']);
-    assert.equal(PIPELINE_SOURCES.length, 9);
-    assert.equal(PIPELINE_STATUSES[0], 'running');
+describe('what is over, and what is asked before it is deleted', () => {
+  it('a job is over once it passed, failed, was canceled or skipped', () => {
+    assert.deepEqual(PIPELINE_STATUSES.filter(isFinished), ['success', 'failed', 'canceled', 'skipped']);
   });
 
-  it('says why a job failed, in words of its own for a reason it does not know', () => {
-    assert.equal(failureWords('script_failure'), 'The job script failed.');
-    assert.equal(failureWords('api_failure'), 'The job failed: api failure.');
+  it('the question names the pipeline as GitLab does, or the job', () => {
+    assert.match(deletePipelineAsk({ id: 700, iid: 7 }).text, /delete pipeline #7, with its jobs, logs and artifacts\? This cannot be undone\.$/);
+    assert.match(deletePipelineAsk({ id: 700, iid: null }).text, /delete pipeline #700,/);
+    assert.equal(deleteArtifactsAsk({ name: 'build' }).text, 'Delete the artifacts of build? They cannot be recovered.');
+    assert.match(ERASE_JOB_ASK.text, /cannot be undone/);
+  });
+
+  it('what started a pipeline has words, known or not', () => {
+    assert.deepEqual(PIPELINE_SOURCES.slice(0, 3).map(sourceWords), ['Push', 'Merge request', 'Run from the web']);
+    assert.deepEqual([sourceWords('ondemand_dast_scan'), sourceWords('')], ['Ondemand dast scan', 'Unknown']);
   });
 });

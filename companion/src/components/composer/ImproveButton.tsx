@@ -4,28 +4,51 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet } from 'react-native';
 
-import { canImprove, canUndo, changedMeanwhile, confirmText, type ImproveStep } from '@axiboard/shared/prompt-improver-button';
+import { canImprove, canUndo, changedMeanwhile, type ImproveStep } from '@axiboard/shared/prompt-improver-button';
 import { cancelImprovePrompt, improvePrompt, usePromptImproverInfo, usePromptImproverSupported } from '@/prompt-improver/queries';
 import type { Session } from '@/sessions/model';
+import { titleOf } from '@/sessions/titles';
 import { colors } from '@/theme';
+import { offerDraft } from '@/windows/draft-link';
+import { openWindow, useCanOpenWindows } from '@/windows/open';
+import { ImproveDialog } from './ImproveDialog';
 
 /**
  * The round button beside "/" that improves the prompt in the composer: the
  * computer has the session's CLI (or the one set in its settings) rewrite it,
  * out of sight, on the user's subscription, with the commands, skills and MCP
- * servers the session has. After a question (settings.confirm) the rewrite
- * takes the place of the text, and the button turns into Undo until the text
- * is changed. Tapped while it works, it stops. Nothing is ever sent.
+ * servers the session has. It opens the dialog (ImproveDialog), to correct the
+ * prompt and the rewrite; with the question off (settings.confirm) a tap rewrites
+ * at once in place of the text, and a long press opens the dialog. The button then
+ * is Undo until the text is changed. Tapped while it works, it stops. Nothing is
+ * ever sent.
  *
  * `getText` reads the field now (the text may change while the computer
  * works); `setText` replaces it. Nothing for a plain terminal, with the
  * improver off, or on a computer that has no improver.
  */
-export function useImproveButton({ sessionId, session, text, getText, setText }: { sessionId: string; session: Pick<Session, 'type' | 'runtime'> | null | undefined; text: string; getText: () => string; setText: (text: string) => void }): ReactNode {
+export function useImproveButton({
+  sessionId,
+  draftId = sessionId,
+  session,
+  text,
+  getText,
+  setText,
+}: {
+  sessionId: string;
+  /** The draft the field shows, for the improver in a window of its own. */ draftId?: string;
+  session: Pick<Session, 'type' | 'runtime'> | null | undefined;
+  text: string;
+  getText: () => string;
+  setText: (text: string) => void;
+}): ReactNode {
   const supported = usePromptImproverSupported();
   const info = usePromptImproverInfo();
   const settings = info.data?.settings ?? null;
   const [step, setStep] = useState<ImproveStep>({ phase: 'idle' });
+  /** What the field held as the dialog opened; null while it is closed. */
+  const [asked, setAsked] = useState<string | null>(null);
+  const canOpenWindows = useCanOpenWindows();
   const alive = useRef(true);
   const running = useRef<string | null>(null);
 
@@ -86,28 +109,23 @@ export function useImproveButton({ sessionId, session, text, getText, setText }:
       return;
     }
     if (!text.trim()) return;
-    if (settings.confirm) {
-      const { title, message } = confirmText(settings, session?.runtime);
-      Alert.alert(title, message, [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Improve',
-          onPress: () => {
-            run();
-          },
-        },
-      ]);
-      return;
-    }
-    run();
+    if (settings.confirm) setAsked(text);
+    else void run();
+  };
+
+  const popOut = () => {
+    setAsked(null);
+    offerDraft(draftId);
+    openWindow({ kind: 'prompt-improver', sessionId, draftId, runtime: session?.runtime || 'claude' }, titleOf(sessionId));
   };
 
   const busy = step.phase === 'running';
   const undo = !busy && canUndo(step, text);
   const empty = !busy && !undo && !text.trim();
-  return (
+  const button = (
     <Pressable
       onPress={onPress}
+      onLongPress={busy || empty ? undefined : () => setAsked(text)}
       disabled={empty}
       hitSlop={2}
       style={({ pressed }) => [styles.button, undo && styles.on, pressed && styles.pressed, empty && styles.off]}
@@ -118,6 +136,25 @@ export function useImproveButton({ sessionId, session, text, getText, setText }:
     >
       {busy ? <ActivityIndicator size="small" color={colors.accent} /> : <Ionicons name={undo ? 'arrow-undo' : 'sparkles'} size={20} color={undo ? colors.accent : colors.text} />}
     </Pressable>
+  );
+  return (
+    <>
+      {button}
+      {asked === null ? null : (
+        <ImproveDialog
+          sessionId={sessionId}
+          runtime={session?.runtime || 'claude'}
+          settings={settings}
+          text={asked}
+          onUse={(improved) => {
+            setText(improved);
+            setStep({ phase: 'done', original: asked, improved });
+          }}
+          onClose={() => setAsked(null)}
+          onWindow={canOpenWindows ? popOut : null}
+        />
+      )}
+    </>
   );
 }
 

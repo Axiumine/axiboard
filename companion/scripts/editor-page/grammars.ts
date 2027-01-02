@@ -6,7 +6,23 @@
 // Plain data, with no imports: the build script reads it in Node.
 
 /** The packages a grammar takes from the page instead of carrying its own copy (languages.js gives them). */
-export const SHARED_MODULE_NAMES: string[] = ['@codemirror/state', '@codemirror/view', '@codemirror/language', '@codemirror/autocomplete', '@lezer/common', '@lezer/highlight', '@lezer/lr', '@codemirror/lang-html', '@codemirror/lang-css', '@codemirror/lang-javascript', '@lezer/javascript', '@lezer/html', '@lezer/css'];
+export const SHARED_MODULE_NAMES: string[] = [
+  '@codemirror/state',
+  '@codemirror/view',
+  '@codemirror/language',
+  '@codemirror/commands',
+  '@codemirror/search',
+  '@codemirror/autocomplete',
+  '@lezer/common',
+  '@lezer/highlight',
+  '@lezer/lr',
+  '@codemirror/lang-html',
+  '@codemirror/lang-css',
+  '@codemirror/lang-javascript',
+  '@lezer/javascript',
+  '@lezer/html',
+  '@lezer/css',
+];
 
 /**
  * Each grammar script (its add-on is lang-<key>): the package, the function
@@ -27,6 +43,13 @@ export const GRAMMARS: Record<string, { module: string; fn: string; languages: R
   hcl: { module: 'codemirror-lang-hcl', fn: 'hcl', languages: { hcl: '' } },
   zig: { module: 'codemirror-lang-zig', fn: 'zig', languages: { zig: '' } },
 };
+
+/** Vim's keys (vim.ts), a script apart too: most editors never ask for it. `:w` saves, as on the desktop (src/renderer/editor/addons/vim.ts). */
+export const VIM_SOURCE = `import { vim, getCM, Vim } from '@replit/codemirror-vim';
+Vim.defineEx('write', 'w', (cm) => cm.cm6 && cm.cm6.dom.dispatchEvent(new CustomEvent('cm-save', { bubbles: true })));
+window.__axEditorAddons = window.__axEditorAddons || {};
+window.__axEditorAddons.vim = { vim, getCM };
+`;
 
 /** The source of a grammar's script: it registers window.__axEditorAddons['lang-<key>']. */
 export function grammarSource(key: string): string {

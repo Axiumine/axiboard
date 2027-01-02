@@ -37,6 +37,7 @@ const REMOTE_MODULES = [
   'remote-git-graph',
   'remote-worktrees',
   'remote-knowledge',
+  'remote-lens',
   'remote-prompt-improver',
   'remote-settings',
   'remote-pull-requests',
@@ -47,12 +48,17 @@ const REMOTE_MODULES = [
   'remote-tasks',
   'remote-notifications',
   'remote-sent',
+  'remote-external-apps',
   'remote-factory',
+  'remote-first-steps',
+  'remote-folder-files',
   'remote-activity',
   'remote-maintenance',
   'remote-installation',
   'remote-merge-queue',
   'remote-downloads',
+  'remote-drafts',
+  'remote-file-watch',
   'remote-genui',
   'remote-handoff',
   'remote-installers',
@@ -60,20 +66,33 @@ const REMOTE_MODULES = [
   'remote-merge-queue-dashboard',
   'remote-new-project',
   'remote-code',
+  'remote-line-ends',
   'remote-overview',
+  'remote-pinned-files',
+  'remote-plan-move',
+  'remote-session-folders',
+  'remote-quick-open',
+  'remote-repo-page',
   'remote-schedules',
   'remote-screen-yes',
   'remote-session-extras',
+  'remote-shortcuts',
   'remote-speech',
   'remote-squad',
   'remote-voice',
 ];
 for (const name of REMOTE_MODULES) desktop(name);
 // Its methods come with what main gives it (app/handoff-wiring.ts).
-desktop('remote-handoff').offerContinuation({ plan: async () => ({ error: '' }), write: async () => ({ error: '' }), launch: async () => ({ error: '' }) });
+desktop('remote-handoff').offerContinuation({ plan: async () => ({ error: '' }), write: async () => ({ error: '' }), launch: async () => ({ error: '' }), links: () => ({}) });
+desktop('remote-restart').offerRestart({ launchKept: () => null });
+desktop('remote-squad').offerSquadMessages(() => ({ error: '' }));
 // And these with the app's dictation (main.ts).
 desktop('remote-dictation').offerDictation({ open: () => null, isReady: async () => false });
+desktop('remote-look-at-prompt').offerLookAtPrompt({ sessionOf: () => undefined });
 desktop('remote-speech').offerEngines({}, {});
+desktop('remote-installation').offerLog(() => '');
+desktop('remote-first-steps').offerFirstSteps({});
+desktop('remote-shortcuts').offerShortcuts({ shortcuts: {}, isMac: false });
 desktop('remote-local-model').offerLocalModels({});
 desktop('remote-voice').offerVoice({ board: { view: () => null }, plans: {}, turns: () => [], onListening() {}, addSink() {}, thinkers: {} });
 desktop('remote-voice-plan').offerPlan({ board: { view: () => null }, acts: {}, addSink() {} });
@@ -116,8 +135,8 @@ async function currentCapabilities() {
   return out;
 }
 
-/** What a device hears of its own dashboard, sent to it alone and never to every phone (remote-merge-queue-dashboard.ts). */
-const SENT_TO_ONE = ['merge-queue-dashboard-data', 'merge-queue-dashboard-exit'];
+/** What a device hears of its own dashboard and of the files it has open, sent to it alone and never to every phone (remote-merge-queue-dashboard.ts, remote-file-watch.ts, remote-code.ts). */
+const SENT_TO_ONE = ['merge-queue-dashboard-data', 'merge-queue-dashboard-exit', 'open-file-changed', 'code-problems'];
 
 /** The events phones hear: the built-in ones of remote-api.js and those allowEvent() adds. */
 function currentEvents() {
@@ -194,7 +213,9 @@ if (process.env.REMOTE_CONTRACT_UPDATE) {
   });
 
   test('the remote contract gives each method the parameters the desktop checks', () => {
-    const source = ['contract.ts', 'contract-forges.ts', 'contract-computer.ts', 'contract-agents.ts', ...['ask', 'catalog', 'knowledge', 'profiles', 'quality', 'squads', 'unattended'].map((part) => `contract-agents-${part}.ts`)].map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8')).join('\n');
+    const source = ['contract.ts', 'contract-files.ts', 'contract-forges.ts', 'contract-computer.ts', 'contract-agents.ts', ...['ask', 'catalog', 'knowledge', 'profiles', 'quality', 'squads', 'unattended'].map((part) => `contract-agents-${part}.ts`)]
+      .map((file) => fs.readFileSync(path.join(CONTRACT, file), 'utf8'))
+      .join('\n');
     // Where each method's parameters begin; they end at the first `]; result:` after that.
     const heads = [...source.matchAll(/^ {2}'?([\w-]+)'?: \{\s*params: \[/gm)];
     for (const [method, { params }] of Object.entries(read(CAPABILITIES))) {

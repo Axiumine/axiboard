@@ -164,6 +164,7 @@ function linkLaunch({ deps, startFresh, isPlainTerminal, sessionOptions }: Launc
     startFresh,
     isPlainTerminal,
     engine: launchEngineOf(session.pty),
+    projectPath: session.projectPath,
     ...(sessionOptions !== undefined && { sessionOptions }),
     ...(asked !== undefined && { asked }),
   });

@@ -7,20 +7,8 @@ import { PICONS } from '../../../ui/icons';
 import { Icon, Svg } from '../../issues/parts';
 import type { MrsController } from './controller';
 import { openFilter } from './filter-menus';
-import { STATE_TABS, anyOn, isOn } from './filters';
-import type { FilterKey } from './filters';
+import { FILTERS, STATE_TABS, anyOn, isOn } from './filters';
 import type { MrsData } from './model';
-
-const BUTTONS: readonly [key: FilterKey, label: string][] = [
-  ['author', 'Author'],
-  ['assignee', 'Assignee'],
-  ['reviewer', 'Reviewer'],
-  ['labels', 'Labels'],
-  ['milestone', 'Milestone'],
-  ['target', 'Target branch'],
-  ['draft', 'Draft'],
-  ['sort', 'Sort'],
-];
 
 function SearchBox({ ctl, search }: Readonly<{ ctl: MrsController; search: string }>): ReactElement {
   return (
@@ -55,7 +43,7 @@ export function FilterBar({ ctl, data }: Readonly<{ ctl: MrsController; data: Mr
     <>
       <div className="iss-filters">
         <SearchBox ctl={ctl} search={filters.search} />
-        {BUTTONS.map(([key, label]) => (
+        {FILTERS.map(([key, label]) => (
           <button key={key} type="button" className={`ws-btn ws-btn--sm pr-filter-btn${isOn(filters, key) ? ' is-on' : ''}`} id={`mr-filter-${key}`} aria-haspopup="menu" onClick={(event) => openFilter(ctl, key, event.currentTarget)}>
             <span>{label}</span>
             <Icon name="chevronDown" size={10} />

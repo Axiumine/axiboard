@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // GitLab's issues for the issue pages, read and changed by glab on this computer.
 import { gitlabEntry, gitlabPage, ISSUE_ACTION_COPY, issueAction } from '@axiboard/shared/gitlab-ci-model';
-import { emojiOf, GITLAB_LOCKED, GITLAB_REACTIONS, marksOf, type IssueChange, type IssueEntry, type RepoRef } from '@axiboard/shared/issues-model';
+import { emojiOf, REACTIONS as GITLAB_REACTIONS } from '@axiboard/shared/gitlab-reactions';
+import { GITLAB_LOCKED, marksOf, type IssueChange, type IssueEntry, type RepoRef } from '@axiboard/shared/issues-model';
 import { fieldsOf } from '@axiboard/shared/quota-bars';
 import type { IssueAnswer, IssueCandidatesAnswer, IssueHead, IssueMessage as Note } from '@axiboard/shared/remote/dto-gitlab';
-import { defaultFilter } from '../../../../src/common/gitlab-issue-filter';
+import { defaultFilter } from '@axiboard/shared/gitlab-issue-filter';
 import type { Link } from '../../link/link';
 import type { ChoiceKind, IssueMessage, IssueRead, IssueService, IssueSide, Option, ReactionChoice, RelatedRequest } from '../forges/issue-service';
 import { picturesInMarkdown } from '../forges/pictures';

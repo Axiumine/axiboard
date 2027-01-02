@@ -51,7 +51,7 @@ vi.mock('./plans-list', async (actual) => {
 import { adoptPlanInto, clearPlanFilters, currentPlan, hideAllViewers, hidePlanViewer, hideViewerPanels, initPlans, loadPlans, markActivePlan, openPlan, planFilterMenuItems, planFilterSummary, renderPlans, setPlanListPref, setPlansSearchMatch, showPlanFilterMenu, syncPlanListControls } from './controller';
 import { loadPlanListPrefs, PLAN_LIST_DEFAULTS } from './plans-list';
 import type { Plan } from './plans-list';
-import { planKey } from './plan-key';
+import { planKey } from './plans-list';
 import { replaceCachedPlans } from './page';
 import { unchecked } from '../../../../testing/stand-in';
 import { fieldsOf } from '../../../common/unknown-values';

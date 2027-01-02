@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the page keeps about one request's conflicts. The resolution made from the choices and the first prompt of a
-// session started to resolve them are shared with Axiboard Server (shared/src/pull-conflicts-model.ts).
+// session started to resolve them are the shared module's, which the phone app has too.
 import type { BlockChoice, ConflictsAnswer, ResolveAnswer } from '../../../common/pull-conflicts';
 
-export { blockKey, choicesOf, conflictItem, conflictPrompt } from '../../../../shared/src/pull-conflicts-model';
+export { blockKey, choicesOf, conflictItem, conflictPrompt } from '../../../../shared/src/pull-conflicts';
 
 /** What is known and chosen about one request's conflicts, kept while its head commit stays the same. */
 export interface Kept {

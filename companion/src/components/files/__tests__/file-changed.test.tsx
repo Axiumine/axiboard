@@ -15,12 +15,12 @@ const mockSave = jest.fn<(source: unknown, text: string, version?: string) => Pr
 let mockText = 'read';
 /** What is read instead of the text. */
 let mockPicture: object | null = null;
-jest.mock('expo-router', () => ({ Stack: { Screen: ({ options }: { options: { headerRight: () => React.ReactNode } }) => options.headerRight() } }));
+jest.mock('expo-router', () => ({ Stack: { Screen: ({ options }: { options: { headerRight: () => React.ReactNode } }) => options.headerRight() }, usePreventRemove: () => {} }));
 jest.mock('expo-sharing', () => ({}));
 jest.mock('@/components/composer/ScreenKeyboardSpacer', () => ({ ScreenKeyboardSpacer: () => null }));
 jest.mock('@/components/files/CodeEditor', () => ({
   CodeEditor: ({ ref, text, onState }: { ref: Ref<unknown>; text: string; onState: (state: unknown) => void }) => {
-    jest.requireActual<typeof import('react')>('react').useImperativeHandle(ref, () => ({ getText: async () => 'mine', revert: () => {} }));
+    jest.requireActual<typeof import('react')>('react').useImperativeHandle(ref, () => ({ getText: async () => 'mine', revert: () => onState({ dirty: false, canUndo: false, canRedo: false, cursors: 1 }), saved: () => {}, setText: () => {} }));
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
     return (
       <>
@@ -44,6 +44,12 @@ jest.mock('@/components/files/ImagePreview', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return { ImagePreview: ({ uri }: { uri: string }) => <Text>{`picture ${uri}`}</Text> };
 });
+jest.mock('@/files/live/useLiveCode', () => ({ useLiveCode: () => ({ can: null, note: null, problems: [], onLive: () => {} }), useUsageCounts: () => [] }));
+jest.mock('@/components/files/ProblemsLine', () => ({ ProblemsLine: () => null }));
+jest.mock('@/components/files/HtmlPreview', () => ({ HtmlPreview: () => null }));
+jest.mock('@/components/files/JsonTree', () => ({ JsonTree: () => null }));
+jest.mock('@/components/files/EditorTools', () => ({ EditorStatusLine: () => null, EditorToolsSheet: () => null, saveFirst: () => {} }));
+jest.mock('@/editor/prefs', () => ({ useEditorPrefs: () => ({ prefs: {}, canHave: () => true, toggle: () => {} }) }));
 jest.mock('@/components/files/MarkdownPreview', () => ({ MarkdownPreview: () => null }));
 jest.mock('@/components/files/ShareButton', () => ({ ShareButton: () => null }));
 jest.mock('@/components/HeaderButton', () => {
@@ -59,7 +65,10 @@ jest.mock('@/files/file-source', () => ({
   readSource: async () => mockPicture ?? { ok: true, previewType: 'text', content: mockText, version: mockText },
   saveSource: (source: unknown, text: string, version?: string) => mockSave(source, text, version),
 }));
-jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false }));
+// The unsaved text has a test of its own (unsaved-text.test.tsx): nothing was left of the file here.
+jest.mock('@/files/drafts/link', () => ({ draftLink: () => null }));
+jest.mock('@/files/drafts/device-copy', () => ({ readCopy: () => null, writeCopy: async () => true, dropCopy: () => {} }));
+jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false, onDesktopEvent: () => () => {} }));
 
 const source = { kind: 'local' as const, uri: 'content://a/1' };
 let alert: jest.SpiedFunction<typeof Alert.alert>;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { all, CRASH, DOC, endScreen, FILE, hold, labels, layouts, mockCopy, mockDevice, mockGestures, mockOpenSession, mockRouter, mockShare, open, PAGE, press, QUESTION, run, startScreen, stub, text } from '../testing/screen';
+import { all, CRASH, DOC, endScreen, FILE, hold, labels, layouts, mockCopy, mockOpenWindow, mockDevice, mockGestures, mockOpenSession, mockRouter, mockShare, open, PAGE, press, QUESTION, run, startScreen, stub, text } from '../testing/screen';
 
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { Alert } from 'react-native';
@@ -39,12 +39,10 @@ describe('the map on a wide screen', () => {
     const screen = await open();
     await press(screen, CRASH);
     await press(screen, CRASH);
-    expect(stub(screen, 'session')).toMatchObject({ id: 'demo-date-crash', shown: true });
-    await run(() => stub(screen, 'session').onOpen('demo-gallery'));
-    expect(stub(screen, 'session').id).toBe('demo-gallery');
+    expect(stub(screen, 'project')).toMatchObject({ project: { name: 'Trail Notes' }, start: { tab: 'session', session: 'demo-date-crash' } });
     await layouts(screen, 1200);
     await press(screen, 'Close the panel');
-    expect(stub(screen, 'session')).toBeUndefined();
+    expect(stub(screen, 'project')).toBeUndefined();
   });
 
   it('shows in the panel what is chosen while it is open', async () => {
@@ -61,6 +59,37 @@ describe('the map on a wide screen', () => {
     expect(mockCopy).toHaveBeenCalled();
     await press(screen, QUESTION);
     expect(textsOf(screen)).toContain('This agent was deleted.');
+  });
+
+  it('opens a session of no project alone, and a fork of it in its place', async () => {
+    const tree = desktop.answers['get-project-tree'];
+    desktop.answers['get-project-tree'] = () => ({ projects: [] });
+    const screen = await open();
+    await press(screen, CRASH);
+    await text(screen, 'Beside the map');
+    expect(stub(screen, 'session')).toMatchObject({ id: 'demo-date-crash', shown: true });
+    await run(() => stub(screen, 'session').onOpen('demo-gallery'));
+    expect(stub(screen, 'session').id).toBe('demo-gallery');
+    await press(screen, 'Close the panel');
+    expect(stub(screen, 'session')).toBeUndefined();
+    desktop.answers['get-project-tree'] = tree!;
+  });
+
+  it('opens a card, and the map itself, in a window of its own where there are windows', async () => {
+    mockDevice.hasWindows = true;
+    const screen = await open();
+    await press(screen, CRASH);
+    await text(screen, 'New window');
+    expect(mockOpenWindow).toHaveBeenLastCalledWith({ kind: 'project', projectId: expect.any(String), tab: 'session', session: 'demo-date-crash' }, 'Trail Notes');
+    await hold(screen, CRASH);
+    expect(stub(screen, 'session-menu').extra.map(({ label }: { label: string }) => label)).toEqual(['Open in new window', 'Beside the map', 'Go to it']);
+    await run(() => stub(screen, 'session-menu').onClose());
+    // A page is served on the computer: no window here can show it.
+    await press(screen, PAGE);
+    expect(textsOf(screen)).not.toContain('New window');
+    await press(screen, 'Open in a window of its own');
+    expect(mockOpenWindow).toHaveBeenLastCalledWith({ kind: 'session-map' }, undefined);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
   });
 
   it('goes to where a thing lives', async () => {
@@ -226,7 +255,7 @@ describe('the map on a wide screen', () => {
     const screen = await open(500);
     await press(screen, CRASH);
     await text(screen, 'Beside the map');
-    expect(stub(screen, 'session').id).toBe('demo-date-crash');
+    expect(stub(screen, 'project').start.session).toBe('demo-date-crash');
   });
 });
 
@@ -247,7 +276,7 @@ describe('the tree on a phone', () => {
     await press(screen, CRASH);
     expect(textsOf(screen)).toContain('Open here');
     await text(screen, 'Open here');
-    expect(stub(screen, 'session').id).toBe('demo-date-crash');
+    expect(stub(screen, 'project').start.session).toBe('demo-date-crash');
     await press(screen, 'Close the panel');
     await hold(screen, CRASH);
     expect(stub(screen, 'session-menu').extra[0].label).toBe('Open here');

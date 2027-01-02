@@ -5,13 +5,15 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chips, ErrorText, Field, Hint, Label, MONO, SelectRow, SwitchRow } from '@/components/form';
-import { ShortcutField } from '@/components/agents/actions/ShortcutField';
 import { AwaySettings } from '@/components/agents/away/AwaySettings';
 import { DatabaseSection } from '@/components/database/DatabaseSection';
+import { FirstStepsRow } from '@/components/first-steps/FirstStepsNotice';
+import { ExternalAppsSection } from '@/components/external-apps/ExternalAppsSection';
 import { InstallationSection } from '@/components/installation/InstallationSection';
 import { AppUpdateSection } from '@/components/settings/AppUpdateSection';
 import { OnlyOn } from '@/components/settings/AtTheComputer';
 import { ClaudeAccountsSection } from '@/components/settings/ClaudeAccountsSection';
+import { GlobalShortcut } from '@/components/settings/GlobalShortcut';
 import { ModelState } from '@/components/settings/ModelState';
 import { Section } from '@/components/project/Section';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
@@ -21,6 +23,8 @@ import { VoiceThinkers } from '@/components/settings/VoiceThinkers';
 import { VoiceTry } from '@/components/settings/VoiceTry';
 import { VoiceNow } from '@/components/voice/VoiceNow';
 import { modelNames, useLocalModels } from '@/settings/local-model';
+import { isSettingHere } from '@/editor/wide-only';
+import { useWideWindow } from '@/layout/size';
 import { currentGlobalSettings, saveGlobalSettings, useGlobalSettings } from '@/settings/queries';
 import { VOICE_TRY } from '@/settings/rows';
 import type { GlobalSettingsInfo } from '@/settings/types';
@@ -96,6 +100,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
   const online = useConnection((s) => s.status.state === 'online');
   const saves = useSaves();
   const info = query.data;
+  const isWide = useWideWindow();
   const clis = useCliChoices(tab === 'agents' ? info : undefined);
 
   if (!info) {
@@ -108,7 +113,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
   const sections = fieldsFor(tab)
     .map(({ section, fields }) => ({
       section,
-      fields: fields.filter((f) => isFieldShown(f, shownWith) && computerHas(f, info) && (f.kind !== 'harnesses' || info.options.harnesses.length > 0)),
+      fields: fields.filter((f) => isSettingHere(f.key, isWide) && isFieldShown(f, shownWith) && computerHas(f, info) && (f.kind !== 'harnesses' || info.options.harnesses.length > 0)),
     }))
     .filter((s) => s.fields.length > 0);
 
@@ -142,12 +147,14 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
           ))}
         </Section>
       ))}
+      {tab === 'application' ? <FirstStepsRow /> : null}
       {tab === 'application' ? <InstallationSection /> : null}
       {tab === 'application' ? <AppUpdateSection /> : null}
       {tab === 'application' ? <DatabaseSection /> : null}
       {tab === 'agents' ? <VoiceThinkers /> : null}
       {tab === 'agents' ? <ClaudeAccountsSection /> : null}
       {tab === 'agents' ? <AwaySettings /> : null}
+      {tab === 'agents' ? <ExternalAppsSection /> : null}
       {tab === 'voice' ? (
         <Section title={VOICE_TRY.title}>
           <VoiceTry />
@@ -155,6 +162,15 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
       ) : null}
     </SettingsScroll>
   );
+}
+
+/** Some settings by themselves, each saved as it changes: the first steps show them (components/first-steps). */
+export function SettingFields({ keys }: { keys: readonly string[] }) {
+  const info = useGlobalSettings().data;
+  const saves = useSaves();
+  if (!info) return null;
+  const fields = (FIELDS as SettingsField[]).filter((field) => keys.includes(field.key) && computerHas(field, info));
+  return fields.map((field) => <Control key={field.key} field={field} info={info} {...saves} />);
 }
 
 /**
@@ -278,7 +294,7 @@ function ShortcutControl(props: ControlProps) {
     <>
       <Label>{field.label}</Label>
       <Hint>{field.help}</Hint>
-      <ShortcutField keys={String(shownValue(props) ?? '')} onChange={(keys) => void change(field, keys, { shown: true })} />
+      <GlobalShortcut keys={String(shownValue(props) ?? '')} onChange={(keys) => void change(field, keys, { shown: true })} />
       <FieldNote note={notes[field.key]} />
     </>
   );

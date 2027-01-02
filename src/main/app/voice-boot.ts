@@ -9,6 +9,7 @@ import { promisify } from 'util';
 import { app, BrowserWindow, desktopCapturer, globalShortcut, nativeImage, net, powerMonitor, screen, session as electronSession, systemPreferences, utilityProcess } from 'electron';
 import * as appPaths from '../app-paths';
 import { offerDictation } from '../remote-dictation';
+import { offerLookAtPrompt } from '../remote-look-at-prompt';
 import { runThroughShell } from '../shell-run';
 import { createScreenControl } from './screen-control-wiring';
 import type { ScreenControlDeps } from './screen-control-wiring';
@@ -90,6 +91,7 @@ export function createVoiceAndScreen(deps: VoiceBootDeps) {
   const { ipcMain, addSink, sessionTools, log, db, getSetting } = deps;
   const voice = createVoiceServices(deps);
   const phoneDictations = offerDictation(voice.speech);
+  offerLookAtPrompt(deps);
   const screenOfApp = createScreen({
     platform: process.platform,
     arch: process.arch,

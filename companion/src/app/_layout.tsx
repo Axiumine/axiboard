@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import '@/remote/random';
+import '@/projects/plan-writers';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
@@ -28,6 +29,7 @@ import { useDownload } from '@/files/download';
 import { localFileHref, openedRecently } from '@/files/incoming';
 import { AppStack as Stack } from '@/layout/AppStack';
 import { BottomInsetTaken } from '@/layout/bottomInset';
+import { ListOver } from '@/computer/ListOver';
 import { SidebarDivider } from '@/layout/SidebarDivider';
 import { useDisplaySize } from '@/layout/size';
 import { useSideRoom } from '@/layout/sideRoom';
@@ -94,12 +96,15 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
             <Stack.Screen name="pair" options={{ title: 'Pair with a computer' }} />
             <Stack.Screen name="task-log" options={{ title: 'Task' }} />
+            <Stack.Screen name="first-steps" options={{ title: 'Set up Axiboard' }} />
+            <Stack.Screen name="computer-log" options={{ title: 'Log of the computer' }} />
             <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
             <Stack.Screen name="new-project" options={{ title: 'New project' }} />
             <Stack.Screen name="new" options={{ title: 'New session' }} />
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
             <Stack.Screen name="voice" options={{ title: 'Voice' }} />
             <Stack.Screen name="knowledge/map" options={{ title: 'Code map' }} />
+            <Stack.Screen name="knowledge/lens" options={{ title: 'Lens' }} />
             <Stack.Screen name="agents/index" options={{ title: 'Agents' }} />
             <Stack.Screen name="agents/[id]" options={{ title: 'Agent' }} />
             <Stack.Screen name="agents/new" options={{ title: 'New agent' }} />
@@ -119,6 +124,7 @@ export default function RootLayout() {
             <Stack.Screen name="agents/unattended" options={{ title: 'While you are away' }} />
             <Stack.Screen name="new-squad" options={{ title: 'New squad' }} />
             <Stack.Screen name="genui" options={{ title: 'Interface' }} />
+            <Stack.Screen name="squad-messages" options={{ title: 'Squad messages' }} />
             <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
             <Stack.Screen name="project/[id]/index" options={{ title: 'Project' }} />
@@ -128,8 +134,13 @@ export default function RootLayout() {
             <Stack.Screen name="files" options={{ title: 'Files' }} />
             <Stack.Screen name="file" options={{ title: 'File' }} />
             <Stack.Screen name="local-file" options={{ title: 'File' }} />
+            <Stack.Screen name="compare-files" options={{ title: 'Compare' }} />
+            <Stack.Screen name="knowledge/file" options={{ title: 'Symbols' }} />
+            <Stack.Screen name="go-to-file" options={{ title: 'Go to file' }} />
+            <Stack.Screen name="untitled" options={{ title: 'Untitled' }} />
             <Stack.Screen name="timeline" options={{ title: 'Timeline' }} />
             <Stack.Screen name="file-diff" options={{ title: 'Change' }} />
+            <Stack.Screen name="file-at-revision" options={{ title: 'File' }} />
             <Stack.Screen name="schedule" options={{ title: 'Schedule' }} />
             <Stack.Screen name="schedules" options={{ title: 'Schedules' }} />
             <Stack.Screen name="prompt-improver-template" options={{ title: 'Improver prompt' }} />
@@ -153,6 +164,7 @@ export default function RootLayout() {
             <Stack.Screen name="pulls/merge" options={{ title: 'Merge pull request' }} />
             <Stack.Screen name="pulls/[number]" options={{ title: 'Pull request' }} />
             <Stack.Screen name="pulls/edit" options={{ title: 'Comment' }} />
+            <Stack.Screen name="pulls/conflicts" options={{ title: 'Conflicts' }} />
             <Stack.Screen name="pulls/base" options={{ title: 'Change base' }} />
             <Stack.Screen name="pulls/review" options={{ title: 'Review' }} />
             <Stack.Screen name="pulls/side" options={{ title: 'Sidebar' }} />
@@ -184,6 +196,7 @@ export default function RootLayout() {
             <Stack.Screen name="gitlab/ci" options={{ title: 'CI/CD file' }} />
           </Stack>
           <SidebarDivider />
+          <ListOver />
         </WithDownloadBar>
         <NotificationTaps />
         {/* What another app shares opens New session. */}

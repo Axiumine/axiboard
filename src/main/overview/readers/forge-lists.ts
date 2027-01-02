@@ -4,8 +4,8 @@
 // files: one read for each repository, which compares all of them with each other.
 import { oneLine } from '../../../../shared/src/overview/plain-text';
 import type { ForgeService, IssueItem, IssuesSource, OverlapItem, OverlapsSource } from '../../../../shared/src/overview/sources-forge';
-import { defaultFilter } from '../../../common/gitlab-issue-filter';
-import { DEFAULT_QUERY } from '../../../common/issue-query';
+import { defaultFilter } from '../../../../shared/src/gitlab-issue-filter';
+import { DEFAULT_QUERY } from '../../../../shared/src/issue-query';
 import { overlapPairs, type ChangedFiles } from '../../../common/pr-overlap';
 import type { OpenFiles } from '../../open-pull-files';
 import type { MineIssue } from '../../pull-requests-mine';

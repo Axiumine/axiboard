@@ -1,33 +1,28 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { router } from 'expo-router';
-import { useRef, useState, type Ref } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useContext, type Ref } from 'react';
 import { Pressable, StyleSheet, View, type ViewInstance } from 'react-native';
 
-import { useAgentRead } from '@/agents/api';
-import { barName, useAppTabs } from '@/components/AppTabBar';
+import { barName } from '@/components/AppTabBar';
 import { NumberIcon } from '@/components/NumberIcon';
 import { tabGlyph } from '@/components/tab-glyphs';
+import { useHinge } from '@/layout/hinge';
+import { canCompact, useSidebar } from '@/layout/sidebar';
 import { ON_COMPUTER } from '@/shell/words';
-import { useCapability } from '@/store/connection';
-import { useTabNumbers } from '@/tabs/useTabNumbers';
 import { chrome, colors } from '@/theme';
-import type { Area } from './bubble-place';
+import { InSidebar } from '@/windows/in-sidebar';
+import { useCanOpenWindows } from '@/windows/open';
+import { attachSidebar, detachSidebar } from '@/windows/sidebar-window';
 import { SIDE_BACKGROUND } from './look';
 import { NotificationsBubble } from './NotificationsBubble';
 import { SideComputer } from './SideComputer';
+import { useBellBubble, useStripItems, type StripItem } from './strip-items';
 
-const AGENTS = { name: 'agents', label: 'Agents', icon: 'people-outline' } as const;
-
-/** The desktop's one row, in its order: the lists and Agents, then, after the divider, Terminals and the pages. */
-const BEFORE = ['projects', 'agents', 'opened'];
-const AFTER = ['index', 'processes', 'stats', 'notifications', 'settings'];
 const ICON = 20;
 
-type Tab = ReturnType<typeof useAppTabs>[number];
-
 /** A tab of the row: its number in the icon, lit while its list or page shows, underlined while it is the list in the sidebar. */
-function StripTab({ tab, number, lit, here, onPress, at }: { tab: Tab; number?: string; lit: boolean; here: boolean; onPress: () => void; at?: Ref<ViewInstance> }) {
+function StripTab({ item: { tab, number }, lit, here, onPress, at }: { item: StripItem; lit: boolean; here: boolean; onPress: () => void; at?: Ref<ViewInstance> | undefined }) {
   return (
     <Pressable ref={at} style={styles.tab} onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: lit }} accessibilityLabel={tab.label}>
       <NumberIcon name={tab.icon} size={ICON} color={lit ? colors.text : chrome.tabBar.inactive} lit={lit} litColor={colors.text} text={number} glyph={tabGlyph(tab.name)} />
@@ -47,44 +42,51 @@ function StripTab({ tab, number, lit, here, onPress, at }: { tab: Tab; number?: 
  * the sidebar instead (DeX), and leaves that room under it.
  */
 export function SideStrip({ side, main, onTab, bottomInset }: { side: string; main: string | null; onTab: (name: string) => void; bottomInset?: number }) {
-  const tabs = useAppTabs();
-  const numbers = useTabNumbers();
-  const strip = useRef<ViewInstance>(null);
-  const bell = useRef<ViewInstance>(null);
-  const [bubble, setBubble] = useState<{ bell: Area; strip: Area } | null>(null);
-  const openBubble = () => {
-    strip.current?.measureInWindow((x, y, width, height) => {
-      const around = { x, y, width, height };
-      bell.current?.measureInWindow((bellX, bellY, bellWidth, bellHeight) => setBubble({ strip: around, bell: { x: bellX, y: bellY, width: bellWidth, height: bellHeight } }));
-    });
-  };
+  const { before, after } = useStripItems(onTab);
+  const { strip, bell, bubble, open, close } = useBellBubble();
   // The plans are in Files.
   const here = barName(side);
   const isLit = (name: string) => name === here || (!!main && name === barName(main));
-  const agents = useCapability('get-agent-profiles');
-  const active = useAgentRead('get-agent-profiles', agents ? [] : null).data?.filter((agent) => agent.status === 'active').length;
-  // Agents is a screen of its own, over the workspace, where the tabs have none for it.
-  const all: readonly Tab[] = agents && !tabs.some((tab) => tab.name === 'agents') ? [...tabs, AGENTS] : tabs;
-  const inOrder = (names: readonly string[]) => names.flatMap((name) => all.filter((tab) => tab.name === name));
-  const drawn = (tab: Tab) => {
-    const isBell = ON_COMPUTER && tab.name === 'notifications';
-    const press = () => {
-      if (isBell) openBubble();
-      else if (tab === AGENTS) router.push('/agents');
-      else onTab(tab.name);
-    };
-    return <StripTab key={tab.name} at={isBell ? bell : undefined} tab={tab} number={tab === AGENTS ? active?.toString() : numbers[tab.name]} lit={isLit(tab.name) || (isBell && !!bubble)} here={tab.name === here} onPress={press} />;
+  const drawn = (item: StripItem) => {
+    const { name } = item.tab;
+    return <StripTab key={name} at={item.isBell ? bell : undefined} item={item} lit={isLit(name) || (item.isBell && !!bubble)} here={name === here} onPress={item.isBell ? open : item.open} />;
   };
   return (
     <View style={[styles.strip, bottomInset === undefined ? styles.above : [styles.below, { paddingBottom: bottomInset }]]} accessibilityRole="tablist" ref={strip}>
       {ON_COMPUTER ? <SideComputer /> : null}
       <View style={styles.row}>
-        {inOrder(BEFORE).map(drawn)}
+        {before.map(drawn)}
         <View style={styles.divider} />
-        {inOrder(AFTER).map(drawn)}
+        {after.map(drawn)}
+        <DetachButton style={styles.tab} />
+        <CompactButton />
       </View>
-      {bubble ? <NotificationsBubble {...bubble} onClose={() => setBubble(null)} /> : null}
+      {bubble ? <NotificationsBubble {...bubble} onClose={close} /> : null}
     </View>
+  );
+}
+
+/** The sidebar into a window of its own, as from the desktop's strip, and back from there. */
+export function DetachButton({ style }: { style: object }) {
+  const canOpen = useCanOpenWindows();
+  const isOut = useContext(InSidebar);
+  if (!canOpen) return null;
+  return (
+    <Pressable onPress={isOut ? attachSidebar : detachSidebar} style={style} accessibilityRole="button" accessibilityLabel={isOut ? 'Attach the sidebar to the main window' : 'Detach the sidebar into its own window'}>
+      <Ionicons name={isOut ? 'enter-outline' : 'open-outline'} size={ICON - 2} color={chrome.tabBar.inactive} />
+    </Pressable>
+  );
+}
+
+/** Leaves of the sidebar its buttons alone, in a column (SideColumn). Not in a window of its own, nor in one with no room for two panes. */
+function CompactButton() {
+  const isOut = useContext(InSidebar);
+  const hinge = useHinge();
+  if (isOut || !hinge || !canCompact()) return null;
+  return (
+    <Pressable onPress={() => useSidebar.getState().setCompact(true)} style={styles.tab} accessibilityRole="button" accessibilityLabel="Hide sidebar">
+      {tabGlyph('sidebar-close')?.(ICON - 2, chrome.tabBar.inactive)}
+    </Pressable>
   );
 }
 

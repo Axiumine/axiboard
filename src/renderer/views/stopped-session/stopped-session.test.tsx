@@ -31,7 +31,7 @@ describe('selectSession', () => {
     const session = stopped({ type: 'terminal', archived: 1 });
     await selectSession(session);
     expect(m.openSession).toHaveBeenCalledWith(session);
-    expect(api.readSessionTail).not.toHaveBeenCalled();
+    expect(api.readSessionEnd).not.toHaveBeenCalled();
   });
 
   test('a CLI the user added that ended is shown as it is, and starts again only when its terminal is gone', async () => {
@@ -69,11 +69,11 @@ describe('selectSession', () => {
     m.openSessions.set('s1', { closed: true });
     await selectSession(stopped());
     expect(m.openSession).not.toHaveBeenCalled();
-    expect(api.readSessionTail).toHaveBeenCalledWith('s1', 500);
-    api.readSessionTail.mockClear();
+    expect(api.readSessionEnd).toHaveBeenCalledWith('s1', 500);
+    api.readSessionEnd.mockClear();
     await selectSession(stopped({ sessionId: 's2', archived: 1 }));
     expect(api.getActiveSessions).toHaveBeenCalledTimes(1);
-    expect(api.readSessionTail).toHaveBeenCalledWith('s2', 500);
+    expect(api.readSessionEnd).toHaveBeenCalledWith('s2', 500);
   });
 
   test('when main cannot say, the state of the app does', async () => {
@@ -151,26 +151,26 @@ describe('showStoppedSession', () => {
   });
 
   test('a session that never wrote its transcript has no messages and can still be resumed', async () => {
-    api.readSessionTail.mockResolvedValue({ error: 'Session not found in cache' });
+    api.readSessionEnd.mockResolvedValue({ error: 'Session not found in cache' });
     await showStoppedSession(stopped());
     expect(m.renderEntries).toHaveBeenCalledWith([]);
     expect(m.setBodyMessage).not.toHaveBeenCalled();
   });
 
   test('another error is said in the viewer', async () => {
-    api.readSessionTail.mockResolvedValue({ error: 'disk gone' });
+    api.readSessionEnd.mockResolvedValue({ error: 'disk gone' });
     await showStoppedSession(stopped());
     expect(m.setBodyMessage).toHaveBeenCalledWith('Error loading messages: disk gone');
     expect(m.renderEntries).not.toHaveBeenCalled();
     expect(m.search?.refresh).toHaveBeenCalledOnce();
     m.search = null;
-    api.readSessionTail.mockRejectedValue(new Error('no answer'));
+    api.readSessionEnd.mockRejectedValue(new Error('no answer'));
     await showStoppedSession(stopped({ sessionId: 's2' }));
     expect(m.setBodyMessage).toHaveBeenLastCalledWith('Error loading messages: no answer');
   });
 
   test('a read that fails with no message shows no messages and says nothing', async () => {
-    api.readSessionTail.mockRejectedValue('offline');
+    api.readSessionEnd.mockRejectedValue('offline');
     await showStoppedSession(stopped());
     expect(m.renderEntries).toHaveBeenCalledWith([]);
     expect(m.setBodyMessage).not.toHaveBeenCalled();
@@ -183,11 +183,47 @@ describe('showStoppedSession', () => {
     expect(m.setBodyMessage).not.toHaveBeenCalled();
   });
 
-  test('a tail with no counts and no search to refresh', async () => {
+  test('an end with nothing in it and no search to refresh', async () => {
     m.search = null;
-    api.readSessionTail.mockResolvedValue({});
+    api.readSessionEnd.mockResolvedValue({});
+    api.readSessionPlace.mockResolvedValue({});
     await showStoppedSession(stopped());
     expect(m.renderEntries).toHaveBeenCalledWith([]);
+    expect(byId('load-earlier').hidden).toBe(true);
+  });
+
+  test('the messages are there before it is known how many come first, and the button once it is', async () => {
+    api.readSessionEnd.mockResolvedValue({ entries: [{ id: 'e1' }], cursor: 90, shown: 1, messages: 1 });
+    let counted: (place: SessionReadAnswer) => void = () => {};
+    api.readSessionPlace.mockReturnValueOnce(
+      new Promise((done) => {
+        counted = done;
+      }),
+    );
+    const showing = showStoppedSession(stopped());
+    await vi.waitFor(() => expect(api.readSessionPlace).toHaveBeenCalledWith('s1', 90, 1, 1));
+    expect(m.renderEntries).toHaveBeenCalledWith([{ id: 'e1' }]);
+    expect(byId('load-earlier').hidden).toBe(true);
+    counted({ before: 5, earlier: 25 });
+    await showing;
+    expect(byId('load-earlier').hidden).toBe(false);
+    byId('jsonlViewerBody').scrollTop = 0;
+    await loadEarlierMessages(10);
+    expect(api.readSessionBefore).toHaveBeenCalledWith('s1', 5, 10);
+  });
+
+  test('a count that fails, or comes for a view left meanwhile, changes nothing', async () => {
+    api.readSessionEnd.mockResolvedValue({ entries: [{ id: 'e1' }], cursor: 90, shown: 1, messages: 1 });
+    api.readSessionPlace.mockRejectedValueOnce(new Error('gone')).mockResolvedValueOnce({ error: 'unreadable' }).mockResolvedValueOnce(null);
+    for (let i = 0; i < 3; i++) await showStoppedSession(stopped());
+    expect(byId('load-earlier').hidden).toBe(true);
+    expect(text('stopped-error')).toBe('');
+    api.readSessionPlace.mockImplementationOnce(() => {
+      m.current = false;
+      return Promise.resolve({ before: 5, earlier: 25 });
+    });
+    await showStoppedSession(stopped());
+    expect(byId('load-earlier').hidden).toBe(true);
   });
 
   test('hiding the panel, and a sync of the running sessions', async () => {
@@ -327,7 +363,7 @@ describe('resumeStoppedSession', () => {
 
 describe('loadEarlierMessages', () => {
   async function shown(earlier = 25) {
-    api.readSessionTail.mockResolvedValue({ entries: [{ id: 'e1' }], before: 5, earlier });
+    api.readSessionEnd.mockResolvedValue({ entries: [{ id: 'e1' }], before: 5, earlier });
     await showStoppedSession(stopped());
     m.renderEntries.mockClear();
   }
@@ -335,12 +371,18 @@ describe('loadEarlierMessages', () => {
   test('puts the earlier entries above the ones shown, and keeps the place on screen', async () => {
     await shown();
     const body = byId('jsonlViewerBody');
-    Object.defineProperty(body, 'scrollHeight', { value: 1000, configurable: true });
-    body.scrollTop = 200;
+    // Each entry is 100 px tall, drawn as the viewer draws them: all again.
+    const draw = (entries: readonly unknown[]) => {
+      body.replaceChildren(...entries.map(() => document.createElement('p')));
+      for (const [i, entry] of [...body.children].entries()) entry.getBoundingClientRect = () => new DOMRect(0, i * 100 - body.scrollTop, 300, 100);
+    };
+    draw([1]);
+    m.renderEntries.mockImplementationOnce(draw);
+    body.scrollTop = 20;
     await loadEarlierMessages(10);
     expect(api.readSessionBefore).toHaveBeenCalledWith('s1', 5, 10);
     expect(m.renderEntries).toHaveBeenCalledWith([{ id: 'e0' }, { id: 'e1' }]);
-    expect(body.scrollTop).toBe(1000 - (1000 - 200));
+    expect(body.scrollTop).toBe(120);
     expect(text('stopped-error')).toBe('');
   });
 

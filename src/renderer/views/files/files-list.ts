@@ -22,7 +22,7 @@
 import { FILES_FILTER_KEY, validFilesFilter } from '../../../../shared/src/files-sections';
 import type { FileEntry, FilesFilter, OpenedFiles } from '../../../../shared/src/files-sections';
 
-export { FILES_FILTERS, FILES_FILTER_KEY, buildFilesSections, filesSectionsEmpty, validFilesFilter } from '../../../../shared/src/files-sections';
+export { FILES_FILTERS, FILES_FILTER_KEY, buildFilesSections, filesSectionsEmpty, pinnedShownStep, pinnedStep, validFilesFilter } from '../../../../shared/src/files-sections';
 export type { FileEntry, AgentFiles, OpenedFiles, FilesProject, FilesGroup, FilesSections, FilesFilter } from '../../../../shared/src/files-sections';
 
 /** The opened and pinned files main answers, with the order of the pinned projects always there. */
@@ -51,8 +51,6 @@ export function saveFilesFilter(storage: FilesStorage | null | undefined, value:
     /* storage is not available */
   }
 }
-
-export { pinnedStep, pinnedShownStep } from '../../../../shared/src/pinned-step';
 
 export interface SelectionClick {
   selected: Set<string>;

@@ -18,8 +18,9 @@ test('the options of a search, or none while there is nothing to search for', ()
   const narrowed = search.searchOpts(form({ include: ' *.ts ', exclude: ' dist ' }));
   assert.equal(narrowed.include, '*.ts');
   assert.equal(narrowed.exclude, 'dist');
+  // Asked for only when it is on: an older computer refuses what it does not know.
+  assert.equal('includeIgnored' in search.searchOpts(form({ includeIgnored: false })), false);
   assert.equal(search.searchOpts(form({ includeIgnored: true })).includeIgnored, true);
-  assert.equal(search.searchOpts(form({ includeIgnored: false })).includeIgnored, undefined);
 });
 
 test('what is dismissed leaves the results', () => {

@@ -102,3 +102,38 @@ describe('a grammar the page asks for', () => {
     expect(told).toEqual(['lang-php']);
   });
 });
+
+describe('what the page says of the file and of its tools', () => {
+  it('is read field by field', () => {
+    const place = { line: 1, column: 2, selected: 0, insertSpaces: false, size: 4, language: 'Go', vim: null };
+    expect(parseMessage(JSON.stringify({ type: 'tools', ...place, more: 1 }))).toEqual({ type: 'tools', ...place });
+    for (const wrong of [{ line: -1 }, { size: 'x' }, { insertSpaces: 1 }]) expect(parseMessage(JSON.stringify({ type: 'tools', ...place, ...wrong }))).toBeNull();
+    expect(parseMessage('{"type":"save"}')).toEqual({ type: 'save' });
+    expect(parseMessage('{"type":"names","id":3,"names":["Go",4]}')).toEqual({ type: 'names', id: 3, names: ['Go'] });
+    expect(parseMessage('{"type":"names","id":"3","names":[]}')).toBeNull();
+    expect(parseMessage('{"type":"needLanguage","addon":"vim"}')).toEqual({ type: 'needLanguage', addon: 'vim' });
+    expect(parseMessage('{"type":"needLanguage","addon":"other"}')).toBeNull();
+  });
+});
+
+describe('what the page tells the language server of the file', () => {
+  const parsed = (message: object) => parseMessage(JSON.stringify(message));
+
+  it('is an edit, or the whole text', () => {
+    expect(parsed({ type: 'edited', text: 'all' })).toEqual({ type: 'edited', edit: { text: 'all' } });
+    expect(parsed({ type: 'edited', from: 0, to: 2, insert: 'x', length: 5, more: 1 })).toEqual({ type: 'edited', edit: { from: 0, to: 2, insert: 'x', length: 5 } });
+    expect(parsed({ type: 'edited', from: 0, to: 2, insert: 'x' })).toBeNull();
+  });
+
+  it('is a question with a place, and the text to format', () => {
+    expect(parsed({ type: 'ask', id: 1, kind: 'completion', line: 2, character: 3, trigger: '.' })).toEqual({ type: 'ask', id: 1, kind: 'completion', line: 2, character: 3, trigger: '.' });
+    expect(parsed({ type: 'ask', id: 1, kind: 'signature', line: 2, character: 3 })).toEqual({ type: 'ask', id: 1, kind: 'signature', line: 2, character: 3 });
+    for (const wrong of [{ id: 'x' }, { kind: 'rename' }, { line: -1 }]) expect(parsed({ type: 'ask', id: 1, kind: 'completion', line: 2, character: 3, ...wrong })).toBeNull();
+    const text = { text: 'a', from: 0, to: 1, insertSpaces: true, size: 2 };
+    expect(parsed({ type: 'formatting', id: 4, ...text })).toEqual({ type: 'formatting', id: 4, ...text });
+    expect(parsed({ type: 'formatting', id: 4, ...text, size: null })).toBeNull();
+    expect(parsed({ type: 'problemHere', text: 'unused' })).toEqual({ type: 'problemHere', text: 'unused' });
+    expect(parsed({ type: 'problemHere' })).toBeNull();
+    expect(parsed({ type: 'format' })).toEqual({ type: 'format' });
+  });
+});

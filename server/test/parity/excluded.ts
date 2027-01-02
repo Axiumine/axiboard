@@ -67,6 +67,19 @@ const RENAME_WRITES = "the window's editor writes a server's rename with it: ren
 const SYMBOL = "a phone's one question about a symbol, which starts a second server and names no place outside the project: the terminal asks the file's own language server and the code graph, as the window's editor does";
 
 const OTHER_APP = "hands a file to an application of a desktop, which a server has none of: 'Open With…' in Files runs the program of VISUAL or EDITOR, or one the user names, in a terminal of Axiboard";
+const OUTSIDE = 'the terminal is the computer: its page of the apps outside Axiboard (views/access) uses the external-apps- methods of the computer';
+const DRAFTS = 'the terminal is the computer: its editor keeps unsaved text with draft-get, draft-set and draft-remove (views/files/editor-drafts.ts)';
+const ON_DISK = 'the terminal is the computer: its editor follows a file with watch-file, and saves its line ends with save-file-for-panel';
+const CODE = 'the terminal is the computer: its editor asks the language servers itself (lsp-open, lsp-send) and formats with editor-format';
+const SHORTCUTS = 'the terminal is the computer: its Shortcuts view reads and writes them with get-shortcuts, set-shortcut and reset-shortcuts';
+const LENS = 'the terminal shows no web page: its Lens tab asks knowledge-lens (views/knowledge/tab-lens.tsx)';
+const SQUAD_STORY = 'the terminal is the computer: Squad messages reads get-squad-story (views/sessions/session-kin.ts)';
+const STARTED_AGAIN = 'the terminal is the computer: Restart and Resume start a session again with launch-session and the options it kept (views/sessions/start-again.ts)';
+const GO_TO_FILE = 'the terminal is the computer: Go to File lists the files by name (views/search/name-view.tsx)';
+const OPENED = 'the terminal is the computer: it adds a file to Opened files with add-opened-files, by its path (ui/open-given.ts)';
+const FOLDER_TASKS = 'the terminal is the computer: Tasks reads list-project-tasks for the folder chosen (views/sessions/place-menu.ts)';
+const ARCHIVE_HERE = 'the terminal is on this computer: create-git-graph-archive writes the archive in its Downloads folder';
+const AVATAR = 'the terminal is the computer: views/git/avatar.tsx reads a picture with get-git-graph-avatar-url';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
   'open-file-externally': OTHER_APP,
@@ -207,4 +220,44 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'import-installers-text': INSTALLERS,
   'pause-shortcuts': KEYS_HELD,
   'set-git-graph-avatars-gitlab-host': GITLAB_HOST,
+  'get-external-apps': OUTSIDE,
+  'set-external-apps-on': OUTSIDE,
+  'add-external-app': OUTSIDE,
+  'update-external-app': OUTSIDE,
+  'renew-external-app': OUTSIDE,
+  'remove-external-app': OUTSIDE,
+  'get-file-draft': DRAFTS,
+  'save-file-draft': DRAFTS,
+  'drop-file-draft': DRAFTS,
+  'list-file-drafts': DRAFTS,
+  'watch-open-file': ON_DISK,
+  'unwatch-open-file': ON_DISK,
+  'set-file-line-ends': ON_DISK,
+  'find-code-places': CODE,
+  'get-code-usage-counts': CODE,
+  'format-code-file': CODE,
+  'open-code-file': CODE,
+  'change-code-file': CODE,
+  'close-code-file': CODE,
+  'get-code-completions': CODE,
+  'get-code-signature': CODE,
+  'get-computer-shortcuts': SHORTCUTS,
+  'set-computer-shortcut': SHORTCUTS,
+  'reset-computer-shortcuts': SHORTCUTS,
+  'read-computer-log': LOG_FILE,
+  'open-lens': LENS,
+  'ask-lens': LENS,
+  'read-lens-piece': LENS,
+  'turn-on-lens': LENS,
+  'read-session-end': MESSAGES,
+  'read-session-place': MESSAGES,
+  'read-squad-messages': SQUAD_STORY,
+  'start-session-again': STARTED_AGAIN,
+  'find-project-files': GO_TO_FILE,
+  'add-opened-file': OPENED,
+  'list-folder-files': OPENED,
+  'list-folder-tasks': FOLDER_TASKS,
+  'use-knowledge-program-file': PICK_BINARY,
+  'prepare-git-graph-archive': ARCHIVE_HERE,
+  'read-git-graph-avatar': AVATAR,
 };

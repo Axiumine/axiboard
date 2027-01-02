@@ -5,15 +5,19 @@
 // contract.ts, which has the rules).
 
 import type { PermissionCall } from '../permission-call';
+import type { ClientSpec, ExternalAppsState } from '../external-apps';
+import type { ComputerLogPiece, DeviceShortcutChange, DeviceShortcuts, DeviceShortcutSaved, ExternalAppMade } from './dto-computer';
 import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { Dictated } from '../dictation';
+import type { LensAnswer, LensOpened, LensPiece, LensRequest } from './dto-lens';
 import type { LocalModelsDto, LocalModelTry } from './dto-local-model';
 import type { SpeechEnginesDto } from './dto-speech';
 import type { VoiceAllowedDto, VoiceNowDto, VoiceTurnDto } from './dto-voice';
 import type { VoicePlanExact, VoicePlanRemoteAct, VoiceWholeBoard } from './dto-voice-plan';
 import type { InstallationPart, InstallationRow } from '../installation';
+import type { GithubStar } from '../star-prompt';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type { FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto, FactoryStateDto, FactoryWorkItemDto } from './dto-factory';
 import type { FactorySource } from '../factory-types';
@@ -23,13 +27,13 @@ import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction,
 import type { GlobalSettingsInfo, KnowledgeBinary, KnowledgeConfig, SavedGlobalSettings } from './dto-review';
 import type { LanguageServersAnswer } from './dto-lsp';
 import type { ScreenQuestions, ScreenSignature } from './dto-screen-yes';
-import type { CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt } from './dto-code';
+import type { CodeCompletions, CodeEdit, CodeEdited, CodeFileAnswer, CodeFormatAnswer, CodeFormatAt, CodeRelatedAnswer, CodeRelation, CodeRenameAnswer, CodeRenameAt, CodeSignature, CodeSpot, CodeSymbolAnswer, CodeSymbolAt, CodeUsageCounts } from './dto-code';
 import type { SourceAnswer } from '../overview/sources';
 import type { OverviewLayout } from '../overview/types';
 import type { ChooseRemoteAnswer, ChosenRemote, OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from './dto-overview';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
 import type { SessionMapAnswer } from '../session-map/types';
-import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
+import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionLaunchDto, SessionLinksDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import type { Maybe } from './maybe';
 
 type ComputerMethods = {
@@ -53,6 +57,7 @@ type ComputerMethods = {
   // remote-downloads.ts: the computer writes a file, the device reads it with read-download-chunk and discards it.
   'prepare-actions-artifact': { params: [p1: string, p2: string, p3: { remote?: string | null; artifactId: number; name?: string }]; result: PreparedDownload };
   'prepare-actions-log': { params: [p1: string, p2: string, p3: { remote?: string | null; jobId?: number; runId?: number; attempt?: number | null; name?: string }]; result: PreparedDownload };
+  'prepare-git-graph-archive': { params: [p1: string, p2: string, p3: { ref: string; refType: 'hash' | 'branch' | 'tag' | 'remote-branch'; remote?: string | null; format: 'zip' | 'tar'; suggestedName?: string | null }]; result: PreparedDownload };
   'prepare-gitlab-download': { params: [p1: string, p2: string, p3: { remote?: string | null; jobId: number; what: 'log' | 'artifacts'; name?: string }]; result: PreparedDownload };
   'prepare-history-download': { params: [p1: string, p2: { sections: string[]; since?: string; until?: string }]; result: PreparedDownload };
   'read-download-chunk': { params: [p1: string, p2: number]; result: FileChunk };
@@ -75,6 +80,15 @@ type ComputerMethods = {
   // What the code of a file says at a place, and the rename of what is there (lsp/device-code.ts).
   'get-code-symbol': { params: [p1: string, p2: string, p3: CodeSymbolAt]; result: CodeSymbolAnswer };
   'rename-code-symbol': { params: [p1: string, p2: string, p3: CodeRenameAt]; result: CodeRenameAnswer };
+  'find-code-places': { params: [p1: string, p2: string, p3: CodeSymbolAt & { relation: CodeRelation }]; result: CodeRelatedAnswer };
+  'get-code-usage-counts': { params: [p1: string, p2: string]; result: CodeUsageCounts };
+  'format-code-file': { params: [p1: string, p2: string, p3: CodeFormatAt]; result: CodeFormatAnswer };
+  // A file the device shows, kept open at its language server until it is closed or the connection ends (lsp/device-live.ts).
+  'open-code-file': { params: [p1: string, p2: string]; result: CodeFileAnswer };
+  'change-code-file': { params: [p1: string, p2: CodeEdit]; result: CodeEdited };
+  'close-code-file': { params: [p1: string]; result: boolean };
+  'get-code-completions': { params: [p1: string, p2: CodeSpot & { trigger?: string }]; result: CodeCompletions | null };
+  'get-code-signature': { params: [p1: string, p2: CodeSpot & { trigger?: string }]; result: CodeSignature | null };
   // A project's language servers (lsp/project-servers.ts), and whether they run at all.
   'get-language-servers': { params: []; result: boolean };
   'set-language-servers': { params: [p1: boolean]; result: { ok: boolean; error?: string } };
@@ -102,6 +116,9 @@ type ComputerMethods = {
   'get-session-changes': { params: [p1: string]; result: SessionChangeDto[] };
   'undo-session-change': { params: [p1: string, p2: number]; result: { ok: true } | { ok: false; error: string } };
   // remote-handoff.js: a new session that carries on the work of another and may read it.
+  'get-session-launch': { params: [p1: string]; result: SessionLaunchDto | null };
+  'start-session-again': { params: [p1: string]; result: { sessionId?: string; error?: string } };
+  'get-handoffs': { params: []; result: SessionLinksDto };
   'plan-continuation': { params: [p1: string]; result: ContinuationPlanDto | { error: string } };
   'continue-session': { params: [p1: string, p2: { runtime: string; options: Record<string, unknown>; instructions: string }]; result: { sessionId?: string; error?: string } };
   'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
@@ -168,6 +185,28 @@ type ComputerMethods = {
   // remote-installation.ts: whether what Axiboard works with on the computer is in order, to read. A computer that lists them has the Installation section; one part is checked at a time, by its id in the list.
   'check-installation-part': { params: [p1: string]; result: InstallationRow | { error: string } };
   'get-installation-parts': { params: []; result: InstallationPart[] | { error: string } };
+  // remote-lens.ts: codebase-memory-mcp's own page, which listens on the computer alone: the computer asks it for the device. `isClosed`: it is to be opened again first.
+  'open-lens': { params: [p1: string, p2: string, p3?: string | null]; result: LensOpened | { error: string } };
+  'ask-lens': { params: [p1: LensRequest]; result: LensAnswer | { error: string; isClosed?: true } };
+  'read-lens-piece': { params: [p1: string, p2: number]; result: LensPiece | { error: string } };
+  'turn-on-lens': { params: []; result: { error?: string } };
+  // remote-first-steps.ts: who has still to see Set up Axiboard ('all': nobody closed it in a new install), that it was closed, and whether the computer's GitHub account starred Axiboard.
+  'get-first-steps': { params: []; result: 'all' | 'voice' | null };
+  'end-first-steps': { params: []; result: { ok: true } };
+  'get-github-star': { params: []; result: GithubStar };
+  // The end of the computer's log, or what is before the byte a piece began at.
+  'read-computer-log': { params: [p1?: Maybe<number>]; result: ComputerLogPiece };
+  // remote-shortcuts.ts: the keyboard shortcuts of the computer, as its Settings › Shortcuts changes them.
+  'get-computer-shortcuts': { params: []; result: DeviceShortcuts };
+  'set-computer-shortcut': { params: [p1: string, p2: DeviceShortcutChange]; result: DeviceShortcutSaved };
+  'reset-computer-shortcuts': { params: []; result: { ok: true } };
+  // remote-external-apps.ts: the apps outside Axiboard. A token is in the answer to the device that made it, and nowhere else.
+  'get-external-apps': { params: []; result: ExternalAppsState };
+  'set-external-apps-on': { params: [p1: boolean]; result: ExternalAppsState };
+  'add-external-app': { params: [p1: ClientSpec]; result: ExternalAppMade };
+  'update-external-app': { params: [p1: string, p2: ClientSpec]; result: { ok: true } | { error: string } };
+  'renew-external-app': { params: [p1: string]; result: ExternalAppMade };
+  'remove-external-app': { params: [p1: string]; result: { ok: boolean } };
   // remote-maintenance.ts: the room the computer's database takes, and a project's old data in it. A day is YYYY-MM-DD, the computer's.
   'compact-database': { params: []; result: CompactResult | { error: string } };
   'delete-old-project-data': { params: [p1: string, p2: string, p3: OldDataPart[]]; result: OldDataDeleted | { error: string } };

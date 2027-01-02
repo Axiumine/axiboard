@@ -5,6 +5,7 @@
 // allowEvent(). Their arguments are what the desktop's IPC event carries.
 
 import type { NotificationCounts, OwnCounts, UserNotification } from '../notifications-model';
+import type { CodeProblem } from './dto-code';
 import type { Confirmation, ContextUsage, SessionAwaiting, SessionBackground, SessionQuiet } from './dto';
 
 /** Each event, by name, with its arguments. */
@@ -20,15 +21,23 @@ type RemoteEvents = {
   'cli-busy-state': unknown[];
   'cli-subagent-state': unknown[];
   'command-catalog-updated': unknown[];
+  /** The keyboard shortcuts of the computer changed. Read them again. */
+  'computer-shortcuts-changed': [];
   /** The room the computer's database takes changed, or it is being compacted. Read it again. */
   'database-changed': [];
   /** The questions of sessions that wait for a yes or no: all of them. */
   'confirmations-changed': [open: Confirmation[]];
+  /** The apps outside Axiboard, their switch or the last use of one changed. Read them again: it carries no token. */
+  'external-apps-changed': [];
   /** A project's factory changed: its id. Read its state again. */
   'factory-changed': [projectId: string];
+  /** A file's unsaved text was kept (`dirty`) or dropped (`clean`), on the computer or by another device: its id of get-file-draft. */
+  'file-draft-changed': [id: string, state: 'dirty' | 'clean'];
   'git-graph-action-progress': unknown[];
   'git-graph-repo-changed': unknown[];
   'global-settings-changed': unknown[];
+  /** A session that continues another one started, or changed id: read get-handoffs again. */
+  'handoffs-changed': [];
   'harnesses-changed': unknown[];
   'installers-changed': [state: unknown];
   'knowledge-changed': unknown[];
@@ -47,12 +56,18 @@ type RemoteEvents = {
   'notification-sent': [notification: UserNotification];
   /** How many every device shows, and what each has of its own (countsFor). */
   'notifications-changed': [counts: NotificationCounts, own?: OwnCounts];
+  /** A file this device has open changed on disk: its id of watch-open-file. Only that device hears it. */
+  'open-file-changed': [id: string];
+  // What the language server of a file the device has open (open-code-file) found in it: all of it, each time.
+  'code-problems': [id: string, problems: CodeProblem[]];
   /** The layout of a project's Overview was saved or removed: its id, or null for the common layout. Read it again. */
   'overview-layout-changed': [projectId: string | null];
   /** Sources of a project's Overview changed: its id, or null for every project, and their names. Read again the ones on screen. */
   'overview-source-changed': [projectId: string | null, sources: string[]];
   'process-exited': unknown[];
   'project-plan-changed': unknown[];
+  /** A session still wrote plan-tracker.md or todos.md after the project's plan moved into the database: told once for each. */
+  'project-plan-straggler': [projectId: string, writer: { file: string; sessionId: string | null }];
   'projects-changed': unknown[];
   'prompt-improver-settings-changed': unknown[];
   'session-alert': unknown[];
@@ -108,13 +123,18 @@ const REMOTE_EVENTS = [
   'chosen-remote-changed',
   'cli-busy-state',
   'cli-subagent-state',
+  'code-problems',
   'command-catalog-updated',
+  'computer-shortcuts-changed',
   'confirmations-changed',
   'database-changed',
+  'external-apps-changed',
   'factory-changed',
+  'file-draft-changed',
   'git-graph-action-progress',
   'git-graph-repo-changed',
   'global-settings-changed',
+  'handoffs-changed',
   'harnesses-changed',
   'installers-changed',
   'knowledge-changed',
@@ -128,10 +148,12 @@ const REMOTE_EVENTS = [
   'merge-queue-dashboard-exit',
   'notification-sent',
   'notifications-changed',
+  'open-file-changed',
   'overview-layout-changed',
   'overview-source-changed',
   'process-exited',
   'project-plan-changed',
+  'project-plan-straggler',
   'projects-changed',
   'prompt-improver-settings-changed',
   'session-alert',

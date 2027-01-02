@@ -198,6 +198,57 @@ function jobActions(job: Pick<JobRow, 'status'>): JobAction[] {
   return ['success', 'failed', 'canceled'].includes(job.status) ? ['retry-job'] : [];
 }
 
+/** Whether a pipeline or a job is over: a job then has a log to erase. */
+function isFinished(status: string): boolean {
+  return ['success', 'failed', 'canceled', 'skipped'].includes(status);
+}
+
+/** What cannot be undone, and what is asked before it. */
+type Deletion = { title: string; text: string; confirm: string };
+
+const deletePipelineAsk = (pipeline: Pick<PipelineRow, 'id' | 'iid'>): Deletion => ({
+  title: 'Delete pipeline?',
+  text: `Are you sure you want to permanently delete pipeline #${pipeline.iid ?? pipeline.id}, with its jobs, logs and artifacts? This cannot be undone.`,
+  confirm: 'Yes, permanently delete this pipeline',
+});
+const ERASE_JOB_ASK: Deletion = { title: 'Erase job?', text: 'This removes the log and the artifacts of the job. This cannot be undone.', confirm: 'Yes, erase this job' };
+const deleteArtifactsAsk = (job: Pick<JobRow, 'name'>): Deletion => ({ title: 'Delete artifacts?', text: `Delete the artifacts of ${job.name}? They cannot be recovered.`, confirm: 'Yes, delete the artifacts' });
+
+// --- The filters of the pipelines ---
+
+/** What the list of pipelines is narrowed by; '' narrows nothing. The branch or tag and the user name are typed. */
+type PipelineFilters = { status: string; source: string; ref: string; username: string };
+
+const NO_PIPELINE_FILTERS: Readonly<PipelineFilters> = { status: '', source: '', ref: '', username: '' };
+
+/** The states and the sources the menus offer, in their order. */
+const PIPELINE_STATUSES: readonly string[] = ['running', 'pending', 'success', 'failed', 'canceled', 'skipped', 'created', 'manual', 'scheduled', 'waiting_for_resource', 'preparing'];
+const PIPELINE_SOURCES: readonly string[] = ['push', 'merge_request_event', 'web', 'schedule', 'api', 'trigger', 'pipeline', 'parent_pipeline', 'external'];
+
+const SOURCES: Record<string, string | undefined> = {
+  push: 'Push',
+  web: 'Run from the web',
+  trigger: 'Trigger',
+  schedule: 'Schedule',
+  api: 'API',
+  external: 'External',
+  pipeline: 'Another pipeline',
+  chat: 'Chat',
+  webide: 'Web IDE',
+  merge_request_event: 'Merge request',
+  parent_pipeline: 'Parent pipeline',
+  external_pull_request_event: 'External pull request',
+  security_orchestration_policy: 'Security policy',
+};
+
+/** What started a pipeline, in words. */
+function sourceWords(source: string): string {
+  const known = SOURCES[source];
+  if (known) return known;
+  const spaced = source.replace(/_/g, ' ').trim();
+  return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : 'Unknown';
+}
+
 type LogKind = 'plain' | 'command' | 'section' | 'error';
 type LogLine = { text: string; kind: LogKind };
 
@@ -256,34 +307,6 @@ function jobCounts(stages: readonly { jobs: readonly Pick<JobRow, 'status' | 'al
   return parts.join(', ');
 }
 
-const SOURCES: Record<string, string | undefined> = {
-  push: 'Push',
-  web: 'Run from the web',
-  trigger: 'Trigger',
-  schedule: 'Schedule',
-  api: 'API',
-  external: 'External',
-  pipeline: 'Another pipeline',
-  chat: 'Chat',
-  webide: 'Web IDE',
-  merge_request_event: 'Merge request',
-  parent_pipeline: 'Parent pipeline',
-  external_pull_request_event: 'External pull request',
-  security_orchestration_policy: 'Security policy',
-};
-
-/** What started a pipeline, in words. */
-function sourceWords(source: string): string {
-  const known = SOURCES[source];
-  if (known) return known;
-  const spaced = source.replace(/_/g, ' ').trim();
-  return spaced ? spaced.charAt(0).toUpperCase() + spaced.slice(1) : 'Unknown';
-}
-
-/** The states and the sources the filters of the pipelines offer, in their order. */
-const PIPELINE_STATUSES: readonly string[] = ['running', 'pending', 'success', 'failed', 'canceled', 'skipped', 'created', 'manual', 'scheduled', 'waiting_for_resource', 'preparing'];
-const PIPELINE_SOURCES: readonly string[] = ['push', 'merge_request_event', 'web', 'schedule', 'api', 'trigger', 'pipeline', 'parent_pipeline', 'external'];
-
 const FAILURES: Record<string, string | undefined> = {
   script_failure: 'The job script failed.',
   runner_system_failure: 'The runner failed while it ran the job.',
@@ -305,6 +328,16 @@ function failureWords(reason: string): string {
 }
 
 export {
+  isFinished,
+  type Deletion,
+  deletePipelineAsk,
+  ERASE_JOB_ASK,
+  deleteArtifactsAsk,
+  type PipelineFilters,
+  NO_PIPELINE_FILTERS,
+  PIPELINE_STATUSES,
+  PIPELINE_SOURCES,
+  sourceWords,
   type IssueAction,
   ISSUE_ACTION_COPY,
   issueAction,
@@ -329,8 +362,5 @@ export {
   type LogLine,
   logLines,
   jobCounts,
-  sourceWords,
-  PIPELINE_STATUSES,
-  PIPELINE_SOURCES,
   failureWords,
 };

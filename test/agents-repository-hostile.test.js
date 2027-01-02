@@ -34,22 +34,22 @@ const counted = ({ database }) => database.prepare('SELECT COUNT(*) AS n FROM ag
 
 test('a link in the place of a folder, of a file or of a skill is not followed, and says so', async (t) => {
   const world = computer(t);
-  const secret = path.join(world.home, 'secret');
-  fs.mkdirSync(secret);
-  fs.writeFileSync(path.join(secret, 'INSTRUCTIONS.md'), 'SENTINEL');
-  fs.writeFileSync(path.join(secret, 'agent.json'), JSON.stringify(agentFile({ name: 'SENTINEL' })));
+  const outside = path.join(world.home, 'secret');
+  fs.mkdirSync(outside);
+  fs.writeFileSync(path.join(outside, 'INSTRUCTIONS.md'), 'SENTINEL');
+  fs.writeFileSync(path.join(outside, 'agent.json'), JSON.stringify(agentFile({ name: 'SENTINEL' })));
   reader(world);
   for (const id of ['one', 'two', 'three', 'four']) reader(world, id);
-  fs.symlinkSync(secret, at(world, 'agents/linked'));
+  fs.symlinkSync(outside, at(world, 'agents/linked'));
   fs.rmSync(at(world, 'agents/one/INSTRUCTIONS.md'));
-  fs.symlinkSync(path.join(secret, 'INSTRUCTIONS.md'), at(world, 'agents/one/INSTRUCTIONS.md'));
+  fs.symlinkSync(path.join(outside, 'INSTRUCTIONS.md'), at(world, 'agents/one/INSTRUCTIONS.md'));
   fs.mkdirSync(at(world, 'agents/two/skills'));
-  fs.symlinkSync(secret, at(world, 'agents/two/skills/ship'));
-  fs.symlinkSync(secret, at(world, 'agents/three/skills'));
+  fs.symlinkSync(outside, at(world, 'agents/two/skills/ship'));
+  fs.symlinkSync(outside, at(world, 'agents/three/skills'));
   put(world, 'agents/four/skills/ship/SKILL.md', '---\nname: ship\ndescription: Ships\n---\n\nShip.\n');
-  fs.symlinkSync(path.join(secret, 'agent.json'), at(world, 'agents/four/skills/ship/run.sh'));
+  fs.symlinkSync(path.join(outside, 'agent.json'), at(world, 'agents/four/skills/ship/run.sh'));
   fs.mkdirSync(at(world, 'squads'));
-  fs.symlinkSync(path.join(secret, 'agent.json'), at(world, 'squads/linked.json'));
+  fs.symlinkSync(path.join(outside, 'agent.json'), at(world, 'squads/linked.json'));
   const { items } = await listed(world);
   assert.equal(items.length, 7);
   for (const { id, state, reason } of items) {

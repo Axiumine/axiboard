@@ -14,7 +14,7 @@ import { WebSocket } from 'ws';
 import { screenLock } from '../../../src/main/screen/lock';
 import { createSecretBoxFor, isReleaseBuild } from '../../../src/main/secret-box';
 import type { FileRef, MessageBox, ShellCommand, ShellNotification } from '../../src/shell/contract';
-import { APP_POLICY, APP_URL, bundleFile, isBundled, linkAmong, PAGE_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
+import { APP_POLICY, APP_URL, bundleFile, FILE_POLICY, isBundled, linkAmong, PAGE_POLICY, PARTS_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
 import { CHANNEL, type ShellInfo, type SyncAnswer } from './channels';
 import { createFiles } from './files';
 import { watchLock } from './lock';
@@ -22,7 +22,7 @@ import { MICROPHONE_SETTINGS, pagePermission } from './permissions';
 import { createSockets, type WsConstructor } from './sockets';
 import { createVault } from './vault';
 import { guardWebview, isBrowserUrl, isWebPageUrl, WEB_PARTITION, webPageMayLoad, webPagePermission } from './web-pages';
-import { DEFAULT_SIZE, MIN_SIZE, placeBeside, readWindowState, usableBounds, writeWindowState, type WindowState } from './window-state';
+import { DEFAULT_SIZE, FIRST_SIZES, MIN_SIZE, placeBeside, readWindowState, usableBounds, writeWindowState, type WindowState } from './window-state';
 import { clampZoom, zoomFactor } from './zoom';
 
 // Axiboard Remote: the phone app (exported for the web) in a window, and what a
@@ -66,7 +66,7 @@ function start() {
   const bundle = path.join(app.getAppPath(), 'out', 'web');
   const stateFile = path.join(userData, 'window.json');
   const startUrl = devUrl ?? APP_URL;
-  const pages = new Map<string, string>();
+  const pages = new Map<string, { html: string; policy: string }>();
   const shownNotifications = new Map<string, { notification: Notification; data: ShellNotification }>();
 
   const views = new Map<number, View>(); // by the id of the window's contents
@@ -202,6 +202,12 @@ function start() {
       if (asks) askToLeave(view);
       else event.preventDefault();
     });
+    // A frame holds a page of the app's own: the one of an HTML file can send itself to another page of its project, which the app shows.
+    contents.on('will-frame-navigate', (event) => {
+      if (event.isMainFrame || event.url.startsWith(`${SCHEME}://page/`)) return;
+      event.preventDefault();
+      send(view, CHANNEL.pageGoes, event.url);
+    });
     contents.on('did-finish-load', () => contents.setZoomFactor(factor()));
     contents.on('render-process-gone', (_event, details) => {
       if (details.reason === 'clean-exit') return;
@@ -298,8 +304,11 @@ function start() {
     // Several opened together (the sessions of a list) go down as steps, not one over the other.
     const last = [...views.values()].filter((view) => view.spec !== null && kindOf(view.spec) === kind).at(-1);
     const place = (last?.window ?? from).getBounds();
-    const view = openView(spec, title, placeBeside(state.owned[kind], place, screen.getDisplayMatching(place).workArea));
+    const view = openView(spec, title, placeBeside(state.owned[kind] ?? FIRST_SIZES[kind], place, screen.getDisplayMatching(place).workArea));
     const created = view.window;
+    created.on('closed', () => {
+      if (main && !quitting) send(main, CHANNEL.command, { type: 'window-closed', spec } satisfies ShellCommand);
+    });
     let stuck = false;
     created.on('unresponsive', () => {
       stuck = true;
@@ -465,10 +474,12 @@ function start() {
     }
   });
 
-  handle(CHANNEL.servePage, (_view, html: unknown) => {
+  handle(CHANNEL.servePage, (_view, html: unknown, makesParts: unknown, isFile: unknown) => {
     if (typeof html !== 'string' || html.length > 16 * 1024 * 1024) throw new Error('Not a page');
-    const id = createHash('sha256').update(html).digest('hex');
-    if (!pages.has(id)) pages.set(id, withBridge(html));
+    const ours = makesParts === true ? PARTS_POLICY : PAGE_POLICY;
+    const policy = isFile === true ? FILE_POLICY : ours;
+    const id = createHash('sha256').update(policy).update(html).digest('hex');
+    if (!pages.has(id)) pages.set(id, { html: withBridge(html), policy });
     return `${SCHEME}://page/${id}`;
   });
 
@@ -546,6 +557,9 @@ function start() {
     const texts = typeof carried === 'string' && carried.length <= 1_000_000 ? { carried } : {};
     command({ type: 'push', path: to, ...texts });
     show();
+  });
+  on(CHANNEL.windowOnTop, (view, onTop: unknown) => {
+    if (view.spec !== null) view.window.setAlwaysOnTop(onTop === true, 'floating');
   });
   handle(CHANNEL.windowsClose, closeOwned);
   on(CHANNEL.windowAnswer, (view, goes: unknown) => {
@@ -670,8 +684,8 @@ function start() {
     protocol.handle(SCHEME, async (request) => {
       const url = new URL(request.url);
       if (url.host === 'page') {
-        const html = pages.get(url.pathname.slice(1));
-        return html ? new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': PAGE_POLICY } }) : new Response('Not found', { status: 404 });
+        const page = pages.get(url.pathname.slice(1));
+        return page ? new Response(page.html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': page.policy } }) : new Response('Not found', { status: 404 });
       }
       if (url.host !== 'app') return new Response('Not found', { status: 404 });
       // A route can end like a file (a project called "notes.md"): only the bundle's own folders answer "not found".

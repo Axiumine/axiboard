@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const tabs = require('../shared/src/editor-tabs-model.ts');
 const text = require('../shared/src/editor-text.ts');
 const languages = require('../shared/src/code-languages.ts');
-const { pinnedStep, pinnedShownStep } = require('../shared/src/pinned-step.ts');
+const { pinnedStep, pinnedShownStep } = require('../shared/src/files-sections.ts');
 
 const bar = () => [{ id: 'a', pinned: true }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
 const ids = (list) => list.map((tab) => tab.id);

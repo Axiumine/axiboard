@@ -1,15 +1,19 @@
-/* The session map: over the page, beside the page of a project, or in a window of its own. Loaded after sidebar-nav.css. */
+/* The session map: in the main area, beside the page of a project, or in a window of its own. Loaded after sidebar-nav.css. */
 
 /* ---- Where it is ---- */
 #app-container { position: relative; }
 #session-map { display: none; }
-.with-map > #session-map { position: absolute; inset: 0; z-index: 60; display: flex; }
+/* In the main area, over the page that is there: the sidebar stays in sight, and the page keeps its size under the map. */
+#app-container.with-map { display: grid; grid-template: minmax(0, 1fr) / auto auto minmax(0, 1fr); }
+.with-map > #sidebar,
+.with-map > #sidebar-dock-rail { grid-area: 1 / 1; }
+.with-map > #sidebar-resize-handle { grid-area: 1 / 2; }
+.with-map > #main { grid-area: 1 / 3; min-width: 0; }
+.with-map > #session-map { position: relative; z-index: 60; grid-area: 1 / 3; display: flex; min-width: 0; }
 /* The page of the project is the main area itself, at the right: nothing of it is there twice. */
-.with-page-beside > #session-map { right: var(--smap-beside); }
-.with-page-beside > #main { flex: none; width: var(--smap-beside); margin-left: auto; }
-.with-page-beside > #sidebar,
-.with-page-beside > #sidebar-resize-handle { display: none; }
-.with-served-page > #session-map { right: 0; }
+#app-container.with-page-beside { grid-template-columns: auto auto minmax(0, var(--smap-map-part)) minmax(0, var(--smap-page-part)); }
+.with-page-beside > #main { grid-column: 4; }
+.with-served-page > #session-map { grid-column: 3 / 5; }
 .smap-edge { position: relative; z-index: 2; flex: none; width: 5px; margin-right: -2px; cursor: col-resize; background: var(--axc-plain-ffffff14-2); }
 .smap-edge:hover { background: var(--accent); }
 .smap-page { display: flex; flex: none; width: var(--smap-beside); min-width: 0; background: var(--axc-plain-111118); }

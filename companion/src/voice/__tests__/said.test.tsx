@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { createRoot } from 'test-renderer';
 
 import type { VoiceTurnDto } from '@axiboard/shared/remote/dto-voice';
-import { pressText, textsOf } from '@/activity/testing/press';
+import { pressLabel, pressText, textsOf } from '@/activity/testing/press';
 import { VoiceSaid } from '@/components/voice/VoiceSaid';
 import { cancelDictation } from '@/dictation/dictation';
 import type { MicrophoneListener } from '@/dictation/model';
@@ -23,7 +23,6 @@ jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () 
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('expo-keep-awake', () => ({ activateKeepAwakeAsync: async () => {}, deactivateKeepAwake: async () => {} }));
-jest.mock('@/layout/shown', () => ({ useShown: () => true }));
 jest.mock('@/dictation/microphone', () => ({
   askForMicrophone: async () => {},
   openMicrophone: async (listener: MicrophoneListener) => {
@@ -66,6 +65,10 @@ async function show() {
       act(async () => {
         (field()?.props.onChangeText ?? field()?.props.onChange)?.(text);
       }),
+    pressIcon: async (label: string) => {
+      expect(await pressLabel(renderer, label)).toBe(true);
+      await settle();
+    },
     press: async (label: string) => {
       const was = await pressText(renderer, label);
       await settle();
@@ -120,11 +123,11 @@ describe('speaking to the voice from a device', () => {
   it('writes what is dictated in the field, to be read before it is sent', async () => {
     const page = await show();
     await page.write('Please');
-    await page.press('Speak');
+    await page.pressIcon('Dictate');
     await act(async () => {
       mockMicrophone!.onSound(new Int16Array(16_000).fill(3000));
     });
-    await page.press('Done');
+    await page.pressIcon('Finish dictating');
     expect(page.value()).toBe('Please Open the notes.');
     expect(asked('say-to-voice')).toEqual([]);
   });

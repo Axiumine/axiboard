@@ -5,6 +5,7 @@
 // outside Axiboard started it (`launchedFrom`). The phone app and Axiboard Server read it.
 
 import type { Folder, Session } from './remote/dto';
+import type { SessionLinksDto } from './remote/dto-session-extras';
 import { originWords, type SessionOrigin } from './session-origin';
 import { cleanDisplayName, sessionTitle } from './session-rows';
 
@@ -42,20 +43,25 @@ const cut = (title: string): string => (title.length > TITLE_MAX ? `${title.slic
 /** A session's title cut to fit a chip or a group's name. */
 const shortTitle = (session: Session): string => cut(cleanDisplayName(session.name || session.aiTitle || session.summary || session.firstPrompt) || 'New session');
 
-const children = new WeakMap<ReadonlyMap<string, Session>, Map<string, number>>();
+const children = new WeakMap<ReadonlyMap<string, Session>, Map<string, Session[]>>();
 
-/** How many listed sessions each one started, counted once per index. */
-function childCount(session: Session, byId: ReadonlyMap<string, Session>): number {
-  let counts = children.get(byId);
-  if (!counts) {
-    counts = new Map();
+/** The listed sessions that this one started, found once per index. */
+function startedBy(session: Session, byId: ReadonlyMap<string, Session>): readonly Session[] {
+  let started = children.get(byId);
+  if (!started) {
+    started = new Map();
     for (const child of byId.values()) {
       const parent = launcherOf(child, byId);
-      if (parent) counts.set(parent.sessionId, (counts.get(parent.sessionId) ?? 0) + 1);
+      if (parent) started.set(parent.sessionId, [...(started.get(parent.sessionId) ?? []), child]);
     }
-    children.set(byId, counts);
+    children.set(byId, started);
   }
-  return counts.get(session.sessionId) ?? 0;
+  return started.get(session.sessionId) ?? [];
+}
+
+/** The session this one continues, by the latest link that is still listed; null for none. */
+function previousOf(session: Session, links: SessionLinksDto, byId: ReadonlyMap<string, Session>): Session | null {
+  return (links[session.sessionId]?.from ?? []).flatMap((id) => byId.get(id) ?? []).at(-1) ?? null;
 }
 
 /** Where the user started a session from; nothing for one started where it is read (`here`), which is no news there. */
@@ -69,7 +75,7 @@ function launchChip(session: Session, byId: ReadonlyMap<string, Session>, here?:
   const launcher = launcherOf(session, byId);
   const started = startedChip(launcher ? shortTitle(launcher) : cut(session.launchedFrom ?? ''), session);
   if (started) return started;
-  const count = childCount(session, byId);
+  const count = startedBy(session, byId).length;
   if (count) return `⇢ ${count}`;
   const origin = originWords(awayFrom(session.origin, here));
   return origin && `↳ ${origin.name}`;
@@ -78,7 +84,7 @@ function launchChip(session: Session, byId: ReadonlyMap<string, Session>, here?:
 /** The chips of a session's row: who started it, or from where the user did, then how many it started. */
 function launchChips(session: Session, byId: ReadonlyMap<string, Session>): string[] {
   const chip = launchChip(session, byId);
-  const count = childCount(session, byId);
+  const count = startedBy(session, byId).length;
   return [...new Set([...(chip ? [chip] : []), ...(count ? [`⇢ ${count}`] : [])])];
 }
 
@@ -95,11 +101,11 @@ function originGroup(origin: Session['origin']): LaunchGroup | null {
  */
 function launchGroupOf(session: Session, byId: ReadonlyMap<string, Session>, here?: SessionOrigin): LaunchGroup {
   if (session.launchedFrom) return { key: String(session.launchedBy), label: `Started from ${session.launchedFrom}` };
-  const head = launcherOf(session, byId) || (childCount(session, byId) ? session : null);
+  const head = launcherOf(session, byId) || (startedBy(session, byId).length ? session : null);
   if (!head) return originGroup(awayFrom(session.origin, here)) ?? { key: 'none', label: 'Not started by a session', last: true };
   const title = shortTitle(head);
   return { key: head.sessionId, label: launcherOf(head, byId) ? `Started by ${title}` : `${title} and the sessions it started` };
 }
 
-export { launchIndex, launcherOf, launchLabel, launchChip, launchChips, launchGroupOf };
+export { launchIndex, launcherOf, startedBy, previousOf, shortTitle, launchLabel, launchChip, launchChips, launchGroupOf };
 export type { LaunchGroup };

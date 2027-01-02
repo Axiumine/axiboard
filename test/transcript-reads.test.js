@@ -71,6 +71,8 @@ test("each read is a message to the worker with the read, the session's row and 
   const asked = [
     [reads.entries(row), { op: 'entries', row }, ['e']],
     [reads.tail(row, 30), { op: 'tail', row, count: 30 }, { entries: [], before: 0, earlier: 0, cursor: 5 }],
+    [reads.end(row, 30), { op: 'end', row, count: 30 }, { entries: [], cursor: 5, messages: 0 }],
+    [reads.place(row, { cursor: 5, shown: 3, messages: 2 }), { op: 'place', row, cursor: 5, shown: 3, messages: 2 }, { before: 7, earlier: 4 }],
     [reads.before(row, 40, 10), { op: 'before', row, before: 40, count: 10 }, { entries: [], before: 0, earlier: 0 }],
     [reads.lastAssistant(row), { op: 'lastAssistant', row }, { text: 'hi', truncated: false }],
     [reads.recent(row, 50), { op: 'recent', row, messages: 50 }, { entries: [], complete: true }],

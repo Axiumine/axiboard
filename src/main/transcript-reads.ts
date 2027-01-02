@@ -15,7 +15,7 @@ import { messageOf } from '../common/unknown-values';
 import type { ActionText } from './activity/read-action';
 import { worker } from './app-paths';
 import type { QuestionRead } from './open-question-read';
-import type { RecentEntries, SinceRead, TranscriptRow } from './transcript-ops';
+import type { ConversationEnd, Place, RecentEntries, SinceRead, TranscriptRow } from './transcript-ops';
 import type { ConversationPart } from './transcript-reader';
 
 /** How long one read may take: a transcript of hundreds of megabytes takes seconds, never this long. */
@@ -60,6 +60,8 @@ class TranscriptReads {
     entries: new Map<string, Promise<unknown[]>>(),
     since: new Map<string, Promise<SinceRead>>(),
     tail: new Map<string, Promise<ConversationPart & { cursor: number }>>(),
+    end: new Map<string, Promise<ConversationEnd | (ConversationPart & { cursor: number })>>(),
+    place: new Map<string, Promise<Place>>(),
     before: new Map<string, Promise<ConversationPart>>(),
     lastAssistant: new Map<string, Promise<{ text: string; truncated: boolean }>>(),
     recent: new Map<string, Promise<RecentEntries>>(),
@@ -87,6 +89,16 @@ class TranscriptReads {
   /** The last `count` entries of the conversation, where they start, how many messages come before them, and the cursor. */
   tail(row: TranscriptRow, count: number, maxBytes?: number): Promise<ConversationPart & { cursor: number }> {
     return this.#read(this.#shared.tail, 'tail', row, { count, ...sized(maxBytes) });
+  }
+
+  /** The last `count` entries of the conversation and the cursor, read from the end of the file: where they start comes from `place`, unless it is said. */
+  end(row: TranscriptRow, count: number): Promise<ConversationEnd | (ConversationPart & { cursor: number })> {
+    return this.#read(this.#shared.end, 'end', row, { count });
+  }
+
+  /** Where the `shown` entries that end at `cursor` start in the conversation; `messages` of them are messages. */
+  place(row: TranscriptRow, shown: { cursor: number; shown: number; messages: number }): Promise<Place> {
+    return this.#read(this.#shared.place, 'place', row, shown);
   }
 
   /** The `count` messages before the place `before`, with the tool calls between them. */

@@ -4,7 +4,7 @@
 // has them (new, edited, lines removed), going from one to the next, and taking one back. Nothing of it draws.
 import { parseUnifiedDiff } from '@axiboard/shared/git-diff-model';
 import { lineDiff } from '@axiboard/shared/git-line-diff';
-import { alignLines } from '@axiboard/shared/line-align';
+import { alignLines } from '@axiboard/shared/change-marks';
 
 /** One run of lines that differs, by the line each side starts at, from 0. */
 export interface Change {

@@ -3,7 +3,7 @@
 // What the view picks from the project's own: labels and people in the Pull Requests' popover (a filter and a checkbox
 // each), a milestone in a menu. Closing the popover hands what is chosen to the caller, which saves what changed, as
 // GitLab's sidebar does.
-import { scopeWildcards } from '../../../../common/gitlab-issue-filter';
+import { anyOfScopes } from '../../../../../shared/src/gitlab-issue-filter';
 import { openItemPicker, showMilestoneMenu } from '../../issues/pick-menus';
 import type { PickItem } from '../../pull-requests/side-picker';
 import { ask } from './api';
@@ -29,8 +29,8 @@ export interface PickOptions<T extends PickItem = PickItem> {
 
 /** The labels with, before the first of each scope, `scope::*` (the filter takes any value of it). */
 export function withScopes(items: PickItem[]): PickItem[] {
-  const wild = scopeWildcards(items.map((item) => item.name ?? '')).map((name) => ({ id: name, name, color: '' }));
-  return [...wild, ...items];
+  const any = anyOfScopes(items.map((item) => item.name ?? ''));
+  return [...any.map((name) => ({ id: name, name, color: '' })), ...items];
 }
 
 /** The labels or the people to choose from, with `current` ticked. A click on the button while it is open closes it. */

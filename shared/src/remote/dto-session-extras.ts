@@ -46,6 +46,16 @@ interface ContinuationPlanDto {
   agentProfileId?: string;
 }
 
+/** What each session that continues another one goes on from: the ids, the oldest link first, and its title. */
+type SessionLinksDto = Partial<Record<string, { from: string[]; title: string }>>;
+
+/** What a session with no conversation yet was started with: its CLI, its folder and the options that CLI reads. */
+interface SessionLaunchDto {
+  runtime: string;
+  projectPath: string;
+  options: Record<string, unknown>;
+}
+
 /** Until when a session is set aside (ISO 8601), and why. */
 interface SetAsideDto {
   until: string;
@@ -58,4 +68,4 @@ interface SessionsLaterAnswer {
   bySession: Partial<Record<string, SetAsideDto>>;
 }
 
-export type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SetAsideDto, SessionsLaterAnswer, SessionPullRequestsAnswer };
+export type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionLaunchDto, SessionLinksDto, SetAsideDto, SessionsLaterAnswer, SessionPullRequestsAnswer };

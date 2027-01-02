@@ -12,7 +12,6 @@ import { FileIcon } from '@/components/files/FileIcon';
 import { SearchPanel } from '@/components/files/SearchPanel';
 import { fileCommands } from '@/palette/file-commands';
 import { usePaletteHere } from '@/palette/here';
-import { FileView } from '@/components/files/FileView';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
@@ -20,6 +19,11 @@ import { replaceDraft } from '@/dictation/dictation';
 import { baseName } from '@/files/computer-path';
 import { downloadProjectFile, downloadProjectFiles, downloadSupported, type DownloadItem, type TransferOutcome } from '@/files/download';
 import { useWhoChangedOptions } from '@/agents/quality/useWhoChangedOptions';
+import { EditorArea } from '@/components/files/editors/EditorArea';
+import { activeTab, closeUnder, openTab, openToSide, renamed, type OpenTab } from '@/files/editors/model';
+import { useEditors } from '@/files/editors/useEditors';
+import { useKnowledgeStatus, useKnowledgeSupported } from '@/knowledge/queries';
+import { useGoToFileKey } from '@/files/go-to-key';
 import { appendMention, byteSize, chatMention, filesRoots, foldersToList, joinPath, parentRelative, pasteTarget, remapExpanded, treeRows, type FileEntry } from '@/files/model';
 import { afterTrash, downloadItems, trashPicked } from '@/files/selection';
 import { downloadQuestion, transferDoneText, transferFailures, uploadClashQuestion } from '@/files/transfer-text';
@@ -28,6 +32,8 @@ import { PaneLayout, usePaneMode } from '@/layout/PaneLayout';
 import { projectSessions, type Project } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { useProjectUi, useProjectUiStore } from '@/projects/ui-store';
+import { useLayoutClass } from '@/layout/size';
+import { useFileWindow } from '@/windows/PopOut';
 import { useOpenSession } from '@/projects/open-session';
 import { getDraft } from '@/sessions/drafts';
 import { cliLabel, sessionTitle, type Session } from '@/sessions/model';
@@ -39,6 +45,10 @@ import { FileDrop } from '@/shell/FileDrop';
 import { DEVICE } from '@/shell/words';
 
 /** What Cut or Copy picked, for Paste: in this tab or another project's. */
+/** The file chosen with Select for Compare, until another one is. */
+const useCompared = create<{ file: { root: string; rel: string; name: string } | null }>(() => ({ file: null }));
+onComputerChange(() => useCompared.setState({ file: null }));
+
 const useFilesClipboard = create<{ clip: { mode: 'copy' | 'cut'; root: string; rel: string; name: string } | null }>(() => ({ clip: null }));
 // A path of one computer means nothing, or another file, on the next.
 onComputerChange(() => useFilesClipboard.setState({ clip: null }));
@@ -53,7 +63,7 @@ const AFTER_SHEET_MS = Platform.OS === 'ios' ? 450 : 0;
 const CHECK_COLUMN = 28;
 
 /** Tree beside the file from this width up (tablets, a phone on its side). */
-const TWO_PANE = 600;
+export const TWO_PANE = 600;
 
 type Prompt = { title: string; confirm: string; initial: string; run: (value: string) => void };
 
@@ -95,8 +105,17 @@ export function FilesTab({ project }: { project: Project }) {
   const root = roots.some((r) => r.path === ui?.root) ? ui!.root! : project.root;
   const expandedList = ui?.expanded?.[root] ?? NONE;
   const expanded = useMemo(() => new Set(expandedList), [expandedList]);
-  const selected = ui?.selected?.[root] ?? null;
+  const rootPaths = useMemo(() => roots.map(({ path }) => path), [roots]);
+  const [editors, changeEditors] = useEditors(project.id, rootPaths);
+  // The row of the file in front, in the tree of its folder.
+  const shownTab = activeTab(editors);
+  const selected = shownTab?.root === root ? shownTab.path : null;
+  const canSplit = useLayoutClass() !== 'compact';
+  const openInWindow = useFileWindow();
   const clip = useFilesClipboard((s) => s.clip);
+  const compared = useCompared((s) => s.file);
+  // The folders that are code graphs: a file of one has its symbols there.
+  const graph = useKnowledgeStatus(project.id, useKnowledgeSupported()).data;
   const [menu, setMenu] = useState<FileEntry | 'root' | null>(null);
   const [chats, setChats] = useState<{ entry: FileEntry; sessions: Session[] } | null>(null);
   const [prompt, setPrompt] = useState<Prompt | null>(null);
@@ -113,11 +132,11 @@ export function FilesTab({ project }: { project: Project }) {
     upload: useCapability('upload-project-file-chunk'),
     search: useCapability('search-project-files'),
     replace: useCapability('replace-in-project-files'),
+    goTo: useCapability('find-project-files'),
   };
   // Search mode replaces the tree in the list; its form is kept while the tab is on screen, so closing it and opening it again finds what was typed.
   const [searching, setSearching] = useState(false);
   const [searchOpened, setSearchOpened] = useState(false);
-  const [selectedLine, setSelectedLine] = useState<number | null>(null);
   const searchOn = searching && can.search;
   // Enable Selection in the "•••" menu: a checkbox on every row, for Download N
   // Selected and Delete N Selected. Kept for the folder it was turned on in;
@@ -134,10 +153,11 @@ export function FilesTab({ project }: { project: Project }) {
   };
 
   const patchFiles = useCallback(
-    (partial: { root?: string; expanded?: Record<string, string[]>; selected?: Record<string, string | null> }) => {
-      patchUi({ files: { ...ui, ...partial } });
+    (partial: { root?: string; expanded?: Record<string, string[]> }) => {
+      // Over what is there now: the files open beside the tree are in it too, and change on their own.
+      patchUi({ files: { ...useProjectUiStore.getState().get(project.id).files, ...partial } });
     },
-    [patchUi, ui],
+    [patchUi, project.id],
   );
 
   const folders = foldersToList(expanded);
@@ -157,7 +177,6 @@ export function FilesTab({ project }: { project: Project }) {
   const visibleRels = rows.map((row) => row.entry.relativePath);
 
   const setExpanded = (next: string[]) => patchFiles({ expanded: { ...(ui?.expanded ?? {}), [root]: next } });
-  const select = (rel: string | null) => patchFiles({ selected: { ...(ui?.selected ?? {}), [root]: rel } });
   const toggle = (rel: string) => setExpanded(expanded.has(rel) ? expandedList.filter((r) => r !== rel) : [...expandedList, rel]);
 
   const pull = usePullRefresh(() => queryClient.invalidateQueries({ queryKey: ['directory'] }));
@@ -174,23 +193,29 @@ export function FilesTab({ project }: { project: Project }) {
     afterChange();
   };
 
+  const showBeside = (rel: string, line?: number) => changeEditors((now) => openTab(now, { root, path: rel, line }));
+  /** The tree of the file's folder, open down to it. */
+  const revealInTree = (tab: OpenTab) => {
+    const parts = tab.path.split('/');
+    const above = parts.slice(1).map((_part, i) => parts.slice(0, i + 1).join('/'));
+    patchFiles({ root: tab.root, expanded: { ...(ui?.expanded ?? {}), [tab.root]: [...new Set([...(ui?.expanded?.[tab.root] ?? []), ...above])] } });
+  };
+  const goToFile = () => router.push({ pathname: '/go-to-file', params: { projectId: project.id } });
+  useGoToFileKey(goToFile);
+
   const open = (entry: FileEntry) => {
     if (entry.type === 'directory') {
       toggle(entry.relativePath);
       return;
     }
-    if (wide) {
-      setSelectedLine(null);
-      select(entry.relativePath);
-    } else router.push({ pathname: '/file', params: { root, path: entry.relativePath } });
+    if (wide) showBeside(entry.relativePath);
+    else router.push({ pathname: '/file', params: { root, path: entry.relativePath } });
   };
 
   /** A search result: the file open at the line of the match. */
   const openAtLine = (path: string, line: number) => {
-    if (wide) {
-      setSelectedLine(line);
-      select(path);
-    } else router.push({ pathname: '/file', params: { root, path, line: String(line) } });
+    if (wide) showBeside(path, line);
+    else router.push({ pathname: '/file', params: { root, path, line: String(line) } });
   };
 
   // --- Actions ---
@@ -210,7 +235,7 @@ export function FilesTab({ project }: { project: Project }) {
           if (kind === 'folder') open.add(result.relativePath);
           setExpanded([...open]);
           if (kind === 'file') {
-            if (wide) select(result.relativePath);
+            if (wide) showBeside(result.relativePath);
             else router.push({ pathname: '/file', params: { root, path: result.relativePath } });
           }
         });
@@ -219,6 +244,7 @@ export function FilesTab({ project }: { project: Project }) {
 
   usePaletteHere(() =>
     fileCommands(null, {
+      goTo: can.goTo ? goToFile : undefined,
       newFile: can.create ? () => newEntry('', 'file') : undefined,
       newFolder: can.create ? () => newEntry('', 'folder') : undefined,
       search: can.search
@@ -240,7 +266,7 @@ export function FilesTab({ project }: { project: Project }) {
         run('rename it', async () => {
           const result = await act<{ newRelativePath: string }>('manage-project-entry', [root, entry.relativePath, 'rename', name]);
           setExpanded(remapExpanded(expandedList, entry.relativePath, result.newRelativePath));
-          if (selected === entry.relativePath) select(result.newRelativePath);
+          changeEditors((now) => renamed(now, root, entry.relativePath, result.newRelativePath));
         });
       },
     });
@@ -255,7 +281,7 @@ export function FilesTab({ project }: { project: Project }) {
           run('delete it', async () => {
             await act('manage-project-entry', [root, entry.relativePath, 'trash']);
             setExpanded(remapExpanded(expandedList, entry.relativePath, null));
-            if (selected === entry.relativePath) select(null);
+            changeEditors((now) => closeUnder(now, root, entry.relativePath));
           }),
       },
     ]);
@@ -283,8 +309,8 @@ export function FilesTab({ project }: { project: Project }) {
             onPress: () =>
               run('delete them', async () => {
                 const outcome = await trashPicked({ root, picked: rels, canTrashMany: can.trashMany, call: act });
-                const next = afterTrash(expandedList, selected, outcome.removed);
-                patchFiles({ expanded: { ...(ui?.expanded ?? {}), [root]: next.expanded }, selected: { ...(ui?.selected ?? {}), [root]: next.selected } });
+                setExpanded(afterTrash(expandedList, null, outcome.removed).expanded);
+                changeEditors((now) => outcome.removed.reduce((left, rel) => closeUnder(left, root, rel), now));
                 if (outcome.failed.length) {
                   // What could not go stays ticked.
                   setPicked(new Set(outcome.failed.map((item) => item.rel)));
@@ -520,6 +546,8 @@ export function FilesTab({ project }: { project: Project }) {
     options.push({ label: 'Open in Terminal', hint: 'a terminal session in this folder on the computer', onPress: () => openTerminal(folderRel) });
     if (entry) {
       const kind = isDir ? 'Folder' : 'File';
+      if (!isDir && wide && canSplit) options.push({ label: 'Open to the Side', onPress: () => changeEditors((now) => openToSide(now, { root, path: rel })) });
+      if (!isDir && openInWindow) options.push({ label: 'Open in a Window of its Own', onPress: () => openInWindow('file', { root, path: rel }) });
       const running = runningChats();
       options.push({
         label: `Add ${kind} to Chat`,
@@ -531,8 +559,13 @@ export function FilesTab({ project }: { project: Project }) {
         },
       });
       options.push({ label: `Add ${kind} to New Chat`, onPress: () => addToNewChat(entry) });
+      if (!isDir) {
+        options.push({ label: 'Select for Compare', onPress: () => useCompared.setState({ file: { root, rel, name: entry.name } }) });
+        if (compared && !(compared.root === root && compared.rel === rel)) options.push({ label: 'Compare with Selected', hint: compared.name, onPress: () => router.push({ pathname: '/compare-files', params: { otherRoot: compared.root, other: compared.rel, root, path: rel } }) });
+        if (graph?.folders?.some((folder) => folder.path === root && folder.indexed)) options.push({ label: 'Symbols in Node Knowledge', onPress: () => router.push({ pathname: '/knowledge/file', params: { projectId: project.id, folder: root, path: rel } }) });
+      }
       if (can.timeline) {
-        options.push({ label: 'Open Timeline', onPress: () => router.push({ pathname: '/timeline', params: { root, path: rel, name: entry.name, dir: isDir ? '1' : '' } }) });
+        options.push({ label: 'Open Timeline', onPress: () => router.push({ pathname: '/timeline', params: { root, path: rel, name: entry.name, dir: isDir ? '1' : '', projectId: project.id } }) });
       }
       if (can.paste) {
         options.push({ label: 'Cut', onPress: () => useFilesClipboard.setState({ clip: { mode: 'cut', root, rel, name: entry.name } }) }, { label: 'Copy', onPress: () => useFilesClipboard.setState({ clip: { mode: 'copy', root, rel, name: entry.name } }) });
@@ -608,6 +641,7 @@ export function FilesTab({ project }: { project: Project }) {
         />
       ) : null}
       {can.paste && clip ? <ToolButton icon="clipboard-outline" label={`Paste ${clip.name}`} onPress={() => paste(null)} /> : null}
+      {can.goTo ? <ToolButton icon="flash-outline" label="Go to file" onPress={goToFile} /> : null}
       <ToolButton icon="remove-circle-outline" label="Collapse folders" onPress={() => setExpanded([])} />
       <ToolButton icon="ellipsis-horizontal" label="Folder actions" onPress={() => setMenu('root')} />
     </View>
@@ -682,7 +716,7 @@ export function FilesTab({ project }: { project: Project }) {
             ) : null}
           </>
         }
-        detail={selected ? <FileView key={`${root}:${selected}:${selectedLine ?? ''}`} source={{ kind: 'project', root, path: selected }} line={selectedLine ?? undefined} inline /> : null}
+        detail={shownTab ? <EditorArea editors={editors} onChange={changeEditors} onReveal={revealInTree} /> : null}
         placeholder="Pick a file to read or edit it here."
         minWidth={TWO_PANE}
         // Search needs more room than the tree.

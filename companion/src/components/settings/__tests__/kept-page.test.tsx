@@ -19,6 +19,7 @@ jest.mock('@/components/settings/CatalogTab', () => ({ CatalogTab: () => null })
 jest.mock('@/components/settings/ComputerTab', () => ({ ComputerTab: () => null }));
 jest.mock('@/components/settings/KnowledgeSettingsTab', () => ({ KnowledgeSettingsTab: () => null }));
 jest.mock('@/components/settings/PromptImproverTab', () => ({ PromptImproverTab: () => null }));
+jest.mock('@/components/settings/ShortcutsTab', () => ({ ShortcutsTab: () => null }));
 jest.mock('@/components/agents/squads/AgentsSquadsPage', () => ({ AgentsSquadsPage: () => null }));
 jest.mock('@/components/installers/InstallersPage', () => ({ InstallersPage: () => null }));
 jest.mock('@/components/settings/SettingsIndex', () => ({ SettingsIndex: () => null, useSettingsIndexed: () => false }));

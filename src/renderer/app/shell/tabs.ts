@@ -16,29 +16,27 @@ import { queryInPage, queryAllInPage, listenOnBothWindows } from '../../views/si
 import { elementOf } from '../../ui/event-target';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { registerKeys } from '../keymap/keymap';
-import { LAST_TAB_KEY, REMEMBERED_TABS, SIDEBAR_MIN_WIDTH, app, el, openSessions, pageElement } from './state';
-import { loadPlans } from '../../views/plans/controller';
+import { SIDEBAR_MIN_WIDTH, app, el, openSessions, pageElement } from './state';
 import { safeFit } from '../../terminal/terminal-manager';
 import { closeSessionOverview } from '../../views/overview/overview';
 import { leaveProjectViews, showProjectHome } from '../../views/project-page/routing';
-import { renderProjectList } from '../../views/projects/list-render';
-import { loadFiles, restoreFilesEditor } from '../../views/files/files-view';
+import { restoreFilesEditor } from '../../views/files/files-view';
 import { handleSessionNavKey, initGridObservers, isSessionNavKey, isTextEditingTarget, toggleGridView } from '../../views/grid/grid-view';
-import { refreshSidebar, resetSearchExclusions, updateSearchActions } from './sidebar-controls';
-import { forgetSearch } from './sidebar-search';
-import { loadProjects } from './projects';
+import { refreshSidebar } from './sidebar-controls';
+import { clearTabSearch, lightTabs, rememberTab, sameList, showListOf } from './sidebar-areas';
 import { isShortcut, sessionStep } from '../shortcuts/bindings';
 import { overviewPanel, showOverviewTab } from '../../views/overview/panel';
-import { isListTab, paintListSwitch, wireListSwitch } from './list-switch';
+import { isListTab, wireListSwitch } from './list-switch';
+import { closeListOver, pressedInColumn, wireCompactSidebar } from '../../views/sidebar/compact';
 import { withReveal } from '../../views/sidebar/reveal';
 import { loadStats } from '../../views/stats/island';
 import { showNewProjectDialog } from '../../views/new-project/NewProjectDialog';
 import { restoreTerminalArea } from './terminal-area';
 import { hideAgentViewer } from './agent-viewer';
 import { showAgentPage, showAgentsList } from '../../views/agent-profiles/agents-page';
-import { maybe } from '../../../common/maybe';
 
 export { restoreTerminalArea } from './terminal-area';
+export { showSidebarList } from './sidebar-areas';
 
 // --- Tab switching ---
 // Sessions and Projects share the main area: the grid, the active terminal,
@@ -80,137 +78,20 @@ function reclickTab(tabName: string, pageHadUnderline: boolean): void {
   }
 }
 
-/** Clear search on tab switch. */
-function clearTabSearch(): void {
-  el('searchInput').value = '';
-  el('searchBar').classList.remove('has-query');
-  app.searchMatchIds = null;
-  app.searchMatchProjectPaths = null;
-  forgetSearch();
-  resetSearchExclusions();
-  updateSearchActions();
-}
-
-/** The icons that stay lit under the tab of the key: the list stays with the Terminals and with Stats, and Plans is in Files. */
-const LIT_WITH: Partial<Record<string, string>> = { sessions: 'projects', stats: 'projects', plans: 'memory' };
-
-/** Lights the tab picked, in the strip and in the switch over its list. */
-function lightTabs(tabName: string): void {
-  const litWith = LIT_WITH[tabName];
-  queryAllInPage<HTMLElement>('.sidebar-tab').forEach((tab) => {
-    const { tab: name } = tab.dataset;
-    // The Task Manager, the notifications and Settings are pages: they name no tab, and are lit by their own page.
-    const lit = name === tabName || (!!name && name === litWith && !tab.closest('.list-seg'));
-    tab.classList.toggle('active', lit);
-  });
-}
-
-/** 'sessions' is the Terminals tab; the name it is remembered by tells it apart from the list of sessions of before. */
-function rememberTab(tabName: string): void {
-  if (!REMEMBERED_TABS.includes(tabName)) return;
-  try {
-    localStorage.setItem(LAST_TAB_KEY, tabName === 'sessions' ? 'terminals' : tabName);
-  } catch {
-    // Storage that refuses: the tab is not remembered for the next start.
-  }
-}
-
-/** Hide all sidebar content areas, before the picked tab shows its own. */
-function hideSidebarAreas(tabName: string): void {
-  el('sidebarContent').style.display = 'none';
-  el('projectsContent').style.display = 'none';
-  el('plansContent').style.display = 'none';
-  el('agentsContent').style.display = 'none';
-  el('memoryContent').style.display = 'none';
-  if (maybe(el('filesFilters'))) el('filesFilters').style.display = 'none';
-  if (maybe(el('plansFilters'))) el('plansFilters').style.display = 'none';
-  el('sessionFilters').style.display = 'none';
-  el('searchBar').style.display = 'none';
-  // The grouping combo beside the field belongs to the list of projects and sessions.
-  el('searchBar').classList.remove('with-group', 'with-order');
-  // So does the box at its foot that asks for a star (views/star).
-  const donateBar = el('donateBar') as HTMLElement | null;
-  if (donateBar) donateBar.hidden = !isListTab(tabName);
-}
-
-/** The one list of projects and sessions, under its search field. */
-export function showSidebarList(): void {
-  el('searchBar').style.display = '';
-  el('searchBar').classList.add('with-group');
-  el('searchInput').placeholder = 'Search projects and sessions';
-  lightTabs(app.activeTab);
-  paintListSwitch();
-}
-
-/** The list, drawn again, read anew first when something changed while it was away; then `then`. */
-function showList(then: () => void): void {
-  showSidebarList();
-  if (app.projectsChangedWhileAway) {
-    app.projectsChangedWhileAway = false;
-    void loadProjects().then(then);
-  } else {
-    renderProjectList();
-    then();
-  }
-}
-
-/** The Terminals: the Session Overview in the main area, the list still in the sidebar. */
-function showSessionsTab(): void {
-  showList(() => {});
-  showOverviewTab();
-}
-
-function showProjectsTab(): void {
-  showList(showProjectHome);
-}
-
-function showPlansTab(): void {
-  el('searchBar').style.display = '';
-  el('searchInput').placeholder = 'Search plans...';
-  if (maybe(el('plansFilters'))) el('plansFilters').style.display = '';
-  el('plansContent').style.display = '';
-  void loadPlans();
-}
-
-function showAgentsTab(): void {
-  el('searchBar').style.display = '';
-  // The order of the agents sits beside the field, as the grouping of the Projects tab does.
-  el('searchBar').classList.add('with-order');
-  el('searchInput').placeholder = 'Search agents...';
-  el('agentsContent').style.display = '';
-  showAgentsList();
-}
-
-/** Stats: its page in the main area, the list still in the sidebar. */
-function showStatsTab(): void {
-  showList(() => {});
-  showStatsPageNow();
-}
-
-/** The Files tab (files-view.js): agent files, opened and pinned files. */
-function showFilesTab(): void {
-  el('searchBar').style.display = '';
-  el('searchInput').placeholder = 'Search files...';
-  if (maybe(el('filesFilters'))) el('filesFilters').style.display = '';
-  el('memoryContent').style.display = '';
-  void loadFiles();
-  restoreFilesEditor();
-}
-
+/** The list of the tab picked, and its page in the main area; Plans and Files leave that as it is. */
 function showPickedTab(tabName: string): void {
-  if (tabName === 'sessions') showSessionsTab();
-  else if (tabName === 'projects') showProjectsTab();
-  else if (tabName === 'plans') showPlansTab();
-  else if (tabName === 'agents') showAgentsTab();
-  else if (tabName === 'stats') showStatsTab();
-  else if (tabName === 'memory') showFilesTab();
-  paintListSwitch();
+  showListOf(tabName, tabName === 'projects' ? showProjectHome : undefined);
+  if (tabName === 'sessions') showOverviewTab();
+  else if (tabName === 'stats') showStatsPageNow();
+  else if (tabName === 'agents') showAgentsList();
+  else if (tabName === 'memory') restoreFilesEditor();
 }
 
 function onTabClick(tab: HTMLElement): void {
   const tabName = tab.dataset.tab;
   // The Task Manager and Global settings share the tab styling but open a page instead.
   if (!tabName) return;
+  closeListOver();
   // Any other tab of the strip takes the underline back from their page.
   const pageHadUnderline = !!queryInPage('#sidebar-tabs .sidebar-tab.open.selected');
   queryAllInPage('#sidebar-tabs .sidebar-tab.selected').forEach((t) => t.classList.remove('selected'));
@@ -229,7 +110,6 @@ function onTabClick(tab: HTMLElement): void {
   // One search for the list, whatever page is beside it.
   const keepsSearch = wasList && isListTab(tabName);
   if (!keepsSearch) clearTabSearch();
-  hideSidebarAreas(tabName);
   showPickedTab(tabName);
 }
 
@@ -238,9 +118,22 @@ function leaveTerminalsOnPick(event: Event): void {
   const target = elementOf(event.target);
   if (app.activeTab !== 'sessions' || !target?.closest('.session-item, .pane-session, .proj-row') || target.closest('button, input')) return;
   closeSessionOverview('session');
-  app.activeTab = 'projects';
-  rememberTab('projects');
-  lightTabs('projects');
+  moveToTab('projects');
+}
+
+/** A tab becomes the one in use, for what is picked in its list: its own page is not shown, as the pick opens one. */
+function moveToTab(tabName: string): void {
+  app.activeTab = tabName;
+  rememberTab(tabName);
+  lightTabs(tabName);
+}
+
+/** Something was picked in a list looked at over the page of another tab: from here on that tab is in use. */
+function pickedFrom(tabName: string): void {
+  if (sameList(tabName, app.activeTab)) return;
+  if (isListTab(app.activeTab)) leaveProjectViews();
+  else if (app.activeTab === 'agents') hideAgentViewer();
+  moveToTab(tabName);
 }
 
 function wireList(): void {
@@ -249,15 +142,6 @@ function wireList(): void {
   // After the combo's own listener, which keeps the grouping: the sessions are grouped by it too.
   queryInPage('#projects-group-select')?.addEventListener('change', () => refreshSidebar());
   wireListSwitch({ redraw: () => refreshSidebar(), newProject: () => void showNewProjectDialog(), newSession: (anchor) => overviewPanel().showOverviewNewSession(anchor) });
-}
-
-function wireSidebarToggle(): void {
-  const sidebar = pageElement('sidebar');
-  const collapseBtn = pageElement('sidebar-collapse-btn');
-  const expandBtn = pageElement('sidebar-expand-btn');
-
-  collapseBtn.addEventListener('click', () => sidebar.classList.add('collapsed'));
-  expandBtn.addEventListener('click', () => sidebar.classList.remove('collapsed'));
 }
 
 /** The drag is over: the handle and the pointer as before, the terminal refitted, the width saved. */
@@ -356,7 +240,9 @@ function warmUpTerminal(): void {
  */
 export function startTabs(): void {
   queryAllInPage<HTMLElement>('.sidebar-tab').forEach((tab) => {
-    tab.addEventListener('click', () => onTabClick(tab));
+    tab.addEventListener('click', (event) => {
+      if (!pressedInColumn(tab, event)) onTabClick(tab);
+    });
   });
 
   // Plans & viewer helpers → views/plans/controller.tsx
@@ -377,7 +263,7 @@ export function startTabs(): void {
   // --- The switches over the lists ---
   wireList();
   // --- Sidebar toggle ---
-  wireSidebarToggle();
+  wireCompactSidebar({ picked: pickedFrom });
   // --- Sidebar resize ---
   wireSidebarResize();
   // --- Keyboard shortcuts: the Session Overview, session navigation ---

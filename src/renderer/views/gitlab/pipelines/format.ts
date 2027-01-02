@@ -8,6 +8,8 @@ import * as AM from '../../../../../shared/src/actions-model';
 import { PIPELINE_SOURCES, PIPELINE_STATUSES, sourceWords } from '../../../../../shared/src/gitlab-ci-model';
 import type { Job, Pipeline } from './types';
 
+export { sourceWords };
+
 type Words = [bucket: StateBucket, label: string, a11y: string, verb: string];
 
 const STATES: Record<string, Words | undefined> = {
@@ -53,8 +55,6 @@ export function took(item: Pick<Pipeline | Job, 'duration' | 'startedAt' | 'fini
 export const seconds = (value: number | null): string => (value === null ? '' : AM.formatDuration(value * 1000));
 
 export const bytes = (value: number | null): string => (value === null ? '' : AM.formatBytes(value));
-
-export { sourceWords } from '../../../../../shared/src/gitlab-ci-model';
 
 /** The name a pipeline goes by: the one it was given, else what it ran for. */
 export function titleOf(pipeline: Pipeline): string {

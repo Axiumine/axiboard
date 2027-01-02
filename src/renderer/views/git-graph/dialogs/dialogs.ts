@@ -19,11 +19,12 @@
 //   projectId, folderPath   repo identity
 //   refresh: () => void      called once after a successful mutating call
 //   defaults: {...}          this dialog's slice of GlobalPrefs.dialogDefaults;
-//                            falls back to GIT_GRAPH_DIALOG_DEFAULTS below when omitted
+//                            falls back to GIT_GRAPH_DIALOG_DEFAULTS when omitted
 //   spaceSubstitution: 'none'|'hyphen'|'underscore'   GlobalPrefs.dialogDefaults
 //                            .referenceInputSpaceSubstitution; falls back to 'none'
-// Every dialog with its own target/fields documents those in a short comment
-// above the function.
+// The dialogs of the actions are the forms of shared/src/git-graph-forms.ts,
+// git-graph-ref-forms.ts and git-graph-tree-forms.ts (their fields, words and
+// what they run), which the phone app and the terminal show too.
 //
 // The legacy script is gone: installGitGraphDialogs (island.ts) publishes every
 // function under its old global name for the pages that still call them.
@@ -47,11 +48,35 @@ export {
   gitGraphFieldRemoteList,
   gitGraphOpenDialog,
 } from './dialog-core';
-export { gitGraphShowAddTagDialog, gitGraphShowTagDetailsDialog, gitGraphShowDeleteTagDialog, gitGraphShowPushTagDialog } from './tag-dialogs';
-export { gitGraphShowCreateBranchDialog, gitGraphShowCheckoutCommitDialog, gitGraphShowCherryPickDialog, gitGraphShowRevertDialog, gitGraphShowDropCommitDialog, gitGraphShowResetFileToRevisionDialog } from './commit-dialogs';
-export { gitGraphShowMergeDialog, gitGraphShowRebaseDialog } from './merge-dialogs';
-export { gitGraphShowResetToCommitDialog, gitGraphShowStashPushDialog, gitGraphShowResetUncommittedDialog, gitGraphShowCleanUntrackedDialog, gitGraphShowApplyStashDialog, gitGraphShowStashCreateBranchDialog, gitGraphShowPopStashDialog, gitGraphShowDropStashDialog } from './working-tree-dialogs';
-export { gitGraphShowRenameBranchDialog, gitGraphShowDeleteBranchDialog, gitGraphShowPushBranchDialog, gitGraphShowCheckoutRemoteBranchDialog, gitGraphShowDeleteRemoteBranchDialog, gitGraphShowFetchIntoLocalBranchDialog, gitGraphShowPullBranchDialog } from './branch-dialogs';
+export { gitGraphShowTagDetailsDialog } from './tag-dialogs';
+export {
+  gitGraphShowAddTagDialog,
+  gitGraphShowCreateBranchDialog,
+  gitGraphShowCheckoutCommitDialog,
+  gitGraphShowCherryPickDialog,
+  gitGraphShowRevertDialog,
+  gitGraphShowDropCommitDialog,
+  gitGraphShowResetFileToRevisionDialog,
+  gitGraphShowMergeDialog,
+  gitGraphShowRebaseDialog,
+  gitGraphShowResetToCommitDialog,
+  gitGraphShowStashPushDialog,
+  gitGraphShowResetUncommittedDialog,
+  gitGraphShowCleanUntrackedDialog,
+  gitGraphShowApplyStashDialog,
+  gitGraphShowStashCreateBranchDialog,
+  gitGraphShowPopStashDialog,
+  gitGraphShowDropStashDialog,
+  gitGraphShowRenameBranchDialog,
+  gitGraphShowDeleteBranchDialog,
+  gitGraphShowPushBranchDialog,
+  gitGraphShowCheckoutRemoteBranchDialog,
+  gitGraphShowDeleteRemoteBranchDialog,
+  gitGraphShowFetchIntoLocalBranchDialog,
+  gitGraphShowPullBranchDialog,
+  gitGraphShowDeleteTagDialog,
+  gitGraphShowPushTagDialog,
+} from './action-dialogs';
 export { gitGraphShowAddRemoteDialog, gitGraphShowEditRemoteDialog, gitGraphShowDeleteRemoteDialog, gitGraphShowFetchRemoteDialog, gitGraphDiffUserDetailsField, gitGraphShowUserDetailsDialog } from './settings-widget-dialogs';
 export { gitGraphSummarizeTrustFields, gitGraphShowTrustRepoConfigDialog } from './trust-dialog';
 

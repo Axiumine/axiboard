@@ -5,6 +5,9 @@
 // file of its own.
 
 export const SESSIONS_TABLE = {
+  // The end of a conversation, and where it starts in it (src/main/ipc/sessions.ts).
+  readSessionEnd: { kind: 'invoke', channel: 'read-session-end', args: ['sessionId', 'count'] },
+  readSessionPlace: { kind: 'invoke', channel: 'read-session-place', args: ['sessionId', 'cursor', 'shown', 'messages'] },
   // What a session whose turn is over waits for (src/main/session-awaiting.ts, src/common/ipc/session-quiet-api.d.ts).
   onSessionAwaiting: { kind: 'on', channel: 'session-awaiting', args: ['sessionId', 'awaiting', 'background'] },
   // What sessions change and show with their tools (src/main/ipc/session-changes.ts, src/common/ipc/session-changes-api.d.ts).

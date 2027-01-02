@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What is done with the rows of the Opened files list, as the desktop's menus of the list have it: pins and their order,
 // closing a file's tabs, and taking a file off the list, with the desktop's questions.
-import { pinnedShownStep } from '@axiboard/shared/pinned-step';
+import { pinnedShownStep } from '@axiboard/shared/files-sections';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
 import type { Dialogs } from '../../ui/contract';

@@ -15,13 +15,13 @@
 // lens-recolor.ts, run in its page), and its title reads LENS.
 import { useLayoutEffect, useRef } from 'react';
 import type { MouseEvent, RefObject } from 'react';
+import { LENS_WARNING, LENS_WORDS, lensSilent } from '../../../../shared/src/knowledge-lens';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
 import type { ThemeWindow } from '../../theme/types';
 import { present } from '../../../common/present';
 import { maybe } from '../../../common/maybe';
 import { textOr } from '../../../common/unknown-values';
 import type { KnLensInfo } from '../../../common/ipc/knowledge-api';
-import { LENS_ABOUT, LENS_SILENT, LENS_WARNING } from '../../../../shared/src/knowledge-words';
 import { KnIcon, KnNotice } from './components';
 import { pageDeps } from './page-deps';
 import { KN_LENS_RECOLOR_SOURCE } from './lens-recolor';
@@ -242,7 +242,7 @@ function LensMissing({ d, onRetry, onEnable }: Readonly<LensMissingProps>) {
   if (d.error || !info) {
     return (
       <div className="kn-page">
-        <KnNotice title="The Lens could not be reached" text={textOr(d.error)} actions={<LensRetry onRetry={onRetry} />} />
+        <KnNotice title={LENS_WORDS.unreached} text={textOr(d.error)} actions={<LensRetry onRetry={onRetry} />} />
       </div>
     );
   }
@@ -250,11 +250,11 @@ function LensMissing({ d, onRetry, onEnable }: Readonly<LensMissingProps>) {
     return (
       <div className="kn-page">
         <KnNotice
-          title="The Lens is off"
-          text={`${LENS_ABOUT} ${LENS_WARNING}`}
+          title={LENS_WORDS.off}
+          text={`${LENS_WORDS.about} ${LENS_WARNING}`}
           actions={
             <button type="button" className="ws-btn ws-btn--primary" data-kn-act="enable" onClick={onEnable}>
-              Turn the Lens on
+              {LENS_WORDS.turnOn}
             </button>
           }
         />
@@ -263,7 +263,7 @@ function LensMissing({ d, onRetry, onEnable }: Readonly<LensMissingProps>) {
   }
   return (
     <div className="kn-page">
-      <KnNotice title={`The Lens is not answering on port ${info.port}`} text={LENS_SILENT} actions={<LensRetry onRetry={onRetry} />} />
+      <KnNotice title={lensSilent(info.port)} text={LENS_WORDS.silentWhy} actions={<LensRetry onRetry={onRetry} />} />
     </div>
   );
 }

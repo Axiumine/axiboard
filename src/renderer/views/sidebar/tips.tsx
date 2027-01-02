@@ -52,6 +52,12 @@ function placeTip(tips: Tips, tab: HTMLElement): void {
   const view = tab.ownerDocument.defaultView || window;
   const rect = tab.getBoundingClientRect();
   const width = tips.node?.offsetWidth ?? 0;
+  if (tab.closest('#sidebar.collapsed')) {
+    // In the column of a compact sidebar: beside it, where it covers no other button.
+    const top = rect.top + (rect.height - (tips.node?.offsetHeight ?? 0)) / 2;
+    flushSync(() => tips.setState((now) => ({ ...now, left: Math.round(rect.right + 10), top: Math.round(top) })));
+    return;
+  }
   const left = Math.max(6, Math.min(rect.left + rect.width / 2 - width / 2, view.innerWidth - width - 6));
   flushSync(() => tips.setState((now) => ({ ...now, left: Math.round(left), top: Math.round(rect.bottom + 6) })));
 }
@@ -108,9 +114,16 @@ function setTipNode(tips: Tips, el: HTMLDivElement | null): void {
 
 type On = <K extends keyof HTMLElementEventMap>(el: HTMLElement, type: K, fn: (event: HTMLElementEventMap[K]) => void) => void;
 
+/** In the column of a compact sidebar a button with a list opens that, whose head has the name. */
+const opensList = (tab: HTMLElement): boolean => tab.matches('#sidebar.collapsed .sidebar-lists .sidebar-tab');
+
 function listenToTab(tips: Tips, tab: HTMLElement, on: On): void {
   on(tab, 'mouseenter', () => {
     clearTimeout(tips.hideTimer);
+    if (opensList(tab)) {
+      if (tips.current) hideTip(tips);
+      return;
+    }
     if (tips.current === tab) return;
     // Already reading tooltips along the strip: the next one shows at once.
     if (tips.current) {

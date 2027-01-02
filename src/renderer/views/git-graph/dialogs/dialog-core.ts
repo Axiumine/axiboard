@@ -5,7 +5,6 @@
 import { confirmDestructive, openFormDialog, type FormDialogHandle, type FormDialogOptions } from '../../../ui/form-dialog';
 import { escapeAttr, escapeHtml } from '../../../ui/utils';
 import { present } from '../../../../common/present';
-import { GIT_DIALOG_DEFAULTS as GIT_GRAPH_DIALOG_DEFAULTS } from '../../../../../shared/src/git-dialogs';
 import { hgDialog } from '../../git-workspace/vcs-words';
 import type { GitGraphActionAnswer } from '../../../../common/ipc/types';
 
@@ -38,17 +37,10 @@ export interface SelectOption {
   label: string;
 }
 
-// --- Documented defaults (used whenever `params.defaults` omits a field) ---
-// With the reference-name checks, in shared/src/git-dialogs.ts: Axiboard Server's dialogs start from them too.
+// --- The defaults and the names of the references, which the phone app and the terminal take too ---
 
-export { GIT_DIALOG_DEFAULTS as GIT_GRAPH_DIALOG_DEFAULTS, substituteSpaces as gitGraphSubstituteSpaces, validateRefName as gitGraphValidateRefName, validateRemoteName as gitGraphValidateRemoteName } from '../../../../../shared/src/git-dialogs';
-
-type DefaultsKey = Exclude<keyof typeof GIT_GRAPH_DIALOG_DEFAULTS, 'referenceInputSpaceSubstitution'>;
-
-/** The defaults of one dialog, `overrides` (the user's preferences) on top. */
-export function gitGraphDefaultsFor<K extends DefaultsKey>(key: K, overrides?: Record<string, unknown> | null): (typeof GIT_GRAPH_DIALOG_DEFAULTS)[K] {
-  return { ...GIT_GRAPH_DIALOG_DEFAULTS[key], ...overrides };
-}
+export { FORM_DEFAULTS as GIT_GRAPH_DIALOG_DEFAULTS, defaultsFor as gitGraphDefaultsFor } from '../../../../../shared/src/git-graph-form';
+export { refNameError as gitGraphValidateRefName, substituteSpaces as gitGraphSubstituteSpaces } from '../../../../../shared/src/git-ref-name';
 
 // Checkout Commit's "Always Accept" is deliberately session-only: a
 // plain in-memory Map, never persisted, cleared by an app restart like any
@@ -56,6 +48,17 @@ export function gitGraphDefaultsFor<K extends DefaultsKey>(key: K, overrides?: R
 export const gitGraphCheckoutAlwaysAccept = new Map<string, boolean>();
 export function gitGraphCheckoutAlwaysAcceptKey(params: DialogContext): string {
   return `${params.projectId}\u0000${params.folderPath}`;
+}
+
+/**
+ * Best-effort client-side subset of git-actions.js's REMOTE_NAME_RE: fast
+ * feedback only, same non-authoritative role as gitGraphValidateRefName; the server re-validates every remote name it's given regardless.
+ */
+export function gitGraphValidateRemoteName(name: string): string | null {
+  if (!name) return 'Name is required.';
+  if (name.startsWith('-')) return 'Name cannot start with "-".';
+  if (!/^[A-Za-z0-9._-]+$/.test(name)) return 'Name can only contain letters, digits, "." "_" and "-".';
+  return null;
 }
 
 /**
@@ -86,7 +89,7 @@ export async function gitGraphRunDialogAction(params: DialogContext, actionId: s
 }
 
 /** Runs the same actionId once per entry in `actionParamsList` (e.g. push to several remotes). */
-export async function gitGraphRunDialogActionMulti(params: DialogContext, actionId: string, actionParamsList: unknown[]): Promise<ActionResult> {
+export async function gitGraphRunDialogActionMulti(params: DialogContext, actionId: string, actionParamsList: readonly unknown[]): Promise<ActionResult> {
   const errors: string[] = [];
   let anyOk = false;
   for (const actionParams of actionParamsList) {
@@ -114,12 +117,12 @@ export function gitGraphFieldCheckbox(id: string, label: string, checked?: boole
   return `<div class="gg-field gg-field-checkbox"><label><input type="checkbox" id="${id}"${checked ? ' checked' : ''}> ${escapeHtml(label)}</label>${hintHtml}</div>`;
 }
 
-export function gitGraphFieldSelect(id: string, label: string, options?: SelectOption[], selected?: string): string {
+export function gitGraphFieldSelect(id: string, label: string, options?: readonly SelectOption[], selected?: string): string {
   const opts = (options || []).map((o) => `<option value="${escapeAttr(o.value)}"${o.value === selected ? ' selected' : ''}>${escapeHtml(o.label)}</option>`).join('');
   return `<div class="gg-field"><label class="gg-field-label" for="${id}">${escapeHtml(label)}</label><select id="${id}" class="gg-field-input">${opts}</select></div>`;
 }
 
-export function gitGraphFieldRemoteList(idPrefix: string, remotes?: RemoteRef[], selectedNames?: string[] | null): string {
+export function gitGraphFieldRemoteList(idPrefix: string, remotes?: readonly RemoteRef[], selectedNames?: readonly string[] | null): string {
   const selected = new Set(selectedNames || []);
   const row = (r: RemoteRef) => `<label class="gg-remote-row"><input type="checkbox" class="${idPrefix}-remote" value="${escapeAttr(r.name)}"${selected.has(r.name) ? ' checked' : ''}> ${escapeHtml(r.name)}</label>`;
   return `<div class="gg-remote-list">${(remotes || []).map(row).join('')}</div>`;
@@ -150,9 +153,3 @@ export function gitGraphOpenDialog(options: FormDialogOptions): DialogHandle {
 /** The form control `selector` of a dialog, which its markup holds: a missing one fails. */
 export const control = (root: ParentNode, selector: string): HTMLInputElement => present(root.querySelector<HTMLInputElement>(selector), selector);
 export const checkedValues = (root: ParentNode, selector: string): string[] => Array.from(root.querySelectorAll<HTMLInputElement>(selector)).map((el) => el.value);
-export const spaceModeOf = (params: DialogContext): string => params.spaceSubstitution || GIT_GRAPH_DIALOG_DEFAULTS.referenceInputSpaceSubstitution;
-export const parentOptions = (parents: ParentHash[]): SelectOption[] => parents.map((p, i) => ({ value: String(i + 1), label: `${i + 1}. ${(p || '').slice(0, 8)}` }));
-export const SQUASH_FORMATS: SelectOption[] = [
-  { value: 'default', label: 'Default' },
-  { value: 'git-squash-msg', label: 'Git SQUASH_MSG' },
-];

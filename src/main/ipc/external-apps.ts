@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Settings › CLIs › Apps outside Axiboard: the switch, the apps and their
-// tokens. For the computer's windows only: a paired phone may not give anybody
-// a way in (remote-api.ts allows none of these channels).
+// tokens. A paired device asks the same (remote-external-apps.ts). A token is in
+// the answer to whoever asked for it, and nowhere else: no event and no log has it.
 
 import type { ClientSpec, ExternalAppsState, ExternalClient, NewClient } from '../../common/external-apps';
 import { isClientLevel, NAME_MAX } from '../../common/external-apps';

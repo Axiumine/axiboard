@@ -14,6 +14,7 @@ import { FileView } from '../FileView';
 let mockLayout = 'compact';
 let mockOptions: { title?: string; headerTitle?: () => ReactNode } = {};
 jest.mock('expo-router', () => ({
+  usePreventRemove: () => {},
   Stack: {
     Screen: ({ options }: { options: typeof mockOptions }) => {
       mockOptions = options;
@@ -36,6 +37,12 @@ jest.mock('@/components/files/ImagePreview', () => ({ ImagePreview: () => null }
 jest.mock('@/components/files/ShareButton', () => ({ ShareButton: () => null }));
 jest.mock('@/components/HeaderButton', () => ({ HeaderButton: () => null }));
 jest.mock('@/files/download', () => ({ downloadSupported: () => false }));
+jest.mock('@/files/live/useLiveCode', () => ({ useLiveCode: () => ({ can: null, note: null, problems: [], onLive: () => {} }), useUsageCounts: () => [] }));
+jest.mock('@/components/files/ProblemsLine', () => ({ ProblemsLine: () => null }));
+jest.mock('@/components/files/HtmlPreview', () => ({ HtmlPreview: () => null }));
+jest.mock('@/components/files/JsonTree', () => ({ JsonTree: () => null }));
+jest.mock('@/components/files/EditorTools', () => ({ EditorStatusLine: () => null, EditorToolsSheet: () => null, saveFirst: () => {} }));
+jest.mock('@/editor/prefs', () => ({ useEditorPrefs: () => ({ prefs: {}, canHave: () => true, toggle: () => {} }) }));
 jest.mock('@/components/files/MarkdownPreview', () => ({ MarkdownPreview: () => null }));
 jest.mock('@/files/markdown-mode', () => ({ initialRaw: () => false, rememberRaw: () => {} }));
 jest.mock('@/files/file-source', () => ({
@@ -44,7 +51,10 @@ jest.mock('@/files/file-source', () => ({
   sourcePlace: () => ({ root: '', path: 'README.md' }),
   readSource: async () => ({ ok: true, previewType: 'text', content: '', version: '1' }),
 }));
-jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false }));
+// The unsaved text has a test of its own (unsaved-text.test.tsx): nothing was left of the file here.
+jest.mock('@/files/drafts/link', () => ({ draftLink: () => null }));
+jest.mock('@/files/drafts/device-copy', () => ({ readCopy: () => null, writeCopy: async () => true, dropCopy: () => {} }));
+jest.mock('@/store/connection', () => ({ useConnection: () => true, useCapability: () => false, onDesktopEvent: () => () => {} }));
 
 const mounted: ReturnType<typeof createRoot>[] = [];
 async function draw(element: ReactElement) {

@@ -1,17 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
+import { AddFile } from '@/components/files/AddFile';
 import { FileIcon } from '@/components/files/FileIcon';
+import { FileSectionTitle } from '@/components/files/FileSectionTitle';
+import { FileSelectionBar } from '@/components/files/FileSelectionBar';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
-import { useFileMenu } from '@/files/file-menu';
+import { useContentMatches } from '@/files/content-search';
+import { useFileMenu, useGroupMenu } from '@/files/file-menu';
+import { useFileDrafts } from '@/files/drafts/useFileDrafts';
+import { untitledLeft } from '@/files/untitled';
+import { computerSections, localSections, unsavedSections, type FileGroup, type FileRow } from '@/files/file-rows';
 import { localFileHref } from '@/files/incoming';
 import { listedAgain } from '@/files/listed-again';
-import { loadLocalOpened, removeLocalOpened, saveLocalOpened, type LocalOpened } from '@/files/local-opened';
+import { loadLocalOpened, removeLocalOpened, saveLocalOpened } from '@/files/local-opened';
 import { listedFileHref } from '@/files/open-listed';
 import { useShown } from '@/layout/shown';
 import { useProjectTree } from '@/projects/queries';
@@ -20,17 +28,19 @@ import { request, useConnection } from '@/store/connection';
 import { SIDE_BACKGROUND, SIDE_EDGE } from '@/computer/look';
 import { colors, spacing } from '@/theme';
 import { DEVICE } from '@/shell/words';
-import { buildFilesSections, FILES_FILTER_KEY, FILES_FILTERS, validFilesFilter, type FileEntry, type FilesFilter } from '@axiboard/shared/files-sections';
+import { FILES_FILTER_KEY, FILES_FILTERS, validFilesFilter, type FilesFilter } from '@axiboard/shared/files-sections';
 
-type Row = { key: string; file: FileEntry; pinned: boolean; opened: boolean; local?: LocalOpened };
-type Section = { key: string; title: string; data: Row[] };
+/** The computer's files are found by their text too. */
+const IN_FILES = ['memory', 'opened'] as const;
 
 /**
  * The files, as the desktop sidebar's: the files other apps opened on this
  * phone (with or without a computer), then the computer's: the files pinned
  * there, the ones opened there (by dropping them on the sidebar, or with "Open
  * with"), and the agent files (CLAUDE.md, AGENTS.md, memory), Global and by project.
- * The sections follow the desktop's rules (shared/src/files-sections).
+ * The files with text that is not saved come before them all, as there.
+ * The sections follow the desktop's rules (shared/src/files-sections). Several
+ * files are ticked from the menu of one, for what is done to all of them.
  */
 export function OpenedFiles({ query = '' }: { query?: string }) {
   const online = useConnection((s) => s.status.state === 'online');
@@ -39,10 +49,14 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
   const memories = useQuery({ queryKey: ['memories'], queryFn: () => request('get-memories'), enabled: online });
   const tree = useProjectTree();
   const [filter, setFilter] = useState<FilesFilter>(() => validFilesFilter(loadPrefs()[FILES_FILTER_KEY]));
-  const [menu, setMenu] = useState<Row | null>(null);
+  // The row, or the project's group, whose menu is open: by its key, as a move changes where it is.
+  const [menuKey, setMenuKey] = useState<string | null>(null);
+  // The paths ticked; null while nothing is being selected.
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
   // The phone's own history lives outside React: read again when the tab comes into sight or the list changes here.
   const [localVersion, setLocalVersion] = useState(0);
   const fileMenu = useFileMenu();
+  const groupMenu = useGroupMenu();
 
   // The computer's lists change as files are opened there: read them again each time the tab comes into sight.
   const shown = useShown();
@@ -57,65 +71,40 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const local = useMemo(() => loadLocalOpened(), [shown, localVersion]);
-  const localSection = useMemo<Section[]>(
-    () =>
-      local.length
-        ? [
-            {
-              key: 'local',
-              title: `On this ${DEVICE}`,
-              data: local.map((entry) => ({
-                key: `local:${entry.uri}`,
-                file: { filePath: entry.uri, filename: entry.name, displayPath: new Date(entry.openedAt).toLocaleString() },
-                pinned: false,
-                opened: false,
-                local: entry,
-              })),
-            },
-          ]
-        : [],
-    [local],
-  );
-
-  const computerSections = useMemo<Section[]>(() => {
-    if (!opened.data && !memories.data) return [];
-    const built = buildFilesSections({
-      agents: memories.data,
-      opened: opened.data,
-      filter,
-      projects: (tree.data?.projects || []).map((p) => ({ id: p.id, name: p.name, root: p.root, folders: p.folders })),
-    });
-    const pinnedPaths = new Set((opened.data?.pinned || []).map((f) => f.filePath));
-    const openedPaths = new Set((opened.data?.opened || []).map((f) => f.filePath));
-    const rows = (key: string, files: FileEntry[]): Row[] =>
-      files.map((file) => ({
-        key: `${key}:${file.filePath}`,
-        file,
-        pinned: pinnedPaths.has(file.filePath),
-        opened: openedPaths.has(file.filePath),
-      }));
-    return [
-      { key: 'pinned', title: 'Pinned', data: rows('pinned', built.pinned) },
-      ...built.pinnedGroups.map((g) => ({ key: `pinned-group:${g.key}`, title: g.label, data: rows(g.key, g.files) })),
-      { key: 'opened', title: 'Opened', data: rows('opened', built.opened) },
-      ...built.groups.map((g) => ({ key: `group:${g.key}`, title: g.label, data: rows(g.key, g.files) })),
-    ].filter((section) => section.data.length);
-  }, [opened.data, memories.data, filter, tree.data]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- read again each time the page comes into sight
+  const untitled = useMemo(() => untitledLeft(), [shown]);
+  const ofComputer = useMemo(() => computerSections({ memories: memories.data, opened: opened.data, filter, projects: (tree.data?.projects || []).map((p) => ({ id: p.id, name: p.name, root: p.root, folders: p.folders })) }), [opened.data, memories.data, filter, tree.data]);
+  const drafts = useFileDrafts();
+  const matches = useContentMatches(IN_FILES, query);
   const sections = useMemo(() => {
-    const all = [...localSection, ...computerSections];
+    const files = [...localSections(`On this ${DEVICE}`, local), ...ofComputer];
     const wanted = query.trim().toLowerCase();
-    if (!wanted) return all;
-    return all.map((section) => ({ ...section, data: section.data.filter(({ file }) => `${file.filename ?? ''} ${file.filePath}`.toLowerCase().includes(wanted)) })).filter((section) => section.data.length);
-  }, [localSection, computerSections, query]);
+    if (!wanted) return [...unsavedSections(untitled, drafts), ...files];
+    const all = files;
+    return all.map((section) => ({ ...section, data: section.data.filter(({ file }) => matches?.has(file.filePath) || `${file.filename ?? ''} ${file.filePath}`.toLowerCase().includes(wanted)) })).filter((section) => section.data.length);
+  }, [local, ofComputer, untitled, drafts, query, matches]);
 
   const chooseFilter = (value: FilesFilter) => {
     setFilter(value);
     savePrefs({ [FILES_FILTER_KEY]: value });
   };
 
-  const open = async (row: Row) => {
+  const toggle = ({ file, local: own, unsaved }: FileRow) => {
+    if (own || unsaved) return;
+    const next = new Set(picked);
+    if (!next.delete(file.filePath)) next.add(file.filePath);
+    setPicked(next.size ? next : null);
+  };
+  // A file can be in two sections: it is one file of the selection.
+  const chosen = picked ? [...new Map(ofComputer.flatMap(({ data }) => data.filter(({ file }) => picked.has(file.filePath)).map((row) => [row.file.filePath, row] as const))).values()] : [];
+
+  const open = async (row: FileRow) => {
     if (row.local) {
       router.push(localFileHref(row.local.uri) as Href);
+      return;
+    }
+    if (row.unsaved?.href) {
+      router.push(row.unsaved.href);
       return;
     }
     // One the computer could not reach is looked up again there.
@@ -137,15 +126,19 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
     setLocalVersion((v) => v + 1);
   };
 
-  const menuOptions = (row: Row): SheetOption[] => (row.local ? [{ label: 'Remove from list', destructive: true, onPress: () => forgetLocal(row.local!.uri) }] : fileMenu({ path: row.file.filePath, pinned: row.pinned, opened: row.opened }));
+  const rowMenu = ({ file, pinned, opened: isOpened, pins, local: own }: FileRow): SheetOption[] =>
+    own ? [{ label: 'Remove from list', destructive: true, onPress: () => forgetLocal(own.uri) }] : [{ label: 'Select', hint: 'to pin or remove several files together', onPress: () => setPicked(new Set([file.filePath])) }, ...fileMenu({ path: file.filePath, pinned, opened: isOpened, pins })];
+  const groupKey = ({ key }: FileGroup) => `group-menu:${key}`;
+  const menuRow = sections.flatMap(({ data }) => data).find(({ key }) => key === menuKey);
+  const menuGroup = sections.find(({ group }) => group && groupKey(group) === menuKey)?.group;
 
   // What the computer's part says when it shows nothing: under the phone's own files, or alone.
   let note: string | null = null;
   if (!desktop) note = 'Pair a computer to see its files.';
   else if (!online) note = 'The computer is not connected.';
-  else if (!opened.isLoading && !memories.isLoading && !computerSections.length) note = 'No files yet. Files opened on the computer or with "Open with" show here.';
+  else if (!opened.isLoading && !memories.isLoading && !ofComputer.length) note = 'No files yet. Files opened on the computer or with "Open with" show here.';
   const empty = sections.length ? null : query.trim() ? 'No files match.' : note;
-  const footer = sections.length && note && !computerSections.length ? note : null;
+  const footer = sections.length && note && !ofComputer.length ? note : null;
 
   return (
     <View style={styles.screen}>
@@ -162,11 +155,20 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
         keyExtractor={(row) => row.key}
         refreshControl={pull}
         stickySectionHeadersEnabled={false}
+        ListHeaderComponent={AddFile}
         ListEmptyComponent={empty ? <Text style={styles.empty}>{empty}</Text> : undefined}
         ListFooterComponent={footer ? <Text style={styles.empty}>{footer}</Text> : undefined}
-        renderSectionHeader={({ section }) => <Text style={styles.sectionTitle}>{section.title}</Text>}
+        renderSectionHeader={({ section }) => <FileSectionTitle title={section.title} group={section.group} onMenu={groupMenu && !picked ? (group) => setMenuKey(groupKey(group)) : undefined} />}
         renderItem={({ item }) => (
-          <Pressable onPress={() => open(item)} onLongPress={() => setMenu(item)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${item.file.filename || item.file.filePath}${item.pinned ? ', pinned' : ''}`}>
+          <Pressable
+            onPress={() => (picked ? toggle(item) : open(item))}
+            onLongPress={() => (picked ? toggle(item) : item.unsaved ? undefined : setMenuKey(item.key))}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            accessibilityRole={picked ? 'checkbox' : 'button'}
+            accessibilityState={picked ? { checked: picked.has(item.file.filePath), disabled: !!item.local || !!item.unsaved } : undefined}
+            accessibilityLabel={`${item.file.filename || item.file.filePath}${item.pinned ? ', pinned' : ''}`}
+          >
+            {picked && !item.local && !item.unsaved ? <Ionicons name={picked.has(item.file.filePath) ? 'checkbox' : 'square-outline'} size={20} color={picked.has(item.file.filePath) ? colors.accent : colors.textDim} /> : null}
             <FileIcon name={String(item.file.filename || '')} />
             <View style={styles.rowText}>
               <Text style={[styles.name, item.file.unreachable ? styles.away : item.file.exists === false && styles.gone]} numberOfLines={1}>
@@ -179,7 +181,8 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
           </Pressable>
         )}
       />
-      <Sheet visible={!!menu} title={menu?.file.filePath} options={menu ? menuOptions(menu) : []} onClose={() => setMenu(null)} />
+      {picked ? <FileSelectionBar rows={chosen} onDone={() => setPicked(null)} /> : null}
+      <Sheet visible={!!menuRow || !!menuGroup} title={menuRow?.file.filePath ?? menuGroup?.label} options={menuRow ? rowMenu(menuRow) : menuGroup && groupMenu ? groupMenu(menuGroup) : []} onClose={() => setMenuKey(null)} />
     </View>
   );
 }
@@ -192,7 +195,6 @@ const styles = StyleSheet.create({
   filterOn: { borderColor: colors.accent },
   filterText: { color: colors.textDim, fontSize: 13 },
   filterTextOn: { color: colors.text },
-  sectionTitle: { color: colors.textFaint, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.lg },
   pressed: { backgroundColor: colors.raised },
   rowText: { flex: 1, minWidth: 0 },

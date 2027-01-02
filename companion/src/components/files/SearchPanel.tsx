@@ -3,7 +3,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { memo, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FileIcon } from '@/components/files/FileIcon';
 import { SearchIconButton as IconButton, SearchToggle as Toggle } from '@/components/search/SearchControls';
@@ -30,9 +30,10 @@ import {
   type SearchMatch,
   type SearchResult,
 } from '@/files/search';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { useDebounced } from '@/files/useDebounced';
 import { act } from '@/projects/queries';
-import { request, useConnection } from '@/store/connection';
+import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -66,6 +67,8 @@ export function SearchPanel({
   const [form, setFormState] = useState<SearchForm>(EMPTY_SEARCH);
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // An older computer refuses a search that asks for it: the two came together.
+  const canSearchIgnored = useCapability('find-project-files');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(NONE);
   const [dismissedAt, setDismissedAt] = useState<{ at: number; dismissed: Dismissed }>({ at: 0, dismissed: NO_DISMISSED });
   const [replacing, setReplacing] = useState(false);
@@ -184,7 +187,7 @@ export function SearchPanel({
             </Pressable>
           ) : null}
           <View style={[styles.field, !!failure && styles.fieldError]}>
-            <TextInput value={form.query} onChangeText={(query) => setForm({ query })} placeholder="Search" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={styles.input} accessibilityLabel="Search text" />
+            <VoiceInput value={form.query} onChangeText={(query) => setForm({ query })} placeholder="Search" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={styles.input} accessibilityLabel="Search text" />
             <Toggle on={form.matchCase} label="Match case" onPress={() => setForm({ matchCase: !form.matchCase })}>
               <Text style={[styles.toggleText, form.matchCase && styles.toggleTextOn]}>Aa</Text>
             </Toggle>
@@ -202,7 +205,7 @@ export function SearchPanel({
           <View style={styles.formRow}>
             <View style={styles.chevron} />
             <View style={styles.field}>
-              <TextInput value={form.replace} onChangeText={(replace) => setForm({ replace })} placeholder="Replace" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.input} accessibilityLabel="Replace with" />
+              <VoiceInput value={form.replace} onChangeText={(replace) => setForm({ replace })} placeholder="Replace" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.input} accessibilityLabel="Replace with" />
               <Toggle on={form.preserveCase} label="Preserve case" onPress={() => setForm({ preserveCase: !form.preserveCase })}>
                 <Text style={[styles.toggleText, form.preserveCase && styles.toggleTextOn]}>AB</Text>
               </Toggle>
@@ -217,6 +220,12 @@ export function SearchPanel({
         {detailsOpen ? (
           <>
             <GlobField label="files to include" placeholder="Files to include, e.g. src, *.ts" value={form.include} onChange={(include) => setForm({ include })} />
+            {canSearchIgnored ? (
+              <Pressable onPress={() => setForm({ includeIgnored: !form.includeIgnored })} style={styles.ignored} accessibilityRole="checkbox" accessibilityState={{ checked: !!form.includeIgnored }}>
+                <Ionicons name={form.includeIgnored ? 'checkbox' : 'square-outline'} size={18} color={form.includeIgnored ? colors.accent : colors.textDim} />
+                <Text style={styles.ignoredText}>Search the files Git ignores too</Text>
+              </Pressable>
+            ) : null}
             <GlobField label="files to exclude" placeholder="Files to exclude, e.g. dist, **/*.test.ts" value={form.exclude} onChange={(exclude) => setForm({ exclude })} />
           </>
         ) : null}
@@ -307,13 +316,15 @@ function GlobField({ label, placeholder, value, onChange }: { label: string; pla
       {/* Lines up with the query field above, which has the replace chevron before it. */}
       <View style={styles.chevronSpace} />
       <View style={styles.field}>
-        <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.input} accessibilityLabel={label} />
+        <VoiceInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.input} accessibilityLabel={label} />
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  ignored: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 36, paddingLeft: spacing.xl },
+  ignoredText: { color: colors.textDim, fontSize: 13 },
   panel: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: spacing.lg, paddingRight: spacing.sm, height: 44 },
   title: { flex: 1, color: colors.textDim, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },

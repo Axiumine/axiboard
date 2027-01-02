@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { failureWords } from '../../../../../shared/src/gitlab-ci-model';
 import { relative } from '../../actions/run/format';
+import { ERASE_JOB_ASK, deleteArtifactsAsk } from '../../../../../shared/src/gitlab-ci-model';
 import { bytes, isActive, isFinished, plural, seconds, stateOf, took } from './format';
 import { ACT_ICONS, Dotted, ErrorBlock, Loading, OpenOnGitlab, PICONS, PageHead, Status } from './parts';
 import { LogView } from './LogView';
@@ -20,7 +21,7 @@ function Actions({ job, store }: Readonly<{ job: Job; store: PipelinesStore }>):
     const answer = await store.edit({ kind, jobId: job.id });
     if (answer.ok && answer.jobId && answer.jobId !== job.id) store.go({ kind: 'job', id: answer.jobId });
   };
-  const eraseJobDialog = (kind: string, title: string, body: string, primaryLabel: string): void => store.openDialog({ kind: 'confirm', title, body, primaryLabel, danger: true, params: { kind, jobId: job.id } });
+  const eraseJobDialog = (): void => store.openDialog({ kind: 'confirm', title: ERASE_JOB_ASK.title, body: ERASE_JOB_ASK.text, primaryLabel: ERASE_JOB_ASK.confirm, danger: true, params: { kind: 'erase-job', jobId: job.id } });
   const idle = !store.busy;
   return (
     <>
@@ -42,7 +43,7 @@ function Actions({ job, store }: Readonly<{ job: Job; store: PipelinesStore }>):
         </button>
       ) : null}
       {isFinished(job.status) && !job.erasedAt ? (
-        <button type="button" className="ws-btn ws-btn--sm ws-btn--danger" data-act="erase-job" disabled={!idle} onClick={() => eraseJobDialog('erase-job', 'Erase job?', 'This removes the log and the artifacts of the job. This cannot be undone.', 'Yes, erase this job')}>
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--danger" data-act="erase-job" disabled={!idle} onClick={eraseJobDialog}>
           Erase
         </button>
       ) : null}
@@ -53,12 +54,13 @@ function Actions({ job, store }: Readonly<{ job: Job; store: PipelinesStore }>):
 
 function Artifacts({ job, store }: Readonly<{ job: Job; store: PipelinesStore }>): ReactElement | null {
   if (!job.artifacts.length && !job.hasArchive) return null;
+  const ask = deleteArtifactsAsk(job);
   const confirmDelete = (): void =>
     store.openDialog({
       kind: 'confirm',
-      title: 'Delete artifacts?',
-      body: `Delete the artifacts of ${job.name}? They cannot be recovered.`,
-      primaryLabel: 'Yes, delete the artifacts',
+      title: ask.title,
+      body: ask.text,
+      primaryLabel: ask.confirm,
       danger: true,
       params: { kind: 'delete-artifacts', jobId: job.id },
     });

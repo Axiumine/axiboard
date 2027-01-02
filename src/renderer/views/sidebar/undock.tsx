@@ -20,6 +20,7 @@ import { projectHelpers } from '../projects/helpers-island';
 import { closeTaskPopover } from '../task-runner/task-runner';
 import { ICONS } from '../../ui/icons';
 import { svgElements } from '../../ui/Icon';
+import { closeListOver, compactAgain } from './compact';
 import { buildSidebarPage, keepScroll } from './sidebar-page';
 import type { SidebarPage } from './sidebar-page';
 import type { SidebarBridge } from './two-windows';
@@ -124,6 +125,8 @@ export class SidebarUndock {
         return;
       }
       this.closeMenus();
+      // Whole in its own window, whatever it is here.
+      closeListOver();
       this.sidebar.classList.remove('collapsed');
       keepScroll(this.sidebar, () => other.document.getElementById('app-container')?.appendChild(this.sidebar));
       this.bridge.attach(other);
@@ -153,6 +156,7 @@ export class SidebarUndock {
     this.bridge.detach();
     keepScroll(this.sidebar, () => this.handle.before(this.sidebar));
     this.showState(false);
+    compactAgain();
     if (remember) {
       try {
         localStorage.removeItem(DETACHED_KEY);

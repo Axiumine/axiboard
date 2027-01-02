@@ -1648,17 +1648,7 @@ body { display: flex; flex-direction: column; }
   background: var(--axc-plain-ffffff0a);
 }
 
-#sidebar.collapsed {
-  width: 42px;
-  min-width: 42px;
-  max-width: 42px;
-}
-#sidebar.collapsed > *:not(#sidebar-expand-btn) {
-  display: none;
-}
-#sidebar.collapsed #sidebar-expand-btn {
-  display: flex;
-}
+/* Compact, the sidebar is a column: sidebar-nav.css. */
 #sidebar.collapsed + #sidebar-resize-handle {
   display: none;
 }
@@ -3095,7 +3085,11 @@ button.cm-status-item:disabled { cursor: default; }
 #jsonl-viewer-body::-webkit-scrollbar-track { background: transparent; }
 #jsonl-viewer-body::-webkit-scrollbar-thumb { background: var(--axc-plain-ffffff0f); border-radius: 6px; }
 
+/* An entry out of sight is not laid out, or a long conversation takes seconds to appear; until it comes near, its height is a
+   guess (transcript/keep-place.ts). */
 .jsonl-entry {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 90px;
   margin-bottom: 2px;
   padding: 8px 14px;
   border-radius: 6px;
@@ -6089,6 +6083,25 @@ button.cm-status-item:disabled { cursor: default; }
   flex-wrap: wrap;
 }
 
+/* One row until "Show more" (ui/OneRow.tsx), with room for a focus outline. */
+.ws-title-line > .ws-chips,
+.ws-files-roots { position: relative; align-content: flex-start; overflow: clip; overflow-clip-margin: 2px; }
+/* On the title's line the folders take what the title and the buttons leave. */
+.ws-title-line > .ws-chips { flex: 1 1 220px; min-width: 0; max-height: 22px; }
+.ws-title-line > .ws-chips.is-open,
+.ws-files-roots.is-open { max-height: none; }
+/* Open, they have a line of their own under the title and the buttons. */
+.ws-title-line > .ws-chips.is-open { flex-basis: 100%; order: 1; }
+.ws-chips.has-more { padding-right: 84px; }
+.ws-files-roots.has-more { padding-right: 94px; }
+.has-more > :first-child { order: -2; }
+.has-more > [data-row='pinned'] { order: -1; }
+.has-more > [data-row='below'] { visibility: hidden; }
+/* The toggle stays at the end of the first row. */
+.has-more > .row-toggle { position: absolute; top: 0; right: 0; justify-content: center; cursor: pointer; }
+.has-more > .ws-chip.row-toggle { width: 78px; }
+.has-more > .ws-files-root.row-toggle { width: 90px; }
+
 .ws-chip {
   display: inline-flex;
   align-items: center;
@@ -8197,13 +8210,12 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 /* One tab for the project folder and one per attached folder. */
 .ws-files-roots {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin-bottom: 10px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  max-height: 28px;
   flex-shrink: 0;
 }
-.ws-files-roots::-webkit-scrollbar { display: none; }
 .ws-files-root {
   display: inline-flex;
   align-items: center;
@@ -10574,6 +10586,9 @@ body.tm-window #stats-viewer { position: fixed; inset: 0; display: flex; }
 /* Over the sheet's top border, which it opens. */
 .notif-tail { position: absolute; top: -10px; left: calc(var(--tail) - 11px); z-index: 1; overflow: visible; }
 .notif-tail path { fill: var(--axc-plain-22222e); stroke: var(--axc-plain-ffffff1f); stroke-width: 1; stroke-linejoin: round; }
+/* Out of the column of a compact sidebar: the tail is on the side, --tail from the top. */
+.notif-bubble.is-beside { transform-origin: -10px var(--tail); }
+.is-beside > .notif-tail { top: calc(var(--tail) - 5.5px); left: -15.5px; transform: rotate(-90deg); }
 .notif-sheet {
   display: flex;
   flex-direction: column;

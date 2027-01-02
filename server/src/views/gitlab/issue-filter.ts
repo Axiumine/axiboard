@@ -5,7 +5,7 @@
 import { gitlabLine } from '@axiboard/shared/gitlab-ci-model';
 import { countsText, type RepoRef } from '@axiboard/shared/issues-model';
 import type { IssueRow } from '@axiboard/shared/remote/dto-gitlab';
-import { CONFIDENTIAL_ENTRIES, DEFAULT_SORT, defaultFilter, isDefaultFilter, milestoneEntries, peopleEntries, scopeWildcards, SORTS, validText, withCurrent, withState, type GitlabIssueFilter } from '../../../../src/common/gitlab-issue-filter';
+import { CONFIDENTIAL_CHOICES, DEFAULT_SORT, defaultFilter, isDefaultFilter, milestoneEntries, peopleEntries, anyOfScopes, SORTS, validText, withCurrent, withState, type GitlabIssueFilter } from '@axiboard/shared/gitlab-issue-filter';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
 import { plainText } from '../../ui/plain-text';
@@ -36,7 +36,7 @@ function nowOf(filter: GitlabIssueFilter): Record<Key, string> {
     label: filter.labels.join(', '),
     milestone: filter.milestone,
     assignee: filter.assignee,
-    confidential: filter.confidential === 'any' ? '' : labelOf(CONFIDENTIAL_ENTRIES, filter.confidential),
+    confidential: filter.confidential === 'any' ? '' : labelOf(CONFIDENTIAL_CHOICES, filter.confidential),
     sort: filter.sort === DEFAULT_SORT ? '' : labelOf(sortEntries, filter.sort),
   };
 }
@@ -94,7 +94,7 @@ async function labels(choosing: Choosing): Promise<Partial<GitlabIssueFilter> | 
   const { dialogs, filter } = choosing;
   const known = await labelNames(choosing);
   if (known === null) return null;
-  const all = [...new Set([...scopeWildcards(known), ...filter.labels, ...known])];
+  const all = [...new Set([...anyOfScopes(known), ...filter.labels, ...known])];
   const chosen = await pickMany(
     dialogs,
     'Labels',
@@ -122,8 +122,8 @@ async function one(choosing: Choosing, key: Named): Promise<Partial<GitlabIssueF
 }
 
 async function confidential({ dialogs, filter }: Choosing): Promise<Partial<GitlabIssueFilter> | null> {
-  const chosen = await pickValue(dialogs, TITLES.confidential, CONFIDENTIAL_ENTRIES, filter.confidential);
-  const found = CONFIDENTIAL_ENTRIES.find((entry) => entry.value === chosen);
+  const chosen = await pickValue(dialogs, TITLES.confidential, CONFIDENTIAL_CHOICES, filter.confidential);
+  const found = CONFIDENTIAL_CHOICES.find((entry) => entry.value === chosen);
   return found ? { confidential: found.value } : null;
 }
 

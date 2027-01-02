@@ -395,7 +395,8 @@ jobs:
   windows-up:
     name: Windows machine on
     needs: [tag, mutation]
-    runs-on: [runner4]
+    # runner3, not runner4: the Windows machine and the command that powers it on are there.
+    runs-on: [self-hosted, Linux, X64, runner3]
     timeout-minutes: 15
     steps:
       - run: /usr/local/sbin/winvm-start

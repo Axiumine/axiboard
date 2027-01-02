@@ -4,12 +4,15 @@
 // it. A mode is suggested at the first start alone: who opens the steps again finds what they have, which may be no mode.
 import * as React from 'react';
 import type { InstallationRow } from '../../../../shared/src/installation';
-import { BYPASS_MODE, PERMISSION_KEY as KEY, STEP_WORDS, SUGGESTED_MODE, claudeNote, modeName, permissionNow, stepChoices } from '../../../../shared/src/permission-choice';
-import type { ModeChoice, PermissionMode as Mode } from '../../../../shared/src/permission-choice';
+import { NO_ASKING_MODE, choicesWith, FIRST_STEPS, isMode, nameOfMode, noteOn, SUGGESTED_MODE } from '../../../../shared/src/first-steps';
+import type { Mode, ModeChoice } from '../../../../shared/src/first-steps';
 import { FieldNote } from '../settings/FieldNote';
 import type { StepSettings } from './step-settings';
 import { StepPage } from './StepPage';
 import type { StepState } from './StepPage';
+
+const KEY = 'permissionMode';
+const WORDS = FIRST_STEPS.permissions;
 
 export interface PermissionsState extends StepState {
   choices: readonly ModeChoice[];
@@ -21,17 +24,23 @@ export interface PermissionsState extends StepState {
 }
 
 export function usePermissions({ values, fields, set }: StepSettings, claude: InstallationRow | undefined, isFirstTime: boolean): PermissionsState {
+  const saved = isMode(values[KEY]) ? values[KEY] : undefined;
+  /** Without one saved Claude Code's own setting holds. */
+  const current = saved ?? null;
+  const isToChoose = isFirstTime && saved === undefined;
+  const [choices] = React.useState(() => choicesWith(isToChoose ? undefined : current));
   const [chosen, pick] = React.useState<Mode>();
-  const note = claudeNote(claude);
-  const { current, isToChoose, picked } = permissionNow({ saved: values[KEY], chosen, isFirstTime, note });
-  const [choices] = React.useState(() => stepChoices(isToChoose ? undefined : current));
   const saving = React.useSyncExternalStore(fields.subscribe, () => fields.noteOf(KEY));
+  const note = noteOn(claude);
+  const suggested = note ? undefined : SUGGESTED_MODE;
+  const atFirst = isToChoose ? suggested : current;
+  const picked = chosen === undefined ? atFirst : chosen;
   return {
     choices,
     picked,
     pick,
     note,
-    line: saving?.error ? STEP_WORDS.notSaved : modeName(current),
+    line: saving?.error ? 'Not saved' : nameOfMode(current),
     isSet: !isToChoose,
     ...(picked !== undefined && {
       onContinue: () => {
@@ -58,7 +67,7 @@ function ModeRow({ choice, isPicked, pick }: Readonly<{ choice: ModeChoice; isPi
       />
       <span className="settings-field-info" id={about}>
         <span className="settings-label">{label}</span>
-        {value === SUGGESTED_MODE ? <span className="inst-copy">{STEP_WORDS.suggested}</span> : null}
+        {value === SUGGESTED_MODE ? <span className="inst-copy">suggested</span> : null}
         <span className="settings-description">{desc}</span>
       </span>
     </label>
@@ -68,20 +77,20 @@ function ModeRow({ choice, isPicked, pick }: Readonly<{ choice: ModeChoice; isPi
 export function PermissionsStep({ permissions, settings }: Readonly<{ permissions: PermissionsState; settings: StepSettings }>): React.ReactElement {
   const { choices, picked, pick, note } = permissions;
   return (
-    <StepPage title={STEP_WORDS.title} text={STEP_WORDS.text}>
+    <StepPage title={WORDS.title} text={WORDS.text}>
       {note ? <div className="settings-notice">{note}</div> : null}
       <div role="radiogroup" aria-label="Permission mode">
         {choices.map((choice) => (
           <ModeRow key={choice.value} choice={choice} isPicked={choice.value === picked} pick={pick} />
         ))}
       </div>
-      {picked === BYPASS_MODE ? (
+      {picked === NO_ASKING_MODE ? (
         <div className="settings-notice" role="alert">
-          <strong>{STEP_WORDS.warningTitle}</strong> {STEP_WORDS.warningText}
+          <strong>{WORDS.bypass}</strong> {WORDS.bypassWhy}
         </div>
       ) : null}
       <div className="settings-description">
-        {STEP_WORDS.foot}
+        {WORDS.more}
         <FieldNote fields={settings.fields} slot={KEY} />
       </div>
     </StepPage>

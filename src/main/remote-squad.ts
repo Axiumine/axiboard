@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "New squad…" for a paired device: the presets and the squads of agents the computer's dialog offers, and the window's own handler that
-// starts one (app/squad-start.ts). Its sessions start as every session a device starts: unattended.
+// starts one (app/squad-start.ts). Its sessions start as every session a device starts: unattended. And "Squad messages" in
+// a session's menu: the text of the file the window opens, as a device is told no path of the data folder.
+
+import fs from 'node:fs';
 
 import * as SquadPresetsModule from '../common/squad-presets';
 import { fieldsOf } from '../common/unknown-values';
@@ -33,3 +36,17 @@ allow('get-squad-presets', [], {
   },
 });
 allow('start-squad', [isRequest]);
+
+/** More than a phone draws at once: the newest messages are at the end. */
+const MOST_CHARS = 500_000;
+
+function readMessages(story: { file: string } | { error: string }): { text: string } | { error: string } {
+  if ('error' in story) return story;
+  const text = fs.readFileSync(story.file, 'utf8');
+  return { text: text.length > MOST_CHARS ? `*The oldest messages are left out.*\n\n${text.slice(-MOST_CHARS)}` : text };
+}
+
+/** Gives the devices the messages of a session's squad, written now (ipc/squads.ts). */
+export function offerSquadMessages(storyOf: (sessionId: string) => { file: string } | { error: string }): void {
+  allow('read-squad-messages', [isId], { run: (_client: unknown, sessionId: string) => readMessages(storyOf(sessionId)) });
+}

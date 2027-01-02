@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { StepDiffPager } from '@/components/git/StepDiffPager';
 import { splitParam, useCompareSteps } from '@/git/compare-queries';
+import { PopOutButton } from '@/windows/PopOut';
 import { colors, spacing } from '@/theme';
 
 /**
@@ -32,7 +33,7 @@ export default function CompareDiffScreen() {
   }>();
   return (
     <View style={styles.screen}>
-      <Stack.Screen options={{ title: (path || '').split('/').pop() || 'Compare' }} />
+      <Stack.Screen options={{ title: (path || '').split('/').pop() || 'Compare', headerRight: () => <PopOutButton kind="compare-diff" params={{ projectId, folder, hashes, labels: labelsParam, path, step: stepParam }} /> }} />
       {/* On a Surface Duo the table changes this screen's params instead of pushing another one: a new file or step starts the pager afresh. */}
       <Host key={`${path}:${stepParam}:${n}`} projectId={projectId} folder={folder} hashes={hashes} labelsParam={labelsParam} path={path} stepParam={stepParam} />
     </View>

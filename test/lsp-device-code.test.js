@@ -119,8 +119,9 @@ function renameFixture(t, extra = {}) {
     [pathToFileURL(money).href]: [{ range: range(0, 13), newText: 'toCent' }],
     ...extra,
   };
-  const lsp = fakeLsp({ 'textDocument/rename': { changes } });
-  return { ...made, cart, money, api: code(made.root, lsp), version: sha1(fs.readFileSync(cart, 'utf8')) };
+  const lspAnswer = { changes };
+  const lsp = fakeLsp({ 'textDocument/rename': lspAnswer });
+  return { ...made, lspAnswer, cart, money, api: code(made.root, lsp), version: sha1(fs.readFileSync(cart, 'utf8')) };
 }
 
 test('a rename: first the files it changes, then the same ones written', async (t) => {
@@ -148,6 +149,70 @@ test('a rename is refused for a stale file, a bad name and a change outside the 
   const refused = await far.api.rename(far.root, 'src/cart.ts', { ...at, version: far.version });
   assert.match(refused.error, /outside the project/);
   assert.ok(!refused.error.includes('elsewhere'));
+});
+
+test('a rename outside the project is made for a device that lists those files, after its token alone', async (t) => {
+  const outsideEdit = (outside) => ({ [pathToFileURL(outside).href]: [{ range: range(0, 0), newText: 'x' }] });
+  const { root, outside, lspAnswer, api, version } = renameFixture(t);
+  Object.assign(lspAnswer.changes, outsideEdit(outside));
+  const before = fs.readFileSync(outside, 'utf8');
+  const at = { line: 1, character: 0, name: 'toCent', version, outside: true };
+  const list = await api.rename(root, 'src/cart.ts', at);
+  assert.deepEqual(
+    list.outside.map(({ path: file, edits }) => [path.basename(file), edits]),
+    [['lib.ts', 1]],
+  );
+  assert.equal(fs.readFileSync(outside, 'utf8'), before, 'nothing is written before the yes');
+  // The token of the list is no way around for a device that does not show it.
+  assert.match((await api.rename(root, 'src/cart.ts', { ...at, outside: false, token: list.token })).error, /outside the project/);
+  assert.equal(fs.readFileSync(outside, 'utf8'), before);
+  assert.equal((await api.rename(root, 'src/cart.ts', { ...at, token: list.token })).applied, true);
+  assert.equal(fs.readFileSync(outside, 'utf8'), 'x\n');
+});
+
+test('a rename that makes a file is left to the computer', async (t) => {
+  const { root, lspAnswer, api, version } = renameFixture(t);
+  lspAnswer.documentChanges = [{ kind: 'create', uri: pathToFileURL(path.join(root, 'new.ts')).href }];
+  assert.match((await api.rename(root, 'src/cart.ts', { line: 1, character: 0, name: 'toCent', version, outside: true })).error, /makes or deletes files/);
+});
+
+test('what a symbol is tied to comes from the server, else from the code graph', async (t) => {
+  const { root, outside } = project(t);
+  const money = path.join(root, 'src', 'money.ts');
+  const at = { line: 1, character: 0, word: 'toCents' };
+  const able = { implementationProvider: true, typeDefinitionProvider: true };
+  const there = [
+    { uri: pathToFileURL(money).href, range: range(0, 13) },
+    { uri: pathToFileURL(outside).href, range: range(0, 0) },
+  ];
+  const asked = code(root, fakeLsp({ 'textDocument/implementation': there, 'textDocument/typeDefinition': there[0] }, able));
+  const found = { places: [{ root, relativePath: 'src/money.ts', line: 0, character: 13, text: 'export const toCents = 1;' }], outside: 1 };
+  assert.deepEqual(await asked.related(root, 'src/cart.ts', { ...at, relation: 'implementations' }), { ok: true, found });
+  assert.deepEqual(await asked.related(root, 'src/cart.ts', { ...at, relation: 'type' }), { ok: true, found: { ...found, outside: 0 } });
+  // No server has a question for what a symbol implements, and this graph knows nothing.
+  assert.deepEqual(await asked.related(root, 'src/cart.ts', { ...at, relation: 'supers' }), { ok: true, note: 'It implements or extends nothing.' });
+  assert.match((await code(root, fakeLsp({}, {})).related(root, 'src/cart.ts', { ...at, relation: 'type' })).note, /needs a language server/);
+  const failing = code(root, fakeLsp({ 'textDocument/implementation': new Error('no') }, able));
+  assert.match((await failing.related(root, 'src/cart.ts', { line: 1, character: 0, relation: 'implementations' })).note, /No implementation/);
+  const gone = code(root, { open: async () => Promise.reject(new Error('stopped')) });
+  assert.match((await gone.related(root, 'src/cart.ts', { ...at, relation: 'implementations' })).note, /No implementation/);
+  assert.equal((await gone.related(root, 'src/none.ts', { ...at, relation: 'type' })).error, 'The file does not exist');
+});
+
+test('the code graph says what implements a symbol, and how many use each one of a file', async (t) => {
+  const { root } = project(t);
+  const edge = ['toCents', 'Function', 'src/cart.ts', 2, 2, 'toCents', 'Class', 'src/money.ts', 1, 1, 1];
+  const graph = (rows) => ({ folderOf: () => ({ projectId: 'p', folder: root }), query: async () => ({ columns: rows[0].map((_, i) => `c${i}`), rows }), readText: async (file) => fs.readFileSync(file, 'utf8') });
+  const api = code(root, fakeLsp({}, {}), graph([edge]));
+  const answer = await api.related(root, 'src/money.ts', { line: 0, character: 13, word: 'toCents', relation: 'implementations' });
+  assert.deepEqual(
+    answer.found?.places.map(({ relativePath }) => relativePath),
+    ['src/cart.ts'],
+  );
+  const counts = code(root, fakeLsp({}, {}), graph([['toCents', 'Function', 1, 'CALLS', 3]]));
+  assert.deepEqual(await counts.usageCounts(root, 'src/money.ts'), { symbols: [{ name: 'toCents', line: 1, users: 3, implementers: 0 }] });
+  const out = code(root, fakeLsp({}, {}), { ...graph([edge]), folderOf: () => null });
+  assert.deepEqual(await out.usageCounts(root, 'src/money.ts'), { symbols: [] });
 });
 
 test('paths are taken off any text', () => {

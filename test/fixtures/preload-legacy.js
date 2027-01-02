@@ -140,6 +140,8 @@ contextBridge.exposeInMainWorld('api', {
   readSessionJsonl: (sessionId) => ipcRenderer.invoke('read-session-jsonl', sessionId),
   getSessionLastMessage: (sessionId) => ipcRenderer.invoke('get-session-last-message', sessionId),
   readSessionEntries: (sessionId, cursor) => ipcRenderer.invoke('read-session-entries', sessionId, cursor),
+  readSessionEnd: (sessionId, count) => ipcRenderer.invoke('read-session-end', sessionId, count),
+  readSessionPlace: (sessionId, cursor, shown, messages) => ipcRenderer.invoke('read-session-place', sessionId, cursor, shown, messages),
   readSessionTail: (sessionId, count) => ipcRenderer.invoke('read-session-tail', sessionId, count),
   getGenUi: (id) => ipcRenderer.invoke('get-gen-ui', id),
   readSessionBefore: (sessionId, before, count) => ipcRenderer.invoke('read-session-before', sessionId, before, count),

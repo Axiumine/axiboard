@@ -1,19 +1,22 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { router, TabRouter, withLayoutContext } from 'expo-router';
+import { TabRouter, withLayoutContext } from 'expo-router';
 import { CommonActions, createNavigatorFactory, getHeaderTitle, Header, TabActions, useNavigationBuilder, type DefaultNavigatorOptions, type ParamListBase, type TabNavigationState, type TabRouterOptions } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { useReloadHolds } from '@/app-theme/holds';
 import { useHinge } from '@/layout/hinge';
 import { TabShown } from '@/layout/shown';
+import { isColumn, useSidebar } from '@/layout/sidebar';
 import { useAreaWidth } from '@/layout/size';
-import { leaveOverviews } from '@/overview/edit/leave';
 import { onTouch } from '@/shell/touch';
 import { loadPrefs, savePrefs } from '@/store/prefs';
 import { colors } from '@/theme';
+import { leaveScreens } from './leave-screens';
 import { isSideTab } from './look';
+import { useSidebarLink } from '@/windows/sidebar-window';
+import { SideColumn } from './SideColumn';
+import { SidebarRail } from './SidebarRail';
 import { SideStrip } from './SideStrip';
 
 // The tabs on a computer, as Axiboard lays them out there: the strip on top of
@@ -29,28 +32,13 @@ import { SideStrip } from './SideStrip';
 type Options = { headerShown?: boolean; headerTitle?: unknown; headerRight?: unknown; headerStyle?: object; headerTintColor?: string; headerTitleStyle?: object; headerRightContainerStyle?: object; sceneStyle?: object };
 type Props = DefaultNavigatorOptions<ParamListBase, string | undefined, TabNavigationState<ParamListBase>, Options, Record<string, never>, any> & TabRouterOptions;
 
-/** Whether what is open over the workspace may close for a tab of it. */
-async function mayLeaveScreens(): Promise<boolean> {
-  if (!router.canDismiss()) return true;
-  if (!(await leaveOverviews())) return false;
-  if (useReloadHolds.getState().count === 0) return true;
-  return new Promise((resolve) => {
-    Alert.alert(
-      'Leave this screen?',
-      'It has edits that were not saved. They are lost when it closes.',
-      [
-        { text: 'Stay', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Leave', style: 'destructive', onPress: () => resolve(true) },
-      ],
-      { cancelable: false },
-    );
-  });
-}
-
 function SideTabsNavigator({ id, initialRouteName, children, screenOptions, backBehavior }: Props) {
   const { state, navigation, descriptors, NavigationContent } = useNavigationBuilder(TabRouter, { id, initialRouteName, children, screenOptions, backBehavior });
   const hinge = useHinge();
   const width = useAreaWidth();
+  const isDetached = useSidebar((s) => s.isDetached);
+  const isCompact = useSidebar(isColumn);
+  useSidebarLink();
   const focused = state.routes[state.index].name;
   const focus = (name: string) => {
     if (focused !== name) navigation.dispatch(TabActions.jumpTo(name));
@@ -89,10 +77,7 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
 
   const pick = async (name: string) => {
     // A tab of the workspace takes the place of what is open over it.
-    if (!isSideTab(name) && router.canDismiss()) {
-      if (!(await mayLeaveScreens())) return;
-      router.dismissAll();
-    }
+    if (!isSideTab(name) && !(await leaveScreens())) return;
     navigation.dispatch(TabActions.jumpTo(name));
   };
 
@@ -110,15 +95,11 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
     );
   };
 
-  const strip = (
-    <SideStrip
-      side={wide ? side : focused}
-      main={free ? main : null}
-      onTab={(name) => {
-        void pick(name);
-      }}
-    />
-  );
+  const onTab = (name: string) => {
+    void pick(name);
+  };
+  const strip = <SideStrip side={wide ? side : focused} main={free ? main : null} onTab={onTab} />;
+  const aside = isDetached ? <SidebarRail /> : isCompact ? <SideColumn side={side} main={free ? main : null} onTab={onTab} /> : null;
   return (
     <NavigationContent>
       <View style={styles.fill}>
@@ -131,8 +112,14 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
             const left = wide && name === side;
             return (
               <View key={name} style={!visible ? styles.hidden : left ? { width: hinge!.x } : wide ? [styles.workspace, { left: hinge!.x + hinge!.width }] : styles.fill} {...(wide ? onTouch(() => focus(name)) : {})}>
-                {left ? strip : null}
-                <TabShown.Provider value={visible}>{route ? scene(route.key) : null}</TabShown.Provider>
+                {left && aside ? (
+                  aside
+                ) : (
+                  <>
+                    {left ? strip : null}
+                    <TabShown.Provider value={visible}>{route && !(wide && isCompact && isSideTab(name)) ? scene(route.key) : null}</TabShown.Provider>
+                  </>
+                )}
               </View>
             );
           })}

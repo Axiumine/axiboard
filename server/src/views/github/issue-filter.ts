@@ -3,7 +3,7 @@
 // GitHub's search over a repository's issues: the box holds GitHub's own query, and the menus edit it, as on the desktop.
 import { countsText, githubLine, type IssueState, type RepoRef } from '@axiboard/shared/issues-model';
 import type { GithubIssueRow } from '@axiboard/shared/remote/dto-issues';
-import { DEFAULT_QUERY, DEFAULT_SORT, filterValues, isDefaultQuery, milestoneEntries, peopleEntries, SORTS, sortOf, stateOf, validQuery, withFilter, withState, withValues, type FilterKey } from '../../../../src/common/issue-query';
+import { DEFAULT_QUERY, DEFAULT_SORT, filterValues, isDefaultQuery, milestoneEntries, peopleEntries, SORTS, sortOf, stateOf, validQuery, withFilter, withState, withValues, type FilterKey } from '@axiboard/shared/issue-query';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
 import { plainText } from '../../ui/plain-text';

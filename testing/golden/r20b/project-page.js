@@ -8,7 +8,7 @@
 // projects-view.js (from "Main area: which project view to show" to the end) and
 // project-window.js give it, and as the TypeScript modules under views/project-page/ give it
 // once those scripts are gone. Driven through the page's globals and DOM events only, so the
-// same scenarios (scenarios.js) run before and after the conversion (test/project-page-golden-1.test.js to -3).
+// same scenarios (scenarios.js) run before and after the conversion (test/project-page-golden.test.js).
 //
 // THREE MODES, chosen here:
 //  a) legacy (default while legacy/projects-view.js exists): project-window.js and projects-view.js

@@ -1,19 +1,27 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Git Graph actions (run-git-graph-action), with the desktop's confirmations for the ones that lose work.
+// What a row of the Git Graph offers (run-git-graph-action): each action with the form it asks first, the desktop's own
+// dialog of that action (git-graph-form.ts), so its options and its confirmations are the same everywhere.
 //
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
+import type { ActionForm } from './git-graph-form';
+import { addTagForm, checkoutCommitForm, cherryPickForm, createBranchForm, dropCommitForm, mergeForm, pullBranchForm, rebaseForm, resetFileForm, resetToCommitForm, revertForm } from './git-graph-forms';
+import { checkoutRemoteBranchForm, deleteBranchForm, deleteRemoteBranchForm, deleteTagForm, fetchIntoLocalBranchForm, pushBranchForm, pushTagForm, renameBranchForm } from './git-graph-ref-forms';
+import { cleanUntrackedForm, dropStashForm, resetUncommittedForm, restoreStashForm, stashBranchForm, stashPushForm } from './git-graph-tree-forms';
+import { suggestNextTagName } from './git-ref-name';
+import { hgWords } from './hg-words';
+import { isRecord } from './is-record';
 import type { Refs } from './remote/dto-git';
 
 type GraphAction = {
   label: string;
+  /** The action it runs, or the first one its form runs. */
   actionId: string;
+  /** What it runs with, when it asks nothing. */
   params: Record<string, unknown>;
-  /** Asked first, as the desktop does: "Are you sure?" with this text. */
-  confirm?: string;
+  /** What it asks first; without one it runs at once. */
+  form?: ActionForm;
   destructive?: boolean;
-  /** A name to ask for first, put into params[key]. */
-  prompt?: { title: string; key: string; initial?: string };
 };
 
 type ActionRow = {
@@ -27,8 +35,24 @@ type ActionRow = {
   subject: string;
 };
 
-type ActionContext = { currentBranch: string | null; remotes: string[]; upstreams?: Record<string, string | null>; hg?: boolean };
-type Known = ActionContext & { upstreams: Record<string, string | null>; hg: boolean };
+type ActionContext = {
+  currentBranch: string | null;
+  /** The commit checked out: nothing to merge or to rebase onto there. */
+  headHash?: string | null;
+  remotes: string[];
+  /** What each local branch tracks. */
+  upstreams?: Record<string, string | null>;
+  hg?: boolean;
+  /** Every branch of the remotes, for deleting a branch there too. */
+  remoteBranches?: readonly { remote: string; name: string }[];
+  /** Every tag, for the name a new one starts from. */
+  tags?: readonly string[];
+  /** What the user set the dialogs to start from (the preferences' `dialogDefaults`). */
+  defaults?: unknown;
+  /** Whether the app opens the terminal an interactive rebase is run in. */
+  interactive?: boolean;
+};
+type Known = Required<Omit<ActionContext, 'defaults'>> & { given: (dialog: string) => { given: Readonly<Record<string, unknown>> | null; spaces: string | undefined } };
 
 /** The remote a new branch or a tag goes to: origin when there is one. */
 function defaultRemote(remotes: readonly string[]): string | null {
@@ -46,125 +70,125 @@ function pushAction(branch: string, upstream: string | null | undefined, remotes
   return remote ? { label: `Push ${branch} to ${remote}${hg ? '' : ' (and track it)'}`, actionId: 'pushBranch', params: { branch, remotes: [remote], setUpstream: !hg, force: 'none' } } : null;
 }
 
-/** The same push, overwriting the remote's branch only when nobody moved it meanwhile (--force-with-lease). */
-function forcePush(push: GraphAction): GraphAction {
-  return {
-    ...push,
-    label: `Force ${push.label.charAt(0).toLowerCase()}${push.label.slice(1)} (with lease)`,
-    params: { ...push.params, force: 'lease' },
-    destructive: true,
-    confirm: 'This replaces the branch on the remote with yours. Commits there that yours does not have are lost. It is refused if the remote changed since it was last fetched.',
-  };
+/** An action that asks with a form. */
+const asking = (label: string, actionId: string, form: ActionForm): GraphAction => ({ label: `${label}…`, actionId, params: {}, form, ...(form.danger ? { destructive: true } : {}) });
+
+function uncommittedActions({ given }: Known): GraphAction[] {
+  return [asking('Stash uncommitted changes', 'stashPush', stashPushForm(given('stashUncommittedChanges'))), asking('Reset uncommitted changes', 'resetUncommitted', resetUncommittedForm(given('resetUncommittedChanges'))), asking('Clean untracked files', 'cleanUntracked', cleanUntrackedForm(given('cleanUntracked')))];
 }
 
-/** Merge as one commit of all the changes. */
-function squashMerge(from: string, into: string, params: Record<string, unknown>): GraphAction {
-  return { label: `Squash merge ${from} into ${into}`, actionId: 'merge', params: { ...params, squash: true }, confirm: `Commit all of ${from} as one commit on ${into}?` };
-}
-
-function uncommittedActions(): GraphAction[] {
-  return [
-    { label: 'Stash the changes', actionId: 'stashPush', params: { includeUntracked: true } },
-    { label: 'Discard the changes', actionId: 'resetUncommitted', params: { mode: 'hard' }, confirm: 'This discards all uncommitted changes. Continue?', destructive: true },
-    { label: 'Delete untracked files', actionId: 'cleanUntracked', params: { removeDirectories: true }, confirm: 'This permanently deletes untracked files. Continue?', destructive: true },
-  ];
-}
-
-function stashActions(row: ActionRow): GraphAction[] {
+function stashActions(row: ActionRow, { given, hg }: Known): GraphAction[] {
   if (row.stashIndex === null || row.stashIndex === undefined) return [];
   // The hash lets the computer check it is still this stash at that index.
-  const stash = { stashRef: row.stashRef ?? `stash@{${row.stashIndex}}`, stashHash: row.hash };
+  const stash = { stashRef: row.stashRef ?? `stash@{${row.stashIndex}}`, hash: row.hash, label: row.subject };
   return [
-    { label: 'Apply stash', actionId: 'stashApply', params: stash },
-    { label: 'Pop stash', actionId: 'stashPop', params: stash },
-    { label: 'New branch from stash…', actionId: 'stashCreateBranch', params: stash, prompt: { title: 'Branch name', key: 'name' } },
-    { label: 'Drop stash', actionId: 'stashDrop', params: stash, confirm: `Drop stash "${row.subject}"? This cannot be undone.`, destructive: true },
+    asking('Apply Stash', 'stashApply', restoreStashForm(false, { ...stash, ...given('applyStash'), hg })),
+    asking('Pop Stash', 'stashPop', restoreStashForm(true, { ...stash, ...given('popStash'), hg })),
+    asking('New branch from Stash', 'stashCreateBranch', stashBranchForm({ ...stash, ...given('') })),
+    asking('Drop Stash', 'stashDrop', dropStashForm(stash)),
   ];
 }
 
 /** What another local branch than the one checked out offers against it. */
-function otherBranchActions(name: string, { currentBranch, hg }: Known): GraphAction[] {
-  if (name === currentBranch) return [];
+function otherBranchActions(name: string, { currentBranch: into, given, hg, interactive }: Known): GraphAction[] {
+  if (name === into) return [];
   const actions: GraphAction[] = [{ label: `Check out ${name}`, actionId: 'checkoutBranchImmediate', params: { name } }];
-  if (!currentBranch) return actions;
-  const ref = { ref: name, refType: 'branch' };
-  actions.push({ label: `Merge ${name} into ${currentBranch}`, actionId: 'merge', params: ref });
-  if (!hg) actions.push(squashMerge(name, currentBranch, ref));
-  actions.push({ label: `Rebase ${currentBranch} onto ${name}`, actionId: 'rebase', params: { upstream: name, refType: 'branch' } });
+  if (!into) return actions;
+  const branch = { into, ref: name, refType: 'branch', hg };
+  actions.push(asking(`Merge ${name} into ${into}`, 'merge', mergeForm({ ...branch, ...given('merge') })), asking(`Rebase ${into} onto ${name}`, 'rebase', rebaseForm({ ...branch, ...given('rebase'), interactive })));
   return actions;
+}
+
+/** The remote a push starts from: the one the branch tracks, Mercurial's `default`, or the usual one. */
+function pushesTo(name: string, { upstreams, remotes, hg }: Known): string | null {
+  const tracked = remotes.find((remote) => upstreams[name]?.startsWith(`${remote}/`));
+  return tracked ?? (hg && remotes.includes('default') ? 'default' : defaultRemote(remotes));
 }
 
 function headActions(name: string, known: Known): GraphAction[] {
+  const { currentBranch, given, hg, remotes, remoteBranches } = known;
   const actions = otherBranchActions(name, known);
-  const push = pushAction(name, known.upstreams[name], known.remotes, known.hg);
-  if (push) actions.push(push);
-  if (push && !known.hg) actions.push(forcePush(push));
-  actions.push({ label: `Rename ${name}…`, actionId: 'renameBranch', params: { oldName: name }, prompt: { title: 'New name', key: 'newName', initial: name } });
-  if (name !== known.currentBranch) actions.push({ label: `Delete ${name}`, actionId: 'deleteBranch', params: { name }, confirm: `Delete branch ${name}?`, destructive: true });
+  if (remotes.length) actions.push(asking(`Push ${name}`, 'pushBranch', pushBranchForm({ name, remotes, to: pushesTo(name, known), hg, ...given('pushBranch') })));
+  actions.push(asking(`Rename ${name}`, 'renameBranch', renameBranchForm({ oldName: name, ...given('') })));
+  const there = remoteBranches.filter((branch) => branch.name === name).map((branch) => branch.remote);
+  if (name !== currentBranch) actions.push(asking(`Delete ${name}`, 'deleteBranch', deleteBranchForm({ name, remotes: there, ...given('deleteBranch') })));
   return actions;
 }
 
-function remoteActions(remote: string, name: string, { currentBranch, hg }: Known): GraphAction[] {
-  const actions: GraphAction[] = [{ label: `Check out ${remote}/${name}`, actionId: 'checkoutRemoteBranch', params: { remote, shortName: name } }];
-  if (currentBranch) actions.push({ label: `Pull ${remote}/${name} into ${currentBranch}`, actionId: 'pullBranch', params: { remote, shortName: name } });
-  if (!hg) {
-    if (currentBranch) actions.push(squashMerge(`${remote}/${name}`, currentBranch, { ref: name, refType: 'remote-branch', remote }));
-    actions.push({ label: `Fetch ${remote}/${name} into a local branch…`, actionId: 'fetchIntoLocalBranch', params: { remote, shortName: name }, prompt: { title: 'Local branch', key: 'localName', initial: name } });
+function remoteActions(remote: string, shortName: string, { currentBranch: into, given, hg }: Known): GraphAction[] {
+  const name = `${remote}/${shortName}`;
+  const actions = [asking(`Check out ${name}`, 'checkoutRemoteBranch', checkoutRemoteBranchForm({ remote, shortName, ...given('') }))];
+  if (into) {
+    actions.push(asking(`Merge ${name} into ${into}`, 'merge', mergeForm({ into, ref: shortName, refType: 'remote-branch', remote, hg, ...given('merge') })), asking(`Pull ${name} into ${into}`, 'pullBranch', pullBranchForm({ into, remote, shortName, hg, ...given('pullBranch') })));
   }
-  actions.push({ label: `Delete ${remote}/${name}`, actionId: 'deleteRemoteBranch', params: { remote, shortName: name }, confirm: `Delete branch ${name} on remote ${remote}?`, destructive: true });
+  actions.push(asking(`Fetch ${name} into a local branch`, 'fetchIntoLocalBranch', fetchIntoLocalBranchForm({ remote, shortName, localName: shortName, asksName: true, ...given('fetchIntoLocalBranch') })), asking(`Delete ${name}`, 'deleteRemoteBranch', deleteRemoteBranchForm({ remote, shortName })));
   return actions;
 }
 
 function tagActions(name: string, { remotes }: Known): GraphAction[] {
-  const remote = defaultRemote(remotes);
-  const actions: GraphAction[] = remote ? [{ label: `Push tag ${name} to ${remote}`, actionId: 'pushTag', params: { tagName: name, remotes: [remote] } }] : [];
-  actions.push({ label: `Delete tag ${name}`, actionId: 'deleteTag', params: { name }, confirm: `Delete tag ${name}?`, destructive: true });
-  return actions;
+  const push = remotes.length ? [asking(`Push tag ${name}`, 'pushTag', pushTagForm({ name, remotes, to: defaultRemote(remotes) }))] : [];
+  return [...push, asking(`Delete tag ${name}`, 'deleteTag', deleteTagForm({ name, remotes }))];
 }
 
-function resetActions(commit: string, branch: string): GraphAction[] {
+/** What a commit offers against the branch checked out: nothing to merge where that branch already is. */
+function ontoCommitActions(row: ActionRow, { currentBranch: into, headHash, given, hg, interactive }: Known): GraphAction[] {
+  if (!into) return [];
+  const commit = { into, ref: row.hash, refType: 'hash', hg };
+  const join = [asking(`Merge this commit into ${into}`, 'merge', mergeForm({ ...commit, ...given('merge') })), asking(`Rebase ${into} onto this commit`, 'rebase', rebaseForm({ ...commit, label: row.shortHash, interactive, ...given('rebase') }))];
+  return [...(row.hash === headHash ? [] : join), asking(`Reset ${into} to this commit`, 'resetToCommit', resetToCommitForm({ commit: row.hash, into, ...given('resetCurrentBranchToCommit') }))];
+}
+
+function commitActions(row: ActionRow, known: Known): GraphAction[] {
+  const { given, remotes, tags } = known;
+  const commit = { commit: row.hash, short: row.shortHash, parents: row.parents };
   return [
-    { label: `Reset ${branch} here (keep changes)`, actionId: 'resetToCommit', params: { commit, mode: 'mixed' } },
-    { label: `Reset ${branch} here (discard changes)`, actionId: 'resetToCommit', params: { commit, mode: 'hard' }, confirm: 'This discards all uncommitted and committed changes since this point. Continue?', destructive: true },
+    asking('Check out this commit', 'checkoutCommit', checkoutCommitForm(commit)),
+    asking('New branch here', 'createBranch', createBranchForm({ ...commit, ...given('createBranch') })),
+    asking('New tag here', 'addTag', addTagForm({ ...commit, remotes, suggested: suggestNextTagName(tags), ...given('addTag') })),
+    asking('Cherry Pick', 'cherryPick', cherryPickForm({ ...commit, ...given('cherryPick') })),
+    asking('Revert', 'revert', revertForm(commit)),
+    ...ontoCommitActions(row, known),
+    ...(row.parents.length > 1 ? [] : [asking('Drop this commit', 'dropCommit', dropCommitForm(commit))]),
   ];
 }
 
-function commitActions(row: ActionRow, { currentBranch }: Known): GraphAction[] {
-  const commit = row.hash;
-  const merge = row.parents.length > 1;
-  const parent = merge ? { commit, parent: 1 } : { commit };
-  const actions: GraphAction[] = [
-    { label: 'Check out this commit', actionId: 'checkoutCommit', params: { commit }, confirm: 'Checking out a specific commit leaves the repository in a detached HEAD state.' },
-    { label: 'New branch here…', actionId: 'createBranch', params: { commit, checkOut: false }, prompt: { title: 'Branch name', key: 'name' } },
-    { label: 'New tag here…', actionId: 'addTag', params: { commit, type: 'lightweight' }, prompt: { title: 'Tag name', key: 'name' } },
-    { label: 'Cherry-pick', actionId: 'cherryPick', params: parent },
-    { label: 'Revert', actionId: 'revert', params: parent },
-  ];
-  if (currentBranch) actions.push(...resetActions(commit, currentBranch));
-  if (!merge) actions.push({ label: 'Drop this commit', actionId: 'dropCommit', params: { commit }, confirm: `Are you sure you want to drop commit ${row.shortHash}? This cannot be undone.`, destructive: true });
-  return actions;
+/** What a dialog starts from, as the user's preferences say, and how the spaces of a name are written. */
+function givenBy(defaults: unknown): Known['given'] {
+  const all = isRecord(defaults) ? defaults : {};
+  const spaces = all['referenceInputSpaceSubstitution'];
+  return (dialog) => {
+    const given = all[dialog];
+    return { given: isRecord(given) ? given : null, spaces: typeof spaces === 'string' ? spaces : undefined };
+  };
 }
 
-/** What a row of the graph offers, given the branch checked out, the remotes and what each branch tracks. */
-function rowActions(row: ActionRow, { currentBranch, remotes, upstreams = {}, hg = false }: ActionContext): GraphAction[] {
-  if (row.kind === 'uncommitted') return uncommittedActions();
-  if (row.kind === 'stash') return stashActions(row);
-  const known: Known = { currentBranch, remotes, upstreams, hg };
+/** An action in Mercurial's words. */
+function inHg(action: GraphAction): GraphAction {
+  const { form } = action;
+  return { ...action, label: hgWords(action.label), ...(form ? { form: { ...form, title: hgWords(form.title), submit: hgWords(form.submit) } } : {}) };
+}
+
+function actionsOf(row: ActionRow, known: Known): GraphAction[] {
+  if (row.kind === 'uncommitted') return uncommittedActions(known);
+  if (row.kind === 'stash') return stashActions(row, known);
   const refs = row.refs || { heads: [], remotes: [], tags: [] };
   return [...refs.heads.flatMap((name) => headActions(name, known)), ...refs.remotes.flatMap(({ remote, name }) => remoteActions(remote, name, known)), ...refs.tags.flatMap((name) => tagActions(name, known)), ...commitActions(row, known)];
 }
+
+/** What a row of the graph offers, given the branch checked out, the remotes and what each branch tracks. */
+function rowActions(row: ActionRow, context: ActionContext): GraphAction[] {
+  const { currentBranch, headHash = null, remotes, upstreams = {}, hg = false, remoteBranches = [], tags = [], interactive = false } = context;
+  const actions = actionsOf(row, { currentBranch, headHash, remotes, upstreams, hg, remoteBranches, tags, interactive, given: givenBy(context.defaults) });
+  return hg ? actions.map(inHg) : actions;
+}
+
+/** Puts a file back as it was at a commit, from the menu of a file of that commit. */
+const resetFileAction = ({ hash, shortHash }: Pick<ActionRow, 'hash' | 'shortHash'>, path: string): GraphAction => asking('Reset File to this Revision', 'resetFileToRevision', resetFileForm({ commit: hash, short: shortHash, path }));
 
 const NETWORK_ACTIONS: readonly string[] = ['fetchAllRemotes', 'fetchIntoLocalBranch', 'pullBranch', 'pushBranch', 'pushTag', 'deleteRemoteBranch'];
 
 /** Whether an action talks to a remote, as Pull does: one of them at a time, as on the desktop. */
 const usesNetwork = ({ actionId }: Pick<GraphAction, 'actionId'>): boolean => NETWORK_ACTIONS.includes(actionId);
-
-/** deleteBranch failed because the branch is not merged: the desktop offers to force it. */
-function forceRetry(action: GraphAction, error: string): GraphAction | null {
-  if (action.actionId !== 'deleteBranch' || !/not fully merged/i.test(error)) return null;
-  const name = String(action.params['name']);
-  return { ...action, params: { ...action.params, forceDelete: true }, confirm: `Branch "${name}" is not fully merged. Force delete anyway?` };
-}
 
 /** What an archive can be made of on a commit row: its branches and tags, else the commit itself. */
 type ArchiveTarget = { ref: string; refType: 'hash' | 'branch' | 'tag' | 'remote-branch'; remote?: string; suggestedName: string };
@@ -182,4 +206,4 @@ function archiveTargets(row: Pick<ActionRow, 'kind' | 'refs' | 'hash' | 'shortHa
 
 export type { GraphAction, ActionRow, ActionContext, ArchiveTarget };
 
-export { defaultRemote, pushAction, rowActions, usesNetwork, forceRetry, archiveTargets };
+export { defaultRemote, pushAction, rowActions, resetFileAction, usesNetwork, archiveTargets };

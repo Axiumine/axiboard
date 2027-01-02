@@ -134,21 +134,6 @@ test('the Task Manager lists a process owner for each live session and each runn
   sessions.clear();
 });
 
-test('the map of the sessions is told the pages that the programs of the running ones serve', async (t) => {
-  const ctx = await fresh();
-  Object.assign(ctx.first('createProcessMonitor').result, {
-    snapshot: async () => new Map([[301, { pid: 301, ppid: 1, name: 'node' }]]),
-    openPorts: async () => [{ pid: 301, port: 5173 }],
-  });
-  t.mock.method(globalThis, 'fetch', async () => ({ status: 200, headers: new Headers({ 'content-type': 'text/html' }), body: null }));
-  const sessions = sessionsOf(ctx);
-  sessions.set('s1', { exited: false, pty: { pid: 301 } });
-  sessions.set('term', { exited: false, isPlainTerminal: true, pty: {} });
-  const { pages } = /** @type {{ pages: { list(): Promise<unknown[]> } }} */ (ctx.first('register', 'ipc/session-map').args[1]);
-  assert.deepEqual(await pages.list(), [{ id: 's1:port-5173', sessionId: 's1', kind: 'page', name: 'localhost:5173', place: 'http://localhost:5173', note: 'node', at: null }]);
-  sessions.clear();
-});
-
 test('the root process of an owner is the live session pid or the running task pid', async () => {
   const ctx = await fresh();
   /** @type {{ ownerRootPid(owner: { kind: string, id?: string, projectPath?: string | null, label?: string | null } | null): number | null | undefined }} */
@@ -263,4 +248,33 @@ test('the command catalog knows a session by its live state, its cached row or t
   accounts.forget(other);
   sessions.clear();
   state.rows.clear();
+});
+
+test('the session map finds the pages of the running sessions, from their processes and the ports they listen on', async () => {
+  const ctx = await fresh();
+  Object.assign(ctx.first('createProcessMonitor').result, {
+    snapshot: async () => new Map([[301, { pid: 301, ppid: 1, name: 'node', rssBytes: 1 }]]),
+    openPorts: async () => [{ pid: 301, port: 4321 }],
+  });
+  sessionsOf(ctx).set('served', { exited: false, pty: { pid: 301 } });
+  // One with no process yet has nothing to look into.
+  sessionsOf(ctx).set('starting', { exited: false, pty: {} });
+  /** @type {string[]} */
+  const asked = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (address) => {
+    asked.push(String(address));
+    return new Response('<html></html>', { headers: { 'content-type': 'text/html' } });
+  };
+  try {
+    const things = h.list(h.record(await ctx.invoke('get-session-map', ['served', 'starting'], [])).things).map((thing) => h.record(thing));
+    assert.deepEqual(
+      things.map((thing) => [thing.sessionId, thing.kind, thing.name, thing.note]),
+      [['served', 'page', 'localhost:4321', 'node']],
+    );
+    assert.deepEqual(asked, ['http://localhost:4321/']);
+  } finally {
+    globalThis.fetch = realFetch;
+    sessionsOf(ctx).clear();
+  }
 });

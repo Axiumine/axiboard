@@ -140,6 +140,13 @@ test('a regular expression that never ends is stopped with its worker, and the n
   await settled();
   FakeWorker.instances[2].emit('message', { id: 3, result: [] });
   assert.deepEqual(await gone, []);
+  // The worker stops as the limit passes, before the search has let go of its timer: there is nothing left to end.
+  const late = search.find('d', PLAIN);
+  await settled();
+  FakeWorker.instances[2].emit('exit', 4);
+  t.mock.timers.tick(10_000);
+  await assert.rejects(late, /stopped \(4\)/);
+  assert.equal(FakeWorker.instances[2].isEnded, undefined);
 });
 
 test('the worker answers from the database what the main thread would', async () => {
@@ -168,16 +175,4 @@ test('the worker answers from the database what the main thread would', async ()
 
 test('the worker file cannot be run outside a worker thread', () => {
   assert.throws(() => require(srcPaths.file('src/workers/search-messages')), /must run in a worker thread/);
-});
-
-test('a search whose worker has already stopped when its time is up ends nothing more', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const search = setup(t);
-  const found = search.find('one', PLAIN);
-  await settled();
-  const [finder] = FakeWorker.instances;
-  finder.emit('exit', 1);
-  // Before the caller has heard of the stop: its time is up in the same turn.
-  t.mock.timers.tick(10_000);
-  await assert.rejects(found, /The message search stopped \(1\)/);
 });

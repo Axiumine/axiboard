@@ -11,7 +11,7 @@ import { useCenterDialogs } from '@/notifications/dialogs';
 import { chrome, colors, spacing } from '@/theme';
 import { openWindow, useCanOpenWindows } from '@/windows/open';
 
-import { TAIL, bubblePlace, type Area } from './bubble-place';
+import { TAIL, bubbleBeside, bubblePlace, type Area } from './bubble-place';
 import { STATUS_BAR_HEIGHT } from './look';
 
 const TAIL_WIDTH = 22;
@@ -23,9 +23,9 @@ const SHEET = chrome.pageTabs.background;
  * bubble out of the bell in the strip, over the sidebar, as tall as its list.
  * A click elsewhere, its X, Escape or a session opened from it close it; its
  * button opens it in a window of its own, which stays. Send opens its dialog in
- * the bubble's place.
+ * the bubble's place. `beside`: how wide it is beside the column of a compact sidebar.
  */
-export function NotificationsBubble({ bell, strip, onClose }: { bell: Area; strip: Area; onClose: () => void }) {
+export function NotificationsBubble({ bell, strip, beside, onClose }: { bell: Area; strip: Area; beside?: number; onClose: () => void }) {
   const height = useWindowHeight();
   const canPopOut = useCanOpenWindows();
   const canSend = useCanSend();
@@ -33,7 +33,8 @@ export function NotificationsBubble({ bell, strip, onClose }: { bell: Area; stri
     onClose();
     useCenterDialogs.getState().openSend();
   };
-  const { tail, ...place } = bubblePlace(bell, strip, height - STATUS_BAR_HEIGHT);
+  const bottom = height - STATUS_BAR_HEIGHT;
+  const { tail, ...place } = beside ? bubbleBeside(bell, strip, beside, bottom) : bubblePlace(bell, strip, bottom);
   const popOut = () => {
     openWindow({ kind: 'notifications' });
     onClose();
@@ -57,7 +58,7 @@ export function NotificationsBubble({ bell, strip, onClose }: { bell: Area; stri
           <NotificationCenter fitted onOpened={onClose} />
         </View>
         {/* Over the sheet's top border, which it opens. */}
-        <Svg width={TAIL_WIDTH} height={TAIL + 1} viewBox="0 0 22 11" style={[styles.tail, { left: tail - TAIL_WIDTH / 2 }]}>
+        <Svg width={TAIL_WIDTH} height={TAIL + 1} viewBox="0 0 22 11" style={[styles.tail, beside ? [styles.onSide, { top: tail - (TAIL + 1) / 2 }] : { top: -TAIL, left: tail - TAIL_WIDTH / 2 }]}>
           <Path d="M0 11 11 1 22 11" fill={SHEET} stroke={colors.border} strokeWidth={1} strokeLinejoin="round" />
         </Svg>
       </View>
@@ -86,7 +87,9 @@ const styles = StyleSheet.create({
     boxShadow: '0 10px 28px rgba(0,0,0,0.45)',
     overflow: 'hidden',
   },
-  tail: { position: 'absolute', top: -TAIL },
+  tail: { position: 'absolute' },
+  // Turned about its middle: it ends on the sheet's left border.
+  onSide: { left: 1 - (TAIL_WIDTH + TAIL + 1) / 2, transform: [{ rotate: '-90deg' }] },
   head: { flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingTop: spacing.sm },
   title: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '600' },
   send: { height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.sm },

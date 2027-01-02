@@ -21,7 +21,7 @@ jest.mock('@/components/RoutePicker', () => ({ RoutePicker: () => null }));
 jest.mock('@/components/Sheet', () => ({ Sheet: () => null }));
 jest.mock('@/components/TextPrompt', () => ({ TextPrompt: () => null }));
 jest.mock('@/remote/pairing', () => ({ parsePairingLink: () => ({ desktopName: 'Test Server', routes: {} }), pastedLink: () => '' }));
-jest.mock('@/store/connection', () => ({ useConnection: () => () => {} }));
+jest.mock('@/store/connection', () => ({ useCapability: () => false, useConnection: () => () => {} }));
 jest.mock('@/store/switch-computer', () => ({ canLeaveComputer: () => Promise.resolve(true), leaveScreens: () => {}, forgetComputer: () => Promise.resolve(), switchComputer: () => {} }));
 
 async function show(element: ReactElement) {

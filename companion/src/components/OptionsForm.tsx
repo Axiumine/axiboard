@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { optionFields } from '@/sessions/options';
 import { type Field } from '@axiboard/shared/session-config';
 import { useClaudeAccounts, withAccounts } from '@/usage/accounts';
@@ -74,7 +75,7 @@ function FieldRow({ field, value, onChange }: { field: Field; value: unknown; on
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{field.label}</Text>
-      <TextInput value={typeof value === 'string' ? value : ''} onChangeText={onChange} placeholder={field.placeholder} placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} multiline={field.type === 'textarea'} style={[styles.input, field.type === 'textarea' && styles.textarea]} />
+      <VoiceInput value={typeof value === 'string' ? value : ''} onChangeText={onChange} placeholder={field.placeholder} placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} multiline={field.type === 'textarea'} style={[styles.input, field.type === 'textarea' && styles.textarea]} />
       {field.suggestions?.length ? (
         <View style={styles.choices}>
           {field.suggestions.map((s) => (

@@ -30,6 +30,14 @@ export function folderChips(project: Pick<Project, 'folders'>, repos?: readonly 
   return chips;
 }
 
+const withoutEnd = (path: string): string => path.replace(/(?<![\\/])[\\/]+$/, '');
+
+/** The folder of the project that is this repository, for its graph; undefined when the repository is around one, or elsewhere. */
+export function timelineFolder(project: Pick<Project, 'root' | 'folders'>, repoRoot: string | null | undefined): string | undefined {
+  const folders: { path: string; realPath?: string }[] = [{ path: project.root }, ...(project.folders || [])];
+  return repoRoot ? folders.find(({ path, realPath }) => [path, realPath].some((each) => each && withoutEnd(each) === withoutEnd(repoRoot)))?.path : undefined;
+}
+
 export { joinPath } from './computer-path';
 
 /**

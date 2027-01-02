@@ -4,7 +4,7 @@
 // and what came of it.
 import type { ReactElement } from 'react';
 import type { Conflicts, FileChoice } from '../../../common/pull-conflicts';
-import { commitStanding, pushWords } from '../../../../shared/src/pull-conflicts-model';
+import { pushQuestion, standingText } from '../../../../shared/src/pull-conflicts';
 import { changed, choicesOf, type Kept } from './conflict-model';
 
 type Props = Readonly<{ found: Conflicts; base: string; branch: string; kept: Kept; push: (files: FileChoice[]) => void }>;
@@ -17,7 +17,7 @@ function confirming(kept: Kept, on: boolean): void {
 function Ask({ base, branch, kept, files, push }: Readonly<{ base: string; branch: string; kept: Kept; files: FileChoice[]; push: Props['push'] }>): ReactElement {
   return (
     <div className="pr-status-update">
-      <span>{pushWords(base, branch)}</span>
+      <span>{pushQuestion(base, branch)}</span>
       <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" data-act="conflicts-push" onClick={() => push(files)}>
         Commit and push
       </button>
@@ -31,7 +31,7 @@ function Ask({ base, branch, kept, files, push }: Readonly<{ base: string; branc
 export function ConflictCommit({ found, base, branch, kept, push }: Props): ReactElement | null {
   const { files } = found;
   const { sent } = kept;
-  const stands = commitStanding(found, sent, kept.pushing);
+  const stands = standingText(found, kept);
   if (stands !== null) return stands ? <div className="pr-muted">{stands}</div> : null;
   const chosen = choicesOf(files, kept.drafts);
   if (kept.confirming && chosen) return <Ask base={base} branch={branch} kept={kept} files={chosen} push={push} />;

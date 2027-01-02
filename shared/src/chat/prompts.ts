@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The user's own requests in a conversation: what they typed and the slash commands. Previous and Next prompt go from one to
-// another, in the Chat of every app, and the Prompts list names them.
+// another, and the Prompts list names them, in the Chat of every app.
 import type { ChatItem } from './transcript';
 
 type Prompt = {
@@ -30,7 +30,10 @@ function promptOf(item: ChatItem): Prompt[] {
   return [{ id: item.id, label: labelOf(item.text, images), time: Number.isNaN(time) ? undefined : time }];
 }
 
-const promptsOf = (items: ChatItem[]): Prompt[] => items.flatMap(promptOf);
+/** The requests of a conversation, in its order. */
+function promptsOf(items: readonly ChatItem[]): Prompt[] {
+  return items.flatMap(promptOf);
+}
 
 export { isPrompt, promptsOf };
 export type { Prompt };

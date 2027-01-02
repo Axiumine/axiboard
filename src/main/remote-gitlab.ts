@@ -17,7 +17,7 @@
 // artifacts (remote-downloads.ts). A phone runs a pipeline from the run form, reads the CI file with GitLab's
 // check of it, and has the Manage lists (schedules, runners, environments, deployments).
 
-import { normalizeFilter } from '../common/gitlab-issue-filter';
+import { normalizeFilter } from '../../shared/src/gitlab-issue-filter';
 import { checkParams as checkIssue } from './gitlab/issues-edits';
 import { checkParams as checkMergeRequest } from './gitlab/merge-request-edits';
 import { checkParams as checkPipelines } from './gitlab/pipeline-edits';

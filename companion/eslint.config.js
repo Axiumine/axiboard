@@ -24,6 +24,11 @@ module.exports = defineConfig([
     rules: { 'import/no-unresolved': 'off' },
   },
   {
+    // 'desktop-editor/…' is found by the build of the page (scripts/editor-page/desktop-parts.mjs).
+    files: ['scripts/editor-page/**/*.ts'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^desktop-editor/'] }] },
+  },
+  {
     // Goes in the terminal's page as it is written, which takes ES5 (its first comment says why).
     files: ['scripts/terminal-replies.ts'],
     rules: { 'no-var': 'off' },

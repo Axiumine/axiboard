@@ -8,13 +8,17 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTabBar } from '@/components/AppTabBar';
+import { SideColumn } from '@/computer/SideColumn';
+import { SidebarRail } from '@/computer/SidebarRail';
+import { leaveScreens } from '@/computer/leave-screens';
 import { SideStrip } from '@/computer/SideStrip';
+import { isColumn, useSidebar } from '@/layout/sidebar';
 import { hasSidebar, useHinge } from '@/layout/hinge';
 import { TabShown } from '@/layout/shown';
 import { useListUi } from '@/projects/list-ui';
 import { onTouch } from '@/shell/touch';
 import { useAreaWidth } from '@/layout/size';
-import { useCanOpenWindows } from '@/windows/open';
+import { useBesideSidebar } from '@/windows/open';
 
 // The tabs on a Surface Duo, and beside the sidebar in a wide window (DeX, a
 // tablet), where the sidebar is the left screen. With both screens to themselves (the root of the
@@ -68,11 +72,15 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
   // Across both panes: the area goes past the band between them.
   const both = !!hinge && width > hinge.x + hinge.width;
   const sidebar = hasSidebar();
-  const asOnComputer = useCanOpenWindows();
+  const isDetached = useSidebar((s) => s.isDetached) && sidebar;
+  const asOnComputer = useBesideSidebar();
+  const isCompact = useSidebar(isColumn) && sidebar && asOnComputer;
   // The tab on the right side by side: the last one in use other than Projects.
   const [rightTab, setRightTab] = useState(focused.name === 'projects' ? (asOnComputer ? 'index' : 'needs') : focused.name);
   if (focused.name !== 'projects' && focused.name !== rightTab) setRightTab(focused.name);
-  const shownNames = both ? ['projects', rightTab] : [focused.name];
+  // What is in the sidebar's place while that is a column of buttons, or in a window of its own: then the tabs are the workspace's alone.
+  const isAside = !!hinge && (isDetached || isCompact);
+  const shownNames = isAside ? (both ? [rightTab] : []) : both ? ['projects', rightTab] : [focused.name];
   // A session opened anywhere: on a Duo the left screen shows it in Projects, highlighted.
   // After the render, never during it: a navigation there stalls a screen sliding in.
   // The sidebar stays on its tab, as the desktop's does.
@@ -123,11 +131,19 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
   // One tree for both ways, so spanning or folding the Duo does not remount
   // the tabs: the ones on screen show, the others stay mounted, hidden, as tabs do.
   const bar = asOnComputer ? <SideStrip side={both ? 'projects' : focused.name} main={both ? rightTab : null} onTab={focus} bottomInset={insets.bottom} /> : <AppTabBar selected={both ? ['projects', rightTab] : [focused.name]} onTab={focus} bottomInset={insets.bottom} />;
+  // A page of the column takes the place of what is open over the workspace, as on a computer.
+  const openPage = async (name: string) => {
+    if (await leaveScreens()) focus(name);
+  };
+  const aside = isDetached ? <SidebarRail /> : <SideColumn side="projects" main={both ? rightTab : null} onTab={(name) => void openPage(name)} />;
+  // The sidebar first: the tab beside it may come before it in the bar.
+  const inOrder = ['projects', ...state.routeNames.filter((name) => name !== 'projects')];
   return (
     <NavigationContent>
       <View style={styles.fill}>
         <View style={styles.row}>
-          {state.routeNames.map((name) => {
+          {isAside ? <View style={[styles.aside, { width: hinge.x }]}>{aside}</View> : null}
+          {inOrder.map((name) => {
             const route = state.routes.find((r) => r.name === name);
             const left = both && name === 'projects';
             const visible = shownNames.includes(name);
@@ -135,14 +151,15 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
             const pane = !visible ? styles.hidden : both && hinge ? { width: left ? hinge.x : width - hinge.x - hinge.width, flexShrink: left ? 0 : 1 } : styles.fill;
             return (
               <View key={name} style={pane} {...(both ? onTouch(() => focus(name)) : {})}>
-                <TabShown.Provider value={visible && rootShown}>{route ? scene(route.key) : null}</TabShown.Provider>
+                {/* The list of a compact sidebar is the one over the workspace (ListOver). */}
+                <TabShown.Provider value={visible && rootShown}>{route && !(isAside && name === 'projects') ? scene(route.key) : null}</TabShown.Provider>
                 {/* Side by side, the bar sits under Projects, as the desktop's strip tops its sidebar. */}
-                {left ? bar : null}
+                {left && !isAside ? bar : null}
               </View>
             );
           })}
         </View>
-        {both ? null : bar}
+        {both || isAside ? null : bar}
       </View>
     </NavigationContent>
   );
@@ -155,4 +172,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flex: 1, flexDirection: 'row', justifyContent: 'space-between' },
   hidden: { display: 'none' },
+  aside: { flexShrink: 0 },
 });

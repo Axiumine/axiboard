@@ -5,7 +5,7 @@
 import { useId } from 'react';
 import type { ReactElement } from 'react';
 import type { BlockChoice, ConflictBlock, ConflictFile } from '../../../common/pull-conflicts';
-import { sideWords } from '../../../../shared/src/pull-conflicts-model';
+import { editOf, sideLabels } from '../../../../shared/src/pull-conflicts';
 
 /** The choices made so far, and how to make one. */
 export interface Hand {
@@ -42,7 +42,7 @@ export function BlockChoices({ id, block, base, editable, hand }: BlockProps): R
       {sides.map(([label, value]) => (
         <Radio key={value} name={name} value={value} label={label} checked={chosen === value} onPick={() => hand.choose(id, value)} />
       ))}
-      <Radio name={name} value="text" label="Edit" checked={typed !== null} disabled={!editable} onPick={() => hand.choose(id, { text: [...block.ours, ...block.theirs].join('\n') })} />
+      <Radio name={name} value="text" label="Edit" checked={typed !== null} disabled={!editable} onPick={() => hand.choose(id, { text: editOf(block) })} />
       {typed === null ? null : <textarea className="pr-conflict-edit mono" aria-label={`Text for the conflict at line ${block.line}`} value={typed} rows={rowsFor(typed)} spellCheck={false} onChange={(event) => hand.choose(id, { text: event.target.value })} />}
     </div>
   );
@@ -51,14 +51,9 @@ export function BlockChoices({ id, block, base, editable, hand }: BlockProps): R
 export function SideChoices({ file, base, hand }: Readonly<{ file: ConflictFile; base: string; hand: Hand }>): ReactElement {
   const name = useId();
   const chosen = hand.drafts.get(file.path);
-  const words = sideWords(file, base);
-  const sides: ['ours' | 'theirs', string][] = [
-    ['ours', words.ours],
-    ['theirs', words.theirs],
-  ];
   return (
     <div className="pr-conflict-choices" role="radiogroup" aria-label={`Choice for ${file.path}`}>
-      {sides.map(([value, label]) => (
+      {sideLabels(file, base).map(([value, label]) => (
         <Radio key={value} name={name} value={value} label={label} checked={chosen === value} onPick={() => hand.choose(file.path, value)} />
       ))}
     </div>

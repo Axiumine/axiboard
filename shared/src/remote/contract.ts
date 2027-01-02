@@ -10,7 +10,8 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
-import type { ConflictsAnswer, ConflictsAsk } from './dto-conflicts';
+import type { ConflictsAnswer, ConflictsAsk, ResolveAnswer, ResolveAsk } from './dto-conflicts';
+import type { OverlapAsk, OverlapsAnswer, PullRequestTextsAnswer } from './dto-pulls';
 import type { SquadPresets, SquadRequest, SquadStarted } from './dto-squad';
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
 import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan, ScheduleCalendarDay, ScheduleCheckAnswer, ScheduleCondition } from './dto';
@@ -34,7 +35,7 @@ import type {
   TaskRunAnswer,
   WorkflowsAnswer,
 } from './dto-actions';
-import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
+import type { CreatedProject, DetachResult, FileChunk, FolderFilesListing, FolderListing, Harness, LocatedFile, OkAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, UploadAnswer } from './dto-files';
 import type {
   Branches,
   CommitDetail,
@@ -102,6 +103,7 @@ import type { FoundSessions } from '../list-search';
 import type { Maybe } from './maybe';
 import type { ForgeMethods } from './contract-forges';
 import type { ComputerMethods } from './contract-computer';
+import type { FilesPageMethods } from './contract-files';
 import type { AgentMethods } from './contract-agents';
 import { REMOTE_METHODS } from './method-names';
 
@@ -133,6 +135,11 @@ type CoreMethods = {
   'create-schedule': { params: [p1: ScheduleFields & { name: string; prompt: string; projectId?: string | null | undefined; cwd?: string | null | undefined }]; result: unknown };
   'create-track': { params: [p1: string, p2: { name: string; cwd?: string | null | undefined; cli?: string | null | undefined }]; result: unknown };
   'delete-project': { params: [p1: string]; result: unknown };
+  // A folder of the lists of sessions: added (a hidden one comes back), or hidden, its files left as they are.
+  'add-project': { params: [p1: string]; result: OkAnswer };
+  'remove-project': { params: [p1: string]; result: OkAnswer };
+  // A plan that could not be moved into the database (get-project-plan's `store` is 'files').
+  'retry-plan-migration': { params: [p1: string]; result: OkAnswer };
   'delete-schedule': { params: [p1: string]; result: unknown };
   'delete-track': { params: [p1: string, p2?: { archiveSessions?: boolean } | null | undefined]; result: unknown };
   'detach-project-folder': { params: [p1: string, p2: string, p3?: { removeWorktree?: boolean; force?: boolean } | null | undefined]; result: DetachResult };
@@ -156,9 +163,11 @@ type CoreMethods = {
   'get-effective-settings': { params: [p1?: string | null | undefined]; result: unknown };
   'get-file-timeline': { params: [p1: string, p2: string]; result: Timeline };
   'get-file-timeline-diff': { params: [p1: string, p2: string, p3: string | null, p4?: string | null | undefined, p5?: string | null | undefined]; result: FileTimelineDiff };
+  // Of a folder of a project; `url` null without a remote that has a page.
+  'get-folder-repo-url': { params: [p1: string]; result: { ok?: boolean; url?: string | null; error?: string } };
   'get-harnesses': { params: []; result: Harness[] };
-  'get-memories': { params: []; result: MemoriesAnswer };
-  'get-opened-files': { params: []; result: OpenedFilesAnswer };
+  // A file of the computer picked from the device (remote-folder-files.ts): what a folder holds, and the file added to the Files tab.
+  'list-folder-files': { params: [p1?: string | null, p2?: boolean | null]; result: FolderFilesListing | { error: string } };
   'adopt-plan': { params: [p1: string, p2: string, p3?: { dir?: string }]; result: { ok?: boolean; error?: string; phases?: number } };
   'get-plans': { params: []; result: Plan[] };
   'get-project-forges': { params: [p1: string, p2?: Maybe<{ fresh?: Maybe<boolean> }>]; result: ForgesAnswer };
@@ -176,7 +185,6 @@ type CoreMethods = {
   'get-session-notices': { params: []; result: unknown };
   'get-session-previews': { params: [p1: string[]]; result: unknown };
   'get-session-states': { params: []; result: unknown };
-  'get-sidebar-counts': { params: []; result: SidebarCounts };
   'get-stats': { params: [p1?: string | null | undefined]; result: unknown };
   'get-usage': { params: [p1?: string | null | undefined]; result: unknown };
   'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean, p5?: string[]]; result: IgnoreResult | null };
@@ -205,8 +213,11 @@ type CoreMethods = {
   'merge-queue-dashboard-input': { params: [p1: string, p2: string]; result: unknown };
   'resize-merge-queue-dashboard': { params: [p1: string, p2: { cols: number; rows: number }]; result: unknown };
   'close-merge-queue-dashboard': { params: [p1: string]; result: unknown };
+  'get-gen-ui': { params: [p1: string]; result: { title: string; source: string; sessionId: string } | null };
+  'look-at-prompt': { params: [p1: string]; result: { isHidden: boolean } };
   'get-gen-ui-page': { params: []; result: { html?: string; error?: string } };
   'get-squad-presets': { params: []; result: SquadPresets };
+  'read-squad-messages': { params: [p1: string]; result: { text: string } | { error: string } };
   'start-squad': { params: [p1: SquadRequest]; result: SquadStarted };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
@@ -214,7 +225,6 @@ type CoreMethods = {
   'mcp-diff-response': { params: [p1: string, p2: string, p3: unknown]; result: { ok: boolean } };
   'paste-project-entry': { params: [p1: string, p2: string, p3: string, p4: string, p5: 'copy' | 'move']; result: unknown };
   'project-env-files': { params: [p1: string]; result: EnvFilesState & { error?: string } };
-  'read-listed-file': { params: [p1: string]; result: ProjectFile };
   'read-project-file': { params: [p1: string, p2: string]; result: ProjectFile };
   'read-project-file-chunk': { params: [p1: string, p2: string, p3: number]; result: FileChunk };
   'read-project-git-edit-file': { params: [p1: string, p2: string, p3: string]; result: ReadEditFileResult | null };
@@ -223,7 +233,6 @@ type CoreMethods = {
   'read-session-tail': { params: [p1: string, p2: number]; result: SessionRead };
   /** The statistics worked out again, or why not, with the account's usage. */
   'refresh-stats': { params: [p1?: string | null | undefined]; result: { stats?: unknown; statsError?: string | null; usage?: unknown } | null };
-  'remove-opened-file': { params: [p1: string]; result: OpenedFilesAnswer };
   'rename-session': { params: [p1: string, p2?: string | null | undefined]; result: unknown };
   'replace-in-project-files': {
     params: [
@@ -235,6 +244,7 @@ type CoreMethods = {
         wholeWord?: boolean | null | undefined;
         include?: string | null | undefined;
         exclude?: string | null | undefined;
+        includeIgnored?: boolean | null | undefined;
         replace: string;
         files: { path: string; matches?: { line: number; column: number; length?: number; text: string }[] | null | undefined }[];
       },
@@ -243,19 +253,20 @@ type CoreMethods = {
   };
   'resolve-schedule-launch': { params: [p1: string]; result: unknown };
   'run-schedule': { params: [p1: string]; result: unknown };
-  'save-listed-file': { params: [p1: string, p2: string, p3?: string | null | undefined]; result: unknown };
   'save-project-brief': { params: [p1: string, p2: string]; result: unknown };
   'save-project-file': { params: [p1: string, p2: string, p3: string, p4?: string | null | undefined]; result: unknown };
   'save-project-git-edit-file': { params: [p1: string, p2: string, p3: string, p4: string, p5?: string | null | undefined]; result: SaveEditFileResult | null };
   'save-session-attachment': { params: [p1: string, p2: string, p3: string]; result: SavedAttachment };
   search: { params: [p1: string, p2: string, p3?: boolean | null | undefined]; result: unknown };
   'search-project-files': {
-    params: [p1: string, p2: { query: string; isRegex?: boolean | null | undefined; matchCase?: boolean | null | undefined; wholeWord?: boolean | null | undefined; include?: string | null | undefined; exclude?: string | null | undefined; maxResults?: number | null | undefined }];
+    params: [
+      p1: string,
+      p2: { query: string; isRegex?: boolean | null | undefined; matchCase?: boolean | null | undefined; wholeWord?: boolean | null | undefined; include?: string | null | undefined; exclude?: string | null | undefined; includeIgnored?: boolean | null | undefined; maxResults?: number | null | undefined },
+    ];
     result: SearchResult;
   };
   'search-session-ids': { params: [p1: string, p2?: string[] | null | undefined]; result: string[] };
   'search-sessions': { params: [p1: string, p2?: { which?: 'first' | 'last' | 'all'; n?: number } | null | undefined]; result: unknown };
-  'set-file-pinned': { params: [p1: string, p2: boolean]; result: OpenedFilesAnswer };
   'set-pinned-order': { params: [p1: string[]]; result: unknown };
   'set-plan-item': { params: [p1: string, p2: 'plan' | 'todos', p3: number, p4: boolean, p5: string]; result: unknown };
   'set-session-assignment': { params: [p1: string, p2?: string | null | undefined, p3?: string | null | undefined]; result: unknown };
@@ -303,6 +314,7 @@ type CoreMethods = {
     result: GraphData;
   };
   'run-git-graph-action': { params: [p1: string, p2: string, p3: unknown, p4: object]; result: GitGraphActionResult };
+  'read-git-graph-avatar': { params: [p1: string, p2: string, p3: string]; result: Git.AvatarPicture };
   'set-git-graph-avatars-gitlab-host': { params: [p1: string, p2: string, p3: string]; result: unknown };
   'set-git-graph-global-preferences': { params: [p1: object]; result: unknown };
   'set-git-graph-repo-config': { params: [p1: string, p2: string, p3: object]; result: unknown };
@@ -345,6 +357,7 @@ type CoreMethods = {
   'get-actions-workflows': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: WorkflowsAnswer };
   // remote-pull-requests.js
   'edit-pull-request': { params: [p1: string, p2: string, p3: object]; result: ReviewEditAnswer };
+  'get-overlapping-pulls': { params: [p1: string, p2: string, p3: OverlapAsk]; result: OverlapsAnswer };
   'get-pull-conflicts': { params: [p1: string, p2: string, p3: ConflictsAsk]; result: ConflictsAnswer };
   'get-pull-request-branches': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; query?: string | null | undefined } | null | undefined]; result: BranchesAnswer };
   'get-pull-request-candidates': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; kind: 'labels' | 'users'; query?: string | null | undefined }]; result: CandidatesAnswer };
@@ -355,10 +368,12 @@ type CoreMethods = {
   'get-pull-request-file-diff': { params: [p1: string, p2: string, p3: { remote?: string | null; number?: number; sha?: string; path: string; oldPath?: string | null; status?: 'added' | 'deleted' | 'modified' | 'renamed' }]; result: FileDiffAnswer };
   'get-pull-request-files': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number }]; result: FilesAnswer };
   'get-pull-request-job-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: ReviewLogAnswer };
+  'get-pull-request-texts': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; numbers: number[] }]; result: PullRequestTextsAnswer };
   'get-pull-request-viewed': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number }]; result: ViewedAnswer };
   'get-pull-requests': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined]; result: OpenListing };
   'get-pull-requests-page': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; states: ('CLOSED' | 'MERGED')[]; first?: number | null | undefined; after?: string | null | undefined }]; result: PageListing };
   'render-pull-request-markdown': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; text: string }]; result: MarkdownAnswer };
+  'resolve-pull-conflicts': { params: [p1: string, p2: string, p3: ResolveAsk]; result: ResolveAnswer };
   'run-pull-request-action': {
     params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number; action: 'merge' | 'draft' | 'ready' | 'close' | 'reopen'; method?: 'merge' | 'squash' | 'rebase' | null | undefined; deleteBranch?: boolean | null | undefined; headOid?: string | null | undefined }];
     result: ActionAnswer;
@@ -387,6 +402,8 @@ type CoreMethods = {
   'list-knowledge-programs': { params: []; result: { programs: KnowledgeProgram[] } };
   /** One of the programs listed; '' is the default again. */
   'use-knowledge-program': { params: [p1: string]; result: { error?: string } };
+  /** Any program of the computer, by its path: refused when it does not say a version as codebase-memory-mcp does. */
+  'use-knowledge-program-file': { params: [p1: string]; result: { error?: string } };
   'knowledge-index': { params: [p1: string, p2: string, p3?: { mode?: 'full' | 'moderate' | 'fast' } | null | undefined]; result: unknown };
   'knowledge-index-all': { params: [p1: string, p2?: { mode?: 'full' | 'moderate' | 'fast' } | null | undefined]; result: unknown };
   'knowledge-ingest-traces': { params: [p1: string, p2: string, p3: { traces: object[]; label?: string }]; result: unknown };
@@ -443,6 +460,8 @@ type CoreMethods = {
   // remote-tasks.js
   'get-task-run': { params: [p1: string, p2: string]; result: TaskRunAnswer };
   'list-project-tasks': { params: [p1: string]; result: ProjectTasksAnswer };
+  // The same for a folder that sessions ran in and that is in no project; the other methods of the tasks take it too.
+  'list-folder-tasks': { params: [p1: string]; result: ProjectTasksAnswer };
   'restart-task': { params: [p1: string, p2: string, p3?: number | null | undefined]; result: unknown };
   'start-task': { params: [p1: string, p2: string]; result: unknown };
   'stop-all-tasks': { params: [p1: string]; result: unknown };
@@ -450,7 +469,7 @@ type CoreMethods = {
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
 };
 
-type RemoteMethods = CoreMethods & ForgeMethods & ComputerMethods & AgentMethods;
+type RemoteMethods = CoreMethods & FilesPageMethods & ForgeMethods & ComputerMethods & AgentMethods;
 type RemoteMethod = keyof RemoteMethods;
 type Params<M extends RemoteMethod> = RemoteMethods[M]['params'];
 type Result<M extends RemoteMethod> = RemoteMethods[M]['result'];

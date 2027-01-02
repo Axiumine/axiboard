@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { useKeyboardState } from 'react-native-keyboard-controller';
 
 import { useWindowInsets } from '@/layout/bottomInset';
@@ -26,9 +26,10 @@ export function menuStyle({ x, y, width, height }: MenuPlace): ViewStyle {
 /**
  * Options to choose from: a bottom sheet, the same on iOS and Android. On a
  * computer a menu beside the pointer, or with content of its own a card in the
- * middle. `footer` is a line under the options.
+ * middle. `footer` is a line under the options. `fromEnd`: what is long opens at its end.
  */
-export function Sheet({ visible, title, options, onClose, children, footer, closeLabel = 'Cancel' }: { visible: boolean; title?: string; options?: SheetOption[]; onClose: () => void; children?: ReactNode; footer?: string; closeLabel?: string }) {
+export function Sheet({ visible, title, options, onClose, children, footer, closeLabel = 'Cancel', fromEnd = false }: { visible: boolean; title?: string; options?: SheetOption[]; onClose: () => void; children?: ReactNode; footer?: string; closeLabel?: string; fromEnd?: boolean }) {
+  const list = useRef<ScrollViewInstance>(null);
   const insets = useWindowInsets();
   const height = useWindowHeight();
   const keyboard = useKeyboardState((state) => (state.isVisible ? state.height : 0));
@@ -49,7 +50,7 @@ export function Sheet({ visible, title, options, onClose, children, footer, clos
             {title}
           </Text>
         ) : null}
-        <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={list} style={styles.list} keyboardShouldPersistTaps="handled" onContentSizeChange={fromEnd ? () => list.current?.scrollToEnd({ animated: false }) : undefined}>
           {children}
           {options?.map((option, index) => (
             <Pressable

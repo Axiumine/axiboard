@@ -3,7 +3,7 @@
 // GitLab's search and filter menus (src/views/gitlab/issue-filter.ts, issue-start.ts), with dialogs that answer from a script.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { defaultFilter, type GitlabIssueFilter } from '../../../../src/common/gitlab-issue-filter';
+import { defaultFilter, type GitlabIssueFilter } from '@axiboard/shared/gitlab-issue-filter';
 import { gitlabFilter } from '../../../src/views/gitlab/issue-filter';
 import { createFakeLink, type FakeLink } from '../../support/fake-link';
 import { REF, scriptedDialogs, type Said } from '../../support/forges';

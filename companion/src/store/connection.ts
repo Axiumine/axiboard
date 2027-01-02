@@ -317,6 +317,16 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           void queryClient.invalidateQueries({ queryKey: ['voice'] });
           return;
         }
+        if (event === 'computer-shortcuts-changed') {
+          // The keys of a command changed, on the computer or from another device.
+          void queryClient.invalidateQueries({ queryKey: ['computer-shortcuts'] });
+          return;
+        }
+        if (event === 'external-apps-changed') {
+          // The apps outside Axiboard, their switch or the last use of one, on the computer or from another device.
+          void queryClient.invalidateQueries({ queryKey: ['external-apps'] });
+          return;
+        }
         if (event === 'local-models-changed') {
           // A download of a local model started or ended, on the computer or from another device.
           void queryClient.invalidateQueries({ queryKey: ['local-model'] });
@@ -373,6 +383,10 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         }
         if (event === 'session-pull-requests-changed') {
           queryClient.invalidateQueries({ queryKey: ['session-pull-requests'] });
+          return;
+        }
+        if (event === 'handoffs-changed') {
+          queryClient.invalidateQueries({ queryKey: ['handoffs'] });
           return;
         }
         if (event === 'session-changes-changed') {

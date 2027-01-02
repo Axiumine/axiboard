@@ -9,30 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Projects shows the sessions **By agent** too, between By project and All sessions, on the computer, in Axiboard Mobile and in Axiboard Remote.
-- The search of projects and sessions has the buttons of an editor: match case, match whole word and regular expression, beside "titles only". Axiboard Mobile and Axiboard Remote have them too, with a computer on this version.
-- **Session map**, the button before New project: who started whom, the questions asked to agents, and the files and web pages that came out of each session, as a map with arrows or as a tree, with a small map of the whole in a corner. Each card opens in a new window, beside the map or where it lives, and has its usual right-click menu; filters dim or hide the rest, and what is in sight is saved as SVG, PNG or Markdown. It is in Axiboard Mobile and Axiboard Remote too.
-- On a Mac, a question about the screen, the mouse or the keyboard can be answered on Axiboard Mobile with a yes signed by your fingerprint or your face. Let the phone in once at the Mac (on the phone: Settings › Computer › Yes to the screen); Settings › Features on the Mac lists such phones and removes them.
-- The plan of a task is read whole, approved, changed, explained and carried out from Axiboard Mobile and Axiboard Remote too. A step that uses the mouse and the keyboard then asks once more, at the computer or on a phone that signs its yes.
-- Axiboard Mobile and Axiboard Remote speak to the voice of the computer: type or dictate what to do in Settings › Voice › Show the board, see what came of it, choose from a list and stop what it is doing.
-- Axiboard Mobile and Axiboard Remote change the settings of the voice, the microphone, the screen and the mouse of the computer, which they only showed. On a phone the keys that open the microphone are shown and removed; Axiboard Remote records them.
-- Axiboard Mobile and Axiboard Remote download, stop and try the local models for spoken commands, in Settings › Voice, and take back the yes of a CLI that thinks about your tasks, in Settings › CLIs.
-- A project's own window has a **Sessions** tab, with the conversation of the session you pick.
-- A web page that a session serves on this computer opens in Axiboard's web view, apart from the other pages.
-- **Needs you** folds to one line with a click on its heading, and opens with another, in Axiboard Mobile and Axiboard Remote too.
-- [Game-Anything](https://github.com/HKUDS/Game-Anything) comes with the installers: your agent turns a topic you want to learn into a game for the browser.
-- **Manual**, a permission mode in which Claude asks before most edits, commands and network use. With Manual, update Axiboard Mobile and Axiboard Remote too: up to 2.1.8 they cannot open Hand over tonight and the duel of two agents.
-- **Set up Axiboard** has a step for the permissions of Claude Code, with Auto suggested at the first start. It is saved only with Continue.
-- An install where Claude runs in Bypass says so once, at the foot of the projects list. It changes nothing by itself. Axiboard Server says it too, under its side bar.
-- The dialogs of a scheduled task and of **Hand over tonight** say when Claude would stop to ask with nobody at the computer. Axiboard Server says it too.
-- In the Uncommitted Changes you can comment on the lines of a diff, one or more at a time, with the mouse or the keyboard. **Comments** lists them by file and puts the ones you choose in the prompt of a session, without sending them. They stay on this computer until you remove them, follow their lines when the file changes, a function moves or `git mv` renames the file, never pass to a block with another name, and say when those lines are gone or can no longer be told from others like them. A character of a file that shows as nothing or turns the text around it goes in the message as its number (`<U+202E>`). Axiboard Server has them too.
-- **Branch**, beside Uncommitted in the heading of the changes, shows all that the checked-out branch has more than its main branch, committed or not, to read and comment in the same way. It is also in the menu of that branch in the History and in the findings on the branch of a session. It uses no network. Git only. Axiboard Server has it too.
-- The diff of a renamed file, of one that is too long to stage in parts and of a Mercurial repository now shows line numbers.
-- Agents and squads can be shared through a repository, in a `.axiboard-team` folder. Axiboard writes the files and leaves the commit to you. What others wrote there does nothing until you import it, and each agent waits for your approval. Secrets, folders of your computer and tailnet addresses stop a write, and only the strictest permissions are shared. Axiboard Server has this too, in **Agents & Squads**.
-- A recipe in the guide starts a session when a ticket gets a label or enters a state in Linear or Jira. It is a script you copy, for macOS and Linux, and it only reads the tickets.
-- **Awaiting**, a state for a session that ended its turn and waits for other sessions, a time, checks or a file. Its row, card and chat say what it waits for and for how long, on Axiboard Mobile, Axiboard Remote and Axiboard Server too.
-- A Claude Code session whose turn is over says when a command or another task of it still runs in the background.
-- Other CLIs: give a name and a command in Settings › CLIs, and Axiboard opens that CLI in a terminal of the project's folder. Start only: no history, status, usage or Axiboard tools. Axiboard Server has them too, also in its command palette.
+- The sidebar can be **compact**, on the computer, in Axiboard Remote and, on DeX and tablets, in Axiboard Mobile: its buttons stay in sight in a column, with their numbers, and Projects, Agents and Files open their list over the page, which does not move. Under the mouse the list stays for as long as the mouse is there; clicked, or tapped, until you click elsewhere, press Escape or choose something. A dot on Projects says that something needs you. It is kept between one start and the next. In the two apps the button is the last of the strip, and Agents opens its page as before.
+- An HTML file opened in Axiboard Mobile or Axiboard Remote is the whole page: with the styles, pictures, fonts, scripts and data beside it in the project, and its links go to the other pages, with Back and Forward. A link to a site opens in the browser. The button over it shows the code, as for Markdown.
 - Axiboard Server's **Node Knowledge** does what the desktop's does: the whole architecture and its call cycles, search filters and **More**, a symbol's outline, trace and file, a trace graph opened step by step, runtime trace import, the options of **Impact**, saved queries, file checks, and the Lens's address to open from another computer. Its Files search can include the files Git ignores.
 - Axiboard Server's projects have the desktop's header and **Settings** tab and only the tabs that fit them, open on their Overview and then on the tab you left, show their picture where the terminal draws pictures, and mark the tasks that run in them.
 - Axiboard Server's **New project** is one form beside what Create will make, with a branch of its own for each worktree, the repositories inside a folder one by one, and an icon.
@@ -159,23 +137,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server's job logs have colours, search, folding of groups and steps, and the time of each line, and follow a GitLab job that runs.
 - Axiboard Server's Actions have filter menus for the runs, a graph of the jobs by stage, the run time of each job, a warning when GitHub's hourly budget is almost used up, and more of the workflow, cache and deployment pages.
 - Axiboard Server's pipelines have filters and refresh by themselves, open downstream pipelines, hide the values of variables, and show the CI file of any branch and its merged YAML.
-- On Android, an image opened in Files of Axiboard Mobile can be zoomed, as on an iPhone: pinch, drag to move around it, double tap to zoom in where you tapped and back. On both it is fitted to the whole view.
 
 ### Changed
 
-- The controls over the list of projects take two rows: a search field that widens when you use it, the grouping and New project, then the views as icons and the projects without sessions as a checkbox with their number. In Axiboard Mobile each icon has a word beside it.
-- A session's row in the sidebar, in Axiboard Mobile and in Axiboard Remote has three lines: its title, then what it is doing in words, its track, its agent and who started it, then its figures. More of it is in sight.
-- The question before a session asks an agent of another provider is answered on Axiboard Mobile and Axiboard Remote too.
-- The questions of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. One about the screen is answered at the computer, or on a phone that signs its yes, and its notification says so.
-- A paired phone writes to a session that may look at the screen as to any other, and answers its permissions and its changes: before, it could only stop it.
-- A session that cannot look at the screen because it is locked says what to do: unlock the computer by hand, as no phone can.
-- With IDE Emulation on, the sessions started from Axiboard Mobile, Axiboard Remote and Axiboard Server show Claude's changes to review too, there and on the computer.
-- **Needs you** is in the sidebar only while something waits for you. It no longer says “Nothing needs you”.
-- A new install, of Axiboard Server too, no longer starts Claude sessions in Bypass: until you choose a mode, Claude Code's own setting holds. An existing install keeps its mode.
-- The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
-- An agent with permissions of its own waits for your approval again when an import changes its CLI: a permission is for one CLI, and without it the agent would get those of the folder.
-- When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
-- Axiboard Mobile and Axiboard Remote show why a scheduled task did not start.
+- **Hide sidebar** leaves the buttons of the sidebar in a column, where it left only the one that shows it again. The shortcuts that go to a list, and the one of the search, open the list over the page while the sidebar is compact.
 - In Axiboard Server, one column or side by side is one choice for every diff while it runs. Of a very large diff only the first 5000 lines are drawn, and it says so.
 - In Axiboard Server `ctrl+s` saves a file edited from Changes and stays in edit mode, staging some lines keeps them on screen, and a remote is fetched with the desktop's Fetch Remote dialog (`f`).
 - In Axiboard Server, a key that most terminals cannot tell from another one can no longer be a shortcut or the prefix.
@@ -187,30 +152,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server approving an agent, and accepting or rejecting what it proposed, asks first.
 - In Axiboard Server an action that asks opens **Ask** with its question, and a new agent is made without asking its name first, as in the desktop app.
 - In Axiboard Server one letter never allows anything: `y`, or the key of another answer that runs something or lets something in, says what it is for, `Enter` gives it and any other key goes back.
-- On a phone held on its side, the terminal keeps more room: its tools are behind a button in its corner, the keys show one row at a time (a key shows the other), and while you type the bars over the terminal step aside.
-- A phone that pairs proposes its model's name (iPhone or iPad on iOS) instead of “Device”.
-- The permissions you choose for Claude Code or Codex in **Configure…** are kept: your next sessions, scheduled tasks and night work start with them too. A folder with a mode of its own keeps it. The menus that start a session say the mode, and the dialogs of a scheduled task, of **Hand over tonight** and of a squad say when it is Bypass.
+- In Axiboard Server the comments on a diff and the **Branch** changes, **Awaiting**, the Bypass notice and note, the other CLIs and the shared agents work as in the desktop app.
 
 ### Fixed
 
-- The guide that sessions read no longer says that a new or changed agent is approved at the computer only: a paired phone approves it as well.
+- Going to a running session with the **Chat** open no longer stops the window for seconds: the terminal hidden behind the chat was drawn again, a character at a time.
+- A stopped session, however long, shows its last messages at once: only the end of its conversation is read, and only what is in sight is drawn.
+- In Axiboard Remote, and in Axiboard Mobile on DeX and tablets, the line between the sidebar and the page is there again to drag, and what is open beside the sidebar follows its width at once, also when the sidebar goes into a window of its own.
 - In Axiboard Server a carriage return in a title no longer hides its start, a `gh` installed in your own folders is found also after a start over a one-line `ssh`, and the file that was in front opens again when you come back. `ctrl+]` then `N` opens the New menu on Start, Agents and Settings too, and **New project** says under its rows, also on a narrow screen, what is still to be chosen.
 - The diff of a very large file shows its first part, and takes no lines one by one, instead of saying only `stdout maxBuffer length exceeded`. The History says that such a file is too large to preview, and no longer shows it as all new or all deleted.
 - A message of the Chat no longer takes with it text that Axiboard put in the session's prompt and you never saw (comments on a diff, an agent's answer, findings on a branch): the Chat shows it and asks whether to send both, only yours where the prompt holds nothing else, or not now. A phone is told once what is there before anything it types goes after it, and a draft waits for a message on its way.
 - Axiboard Server no longer freezes, or takes gigabytes of memory, on a very long text: only the rows on screen are drawn. A Markdown or code file too long to draw is shown as plain text, and an accept is not taken for a proposed change that cannot be shown whole. A long text cannot be selected with the mouse. An HTML or PDF file made to be slow or huge no longer stops its preview, and of the pictures of a Markdown document the first 20 are drawn.
 - In Axiboard Server, a proposed change that takes out a line beginning `-- ` and puts in one beginning `++ ` now shows both: the second was read as the name of another file.
 - A `.axiboard-team` folder with an agent of more than 5 MB, 500 files, 20,000 lines in a file or 100,000 in all is refused with its reason, and such an agent is not written there.
-- A session that waits for other sessions, a time, checks or a file no longer counts as finished: you get no notification for it, and the sessions that wait for it go on waiting.
-- The permission mode once called "Default" is described as what it is, Claude Code's own setting, also in the question before a session starts.
-- A session started from a phone or Axiboard Remote before the settings of its folder were read there starts with the folder's permission mode, and no longer with none. In a folder in Bypass it still starts with none.
-- An agent that a session starts in a folder in Dangerous Skip, or in Bypass Approvals and Sandbox for Codex, starts in its own stricter mode, such as Auto. It started in Bypass.
-- A scheduled start that was missed and has to wait is one skipped start, and no longer one more for each minute it waits.
-- In Axiboard Server, an agent keeps the main Claude account chosen for it, which went back to Automatic when its settings were saved.
-- A `schedule-*.md` file with `permission-mode: default` is imported in Manual, and no longer with no mode.
-- Text that Axiboard puts in a session's prompt for you to send, such as an agent's answer or the findings on a branch, could go out with a message that was being sent at the same moment. It now waits for that moment to pass, and if the session has started to work it says so and puts nothing.
-- With `diff.relative` on in the configuration of git, a review of a folder inside a repository sees every file that changed, and no longer only those of the folder.
-- A file that changed while its diff was being read no longer keeps the diff of before in the Uncommitted Changes: it is read once more.
-- Resolving the conflicts of a pull or merge request: a file that one branch renamed is taken as that branch has it. A binary one was deleted when the branch that had not renamed it was chosen, and a side with no line end at its end got one.
 - Saving a proposed change from the file panel asks first when the file changed on disk since, instead of writing over it.
 - The command palette's **Switch branch…** lists the repository's branches again, also in Axiboard Mobile and Axiboard Remote.
 - Saving an agent's file in Files, or a plan of Claude Code, no longer writes over what was written to it meanwhile.
@@ -248,26 +202,161 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server, lists of pull and merge requests keep **Conflicts** and the checks whole at 80 columns; with several repositories their pages and questions name the repository; **start over** asks when something was written.
 - In Axiboard Server, a restart that fails says why in one sentence, and offers to open the session only while it is listed.
 - `install-server.sh` takes away what an install that was killed left behind, and web addresses are links through the `tmux` of the Docker image.
-- A file that is not UTF-8 (latin-1, Windows-1252) is no longer damaged: staging, unstaging and discarding lines keep its bytes (a discard changes those lines alone, also where Git converts line ends), the editors refuse to save over it and say why, and the app's own changes (ignore lists, the brief, hgrc) leave every other byte as it was.
 - Cancelling a push (of a branch or a tag, or a deletion on a remote), a fetch or a commit stops all that Git started with it (ssh, git-receive-pack, the hooks), and a push that was cancelled or ran out of time says that what it sent may have arrived, and where it left the remote.
 - On Linux the History and the Uncommitted Changes follow the edits of the working tree, as on macOS and Windows; Axiboard Server's Changes also looks again every few seconds and when the terminal comes to the front.
 - Discarding the changes of a submodule says that it leaves the submodule as it is, instead of doing nothing.
-- Solving a pull request's conflicts no longer adds a final newline neither side had, and where a line holds a carriage return a side is taken instead of a typed text, which would have split it.
 - Axiboard Server keeps what a failed commit's hooks printed in the commit panel, to scroll with the page keys, and the notice says its last lines.
 - In Axiboard Server's command palette, and in its Settings, the highlight no longer moves to another command when its row goes, as **Stop** of a session that ended: it could land on **Quit and Stop All Sessions…**. Lists no longer open on a heading where `enter` does nothing, and `enter` after a list's filter leaves the filter's writing, so that the letters act on the row.
 - Axiboard Server refuses `ctrl+c`, `ctrl+d`, `ctrl+z`, `ctrl+s` and `ctrl+q` as the prefix key; resetting a command whose first key another one has got asks; an improved prompt opens at its first line; the palette's rows of a project name it; and the question of a second window no longer covers what is typed in the palette.
 - A task that ignores **Stop** says so after five seconds, and **Stop** again kills it with all it started.
 - After a restart, the lists and the counts of sessions include every session herdr-core kept running, also when they were read while it was still being picked up.
-- Staging or unstaging a line added after a last line that had no line end no longer glues the two into one line: the index holds exactly the lines you picked.
-- Saving a file with more than one kind of line end from an editor (the desktop's, Axiboard Server's or a phone's) keeps the line end of every line you did not touch, and a line holding a lone carriage return is no longer split. Choosing a line ending for the whole file still changes it.
 - Where a filter of the repository changes a file, the refusal to discard some of its lines names the filter, instead of advising to discard the whole file, which would lose what the filter takes away.
-- Of a long output of a commit's hooks, the first lines are kept too, with how many were left out, not only the last.
 - Axiboard Server no longer says that a session waits for you when a restart of the computer, or the end of its process, took its question with it.
 - Choosing the line ending most lines already have, in a file with more than one kind, now marks the file as unsaved: Save and autosave write it.
 - Axiboard Server's boxes that take a text say what to type, and name their own act (`enter creates`, `ctrl+s saves`) instead of `enter sends`; attaching a worktree no longer asks for a branch that would not be used.
 - The editor's install line of a missing language server, and what a tunnel says of a missing `cloudflared` or `ngrok`, is the one for the computer's system or the program's page: Linux and Windows are no longer told to use Homebrew.
 - A push that a pre-push hook stops now says what the hook wrote to standard output too, not only to standard error, and so does a push or a commit that a Mercurial hook stops; a merge that conflicts says in which files.
 - In Axiboard Server, one `ctrl+z` takes back what was typed or pasted over a selection, and a text with Windows line ends (a note, a brief, a text of a forge) keeps them when it is edited.
+- A line-end kind picked in an editor is written on every line of a file that has more than one kind, also when it is the kind most of its lines have already, and at once with what was typed. It did nothing, though the editor said Saved.
+- A text typed by hand for a conflict of a pull or merge request keeps each line's own end where the sides have both kinds.
+- Axiboard Server: saving a project's brief leaves the cursor where it was; **Find file** comes back after a restart; a file or a folder made outside shows in Files by itself; a failed push shows all that its hook said in its dialog; “Could not discard” is said once; and the restart question does not come twice under a held key.
+- Discarding lines keeps the bytes of a file that is not UTF-8, as staging and unstaging them do.
+
+## [2.2.1] - 2027-01-02
+
+This version brings all of 2.2.0 and of the versions below it down to 2.0.0, which were not published.
+
+### Added
+
+- Every field you write in has the microphone at its end in Axiboard Mobile and Axiboard Remote, as the chat's has: searches, names, prompts, comments, the terminal's line, the note and the files being edited. A password, a number, a date and a pairing link have none.
+- Axiboard Mobile and Axiboard Remote add phases to a project's plan, and items to the phase you choose, move phases, items and todos up and down, rename a phase, and delete with **Undo**.
+- Axiboard Mobile and Axiboard Remote snooze a project until a time you write, and snooze again one that is snoozed.
+- Beside each folder of a project, Axiboard Mobile and Axiboard Remote have the button that opens its repository's page (on GitHub, GitLab…) in the browser.
+- The plans of Axiboard Mobile and Axiboard Remote are filtered by folder, date and session too, and the search of their Files looks inside the plans and the files, not at their names alone.
+- In the Files of Axiboard Mobile and Axiboard Remote the pinned files go up and down, a project is pinned to the top, and several files are pinned, unpinned or taken off the list together.
+- A plan that Axiboard could not move into its database yet can be moved again from Axiboard Mobile and Axiboard Remote, which say why it was not and only read it meanwhile. They also name the sessions that still write the old plan files.
+- Axiboard Mobile and Axiboard Remote add a folder to the lists of sessions (New session, **Choose a folder…**), and hide one: a folder from its settings, a worktree from the menu of its group.
+- Axiboard Mobile and Axiboard Remote change the keyboard shortcuts of the computer, in Settings › **Shortcuts**, and read its log, in Settings › Application › Installation. Axiboard Remote records the keys; on a phone you choose what is held and the key from lists, for the microphone of the computer and the actions of an agent too.
+- Axiboard Mobile and Axiboard Remote have **Apps outside Axiboard** whole, in Settings › CLIs: turn them on, add one, change what it may do, give it a new token, remove it. A token is shown once, on the device that made it, and no other device gets it. The tunnel they come through is still set up at the computer.
+- **Set up Axiboard** opens from Axiboard Mobile and Axiboard Remote too: from a notice over the projects while a new install has not been set up, and in Settings › Application at any time. Pairing a phone is still done at the computer.
+- The box that asks for a star on GitHub is in Axiboard Mobile and Axiboard Remote too, after an hour of use and only when the computer's GitHub account has not given one.
+- Axiboard Mobile and Axiboard Remote add any file of the computer to its Files (**Add a file of the computer…**), choose any file of it as the codebase-memory-mcp program, and run the tasks of a folder that is in no project, from the menu of its sessions.
+- The chat of Axiboard Mobile and Axiboard Remote has the list of your **Prompts**, under the two arrows that go from one to another: tap one to go to it.
+- In the terminal of Axiboard Mobile and Axiboard Remote a web address opens in the browser, and the link of an interface that an agent showed opens the interface.
+- A session's menu in Axiboard Mobile and Axiboard Remote opens the session it continues, the one that started it and those it started, and the messages of its squad.
+- **New session** in Axiboard Mobile and Axiboard Remote starts in any folder of the computer, one never used before too: **Choose a folder…** under the list of places.
+- In Axiboard Mobile and Axiboard Remote, **Move to project…** makes a new track for the session (**New track from here…**), the button beside “+ N older” archives them all, and the menu of a closed session archives every session of its conversation.
+- A project's page in Axiboard Mobile and Axiboard Remote says why a scheduled task did not start: **Skipped starts…** in the task's menu, which only the Schedules page had.
+- The **Lens** of Node Knowledge, with its 3D map of the code, is in Axiboard Mobile and Axiboard Remote too. It comes through the encrypted connection with the computer, which opens no port for it.
+- In Axiboard Mobile and Axiboard Remote a session that ended before its first message starts again with the options and the message it had, or with other options, and **Restart** works for a session with no conversation yet.
+- **Improve the prompt** in Axiboard Mobile and Axiboard Remote opens a dialog: correct the prompt, choose its context, compare the rewrite with the original, correct it, or ask for another. With “Ask before improving” off it still rewrites at once, and a long press opens the dialog.
+- The **View** menu of the sessions' cards in Axiboard Remote and on a tablet sets the width and the height of a card, the way the carousels go (across or down) and whether their cards fit or scroll, and **Reset view** puts the sizes back.
+- The Git Graph of Axiboard Mobile and Axiboard Remote has every option of the computer's dialogs: merge or rebase onto a commit, merge a remote's branch as it is, annotated tags, what to do with a merge commit in a cherry-pick or a revert, no fast-forward and no commit, a soft reset, the message of a stash, a push to several remotes, a remote's branch under another name. They start from the same defaults and ask the same confirmations. Axiboard Server asks them too.
+- What you type in a file on Axiboard Mobile or Axiboard Remote and do not save is kept, on the computer and, while there is no connection, on the device: the app can close, and the file opens with it again, there, on another device or at the computer. Leaving the file asks first, and the Files page lists the files with **Unsaved changes**.
+- The pull requests of Axiboard Mobile and Axiboard Remote are searched by title, description, comment and changed file, and filtered by author (**People**), and **Prompt** copies a prompt about those shown. A check opens in the Actions view, and the page of a pull request or a merge request says which other open ones change the same files.
+- A file open on Axiboard Mobile or Axiboard Remote is shown again by itself when it changes on the computer, where you are in it, and bars beside the line numbers mark what differs from git's copy of it, as on the computer.
+- A commit of a file's **Timeline** in Axiboard Mobile and Axiboard Remote has a menu (long press): the file as that commit left it, the commit in the Git Graph, and its id and message to copy.
+- The issues of Axiboard Mobile and Axiboard Remote, on GitHub and on GitLab, have the computer's search and filters, and every change the computer makes to one: edit the description and the comments, give reactions, hide a comment (GitHub), delete a comment, lock, pin (GitHub), set the due date and the confidentiality (GitLab), close or reopen with a comment, and delete the issue, which is asked first.
+- Axiboard Mobile and Axiboard Remote filter the merge requests and the pipelines of GitLab as the computer does, edit a merge request's description and your comments on it, list its commits, and choose whether a merge squashes the commits and deletes the source branch. They also delete a pipeline, erase a job and delete its artifacts, each asked first.
+- **Create status badge…** of a workflow, in Axiboard Mobile and Axiboard Remote, takes a branch and an event, as on the computer.
+- A file of a commit, or of a comparison, has its menu in Axiboard Mobile and Axiboard Remote, with a long press or a right click: the file at that revision, its diff with the file as it is now, open it, put it back as it was, copy its path.
+- An interactive rebase from the Git Graph of Axiboard Mobile and Axiboard Remote gives its command, to paste in a terminal it opens in the repository.
+- The Git Graph of Axiboard Mobile and Axiboard Remote shows the authors' pictures, where **Fetch avatars** is on, and asks whether to trust the settings a repository keeps in `.axiboard-git-graph.json`.
+- **Go to file** in the Files tab of Axiboard Mobile and Axiboard Remote finds any file of the project's folders by a part of its name or of its path (⌘P or Ctrl+P in Axiboard Remote), and goes to a line with `name:12`.
+- In Axiboard Remote and on a tablet several files stay open in tabs beside the tree, and a second group opens at their side (**Open to the side**). The tabs are there again the next time.
+- **New untitled file** in Axiboard Mobile and Axiboard Remote: write first, and choose the folder and the name when you save it. Until then the text is kept on the device, under **Unsaved changes**.
+- In Axiboard Remote a file, and the changes of one, open in a window of their own.
+- The conflicts of a pull request or a merge request are resolved from Axiboard Mobile and Axiboard Remote too: **Resolve by hand** takes a choice for each conflict, or a text of yours, then commits the merge and pushes it to the request's branch after you confirm; **Resolve with an agent** starts a session that does it.
+- The editor of Axiboard Mobile and Axiboard Remote has the desktop's tools: sort, join and trim lines, delete the duplicates, change case, comment, fold and unfold, the indentation, the line ends of the file and its language. In Axiboard Remote and on a tablet a line under the text shows them, and ⌘S or Ctrl+S saves.
+- **Sticky scroll** and **Show whitespace** in the editor of Axiboard Mobile and Axiboard Remote, and the **Minimap** and **Vim mode** in Axiboard Remote and on a tablet, as the computer's editors have them. A phone has neither of the last two, nor their settings.
+- In Axiboard Mobile and Axiboard Remote an HTML file shows as a page, which reaches nothing of the app or of the computer, and a JSON file as a tree.
+- **Compare with Selected** and **Symbols in Node Knowledge** in the Files of a project, and a search in the files Git ignores too, in Axiboard Mobile and Axiboard Remote.
+- **Rename symbol** in Axiboard Mobile and Axiboard Remote can change files outside the projects and give files another name, after you agree to the list of them.
+- A **Code Review** of a commit, or of a comparison of two, is made from Axiboard Mobile and Axiboard Remote too: the files not read yet are in bold, one you open counts as read, and the computer and every device go on from the same place.
+- The menus of the Git Graph in Axiboard Mobile and Axiboard Remote open the issue and the new pull request of a branch, as the repository's settings say, and the impact of a commit in Node Knowledge; the menu of a worktree has the impact of its branch. How pull requests are made is set from there too.
+- In Axiboard Mobile and Axiboard Remote a commit is stopped while its hooks run.
+- The editor of Axiboard Mobile and Axiboard Remote works with the computer's language servers as you read and write: the problems of the file marked in the text and listed, suggestions as you type, and the parameters of a call. Each device has servers of its own, which stop when it disconnects.
+- In Axiboard Mobile and Axiboard Remote: **Format document** and **Format selection**, as the computer's editors format; **Go to implementation**, **Go to type declaration** and **Go to what it implements**; and beside each name how many symbols use it, where the computer's editors show it.
+- In Axiboard Remote, and in Axiboard Mobile on Samsung DeX, everything that has a window of its own on the computer has one there too: the session map, a project on its Sessions tab or on a file, a comparison of commits, a file at a revision, a file with no name yet, the prompt improver, the board of the voice, and the sidebar itself. A session has the button in its header and on its card, and a project in its menu. On DeX they are there however narrow the app's window is. A window of Axiboard Remote can stay above the others.
+- On a phone the field of the chat grows over the buttons at its left while you write, and they come back when you leave it. A “/” typed at the start of a word opens the commands, and the one you pick goes where the cursor is.
+
+### Changed
+
+- The folder chips of a project's header and the folders' tabs of its Files tab show one row; **Show more** adds rows until all show, **Show less** hides them again.
+- A forced push from the Git Graph asks first on the computer too, as on Axiboard Mobile and Axiboard Remote: it replaces the branch on the remote, and the commits that only the remote has are lost.
+- An archive made from the Git Graph of Axiboard Mobile or Axiboard Remote is downloaded to the device, no longer left in the Downloads folder of the computer.
+- In the chat of Axiboard Mobile and Axiboard Remote a message is no longer sent while the CLI shows a menu in place of its prompt, which would take it as its answer: it stays in the field, with a button that opens the terminal. It is so on the computer already.
+- When a file changes on the computer while you edit it on Axiboard Mobile or Axiboard Remote, you compare the two texts and choose which stays. Saving only said that it could not, and a connection that came back could put the computer's text over yours.
+- The session map opens beside the sidebar, which stays in sight: what you open from there shows beside the map, or in its place when nothing is beside it. Its button closes it too.
+- In Axiboard Mobile and Axiboard Remote a card opened beside the session map shows the whole page of its project, with all its tabs, and not the session's chat and terminal alone.
+- The status bar of Axiboard Remote, and of Axiboard Mobile on DeX, is laid out as the computer's: the figures at the left, the quotas at the right, each behind the mark of Claude or Codex.
+
+### Fixed
+
+- A file whose name has characters that Git reads as a pattern, such as `[id].ts`, is put back as it was at a commit by itself: others that the pattern took could go back with it, and a paired device could not ask for it.
+
+## [2.2.0] - 2027-01-02
+
+### Added
+
+- Projects shows the sessions **By agent** too, between By project and All sessions, on the computer, in Axiboard Mobile and in Axiboard Remote.
+- The search of projects and sessions has the buttons of an editor: match case, match whole word and regular expression, beside "titles only". Axiboard Mobile and Axiboard Remote have them too, with a computer on this version.
+- **Session map**, the button before New project: who started whom, the questions asked to agents, and the files and web pages that came out of each session, as a map with arrows or as a tree, with a small map of the whole in a corner. Each card opens in a new window, beside the map or where it lives, and has its usual right-click menu; filters dim or hide the rest, and what is in sight is saved as SVG, PNG or Markdown. It is in Axiboard Mobile and Axiboard Remote too.
+- On a Mac, a question about the screen, the mouse or the keyboard can be answered on Axiboard Mobile with a yes signed by your fingerprint or your face. Let the phone in once at the Mac (on the phone: Settings › Computer › Yes to the screen); Settings › Features on the Mac lists such phones and removes them.
+- The plan of a task is read whole, approved, changed, explained and carried out from Axiboard Mobile and Axiboard Remote too. A step that uses the mouse and the keyboard then asks once more, at the computer or on a phone that signs its yes.
+- Axiboard Mobile and Axiboard Remote speak to the voice of the computer: type or dictate what to do in Settings › Voice › Show the board, see what came of it, choose from a list and stop what it is doing.
+- Axiboard Mobile and Axiboard Remote change the settings of the voice, the microphone, the screen and the mouse of the computer, which they only showed. On a phone the keys that open the microphone are shown and removed; Axiboard Remote records them.
+- Axiboard Mobile and Axiboard Remote download, stop and try the local models for spoken commands, in Settings › Voice, and take back the yes of a CLI that thinks about your tasks, in Settings › CLIs.
+- A project's own window has a **Sessions** tab, with the conversation of the session you pick.
+- A web page that a session serves on this computer opens in Axiboard's web view, apart from the other pages.
+- **Needs you** folds to one line with a click on its heading, and opens with another, in Axiboard Mobile and Axiboard Remote too.
+- [Game-Anything](https://github.com/HKUDS/Game-Anything) comes with the installers: your agent turns a topic you want to learn into a game for the browser.
+- **Manual**, a permission mode in which Claude asks before most edits, commands and network use. With Manual, update Axiboard Mobile and Axiboard Remote too: up to 2.1.8 they cannot open Hand over tonight and the duel of two agents.
+- **Set up Axiboard** has a step for the permissions of Claude Code, with Auto suggested at the first start. It is saved only with Continue.
+- An install where Claude runs in Bypass says so once, at the foot of the projects list. It changes nothing by itself. Axiboard Server does not show it.
+- The dialogs of a scheduled task and of **Hand over tonight** say when Claude would stop to ask with nobody at the computer.
+- In the Uncommitted Changes you can comment on the lines of a diff, one or more at a time, with the mouse or the keyboard. **Comments** lists them by file and puts the ones you choose in the prompt of a session, without sending them. They stay on this computer until you remove them, follow their lines when the file changes, and say when those lines are gone or can no longer be told from others like them.
+- **Branch**, beside Uncommitted in the heading of the changes, shows all that the checked-out branch has more than its main branch, committed or not, to read and comment in the same way. It is also in the menu of that branch in the History and in the findings on the branch of a session. It uses no network. Git only.
+- The diff of a renamed file, of one that is too long to stage in parts and of a Mercurial repository now shows line numbers.
+- Agents and squads can be shared through a repository, in a `.axiboard-team` folder. Axiboard writes the files and leaves the commit to you. What others wrote there does nothing until you import it, and each agent waits for your approval. Secrets, folders of your computer and tailnet addresses stop a write, and only the strictest permissions are shared.
+- A recipe in the guide starts a session when a ticket gets a label or enters a state in Linear or Jira. It is a script you copy, for macOS and Linux, and it only reads the tickets.
+- **Awaiting**, a state for a session that ended its turn and waits for other sessions, a time, checks or a file. Its row, card and chat say what it waits for and for how long, on Axiboard Mobile and Axiboard Remote too. Axiboard Server does not show it.
+- A Claude Code session whose turn is over says when a command or another task of it still runs in the background.
+- Other CLIs: give a name and a command in Settings › CLIs, and Axiboard opens that CLI in a terminal of the project's folder. Start only: no history, status, usage or Axiboard tools.
+- On Android, an image opened in Files of Axiboard Mobile can be zoomed, as on an iPhone: pinch, drag to move around it, double tap to zoom in where you tapped and back. On both it is fitted to the whole view.
+
+### Changed
+
+- The controls over the list of projects take two rows: a search field that widens when you use it, the grouping and New project, then the views as icons and the projects without sessions as a checkbox with their number. In Axiboard Mobile each icon has a word beside it.
+- A session's row in the sidebar, in Axiboard Mobile and in Axiboard Remote has three lines: its title, then what it is doing in words, its track, its agent and who started it, then its figures. More of it is in sight.
+- The question before a session asks an agent of another provider is answered on Axiboard Mobile and Axiboard Remote too.
+- The questions of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. One about the screen is answered at the computer, or on a phone that signs its yes, and its notification says so.
+- A paired phone writes to a session that may look at the screen as to any other, and answers its permissions and its changes: before, it could only stop it.
+- A session that cannot look at the screen because it is locked says what to do: unlock the computer by hand, as no phone can.
+- With IDE Emulation on, the sessions started from Axiboard Mobile, Axiboard Remote and Axiboard Server show Claude's changes to review too, there and on the computer.
+- **Needs you** is in the sidebar only while something waits for you. It no longer says “Nothing needs you”.
+- A new install, of Axiboard Server too, no longer starts Claude sessions in Bypass: until you choose a mode, Claude Code's own setting holds. An existing install keeps its mode.
+- The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
+- An agent with permissions of its own waits for your approval again when an import changes its CLI: a permission is for one CLI, and without it the agent would get those of the folder.
+- When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
+- Axiboard Mobile and Axiboard Remote show why a scheduled task did not start.
+- On a phone held on its side, the terminal keeps more room: its tools are behind a button in its corner, the keys show one row at a time (a key shows the other), and while you type the bars over the terminal step aside.
+- A phone that pairs proposes its model's name (iPhone or iPad on iOS) instead of “Device”.
+- The permissions you choose for Claude Code or Codex in **Configure…** are kept: your next sessions, scheduled tasks and night work start with them too. A folder with a mode of its own keeps it. The menus that start a session say the mode, and the dialogs of a scheduled task, of **Hand over tonight** and of a squad say when it is Bypass.
+
+### Fixed
+
+- The guide that sessions read no longer says that a new or changed agent is approved at the computer only: a paired phone approves it as well.
+- A session that waits for other sessions, a time, checks or a file no longer counts as finished: you get no notification for it, and the sessions that wait for it go on waiting.
+- The permission mode once called "Default" is described as what it is, Claude Code's own setting, also in the question before a session starts.
+- A session started from a phone or Axiboard Remote before the settings of its folder were read there starts with the folder's permission mode, and no longer with none. In a folder in Bypass it still starts with none.
+- An agent that a session starts in a folder in Dangerous Skip, or in Bypass Approvals and Sandbox for Codex, starts in its own stricter mode, such as Auto. It started in Bypass.
+- A scheduled start that was missed and has to wait is one skipped start, and no longer one more for each minute it waits.
+- In Axiboard Server, an agent keeps the main Claude account chosen for it, which went back to Automatic when its settings were saved.
+- A `schedule-*.md` file with `permission-mode: default` is imported in Manual, and no longer with no mode.
+- Text that Axiboard puts in a session's prompt for you to send, such as an agent's answer or the findings on a branch, could go out with a message that was being sent at the same moment. It now waits for that moment to pass, and if the session has started to work it says so and puts nothing.
+- With `diff.relative` on in the configuration of git, a review of a folder inside a repository sees every file that changed, and no longer only those of the folder.
+- A file that changed while its diff was being read no longer keeps the diff of before in the Uncommitted Changes: it is read once more.
 - In Axiboard Mobile and Axiboard Remote, a command sent from a terminal's field while the computer cannot be reached is no longer lost: it stays in the field with its attachments, and you are told it was not sent. It is never sent later by itself.
 - What you typed in a terminal's field is kept when the computer goes away or you leave the session, and Run in the Commands panel of a terminal says when the command did not reach the computer.
 - A terminal that has ended keeps its name and says that it has ended, and a session with no saved conversation says so, instead of offering Resume and Fork, which could not work.
@@ -291,12 +380,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Schedules page of Axiboard Mobile and Axiboard Remote shows a scheduled task that changes on the computer while the page is open.
 - In a window of its own, a project's Worktrees and Pull Requests and a repository's changes are read again when they are shown.
 - The key numbers of Overview say “1 open todo”, “1 needs you”, “1 open PR” and “1 check failed”; on the phone, “Nothing needs you” stays inside its card and the name of an open file takes two lines.
+- Resolving the conflicts of a pull or merge request: a file that one branch renamed is taken as that branch has it. A binary one was deleted when the branch that had not renamed it was chosen, and a side with no line end at its end got one.
+- Solving a pull request's conflicts no longer adds a final newline neither side had, and where a line holds a carriage return a side is taken instead of a typed text, which would have split it.
+- A file that is not UTF-8 (latin-1, Windows-1252) is no longer damaged: staging and unstaging lines keep its bytes, the editors refuse to save over it and say why, and the app's own changes (ignore lists, the brief, hgrc) leave every other byte as it was.
+- Staging or unstaging a line added after a last line that had no line end no longer glues the two into one line: the index holds exactly the lines you picked.
+- Saving a file with more than one kind of line end from an editor (the desktop's, Axiboard Server's or a phone's) keeps the line end of every line you did not touch, and a line holding a lone carriage return is no longer split. Choosing a line ending for the whole file still changes it.
+- Of a long output of a commit's hooks, the first lines are kept too, with how many were left out, not only the last.
 - A file of the computer saved from Axiboard Mobile or Axiboard Remote keeps its line ends, as does a proposed change accepted with edits there: one with Windows (CRLF) or lone CR line ends no longer becomes LF on every line, and **Save** is no longer offered for such a file that nobody touched.
 - Dragging the edge of the sidebar saves its width alone. It could put back the old value of a setting that was changed at the same moment.
 - Pressing **Dangerous Skip** a second time, in the settings of a session or of a scheduled task, puts back the permission mode that was there before. It went to Claude Code's own setting.
-- A line-end kind picked in an editor is written on every line of a file that has more than one kind, also when it is the kind most of its lines have already, and at once with what was typed. It did nothing, though the editor said Saved.
-- A text typed by hand for a conflict of a pull or merge request keeps each line's own end where the sides have both kinds.
-- Axiboard Server: saving a project's brief leaves the cursor where it was; **Find file** comes back after a restart; a file or a folder made outside shows in Files by itself; a failed push shows all that its hook said in its dialog; “Could not discard” is said once; and the restart question does not come twice under a held key.
 
 ## [2.1.8] - 2027-01-02
 

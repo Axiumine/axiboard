@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Dimensions, PanResponder, StyleSheet, View } from 'react-native';
 
 import { hasSidebar, useHinge } from '@/layout/hinge';
-import { clampSidebar, useSidebar } from '@/layout/sidebar';
+import { clampSidebar, isColumn, useSidebar } from '@/layout/sidebar';
 import { colors } from '@/theme';
 
 // The line between the sidebar and the workspace in a wide window (DeX, a
@@ -18,7 +18,9 @@ const GRAB = 12;
 export function SidebarDivider() {
   const hinge = useHinge();
   // Only beside the tabs: a screen that stands alone (pairing, before the tabs) has no sidebar.
-  const besideTabs = useRootNavigationState()?.routes?.[0]?.name === '(tabs)';
+  // The screens are in a route of the router's own, which has the app's whole layout.
+  const root = useRootNavigationState()?.routes?.[0];
+  const besideTabs = (root?.state?.routes[0] ?? root)?.name === '(tabs)';
   const [responder] = useState(() => {
     let start = 0;
     return PanResponder.create({
@@ -35,7 +37,8 @@ export function SidebarDivider() {
       onPanResponderTerminate: () => useSidebar.getState().save(),
     });
   });
-  if (!hinge || !hasSidebar() || !besideTabs) return null;
+  const isFixed = useSidebar((s) => s.isDetached || isColumn(s));
+  if (!hinge || !hasSidebar() || !besideTabs || isFixed) return null;
   return (
     <View {...responder.panHandlers} style={[styles.grab, { left: hinge.x + hinge.width / 2 - GRAB / 2 }]} accessibilityRole="adjustable" accessibilityLabel="Sidebar width" hitSlop={{ left: 4, right: 4 }}>
       <View style={[styles.line, { width: hinge.width }]} />

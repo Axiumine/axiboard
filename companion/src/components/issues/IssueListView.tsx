@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { memo } from 'react';
+import { memo, type ReactNode } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chips } from '@/components/form';
@@ -41,6 +41,8 @@ const Row = memo(function Row({ row, onPress, onLongPress }: { row: IssueLine; o
   );
 });
 
+const EMPTY: Record<IssueState, string> = { opened: 'No open issues', closed: 'No closed issues', all: 'No issues' };
+
 /** What the list asks of a query read a page at a time. */
 export type Paged = { error: Error | null; refetch: () => unknown; hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown };
 
@@ -55,6 +57,8 @@ export function IssueListView({
   onLongPress,
   onReload,
   onNew,
+  filters,
+  isNarrowed = false,
 }: {
   query: Paged;
   /** Undefined until the first page came. */
@@ -67,12 +71,17 @@ export function IssueListView({
   onLongPress?: (row: IssueLine) => void;
   onReload: () => unknown;
   onNew?: () => void;
+  /** The search and the filters, over the states. */
+  filters?: ReactNode;
+  /** Something is searched or filtered: an empty list says so. */
+  isNarrowed?: boolean;
 }) {
   const online = useConnection((c) => c.status.state === 'online');
   const pull = usePullRefresh(() => (online ? onReload() : undefined));
   return (
     <View style={s.screen}>
       <View style={styles.bar}>
+        {filters}
         <Chips items={ISSUE_STATES} selected={state} onSelect={onState} />
         {counts ? <Text style={p.meta}>{counts}</Text> : null}
         {onNew ? (
@@ -88,7 +97,7 @@ export function IssueListView({
         keyExtractor={(row) => String(row.number)}
         renderItem={({ item }) => <Row row={item} onPress={onOpen} onLongPress={onLongPress} />}
         refreshControl={pull}
-        ListEmptyComponent={rows && !query.error ? <Text style={styles.empty}>No {ISSUE_STATES.find((item) => item.key === state)?.label.toLowerCase()} issues.</Text> : undefined}
+        ListEmptyComponent={rows && !query.error ? <Text style={styles.empty}>{isNarrowed ? 'No issues match your search. Change the search or the filters, or clear them.' : EMPTY[state]}</Text> : undefined}
         ListFooterComponent={query.hasNextPage ? <ShowMore query={query} /> : undefined}
       />
     </View>

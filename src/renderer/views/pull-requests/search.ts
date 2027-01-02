@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The Pull Requests view's search box, its People filter and its Prompt menu, as typed functions. The search itself is
-// shared with Axiboard Server (shared/src/pulls-search-model.ts); here is what makes HTML of it. The component that
-// renders the marked text is in search-marked.tsx.
-
+// The Pull Requests view's search box, its People filter and its Prompt menu: the rules are the shared module's, which
+// the phone app has too, and the marked text as HTML is here. The component that renders it is in search-marked.tsx.
 import { textIfAny } from '../../../common/unknown-values';
-import { prSearchRanges, type MaybeSearch } from '../../../../shared/src/pulls-search-model';
+import { prSearchRanges, type MaybeSearch } from '../../../../shared/src/pulls-search';
 
-export { PR_PROMPTS, prByPeople, prFileHit, prGlobMatches, prMarkPieces, prParseSearch, prPeopleChoices, prPeopleLabel, prPromptText, prRepoRef, prSearchMatch, prSearchRanges, prSearchWhereText, prTextsStale, prTogglePerson } from '../../../../shared/src/pulls-search-model';
-/** @public The golden test and test/pull-request-search.test.js reach it, through a require() Knip does not follow. */
-export { prGlobRegExp } from '../../../../shared/src/pulls-search-model';
-export type { MaybeSearch, PersonChoice, PromptKind, PromptRepo, PrTexts, Search, SearchWhere, WhereLike } from '../../../../shared/src/pulls-search-model';
+export * from '../../../../shared/src/pulls-search';
 
 export function prSearchEscape(text: unknown): string {
   return textIfAny(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

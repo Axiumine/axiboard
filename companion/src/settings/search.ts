@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { AWAY_IDS } from './away-ids';
+import { COMMANDS } from '@axiboard/shared/agents-actions-commands';
 import { AWAY_WORDS } from '@axiboard/shared/agents-away-unattended';
 import type { PromptImproverInfo } from '@axiboard/shared/remote/dto-review';
 import { isFieldShown, searchWhere } from '@axiboard/shared/settings-model';
 import { binaryText, knowledgeFields } from '@axiboard/shared/knowledge-config-model';
 import type { KnowledgeBinary, KnowledgeConfig } from './knowledge';
+import { isSettingHere } from '@/editor/wide-only';
 import { TEMPLATES, TEMPLATES_AFTER, computerHas, fieldsFor, harnessHelp, terminalEngineNow, type CatalogTabKey } from '@axiboard/shared/settings-fields';
-import { COMPUTER, IMPROVER, IMPROVER_INTRO, VOICE_TRY, addressesText, desktopVersionText, mobileVersionText, pairedText, templateOwner } from './rows';
+import { COMPUTER, EXTERNAL_APPS, IMPROVER, IMPROVER_INTRO, VOICE_TRY, addressesText, desktopVersionText, mobileVersionText, pairedText, shortcutRow, templateOwner } from './rows';
 import type { PhoneSettingsTab } from './tabs';
 import type { GlobalSettingsInfo } from './types';
 
@@ -53,6 +55,10 @@ export interface SettingsSources {
   improver?: PromptImproverInfo;
   /** The computer has the settings of "While you are away". */
   away?: boolean;
+  /** The computer lets a device see and change the apps outside Axiboard. */
+  externalApps?: boolean;
+  /** False in a window as narrow as a phone's, which has not every setting of the editor. */
+  isWide?: boolean;
 }
 
 type Row = { id: string; title: string; description?: string; section?: string };
@@ -71,11 +77,14 @@ function rowsOf(tab: PhoneSettingsTab, sources: SettingsSources): Row[] {
     case 'agents':
     case 'voice':
     case 'editor':
-      return sources.global ? [...catalogRows(tab, sources.global), ...(tab === 'voice' ? [VOICE_TRY] : []), ...(tab === 'agents' && sources.away ? AWAY_ROWS : [])] : [];
+      return sources.global ? [...catalogRows(tab, sources.global, sources.isWide !== false), ...(tab === 'voice' ? [VOICE_TRY] : []), ...(tab === 'agents' && sources.away ? AWAY_ROWS : []), ...(tab === 'agents' && sources.externalApps ? [EXTERNAL_APPS] : [])] : [];
     case 'knowledge':
       return sources.binary ? knowledgeRows(sources.binary, sources.config) : [];
     case 'improver':
       return sources.improver ? improverRows(sources.improver) : [];
+    case 'shortcuts':
+      // The commands are the same with every computer that has the tab.
+      return COMMANDS.map((command) => ({ ...shortcutRow(command), section: command.group }));
     default:
       return [];
   }
@@ -114,10 +123,10 @@ function computerRows({ desktop, computers, routes, hello, offline, mobileVersio
   return rows.filter((row): row is Row => !!row);
 }
 
-function catalogRows(tab: CatalogTabKey, info: GlobalSettingsInfo): Row[] {
+function catalogRows(tab: CatalogTabKey, info: GlobalSettingsInfo, isWide: boolean): Row[] {
   return fieldsFor(tab).flatMap(({ section, fields }) =>
     fields
-      .filter((f) => isFieldShown(f, info.values) && computerHas(f, info))
+      .filter((f) => isSettingHere(f.key, isWide) && isFieldShown(f, info.values) && computerHas(f, info))
       .flatMap((field): Row[] => {
         // A switch per CLI, each with its own row.
         if (field.kind === 'harnesses') {

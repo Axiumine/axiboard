@@ -20,18 +20,20 @@ const mockTrial = jest.fn<(request: object) => void>();
 const mockBack = jest.fn();
 let mockHead: Record<string, unknown> = {};
 
+let mockChosen: ((options: object) => void) | null = null;
 jest.mock('@/agents/quality/useLandingGuard', () => ({ useLandingGuard: () => mockMayLand }));
 jest.mock('@/components/agents/away/SaveAsTrialButton', () => ({ SaveAsTrialButton: ({ request }: { request: object }) => (mockTrial(request), null) }));
 jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
 jest.mock('expo-clipboard', () => ({ setStringAsync: async () => true }));
 jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, router: { back: () => mockBack(), push: () => {} }, useLocalSearchParams: () => ({ projectId: 'p', folder: '/demo/shop', number: '7' }) }));
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
-jest.mock('@/store/connection', () => ({ useConnection: (pick: (state: object) => unknown) => pick({ status: { state: 'online' } }), useCapability: () => false }));
+jest.mock('@/store/connection', () => ({ useConnection: (pick: (state: object) => unknown) => pick({ status: { state: 'online' } }), useCapability: () => false, onComputerChange: () => () => {} }));
 jest.mock('@/layout/size', () => ({ useAreaWidth: () => 400 }));
 jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }));
 jest.mock('@/components/Sheet', () => ({ Sheet: () => null }));
 jest.mock('@/components/TextPrompt', () => ({ TextPrompt: () => null }));
 jest.mock('@/components/chat/ChatMarkdown', () => ({ ChatMarkdown: () => null }));
+jest.mock('@/components/pulls/PullOverlap', () => ({ PullOverlap: () => null }));
 jest.mock('@/components/git/DiffLines', () => ({ DiffLines: () => null }));
 jest.mock('@/overview/gone-rows', () => ({ useGoneRow: () => {} }));
 
@@ -70,6 +72,7 @@ jest.mock('@/gitlab/queries', () => ({
 }));
 jest.mock('@/components/project/useStartOnItem', () => ({ useStartOnItem: () => ({ start: null, sheet: null }) }));
 jest.mock('@/components/actions/parts', () => ({ actionStyles: {}, NoticeBar: () => null }));
+jest.mock('@/components/gitlab/MergeSheet', () => ({ MergeSheet: ({ onMerge }: { onMerge: (options: object) => void }) => ((mockChosen = onMerge), null) }));
 jest.mock('@/components/gitlab/MergeRequestSide', () => ({ MergeRequestSide: () => null }));
 jest.mock('@/components/gitlab/parts', () => ({ s: {}, GitlabLink: () => null, Loading: () => null, MrIcon: () => null, Pills: () => null, StatusIcon: () => null, openGitlabPage: () => {}, openPipeline: () => {}, openWrite: () => {} }));
 jest.mock('@/merge-queue/queries', () => ({ readQueueLog: async () => ({ text: '' }) }));
@@ -139,7 +142,10 @@ describe('merging a merge request', () => {
     mockMayLand.mockResolvedValue(lets);
     const screen = await show(<MergeRequestDetail gitlabRef={{ projectId: 'p', folder: '/demo/shop', remote: undefined }} iid={12} />);
     await act(async () => void (await pressText(screen, 'Merge')));
-    await confirm(buttons.at(-1)!.text!);
+    expect(mockMayLand).not.toHaveBeenCalled();
+    await act(async () => {
+      mockChosen?.({ squash: false, removeSourceBranch: false });
+    });
     expect(mockMayLand).toHaveBeenCalledWith('p', '/demo/shop', 'a'.repeat(40));
     expect(mockEditMr).toHaveBeenCalledTimes(merges);
     await act(async () => screen.unmount());

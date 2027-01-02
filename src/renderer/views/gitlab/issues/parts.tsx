@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The small pieces the GitLab Issues view draws everywhere that the GitHub one does not have: the
-// emoji of the awards, the confidential mark, the tools of an issue's address and its Start button.
+// confidential mark, the tools of an issue's address and its Start button.
 import type { ReactElement } from 'react';
 import { PICONS } from '../../../ui/icons';
 import { Svg } from '../../issues/parts';
@@ -11,8 +11,6 @@ import { issueKey, issuePrompt } from './model';
 import type { Issue, IssuesTarget } from './model';
 
 export { Icon, Label, NoticeLine, StateBadge, Svg, stateMark } from '../../issues/parts';
-
-export { GITLAB_REACTIONS as REACTIONS, emojiOf } from '../../../../../shared/src/issues-model';
 
 export const ConfidentialMark = (): ReactElement => (
   <span className="pr-assoc iss-confidential" title="Only the project's members can see this issue">

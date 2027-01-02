@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Locking, pinning and deleting a GitHub issue, each asked as the desktop asks it: why a conversation is locked, and a
 // yes before an issue is deleted for good.
-import { ISSUE_LOCK_REASONS } from '@axiboard/shared/issues-model';
+import { LOCK_REASONS } from '@axiboard/shared/issues-model';
 import type { GithubIssueHead } from '@axiboard/shared/remote/dto-issues';
 import type { Dialogs } from '../../ui/contract';
 import type { IssueAction } from '../forges/issue-service';
@@ -10,7 +10,7 @@ import type { IssueAction } from '../forges/issue-service';
 const NO_REASON = '';
 
 async function lock(dialogs: Dialogs, issueId: string): Promise<Record<string, unknown> | null> {
-  const choices = ISSUE_LOCK_REASONS.map(([reason, label]) => ({ id: reason ?? NO_REASON, title: label }));
+  const choices = LOCK_REASONS.map(([reason, label]) => ({ id: reason ?? NO_REASON, title: label }));
   const reason = await dialogs.pick({ title: 'Lock conversation', choices });
   if (reason === null) return null;
   return { kind: 'lock', issueId, ...(reason === NO_REASON ? {} : { reason }) };

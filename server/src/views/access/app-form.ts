@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What an app outside Axiboard may do, asked one thing after another.
-import { CLIENT_LEVELS, isClientLevel, NAME_MAX, type ClientSpec, type ExternalAppsState } from '../../../../src/common/external-apps';
+import { CLIENT_LEVELS, isClientLevel, NAME_MAX, type ClientSpec, type ExternalAppsState } from '@axiboard/shared/external-apps';
 import type { Choice, Dialogs } from '../../ui/contract';
 
 export const NEW_APP: ClientSpec = { name: '', level: 'read', readsContent: false, everyProject: false, projectIds: [] };

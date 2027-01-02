@@ -81,6 +81,7 @@ function draftsWorld({ windows = [], setResult = { ok: true } } = {}) {
   const ipc = fakeIpc();
   const calls = [];
   const warnings = [];
+  const changes = [];
   drafts.register(ipc.ipcMain, () => ({
     drafts: {
       get: (file) => {
@@ -98,8 +99,9 @@ function draftsWorld({ windows = [], setResult = { ok: true } } = {}) {
     },
     BrowserWindow: { getAllWindows: () => windows },
     log: { warn: (message) => warnings.push(message) },
+    changed: (file, state) => changes.push([file, state]),
   }));
-  return { ipc, calls, warnings };
+  return { ipc, calls, warnings, changes };
 }
 
 function window(sender, { destroyed = false } = {}) {
@@ -120,7 +122,7 @@ test('a draft that is kept is told to the other open windows only', () => {
   mine.webContents = Object.assign(sender, { send: (...a) => mine.sent.push(a) });
   const other = window({ id: 2 });
   const gone = window({ id: 3 }, { destroyed: true });
-  const { ipc, warnings } = draftsWorld({ windows: [mine, other, gone] });
+  const { ipc, warnings, changes } = draftsWorld({ windows: [mine, other, gone] });
   const event = { sender };
   ipc.listeners.get('draft-set')(event, '/a.txt', { content: 'new', base: 'old' });
   assert.deepEqual(event.returnValue, { ok: true });
@@ -128,6 +130,8 @@ test('a draft that is kept is told to the other open windows only', () => {
   assert.deepEqual(mine.sent, []);
   assert.deepEqual(gone.sent, []);
   assert.deepEqual(warnings, []);
+  // And to who is not a window: the paired devices.
+  assert.deepEqual(changes, [['/a.txt', 'dirty']]);
 });
 
 test('a draft that cannot be kept is logged and answered as it failed, and nobody is told', () => {

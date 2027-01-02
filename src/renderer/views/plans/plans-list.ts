@@ -17,6 +17,7 @@
 // uses too; controller.ts and PlansList.tsx draw the list.
 
 export {
+  planKey,
   PLAN_GROUPS,
   PLAN_SORTS,
   PLAN_DATE_FILTERS,

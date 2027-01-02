@@ -4,10 +4,10 @@
 // while the app runs (one state for each project and folder), and the words made from a merge request (its Start
 // prompt, the name its sessions are filed under).
 
-import { emptyFilters, type Filters } from '../../../../../shared/src/gitlab-mr-filters';
+import { emptyFilters, type Filters, type MrStateFilter as MrState } from '../../../../../shared/src/gitlab-mr-filter';
 
-export { DEFAULT_SORT, emptyFilters } from '../../../../../shared/src/gitlab-mr-filters';
-export type { Filters, MrState } from '../../../../../shared/src/gitlab-mr-filters';
+export { DEFAULT_SORT, emptyFilters } from '../../../../../shared/src/gitlab-mr-filter';
+export type { Filters, MrState };
 
 export interface Person {
   id: number;
@@ -356,4 +356,9 @@ export { mrKey, mrPrompt } from '../../../../../shared/src/forge-prompts';
 /** The file of plan_links a merge request's sessions are filed under. */
 export const MR_FILE = 'gitlab-mrs';
 
-export { titleFromBranch } from '../../../../../shared/src/gitlab-model';
+/** A first title for a merge request from the name of its branch: `feat/add-widgets` is "Add widgets". */
+export function titleFromBranch(branch: string): string {
+  const last = branch.slice(branch.lastIndexOf('/') + 1);
+  const words = last.replace(/[-_]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '';
+}

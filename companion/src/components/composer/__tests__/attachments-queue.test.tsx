@@ -48,6 +48,7 @@ jest.mock('@/store/connection', () => ({
     if (error) throw error;
   },
 }));
+jest.mock('@/dictation/queries', () => ({ useDictationReady: () => false }));
 jest.mock('@/shell/touch', () => ({ useTouchKeys: () => false }));
 jest.mock('@/terminal/terminal-buttons.generated', () => ({ TERMINAL_BUTTONS: { fn: {} } }), { virtual: true });
 jest.mock('../AttachButton', () => ({ AttachButton: () => null }));

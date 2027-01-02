@@ -4,10 +4,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TextPrompt } from '@/components/TextPrompt';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { baseName } from '@/files/computer-path';
 import { usePickedFolders } from '@/projects/picked';
 import { act } from '@/projects/queries';
@@ -120,7 +121,7 @@ export default function FolderPickerScreen() {
             ))}
           </View>
         )}
-        {worktree && !picking ? <TextInput value={branch} onChangeText={setBranch} placeholder="Branch (optional)" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} /> : null}
+        {worktree && !picking ? <VoiceInput value={branch} onChangeText={setBranch} placeholder="Branch (optional)" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} /> : null}
         {picking ? null : (
           <Pressable onPress={attach} disabled={!here || busy} style={[styles.button, (!here || busy) && { opacity: 0.5 }]} accessibilityRole="button">
             <Text style={styles.buttonText}>{busy ? 'Attaching…' : 'Attach this folder'}</Text>

@@ -420,7 +420,7 @@ const { sessionNotices, sessionWindows, phoneNotificationMethods, agentSends, se
 const memoriesHandler = asDeclared(getHandler);
 const phoneAccess = createPhoneFileAccess({ dbModule, claudePlanDirs, shell, uploadsDir: path.join(dbModule.DATA_DIR, 'uploads'), getHandler: memoriesHandler, readOpenedFilesState, projects });
 const { localMethods: remoteLocalMethods, onClientClosed: remoteClientClosed } = createPhoneMethods({
-  ...{ ipcMain, attachmentsDir: path.join(dbModule.DATA_DIR, 'attachments'), files: phoneAccess, codeHost, taskManager, activeSessions, terminals: { liveSession, ...remoteTerminals }, terminalFanout, sessionNotices },
+  ...{ ipcMain, attachmentsDir: path.join(dbModule.DATA_DIR, 'attachments'), files: phoneAccess, drafts, emit, codeHost, taskManager, hasSessionsIn: dbModule.hasSessionsIn, activeSessions, terminals: { liveSession, ...remoteTerminals }, terminalFanout, sessionNotices },
   ...{ sessionAlerts, launcher: () => sessionLauncher, projects, getHandler, describeOpenedFilesState, notificationMethods: phoneNotificationMethods, dictations: () => phoneDictations },
 });
 

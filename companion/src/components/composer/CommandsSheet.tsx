@@ -3,13 +3,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useSessionAgents } from '@/agents/queries';
 import { useInstallersSupported, useSkillUsage } from '@/catalog/installers';
 import { useCommandCatalog } from '@/catalog/queries';
 import { InstallersPanel } from '@/components/composer/InstallersPanel';
 import { ModalKeyboard } from '@/components/ModalKeyboard';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { useWindowInsets } from '@/layout/bottomInset';
 import type { SessionState } from '@/sessions/model';
 import { typeCommand } from '@/sessions/type-in';
@@ -49,6 +50,7 @@ export function CommandsPanel({
   onInsert,
   onRan,
   height,
+  isTyping = false,
 }: {
   mode: 'sheet' | 'docked' | 'window';
   onClose?: () => void;
@@ -69,6 +71,8 @@ export function CommandsPanel({
   onRan?: (entry: CommandDoc) => void;
   /** Docked: how tall it is. */
   height?: number;
+  /** Opened by a "/" typed in the field: what is typed next goes on in the search. */
+  isTyping?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [chosenTab, setChosenTab] = useState<CatalogTab['id'] | null>(null);
@@ -233,7 +237,7 @@ export function CommandsPanel({
           ) : null}
           <View style={styles.searchRow}>
             <Ionicons name="search" size={16} color={colors.textFaint} />
-            <TextInput
+            <VoiceInput
               disableFullscreenUI
               value={query}
               onChangeText={(text) => {
@@ -244,6 +248,7 @@ export function CommandsPanel({
               placeholderTextColor={colors.textFaint}
               autoCapitalize="none"
               autoCorrect={false}
+              autoFocus={isTyping}
               clearButtonMode="while-editing"
               style={styles.search}
               accessibilityLabel="Search commands"

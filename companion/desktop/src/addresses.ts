@@ -28,6 +28,9 @@ const TYPES: Record<string, string> = {
 
 export const typeOf = (file: string): string => TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream';
 
+/** As scripts/file-page/files.ts. */
+export const FILE_PAGE_ORIGIN = 'https://page.axiboard.invalid';
+
 /** The app's page: its own scripts only, pictures from https too (avatars, Markdown), GitHub in a <webview>. */
 export const APP_POLICY = [
   "default-src 'self'",
@@ -39,7 +42,8 @@ export const APP_POLICY = [
   "media-src 'self' blob: mediastream:",
   "connect-src 'self' blob: data:",
   "worker-src 'self' blob:",
-  `frame-src ${SCHEME}://page`,
+  // And the host a file's page believes it is on, which does not exist: a page that sends itself there is held (main.ts).
+  `frame-src ${SCHEME}://page ${FILE_PAGE_ORIGIN}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",
@@ -48,6 +52,14 @@ export const APP_POLICY = [
 
 /** The terminal's and the editor's: everything is in the page, and nothing can leave it but through the app. */
 export const PAGE_POLICY = ["default-src 'none'", "script-src 'unsafe-inline' 'unsafe-eval'", "style-src 'unsafe-inline'", 'img-src data: blob:', 'font-src data:', "base-uri 'none'", "form-action 'none'"].join('; ');
+
+/** The Lens's: it makes its own parts (scripts and workers, as blobs) of what the app brings it, and reaches nothing either. */
+export const PARTS_POLICY = PAGE_POLICY.replace("'unsafe-eval'", "'unsafe-eval' blob:").replace('font-src data:', 'font-src data: blob:; worker-src blob:');
+
+/** An HTML file of a project (scripts/build-file-page.mjs): a page of the web, with what it takes from it over https, its own files as blobs, and no way out but that. */
+export const FILE_POLICY =
+  "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob: https:; worker-src blob:; style-src 'unsafe-inline' blob: https:; img-src data: blob: https:; font-src data: blob: https:; media-src data: blob: https:; connect-src blob:; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri " +
+  FILE_PAGE_ORIGIN;
 
 /**
  * The file of the app's bundle an address asks for, or null for one of the

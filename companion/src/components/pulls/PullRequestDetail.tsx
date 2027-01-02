@@ -4,15 +4,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { memo, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import { create } from 'zustand';
 
+import { openJob, openRun } from '@/components/actions/parts';
 import { SaveAsTrialButton } from '@/components/agents/away/SaveAsTrialButton';
 import { ChatMarkdown } from '@/components/chat/ChatMarkdown';
 import { DiffLines } from '@/components/git/DiffLines';
 import { mono } from '@/components/git/diff-style';
 import { usePullRefresh } from '@/components/PullRefresh';
+import { Avatar } from '@/components/pulls/Avatar';
+import { useStartOnItem } from '@/components/project/useStartOnItem';
 import { PullConflicts } from '@/components/pulls/PullConflicts';
+import { PullOverlap } from '@/components/pulls/PullOverlap';
 import { CommitFiles, PullRequestFiles } from '@/components/pulls/PullRequestFiles';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
 import { Sheet, type SheetOption } from '@/components/Sheet';
@@ -61,7 +65,7 @@ import {
 } from '@/pulls/model';
 import { editPullRequest, patchConversationMessage, reloadPullRequestDetail, reloadPullRequestTab, runPullRequestAction, setPullDraft, setPullNotice, setViewedState, useChecks, useCommits, useConversation, useJobLog, useOpenPullRequests, usePullNotice, useViewed, type PullRef } from '@/pulls/queries';
 import { relativeTime } from '@/sessions/model';
-import { useConnection } from '@/store/connection';
+import { useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 /** The tab last chosen, for every pull request, while the app runs: the conversation at first, as on GitHub. */
@@ -102,6 +106,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
   const [menu, setMenu] = useState<Menu | null>(null);
   const [editingTitle, setEditingTitle] = useState(false);
   const notice = usePullNotice(pullRef.projectId);
+  const onItem = useStartOnItem(pullRef.projectId);
 
   const conversation = useConversation(pullRef);
   const pages = conversation.data?.pages;
@@ -416,7 +421,12 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
               <Ionicons name="ellipsis-horizontal" size={20} color={colors.textDim} />
             </Pressable>
           </View>
-          {head?.state === 'OPEN' && head.mergeable === 'CONFLICTING' ? <PullConflicts projectId={pullRef.projectId} folder={pullRef.folder} remote={pullRef.remote} forge="github" number={pullRef.number} base={head.base} /> : null}
+          {head?.state === 'OPEN' && head.mergeable === 'CONFLICTING' ? (
+            <PullConflicts projectId={pullRef.projectId} folder={pullRef.folder} remote={pullRef.remote} forge="github" number={pullRef.number} base={head.base} branch={head.head} project={repo?.nameWithOwner} title={`#${head.number} ${head.title}`} start={onItem.start} />
+          ) : null}
+          {head?.state === 'OPEN' ? (
+            <PullOverlap projectId={pullRef.projectId} folder={pullRef.folder} remote={pullRef.remote} forge="github" number={pullRef.number} onOpen={({ number, title: other }) => router.push({ pathname: '/pulls/[number]', params: { ...routeParams({ ...pullRef, number }), title: other } })} />
+          ) : null}
           {head?.state === 'CLOSED' ? <SaveAsTrialButton request={{ projectId: pullRef.projectId, folder: pullRef.folder, head: head.headOid, base: head.base, title: item?.title || `#${pullRef.number}` }} /> : null}
           {notice ? (
             <Pressable onPress={() => setPullNotice(pullRef.projectId, null)} style={[styles.notice, { borderLeftColor: notice.kind === 'error' ? colors.danger : notice.kind === 'ok' ? colors.running : colors.accent }]} accessibilityRole="alert" accessibilityHint="Dismiss">
@@ -440,6 +450,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
         {body}
       </ScrollView>
 
+      {onItem.sheet}
       <Sheet visible={!!menu} title={sheetTitle} options={sheetOptions()} onClose={() => setMenu(null)} />
       <TextPrompt visible={editingTitle} title="Edit title" initialValue={head?.title ?? ''} confirm="Save" onSubmit={saveTitle} onClose={() => setEditingTitle(false)} />
     </View>
@@ -449,17 +460,6 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
 const TONE_BADGES = { draft: colors.textDim, bad: colors.danger, good: colors.running, warn: colors.attention };
 
 // --- Conversation ---
-
-function Avatar({ login, url, size = 22 }: { login: string; url: string | null; size?: number }) {
-  if (url && /^https:\/\//i.test(url)) {
-    return <Image source={{ uri: `${url}${url.includes('?') ? '&' : '?'}s=${size * 3}` }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.raised }} accessibilityIgnoresInvertColors />;
-  }
-  return (
-    <View style={[styles.avatarNone, { width: size, height: size, borderRadius: size / 2 }]}>
-      <Text style={styles.avatarLetter}>{(login || '?').slice(0, 1).toUpperCase()}</Text>
-    </View>
-  );
-}
 
 const MessageCard = memo(function MessageCard({ message, prAuthor, compact, onMenu, onReact, onAddReaction }: { message: Message; prAuthor: string; compact?: boolean; onMenu: (message: Message) => void; onReact: (message: Message, content: ReactionContent) => void; onAddReaction: (message: Message) => void }) {
   const width = useAreaWidth();
@@ -944,6 +944,8 @@ function ChecksView({ pullRef, query, onRerun }: { pullRef: PullRef; query: Retu
 function CheckRow({ pullRef, check, logOpen, onLog, onRerun }: { pullRef: PullRef; check: Check; logOpen: boolean; onLog: () => void; onRerun: (params: { kind: 'rerun-job'; jobId: number }) => void }) {
   const icon = BUCKET_ICONS[check.bucket];
   const finished = checkFinishedJob(check);
+  const canOpenRun = useCapability('get-actions-run');
+  const runId = check.actions ? check.runId : null;
   return (
     <View style={styles.check}>
       <View style={styles.checkRow}>
@@ -967,6 +969,11 @@ function CheckRow({ pullRef, check, logOpen, onLog, onRerun }: { pullRef: PullRe
         {finished && check.id ? (
           <Pressable onPress={() => onRerun({ kind: 'rerun-job', jobId: check.id! })} accessibilityRole="button">
             <Text style={styles.link}>Re-run</Text>
+          </Pressable>
+        ) : null}
+        {canOpenRun && runId ? (
+          <Pressable onPress={() => (check.id ? openJob(pullRef, runId, check.id, check.name) : openRun(pullRef, runId, check.group))} accessibilityRole="button">
+            <Text style={styles.link}>Open in Actions</Text>
           </Pressable>
         ) : null}
         {/^https?:\/\//i.test(check.url) ? (
@@ -1060,8 +1067,6 @@ const styles = StyleSheet.create({
   noBody: { color: colors.textFaint, fontStyle: 'italic', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   hiddenText: { color: colors.textDim, fontStyle: 'italic', paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   tag: { color: colors.textDim, fontSize: 12, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1, overflow: 'hidden' },
-  avatarNone: { backgroundColor: colors.raised, alignItems: 'center', justifyContent: 'center' },
-  avatarLetter: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
   reaction: { flexDirection: 'row', alignItems: 'center', height: 28, minWidth: 36, justifyContent: 'center', paddingHorizontal: 8, borderRadius: 14, borderWidth: 1, borderColor: colors.border },
   reactionMine: { borderColor: colors.accent, backgroundColor: 'rgba(128,136,255,0.14)' },

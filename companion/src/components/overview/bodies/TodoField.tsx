@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { createContext, useContext, useSyncExternalStore } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { HEIGHTS, useCardScale } from '@/overview/fit';
 import { colors, spacing } from '@/theme';
 import { createDrafts } from '@axiboard/shared/overview/drafts';
@@ -47,7 +48,7 @@ export function TodoField({ placeholder = 'Add a todo', onAction, onLeave }: Tod
   };
   return (
     <View style={styles.box}>
-      <TextInput
+      <VoiceInput
         style={[styles.field, { fontSize: font(15) }]}
         allowFontScaling={false}
         value={text}

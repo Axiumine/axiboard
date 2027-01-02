@@ -1,10 +1,9 @@
 # The integration suite: the checks, the audit and the build a release packs, by hand from the Actions tab, to know
 # how main is before it is tagged. A tag runs the same, and the release waits for it (release.yml).
-# As there, the jobs run one after the other and the first that fails stops the rest: companion, server, the checks,
-# then the mutation testing of shared/ and of the renderer. Beside them, Axiboard Server is packed and started for x64 and
-# arm64 as a release does, so that a fault of its packages is found before the tag; nothing of it is kept. Beside them too,
-# the dependency review, Semgrep and CodeQL of a release, which take minutes and say all they find at once. Of the
-# release's gates only Qodana is not here.
+# As there, the jobs run one after the other and the first that fails stops the rest: dependency review, Semgrep,
+# CodeQL, companion, server, the checks, then the mutation testing of shared/ and of the renderer. When the checks pass,
+# Axiboard Server is also packed and started for x64 and arm64 as a release does, so that a fault of its packages is
+# found before the tag; nothing of it is kept. Of the release's gates only Qodana is not here.
 name: Integration suite
 
 on:
@@ -45,6 +44,7 @@ jobs:
 
   companion:
     name: companion
+    needs: codeql
     # Our private runners.
     runs-on: [self-hosted, Linux, X64, runner3]
     timeout-minutes: 45
@@ -62,9 +62,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/server-checks
 
-  # The release's pack of Axiboard Server and its starts with no display (.github/actions/server-pack), beside the rest.
+  # The release's pack of Axiboard Server and its starts with no display (.github/actions/server-pack), after the checks.
   server-pack:
     name: pack Server (${{ matrix.arch }})
+    needs: integration
     strategy:
       # Both processors say what they find.
       fail-fast: false
@@ -102,6 +103,7 @@ jobs:
 
   semgrep:
     name: semgrep
+    needs: dependency-review
     # The release's runner: it pulls the semgrep/semgrep image, pinned by digest in scripts/semgrep.mjs.
     runs-on: [self-hosted, Linux, X64, runner3]
     timeout-minutes: 30
@@ -114,6 +116,7 @@ jobs:
 
   codeql:
     name: codeql
+    needs: semgrep
     uses: ./.github/workflows/codeql.yml
     permissions:
       contents: read

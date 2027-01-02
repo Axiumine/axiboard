@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { installerAction, useInstallers } from '@/catalog/installers';
 import { Chips, SwitchRow } from '@/components/form';
 import { KButton, KError, KLoading, kstyles } from '@/components/knowledge/parts';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { act } from '@/projects/queries';
 import { colors, spacing } from '@/theme';
 import { INSTALL_SCOPES, INSTALL_TIMEOUTS, RESTORE_QUESTION, backgroundQuestion, categoriesOf, deleteQuestion, filterInstallers, installerCliName, isInstalled, isInstalling, noInstallers, runDetail, runHereQuestion, runWords, sessionInstallCli, type InstallerQuestion } from '@axiboard/shared/installers-text';
@@ -54,7 +55,7 @@ export function InstallersPanel(target: InstallerTarget) {
 
   return (
     <ScrollView style={styles.fill} contentContainerStyle={kstyles.page} keyboardShouldPersistTaps="handled">
-      <TextInput disableFullscreenUI style={kstyles.input} value={query} onChangeText={setQuery} placeholder="Search installers" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Search installers" />
+      <VoiceInput disableFullscreenUI style={kstyles.input} value={query} onChangeText={setQuery} placeholder="Search installers" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Search installers" />
       <Chips items={[{ key: '', label: 'All' }, ...categories.map((c) => ({ key: c, label: c }))]} selected={category} onSelect={setCategory} />
       {shown.map((entry) => (
         <Entry key={entry.id} entry={entry} data={data} target={target} open={openId === entry.id} onToggle={() => setOpenId(openId === entry.id ? null : entry.id)} />

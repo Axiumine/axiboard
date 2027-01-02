@@ -6,14 +6,19 @@ import { useEffect } from 'react';
 import { putHandoffs } from '@/agents/handoff';
 import { useAlertBanner } from '@/notifications/banner';
 import { readShown } from '@/notifications/center';
+import { leaveFiles } from '@/files/drafts/open-files';
 import { leaveOverviews } from '@/overview/edit/leave';
+import { useSidebar } from '@/layout/sidebar';
 import { useConnection } from '@/store/connection';
+import { parseWindowSpec } from '@/windows/window-spec';
 import { notificationClicked } from './shims/notifications';
 import { shell } from './shell';
 
-/** An Overview that is composed and not saved held the closing of this window, the main one: the user says what to do with it. Those of their own answer in windows/run-own-window.web.ts. */
+/** An Overview that is composed, or a file with text typed in it, and not saved held the closing of this window, the main one: the user says what to do with it. Those of their own answer in windows/run-own-window.web.ts. */
 async function answerClose(): Promise<void> {
-  const goes = await leaveOverviews().catch(() => false);
+  const goes = await leaveOverviews()
+    .then((isLeft) => isLeft && leaveFiles())
+    .catch(() => false);
   // Once the page is drawn without the edit, which held it.
   setTimeout(() => shell?.windows.answerClose(goes), 0);
 }
@@ -35,6 +40,8 @@ export function ShellCommands() {
         else if (command.type === 'notification-failed') {
           const alert = readShown(command.data);
           if (alert) useAlertBanner.getState().show(alert);
+        } else if (command.type === 'window-closed') {
+          if (parseWindowSpec(command.spec)?.kind === 'sidebar') useSidebar.getState().setDetached(false);
         } else if (command.type === 'back') {
           if (router.canGoBack()) router.back();
         } else if (command.type === 'close') void answerClose();

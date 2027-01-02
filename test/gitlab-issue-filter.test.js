@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// src/common/gitlab-issue-filter.ts: the filter of the GitLab Issues view, its check and the request it makes.
+// shared/src/gitlab-issue-filter.ts: the filter of the GitLab Issues view, its check and the request it makes.
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const filter = require(srcPaths.file('src/common/gitlab-issue-filter'));
+const filter = require(srcPaths.file('shared/src/gitlab-issue-filter'));
 
 test('the default filter narrows nothing, and the state alone does not make it a filter', () => {
   const base = filter.defaultFilter();
@@ -123,9 +123,29 @@ test('the choices of the menus, with the current value kept among them', () => {
   assert.equal(filter.withCurrent(entries, 'None'), entries);
   assert.equal(filter.withCurrent(entries, 'v1'), entries);
   assert.deepEqual(values(filter.withCurrent(entries, 'v0')), ['', 'v0', 'None', 'Any', 'v1']);
-  assert.deepEqual(values(filter.CONFIDENTIAL_ENTRIES), ['any', 'only', 'not']);
+  assert.deepEqual(values(filter.CONFIDENTIAL_CHOICES), ['any', 'only', 'not']);
 });
 
-test('each scope of the labels has a choice for any of its values', () => {
-  assert.deepEqual(filter.scopeWildcards(['bug', 'type::a', 'type::b', 'prio::1', 'x::']), ['type::*', 'prio::*']);
+test('each scope of the labels is offered once, as any value of it', () => {
+  assert.deepEqual(filter.anyOfScopes(['type::bug', 'docs', 'type::feature', 'team::web', '::x', 'y::']), ['type::*', 'team::*']);
+  assert.deepEqual(filter.anyOfScopes([]), []);
+});
+
+test('the menus over the list, and their first choices: narrow nothing, nobody, anybody, or what may be seen', () => {
+  assert.deepEqual(
+    filter.FILTERS.map(([, label]) => label),
+    ['Author', 'Labels', 'Milestones', 'Assignees', 'Confidential', 'Sort'],
+  );
+  const values = Object.entries(filter.FILTER_CHOICES).map(([key, choices]) => [key, choices.map((choice) => choice.value)]);
+  assert.deepEqual(Object.fromEntries(values), { author: [''], assignee: ['', filter.NONE, filter.ANY], milestone: ['', filter.NONE, filter.ANY] });
+  const asked = filter.CONFIDENTIAL_CHOICES.map(({ value }) => new Map(filter.filterParams({ ...filter.defaultFilter(), confidential: value })).get('confidential') ?? null);
+  assert.deepEqual(asked, [null, 'true', 'false']);
+});
+
+test('a menu is on when the filter narrows, or orders, by what it picks', () => {
+  const base = filter.defaultFilter();
+  const on = (value) => filter.FILTERS.map(([key]) => key).filter((key) => filter.filterOn(value, key));
+  assert.deepEqual(on(base), []);
+  const changes = { author: { author: 'ann' }, label: { labels: ['bug'] }, milestone: { milestone: '19.8' }, assignee: { assignee: filter.NONE }, confidential: { confidential: 'only' }, sort: { sort: 'due_date-asc' } };
+  for (const [key, change] of Object.entries(changes)) assert.deepEqual(on({ ...base, ...change }), [key], key);
 });

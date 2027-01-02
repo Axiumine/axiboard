@@ -4,29 +4,34 @@
 // used, and its rename. The language server answers, else the code graph, as in the desktop's editor. Only for
 // a file of a project's folder, with the checks a device's read and save make; nothing outside is named.
 
-import { isUtf8 } from 'buffer';
-import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { resolveProjectEntry, isViewableFile, previewType, sha1Hex, MAX_PREVIEW_BYTES } from '../project-files';
-import { writeFileEdits, type FileEdits, type TextEdit } from './apply-edits';
-import { deviceFile, devicePlaces, hoverText, pathOfUri, serverPlaces, type FilePlace } from './device-places';
+import { resolveProjectEntry, isViewableFile, previewType, sha1Hex } from '../project-files';
+import { devicePlaces, hoverText, serverPlaces, type FilePlace } from './device-places';
+import { carryOut, listOf, planOf, type RenamePlan } from './rename-plan';
+import type { Formatter } from './device-format';
+import type { DeviceSessions } from './device-sessions';
 import type { HeadlessLsp, OpenFile } from './headless';
 import type { LspUnavailable } from './manager-context';
 import { findDefinitionInGraph } from './graph-definition';
-import { findUsagesInGraph, type GraphNavigationDeps } from './graph-navigation';
-import { isList, isRecord } from '../../common/unknown-values';
-import type { CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt } from '../../../shared/src/remote/dto-code';
+import { countUsagesInGraph, findRelativesInGraph, findUsagesInGraph, type GraphNavigationDeps } from './graph-navigation';
+import type { CodeRelatedAnswer, CodeRelation, CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt, CodeUsageCounts } from '../../../shared/src/remote/dto-code';
 
 /** What the language servers and the code graph give (app/lsp-wiring.ts). */
 export interface CodeHost {
-  lsp: Pick<HeadlessLsp, 'open'>;
+  sessions: Pick<DeviceSessions, 'of' | 'onProblems' | 'gone'>;
   graph: GraphNavigationDeps;
+  formatter: Formatter;
 }
 
-export interface DeviceCodeDeps extends CodeHost {
+export interface DeviceCodeDeps {
+  /** The client of the device that asks. */
+  lsp: Pick<HeadlessLsp, 'open'>;
+  graph: GraphNavigationDeps;
   /** The folders whose files a device may manage: the projects' and the attached ones. */
   roots: () => string[];
+  /** A file took another name: its unsaved text goes with it. */
+  onMoved?: (move: { from: string; to: string }) => void;
 }
 
 interface Target {
@@ -35,7 +40,7 @@ interface Target {
 }
 
 /** The file a device names, if it may read and save it as text; else why not. */
-function targetOf({ roots }: DeviceCodeDeps, root: string, relativePath: string): Target | { error: string } {
+export function targetOf({ roots }: Pick<DeviceCodeDeps, 'roots'>, root: string, relativePath: string): Target | { error: string } {
   if (!roots().includes(root)) return { error: 'Not a folder of a project' };
   try {
     const { resolved } = resolveProjectEntry(root, relativePath);
@@ -123,86 +128,85 @@ async function symbolAt(deps: DeviceCodeDeps, root: string, relativePath: string
   };
 }
 
-/** The edits of a file, as the server sends them. */
-const areEdits = (value: unknown): value is TextEdit[] => isList(value) && value.length > 0;
-
-/** A WorkspaceEdit's text edits by file; null when it also makes, renames or deletes files. */
-function editsByFile(answer: unknown): FileEdits | null {
-  const edit = isRecord(answer) ? answer : {};
-  const out: FileEdits = {};
-  const add = (uri: unknown, edits: unknown) => {
-    const file = pathOfUri(uri);
-    if (areEdits(edits)) out[file] = [...(out[file] ?? []), ...edits];
-  };
-  if (isRecord(edit.changes)) for (const [uri, edits] of Object.entries(edit.changes)) add(uri, edits);
-  for (const change of isList(edit.documentChanges) ? edit.documentChanges : []) {
-    if (!isRecord(change) || !isRecord(change.textDocument)) return null;
-    add(change.textDocument.uri, change.edits);
-  }
-  return out;
-}
-
-/** What names one rename: the files and every change, so that only the list the user saw is applied. */
-const tokenOf = (edits: FileEdits): string => crypto.createHash('sha256').update(JSON.stringify(edits)).digest('hex');
-
-function filesOf(roots: string[], edits: FileEdits): CodeRenameAnswer {
-  const files: NonNullable<CodeRenameAnswer['files']> = [];
-  for (const [file, changes] of Object.entries(edits)) {
-    const at = deviceFile(roots, file);
-    if (!at) return { ok: false, error: 'This rename also changes files outside the project: do it on the computer.' };
-    files.push({ ...at, edits: changes.length });
-  }
-  return files.length ? { ok: true, token: tokenOf(edits), files } : { ok: false, error: 'Nothing to rename here' };
-}
-
-async function serverEdits(deps: DeviceCodeDeps, target: Target, at: CodeRenameAt): Promise<{ edits: FileEdits } | { error: string }> {
+async function serverPlan(deps: DeviceCodeDeps, target: Target, at: CodeRenameAt): Promise<{ plan: RenamePlan } | { error: string }> {
   const got = await deps.lsp.open(target.file, target.disk, async (open) => {
     if (!open.capabilities.renameProvider) return { error: 'This language server cannot rename' };
     const answer = await open.request('textDocument/rename', { ...positionParams(open, at), newName: at.name }).catch(() => undefined);
     if (answer === undefined) return { error: 'The language server cannot rename this' };
-    const edits = editsByFile(answer);
-    return edits ? { edits } : { error: 'This rename also moves files: do it on the computer.' };
+    const plan = planOf(answer);
+    return plan ? { plan } : { error: 'This rename also makes or deletes files: do it on the computer.' };
   });
   return 'unavailable' in got ? { error: noServerNote(got.unavailable) } : got.answer;
 }
 
-/** A file this can rewrite whole without damage, as a device's save writes it. */
-function isEditable(file: string): boolean {
-  const bytes = fs.readFileSync(file);
-  return bytes.length <= MAX_PREVIEW_BYTES && isUtf8(bytes);
-}
-
 /** The files a rename of the saved file would change, and their edits; or why it cannot be made. */
-async function planned(deps: DeviceCodeDeps, root: string, relativePath: string, at: CodeRenameAt): Promise<{ edits: FileEdits; list: CodeRenameAnswer } | { error: string }> {
+async function planned(deps: DeviceCodeDeps, root: string, relativePath: string, at: CodeRenameAt): Promise<{ plan: RenamePlan; list: CodeRenameAnswer } | { error: string }> {
   const target = targetOf(deps, root, relativePath);
   if ('error' in target) return target;
   if (/[\r\n]/.test(at.name) || !at.name.trim()) return { error: 'Enter a name on one line' };
   if (sha1Hex(Buffer.from(target.disk)) !== at.version) return { error: 'The file changed on the computer: open it again.' };
-  const got = await serverEdits(deps, target, at);
-  return 'error' in got ? got : { edits: got.edits, list: filesOf(deps.roots(), got.edits) };
-}
-
-/** The edits written, when every file can be rewritten without damage. */
-function apply(deps: DeviceCodeDeps, edits: FileEdits, list: CodeRenameAnswer): CodeRenameAnswer {
-  if (!Object.keys(edits).every(isEditable)) return { ok: false, error: 'A file is too large or is not UTF-8 text: rename on the computer.' };
-  const written = writeFileEdits(edits, { folderOf: (file) => deviceFile(deps.roots(), file) });
-  return 'error' in written ? { ok: false, error: 'Could not write the files: check them on the computer.' } : { ...list, applied: true };
+  const got = await serverPlan(deps, target, at);
+  return 'error' in got ? got : { plan: got.plan, list: listOf(deps.roots(), got.plan, at.outside === true) };
 }
 
 /**
  * Without `token`: the files the rename would change. With the token of that list: the same rename made, as
- * the desktop's editor makes one in files it has not open, only inside projects' folders.
+ * the desktop's editor makes one in files it has not open. Outside the projects' folders only for a device that
+ * says it shows those files too (`outside`), to a user who agreed to them.
  */
 async function rename(deps: DeviceCodeDeps, root: string, relativePath: string, at: CodeRenameAt): Promise<CodeRenameAnswer> {
-  const plan = await planned(deps, root, relativePath, at);
-  if ('error' in plan) return { ok: false, error: plan.error };
-  if (!plan.list.ok || !at.token) return plan.list;
-  if (at.token !== plan.list.token) return { ok: false, error: 'The files changed meanwhile: start the rename again.' };
-  return apply(deps, plan.edits, plan.list);
+  const made = await planned(deps, root, relativePath, at);
+  if ('error' in made) return { ok: false, error: made.error };
+  if (!made.list.ok || !at.token) return made.list;
+  if (at.token !== made.list.token) return { ok: false, error: 'The files changed meanwhile: start the rename again.' };
+  return carryOut(made.plan, made.list, deps.onMoved ?? (() => {}));
+}
+
+/** How a relation is asked of a server; it has no question for what a symbol implements. */
+const ASKED: Partial<Record<CodeRelation, { able: string; method: string }>> = {
+  implementations: { able: 'implementationProvider', method: 'textDocument/implementation' },
+  type: { able: 'typeDefinitionProvider', method: 'textDocument/typeDefinition' },
+};
+const NONE: Record<CodeRelation, string> = {
+  implementations: 'No implementation found.',
+  type: 'No type declaration found: it needs a language server.',
+  supers: 'It implements or extends nothing.',
+};
+
+async function serverRelated({ lsp }: DeviceCodeDeps, { file, text }: { file: string; text: string }, at: CodeSymbolAt, relation: CodeRelation): Promise<FilePlace[]> {
+  const asked = ASKED[relation];
+  if (!asked) return [];
+  const got = await lsp.open(file, text, (open) => (open.capabilities[asked.able] ? open.request(asked.method, positionParams(open, at)).catch(() => null) : Promise.resolve(null))).catch(() => null);
+  return got && 'answer' in got ? serverPlaces(got.answer) : [];
+}
+
+async function graphRelated({ graph }: DeviceCodeDeps, file: string, at: CodeSymbolAt, relation: CodeRelation): Promise<FilePlace[]> {
+  if (relation === 'type' || !at.word) return [];
+  const found = await findRelativesInGraph(graph, file, { word: at.word, line: at.line + 1 }, relation).catch(() => null);
+  return found && 'locations' in found ? found.locations.map((place) => ({ file: place.file, line: Math.max(0, place.line - 1), character: Math.max(0, place.column - 1) })) : [];
+}
+
+/** What implements the symbol, its type, or what it implements: from the server, else from the code graph. */
+async function related(deps: DeviceCodeDeps, root: string, relativePath: string, { relation, ...at }: CodeSymbolAt & { relation: CodeRelation }): Promise<CodeRelatedAnswer> {
+  const target = targetOf(deps, root, relativePath);
+  if ('error' in target) return { ok: false, error: target.error };
+  const own = { file: target.file, text: at.text ?? target.disk };
+  const fromServer = await serverRelated(deps, own, at, relation);
+  const places = fromServer.length ? fromServer : await graphRelated(deps, target.file, at, relation);
+  return places.length ? { ok: true, found: devicePlaces(deps.roots(), places, own) } : { ok: true, note: NONE[relation] };
+}
+
+/** How many symbols use each one the file declares; none for a file the code graph does not have. */
+async function usageCounts(deps: DeviceCodeDeps, root: string, relativePath: string): Promise<CodeUsageCounts> {
+  const target = targetOf(deps, root, relativePath);
+  const counts = 'error' in target ? null : await countUsagesInGraph(deps.graph, target.file);
+  return { symbols: counts && 'symbols' in counts ? counts.symbols.map(({ name, line, users, implementers }) => ({ name, line, users, implementers })) : [] };
 }
 
 export function createDeviceCode(deps: DeviceCodeDeps) {
   return {
+    related: (root: string, relativePath: string, at: CodeSymbolAt & { relation: CodeRelation }) => related(deps, root, relativePath, at),
+    usageCounts: (root: string, relativePath: string) => usageCounts(deps, root, relativePath),
     symbolAt: (root: string, relativePath: string, at: CodeSymbolAt) => symbolAt(deps, root, relativePath, at),
     rename: (root: string, relativePath: string, at: CodeRenameAt) => rename(deps, root, relativePath, at),
   };

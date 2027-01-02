@@ -270,6 +270,16 @@ function registerTranscripts(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     }),
   );
 
+  // The same end for a window, which shows it at once: read from the end of the file, however long that is. Where it starts
+  // (`before` and `earlier`) comes from read-session-place, as counting takes the whole file the first time.
+  ipcMain.handle('read-session-end', (_event: unknown, sessionId: string, count: number) =>
+    readOf(ctx, sessionId, async (row) => {
+      const end = await ctx.transcripts.end(row, count);
+      return { ...end, shown: end.entries.length, entries: [...end.entries, ...ctx.sideQuestions(sessionId)] };
+    }),
+  );
+  ipcMain.handle('read-session-place', (_event: unknown, sessionId: string, ...[cursor, shown, messages]: [cursor: number, shown: number, messages: number]) => readOf(ctx, sessionId, (row) => ctx.transcripts.place(row, { cursor, shown, messages })));
+
   // The `count` messages before the place a tail, or an earlier call, started at
   // (its `before`), with the tool calls between them.
   ipcMain.handle('read-session-before', (_event: unknown, sessionId: string, ...page: [before: number, count: number, maxBytes?: number]) => readOf(ctx, sessionId, (row) => ctx.transcripts.before(row, ...page)));

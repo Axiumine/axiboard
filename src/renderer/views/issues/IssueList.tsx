@@ -3,7 +3,7 @@
 // The Issues view's list, as GitHub's Issues tab: the search and filters, the open and closed tabs with their
 // counts, the issues of the shown repository a page at a time, and New issue.
 import type { ReactElement } from 'react';
-import { isDefaultQuery } from '../../../common/issue-query';
+import { isDefaultQuery } from '../../../../shared/src/issue-query';
 import { FilterBar } from './FilterBar';
 import { IssueRow } from './IssueRow';
 import type { IssuesController } from './controller';

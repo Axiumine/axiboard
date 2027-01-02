@@ -22,6 +22,7 @@ standIn('src/main/knowledge.ts', {
   },
 });
 standIn('src/main/cbm-locator.ts', {
+  readVersion: (file) => (file.endsWith('cbm') ? [1, 2, 0] : null),
   listCbm: () => [
     { path: '/opt/cbm', source: 'installed', version: '1.0.0', ok: true },
     { path: '/usr/bin/cbm', source: 'agents', version: '0.9.0', ok: false },
@@ -228,6 +229,15 @@ test('a device chooses the code graph program among those found, and no other', 
   );
 });
 
+test('a device names any program of the computer, which is kept once it says its version', async () => {
+  knowledge.set.length = 0;
+  assert.deepEqual(await ask('use-knowledge-program-file', ['/usr/bin/true']), { error: 'This file does not say a version of codebase-memory-mcp' });
+  assert.deepEqual(knowledge.set, []);
+  await ask('use-knowledge-program-file', ['/home/demo/cbm']);
+  assert.deepEqual(knowledge.set, [{ binaryPath: '/home/demo/cbm' }]);
+  await refused('use-knowledge-program-file', ['']);
+});
+
 test('the env files of a folder that is no project yet are named, not read', async () => {
   answers['list-env-files'] = ['.env'];
   assert.deepEqual(await ask('list-folder-env-files', ['/code/a']), ['.env']);
@@ -312,4 +322,16 @@ test("a folder's settings go by the folder's own key, never by another one", asy
     ],
   );
   for (const key of ['global', 'project:', 'project:relative', 5]) await refused('get-folder-settings', [key]);
+});
+
+test("the messages of a squad are read as text, the newest of a long story, and its file's path stays here", async () => {
+  const { offerSquadMessages } = require(srcPaths.file('src/main/remote-squad.ts'));
+  offerSquadMessages((id) => (id === 's1' ? { file: '/data/squads/q/story.md' } : { error: 'This session is not in a squad.' }));
+  const read = mock.method(fs, 'readFileSync', () => '# Squad messages\n\nNone yet.');
+  assert.deepEqual(await ask('read-squad-messages', ['s1']), { text: '# Squad messages\n\nNone yet.' });
+  assert.deepEqual(await ask('read-squad-messages', ['alone']), { error: 'This session is not in a squad.' });
+  read.mock.mockImplementation(() => `old${'x'.repeat(500_000)}`);
+  assert.equal((await ask('read-squad-messages', ['s1'])).text, `*The oldest messages are left out.*\n\n${'x'.repeat(500_000)}`);
+  read.mock.restore();
+  await refused('read-squad-messages', [7]);
 });

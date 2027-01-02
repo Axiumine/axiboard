@@ -179,3 +179,11 @@ test('pages are read until the last or the limit, a failure on the way is the an
   kept.set('c', 3, 0);
   assert.deepEqual([kept.get('a', 10), kept.get('b', 10), kept.get('c', 10), kept.get('c', 100)], [undefined, 2, 3, undefined]);
 });
+
+test('the filters a view starts from narrow nothing: the list is asked with none of them', async () => {
+  const { NO_PIPELINE_FILTERS } = require(srcPaths.file('shared/src/gitlab-ci-model'));
+  const calls = fake.install((endpoint) => (endpoint.startsWith('/pipelines?') ? fake.json([]) : null));
+  assert.deepEqual(pipelines.filtersOf(NO_PIPELINE_FILTERS), NO_PIPELINE_FILTERS);
+  await pipelines.list('/code/widgets', NO_PIPELINE_FILTERS);
+  assert.equal(calls.at(-1).args[1], 'projects/acme%2Fwidgets/pipelines?per_page=25&page=1&order_by=id&sort=desc');
+});

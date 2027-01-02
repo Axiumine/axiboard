@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { SearchIconButton, SearchToggle, searchStyles } from '@/components/search/SearchControls';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import type { FindOptions, FindResult } from '@/editor/bridge';
 import { FIND_DEFAULTS, findCountText, findDelay, type FindTarget } from '@/files/find';
 import { colors, spacing } from '@/theme';
@@ -57,7 +58,7 @@ export function FindBar({ target, result, canReplace = false, textLength = 0, pl
           </Pressable>
         ) : null}
         <View style={[searchStyles.field, failed && searchStyles.fieldError]}>
-          <TextInput
+          <VoiceInput
             disableFullscreenUI
             value={query}
             onChangeText={setQuery}
@@ -98,7 +99,7 @@ export function FindBar({ target, result, canReplace = false, textLength = 0, pl
         <View style={styles.row}>
           <View style={styles.chevron} />
           <View style={searchStyles.field}>
-            <TextInput
+            <VoiceInput
               disableFullscreenUI
               value={replace}
               onChangeText={setReplace}

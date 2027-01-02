@@ -49,7 +49,7 @@ function decodedLength(base64: string): number {
 export type Source = (offset: number) => Promise<Chunk>;
 
 /** A file inside a folder of a project. */
-const projectFile =
+export const projectFile =
   (root: string, relativePath: string, ask: Request): Source =>
   (offset) =>
     ask('read-project-file-chunk', [root, relativePath, offset], { timeoutMs: CHUNK_TIMEOUT_MS });

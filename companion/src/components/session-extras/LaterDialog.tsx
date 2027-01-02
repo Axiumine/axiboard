@@ -59,7 +59,7 @@ export function LaterDialog({ target: { session, running, before }, onClose }: {
         <Hint>The session leaves the lists and waits under “Later”. It comes back sooner if it asks you something.</Hint>
         <Label>Comes back</Label>
         <Chips items={presets} selected={until} onSelect={setUntil} />
-        <Field value={until} onChangeText={setUntil} accessibilityLabel="Date and time" placeholder={TIME_SHAPE} />
+        <Field voice={false} value={until} onChangeText={setUntil} accessibilityLabel="Date and time" placeholder={TIME_SHAPE} />
         <Label>Why (optional)</Label>
         <Field value={note} onChangeText={setNote} accessibilityLabel="Why (optional)" maxLength={MAX_NOTE} autoCapitalize="sentences" />
         {running ? <SwitchRow label="Stop the session too" value={stops} onChange={setStops} /> : null}

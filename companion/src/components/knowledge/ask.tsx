@@ -3,10 +3,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { KButton, kstyles } from '@/components/knowledge/parts';
 import { Sheet } from '@/components/Sheet';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { baseName } from '@/files/computer-path';
 import { knowledgeAction, QUERY_TIMEOUT_MS } from '@/knowledge/queries';
 import { launchTarget } from '@/projects/model';
@@ -63,7 +64,7 @@ export function AskAgent({ projectId, folder, kind, defaults = {} }: { projectId
   const input = (value: string, set: (v: string) => void, label: string, placeholder: string, multiline = false) => (
     <View style={styles.field}>
       <Text style={kstyles.help}>{label}</Text>
-      <TextInput style={[kstyles.input, multiline && styles.multiline]} value={value} onChangeText={set} placeholder={placeholder} placeholderTextColor={colors.textFaint} multiline={multiline} accessibilityLabel={label} />
+      <VoiceInput style={[kstyles.input, multiline && styles.multiline]} value={value} onChangeText={set} placeholder={placeholder} placeholderTextColor={colors.textFaint} multiline={multiline} accessibilityLabel={label} />
     </View>
   );
   return (

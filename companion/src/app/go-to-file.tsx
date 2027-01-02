@@ -3,10 +3,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FileIcon } from '@/components/files/FileIcon';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { baseName } from '@/files/computer-path';
 import { showFile, useEditors } from '@/files/editors/useEditors';
 import { filesRoots, parentRelative } from '@/files/model';
@@ -66,7 +67,7 @@ function GoTo({ project }: { project: Project }) {
   else if (found.data && !files.length && !isLate) note = `None of the ${found.data.total} files of the project answers.`;
   return (
     <View style={styles.screen}>
-      <TextInput value={text} onChangeText={setText} placeholder="Name or path" placeholderTextColor={colors.textFaint} autoFocus autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => void openFirst()} returnKeyType="go" style={styles.field} accessibilityLabel="Go to file" />
+      <VoiceInput value={text} onChangeText={setText} placeholder="Name or path" placeholderTextColor={colors.textFaint} autoFocus autoCapitalize="none" autoCorrect={false} onSubmitEditing={() => void openFirst()} returnKeyType="go" style={styles.field} accessibilityLabel="Go to file" />
       {query && found.isLoading ? <ActivityIndicator style={styles.wait} color={colors.accent} /> : null}
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <FlatList

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputKeyPressEvent } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View, type TextInputKeyPressEvent } from 'react-native';
 
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { useDialogRoom } from '@/layout/useModalKeyboard';
 import { loadPrefs, savePrefs } from '@/store/prefs';
 import { ON_COMPUTER } from '@/shell/words';
@@ -95,7 +96,7 @@ function PaletteBox() {
       <Pressable style={styles.backdrop} onPress={hidePalette} accessibilityLabel="Close" />
       <View style={[styles.place, { paddingBottom: keyboard }]} pointerEvents="box-none">
         <View style={styles.box}>
-          <TextInput
+          <VoiceInput
             value={query}
             onChangeText={(text) => {
               setQuery(text);

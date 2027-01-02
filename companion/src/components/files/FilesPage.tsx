@@ -3,13 +3,14 @@
 // The Files of a phone and of a sidebar: the files, and with one tap the plans of all the projects. Each has its own filters.
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { PageHeader } from '@/components/page/PageHeader';
 import { PlansList } from '@/components/plans/PlansList';
 import { Segmented } from '@/components/Segmented';
 import { SideNeeds } from '@/components/needs/SideNeeds';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { SIDE_BACKGROUND, SIDE_EDGE, SIDE_FIELD } from '@/computer/look';
 import { ON_COMPUTER } from '@/shell/words';
 import { request, useCapability, useConnection } from '@/store/connection';
@@ -41,7 +42,7 @@ export function FilesPage({ view: first }: { view: FilesView }) {
       <ConnectionBanner />
       {sidebar ? <SideNeeds /> : null}
       <View style={styles.controls}>
-        <TextInput value={query} onChangeText={setQuery} placeholder="Search files and plans…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel="Search files and plans" />
+        <VoiceInput value={query} onChangeText={setQuery} placeholder="Search files and plans…" placeholderTextColor={colors.textFaint} style={styles.search} autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing" accessibilityLabel="Search files and plans" />
         {hasPlans ? (
           <Segmented
             items={[

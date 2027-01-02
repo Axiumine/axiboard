@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { useScheduleAgentField } from '@/agents/actions/useScheduleAgentField';
 import { useAgents } from '@/agents/queries';
@@ -11,6 +11,7 @@ import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer
 import { ConditionFields, useCondition } from '@/components/schedules/ConditionFields';
 import { SessionSettings, type Configs } from '@/components/schedules/SessionSettings';
 import { Sheet } from '@/components/Sheet';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { dateText, scheduleFields, scheduleSummary, type Schedule } from '@/projects/model';
 import { act, useProject } from '@/projects/queries';
 import { refreshSchedules } from '@/projects/refresh-schedules';
@@ -148,9 +149,9 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
         {!projectId ? <Text style={styles.hint}>In {cwd}</Text> : null}
         {agent.element}
         <Label>Name</Label>
-        <TextInput value={name} onChangeText={setName} placeholder="Nightly check" placeholderTextColor={colors.textFaint} style={styles.input} />
+        <VoiceInput value={name} onChangeText={setName} placeholder="Nightly check" placeholderTextColor={colors.textFaint} style={styles.input} />
         <Label>Prompt</Label>
-        <TextInput value={prompt} onChangeText={setPrompt} placeholder="What the session should do" placeholderTextColor={colors.textFaint} style={[styles.input, styles.prompt]} multiline textAlignVertical="top" />
+        <VoiceInput value={prompt} onChangeText={setPrompt} placeholder="What the session should do" placeholderTextColor={colors.textFaint} style={[styles.input, styles.prompt]} multiline textAlignVertical="top" />
         <Label>Runs</Label>
         {keepsCron ? <Text style={styles.hint}>{scheduleSummary(existing)}, set on the computer. Pick another timing to replace it.</Text> : null}
         <Chips
@@ -163,11 +164,11 @@ function ScheduleForm({ projectId, cwd, existing }: { projectId?: string; cwd?: 
           })}
         />
         {keepsCron ? null : every === 'once' ? (
-          <TextInput value={date} onChangeText={timing(setDate)} keyboardType="numbers-and-punctuation" placeholder="2026-12-24 09:30" placeholderTextColor={colors.textFaint} style={styles.input} />
+          <VoiceInput value={date} onChangeText={timing(setDate)} keyboardType="numbers-and-punctuation" placeholder="2026-12-24 09:30" placeholderTextColor={colors.textFaint} style={styles.input} />
         ) : every === 'hour' ? (
-          <TextInput value={minute} onChangeText={timing(setMinute)} keyboardType="number-pad" placeholder="Minute" placeholderTextColor={colors.textFaint} style={[styles.input, styles.short]} />
+          <VoiceInput value={minute} onChangeText={timing(setMinute)} keyboardType="number-pad" placeholder="Minute" placeholderTextColor={colors.textFaint} style={[styles.input, styles.short]} />
         ) : every === 'day' || every === 'weekdays' || every === 'week' ? (
-          <TextInput value={time} onChangeText={timing(setTime)} keyboardType="numbers-and-punctuation" placeholder="9:30" placeholderTextColor={colors.textFaint} style={[styles.input, styles.short]} />
+          <VoiceInput value={time} onChangeText={timing(setTime)} keyboardType="numbers-and-punctuation" placeholder="9:30" placeholderTextColor={colors.textFaint} style={[styles.input, styles.short]} />
         ) : null}
         {!keepsCron && every === 'week' ? <Chips items={DAYS.map((label, key) => ({ key, label }))} selected={weekday} onSelect={timing(setWeekday)} /> : null}
         {canTest && every !== 'once' ? <ConditionFields state={condition} place={{ ...place, cli, scheduleId: existing?.id }} off={existing?.conditionsOff} /> : null}

@@ -17,6 +17,7 @@ import { SettingsTab } from '@/components/project/tabs/SettingsTab';
 import { ProjectActions } from '@/components/project/ProjectActions';
 import { SessionsPane } from '@/components/project/SessionsPane';
 import type { ProjectNav } from '@/components/project/useProjectTab';
+import { InSight } from '@/components/voice-field/in-sight';
 import { TextPrompt } from '@/components/TextPrompt';
 import type { OpenTab } from '@/files/editors/model';
 import { useFileAtStart } from '@/files/editors/useFileAtStart';
@@ -88,7 +89,8 @@ export function ProjectWindow({ projectId, nav, file }: { projectId: string; nav
     <View style={styles.fill}>
       {WINDOW_TABS.filter((key) => key === tab || visited.includes(key)).map((key) => (
         <View key={key} style={[styles.fill, key !== tab && styles.hidden]}>
-          {bodies[key]}
+          {/* A hidden tab stays mounted: a microphone open in one of its fields closes. */}
+          <InSight.Provider value={key === tab}>{bodies[key]}</InSight.Provider>
         </View>
       ))}
       <ProjectActions project={menu === 'project' ? project : null} now={now} onClose={() => setMenu(null)} onSettings={() => onTab('settings')} onOverview={() => onTab('overview')} />

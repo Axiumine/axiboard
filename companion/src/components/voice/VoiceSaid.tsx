@@ -1,23 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What this device says to the voice of the computer: typed, or dictated with
-// its own microphone, and what came of each. A yes is never said here: the
+// its own microphone in the field, to be read before it is sent, and what came of each. A yes is never said here: the
 // questions and the plans have their buttons.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { VoiceTurnDto } from '@axiboard/shared/remote/dto-voice';
-import { DictationStrip } from '@/components/composer/DictationStrip';
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { ErrorText, Field, Hint } from '@/components/form';
-import { finishDictation, startDictation, useDictation } from '@/dictation/dictation';
-import { useDictationReady } from '@/dictation/queries';
-import { useShown } from '@/layout/shown';
 import { colors, spacing } from '@/theme';
 import { pickLine, sayToVoice, stopVoice, useMaySay, useSaid } from '@/voice/said';
 
-/** Whose dictation it is: no session's, so that its text is in no field of one. */
-const HERE = 'voice-said';
 const MAX_CHARS = 4000;
 
 const STATE_COLOR: Partial<Record<VoiceTurnDto['state'], string>> = { asks: colors.attention, failed: colors.danger, done: colors.running };
@@ -64,20 +58,9 @@ function Turn({ turn, ask }: { turn: VoiceTurnDto; ask: Ask }) {
   );
 }
 
-/** The microphone of this device: what it writes goes in the field, to be read before it is sent. */
-function Microphone({ write }: { write: (said: string) => void }) {
-  const isReady = useDictationReady();
-  const phase = useDictation((s) => s.phase);
-  const isHere = useDictation((s) => s.sessionId === HERE);
-  if (!isReady) return null;
-  const isListening = isHere && phase === 'listening';
-  return <FactoryButton label={isListening ? 'Done' : 'Speak'} accessibilityLabel={isListening ? 'Finish speaking' : 'Speak to the voice'} disabled={phase !== 'idle' && !isListening} onPress={() => void (isListening ? finishDictation() : startDictation(HERE, write))} />;
-}
-
 export function VoiceSaid() {
   const isOffered = useMaySay();
   const turns = useSaid();
-  const isShown = useShown();
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   if (!isOffered) return null;
@@ -102,11 +85,9 @@ export function VoiceSaid() {
       {turns.map((turn) => (
         <Turn key={turn.id} turn={turn} ask={ask} />
       ))}
-      <DictationStrip sessionId={HERE} isShown={isShown} />
       <Field value={text} onChangeText={setText} onSubmitEditing={send} maxLength={MAX_CHARS} placeholder="Tell the voice what to do" returnKeyType="send" accessibilityLabel="What to tell the voice" />
       <ErrorText>{problem}</ErrorText>
       <View style={styles.actions}>
-        <Microphone write={(said) => setText((now) => [now.trim(), said].filter(Boolean).join(' '))} />
         <FactoryButton label="Send" accessibilityLabel="Send to the voice" disabled={!text.trim()} onPress={send} />
       </View>
     </View>

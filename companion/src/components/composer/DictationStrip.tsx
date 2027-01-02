@@ -13,10 +13,10 @@ import { colors, spacing } from '@/theme';
 const BAR = 24;
 const LEAST_BAR = 3;
 
-/** How loud the voice was in the last seconds, the newest at the right. */
-function Levels() {
+/** How loud the voice was in the last seconds, the newest at the right; `most`: how many there is room for. */
+export function Levels({ most = LEVELS }: { most?: number }) {
   const levels = useDictation((s) => s.levels);
-  const shown = [...Array<number>(LEVELS - levels.length).fill(0), ...levels];
+  const shown = [...Array<number>(LEVELS - levels.length).fill(0), ...levels].slice(-most);
   return (
     <View style={styles.levels} testID="dictation-levels" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {shown.map((level, i) => (

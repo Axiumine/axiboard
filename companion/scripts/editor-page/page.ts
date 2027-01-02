@@ -35,6 +35,8 @@
 // setText(text) puts an unsaved text in the editor, over the file's. follow(text): the file is now this one on disk;
 // an editor with nothing unsaved shows it, where it is, and one with edits keeps them.
 //
+// insertSaid(text) puts what was dictated at the cursor (said.ts), as if it were typed.
+//
 // setMarksBase(text) marks the lines that differ from it (marks.ts), as the desktop's editor does; it outlives load() and
 // revert().
 //
@@ -95,6 +97,7 @@ import { themeLook } from './look';
 import { codeExtension, currentSymbol, goTo } from './code';
 import { fileSymbols } from './symbols';
 import { held } from './held';
+import { placeSaid } from './said';
 import { changeTo } from './replace';
 import { changeMarks, markFrom } from './marks';
 import { setLanguageName } from './desktop/languages';
@@ -311,6 +314,8 @@ let shown: { filename: string; wrap: boolean; base: string | null } = { filename
 const compareWith = (base?: string | null) => (typeof base === 'string' ? unifiedMergeView({ original: base, mergeControls: false, gutter: true, highlightChanges: true, syntaxHighlightDeletions: true }) : []);
 /** What the marks beside the lines are measured from; null for none. It outlives load() and revert(). */
 let marksBase: string | null = null;
+/** The user has been in the text shown: its cursor is where they left it. */
+let wasIn = false;
 let lastState = '';
 
 const editableExtension = (on: boolean) => [EditorView.editable.of(on), EditorState.readOnly.of(!on)];
@@ -402,6 +407,7 @@ function createState(text: string, filename: string, wrap: boolean, base?: strin
       lookCompartment.of(look),
       // Dirty, undo and redo change with the text, the cursors with the selection.
       EditorView.updateListener.of((update) => {
+        if (update.view.hasFocus) wasIn = true;
         if (update.docChanged || update.selectionSet) postState(update.state);
         postTools(update.state);
         if (update.docChanged && !update.transactions.every((each) => each.annotation(byApp))) post({ type: 'changed' });
@@ -459,6 +465,7 @@ function load(text: string, filename: string, options?: LoadOptions | null) {
   if (filename !== shown.filename) chosenLanguage = null;
   original = held(text);
   shown = { filename, wrap, base };
+  wasIn = false;
   view.setState(createState(text, filename, wrap, base));
   lastState = '';
   postState(view.state);
@@ -563,6 +570,14 @@ function setText(text: string) {
   if (change) view.dispatch({ changes: change, annotations: byApp.of(true) });
 }
 
+/** The words of a dictation: an edit as what is typed, that Undo takes back. */
+function insertSaid(said: string) {
+  if (!editable) return;
+  const { from, to, insert } = placeSaid(view.state, String(said), wasIn);
+  view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length }, scrollIntoView: true, userEvent: 'input.type' });
+  wasIn = true;
+}
+
 /** The file changed on disk. What is being written here is never touched: it then differs from the new text. */
 function follow(text: string) {
   const isClean = view.state.doc.eq(original);
@@ -589,6 +604,7 @@ function setMarksBase(text: string | null) {
   setPrefs: (prefs: Partial<EditorPrefs>) => setPrefs(view, prefs, followVim),
   languageNames: (id: unknown) => post({ type: 'names', id, names: CODE_LANGUAGES.map(({ name }) => name).sort((a, b) => a.localeCompare(b)) }),
   setText,
+  insertSaid,
   follow,
   setEditable,
   setFontSize,

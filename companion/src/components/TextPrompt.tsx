@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ModalKeyboard } from '@/components/ModalKeyboard';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { useDialogRoom } from '@/layout/useModalKeyboard';
 import { colors, spacing } from '@/theme';
 
@@ -61,7 +62,7 @@ export function TextPrompt({
     </View>
   );
   const field = (
-    <TextInput
+    <VoiceInput
       value={value}
       onChangeText={setValue}
       autoFocus

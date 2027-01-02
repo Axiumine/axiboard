@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { installerAction } from '@/catalog/installers';
 import { Chips } from '@/components/form';
 import { KButton, kstyles } from '@/components/knowledge/parts';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { colors, spacing } from '@/theme';
 import type { DeviceInstaller } from '@axiboard/shared/remote/dto-installers';
 
@@ -24,9 +25,9 @@ export function EntryForm({ entry, categories, onDone }: { entry: DeviceInstalle
       <Text style={styles.title} accessibilityRole="header">
         {entry ? `Edit ${entry.name}` : 'Add an installer'}
       </Text>
-      <TextInput {...field} style={kstyles.input} value={url} onChangeText={setUrl} placeholder="https://github.com/owner/repository" autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Link" />
-      <TextInput {...field} style={[kstyles.input, styles.long]} value={description} onChangeText={setDescription} placeholder="What it is and what it needs. The agent reads it too." multiline accessibilityLabel="Description" />
-      <TextInput {...field} style={kstyles.input} value={category} onChangeText={setCategory} placeholder="Category" accessibilityLabel="Category" />
+      <VoiceInput {...field} style={kstyles.input} value={url} onChangeText={setUrl} placeholder="https://github.com/owner/repository" autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Link" />
+      <VoiceInput {...field} style={[kstyles.input, styles.long]} value={description} onChangeText={setDescription} placeholder="What it is and what it needs. The agent reads it too." multiline accessibilityLabel="Description" />
+      <VoiceInput {...field} style={kstyles.input} value={category} onChangeText={setCategory} placeholder="Category" accessibilityLabel="Category" />
       <Chips items={categories.map((c) => ({ key: c, label: c }))} selected={category} onSelect={setCategory} />
       {error ? (
         <Text style={styles.error} accessibilityRole="alert">

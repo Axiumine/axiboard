@@ -76,7 +76,7 @@ vi.mock('@xterm/addon-fit', () => ({ FitAddon: vi.fn() }));
 import * as tabs from './tabs';
 import { app, ELEMENT_IDS, LAST_TAB_KEY, openSessions, SIDEBAR_MIN_WIDTH } from './state';
 
-const api = { getSetting: vi.fn(), setSetting: vi.fn(), saveSidebarWidth: vi.fn() };
+const api = { getSetting: vi.fn(), setSetting: vi.fn(), saveSidebarWidth: vi.fn<(width: number) => Promise<unknown>>() };
 
 const named = (name: keyof typeof ELEMENT_IDS): HTMLElement => byId(ELEMENT_IDS[name]);
 const tabButton = (tab: string): HTMLElement => first(document, `.sidebar-tab[data-tab="${tab}"]`);

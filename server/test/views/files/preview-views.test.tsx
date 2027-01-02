@@ -184,7 +184,7 @@ test('JSON opens as a tree that folds and pages, with repeated keys said', async
   assert.match(await screen.frame(), /"a": 0[\s\S]*duplicate key[\s\S]*"list": \[/);
   // Left on a value goes to the top, and once more closes it; again changes nothing.
   await screen.press('down', 'left', 'left');
-  assert.match(await screen.frame(), /\{…\}/);
+  assert.match(await screen.frame(), /\{…}/);
   await screen.press('left', 'right');
   assert.match(await screen.frame(), /"a": 0/);
   await screen.press('end', 'right', 'end');
@@ -210,7 +210,7 @@ test('a broken JSON says where, and Enter goes there in the source', async () =>
   assert.match(await screen.frame(), /This file is not valid JSON: Expected a value \(line 1, column 6\)\./);
   await screen.press('return');
   await screen.type('7');
-  assert.match(await screen.frame(), /\{"a":7\}/);
+  assert.match(await screen.frame(), /\{"a":7}/);
   await screen.destroy();
 });
 

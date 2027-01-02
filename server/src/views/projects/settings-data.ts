@@ -40,7 +40,7 @@ export function useProjectSettings(project: Project): { data: SettingsData; relo
   const { id } = project;
   const git = useFolderGit(project);
   const accounts = useLoaded('project-accounts', async (link) => (link.has('get-claude-accounts') ? (await link.request('get-claude-accounts')).accounts : []), ['claude-accounts-changed']);
-  const harnesses = useLoaded('project-harnesses', async (link) => (link.has('get-harnesses') ? link.request('get-harnesses') : []));
+  const harnesses = useLoaded('project-harnesses', async (link) => (link.has('get-harnesses') ? await link.request('get-harnesses') : []));
   const agents = useAgents();
   const defaults = useLoaded(`project-default-agent:${id}`, async (link) => (link.has('get-agents') ? (await ask(link, 'get-agent-defaults', id)).project : null), CHANGES);
   const activity = useLoaded(`project-activity:${id}`, async (link) => (link.has('get-activity-settings') ? accepted(await link.request('get-activity-settings', id)) : null), ['activity-changed']);

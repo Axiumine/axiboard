@@ -292,7 +292,7 @@ test('a closed card of one offers to open it, and starts nothing', async () => {
   link.answer('get-session-states', []);
   const screen = await show({ link, prefs: withClosed, height: 40 });
   const frame = await screen.frame();
-  assert.match(frame, /\[ Open ⏎ \]/);
+  assert.match(frame, /\[ Open ⏎ ]/);
   assert.doesNotMatch(frame, /Resume/);
   await screen.press('return');
   assert.deepEqual(screen.place(), { viewId: 'terminal.live', target: { sessionId: 'o1' } });

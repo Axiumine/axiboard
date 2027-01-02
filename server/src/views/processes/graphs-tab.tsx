@@ -5,15 +5,16 @@ import { useState, type ReactNode } from 'react';
 import { noGraphsText } from '@axiboard/shared/graph-groups';
 import { formatDisk } from '@axiboard/shared/process-usage';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
-import { Message, State, Table } from '../../ui/kit';
+import { Message, State } from '../../ui/kit';
 import { launch } from './deps';
 import { deleteGraphs, reindexGraph } from './disk-actions';
+import { FoldTable } from './fold-table';
 import { GRAPH_COLUMNS, graphDetail } from './graph-columns';
 import { graphKeys, type GraphActions } from './graph-keys';
 import { graphLines, graphSummary, type GraphSummary } from './graph-lines';
-import { toggled, type Mark, type Marks } from './marks';
+import type { Mark, Marks } from './marks';
 import { measureInterval, readGraphs } from './reads';
-import { useEvery } from './use-every';
+import { useEvery } from '../../ui/every';
 
 export interface GraphsTabProps {
   readonly platform: string;
@@ -50,16 +51,7 @@ function Graphs(props: ListProps): ReactNode {
       <Message text={`${summary.value} · ${summary.key}`} tone="text" />
       <Message text={summary.parts.map((part) => `${part.label} ${part.value} (${part.count})`).join(' · ')} />
       <Message text={summary.free} />
-      <Table
-        items={lines}
-        keyOf={(line) => line.key}
-        columns={GRAPH_COLUMNS}
-        focused={focused}
-        onSelect={(line) => setSelected(line.key)}
-        onOpen={(line) => {
-          if (line.kind === 'group') setOpen((was) => toggled(was, line.key));
-        }}
-      />
+      <FoldTable items={lines} columns={GRAPH_COLUMNS} focused={focused} folds="group" onSelect={setSelected} setOpen={setOpen} />
       <Message text={graphDetail(current)} />
     </box>
   );

@@ -15,6 +15,32 @@ type Params<P> = P | null | undefined;
 const NOT_FULLY_MERGED_RE = /not fully merged/i;
 const REMOTE_REF_GONE_RE = /remote ref does not exist/i;
 
+/** Pushes the tag `name` to each remote in turn, and says which took it. */
+async function pushTagTo(dir: string, name: string, targets: string[], ctx?: ActionContext | null): Promise<string[]> {
+  const pushed: string[] = [];
+  for (const [at, remote] of targets.entries()) {
+    assertSafePositionalArg(remote, 'remote');
+    await stoppablePush(['push', remote, fullyQualifyTag(name)], gitCtx(dir, ctx), () => stoppedPush(dir, name, { targets, at, kind: 'tag' }));
+    pushed.push(remote);
+  }
+  return pushed;
+}
+
+/**
+ * Deletes `ref` on each remote in turn, and says which did. `ref` is fully qualified: a bare short name is ambiguous
+ * when the remote also has a tag with the same name as a branch ("dst refspec ... matches more than one"), which is a
+ * realistic collision for a release branch/tag pair.
+ */
+async function removeOnRemotes(dir: string, ref: string, targets: string[], ctx?: ActionContext | null): Promise<string[]> {
+  const removed: string[] = [];
+  for (const [at, remote] of targets.entries()) {
+    assertSafePositionalArg(remote, 'remote');
+    await stoppablePush(['push', remote, '--delete', ref], gitCtx(dir, ctx), () => stoppedRemoval({ targets, at }));
+    removed.push(remote);
+  }
+  return removed;
+}
+
 export const branchActions: Record<string, ActionDefinition> = {
   addTag: {
     async run(dir: string, params: Params<{ name: string; message?: string; commit: string; type?: string; pushToRemotes?: string[] }>, ctx?: ActionContext | null) {
@@ -28,13 +54,7 @@ export const branchActions: Record<string, ActionDefinition> = {
       // without a terminal. A lightweight tag is never signed.
       const argv = type === 'annotated' ? ['tag', '-a', name, '-m', shown(message), commit] : ['tag', '--no-sign', name, commit];
       await execGit(argv, gitCtx(dir, ctx));
-      const pushedTo: string[] = [];
-      const targets = pushToRemotes || [];
-      for (const [at, remote] of targets.entries()) {
-        assertSafePositionalArg(remote, 'remote');
-        await stoppablePush(['push', remote, fullyQualifyTag(name)], gitCtx(dir, ctx), () => stoppedPush(dir, name, { targets, at, kind: 'tag' }));
-        pushedTo.push(remote);
-      }
+      const pushedTo = await pushTagTo(dir, name, pushToRemotes || [], ctx);
       return { name, pushedTo };
     },
   },
@@ -122,17 +142,7 @@ export const branchActions: Record<string, ActionDefinition> = {
         failure.notFullyMerged = NOT_FULLY_MERGED_RE.test(String(failure.message));
         throw err;
       }
-      const deletedOnRemotes: string[] = [];
-      const targets = deleteOnRemotes || [];
-      for (const [at, remote] of targets.entries()) {
-        assertSafePositionalArg(remote, 'remote');
-        // Fully-qualified, exactly like deleteTag's own remote-delete call below:
-        // a bare short name is ambiguous when the remote also has a tag with the
-        // same name ("dst refspec ... matches more than one"), which is a
-        // realistic collision for a release branch/tag pair.
-        await stoppablePush(['push', remote, '--delete', fullyQualifyBranch(name)], gitCtx(dir, ctx), () => stoppedRemoval({ targets, at }));
-        deletedOnRemotes.push(remote);
-      }
+      const deletedOnRemotes = await removeOnRemotes(dir, fullyQualifyBranch(name), deleteOnRemotes || [], ctx);
       return { name, deletedOnRemotes };
     },
   },
@@ -176,12 +186,7 @@ export const branchActions: Record<string, ActionDefinition> = {
         const origin = allRemotes.find((r) => r.name === 'origin');
         targets = [origin ? origin.name : present(allRemotes[0], 'remote').name];
       }
-      const pushed: string[] = [];
-      for (const [at, remote] of targets.entries()) {
-        assertSafePositionalArg(remote, 'remote');
-        await stoppablePush(['push', remote, fullyQualifyTag(tagName)], gitCtx(dir, ctx), () => stoppedPush(dir, tagName, { targets, at, kind: 'tag' }));
-        pushed.push(remote);
-      }
+      const pushed = await pushTagTo(dir, tagName, targets, ctx);
       return { tagName, pushed };
     },
   },
@@ -191,13 +196,7 @@ export const branchActions: Record<string, ActionDefinition> = {
       assertSafePositionalArg(name, 'tag');
       if (!(await git.tagExists(dir, name))) throw new Error(`Tag '${name}' does not exist`);
       await execGit(['tag', '-d', name], gitCtx(dir, ctx));
-      const deletedOnRemotes: string[] = [];
-      const targets = deleteOnRemotes || [];
-      for (const [at, remote] of targets.entries()) {
-        assertSafePositionalArg(remote, 'remote');
-        await stoppablePush(['push', remote, '--delete', fullyQualifyTag(name)], gitCtx(dir, ctx), () => stoppedRemoval({ targets, at }));
-        deletedOnRemotes.push(remote);
-      }
+      const deletedOnRemotes = await removeOnRemotes(dir, fullyQualifyTag(name), deleteOnRemotes || [], ctx);
       return { name, deletedOnRemotes };
     },
   },

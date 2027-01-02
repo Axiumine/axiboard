@@ -25,7 +25,10 @@ export function useActionSlot(cancel: () => void): ActionSlot {
   const count = useRef(0);
   return {
     open: shown !== null,
-    show: (dialog, acts) => setShown({ dialog, acts, key: ++count.current }),
+    show: (dialog, acts) => {
+      count.current += 1;
+      setShown({ dialog, acts, key: count.current });
+    },
     panel: (focused) => (shown ? <ActionPanel key={shown.key} dialog={shown.dialog} acts={shown.acts} focused={focused} onClose={() => setShown(null)} onCancel={cancel} /> : null),
   };
 }

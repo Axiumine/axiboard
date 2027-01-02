@@ -30,5 +30,5 @@ export const CHANGES = ['agent-profiles-changed'] as const;
 
 /** Every agent, active and archived, in the user's order; none where the engine has no agents. */
 export function useAgents(): Loaded<AgentProfileRow[]> {
-  return useLoaded('agents', async (link) => (link.has('get-agents') ? ask(link, 'get-agent-profiles') : []), [...CHANGES, 'projects-changed']);
+  return useLoaded('agents', async (link) => (link.has('get-agents') ? await ask(link, 'get-agent-profiles') : []), [...CHANGES, 'projects-changed']);
 }

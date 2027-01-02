@@ -2,27 +2,25 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The merge requests of a repository by state, a page at a time, filtered, searched and sorted as GitLab does it.
 import { useEffect, useState, type ReactNode } from 'react';
-import { MR_STATES, mrBadges, mrCountText, mrKind, type MrKind } from '@axiboard/shared/gitlab-model';
+import { MR_STATES, mrBadges, mrCountText, mrKind } from '@axiboard/shared/gitlab-model';
 import { anyOn, cleared, emptyFilters, filtersText, listOptions, type Filters } from '@axiboard/shared/gitlab-mr-filters';
 import { statusWords } from '@axiboard/shared/gitlab-ci-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { MergeRequestRow, MergeRequestsAnswer } from '@axiboard/shared/remote/dto-gitlab';
 import type { Link } from '../../link/link';
 import { useKeys } from '../../ui/hooks';
-import { List, Message, plainText, State, Tabs, type ListRow, type Tone } from '../../ui/kit';
+import { List, Message, plainText, State, Tabs, type ListRow } from '../../ui/kit';
 import { appended, useGrown, type Paging } from '../forges/more';
 import { useRemotes, withRemote, type Repo } from '../forges/repo';
-import { joined, when } from '../forges/text';
+import { joined, REQUEST_MARKS, when } from '../forges/text';
 import { gitlabAnswer, useGitlabContext, type GitlabContext } from './gitlab-data';
 import { chooseFilter } from './mr-filters';
 import { useMrSessions } from './mr-sessions';
 
 type Listing = Extract<MergeRequestsAnswer, { ok: true }>;
 
-const MARKS: Record<MrKind, { mark: string; tone: Tone }> = { open: { mark: '●', tone: 'ok' }, draft: { mark: '○', tone: 'muted' }, merged: { mark: '◆', tone: 'accent' }, closed: { mark: '✕', tone: 'danger' } };
-
 const rowOf = (mr: MergeRequestRow): ListRow => ({
-  ...MARKS[mrKind(mr)],
+  ...REQUEST_MARKS[mrKind(mr)],
   title: `!${mr.iid} ${plainText(mr.title)}`,
   detail: joined(plainText(mr.author.name || mr.author.username), plainText(`${mr.sourceBranch} → ${mr.targetBranch}`), when(mr.updatedAt ?? mr.createdAt)),
   // The pipeline and what it waits for are read whole at any width: the labels and the branches give way to them.

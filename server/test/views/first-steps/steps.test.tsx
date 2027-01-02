@@ -33,7 +33,7 @@ const COPIED = /Sent to the clipboard|cannot copy/;
 /** A computer with its phone access, which the switch turns. */
 function engine(answers: Answers = {}, { devices = [] as unknown[], clients = [] as unknown[], comesUp = true, computer = {} } = {}): FakeLink {
   let status: unknown = OFF;
-  const link = createFakeLink(
+  return createFakeLink(
     {
       'get-installation-parts': PARTS,
       'check-installation-part': (id: string) => ROWS[id],
@@ -58,7 +58,6 @@ function engine(answers: Answers = {}, { devices = [] as unknown[], clients = []
       },
     },
   );
-  return link;
 }
 
 async function open(t: TestContext, link: FakeLink, size = { width: 100, height: 40 }): Promise<Rendered & { readonly rang: Alert[] }> {

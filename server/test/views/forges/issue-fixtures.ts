@@ -49,7 +49,7 @@ export const EMPTY_LISTING: IssueListing = { items: [], next: null, counts: '' }
 
 /** A filter that lists what is given, by state: 'opened' first. */
 export function filterOf(list: ListFilter['list'], given: Partial<ListFilter> = {}, state: IssueState = 'opened'): ListFilter {
-  const filter: ListFilter = {
+  return {
     key: state,
     state,
     shown: '',
@@ -60,7 +60,6 @@ export function filterOf(list: ListFilter['list'], given: Partial<ListFilter> = 
     choose: () => Promise.resolve(null),
     ...given,
   };
-  return filter;
 }
 
 export interface FakeService {

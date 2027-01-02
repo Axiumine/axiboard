@@ -10,16 +10,9 @@ import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { buildEngine } from './build-engine.mjs';
+import { buildEngine, describe } from './build-engine.mjs';
 
 const SERVER = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-
-/** Keeps the metafile of a bundle as dist/licenses/meta/<name>.json. */
-function describe(/** @type {string} */ folder, /** @type {string} */ name, /** @type {{ metafile?: import('esbuild').Metafile }} */ { metafile }) {
-  const meta = path.join(folder, 'dist', 'licenses', 'meta');
-  fs.mkdirSync(meta, { recursive: true });
-  fs.writeFileSync(path.join(meta, `${name}.json`), JSON.stringify(metafile));
-}
 
 export async function build(folder = SERVER) {
   fs.rmSync(path.join(folder, 'dist'), { recursive: true, force: true });
@@ -43,7 +36,7 @@ export async function build(folder = SERVER) {
     sourcemap: 'linked',
     logLevel: 'warning',
   });
-  describe(folder, 'tui', interfaceBundle);
+  describe(path.join(folder, 'dist'), 'tui', interfaceBundle);
 }
 
 // Run, not imported.

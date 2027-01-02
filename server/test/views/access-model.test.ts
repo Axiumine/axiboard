@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The words and the shapes of phone access, tunnels and the apps outside Axiboard.
+import { tunnelState } from '@axiboard/shared/remote-tunnel-state';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { appsOf, connectLines, describeClient, levelLabel, missingAddress, newClientOf } from '../../src/views/access/apps-model';
 import { qrLines } from '../../src/views/access/qr';
-import { connectedIds, countdown, describeAccess, deviceDetail, devicesOf, pairingOf, portOf, refusal, statusOf, tunnelState, TUNNELS } from '../../src/views/access/remote-model';
+import { connectedIds, countdown, describeAccess, deviceDetail, devicesOf, pairingOf, portOf, refusal, statusOf, TUNNELS } from '../../src/views/access/remote-model';
 import { askSpec, NEW_APP } from '../../src/views/access/app-form';
 import { fakeDialogs } from './support/fakes';
 

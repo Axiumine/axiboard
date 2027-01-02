@@ -6,6 +6,7 @@ import type { Params } from '@axiboard/shared/remote/contract';
 import type { Project, ProjectFolder, Track } from '@axiboard/shared/remote/dto';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import { act } from '../../ui/act';
+import { pickAndRun } from '../../ui/pick-and-run';
 import { plainText } from '../../ui/plain-text';
 import { attempt } from '../attempt';
 import { change, type Deps } from './session-actions';
@@ -140,8 +141,7 @@ export async function folderMenu(deps: Deps, project: Project, folder: ProjectFo
     ...(deps.link.has('set-folder-settings') ? [settings] : []),
   ];
   // The folder's name is others' text.
-  const what = await deps.dialogs.pick({ title: plainText(title), choices: actions.map(({ id, title: label, detail }) => ({ id, title: label, ...(detail ? { detail } : {}) })) });
-  await actions.find(({ id }) => id === what)?.run();
+  await pickAndRun(deps.dialogs, plainText(title), actions);
 }
 
 export async function foldersMenu(deps: Deps, project: Project): Promise<void> {

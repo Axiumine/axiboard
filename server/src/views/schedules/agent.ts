@@ -1,15 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The agent a scheduled task runs as: what the list says of it, and its field in the editor.
+import { SCHEDULE_AGENT_HELP, SCHEDULE_AGENT_NOTES } from '@axiboard/shared/agents-actions-text';
 import type { Schedule } from '@axiboard/shared/remote/dto';
 import type { Choice } from '../../ui/contract';
 import type { Field, FormValues } from '../../ui/kit';
 import type { EditorData } from './editor-data';
-
-const NOTES: Readonly<Record<string, string>> = {
-  session: 'A session wrote this prompt or chose the agent: it runs with the folder’s permissions.',
-  wider: 'The agent may do more today than when you saved this task. It keeps what you approved until you save it again.',
-};
 
 /** "agent Night triage"; null for a task with no agent. */
 export function agentText({ agentProfileId, agentName, agentNote }: Schedule): string | null {
@@ -37,8 +33,8 @@ function goneChoice(agents: readonly { id: string }[], value: string, existing: 
 
 /** The computer's note on the saved agent, while it is still the one picked. */
 function helpOf(value: string, existing: Schedule | undefined): string {
-  const note = existing && value === existing.agentProfileId ? NOTES[existing.agentNote ?? ''] : undefined;
-  return note ?? 'Who runs it: its instructions, memory and model. Saving approves the permissions it has today.';
+  const note = existing && value === existing.agentProfileId ? SCHEDULE_AGENT_NOTES[existing.agentNote ?? ''] : undefined;
+  return note ?? SCHEDULE_AGENT_HELP;
 }
 
 export function agentField(data: EditorData, values: FormValues): Field[] {

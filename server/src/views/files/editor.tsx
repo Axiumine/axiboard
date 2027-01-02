@@ -21,7 +21,7 @@ import { AT_TOP, cursorOf, EditorStatus, type CursorAt } from './editor-status';
 import { FindBar } from './find-bar';
 import { usePreview } from './preview/use-preview';
 import { useCodeIntel } from './use-code-intel';
-import type { Disk, Text } from './use-disk';
+import type { Text } from './use-disk';
 import { useEditor, type Editing } from './use-editor';
 import { useEditorActions } from './use-editor-actions';
 import { useEditorModes } from './use-editor-modes';
@@ -102,29 +102,27 @@ function Compare({ path, disk, mine, focused, back }: Readonly<{ path: string; d
   return diff ? <DiffView diff={diff} path={path} focused={focused} /> : <Message text="Too many changes to show here." />;
 }
 
-/** That the file changed on disk under the edits, and the two compared once that is asked for. */
-function OnDisk({ disk, path, mine, focused }: Readonly<{ disk: Disk; path: string; mine: () => string; focused: boolean }>): ReactNode {
-  const { changed, comparing, back } = disk;
-  if (!changed) return null;
-  return (
-    <>
-      <Message text="Changed on disk. ctrl+l: reload it, keep yours or compare." tone="warning" />
-      {/* The text of the field has LF alone: a file with CRLF would differ on every line. */}
-      {comparing ? <Compare path={path} disk={withLf(changed.content)} mine={mine()} focused={focused} back={back} /> : null}
-    </>
-  );
-}
-
 const shownPath = (file: FileRef): string => ('filePath' in file ? file.filePath : file.path);
 
-/** That another window changed the text while something typed here waited, and the two compared once that is asked. */
-function OtherWindow({ kept, path, mine, focused }: Readonly<{ kept: Editing['kept']; path: string; mine: () => string; focused: boolean }>): ReactNode {
-  const { clash, comparing, back } = kept;
-  if (!clash) return null;
+interface ApartProps {
+  /** The other text, while there is one. */
+  readonly held: { readonly content: string } | null;
+  readonly said: string;
+  readonly comparing: boolean;
+  readonly back: () => void;
+  readonly path: string;
+  readonly mine: () => string;
+  readonly focused: boolean;
+}
+
+/** That the text changed elsewhere, on disk or in another window, and the two compared once that is asked for. */
+function Apart({ held, said, comparing, back, path, mine, focused }: ApartProps): ReactNode {
+  if (!held) return null;
   return (
     <>
-      <Message text="Changed in another window. ctrl+l: keep yours, take it or compare." tone="warning" />
-      {comparing ? <Compare path={path} disk={withLf(clash.content)} mine={mine()} focused={focused} back={back} /> : null}
+      <Message text={said} tone="warning" />
+      {/* The text of the field has LF alone: a file with CRLF would differ on every line. */}
+      {comparing ? <Compare path={path} disk={withLf(held.content)} mine={mine()} focused={focused} back={back} /> : null}
     </>
   );
 }
@@ -235,8 +233,8 @@ export function Editor({ file, opened, draft, focused, line, column, about, tab 
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <Title text={title} dirty={editing.dirty} />
-      <OtherWindow kept={editing.kept} path={refPath(file)} mine={editing.text} focused={focused} />
-      <OnDisk disk={editing.disk} path={refPath(file)} mine={editing.text} focused={focused} />
+      <Apart held={editing.kept.clash} said="Changed in another window. ctrl+l: keep yours, take it or compare." comparing={editing.kept.comparing} back={editing.kept.back} path={refPath(file)} mine={editing.text} focused={focused} />
+      <Apart held={editing.disk.changed} said="Changed on disk. ctrl+l: reload it, keep yours or compare." comparing={editing.disk.comparing} back={editing.disk.back} path={refPath(file)} mine={editing.text} focused={focused} />
       {finding ? <FindBar find={find} focused={focused} close={() => setFinding(false)} /> : null}
       {preview.node}
       {/* The text stays drawn, out of sight, with what is typed in it. */}

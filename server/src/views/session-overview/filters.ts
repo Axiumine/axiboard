@@ -43,10 +43,15 @@ export function placeName(place: Place, { projects, folders }: Names): string {
 
 const PLACE_KINDS = { folder: 'Folder', project: 'Project' } as const;
 
-function placeSetting({ view }: PagePrefs, names: Names, inProject: boolean): PageSetting {
+/** The projects and the folders a place filter offers: no project on a project's page. */
+export function placeChoices(names: Names, inProject: boolean): Choice[] {
   const projects = inProject ? [] : names.projects.map(([id, name]) => ({ id: `project:${id}`, title: `Project: ${name}` }));
   const folders = names.folders.map(([path, name]) => ({ id: `folder:${path}`, title: `Folder: ${name}` }));
-  const listed = [{ id: 'all', title: inProject ? 'All folders' : 'All places' }, ...projects, ...folders];
+  return [...projects, ...folders];
+}
+
+function placeSetting({ view }: PagePrefs, names: Names, inProject: boolean): PageSetting {
+  const listed = [{ id: 'all', title: inProject ? 'All folders' : 'All places' }, ...placeChoices(names, inProject)];
   const { place } = view.filters;
   const now = placeValue(place);
   // The place chosen is offered even when no session is in it now, as on the desktop; no project on a project's page.
@@ -90,10 +95,19 @@ export function resorts(before: SessionView, after: SessionView): boolean {
   return key(before) !== key(after) || (after.includeClosed && !before.includeClosed) || (after.showArchived && !before.showArchived);
 }
 
-export interface Chip {
+export interface Chip<T = SessionView> {
   readonly label: string;
-  /** The view without that filter. */
-  readonly off: SessionView;
+  /** What is kept without that filter: the view, or the choices of the list. */
+  readonly off: T;
+}
+
+/** The chips of the filters that the list and the overview share, in groups: each page has its own order of them. */
+export function filterChips<T>({ status, pinned, clis, period }: SessionFilters, off: (part: Partial<SessionFilters>) => T): Record<'states' | 'clis' | 'period', Chip<T>[]> {
+  return {
+    states: [...(status === 'all' ? [] : [{ label: labelIn(STATUS_FILTERS, status), off: off({ status: 'all' }) }]), ...(pinned === 'all' ? [] : [{ label: labelIn(PIN_FILTERS, pinned), off: off({ pinned: 'all' }) }])],
+    clis: clis.map((cli) => ({ label: CLI_LABELS[cli], off: off({ clis: clis.filter((one) => one !== cli) }) })),
+    period: period === 'any' ? [] : [{ label: labelIn(PERIODS, period), off: off({ period: 'any' }) }],
+  };
 }
 
 const without = (view: SessionView, part: Partial<SessionFilters>): SessionView => ({ ...view, filters: { ...view.filters, ...part } });
@@ -105,13 +119,7 @@ function agentChip(view: SessionView, { agents }: Names): Chip[] {
 
 /** The filters that hide sessions, as chips. */
 export function chipsOf(view: SessionView, names: Names): Chip[] {
-  const { status, pinned, clis, period, place } = view.filters;
-  return [
-    ...(status === 'all' ? [] : [{ label: labelIn(STATUS_FILTERS, status), off: without(view, { status: 'all' }) }]),
-    ...(pinned === 'all' ? [] : [{ label: labelIn(PIN_FILTERS, pinned), off: without(view, { pinned: 'all' }) }]),
-    ...clis.map((cli) => ({ label: CLI_LABELS[cli], off: without(view, { clis: clis.filter((one) => one !== cli) }) })),
-    ...(period === 'any' ? [] : [{ label: labelIn(PERIODS, period), off: without(view, { period: 'any' }) }]),
-    ...(place ? [{ label: placeName(place, names), off: without(view, { place: null }) }] : []),
-    ...agentChip(view, names),
-  ];
+  const { place } = view.filters;
+  const { states, clis, period } = filterChips(view.filters, (part) => without(view, part));
+  return [...states, ...clis, ...period, ...(place ? [{ label: placeName(place, names), off: without(view, { place: null }) }] : []), ...agentChip(view, names)];
 }

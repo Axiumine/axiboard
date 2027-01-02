@@ -161,7 +161,7 @@ test('escape in the find of the diff is the find’s own', async () => {
 test('on a narrow screen a line says a change waits, and the command shows it over the terminal', async () => {
   const screen = await panel({ width: 80 });
   await screen.propose();
-  assert.match(await screen.frame(), /± 1 proposed change · ctrl\+\] i/);
+  assert.match(await screen.frame(), /± 1 proposed change · ctrl\+] i/);
   assert.doesNotMatch(await screen.frame(), /\/w\/a\.ts/);
   await screen.command('terminal-panel');
   assert.match(await screen.frame(), /\/w\/a\.ts/);
@@ -176,7 +176,7 @@ test('with no key for it, the line names the key of the palette', async () => {
   hosts.stores.preferences.set(SHORTCUTS, { 'terminal-panel': null });
   const screen = await panel({ width: 80, link: hosts.link, hosts });
   await screen.emit('mcp-open-file', 's', { filePath: '/w/a.ts' });
-  assert.match(await screen.frame(), /▤ 1 opened file · ctrl\+\] space/);
+  assert.match(await screen.frame(), /▤ 1 opened file · ctrl\+] space/);
 });
 
 test('a closed panel stays closed until something new comes', async () => {
@@ -227,7 +227,7 @@ test('open_in_axiboard goes there, and waits to be asked while the terminal is i
   await screen.type('x');
   await screen.emit('open-in-app', { kind: 'project_tab', projectId: 'p', tab: 'git' });
   assert.equal(screen.place().viewId, 'terminal.live');
-  assert.match(await screen.frame(), /↗ Asks to show Git of Harbor · ctrl\+\] i/);
+  assert.match(await screen.frame(), /↗ Asks to show Git of Harbor · ctrl\+] i/);
   await screen.command('terminal-panel');
   assert.deepEqual(screen.place(), { viewId: 'git.changes', target: { projectId: 'p' } });
   assert.doesNotMatch(await screen.frame(), /Asks to show/);

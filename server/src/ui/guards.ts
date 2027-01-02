@@ -5,6 +5,7 @@
 import type { Renderable, ScrollBoxRenderable } from '@opentui/core';
 import { useTerminalDimensions } from '@opentui/react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useShell } from './hooks';
 
 /** Said where a yes is not taken because what it allows cannot be seen. */
 export const TOO_SMALL = 'That yes is not taken: the window is too small to show what it allows. Make it larger.';
@@ -60,7 +61,7 @@ export const canBeRead = (box: ScrollBoxRenderable | null, rows = 1): boolean =>
 export const notRead = (box: ScrollBoxRenderable | null): string => (canBeRead(box) ? READ_FIRST : TOO_SMALL);
 
 /** Whether the last row of `end`, a part of what the box scrolls, is in its window. */
-export const endShows = (box: ScrollBoxRenderable | null, end: Renderable | null): boolean => {
+const endShows = (box: ScrollBoxRenderable | null, end: Renderable | null): boolean => {
   if (box === null || end === null || !canBeRead(box) || end.height < 1) return false;
   const last = end.y + end.height;
   return last > box.y && last <= box.y + box.viewport.height;
@@ -85,4 +86,15 @@ export function useReadToEnd(box: RefObject<ScrollBoxRenderable | null>, key: st
     return () => clearInterval(timer);
   }, [box, end, sized]);
   return read === sized;
+}
+
+/** `useReadToEnd`, and what a yes does with it: `run` once the end of `end` was on screen; else why not is said. */
+export function useReadBeforeYes(box: RefObject<ScrollBoxRenderable | null>, key: string, end: RefObject<Renderable | null>): { read: boolean; whenRead: (run: () => void) => void } {
+  const read = useReadToEnd(box, key, end);
+  const { dialogs } = useShell();
+  const whenRead = (run: () => void): void => {
+    if (read || endShows(box.current, end.current)) run();
+    else dialogs.notice(notRead(box.current), 'hint');
+  };
+  return { read, whenRead };
 }

@@ -9,6 +9,7 @@ import { useKeys, useShell } from '../../ui/hooks';
 import { commentLabel, hunkBeside, lineBeside, spanAt, type CommentRow } from './comment-model';
 import type { RowMouse } from './comment-rows';
 import type { CommentState } from './comment-state';
+import { selectKeys } from './picking-rows';
 
 /** Where the pane goes from here. */
 export interface CommentWays {
@@ -65,14 +66,7 @@ function moveKeys(state: CommentState): KeyBinding[] {
     const to = hunkBeside(state.rows, state.cursor.selected, by);
     if (to) state.cursor.select(to.key);
   };
-  return [
-    { key: 'shift+up', label: 'select', run: () => extend(state, -1) },
-    { key: 'shift+down', label: 'select', run: () => extend(state, 1) },
-    { key: 'shift+k', run: () => extend(state, -1) },
-    { key: 'shift+j', run: () => extend(state, 1) },
-    { key: ']', label: 'next change', run: () => jump(1) },
-    { key: '[', label: 'previous change', run: () => jump(-1) },
-  ];
+  return [...selectKeys((by) => extend(state, by)), { key: ']', label: 'next change', run: () => jump(1) }, { key: '[', label: 'previous change', run: () => jump(-1) }];
 }
 
 function cardKeys(state: CommentState): KeyBinding[] {

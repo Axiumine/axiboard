@@ -156,6 +156,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Axiboard Server's note on a scheduled task whose prompt a session wrote says, as the desktop does, that it runs with the folder's permissions, or with the agent's where they are stricter.
 - Going to a running session with the **Chat** open no longer stops the window for seconds: the terminal hidden behind the chat was drawn again, a character at a time.
 - A stopped session, however long, shows its last messages at once: only the end of its conversation is read, and only what is in sight is drawn.
 - In Axiboard Remote, and in Axiboard Mobile on DeX and tablets, the line between the sidebar and the page is there again to drag, and what is open beside the sidebar follows its width at once, also when the sidebar goes into a window of its own.

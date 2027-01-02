@@ -5,6 +5,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
 import { useEngineEvent, useHoldsEscape, useKeys } from '../../ui/hooks';
+import { FindToggles } from '../../ui/find-toggles';
 import { TextField } from '../../ui/text-field';
 import { useTheme } from '../../ui/theme';
 import type { TerminalFind } from './find-state';
@@ -94,11 +95,7 @@ export function FindLine(props: FindLineProps): ReactNode {
       </text>
       <TextField value={find.options.query} onChange={(query) => find.change({ query })} focused={focused} placeholder="Find in terminal" selected={props.opened} />
       <text fg={find.error === null ? theme.muted : theme.danger} flexShrink={0}>{` ${find.count} `}</text>
-      {TOGGLES.map(({ option, label }) => (
-        <text key={option} flexShrink={0} fg={find.options[option] ? theme.accent : theme.muted} onMouseDown={() => find.change({ [option]: !find.options[option] })}>
-          {find.options[option] ? `[${label}]` : ` ${label} `}
-        </text>
-      ))}
+      <FindToggles toggles={TOGGLES} on={find.options} flip={(option) => find.change({ [option]: !find.options[option] })} />
       <Buttons find={find} close={close} />
     </box>
   );

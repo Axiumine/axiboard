@@ -18,7 +18,7 @@ export function useOpenQuestions(): { readonly questions: readonly OpenQuestionD
     if (!link.has('get-open-questions')) return [];
     const { values } = await link.request('get-global-settings');
     // As the window reads them: with their words, whatever the phones may have.
-    return values.showOpenQuestions === false ? [] : link.computer('get-open-questions');
+    return values.showOpenQuestions === false ? [] : await link.computer('get-open-questions');
   });
   useEvery(POLL_MS, loaded.reload);
   return { questions: loaded.data ?? [], reload: loaded.reload };

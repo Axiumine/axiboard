@@ -167,12 +167,17 @@ function paragraphOf(found: readonly Found[], lines: readonly Line[], from: numb
   );
 }
 
-/** What names the lines from `first` to `last` of a diff. Lines that are all taken away are named in the old version. */
-function namingAt(parsed: ParsedDiff, first: number, last: number): Named {
-  const hunk = present(
+/** The hunk of a place whose first line is `first`. */
+function hunkOf(parsed: ParsedDiff, first: number): Hunk {
+  return present(
     parsed.hunks.find((one) => one.lines.some((line) => line.index === first)),
     'hunk of the place',
   );
+}
+
+/** What names the lines from `first` to `last` of a diff. Lines that are all taken away are named in the old version. */
+function namingAt(parsed: ParsedDiff, first: number, last: number): Named {
+  const hunk = hunkOf(parsed, first);
   const isPlaced = (line: Line): boolean => line.index >= first && line.index <= last;
   const isGone = hunk.lines.every((line) => !isPlaced(line) || line.kind === 'remove' || line.kind === 'eof');
   const other = isGone ? 'add' : 'remove';
@@ -238,4 +243,4 @@ function blockOf({ up, down }: Block, name: string): Block | null {
 
 export type { Naming };
 
-export { namingAt, isSameName, blockOf };
+export { namingAt, isSameName, blockOf, hunkOf };

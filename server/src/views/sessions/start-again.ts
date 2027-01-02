@@ -7,7 +7,7 @@
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { Link } from '../../link/link';
 import { dropDead } from '../../ui/dead-sessions';
-import { preference, type Preferences } from '../../ui/preferences';
+import { keptById, type Preferences } from '../../ui/preferences';
 import { isRecord } from '../../ui/record';
 import { starting } from '../session-overview/holding';
 
@@ -17,9 +17,7 @@ const FAILED = 'Could not start the session';
 /** The newest ones: a session with a transcript resumes, and needs none. */
 const MOST = 50;
 
-const isStart = (entry: [string, unknown]): entry is [string, Spec] => isRecord(entry[1]);
-
-const STARTS = preference<Readonly<Record<string, Spec>>>('starts.kept', {}, (stored) => (isRecord(stored) ? Object.fromEntries(Object.entries(stored).filter(isStart)) : undefined));
+const STARTS = keptById<Spec>('starts.kept', isRecord, MOST);
 
 /** launch-session: the id of the session; the engine's words, or `failed`, when it does not start. */
 export async function launch(link: Link, spec: object, failed: string): Promise<string> {
@@ -34,12 +32,11 @@ export function rememberStart(preferences: Preferences | undefined, sessionId: s
   if (!preferences || asked['mode'] !== 'new') return;
   // Its line of the plan was written by this start: another one does not write it again.
   const again = Object.fromEntries(Object.entries(asked).filter(([key]) => key !== 'planItem'));
-  const others = Object.entries(preferences.get(STARTS)).filter(([id]) => id !== sessionId);
-  preferences.set(STARTS, Object.fromEntries([...others, [sessionId, again] as const].slice(-MOST)));
+  STARTS.remember(preferences, sessionId, again);
 }
 
 /** What a session started here was started with, while it may have saved nothing. */
-export const keptStart = (preferences: Preferences, sessionId: string): Spec | undefined => preferences.get(STARTS)[sessionId];
+export const keptStart = (preferences: Preferences, sessionId: string): Spec | undefined => preferences.get(STARTS.kept)[sessionId];
 
 /** Whether the computer has a conversation of it. Where that cannot be told, it has. */
 export async function isSaved(link: Link, sessionId: string): Promise<boolean> {
@@ -48,7 +45,7 @@ export async function isSaved(link: Link, sessionId: string): Promise<boolean> {
 }
 
 function forgetStart(preferences: Preferences, sessionId: string): void {
-  preferences.set(STARTS, Object.fromEntries(Object.entries(preferences.get(STARTS)).filter(([id]) => id !== sessionId)));
+  preferences.set(STARTS.kept, Object.fromEntries(Object.entries(preferences.get(STARTS.kept)).filter(([id]) => id !== sessionId)));
 }
 
 interface Resumed {
@@ -62,7 +59,7 @@ async function goOn(link: Link, preferences: Preferences | undefined, { sessionI
   try {
     return await launch(link, { mode: 'resume', sessionId, ...chosen }, FAILED);
   } catch (error) {
-    const kept = preferences?.get(STARTS)[sessionId];
+    const kept = preferences?.get(STARTS.kept)[sessionId];
     // One of a CLI the user added is not started again: this would open a plain shell under its name.
     if (!preferences || !kept || 'otherCli' in kept || (await isSaved(link, sessionId))) throw error;
     // What was picked now goes over what it was started with, which keeps its agent, worktree and account.

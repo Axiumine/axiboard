@@ -81,7 +81,8 @@ function useAsking(on: CompletingOn, set: (list: List | null) => void) {
   };
   const ask = (asked: boolean): void => {
     const { caret, joined, flush } = latest.current;
-    const mine = ++turn.current;
+    turn.current += 1;
+    const mine = turn.current;
     const wordStart = wordStartAt(caret.text, caret.cursor);
     const words = asked || wordStart < caret.cursor ? wordItems(caret.text, caret.cursor) : [];
     const show = (offer: Offer): void => set({ items: merged(offer.items, words), wordStart, incomplete: offer.incomplete, asked });

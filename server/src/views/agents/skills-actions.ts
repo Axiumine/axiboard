@@ -4,18 +4,11 @@
 import type { AgentSkill } from '@axiboard/shared/agent-knowledge';
 import { deleteSkillTitle, SKILL_WORDS } from '@axiboard/shared/agents-knowledge-skills';
 import type { Project } from '@axiboard/shared/remote/dto';
-import { attempt } from '../../ui/attempt';
 import { plainText } from '../../ui/kit';
 import { ask } from './data';
-import type { AgentDeps } from './list-actions';
+import { doChange, type AgentDeps } from './list-actions';
 
 type Deps = Pick<AgentDeps, 'link' | 'dialogs' | 'reload'>;
-
-export async function changeSkill(deps: Deps, work: () => Promise<unknown>): Promise<boolean> {
-  const done = await attempt(deps.dialogs, work);
-  deps.reload();
-  return done;
-}
 
 /** A change of a skill that waits, as it was on screen. */
 interface WaitingChange {
@@ -28,14 +21,14 @@ export async function decideSkill(deps: Deps, { id, proposal }: WaitingChange, a
   const name = plainText(proposal.name);
   const asked = accept ? { title: `Accept “${name}”?`, text: 'The sessions of the agent read it from now on.', yes: 'Accept', allows: true } : { title: `Reject “${name}”?`, text: 'The proposal is removed.', yes: 'Reject', danger: true };
   if (!(await deps.dialogs.confirm(asked))) return false;
-  return changeSkill(deps, () => ask(deps.link, 'decide-agent-skill', id, accept, proposal));
+  return doChange(deps, () => ask(deps.link, 'decide-agent-skill', id, accept, proposal));
 }
 
-export const toggleSkill = (deps: Deps, skill: AgentSkill): Promise<boolean> => changeSkill(deps, () => ask(deps.link, 'set-agent-skill-on', skill.id, !skill.on));
+export const toggleSkill = (deps: Deps, skill: AgentSkill): Promise<boolean> => doChange(deps, () => ask(deps.link, 'set-agent-skill-on', skill.id, !skill.on));
 
 export async function removeSkill(deps: Deps, skill: AgentSkill): Promise<void> {
   if (!(await deps.dialogs.confirm({ title: deleteSkillTitle(skill.name), text: SKILL_WORDS.deleteNote, yes: 'Delete', danger: true }))) return;
-  await changeSkill(deps, () => ask(deps.link, 'remove-agent-skill', skill.id));
+  await doChange(deps, () => ask(deps.link, 'remove-agent-skill', skill.id));
 }
 
 export interface SkillWords {

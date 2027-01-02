@@ -17,6 +17,7 @@ import type { Choice, ViewTarget } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
 import type { LiveSessions } from '../../ui/live-sessions';
 import type { Command } from '../../ui/palette-model';
+import { pickAndRun } from '../../ui/pick-and-run';
 import { plainText } from '../../ui/plain-text';
 import { PreferencesContext } from '../../ui/preferences';
 import { sessionsOf } from '../../ui/sidebar-model';
@@ -54,11 +55,6 @@ interface Item extends Choice {
   readonly run: () => unknown;
 }
 
-async function pickAndRun(deps: Deps, title: string, items: readonly Item[]): Promise<void> {
-  const picked = await deps.dialogs.pick({ title, choices: items.map(({ id, title: words, detail }) => ({ id, title: words, ...(detail ? { detail } : {}) })) });
-  await items.find(({ id }) => id === picked)?.run();
-}
-
 /** What the project's + menu has beside sessions. */
 function projectItems(deps: Deps, project: Project): Item[] {
   return [
@@ -76,7 +72,7 @@ async function newMenu(deps: Deps, here: Here, others: readonly SavedCli[]): Pro
   const { projectPath, projectId } = here.where;
   await attempt(deps.dialogs, async () => {
     const clis = await enabledClis(deps);
-    await pickAndRun(deps, `New · ${here.name}`, [
+    await pickAndRun(deps.dialogs, `New · ${here.name}`, [
       ...clis.map(({ id, title }) => ({ id: `cli:${id}`, title: `New ${title} session`, run: () => startCli(deps, here, id) })),
       ...others.map((cli) => ({ id: `other:${cli.id}`, title: otherTitle(cli), detail: START_ONLY_MEANS, run: () => startOtherCli(deps, cli, here.where) })),
       { id: 'terminal', title: 'New terminal', run: () => startCli(deps, here, 'terminal') },
@@ -90,7 +86,7 @@ async function newMenu(deps: Deps, here: Here, others: readonly SavedCli[]): Pro
 async function anyMenu(deps: Deps, projects: readonly Project[], others: readonly SavedCli[]): Promise<void> {
   const open = projects.filter((project) => project.status !== 'done').toSorted((a, b) => a.name.localeCompare(b.name));
   await attempt(deps.dialogs, () =>
-    pickAndRun(deps, 'New', [
+    pickAndRun(deps.dialogs, 'New', [
       ...open.map((project) => ({ id: `project:${project.id}`, title: `In ${plainText(project.name)}…`, run: () => newMenu(deps, hereIn(project), others) })),
       { id: 'form', title: 'New session…', run: () => deps.navigation.open('sessions.new', {}) },
       ...(deps.link.has('create-project') ? [{ id: 'new-project', title: 'New project', run: () => deps.navigation.open('projects.new', {}) }] : []),

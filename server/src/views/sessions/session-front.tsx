@@ -133,7 +133,7 @@ export function SessionFront({ target, data, where = target }: FrontProps): null
   const handoffs = useHandoffs();
   const id = target.sessionId ?? '';
   const { session, reread } = useSession(data, id);
-  const marks = useLoaded(`front-marks:${id}`, async (engine) => (id ? readMarks(engine, id) : undefined), MARK_EVENTS);
+  const marks = useLoaded(`front-marks:${id}`, async (engine) => (id ? await readMarks(engine, id) : undefined), MARK_EVENTS);
   const reload = (): void => {
     data.reload();
     marks.reload();

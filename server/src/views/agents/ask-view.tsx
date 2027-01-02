@@ -78,7 +78,7 @@ function useReads(asking: Asking, values: FormValues): Reads {
   const id = agent?.id ?? '';
   const from = asking.target.focusOn?.['from'] ?? '';
   const actions = useLoaded(`ask-actions:${id}`, async (link) => (id ? (await link.computer('get-agent-actions', id)).filter((action) => action.opens === 'ask') : []));
-  const about = useLoaded(`ask-about:${id}:${from}`, async (link) => (id && from ? aboutSession(link, id, from) : undefined));
+  const about = useLoaded(`ask-about:${id}:${from}`, async (link) => (id && from ? await aboutSession(link, id, from) : undefined));
   return { actions: actions.data ?? [], about: about.data, ...useGround(asking, values) };
 }
 

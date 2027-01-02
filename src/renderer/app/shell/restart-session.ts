@@ -11,7 +11,7 @@ import { projectWindow } from '../../views/project-page/project-window';
 import { popOutSession } from '../../views/session-window/host';
 import { sessionToOpen } from '../../views/session-window/session-window';
 import { openSession, unarchiveSessionBeforeOpen } from './open-session';
-import { markRestarting } from './restarting';
+import { markRestarting } from '../../../common/restarting';
 import { app, el, openSessions, type AppSession } from './state';
 
 /** `isOver`: it was not running any more, and nothing was done. */

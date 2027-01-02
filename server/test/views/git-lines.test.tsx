@@ -77,9 +77,9 @@ test('with the keyboard elsewhere the cursor keeps its row', async (t) => {
 test('Shift and the arrows pick a range from where they started, and drop it going back', async (t) => {
   const opened = await open(t);
   await opened.press(...toRemoved, 'shift+down', 'shift+down');
-  assert.match(await opened.frame(), /\[x\] -two[\s\S]*\[x\] \+TWO/);
+  assert.match(await opened.frame(), /\[x] -two[\s\S]*\[x] \+TWO/);
   await opened.press('shift+up', 'shift+up');
-  assert.match(await opened.frame(), /\[x\] -two[\s\S]*\[ \] \+TWO/);
+  assert.match(await opened.frame(), /\[x] -two[\s\S]*\[ ] \+TWO/);
   await opened.press('return');
   assert.deepEqual(sent(opened), [5]);
   assert.equal(notice(opened), 'Stage 1 line: done');
@@ -88,21 +88,21 @@ test('Shift and the arrows pick a range from where they started, and drop it goi
   assert.equal(opened.link.callsOf('get-project-git-diff').length, 2);
   // A move of its own starts a new range over what is picked.
   await opened.press('c', 'down', 'shift+j', 'shift+k');
-  assert.match(await opened.frame(), /\[ \] -two[\s\S]*\[x\] \+TWO/);
+  assert.match(await opened.frame(), /\[ ] -two[\s\S]*\[x] \+TWO/);
   await opened.press('c');
-  assert.doesNotMatch(await opened.frame(), /\[x\]/);
+  assert.doesNotMatch(await opened.frame(), /\[x]/);
 });
 
 test('a click picks a line, a drag a range, and Shift with a click reaches from the last', async (t) => {
   const opened = await open(t);
   await opened.click('+TWO');
-  assert.match(await opened.frame(), /\[x\] \+TWO/);
+  assert.match(await opened.frame(), /\[x] \+TWO/);
   await opened.click('+TWO');
-  assert.doesNotMatch(await opened.frame(), /\[x\]/);
+  assert.doesNotMatch(await opened.frame(), /\[x]/);
   const from = await place(opened, '-two');
   const to = await place(opened, '+new');
   await opened.run(() => opened.setup.mockMouse.drag(from.x, from.y, to.x, to.y));
-  assert.match(await opened.frame(), /\[x\] -two[\s\S]*\[x\] \+TWO[\s\S]*\[x\] \+new/);
+  assert.match(await opened.frame(), /\[x] -two[\s\S]*\[x] \+TWO[\s\S]*\[x] \+new/);
   // Released: the pointer over a row picks nothing.
   await opened.run(() => opened.setup.mockMouse.moveTo(from.x, from.y));
   await opened.press('c');
@@ -126,7 +126,7 @@ test('the menu of a line stages it, its hunk or what is picked, and clears the p
   await opened.click('+new');
   await opened.press('.');
   await answer(opened, 'clear');
-  assert.doesNotMatch(await opened.frame(), /\[x\]/);
+  assert.doesNotMatch(await opened.frame(), /\[x]/);
   // On a header of the diff there is no menu, and leaving the menu does nothing.
   await opened.press('home', '.');
   assert.equal(titleOfDialog(opened), undefined);
@@ -238,8 +238,8 @@ test('a range started in a diff that was read again since picks nothing of the o
   await opened.press(...toRemoved, 'shift+down');
   opened.link.answer('get-project-git-diff', { ok: true, diff: DIFF, diffId: 'e'.repeat(40) });
   await opened.press('return');
-  assert.doesNotMatch(await opened.frame(), /\[x\]/);
+  assert.doesNotMatch(await opened.frame(), /\[x]/);
   // The cursor stayed on the row the range had reached: it starts a new one there.
   await opened.press('shift+down');
-  assert.match(await opened.frame(), /\[ \] -two[\s\S]*\[x\] \+TWO/);
+  assert.match(await opened.frame(), /\[ ] -two[\s\S]*\[x] \+TWO/);
 });

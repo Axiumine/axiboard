@@ -42,7 +42,7 @@ const selector: Reader = (line) => {
 
 const jsonKey: Reader = (line) => (leadingColumns(leadingBlanks(line), 2) <= 2 ? named(/^[ \t]*"([^"]+)"[ \t]*:/.exec(line), 'key') : null);
 const yamlKey: Reader = (line) => named(/^([^\s#:-][^:]*):(?:\s|$)/.exec(line), 'key');
-const table: Reader = (line) => named(/^[ \t]*\[\[?([^\]]+)\]/.exec(line), 'module');
+const table: Reader = (line) => named(/^[ \t]*\[\[?([^\]]+)]/.exec(line), 'module');
 const stage: Reader = (line) => {
   const [first = '', ...rest] = line.trim().split(/\s+/);
   if (first.toUpperCase() !== 'FROM' || !rest.length) return null;

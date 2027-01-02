@@ -8,8 +8,7 @@ import type { PullRequest } from '@axiboard/shared/remote/dto-review';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Link } from '../../link/link';
 import { messageOf, useHoldsEscape, useKeys, useShell } from '../../ui/hooks';
-import { TextField } from '../../ui/kit';
-import { useTheme } from '../../ui/theme';
+import { SearchRow, WideField } from '../../ui/search-field';
 
 export interface Searching {
   readonly text: string;
@@ -34,7 +33,6 @@ export function useSearch(): Searching {
 }
 
 export function SearchLine({ searching, focused }: Readonly<{ searching: Searching; focused: boolean }>): ReactNode {
-  const theme = useTheme();
   const live = focused && searching.typing;
   useHoldsEscape(live);
   useKeys(live, [
@@ -42,14 +40,9 @@ export function SearchLine({ searching, focused }: Readonly<{ searching: Searchi
     { key: 'escape', label: 'end search', run: searching.end },
   ]);
   return (
-    <box height={1} flexShrink={0} flexDirection="row" paddingLeft={1}>
-      <text flexShrink={0} fg={theme.accent}>
-        {'Search '}
-      </text>
-      <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row">
-        <TextField value={searching.text} onChange={searching.type} focused={live} placeholder="Words of titles, comments, files; *.sql for files" />
-      </box>
-    </box>
+    <SearchRow>
+      <WideField value={searching.text} onChange={searching.type} focused={live} placeholder="Words of titles, comments, files; *.sql for files" />
+    </SearchRow>
   );
 }
 

@@ -8,9 +8,7 @@ import type { IssueRow } from '@axiboard/shared/remote/dto-gitlab';
 import { CONFIDENTIAL_CHOICES, DEFAULT_SORT, defaultFilter, isDefaultFilter, milestoneEntries, peopleEntries, anyOfScopes, SORTS, validText, withCurrent, withState, type GitlabIssueFilter } from '@axiboard/shared/gitlab-issue-filter';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
-import { plainText } from '../../ui/plain-text';
-import { pickMany } from '../forges/dialogs';
-import { pickMenu, pickValue } from '../forges/filter-menu';
+import { askSearch, labelNames, pickLabels, pickMenu, pickValue, type ReadLabels } from '../forges/filter-menu';
 import type { Cursor, IssueListing, ListFilter } from '../forges/issue-service';
 import { withRemote } from '../forges/repo';
 import { answered, joined } from '../forges/text';
@@ -79,29 +77,20 @@ function namesOf(answer: Awaited<ReturnType<typeof candidates>>): string[] {
 
 const names = async (choosing: Choosing, kind: 'users' | 'milestones'): Promise<string[]> => namesOf(await candidates(choosing, kind));
 
-/** The labels of the project; past the first page a name is asked and searched. null when left. */
-async function labelNames(choosing: Choosing): Promise<string[] | null> {
-  const first = await candidates(choosing, 'labels');
-  const found = namesOf(first);
-  const more = first.totalCount > found.length;
-  const typed = more ? await choosing.dialogs.prompt({ title: 'Labels', label: 'Type a name, or nothing for the first ones', verb: 'find' }) : '';
-  if (typed === null) return null;
-  const wanted = typed.trim();
-  return wanted ? namesOf(await candidates(choosing, 'labels', { query: wanted })) : found;
-}
+const readLabels =
+  (choosing: Choosing): ReadLabels =>
+  async (query) => {
+    const answer = await candidates(choosing, 'labels', query);
+    return { names: namesOf(answer), total: answer.totalCount };
+  };
 
 async function labels(choosing: Choosing): Promise<Partial<GitlabIssueFilter> | null> {
   const { dialogs, filter } = choosing;
-  const known = await labelNames(choosing);
+  const known = await labelNames(dialogs, readLabels(choosing));
   if (known === null) return null;
   const all = [...new Set([...anyOfScopes(known), ...filter.labels, ...known])];
-  const chosen = await pickMany(
-    dialogs,
-    'Labels',
-    all.map((name) => ({ id: name, title: plainText(name) })),
-    filter.labels,
-  );
-  return chosen && { labels: [...chosen] };
+  const chosen = await pickLabels(dialogs, all, filter.labels);
+  return chosen && { labels: chosen };
 }
 
 type Named = 'author' | 'assignee' | 'milestone';
@@ -153,12 +142,8 @@ async function edited(choosing: Choosing): Promise<GitlabIssueFilter | null> {
 }
 
 async function searched(dialogs: Dialogs, filter: GitlabIssueFilter): Promise<GitlabIssueFilter | null> {
-  const typed = await dialogs.prompt({ title: 'Search issues', verb: 'find', label: 'Words of the title or the description', initial: filter.search });
-  if (typed === null) return null;
-  const search = typed.trim();
-  if (validText(search)) return { ...filter, search };
-  dialogs.notice('That search is too long, or holds characters it cannot.', 'error');
-  return null;
+  const search = await askSearch(dialogs, { label: 'Words of the title or the description', initial: filter.search, valid: validText });
+  return search === null ? null : { ...filter, search };
 }
 
 export function gitlabFilter(filter: GitlabIssueFilter): ListFilter {

@@ -70,7 +70,7 @@ import { setSessionQuiet, useSessionQuiet } from '../../state/session-quiet';
 import { renderHook } from '@testing-library/react';
 import { getChatDraft, setChatDraft } from '../../views/chat/chat-drafts';
 import { globals, startIpc } from './ipc';
-import { markRestarting } from './restarting';
+import { markRestarting } from '../../../common/restarting';
 import { app, attentionSessions, openSessions, pendingSessions, sessionMap, sessionSubagentState } from './state';
 
 type Callback = (...args: unknown[]) => unknown;

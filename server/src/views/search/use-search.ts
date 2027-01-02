@@ -58,7 +58,7 @@ export function useSearch(root: string, first: Partial<SearchForm>): Search {
   const later = useDebounced(form, PAUSE_MS);
   const options = searchOpts(later);
   const settled = JSON.stringify(options);
-  const found = useLoaded(`${root}\n${settled}`, async (link): Promise<SearchResult | null> => (options ? filesMatching(link, root, options) : null));
+  const found = useLoaded(`${root}\n${settled}`, async (link): Promise<SearchResult | null> => (options ? await filesMatching(link, root, options) : null));
   const [dismissed, dismissedTo] = useOfResults<Dismissed>(settled, NO_DISMISSED);
   const [folded, foldedTo] = useOfResults<ReadonlySet<string>>(settled, NONE);
   const files = visibleFiles(found.data?.files ?? [], dismissed);

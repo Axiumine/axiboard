@@ -165,3 +165,10 @@ export interface IssueService {
   /** Whether a new issue can be confidential. */
   readonly confidential: boolean;
 }
+
+/** What a new choice adds to the chosen ones and takes away; null when nothing changes. */
+export function listChanges(before: readonly string[], after: readonly string[]): { add: string[]; remove: string[] } | null {
+  const add = after.filter((id) => !before.includes(id));
+  const remove = before.filter((id) => !after.includes(id));
+  return add.length || remove.length ? { add, remove } : null;
+}

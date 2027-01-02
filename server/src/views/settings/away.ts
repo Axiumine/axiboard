@@ -21,7 +21,7 @@ const current = async (link: Link): Promise<UnattendedSettings> => accepted(awai
 
 /** null when the engine has no work that runs while nobody is there. */
 export async function readAway(link: Link): Promise<UnattendedSettings | null> {
-  return link.has('get-unattended-settings') ? current(link) : null;
+  return link.has('get-unattended-settings') ? await current(link) : null;
 }
 
 const UNREAD: Readonly<Record<UnattendedSettings['unread'], string>> = { start: AWAY_WORDS.unreadStart, hold: AWAY_WORDS.unreadHold };
@@ -66,7 +66,7 @@ async function save(link: Link, key: Key, typed: string): Promise<SaveNote | nul
 function rowOf(line: Line, settings: UnattendedSettings): SettingRow {
   const press = async ({ link, dialogs }: PressDeps): Promise<SaveNote | null> => {
     const typed = await ask(dialogs, line, settings);
-    return typed === null ? null : save(link, line.key, typed);
+    return typed === null ? null : await save(link, line.key, typed);
   };
   return { id: `away:${line.key}`, tab: 'agents', section: AWAY_WORDS.away, title: line.title, help: line.help, value: line.value, kind: 'action', press };
 }

@@ -3,9 +3,8 @@
 // What the Plan and Todos tabs say over their list and keep while they are away, as the desktop's page keeps it: the
 // sessions that still write the plan's old files, and the last deletion of each tab, which undo brings back.
 import { fieldsOf } from '../../../../src/common/unknown-values';
-import type { Link } from '../../link/link';
 import { useEngineEvent, useShell } from '../../ui/hooks';
-import { createStore, type Store } from '../../ui/store';
+import { createStore, perLink, type Store } from '../../ui/store';
 
 export interface Writer {
   readonly file: string;
@@ -26,15 +25,7 @@ interface PlanNotes {
 
 export const deletedKey = (projectId: string, part: string): string => `${projectId}:${part}`;
 
-const STORES = new WeakMap<Link, Store<PlanNotes>>();
-
-export function notesOf(link: Link): Store<PlanNotes> {
-  const made = STORES.get(link);
-  if (made) return made;
-  const store = createStore<PlanNotes>({ writers: {}, deleted: {} });
-  STORES.set(link, store);
-  return store;
-}
+export const notesOf = perLink(() => createStore<PlanNotes>({ writers: {}, deleted: {} }));
 
 export const setDeleted = (store: Store<PlanNotes>, key: string, deleted: Deleted | null): void => store.set((was) => ({ ...was, deleted: { ...was.deleted, [key]: deleted } }));
 

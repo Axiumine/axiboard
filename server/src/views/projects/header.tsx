@@ -11,6 +11,7 @@ import { useNow } from '../attempt';
 import { attempt } from '../../ui/attempt';
 import type { FrontProps } from '../../ui/contract';
 import type { Part } from '../../ui/fit-parts';
+import { HeaderLine, MENU_WIDTH } from '../../ui/header-line';
 import { useShell } from '../../ui/hooks';
 import { useCopy } from '../../ui/kit';
 import type { LiveSessions } from '../../ui/live-sessions';
@@ -27,7 +28,6 @@ import { useFolderGit } from './folder-git';
 import { headerParts, statusOf, type HeaderFacts } from './header-model';
 import { ProjectPicture, useDrawsPictures } from './picture';
 
-const MENU = ' ⋯ ';
 const PICTURE = 2;
 
 interface Read {
@@ -87,7 +87,6 @@ function Words({ parts, onPress }: Readonly<{ parts: readonly Part[]; onPress: (
 }
 
 function Line({ project, data }: Read): ReactNode {
-  const theme = useTheme();
   const { link, dialogs, navigation } = useShell();
   const copy = useCopy();
   const { ref, width, measure } = useWidth();
@@ -96,28 +95,17 @@ function Line({ project, data }: Read): ReactNode {
   const deps: Deps = { link, dialogs, navigation, copy, reload: data.reload };
   const onPress = openerOf(project, deps);
   const menu = (): void => void attempt(dialogs, () => openProjectMenu(deps, project, data.live));
-  const press = (event: MouseEvent): void => {
-    if (event.button === RIGHT_BUTTON) menu();
-  };
-  const open = (event: MouseEvent): void => {
-    // The line under the button would open the menu again.
-    event.stopPropagation();
-    menu();
-  };
-  const room = width - MENU.length - 1 - (isPictured ? PICTURE + 1 : 0);
+  const room = width - MENU_WIDTH - 1 - (isPictured ? PICTURE + 1 : 0);
   const parts = headerParts(facts, room);
   return (
-    <box ref={ref} onSizeChange={measure} height={1} flexShrink={0} flexDirection="row" backgroundColor={theme.surface} onMouseDown={press}>
+    <HeaderLine measured={{ ref, measure }} onMenu={menu}>
       <box width={1} flexShrink={0} />
       {isPictured ? <ProjectPicture project={project} width={PICTURE} height={1} /> : null}
       {isPictured ? <box width={1} flexShrink={0} /> : null}
       <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row" overflow="hidden">
         <Words parts={parts} onPress={onPress} />
       </box>
-      <box flexShrink={0} onMouseDown={open}>
-        <text fg={theme.muted}>{MENU}</text>
-      </box>
-    </box>
+    </HeaderLine>
   );
 }
 

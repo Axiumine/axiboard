@@ -9,17 +9,15 @@ import type { PullRequest, PullRequestRepo } from '@axiboard/shared/remote/dto-r
 import { repoColorMap } from '@axiboard/shared/repo-colors';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useKeys, useShell } from '../../ui/hooks';
-import { List, Message, plainText, State, type ListRow, type Tone } from '../../ui/kit';
+import { List, Message, plainText, State, type ListRow } from '../../ui/kit';
 import { useRemotes, type Repo } from '../forges/repo';
 import { useRepoDialogs } from '../forges/repo-name';
-import { folderName, joined, when } from '../forges/text';
+import { folderName, joined, REQUEST_MARKS, when } from '../forges/text';
 import { pullMenu, type PullContext } from './pull-actions';
 import { usePullContext } from './pull-context';
 import { choosePeople, chooseShown, promptMenu } from './pull-menus';
 import { SearchLine, useSearch, useSearched, type Group, type Searching } from './pull-search';
 import { useOpenLists, usePagedLists, type OpenList, type PagedList, type PagedLists } from './pulls-read';
-
-const MARKS: Record<PrFilterKey, { mark: string; tone: Tone }> = { open: { mark: '●', tone: 'ok' }, draft: { mark: '○', tone: 'muted' }, closed: { mark: '✕', tone: 'danger' }, merged: { mark: '◆', tone: 'accent' } };
 
 /** One pull request of the list, with the repository it is of. */
 interface Row {
@@ -49,7 +47,7 @@ function rowOf({ pr, where }: Row, named: Named | null): ListRow {
   const title = `#${pr.number} ${plainText(pr.title)}`;
   const repository = named ? { title: `${named.name} ${title}`, swatch: named.color } : { title };
   // What it waits for is read whole at any width: the branches give way to it.
-  return { ...MARKS[prStatus(pr)], ...repository, detail, state: joined(...badges(pr).map((badge) => badge.text)) };
+  return { ...REQUEST_MARKS[prStatus(pr)], ...repository, detail, state: joined(...badges(pr).map((badge) => badge.text)) };
 }
 
 export interface PullListProps {

@@ -9,7 +9,7 @@ import { useCopy } from '../../ui/clipboard';
 import { useKeys, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/kit';
 import type { Link } from '../../link/link';
-import { PairingCode } from '../access/pairing-code';
+import { codeKeys, PairingCode } from '../access/pairing-code';
 import { connectedIds, describeAccess, devicesOf, statusOf } from '../access/remote-model';
 import type { usePhoneAccess } from '../access/use-phone-access';
 import { attempt } from '../attempt';
@@ -50,12 +50,7 @@ interface Acts {
 function keysOf(phone: Phone, { turn, copy, devices }: Acts): KeyBinding[] {
   const { pairing } = phone;
   const status = phone.status.data;
-  if (pairing) {
-    return [
-      { key: 'escape', label: 'cancel code', run: () => phone.cancel() },
-      { key: 'c', label: 'copy link', run: () => copy(pairing.link) },
-    ];
-  }
+  if (pairing) return codeKeys(phone, pairing.link, copy);
   if (!status) return [];
   const keys: KeyBinding[] = [{ key: 't', label: status.enabled ? 'turn off' : 'turn on', lead: true, run: () => void turn(status) }];
   if (status.running) keys.push({ key: 'a', label: devices.length ? 'add a device' : 'show a code', run: () => void phone.start() });

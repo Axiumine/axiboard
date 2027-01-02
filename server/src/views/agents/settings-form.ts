@@ -9,6 +9,7 @@ import { CLAUDE_EFFORTS, CODEX_APPROVAL_POLICIES, CODEX_EFFORTS, CODEX_SANDBOX_M
 import type { ClaudeAccount } from '@axiboard/shared/remote/dto';
 import type { Choice } from '../../ui/contract';
 import type { Field, FormValues } from '../../ui/kit';
+import { textOf } from './ask-form';
 import { CLI_NAMES } from './model';
 
 export interface ToolSet {
@@ -63,11 +64,6 @@ const PERMISSIONS: Readonly<Record<string, readonly PermissionField[]>> = {
 };
 
 const idOfValue = (value: string | boolean | null): string => (value === null || value === '' ? USUAL : String(value));
-
-const textOf = (values: FormValues, id: string, was: string): string => {
-  const value = values[id];
-  return typeof value === 'string' ? value : was;
-};
 
 const choicesOf = (list: readonly string[]): Choice[] => list.map((id) => ({ id, title: id }));
 

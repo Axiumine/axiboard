@@ -14,11 +14,11 @@ export async function listFolder(link: Link, root: string, folder: string): Prom
   return listing.entries ?? [];
 }
 
-/** The root and every open folder. A folder that is gone shows as empty; a root that cannot be read says why. */
-export async function listTree(link: Link, root: string, expanded: ReadonlySet<string>): Promise<Listings> {
+/** The root and every open folder, each read by `list`. A folder that is gone shows as empty; a root that cannot be read says why. */
+export async function listTree(link: Link, root: string, expanded: ReadonlySet<string>, list = listFolder): Promise<Listings> {
   const folders = foldersToList(expanded);
   const read = folders.map(async (folder) => {
-    const entries = await listFolder(link, root, folder).catch((error: unknown) => {
+    const entries = await list(link, root, folder).catch((error: unknown) => {
       if (folder === '') throw error;
       return [];
     });

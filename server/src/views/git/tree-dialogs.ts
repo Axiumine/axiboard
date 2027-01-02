@@ -74,7 +74,7 @@ export function stashBranchDialog({ defaults }: DialogFacts, stash: AtStash, inv
     fields: () => [textField('name', 'Branch Name')],
     submit: async (values, acts) => {
       const name = defaults.refName(written(values, 'name'));
-      return invalid(name) ?? runOnce(acts, 'stashCreateBranch', { name, ...ids(stash) });
+      return invalid(name) ?? (await runOnce(acts, 'stashCreateBranch', { name, ...ids(stash) }));
     },
   };
 }

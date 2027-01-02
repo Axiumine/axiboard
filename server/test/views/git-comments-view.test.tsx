@@ -51,8 +51,8 @@ test('lists the comments, says who gets them and shows the message, with what wa
   assert.match(screen, /1 more in other repositories of this project\./);
   // The session the comments last went to is picked again.
   assert.match(screen, /Session: Other \(working, in another folder\)/);
-  assert.match(screen, /\[x\] Line 2: words of a/);
-  assert.match(screen, /\[ \] Line 2: words of b/);
+  assert.match(screen, /\[x] Line 2: words of a/);
+  assert.match(screen, /\[ ] Line 2: words of b/);
   assert.match(screen, /The message[\s\S]*MESSAGE of the comments/);
   await opened.destroy();
 });
@@ -62,11 +62,11 @@ test('space chooses and unchooses, and with none chosen there is no message', as
   keep(id, kept('a'));
   const opened = await view(id);
   const off = await keys(opened, 'space');
-  assert.match(off, /\[ \] Line 2: words of a/);
+  assert.match(off, /\[ ] Line 2: words of a/);
   assert.match(off, /Choose at least one comment\./);
   await keys(opened, 'p');
   assert.equal(typed(opened).length, 0);
-  assert.match(await keys(opened, 'space'), /\[x\] Line 2: words of a/);
+  assert.match(await keys(opened, 'space'), /\[x] Line 2: words of a/);
   await opened.destroy();
 });
 
@@ -172,7 +172,7 @@ test('one that was being written is added from the list, and any is removed ther
   assert.match(await opened.see(), /Not added yet/);
   await keys(opened, 'a');
   assert.equal(notice(opened), 'Comment added, 2 in all.');
-  assert.match(await opened.see(), /\[x\] Line 2: half/);
+  assert.match(await opened.see(), /\[x] Line 2: half/);
   await keys(opened, 'd');
   await answer(opened, false);
   assert.equal(keptIn(id).length, 2);
@@ -300,5 +300,5 @@ test('at 80 columns the word Outdated is whole, and the words and the session gi
   const opened = await open('git.comments', answers(ENGINE), { target: { projectId: id, folder: REPO }, computer: COMPUTER, width: 80, height: 24 });
   t.after(() => opened.destroy());
   await opened.see();
-  assert.match(await opened.see(), /\[ \] Line 2: .*Outdated/);
+  assert.match(await opened.see(), /\[ ] Line 2: .*Outdated/);
 });

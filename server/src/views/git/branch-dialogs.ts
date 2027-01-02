@@ -15,7 +15,7 @@ function nameDialog({ defaults }: DialogFacts, asked: { title: string; yes: stri
     fields: () => [textField('name', asked.label, asked.initial)],
     submit: async (values, acts) => {
       const name = defaults.refName(written(values, 'name'));
-      return validateRefName(name) ?? asked.send(name, acts);
+      return validateRefName(name) ?? (await asked.send(name, acts));
     },
   };
 }

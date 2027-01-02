@@ -51,3 +51,17 @@ export function usePreference<T>(of: Preference<T>): readonly [T, (value: T) => 
   useStore(preferences.kept);
   return [preferences.get(of), (value) => preferences.set(of, value)];
 }
+
+/**
+ * A preference of one record for each of the newest `most` ids, as sessions: what is kept, what is no record left out,
+ * and how one more is remembered, last.
+ */
+export function keptById<T extends object>(key: string, is: (value: unknown) => value is T, most: number) {
+  const isEntry = (entry: [string, unknown]): entry is [string, T] => is(entry[1]);
+  const kept = preference<Readonly<Record<string, T>>>(key, {}, (stored) => (is(stored) ? Object.fromEntries(Object.entries(stored).filter(isEntry)) : undefined));
+  const remember = (preferences: Preferences, id: string, value: T): void => {
+    const others = Object.entries(preferences.get(kept)).filter(([other]) => other !== id);
+    preferences.set(kept, Object.fromEntries([...others, [id, value] as const].slice(-most)));
+  };
+  return { kept, remember };
+}

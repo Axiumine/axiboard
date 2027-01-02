@@ -5,7 +5,6 @@
 import { contextShort } from '@axiboard/shared/context-usage-text';
 import { relativeTime } from '@axiboard/shared/session-rows';
 import type { ReactNode } from 'react';
-import { fieldsOf } from '../../../../src/common/unknown-values';
 import { useLoaded } from '../../ui/hooks';
 import { PinStar } from '../../ui/list';
 import { clicked, pressed } from '../../ui/mouse';
@@ -15,6 +14,7 @@ import { useEvery } from '../attempt';
 import type { ListFacts } from '../sessions/list-model';
 import { listRow, rowDetail } from '../sessions/list-rows';
 import { SessionTerminal } from '../terminal/session-terminal';
+import { readPreview } from '../sessions/preview';
 import type { Card, Shown } from './model';
 
 /** A card narrower than this shows its name alone, without what follows it. */
@@ -95,11 +95,7 @@ const AGAIN_MS = 60_000;
 
 /** The last message of a closed session; '' until the computer has read it. */
 function usePreview(sessionId: string, modified: string): string {
-  const read = useLoaded(`preview:${sessionId}:${modified}`, async (link) => {
-    if (!link.has('get-session-previews')) return '';
-    const preview = fieldsOf(await link.request('get-session-previews', [sessionId]))[sessionId];
-    return typeof preview === 'string' ? preview : '';
-  });
+  const read = useLoaded(`preview:${sessionId}:${modified}`, (link) => readPreview(link, sessionId));
   useEvery(AGAIN_MS, () => {
     if (read.data === '') read.reload();
   });

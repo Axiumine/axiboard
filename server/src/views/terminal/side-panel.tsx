@@ -4,11 +4,11 @@
 // in the place of the files until it is answered; else the files it opened, a tab each. It has the keyboard only when
 // the user gives it: by its command or a click.
 import { basename } from 'node:path';
-import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { closeFile, selectFile, sessionShows, useShows, type ShownFile } from '../../ui/agent-shows';
-import { ShellContext, UnsavedContext, useKeys, useShell } from '../../ui/hooks';
+import { ShellContext, UnsavedContext, useKeys, useOwnUnsaved, useShell } from '../../ui/hooks';
 import { Tabs } from '../../ui/tabs';
-import { createUnsaved, leaving, unsavedOf, type Unsaved } from '../../ui/unsaved';
+import { leaving, unsavedOf, type Unsaved } from '../../ui/unsaved';
 import { ChangesView } from '../alerts/changes-view';
 import { EditorView } from '../files/editor-view';
 import { placeFocus } from './open-link';
@@ -21,20 +21,6 @@ interface PanelProps {
   readonly focused: boolean;
   /** The keyboard goes back to the terminal. */
   readonly leave: () => void;
-}
-
-/** What one tab holds unsaved: closing it asks about that alone, and leaving the screen asks about it too. */
-function useTabUnsaved(): Unsaved {
-  const all = useContext(UnsavedContext);
-  const [own] = useState(createUnsaved);
-  useEffect(() => {
-    const read = (): string | null => unsavedOf(own).join(', ') || null;
-    all.holders.add(read);
-    return () => {
-      all.holders.delete(read);
-    };
-  }, [all, own]);
-  return own;
 }
 
 /** Moves when the file was shown again and nothing typed in it would be lost: it is then read anew. */
@@ -57,7 +43,7 @@ interface FileTabProps {
  */
 function FileTab({ sessionId, file, focused, leave }: Readonly<FileTabProps>): ReactNode {
   const shell = useShell();
-  const own = useTabUnsaved();
+  const own = useOwnUnsaved();
   const reading = useReading(file.round ?? 0, own);
   const { filePath, line, column } = file;
   const target = useMemo(() => ({ sessionId, focusOn: placeFocus({ filePath, ...(line ? { line } : {}), ...(column ? { column } : {}) }) }), [sessionId, filePath, line, column]);

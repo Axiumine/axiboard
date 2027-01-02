@@ -8,7 +8,7 @@ import { useCopy } from '../../ui/clipboard';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message, State, type ListRow } from '../../ui/kit';
 import { useNow } from '../attempt';
-import { PairingCode } from './pairing-code';
+import { codeKeys, PairingCode } from './pairing-code';
 import { connectedIds, describeAccess, deviceDetail } from './remote-model';
 import { usePhoneAccess } from './use-phone-access';
 
@@ -17,12 +17,7 @@ type Phone = ReturnType<typeof usePhoneAccess>;
 function keysOf(phone: Phone, device: RemoteDevice | undefined, { navigate, copy }: { navigate: (view: string) => void; copy: (text: string) => void }): KeyBinding[] {
   const status = phone.status.data;
   const { pairing } = phone;
-  if (pairing) {
-    return [
-      { key: 'escape', label: 'cancel code', run: () => phone.cancel() },
-      { key: 'c', label: 'copy link', run: () => copy(pairing.link) },
-    ];
-  }
+  if (pairing) return codeKeys(phone, pairing.link, copy);
   const keys: KeyBinding[] = [
     { key: 'i', label: 'internet', run: () => navigate('access.tunnels') },
     { key: 'o', label: 'outside apps', run: () => navigate('access.apps') },

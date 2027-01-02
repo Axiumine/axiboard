@@ -4,18 +4,19 @@
 import type { AgentSkill } from '@axiboard/shared/agent-knowledge';
 import { useState, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
-import { useKeys, useShell } from '../../ui/hooks';
+import { useKeys } from '../../ui/hooks';
 import { List, Message, State } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { ask } from './data';
 import { Editor } from './editor';
 import { useLearnKeys } from './learn-keys';
+import { doChange } from './list-actions';
 import { useSkills } from './reads';
 import { SkillImport } from './skill-import';
-import { askPlace, askWords, changeSkill, decideSkill, removeSkill, toggleSkill, type SkillWords } from './skills-actions';
+import { askPlace, askWords, decideSkill, removeSkill, toggleSkill, type SkillWords } from './skills-actions';
 import { skillRow } from './skills-model';
 import { ReadSkill } from './skills-read';
-import type { TabProps } from './tab-props';
+import { useTabDeps, type TabProps } from './tab-props';
 
 type Deps = Parameters<typeof toggleSkill>[0];
 
@@ -82,7 +83,7 @@ function Opened({ shown, close, ...props }: SkillsProps & { readonly shown: NonN
   }
   if ('write' in shown) {
     const { body, ...words } = shown.write;
-    const save = (text: string): Promise<boolean> => changeSkill(deps, () => ask(deps.link, 'save-agent-skill', agent.id, { ...words, body: text }));
+    const save = (text: string): Promise<boolean> => doChange(deps, () => ask(deps.link, 'save-agent-skill', agent.id, { ...words, body: text }));
     return <Editor title={words.name} initial={body} focused={focused} save={save} close={close} />;
   }
   const skill = skills.find((one) => one.id === shown.read);
@@ -109,15 +110,7 @@ function Skills(props: SkillsProps): ReactNode {
 }
 
 export function SkillsTab({ agent, focused, reload, onDiff }: TabProps): ReactNode {
-  const { link, dialogs } = useShell();
   const loaded = useSkills(agent.id);
-  const deps: Deps = {
-    link,
-    dialogs,
-    reload: () => {
-      loaded.reload();
-      reload();
-    },
-  };
+  const deps = useTabDeps(loaded, reload);
   return <State of={loaded}>{(skills) => <Skills skills={skills} deps={deps} agent={agent} focused={focused} onDiff={onDiff} />}</State>;
 }

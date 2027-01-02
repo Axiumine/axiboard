@@ -9,7 +9,6 @@ import { useKeys, useShell } from '../../ui/hooks';
 import { List, Message, plainText, State, type ListRow } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import { runAction } from '../../ui/agent-action';
-import { attempt } from '../../ui/attempt';
 import { actionCommand, keyOf, SHORTCUTS } from '../../ui/commands';
 import { keyLabel } from '../../ui/key-store';
 import { PreferencesContext, usePreference } from '../../ui/preferences';
@@ -17,10 +16,10 @@ import { PREFIX } from '../../ui/prefix';
 import { unusableAgent } from '../sessions/new-agent';
 import { dropActionKey, setActionKey } from './action-keys';
 import { ask } from './data';
-import type { AgentDeps } from './list-actions';
+import { doChange, type AgentDeps } from './list-actions';
 import { mayStartSessions } from './model';
 import { useActions } from './reads';
-import type { TabProps } from './tab-props';
+import { useTabDeps, type TabProps } from './tab-props';
 
 type Deps = Pick<AgentDeps, 'link' | 'dialogs' | 'reload'>;
 
@@ -28,11 +27,6 @@ type Deps = Pick<AgentDeps, 'link' | 'dialogs' | 'reload'>;
 function actionRow(action: AgentAction, keys: string): ListRow {
   const detail = [action.opens === 'ask' ? 'ask' : 'new session', keys, action.prompt.replace(/\s+/g, ' ')].filter(Boolean).join(' · ');
   return { title: plainText(action.name), detail: plainText(detail) };
-}
-
-async function change(deps: Deps, work: () => Promise<unknown>): Promise<void> {
-  await attempt(deps.dialogs, work);
-  deps.reload();
 }
 
 const OPENS: readonly { id: AgentAction['opens']; title: string }[] = [
@@ -60,7 +54,7 @@ async function write(deps: Deps, agentId: string, was?: AgentAction): Promise<vo
   const words = await askWords(deps, was ?? NEW);
   if (!words) return;
   const kept = was ? { id: was.id, shortcut: was.shortcut } : {};
-  await change(deps, () => ask(deps.link, 'save-agent-action', agentId, { ...kept, ...words }));
+  await doChange(deps, () => ask(deps.link, 'save-agent-action', agentId, { ...kept, ...words }));
 }
 
 /** The keys of this terminal: what an action has, how it is given one, and how it lets it go. */
@@ -82,7 +76,7 @@ type Shortcut = ReturnType<typeof useActionShortcuts>;
 
 async function remove(deps: Deps, action: AgentAction, shortcut: Shortcut): Promise<void> {
   if (!(await deps.dialogs.confirm({ title: deleteActionQuestion(action.name), text: plainText(action.prompt), yes: 'Delete', danger: true }))) return;
-  await change(deps, async () => {
+  await doChange(deps, async () => {
     await ask(deps.link, 'remove-agent-action', action.id);
     shortcut.drop(action);
   });
@@ -96,7 +90,7 @@ interface Keyed {
 
 function actionKeys(deps: Deps, action: AgentAction, { at, count, shortcut }: Keyed): KeyBinding[] {
   const move = (to: number): void => {
-    if (to >= 0 && to < count) void change(deps, () => ask(deps.link, 'move-agent-action', action.id, to));
+    if (to >= 0 && to < count) void doChange(deps, () => ask(deps.link, 'move-agent-action', action.id, to));
   };
   return [
     { key: 'e', label: 'edit', run: () => void write(deps, action.profileId, action) },
@@ -127,15 +121,7 @@ function Actions({ actions, deps, agent, focused }: Readonly<{ actions: readonly
 }
 
 export function ActionsTab({ agent, focused, reload }: TabProps): ReactNode {
-  const { link, dialogs } = useShell();
   const loaded = useActions(agent.id);
-  const deps: Deps = {
-    link,
-    dialogs,
-    reload: () => {
-      loaded.reload();
-      reload();
-    },
-  };
+  const deps = useTabDeps(loaded, reload);
   return <State of={loaded}>{(actions) => <Actions actions={actions} deps={deps} agent={agent} focused={focused} />}</State>;
 }

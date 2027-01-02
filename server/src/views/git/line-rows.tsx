@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The lines of a diff to pick from: a list whose rows also hear a press, a drag over them and the right button.
 import type { DiffRow, Picked } from '@axiboard/shared/git-staging';
-import type { BoxRenderable, MouseEvent } from '@opentui/core';
-import { useRef, type ReactNode } from 'react';
+import type { MouseEvent } from '@opentui/core';
+import type { ReactNode } from 'react';
 import { RIGHT_BUTTON } from '../../ui/mouse';
 import { sourceText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
 import { useTheme, type Theme } from '../../ui/theme';
-import { useCursor, type Cursor } from '../../ui/use-cursor';
+import type { Cursor } from '../../ui/use-cursor';
+import { PickingRow, PickingRows } from './picking-rows';
 
 export interface LineMouse {
   /** The button went down on a row; `range` with Shift held. */
@@ -56,7 +57,6 @@ function Row({ row, at, cursor, lines }: RowProps): ReactNode {
   const theme = useTheme();
   const { picked, focused, mouse } = lines;
   const selected = at === cursor.index;
-  const marked = focused ? theme.selected : theme.surface;
   const { mark, color, text } = shownOf(row, picked, theme);
   const down = (event: MouseEvent): void => {
     // The terminal's own selection of text would take the drag.
@@ -65,33 +65,10 @@ function Row({ row, at, cursor, lines }: RowProps): ReactNode {
     if (event.button === RIGHT_BUTTON) mouse.menu(row);
     else mouse.press(row, event.modifiers.shift);
   };
-  return (
-    <box height={1} flexShrink={0} flexDirection="row" backgroundColor={selected ? marked : 'transparent'} onMouseDown={down} onMouseOver={() => mouse.over(row)} onMouseUp={mouse.release}>
-      <text selectable={false} flexShrink={0} fg={theme.accent}>
-        {selected ? '› ' : '  '}
-      </text>
-      <text selectable={false} flexShrink={1} wrapMode="none" truncate fg={selected ? theme.selectedText : color}>
-        {`${mark}${sourceText(text)}`}
-      </text>
-    </box>
-  );
+  return <PickingRow selected={selected} focused={focused} lead={selected ? '› ' : '  '} text={`${mark}${sourceText(text)}`} color={color} onDown={down} onOver={() => mouse.over(row)} onUp={mouse.release} />;
 }
-
-const WHEEL: Readonly<Record<string, number>> = { up: -3, down: 3 };
 
 export function LineRows(props: LineRowsProps): ReactNode {
   const { rows, focused, selected, onSelect } = props;
-  const cursor = useCursor({ items: rows, keyOf: (row) => row.key, textOf: (row) => row.text, focused, selected, onSelect: (row) => onSelect(row.key) });
-  const box = useRef<BoxRenderable>(null);
-  const measure = (): void => {
-    if (box.current) cursor.setHeight(box.current.height);
-  };
-  return (
-    <box ref={box} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} overflow="hidden" onSizeChange={measure} onMouseScroll={(event) => cursor.move(WHEEL[String(event.scroll?.direction)] ?? 0)}>
-      {rows.length ? null : <Message text="No changes" />}
-      {rows.slice(cursor.top, cursor.top + cursor.height).map((row, offset) => (
-        <Row key={row.key} row={row} at={cursor.top + offset} cursor={cursor} lines={props} />
-      ))}
-    </box>
-  );
+  return <PickingRows rows={rows} focused={focused} selected={selected} onSelect={onSelect} empty={<Message text="No changes" />} row={(row, at, cursor) => <Row key={row.key} row={row} at={at} cursor={cursor} lines={props} />} />;
 }

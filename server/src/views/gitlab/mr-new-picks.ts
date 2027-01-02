@@ -3,11 +3,10 @@
 // What a new merge request is given from what the project has: a branch, people, labels and a milestone.
 import type { Choice } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
-import { plainText } from '../../ui/plain-text';
 import { pickMany } from '../forges/dialogs';
 import type { GitlabContext } from './gitlab-data';
 import type { NewMr } from './mr-new-model';
-import { candidates, offeredOf, withHeld } from './mr-sides';
+import { candidates, offeredOf, pickMilestone, withHeld } from './mr-sides';
 
 type Update = (patch: Partial<NewMr>) => void;
 
@@ -59,7 +58,6 @@ export async function editDraftLabels(context: GitlabContext, draft: NewMr, upda
 export async function editDraftMilestone(context: GitlabContext, draft: NewMr, update: Update): Promise<void> {
   const offered = await reading(context, () => candidates(context, 'milestones'));
   if (!offered) return;
-  const choices = [{ id: '0', title: 'No milestone' }, ...offered.map((one) => ({ ...one, title: plainText(one.title) }))];
-  const chosen = await context.dialogs.pick({ title: 'Milestone', choices, initial: draft.milestone?.id ?? '0' });
+  const chosen = await pickMilestone(context, offered, draft.milestone?.id ?? '0');
   if (chosen !== null) update({ milestone: offered.find((one) => one.id === chosen) ?? null });
 }

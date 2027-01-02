@@ -14,5 +14,5 @@ test('with no host the data folder is none and an alert goes nowhere', async (t)
   }
   const screen = await draw(<Tried />, { width: 20, height: 3 });
   t.after(screen.destroy);
-  assert.match(await screen.frame(), /\[\]/);
+  assert.match(await screen.frame(), /\[]/);
 });

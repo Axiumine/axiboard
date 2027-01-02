@@ -110,3 +110,9 @@ test('when the next run is due, in the words of schedule-time', () => {
   assert.equal(T.describeNextRun(now + 30_000, now), 'in a minute');
   assert.equal(T.describeNextRun(now + 12 * 60_000, now), 'in 12 min');
 });
+
+test('the time of a check has its date when it was not today', () => {
+  const now = at(2026, 1, 5, 8, 0).getTime();
+  assert.match(T.checkTime(at(2026, 1, 5, 7, 15).toISOString(), now), /^7:15/);
+  assert.match(T.checkTime(at(2026, 1, 3, 7, 15).toISOString(), now), /^Jan 3, 7:15/);
+});

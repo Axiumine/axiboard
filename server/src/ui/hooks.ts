@@ -5,7 +5,7 @@ import { useKeyboard } from '@opentui/react';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { Link, LinkEvent } from '../link/link';
 import type { Dialogs, KeyBinding, Navigation } from './contract';
-import { createUnsaved, leaving, type Unsaved } from './unsaved';
+import { createUnsaved, leaving, unsavedOf, type Unsaved } from './unsaved';
 
 export interface Shell {
   readonly link: Link;
@@ -134,6 +134,23 @@ export function useUnsaved(what: string | null, goesOn = false): () => void {
   return useCallback(() => {
     latest.current = null;
   }, []);
+}
+
+/**
+ * The unsaved of one part of a view, as a tab or a side: closing it asks about that alone, and leaving the screen asks
+ * about it too.
+ */
+export function useOwnUnsaved(): Unsaved {
+  const all = useContext(UnsavedContext);
+  const [own] = useState(createUnsaved);
+  useEffect(() => {
+    const read = (): string | null => unsavedOf(own).join(', ') || null;
+    all.holders.add(read);
+    return () => {
+      all.holders.delete(read);
+    };
+  }, [all, own]);
+  return own;
 }
 
 /** For what a view replaces within itself, as another file in its editor: asks first when something is not saved. */

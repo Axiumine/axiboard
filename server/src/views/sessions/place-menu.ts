@@ -5,6 +5,7 @@
 import type { LiveState, Project, Session } from '@axiboard/shared/remote/dto';
 import { folderOf, projectOf } from '@axiboard/shared/session-places';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
+import { pickAndRun } from '../../ui/pick-and-run';
 import { copyRepoPage } from '../projects/repo-page';
 import { attempt } from '../attempt';
 import { scheduleMenuItems } from '../schedules/menu';
@@ -127,7 +128,5 @@ export function groupActions(deps: Deps, group: GroupAsked, known: GroupKnown): 
 
 /** Asks which of the actions, and runs it. */
 export async function openPlaceMenu(deps: Deps, asked: PlaceAsked): Promise<void> {
-  const items = placeItems(deps, asked);
-  const picked = await deps.dialogs.pick({ title: shortProjectPath(asked.path), choices: items.map(({ id, title, detail }) => ({ id, title, ...(detail ? { detail } : {}) })) });
-  await items.find(({ id }) => id === picked)?.run();
+  await pickAndRun(deps.dialogs, shortProjectPath(asked.path), placeItems(deps, asked));
 }

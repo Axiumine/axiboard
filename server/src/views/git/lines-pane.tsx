@@ -14,6 +14,7 @@ import { attempt } from './failure';
 import { commentLabel } from './comment-model';
 import { discardHunk } from './hunk-discard';
 import { changeOf, LineRows } from './line-rows';
+import { selectKeys } from './picking-rows';
 import { usePicks, type Picking, type Picks } from './use-picks';
 
 export interface LinesPaneProps {
@@ -152,20 +153,14 @@ async function openMenu(doing: Doing, acts: Acts, at: DiffRow | undefined, choos
 /** Where Shift and an arrow take the cursor, and what they pick on the way. */
 function extendKeys(doing: Doing, move: (key: string) => void): KeyBinding[] {
   const { picking, picks, row } = doing;
-  const step = (by: 1 | -1): void => {
+  return selectKeys((by) => {
     const from = row();
     if (!picking || !from) return;
     const to = picking.rows[picking.rows.indexOf(from) + by];
     if (!to) return;
     picks.extend(from, to);
     move(to.key);
-  };
-  return [
-    { key: 'shift+up', label: 'select', run: () => step(-1) },
-    { key: 'shift+down', label: 'select', run: () => step(1) },
-    { key: 'shift+k', run: () => step(-1) },
-    { key: 'shift+j', run: () => step(1) },
-  ];
+  });
 }
 
 function useLineKeys(doing: Doing, move: (key: string) => void): (menu: DiffRow) => void {

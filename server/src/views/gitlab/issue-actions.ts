@@ -4,6 +4,7 @@
 // them: a yes before an issue is deleted for good.
 import type { IssueHead } from '@axiboard/shared/remote/dto-gitlab';
 import type { Dialogs } from '../../ui/contract';
+import { deletingIssue, now } from '../forges/issue-deleting';
 import type { IssueAction } from '../forges/issue-service';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -21,8 +22,6 @@ async function dueDate(dialogs: Dialogs, number: number, current: string): Promi
   return null;
 }
 
-const now = (params: Record<string, unknown>) => (): Promise<Record<string, unknown>> => Promise.resolve(params);
-
 function writing({ number, dueDate: due, confidential, locked }: IssueHead): IssueAction[] {
   const current = due ?? '';
   return [
@@ -32,14 +31,7 @@ function writing({ number, dueDate: due, confidential, locked }: IssueHead): Iss
   ];
 }
 
-function deleting({ number }: IssueHead): IssueAction {
-  const text = `Delete issue #${number}? It goes from GitLab for good, with its comments.`;
-  return {
-    title: 'Delete issue…',
-    gone: true,
-    ask: async (dialogs) => ((await dialogs.confirm({ title: 'Delete issue', text, yes: 'Delete', danger: true })) ? { kind: 'delete', number, confirmed: true } : null),
-  };
-}
+const deleting = ({ number }: IssueHead): IssueAction => deletingIssue({ forge: 'GitLab', number, change: { kind: 'delete', number, confirmed: true } });
 
 export function gitlabActions(head: IssueHead): IssueAction[] {
   return [...(head.can.write ? writing(head) : []), ...(head.can.delete ? [deleting(head)] : [])];

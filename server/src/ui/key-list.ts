@@ -2,10 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Every key that works now, as a list, each run from there: for those the status line has no room for. It opens on "?"
 // outside a text field and a terminal, on a click on the "…" of the status line, and as the command "view-keys".
-import { EmbeddedTerminalRenderable, type KeyEvent } from '@opentui/core';
-import { useRenderer } from '@opentui/react';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import type { Dialogs, KeyBinding } from './contract';
+import { useUntakenKey } from './escape-back';
 import { TypingContext, useShell } from './hooks';
 import { keyLabel, type KeyStore } from './key-store';
 
@@ -21,28 +20,6 @@ export async function listKeys(dialogs: Dialogs, bindings: readonly KeyBinding[]
   if (picked !== null) named[Number(picked)]?.run();
 }
 
-/** "?" that no field and no terminal takes. */
-function useQuestionMark(free: boolean, open: () => void): void {
-  const renderer = useRenderer();
-  const typing = useContext(TypingContext);
-  const latest = useRef({ free, open });
-  latest.current = { free, open };
-  useEffect(() => {
-    const heard = (event: KeyEvent): void => {
-      if (event.name !== '?' || !latest.current.free || typing.count > 0) return;
-      if (renderer.currentFocusedRenderable instanceof EmbeddedTerminalRenderable) return;
-      // Once every handler of this key has had it: one that used it said so.
-      queueMicrotask(() => {
-        if (!event.defaultPrevented) latest.current.open();
-      });
-    };
-    renderer.keyInput.on('keypress', heard);
-    return () => {
-      renderer.keyInput.off('keypress', heard);
-    };
-  }, [renderer, typing]);
-}
-
 /**
  * Answers how to open the list; `free` while nothing is over the views. It opens after the draw in which that is so: what
  * the palette closes over has by then said its keys again.
@@ -50,8 +27,10 @@ function useQuestionMark(free: boolean, open: () => void): void {
 export function useKeyList(keys: KeyStore, free: boolean): () => void {
   const { dialogs } = useShell();
   const [wanted, setWanted] = useState(false);
+  const typing = useContext(TypingContext);
   const open = (): void => setWanted(true);
-  useQuestionMark(free, open);
+  // "?" that no field and no terminal takes.
+  useUntakenKey((event) => event.name === '?' && free && typing.count === 0, open);
   useEffect(() => {
     if (!wanted || !free) return;
     setWanted(false);

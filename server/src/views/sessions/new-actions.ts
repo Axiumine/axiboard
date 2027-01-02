@@ -7,9 +7,8 @@ import { branchWords } from '@axiboard/shared/agents-actions-text';
 import type { Project } from '@axiboard/shared/remote/dto';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
 import { useBranches } from '../../ui/branches';
-import { useLoaded } from '../../ui/hooks';
 import type { Field } from '../../ui/kit';
-import { ask, CHANGES } from '../agents/data';
+import { usePromptActions } from '../agents/prompt-actions';
 import type { Place } from './new-model';
 
 export interface Writing {
@@ -36,7 +35,7 @@ function useBranch(folders: readonly string[]): string {
 }
 
 export function useFirstMessage({ agentId, picked, place, projects }: Asked): Writing {
-  const loaded = useLoaded(`form-actions:${agentId}`, async (link) => (agentId ? (await ask(link, 'get-agent-actions', agentId)).filter((action) => !action.prompt.includes('{{selection}}')) : []), CHANGES);
+  const loaded = usePromptActions(`form-actions:${agentId}`, agentId);
   const actions = loaded.data ?? [];
   const action = actions.find((one) => one.id === picked);
   const project = projects.find((one) => one.id === place.projectId);

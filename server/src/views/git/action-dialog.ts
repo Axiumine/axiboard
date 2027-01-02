@@ -98,7 +98,7 @@ export async function runOnce(acts: Acts, actionId: string, params: Readonly<Rec
 
 /** Runs an action on what is checked out, unless that changed while the dialog was read. */
 export async function onCheckout(acts: Acts, actionId: string, params: Readonly<Record<string, unknown>>): Promise<string | null> {
-  return (await acts.moved()) || runOnce(acts, actionId, params);
+  return (await acts.moved()) || (await runOnce(acts, actionId, params));
 }
 
 /** The same action once for each set of params, as a push to several remotes: every failure is said. */
@@ -116,5 +116,5 @@ export async function replacing(acts: Acts, made: { make: () => Promise<string>;
   const why = await made.make();
   if (!/already exists/i.test(why)) return why;
   if (!(await acts.confirm(`Replace the ${made.what}?`, `A ${made.what} named "${made.name}" already exists. Replace it?`, 'Replace'))) return why;
-  return (await made.remove()) || made.make();
+  return (await made.remove()) || (await made.make());
 }

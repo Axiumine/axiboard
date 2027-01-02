@@ -13,7 +13,7 @@ import { diskHead, diskLines, measuredText, otherDiskLine } from './disk-lines';
 import { DiskTable } from './disk-table';
 import { measureInterval, readGraphs, readProjectDisk } from './reads';
 import type { OpenDiskTree } from './use-disk-tree';
-import { useEvery } from './use-every';
+import { useEvery } from '../../ui/every';
 
 export interface DiskTabProps {
   readonly data: ProcessUsage;

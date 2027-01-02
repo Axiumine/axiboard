@@ -9,7 +9,7 @@ import { useStore } from './store';
 import { useTheme } from './theme';
 import type { Update } from './update';
 import { useChips } from './waiting';
-import { WhichKey } from './which-key';
+import { hintSpans, WhichKey } from './which-key';
 
 export interface StatusLineProps {
   readonly keys: KeyStore;
@@ -30,12 +30,7 @@ function Keys({ shown, onMore }: Readonly<{ shown: readonly Hint[]; onMore: () =
   return (
     <box flexGrow={1} flexShrink={1} flexBasis={0} flexDirection="row" overflow="hidden">
       <text flexShrink={1} wrapMode="none" truncate fg={theme.muted}>
-        {(cut ? shown.slice(0, -1) : shown).map((hint) => (
-          <span key={hint.label}>
-            {'  '}
-            <span fg={theme.text}>{hint.keys}</span> {hint.label}
-          </span>
-        ))}
+        {hintSpans(cut ? shown.slice(0, -1) : shown, theme.text)}
       </text>
       {cut ? (
         <box flexShrink={0} onMouseDown={onMore}>

@@ -41,7 +41,7 @@ function add(grid: Grid, at: { row: number; column: number }, bits: number, colo
   const point = grid[at.row]?.points[at.column];
   if (!point) return;
   // A line going down keeps its colour where another crosses it.
-  if (!(point.bits & VERTICAL) || bits & VERTICAL) point.color = color;
+  if ((point.bits & VERTICAL) === 0 || (bits & VERTICAL) !== 0) point.color = color;
   point.bits |= bits;
 }
 

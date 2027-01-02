@@ -7,6 +7,16 @@ import type { ReactNode } from 'react';
 import { wrapHints, type Hint } from './key-store';
 import { useTheme } from './theme';
 
+/** Each key and what it does, one after the other in a line of text. */
+export function hintSpans(hints: readonly Hint[], keyColor: string): ReactNode {
+  return hints.map((hint) => (
+    <span key={hint.label}>
+      {'  '}
+      <span fg={keyColor}>{hint.keys}</span> {hint.label}
+    </span>
+  ));
+}
+
 export function WhichKey({ label, hints }: Readonly<{ label: string; hints: readonly Hint[] }>): ReactNode {
   const theme = useTheme();
   const { width } = useTerminalDimensions();
@@ -20,12 +30,7 @@ export function WhichKey({ label, hints }: Readonly<{ label: string; hints: read
             {at ? blank : label}
           </text>
           <text wrapMode="none" fg={theme.muted}>
-            {line.map((hint) => (
-              <span key={hint.label}>
-                {'  '}
-                <span fg={theme.text}>{hint.keys}</span> {hint.label}
-              </span>
-            ))}
+            {hintSpans(line, theme.text)}
           </text>
         </box>
       ))}

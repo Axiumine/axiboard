@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the forge views ask through the shell's dialogs: a menu of actions and a choice of many.
+import { titleProblem } from '@axiboard/shared/pulls-detail-model';
 import type { Choice, Dialogs } from '../../ui/contract';
 import { plainText } from '../../ui/plain-text';
 
@@ -44,4 +45,14 @@ export async function pickMany(dialogs: Dialogs, title: string, choices: readonl
 export async function written(dialogs: Dialogs, title: string, initial = '', label = ''): Promise<string | null> {
   const text = await dialogs.prompt({ title, verb: 'send', initial, multiline: true, ...(label ? { label } : {}) });
   return text?.trim() ? text : null;
+}
+
+/** A new title in place of `current`, trimmed; null when left, unchanged, or one a forge does not take, which is said. */
+export async function askTitle(dialogs: Dialogs, current: string): Promise<string | null> {
+  const title = await dialogs.prompt({ title: 'Edit title', label: 'Title', verb: 'save', initial: current });
+  if (title === null || title.trim() === current) return null;
+  const problem = titleProblem(title);
+  if (!problem) return title.trim();
+  dialogs.notice(problem, 'error');
+  return null;
 }

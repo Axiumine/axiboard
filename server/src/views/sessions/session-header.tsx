@@ -3,7 +3,6 @@
 // The line over a session's terminal and chat, as the desktop's header. A click on "⋯", or a right click anywhere on it,
 // opens the session's actions, as ctrl+] m does; one on the limit of its CLI, what can be done at it (views/alerts); one
 // on its agent, on what its branch changed or on its review, that screen.
-import type { MouseEvent } from '@opentui/core';
 import { cliLabel, sessionTitle, shownState, type Session, type ShownState } from '@axiboard/shared/session-rows';
 import type { ReactNode } from 'react';
 import { START_ONLY } from '../../../../src/common/other-clis';
@@ -11,8 +10,9 @@ import { useBranches } from '../../ui/branches';
 import { useOfferedCommands } from '../../ui/command-registry';
 import type { FrontProps, ViewTarget } from '../../ui/contract';
 import type { LiveSessions } from '../../ui/live-sessions';
+import { HeaderLine, MENU_WIDTH } from '../../ui/header-line';
 import { useShell } from '../../ui/hooks';
-import { clicked, RIGHT_BUTTON } from '../../ui/mouse';
+import { clicked } from '../../ui/mouse';
 import { awaitedWords } from '../../ui/awaited';
 import { STATE_MARKS } from '../../ui/sidebar-model';
 import { sessionOf } from '../../ui/target';
@@ -24,8 +24,6 @@ import { useStore } from '../../ui/store';
 import { useHeaderMarks, type HeaderMark } from '../agents/header-marks';
 import { headerParts, type HeaderFacts } from './header-model';
 import { useSession } from './session-front';
-
-const MENU = ' ⋯ ';
 
 interface Read {
   readonly data: LiveSessions;
@@ -91,21 +89,13 @@ export function SessionHeader({ target, data }: FrontProps): ReactNode {
   const branch = useBranches([folder])[folder] || undefined;
   const chip = useStore(useWaiting().chips)['limit'];
   const marks = useHeaderMarks(session);
-  const parts = headerParts({ ...factsOf({ data, session, target, branch }), limit: chip?.text, marks }, width - MENU.length - 1);
+  const parts = headerParts({ ...factsOf({ data, session, target, branch }), limit: chip?.text, marks }, width - MENU_WIDTH - 1);
   // The state stands at the right end, beside the actions, as on the desktop; the limit before it.
   const isApart = ({ id }: { id: string }): boolean => id === 'state' || id === 'limit' || id === 'agent' || marks.some((mark) => mark.id === id);
   const limit = parts.find(({ id }) => id === 'limit');
   const menu = (): void => commands.find((command) => command.id === 'session-menu')?.run();
-  const press = (event: MouseEvent): void => {
-    if (event.button === RIGHT_BUTTON) menu();
-  };
-  const open = (event: MouseEvent): void => {
-    // The line under the button would open the menu again.
-    event.stopPropagation();
-    menu();
-  };
   return (
-    <box ref={ref} onSizeChange={measure} height={1} flexShrink={0} flexDirection="row" backgroundColor={theme.surface} onMouseDown={press}>
+    <HeaderLine measured={{ ref, measure }} onMenu={menu}>
       <AgentName part={parts.find(({ id }) => id === 'agent')} agentId={session?.agentId} />
       <box flexGrow={1} flexShrink={1} flexBasis={0} overflow="hidden" paddingLeft={1}>
         <text wrapMode="none" truncate fg={theme.muted}>
@@ -126,9 +116,6 @@ export function SessionHeader({ target, data }: FrontProps): ReactNode {
         .map(({ id, text, tone }) => (
           <text key={id} flexShrink={0} fg={colorOf(theme, tone)}>{` ${text}`}</text>
         ))}
-      <box flexShrink={0} onMouseDown={open}>
-        <text fg={theme.muted}>{MENU}</text>
-      </box>
-    </box>
+    </HeaderLine>
   );
 }

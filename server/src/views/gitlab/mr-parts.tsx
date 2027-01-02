@@ -5,11 +5,12 @@ import { FILE_MARKS, mrPart } from '@axiboard/shared/gitlab-model';
 import { statusWords } from '@axiboard/shared/gitlab-ci-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { MergeRequestAnswer, MrCommit, MrFile, MrPipeline } from '@axiboard/shared/remote/dto-gitlab';
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useCopy } from '../../ui/clipboard';
 import { useKeys, useLoaded, useShell, type Loaded } from '../../ui/hooks';
 import { DiffView, List, Message, plainText, State, type ListRow } from '../../ui/kit';
 import type { DiffFile } from '../forges/all-diffs';
+import { useCommitKeys } from '../forges/commit-keys';
 import { withRemote } from '../forges/repo';
 import { joined, when } from '../forges/text';
 import { gitlabAnswer } from './gitlab-data';
@@ -52,23 +53,12 @@ const commitRow = (commit: MrCommit): ListRow => ({ title: `${commit.shortId} ${
 function Commits({ commits, focused }: Readonly<{ commits: readonly MrCommit[]; focused: boolean }>): ReactNode {
   const { dialogs } = useShell();
   const copy = useCopy();
-  const [selected, setSelected] = useState<string>();
-  const at = Math.max(
-    0,
-    commits.findIndex((commit) => commit.sha === selected),
-  );
   const address = ({ url }: MrCommit): void => {
     if (url) copy(url);
     else dialogs.notice('GitLab gave no web address.', 'error');
   };
-  useKeys(
-    focused,
-    commits.slice(at, at + 1).flatMap((commit) => [
-      { key: 'y', label: 'copy hash', run: () => copy(commit.sha) },
-      { key: 'shift+y', label: 'copy address', run: () => address(commit) },
-    ]),
-  );
-  return <List items={commits} keyOf={(one) => one.sha} row={commitRow} focused={focused} onSelect={(one) => setSelected(one.sha)} filterable empty="No commits." />;
+  const select = useCommitKeys({ items: commits, focused, hashOf: (commit) => commit.sha, copyAddress: address });
+  return <List items={commits} keyOf={(one) => one.sha} row={commitRow} focused={focused} onSelect={select} filterable empty="No commits." />;
 }
 
 const fileRow = (file: MrFile): ListRow => ({ mark: FILE_MARKS[file.status], tone: file.status === 'added' ? 'ok' : 'warning', title: plainText(file.oldPath && file.oldPath !== file.path ? `${file.oldPath} → ${file.path}` : file.path), detail: `+${file.insertions} -${file.deletions}` });

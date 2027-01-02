@@ -67,7 +67,7 @@ test('a version out is downloaded only after a yes', async (t) => {
   const link = engine({ mode: 'auto', phase: 'available', version: '2.0.0' });
   const shell = await shellWith(link);
   t.after(shell.screen.destroy);
-  assert.match(await shell.screen.frame(), /\[↑ 2\.0\.0 is out\] Download Axiboard Server 2\.0\.0/);
+  assert.match(await shell.screen.frame(), /\[↑ 2\.0\.0 is out] Download Axiboard Server 2\.0\.0/);
   assert.match(await shell.press(), /Axiboard Server 2\.0\.0 is out/);
   assert.match(shell.texts.at(-1) ?? '', /Nothing is installed until you say so/);
   await shell.screen.press('n');
@@ -114,7 +114,7 @@ test('what is under way says so and leads to Settings, and a failure is said onc
   const link = engine({ mode: 'auto', phase: 'downloading', version: '2.0.0' });
   const shell = await shellWith(link);
   t.after(shell.screen.destroy);
-  assert.match(await shell.screen.frame(), /\[↓ 2\.0\.0 0%\] Updates…/);
+  assert.match(await shell.screen.frame(), /\[↓ 2\.0\.0 0%] Updates…/);
   await shell.press();
   assert.equal(shell.screen.place().viewId, 'settings.settings');
   assert.deepEqual(shell.screen.place().target.focusOn, { tab: 'application', row: 'update-version' });
@@ -124,9 +124,9 @@ test('what is under way says so and leads to Settings, and a failure is said onc
     return shell.screen.frame();
   };
   assert.match(await becomes({ mode: 'auto', phase: 'downloading', version: '2.0.0', percent: 41.6 }), /↓ 2\.0\.0 42%/);
-  assert.match(await becomes({ mode: 'auto', phase: 'downloading', version: '2.0.0', percent: 100, step: 'checking' }), /\[checking where 2\.0\.0 comes from\] Updates…/);
-  assert.match(await becomes({ mode: 'auto', phase: 'installing', version: '2.0.0', step: 'asking' }), /\[2\.0\.0 waits for your answer\] Updates…/);
-  assert.match(await becomes({ mode: 'auto', phase: 'installing', version: '2.0.0' }), /\[installing 2\.0\.0…\] Updates…/);
+  assert.match(await becomes({ mode: 'auto', phase: 'downloading', version: '2.0.0', percent: 100, step: 'checking' }), /\[checking where 2\.0\.0 comes from] Updates…/);
+  assert.match(await becomes({ mode: 'auto', phase: 'installing', version: '2.0.0', step: 'asking' }), /\[2\.0\.0 waits for your answer] Updates…/);
+  assert.match(await becomes({ mode: 'auto', phase: 'installing', version: '2.0.0' }), /\[installing 2\.0\.0…] Updates…/);
   await shell.press();
   await becomes({ mode: 'auto', phase: 'failed', version: '2.0.0', problem: 'The download is damaged: it was not installed.' });
   assert.deepEqual(shell.notices, ['Update failed. The download is damaged: it was not installed.']);

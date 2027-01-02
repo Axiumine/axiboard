@@ -3,6 +3,7 @@
 // The agent of a scheduled task: what the list says, what the editor offers and what is saved.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { SCHEDULE_AGENT_HELP, SCHEDULE_AGENT_NOTES } from '@axiboard/shared/agents-actions-text';
 import type { Schedule } from '@axiboard/shared/remote/dto';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
 import { fieldsOf } from '../../../../src/common/unknown-values';
@@ -45,9 +46,11 @@ test('the field is there when there is an agent to pick or the task has one, els
 
 test('the note of the computer shows while the noted agent is the one picked, and its CLI is the one used', () => {
   const noted = data({ agentProfileId: 'a1', agentNote: 'session' });
-  assert.match(agentField(noted, {})[0]?.help ?? '', /A session wrote this prompt/);
-  assert.match(agentField(noted, { agent: 'a2' })[0]?.help ?? '', /Saving approves the permissions/);
-  assert.match(agentField(data({ agentProfileId: 'a1', agentNote: 'wider' }), {})[0]?.help ?? '', /may do more today/);
+  // Whole, in the desktop's words: a session's task runs with the folder's permissions, or with stricter ones of the agent.
+  assert.equal(agentField(noted, {})[0]?.help, SCHEDULE_AGENT_NOTES['session']);
+  assert.match(agentField(noted, {})[0]?.help ?? '', /or with the agent’s where they are stricter/);
+  assert.equal(agentField(noted, { agent: 'a2' })[0]?.help, SCHEDULE_AGENT_HELP);
+  assert.equal(agentField(data({ agentProfileId: 'a1', agentNote: 'wider' }), {})[0]?.help, SCHEDULE_AGENT_NOTES['wider']);
   assert.equal(agentCli(data(), { agent: 'a2' }), 'codex');
   assert.equal(agentCli(noted, {}), 'claude');
   assert.equal(agentCli(data(undefined, []), {}), null);

@@ -4,7 +4,7 @@
 // has them (new, edited, lines removed), going from one to the next, and taking one back. Nothing of it draws.
 import { parseUnifiedDiff } from '@axiboard/shared/git-diff-model';
 import { lineDiff } from '@axiboard/shared/git-line-diff';
-import { alignLines } from '@axiboard/shared/change-marks';
+import { walkChange } from '@axiboard/shared/change-marks';
 
 /** One run of lines that differs, by the line each side starts at, from 0. */
 export interface Change {
@@ -39,22 +39,14 @@ export const oldLines = (base: string, { baseFrom, baseCount }: Change): string[
 /** Marks the lines of one change: which are new, which edited, and where some are gone. */
 function markChange(marks: Map<number, Mark>, before: readonly string[], lines: readonly string[], change: Change): void {
   const { from, count } = change;
-  const after = lines.slice(from, from + count);
-  const removed = (line: number): void => {
-    const at = Math.min(line, lines.length - 1);
-    if (!marks.has(at)) marks.set(at, 'removed');
-  };
-  let next = 0;
-  for (const [j, i] of alignLines(before, after).entries()) {
-    if (i < 0) {
-      marks.set(from + j, 'added');
-      continue;
-    }
-    if (i > next) removed(from + j);
-    next = i + 1;
-    if (before[i] !== after[j]) marks.set(from + j, 'changed');
-  }
-  if (next < before.length) removed(from + count);
+  walkChange(before, lines.slice(from, from + count), {
+    added: (j) => marks.set(from + j, 'added'),
+    changed: (j) => marks.set(from + j, 'changed'),
+    removed: (j) => {
+      const at = Math.min(from + j, lines.length - 1);
+      if (!marks.has(at)) marks.set(at, 'removed');
+    },
+  });
 }
 
 /** The mark of each line of `text` that has one, by its number from 0. */

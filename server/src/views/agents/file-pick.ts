@@ -13,7 +13,7 @@ const FOLDER = 'd:';
 const FILE = 'f:';
 
 /** A link is 'other' to the engine: what it leads to says whether it is a folder or a file, as a file dialog shows it. */
-async function followed(folder: string, entry: DirEntryAnswer): Promise<DirEntryAnswer> {
+export async function followed(folder: string, entry: DirEntryAnswer): Promise<DirEntryAnswer> {
   if (entry.type !== 'other') return entry;
   const found = await stat(join(folder, entry.name)).catch(() => null);
   if (found?.isDirectory()) return { ...entry, type: 'directory' };
@@ -22,7 +22,7 @@ async function followed(folder: string, entry: DirEntryAnswer): Promise<DirEntry
 
 async function entriesOf(link: Link, folder: string): Promise<DirEntryAnswer[] | null> {
   const answer = await link.computer('list-project-directory', folder, '');
-  return answer?.ok ? Promise.all(answer.entries.map((entry) => followed(folder, entry))) : null;
+  return answer?.ok ? await Promise.all(answer.entries.map((entry) => followed(folder, entry))) : null;
 }
 
 function choicesOf(folder: string, entries: readonly DirEntryAnswer[]): Choice[] {

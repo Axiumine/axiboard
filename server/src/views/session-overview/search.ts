@@ -30,11 +30,15 @@ async function messageHits(link: Link, query: string, { sessions, where, message
   return isList(found) ? found : [];
 }
 
+/** The sessions whose title, or folder, holds the words. */
+export function namedBy(query: string, { sessions, projects }: Pick<SearchedIn, 'sessions' | 'projects'>): Session[] {
+  const lower = query.toLowerCase();
+  return sessions.filter((session) => titleMatches(session, query) || folderOf(session, projects).label.toLowerCase().includes(lower));
+}
+
 /** The sessions a query finds. */
 export async function foundBy(link: Link, query: string, searched: SearchedIn): Promise<Set<string>> {
-  const lower = query.toLowerCase();
-  const named = searched.sessions.filter((session) => titleMatches(session, query) || folderOf(session, searched.projects).label.toLowerCase().includes(lower));
-  const ids = new Set(named.map((session) => session.sessionId));
+  const ids = new Set(namedBy(query, searched).map((session) => session.sessionId));
   for (const id of await messageHits(link, query, searched)) if (typeof id === 'string') ids.add(id);
   return ids;
 }

@@ -10,6 +10,7 @@
 // goldens (testing/golden/r6/__goldens__/remote-access-*.json) pin it.
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import { tunnelState } from '../../../../shared/src/remote-tunnel-state';
 import type { RemoteDevice, RemotePairingAnswer, RemoteStatus } from '../../../common/ipc/p3-answers';
 import { present } from '../../../common/present';
 import { mountIsland } from '../../app/mount';
@@ -52,13 +53,11 @@ function keepTunnelValues(d: DialogSnap | null, box: HTMLElement | null): void {
   for (const input of box.querySelectorAll<HTMLInputElement>('.remote-tunnel-form input')) d.tunnelForm.values[String(input.dataset.key)] = input.value;
 }
 
+const TONE_CLASSES = { muted: '', danger: 'error', ok: 'on' } as const;
+
 function tunnelStateOf(status: Status, provider: string): { text: string; cls: string } {
-  const t = status.tunnels?.[provider] || {};
-  if (!t.configured) return { text: 'Not set up', cls: '' };
-  if (t.error) return { text: t.error, cls: 'error' };
-  if (t.url) return { text: t.url.replace(/^wss:\/\//, ''), cls: 'on' };
-  if (t.running) return { text: 'Connecting…', cls: '' };
-  return { text: status.enabled ? 'Not running' : 'Runs while access is on', cls: '' };
+  const { text, tone } = tunnelState(status, provider);
+  return { text, cls: TONE_CLASSES[tone] };
 }
 
 /** The switch in the header, pressed: the access turned on or off; turned on with no device paired yet, the dialog offers a code. */

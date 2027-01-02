@@ -3,7 +3,7 @@
 // Share in a repository…, and Write… in the list: which repository, every file that would be new, changed or taken out,
 // the folder and the branch they go to and what stops it, before anything is written. The files go in the working copy;
 // git is the user's, whose changes of that folder are opened afterwards.
-import { placeText, writtenText, REPOSITORY_WORDS, type RepositoryAgents, type RepositoryItemKind, type RepositoryWritePreview } from '@axiboard/shared/agents-repository';
+import { chosenOf, placeText, writtenText, REPOSITORY_WORDS, type RepositoryAgents, type RepositoryItemKind, type RepositoryWritePreview } from '@axiboard/shared/agents-repository';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { RepositoryWritten } from '../../../../src/common/ipc/agents-repository-api';
 import { present } from '../../../../src/common/present';
@@ -30,14 +30,6 @@ function askedOf({ focusOn }: ViewTarget): Asked {
   return { shared: { what, id: of('id'), name: of('name') }, given: of('repository') };
 }
 
-const isFollowed = ({ items }: RepositoryAgents, { what, id }: SharedOne): boolean => items.some((item) => item.what === what && item.state !== 'another' && item.here?.id === id);
-
-/** The one the user picked, else the only one there is, else the one that has it already. */
-function chosenOf(all: readonly RepositoryAgents[], picked: string, shared: SharedOne): RepositoryAgents | undefined {
-  if (picked) return all.find(({ repository }) => repository === picked);
-  return all.length === 1 ? all[0] : all.find((one) => isFollowed(one, shared));
-}
-
 interface Share {
   readonly listed: Loaded<RepositoryAgents[]>;
   readonly all: readonly RepositoryAgents[];
@@ -54,7 +46,7 @@ function useShare({ shared, given }: Asked): Share {
   const chosen = chosenOf(all, given || picked, shared);
   const at = chosen && !chosen.problem ? chosen.repository : '';
   const { what, id } = shared;
-  const preview = useLoaded(`share:${at}:${what}:${id}`, async (link) => (at ? ask(link, 'preview-repository-write', at, what, id) : null));
+  const preview = useLoaded(`share:${at}:${what}:${id}`, async (link) => (at ? await ask(link, 'preview-repository-write', at, what, id) : null));
   return { listed, all, chosen, preview, pick };
 }
 

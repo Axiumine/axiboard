@@ -6,7 +6,7 @@
 import { buildRevspec, namedRefs, selectedRefs } from './git-graph-selection';
 import { buildUncommitted } from './git-graph-uncommitted';
 import type { GraphChangedFile, GraphUncommitted } from './git-graph-uncommitted';
-import { readVersionSide, readWorkingFile, refuseTooLong } from './git-graph-working-file';
+import { diffSides, readVersionSide, readWorkingFile, refuseTooLong } from './git-graph-working-file';
 import { untrackedLineCounts } from './git-untracked-stats';
 import { messageOf } from '../common/unknown-values';
 import path from 'path';
@@ -281,12 +281,8 @@ export async function getGitGraphFileAtRevision(dir: string, rev: unknown, relPa
 export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, toRevOrNull: unknown, relPath: unknown) {
   const fromRevision = assertRev(fromRev, 'fromRev');
   const { relative, absolute } = safeRelative(dir, relPath, 'path');
-  const older = await readVersionSide(graph.git.blobAtRevision(dir, fromRevision, relative));
-  if ('error' in older) return { ok: false, error: older.error };
   const onDisk = toRevOrNull === null || toRevOrNull === undefined;
-  const newer = onDisk ? await readWorkingFile(absolute) : await readVersionSide(graph.git.blobAtRevision(dir, assertRev(toRevOrNull, 'toRev'), relative));
-  if ('error' in newer) return { ok: false, error: newer.error };
-  return { ok: true, oldContent: older.content, newContent: newer.content };
+  return diffSides(graph.git.blobAtRevision(dir, fromRevision, relative), async () => (onDisk ? await readWorkingFile(absolute) : await readVersionSide(graph.git.blobAtRevision(dir, assertRev(toRevOrNull, 'toRev'), relative))));
 }
 
 // --- User Details — local vs global git identity, read-only here;

@@ -146,6 +146,20 @@ const placeText = ({ folder, branch }: Pick<RepositoryAgents, 'folder' | 'branch
 /** Those the list shows: the others have nothing to look at, and can only be written to. */
 const shownRepositories = (repositories: readonly RepositoryAgents[]): RepositoryAgents[] => repositories.filter(({ items, problem }) => items.length > 0 || problem !== '');
 
+/** What is shared: an agent of the user's or a squad, by its id here. */
+interface SharedHere {
+  readonly what: RepositoryItemKind;
+  readonly id: string;
+}
+
+const isFollowed = ({ items }: RepositoryAgents, { what, id }: SharedHere): boolean => items.some((item) => item.what === what && item.state !== 'another' && item.here?.id === id);
+
+/** The repository to write in: the one the user picked, else the only one there is, else the one that has it already. */
+function chosenOf(all: readonly RepositoryAgents[], picked: string, shared: SharedHere): RepositoryAgents | undefined {
+  if (picked) return all.find(({ repository }) => repository === picked);
+  return all.length === 1 ? all[0] : all.find((one) => isFollowed(one, shared));
+}
+
 /** What was found, in a line; how to begin when it is nothing. */
 function foundText(repositories: readonly RepositoryAgents[]): string {
   if (repositories.length === 0) return REPOSITORY_WORDS.none;
@@ -205,5 +219,5 @@ function writtenText({ folder, files }: { folder: string; files: number }): stri
   return `${files} ${files === 1 ? 'file' : 'files'} changed in ${folder}. Nothing was staged or committed: review the changes and commit them yourself.`;
 }
 
-export { REPOSITORY_WORDS, actionsOf, isWaiting, stateText, kindName, placeText, shownRepositories, foundText, stoppedText, replaceNote, lookText, lookItemLine, isChanged, fileState, writeText, writtenText };
+export { REPOSITORY_WORDS, actionsOf, isWaiting, stateText, kindName, placeText, shownRepositories, chosenOf, foundText, stoppedText, replaceNote, lookText, lookItemLine, isChanged, fileState, writeText, writtenText };
 export type { RepositoryItemKind, RepositoryItemState, RepositoryItem, RepositoryAgents, RepositoryLookItem, RepositoryFinding, RepositoryWritePreview, RowAction, FileChange };

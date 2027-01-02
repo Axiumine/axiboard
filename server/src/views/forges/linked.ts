@@ -7,6 +7,7 @@ import type { Session } from '@axiboard/shared/remote/dto';
 import { liveFromStates, sessionTitle } from '@axiboard/shared/session-rows';
 import { useContext } from 'react';
 import { accepted, attempt } from '../../ui/attempt';
+import type { Dialogs } from '../../ui/contract';
 import { useLoaded, useShell } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
 import { PreferencesContext } from '../../ui/preferences';
@@ -15,11 +16,18 @@ import { openSession } from '../sessions/session-actions';
 import type { StartItem } from './start-session';
 import { plural, when } from './text';
 
-interface Linked {
+export interface Linked {
   readonly session: Session;
   /** 'started' or, for any other, ticked. */
   readonly kind: string;
   readonly at: string;
+}
+
+/** Asks which of the sessions that worked on something; undefined when left. */
+export async function pickLinked(dialogs: Dialogs, linked: readonly Linked[]): Promise<Linked | undefined> {
+  const choices = linked.map(({ session, kind, at }) => ({ id: session.sessionId, title: plainText(sessionTitle(session)), detail: `${kind === 'started' ? 'started' : 'ticked'} · ${when(at)}` }));
+  const picked = await dialogs.pick({ title: 'Sessions that worked on this', choices });
+  return linked.find(({ session }) => session.sessionId === picked);
 }
 
 export interface LinkedSessions {
@@ -73,9 +81,7 @@ export function useLinked(projectId: string): LinkedSessions {
       await show(only.session);
       return;
     }
-    const choices = found.map(({ session, kind, at }) => ({ id: session.sessionId, title: plainText(sessionTitle(session)), detail: `${kind === 'started' ? 'started' : 'ticked'} · ${when(at)}` }));
-    const chosen = await dialogs.pick({ title: 'Sessions that worked on this', choices });
-    const picked = found.find(({ session }) => session.sessionId === chosen);
+    const picked = await pickLinked(dialogs, found);
     if (picked) await show(picked.session);
   };
   const badge = (item: Pick<StartItem, 'kind' | 'itemText'> | null): string => {

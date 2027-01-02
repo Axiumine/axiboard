@@ -6,25 +6,20 @@ import { fieldsOf } from '@axiboard/shared/quota-bars';
 import type { GithubIssueDetailAnswer, GithubIssueHead } from '@axiboard/shared/remote/dto-issues';
 import type { PullRequestMessage } from '@axiboard/shared/remote/dto-review';
 import type { Link } from '../../link/link';
-import type { ChoiceKind, IssueMessage, IssueRead, IssueService, IssueSide, Option, ReactionChoice } from '../forges/issue-service';
+import { listChanges, type ChoiceKind, type IssueMessage, type IssueRead, type IssueService, type IssueSide, type Option, type ReactionChoice } from '../forges/issue-service';
 import { picturesInHtml } from '../forges/pictures';
+import { readTimeline } from '../forges/read-timeline';
 import { withRemote } from '../forges/repo';
 import { answered } from '../forges/text';
 import { githubActions } from './issue-actions';
 import { githubFilter } from './issue-filter';
 import { githubStart } from './issue-start';
 
-function changes(before: readonly string[], after: readonly string[]): { add: string[]; remove: string[] } | null {
-  const add = after.filter((id) => !before.includes(id));
-  const remove = before.filter((id) => !after.includes(id));
-  return add.length || remove.length ? { add, remove } : null;
-}
-
 function listSide(head: GithubIssueHead, kind: 'labels' | 'users', held: readonly Option[]): IssueSide {
   const chosen = held.map((one) => one.id);
   const name = kind === 'labels' ? 'Labels' : 'Assignees';
   const change = (next: readonly string[]) => {
-    const difference = changes(chosen, next);
+    const difference = listChanges(chosen, next);
     return difference && { kind: kind === 'labels' ? 'labels' : 'assignees', issueId: head.id, ...difference };
   };
   return { kind, name, chosen, held, change };
@@ -96,23 +91,8 @@ async function readPage(link: Link, ref: RepoRef, number: number, after: string 
   return answered(await link.request('get-issue', ref.projectId, ref.folder, withRemote(ref, { number, after })), 'The issue could not be read.');
 }
 
-const nextOf = ({ timeline }: GithubIssueDetailAnswer): string | null => (timeline?.hasNextPage ? timeline.endCursor : null);
-
-/** The first page, which alone has the issue's head, all the pages read, and whether there are more. */
-async function readPages(link: Link, ref: RepoRef, number: number, count: number): Promise<{ first: GithubIssueDetailAnswer; pages: GithubIssueDetailAnswer[]; hasMore: boolean }> {
-  const first = await readPage(link, ref, number, null);
-  const pages = [first];
-  let after = nextOf(first);
-  while (pages.length < count && after !== null) {
-    const page = await readPage(link, ref, number, after);
-    pages.push(page);
-    after = nextOf(page);
-  }
-  return { first, pages, hasMore: after !== null };
-}
-
 async function read(link: Link, ref: RepoRef, number: number, count: number): Promise<IssueRead> {
-  const { first, pages, hasMore } = await readPages(link, ref, number, count);
+  const { first, pages, hasMore } = await readTimeline((after) => readPage(link, ref, number, after), count);
   const head = first.issue;
   if (!head) throw new Error('The issue could not be read.');
   const id = head.id;

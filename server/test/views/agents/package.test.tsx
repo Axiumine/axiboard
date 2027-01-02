@@ -34,11 +34,11 @@ test('an export shows every file and what was taken out, and w and m change what
   let frame = await screen.frame();
   assert.match(frame, /Export "Reviewer"/);
   assert.match(frame, /What goes in the folder: A copy to share/);
-  assert.match(frame, /\[ \] Include the memory/);
+  assert.match(frame, /\[ ] Include the memory/);
   assert.match(frame, /agent\.md: email \(1\)/);
   assert.match(frame, /Not in the folder/);
   await screen.press('m');
-  assert.match(await screen.frame(), /\[x\] Include the memory/);
+  assert.match(await screen.frame(), /\[x] Include the memory/);
   await screen.press('w');
   frame = await screen.frame();
   assert.match(frame, /All of it, to bring it back/);
@@ -122,7 +122,7 @@ test('an exported folder is read, shown, and imported after a yes, as it was onl
   await answer(screen, false);
   await screen.press('b');
   frame = await screen.frame();
-  assert.match(frame, /\[x\] Bring it back as it was/);
+  assert.match(frame, /\[x] Bring it back as it was/);
   assert.ok(!frame.includes('It comes not approved'));
   await screen.press('i');
   assert.equal(titleOfDialog(screen), 'Import Helper?');

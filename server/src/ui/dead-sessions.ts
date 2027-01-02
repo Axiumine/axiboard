@@ -4,7 +4,7 @@
 // until the program ends, as the desktop keeps it with its terminal; one started again, or archived, goes.
 import type { Folder, Session } from '@axiboard/shared/session-rows';
 import type { Link } from '../link/link';
-import { createStore, useStore, type Store } from './store';
+import { createStore, perLink, useStore } from './store';
 
 /** The most rows kept: the one that ended longest ago goes. */
 export const MOST_DEAD = 20;
@@ -14,15 +14,7 @@ type Kept = Session & { readonly failed?: boolean };
 
 type Dead = ReadonlyMap<string, Kept>;
 
-const engines = new WeakMap<Link, Store<Dead>>();
-
-export function deadOf(link: Link): Store<Dead> {
-  const known = engines.get(link);
-  if (known) return known;
-  const made = createStore<Dead>(new Map());
-  engines.set(link, made);
-  return made;
-}
+export const deadOf = perLink(() => createStore<Dead>(new Map()));
 
 export function keepDead(link: Link, session: Kept): void {
   deadOf(link).set((was) => {

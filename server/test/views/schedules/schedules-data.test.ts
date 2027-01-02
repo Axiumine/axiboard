@@ -10,7 +10,7 @@ import { conditionFields, conditionOf, initialCondition, NOTHING_TICKED } from '
 import { draftFields, initialValues, scheduleInput, templateValues, timingOf } from '../../../src/views/schedules/draft';
 import { cliChoices, placeChoices, readEditor } from '../../../src/views/schedules/editor-data';
 import { saveSchedule, testCheck } from '../../../src/views/schedules/save-schedule';
-import { checkTime } from '../../../src/views/schedules/runs';
+import { checkTime } from '../../../../src/common/schedule-timing';
 import { chooseAction, doAction, onceNote, onceOutcome, pickPlace, readSchedules, scheduleItems, scheduleRow } from '../../../src/views/schedules/schedules-data';
 import { configsOf, readSession, sessionFields } from '../../../src/views/schedules/session-settings';
 import { isList } from '@axiboard/shared/is-record';

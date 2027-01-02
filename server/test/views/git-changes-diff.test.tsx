@@ -61,7 +61,7 @@ test('a renamed, an untracked and a conflicted file and a folder each say what t
 test('l picks the lines from the diff, and a repository row beside has nothing of a file', async () => {
   const opened = await view();
   await toDiff(opened);
-  assert.match(await keys(opened, 'l'), /\[ \] -two/);
+  assert.match(await keys(opened, 'l'), /\[ ] -two/);
   await keys(opened, 'escape', 'home', 'right');
   assert.ok(!labels(opened).includes('lines'));
 });
@@ -144,7 +144,7 @@ test('b in the list and the menu ask who changed the file, where the computer ca
 test('Mercurial has no lines to stage', async () => {
   const opened = await view({ 'get-project-vcs': { ok: true, git: false, hg: true } });
   await keys(opened, 'down', 'down', 'down', 'down', 'l', '.');
-  assert.doesNotMatch(await opened.see(), /hunks and lines|\[ \]/);
+  assert.doesNotMatch(await opened.see(), /hunks and lines|\[ ]/);
   // Neither beside the list nor beside the diff is there a key for them.
   await keys(opened, 'escape');
   assert.ok(!labels(opened).includes('lines'));

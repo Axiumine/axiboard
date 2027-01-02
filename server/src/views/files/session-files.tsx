@@ -3,7 +3,7 @@
 // "Browse project files" of a session, as the desktop's panel has it: the tree of the session's own folder, a worktree
 // or a subfolder too, also for a session of no project. The folder is read with the computer's channel: a phone's list
 // takes a project's folders alone. A row is renamed in any folder, and goes to the Trash in a project's folders.
-import { foldersToList, parentRelative, treeRows, type TreeRow } from '@axiboard/shared/files-tree';
+import { parentRelative, treeRows, type TreeRow } from '@axiboard/shared/files-tree';
 import type { FileEntry } from '@axiboard/shared/remote/dto-files';
 import { basename } from 'node:path';
 import { useContext, useEffect, useState, type ReactNode } from 'react';
@@ -21,7 +21,7 @@ import { whoKeys } from '../agents/file-agents';
 import { useTheme } from '../../ui/theme';
 import { renameTo, trashEntries, type Explorer } from './tree-commands';
 import { useRowMenu } from './session-menu';
-import { treeRow, type Listings } from './tree-data';
+import { listTree, treeRow } from './tree-data';
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
 
@@ -37,18 +37,6 @@ async function listFolder(link: Link, root: string, folder: string): Promise<Fil
   const listing = await link.computer('list-project-directory', root, folder);
   if (!listing?.ok) throw new Error(listing?.error ?? 'Unable to load files');
   return listing.entries.flatMap(entryOf);
-}
-
-/** The root and every open folder. A folder that is gone shows as empty; a root that cannot be read says why. */
-async function readTree(link: Link, root: string, expanded: ReadonlySet<string>): Promise<Listings> {
-  const read = foldersToList(expanded).map(async (folder) => {
-    const entries = await listFolder(link, root, folder).catch((error: unknown) => {
-      if (folder === '') throw error;
-      return [];
-    });
-    return [folder, entries] as const;
-  });
-  return Object.fromEntries(await Promise.all(read));
 }
 
 interface Opened {
@@ -137,7 +125,7 @@ function Tree({ root, sessionId, projectId, focused }: Readonly<{ root: string; 
   const opened = useExpanded();
   const { expanded } = opened;
   const [selected, select] = useState<string | null>(null);
-  const listing = useLoaded(`session-tree:${root}`, (link) => readTree(link, root, expanded));
+  const listing = useLoaded(`session-tree:${root}`, (link) => listTree(link, root, expanded, listFolder));
   const { reload } = listing;
   // Files change under the tree while the user is elsewhere: read them again when the keyboard comes back.
   useEffect(() => {

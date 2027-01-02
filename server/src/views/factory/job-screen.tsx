@@ -100,7 +100,7 @@ async function pickFile({ link, dialogs }: Shell, props: JobProps): Promise<Open
     return null;
   }
   const name = await dialogs.pick({ title: 'Files of the job', choices: names.names.map((one) => ({ id: one, title: plainText(one) })) });
-  return name === null ? null : readFile(link, props, name);
+  return name === null ? null : await readFile(link, props, name);
 }
 
 /** What stands in place of the job's facts: a file picked, or the spec that waits. */

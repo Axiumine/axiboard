@@ -7,10 +7,10 @@ import type { Link } from '../../link/link';
 import type { NewFolder } from './new-model';
 
 async function askGit(link: Link, path: string): Promise<Partial<FolderGitAnswer>> {
-  return link.has('get-folder-git-status') ? link.request('get-folder-git-status', path).catch(() => ({ git: false })) : {};
+  return link.has('get-folder-git-status') ? await link.request('get-folder-git-status', path).catch(() => ({ git: false })) : {};
 }
 
-const askEnvFiles = async (link: Link, path: string): Promise<WorktreeEnvFiles | null> => (link.has('list-folder-env-files') ? link.request('list-folder-env-files', path).catch(() => null) : null);
+const askEnvFiles = async (link: Link, path: string): Promise<WorktreeEnvFiles | null> => (link.has('list-folder-env-files') ? await link.request('list-folder-env-files', path).catch(() => null) : null);
 
 /** An engine that cannot say leaves both ways of working open, with the folder used in place. */
 export async function readFolder(link: Link, path: string): Promise<(folder: NewFolder) => Partial<NewFolder>> {

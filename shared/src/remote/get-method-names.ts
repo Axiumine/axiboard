@@ -116,6 +116,7 @@ const GET_METHODS = [
   'get-global-settings',
   'get-graph-usage',
   'get-hand-over-choices',
+  'get-handoffs',
   'get-harnesses',
   'get-importable-skills',
   'get-importable-subagents',

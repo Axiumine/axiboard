@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
-const { launchChip, launchChips, launcherOf, launchGroupOf, launchIndex, launchLabel } = require(srcPaths.file('shared/src/session-launches'));
+const { launchChip, launchChips, launcherOf, launchGroupOf, launchIndex, launchLabel, previousOf, startedBy } = require(srcPaths.file('shared/src/session-launches'));
 
 const APP = '/Users/demo/app';
 const API = '/Users/demo/api';
@@ -119,4 +119,15 @@ test('a row has both chips: who started the session, and how many it started', (
   assert.deepEqual(launchChips(middle, index), [launchChip(middle, index), '⇢ 1']);
   assert.deepEqual(launchChips(session('p'), index), ['⇢ 1']);
   assert.deepEqual(launchChips(session('alone'), index), []);
+});
+
+test('the sessions that one started, and the one that another continues: the latest link still listed', () => {
+  assert.deepEqual(
+    startedBy(session('p'), byId).map(({ sessionId }) => sessionId),
+    ['c1', 'c2'],
+  );
+  assert.deepEqual(startedBy(session('alone'), byId), []);
+  const links = { alone: { from: ['c1', 'c2', 'gone'], title: 'Review' }, c1: { from: ['gone'], title: 'Gone' } };
+  assert.equal(previousOf(session('alone'), links, byId), session('c2'));
+  assert.deepEqual([previousOf(session('c1'), links, byId), previousOf(session('p'), links, byId)], [null, null]);
 });

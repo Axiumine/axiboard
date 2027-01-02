@@ -323,3 +323,15 @@ test("a folder's settings go by the folder's own key, never by another one", asy
   );
   for (const key of ['global', 'project:', 'project:relative', 5]) await refused('get-folder-settings', [key]);
 });
+
+test("the messages of a squad are read as text, the newest of a long story, and its file's path stays here", async () => {
+  const { offerSquadMessages } = require(srcPaths.file('src/main/remote-squad.ts'));
+  offerSquadMessages((id) => (id === 's1' ? { file: '/data/squads/q/story.md' } : { error: 'This session is not in a squad.' }));
+  const read = mock.method(fs, 'readFileSync', () => '# Squad messages\n\nNone yet.');
+  assert.deepEqual(await ask('read-squad-messages', ['s1']), { text: '# Squad messages\n\nNone yet.' });
+  assert.deepEqual(await ask('read-squad-messages', ['alone']), { error: 'This session is not in a squad.' });
+  read.mock.mockImplementation(() => `old${'x'.repeat(500_000)}`);
+  assert.equal((await ask('read-squad-messages', ['s1'])).text, `*The oldest messages are left out.*\n\n${'x'.repeat(500_000)}`);
+  read.mock.restore();
+  await refused('read-squad-messages', [7]);
+});

@@ -61,3 +61,26 @@ describe('Run now on a project’s page', () => {
     expect(questions.titles()).toEqual(['Started']);
   });
 });
+
+describe('Skipped starts…', () => {
+  const skips = [
+    { at: '2026-12-24T08:30:00Z', text: 'nothing new', times: 3 },
+    { at: '2026-12-23T08:30:00Z', text: 'the quota is low', times: 1 },
+  ];
+
+  it('says why a task did not start, on its project’s page and on Schedules', async () => {
+    const questions = alerts();
+    const project = { id: 'p', name: 'Fernwood Shop' } as Parameters<typeof scheduleOptions>[0];
+    const menu = (schedule: object) => scheduleOptions(project, schedule as Parameters<typeof scheduleOptions>[1], async () => {});
+    expect(menu(task).map(({ label }) => label)).not.toContain('Skipped starts…');
+    menu({ ...task, skips })
+      .find(({ label }) => label === 'Skipped starts…')!
+      .onPress();
+    desktop.answers['list-schedules'] = () => [{ ...task, skips }];
+    const screen = await show(<SchedulesScreen />);
+    await tap(screen, 'Nightly');
+    await tap(screen, 'Skipped starts…');
+    expect(questions.titles()).toEqual(['“Nightly” did not start', '“Nightly” did not start']);
+    for (const { message } of questions.asked) expect(message).toMatch(/nothing new \(3 times in a row\)\n\n.*the quota is low$/);
+  });
+});

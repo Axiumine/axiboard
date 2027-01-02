@@ -158,7 +158,13 @@ test('the links the windows show: by the session that continues, the oldest firs
   link('new', 'old', 'Before');
   link('new', 'old-2', 'After');
   link('other', 'old', 'Before');
-  assert.deepEqual(await invoke('get-handoffs'), { new: { from: ['old', 'old-2'], title: 'After' }, other: { from: ['old'], title: 'Before' } });
+  const links = { new: { from: ['old', 'old-2'], title: 'After' }, other: { from: ['old'], title: 'Before' } };
+  assert.deepEqual(await invoke('get-handoffs'), links);
+  // A paired device reads the same.
+  const { createRemoteApi } = require(paths.file('src/main/remote-api.ts'));
+  const device = createRemoteApi({ getHandler: () => null });
+  assert.deepEqual((await device.call('get-handoffs', [], null)).result, links);
+  assert.ok(device.forwardsEvent('handoffs-changed'));
 });
 
 const linked = (sessionId, how) => ({ sessionId, profileId: 'a', profileName: 'Agent a', revision: 1, how, fromSessionId: null, projectId: null, choices: null, toolLimit: null, startedAt: NOW });

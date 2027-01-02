@@ -158,6 +158,7 @@ export function wireHandoffs(ipcMain: IpcMainLike, deps: HandoffWiringDeps): voi
     plan: (sessionId) => planOf(deps, files, sessionId),
     write: (sessionId) => writeCopy(deps, files, sessionId),
     launch: (spec, trusted) => deps.launcher.launch(spec, trusted),
+    links: () => linksOf(service.store, db.database),
   });
   ipcMain.handle(
     'get-handoffs',

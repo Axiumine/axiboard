@@ -6,12 +6,12 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text } from 'react-native';
 
 import { scheduleAgentName } from '@/agents/schedules';
-import { sayStarted } from '@/components/project/actions';
+import { sayStarted, skippedOptions } from '@/components/project/actions';
 import { InfoRow, Section, SectionLink } from '@/components/project/Section';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { ScheduleCalendar } from '@/components/schedules/ScheduleCalendar';
 import { Sheet, type SheetOption } from '@/components/Sheet';
-import { scheduleSummary, skippedStarts, type Schedule } from '@/projects/model';
+import { scheduleSummary, type Schedule } from '@/projects/model';
 import { usePickedFolders } from '@/projects/picked';
 import { act, useProjectTree } from '@/projects/queries';
 import { refreshSchedules } from '@/projects/refresh-schedules';
@@ -74,7 +74,7 @@ export default function SchedulesScreen() {
   const actions: SheetOption[] = chosen
     ? [
         { label: 'Run now', onPress: () => run('run-schedule', [chosen.id], () => sayStarted(chosen.name)) },
-        ...(chosen.skips?.length ? [{ label: 'Skipped starts…', onPress: () => Alert.alert(`“${chosen.name}” did not start`, skippedStarts(chosen).join('\n\n')) }] : []),
+        ...skippedOptions(chosen),
         { label: 'Edit…', onPress: () => edit(chosen) },
         { label: chosen.enabled ? 'Pause' : 'Resume', onPress: () => run('update-schedule', [chosen.id, { enabled: !chosen.enabled }]) },
         {

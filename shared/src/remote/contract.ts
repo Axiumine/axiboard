@@ -236,6 +236,7 @@ type CoreMethods = {
   'look-at-prompt': { params: [p1: string]; result: { isHidden: boolean } };
   'get-gen-ui-page': { params: []; result: { html?: string; error?: string } };
   'get-squad-presets': { params: []; result: SquadPresets };
+  'read-squad-messages': { params: [p1: string]; result: { text: string } | { error: string } };
   'start-squad': { params: [p1: SquadRequest]; result: SquadStarted };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };

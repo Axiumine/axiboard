@@ -17,6 +17,7 @@ import { AgentUpdates } from '../agents/agent-update-tool';
 import type { AgentAsks } from '../agents/asks';
 import { agentNamed, calledAgent, offeredByCatalog, slugOfNamed } from '../agents/called-agent';
 import { Consultations, type Consultation } from '../agents/consult';
+import { isReadOnly } from '../agents/launch-policy';
 import type { AgentStartCheck } from '../agents/preflight';
 import type { AgentProfiles } from '../agents/service';
 import type { DbModule } from '../main-types';
@@ -28,8 +29,11 @@ import type { SessionControl } from '../session-control';
 import { refuse } from '../session-control-messages';
 import type { SessionAgents } from '../session-starts';
 import { holdScheduleLimit } from '../schedules/agent-limit';
+import { sessionTitle } from '../session-title';
 import { runThroughShell } from '../shell-run';
 import type { Tool } from '../tool-schema';
+import { withWorkboardTools } from '../workboard/tools';
+import type { WorkboardHost } from '../workboard/tools-access';
 
 /** What a closed question to an agent needs of main.ts. */
 export type ConsultHost = Pick<CliQuestionDeps, 'contextOf' | 'newOpencodeId' | 'hideSession' | 'tmpDir'>;
@@ -225,6 +229,13 @@ const taskAgentIn =
 
 type Core = SessionControl & { toolsFor(asker: Asker): Promise<Tool[]>; instructionsFor(asker: Asker): Promise<string> };
 
+/** What the Workboard's tools read of the app and of the agent of a session. */
+function workboardHostOf({ agents, db, projectOf, confirmations, log }: AgentToolsWiringDeps): WorkboardHost {
+  const nameOf = (id: string): string => sessionTitle({ meta: db.getMeta(id), row: db.getCachedSessionInfo(id), live: undefined }) || db.getMeta(id)?.squadName || 'A session';
+  const isReadOnlySession = (id: string): boolean => isReadOnly(agents.store.links.linkOf(id)?.choices?.permissions ?? {});
+  return { projectOf, nameOf, isReadOnly: isReadOnlySession, confirmations, log };
+}
+
 /** The control core with what the agents add to it. It goes over every other set of tools. */
 export function withAgents<Control extends Core>(control: Control, deps: AgentToolsWiringDeps): Control & WithMentions {
   const { agents, db, projectOf, runtimeOf, log } = deps;
@@ -243,7 +254,10 @@ export function withAgents<Control extends Core>(control: Control, deps: AgentTo
     log,
   });
   const ownTools = { agents: () => agents, projectOf, log };
-  // wait_until goes under the agents' tools, so that the limit of an agent's session holds for it too.
-  const waiting = withWaitTools(control, () => waitTools.deps);
+  // wait_until and the Workboard's tools go under the agents' tools, so that the limit of an agent's session holds for them.
+  const waiting = withWorkboardTools(
+    withWaitTools(control, () => waitTools.deps),
+    workboardHostOf(deps),
+  );
   return withGoalReports(withAgentOwnTools(withAgentTools(waiting, tools), ownTools));
 }

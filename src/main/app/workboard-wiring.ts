@@ -13,9 +13,10 @@ import { registerWorkboard } from '../workboard/ipc';
 import { forgetWorkboards } from '../workboard/schema';
 import { WorkboardService } from '../workboard/service';
 import { WorkboardStore } from '../workboard/store';
+import { workboard } from '../workboard/tools';
 
 export interface WorkboardWiringDeps {
-  db: Pick<DbModule, 'database' | 'getProject' | 'listProjectFolders' | 'DATA_DIR'>;
+  db: Pick<DbModule, 'database' | 'getProject' | 'listProjects' | 'listProjectFolders' | 'DATA_DIR'>;
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
 }
@@ -25,6 +26,8 @@ export function createWorkboard(ipcMain: Pick<IpcMainLike, 'handle'>, { db, wrap
   store.sweep();
   const service = new WorkboardService({ store, projects: db, listFiles: listFileNames });
   registerWorkboard(ipcMain, service, wrappers);
+  // The sessions' tools (agent-tools-wiring.ts) are made before this, and find it here.
+  workboard.service = service;
   beforeProjectDeleted(({ id }) => {
     const project = db.getProject(id);
     const kept = project ? exportBeforeDelete(store, project, { dataDir: db.DATA_DIR, now: new Date() }) : { dir: null };

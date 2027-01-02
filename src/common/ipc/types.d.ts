@@ -21,7 +21,7 @@ import type { CommandsApi } from './commands-api';
 import type { ExternalAppsApi } from './external-apps-api';
 import type { FactoryApi } from './factory-api';
 import type { ForgeApi } from './forge-api';
-import type { SessionLinksApi } from './session-map-api';
+import type { SessionLinksApi, ShownInWindow } from './session-map-api';
 import type { SessionLaterApi } from './session-later-api';
 import type { SessionPullRequestsApi } from './session-pull-requests-api';
 import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
@@ -192,7 +192,7 @@ export interface WindowApi
   closeSidebarWindow(): Promise<unknown>;
   focusSidebarWindow(): Promise<unknown>;
   getSidebarWindowOnTop(): Promise<unknown>;
-  openProjectWindow(projectId?: unknown, tab?: unknown): Promise<unknown>;
+  openProjectWindow(projectId?: unknown, tab?: unknown, show?: ShownInWindow): Promise<unknown>;
   focusProjectWindow(projectId?: unknown, tab?: unknown): Promise<unknown>;
   switchProjectWindowTab(tab?: unknown): Promise<unknown>;
   openGitCompareWindow(projectId?: unknown, repoPath?: unknown, hashes?: unknown, labels?: unknown, subjects?: unknown): Promise<unknown>;

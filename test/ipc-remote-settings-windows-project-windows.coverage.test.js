@@ -4,6 +4,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
 const { settingsRig, windowsRig, fakeWin } = require('./helpers/ipc-remote-settings-windows-coverage-world');
 
 test('get-harnesses lists the CLIs that can launch, with their switch', () => {
@@ -52,6 +53,31 @@ test('open-tool-window and open-project-window hand the request to main.ts', () 
   assert.equal(rec.invoke('open-tool-window', 5), true);
   assert.deepEqual(log, [['tool', '5']]);
   assert.deepEqual(rec.invoke('open-project-window', 'p1', 'git'), ['open', 'p1', 'git']);
+});
+
+test('a project window that is asked for with what to show gets it once its page is there', () => {
+  const asks = (answer, show) => {
+    const { rec, projectWindows } = windowsRig({ openProjectWindow: () => answer });
+    const page = Object.assign(new EventEmitter(), { sent: [], send: (...args) => page.sent.push(args) });
+    projectWindows.set('p1\nsessions', { webContents: page, isDestroyed: () => false });
+    assert.equal(rec.invoke('open-project-window', 'p1', 'sessions', show), answer);
+    rec.sendWith('tab-window-ready', { sender: page });
+    return page.sent;
+  };
+  assert.deepEqual(asks(true, { sessionId: 's1', op: 'mine' }), [['tab-window-action', { sessionId: 's1', op: 'show-here' }, []]]);
+  for (const [answer, show] of [
+    [true, undefined],
+    [true, 's1'],
+    [false, { sessionId: 's1' }],
+  ])
+    assert.deepEqual(asks(answer, show), []);
+});
+
+test("switch-project-window-tab refuses the map's window", () => {
+  const { rec, projectWindows } = windowsRig();
+  const map = fakeWin('map');
+  projectWindows.set('*\nmap', map);
+  assert.deepEqual(rec.invokeWith('switch-project-window-tab', { sender: map.webContents }, 'git'), { switched: false });
 });
 
 test('focus-project-window brings a live window of that tab forward, and says false otherwise', () => {

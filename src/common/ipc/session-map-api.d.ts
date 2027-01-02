@@ -11,3 +11,6 @@ export interface SessionMapApi {
 
 /** All the windows ask about where sessions come from: what each continues, and their map. */
 export interface SessionLinksApi extends HandoffApi, SessionMapApi {}
+
+/** What a project's own window is opened on: a session in its Sessions tab, or a file in its Files. */
+export type ShownInWindow = { session: string } | { file: string };

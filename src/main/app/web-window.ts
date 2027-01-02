@@ -11,7 +11,7 @@ import { logLoad } from './page-load';
 import type { PageWindowSpec } from './page-windows';
 
 export interface WebWindowDeps {
-  webPage: { isWebPageUrl(url: unknown): boolean };
+  webPage: { isWebPageUrl(url: unknown): boolean; isLocalPageUrl(url: unknown): boolean };
   bringForward: (win: BrowserWindow) => void;
   createPageWindow: (kind: string, spec: PageWindowSpec, options: { offset: number }) => BrowserWindow;
   appPaths: { page(name: string): string };
@@ -30,7 +30,7 @@ export function createWebWindow(ipcMain: { handle(channel: string, listener: (..
 
   function openWebWindow(url: string, title: unknown): boolean {
     const { webPage, bringForward, createPageWindow, appPaths } = get();
-    if (!webPage.isWebPageUrl(url)) return false;
+    if (!webPage.isWebPageUrl(url) && !webPage.isLocalPageUrl(url)) return false;
     for (const [win, opened] of webWindows) {
       if (!win.isDestroyed() && opened === url) {
         bringForward(win);

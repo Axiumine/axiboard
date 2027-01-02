@@ -80,7 +80,7 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('sidebar-window-close-requested', () => callback());
   },
   // A project's tab in a window of its own, and what that window asks the main window to do.
-  openProjectWindow: (projectId, tab) => ipcRenderer.invoke('open-project-window', projectId, tab),
+  openProjectWindow: (projectId, tab, show) => ipcRenderer.invoke('open-project-window', projectId, tab, show),
   focusProjectWindow: (projectId, tab) => ipcRenderer.invoke('focus-project-window', projectId, tab),
   switchProjectWindowTab: (tab) => ipcRenderer.invoke('switch-project-window-tab', tab),
   openGitCompareWindow: (projectId, repoPath, hashes, labels, subjects) => ipcRenderer.invoke('open-git-compare-window', projectId, repoPath, hashes, labels, subjects),

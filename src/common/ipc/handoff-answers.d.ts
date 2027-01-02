@@ -34,5 +34,5 @@ export interface HandoffApi {
   planHandoff(sessionId: string): Promise<HandoffPlan | { error: string }>;
   /** Writes the copy of the conversation the new session may read: asked before it is started. */
   writeHandoff(sessionId: string): Promise<{ path: string } | { error: string }>;
-  onHandoffsChanged(callback: () => void): () => void;
+  onHandoffsChanged: (callback: () => void) => () => void;
 }

@@ -102,12 +102,12 @@ test('the busy state and notices of a session reach the Commands windows that ar
   assert.deepEqual(c.created[1].sent, []);
 });
 
-function web(isWebPageUrl = () => true) {
+function web(isWebPageUrl = () => true, isLocalPageUrl = () => false) {
   const { created, createPageWindow } = windowFactory();
   const handlers = new Map();
   const forward = [];
   const made = createWebWindow({ handle: (channel, fn) => handlers.set(channel, fn) }, () => ({
-    webPage: { isWebPageUrl },
+    webPage: { isWebPageUrl, isLocalPageUrl },
     bringForward: (win) => forward.push(win),
     createPageWindow,
     appPaths: { page: (name) => `/out/${name}` },
@@ -142,6 +142,16 @@ test('the same address brings its window forward, a destroyed window or another 
   assert.equal(w.created.length, 3);
   w.created[2].emit('closed');
   assert.equal(w.webWindows.has(w.created[2]), false);
+});
+
+test('a page that a session serves on this computer opens in a window too', () => {
+  const w = web(
+    () => false,
+    (url) => url === 'http://localhost:4780/',
+  );
+  assert.equal(w.openWebWindow('http://localhost:4780/', 'localhost:4780'), true);
+  assert.equal(w.openWebWindow('http://192.168.1.5:4780/', 'x'), false);
+  assert.deepEqual(w.created[0].loaded, ['/out/web-window.html', { url: 'http://localhost:4780/', title: 'localhost:4780' }]);
 });
 
 test('an address that is not a web page opens nothing', () => {

@@ -34,9 +34,12 @@ export class SessionPages {
     const [table, ports] = await Promise.all([this.#deps.snapshot(), this.#deps.openPorts()]);
     const served = running.flatMap(({ id, pid }) => {
       const tree = new Map(collectTree(table, pid).map((process) => [process.pid, process.name]));
-      const own = ports.filter((port) => tree.has(port.pid));
+      const own = ports.flatMap(({ pid: owner, port }) => {
+        const program = tree.get(owner);
+        return program === undefined ? [] : [{ pid: owner, port, sessionId: id, program }];
+      });
       // Once each, as a server listens on the two addresses of the computer.
-      return [...new Map(own.map((port) => [port.port, { ...port, sessionId: id, program: tree.get(port.pid) ?? '' }])).values()];
+      return [...new Map(own.map((one) => [one.port, one])).values()];
     });
     this.#forgetEnded(ports);
     const isPage = await Promise.all(served.map((one) => this.#isPage(one)));

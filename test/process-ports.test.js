@@ -11,6 +11,7 @@ const LSOF = 'p41\nf11\nn*:5173\nf13\nn[::1]:5173\np42\nf6\nn127.0.0.1:3000\nf7\
 const SS = `LISTEN 0      511          0.0.0.0:3000      0.0.0.0:*    users:(("node",pid=42,fd=20))
 LISTEN 0      511             [::]:3000         [::]:*    users:(("node",pid=42,fd=21),("node",pid=43,fd=21))
 LISTEN 0      128          127.0.0.1:631       0.0.0.0:*
+cut pid=7
 `;
 const NETSTAT = `
 Connessioni attive

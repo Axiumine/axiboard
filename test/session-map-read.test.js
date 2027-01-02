@@ -113,7 +113,7 @@ describe('the pages', () => {
 
   it('are what the programs of a session serve, when it is a page', async () => {
     const ports = [12, 12, 20, 99].map((pid, n) => ({ pid, port: [5173, 5173, 4000, 5432][n] }));
-    const { pages, asked } = rig({ ports: [...ports, { pid: 12, port: 9229 }, { pid: 12, port: 3001 }], answers: { 5173: answer('text/html; charset=utf-8'), 4000: answer(null, 302), 3001: answer('application/json') } });
+    const { pages, asked } = rig({ ports: [...ports, { pid: 12, port: 9229 }, { pid: 12, port: 3001 }, { pid: 12, port: 3002 }], answers: { 3002: answer(null), 5173: answer('text/html; charset=utf-8'), 4000: answer(null, 302), 3001: answer('application/json') } });
     assert.deepEqual(await pages.list(), [
       { id: 's1:port-5173', sessionId: 's1', kind: 'page', name: 'localhost:5173', place: 'http://localhost:5173', note: 'vite', at: null },
       { id: 's2:port-4000', sessionId: 's2', kind: 'page', name: 'localhost:4000', place: 'http://localhost:4000', note: 'codex', at: null },

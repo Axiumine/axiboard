@@ -19,15 +19,16 @@ const ORIGINS: Readonly<Record<Exclude<MapOrigin['kind'], 'schedule' | 'app'>, s
 
 /** Who started the first session of a tree, on its left. */
 function originName({ seen, isLost }: SeenRoot): string {
-  if (isLost) return LOST;
-  const { kind, name } = seen.node.owner.origin;
+  const { origin, from } = seen.node.owner;
+  if (isLost) return from?.title ?? LOST;
+  const { kind, name } = origin;
   return kind === 'schedule' || kind === 'app' ? name : ORIGINS[kind];
 }
 
 /** The same in a sentence. */
 function originSentence(root: SeenRoot): string {
   const name = originName(root);
-  if (root.isLost) return 'Started by a session that was deleted';
+  if (root.isLost) return root.seen.node.owner.from?.title ? `Started by ${name}, which is in no list any more` : 'Started by a session that was deleted';
   const { kind } = root.seen.node.owner.origin;
   if (kind === 'schedule') return `Started by the schedule ${name}`;
   return kind === 'app' ? `Started by ${name}` : `Started by ${name.replace('You', 'you')}`;

@@ -89,9 +89,7 @@ class Pen {
   lines(text: string, { size, weight }: Type, { most = 1, room = INSIDE }: { most?: number; room?: number } = {}): string[] {
     const fits = (line: string): boolean => this.width(line, size, weight) <= room;
     const all = wrapped(text, fits);
-    const kept = all.slice(0, most);
-    const last = kept.pop() ?? '';
-    return [...kept, all.length <= most && fits(last) ? last : dotted(last, fits)];
+    return all.slice(0, most).map((line, index) => ((index === most - 1 && all.length > most) || !fits(line) ? dotted(line, fits) : line));
   }
 
   write(text: string, { x, y, end = false }: { x: number; y: number; end?: boolean }, { size, weight, color }: Type): string {

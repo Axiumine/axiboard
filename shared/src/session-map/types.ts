@@ -27,7 +27,8 @@ interface MapSession {
   context: number | null;
   memory: number | null;
   pullRequest: number | null;
-  from: { sessionId: string; link: MapLink } | null;
+  /** `title`: what is still known of one that is in no list. */
+  from: { sessionId: string; link: MapLink; title?: string | undefined } | null;
   origin: MapOrigin;
 }
 

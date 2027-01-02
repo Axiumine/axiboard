@@ -38,7 +38,8 @@ function afterAt(list: readonly TableRecord[], id: string, order: string): strin
 function added({ records, kind }: Lists, { id, values, order }: Op<'add'>): PlanOp[] {
   const text = textOf(values['title']);
   const done = tickOf(values) === true;
-  const phase = textOf(values['phase']);
+  // With none said, an item goes in the last phase.
+  const phase = textOf(values['phase']) || phaseOf(records.at(-1));
   const list = records.filter((record) => kind === 'todos' || phaseOf(record) === phase);
   const place = order === undefined ? {} : { after: afterAt(list, id, order) };
   if (kind === 'todos') return [{ op: 'add_todo', text, done, ref: id, ...place }];

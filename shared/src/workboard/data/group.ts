@@ -53,7 +53,7 @@ function groupRecords(property: Property, records: readonly TableRecord[]): Grou
   }
   const all = [...groups.values()];
   if (known === 0) all.sort((a, b) => natural(a.key, b.key));
-  return none.records.length > 0 || CHOICES.has(property.type) ? [...all, none] : all;
+  return none.records.length > 0 ? [...all, none] : all;
 }
 
 export { groupRecords };

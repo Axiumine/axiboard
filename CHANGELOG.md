@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Axiboard Mobile and Axiboard Remote change the keyboard shortcuts of the computer, in Settings › **Shortcuts**, and read its log, in Settings › Application › Installation. Axiboard Remote records the keys; on a phone you choose what is held and the key from lists, for the microphone of the computer and the actions of an agent too.
+
 ## [2.2.0] - 2027-01-02
 
 ### Added

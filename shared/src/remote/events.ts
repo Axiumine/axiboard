@@ -20,6 +20,8 @@ type RemoteEvents = {
   'cli-busy-state': unknown[];
   'cli-subagent-state': unknown[];
   'command-catalog-updated': unknown[];
+  /** The keyboard shortcuts of the computer changed. Read them again. */
+  'computer-shortcuts-changed': [];
   /** The room the computer's database takes changed, or it is being compacted. Read it again. */
   'database-changed': [];
   /** The questions of sessions that wait for a yes or no: all of them. */
@@ -109,6 +111,7 @@ const REMOTE_EVENTS = [
   'cli-busy-state',
   'cli-subagent-state',
   'command-catalog-updated',
+  'computer-shortcuts-changed',
   'confirmations-changed',
   'database-changed',
   'factory-changed',

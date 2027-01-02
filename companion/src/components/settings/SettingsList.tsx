@@ -15,6 +15,7 @@ const PAGES: Record<IndexKey, { icon: Icon; inside: string }> = {
   computer: { icon: 'desktop-outline', inside: 'Paired computers, this phone’s notifications' },
   application: { icon: 'browsers-outline', inside: 'Theme, fonts, session list, projects folder' },
   notifications: { icon: 'notifications-outline', inside: 'What you are told, and where' },
+  shortcuts: { icon: 'keypad-outline', inside: 'The keys of the computer’s commands' },
   editor: { icon: 'code-slash-outline', inside: 'Minimap, whitespace, Vim mode' },
   agents: { icon: 'terminal-outline', inside: 'Claude Code, Codex, OpenCode, accounts' },
   improver: { icon: 'sparkles-outline', inside: 'Model and templates' },

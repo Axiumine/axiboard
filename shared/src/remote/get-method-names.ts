@@ -67,6 +67,7 @@ const GET_METHODS = [
   'get-codex-usage',
   'get-command-catalog',
   'get-command-catalog-clis',
+  'get-computer-shortcuts',
   'get-confirmations',
   'get-continue-at',
   'get-database-space',

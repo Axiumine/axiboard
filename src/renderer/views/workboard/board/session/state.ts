@@ -3,7 +3,6 @@
 // state.ts — what this window is doing with the board: the tool, what is chosen, what is being written in, and what is open
 // over it. None of it is part of the board.
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { BoardOp } from '../../../../../../shared/src/workboard/ops';
 import type { ShapeName } from '../../../../../../shared/src/workboard/shapes';
 import type { Guide } from '../../../../../../shared/src/workboard/snap';
 import type { BoardElement, Box, PropsOf } from '../../../../../../shared/src/workboard/types';
@@ -60,7 +59,7 @@ export interface UiState {
   /** What is said aloud. */
   said: string;
   /** A change waiting for a yes, as removing a board. */
-  ask: { text: string; yes: string; ops?: BoardOp[]; run: () => void } | null;
+  ask: { text: string; yes: string; run: () => void } | null;
 }
 
 export type Ui = StoreApi<UiState>;

@@ -48,7 +48,7 @@ class AxiboardWindowModule : Module() {
     Function("close") { window: String ->
       val context = appContext.reactContext
       val tasks = (context?.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.appTasks.orEmpty()
-      tasks.filter { it.taskInfo.baseIntent.getStringExtra(WindowActivity.EXTRA_WINDOW) == window }.forEach { it.finishAndRemoveTask() }
+      tasks.filter { it.taskInfo?.baseIntent?.getStringExtra(WindowActivity.EXTRA_WINDOW) == window }.forEach { it.finishAndRemoveTask() }
     }
 
     Function("open") { window: String, title: String ->

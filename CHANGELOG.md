@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- PDF files open with an editor in Axiboard: highlight, text, drawing, comments with replies, forms, and pages rotated, moved, removed, taken out or added. The original is kept the first time a file is written over, and what would lose something is saved as a copy.
+- Word, Excel, PowerPoint and PDF files open in Axiboard from more places (chat, transcript, IDE, Git, Activity), and Axiboard is offered for them in "Open with" without becoming the default.
+
 ### Changed
 
 - In the chat of Axiboard Mobile, the list over the field has every command that completes what is typed, to scroll, as on the computer; on a phone it is there for a "/" typed anywhere in the message, and the pick goes where the cursor is.

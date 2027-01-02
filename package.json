@@ -255,6 +255,24 @@
             "LSItemContentTypes": [
               "net.daringfireball.markdown"
             ]
+          },
+          {
+            "CFBundleTypeName": "Document",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "com.adobe.pdf",
+              "org.openxmlformats.wordprocessingml.document",
+              "org.openxmlformats.wordprocessingml.template",
+              "org.openxmlformats.wordprocessingml.document.macroenabled",
+              "org.openxmlformats.spreadsheetml.sheet",
+              "org.openxmlformats.spreadsheetml.template",
+              "org.openxmlformats.spreadsheetml.sheet.macroenabled",
+              "org.openxmlformats.presentationml.presentation",
+              "org.openxmlformats.presentationml.slideshow",
+              "org.openxmlformats.presentationml.template",
+              "org.openxmlformats.presentationml.presentation.macroenabled"
+            ]
           }
         ],
         "UTImportedTypeDeclarations": [
@@ -311,7 +329,18 @@
       "category": "Development",
       "executableName": "axiboard",
       "mimeTypes": [
-        "text/markdown"
+        "text/markdown",
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+        "application/vnd.ms-word.document.macroEnabled.12",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
+        "application/vnd.ms-excel.sheet.macroEnabled.12",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+        "application/vnd.openxmlformats-officedocument.presentationml.template",
+        "application/vnd.ms-powerpoint.presentation.macroEnabled.12"
       ],
       "maintainer": "vivi7 <vivi7@users.noreply.github.com>",
       "artifactName": "Axiboard-${version}-${arch}.${ext}"

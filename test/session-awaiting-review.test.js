@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Sessions that await (session-awaiting.ts), and who is not one of the two ends of a wait: the user who writes to one, the
 // session that waits for others that wait for each other, a computer that slept.
+const paths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { world, settle, START, TICK_MS } = require('./helpers/session-awaiting-world');
+const { applyStatusReport } = require(paths.file('cli-state'));
 
 const MINUTE = 60_000;
 const IN_CIRCLE = 'It was waiting for a session that waits for it in turn: neither would have gone on.';
@@ -70,6 +72,30 @@ test('an answer told is not the end: when the wait ends and starts nothing, the 
   over.abort();
   await h.pass(MINUTE);
   assert.equal(finished(h, 'a'), 2);
+});
+
+/** What its CLI says of a session, as its terminal brings it, and the time it stays so. */
+async function reports(h, id, state, ms = 10_000) {
+  for (const [channel, ...args] of applyStatusReport(h.sessions.get(id), { state })) h.emit(channel, id, ...args);
+  await h.pass(ms);
+}
+
+test('an answer that stops for a permission goes on once the user gives it, and its end is told', async (t) => {
+  const h = world(t);
+  await working(h, 'a');
+  h.waits.add('a', null, { spec: { kind: 'time', at: START + 60 * MINUTE }, lasts: 61 * MINUTE });
+  await reports(h, 'a', 'idle');
+  h.wiring.delivery.onUserInput('a', 'how far are you?\r');
+  for (const state of ['busy', 'attention']) await reports(h, 'a', state);
+  assert.deepEqual([h.said.at(-1)[1], finished(h, 'a')], ['attention', 0]);
+  h.wiring.delivery.onUserInput('a', '1\r');
+  for (const state of ['busy', 'idle']) await reports(h, 'a', state);
+  assert.equal(finished(h, 'a'), 1);
+  assert.equal(h.stateNow('a'), 'awaiting');
+
+  // A turn that the user did not ask for may stop for a permission too: its end is not told.
+  for (const state of ['busy', 'attention', 'busy', 'idle']) await reports(h, 'a', state);
+  assert.equal(finished(h, 'a'), 1);
 });
 
 test('only what the user sends to a session that awaits asks for an answer', async (t) => {

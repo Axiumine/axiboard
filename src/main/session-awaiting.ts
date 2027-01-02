@@ -74,7 +74,7 @@ interface Kept {
   worked: boolean;
   /** A wait_until closed while it worked: its message comes after the turn, and starts another. */
   isOwed: boolean;
-  /** The user wrote to it, and no turn has begun since. */
+  /** The user wrote to it, and the turn that answers has not begun, or has stopped to ask. */
   isAsked: boolean;
   /** The turn at work, or the last one, began after the user wrote. */
   isAnswering: boolean;
@@ -238,6 +238,8 @@ export class SessionAwaitings {
     const rows = waits.flatMap(({ row }) => (row === undefined ? [] : [row]));
     const works = isWorking(session);
     if (works && !kept.worked) Object.assign(kept, { isOwed: false, isAnswering: kept.isAsked, isAsked: false });
+    // It stopped to ask in the middle of its answer: the turn that goes on is still that answer.
+    else if (!works && kept.isAnswering && asksUser(session)) kept.isAsked = true;
     if (works && kept.rows.some((row) => !rows.includes(row))) kept.isOwed = true;
     Object.assign(kept, { rows, worked: works });
   }

@@ -8,9 +8,9 @@ export const PENDING: readonly string[] = [];
 
 /**
  * What the phases of the plan to mirror the desktop app still have to bring, by phase. It does not stop a release yet. It
- * must be empty when the last phase, 11, is done: that phase takes it away.
+ * must be empty when the last phases, 11 and 13, are done: the last of the two takes it away.
  */
-export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11, readonly string[]>> = {
+export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 13, readonly string[]>> = {
   // Sessions on screen
   2: [],
   // Lists and chat
@@ -81,5 +81,28 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
     'get-voice-thinkers',
     'voice-thinkers-changed',
     'disallow-voice-thinker',
+  ],
+  // What main brought in after 2.1.8
+  13: [
+    // Git: all that a branch has more than its main branch, and comments on the lines of a diff.
+    'get-branch-changes',
+    'get-branch-diff',
+    'get-diff-comment-sessions',
+    'draft-diff-comments',
+    // The side bar: that Claude runs in Bypass, said once.
+    'get-bypass-notice',
+    'end-bypass-notice',
+    // Settings and the New session menus: the CLIs the user added.
+    'get-other-clis',
+    'save-other-cli',
+    'remove-other-cli',
+    'other-clis-changed',
+    // Agents & Squads: those that a repository shares.
+    'get-repository-agents',
+    'look-at-repository-item',
+    'import-repository-item',
+    'preview-repository-write',
+    'write-repository-files',
+    'stop-following-repository',
   ],
 };

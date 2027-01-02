@@ -363,7 +363,6 @@ contextBridge.exposeInMainWorld('api', {
   listSchedules: () => ipcRenderer.invoke('list-schedules'),
   createSchedule: (spec) => ipcRenderer.invoke('create-schedule', spec),
   updateSchedule: (id, patch) => ipcRenderer.invoke('update-schedule', id, patch),
-  allowScheduleBypass: (id, condition, allowed) => ipcRenderer.invoke('allow-schedule-bypass', id, condition, allowed),
   deleteSchedule: (id) => ipcRenderer.invoke('delete-schedule', id),
   resolveScheduleLaunch: (id) => ipcRenderer.invoke('resolve-schedule-launch', id),
   getScheduleContext: (spec) => ipcRenderer.invoke('get-schedule-context', spec),

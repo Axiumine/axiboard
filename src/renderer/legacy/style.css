@@ -4658,8 +4658,7 @@ button.cm-status-item:disabled { cursor: default; }
 .first-page .settings-description { color: var(--axc-plain-9090a8); }
 .first-page progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent); }
 .first-page > .settings-notice { margin: 8px 0 12px; }
-.settings-notice.asking-mode,
-.settings-notice.sd-bypass { margin: 8px 0; }
+.settings-notice.asking-mode { margin: 8px 0; }
 .first-page .first-mode { justify-content: flex-start; gap: 12px; cursor: pointer; }
 .first-mode input { flex: none; margin: 0; accent-color: var(--accent); }
 .first-mode .settings-description { display: block; }
@@ -9756,7 +9755,6 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .schedule-dialog .sd-run .sd-presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .schedule-dialog .sd-signal { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--axc-plain-e0e0f0); cursor: pointer; }
 .schedule-dialog .sd-signal input { margin: 2px 0 0; }
-.schedule-dialog .sd-bypass .sd-signal { margin-top: 8px; }
 .schedule-dialog .sd-signal small { display: block; font-size: 12px; color: var(--axc-plain-9a9ab1); }
 .schedule-dialog .sd-advanced summary { font-size: 12px; color: var(--axc-plain-a0a0b8); cursor: pointer; }
 .schedule-dialog .sd-command { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12px; color: var(--axc-plain-a0a0b8); }

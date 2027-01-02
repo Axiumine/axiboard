@@ -303,7 +303,6 @@ export const API_TABLE = {
   listSchedules: { kind: 'invoke', channel: 'list-schedules', args: [] },
   createSchedule: { kind: 'invoke', channel: 'create-schedule', args: ['spec'] },
   updateSchedule: { kind: 'invoke', channel: 'update-schedule', args: ['id', 'patch'] },
-  allowScheduleBypass: { kind: 'invoke', channel: 'allow-schedule-bypass', args: ['id', 'condition', 'allowed'] },
   deleteSchedule: { kind: 'invoke', channel: 'delete-schedule', args: ['id'] },
   resolveScheduleLaunch: { kind: 'invoke', channel: 'resolve-schedule-launch', args: ['id'] },
   getScheduleContext: { kind: 'invoke', channel: 'get-schedule-context', args: ['spec'] },

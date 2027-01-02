@@ -17,6 +17,10 @@ const row = (/** @type {string} */ text) => {
   const plain = chars.map(() => false);
   return { chars, dim: plain, bold: plain, inverse: plain, fg: chars.map(() => null) };
 };
+/** @returns {typeof import('../../src/main/data-lock')} */
+const dataLock = () => require(h.src('data-lock.ts'));
+/** @returns {typeof import('../../src/main/local-client')} */
+const localClient = () => require(h.src('local-client.ts'));
 /** Claude's box, empty. */
 const EMPTY = [row('─'.repeat(40)), row('❯ '), row('─'.repeat(40))];
 
@@ -27,12 +31,12 @@ test('on Axiboard Server the voice has a door, types into a session by its scree
     platform: 'linux',
     before: () => {
       db().setSetting('global', { agentsSeeScreen: true });
-      assert.equal(require(h.src('data-lock.ts')).holdDataFolder('server'), null);
-      const client = require(h.src('local-client.ts'));
-      client.onComputerVoice((/** @type {unknown} */ voice) => {
+      assert.equal(dataLock().holdDataFolder('server'), null);
+      const client = localClient();
+      client.onComputerVoice((voice) => {
         given.voice = voice;
       });
-      client.onScreenRows(async (/** @type {string} */ _replay, /** @type {number} */ cols, /** @type {number} */ rows) => {
+      client.onScreenRows(async (_replay, cols, rows) => {
         given.drawn.push([cols, rows]);
         return EMPTY;
       });

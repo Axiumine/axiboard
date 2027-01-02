@@ -5,6 +5,7 @@
 // dates as strings. Kept by hand, from the phone app's models; the desktop's
 // handlers are to be checked against them when they become TypeScript.
 
+import type { OtherCli } from '../other-cli';
 import type { SessionOrigin } from '../session-origin';
 
 /** A session as get-projects returns it. */
@@ -41,6 +42,8 @@ export type Session = {
   /** The agent it is a session of, with the name it has or had; none for any other session, and from an older desktop. */
   agentId?: string;
   agentName?: string;
+  /** The CLI the user added that this terminal runs (other-cli.ts); none for any other session, and from an older desktop. */
+  otherCli?: OtherCli;
 };
 
 /** A folder as get-projects returns it. */

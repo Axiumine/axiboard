@@ -3,12 +3,14 @@
 // A snapshot of every live PTY, for a client that connects after the
 // busy / attention transitions it would otherwise have heard about.
 
+import type { OtherCli } from '../../shared/src/other-cli';
 import type { ContextUsage, SessionAwaiting, SessionBackground, SessionQuiet } from '../../shared/src/remote/dto';
 
 /** What the snapshot reads of a live session. */
 export interface LiveSession {
   realSessionId?: string | null;
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   runtime?: string | null;
   projectPath?: string | null;
   projectId?: string | null;
@@ -33,6 +35,8 @@ export interface LiveSession {
 export interface SessionState {
   sessionId: string;
   type: 'terminal' | 'cli';
+  /** The CLI the user added that the terminal runs; left out for any other. */
+  otherCli?: OtherCli;
   runtime: string | null;
   projectPath: string | null;
   projectId: string | null;
@@ -58,10 +62,11 @@ export interface SessionState {
 }
 
 /** Which session it is, and where. */
-function placeOf(key: string, session: LiveSession): Pick<SessionState, 'sessionId' | 'type' | 'runtime' | 'projectPath' | 'projectId' | 'trackId'> {
+function placeOf(key: string, session: LiveSession): Pick<SessionState, 'sessionId' | 'type' | 'otherCli' | 'runtime' | 'projectPath' | 'projectId' | 'trackId'> {
   return {
     sessionId: session.realSessionId || key,
     type: session.isPlainTerminal ? 'terminal' : 'cli',
+    ...(session.otherCli && { otherCli: session.otherCli }),
     runtime: session.isPlainTerminal ? null : session.runtime || null,
     projectPath: session.projectPath || null,
     projectId: session.projectId || null,

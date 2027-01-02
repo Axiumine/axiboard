@@ -13,6 +13,7 @@ test('which sessions have a catalog', () => {
   assert.equal(M.hasCommandCatalog(['claude'], { type: 'cli', runtime: 'codex' }), false);
   assert.equal(M.hasCommandCatalog(['claude'], { type: 'terminal' }), true);
   assert.equal(M.hasCommandCatalog([], { type: 'terminal' }), false);
+  assert.equal(M.hasCommandCatalog(['claude'], { type: 'terminal', otherCli: { id: 'mine', name: 'Mine' } }), false, 'a CLI the user added');
   assert.equal(M.hasCommandCatalog(['claude'], null), false);
 });
 

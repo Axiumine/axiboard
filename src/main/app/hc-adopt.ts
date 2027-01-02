@@ -7,7 +7,9 @@
 // It also hands on locateHc, which finds the hc to run (hc-adopt-locate.ts).
 
 import type * as FsModule from 'fs';
+import { isShell } from '../../../shared/src/other-cli';
 import { claudeFolderPath, otherAccountFolder } from '../claude-accounts';
+import { labelledCli } from '../other-clis';
 import { adoptOpencode, type KeptStateDeps } from './opencode-kept-state';
 import { fieldOf, messageIn, present } from '../../common/unknown-values';
 
@@ -250,11 +252,12 @@ function transcriptFacts(get: GetDeps, { deps, labels, sessionId }: Kept, isClau
 function factsOf(get: GetDeps, kept: Kept) {
   const { deps, record, labels } = kept;
   const isPlainTerminal = labels.kind === 'terminal';
+  const otherCli = isPlainTerminal ? labelledCli(labels) : undefined;
   const runtimeId = isPlainTerminal ? null : labels.runtime || deps.DEFAULT_HARNESS;
   const harness = runtimeId ? deps.getHarness(runtimeId) : null;
   const projectPath = labels.projectPath || record.cwd;
   const transcript = transcriptFacts(get, kept, runtimeId === deps.DEFAULT_HARNESS, projectPath);
-  return { isPlainTerminal, runtimeId, harness, projectPath, ...transcript };
+  return { isPlainTerminal, otherCli, runtimeId, harness, projectPath, ...transcript };
 }
 
 type Facts = ReturnType<typeof factsOf>;
@@ -277,9 +280,9 @@ function launchedAs(labels: HcLabels, { projectPath, idIsReal }: Facts) {
   };
 }
 
-/** The busy/idle reader of a plain terminal; null for a CLI's session. */
-function activityOf({ deps, labels }: Kept, isPlainTerminal: boolean): unknown {
-  if (!isPlainTerminal) return null;
+/** The busy/idle reader of a shell; null for a CLI's session, and for a CLI the user added. */
+function activityOf({ deps, labels }: Kept, facts: Facts): unknown {
+  if (!isShell(facts)) return null;
   return deps.createTerminalActivity({
     shellName: labels.shell || 'zsh',
     canPollProcess: deps.process.platform !== 'win32',
@@ -291,7 +294,7 @@ function activityOf({ deps, labels }: Kept, isPlainTerminal: boolean): unknown {
 /** The session as the app keeps it, on the terminal attached again. */
 function sessionFrom(kept: Kept, facts: Facts, pty: HcPty | null | undefined, ideServer: { port: number; key: string } | null) {
   const { record, labels } = kept;
-  const { isPlainTerminal, runtimeId, projectPath, projectFolder, known, slug } = facts;
+  const { isPlainTerminal, otherCli, runtimeId, projectPath, projectFolder, known, slug } = facts;
   return {
     pty,
     rendererAttached: false,
@@ -305,8 +308,9 @@ function sessionFrom(kept: Kept, facts: Facts, pty: HcPty | null | undefined, id
     knownJsonlFiles: known,
     sessionSlug: slug,
     isPlainTerminal,
+    ...(otherCli && { otherCli }),
     runtime: runtimeId,
-    activity: activityOf(kept, isPlainTerminal),
+    activity: activityOf(kept, facts),
     ...launchedAs(labels, facts),
     // The id its process was started on, and the tag of its conversations: absent from an older build's labels.
     ...(labels.launchedAs && { launchedAs: labels.launchedAs }),

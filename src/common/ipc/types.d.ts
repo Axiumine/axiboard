@@ -6,7 +6,7 @@ import type { Plan } from '../../../shared/src/plans-list-model';
 import type { GenUiRecord } from '../genui-types';
 import type { GithubStar } from '../repository';
 import type { ClaudeAccountsAnswer, ContextUsage } from '../../../shared/src/remote/dto';
-import type { SessionRead } from '../../../shared/src/remote/dto-files';
+import type { Harness, SessionRead, SidebarCounts } from '../../../shared/src/remote/dto-files';
 import type { Stats, Usage } from '../../renderer/views/stats/types';
 import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/model';
 import type { ActivityApi } from './activity-api';
@@ -31,6 +31,7 @@ import type { LocalModelApi } from './local-model-api';
 import type { MaintenanceApi } from './maintenance-api';
 import type { MergeQueueApi } from './merge-queue-api';
 import type { NotificationsApi } from './notifications-api';
+import type { OtherClisApi } from './other-clis-api';
 import type { OverviewApi } from './overview-api';
 import type { EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer, ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply } from './p3-answers';
 import type { PlanData } from './plan-api';
@@ -41,7 +42,6 @@ import type { UntitledApi } from './untitled-api';
 import type { VoiceApi } from './voice-api';
 import type { VoicePlanApi } from './voice-plan-api';
 import type { UpdaterApi } from './updater-api';
-import type { Harness, SidebarCounts } from '../../../shared/src/remote/dto-files';
 import type { AgentFiles, OpenedFiles } from '../../../shared/src/files-sections';
 import type { TerminalFileTarget } from './terminal-answers';
 import type { AddedFilesAnswer, DraftAnswer, McpDiffData, OpenedFilesAnswer } from './files-answers';
@@ -137,6 +137,7 @@ export interface WindowApi
     MaintenanceApi,
     MergeQueueApi,
     NotificationsApi,
+    OtherClisApi,
     OverviewApi,
     ScreenControlApi,
     SentApi,
@@ -371,7 +372,6 @@ export interface WindowApi
   onTerminalData(callback: (sessionId: string, data: string) => void): Unsubscribe;
   onSessionDetected: (callback: (tempId: string, realId: string) => void) => Unsubscribe;
   onProcessExited: (callback: (sessionId: string, exitCode: number | null, signal: string | null | undefined, userStopped: boolean) => void) => Unsubscribe;
-  onTerminalNotification: (callback: (sessionId: string, message: string, kind: unknown) => void) => Unsubscribe;
   onCliBusyState: (callback: (sessionId: string, busy: boolean) => void) => Unsubscribe;
   onCliSubagentState(callback: (sessionId: string, running: boolean) => void): Unsubscribe;
   onSessionContext(callback: (sessionId: string, context: ContextUsage | null) => void): Unsubscribe;

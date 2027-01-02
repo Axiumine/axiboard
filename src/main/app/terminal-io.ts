@@ -5,6 +5,7 @@
 // the lines typed into a running session. Moved from main.js unchanged;
 // main.js's state is read through `get` when they run.
 
+import { isShell, type OtherCli } from '../../../shared/src/other-cli';
 import { resizePty, writePty } from './pty-guard';
 
 interface IoSession {
@@ -13,6 +14,7 @@ interface IoSession {
   remoteFit?: unknown;
   desktopSize?: { cols: number; rows: number };
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   /** No window has sized it since it was started or picked up (terminal-size.ts). */
   firstResize?: boolean;
   /** Its program was asked to draw its screen again for a phone. */
@@ -69,7 +71,7 @@ export function createRemoteTerminals<S extends IoSession>(get: () => RemoteTerm
  */
 export function drawForRemote(session: IoSession): void {
   const { cols, rows } = session.pty;
-  if (!session.firstResize || session.isPlainTerminal || session.drawnForRemote || !cols || !rows) return;
+  if (!session.firstResize || isShell(session) || session.drawnForRemote || !cols || !rows) return;
   session.drawnForRemote = true;
   setTimeout(() => {
     // Sized meanwhile, by a window or a phone: that draws it.

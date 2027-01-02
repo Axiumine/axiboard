@@ -90,6 +90,15 @@ test("OpenCode: another session's records do not change this one, its own do", (
   assert.deepEqual(events.splice(0), [['cli-busy-state', 's1', false]]);
 });
 
+test('what a CLI the user added says of itself is not read: no busy state, no title, no notice', () => {
+  const said = '\x1b]9;4;3;\x07\x1b]0;Working on it\x07\x1b]9;Needs your input\x07' + osc7501('state=blocked:kind=permission:app=other');
+  const mine = wire(null, { isPlainTerminal: true, otherCli: { id: 'mine', name: 'Mine' } });
+  mine.feed(said);
+  assert.deepEqual(mine.events, []);
+  assert.deepEqual([mine.session._cliBusy, mine.session._needsAttention, mine.session._cliTitle], [undefined, undefined, undefined]);
+  assert.deepEqual(mine.session.outputBuffer, [said], 'what it writes is still shown');
+});
+
 test('OpenCode: a new session is known by the id it was started on, before and after its row is there', () => {
   // Before the app has its own record of it: the id the launch chose.
   const launched = wire('opencode', { pendingLaunch: { tag: 'ses_new' } });

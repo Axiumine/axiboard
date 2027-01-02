@@ -24,6 +24,7 @@ import { byIdInPage } from '../../views/sidebar/page-lookups';
 import { loadSessionListPrefs, type SessionListPrefs } from '../../views/sidebar/session-list';
 import type { Plan } from '../../views/plans/plans-list';
 import type { ObservableValue } from '../../state/observable';
+import type { OtherCli } from '../../../../shared/src/other-cli';
 import type { TerminalEntry } from '../../terminal/terminal-manager';
 import type { PProject } from '../../views/projects/types';
 
@@ -41,6 +42,8 @@ export interface AppSession {
   type?: string;
   modified?: string;
   messageCount?: number;
+  /** The CLI the user added that this terminal runs. */
+  otherCli?: OtherCli;
   [key: string]: unknown;
 }
 /** A project folder as getProjects gives it (only the fields read are named). */

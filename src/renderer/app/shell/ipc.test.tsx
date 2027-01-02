@@ -44,20 +44,7 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('./activity', () => ({
-  bumpSessionEvent: mocks.fns.bumpSessionEvent,
-  clearAttention: mocks.fns.clearAttention,
-  clearNotifications: mocks.fns.clearNotifications,
-  clearUnread: mocks.fns.clearUnread,
-  isSessionSeen: mocks.fns.isSessionSeen,
-  markUnread: mocks.fns.markUnread,
-  rekeySessionActivity: mocks.fns.rekeySessionActivity,
-  setActivity: mocks.fns.setActivity,
-  setSubagentActivity: mocks.fns.setSubagentActivity,
-  setAwaiting: mocks.fns.setAwaiting,
-  seedAwaiting: mocks.fns.seedAwaiting,
-  endAwaiting: mocks.fns.endAwaiting,
-}));
+vi.mock('./activity', () => ({ ...mocks.fns }));
 vi.mock('./core', () => ({ setActiveSession: mocks.fns.setActiveSession }));
 vi.mock('./running', () => ({ pollActiveSessions: mocks.fns.pollActiveSessions }));
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: mocks.fns.refreshSidebar }));
@@ -248,7 +235,7 @@ describe('a process that exits', () => {
     return opened;
   };
 
-  test('a session that died on its own stays behind a banner with the reason, its pending entry marked dead, and its subagents stopped', () => {
+  test('a session that died on its own stays behind a banner with the reason, its pending entry marked dead, and its subagents stopped; a CLI the user added says where to look too', () => {
     const opened = entryFor('s1');
     pendingSessions.set('s1', { session: opened.session, projectPath: '/p' });
     sessionSubagentState.set('s1', true);
@@ -263,6 +250,12 @@ describe('a process that exits', () => {
     expect(mocks.fns.pollActiveSessions).toHaveBeenCalledTimes(1);
     fire('onProcessExited', 's1', null, 'SIGKILL', false);
     expect(opened.write).toHaveBeenLastCalledWith(expect.stringContaining('signal SIGKILL'));
+    const other = entryFor('t1', 'terminal');
+    other.session.otherCli = { id: 'mine', name: 'Mine' };
+    fire('onProcessExited', 't1', 127, null, false);
+    expect(other.write).toHaveBeenLastCalledWith('Check the command in Settings › CLIs › Other CLIs.\r\n');
+    fire('onProcessExited', 't1', null, 'SIGKILL', false);
+    expect(other.write).toHaveBeenLastCalledWith(expect.stringContaining('signal SIGKILL'));
   });
 
   test('the banner is not written when the terminal cannot take it, nor when there is no terminal; the grid shows how many sessions are left', () => {

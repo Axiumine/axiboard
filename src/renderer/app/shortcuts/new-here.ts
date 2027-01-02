@@ -47,7 +47,7 @@ export function newTerminal(): boolean {
 
 async function newSessionLike(session: PSession): Promise<void> {
   if (session.type === 'terminal') {
-    E.launchTerminalSession(splitTargetFor(session));
+    E.launchTerminalSession({ ...splitTargetFor(session), ...(session.otherCli && { otherCli: session.otherCli }) });
     return;
   }
   const { project, options } = await splitSpecFor(session);

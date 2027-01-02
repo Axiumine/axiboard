@@ -233,6 +233,9 @@ test('the command catalog knows a session by its live state, its cached row or t
   sessions.set('terminal-session', { isPlainTerminal: true, realSessionId: 'row-1' });
   const plain = commandCatalogContext('terminal-session', null);
   assert.deepEqual([plain.isPlainTerminal, plain.transcript], [true, null]);
+  assert.equal('otherCli' in plain, false);
+  sessions.set('other-cli', { isPlainTerminal: true, otherCli: { id: 'mine', name: 'Mine' } });
+  assert.deepEqual(commandCatalogContext('other-cli', null).otherCli, { id: 'mine', name: 'Mine' });
   state.rows.set('odd', { sessionId: 'odd', runtime: 'claude', projectPath: '/odd' });
   assert.equal(commandCatalogContext('odd', null).transcript, null);
   const other = tmpDir('account');

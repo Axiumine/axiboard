@@ -53,6 +53,10 @@ test('raw terminal persistence retains its project, track and starting folder', 
   assert.equal(record.type, 'terminal');
 });
 
+test('a CLI the user added is not kept to open again after the computer restarts', () => {
+  assert.equal(persistedTerminalRecord({ sessionId: 'terminal-1', projectPath: '/work/one', type: 'terminal', otherCli: { id: 'mine', name: 'Mine' } }), null);
+});
+
 test('only valid raw terminals are restored, once per id', () => {
   const raw = JSON.stringify([
     { sessionId: 'terminal-1', projectPath: '/work/one', projectId: 'project-1', type: 'terminal' },

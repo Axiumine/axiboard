@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The session a launch makes of its process, and what follows its start: who watches it, and where it is filed.
 
+import { isShell } from '../../../shared/src/other-cli';
 import { agentLaunches } from '../agents/agent-launch';
 import { addedDirs } from './open-terminal-plan';
 import { launchEngineOf } from './session-launches';
@@ -43,8 +44,8 @@ function pendingLaunchOf({ harness, sessionId, launchId, startFresh, sessionOpti
  * process when the shell sends none. A harness session already has the
  * OSC 0 / OSC 9;4 handlers.
  */
-function activityOf({ deps, isPlainTerminal, shell }: Launch): LaunchedSession['activity'] {
-  if (!isPlainTerminal) return null;
+function activityOf({ deps, isPlainTerminal, otherCli, shell }: Launch): LaunchedSession['activity'] {
+  if (!isShell({ isPlainTerminal, otherCli })) return null;
   return deps.createTerminalActivity({
     shellName: deps.path.basename(shell),
     // On Windows `pty.process` is the console title, not a process name.
@@ -65,7 +66,7 @@ function filedAs(sessionOptions: Options): Pick<LaunchedSession, 'forkFrom' | 'p
 }
 
 export function sessionOf(launch: Launch, pty: SessionPty, { mcpServer, given }: Made): LaunchedSession {
-  const { sessionId, projectPath, projectFolder, knownJsonlFiles, sessionSlug, isPlainTerminal, isClaudeSession, runtimeId, sessionOptions, launchAccount } = launch;
+  const { sessionId, projectPath, projectFolder, knownJsonlFiles, sessionSlug, isPlainTerminal, isClaudeSession, runtimeId, sessionOptions, launchAccount, otherCli } = launch;
   const originTag = originTagOf(launch);
   return {
     ...(originTag !== undefined && { originTag }),
@@ -81,6 +82,7 @@ export function sessionOf(launch: Launch, pty: SessionPty, { mcpServer, given }:
     knownJsonlFiles,
     sessionSlug,
     isPlainTerminal,
+    ...(otherCli && { otherCli: { id: otherCli.id, name: otherCli.name } }),
     runtime: runtimeId,
     ...filedAs(sessionOptions),
     // The folders the CLI was given with --add-dir: their skills and commands

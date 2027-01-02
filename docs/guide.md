@@ -58,6 +58,27 @@ OpenCode means OpenCode 2.x. It keeps its sessions in one database rather than a
 
 Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not scanned, not watched, and not offered when you start a session, and its sessions are hidden. Its history is kept, so switching it back on restores everything immediately. At least one CLI always stays on.
 
+### Other CLIs
+
+A CLI that Axiboard does not know can still be opened from it. In Settings › CLIs › **Other CLIs**, give it a name and the command that starts it. From then on it is in the New session menus of every project, marked **Start only**: Axiboard opens it in a terminal, in the folder you start it in, and does nothing else for it.
+
+| | A CLI you added |
+|---|---|
+| Open it, type in it, stop it, rename it, star it | ✅ |
+| Goes on while Axiboard is closed | ✅ |
+| Comes back after the computer restarts | — (its row goes away, and nothing starts again by itself) |
+| Working and waiting states, **Needs you**, notifications | — |
+| History, search, Chat, resume, fork | — |
+| Usage and statistics | — |
+| Plan, Axiboard's tools, agents, squads, software factory, scheduled tasks | — |
+
+For example, GitHub Copilot CLI has the name `Copilot` and the command `copilot` ([its commands](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference), read on 2027-01-01).
+
+- The command is one line of your shell, run after the project's `local.sh`. Put keys and tokens there, not in the command: the command is kept as it is, and the list of the computer's processes can show it.
+- Axiboard adds no options and sets no permissions: the CLI follows its own settings.
+- Only you, at the computer, can add a CLI, change it or start it. A phone sees its sessions and can type in them, and sessions cannot start one.
+- When the CLI ends with an error, its terminal stays open with the reason.
+
 ## Features at a glance
 
 - **Session browser** — Every session from every supported CLI: in the sidebar, by project or all together, and in the Session Overview, searchable by content.

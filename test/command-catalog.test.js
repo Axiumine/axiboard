@@ -56,6 +56,13 @@ test('a plain terminal gets a CLI catalog aimed at the shell; a CLI without a ca
   assert.equal(catalog.forSession({}).cli, 'claude');
 });
 
+test('a terminal of a CLI the user added has no catalog, whichever one is asked for', () => {
+  const catalog = createCommandCatalog({ loadSnapshot: () => SNAPSHOT });
+  const mine = { isPlainTerminal: true, otherCli: { id: 'mine', name: 'Mine' } };
+  assert.equal(catalog.forSession(mine), null);
+  assert.equal(catalog.forSession(mine, { cli: 'claude' }), null);
+});
+
 test('a refreshed copy of the docs wins over the packed one; a missing snapshot gives a note', () => {
   const newer = { generatedAt: '2026-11-26T00:00:00.000Z', refreshedAt: '2026-11-26T01:00:00.000Z', entries: [] };
   const catalog = createCommandCatalog({ loadSnapshot: () => SNAPSHOT, refreshed: (cli) => (cli === 'claude' ? newer : null) });

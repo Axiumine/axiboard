@@ -276,6 +276,15 @@ describe('splitSession', () => {
     expect(mocks.launchTerminal).toHaveBeenCalledTimes(1);
   });
 
+  test('a terminal of a CLI the user added splits into another one of it; a terminal asked for from it is a shell', async () => {
+    const otherCli = { id: 'mine', name: 'Mine' };
+    keep('T1', { type: 'terminal', otherCli });
+    await split.splitSession('T1');
+    expect(mocks.launchTerminal).toHaveBeenLastCalledWith({ projectPath: APP, projectId: 'p', trackId: 't', otherCli }, { show: false });
+    await split.splitSession('T1', { kind: { terminal: true } });
+    expect(mocks.launchTerminal).toHaveBeenLastCalledWith({ projectPath: APP, projectId: 'p', trackId: 't' }, { show: false });
+  });
+
   test('a launch that gives no id places nothing', async () => {
     keep('S1');
     mocks.launchNew.mockResolvedValue(undefined);
@@ -358,6 +367,11 @@ describe('the split menus', () => {
     expect(itemOf(items, 'Like this session').hint).toBe('Claude');
     for (const item of items) item.onClick?.();
     expect(start.mock.calls.map((call) => call[0])).toEqual([null, { runtime: 'claude' }, { runtime: 'codex' }, { runtime: 'opencode' }, { terminal: true }, { runtime: 'claude', configure: true }, { runtime: 'codex', configure: true }, { runtime: 'opencode', configure: true }]);
+  });
+
+  test('a terminal of a CLI the user added names it', () => {
+    const items = split.splitKindItems({ sessionId: 'T1', type: 'terminal', otherCli: { id: 'mine', name: 'Mine' } }, start);
+    expect(itemOf(items, 'Like this session').hint).toBe('Mine');
   });
 
   test('a terminal session says so, and a CLI session names its CLI', () => {

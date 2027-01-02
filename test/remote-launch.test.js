@@ -69,6 +69,12 @@ test('a plain terminal can be started too', async () => {
   assert.deepEqual(opened[0][3], { type: 'terminal' });
 });
 
+test('a phone starts no CLI the user added: the id it sends with a terminal is dropped', async () => {
+  const { launcher, opened } = setup();
+  await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal', otherCliId: 'mine', otherCli: { id: 'mine', name: 'Mine' } }, { origin: 'phone' });
+  assert.deepEqual(opened[0][3], { type: 'terminal' });
+});
+
 test('resume keeps the id and the CLI that wrote the session', async () => {
   const { launcher, opened } = setup();
   assert.deepEqual(await launcher.launch({ mode: 'resume', sessionId: 'codex-1' }), { sessionId: 'codex-1' });

@@ -7,6 +7,7 @@
 // them run after the islands bundle). The page's environment is list-page-env.ts (the default environment reads it); the golden tests
 // give a stand-in (a World, testing/golden/r20a/list-world.ts) with `setListEnv`.
 import type { ComponentType, ReactNode } from 'react';
+import type { OtherCli } from '../../../../shared/src/other-cli';
 import { lateBound } from '../../state/late-bound';
 import type { MenuEntry, MenuItem, MenuPosition } from '../../ui/menu-model';
 import type { SplitLayout } from './split-groups';
@@ -24,6 +25,8 @@ export interface LaunchPlace {
   projectPath: string;
   projectId?: string | null;
   trackId?: string | null;
+  /** What a terminal started there runs, when not the user's shell: a CLI the user added. */
+  otherCli?: OtherCli;
 }
 
 /** What buildSessionRow takes as its project: a project, or the stand-in of the sessions outside every project. */

@@ -5,6 +5,7 @@
 // was written: a question asked after some work, in the same piece of output,
 // is asked still.
 
+import type { OtherCli } from '../../../shared/src/other-cli';
 import { oscSequences, type CliStateSession, type LiveStatus, type StatusEvent, type StatusReport, type TaskReport } from '../cli-state';
 import { noteTask, type BackgroundSession } from '../background-tasks';
 import { sayAwaiting } from '../session-awaiting';
@@ -38,6 +39,8 @@ export interface SignalSession extends CliStateSession, BackgroundSession {
   _recordsHeard?: boolean;
   _liveLook?: ReturnType<typeof setTimeout>;
   exited?: boolean;
+  /** A CLI the user added: what its terminal says of it is not read (other-clis.ts). */
+  otherCli?: OtherCli;
   /** The Claude account it runs with (claude-accounts.ts). */
   claudeAccount?: string;
 }
@@ -267,5 +270,6 @@ const READERS = new Map<string, (heard: Heard, payload: string) => void>([
 
 /** Reads what some output says of its session. */
 export function readSignals(heard: Heard, text: string): void {
+  if (heard.session.otherCli) return;
   for (const { code, payload } of oscSequences(text)) READERS.get(code)?.(heard, payload);
 }

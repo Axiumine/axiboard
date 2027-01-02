@@ -107,6 +107,21 @@ test('a reattach from the window takes ownership and replays to it once', async 
   assert.equal(win.closed, true);
 });
 
+test('a CLI the user added is replayed in its window on the screen it draws, with its cursor; a shell without that screen', async () => {
+  const { windows, take, session, popOut } = setup();
+  const otherCli = { id: 'mine', name: 'Mine' };
+  for (const [id, extra, first] of [
+    ['mine', { otherCli }, [['terminal-data', 'mine', '\x1b[?1049h']]],
+    ['shell', {}, []],
+  ]) {
+    const s = session(id, { isPlainTerminal: true, altScreen: true, outputBuffer: ['a'], ...extra });
+    const win = await popOut(id);
+    windows.reattach(id, s, win.webContents);
+    const replay = take(win.webContents).filter(([channel]) => channel !== 'session-owner-changed');
+    assert.deepEqual(replay, [...first, ['terminal-data', id, 'a'], ['terminal-replayed', id]]);
+  }
+});
+
 test('resize and close from a window that is not the owner are ignored and a remote call is allowed', async () => {
   const { windows, main, session, popOut } = setup();
   const s1 = session('s1', { isPlainTerminal: true });

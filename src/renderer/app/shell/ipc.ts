@@ -30,6 +30,8 @@ import { destroySession, rekeyTerminalHistory, wasIntentionalExit } from '../../
 import { moveTerminalOutput, receiveTerminalOutput } from '../../terminal/terminal-output';
 import { dropChatDraft, rekeyChatDraft } from '../../views/chat/chat-drafts';
 import { rekeyFilePanelState } from '../../views/files/file-panel';
+import { isShell } from '../../../../shared/src/other-cli';
+import { CHECK_COMMAND } from '../../../common/other-clis';
 import { loadProjects } from './projects';
 import { isRestarting } from './restarting';
 import { gridCards } from '../../views/grid/grid-view';
@@ -205,7 +207,7 @@ function showGridCount(): void {
 }
 
 /**
- * A Claude session that died stays mounted behind an exit banner so the user
+ * A CLI's session that died stays mounted behind an exit banner so the user
  * can read the error it printed (claude / devbox / shell stderr) — without
  * this, a fast-failing pre-launch command tears the terminal down before the
  * error is readable. Cleanup is deferred to openSession, which destroys the
@@ -217,6 +219,7 @@ function keepDeadSession(sessionId: string, entry: OpenEntry | undefined, exitCo
     try {
       const reason = signal ? `signal ${signal}` : `code ${exitCode}`;
       entry.terminal.write(`\r\n\x1b[33m── session exited (${reason}) ──\x1b[0m\r\n`);
+      if (entry.session.otherCli && !signal) entry.terminal.write(`${CHECK_COMMAND}\r\n`);
     } catch {
       // A terminal already disposed of has nowhere to write it: the clean-up below goes on.
     }
@@ -266,7 +269,7 @@ function onProcessExited(sessionId: string, exitCode: number | null, signal: str
   if (endedToBeResumed(sessionId)) return;
 
   const intentional = wasIntentionalExit({ exitCode, signal, userStopped });
-  if (session?.type !== 'terminal' && !intentional) {
+  if (!isShell(session ?? {}) && !intentional) {
     keepDeadSession(sessionId, entry, exitCode, signal);
     return;
   }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The members of window.api about what sessions do besides their terminals: what they await, what they changed, what they continue, their pull
-// requests, until when they are set aside, and the apps outside Axiboard with tools like theirs. Part of API_TABLE (api-table.ts), in a file of its own.
+// requests, until when they are set aside, the apps outside Axiboard with tools like theirs, and the CLIs the user added. Part of API_TABLE (api-table.ts), in a
+// file of its own.
 
 export const SESSIONS_TABLE = {
   // What a session whose turn is over waits for (src/main/session-awaiting.ts, src/common/ipc/session-quiet-api.d.ts).
@@ -41,4 +42,9 @@ export const SESSIONS_TABLE = {
   renewExternalApp: { kind: 'invoke', channel: 'external-apps-renew', args: ['id'] },
   removeExternalApp: { kind: 'invoke', channel: 'external-apps-remove', args: ['id'] },
   onExternalAppsChanged: { kind: 'on', channel: 'external-apps-changed', args: [] },
+  // The CLIs the user added, which a terminal starts (src/main/ipc/other-clis.ts, src/common/ipc/other-clis-api.d.ts).
+  getOtherClis: { kind: 'invoke', channel: 'get-other-clis', args: [] },
+  saveOtherCli: { kind: 'invoke', channel: 'save-other-cli', args: ['id', 'spec'] },
+  removeOtherCli: { kind: 'invoke', channel: 'remove-other-cli', args: ['id'] },
+  onOtherClisChanged: { kind: 'on', channel: 'other-clis-changed', args: [] },
 } as const;

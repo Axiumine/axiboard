@@ -3,6 +3,7 @@
 // What a terminal keeps across a restart of the app: the plain-text tail of each session's terminal, and the raw
 // terminals still open. Both in localStorage.
 import { app } from '../app/shell/state';
+import { isShell } from '../../../shared/src/other-cli';
 import { isList } from '../../common/unknown-values';
 import { present } from '../../common/present';
 import { isHistoryStore, isSessionRow, type HistoryStore } from './history-guards';
@@ -149,9 +150,12 @@ export function restoreTerminalHistory(entry: TerminalEntry): void {
 const textOf = (value: string | number): string => String(value);
 const textOrNull = (value: string | null | undefined): string | null => (value ? textOf(value) : null);
 
-/** The durable subset needed to reopen a raw shell after the app exits. */
+/**
+ * The durable subset needed to reopen a raw shell after the app exits. Not of a CLI the user added: its conversation
+ * could not go on, and a row that starts a new one would say that it does.
+ */
 export function persistedTerminalRecord(session: Partial<TerminalSession> | null | undefined): TerminalSession | null {
-  if (!session || session.type !== 'terminal' || !session.sessionId || !session.projectPath) return null;
+  if (!session || !isShell(session) || !session.sessionId || !session.projectPath) return null;
   return {
     sessionId: textOf(session.sessionId),
     summary: 'Terminal',

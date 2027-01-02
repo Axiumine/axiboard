@@ -821,6 +821,12 @@ contextBridge.exposeInMainWorld('api', {
   onExternalAppsChanged: (callback) => {
     ipcRenderer.on('external-apps-changed', () => callback());
   },
+  getOtherClis: () => ipcRenderer.invoke('get-other-clis'),
+  saveOtherCli: (id, spec) => ipcRenderer.invoke('save-other-cli', id, spec),
+  removeOtherCli: (id) => ipcRenderer.invoke('remove-other-cli', id),
+  onOtherClisChanged: (callback) => {
+    ipcRenderer.on('other-clis-changed', () => callback());
+  },
   getInstallationParts: () => ipcRenderer.invoke('get-installation-parts'),
   checkInstallationPart: (id) => ipcRenderer.invoke('check-installation-part', id),
   showLog: () => ipcRenderer.invoke('show-log'),

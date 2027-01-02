@@ -3,6 +3,7 @@
 // What the parts of session-windows.ts share.
 
 import type { BrowserWindow } from 'electron';
+import type { OtherCli } from '../../shared/src/other-cli';
 
 export const RETURNING = 'returning';
 
@@ -46,6 +47,7 @@ export interface WindowedSession {
   outputBuffer: string[];
   altScreen?: boolean;
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   projectPath?: string;
   runtime?: string;
   exited?: boolean;

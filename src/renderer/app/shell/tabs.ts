@@ -13,7 +13,6 @@
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { queryInPage, queryAllInPage, listenOnBothWindows } from '../../views/sidebar/page-lookups';
-import { isRecord } from '../../../common/unknown-values';
 import { elementOf } from '../../ui/event-target';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { registerKeys } from '../keymap/keymap';
@@ -268,12 +267,7 @@ function endSidebarResize(sidebar: HTMLElement, handle: HTMLElement): void {
   if (entry) safeFit(entry);
   // Save sidebar width to settings
   const width = parseInt(sidebar.style.width);
-  if (width) {
-    void window.api.getSetting('global').then((saved) => {
-      const global = saved || {};
-      if (isRecord(global)) void window.api.setSetting('global', Object.assign(global, { sidebarWidth: width }));
-    });
-  }
+  if (width) void window.api.saveSidebarWidth(width);
 }
 
 /** The narrowest sidebar still holds the whole tab strip (style.css #sidebar min-width): SIDEBAR_MIN_WIDTH (state.ts). */

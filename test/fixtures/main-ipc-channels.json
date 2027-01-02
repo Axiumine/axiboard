@@ -434,6 +434,7 @@
   "handle open-web-window",
   "handle paste-project-entry",
   "handle patch-setting",
+  "handle save-sidebar-width",
   "handle pause-shortcuts",
   "handle pick-agent-import",
   "handle pick-for-voice",

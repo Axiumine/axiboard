@@ -641,6 +641,7 @@
   "saveProjectBrief": "function",
   "saveProjectGitEditFile": "function",
   "saveSentFile": "function",
+  "saveSidebarWidth": "function",
   "saveUntitledFile": "function",
   "sayToVoice": "function",
   "search": "function",

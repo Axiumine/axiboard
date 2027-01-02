@@ -77,6 +77,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saving a file with more than one kind of line end from an editor (the desktop's, Axiboard Server's or a phone's) keeps the line end of every line you did not touch, and a line holding a lone carriage return is no longer split. Choosing a line ending for the whole file still changes it.
 - Of a long output of a commit's hooks, the first lines are kept too, with how many were left out, not only the last.
 - A file of the computer saved from Axiboard Mobile or Axiboard Remote keeps its line ends, as does a proposed change accepted with edits there: one with Windows (CRLF) or lone CR line ends no longer becomes LF on every line, and **Save** is no longer offered for such a file that nobody touched.
+- Dragging the edge of the sidebar saves its width alone. It could put back the old value of a setting that was changed at the same moment.
 
 ## [2.1.8] - 2027-01-02
 

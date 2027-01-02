@@ -132,6 +132,7 @@ export const API_TABLE = {
   getSetting: { kind: 'invoke', channel: 'get-setting', args: ['key'] },
   setSetting: { kind: 'invoke', channel: 'set-setting', args: ['key', 'value'] },
   patchSetting: { kind: 'invoke', channel: 'patch-setting', args: ['key', 'patch'] },
+  saveSidebarWidth: { kind: 'invoke', channel: 'save-sidebar-width', args: ['width'] },
   onGlobalSettingsChanged: { kind: 'on', channel: 'global-settings-changed', args: ['payload'] },
   deleteSetting: { kind: 'invoke', channel: 'delete-setting', args: ['key'] },
   getEffectiveSettings: { kind: 'invoke', channel: 'get-effective-settings', args: ['projectPath'] },

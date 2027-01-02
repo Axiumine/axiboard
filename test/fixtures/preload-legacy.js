@@ -162,6 +162,7 @@ contextBridge.exposeInMainWorld('api', {
   setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
   // One field saved at a time: ({ ok: true, settings } | { ok: false, error }).
   patchSetting: (key, patch) => ipcRenderer.invoke('patch-setting', key, patch),
+  saveSidebarWidth: (width) => ipcRenderer.invoke('save-sidebar-width', width),
   onGlobalSettingsChanged: (callback) => {
     const handler = (_event, payload) => callback(payload);
     ipcRenderer.on('global-settings-changed', handler);

@@ -221,3 +221,23 @@ test('Continue in starts on the CLI the offer names', async () => {
   assert.match(await screen.frame(), /What it reads is sent to OpenAI/);
   await screen.destroy();
 });
+
+test('another size of the window takes a prepared yes back, and none is taken where the command is out of sight', async () => {
+  const link = createFakeLink(session({ attention: true }));
+  const screen = await draw(link);
+  await screen.run(() => wait(750));
+  await screen.press('y');
+  await screen.resize(100, 28);
+  // "return" writes a message, now that nothing is prepared.
+  await screen.press('return', 'escape');
+  assert.equal(link.callsOf('answer-permission').length, 0);
+  await screen.resize(100, 2);
+  await screen.press('y');
+  assert.match(screen.hosts.dialogs.notice.get()?.text ?? '', /the window is too small to show what it allows/);
+  await screen.press('return', 'escape');
+  assert.equal(link.callsOf('answer-permission').length, 0);
+  await screen.resize(100, 30);
+  await screen.press('y');
+  assert.match(await screen.frame(), /Allow it\? Enter allows it/);
+  await screen.destroy();
+});

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// When a yes is not to be taken yet, as on the desktop: just after what it answers changed, and while the end of what it
-// says was never on screen.
-import type { ScrollBoxRenderable } from '@opentui/core';
+// When a yes is not to be taken yet, as on the desktop: just after what it answers changed, while the end of what it says
+// was never on screen, and while it cannot be seen at all.
+import type { Renderable, ScrollBoxRenderable } from '@opentui/core';
 import { useEffect, useRef, useState, type RefObject } from 'react';
+
+/** Said where a yes is not taken because what it allows cannot be seen. */
+export const TOO_SMALL = 'That yes is not taken: the window is too small to show what it allows. Make it larger.';
 
 /** The wait after the lists of what waits moved, and after a question of Axiboard's came. */
 const SETTLE_MS = 1000;
@@ -36,8 +39,23 @@ export function useOneAnswer(key: string): (answer: () => void) => () => void {
   };
 }
 
-/** Whether the end of what the box scrolls is on screen. Before it is laid out it has no height, and shows nothing. */
-export const atEnd = (box: ScrollBoxRenderable | null): boolean => box !== null && box.viewport.height > 0 && box.scrollTop + box.viewport.height >= box.scrollHeight;
+const within = (part: Renderable, around: Renderable): boolean => part.x >= around.x && part.y >= around.y && part.x + part.width <= around.x + around.width && part.y + part.height <= around.y + around.height;
+
+/**
+ * Whether all of it is on screen, at least `rows` high: within the window and within every box that holds it, as a box
+ * too small for it cuts it. Before it is laid out it has no size, and shows nothing.
+ */
+export function inSight(part: Renderable | null, rows = 1): boolean {
+  if (part === null || part.width < 1 || part.height < rows) return false;
+  for (let around = part.parent; around; around = around.parent) if (!within(part, around)) return false;
+  return true;
+}
+
+/** Whether what the box scrolls can be looked at: it has a row to show it in, and all of it is on screen. */
+export const canBeRead = (box: ScrollBoxRenderable | null): boolean => box !== null && box.viewport.height > 0 && inSight(box);
+
+/** Whether the end of what the box scrolls is on screen. */
+export const atEnd = (box: ScrollBoxRenderable | null): boolean => box !== null && canBeRead(box) && box.scrollTop + box.viewport.height >= box.scrollHeight;
 
 /** True once the end of what `box` scrolls was on screen. `key` names what it shows. */
 export function useReadToEnd(box: RefObject<ScrollBoxRenderable | null>, key: string): boolean {

@@ -1998,6 +1998,14 @@
    "kind": "plain",
    "text": "#ffffff0d"
   },
+  "--axc-plain-e0e0ea": {
+   "kind": "plain",
+   "text": "#e0e0ea"
+  },
+  "--axc-plain-8088ff33": {
+   "kind": "plain",
+   "text": "#8088ff33"
+  },
   "--axc-border-8088ff": {
    "kind": "border",
    "text": "#8088ff"
@@ -2033,6 +2041,14 @@
   "--axc-plain-77778f": {
    "kind": "plain",
    "text": "#77778f"
+  },
+  "--axc-border-e36a78": {
+   "kind": "border",
+   "text": "#e36a78"
+  },
+  "--axc-border-6a6a80": {
+   "kind": "border",
+   "text": "#6a6a80"
   },
   "--axc-plain-1a1a26": {
    "kind": "plain",

@@ -20,7 +20,9 @@
 //
 // Not the window's channels, but phone forms of them, because the originals
 // ask the desktop's user with a native dialog:
-//   - create-git-graph-archive picks the file itself, in ~/Downloads, and
+//   - prepare-git-graph-archive writes the archive for the device to download
+//     (remote-downloads.ts); create-git-graph-archive, for an app from before
+//     it and for the terminal, picks the file itself, in ~/Downloads, and
 //     never overwrites one (save-git-graph-archive shows a Save dialog);
 //   - set-git-graph-avatars-gitlab-host sets the host without the dialog
 //     (confirm-git-graph-avatars-gitlab-host); the phone asks its own user,
@@ -41,6 +43,9 @@ import { cachedPicture } from './git-graph-avatars';
 import { listShelves } from './hg-graph-shelves';
 import { rootOf } from './hg-graph-rev';
 import { isPath, isRelative as isInside, type Check } from './remote-checks';
+import { prepare as prepareDownload } from './remote-downloads';
+import type { ClientHandle } from './remote-server';
+import { fileNameOf } from './ipc/gitlab-pipelines';
 import { isList } from '../common/unknown-values';
 import { splitVcsId } from '../../shared/src/vcs-id';
 import { present } from '../common/present';
@@ -49,6 +54,9 @@ import { present } from '../common/present';
 type Params = Record<string, unknown>;
 /** The window's handler of an IPC channel (ipc-registry.js). */
 type GetHandler = typeof getHandler;
+
+/** What the window's action answers once it has written an archive. */
+type ArchiveMade = { ok?: boolean; error?: string; absPath?: string };
 
 interface ArchiveSpec {
   ref: string;
@@ -220,22 +228,36 @@ function archivePath(downloads: string, suggestedName: unknown, ref: string, for
   return file;
 }
 
+/** How an archive is made: the window's run-git-graph-action, and the remotes its branch may be of. */
+interface ArchiveMaker {
+  getHandler: GetHandler;
+  remotesOf: (projectId: string, folderPath: string) => Promise<string[]>;
+}
+interface ArchiveOf {
+  projectId: string;
+  folderPath: string;
+  spec: ArchiveSpec;
+}
+
+/** Writes the archive of a branch, a tag or a commit to `absPath`. A remote must be one the repository has. */
+async function writeArchive({ getHandler, remotesOf }: ArchiveMaker, { projectId, folderPath, spec }: ArchiveOf, absPath: string): Promise<ArchiveMade | undefined> {
+  const { ref, refType, format } = spec;
+  const remote = spec.remote || undefined;
+  if (remote !== undefined && !(await remotesOf(projectId, folderPath)).includes(remote)) return { error: `"${remote}" is not a remote of this repository` };
+  return getHandler('run-git-graph-action').fn(null, projectId, folderPath, 'createArchive', { ref, refType, remote, format, absPath });
+}
+
 /**
  * (client, projectId, folderPath, { ref, refType, remote, format, suggestedName })
  * → what createArchive answers, for an archive written to Downloads.
  * downloadsDir() is the folder; remotesOf(projectId, folderPath) lists the
  * repository's remotes; getHandler gives the window's run-git-graph-action.
  */
-function archiveForPhone({ downloadsDir, getHandler, remotesOf }: { downloadsDir: () => string; getHandler: GetHandler; remotesOf: (projectId: string, folderPath: string) => Promise<string[]> }) {
-  return async (_client: unknown, projectId: string, folderPath: string, { ref, refType, remote, format, suggestedName }: ArchiveSpec) => {
-    const remoteName = remote || undefined;
-    if (remoteName !== undefined && !(await remotesOf(projectId, folderPath)).includes(remoteName)) {
-      return { error: `"${remoteName}" is not a remote of this repository` };
-    }
+function archiveForPhone({ downloadsDir, ...maker }: ArchiveMaker & { downloadsDir: () => string }) {
+  return async (_client: unknown, projectId: string, folderPath: string, spec: ArchiveSpec) => {
     const downloads = downloadsDir();
     fs.mkdirSync(downloads, { recursive: true });
-    const absPath = archivePath(downloads, suggestedName, ref, format);
-    return getHandler('run-git-graph-action').fn(null, projectId, folderPath, 'createArchive', { ref, refType, remote: remoteName, format, absPath });
+    return await writeArchive(maker, { projectId, folderPath, spec }, archivePath(downloads, spec.suggestedName, spec.ref, spec.format));
   };
 }
 
@@ -290,6 +312,7 @@ allow('read-git-graph-avatar', [isId, isPath, isString(320)], {
 // Checked here first, then handed to the window's own handler (ipc-registry.js).
 // The handlers whose answers this module reads; what the others give back is passed on as it comes.
 function getHandler(channel: 'get-git-graph-remotes'): { fn: (...args: unknown[]) => Promise<{ remotes?: { name: string }[] } | undefined> } & RegisteredHandler;
+function getHandler(channel: 'run-git-graph-action'): { fn: (...args: unknown[]) => Promise<ArchiveMade | undefined> } & RegisteredHandler;
 function getHandler(channel: 'get-git-graph-avatar-url'): { fn: (...args: unknown[]) => Promise<{ url?: string | null } | undefined> } & RegisteredHandler;
 function getHandler(channel: string): RegisteredHandler;
 /** The window's own handler of a channel: one asked for here is one the app registers. */
@@ -370,31 +393,32 @@ allow('set-git-graph-avatars-gitlab-host', [isId, isPath, isHostName], {
   run: (_client: unknown, projectId: string, folderPath: string, host: string | null) => wiring.setGitLabHost(projectId, folderPath, host),
 });
 
-allow(
-  'create-git-graph-archive',
-  [
-    isId,
-    isPath,
-    fields(
-      {
-        ref: isString(300),
-        refType: oneOf('hash', 'branch', 'tag', 'remote-branch'),
-        remote: optional(isText(200)),
-        format: oneOf('zip', 'tar'),
-        suggestedName: optional(isText(200)),
-      },
-      ['ref', 'refType', 'format'],
-    ),
-  ],
+const ARCHIVE = fields(
   {
-    run: (client: unknown, projectId: string, folderPath: string, spec: ArchiveSpec) =>
-      archiveForPhone({
-        downloadsDir: wiring.downloadsDir,
-        getHandler,
-        remotesOf: remoteNames,
-      })(client, projectId, folderPath, spec),
+    ref: isString(300),
+    refType: oneOf('hash', 'branch', 'tag', 'remote-branch'),
+    remote: optional(isText(200)),
+    format: oneOf('zip', 'tar'),
+    suggestedName: optional(isText(200)),
   },
+  ['ref', 'refType', 'format'],
 );
+allow('create-git-graph-archive', [isId, isPath, ARCHIVE], {
+  run: (client: unknown, projectId: string, folderPath: string, spec: ArchiveSpec) =>
+    archiveForPhone({
+      downloadsDir: wiring.downloadsDir,
+      getHandler,
+      remotesOf: remoteNames,
+    })(client, projectId, folderPath, spec),
+});
+// The same archive, in a folder of the app that only the device that asked reads from.
+allow('prepare-git-graph-archive', [isId, isPath, ARCHIVE], {
+  run: (client: ClientHandle, projectId: string, folderPath: string, spec: ArchiveSpec) =>
+    prepareDownload(client, async (fileIn) => {
+      const answer = await writeArchive({ getHandler, remotesOf: remoteNames }, { projectId, folderPath, spec }, fileIn(`${fileNameOf(spec.suggestedName || spec.ref, 'archive')}.${spec.format}`));
+      return { ...answer, path: answer?.error ? undefined : answer?.absPath };
+    }),
+});
 
 allowEvent('git-graph-repo-changed');
 allowEvent('git-graph-action-progress');

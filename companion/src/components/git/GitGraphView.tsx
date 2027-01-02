@@ -18,7 +18,7 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { COMPARE_MAX, compareBase, compareLabel, compareOrder, compareParams } from '@/git/compare';
 import { pushAction, resetFileAction, rowActions } from '@/git/actions';
-import { graphOptions, useRepoConfigs } from '@/git/graph-settings';
+import { graphOptions, useRepoConfigs, type Remote } from '@/git/graph-settings';
 import { copyOptions } from '@/git/copy-options';
 import { refExtras } from '@/git/ref-extras';
 import { detailsPanel, graphRows, laneColour, LANE_WIDTH, PANEL_EDGE, ROW_HEIGHT } from '@/git/graph';
@@ -29,6 +29,8 @@ import { PULL_ACTION_ID, pullBranch, refreshRepo, useCanPull } from '@/git/stage
 import { useTrust } from '@/git/useTrust';
 import { vcsOf } from '@/git/vcs';
 import { estimateTextWidth } from '@/git/row-width';
+import { openImpact } from '@/knowledge/open-impact';
+import { useKnowledgeSupported } from '@/knowledge/queries';
 import { shortProjectPath } from '@/sessions/model';
 import { ON_COMPUTER } from '@/shell/words';
 import { onDesktopEvent, request, useCapability, useConnection } from '@/store/connection';
@@ -103,6 +105,8 @@ export function GitGraphView({
   useTrust(projectId, folders, configs, active && !hg);
   const canSettings = useCapability('set-git-graph-repo-config') && !hg;
   const canArchive = useCapability('create-git-graph-archive') && !hg;
+  const canDownload = useCapability('prepare-git-graph-archive');
+  const canImpact = useKnowledgeSupported() && !hg;
   // One query per folder: the computer's API is per folder.
   const graphs = useQueries({
     queries: folders.map((folder, index) => {
@@ -146,7 +150,7 @@ export function GitGraphView({
   // The repository watcher does not see the git config, where remotes live: read them when a menu opens. The
   // remotes of the row's folder while its menu is open, else the toolbar's.
   const remotesFolder = selected?.folder ?? primary;
-  const remotes = useQuery({ queryKey: ['git-remotes', projectId, remotesFolder], queryFn: () => request<{ remotes?: { name: string }[] }>('get-git-graph-remotes', [projectId, remotesFolder]), enabled: online && !!remotesFolder, refetchOnMount: 'always' });
+  const remotes = useQuery({ queryKey: ['git-remotes', projectId, remotesFolder], queryFn: () => request<{ remotes?: Remote[] }>('get-git-graph-remotes', [projectId, remotesFolder]), enabled: online && !!remotesFolder, refetchOnMount: 'always' });
   const theirs = prefs.data?.preferences?.graphColours;
   const palette = useMemo(() => paletteOf(theirs), [theirs]);
   const remoteNames = (remotes.data?.remotes || []).map((r) => r.name);
@@ -368,7 +372,9 @@ export function GitGraphView({
       { label: ticked.has(row.hash) ? 'Unselect for Compare' : 'Select for Compare', onPress: () => toggleCheck(row.hash) },
       ...rowActions(plainRow(row), { ...info, remotes: remoteNames, hg, interactive: !hg, defaults: prefs.data?.preferences?.dialogDefaults }).map((action) => ({ label: action.label, destructive: action.destructive, disabled: actions.waits(action), onPress: () => actions.choose(action, row.folder, rowName(row)) })),
       ...copyOptions(plainRow(row), history.filter((one) => one.folder === row.folder).map(plainRow), info.currentBranch),
-      ...(canArchive ? refExtras(projectId, row.folder, plainRow(row)) : []),
+      ...(hg ? [] : refExtras({ projectId, folder: row.folder, config: configs[folders.indexOf(row.folder)], remotes: remotes.data?.remotes ?? [], currentBranch: info.currentBranch, canDownload }, plainRow(row), canArchive)),
+      ...(canImpact && row.kind === 'uncommitted' ? [{ label: 'Impact of the uncommitted changes', onPress: () => openImpact(projectId, row.folder, 'uncommitted') }] : []),
+      ...(canImpact && row.kind === 'commit' ? [{ label: 'Impact of the changes since this Commit', onPress: () => openImpact(projectId, row.folder, 'since', row.sha) }] : []),
     ];
   };
   const pullToRefresh = usePullRefresh(() => Promise.all(folders.map((folder) => queryClient.refetchQueries({ queryKey: ['git-graph', projectId, folder], type: 'active' }))));

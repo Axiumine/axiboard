@@ -47,9 +47,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New untitled file** in Axiboard Mobile and Axiboard Remote: write first, and choose the folder and the name when you save it. Until then the text is kept on the device, under **Unsaved changes**.
 - In Axiboard Remote a file, and the changes of one, open in a window of their own.
 - The conflicts of a pull request or a merge request are resolved from Axiboard Mobile and Axiboard Remote too: **Resolve by hand** takes a choice for each conflict, or a text of yours, then commits the merge and pushes it to the request's branch after you confirm; **Resolve with an agent** starts a session that does it.
+- A **Code Review** of a commit, or of a comparison of two, is made from Axiboard Mobile and Axiboard Remote too: the files not read yet are in bold, one you open counts as read, and the computer and every device go on from the same place.
+- The menus of the Git Graph in Axiboard Mobile and Axiboard Remote open the issue and the new pull request of a branch, as the repository's settings say, and the impact of a commit in Node Knowledge; the menu of a worktree has the impact of its branch. How pull requests are made is set from there too.
+- In Axiboard Mobile and Axiboard Remote a commit is stopped while its hooks run.
 
 ### Changed
 
+- An archive made from the Git Graph of Axiboard Mobile or Axiboard Remote is downloaded to the device, no longer left in the Downloads folder of the computer.
 - In the chat of Axiboard Mobile and Axiboard Remote a message is no longer sent while the CLI shows a menu in place of its prompt, which would take it as its answer: it stays in the field, with a button that opens the terminal. It is so on the computer already.
 - When a file changes on the computer while you edit it on Axiboard Mobile or Axiboard Remote, you compare the two texts and choose which stays. Saving only said that it could not, and a connection that came back could put the computer's text over yours.
 

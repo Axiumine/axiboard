@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useSessionAgents } from '@/agents/queries';
 import { CHAT_COLUMN } from '@/components/ChatView';
-import { cursorMoved, replaceDraft, useDictation } from '@/dictation/dictation';
+import { replaceDraft, useDictation } from '@/dictation/dictation';
 import { useDictationReady } from '@/dictation/queries';
 import { uploadHint } from '@/sessions/attachments';
 import { draftReady, getDraft, idNow, lineOf, sendDraft, setDraftText, useDraft } from '@/sessions/drafts';
@@ -25,8 +25,8 @@ import { DictationStrip } from './DictationStrip';
 import { HeldNotice, useHeldMessage } from './HeldNotice';
 import { useImproveButton } from './ImproveButton';
 import { SendButton, StopButton } from './SendButton';
-import { putAtSlash, slashTyped, withoutSlash } from './slash';
 import { StateStrip } from './StateStrip';
+import { useTypedSlash } from './useTypedSlash';
 import { useWriting } from './useWriting';
 import { useAskedCard } from '@/components/session/PermissionAnswer';
 import { useAttachments } from './useAttachments';
@@ -45,8 +45,8 @@ const ESC = '\x1b';
  * the field writes what is said into it (DictationButton); Send waits for it.
  * After a Send with no answer, the next one asks before it types (sendOrAsk).
  * While the CLI shows a menu in place of its prompt, nothing is sent (HeldNotice).
- * On a phone the field covers the buttons at its left while the user writes (useWriting), and the keyboard's "/" opens the
- * commands where the cursor is.
+ * On a phone the field covers the buttons at its left while the user writes (useWriting), and a command is completed
+ * wherever the cursor is (useTypedSlash): the keyboard's "/" never opens the whole screen of the button.
  */
 export function ChatComposer({
   sessionId,
@@ -77,22 +77,15 @@ export function ChatComposer({
 
   const write = useCallback((data: string) => request('terminal-input', [idNow(sessionId), data]), [sessionId]);
   const writing = useWriting(draft.text);
-  const putIn = ({ text, cursor }: { text: string; cursor: number }) => {
-    setDraftText(sessionId, text);
-    cursorMoved(sessionId, cursor);
-  };
+  const { field, ...slash } = useTypedSlash(sessionId, draft.text, writing.isPhone);
   const commands = useCommandsPanel({
     sessionId,
     session,
     state,
     write,
-    onInsert: (text, at) => {
-      if (at === null) replaceDraft(sessionId, applyToDraft(draft.text, text));
-      else putIn(putAtSlash(draft.text, at, text));
-    },
+    onInsert: (text) => replaceDraft(sessionId, applyToDraft(draft.text, text)),
     // A command that opens a picker shows it in the terminal.
-    onRan: (entry, at) => {
-      if (at !== null) putIn({ text: withoutSlash(draft.text, at), cursor: at });
+    onRan: (entry) => {
       if (entry.flags?.includes('opensMenu')) onOpenTerminal();
     },
   });
@@ -135,37 +128,32 @@ export function ChatComposer({
     write(ESC).catch((err: unknown) => tellNotTyped('Could not stop', err));
   };
 
-  const type = (text: string) => {
-    setDraftText(sessionId, text);
-    // On a phone the keyboard's "/" is the button that the field covers.
-    const at = writing.isPhone ? slashTyped(draft.text, text) : null;
-    if (at !== null) commands.openAt?.(at);
-  };
-
   return (
     <View style={styles.container}>
       <View style={styles.column}>
         <StateStrip state={state} cli={cli} working={working} stopShown={stop} onStop={interrupt} onOpenTerminal={onOpenTerminal} asked={asked} />
         {canAttach ? <AttachmentStrip attachments={attachments} hint={uploadHint(attachments.items, computer)} /> : null}
-        <CommandSuggestions sessionId={sessionId} session={session} text={draft.text} onPick={(text) => replaceDraft(sessionId, text)} />
+        <CommandSuggestions sessionId={sessionId} session={session} text={slash.typed ?? draft.text} onPick={(text) => (slash.typed === null ? replaceDraft(sessionId, text) : slash.pick(text))} />
         <DictationStrip sessionId={sessionId} isShown={visible} />
         {held ? <HeldNotice cli={cli} onOpenTerminal={onOpenTerminal} /> : null}
         {/* The Commands panel pinned in the page, over the row it types into. */}
         {commands.dock}
         <View style={styles.row}>
-          {/* Out of sight and not gone: their sheets and the improver's run are theirs. */}
-          <View style={[styles.tools, writing.isWriting && styles.covered]} accessibilityElementsHidden={writing.isWriting} importantForAccessibility={writing.isWriting ? 'no-hide-descendants' : 'auto'} testID="composer-tools">
+          {/* Out of sight and not gone: their sheets and the improver's run are theirs. Never collapsed: Android would make
+              an open sheet again as they are covered, which the keyboard of its own search does, and that closed the keyboard. */}
+          <View collapsable={false} style={[styles.tools, writing.isWriting && styles.covered]} accessibilityElementsHidden={writing.isWriting} importantForAccessibility={writing.isWriting ? 'no-hide-descendants' : 'auto'} testID="composer-tools">
             {canAttach ? <AttachButton attachments={attachments} /> : null}
             {commands.button}
             {improve}
           </View>
           <View style={styles.field}>
             <ComposerField
+              ref={field}
               value={draft.text}
-              onChangeText={type}
+              onChangeText={(text) => setDraftText(sessionId, text)}
               onFocus={writing.onFocus}
               onBlur={writing.onBlur}
-              onSelectionChange={({ nativeEvent }) => cursorMoved(sessionId, nativeEvent.selection.end)}
+              onSelectionChange={({ nativeEvent }) => slash.onCursor(nativeEvent.selection.end)}
               placeholder={`Message ${cli}…`}
               note={doubtHint(doubt)}
               minHeight={44}
@@ -183,9 +171,10 @@ export function ChatComposer({
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  // Where the keyboard leaves little room it gives way, and in it the list of commands does: the field stays whole.
+  container: { flexShrink: 1, backgroundColor: colors.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   // On a wide window, as wide as the conversation's column.
-  column: { width: '100%', maxWidth: CHAT_COLUMN, alignSelf: 'center' },
+  column: { flexShrink: 1, width: '100%', maxWidth: CHAT_COLUMN, alignSelf: 'center' },
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm, padding: spacing.sm },
   tools: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   // The row's gap goes with them.

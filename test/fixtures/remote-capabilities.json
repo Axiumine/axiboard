@@ -732,6 +732,10 @@
   "params": 2,
   "kind": "run"
  },
+ "get-file-change-base": {
+  "params": 1,
+  "kind": "local"
+ },
  "get-file-conflicts": {
   "params": 0,
   "kind": "channel"
@@ -2144,6 +2148,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "unwatch-open-file": {
+  "params": 1,
+  "kind": "local"
+ },
  "update-agent-profile": {
   "params": 2,
   "kind": "channel"
@@ -2203,6 +2211,10 @@
  "verify-agent-memory": {
   "params": 2,
   "kind": "channel"
+ },
+ "watch-open-file": {
+  "params": 1,
+  "kind": "local"
  },
  "worktree-attach": {
   "params": 2,

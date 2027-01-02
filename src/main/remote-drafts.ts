@@ -24,7 +24,7 @@ import { fields, isPath, isRelative, isString, isText, optional, type Check } fr
 
 /** The most text a device saves into a file, and so the most it keeps unsaved. */
 const MAX_TEXT = 2_000_000;
-const isPlace: Check = (v) => fields({ root: isPath, relativePath: isRelative }, ['root', 'relativePath'])(v) || fields({ listed: isPath }, ['listed'])(v);
+export const isPlace: Check = (v) => fields({ root: isPath, relativePath: isRelative }, ['root', 'relativePath'])(v) || fields({ listed: isPath }, ['listed'])(v);
 const isSeen = optional(isString(40));
 
 allow('get-file-draft', [isPlace], { local: true });
@@ -69,13 +69,22 @@ function pathsInProject(root: string, relativePath: string): string[] | null {
   }
 }
 
+/** The paths of a file the device may read, the real one first; none for any other. */
+function pathsOf({ roots, isListed }: Pick<RemoteDraftsDeps, 'roots' | 'isListed'>, place: DraftPlace): string[] {
+  if ('listed' in place) return [place.listed].filter(isListed);
+  return (roots().includes(place.root) && pathsInProject(place.root, place.relativePath)) || [];
+}
+
+/** Where a file the device may read is; null for any other. */
+export const pathOfPlace = (deps: Pick<RemoteDraftsDeps, 'roots' | 'isListed'>, place: DraftPlace): string | null => pathsOf(deps, place)[0] ?? null;
+
 /** The draft of a file, and the path it is or would be kept under; null when the device may not read the file. */
-function findDraft({ drafts, roots, isListed }: RemoteDraftsDeps, place: DraftPlace): { filePath: string; draft: Draft | null } | null {
-  const paths = 'listed' in place ? [place.listed].filter(isListed) : roots().includes(place.root) && pathsInProject(place.root, place.relativePath);
-  const [first] = paths || [];
-  if (!paths || first === undefined) return null;
+function findDraft(deps: RemoteDraftsDeps, place: DraftPlace): { filePath: string; draft: Draft | null } | null {
+  const paths = pathsOf(deps, place);
+  const [first] = paths;
+  if (first === undefined) return null;
   for (const filePath of paths) {
-    const draft = drafts.get(filePath);
+    const draft = deps.drafts.get(filePath);
     if (draft) return { filePath, draft };
   }
   return { filePath: first, draft: null };

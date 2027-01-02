@@ -77,6 +77,7 @@ const GET_METHODS = [
   'get-external-apps',
   'get-factory-state',
   'get-factory-work-items',
+  'get-file-change-base',
   'get-file-conflicts',
   'get-file-draft',
   'get-file-sessions',

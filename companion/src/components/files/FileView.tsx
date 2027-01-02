@@ -29,6 +29,7 @@ import { usePaletteHere } from '@/palette/here';
 import { downloadSupported, type KnownContent } from '@/files/download';
 import { AskOnLeave } from '@/files/drafts/AskOnLeave';
 import { useUnsaved, type DiskText } from '@/files/drafts/useUnsaved';
+import { useFileWatch, useMarksBase } from '@/files/useOpenFile';
 import { initialRaw, rememberRaw } from '@/files/markdown-mode';
 import { readSource, saveLocalCopy, saveSource, sourceKey, sourceName, sourcePlace, type FileSource } from '@/files/file-source';
 import { useAreaWidth, useLayoutClass } from '@/layout/size';
@@ -58,6 +59,8 @@ function failureText(name: string, data: { error?: string; code?: string } | und
  * Give it a `key` per file, so another file starts with no edit in progress.
  * What is typed and not saved is kept as it is typed, on the computer where its own editors find it (useUnsaved): a file
  * left with such a text opens with it, and leaving one asks.
+ * A file that changes on the computer is shown as it is now, where the reader is, and marks beside the line numbers show
+ * what differs from git's copy of it (useOpenFile).
  * With `line` (a search result) a text file opens scrolled to that line, which
  * is marked; a Markdown file then opens raw, where lines are lines. With
  * `section` (a link) the formatted Markdown opens at that heading.
@@ -117,6 +120,9 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   });
   // A file that is gone is shown when there is unsaved text of it.
   const isText = isRead || (isGone && !!unsaved.disk);
+  // Changed on disk while it is open: shown as it is now, and with unsaved text the user says which stays (useUnsaved).
+  useFileWatch(source, () => void file.refetch());
+  const marksBase = useMarksBase(source, isRead ? (unsaved.disk?.text ?? data?.content ?? null) : null);
   const version = unsaved.disk ? unsaved.disk.version : data?.version;
   const isMarkdown = /\.(md|markdown)$/i.test(name);
   // Find works where the text is in the editor (not the formatted Markdown).
@@ -306,6 +312,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
           line={line}
           wrap={isMarkdown}
           follows
+          marksBase={marksBase}
           unsaved={unsaved.unsaved}
           onChange={unsaved.onChange}
           onState={(next) => {

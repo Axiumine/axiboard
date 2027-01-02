@@ -10,7 +10,7 @@ import { engine, press, rowOf, speech } from './voice-fixtures';
 
 const DONE = { error: null };
 
-const answers = (computer: Record<string, unknown> = {}) => createFakeLink({}, { computer: { 'download-speech-engine': DONE, 'use-speech-engine': DONE, 'delete-speech-engine': DONE, 'cancel-speech-download': undefined, ...computer } });
+const answers = (computer: Record<string, unknown> = {}) => createFakeLink({ 'use-speech-engine': DONE }, { computer: { 'download-speech-engine': DONE, 'delete-speech-engine': DONE, 'cancel-speech-download': undefined, ...computer } });
 
 const rowFor = (more: Partial<ShownSpeechEngine>, others: readonly ShownSpeechEngine[] = []) => rowOf(engineRows(speech([engine(more), ...others])), 'engine:one');
 

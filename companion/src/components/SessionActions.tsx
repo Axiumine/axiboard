@@ -1,16 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useQuery } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { useOpenSession } from '@/projects/open-session';
+import { runAction } from '@/session-extras/run';
 import { canFork, cleanDisplayName, sessionState, sessionTitle, type Session } from '@/sessions/model';
 import { refreshSessionLists } from '@/sessions/refresh';
 import { request, useConnection } from '@/store/connection';
 import { useCanOpenWindows } from '@/windows/open';
 import { openSessionWindow } from '@/windows/session-windows';
+import { MovePicker } from './session-extras/MovePicker';
 import { useSessionExtras } from './session-extras/useSessionExtras';
 import { Sheet, type SheetOption } from './Sheet';
 import { TextPrompt } from './TextPrompt';
@@ -25,18 +26,6 @@ async function fork(sessionId: string, open: (id: string) => void) {
   } catch (err) {
     Alert.alert('Could not fork', (err as Error).message);
   } finally {
-    refreshSessionLists();
-  }
-}
-
-async function run(action: Promise<unknown>) {
-  try {
-    const result: any = await action;
-    if (result && typeof result === 'object' && result.error) throw new Error(result.error);
-  } catch (err: any) {
-    Alert.alert('That did not work', err?.message || String(err));
-  } finally {
-    // The Projects tab and the project pages too, not only the Sessions tab.
     refreshSessionLists();
   }
 }
@@ -72,10 +61,10 @@ export function SessionActions({
     const id = session.sessionId;
     if (canOpenWindows && !session.archived) options.push({ label: 'Open in new window', onPress: () => openSessionWindow(id) });
     options.push({ label: 'Rename…', onPress: () => setRenaming(session) });
-    options.push({ label: session.starred ? 'Unpin' : 'Pin', onPress: () => run(request('toggle-star', [id])) });
+    options.push({ label: session.starred ? 'Unpin' : 'Pin', onPress: () => runAction(request('toggle-star', [id])) });
     if (session.type !== 'terminal') options.push({ label: 'Move to project…', onPress: () => setMoving(session) });
     // The desktop answers with its new marks (session-notices-changed).
-    if (session.type !== 'terminal') options.push({ label: unread ? 'Mark as read' : 'Mark as unread', onPress: () => run(request(unread ? 'mark-read' : 'mark-unread', [id])) });
+    if (session.type !== 'terminal') options.push({ label: unread ? 'Mark as read' : 'Mark as unread', onPress: () => runAction(request(unread ? 'mark-read' : 'mark-unread', [id])) });
     options.push({ label: 'Copy session ID', onPress: () => void Clipboard.setStringAsync(id).catch(() => {}) });
     options.push(...extras.options);
     // A session that is not running has Fork on its card; a running one has it here.
@@ -87,7 +76,7 @@ export function SessionActions({
         onPress: () =>
           Alert.alert('Stop this session?', sessionTitle(session), [
             { text: 'Cancel', style: 'cancel' },
-            { text: 'Stop', style: 'destructive', onPress: () => run(request('stop-session', [id])) },
+            { text: 'Stop', style: 'destructive', onPress: () => runAction(request('stop-session', [id])) },
           ]),
       });
     }
@@ -96,7 +85,7 @@ export function SessionActions({
         label: session.archived ? 'Unarchive' : 'Archive',
         hint: running && !session.archived ? 'stops it first' : undefined,
         onPress: () =>
-          run(
+          runAction(
             (async () => {
               // Archiving a live session stops it first, as on the desktop.
               if (!session.archived && running) await request('stop-session', [id]);
@@ -121,33 +110,11 @@ export function SessionActions({
         onSubmit={(name) => {
           if (!renaming || !name || name === sessionTitle(renaming)) return;
           // Typing the session's own title back clears the custom name, as on the desktop.
-          run(request('rename-session', [renaming.sessionId, name === fallback ? null : name]));
+          runAction(request('rename-session', [renaming.sessionId, name === fallback ? null : name]));
         }}
       />
       <MovePicker session={moving} onClose={() => setMoving(null)} />
       {extras.dialogs}
     </>
   );
-}
-
-function MovePicker({ session, onClose }: { session: Session | null; onClose: () => void }) {
-  const tree = useQuery({
-    queryKey: ['project-tree'],
-    queryFn: () => request('get-project-tree', [false]),
-    enabled: !!session,
-  });
-  const options: SheetOption[] = [];
-  if (session) {
-    const move = (projectId: string | null, trackId: string | null) => run(request('set-session-assignment', [session.sessionId, projectId, trackId]));
-    for (const project of (tree.data?.projects || []).filter((p) => p.status !== 'done')) {
-      const here = session.projectId === project.id && !session.trackId;
-      options.push({ label: project.name, hint: here ? 'current' : undefined, onPress: () => move(project.id, null) });
-      for (const track of (project.tracks || []).filter((t) => t.status !== 'done')) {
-        const current = session.trackId === track.id;
-        options.push({ label: `${project.name} › ${track.name}`, hint: current ? 'current' : undefined, onPress: () => move(project.id, track.id) });
-      }
-    }
-    if (session.projectId) options.push({ label: 'Remove from its project', hint: 'stays in the Sessions list', destructive: true, onPress: () => move(null, null) });
-  }
-  return <Sheet visible={!!session} title={tree.isLoading ? 'Loading projects…' : options.length ? 'Move to' : 'No projects on this computer yet'} options={options} onClose={onClose} />;
 }

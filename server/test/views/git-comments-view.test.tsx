@@ -294,6 +294,15 @@ test('a comment of a file Git says was renamed is listed, placed and sent under 
   await opened.destroy();
 });
 
+test('at 80 columns the session a comment went to gives way to the words of the comment', async (t) => {
+  const id = project();
+  keep(id, kept('a', { text: 'Why not sum()?', put: { sessionId: 's1', title: 'Fix the release of the cart', at: 5 } }));
+  const opened = await open('git.comments', answers(ENGINE), { target: { projectId: id, folder: REPO }, computer: COMPUTER, width: 80, height: 24 });
+  t.after(() => opened.destroy());
+  await opened.see();
+  assert.match(await opened.see(), /Line 2: Why not sum\(\)\?/);
+});
+
 test('at 80 columns the word Outdated is whole, and the words and the session give way to it', async (t) => {
   const id = project();
   keep(id, kept('a', { code: '+GONE', text: 'a long comment '.repeat(8), put: { sessionId: 's1', title: 'A session with a very long name '.repeat(3), at: 5 } }));

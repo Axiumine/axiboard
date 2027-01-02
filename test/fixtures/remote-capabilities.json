@@ -865,6 +865,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-handoffs": {
+  "params": 0,
+  "kind": "run"
+ },
  "get-harnesses": {
   "params": 0,
   "kind": "channel"
@@ -1588,6 +1592,10 @@
  "read-session-tail": {
   "params": 2,
   "kind": "channel"
+ },
+ "read-squad-messages": {
+  "params": 1,
+  "kind": "run"
  },
  "refresh-stats": {
   "params": 1,

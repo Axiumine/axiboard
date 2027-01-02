@@ -257,6 +257,8 @@ test('the session map finds the pages of the running sessions, from their proces
     openPorts: async () => [{ pid: 301, port: 4321 }],
   });
   sessionsOf(ctx).set('served', { exited: false, pty: { pid: 301 } });
+  // One with no process yet has nothing to look into.
+  sessionsOf(ctx).set('starting', { exited: false, pty: {} });
   /** @type {string[]} */
   const asked = [];
   const realFetch = globalThis.fetch;
@@ -265,7 +267,7 @@ test('the session map finds the pages of the running sessions, from their proces
     return new Response('<html></html>', { headers: { 'content-type': 'text/html' } });
   };
   try {
-    const things = h.list(h.record(await ctx.invoke('get-session-map', ['served'], [])).things).map((thing) => h.record(thing));
+    const things = h.list(h.record(await ctx.invoke('get-session-map', ['served', 'starting'], [])).things).map((thing) => h.record(thing));
     assert.deepEqual(
       things.map((thing) => [thing.sessionId, thing.kind, thing.name, thing.note]),
       [['served', 'page', 'localhost:4321', 'node']],

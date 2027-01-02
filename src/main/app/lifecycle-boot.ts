@@ -292,7 +292,7 @@ export function bootLifecycle(host: LifecycleHost) {
   const scheduleClock = bootScheduleClock(host);
   const background = { scheduleClock, ...bootFactory(host) };
   bootOverview(host);
-  createWorkboard(host.ipcMain, { db: host.dbModule, wrappers: { guarded: host.guarded }, emit: host.emit, addSink: host.addSink });
+  createWorkboard(host.ipcMain, { db: host.dbModule, projects: host.projects, live: host.activeSessions, wrappers: { guarded: host.guarded }, emit: host.emit, addSink: host.addSink });
   bootReady(host, steps, background);
   bootQuit(host, background);
   bootWillQuit(host);

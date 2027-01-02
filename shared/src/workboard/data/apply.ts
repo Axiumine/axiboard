@@ -4,12 +4,13 @@
 // are, and who keeps them writes that.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import { between, isOrder } from '../order';
+import { isOrder } from '../order';
 import { same } from '../same';
 import { convertValue } from './convert';
 import { DATA_LIMITS } from './model';
 import type { Property, TableDef, TableRecord, Value, Values } from './model';
 import type { KeptRecord, Patch, TableChanges, TableOp } from './ops';
+import { orderAfter } from './order-keys';
 import { checkDef, checkProperty } from './schema';
 import { checkValue } from './values';
 
@@ -88,7 +89,7 @@ function add(run: Run, { id, values, order }: Op<'add'>): void {
   run.count = (run.count ?? run.source.count()) + 1;
   if (run.count > DATA_LIMITS.records) refuse(`A table has at most ${DATA_LIMITS.records} records.`);
   run.last ??= run.source.last();
-  const place = orderOf(order) ?? between(run.last, '');
+  const place = orderOf(order) ?? orderAfter(run.last);
   if (place > run.last) run.last = place;
   const record: TableRecord = { id, order: place, ver: 0, values: merged(run, {}, values), ...(run.batch.by && { by: run.batch.by }) };
   run.drafts.set(id, { start: null, record, isDeleted: false });

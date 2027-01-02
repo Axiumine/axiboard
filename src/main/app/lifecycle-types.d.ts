@@ -25,7 +25,7 @@ export interface LifecycleHost {
       warn: (...args: unknown[]) => void;
       error: (...args: unknown[]) => void;
     };
-  projects: MergeQueueWiringDeps['projects'] & FactoryWiringDeps['projects'] & { importLegacySchedules: typeof import('../projects').importLegacySchedules };
+  projects: MergeQueueWiringDeps['projects'] & FactoryWiringDeps['projects'] & { importLegacySchedules: typeof import('../projects').importLegacySchedules } & import('./workboard-tables-wiring').TableProjects;
   scanSchedules: ScheduleRunnerModule['scanSchedules'];
   knowledge: KnowledgeModule & FactoryWiringDeps['knowledge'];
   activeSessions: Map<string, MainSession>;

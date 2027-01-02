@@ -14,6 +14,7 @@ import { createFile, readFile } from './files';
 import { workboard } from './current';
 import { WorkboardError } from './error';
 import { putFilesBack } from './file-changes';
+import { TABLE_CHANGE } from './tables/history';
 import { USER, type WorkboardStore } from './store';
 import type { WidgetPart, WidgetPlace } from './widgets/part';
 import { WIDGET_PARTS } from './widgets/registry';
@@ -33,6 +34,12 @@ const extOf = (name: string): string => /\.[a-z0-9]+$/i.exec(name)?.[0].toLowerC
 const fail = (message: string): never => {
   throw new WorkboardError(message);
 };
+
+/** A change of a table, which the list of what agents changed takes back by the same way as one of a board. */
+function revertTable(projectId: string, changeId: string, options: { asAuthor?: boolean } | undefined): ChangeAnswer {
+  const answer = (workboard.tables ?? fail('Axiboard cannot reach the Workboard now.')).revert(projectId, changeId, options);
+  return answer.ok ? { ok: true, rev: answer.rev, changed: [], gone: [], stale: answer.stale } : { ok: false, error: answer.error };
+}
 
 export class WorkboardService {
   readonly store: WorkboardStore;
@@ -56,6 +63,7 @@ export class WorkboardService {
 
   /** Takes back what an agent changed, its files too, but for what was changed again since. */
   revert(projectId: string, changeId: string, options?: { asAuthor?: boolean }): ChangeAnswer {
+    if (changeId.startsWith(TABLE_CHANGE)) return revertTable(projectId, changeId, options);
     const { answer, files } = this.store.revert(projectId, changeId, options);
     if (!answer.ok) return answer;
     workboard.log?.reverted(changeId);

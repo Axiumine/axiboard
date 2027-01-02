@@ -1847,6 +1847,63 @@ The program runs in a `tmux` session inside the container, from the moment the c
 
 No agent is in the image. Install the ones you use in the home folder, which is the volume and keeps them: `docker exec -it axiboard bash`, then the agent's own installer.
 
+#### On a VPS, over SSH
+
+With these steps your agents work on a server of yours and go on when you close your laptop. You open Axiboard there from any terminal with SSH. The commands are for Debian and Ubuntu, and `you@server` stands for your user and your server.
+
+**Before you start**
+
+- **Whoever gets in as your user has everything**: your code, the transcripts of the sessions, the accounts of the agents' CLIs and Axiboard's data. Give Axiboard a user of its own, on a machine you do not share.
+- **Whoever runs the machine can read all of it too**, as root: a provider, or your office. Do not sign in with a personal account on a machine that someone else runs.
+- **Do not connect with `ssh -A`.** It lets the programs on the server, agents included, use the SSH keys of your computer. For Git, make a key on the server, for the repositories you work on there and no others.
+
+**Set it up**
+
+1. Log in to the server as a normal user, not as root. Install what Axiboard needs, and close your home folder to the other users of the machine: Axiboard's database is there, and it is not encrypted.
+
+   ```bash
+   sudo apt update && sudo apt install curl git libatomic1 procps tmux
+   chmod 700 ~
+   ```
+
+2. Install Axiboard Server.
+
+   ```bash
+   curl -fsSL https://github.com/Axiumine/axiboard/releases/latest/download/install-server.sh | sh
+   ```
+
+3. Start it inside `tmux`.
+
+   ```bash
+   tmux new -s axiboard ~/.local/bin/axiboard-server
+   ```
+
+   To leave, press `ctrl+b`, then `d`. Axiboard goes on running, and it does when the connection drops too. To come back, from your computer:
+
+   ```bash
+   ssh -t you@server tmux attach -t axiboard
+   ```
+
+4. Install the CLI of an agent. Press `ctrl+]`, then `space`, type `Installation` and press `enter`. The list says whether each CLI starts, and gives the command that installs it. Axiboard does not run that command: leave with `ctrl+b`, then `d`, and run it yourself. Then come back and press `r` to check again.
+
+5. Sign in to the CLI on the server: start it once in the server's shell. Where there is no browser, follow the instructions of its maker.
+
+6. Make a project. Press `ctrl+]`, then `space`, type `Projects` and press `enter`, then press `n` and give it a name. Choose **Add a folder…**, type the path of a repository on the server, such as `~/shop`, and say whether to work **In place** or on a **New worktree**. Then choose **Done**, and a template or **None**.
+
+7. Start a session. Press `ctrl+]`, then `space`, type `New session` and press `enter`. Choose the project under **Where** and the CLI under **With**. For Claude, look at **Permission Mode** before you go on, as it can already be **Bypass**: [Permissions](#permissions) says what each mode does. `ctrl+s` starts the session.
+
+**Good to know**
+
+- After the server restarts, nothing starts by itself. Log in and do step 3 again. The sessions that were running have ended, and you can resume them from their list.
+- To update, do step 2 again, quit with `ctrl+]` then `q`, and do step 3 again. The sessions go on meanwhile.
+- These steps open no port to the network. The [access from a phone](#access-from-a-phone) does, once you turn it on: read [what it exposes](../SECURITY.md#axiboard-server) first.
+- To copy text through `tmux`, see [Copying](#copying).
+- To remove the program, run the line below. Your data and your projects stay, and it prints how to end the sessions that still run.
+
+  ```bash
+  curl -fsSL https://github.com/Axiumine/axiboard/releases/latest/download/install-server.sh | sh -s -- --uninstall
+  ```
+
 #### The access from a phone, in Docker
 
 Turn it on as [Access from a phone](#access-from-a-phone) says, once the container can be reached. The container has a network of its own: the port of the phone access is not reachable from outside, and the pairing code would hold the container's address. Run it on the host's network instead, which puts what it listens on (port 47200 by default) on the host's own addresses ([what that exposes](../SECURITY.md#axiboard-server)):

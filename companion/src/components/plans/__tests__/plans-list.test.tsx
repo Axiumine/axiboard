@@ -73,7 +73,8 @@ describe('the filters', () => {
     await choose('All folders', 'w/trail');
     expect(shown()).toEqual([]);
     expect(screen.has('No plan matches these filters.')).toBe(true);
-    await screen.tap('Clear filters');
+    // Over the list, and under the words that say why it is empty.
+    await screen.tap('Clear filters', 1);
     expect(shown()).toHaveLength(3);
     expect(screen.has('Clear filters')).toBe(false);
   });

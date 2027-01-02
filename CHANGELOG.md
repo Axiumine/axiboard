@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The plans of Axiboard Mobile and Axiboard Remote are filtered by folder, date and session too, and the search of their Files looks inside the plans and the files, not at their names alone.
 - In the Files of Axiboard Mobile and Axiboard Remote the pinned files go up and down, a project is pinned to the top, and several files are pinned, unpinned or taken off the list together.
 - Axiboard Mobile and Axiboard Remote change the keyboard shortcuts of the computer, in Settings › **Shortcuts**, and read its log, in Settings › Application › Installation. Axiboard Remote records the keys; on a phone you choose what is held and the key from lists, for the microphone of the computer and the actions of an agent too.
+- Axiboard Mobile and Axiboard Remote add any file of the computer to its Files (**Add a file of the computer…**), choose any file of it as the codebase-memory-mcp program, and run the tasks of a folder that is in no project, from the menu of its sessions.
 
 ## [2.2.0] - 2027-01-02
 

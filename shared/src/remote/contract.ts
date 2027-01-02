@@ -34,7 +34,7 @@ import type {
   TaskRunAnswer,
   WorkflowsAnswer,
 } from './dto-actions';
-import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
+import type { CreatedProject, DetachResult, FileChunk, FolderFilesListing, FolderListing, Harness, LocatedFile, OkAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SessionAlert, SessionRead, UploadAnswer } from './dto-files';
 import type {
   Branches,
   CommitDetail,
@@ -102,6 +102,7 @@ import type { FoundSessions } from '../list-search';
 import type { Maybe } from './maybe';
 import type { ForgeMethods } from './contract-forges';
 import type { ComputerMethods } from './contract-computer';
+import type { FilesPageMethods } from './contract-files';
 import type { AgentMethods } from './contract-agents';
 import { REMOTE_METHODS } from './method-names';
 
@@ -159,8 +160,8 @@ type CoreMethods = {
   // Of a folder of a project; `url` null without a remote that has a page.
   'get-folder-repo-url': { params: [p1: string]; result: { ok?: boolean; url?: string | null; error?: string } };
   'get-harnesses': { params: []; result: Harness[] };
-  'get-memories': { params: []; result: MemoriesAnswer };
-  'get-opened-files': { params: []; result: OpenedFilesAnswer };
+  // A file of the computer picked from the device (remote-folder-files.ts): what a folder holds, and the file added to the Files tab.
+  'list-folder-files': { params: [p1?: string | null, p2?: boolean | null]; result: FolderFilesListing | { error: string } };
   'adopt-plan': { params: [p1: string, p2: string, p3?: { dir?: string }]; result: { ok?: boolean; error?: string; phases?: number } };
   'get-plans': { params: []; result: Plan[] };
   'get-project-forges': { params: [p1: string, p2?: Maybe<{ fresh?: Maybe<boolean> }>]; result: ForgesAnswer };
@@ -178,7 +179,6 @@ type CoreMethods = {
   'get-session-notices': { params: []; result: unknown };
   'get-session-previews': { params: [p1: string[]]; result: unknown };
   'get-session-states': { params: []; result: unknown };
-  'get-sidebar-counts': { params: []; result: SidebarCounts };
   'get-stats': { params: [p1?: string | null | undefined]; result: unknown };
   'get-usage': { params: [p1?: string | null | undefined]; result: unknown };
   'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean, p5?: string[]]; result: IgnoreResult | null };
@@ -218,7 +218,6 @@ type CoreMethods = {
   'mcp-diff-response': { params: [p1: string, p2: string, p3: unknown]; result: { ok: boolean } };
   'paste-project-entry': { params: [p1: string, p2: string, p3: string, p4: string, p5: 'copy' | 'move']; result: unknown };
   'project-env-files': { params: [p1: string]; result: EnvFilesState & { error?: string } };
-  'read-listed-file': { params: [p1: string]; result: ProjectFile };
   'read-project-file': { params: [p1: string, p2: string]; result: ProjectFile };
   'read-project-file-chunk': { params: [p1: string, p2: string, p3: number]; result: FileChunk };
   'read-project-git-edit-file': { params: [p1: string, p2: string, p3: string]; result: ReadEditFileResult | null };
@@ -227,11 +226,6 @@ type CoreMethods = {
   'read-session-tail': { params: [p1: string, p2: number]; result: SessionRead };
   /** The statistics worked out again, or why not, with the account's usage. */
   'refresh-stats': { params: [p1?: string | null | undefined]; result: { stats?: unknown; statsError?: string | null; usage?: unknown } | null };
-  'remove-opened-file': { params: [p1: string]; result: OpenedFilesAnswer };
-  // Among the pinned ones: the place it takes. A project's group is named by its `folder` of get-memories.
-  'move-pinned-file': { params: [p1: string, p2: number]; result: OpenedFilesAnswer };
-  'move-pinned-files-project': { params: [p1: string, p2: number]; result: OpenedFilesAnswer };
-  'set-files-project-pinned': { params: [p1: string, p2: boolean]; result: OpenedFilesAnswer };
   'rename-session': { params: [p1: string, p2?: string | null | undefined]; result: unknown };
   'replace-in-project-files': {
     params: [
@@ -251,7 +245,6 @@ type CoreMethods = {
   };
   'resolve-schedule-launch': { params: [p1: string]; result: unknown };
   'run-schedule': { params: [p1: string]; result: unknown };
-  'save-listed-file': { params: [p1: string, p2: string, p3?: string | null | undefined]; result: unknown };
   'save-project-brief': { params: [p1: string, p2: string]; result: unknown };
   'save-project-file': { params: [p1: string, p2: string, p3: string, p4?: string | null | undefined]; result: unknown };
   'save-project-git-edit-file': { params: [p1: string, p2: string, p3: string, p4: string, p5?: string | null | undefined]; result: SaveEditFileResult | null };
@@ -263,7 +256,6 @@ type CoreMethods = {
   };
   'search-session-ids': { params: [p1: string, p2?: string[] | null | undefined]; result: string[] };
   'search-sessions': { params: [p1: string, p2?: { which?: 'first' | 'last' | 'all'; n?: number } | null | undefined]; result: unknown };
-  'set-file-pinned': { params: [p1: string, p2: boolean]; result: OpenedFilesAnswer };
   'set-pinned-order': { params: [p1: string[]]; result: unknown };
   'set-plan-item': { params: [p1: string, p2: 'plan' | 'todos', p3: number, p4: boolean, p5: string]; result: unknown };
   'set-session-assignment': { params: [p1: string, p2?: string | null | undefined, p3?: string | null | undefined]; result: unknown };
@@ -395,6 +387,8 @@ type CoreMethods = {
   'list-knowledge-programs': { params: []; result: { programs: KnowledgeProgram[] } };
   /** One of the programs listed; '' is the default again. */
   'use-knowledge-program': { params: [p1: string]; result: { error?: string } };
+  /** Any program of the computer, by its path: refused when it does not say a version as codebase-memory-mcp does. */
+  'use-knowledge-program-file': { params: [p1: string]; result: { error?: string } };
   'knowledge-index': { params: [p1: string, p2: string, p3?: { mode?: 'full' | 'moderate' | 'fast' } | null | undefined]; result: unknown };
   'knowledge-index-all': { params: [p1: string, p2?: { mode?: 'full' | 'moderate' | 'fast' } | null | undefined]; result: unknown };
   'knowledge-ingest-traces': { params: [p1: string, p2: string, p3: { traces: object[]; label?: string }]; result: unknown };
@@ -451,6 +445,8 @@ type CoreMethods = {
   // remote-tasks.js
   'get-task-run': { params: [p1: string, p2: string]; result: TaskRunAnswer };
   'list-project-tasks': { params: [p1: string]; result: ProjectTasksAnswer };
+  // The same for a folder that sessions ran in and that is in no project; the other methods of the tasks take it too.
+  'list-folder-tasks': { params: [p1: string]; result: ProjectTasksAnswer };
   'restart-task': { params: [p1: string, p2: string, p3?: number | null | undefined]; result: unknown };
   'start-task': { params: [p1: string, p2: string]; result: unknown };
   'stop-all-tasks': { params: [p1: string]; result: unknown };
@@ -458,7 +454,7 @@ type CoreMethods = {
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
 };
 
-type RemoteMethods = CoreMethods & ForgeMethods & ComputerMethods & AgentMethods;
+type RemoteMethods = CoreMethods & FilesPageMethods & ForgeMethods & ComputerMethods & AgentMethods;
 type RemoteMethod = keyof RemoteMethods;
 type Params<M extends RemoteMethod> = RemoteMethods[M]['params'];
 type Result<M extends RemoteMethod> = RemoteMethods[M]['result'];

@@ -89,6 +89,7 @@ export function PlansList({ query = '' }: { query?: string }) {
   };
 
   const isFiltered = activePlanFilterCount(prefs) > 0;
+  const clear = () => choose(NO_FILTERS);
   const chip = (key: string, text: string, isOn: boolean, onPress: () => void) => (
     <Pressable key={key} onPress={onPress} style={[styles.chip, isOn && styles.chipOn]} accessibilityRole="button">
       <Text style={styles.chipText} numberOfLines={1}>
@@ -108,7 +109,7 @@ export function PlansList({ query = '' }: { query?: string }) {
           const { text, hides } = planChip(kind, prefs, choices);
           return chip(kind, text, hides, () => setMenu(kind));
         })}
-        {isFiltered ? chip('clear', 'Clear filters', false, () => choose(NO_FILTERS)) : null}
+        {isFiltered ? chip('clear', 'Clear filters', false, clear) : null}
       </ScrollView>
       {online && plans.isLoading ? <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} /> : null}
       <SectionList
@@ -116,7 +117,18 @@ export function PlansList({ query = '' }: { query?: string }) {
         keyExtractor={(plan) => `${plan.dir || ''}/${plan.filename}`}
         refreshControl={pull}
         stickySectionHeadersEnabled={false}
-        ListEmptyComponent={empty ? <Text style={styles.empty}>{empty}</Text> : undefined}
+        ListEmptyComponent={
+          empty ? (
+            <View>
+              <Text style={styles.empty}>{empty}</Text>
+              {isFiltered && online ? (
+                <Pressable onPress={clear} style={styles.clear} accessibilityRole="button">
+                  <Text style={styles.clearText}>Clear filters</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : undefined
+        }
         renderSectionHeader={({ section }) => (section.title ? <Text style={styles.sectionTitle}>{section.title}</Text> : null)}
         renderItem={({ item }) => (
           <View style={styles.line}>
@@ -166,5 +178,7 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.raised },
   title: { color: colors.text, fontSize: 15 },
   meta: { color: colors.textFaint, fontSize: 12, marginTop: 2 },
+  clear: { alignSelf: 'center', padding: spacing.md },
+  clearText: { color: colors.accent, fontSize: 15 },
   empty: { color: colors.textFaint, textAlign: 'center', marginTop: spacing.xl, paddingHorizontal: spacing.lg },
 });

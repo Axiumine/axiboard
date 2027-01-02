@@ -6,6 +6,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 
+import { AddFile } from '@/components/files/AddFile';
 import { FileIcon } from '@/components/files/FileIcon';
 import { FileSectionTitle } from '@/components/files/FileSectionTitle';
 import { FileSelectionBar } from '@/components/files/FileSelectionBar';
@@ -143,6 +144,7 @@ export function OpenedFiles({ query = '' }: { query?: string }) {
         keyExtractor={(row) => row.key}
         refreshControl={pull}
         stickySectionHeadersEnabled={false}
+        ListHeaderComponent={AddFile}
         ListEmptyComponent={empty ? <Text style={styles.empty}>{empty}</Text> : undefined}
         ListFooterComponent={footer ? <Text style={styles.empty}>{footer}</Text> : undefined}
         renderSectionHeader={({ section }) => <FileSectionTitle title={section.title} group={section.group} onMenu={groupMenu && !picked ? (group) => setMenuKey(groupKey(group)) : undefined} />}

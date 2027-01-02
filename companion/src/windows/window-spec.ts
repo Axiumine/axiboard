@@ -15,7 +15,7 @@ export type WindowTab = Exclude<ProjectTab, 'session'>;
 export const WINDOW_TABS: readonly WindowTab[] = PROJECT_TABS.map((t) => t.key).filter((key): key is WindowTab => key !== 'session');
 
 /** The screens of a file that a window can show. */
-const PAGES = ['file', 'file-diff', 'diff'] as const;
+const PAGES = ['file', 'file-diff', 'diff', 'compare-files'] as const;
 export type PageKind = (typeof PAGES)[number];
 export const isPage = (spec: WindowSpec): spec is Extract<WindowSpec, { params: unknown }> => 'params' in spec;
 

@@ -86,13 +86,25 @@ function Symbols({ code, panel }: { code: CodeIntel; panel: Extract<CodePanel, {
 
 /** The files a rename changes, asked about before it is made. */
 function Files({ code, panel }: { code: CodeIntel; panel: Extract<CodePanel, { kind: 'files' }> }) {
-  const files = panel.answer.files ?? [];
-  const title = `Rename to "${panel.name}" in ${count(files.length, 'file')}?`;
+  const { files = [], outside = [], moves = [] } = panel.answer;
+  const title = `Rename to "${panel.name}" in ${count(files.length + outside.length, 'file')}?`;
   return (
     <Sheet visible title={title} onClose={code.close} options={[{ label: 'Rename', hint: 'The files are changed on the computer.', stay: true, onPress: () => void code.rename(panel.at, panel.name, panel.answer.token) }]}>
       {files.map((file) => (
         <Text key={`${file.root}/${file.relativePath}`} style={styles.file}>
           {file.relativePath} · {count(file.edits, 'change')}
+        </Text>
+      ))}
+      {outside.length ? <Text style={styles.warning}>Outside the folders of the projects:</Text> : null}
+      {outside.map((file) => (
+        <Text key={file.path} style={styles.file}>
+          {file.path} · {count(file.edits, 'change')}
+        </Text>
+      ))}
+      {moves.length ? <Text style={styles.warning}>These files take another name:</Text> : null}
+      {moves.map(({ from, to }) => (
+        <Text key={from} style={styles.file}>
+          {from} → {to}
         </Text>
       ))}
     </Sheet>
@@ -131,5 +143,6 @@ const styles = StyleSheet.create({
   words: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   note: { color: colors.attention, fontSize: 13, lineHeight: 18 },
   filter: { color: colors.text, fontSize: 15, marginHorizontal: spacing.lg, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.border, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: 10 },
+  warning: { color: colors.attention, fontSize: 13, paddingHorizontal: spacing.xl, paddingTop: spacing.sm },
   file: { color: colors.textDim, fontSize: 13, fontFamily: mono, paddingHorizontal: spacing.xl, paddingVertical: spacing.xs },
 });

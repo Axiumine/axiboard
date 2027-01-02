@@ -4,18 +4,15 @@
 // used, and its rename. The language server answers, else the code graph, as in the desktop's editor. Only for
 // a file of a project's folder, with the checks a device's read and save make; nothing outside is named.
 
-import { isUtf8 } from 'buffer';
-import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
-import { resolveProjectEntry, isViewableFile, previewType, sha1Hex, MAX_PREVIEW_BYTES } from '../project-files';
-import { writeFileEdits, type FileEdits, type TextEdit } from './apply-edits';
-import { deviceFile, devicePlaces, hoverText, pathOfUri, serverPlaces, type FilePlace } from './device-places';
+import { resolveProjectEntry, isViewableFile, previewType, sha1Hex } from '../project-files';
+import { devicePlaces, hoverText, serverPlaces, type FilePlace } from './device-places';
+import { carryOut, listOf, planOf, type RenamePlan } from './rename-plan';
 import type { HeadlessLsp, OpenFile } from './headless';
 import type { LspUnavailable } from './manager-context';
 import { findDefinitionInGraph } from './graph-definition';
 import { findUsagesInGraph, type GraphNavigationDeps } from './graph-navigation';
-import { isList, isRecord } from '../../common/unknown-values';
 import type { CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt } from '../../../shared/src/remote/dto-code';
 
 /** What the language servers and the code graph give (app/lsp-wiring.ts). */
@@ -27,6 +24,8 @@ export interface CodeHost {
 export interface DeviceCodeDeps extends CodeHost {
   /** The folders whose files a device may manage: the projects' and the attached ones. */
   roots: () => string[];
+  /** A file took another name: its unsaved text goes with it. */
+  onMoved?: (move: { from: string; to: string }) => void;
 }
 
 interface Target {
@@ -123,82 +122,38 @@ async function symbolAt(deps: DeviceCodeDeps, root: string, relativePath: string
   };
 }
 
-/** The edits of a file, as the server sends them. */
-const areEdits = (value: unknown): value is TextEdit[] => isList(value) && value.length > 0;
-
-/** A WorkspaceEdit's text edits by file; null when it also makes, renames or deletes files. */
-function editsByFile(answer: unknown): FileEdits | null {
-  const edit = isRecord(answer) ? answer : {};
-  const out: FileEdits = {};
-  const add = (uri: unknown, edits: unknown) => {
-    const file = pathOfUri(uri);
-    if (areEdits(edits)) out[file] = [...(out[file] ?? []), ...edits];
-  };
-  if (isRecord(edit.changes)) for (const [uri, edits] of Object.entries(edit.changes)) add(uri, edits);
-  for (const change of isList(edit.documentChanges) ? edit.documentChanges : []) {
-    if (!isRecord(change) || !isRecord(change.textDocument)) return null;
-    add(change.textDocument.uri, change.edits);
-  }
-  return out;
-}
-
-/** What names one rename: the files and every change, so that only the list the user saw is applied. */
-const tokenOf = (edits: FileEdits): string => crypto.createHash('sha256').update(JSON.stringify(edits)).digest('hex');
-
-function filesOf(roots: string[], edits: FileEdits): CodeRenameAnswer {
-  const files: NonNullable<CodeRenameAnswer['files']> = [];
-  for (const [file, changes] of Object.entries(edits)) {
-    const at = deviceFile(roots, file);
-    if (!at) return { ok: false, error: 'This rename also changes files outside the project: do it on the computer.' };
-    files.push({ ...at, edits: changes.length });
-  }
-  return files.length ? { ok: true, token: tokenOf(edits), files } : { ok: false, error: 'Nothing to rename here' };
-}
-
-async function serverEdits(deps: DeviceCodeDeps, target: Target, at: CodeRenameAt): Promise<{ edits: FileEdits } | { error: string }> {
+async function serverPlan(deps: DeviceCodeDeps, target: Target, at: CodeRenameAt): Promise<{ plan: RenamePlan } | { error: string }> {
   const got = await deps.lsp.open(target.file, target.disk, async (open) => {
     if (!open.capabilities.renameProvider) return { error: 'This language server cannot rename' };
     const answer = await open.request('textDocument/rename', { ...positionParams(open, at), newName: at.name }).catch(() => undefined);
     if (answer === undefined) return { error: 'The language server cannot rename this' };
-    const edits = editsByFile(answer);
-    return edits ? { edits } : { error: 'This rename also moves files: do it on the computer.' };
+    const plan = planOf(answer);
+    return plan ? { plan } : { error: 'This rename also makes or deletes files: do it on the computer.' };
   });
   return 'unavailable' in got ? { error: noServerNote(got.unavailable) } : got.answer;
 }
 
-/** A file this can rewrite whole without damage, as a device's save writes it. */
-function isEditable(file: string): boolean {
-  const bytes = fs.readFileSync(file);
-  return bytes.length <= MAX_PREVIEW_BYTES && isUtf8(bytes);
-}
-
 /** The files a rename of the saved file would change, and their edits; or why it cannot be made. */
-async function planned(deps: DeviceCodeDeps, root: string, relativePath: string, at: CodeRenameAt): Promise<{ edits: FileEdits; list: CodeRenameAnswer } | { error: string }> {
+async function planned(deps: DeviceCodeDeps, root: string, relativePath: string, at: CodeRenameAt): Promise<{ plan: RenamePlan; list: CodeRenameAnswer } | { error: string }> {
   const target = targetOf(deps, root, relativePath);
   if ('error' in target) return target;
   if (/[\r\n]/.test(at.name) || !at.name.trim()) return { error: 'Enter a name on one line' };
   if (sha1Hex(Buffer.from(target.disk)) !== at.version) return { error: 'The file changed on the computer: open it again.' };
-  const got = await serverEdits(deps, target, at);
-  return 'error' in got ? got : { edits: got.edits, list: filesOf(deps.roots(), got.edits) };
-}
-
-/** The edits written, when every file can be rewritten without damage. */
-function apply(deps: DeviceCodeDeps, edits: FileEdits, list: CodeRenameAnswer): CodeRenameAnswer {
-  if (!Object.keys(edits).every(isEditable)) return { ok: false, error: 'A file is too large or is not UTF-8 text: rename on the computer.' };
-  const written = writeFileEdits(edits, { folderOf: (file) => deviceFile(deps.roots(), file) });
-  return 'error' in written ? { ok: false, error: 'Could not write the files: check them on the computer.' } : { ...list, applied: true };
+  const got = await serverPlan(deps, target, at);
+  return 'error' in got ? got : { plan: got.plan, list: listOf(deps.roots(), got.plan, at.outside === true) };
 }
 
 /**
  * Without `token`: the files the rename would change. With the token of that list: the same rename made, as
- * the desktop's editor makes one in files it has not open, only inside projects' folders.
+ * the desktop's editor makes one in files it has not open. Outside the projects' folders only for a device that
+ * says it shows those files too (`outside`), to a user who agreed to them.
  */
 async function rename(deps: DeviceCodeDeps, root: string, relativePath: string, at: CodeRenameAt): Promise<CodeRenameAnswer> {
-  const plan = await planned(deps, root, relativePath, at);
-  if ('error' in plan) return { ok: false, error: plan.error };
-  if (!plan.list.ok || !at.token) return plan.list;
-  if (at.token !== plan.list.token) return { ok: false, error: 'The files changed meanwhile: start the rename again.' };
-  return apply(deps, plan.edits, plan.list);
+  const made = await planned(deps, root, relativePath, at);
+  if ('error' in made) return { ok: false, error: made.error };
+  if (!made.list.ok || !at.token) return made.list;
+  if (at.token !== made.list.token) return { ok: false, error: 'The files changed meanwhile: start the rename again.' };
+  return carryOut(made.plan, made.list, deps.onMoved ?? (() => {}));
 }
 
 export function createDeviceCode(deps: DeviceCodeDeps) {

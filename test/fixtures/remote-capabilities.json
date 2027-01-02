@@ -1962,6 +1962,10 @@
   "params": 1,
   "kind": "run"
  },
+ "set-file-line-ends": {
+  "params": 3,
+  "kind": "local"
+ },
  "set-file-pinned": {
   "params": 2,
   "kind": "local"

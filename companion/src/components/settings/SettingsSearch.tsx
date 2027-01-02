@@ -10,6 +10,7 @@ import { usePromptImproverInfo } from '@/prompt-improver/queries';
 import { routesOffered } from '@/remote/client';
 import { useScreenYes } from '@/screen-yes/queries';
 import { useKnowledgeBinary, useKnowledgeConfig } from '@/settings/knowledge';
+import { useWideWindow } from '@/layout/size';
 import { useGlobalSettings } from '@/settings/queries';
 import { settingsEntries, type SettingsEntry } from '@/settings/search';
 import type { PhoneSettingsTab } from '@/settings/tabs';
@@ -52,7 +53,9 @@ export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label
   const hello = status.state === 'online' ? status.hello : null;
   const screenYes = useScreenYes().can !== 'nothing';
   const routes = desktop ? routesOffered(desktop.internet, desktop.route ?? 'lan') : [];
+  const isWide = useWideWindow();
   const entries = settingsEntries(tabs, {
+    isWide,
     computer: desktop
       ? {
           desktop,

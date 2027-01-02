@@ -66,6 +66,7 @@ const REMOTE_MODULES = [
   'remote-merge-queue-dashboard',
   'remote-new-project',
   'remote-code',
+  'remote-line-ends',
   'remote-overview',
   'remote-pinned-files',
   'remote-plan-move',

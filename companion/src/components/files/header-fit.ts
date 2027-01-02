@@ -2,17 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Which buttons of an open file's header have room beside its name. The others go into the "more" menu (FileMenu).
 
-export type FileButtonKey = 'cancel' | 'find' | 'size' | 'raw' | 'undo' | 'redo' | 'ask' | 'who' | 'share' | 'window' | 'edit' | 'save';
+export type FileButtonKey = 'cancel' | 'find' | 'size' | 'raw' | 'undo' | 'redo' | 'ask' | 'who' | 'share' | 'window' | 'tools' | 'edit' | 'save';
 
 // A header button, and the gap between two.
 const BUTTON = 36;
 const GAP = 8;
 
 /** How wide each is (Cancel and Save are words, A− and A+ go together). */
-const WIDTHS: Record<FileButtonKey, number> = { cancel: 56, find: BUTTON, size: 76, raw: BUTTON, undo: BUTTON, redo: BUTTON, ask: BUTTON, who: BUTTON, share: BUTTON, window: BUTTON, edit: BUTTON, save: 44 };
+const WIDTHS: Record<FileButtonKey, number> = { cancel: 56, find: BUTTON, size: 76, raw: BUTTON, undo: BUTTON, redo: BUTTON, ask: BUTTON, who: BUTTON, share: BUTTON, window: BUTTON, tools: BUTTON, edit: BUTTON, save: 44 };
 
 /** Which goes into the menu first as the room goes: the highest. A 0 never does. */
-const RANKS: Record<FileButtonKey, number> = { cancel: 0, edit: 0, save: 0, raw: 1, undo: 1, redo: 2, find: 3, share: 4, ask: 5, who: 6, window: 7, size: 8 };
+const RANKS: Record<FileButtonKey, number> = { cancel: 0, edit: 0, save: 0, raw: 1, undo: 1, redo: 2, find: 3, share: 4, ask: 5, who: 6, window: 7, size: 8, tools: 9 };
 
 // What the name must keep. While editing less: the file is known by then, and Undo stays.
 const NAME = 140;
@@ -28,10 +28,10 @@ export function buttonsRoom(width: number, { isInline, isEditing }: { isInline: 
   return width - (isInline ? BAR_SIDES : HEADER_SIDES) - (isEditing ? NAME_EDITING + EDITING_PADDING : NAME);
 }
 
-type Shown = { isEditing: boolean; canFind: boolean; isText: boolean; isMarkdown: boolean; hasPath: boolean; canShare: boolean; canPopOut?: boolean };
+type Shown = { isEditing: boolean; canFind: boolean; isText: boolean; hasPreview: boolean; hasPath: boolean; canShare: boolean; canPopOut?: boolean };
 
 /** The buttons an open file has, in the order they show. */
-export function headerKeys({ isEditing, canFind, isText, isMarkdown, hasPath, canShare, canPopOut = false }: Shown): FileButtonKey[] {
+export function headerKeys({ isEditing, canFind, isText, hasPreview, hasPath, canShare, canPopOut = false }: Shown): FileButtonKey[] {
   const all: [FileButtonKey, boolean][] = isEditing
     ? [
         ['cancel', true],
@@ -39,16 +39,18 @@ export function headerKeys({ isEditing, canFind, isText, isMarkdown, hasPath, ca
         ['size', true],
         ['undo', true],
         ['redo', true],
+        ['tools', true],
         ['save', true],
       ]
     : [
         ['find', canFind],
         ['size', isText],
-        ['raw', isText && isMarkdown],
+        ['raw', hasPreview],
         ['ask', hasPath && canFind],
         ['who', hasPath],
         ['share', canShare],
         ['window', canPopOut],
+        ['tools', canFind],
         ['edit', isText],
       ];
   return all.filter(([, is]) => is).map(([key]) => key);

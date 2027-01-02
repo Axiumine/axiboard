@@ -27,6 +27,7 @@ import { ON_COMPUTER } from '@/shell/words';
 import { colors, statusBarStyle } from '@/theme';
 import { ProjectWindow } from '@/windows/ProjectWindow';
 import { SessionWindow } from '@/windows/SessionWindow';
+import CompareFilesScreen from '@/app/compare-files';
 import DiffScreen from '@/app/diff';
 import FileScreen from '@/app/file';
 import FileDiffScreen from '@/app/file-diff';
@@ -89,6 +90,7 @@ function Window({ spec }: { spec: WindowSpec }) {
           {spec.kind === 'file' ? <FileScreen /> : null}
           {spec.kind === 'file-diff' ? <FileDiffScreen /> : null}
           {spec.kind === 'diff' ? <DiffScreen /> : null}
+          {spec.kind === 'compare-files' ? <CompareFilesScreen /> : null}
           {spec.kind === 'git-changes' ? <GitChanges projectId={spec.projectId} folder={spec.folder} /> : null}
           {spec.kind === 'session' ? <SessionWindow sessionId={spec.sessionId} /> : null}
           {spec.kind === 'commands' ? <CommandsWindow sessionId={spec.sessionId} runtime={spec.runtime} type={spec.type} /> : null}

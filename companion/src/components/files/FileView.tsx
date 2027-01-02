@@ -14,29 +14,36 @@ import { useCodeIntel } from '@/components/files/code/useCodeIntel';
 import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor';
 import { CursorBar } from '@/components/files/CursorBar';
 import { DocumentView } from '@/components/files/DocumentView';
+import { EditorStatusLine, EditorToolsSheet, saveFirst, type ToolsMenu } from '@/components/files/EditorTools';
 import { FileMenu, type MenuPick } from '@/components/files/FileMenu';
 import { FindBar } from '@/components/files/FindBar';
 import { FontSizeButtons } from '@/components/files/FontSizeButtons';
 import { buttonsRoom, headerKeys, overflowing, type FileButtonKey } from '@/components/files/header-fit';
+import { HtmlPreview } from '@/components/files/HtmlPreview';
 import { ImagePreview } from '@/components/files/ImagePreview';
+import { JsonTree } from '@/components/files/JsonTree';
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
 import { ShareButton } from '@/components/files/ShareButton';
 import { UnsavedNotes } from '@/components/files/UnsavedNotes';
 import { HeaderButton } from '@/components/HeaderButton';
-import type { CodeAction, EditorState, FindResult } from '@/editor/bridge';
+import type { CodeAction, EditorPlace, EditorState, FindResult } from '@/editor/bridge';
+import { useEditorPrefs } from '@/editor/prefs';
 import { fileCommands } from '@/palette/file-commands';
 import { usePaletteHere } from '@/palette/here';
 import { downloadSupported, type KnownContent } from '@/files/download';
 import { AskOnLeave } from '@/files/drafts/AskOnLeave';
 import { useUnsaved, type DiskText } from '@/files/drafts/useUnsaved';
+import { draftPlace } from '@/files/drafts/place';
 import { useFileWatch, useMarksBase } from '@/files/useOpenFile';
 import { initialRaw, rememberRaw } from '@/files/markdown-mode';
 import { readSource, saveLocalCopy, saveSource, sourceKey, sourceName, sourcePlace, type FileSource } from '@/files/file-source';
 import { useAreaWidth, useLayoutClass } from '@/layout/size';
-import { useConnection } from '@/store/connection';
+import { act } from '@/projects/queries';
+import { useCapability, useConnection } from '@/store/connection';
 import { chrome, colors, spacing } from '@/theme';
 import { DEVICE } from '@/shell/words';
 import { useFileWindow } from '@/windows/PopOut';
+import { lineEndsOf, type LineEnds } from '@axiboard/shared/line-ends';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
@@ -80,7 +87,12 @@ export function FileView({ source, line, section, inline = false, isFront = true
   });
   // Formatted or raw as last chosen (markdown-mode.ts); a search result's line opens raw.
   const isToWrite = source.kind === 'project' && !!source.isNew;
-  const [raw, setRaw] = useState(() => isToWrite || initialRaw(line));
+  const name = sourceName(source) || 'File';
+  const isMarkdown = /\.(md|markdown)$/i.test(name);
+  const isJson = /\.jsonc?$/i.test(name);
+  const isHtml = /\.html?$/i.test(name);
+  // Only Markdown opens as it reads; a page and a tree are asked for.
+  const [raw, setRaw] = useState(() => isToWrite || !isMarkdown || initialRaw(line));
   // Another line of this file asked for while it is open: lines are lines in the editor only.
   const [lineShown, setLineShown] = useState(line);
   if (line !== lineShown) {
@@ -93,7 +105,6 @@ export function FileView({ source, line, section, inline = false, isFront = true
   const [saving, setSaving] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [found, setFound] = useState<FindResult | null>(null);
-  const name = sourceName(source) || 'File';
   // On a phone the header's buttons leave the name a few letters of the navigator's own title.
   const isNarrow = useLayoutClass() === 'compact';
   const areaWidth = useAreaWidth();
@@ -126,18 +137,38 @@ export function FileView({ source, line, section, inline = false, isFront = true
   useFileWatch(source, () => void file.refetch());
   const marksBase = useMarksBase(source, isRead ? (unsaved.disk?.text ?? data?.content ?? null) : null);
   const version = unsaved.disk ? unsaved.disk.version : data?.version;
-  const isMarkdown = /\.(md|markdown)$/i.test(name);
-  // Find works where the text is in the editor (not the formatted Markdown).
-  const canFind = isText && (!isMarkdown || raw);
+  const hasPreview = isText && (isMarkdown || isJson || isHtml);
+  // Find works where the text is in the editor (not the formatted Markdown, the page or the tree).
+  const canFind = isText && (!hasPreview || raw);
   const closeFind = () => {
     setFindOpen(false);
     setFound(null);
   };
+  // The line a broken JSON file stops at.
+  const [broken, setBroken] = useState<number | null>(null);
+  const previewLabel = raw ? (isMarkdown ? 'Show formatted' : isHtml ? 'Show the page' : 'Show as a tree') : isMarkdown ? 'Show raw Markdown' : 'Show the source';
   const toggleFind = () => (findOpen ? closeFind() : setFindOpen(true));
   const findButton = <HeaderButton icon="search-outline" accessibilityLabel={findOpen ? 'Close find' : 'Find in file'} onPress={toggleFind} />;
+  const settings = useEditorPrefs();
+  const [tools, setTools] = useState<ToolsMenu | null>(null);
+  const [place, setPlace] = useState<EditorPlace | null>(null);
+  const canSetEnds = useCapability('set-file-line-ends');
+  const placeThere = draftPlace(source);
+  /** The line ends are the file's: changed in it, and it is read again. */
+  const setEnds = async (ends: LineEnds) => {
+    if (edit.dirty || unsaved.conflict || !version) return saveFirst();
+    try {
+      await act('set-file-line-ends', [placeThere, ends, version]);
+    } catch (err: any) {
+      Alert.alert('Could not change the line ends', err.message);
+    }
+    await file.refetch();
+  };
+  const ends = useMemo(() => lineEndsOf(data?.content ?? ''), [data?.content]);
+  const toolsProps = { editor, place, isEditing: editing, settings, ends, onEnds: canSetEnds && placeThere ? (ends: LineEnds) => void setEnds(ends) : null, menu: tools, onMenu: setTools };
   const toggleRaw = () => {
     closeFind();
-    rememberRaw(!raw);
+    if (isMarkdown) rememberRaw(!raw);
     setRaw(!raw);
   };
 
@@ -231,7 +262,7 @@ export function FileView({ source, line, section, inline = false, isFront = true
   // The buttons the name leaves room for; the others are in the "more" menu.
   const openInWindow = useFileWindow();
   const toWindow = openInWindow && source.kind !== 'local' ? () => openInWindow('file', source.kind === 'listed' ? { listed: source.filePath } : { root, path }) : null;
-  const keys = headerKeys({ isEditing: editing, canFind, isText, isMarkdown, hasPath: !!filePath, canShare, canPopOut: !!toWindow });
+  const keys = headerKeys({ isEditing: editing, canFind, isText, hasPreview, hasPath: !!filePath, canShare, canPopOut: !!toWindow });
   const hidden = overflowing(keys, buttonsRoom((inline && barWidth) || areaWidth, { isInline: inline, isEditing: editing }));
   const sees = (key: FileButtonKey) => keys.includes(key) && !hidden.includes(key);
   const more = hidden.length ? <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="More actions" onPress={() => setMenu(true)} /> : null;
@@ -239,6 +270,7 @@ export function FileView({ source, line, section, inline = false, isFront = true
     if (choice === 'find') toggleFind();
     else if (choice === 'raw') toggleRaw();
     else if (choice === 'window') toWindow?.();
+    else if (choice === 'tools') setTools('tools');
     else editor.current?.[choice]();
   };
 
@@ -253,6 +285,7 @@ export function FileView({ source, line, section, inline = false, isFront = true
           {sees('find') ? findButton : null}
           {sees('size') ? <FontSizeButtons /> : null}
           {sees('undo') ? <HeaderButton icon="arrow-undo-outline" accessibilityLabel="Undo" onPress={() => editor.current?.undo()} disabled={!edit.canUndo || saving} /> : null}
+          {sees('tools') ? <HeaderButton icon="construct-outline" accessibilityLabel="Lines, folds and language" onPress={() => setTools('tools')} /> : null}
           {sees('redo') ? <HeaderButton icon="arrow-redo-outline" accessibilityLabel="Redo" onPress={() => editor.current?.redo()} disabled={!edit.canRedo || saving} /> : null}
           {more}
           <Pressable onPress={() => save()} disabled={!canSave} hitSlop={10} accessibilityRole="button" accessibilityState={{ disabled: !canSave }}>
@@ -266,10 +299,11 @@ export function FileView({ source, line, section, inline = false, isFront = true
       <View style={styles.headerButtons}>
         {sees('find') ? findButton : null}
         {sees('size') ? <FontSizeButtons /> : null}
-        {sees('raw') ? <HeaderButton icon={raw ? 'document-text-outline' : 'code-slash-outline'} accessibilityLabel={raw ? 'Show formatted' : 'Show raw Markdown'} onPress={toggleRaw} /> : null}
+        {sees('raw') ? <HeaderButton icon={raw ? 'document-text-outline' : 'code-slash-outline'} accessibilityLabel={previewLabel} onPress={toggleRaw} /> : null}
         {sees('ask') ? <AskSelectionButton filePath={filePath} read={() => editor.current?.getSelection()} /> : null}
         {sees('who') ? <WhoChangedButton filePath={filePath} /> : null}
         {sees('share') ? <ShareButton root={root} path={path} name={name} known={known} /> : null}
+        {sees('tools') ? <HeaderButton icon="construct-outline" accessibilityLabel="Lines, folds and language" onPress={() => setTools('tools')} /> : null}
         {sees('window') ? <HeaderButton icon="open-outline" accessibilityLabel="Open in a window of its own" onPress={() => toWindow?.()} /> : null}
         {more}
         {sees('edit') ? <HeaderButton icon="create-outline" accessibilityLabel={`Edit ${name}`} onPress={startEditing} /> : null}
@@ -279,7 +313,7 @@ export function FileView({ source, line, section, inline = false, isFront = true
 
   const code = useCodeIntel({ source, editor, dirty: editing && edit.dirty, version, reload: () => void file.refetch() });
   // The editor shows the text: not the formatted Markdown, nor a picture.
-  const inEditor = isText && (!isMarkdown || raw);
+  const inEditor = isText && (!hasPreview || raw);
   const onEditor = (action: CodeAction) => (inEditor ? () => void code.run(action) : undefined);
 
   usePaletteHere(() =>
@@ -308,6 +342,19 @@ export function FileView({ source, line, section, inline = false, isFront = true
   else if (!data?.ok && !isText) body = <Text style={styles.error}>{failureText(name, data)}</Text>;
   else if (data?.previewType === 'image' && data.base64) {
     body = <ImagePreview uri={`data:${data.mimeType};base64,${data.base64}`} />;
+  } else if (isText && isHtml && !raw) {
+    body = <HtmlPreview content={data?.content || ''} name={name} />;
+  } else if (isText && isJson && !raw) {
+    body = (
+      <JsonTree
+        content={data?.content || ''}
+        comments={/c$/i.test(name)}
+        onGoTo={(at) => {
+          setRaw(true);
+          setBroken(at);
+        }}
+      />
+    );
   } else if (isText && isMarkdown && !raw) {
     body = <MarkdownPreview root={root} path={path} content={data?.content || ''} section={section} />;
   } else if (isText) {
@@ -320,10 +367,13 @@ export function FileView({ source, line, section, inline = false, isFront = true
           text={unsaved.disk?.text ?? data?.content ?? ''}
           filename={name}
           editable={editing}
-          line={line}
+          line={broken ?? line}
           wrap={isMarkdown}
           follows
           marksBase={marksBase}
+          prefs={settings.prefs}
+          onPlace={setPlace}
+          onSave={() => void (editing && edit.dirty ? save() : undefined)}
           unsaved={unsaved.unsaved}
           onChange={unsaved.onChange}
           onState={(next) => {
@@ -370,12 +420,29 @@ export function FileView({ source, line, section, inline = false, isFront = true
       )}
       <AskOnLeave isHeld={unsaved.isHeld} leave={unsaved.leave} />
       {body}
+      {inEditor && !isNarrow ? <EditorStatusLine {...toolsProps} /> : null}
+      <EditorToolsSheet {...toolsProps} />
       {/* Over the keyboard while editing: VS Code's multiple cursors. */}
       {editing && isText ? <CursorBar cursors={edit.cursors} onAction={(action) => editor.current?.cursors(action)} /> : null}
       <ScreenKeyboardSpacer />
       <CodePanels code={code} />
       {menu === null ? null : (
-        <FileMenu visible={menu} keys={hidden} name={name} root={root} path={path} filePath={filePath} known={known} read={() => editor.current?.getSelection()} findOpen={findOpen} raw={raw} canUndo={edit.canUndo && !saving} canRedo={edit.canRedo && !saving} onPick={pick} onClose={() => setMenu(false)} />
+        <FileMenu
+          visible={menu}
+          keys={hidden}
+          name={name}
+          root={root}
+          path={path}
+          filePath={filePath}
+          known={known}
+          read={() => editor.current?.getSelection()}
+          findOpen={findOpen}
+          previewLabel={previewLabel}
+          canUndo={edit.canUndo && !saving}
+          canRedo={edit.canRedo && !saving}
+          onPick={pick}
+          onClose={() => setMenu(false)}
+        />
       )}
     </KeyboardAvoidingView>
   );

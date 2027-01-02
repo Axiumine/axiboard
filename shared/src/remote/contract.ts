@@ -244,6 +244,7 @@ type CoreMethods = {
         wholeWord?: boolean | null | undefined;
         include?: string | null | undefined;
         exclude?: string | null | undefined;
+        includeIgnored?: boolean | null | undefined;
         replace: string;
         files: { path: string; matches?: { line: number; column: number; length?: number; text: string }[] | null | undefined }[];
       },
@@ -258,7 +259,10 @@ type CoreMethods = {
   'save-session-attachment': { params: [p1: string, p2: string, p3: string]; result: SavedAttachment };
   search: { params: [p1: string, p2: string, p3?: boolean | null | undefined]; result: unknown };
   'search-project-files': {
-    params: [p1: string, p2: { query: string; isRegex?: boolean | null | undefined; matchCase?: boolean | null | undefined; wholeWord?: boolean | null | undefined; include?: string | null | undefined; exclude?: string | null | undefined; maxResults?: number | null | undefined }];
+    params: [
+      p1: string,
+      p2: { query: string; isRegex?: boolean | null | undefined; matchCase?: boolean | null | undefined; wholeWord?: boolean | null | undefined; include?: string | null | undefined; exclude?: string | null | undefined; includeIgnored?: boolean | null | undefined; maxResults?: number | null | undefined },
+    ];
     result: SearchResult;
   };
   'search-session-ids': { params: [p1: string, p2?: string[] | null | undefined]; result: string[] };

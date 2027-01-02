@@ -11,6 +11,8 @@ import { ViewerPanelView } from './ViewerPanelView';
 import type { ViewerPanelHooks, ViewerPanelUi } from './ViewerPanelView';
 import type { ViewerToolbarApi } from './viewer-toolbar';
 import type { ViewerHistory } from './history';
+import type { ViewerDocument } from '../../documents/viewer-document';
+import { isDocumentType } from '../../documents/kinds';
 import { api, storedPreview } from './viewer-bridge';
 import type { Timer, ViewerEditorView } from './viewer-bridge';
 import type { ViewerPanelOptions, ViewerSyntax } from './viewer-panel';
@@ -54,6 +56,9 @@ export abstract class ViewerState {
   declare _changeBaseRequest: number;
   declare _changeBaseAt: number;
   declare previewType: string;
+  /** The editor of the document shown, or why its place is taken by a message. */
+  declare _document: ViewerDocument | null;
+  declare _documentWhy: string | null;
   declare _objectUrl: string | null;
   declare _openVersion: number;
   declare _jsonState: JsonReaderState;
@@ -117,6 +122,8 @@ export abstract class ViewerState {
     this._changeBaseRequest = 0;
     this._changeBaseAt = 0;
     this.previewType = 'text';
+    this._document = null;
+    this._documentWhy = null;
     this._objectUrl = null;
     this._openVersion = 0;
     // Expanded nodes in the JSON reader, kept across reloads of the same file.
@@ -136,7 +143,7 @@ export abstract class ViewerState {
   }
 
   _isMedia(): boolean {
-    return ['image', 'pdf', 'pptx'].includes(this.previewType);
+    return this.previewType === 'image' || isDocumentType(this.previewType);
   }
 
   _isMarkdown(filePath: string): boolean {
@@ -169,6 +176,7 @@ export abstract class ViewerState {
 
   /** The text differs from what is on disk. */
   isDirty(): boolean {
+    if (this._document) return this._document.changed;
     return !!this.editorView && !!this.filePath && this._savedContent !== null && ((this._missing && !!this._savedContent) || this.getContent() !== this._savedContent);
   }
 

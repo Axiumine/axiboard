@@ -33,6 +33,8 @@ export interface EditorSyntax {
 
 /** The viewer of a tab (ViewerPanel), as the tabs use it. */
 export interface EditorTabPanel {
+  /** The editor of a document shown in it, if any. */
+  _document?: { readonly changed: boolean } | null;
   editorView?: { requestMeasure?: () => void; scrollDOM?: HTMLElement } | null;
   previewEl?: HTMLElement | null;
   syntax?: EditorSyntax | null;

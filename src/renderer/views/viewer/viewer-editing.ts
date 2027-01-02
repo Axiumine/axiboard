@@ -3,13 +3,16 @@
 // The file a viewer panel shows and its editor: made, filled, marked, moved with a rename and emptied.
 import { editorGlobal, requireEditorGlobal } from '../../editor/factories';
 import { setToolbarButton } from './viewer-toolbar';
+import { closeDocument, decodeBase64, openDocument } from './viewer-documents';
+import { isDocumentType } from '../../documents/kinds';
 import { api, clearTimer, storedPreview } from './viewer-bridge';
 import type { EditorHost, ViewerEditorView, ViewerFileResult, ViewerOpenPreview } from './viewer-bridge';
-import type { ViewerEditorHooks } from './viewer-panel';
+import type { ViewerEditorHooks, ViewerPanel } from './viewer-panel';
 import { ViewerControls } from './viewer-controls';
 
 export abstract class ViewerEditing extends ViewerControls {
   abstract _editorHooks(): ViewerEditorHooks;
+  abstract _panel(): ViewerPanel;
 
   /** The file shown goes: its draft kept, its watcher and its preview gone. */
   _resetForOpen(preview: ViewerOpenPreview): void {
@@ -24,6 +27,7 @@ export abstract class ViewerEditing extends ViewerControls {
     this._diskVersion = preview.version;
     this._hideNotice();
     this._unwatchFile();
+    closeDocument(this._panel());
     this._clearPreview();
     this._hideConflict();
     this._openVersion++;
@@ -92,9 +96,10 @@ export abstract class ViewerEditing extends ViewerControls {
     }
   }
 
-  /** An image, a PDF or a deck: read-only, in the preview. */
+  /** An image, read-only; a deck; or a document with its editor (viewer-documents.ts). */
   _openMedia(filePath: string, preview: ViewerOpenPreview): void {
-    const bytes = Uint8Array.from(atob(preview.base64 || ''), (char) => char.charCodeAt(0));
+    if (openDocument(this._panel(), filePath, preview)) return;
+    const bytes = decodeBase64(preview.base64 || '');
     if (this.previewType === 'pptx') this._presentationBytes = bytes;
     else this._objectUrl = URL.createObjectURL(new Blob([bytes], { type: preview.mimeType ?? '' }));
     this.previewMode = true;
@@ -200,7 +205,7 @@ export abstract class ViewerEditing extends ViewerControls {
   _showRelocated(title: string, result: ViewerFileResult, unsaved: { saved: string | null; base: string | null } | null): void {
     // A new extension must not discard an editable buffer by switching it
     // to a binary preview. Reopening later uses the new file type normally.
-    const preview = this.editorView && ['image', 'pdf', 'pptx'].includes(String(result.previewType)) ? { ...result, previewType: 'text' } : result;
+    const preview = this.editorView && (result.previewType === 'image' || isDocumentType(String(result.previewType))) ? { ...result, previewType: 'text' } : result;
     this.open(title, this.filePath, this.editorView ? this.getContent() : result.content, { ...preview, fresh: true });
     if (unsaved && this.editorView) {
       this._savedContent = unsaved.saved;
@@ -254,6 +259,8 @@ export abstract class ViewerEditing extends ViewerControls {
     this._savedMarkBase = null;
     this._openVersion++;
     this._destroyEditor();
+    if (discard) this._document?.discard();
+    closeDocument(this._panel());
     this._clearPreview();
     this.filePath = '';
     this.previewMode = false;

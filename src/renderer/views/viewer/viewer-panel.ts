@@ -53,6 +53,7 @@
  */
 
 import { saveViewerPanel } from './viewer-save';
+import { documentPreview } from './viewer-documents';
 import type { ViewerHistory } from './history';
 import type { ViewerPreviewContent } from './ViewerPanelView';
 import { VIEWER_FONT_STEP_EVENT, VIEWER_FONT_STEP_KEY, readViewerFontStep } from './viewer-font-step';
@@ -286,6 +287,14 @@ export class ViewerPanel extends ViewerNavigation {
       if (e.key === VIEWER_FONT_STEP_KEY) this._applyFontStep(readViewerFontStep());
     };
     window.addEventListener('storage', this._onStorage);
+  }
+
+  _panel(): this {
+    return this;
+  }
+
+  _documentPreview(key: number, name: string): ViewerPreviewContent {
+    return documentPreview(this, key, name);
   }
 
   _pptxPreview(key: number, name: string): ViewerPreviewContent {

@@ -16,6 +16,7 @@ import { ViewerState } from './viewer-state';
 
 export abstract class ViewerPreview extends ViewerState {
   abstract _pptxPreview(key: number, name: string): ViewerPreviewContent;
+  abstract _documentPreview(key: number, name: string): ViewerPreviewContent;
   abstract goToLocation(line: number, column?: number): void;
   abstract openFind(options?: { replace?: boolean }): boolean;
 
@@ -31,15 +32,11 @@ export abstract class ViewerPreview extends ViewerState {
   /** What the preview of the file shown draws, and how its box is laid out. */
   _previewOf(key: number, name: string): { className: string; display?: ViewerPanelUi['previewDisplay']; preview: ViewerPreviewContent } {
     const media = 'viewer-media-preview';
+    if (this._document || this._documentWhy !== null) return { className: `${media} viewer-media-preview--document`, preview: this._documentPreview(key, name) };
     if (this.previewType === 'pptx') return { className: media, preview: this._pptxPreview(key, name) };
     if (this.previewType === 'image') {
       const preview: ViewerPreviewContent = { kind: 'image', key, alt: name, src: present(this._objectUrl, 'object URL of the image') };
       return { className: `${media} viewer-media-preview--image`, display: 'flex', preview };
-    }
-    if (this.previewType === 'pdf') {
-      // Chromium's built-in PDF viewer provides zoom, page navigation and print.
-      const src = present(this._objectUrl, 'object URL of the PDF');
-      return { className: media, preview: { kind: 'frame', key, title: `PDF preview: ${name}`, src, isolated: false } };
     }
     if (this.previewType === 'html') return { className: media, preview: this._htmlPreview(key, name) };
     if (this._isJson(this.filePath)) return { className: 'json-reader', preview: this._jsonPreview(key) };

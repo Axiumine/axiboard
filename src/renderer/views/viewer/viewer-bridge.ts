@@ -25,6 +25,8 @@ export interface ViewerOpenPreview {
   previewUrl?: string;
   previewType?: string;
   base64?: string;
+  /** Why a document cannot be shown ('password', 'damaged', 'too-large'). */
+  unreadable?: string;
   mimeType?: string;
   line?: number | undefined;
   column?: number | undefined;

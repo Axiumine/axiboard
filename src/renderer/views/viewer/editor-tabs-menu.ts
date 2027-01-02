@@ -85,6 +85,11 @@ export abstract class EditorTabsMenu<P extends EditorTabPanel = EditorTabPanel> 
    */
   async openInWindow(tab: EditorTab<P>): Promise<boolean> {
     const name = editorFileName(tab.path);
+    // A document's unsaved changes stay in this window.
+    if (tab.panel?._document?.changed) {
+      alertOnTarget(`${name} was not opened in a new window: it has changes that are not saved. Save the file first.`);
+      return false;
+    }
     if (viewerPageHooks.flushViewerDrafts && !viewerPageHooks.flushViewerDrafts()) {
       alertOnTarget(`${name} was not opened in a new window: a copy of the unsaved changes could not be kept. Save the file first.`);
       return false;

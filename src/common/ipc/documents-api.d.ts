@@ -32,4 +32,8 @@ export type DocumentSaveAnswer =
 export interface DocumentsApi {
   saveDocument(request: DocumentSaveRequest): Promise<DocumentSaveAnswer>;
   saveDocumentBeside(filePath: string, bytes: Uint8Array): Promise<DocumentSaveAnswer>;
+  /** Told so the window and the app ask before they close (src/main/app/unsaved-close.ts). */
+  setDocumentsUnsaved(unsaved: boolean): void;
+  onDocumentsCloseAsked(callback: () => void): () => void;
+  answerDocumentsClose(answer: 'asking' | boolean): void;
 }

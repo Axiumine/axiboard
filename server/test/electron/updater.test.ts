@@ -177,7 +177,7 @@ test('a check that is given up ends gh, takes the download away at once and offe
   // With nothing under way there is nothing to give up.
   updater.stopDownload();
   await updater.checkForUpdates();
-  const stepped = once(updater, 'step');
+  const stepped: Promise<unknown> = once(updater, 'step');
   const downloading = updater.downloadUpdate();
   await stepped;
   assert.deepEqual([steps, folders().length], [['checking'], 1]);
@@ -193,7 +193,7 @@ test('a check that is given up ends gh, takes the download away at once and offe
 test('a check under way as the program ends leaves nothing behind', async (t) => {
   const { updater, folders, end } = await updaterOf(t, { run: checking, gh: () => '/made/up/gh' });
   await updater.checkForUpdates();
-  const stepped = once(updater, 'step');
+  const stepped: Promise<unknown> = once(updater, 'step');
   const downloading = updater.downloadUpdate();
   await stepped;
   end();

@@ -4,15 +4,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { CommonActions, useNavigationState, useRoute } from 'expo-router/react-navigation';
-import { memo, useMemo, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DiffStat } from '@/components/git/CommitDetails';
 import { mono } from '@/components/git/diff-style';
 import { FileViewToggle, type FileView } from '@/components/git/FileViewToggle';
+import { RecordFileMenu } from '@/components/git/RecordFileMenu';
 import { StepDiffPager } from '@/components/git/StepDiffPager';
-import { diffRouteAfter, parseSubjects, type FileChange } from '@/git/compare';
+import { compareTarget, diffRouteAfter, parseSubjects, type FileChange } from '@/git/compare';
 import { splitParam, stepTitle, useCompareSteps } from '@/git/compare-queries';
 import { STATUS_COLORS, statusLetter, treeRows, type TreeRow } from '@/git/model';
 import { useAreaWidth } from '@/layout/size';
@@ -53,6 +54,7 @@ export default function CompareScreen() {
   const insets = useSafeAreaInsets();
   const { steps, matrix, loading, error } = useCompareSteps(projectId, folder, hashes);
   const [chosen, setChosen] = useState<Chosen | null>(null);
+  const [menu, setMenu] = useState<Chosen | null>(null);
   // Always opens as a tree; the desktop's own choice is not the phone's here.
   const [view, setView] = useState<FileView>('tree');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -80,6 +82,7 @@ export default function CompareScreen() {
     if (diffKey) navigation.dispatch({ ...CommonActions.setParams(params), source: diffKey });
     else router.push({ pathname: '/compare-diff', params: { projectId, folder, hashes, labels: labelsParam, ...params } });
   };
+  const openMenu = useCallback((path: string, step: number) => setMenu({ path, step }), []);
   const chosenRow = chosen ? matrix.find((row) => row.path === chosen.path) : undefined;
 
   const rows: TreeRow<Row>[] = useMemo(() => (view === 'tree' ? treeRows(matrix, { collapsed, compact }) : matrix.map((row) => ({ kind: 'file', key: row.path, depth: 0, name: row.path, item: row }))), [matrix, view, collapsed, compact]);
@@ -94,6 +97,11 @@ export default function CompareScreen() {
   if (!steps.length) return <Text style={styles.message}>Pick two to four commits to compare.</Text>;
   if (loading) return <ActivityIndicator style={styles.spinner} color={colors.accent} />;
   if (error) return <Text style={[styles.message, styles.error]}>{error}</Text>;
+
+  const menuCell = menu && matrix.find((row) => row.path === menu.path)?.cells[menu.step];
+  const menuStep = menu && steps[menu.step];
+  const menuOf = menuCell && menuStep ? { projectId, folder, file: menuCell, from: menuStep.from, to: compareTarget(menuStep.to), detail: [labels[menu.step + 1], subjects[menu.step + 1]].filter(Boolean).join(' · ') } : null;
+  const sheet = <RecordFileMenu of={menuOf} onDiff={() => menu && choose(menu.path, menu.step)} onClose={() => setMenu(null)} />;
 
   const table = (
     <FlatList
@@ -139,13 +147,20 @@ export default function CompareScreen() {
             <Text style={styles.count}>{item.count}</Text>
           </Pressable>
         ) : (
-          <FileRow row={item.item} name={item.name} indent={view === 'tree' ? item.depth * INDENT + 16 : 0} chosenStep={chosen?.path === item.item.path ? chosen.step : null} onOpen={choose} />
+          <FileRow row={item.item} name={item.name} indent={view === 'tree' ? item.depth * INDENT + 16 : 0} chosenStep={chosen?.path === item.item.path ? chosen.step : null} onOpen={choose} onMenu={openMenu} />
         )
       }
     />
   );
 
-  if (!wide) return <View style={styles.screen}>{table}</View>;
+  if (!wide) {
+    return (
+      <View style={styles.screen}>
+        {table}
+        {sheet}
+      </View>
+    );
+  }
   return (
     <View style={[styles.screen, styles.columns]}>
       <View style={styles.tablePane}>{table}</View>
@@ -156,11 +171,12 @@ export default function CompareScreen() {
           <Text style={styles.message}>Pick a file and a step to see its diff.</Text>
         )}
       </View>
+      {sheet}
     </View>
   );
 }
 
-const FileRow = memo(function FileRow({ row, name, indent, chosenStep, onOpen }: { row: Row; name: string; indent: number; chosenStep: number | null; onOpen: (path: string, step: number) => void }) {
+const FileRow = memo(function FileRow({ row, name, indent, chosenStep, onOpen, onMenu }: { row: Row; name: string; indent: number; chosenStep: number | null; onOpen: (path: string, step: number) => void; onMenu: (path: string, step: number) => void }) {
   // The name opens the first step where the file changed.
   const first = Math.max(
     0,
@@ -168,14 +184,22 @@ const FileRow = memo(function FileRow({ row, name, indent, chosenStep, onOpen }:
   );
   return (
     <View style={styles.row}>
-      <Pressable onPress={() => onOpen(row.path, first)} accessibilityRole="button" accessibilityHint="Opens the diff" style={({ pressed }) => [{ paddingLeft: indent }, pressed && styles.pressed]}>
+      <Pressable onPress={() => onOpen(row.path, first)} onLongPress={() => onMenu(row.path, first)} accessibilityRole="button" accessibilityHint="Opens the diff. Long press for more." style={({ pressed }) => [{ paddingLeft: indent }, pressed && styles.pressed]}>
         <Text style={styles.path} numberOfLines={1} ellipsizeMode="middle">
           {name}
         </Text>
       </Pressable>
       <View style={styles.cells}>
         {row.cells.map((cell, step) => (
-          <Pressable key={step} onPress={() => onOpen(row.path, step)} style={({ pressed }) => [styles.cell, chosenStep === step && styles.chosen, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ selected: chosenStep === step }} accessibilityHint="Opens the diff">
+          <Pressable
+            key={step}
+            onPress={() => onOpen(row.path, step)}
+            onLongPress={cell ? () => onMenu(row.path, step) : undefined}
+            style={({ pressed }) => [styles.cell, chosenStep === step && styles.chosen, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityState={{ selected: chosenStep === step }}
+            accessibilityHint="Opens the diff"
+          >
             {cell ? (
               <>
                 <Text style={[styles.letter, { color: STATUS_COLORS[cell.status] }]}>{statusLetter(cell)}</Text>

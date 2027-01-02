@@ -39,6 +39,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The issues of Axiboard Mobile and Axiboard Remote, on GitHub and on GitLab, have the computer's search and filters, and every change the computer makes to one: edit the description and the comments, give reactions, hide a comment (GitHub), delete a comment, lock, pin (GitHub), set the due date and the confidentiality (GitLab), close or reopen with a comment, and delete the issue, which is asked first.
 - Axiboard Mobile and Axiboard Remote filter the merge requests and the pipelines of GitLab as the computer does, edit a merge request's description and your comments on it, list its commits, and choose whether a merge squashes the commits and deletes the source branch. They also delete a pipeline, erase a job and delete its artifacts, each asked first.
 - **Create status badge…** of a workflow, in Axiboard Mobile and Axiboard Remote, takes a branch and an event, as on the computer.
+- A file of a commit, or of a comparison, has its menu in Axiboard Mobile and Axiboard Remote, with a long press or a right click: the file at that revision, its diff with the file as it is now, open it, put it back as it was, copy its path.
+- An interactive rebase from the Git Graph of Axiboard Mobile and Axiboard Remote gives its command, to paste in a terminal it opens in the repository.
+- The Git Graph of Axiboard Mobile and Axiboard Remote shows the authors' pictures, where **Fetch avatars** is on, and asks whether to trust the settings a repository keeps in `.axiboard-git-graph.json`.
 - **Go to file** in the Files tab of Axiboard Mobile and Axiboard Remote finds any file of the project's folders by a part of its name or of its path (⌘P or Ctrl+P in Axiboard Remote), and goes to a line with `name:12`.
 - In Axiboard Remote and on a tablet several files stay open in tabs beside the tree, and a second group opens at their side (**Open to the side**). The tabs are there again the next time.
 - **New untitled file** in Axiboard Mobile and Axiboard Remote: write first, and choose the folder and the name when you save it. Until then the text is kept on the device, under **Unsaved changes**.
@@ -49,6 +52,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - In the chat of Axiboard Mobile and Axiboard Remote a message is no longer sent while the CLI shows a menu in place of its prompt, which would take it as its answer: it stays in the field, with a button that opens the terminal. It is so on the computer already.
 - When a file changes on the computer while you edit it on Axiboard Mobile or Axiboard Remote, you compare the two texts and choose which stays. Saving only said that it could not, and a connection that came back could put the computer's text over yours.
+
+### Fixed
+
+- A file whose name has characters that Git reads as a pattern, such as `[id].ts`, is put back as it was at a commit by itself: others that the pattern took could go back with it, and a paired device could not ask for it.
 
 ## [2.2.0] - 2027-01-02
 

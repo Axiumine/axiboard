@@ -18,6 +18,10 @@ it('asks for the picture in the size it is drawn, whatever the address has alrea
   expect((await pictureOf('https://avatars.example/1?v=4', 16)).source).toEqual([{ uri: 'https://avatars.example/1?v=4&s=48' }]);
 });
 
+it('draws a picture sent whole as it is', async () => {
+  expect((await pictureOf('data:image/png;base64,AA')).source).toEqual([{ uri: 'data:image/png;base64,AA' }]);
+});
+
 it('is a letter without a picture, or with an address that is not https', async () => {
   expect(await pictureOf(null)).toEqual({ texts: ['A'], source: [] });
   expect(await pictureOf('http://avatars.example/1')).toEqual({ texts: ['A'], source: [] });

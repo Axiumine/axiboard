@@ -13,8 +13,6 @@
 //   - a remote an action names must be one the repository has (git takes any
 //     other name as a path to a repository), one to edit or delete must
 //     exist, and one to add must not;
-//   - a file is reset only by its literal name: git reads `*`, `?`, `[`, `]`
-//     and a leading `:` as a pattern, which could reset many files;
 //   - a stash must still be the one the phone saw.
 // The phone's Mercurial screen calls the same methods with the project id
 // scoped to Mercurial ("hg:<id>"): the window's handlers route them
@@ -26,10 +24,12 @@
 //     never overwrites one (save-git-graph-archive shows a Save dialog);
 //   - set-git-graph-avatars-gitlab-host sets the host without the dialog
 //     (confirm-git-graph-avatars-gitlab-host); the phone asks its own user,
-//     naming the exact host, before calling.
+//     naming the exact host, before calling;
+//   - read-git-graph-avatar sends an author's picture itself: the address the
+//     window gets (get-git-graph-avatar-url) opens on this computer alone.
 // The archive action itself (createArchive) takes a path, so it is not in
-// PHONE_ACTIONS. rebaseInteractive runs nothing: it answers the command, and
-// the phone types it into a terminal it opens in the repository.
+// PHONE_ACTIONS. rebaseInteractive runs nothing: it answers the command, which
+// the phone shows and copies, for the terminal it opens in the repository.
 
 import fs from 'node:fs';
 import os from 'node:os';
@@ -37,6 +37,7 @@ import path from 'node:path';
 import { allow, allowEvent } from './remote-api';
 import { getHandler as registeredHandler, type RegisteredHandler } from './ipc-registry';
 import * as git from './git';
+import { cachedPicture } from './git-graph-avatars';
 import { listShelves } from './hg-graph-shelves';
 import { rootOf } from './hg-graph-rev';
 import { isPath, isRelative as isInside, type Check } from './remote-checks';
@@ -145,19 +146,6 @@ const PHONE_ACTIONS = new Set<string>([
   'rebaseInteractive',
 ]);
 
-// git reads these in a path as a pathspec pattern.
-const PATHSPEC_CHARACTERS = /[*?[\]\\]/;
-
-/**
- * Whether git could read a file path as a pathspec rather than a name: a
- * pattern character, or ':' (pathspec magic) opening any segment. The action
- * resolves the path before it reaches git (`x/../:(top)a` becomes
- * `:(top)a`), so the resolved form is checked as well as the one given.
- */
-function readsAsPathspec(relPath: string): boolean {
-  return [relPath, path.posix.normalize(relPath)].some((candidate) => PATHSPEC_CHARACTERS.test(candidate) || candidate.split('/').some((segment) => segment.startsWith(':')));
-}
-
 const REMOTE_LISTS = ['remotes', 'pushToRemotes', 'deleteOnRemotes'];
 
 const asText = (value: unknown): string => String(value);
@@ -183,9 +171,6 @@ async function remoteRefusal(actionId: string, params: Params, remotesOf: () => 
   return adding !== null && remotes.has(adding) ? `A remote named "${adding}" already exists` : null;
 }
 
-/** Whether the action resets a file whose name git would read as a pattern. */
-const resetsByPattern = (actionId: string, params: Params): boolean => actionId === 'resetFileToRevision' && typeof params.relPath === 'string' && readsAsPathspec(params.relPath);
-
 /** Whether the stash an action names is no longer the one the phone saw. */
 async function stashMoved(params: Params, revParse: (ref: string) => Promise<string | null>): Promise<boolean> {
   if (typeof params.stashRef !== 'string') return false;
@@ -201,7 +186,6 @@ function checkPhoneAction({ remotesOf, revParse }: { remotesOf: () => Promise<st
   return async (actionId: string, params: Params): Promise<string | null> => {
     const refused = await remoteRefusal(actionId, params, remotesOf);
     if (refused !== null) return refused;
-    if (resetsByPattern(actionId, params)) return 'Reset this file from the computer: its name has characters git reads as a pattern';
     return (await stashMoved(params, revParse)) ? 'The stashes changed meanwhile. Pull to refresh and try again.' : null;
   };
 }
@@ -296,9 +280,17 @@ allow('trust-git-graph-repo-config', [isId, isPath, isBool]);
 allow('export-git-graph-repo-config', [isId, isPath]);
 allow('get-git-graph-avatar-url', [isId, isPath, isString(320)]);
 allow('clear-git-graph-avatar-cache');
+// The picture that the same read has just put in the cache: nothing is looked up that the window would not look up.
+allow('read-git-graph-avatar', [isId, isPath, isString(320)], {
+  run: async (_client: unknown, projectId: string, folderPath: string, email: string) => {
+    const found = await getHandler('get-git-graph-avatar-url').fn(null, projectId, folderPath, email);
+    return { ok: true, picture: found?.url ? wiring.avatarPicture(email) : null };
+  },
+});
 // Checked here first, then handed to the window's own handler (ipc-registry.js).
-// The one handler whose answer this module reads; what the others give back is passed on as it comes.
+// The handlers whose answers this module reads; what the others give back is passed on as it comes.
 function getHandler(channel: 'get-git-graph-remotes'): { fn: (...args: unknown[]) => Promise<{ remotes?: { name: string }[] } | undefined> } & RegisteredHandler;
+function getHandler(channel: 'get-git-graph-avatar-url'): { fn: (...args: unknown[]) => Promise<{ url?: string | null } | undefined> } & RegisteredHandler;
 function getHandler(channel: string): RegisteredHandler;
 /** The window's own handler of a channel: one asked for here is one the app registers. */
 function getHandler(channel: string): RegisteredHandler | null {
@@ -335,6 +327,7 @@ const wiring = {
     return projects.setProjectGitGraphAvatarsSelfHostedGitLabHost(projectId, folderPath, host);
   },
   downloadsDir: (): string => path.join(os.homedir(), 'Downloads'),
+  avatarPicture: (email: string): string | null => cachedPicture(email),
 };
 allow('run-git-graph-action', [isId, isPath, (v: unknown) => typeof v === 'string' && PHONE_ACTIONS.has(v), isPlainObject], {
   run: (client: unknown, projectId: string, folderPath: string, ...rest: [actionId: string, params: Params]) =>

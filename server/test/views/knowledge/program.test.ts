@@ -87,7 +87,7 @@ test('a setting with no sentence is typed all the same', async () => {
   const asked: unknown[] = [];
   const dialogs = { confirm: () => Promise.resolve(false), pick: () => Promise.resolve(null), notice: () => undefined, prompt: (question: unknown) => (asked.push(question), Promise.resolve(null)) };
   await editSetting({ link, dialogs }, { values: {}, keys: {} }, { id: 'index_max_files', title: 'Files', control: 'field', value: '5', options: [] });
-  assert.deepEqual(asked, [{ title: 'index_max_files', label: '', initial: '5' }]);
+  assert.deepEqual(asked, [{ title: 'index_max_files', label: '', verb: 'save', initial: '5' }]);
 });
 
 test('a written path makes a choice, and the Lens gives its two settings where it is', () => {

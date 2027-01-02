@@ -24,10 +24,8 @@ export interface CommentWays {
 function open(state: CommentState, parsed: ParsedDiff, row: CommentRow): void {
   if (row.kind === 'card') state.edit(row.comment);
   if (row.kind !== 'line') return;
-  // Lines picked before the diff was read again may be of two hunks now.
   const span = spanAt(parsed, row, state.cursor.range);
   if (span) state.start(span.first, span.last);
-  else state.cursor.changed();
 }
 
 function choicesOf(state: CommentState, parsed: ParsedDiff, row: CommentRow): Choice[] {

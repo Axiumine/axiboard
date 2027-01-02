@@ -61,7 +61,7 @@ test('on no to both, and with text of the user there, nothing is typed', async (
 
 test('a session that took another id while it was asked is claimed by the one it has now', async () => {
   const states = [{ sessionId: 'old' }, { sessionId: 's' }];
-  const link = createFakeLink({ 'get-session-states': states, 'terminal-input': null }, { computer: { 'claim-prompt': (id) => ({ waiting: id === 'old' ? { text: 'the review', canDrop: true } : null }) } });
+  const link = createFakeLink({ 'get-session-states': states, 'terminal-input': null }, { computer: { 'claim-prompt': (id: unknown) => ({ waiting: id === 'old' ? { text: 'the review', canDrop: true } : null }) } });
   const into = { current: 'old' };
   const dialogs = fakeDialogs();
   dialogs.confirm = () => {

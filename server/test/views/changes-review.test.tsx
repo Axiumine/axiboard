@@ -198,9 +198,12 @@ test('a change that cannot be shown to its end takes no accept, whole or by its 
   for (const waiting of [added, far]) {
     const { link, screen } = await open(waiting);
     await pause(screen, 1100);
-    await screen.press('a', 'return');
-    assert.equal(notice(screen), 'That yes is not taken: the change is too large to be shown whole. Press e to read the proposed file and accept it.');
-    await screen.press('c');
+    const refused = 'That yes is not taken: the change is too large to be shown whole. Press e to read the proposed file and accept it.';
+    await screen.press('a');
+    assert.equal(notice(screen), refused);
+    // The next key takes the notice away, and the Enter of a yes finds nothing prepared.
+    await screen.press('return', 'c');
+    assert.equal(notice(screen), refused);
     assert.doesNotMatch(await screen.frame(), /to accept/);
     assert.deepEqual([link.callsOf('mcp-diff-response'), link.callsOf('mcp-diff-accept-edited')], [[], []]);
     await screen.destroy();

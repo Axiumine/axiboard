@@ -56,7 +56,8 @@ test('Insert and Run type in the session and show its terminal; Background does 
   await settled();
   perform(made, 'background', job(row()));
   await settled();
-  assert.deepEqual(methods(link), ['get-installer-prompt', 'terminal-input', 'get-installer-prompt', 'terminal-input', 'terminal-input', 'run-installer']);
+  // A message that is sent claims the session's prompt first; one that is only put there does not.
+  assert.deepEqual(methods(link), ['get-installer-prompt', 'terminal-input', 'get-installer-prompt', 'claim-prompt', 'terminal-input', 'terminal-input', 'run-installer']);
   assert.deepEqual(places, ['terminal.live', 'terminal.live']);
 });
 

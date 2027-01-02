@@ -202,7 +202,7 @@ function keeping(content: string): FakeLink {
       return { ok: true };
     },
   };
-  return createFakeLink({ 'read-project-file': { ok: true, previewType: 'text', content, version: V1 }, 'get-global-settings': { values: {} } }, { computer });
+  return createFakeLink({ 'read-project-file': { ok: true, previewType: 'text', content, version: V1 }, 'get-global-settings': { values: { editorPrefs: { vim: false } } } }, { computer });
 }
 
 async function opened(link: FakeLink): Promise<Rendered> {

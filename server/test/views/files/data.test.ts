@@ -53,8 +53,8 @@ test('a new file or folder is named first, in the folder of the cursor', async (
     ['/w', 'src', 'new.ts', 'file'],
     ['/w', 'src', 'lib', 'folder'],
   ]);
-  assert.deepEqual(dialogs.asked[0]?.asked, { title: 'New file', label: 'In src/' });
-  assert.deepEqual(dialogs.asked[1]?.asked, { title: 'New folder', label: 'In the root folder' });
+  assert.deepEqual(dialogs.asked[0]?.asked, { title: 'New file', label: 'In src/. A name such as notes.md', verb: 'create' });
+  assert.deepEqual(dialogs.asked[1]?.asked, { title: 'New folder', label: 'In the root folder. A name such as docs', verb: 'create' });
 });
 
 test('rename, duplicate and paste do what they say, and a failure is shown', async () => {

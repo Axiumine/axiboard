@@ -280,7 +280,7 @@ export function PlainWords(props: Readonly<WordsProps>): ReactNode {
   const { text, color, wrap = 'word', bold = false, keep } = props;
   if (isLong(text)) return <LongWords {...props} />;
   return (
-    <text ref={keep} flexShrink={0} fg={color} wrapMode={wrap} attributes={bold ? TextAttributes.BOLD : 0}>
+    <text {...(keep && { ref: keep })} flexShrink={0} fg={color} wrapMode={wrap} attributes={bold ? TextAttributes.BOLD : 0}>
       {text}
     </text>
   );

@@ -16,7 +16,6 @@ const VISIBILITY = 'whether the window is on screen: the terminal says its focus
 const FRONT = 'what the window has in front: the terminal says what it shows with set-viewing';
 const FIT = 'the interface does it with attach-terminal, fit-terminal, unfit-terminal, detach-terminal and launch-session';
 const REPLAY = "guards the window's replay of a terminal: the interface gets terminal-reset and drops what a replay answers";
-const ENGINE = 'which program keeps the terminals, for the window: get-global-settings says it in the help of that setting';
 const SHELLS = 'get-global-settings gives the shells with the setting that picks one';
 const LIVE = 'the live sessions come from get-session-states';
 const PREVIEWS = 'the list shows get-session-previews: the phone does not call this either';
@@ -132,7 +131,6 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'terminal-resize': FIT,
   'close-terminal': FIT,
   'terminal-replayed': REPLAY,
-  'get-terminal-engine': ENGINE,
   'get-shell-profiles': SHELLS,
   'get-active-terminals': LIVE,
   'get-session-last-message': PREVIEWS,

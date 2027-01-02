@@ -233,3 +233,13 @@ test('a very long file of a request is cut where its differences are shown on on
   await screen.press('end');
   assert.match(await screen.frame(), /only its first 5000 lines are shown/);
 });
+
+test('a short text is bold where asked, and a set-in line with nothing after its mark keeps its row', async (t) => {
+  const short = await draw(t, <PlainWords text="a few words" color="#ffffff" bold />);
+  assert.match(await short.frame(), /a few words/);
+  const bare = `${numbered(1100)}\n+ \nlast`;
+  const long = await draw(t, inScroll(<LongWords text={bare} color="#ffffff" setIn />));
+  await long.press('end');
+  const rows = (await long.frame()).split('\n').map((row) => row.trim());
+  assert.equal(rows[rows.indexOf('last') - 1], '+');
+});

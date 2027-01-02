@@ -141,8 +141,11 @@ test('a signature asked for says why it failed; one that is typed fails in silen
   assert.equal(notice(screen), 'Signature request failed: no luck');
 });
 
+/** A server whose answer comes when the test says: the few milliseconds of the fake one would end the wait for it. */
+const PATIENT = { ...SESSION, timeout: 60_000 };
+
 test('a signature answered after a newer one was asked for is left', async (t) => {
-  const server = fakeServer({ replies: { 'textDocument/signatureHelp': NEVER } });
+  const server = fakeServer({ replies: { 'textDocument/signatureHelp': NEVER }, open: PATIENT });
   const screen = await editing(t, server, { content: CONTENT });
   const asked = () => server.of('textDocument/signatureHelp');
   for (let tries = 0; tries < 100 && asked().length < 2; tries += 1) {
@@ -181,7 +184,7 @@ test('a hover with nothing to say, one that fails and one with no server say so'
   const none = await editing(t, fakeServer({ capabilities: {} }), { content: CONTENT });
   await none.command('hover');
   assert.equal(notice(none), 'No language server says anything here');
-  const moving = fakeServer({ replies: { 'textDocument/hover': NEVER } });
+  const moving = fakeServer({ replies: { 'textDocument/hover': NEVER }, open: PATIENT });
   const moved = await editing(t, moving, { content: CONTENT });
   const asked = () => moving.of('textDocument/hover');
   // On a busy computer the server may not have joined yet, and the cursor moves a moment after the key: else the late

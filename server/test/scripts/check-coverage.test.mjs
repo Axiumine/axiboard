@@ -57,7 +57,7 @@ test('every file at 100% passes; one below is named with what it leaves', (t) =>
 
 test('a file below is named with the lines the lcov report has as not run', (t) => {
   const root = project(t, { 'a.ts': 'export const a = 1;\n' });
-  const record = `TN:\nSF:a.ts\nDA:1,1\nDA:3,0\nBRDA:2,0,0,4\nBRDA:2,0,1,0\nBRDA:3,1,0,-\nend_of_record\n`;
+  const record = `TN:\nend_of_record\nTN:\nSF:a.ts\nDA:1,1\nDA:3,0\nBRDA:2,0,0,4\nBRDA:2,0,1,0\nBRDA:3,1,0,-\nend_of_record\n`;
   writeFileSync(join(root, 'coverage', 'lcov.info'), record);
   const { said } = run(root, { [join(root, 'a.ts')]: entry(count(2, 1), count(3, 1)) });
   assert.equal(said[0], 'BELOW a.ts: uncovered lines 1, branches 2 (line 3, 2)');

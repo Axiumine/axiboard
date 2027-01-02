@@ -192,6 +192,14 @@ describe('the places', () => {
     assert.ok(projects[0].y < projects[1].y);
   });
 
+  it('puts the sessions of no project under the ones of the projects, even when they moved last', () => {
+    const { projects } = place(roots([session('loose', 1, { project: { id: null, name: 'No project' } }), session('a', 5, { project: API }), session('b', 9)]));
+    assert.deepEqual(
+      projects.map(({ project }) => project.name),
+      ['Tidewater API', 'Fernwood Shop', 'No project'],
+    );
+  });
+
   it('is empty with nothing in sight', () => {
     assert.deepEqual(layoutMap([]), { cards: [], origins: [], lines: [], projects: [], width: 0, height: 0 });
     assert.ok(NOW > 0);

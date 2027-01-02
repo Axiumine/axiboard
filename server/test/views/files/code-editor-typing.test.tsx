@@ -141,6 +141,21 @@ test('a signature asked for says why it failed; one that is typed fails in silen
   assert.equal(notice(screen), 'Signature request failed: no luck');
 });
 
+test('a signature answered after a newer one was asked for is left', async (t) => {
+  const server = fakeServer({ replies: { 'textDocument/signatureHelp': NEVER } });
+  const screen = await editing(t, server, { content: CONTENT });
+  const asked = () => server.of('textDocument/signatureHelp');
+  for (let tries = 0; tries < 100 && asked().length < 2; tries += 1) {
+    await screen.command('signature');
+    await pause(screen, 10);
+  }
+  const answer = (at: number, label: string): Promise<void> => screen.run(() => server.say({ id: asked().at(at)?.id, result: { signatures: [{ label }] } }));
+  await answer(-2, 'old()');
+  assert.doesNotMatch(await screen.frame(), /old\(\)/);
+  await answer(-1, 'new()');
+  assert.match(await screen.frame(), /new\(\)/);
+});
+
 test('a hover says what the symbol is until the cursor moves or escape', async (t) => {
   const long = Array.from({ length: 20 }, (_, at) => `line ${at}`).join('\n\n');
   const server = fakeServer({ replies: { 'textDocument/hover': { contents: { kind: 'markdown', value: long } } } });

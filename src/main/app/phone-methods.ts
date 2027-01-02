@@ -15,6 +15,8 @@ import '../remote-folder-files';
 import { createRemoteTasks } from '../remote-tasks';
 import { createRepoPage } from '../remote-repo-page';
 import { createPinnedFiles, type PinChannel } from '../remote-pinned-files';
+import { createPlanMove } from '../remote-plan-move';
+import { createSessionFolders, type FolderChannel } from '../remote-session-folders';
 import { createCodeMethods } from '../remote-code';
 import { drawForRemote } from './terminal-io';
 import type { CodeHost } from '../lsp/device-code';
@@ -44,7 +46,7 @@ export interface PhoneMethodsDeps {
     changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
     addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
   };
-  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files' | PinChannel) => { fn: (event: null, ...args: unknown[]) => unknown } | null;
+  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files' | 'retry-plan-migration' | PinChannel | FolderChannel) => { fn: (event: null, ...args: unknown[]) => unknown } | null;
   describeOpenedFilesState: () => unknown;
   notificationMethods: object;
   dictations: () => { clientClosed: (client: ClientHandle) => unknown };
@@ -152,6 +154,12 @@ function projectEntryMethods({ files }: PhoneMethodsDeps) {
   };
 }
 
+// The folders of the lists of sessions, and the move of a plan into the database.
+function folderMethods({ getHandler }: PhoneMethodsDeps) {
+  const change = (channel: 'retry-plan-migration' | FolderChannel, asked: string) => present(getHandler(channel), `handler of ${channel}`).fn(null, asked);
+  return { ...createSessionFolders({ change }), ...createPlanMove({ change }) };
+}
+
 export function createPhoneMethods(deps: PhoneMethodsDeps) {
   const { ipcMain, attachmentsDir, files, taskManager, projects, sessionNotices, terminalFanout, activeSessions, terminals } = deps;
   const isSessionFolder = (folder: string): boolean => deps.hasSessionsIn(folder) || [...activeSessions.values()].some((session) => session.projectPath === folder);
@@ -173,6 +181,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...sessionMethods(deps),
     ...listedFileMethods(deps),
     ...projectEntryMethods(deps),
+    ...folderMethods(deps),
     ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots }),
     ...createRepoPage({ roots: files.phoneRoots }),
     // plan.md, plan-tracker.md and todos.md of a project whose plan is in the

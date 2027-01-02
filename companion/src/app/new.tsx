@@ -11,7 +11,7 @@ import { NewSessionActions } from '@/components/agents/actions/NewSessionActions
 import { AgentField } from '@/components/agents/AgentField';
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { OptionsForm, type Options } from '@/components/OptionsForm';
-import { FolderBrowser } from '@/components/worktrees/FolderBrowser';
+import { ChooseFolder } from '@/components/worktrees/ChooseFolder';
 import { returnToProject } from '@/projects/open-session';
 import { sessionTitle, shortProjectPath, type Folder } from '@/sessions/model';
 import { useStableOrder } from '@/sessions/stable-order';
@@ -75,7 +75,6 @@ export default function NewSessionScreen() {
 
   const { worktree, projectId: worktreeProject } = params;
   const [picked, setPicked] = useState<string | null>(null);
-  const [browsing, setBrowsing] = useState(false);
   const folder = picked ?? params.folder;
   const listed = useMemo(() => {
     const list = targetsOf(tree.data?.projects || [], projects.data || []);
@@ -105,7 +104,6 @@ export default function NewSessionScreen() {
     const known = listed.find((t) => t.projectPath === path);
     if (!known) setPicked(path);
     setTargetKey(known?.key ?? `f:${path}`);
-    setBrowsing(false);
   };
 
   const runtimes = [...(harnesses.data || []).filter((h) => h.enabled).map((h) => ({ id: h.id, label: h.label })), ...(resume || params.shared ? [] : [{ id: 'terminal', label: 'Terminal' }])];
@@ -197,10 +195,7 @@ export default function NewSessionScreen() {
                 <Text style={styles.showAll}>Show all {targets.length}</Text>
               </Pressable>
             ) : null}
-            <Pressable onPress={() => setBrowsing(!browsing)} accessibilityRole="button" accessibilityState={{ expanded: browsing }}>
-              <Text style={styles.showAll}>{browsing ? 'Hide the folders' : 'Choose a folder…'}</Text>
-            </Pressable>
-            {browsing ? <FolderBrowser start={projectPath ? parentFolder(projectPath) : null} pickLabel="Start here" onPick={pickFolder} /> : null}
+            <ChooseFolder start={projectPath ? parentFolder(projectPath) : null} onPick={pickFolder} />
             <AgentField
               state={{
                 ...agent,

@@ -12,9 +12,10 @@ import { MONO } from '@/components/form';
 /**
  * The "Choose…" of the desktop's worktree dialogs: the computer's folders,
  * one level at a time (list-folders, as the folder picker screen reads them),
- * inside a form. `onPick` gets the folder shown.
+ * inside a form. `onPick` gets the folder shown, and so does `other`, a second
+ * thing to do with it.
  */
-export function FolderBrowser({ start, pickLabel, onPick }: { start: string | null; pickLabel: string; onPick: (folder: string) => void }) {
+export function FolderBrowser({ start, pickLabel, onPick, other }: { start: string | null; pickLabel: string; onPick: (folder: string) => void; other?: { label: string; onPick: (folder: string) => void } }) {
   const online = useConnection((s) => s.status.state === 'online');
   const [path, setPath] = useState<string | null>(start);
   const [hidden, setHidden] = useState(false);
@@ -51,6 +52,11 @@ export function FolderBrowser({ start, pickLabel, onPick }: { start: string | nu
         <Text style={styles.hiddenLabel}>Hidden folders</Text>
         <Switch value={hidden} onValueChange={setHidden} trackColor={{ true: colors.accent }} accessibilityLabel="Hidden folders" />
         <View style={styles.flex} />
+        {other ? (
+          <Pressable onPress={() => here && other.onPick(here)} disabled={!here} style={[styles.other, !here && { opacity: 0.5 }]} accessibilityRole="button">
+            <Text style={styles.otherText}>{other.label}</Text>
+          </Pressable>
+        ) : null}
         <Pressable onPress={() => here && onPick(here)} disabled={!here} style={[styles.pick, !here && { opacity: 0.5 }]} accessibilityRole="button">
           <Text style={styles.pickText}>{pickLabel}</Text>
         </Pressable>
@@ -68,9 +74,11 @@ const styles = StyleSheet.create({
   pressed: { backgroundColor: colors.raised },
   name: { color: colors.text, fontSize: 15, flex: 1 },
   empty: { color: colors.textFaint, fontSize: 13, padding: spacing.md },
-  footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   hiddenLabel: { color: colors.textDim, fontSize: 13 },
   flex: { flex: 1 },
+  other: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.sm },
+  otherText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
   pick: { minHeight: 44, justifyContent: 'center', backgroundColor: chrome.button.background, borderRadius: 6, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, ...chrome.button.frame },
   pickText: { color: chrome.button.text, fontSize: 15, fontWeight: '600' },
 });

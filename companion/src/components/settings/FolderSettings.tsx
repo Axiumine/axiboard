@@ -1,24 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorText, Field, Hint, Label, SelectRow, SwitchRow, formStyles } from '@/components/form';
-import { Section } from '@/components/project/Section';
+import { Section, SectionLink } from '@/components/project/Section';
+import { askToHide } from '@/sessions/folders';
+import { shortProjectPath } from '@/sessions/model';
 import { saveFolderSetting, useFolderSettings } from '@/settings/folder';
 import { useGlobalSettings } from '@/settings/queries';
 import type { GlobalSettingsInfo } from '@/settings/types';
+import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { choiceKey, choicesFor, folderField, folderFields, type SettingsField } from '@axiboard/shared/settings-fields';
 
 /**
  * A folder's own settings, as the desktop's Folder Settings: the CLIs
  * settings a folder may override, each with "Use global default". A change is
- * saved as it is made.
+ * saved as it is made. At the end, the folder is hidden from the lists.
  */
 export function FolderSettings({ path }: { path: string }) {
   const folder = useFolderSettings(path);
   const global = useGlobalSettings();
+  const canHide = useCapability('remove-project');
   const failed = folder.error || global.error;
   if (!folder.data || !global.data) {
     return <View style={formStyles.center}>{failed ? <Text style={formStyles.empty}>{(failed as Error).message}</Text> : <ActivityIndicator color={colors.accent} />}</View>;
@@ -35,6 +40,12 @@ export function FolderSettings({ path }: { path: string }) {
           ))}
         </Section>
       ))}
+      {canHide ? (
+        <Section title="This folder">
+          <Hint>Hidden, it leaves the lists of sessions. Add it again to have it back: New session, Choose a folder…</Hint>
+          <SectionLink label="Hide this folder…" onPress={() => askToHide({ folder: path, title: `Hide “${shortProjectPath(path)}” from the lists?`, text: 'Your session files are not deleted.', after: () => router.back() })} />
+        </Section>
+      ) : null}
     </ScrollView>
   );
 }

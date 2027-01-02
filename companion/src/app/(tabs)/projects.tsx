@@ -10,6 +10,8 @@ import { ComputersLoading } from '@/components/ComputersLoading';
 import { ComputerSwitcher } from '@/components/ComputerSwitcher';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { DonateBox } from '@/components/DonateBox';
+import { StarBox } from '@/components/StarBox';
+import { FirstStepsNotice } from '@/components/first-steps/FirstStepsNotice';
 import { ProjectActions } from '@/components/project/ProjectActions';
 import { OneListControls } from '@/components/projects/OneListControls';
 import { EmptyProjects } from '@/components/projects/EmptyProjects';
@@ -43,6 +45,7 @@ import { isLive, projectSearchResults, runningAmong } from '@/sessions/search-st
 import { useSessionSearch } from '@/sessions/useSessionSearch';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { useDonate, useDonateBoxDue } from '@/store/donate';
+import { useStarDue } from '@/store/star';
 import { SideNeeds } from '@/components/needs/SideNeeds';
 import { SIDE_BACKGROUND } from '@/computer/look';
 import { ON_COMPUTER } from '@/shell/words';
@@ -80,6 +83,7 @@ export default function ProjectsScreen() {
   const canOrderPinned = useCapability('set-pinned-order');
   const canSetIcon = useCapability('import-project-icon');
   const donateDue = useDonateBoxDue();
+  const starDue = useStarDue();
   const closeDonate = useDonate((s) => s.close);
   // A phone on its side: the floating button would lie on the search and the sort over the list.
   const low = isLowWindow(useWindowHeight());
@@ -288,6 +292,7 @@ export default function ProjectsScreen() {
         </PageHeader>
       )}
       <ConnectionBanner />
+      <FirstStepsNotice />
       {sidebar ? <SideNeeds /> : null}
       <OneListControls query={query} onQuery={setQuery} error={error} empty={empty.length} online={online} onNewProject={newProject} onNewSession={() => router.push('/new')} more={ON_COMPUTER ? <SchedulesButton disabled={!online} /> : null}>
         {searching && byProject ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
@@ -321,7 +326,8 @@ export default function ProjectsScreen() {
         </ReorderProvider>
       )}
       {/* Pinned below the list, which gets the height left (src/store/donate.ts says when). */}
-      {donateDue ? <DonateBox onClose={closeDonate} style={styles.donate} /> : null}
+      {/* One box at a time: both are due after the same hour. */}
+      {starDue ? <StarBox style={styles.donate} /> : donateDue ? <DonateBox onClose={closeDonate} style={styles.donate} /> : null}
       <SessionActions session={actionsFor} onClose={() => setActionsFor(null)} />
       <ProjectActions project={projectActionsFor} now={now} onClose={() => setProjectActionsFor(null)} />
       {ON_COMPUTER || low ? null : <NewSessionFab />}

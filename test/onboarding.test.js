@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 const { appPageEvent } = require('../testing/app-page-event');
 const { registerOnboarding } = require(paths.file('src/main/onboarding'));
+const { createRemoteApi } = require(paths.file('src/main/remote-api'));
 
 const PAGE = appPageEvent();
 const guardedEvent = (fn) => fn;
@@ -60,4 +61,14 @@ test('without an environment of its own it reads the one of the process', (t) =>
   assert.equal(handlers['get-first-steps'](PAGE), null);
   process.env.AXIBOARD_ONBOARDING = '';
   assert.equal(handlers['get-first-steps'](PAGE), 'all');
+});
+
+test('a paired device reads them and closes them for the computer too, and asks of the star by the same handler', async () => {
+  const app = setUp('new');
+  const api = createRemoteApi({ getHandler: (channel) => (channel === 'get-github-star' ? { fn: () => 'starred' } : null) });
+  const call = async (method) => (await api.call(method, [], { device: { id: 'phone' } })).result;
+  assert.equal(await call('get-first-steps'), 'all');
+  assert.deepEqual(await call('end-first-steps'), { ok: true });
+  assert.deepEqual([await call('get-first-steps'), app.first()], [null, null]);
+  assert.equal(await call('get-github-star'), 'starred');
 });

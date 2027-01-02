@@ -94,6 +94,7 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
             <Stack.Screen name="pair" options={{ title: 'Pair with a computer' }} />
             <Stack.Screen name="task-log" options={{ title: 'Task' }} />
+            <Stack.Screen name="first-steps" options={{ title: 'Set up Axiboard' }} />
             <Stack.Screen name="computer-log" options={{ title: 'Log of the computer' }} />
             <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
             <Stack.Screen name="new-project" options={{ title: 'New project' }} />

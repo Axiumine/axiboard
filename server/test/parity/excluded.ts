@@ -49,6 +49,8 @@ const LOG = 'the log is a file of this computer, in the data folder: it is read 
 const OUTSIDE = 'the apps outside Axiboard come in through the tunnel of the phone access: no screen of the terminal lists them yet, and a paired device changes them';
 const PICKED = 'no screen of the terminal picks a file of the computer yet';
 const PROJECTS_ONLY = 'the tasks are those of a project: no screen of the terminal shows a folder outside the projects yet';
+const FIRST = 'the terminal version has no first steps: each thing they set is in its settings';
+const STAR = 'the terminal version asks for no star';
 const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull request side by side yet';
 
 export const EXCLUDED: Readonly<Record<string, string>> = {
@@ -161,6 +163,9 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'set-computer-shortcut': WINDOWS,
   'reset-computer-shortcuts': WINDOWS,
   'read-computer-log': LOG,
+  'get-first-steps': FIRST,
+  'end-first-steps': FIRST,
+  'get-github-star': STAR,
   'get-external-apps': OUTSIDE,
   'set-external-apps-on': OUTSIDE,
   'add-external-app': OUTSIDE,

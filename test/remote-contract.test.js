@@ -49,6 +49,7 @@ const REMOTE_MODULES = [
   'remote-sent',
   'remote-external-apps',
   'remote-factory',
+  'remote-first-steps',
   'remote-folder-files',
   'remote-activity',
   'remote-maintenance',
@@ -81,6 +82,7 @@ desktop('remote-dictation').offerDictation({ open: () => null, isReady: async ()
 desktop('remote-look-at-prompt').offerLookAtPrompt({ sessionOf: () => undefined });
 desktop('remote-speech').offerEngines({}, {});
 desktop('remote-installation').offerLog(() => '');
+desktop('remote-first-steps').offerFirstSteps({});
 desktop('remote-shortcuts').offerShortcuts({ shortcuts: {}, isMac: false });
 desktop('remote-local-model').offerLocalModels({});
 desktop('remote-voice').offerVoice({ board: { view: () => null }, plans: {}, turns: () => [], onListening() {}, addSink() {}, thinkers: {} });

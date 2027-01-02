@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The fourth step: what Axiboard calls the user for. They are the settings of Settings › Notifications.
 import * as React from 'react';
+import { FIRST_STEPS } from '../../../../shared/src/first-steps';
 import { ALERT_FIELDS } from '../../../../shared/src/settings-choices';
 import type { AlertField } from '../../../../shared/src/settings-choices';
 import { SettingRow, Switch } from '../settings/SettingRow';
@@ -39,7 +40,7 @@ function NumberOf({ field, settings }: Readonly<{ field: AlertField; settings: S
 
 export function NotificationsStep({ settings }: Readonly<{ settings: StepSettings }>): React.ReactElement {
   return (
-    <StepPage title="When Axiboard calls you" text="Only while you are not looking at that session.">
+    <StepPage {...FIRST_STEPS.notifications}>
       {ALERT_FIELDS.map((field) => (
         <SettingRow key={field.key} name={field.key} label={field.label} help={field.help} fields={settings.fields}>
           {field.kind === 'bool' ? (

@@ -34,7 +34,8 @@ function Command({ label, command }: { label: string; command: string }) {
   );
 }
 
-function PartRow({ part, row, isWaiting }: PartNow) {
+/** A part as the computer found it, with the command that helps, to copy. */
+export function PartRow({ part, row, isWaiting }: PartNow) {
   const copy = row ? copyText(row) : '';
   return (
     <View style={styles.row} accessibilityState={{ busy: isWaiting }}>

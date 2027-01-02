@@ -936,6 +936,10 @@
    "kind": "plain",
    "text": "rgba(24, 24, 31, 0.85)"
   },
+  "--axc-plain-bdbdd0": {
+   "kind": "plain",
+   "text": "#bdbdd0"
+  },
   "--axc-plain-d6a53c": {
    "kind": "plain",
    "text": "#d6a53c"
@@ -1131,10 +1135,6 @@
   "--axc-plain-df7987": {
    "kind": "plain",
    "text": "#df7987"
-  },
-  "--axc-plain-bdbdd0": {
-   "kind": "plain",
-   "text": "#bdbdd0"
   },
   "--axc-plain-00000014": {
    "kind": "plain",

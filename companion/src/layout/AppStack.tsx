@@ -54,11 +54,17 @@ function carousel(full: boolean): StackCardStyleInterpolator {
   };
 }
 
-// One of each, for good. The stack counts a screen's place (`index`) back through the ones that
-// share its function: made anew at each render, every screen was the first, and one with another
-// over it went where the sidebar is.
-const CAROUSEL = carousel(false);
-const CAROUSEL_BOTH = carousel(true);
+/**
+ * One of each for as long as the panes stay as wide as they are. The stack counts a screen's place (`index`) back
+ * through the ones that share its function: made anew at each render, every screen was the first, and one with another
+ * over it went where the sidebar is. And it asks a function for the place of a screen once: new ones, for every screen
+ * at once, move what is open when the sidebar is dragged, compact, whole again or in a window of its own.
+ */
+let made = { split: 0, one: carousel(false), both: carousel(true) };
+function carouselsFor(split: number) {
+  if (made.split !== split) made = { split, one: carousel(false), both: carousel(true) };
+  return made;
+}
 
 /** The last screen is in sight, and so is the one before it on a Duo's left screen, unless the last one takes both. */
 function isShown(state: StackState, at: number, isDuoOpen: boolean): boolean {
@@ -95,6 +101,7 @@ function Lined({ route, children }: { route: StackRoute; children: ReactNode }) 
 type StackProps = ComponentProps<typeof Stack>;
 
 function DuoStack({ screenOptions, children }: StackProps) {
+  const { one, both } = carouselsFor(useHinge()?.x ?? 0);
   const { contentStyle, ...rest } = (screenOptions || {}) as { contentStyle?: object } & Record<string, unknown>;
   return (
     <JSStack
@@ -114,7 +121,7 @@ function DuoStack({ screenOptions, children }: StackProps) {
         // The screen before the last one stays drawn: it is the left screen.
         detachPreviousScreen: false,
         gestureEnabled: false,
-        cardStyleInterpolator: wantsBoth(route as StackRoute) ? CAROUSEL_BOTH : CAROUSEL,
+        cardStyleInterpolator: wantsBoth(route as StackRoute) ? both : one,
       })}
       screenLayout={({ route, children: screen }) => (
         <DuoCard route={route as StackRoute}>

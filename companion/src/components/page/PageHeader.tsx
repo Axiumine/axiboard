@@ -8,6 +8,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { WholeSidebarButton } from '@/computer/ListHead';
 import { useHasNotifications, useNotificationCounts } from '@/notifications/queries';
 import { showPalette } from '@/palette/store';
 import { useGlobalSettings } from '@/settings/queries';
@@ -52,6 +53,7 @@ export function PageHeader({ title, children }: { title: string; children?: Reac
         {children}
         <PageButton icon="search" label="Search and commands" onPress={showPalette} />
         <Bell />
+        <WholeSidebarButton />
       </View>
       <ComputerLine style={styles.line} />
     </View>

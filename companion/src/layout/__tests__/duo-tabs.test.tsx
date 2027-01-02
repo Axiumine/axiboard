@@ -31,6 +31,8 @@ jest.mock('expo-router/react-navigation', () => {
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/components/AppTabBar', () => ({ AppTabBar: () => null }));
 jest.mock('@/computer/SideStrip', () => ({ SideStrip: () => null }));
+jest.mock('@/computer/SideColumn', () => ({ SideColumn: () => null }));
+jest.mock('@/computer/leave-screens', () => ({ leaveScreens: async () => true }));
 jest.mock('@/layout/hinge', () => ({ hasSidebar: () => true, useHinge: () => ({ x: 360, width: 1 }) }));
 jest.mock('@/layout/size', () => ({ useAreaWidth: () => 914 }));
 jest.mock('@/projects/list-ui', () => ({ useListUi: () => 0 }));

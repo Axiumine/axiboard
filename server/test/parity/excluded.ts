@@ -216,6 +216,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'stop-voice-plan': VOICE,
   'get-project-icon': PICTURE,
   'get-git-graph-avatar-url': PICTURE,
+  'prepare-git-graph-archive': 'the terminal is on this computer: create-git-graph-archive writes the archive in its Downloads folder',
   'read-git-graph-avatar': PICTURE,
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-folder-repo-url': PAGE,

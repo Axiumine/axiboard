@@ -4,9 +4,16 @@
 //
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
 
+import type { PullRequestProvider } from './git-forge-links';
+
+/** The review of a commit (by its hash) or of a comparison (`from..to`): which of its files were read. */
+type ReviewRecord = { reviewedPaths?: string[]; startedAt?: number };
+
 type RepoConfig = {
   customDisplayName?: string | null;
   issueLinking?: { regex?: string; url?: string; useGlobally?: boolean } | null;
+  pullRequestProvider?: PullRequestProvider | null;
+  codeReview?: Record<string, ReviewRecord>;
   commitsOrder?: string;
   onLoadShowSpecificBranches?: string[];
   fetchAvatars?: boolean | null;
@@ -28,6 +35,6 @@ function graphOptions(config: RepoConfig | undefined) {
   };
 }
 
-export type { RepoConfig };
+export type { RepoConfig, ReviewRecord };
 
 export { graphOptions };

@@ -6,9 +6,10 @@ import { ActivityIndicator, Alert, Pressable, Text } from 'react-native';
 
 import { Chips, ErrorText, Field, formStyles, Label, PrimaryButton, SwitchRow } from '@/components/form';
 import { PICTURES } from '@/components/git/AuthorPicture';
-import { attempt, call, useRepoSettings, type RepoConfig } from '@/git/graph-settings';
+import { attempt, call, useGlobalPreferences, useRepoSettings, type RepoConfig } from '@/git/graph-settings';
 import { COMMIT_ORDERS, DISPLAY_SWITCHES, FETCH_SWITCHES, OPEN_SWITCHES, type Switch } from '@axiboard/shared/git-graph-settings-fields';
 import { colors } from '@/theme';
+import { PullRequestCreation } from './PullRequestCreation';
 import { Remotes } from './Remotes';
 import { TypedField } from './TypedField';
 
@@ -16,6 +17,7 @@ import { TypedField } from './TypedField';
 export function RepositorySettings({ projectId, folder }: { projectId: string; folder: string }) {
   const { config, remotes, patch } = useRepoSettings(projectId, folder);
   const client = useQueryClient();
+  const { read: preferences } = useGlobalPreferences();
   const saved: RepoConfig | undefined = config.data?.config;
   if (!saved) return config.error ? <ErrorText>{config.error.message}</ErrorText> : <ActivityIndicator color={colors.accent} />;
   const switches = (list: Switch[]) =>
@@ -63,6 +65,14 @@ export function RepositorySettings({ projectId, folder }: { projectId: string; f
       <TypedField label="Issue pattern (regular expression)" value={linking.regex ?? ''} onSave={(regex) => link({ regex })} />
       <TypedField label="Issue URL ($1 is the number)" value={linking.url ?? ''} onSave={(url) => link({ url })} />
       <SwitchRow label="Use for all repositories" value={!!linking.useGlobally} onChange={(useGlobally) => link({ useGlobally })} />
+      <PullRequestCreation
+        saved={saved.pullRequestProvider}
+        remotes={remotes.data?.remotes ?? []}
+        preferences={preferences.data?.preferences}
+        onSave={(pullRequestProvider) => {
+          void patch({ pullRequestProvider });
+        }}
+      />
       <Label>Display</Label>
       {switches(DISPLAY_SWITCHES)}
       <Label>Commit order</Label>

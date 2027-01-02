@@ -1549,6 +1549,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "prepare-git-graph-archive": {
+  "params": 3,
+  "kind": "run"
+ },
  "prepare-gitlab-download": {
   "params": 3,
   "kind": "run"

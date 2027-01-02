@@ -137,6 +137,58 @@ describe('a file of a commit', () => {
   });
 });
 
+describe('a Code Review', () => {
+  let config: { codeReview?: Record<string, { reviewedPaths: string[] }> };
+  const bold = (screen: Screen) =>
+    screen.container
+      .queryAll((node) => node.type === 'Text' && JSON.stringify(node.props.style ?? null).includes('"fontWeight":"700"'))
+      .map((node) => node.children.join(''))
+      .filter((text) => text.endsWith('.ts'));
+
+  beforeEach(() => {
+    for (const method of ['get-git-graph-repo-config', 'set-git-graph-repo-config']) desktop.methods.add(method);
+    config = {};
+    desktop.answers['get-git-graph-repo-config'] = () => ({ ok: true, config });
+    desktop.answers['set-git-graph-repo-config'] = ([, , patch]) => {
+      config = { ...config, ...patch };
+      return { ok: true };
+    };
+  });
+
+  it('of a commit tells the files not read yet, and counts one that is opened', async () => {
+    const screen = await show(details());
+    await hold(screen, 'src/cart.ts');
+    expect(options(screen)).not.toContain('Mark as Reviewed');
+    await tap(screen, 'Close sheet');
+    await tap(screen, 'Start Code Review');
+    expect([shows(screen, 'End Code Review (0/2)'), bold(screen)]).toEqual([true, ['src/cart.ts', 'old.ts']]);
+    await hold(screen, 'src/cart.ts');
+    await tap(screen, 'View File at this Revision');
+    expect([shows(screen, 'End Code Review (1/2)'), bold(screen)]).toEqual([true, ['old.ts']]);
+    await hold(screen, 'src/cart.ts');
+    await tap(screen, 'Mark as Not Reviewed');
+    await hold(screen, 'old.ts');
+    await tap(screen, 'Mark as Reviewed');
+    expect(config.codeReview![COMMIT.hash]!.reviewedPaths).toEqual(['old.ts']);
+    await tap(screen, 'src/cart.ts');
+    expect(config.codeReview![COMMIT.hash]!.reviewedPaths).toEqual(['old.ts', 'src/cart.ts']);
+    await tap(screen, 'End Code Review (2/2)');
+    expect([config.codeReview, bold(screen)]).toEqual([{}, []]);
+  });
+
+  it('of a comparison is of its two commits, and of more there is none', async () => {
+    mockParams = { ...WHERE, hashes: 'a1,b2', labels: 'a1,b2' };
+    const screen = await show(<CompareScreen />);
+    await tap(screen, 'Start Code Review');
+    expect(bold(screen)).toEqual(['cart.ts', 'old.ts']);
+    await tap(screen, 'cart.ts');
+    expect(config.codeReview!['a1..b2']!.reviewedPaths).toEqual(['src/cart.ts']);
+    expect(bold(screen)).toEqual(['old.ts']);
+    mockParams = { ...WHERE, hashes: 'a1,b2,c3', labels: 'a1,b2,c3' };
+    expect(shows(await show(<CompareScreen />), 'Start Code Review')).toBe(false);
+  });
+});
+
 describe('a file of a comparison', () => {
   const columns = { ...WHERE, hashes: 'a1,b2,#uncommitted', labels: 'a1,b2,now', subjects: '["One","Two","Three"]' };
 

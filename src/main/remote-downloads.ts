@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The downloads for a paired device: a job's log, a run's log archive, an artifact (GitHub), a job's log and artifacts
-// (GitLab) and a project's activity history. The computer writes the file into a folder of its own inside its data folder,
+// (GitLab), a project's activity history and an archive of the Git Graph (remote-git-graph.ts). The computer writes the file into a folder of its own inside its data folder,
 // the device reads it piece by piece as it reads a project's file, then says it is done. A device names no path: it gets an
 // id that only it can read. One file per device; it is removed when the device says so, asks for another, stays silent too
 // long (less once it has disconnected), and what is left of an earlier run goes when the app starts.
@@ -181,4 +181,4 @@ allow('prepare-history-download', [isId, fields({ sections: arrayOf(isString(40)
 allow('read-download-chunk', [isId, isInt(0, Number.MAX_SAFE_INTEGER)], { run: chunk });
 allow('discard-download', [isId], { run: discard });
 
-export { deviceDownloadsGone, purgeDownloads };
+export { deviceDownloadsGone, prepare, purgeDownloads };

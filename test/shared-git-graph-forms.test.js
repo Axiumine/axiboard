@@ -205,10 +205,11 @@ test('a push goes to every remote chosen, one at least, and says each failure', 
   const phone = app({ pushBranch: [{ ok: true }, { error: 'no b' }, { error: 'no c' }] });
   assert.deepEqual(await send(form, { remotes: ['a', 'b', 'c'] }, phone), { error: 'no b\nno c', ok: true });
   assert.deepEqual(phone.ran[1][1], { remotes: ['b'], branch: 'f', setUpstream: true, force: 'none' });
-  // The desktop's own dialog replaces the remote's branch without a second question.
+  // One that replaces the remote's branch asks first, on the desktop as elsewhere.
   const desktop = app();
   await send(form, { force: 'force' }, desktop);
-  assert.deepEqual([desktop.asked, desktop.ran[0][1].force], [[], 'force']);
+  assert.match(desktop.asked.join(), /^This replaces the branch on the remote with yours/);
+  assert.deepEqual([desktop.asked.length, desktop.ran[0][1].force], [1, 'force']);
   const tag = refs.pushTagForm({ name: 'v1', remotes: [] });
   assert.deepEqual(startValues(tag), { remotes: [] });
   const both = app();
@@ -221,7 +222,7 @@ test('a push goes to every remote chosen, one at least, and says each failure', 
 
 test('a push that replaces nothing asks nothing, and a form of no branch names none', async () => {
   const phone = app();
-  await send(refs.pushBranchForm({ name: 'f', remotes: ['a'], to: 'a', asksForce: true }), {}, phone);
+  await send(refs.pushBranchForm({ name: 'f', remotes: ['a'], to: 'a' }), {}, phone);
   assert.deepEqual([phone.asked, actionsOf(phone)], [[], ['pushBranch']]);
   const none = [refs.renameBranchForm({}), refs.deleteBranchForm({ remotes: [] }), refs.pushBranchForm({ remotes: ['a'] }), refs.pushTagForm({ remotes: ['a'] })];
   assert.deepEqual(

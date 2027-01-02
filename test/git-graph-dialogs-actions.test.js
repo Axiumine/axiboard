@@ -227,6 +227,25 @@ test('a Hard reset proceeds once the extra confirmation is accepted', async () =
   assert.deepEqual(runCalls, [{ projectId: 'p', folderPath: '/r', actionId: 'resetToCommit', params: { commit: 'h', mode: 'hard' } }]);
 });
 
+test('a forced push, with a lease or not, asks for an extra confirmation, and pushes nothing when declined', async () => {
+  for (const force of ['force', 'lease']) {
+    const push = () => {
+      const answer = dialogs.gitGraphShowPushBranchDialog({ projectId: 'p', folderPath: '/r', name: 'feature', remotes: [{ name: 'origin' }] });
+      const dialog = openDialogNode();
+      dialog.querySelector('#gg-pushbranch-force').value = force;
+      dialog.querySelector('.gg-dialog-primary').onclick();
+      return answer;
+    };
+    const declined = setup({ confirm: () => false });
+    push();
+    await flushAsync();
+    assert.deepEqual(declined.runCalls, [], force);
+    const accepted = setup({ confirm: () => true });
+    await push();
+    assert.deepEqual(accepted.runCalls, [{ projectId: 'p', folderPath: '/r', actionId: 'pushBranch', params: { branch: 'feature', remotes: ['origin'], setUpstream: true, force } }]);
+  }
+});
+
 test('Drop Commit and Drop Stash both run their action directly (the dialog itself is the confirmation)', async () => {
   const { runCalls } = setup();
   const dropCommit = dialogs.gitGraphShowDropCommitDialog({ projectId: 'p', folderPath: '/r', commitHash: 'h', commitShortHash: 'h1' });

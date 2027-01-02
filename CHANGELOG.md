@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Projects shows the sessions **By agent** too, between By project and All sessions, on the computer, in Axiboard Mobile and in Axiboard Remote.
 - The search of projects and sessions has the buttons of an editor: match case, match whole word and regular expression, beside "titles only". Axiboard Mobile and Axiboard Remote have them too, with a computer on this version.
+- **Session map**, the button before New project: who started whom, the questions asked to agents, and the files and web pages that came out of each session, as a map with arrows or as a tree, with a small map of the whole in a corner. Each card opens in a new window, beside the map or where it lives, and has its usual right-click menu; filters dim or hide the rest, and what is in sight is saved as SVG, PNG or Markdown. It is in Axiboard Mobile and Axiboard Remote too.
+- A project's own window has a **Sessions** tab, with the conversation of the session you pick.
+- A web page that a session serves on this computer opens in Axiboard's web view, apart from the other pages.
 - **Needs you** folds to one line with a click on its heading, and opens with another, in Axiboard Mobile and Axiboard Remote too.
 
 ### Changed

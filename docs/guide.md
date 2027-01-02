@@ -42,6 +42,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 
 - **Session browser** — Every session from every supported CLI: in the sidebar, by project or all together, and in the Session Overview, searchable by content.
 - **Needs you** — What waits for your yes or your answer, in every project, on top of the sidebar: allow or deny a command there, without opening its session ([details](#what-needs-you)).
+- **Session map** — Who started whom, the questions asked to agents and the files and pages that came out of each session, as a map with arrows or as a tree, in every project ([details](#session-map)).
 - **Fork and resume** — Branch off from any point in a session's history.
 - **Continue in…** — Carry on a session's work in a new session of the same CLI or another, which may read the old one ([details](#continue-a-session-in-another)).
 - **Sessions that survive a restart** — Terminals run in [herdr-core](https://github.com/herdrdev/herdr-core), a process of their own: quitting Axiboard, or installing a new version, leaves them running, and the next start picks them up again with their screen and history. **Quit and Stop All Sessions** (or Stop on each) ends them; so does restarting the computer. macOS, Linux and Windows on x64; the app for Windows on Arm, which herdr-core has no build for, runs them inside itself. A herdr-core installed on the computer comes before the one in the app, and Settings › Terminal Engine runs them inside Axiboard instead.
@@ -121,6 +122,21 @@ With no session open, the main area shows **Pick up where you left off**, the la
 #### What needs you
 
 On top of the sidebar, **Needs you** lists what waits for you in every project. A permission of Claude Code shows the whole command with **Allow** and **Deny**: the answer is the one you would give in the session's terminal, where the request goes away too. What only the terminal can answer (a question of another CLI) has a button that opens it. **Allow** waits a moment when the list has just moved, so that a click meant for one request does not reach another. A click on the heading folds the list to one line, with the number of things that wait and the first of them, and another opens it: nothing can be taken off it, only answered. It folds on a phone and in Axiboard Remote too. The same request shows above the message field of the session's **Chat**, and in the [Overview](#needs-you-and-since-you-left) of its project.
+
+#### Session map
+
+The button before **+**, over the list of projects, opens a map of the sessions of every project over the page, and its tip has a button that opens it in a window of its own. Each card is a session with its state, title, agent and figures, its pull request among them. The arrows go from who started it (you, a session, a scheduled task, a phone) to the sessions it started, the questions it put to agents with **Ask an agent**, and what came out of it: the last five files it changed, with a card for the others, and the web pages it serves on this computer. **Map** and **Tree** show the same things as cards with arrows or as an indented list. Sessions with no links are left out until you tick **Sessions with no links**, and those of no project come last.
+
+- **Move around** — Drag the map or scroll to move it; `Ctrl` or `Cmd` with the wheel, or a pinch, makes it larger or smaller. The small map in the bottom left corner always shows the whole of it, with a frame on what is in sight: click or drag there to go elsewhere.
+- **Look at one** — A click on a card lights the chain it is in and shows its details at the side.
+- **Open one** — Three buttons open the same page in three places: **New window**, the whole project in a window of its own, already on that session or file; **Beside the map**, without leaving the map (a double click does it too); **Go to it**, which leaves the map. An agent's question opens the agent, a page opens in Axiboard's web view. `Esc` closes what is beside the map, then the details, then the map.
+- **The usual menus** — A right click on a session, a project, an agent or a file gives the menu it has in the rest of the app.
+- **Filters** — Project, State, Agent, CLI and Kind, and a search with the buttons of an editor. What does not match is dimmed, or hidden when you tick **Hide the others** in that filter. A hidden card between two in sight leaves an empty mark in its place.
+- **Export** — The button before **Map** saves what is in sight as SVG, PNG or Markdown.
+
+Axiboard Mobile and Axiboard Remote have the map too, with a computer on this version: the same button, filters, menus and export. A phone starts on the tree, a long press gives a card's menu, and a card opens over the map (**Open here**) or where it lives. A page served on the computer shows its address there, to open in a browser on that computer.
+
+For the map, Axiboard keeps the start of each question put to an agent, with the secrets it recognises masked, and whether it was answered, never the answer: the last 1,000, which go with the project when it is deleted.
 
 ### Continue a session in another
 

@@ -40,7 +40,7 @@ export interface SelectOption {
 // --- The defaults and the names of the references, which the phone app and the terminal take too ---
 
 export { FORM_DEFAULTS as GIT_GRAPH_DIALOG_DEFAULTS, defaultsFor as gitGraphDefaultsFor } from '../../../../../shared/src/git-graph-form';
-export { refNameError as gitGraphValidateRefName, substituteSpaces as gitGraphSubstituteSpaces } from '../../../../../shared/src/git-ref-name';
+export { refNameError as gitGraphValidateRefName, remoteNameError as gitGraphValidateRemoteName, substituteSpaces as gitGraphSubstituteSpaces } from '../../../../../shared/src/git-ref-name';
 
 // Checkout Commit's "Always Accept" is deliberately session-only: a
 // plain in-memory Map, never persisted, cleared by an app restart like any
@@ -48,17 +48,6 @@ export { refNameError as gitGraphValidateRefName, substituteSpaces as gitGraphSu
 export const gitGraphCheckoutAlwaysAccept = new Map<string, boolean>();
 export function gitGraphCheckoutAlwaysAcceptKey(params: DialogContext): string {
   return `${params.projectId}\u0000${params.folderPath}`;
-}
-
-/**
- * Best-effort client-side subset of git-actions.js's REMOTE_NAME_RE: fast
- * feedback only, same non-authoritative role as gitGraphValidateRefName; the server re-validates every remote name it's given regardless.
- */
-export function gitGraphValidateRemoteName(name: string): string | null {
-  if (!name) return 'Name is required.';
-  if (name.startsWith('-')) return 'Name cannot start with "-".';
-  if (!/^[A-Za-z0-9._-]+$/.test(name)) return 'Name can only contain letters, digits, "." "_" and "-".';
-  return null;
 }
 
 /**

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The words of the Lens, codebase-memory-mcp's own web page, on the computer and on a paired device.
+// The words of the Lens, codebase-memory-mcp's own web page, on the computer, on a paired device and on the terminal.
 
 /** What having it on means. The computer shows it before it turns it on, and a device too. */
 const LENS_WARNING = 'The Lens has no login: any program on this computer can open it, and through it read every indexed project and start or delete indexes. It listens on 127.0.0.1 only; never publish its port through a tunnel.';

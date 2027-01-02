@@ -1,17 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The pages a branch of the Git Graph leads to: the issue its name holds (Issue Linking) and the page of a new pull
-// request (Pull Request Creation), as the repository's settings say.
+// The pages the Git Graph leads to: the issue a branch's name or a commit's subject names (Issue Linking) and the page of
+// a new pull request (Pull Request Creation), as the repository's settings say.
 //
 // Shared with the phone app and Axiboard Server: no DOM, no Node.
 import { textOf } from './text-of';
 
-type IssueLinking = { regex?: string; url?: string };
+type IssueLinking = { regex?: string | null | undefined; url?: string | null | undefined };
 
 /** How a repository's pull requests are made: `kind` names the service, 'custom' one with an address of its own. */
-type PullRequestProvider = { kind?: string; name?: string; templateUrl?: string; sourceRemote?: string; destRemote?: string; destBranch?: string };
+type PullRequestProvider = {
+  kind?: string | undefined;
+  name?: string | undefined;
+  templateUrl?: string | undefined;
+  sourceRemote?: string | undefined;
+  destRemote?: string | undefined;
+  destBranch?: string | undefined;
+};
 
-type RemoteAddress = { name: string; url?: string };
+type RemoteAddress = { name: string; url?: string | undefined };
 
 /** The services whose pages are known, and 'custom'. */
 const PROVIDERS: readonly { value: string; label: string }[] = [
@@ -21,18 +28,52 @@ const PROVIDERS: readonly { value: string; label: string }[] = [
   { value: 'custom', label: 'Custom' },
 ];
 
-/** The address of the issue that `text` names: $1…$8 of the Issue URL are what the Issue Regex took. */
-function issueUrl(linking: IssueLinking | null | undefined, text: string | null | undefined): string | null {
-  if (!linking?.regex || !linking.url || !text) return null;
-  let re: RegExp;
+/** The Issue URL of a match of the Issue Regex: $1…$8 of the template are what the regex took. */
+function issueUrlOf(template: string, match: RegExpExecArray): string {
+  return template.replace(/\$([1-8])/g, (_, n: string) => match[Number(n)] ?? '');
+}
+
+/** The Issue Regex, compiled, with its Issue URL; null when one is missing, or it is no regular expression. */
+function issueRegex(linking: IssueLinking | null | undefined, flags: string): { re: RegExp; url: string } | null {
+  if (!linking?.regex || !linking.url) return null;
   try {
     // nosemgrep: ajinabraham.njsscan.dos.regex_injection.regex_injection_dos -- the user's own Issue Regex, or a repository file's only after the user's yes to it
-    re = new RegExp(linking.regex); // eslint-disable-line security/detect-non-literal-regexp -- the user's own Issue Regex, or a repository file's only after the user's yes to it
+    return { re: new RegExp(linking.regex, flags), url: linking.url }; // eslint-disable-line security/detect-non-literal-regexp -- the user's own Issue Regex, or a repository file's only after the user's yes to it
   } catch {
     return null;
   }
-  const m = re.exec(text);
-  return m && linking.url.replace(/\$([1-8])/g, (_, n: string) => m[Number(n)] ?? '');
+}
+
+/** Whether an Issue Regex compiles, as its settings require; none does too. */
+const isIssueRegex = (regex: string): boolean => !regex || issueRegex({ regex, url: '-' }, '') !== null;
+
+/** The address of the issue that `text` names, as a branch's name does; null when it names none. */
+function issueUrl(linking: IssueLinking | null | undefined, text: string | null | undefined): string | null {
+  const made = issueRegex(linking, '');
+  if (!made || !text) return null;
+  const m = made.re.exec(text);
+  return m && issueUrlOf(made.url, m);
+}
+
+/** A piece of a text, with the address of the issue it names when it names one. */
+type IssuePart = { text: string; url?: string };
+
+/** A commit's subject in pieces: each issue it names is one, with its address. */
+function issueParts(subject: string, linking: IssueLinking | null | undefined): IssuePart[] {
+  const made = issueRegex(linking, 'g');
+  if (!made) return [{ text: subject }];
+  const parts: IssuePart[] = [];
+  let lastIndex = 0;
+  for (let m = made.re.exec(subject); m; m = made.re.exec(subject)) {
+    if (m[0] === '') {
+      made.re.lastIndex += 1;
+      continue;
+    } // never loop forever on a zero-width match
+    parts.push({ text: subject.slice(lastIndex, m.index) }, { text: m[0], url: issueUrlOf(made.url, m) });
+    lastIndex = m.index + m[0].length;
+  }
+  parts.push({ text: subject.slice(lastIndex) });
+  return parts;
 }
 
 type RemoteInfo = { host: string; owner: string; repo: string };
@@ -93,4 +134,4 @@ function pullRequestUrl({ provider, remotes, defaultBranch }: PullRequestFrom, b
 
 export type { IssueLinking, PullRequestProvider, RemoteAddress };
 
-export { PROVIDERS, issueUrl, remoteInfo, newPullRequestUrl, pullRequestUrl };
+export { PROVIDERS, issueUrlOf, isIssueRegex, issueUrl, issueParts, remoteInfo, newPullRequestUrl, pullRequestUrl };

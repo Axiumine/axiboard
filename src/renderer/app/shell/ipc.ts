@@ -33,7 +33,7 @@ import { rekeyFilePanelState } from '../../views/files/file-panel';
 import { isShell } from '../../../../shared/src/other-cli';
 import { CHECK_COMMAND } from '../../../common/other-clis';
 import { loadProjects } from './projects';
-import { isRestarting } from './restarting';
+import { isRestarting } from '../../../common/restarting';
 import { gridCards } from '../../views/grid/grid-view';
 import { projectHelpers } from '../../views/projects/helpers-island';
 

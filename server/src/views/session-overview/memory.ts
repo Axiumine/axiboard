@@ -3,6 +3,7 @@
 // What a page of the Session Overview remembers while the program runs, as the desktop's does: the card in front, the
 // places the cards keep until a re-sort, the sessions that stay on it though they ended, and its search.
 import type { Session } from '@axiboard/shared/remote/dto';
+import { isRestarting } from '../../../../src/common/restarting';
 import { wasIntentionalExit } from '../../../../src/common/session-exit';
 import type { Preferences } from '../../ui/preferences';
 import { createStore, type Store } from '../../ui/store';
@@ -105,19 +106,6 @@ export function squadStarted(preferences: Preferences, scope: string, sessions: 
   for (const sessionId of sessions.toReversed()) startedOnPage(preferences, scope, sessionId);
 }
 
-/** The sessions being restarted (the session's menu): their end is not for good. */
-const restarting = new Set<string>();
-
-export const isRestarting = (sessionId: string): boolean => restarting.has(sessionId);
-
-/** Marks a session as being restarted, until the answered function is called. */
-export function markRestarting(sessionId: string): () => void {
-  restarting.add(sessionId);
-  return () => {
-    restarting.delete(sessionId);
-  };
-}
-
 interface Exit {
   readonly exitCode: number | null;
   readonly signal: unknown;
@@ -129,7 +117,7 @@ interface Exit {
  * the cards; one that died keeps them, with what it says.
  */
 export function releaseEnded(preferences: Preferences, sessionId: string, exit: Exit): void {
-  if (restarting.has(sessionId)) return;
+  if (isRestarting(sessionId)) return;
   const intended = wasIntentionalExit(exit);
   for (const page of pagesOf(preferences).values()) {
     // One that ended before it was seen to run is awaited no longer.

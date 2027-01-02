@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The other open requests that change the same files as the one on screen: a line on its page, then the list of them
 // with the shared files. Nothing is shown while there is nothing to say: none shared, the setting off, a failed read.
-import { overlapHeadline } from '@axiboard/shared/pull-conflicts-model';
+import { overlapHeadline } from '@axiboard/shared/pull-conflicts';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { ReactNode } from 'react';
 import type { Overlap, Overlaps } from '../../../../src/common/pr-overlap';

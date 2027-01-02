@@ -213,6 +213,6 @@ test('the keys that give the code the whole screen are those of the prefix and o
   await screen.press('a');
   const frame = await screen.frame();
   assert.match(frame, /press\s+ctrl\+a\s+z\s+when/);
-  assert.doesNotMatch(frame, /ctrl\+\]/);
+  assert.doesNotMatch(frame, /ctrl\+]/);
   await screen.destroy();
 });

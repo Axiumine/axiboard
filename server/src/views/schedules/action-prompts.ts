@@ -6,9 +6,9 @@ import { fillAgentPrompt } from '@axiboard/shared/agent-knowledge';
 import { branchWords } from '@axiboard/shared/agents-actions-text';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
 import type { KeyBinding } from '../../ui/contract';
-import { useLoaded, useShell } from '../../ui/hooks';
+import { useShell } from '../../ui/hooks';
 import { plainText } from '../../ui/kit';
-import { ask, CHANGES } from '../agents/data';
+import { usePromptActions } from '../agents/prompt-actions';
 import { agentToSave } from './agent';
 import type { EditorData } from './editor-data';
 import type { Draft } from './use-draft';
@@ -16,7 +16,7 @@ import type { Draft } from './use-draft';
 export function useActionPrompts(focused: boolean, data: EditorData, draft: Draft): KeyBinding[] {
   const { dialogs } = useShell();
   const agentId = agentToSave(data, draft.values) ?? '';
-  const loaded = useLoaded(`schedule-actions:${agentId}`, async (link) => (agentId ? (await ask(link, 'get-agent-actions', agentId)).filter((action) => !action.prompt.includes('{{selection}}')) : []), CHANGES);
+  const loaded = usePromptActions(`schedule-actions:${agentId}`, agentId);
   const actions = loaded.data ?? [];
   const pick = async (): Promise<void> => {
     const id = await dialogs.pick({ title: 'Use an action as the prompt', choices: actions.map((one) => ({ id: one.id, title: plainText(one.name) })) });

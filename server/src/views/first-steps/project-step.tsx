@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The last step: a first project, made in New project's form, or none.
+import { FIRST_STEPS } from '@axiboard/shared/first-steps';
 import type { ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
@@ -25,7 +26,7 @@ export function ProjectStep({ close, focused }: Readonly<{ close: () => void; fo
     if (id === 'create') navigation.open('projects.new', {});
   };
   return (
-    <StepPage title="Your first project" text="A project keeps the sessions, the plan and the notes of one piece of work together, on the folders you choose.">
+    <StepPage title={FIRST_STEPS.project.title} text={FIRST_STEPS.project.text}>
       <List items={CHOICES} keyOf={({ id }) => id} row={({ row }) => row} focused={focused} onOpen={open} />
     </StepPage>
   );

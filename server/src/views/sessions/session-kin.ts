@@ -7,6 +7,7 @@ import { launcherOf } from '@axiboard/shared/session-launches';
 import { sessionTitle } from '@axiboard/shared/session-rows';
 import type { Handoffs } from '../../../../src/common/ipc/handoff-answers';
 import { attempt } from '../attempt';
+import { isRunning, type ListFacts } from './list-model';
 import { openSession, type Deps } from './session-actions';
 
 export interface Kin {
@@ -32,6 +33,14 @@ export function kinOf(session: Session, { launches, handoffs, running }: Known):
     launched: [...launches.values()].filter((one) => launcherOf(one, launches)?.sessionId === id),
     running,
   };
+}
+
+/** What the menu of a session takes from what is known of the sessions, its kin too. */
+export function knownOf(facts: ListFacts, session: Session, handoffs: Handoffs) {
+  const id = session.sessionId;
+  const running = (other: string): boolean => isRunning(facts, other);
+  const kin = kinOf(session, { launches: facts.launches, handoffs, running });
+  return { running: running(id), unread: facts.notices.ready.has(id), later: facts.later[id], laterOff: !!facts.laterOff, pulls: facts.pullRequests[id] ?? [], kin };
 }
 
 /** An item of the session's menu, as session-menu.ts has them. */

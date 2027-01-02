@@ -4,7 +4,7 @@
 // of the time). It stays until the user keeps the mode or changes it in the settings; src/main/bypass-notice.ts says who
 // sees it. It changes no mode by itself.
 import * as React from 'react';
-import { BYPASS_NOTICE } from '../../../../shared/src/permission-choice';
+import { BYPASS_NOTICE } from '../../../../shared/src/first-steps';
 import { projectWindow, sessionWindow } from '../../app/shell/state';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';

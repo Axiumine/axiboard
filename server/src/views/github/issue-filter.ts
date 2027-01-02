@@ -6,9 +6,7 @@ import type { GithubIssueRow } from '@axiboard/shared/remote/dto-issues';
 import { DEFAULT_QUERY, DEFAULT_SORT, filterValues, isDefaultQuery, milestoneEntries, peopleEntries, SORTS, sortOf, stateOf, validQuery, withFilter, withState, withValues, type FilterKey } from '@axiboard/shared/issue-query';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
-import { plainText } from '../../ui/plain-text';
-import { pickMany } from '../forges/dialogs';
-import { pickMenu, pickValue } from '../forges/filter-menu';
+import { askSearch, labelNames, pickLabels, pickMenu, pickValue, type ReadLabels } from '../forges/filter-menu';
 import type { Cursor, IssueListing, ListFilter } from '../forges/issue-service';
 import { withRemote } from '../forges/repo';
 import { answered } from '../forges/text';
@@ -48,31 +46,22 @@ const namesOf = (answer: Awaited<ReturnType<typeof candidates>>): string[] => (a
 /** The people or the open milestones of the repository. */
 const names = async (choosing: Choosing, kind: Kind): Promise<string[]> => namesOf(await candidates(choosing, kind));
 
-/** The labels of the repository; past the first page a name is asked and searched. null when left. */
-async function labelNames(choosing: Choosing): Promise<string[] | null> {
-  const first = await candidates(choosing, 'labels');
-  const found = namesOf(first);
-  const more = (first.totalCount ?? 0) > found.length;
-  const typed = more ? await choosing.dialogs.prompt({ title: 'Labels', label: 'Type a name, or nothing for the first ones', verb: 'find' }) : '';
-  if (typed === null) return null;
-  const wanted = typed.trim();
-  return wanted ? namesOf(await candidates(choosing, 'labels', { query: wanted })) : found;
-}
+const readLabels =
+  (choosing: Choosing): ReadLabels =>
+  async (query) => {
+    const answer = await candidates(choosing, 'labels', query);
+    return { names: namesOf(answer), total: answer.totalCount ?? 0 };
+  };
 
 async function labels(choosing: Choosing): Promise<string | null> {
   const { dialogs, query } = choosing;
   const named = filterValues(query, 'label');
-  const known = await labelNames(choosing);
+  const known = await labelNames(dialogs, readLabels(choosing));
   if (known === null) return null;
   // A label the query names beyond the first ones read stays a choice.
   const all = [...new Set([...named, ...known])];
-  const chosen = await pickMany(
-    dialogs,
-    'Labels',
-    all.map((name) => ({ id: name, title: plainText(name) })),
-    named,
-  );
-  return chosen && withValues(query, 'label', [...chosen]);
+  const chosen = await pickLabels(dialogs, all, named);
+  return chosen && withValues(query, 'label', chosen);
 }
 
 async function sort({ dialogs, query }: Choosing): Promise<string | null> {
@@ -97,16 +86,7 @@ async function edited(choosing: Choosing): Promise<string | null> {
   if (key === null) return null;
   if (key === 'clear') return DEFAULT_QUERY;
   if (key === 'label') return labels(choosing);
-  return key === 'sort' ? sort(choosing) : one(choosing, key);
-}
-
-async function searched(dialogs: Dialogs, query: string): Promise<string | null> {
-  const typed = await dialogs.prompt({ title: 'Search issues', label: SEARCH_HELP, verb: 'find', initial: query });
-  if (typed === null) return null;
-  const next = typed.trim();
-  if (validQuery(next)) return next;
-  dialogs.notice('That search is too long, or holds characters it cannot.', 'error');
-  return null;
+  return key === 'sort' ? await sort(choosing) : await one(choosing, key);
 }
 
 export function githubFilter(query: string): ListFilter {
@@ -119,7 +99,7 @@ export function githubFilter(query: string): ListFilter {
     withState: (next) => githubFilter(withState(query, QUERY_STATE[next])),
     cleared: () => githubFilter(DEFAULT_QUERY),
     list: (link, ref, after) => listOf(link, ref, query, after),
-    search: async (dialogs) => other(await searched(dialogs, query)),
+    search: async (dialogs) => other(await askSearch(dialogs, { label: SEARCH_HELP, initial: query, valid: validQuery })),
     choose: async (link, ref, dialogs) => other(await edited({ link, ref, dialogs, query })),
   };
 }

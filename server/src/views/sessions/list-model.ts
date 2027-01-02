@@ -90,6 +90,13 @@ export const isRunning = (facts: Pick<ListFacts, 'live'>, id: string): boolean =
   return !!state && !state.exited;
 };
 
+/** When the last thing happened in it: the start of the turn at work, else its last message. */
+export function lastActivity(session: Session, live: ListFacts['live']): number {
+  const state = live[session.sessionId];
+  if (state?.busy && state.busySince !== undefined) return state.busySince;
+  return Date.parse(session.modified || session.created || '') || 0;
+}
+
 /** What the shared model asks about a session, from what is known of it here. */
 export function contextOf(facts: ListFacts, { inProject, searchIds, now }: Pick<ListOptions, 'inProject' | 'searchIds' | 'now'>): ListContext<Session> {
   const { live, notices, reviewing, projects, launches, pullRequests } = facts;
@@ -104,11 +111,7 @@ export function contextOf(facts: ListFacts, { inProject, searchIds, now }: Pick<
     isBusy: (id) => !!live[id]?.busy,
     isResponseReady: (id) => notices.ready.has(id),
     isAwaiting: (id) => isAwaitingNow(id, { live, notices }),
-    timeOf: (session) => {
-      const state = live[session.sessionId];
-      if (state?.busy && state.busySince !== undefined) return state.busySince;
-      return Date.parse(session.modified || session.created || '') || 0;
-    },
+    timeOf: (session) => lastActivity(session, live),
     folderOf: (session) => folderOf(session, projects),
     projectOf: (session) => projectOf(session, projects),
     launchGroupOf: (session) => launchGroupOf(session, launches, HERE),

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Asking before several worktrees are removed at once: every one by name, and what goes with their folders.
 import { plural } from '@axiboard/shared/worktree-list';
+import { isHg, vcsWords } from '@axiboard/shared/worktree-vcs';
 import type { Ops } from './ops';
-import { isHg, vcsWords } from './vcs-words';
 
 export interface Bulk {
   /** How each one reads: its name, and in brackets what removing it loses. */

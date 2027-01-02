@@ -116,11 +116,11 @@ const LOOK = { repository: 'r1', from: 'app', what: 'agent', id: 'reviewer', nam
 test('a look shows every text before the import of what was shown, which waits for approval', async () => {
   const { screen, link } = await page('agents.look', LOOK, { 'look-at-repository-item': (...asked: unknown[]) => look(asked[3] === true), 'import-repository-item': { id: 'made', agents: 1, squads: 0 } });
   const first = await screen.frame();
-  for (const words of [/Reviewer, from app/, /The name of a repository does not say who wrote these texts/, /\[ \] Replace mine \(m\)/, /1 new/, /Runs commands/, /It comes not approved\./, /── agent\.md \(new\)/, /two/, /Once approved, it works in all your projects/]) assert.match(first, words);
+  for (const words of [/Reviewer, from app/, /The name of a repository does not say who wrote these texts/, /\[ ] Replace mine \(m\)/, /1 new/, /Runs commands/, /It comes not approved\./, /── agent\.md \(new\)/, /two/, /Once approved, it works in all your projects/]) assert.match(first, words);
   assert.doesNotMatch(first, /\[31m/);
   await screen.press('m');
   const second = await screen.frame();
-  for (const words of [/\[x\] Replace mine/, /── agent\.md \(changed\)/, /- old/, /\+ two/, /Here, and not in the repository/, /extra\.md/]) assert.match(second, words);
+  for (const words of [/\[x] Replace mine/, /── agent\.md \(changed\)/, /- old/, /\+ two/, /Here, and not in the repository/, /extra\.md/]) assert.match(second, words);
   assert.deepEqual(link.callsOf('look-at-repository-item'), [
     ['r1', 'agent', 'reviewer', false],
     ['r1', 'agent', 'reviewer', true],

@@ -13,7 +13,7 @@ const pathsOf = ({ root, folders }: Folders): string[] => [root, ...folders.map(
 /** By project id: none for a project with nothing running. */
 export function useRunningTasks(projects: readonly Folders[]): ReadonlyMap<string, number> {
   const paths = [...new Set(projects.flatMap(pathsOf))];
-  const loaded = useLoaded(`tasks:${paths.join('\n')}`, async (link): Promise<ComputerResult<'list-tasks-for-projects'>> => (paths.length ? link.computer('list-tasks-for-projects', paths) : {}), ['task-state-changed', 'project-tasks-changed']);
+  const loaded = useLoaded(`tasks:${paths.join('\n')}`, async (link): Promise<ComputerResult<'list-tasks-for-projects'>> => (paths.length ? await link.computer('list-tasks-for-projects', paths) : {}), ['task-state-changed', 'project-tasks-changed']);
   const listed = new Map(Object.entries(loaded.data ?? {}));
   const running = (path: string): number => (listed.get(path)?.tasks ?? []).filter((task) => task.run?.running).length;
   const counts = projects.map((project): [string, number] => [project.id, [...new Set(pathsOf(project))].reduce((sum, path) => sum + running(path), 0)]);

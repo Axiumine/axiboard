@@ -4,23 +4,17 @@
 import { REVIEW_EVENTS, reviewProblem, sideChange, titleProblem } from '@axiboard/shared/pulls-detail-model';
 import type { CandidatesAnswer, PullRequestHead, PullRequestLabel, PullRequestPerson, PullRequestReviewEvent } from '@axiboard/shared/remote/dto-review';
 import { messageOf } from '../../ui/hooks';
-import { pickMany } from '../forges/dialogs';
+import { askTitle, pickMany } from '../forges/dialogs';
 import { withRemote } from '../forges/repo';
 import { answered } from '../forges/text';
 import type { MessageContext } from './message-actions';
-import type { PullContext } from './pull-actions';
+import { readBranches, type PullContext } from './pull-actions';
 import { editPull } from './pulls-data';
 
 export async function editTitle({ dialogs, change, link, ref, head }: MessageContext): Promise<void> {
   if (!change.ready()) return;
-  const title = await dialogs.prompt({ title: 'Edit title', label: 'Title', verb: 'save', initial: head.title });
-  if (title === null || title.trim() === head.title) return;
-  const problem = titleProblem(title);
-  if (problem) {
-    dialogs.notice(problem, 'error');
-    return;
-  }
-  await change.send(() => editPull(link, ref, { kind: 'title', pullRequestId: head.id, title: title.trim() }), 'Title updated.', 'GitHub did not take the title.');
+  const title = await askTitle(dialogs, head.title);
+  if (title !== null) await change.send(() => editPull(link, ref, { kind: 'title', pullRequestId: head.id, title }), 'Title updated.', 'GitHub did not take the title.');
 }
 
 export type Side = 'reviewers' | 'assignees' | 'labels';
@@ -62,7 +56,7 @@ async function candidates(context: MessageContext, side: Side, query = ''): Prom
   if (query || !partial(answer)) return items;
   const name = await context.dialogs.prompt({ title: SIDE_TITLES[side], label: 'Type a name', verb: 'find' });
   if (name === null) return null;
-  return name.trim() ? candidates(context, side, name.trim()) : items;
+  return name.trim() ? await candidates(context, side, name.trim()) : items;
 }
 
 export async function editSide(context: MessageContext, side: Side): Promise<void> {
@@ -114,10 +108,6 @@ export async function updateBranch({ dialogs, change, link, ref, head }: Message
   const title = method === 'MERGE' ? 'Update with merge commit' : 'Update with rebase';
   if (!(await dialogs.confirm({ title, text: `The latest changes from ${head.base} go into ${head.head}, on GitHub.`, yes: 'Update branch' }))) return;
   await change.send(() => editPull(link, ref, { kind: 'update-branch', pullRequestId: head.id, headOid: head.headOid, method }), 'Branch updated.', 'GitHub did not update it.');
-}
-
-async function readBranches({ link, ref }: PullContext, query: string) {
-  return answered(await link.request('get-pull-request-branches', ref.projectId, ref.folder, withRemote(ref, query ? { query } : {})), 'The branches could not be read.');
 }
 
 /** The branch picked, with the repository's default as the same answer names it; null when left. */

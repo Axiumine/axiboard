@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 type Show = (sessionId: string, ...rest: unknown[]) => unknown;
-const host = vi.hoisted((): { show: unknown; active: string | null } => ({ show: null, active: 'here' }));
+const host = vi.hoisted((): { show: Show | null; active: string | null } => ({ show: null, active: 'here' }));
 vi.mock('../../terminal/terminal-manager', () => ({
   wrapShowSession: (wrap: (current: Show) => Show) => {
     host.show = wrap(shownBelow);
@@ -23,7 +23,7 @@ import { installGiveWay } from './give-way';
 import { mapPlace, setMapPlace } from './map-place';
 
 const shownBelow = vi.fn<Show>();
-const showSession: Show = (...args) => (host.show as Show)(...args);
+const showSession: Show = (...args) => host.show?.(...args);
 const isOpen = (): boolean => mapPlace.get().isOpen;
 const press = (selector: string, type = 'pointerdown'): void => {
   document.querySelector(selector)?.dispatchEvent(new Event(type, { bubbles: true }));

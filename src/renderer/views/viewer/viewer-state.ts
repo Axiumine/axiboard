@@ -173,7 +173,7 @@ export abstract class ViewerState {
   isDirty(): boolean {
     if (!this.editorView || !this.filePath || this._savedContent === null) return false;
     if (this._missing && !!this._savedContent) return true;
-    return this.getContent() !== this._savedContent || (!!this._mixed && eolChosen(this.editorView));
+    return this.getContent() !== this._savedContent || (Boolean(this._mixed) && eolChosen(this.editorView));
   }
 
   /**

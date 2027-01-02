@@ -4,7 +4,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import { statusRows } from '@axiboard/shared/pulls-detail-model';
-import { prSearchRanges, type Search } from '@axiboard/shared/pulls-search-model';
+import { prSearchRanges, type Search } from '@axiboard/shared/pulls-search';
 import type { ConversationAnswer, PullRequestHead, ReviewThread, TimelineItem } from '@axiboard/shared/remote/dto-review';
 import type { Link } from '../../link/link';
 import { LabelChips } from '../../ui/chips';
@@ -12,6 +12,7 @@ import { useKeys, useLoaded, type Loaded } from '../../ui/hooks';
 import { Message } from '../../ui/kit';
 import { Conversation } from '../forges/conversation';
 import { Overlaid, useOver } from '../forges/over';
+import { readTimeline } from '../forges/read-timeline';
 import { withRemote } from '../forges/repo';
 import { answered, joined } from '../forges/text';
 import { comment, messageMenu, threadMenu, type MessageContext } from './message-actions';
@@ -33,22 +34,12 @@ async function readPage(link: Link, ref: RepoRef, number: number, after: string 
   return answered(await link.request('get-pull-request-conversation', ref.projectId, ref.folder, withRemote(ref, { number, ...(after ? { after } : {}) })), 'The conversation could not be read.');
 }
 
-/** Where the page after this one starts, or null when it is the last. */
-const nextOf = ({ timeline }: ConversationAnswer): string | null => (timeline?.hasNextPage ? timeline.endCursor : null);
-
 /** The pull request and `count` pages of its timeline. */
 async function readTalk(link: Link, ref: RepoRef, number: number, count: number): Promise<Talk> {
-  const first = await readPage(link, ref, number, null);
-  const pages = [first];
-  let after = nextOf(first);
-  while (pages.length < count && after !== null) {
-    const page = await readPage(link, ref, number, after);
-    pages.push(page);
-    after = nextOf(page);
-  }
+  const { first, pages, hasMore } = await readTimeline((after) => readPage(link, ref, number, after), count);
   const head = first.pr;
   if (!head) throw new Error('The pull request could not be read.');
-  return { head, items: pages.flatMap((page) => page.timeline?.items ?? []), threads: pages.flatMap((page) => page.threads ?? []), hasNextPage: after !== null };
+  return { head, items: pages.flatMap((page) => page.timeline?.items ?? []), threads: pages.flatMap((page) => page.threads ?? []), hasNextPage: hasMore };
 }
 
 export function useTalk(ref: RepoRef, number: number): LoadedTalk {

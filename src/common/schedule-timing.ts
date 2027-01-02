@@ -112,3 +112,11 @@ export function onceStatus(schedule: Timing, nowMs: number): 'planned' | 'done' 
   if (ran(schedule, at)) return 'done';
   return at > nowMs ? 'planned' : 'missed';
 }
+
+/** "10:15", with the date when it was not today. */
+export function checkTime(at: string, now: number): string {
+  const date = new Date(at);
+  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const day = date.toDateString() === new Date(now).toDateString() ? '' : `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `;
+  return `${day}${time}`;
+}

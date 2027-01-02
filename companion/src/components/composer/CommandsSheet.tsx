@@ -50,7 +50,6 @@ export function CommandsPanel({
   onInsert,
   onRan,
   height,
-  isTyping = false,
 }: {
   mode: 'sheet' | 'docked' | 'window';
   onClose?: () => void;
@@ -71,8 +70,6 @@ export function CommandsPanel({
   onRan?: (entry: CommandDoc) => void;
   /** Docked: how tall it is. */
   height?: number;
-  /** Opened by a "/" typed in the field: what is typed next goes on in the search. */
-  isTyping?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [chosenTab, setChosenTab] = useState<CatalogTab['id'] | null>(null);
@@ -248,7 +245,6 @@ export function CommandsPanel({
               placeholderTextColor={colors.textFaint}
               autoCapitalize="none"
               autoCorrect={false}
-              autoFocus={isTyping}
               clearButtonMode="while-editing"
               style={styles.search}
               accessibilityLabel="Search commands"

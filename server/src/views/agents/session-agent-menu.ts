@@ -55,7 +55,7 @@ export async function readAgentFacts(link: Link, session: Of): Promise<AgentFact
 
 /** The same for the session in front, read again when the agents, and their links, change. */
 export function useAgentFacts(session: Of | undefined): AgentFacts {
-  const loaded = useLoaded(`agent-facts:${session?.sessionId ?? ''}:${session?.agentId ?? ''}`, async (link) => (session ? readAgentFacts(link, session) : NONE), ['agent-profiles-changed']);
+  const loaded = useLoaded(`agent-facts:${session?.sessionId ?? ''}:${session?.agentId ?? ''}`, async (link) => (session ? await readAgentFacts(link, session) : NONE), ['agent-profiles-changed']);
   return loaded.data ?? NONE;
 }
 

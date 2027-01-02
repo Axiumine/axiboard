@@ -64,7 +64,7 @@ function copyFiles(/** @type {string} */ server, /** @type {string} */ dist) {
 }
 
 /** Keeps what is inside a bundle as dist/licenses/meta/<name>.json, for the licences (third-party-notices.mjs). */
-function describe(/** @type {string} */ dist, /** @type {string} */ name, /** @type {{ metafile?: import('esbuild').Metafile }} */ { metafile }) {
+export function describe(/** @type {string} */ dist, /** @type {string} */ name, /** @type {{ metafile?: import('esbuild').Metafile }} */ { metafile }) {
   const meta = path.join(dist, 'licenses', 'meta');
   fs.mkdirSync(meta, { recursive: true });
   fs.writeFileSync(path.join(meta, `${name}.json`), JSON.stringify(metafile));

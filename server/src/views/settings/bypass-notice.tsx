@@ -4,7 +4,7 @@
 // and it stays until the user keeps the mode or changes it in the settings. The computer says who sees it
 // (src/main/bypass-notice.ts), and it changes no mode by itself. Its two buttons are in the command palette too, as the box
 // says: the keyboard does not reach them in the box.
-import { BYPASS_NOTICE, PERMISSION_KEY } from '@axiboard/shared/permission-choice';
+import { BYPASS_NOTICE, PERMISSION_KEY } from '@axiboard/shared/first-steps';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCommands } from '../../ui/command-registry';
 import { useLoaded, useShell } from '../../ui/hooks';

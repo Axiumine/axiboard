@@ -140,9 +140,9 @@ test('the menu of a card asks to restart it, leaves it out of a search that keep
   await screen.press('escape');
   await search(screen, 'the');
   await menu(screen, 'Add the tide table', 'leave-out');
-  assert.match(await screen.frame(), /Search "the": 1 result .*\[Restore 1 left out\]/);
+  assert.match(await screen.frame(), /Search "the": 1 result .*\[Restore 1 left out]/);
   await search(screen, 'the', 'the');
-  assert.match(await screen.frame(), /\[Restore 1 left out\]/);
+  assert.match(await screen.frame(), /\[Restore 1 left out]/);
   await search(screen, '', 'the');
   assert.doesNotMatch(await screen.frame(), /Restore|Search "/);
   await exit(screen, 's2', 1);

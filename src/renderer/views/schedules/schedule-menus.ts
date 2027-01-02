@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The menus of the scheduled tasks: the dropdown of a folder's or a project's clock, and the calendar. They open the
 // dialog, which saves and then reads the list again from schedules-model.ts, so they are above both.
+import { checkTime } from '../../../common/schedule-timing';
 import { showContextMenu } from '../../ui/context-menu';
 import type { MenuEntry } from '../../ui/menu-model';
 import { PICONS } from '../../ui/icons';
@@ -13,22 +14,14 @@ import { showScheduleDialog } from './ScheduleDialog';
 import { deleteScheduleFlow, runScheduleNow, scheduleNextRunLabel, schedulePauseLabel, schedulesForFolder, schedulesForProject, toggleScheduleEnabled } from './schedules-model';
 import type { Schedule, ScheduleMenuItem, SchedulePlace, ScheduleProject, ScheduleTrack } from './schedules-model';
 
-/** "10:15", with the date when it was not today. */
-function checkTime(at: string): string {
-  const date = new Date(at);
-  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  const day = date.toDateString() === new Date().toDateString() ? '' : `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `;
-  return `${day}${time}`;
-}
-
 /** "Last check 10:15: nothing new". */
-const lastCheckLabel = ({ at, text }: { at: string; text: string }): string => `Last check ${checkTime(at)}: ${text}`;
+const lastCheckLabel = ({ at, text }: { at: string; text: string }): string => `Last check ${checkTime(at, Date.now())}: ${text}`;
 
 /** Why it did not start, check by check, the latest first. */
 function showSkips({ name, skips = [] }: Schedule): void {
   const lines = skips.map(({ at, text, times }) => {
     const many = times > 1 ? ' (' + String(times) + ' checks in a row)' : '';
-    return `${checkTime(at)}: ${text}${many}`;
+    return `${checkTime(at, Date.now())}: ${text}${many}`;
   });
   alertOnTarget(`“${name}” did not start:\n\n${lines.join('\n')}`);
 }

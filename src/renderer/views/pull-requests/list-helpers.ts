@@ -5,7 +5,7 @@
 // times, Merge's block, the row menu's items, the web address. Typed functions
 // with the same outputs as the legacy ones; not wired into the page yet.
 import { textOr } from '../../../common/unknown-values';
-import { prNarrowedText } from '../../../../shared/src/pulls-search-model';
+import { prNarrowedText } from '../../../../shared/src/pulls-search';
 import { relative, type Icons } from './commits-checks-helpers';
 
 export type PrState = 'OPEN' | 'CLOSED' | 'MERGED' | (string & {});
@@ -53,7 +53,7 @@ export const PR_FILTERS: readonly (readonly [PrStatus, string])[] = [
 ];
 export const PR_DEFAULT_FILTER: readonly string[] = ['open', 'draft'];
 export const PR_PAGE_SIZE = 10;
-export { PR_NARROWED_PAGE_SIZE } from '../../../../shared/src/pulls-search-model';
+export { PR_NARROWED_PAGE_SIZE } from '../../../../shared/src/pulls-search';
 export const PR_STATE_LABELS: Readonly<Record<PrStatus, string>> = { open: 'Open', draft: 'Draft', closed: 'Closed', merged: 'Merged' };
 
 /** prPlural */

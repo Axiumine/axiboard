@@ -28,7 +28,7 @@ vi.mock('../../views/session-window/session-window', () => ({ sessionToOpen: dou
 vi.mock('./open-session', () => ({ openSession: doubles.openSession, unarchiveSessionBeforeOpen: doubles.unarchiveSessionBeforeOpen }));
 
 import { restartForWindow, restartSession } from './restart-session';
-import { isRestarting } from './restarting';
+import { isRestarting } from '../../../common/restarting';
 import { app, ELEMENT_IDS, openSessions, type AppSession } from './state';
 import { setProjectWindowInfo } from './window-mode';
 

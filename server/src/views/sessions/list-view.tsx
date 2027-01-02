@@ -4,7 +4,6 @@
 // "v" Filter & view, "f" the search; the filters that hide sessions are chips over the list that take each one off.
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message } from '../../ui/kit';
@@ -19,15 +18,12 @@ import { useAsked } from './list-asked';
 import { askList, chipsOfList, resetFilters, type ListChip } from './list-filter';
 import { isRunning, type SessionRowItem } from './list-model';
 import { listRow } from './list-rows';
+import { readPreview } from './preview';
 import { useListPage, type ListPage } from './use-list-page';
 
 /** The last message of the closed session selected, as the desktop's closed cards show it. */
 function usePreview(sessionId: string | null): string {
-  const loaded = useLoaded(`preview:${sessionId ?? ''}`, async (link) => {
-    if (!sessionId || !link.has('get-session-previews')) return '';
-    const preview = fieldsOf(await link.request('get-session-previews', [sessionId]))[sessionId];
-    return typeof preview === 'string' ? preview : '';
-  });
+  const loaded = useLoaded(`preview:${sessionId ?? ''}`, async (link) => (sessionId ? await readPreview(link, sessionId) : ''));
   return loaded.data ?? '';
 }
 

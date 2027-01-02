@@ -4,20 +4,12 @@
 // show one session, one holds its terminal: the last that was in front, else the first drawn. The others only say so.
 import { useLayoutEffect, useState } from 'react';
 import type { Link } from '../../link/link';
-import { createStore, useStore, type Store } from '../../ui/store';
+import { createStore, perLink, useStore } from '../../ui/store';
 
 /** The boxes of each session on screen, the holder first. */
 type Boxes = ReadonlyMap<string, readonly symbol[]>;
 
-const engines = new WeakMap<Link, Store<Boxes>>();
-
-function boxesOf(link: Link): Store<Boxes> {
-  const known = engines.get(link);
-  if (known) return known;
-  const made = createStore<Boxes>(new Map());
-  engines.set(link, made);
-  return made;
-}
+const boxesOf = perLink(() => createStore<Boxes>(new Map()));
 
 const without = (boxes: readonly symbol[], box: symbol): symbol[] => boxes.filter((one) => one !== box);
 

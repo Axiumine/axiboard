@@ -131,7 +131,7 @@ test('the search of the projects lists the sessions that match under each, to le
   await screen.press('x');
   assert.match(await screen.frame(), /Nothing found/);
   await screen.press('escape');
-  assert.match(await screen.frame(), /\[WE\] Web/);
+  assert.match(await screen.frame(), /\[WE] Web/);
   await screen.press('f', 'escape');
 });
 

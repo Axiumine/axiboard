@@ -89,7 +89,7 @@ test('closed sessions show when asked, with their last message, and are resumed 
   assert.match(frame, /2 messages/);
   assert.match(frame, /\+1 earlier/);
   await screen.click('Export to Markdown');
-  assert.match(await screen.frame(), /\[ Resume ⏎ \]/);
+  assert.match(await screen.frame(), /\[ Resume ⏎ ]/);
   await screen.press('.');
   assert.match(await screen.frame(), /Export to Markdown[\s\S]*Open in project/);
   await screen.press('escape');
@@ -118,9 +118,9 @@ test('the keys of a page that holds no live card move, open the views and search
   await screen.press('return');
   const found = await screen.frame();
   assert.match(found, /Search "Markdown": 1 result/);
-  assert.match(found, /\[End search\]/);
+  assert.match(found, /\[End search]/);
   await screen.command('cards-leave-out');
-  assert.match(await screen.frame(), /\[Restore 1 left out\]/);
+  assert.match(await screen.frame(), /\[Restore 1 left out]/);
   await screen.command('cards-restore');
   assert.match(await screen.frame(), /Export to Markdown/);
   await screen.press('escape');
@@ -146,7 +146,7 @@ test('a search keeps what runs to stop, after one question', async () => {
     asked.answer('titles');
   });
   await screen.press('return');
-  assert.match(await screen.frame(), /\[Stop 1 running\]/);
+  assert.match(await screen.frame(), /\[Stop 1 running]/);
   await screen.command('cards-stop-found');
   assert.match(await screen.frame(), /Stop 1 running session matching "tide"\?/);
   await screen.press('tab', 'return');
@@ -244,7 +244,7 @@ test('the menu of a card is the session menu with the entries of the page', asyn
 test('the header starts a session, asks the view, re-sorts and takes a filter off', async () => {
   const screen = await show({ prefs: { view: { ...DEFAULT_PAGE.view, filters: { ...DEFAULT_PAGE.view.filters, status: 'running' } } } });
   await screen.click('[Open ×]');
-  assert.doesNotMatch(await screen.frame(), /\[Open ×\]/);
+  assert.doesNotMatch(await screen.frame(), /\[Open ×]/);
   await screen.click('Re-sort');
   await screen.click('View');
   assert.match(await screen.frame(), /Filter & view/);

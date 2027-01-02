@@ -46,13 +46,17 @@ function holder({ agents, roles }: Held, role: string, none: string): string {
   return saved ? agentName(agents, saved) : none;
 }
 
-export async function pickRole({ link, dialogs }: Asking, { projectId, role, title, none }: Role): Promise<void> {
+/** Runs `work` with the agents and who has each role of the project; says so while no agent can start a session. */
+async function withRoles({ link, dialogs }: Asking, projectId: string, work: (held: Held) => Promise<void>): Promise<void> {
   await attempt(dialogs, async () => {
     const held = await rolesOf(link, projectId);
-    if (!held) {
-      dialogs.notice(AWAY_WORDS.noAgent, 'error');
-      return;
-    }
+    if (held) await work(held);
+    else dialogs.notice(AWAY_WORDS.noAgent, 'error');
+  });
+}
+
+export async function pickRole({ link, dialogs }: Asking, { projectId, role, title, none }: Role): Promise<void> {
+  await withRoles({ link, dialogs }, projectId, async (held) => {
     const saved = held.roles[role] ?? '';
     const picked = await dialogs.pick({ title, choices: agentChoices(held.agents, saved, none), initial: saved });
     if (picked === null) return;
@@ -65,7 +69,7 @@ export async function pickRole({ link, dialogs }: Asking, { projectId, role, tit
 export function useRoleLine(asked: Role): { readonly text: string; readonly pick: () => void } {
   const { link, dialogs } = useShell();
   const { projectId, role, title, none } = asked;
-  const held = useLoaded(`role:${projectId}:${role}`, async (engine) => (engine.has('set-agent-project-role') ? rolesOf(engine, projectId) : null), CHANGES);
+  const held = useLoaded(`role:${projectId}:${role}`, async (engine) => (engine.has('set-agent-project-role') ? await rolesOf(engine, projectId) : null), CHANGES);
   const pick = async (): Promise<void> => {
     await pickRole({ link, dialogs }, asked);
     held.reload();
@@ -82,12 +86,7 @@ const REVIEWERS = [
 
 /** The agents added to the reviewers of the factory: the instructions and the memory of one go into that review. */
 export async function pickReviewer({ link, dialogs }: Asking, projectId: string): Promise<void> {
-  await attempt(dialogs, async () => {
-    const held = await rolesOf(link, projectId);
-    if (!held) {
-      dialogs.notice(AWAY_WORDS.noAgent, 'error');
-      return;
-    }
+  await withRoles({ link, dialogs }, projectId, async (held) => {
     // Each says who was added to it, as the desktop's fields do.
     const choices = REVIEWERS.map(([id, label]) => ({ id, title: `${label}: add agent`, detail: holder(held, `factory:${id}`, 'No agent') }));
     const role = await dialogs.pick({ title: 'Which reviewer?', choices });

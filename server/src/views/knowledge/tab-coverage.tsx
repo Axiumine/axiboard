@@ -7,13 +7,13 @@ import type { Coverage, IndexGaps } from '@axiboard/shared/knowledge-model';
 import type { KnowledgeFolder } from '@axiboard/shared/remote/dto-review';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
-import { Message } from '../../ui/state';
 import { createKept } from '../files/kept';
 import { attachFolder, deleteInnerGraph } from './actions';
 import { checkPaths, readGaps, readModules } from './data';
 import type { Inside } from './data';
 import { FieldLine, useField } from './field';
 import { createCells, keptData } from './kept';
+import { Readings } from './readings';
 import type { Row, Section } from './rows';
 import { SectionList, useSectionCursor } from './section-list';
 import { checkSection, coverageSections, modulesFailed } from './sections-status';
@@ -85,10 +85,7 @@ export function CoverageTab(props: TabProps): ReactNode {
   return (
     <>
       <FieldLine title="Check files" field={field} focused={focused} placeholder="files or folders (ending in /), separated by commas" />
-      {loaded.loading && !read ? <Message text="Reading the index…" /> : null}
-      {check.loading ? <Message text="Checking…" /> : null}
-      {loaded.error ? <Message text={plainText(loaded.error)} tone="danger" /> : null}
-      {check.error ? <Message text={check.error} tone="danger" /> : null}
+      <Readings first={loaded} shown={!!read} firstText="Reading the index…" after={check} thenText="Checking…" />
       <SectionList cursor={cursor} focused={listing} onOpen={actions.open} />
     </>
   );

@@ -133,28 +133,31 @@ function removeItems(commands: Commands, row: FileRow): Item[] {
   return row.opened ? [{ id: 'remove', title: 'Remove from list', run }] : [];
 }
 
-function fileItems(commands: Commands, row: FileRow, who: () => void): Item[] {
-  const { file, pinned } = row;
-  const gone = file.exists === false && !file.unreachable;
-  const moves: Item[] = pinned
+/** "Move up" and "Move down", for what is pinned. */
+const moveItems = (commands: Commands, row: ListedRow, pinned: boolean): Item[] =>
+  pinned
     ? [
         { id: 'up', title: 'Move up', run: () => commands.move(row, -1) },
         { id: 'down', title: 'Move down', run: () => commands.move(row, 1) },
       ]
     : [];
-  return [{ id: 'open', title: 'Open here', run: () => commands.open(row), ...(gone ? { disabled: true } : {}) }, { id: 'pin', title: pinned ? 'Unpin' : 'Pin to the top', run: () => commands.pin(row) }, ...moves, { id: 'who', title: 'Who changed it', run: who }, ...removeItems(commands, row)];
+
+function fileItems(commands: Commands, row: FileRow, who: () => void): Item[] {
+  const { file, pinned } = row;
+  const gone = file.exists === false && !file.unreachable;
+  return [
+    { id: 'open', title: 'Open here', run: () => commands.open(row), ...(gone ? { disabled: true } : {}) },
+    { id: 'pin', title: pinned ? 'Unpin' : 'Pin to the top', run: () => commands.pin(row) },
+    ...moveItems(commands, row, pinned),
+    { id: 'who', title: 'Who changed it', run: who },
+    ...removeItems(commands, row),
+  ];
 }
 
 function headingItems(commands: Commands, row: Extract<ListedRow, { title: string }>): Item[] {
   const { pin } = row;
   if (!pin) return [];
-  const moves: Item[] = pin.pinned
-    ? [
-        { id: 'up', title: 'Move up', run: () => commands.move(row, -1) },
-        { id: 'down', title: 'Move down', run: () => commands.move(row, 1) },
-      ]
-    : [];
-  return [{ id: 'pin', title: pin.pinned ? 'Unpin project' : 'Pin project to the top', run: () => commands.pin(row) }, ...moves];
+  return [{ id: 'pin', title: pin.pinned ? 'Unpin project' : 'Pin project to the top', run: () => commands.pin(row) }, ...moveItems(commands, row, pin.pinned)];
 }
 
 /** The menu of a row, or of the ticked files where some are. */

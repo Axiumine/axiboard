@@ -13,11 +13,11 @@ import { joined, oneLine } from '../forges/text';
 type Variable = NonNullable<Extract<PipelineAnswer, { ok: true }>['variables']>[number];
 
 const MASKED = '••••••';
-const SECRET = 'hidden: the project keeps it secret';
+const WITHHELD = 'hidden: the project keeps it secret';
 
 function rowOf({ key, type, value }: Variable, shown: boolean): ListRow {
   const kind = type === 'file' ? 'file' : 'variable';
-  return { title: plainText(key), detail: joined(kind, shown ? oneLine(value ?? SECRET) : MASKED) };
+  return { title: plainText(key), detail: joined(kind, shown ? oneLine(value ?? WITHHELD) : MASKED) };
 }
 
 interface ValueProps {

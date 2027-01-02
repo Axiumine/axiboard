@@ -40,7 +40,7 @@ test('the ignored files are searched by the computer; off again, as a phone sear
   const link = createFakeLink({ 'get-project-tree': TREE }, { computer: { 'search-project-files': { ok: true, files: [{ path: '.env', matches: [match] }] } } });
   const screen = await renderView(viewOf(SEARCH, 'search.text'), { projectId: 'p1', focusOn: ignoredFocus({ query: 'KEY', isRegex: false, include: '' }) }, link, { width: 120 });
   await pause(screen);
-  assert.match(await screen.frame(), /\[ignored\]/);
+  assert.match(await screen.frame(), /\[ignored]/);
   assert.match(await screen.frame(), /1 result in 1 file/);
   assert.match(JSON.stringify(link.callsOf('search-project-files')[0]), /"query":"KEY".*"includeIgnored":true/);
   await screen.press('alt+i');

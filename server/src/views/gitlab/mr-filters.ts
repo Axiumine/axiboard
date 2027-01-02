@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The filter menus of the list of merge requests: Author, Assignee, Reviewer, Labels, Milestone, Target branch, Draft
 // and Sort, each choosing from what the project has, and Clear filters.
-import { anyOn, cleared, DRAFTS, FILTER_NAMES, milestoneChoices, peopleChoices, SORTS, targetChoices, type FilterChoice, type FilterKey, type Filters } from '@axiboard/shared/gitlab-mr-filters';
+import { anyOn, cleared, DRAFTS, FILTERS, milestoneChoices, peopleChoices, SORTS, targetChoices, type FilterChoice, type FilterKey, type Filters } from '@axiboard/shared/gitlab-mr-filter';
 import { messageOf } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
 import { pickMany } from '../forges/dialogs';
@@ -43,9 +43,9 @@ async function chooseValue(context: GitlabContext, filters: Filters, [key, label
 /** The filters with one changed, or all cleared; null when nothing was chosen. */
 export async function chooseFilter(context: GitlabContext, filters: Filters): Promise<Filters | null> {
   const clear = anyOn(filters) ? [{ id: 'clear', title: 'Clear filters' }] : [];
-  const chosen = await context.dialogs.pick({ title: 'Filters', choices: [...FILTER_NAMES.map(([id, title]) => ({ id, title })), ...clear] });
+  const chosen = await context.dialogs.pick({ title: 'Filters', choices: [...FILTERS.map(([id, title]) => ({ id, title })), ...clear] });
   if (chosen === 'clear') return cleared(filters);
-  const filter = FILTER_NAMES.find(([key]) => key === chosen);
+  const filter = FILTERS.find(([key]) => key === chosen);
   if (!filter) return null;
   try {
     return await chooseValue(context, filters, filter);

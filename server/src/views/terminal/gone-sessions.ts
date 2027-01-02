@@ -16,7 +16,7 @@ import { siblingsOf } from '../../ui/pane-geometry';
 import { layoutsIn } from '../../ui/pane-layouts';
 import { PreferencesContext, type Preferences } from '../../ui/preferences';
 import { sessionsOf } from '../../ui/sidebar-model';
-import { isRestarting } from '../session-overview/memory';
+import { isRestarting } from '../../../../src/common/restarting';
 import { isSaved, keptStart } from '../sessions/start-again';
 
 interface Ended {

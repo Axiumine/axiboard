@@ -5,19 +5,12 @@
 //
 //   useTabBadge('merge-queue.queue', waiting);   // 0 takes it away
 import { useEffect } from 'react';
-import type { Link } from '../link/link';
 import { useShell } from './hooks';
-import { createStore, useStore, type Store } from './store';
+import { createStore, perLink, useStore } from './store';
 
 type Badges = Readonly<Record<string, number>>;
 
-const stores = new WeakMap<Link, Store<Badges>>();
-
-function badgesOf(link: Link): Store<Badges> {
-  const made = stores.get(link) ?? createStore<Badges>({});
-  stores.set(link, made);
-  return made;
-}
+const badgesOf = perLink(() => createStore<Badges>({}));
 
 export function useTabBadge(viewId: string, count: number): void {
   const { link } = useShell();

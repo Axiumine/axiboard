@@ -3,6 +3,7 @@
 // Find in the file, with Replace.
 import { useState, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
+import { FindToggles } from '../../ui/find-toggles';
 import { useKeys } from '../../ui/hooks';
 import { TextField, useTheme } from '../../ui/kit';
 import type { Find } from './use-find';
@@ -45,11 +46,7 @@ export function FindBar({ find, focused, close }: Readonly<{ find: Find; focused
         </text>
         <TextField value={find.options.query} onChange={(query) => find.set({ query })} focused={focused && field === 'find'} />
         <text fg={theme.muted} flexShrink={0}>{` ${find.count} `}</text>
-        {TOGGLES.map(({ option, label }) => (
-          <text key={option} flexShrink={0} fg={find.options[option] ? theme.accent : theme.muted} onMouseDown={() => find.set({ [option]: !find.options[option] })}>
-            {find.options[option] ? `[${label}] ` : ` ${label}  `}
-          </text>
-        ))}
+        <FindToggles toggles={TOGGLES} on={find.options} flip={(option) => find.set({ [option]: !find.options[option] })} gap=" " />
       </box>
       {replacing ? (
         <box flexDirection="row">

@@ -6,8 +6,9 @@ import { showContextMenu } from '../../../ui/context-menu';
 import type { MenuEntry } from '../../../ui/context-menu';
 import { PICONS } from '../../../ui/icons';
 import type { MrsController } from './controller';
-import { DRAFTS, FILTER_CHOICES, SORTS } from './filters';
+import { DRAFTS, SORTS } from './filters';
 import type { FilterKey } from './filters';
+import { milestoneChoices, peopleChoices, targetChoices } from '../../../../../shared/src/gitlab-mr-filter';
 import { candidates, pickLabels } from './pickers';
 
 const check = (on: boolean): string => (on ? PICONS.check(13) : '');
@@ -21,9 +22,6 @@ function choose(ctl: MrsController, key: 'author' | 'assignee' | 'reviewer' | 'm
   showContextMenu(items, { anchor });
 }
 
-/** What a menu offers besides the project's own: "any", and the one the filter holds now when the first page of choices lacks it. */
-const withCurrent = (current: string, names: string[], first: readonly Choice[]): Choice[] => [...first, ...(current && !names.includes(current) && current !== 'None' ? [{ value: current, label: current }] : [])];
-
 async function openPeople(ctl: MrsController, key: 'author' | 'assignee' | 'reviewer', anchor: Element): Promise<void> {
   const result = await candidates(ctl, 'users', null);
   if (!result.ok) {
@@ -31,7 +29,7 @@ async function openPeople(ctl: MrsController, key: 'author' | 'assignee' | 'revi
     return;
   }
   const names = (result.items ?? []).map((item) => String(item.username));
-  choose(ctl, key, [...withCurrent(ctl.data.filters[key], names, FILTER_CHOICES[key]), ...names.map((name) => ({ value: name, label: name }))], anchor);
+  choose(ctl, key, peopleChoices(key, ctl.data.filters[key], names), anchor);
 }
 
 async function openMilestones(ctl: MrsController, anchor: Element): Promise<void> {
@@ -41,7 +39,7 @@ async function openMilestones(ctl: MrsController, anchor: Element): Promise<void
     return;
   }
   const titles = (result.items ?? []).map((item) => String(item.title));
-  choose(ctl, 'milestone', [...withCurrent(ctl.data.filters.milestone, titles, FILTER_CHOICES.milestone), ...titles.map((title) => ({ value: title, label: title }))], anchor);
+  choose(ctl, 'milestone', milestoneChoices(ctl.data.filters.milestone, titles), anchor);
 }
 
 async function openBranches(ctl: MrsController, anchor: Element): Promise<void> {
@@ -51,7 +49,7 @@ async function openBranches(ctl: MrsController, anchor: Element): Promise<void> 
     return;
   }
   const names = (result.items ?? []).map((item) => String(item.name));
-  choose(ctl, 'target', [...withCurrent(ctl.data.filters.target, names, FILTER_CHOICES.target), ...names.map((name) => ({ value: name, label: name }))], anchor);
+  choose(ctl, 'target', targetChoices(ctl.data.filters.target, names), anchor);
 }
 
 /** The labels in the Pull Requests' popover, the ones the filter names ticked. */

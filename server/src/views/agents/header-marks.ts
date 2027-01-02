@@ -52,7 +52,7 @@ const TONES = { pass: 'ok', issues: 'warning', 'cannot-check': 'muted', override
 function useVerdictMark(sessionId: string): Said[] {
   // A review answered here is read at once, also the first one of the session.
   const asked = useStore(reviewsAsked);
-  const reviews = useLoaded(`verdict:${sessionId}:${asked}`, async (link) => (sessionId && link.has('get-agent-reviews') ? link.request('get-agent-reviews', sessionId) : []));
+  const reviews = useLoaded(`verdict:${sessionId}:${asked}`, async (link) => (sessionId && link.has('get-agent-reviews') ? await link.request('get-agent-reviews', sessionId) : []));
   const [last] = reviews.data ?? [];
   useTurnEnd(sessionId, reviews.reload);
   // A session with no verdict costs one read, and no more.
@@ -66,7 +66,7 @@ function useVerdictMark(sessionId: string): Said[] {
 
 /** Only a session that is one of a two-agent try has it. */
 function useTriesMark(sessionId: string, agentId: string): Said[] {
-  const tried = useLoaded(`tries:${sessionId}:${agentId}`, async (link) => !!sessionId && isTry(link, { sessionId, agentId }));
+  const tried = useLoaded(`tries:${sessionId}:${agentId}`, async (link) => !!sessionId && (await isTry(link, { sessionId, agentId })));
   return tried.data ? [{ id: 'tries', text: 'Compare the two tries', short: '2 tries', keep: 30, tone: 'accent', view: 'agents.duel' }] : [];
 }
 

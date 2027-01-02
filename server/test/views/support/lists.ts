@@ -23,7 +23,7 @@ export const SESSIONS: readonly Session[] = [
 export const PROJECT: Project = { id: 'p1', name: 'Web', root: '/code/web', status: 'active', snoozedUntil: null, defaultCwd: null, folders: [], tracks: [{ id: 't1', name: 'API', status: 'active', cwd: null, cli: null, sessions: [] }], schedules: [], sessions: [] };
 
 export function listEngine(sessions: readonly Session[] = SESSIONS, answers: Record<string, unknown> = {}): FakeLink {
-  const link = createFakeLink(
+  return createFakeLink(
     {
       'get-project-tree': { projects: [PROJECT] },
       'get-projects': (archived: unknown) => [{ folder: 'f', projectPath: '/code/web', sessions: sessions.filter((one) => archived === true || !one.archived) }],
@@ -52,7 +52,6 @@ export function listEngine(sessions: readonly Session[] = SESSIONS, answers: Rec
     },
     { computer: { 'get-handoffs': {}, 'get-squad-story': { file: '/code/story.md' }, 'add-project': { ok: true }, 'remove-project': null } },
   );
-  return link;
 }
 
 /** The ids the dialog on screen offers. */

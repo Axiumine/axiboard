@@ -6,7 +6,7 @@ import { isList } from '../../../../common/unknown-values';
 import { isKeySet } from './menu-values';
 import type { MenuCtx } from './menu-types';
 
-export { commitDropVisible as gitGraphCommitDropVisible } from '../../../../../shared/src/git-dialogs';
+export { commitDropVisible as gitGraphCommitDropVisible } from '../../../../../shared/src/git-graph-actions';
 
 export function gitGraphIsBranchSelected(selectedBranchKeys: unknown, key: string | undefined): boolean {
   if (selectedBranchKeys === 'all') return true;

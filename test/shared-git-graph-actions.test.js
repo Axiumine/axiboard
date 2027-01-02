@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const { test } = require('node:test');
 const { expect } = require('@playwright/test');
-const { defaultRemote, pushAction, resetFileAction, rowActions, usesNetwork } = require('../shared/src/git-graph-actions.ts');
+const { commitDropVisible, defaultRemote, pushAction, resetFileAction, rowActions, usesNetwork } = require('../shared/src/git-graph-actions.ts');
 const { startValues } = require('../shared/src/git-graph-form.ts');
 
 const row = (extra = {}) => ({ hash: 'abc1234def', shortHash: 'abc1234', parents: ['p1'], kind: 'commit', subject: 'Fix login', ...extra });
@@ -177,4 +177,13 @@ test('the default remote is origin, else the first there is', () => {
   expect(defaultRemote(['mirror', 'origin'])).toBe('origin');
   expect(defaultRemote(['mirror', 'other'])).toBe('mirror');
   expect(defaultRemote([])).toBeNull();
+});
+
+test("the computer's menu drops only a commit with one child that is no merge, and a parent", () => {
+  expect(commitDropVisible(null)).toBe(false);
+  expect(commitDropVisible({})).toBe(false);
+  expect(commitDropVisible({ parents: ['a', 'b'] })).toBe(false);
+  expect(commitDropVisible({ parents: ['a'] })).toBe(false);
+  expect(commitDropVisible({ parents: ['a'], children: [{ parents: ['x', 'y'] }] })).toBe(false);
+  expect(commitDropVisible({ parents: ['a'], children: [{}] })).toBe(true);
 });

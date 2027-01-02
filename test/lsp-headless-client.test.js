@@ -11,6 +11,12 @@ const paths = require('../testing/paths');
 
 const { createHeadlessLsp } = require(paths.file('lsp/headless.js'));
 
+test("the windows of Axiboard Server are owners far under the paired devices', which are counted down", () => {
+  const { DEVICE_OWNER, SERVER_OWNERS } = require(paths.file('lsp/headless.js'));
+  assert.equal(Number.isSafeInteger(SERVER_OWNERS), true);
+  assert.equal(SERVER_OWNERS < DEVICE_OWNER - 1_000_000_000, true);
+});
+
 /** A manager whose server answers as `reply` says for each request; what reached it is in `sent`. */
 function world({ state = 'ready', timeout = 1000, reply = () => ({ result: null }) } = {}) {
   const sent = [];

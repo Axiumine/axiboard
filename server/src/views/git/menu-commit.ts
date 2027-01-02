@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The menus of a commit, of the Uncommitted Changes and of a stash, as the desktop's, in its order.
 import { branchNameOf } from '@axiboard/shared/git-graph-branch-name';
-import { commitDropVisible, suggestNextTagName, validateRefName } from '@axiboard/shared/git-dialogs';
-import { issueParts } from '@axiboard/shared/git-links';
+import { issueParts } from '@axiboard/shared/git-forge-links';
+import { commitDropVisible } from '@axiboard/shared/git-graph-actions';
+import { refNameError, suggestNextTagName } from '@axiboard/shared/git-ref-name';
 import type { RepoRow } from '@axiboard/shared/git-multi-history';
 import { mergeDialog, rebaseDialog, type Ref } from './branch-dialogs';
 import { stashName } from './graph-columns';
@@ -125,7 +126,7 @@ export function stashEntries({ row, facts, does }: RowAsked): MenuEntry[] {
   const ids = { stashRef: stash.stashRef, stashHash: stash.stashHash };
   return [
     entry('stash', 'apply', word('Apply Stash…'), () => does.open(restoreStashDialog(facts, 'stashApply', stash))),
-    entry('stash', 'createBranch', word('Create Branch from Stash…'), () => does.open(stashBranchDialog(facts, stash, validateRefName))),
+    entry('stash', 'createBranch', word('Create Branch from Stash…'), () => does.open(stashBranchDialog(facts, stash, refNameError))),
     entry('stash', 'pop', word('Pop Stash…'), () => does.open(restoreStashDialog(facts, 'stashPop', stash))),
     entry('stash', 'drop', word('Drop Stash…'), () => does.run({ label: word('Drop Stash'), actionId: 'stashDrop', params: ids, question })),
     entry('stash', 'copyName', word('Copy Stash Name to Clipboard'), () => does.copy(stash.label)),

@@ -4,7 +4,7 @@
 // its address to open in the browser of the computer the person sits at, through a forwarded port.
 import type { ReactNode } from 'react';
 import { LENS_WORKSPACES } from '@axiboard/shared/knowledge-model';
-import { LENS_ABOUT, LENS_SILENT, LENS_WARNING } from '@axiboard/shared/knowledge-words';
+import { LENS_WARNING, LENS_WORDS, lensSilent } from '@axiboard/shared/knowledge-lens';
 import { useCopy } from '../../ui/clipboard';
 import { useKeys, useLoaded, useShell, type Loaded } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
@@ -81,20 +81,20 @@ function Off({ focused, reload }: Readonly<{ focused: boolean; reload: () => voi
   useKeys(focused, [{ key: 't', label: 'turn the Lens on', run: turnOn }]);
   return (
     <>
-      <Said text="The Lens is off" tone="text" />
-      <Said text={`${LENS_ABOUT} ${LENS_WARNING}`} />
+      <Said text={LENS_WORDS.off} tone="text" />
+      <Said text={`${LENS_WORDS.about} ${LENS_WARNING}`} />
     </>
   );
 }
 
 /** What stands instead of the address: the Lens is being looked for, was not reached, or does not answer. */
 function missing({ data, error }: Loaded<Info>): ReactNode {
-  if (error) return <Said text={`The Lens could not be reached: ${error}`} tone="danger" />;
+  if (error) return <Said text={`${LENS_WORDS.unreached}: ${error}`} tone="danger" />;
   if (!data) return <Said text="Looking for the Lens…" />;
   return (
     <>
-      <Said text={`The Lens is not answering on port ${String(data.port)}`} tone="warning" />
-      <Said text={LENS_SILENT} />
+      <Said text={lensSilent(data.port)} tone="warning" />
+      <Said text={LENS_WORDS.silentWhy} />
     </>
   );
 }

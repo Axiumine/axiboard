@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The first step: which coding agents this computer has, by the check of the installation, and how to get one. It asks
 // their version, and installs nothing.
+import { FIRST_STEPS } from '@axiboard/shared/first-steps';
 import { useState, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useKeys } from '../../ui/hooks';
@@ -55,7 +56,7 @@ export function AgentsStep({ now, check, focused }: AgentsStepProps): ReactNode 
   const isSomeMissing = parts.some(({ row }) => row?.command);
   useKeys(focused, [{ key: 'r', label: 'check again', lead: true, run: check }, ...(command ? [{ key: 'c', label: 'copy command', lead: true, run: () => copy(command) }] : [])]);
   return (
-    <StepPage title="Agents on this computer" text="Axiboard runs the coding agents installed here. One is enough to start.">
+    <StepPage title={FIRST_STEPS.agents.title} text={FIRST_STEPS.agents.text}>
       <box flexDirection="column" flexShrink={0} height={Math.max(1, parts.length)}>
         <List items={parts} keyOf={({ part }) => part.id} row={listRow} focused={focused} selected={open?.part.id ?? null} onSelect={({ part }) => setSelected(part.id)} empty={now.problem === null ? 'Checking…' : 'No agent was checked.'} />
       </box>

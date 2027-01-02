@@ -7,21 +7,16 @@ import { isList } from '@axiboard/shared/is-record';
 import { liveFromStates } from '@axiboard/shared/session-rows';
 import { cleanLaunchSpec, isLaunchSpecObject, SESSION_LAUNCH_SPECS_MAX, type LaunchOptions } from '@axiboard/shared/session-launch-spec';
 import type { Link } from '../../link/link';
-import { preference, type Preferences } from '../../ui/preferences';
+import { keptById, type Preferences } from '../../ui/preferences';
 
-type Launches = Readonly<Record<string, LaunchOptions>>;
-
-const isLaunch = (entry: [string, unknown]): entry is [string, LaunchOptions] => isLaunchSpecObject(entry[1]);
-
-const LAUNCHES = preference<Launches>('panes.launches', {}, (stored) => (isLaunchSpecObject(stored) ? Object.fromEntries(Object.entries(stored).filter(isLaunch)) : undefined));
+const LAUNCHES = keptById<LaunchOptions>('panes.launches', isLaunchSpecObject, SESSION_LAUNCH_SPECS_MAX);
 
 /** What the session was launched with, or nothing. */
-export const launchOf = (preferences: Preferences, sessionId: string): LaunchOptions | undefined => preferences.get(LAUNCHES)[sessionId];
+export const launchOf = (preferences: Preferences, sessionId: string): LaunchOptions | undefined => preferences.get(LAUNCHES.kept)[sessionId];
 
 /** Keeps the newest ones: the oldest go. */
 export function rememberLaunch(preferences: Preferences, sessionId: string, options: LaunchOptions): void {
-  const others = Object.entries(preferences.get(LAUNCHES)).filter(([id]) => id !== sessionId);
-  preferences.set(LAUNCHES, Object.fromEntries([...others, [sessionId, cleanLaunchSpec(options)] as const].slice(-SESSION_LAUNCH_SPECS_MAX)));
+  LAUNCHES.remember(preferences, sessionId, cleanLaunchSpec(options));
 }
 
 /** A session that changed id (Codex's real one, a fork) keeps what it was launched with. */

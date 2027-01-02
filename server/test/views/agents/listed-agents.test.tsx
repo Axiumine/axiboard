@@ -39,11 +39,11 @@ test('every agent is listed, with whether sessions can call it and whose it is',
   const { screen } = await page();
   const frame = await screen.frame();
   assert.match(frame, /All agents · 3 shown\./);
-  assert.match(frame, /\[x\] Reviewer/);
+  assert.match(frame, /\[x] Reviewer/);
   assert.match(frame, /Yours · Reads the changes/);
-  assert.match(frame, /\[ \] Custom/);
+  assert.match(frame, /\[ ] Custom/);
   assert.match(frame, /Changed/);
-  assert.match(frame, /\[x\] Financial Analyst/);
+  assert.match(frame, /\[x] Financial Analyst/);
 });
 
 test('space switches the mark; a ready agent becomes the user own when it is saved, not before', async () => {

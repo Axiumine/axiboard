@@ -18,7 +18,7 @@ import { MemoryForm } from './memory-form';
 import { filterChoices, memoryItems, memoryRow, memoryText, type MemoryItem, type MemoryNames } from './memory-model';
 import { MemoryMove } from './memory-move';
 import { sessionNamer, useMemory, useOpenSession } from './reads';
-import type { TabProps } from './tab-props';
+import { useTabDeps, type TabProps } from './tab-props';
 
 type Open = { readonly kind: 'read'; readonly id: string } | { readonly kind: 'write'; readonly start: MemoryFields; readonly entry?: AgentMemory } | { readonly kind: 'move'; readonly entry: AgentMemory } | null;
 
@@ -156,19 +156,12 @@ function Entries(props: EntriesProps): ReactNode {
 }
 
 export function MemoryTab({ agent, focused, reload, onDiff }: TabProps): ReactNode {
-  const { link, dialogs } = useShell();
   const loaded = useMemory(agent.id);
+  const deps: MemoryDeps = useTabDeps(loaded, reload);
+  const { link } = deps;
   // What the entries cite may have gone since: the computer says so by an event.
   useEffect(() => {
     request(link, 'check-agent-memory', agent.id).catch(nothing);
   }, [link, agent.id]);
-  const deps: MemoryDeps = {
-    link,
-    dialogs,
-    reload: () => {
-      loaded.reload();
-      reload();
-    },
-  };
   return <State of={loaded}>{(memory) => <Entries memory={memory} deps={deps} agent={agent} focused={focused} onDiff={onDiff} />}</State>;
 }

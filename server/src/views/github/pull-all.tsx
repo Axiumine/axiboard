@@ -9,13 +9,10 @@ import type { ReactNode } from 'react';
 import type { Link } from '../../link/link';
 import { useShell } from '../../ui/hooks';
 import { AllDiffs, wholeDiff, type DiffFile, type Marks, type ReadPatch } from '../forges/all-diffs';
-import { withRemote } from '../forges/repo';
-import { answered } from '../forges/text';
-import type { DiffOf } from './pull-files';
+import { readFileDiff, type DiffOf } from './pull-files';
 
 async function readPatch(link: Link, repo: RepoRef, of: DiffOf, file: PullRequestFile): Promise<ReadPatch> {
-  const asked = withRemote(repo, { ...of, path: file.path, oldPath: file.oldPath, status: file.status });
-  const answer = answered(await link.request('get-pull-request-file-diff', repo.projectId, repo.folder, asked), 'The file could not be read.');
+  const answer = await readFileDiff(link, repo, of, file);
   return { patch: answer.patch ?? '', note: noPatchText(file, answer) };
 }
 

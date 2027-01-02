@@ -13,7 +13,7 @@
 // with the words marked, as sanitized-by-construction HTML) and `whereText`
 // (prSearchWhereText), which belong to the search (pull-request-search.js).
 import { present } from '../../../common/present';
-import { prSearchStatusText } from '../../../../shared/src/pulls-search-model';
+import { prSearchStatusText } from '../../../../shared/src/pulls-search';
 import { Fragment, createContext, useContext, type ReactElement, type ReactNode, type Ref } from 'react';
 import type { Icons } from './commits-checks-helpers';
 import type { Search as SearchLike, WhereLike } from './search';

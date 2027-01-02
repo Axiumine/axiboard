@@ -3,7 +3,7 @@
 // escapeHtml and escapeAttr as the Git Graph's views call them (the page's, ui/utils.ts's, through page-deps.ts, looked
 // up when called), and a commit subject as HTML with its issues as links.
 import { pageDeps } from './page-deps';
-import { issueParts } from '../../../../shared/src/git-links';
+import { issueParts } from '../../../../shared/src/git-forge-links';
 import type { GgIssueLinking } from './details-parts';
 
 export function escapeHtml(text: unknown): string {

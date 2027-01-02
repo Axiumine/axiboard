@@ -39,7 +39,7 @@ test('draws the graph with the branches, tags and uncommitted changes', async ()
   const screen = await opened.see();
   assert.match(screen, /On main/);
   assert.match(screen, /Uncommitted Changes \(3\)/);
-  assert.match(screen, /\[main\|origin\] <v1> commit merge/);
+  assert.match(screen, /\[main\|origin] <v1> commit merge/);
   assert.match(screen, /●─/);
   assert.match(screen, /○/);
   assert.match(screen, /◆/);

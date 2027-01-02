@@ -10,9 +10,8 @@ import { stagingSections } from '@axiboard/shared/git-staging';
 import { isFolderEntry } from '@axiboard/shared/git-tree';
 import type { Change as FileChange } from '@axiboard/shared/remote/dto-git';
 import type { Link } from '../../link/link';
-import { useLoaded, type Loaded } from '../../ui/hooks';
-import { useFolderChanges } from './repos';
-import { useSlowLook } from './slow-look';
+import type { Loaded } from '../../ui/hooks';
+import { useWatched } from './watched';
 
 export interface ReadAt {
   /** The project's id, scoped to Mercurial when its views are on it. */
@@ -109,8 +108,5 @@ export function useSides(at: ReadAt, files: readonly CommentedFile[]): Loaded<Fi
   const asked = files.map((file) => `${file.where === 'branch' ? 'b' : 'u'}:${file.path}`);
   const read = (link: Link): Promise<FileSides> => readSides(link, at, files);
   const key = [...new Set(asked)].toSorted((a, b) => a.localeCompare(b)).join('\n');
-  const loaded = useLoaded(`comment-sides:${at.id}\n${at.repo}\n${key}`, read);
-  useFolderChanges([at.repo], loaded.reload);
-  useSlowLook(loaded, read);
-  return loaded;
+  return useWatched(`comment-sides:${at.id}\n${at.repo}\n${key}`, at.repo, read);
 }

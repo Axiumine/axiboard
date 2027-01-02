@@ -7,7 +7,7 @@ import type { Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle } from '@axiboard/shared/session-rows';
 import { canShowChanges } from '@axiboard/shared/worktree-changes';
 import { sessionActivity } from '@axiboard/shared/worktree-sessions';
-import { vcsWords } from './vcs-words';
+import { vcsWords } from '@axiboard/shared/worktree-vcs';
 
 export type RowActions = 'new-session' | 'tasks' | 'changes' | 'impact' | 'copy' | 'git' | 'history' | 'attach' | 'detach' | 'lock' | 'move' | 'repair' | 'remove' | 'create' | 'merged' | 'prune' | 'repair-all' | 'repair-moved' | 'env' | `session:${string}`;
 

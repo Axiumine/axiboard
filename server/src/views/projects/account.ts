@@ -22,7 +22,7 @@ async function pickAccount(deps: Deps, project: Project): Promise<string | null>
     { id: NEW, title: 'New folder…', detail: NEW_HINT },
   ];
   const picked = await deps.dialogs.pick({ title: `Claude account — ${project.name}`, choices, initial: project.claudeConfigDir ?? '' });
-  return picked === NEW ? addAccount(deps) : picked;
+  return picked === NEW ? await addAccount(deps) : picked;
 }
 
 export async function chooseAccount(deps: Deps, project: Project): Promise<void> {

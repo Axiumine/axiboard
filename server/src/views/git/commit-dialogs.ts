@@ -159,7 +159,7 @@ export function resetDialog({ defaults }: DialogFacts, commit: AtCommit, branch:
       const mode = written(values, 'mode');
       if (mode === 'hard' && !(await acts.confirm(`Reset to ${commit.shortHash}`, 'This discards all uncommitted and committed changes since this point. Continue?', 'Reset'))) return '';
       // A commit made meanwhile would go with it.
-      return (await acts.moved(true)) || runOnce(acts, 'resetToCommit', { commit: commit.hash, mode });
+      return (await acts.moved(true)) || (await runOnce(acts, 'resetToCommit', { commit: commit.hash, mode }));
     },
   };
 }

@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { PullRequestHead } from '@axiboard/shared/remote/dto-review';
-import { prParseSearch } from '@axiboard/shared/pulls-search-model';
+import { prParseSearch } from '@axiboard/shared/pulls-search';
 import { PullChecks } from '../../../src/views/github/pull-checks';
 import { PullCommits } from '../../../src/views/github/pull-commits';
 import { AllFiles } from '../../../src/views/github/pull-all';

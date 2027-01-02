@@ -4,13 +4,12 @@
 // and by what the messages say once the writing pauses.
 import { isList } from '@axiboard/shared/is-record';
 import type { Session } from '@axiboard/shared/remote/dto';
-import { titleMatches } from '@axiboard/shared/session-overview';
-import { folderOf, type PlaceProject } from '@axiboard/shared/session-places';
+import type { PlaceProject } from '@axiboard/shared/session-places';
 import { useEffect, useRef, useState } from 'react';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { Link } from '../../link/link';
 import { escapeIsHeld, useShell } from '../../ui/hooks';
-import { foundBy, type Where } from '../session-overview/search';
+import { foundBy, namedBy, type Where } from '../session-overview/search';
 
 /** How long the writing pauses before the messages are searched, as the desktop's box waits. */
 export const SEARCH_DEBOUNCE_MS = 200;
@@ -86,10 +85,7 @@ async function hitsOf(link: Link, query: string, { where, messages }: Where, sea
     : [];
 }
 
-const named = (query: string, { sessions, projects }: Searched): string[] => {
-  const lower = query.toLowerCase();
-  return sessions.filter((session) => titleMatches(session, query) || folderOf(session, projects).label.toLowerCase().includes(lower)).map((session) => session.sessionId);
-};
+const named = (query: string, searched: Searched): string[] => namedBy(query, searched).map((session) => session.sessionId);
 
 /** The sessions the query finds; null with no query. */
 export function useHits(query: string, { where, messages }: Where, searched: Searched): ReadonlySet<string> | null {

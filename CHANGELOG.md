@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- In the chat of Axiboard Mobile, the list over the field has every command that completes what is typed, to scroll, as on the computer; on a phone it is there for a "/" typed anywhere in the message, and the pick goes where the cursor is.
+
+### Fixed
+
+- On a phone, a "/" typed in the chat no longer opens the whole screen of the commands, which closed the keyboard: only its button does.
+- On a phone with a text in the chat's field, the search of that screen no longer closes the keyboard as soon as it opens.
+- With the list of commands open, the keyboard no longer covers the chat's field.
+
+## [2.2.4] - 2027-01-02
+
 ### Added
 
 - The sidebar can be **compact**, on the computer, in Axiboard Remote and, on DeX and tablets, in Axiboard Mobile: its buttons stay in sight in a column, with their numbers, and Projects, Agents and Files open their list over the page, which does not move. Under the mouse the list stays for as long as the mouse is there; clicked, or tapped, until you click elsewhere, press Escape or choose something. A dot on Projects says that something needs you. It is kept between one start and the next. In the two apps the button is the last of the strip, and Agents opens its page as before.
@@ -160,6 +172,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - In Axiboard Server, a message that the voice writes for a session, as asked on a paired phone, now reaches its prompt: it was refused because the terminal could not be read.
+- Axiboard Server's note on a scheduled task whose prompt a session wrote says, as the desktop does, that it runs with the folder's permissions, or with the agent's where they are stricter.
 - Going to a running session with the **Chat** open no longer stops the window for seconds: the terminal hidden behind the chat was drawn again, a character at a time.
 - A stopped session, however long, shows its last messages at once: only the end of its conversation is read, and only what is in sight is drawn.
 - In Axiboard Remote, and in Axiboard Mobile on DeX and tablets, the line between the sidebar and the page is there again to drag, and what is open beside the sidebar follows its width at once, also when the sidebar goes into a window of its own.

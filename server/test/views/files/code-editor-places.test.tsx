@@ -59,7 +59,7 @@ test('several places are listed with their lines, read from their files', async 
   await onCall(screen);
   await screen.command('implementation');
   assert.equal(titleOfDialog(screen), 'Implementations: 2');
-  assert.match(await screen.frame(), /class One \{\}[\s\S]*two\.ts:1/);
+  assert.match(await screen.frame(), /class One \{}[\s\S]*two\.ts:1/);
   await answer(screen, '0');
   assert.equal(screen.place().target.focusOn?.['path'], 'one.ts');
 });
@@ -169,7 +169,7 @@ test('each line that declares a symbol says who uses it, and the list of them go
   const screen = await editing(t, server, { content: CONTENT });
   await pause(screen, 30);
   const frame = await screen.frame();
-  assert.match(frame, /function run\(\) \{\} {2}used by 3/);
+  assert.match(frame, /function run\(\) \{} {2}used by 3/);
   assert.match(frame, /let other = run; {2}implemented by 2/);
   assert.doesNotMatch(frame, /used by 1/);
   assert.match(frame, /TypeScript {2}· {2}used by 3/);
@@ -195,13 +195,13 @@ test('no counts with "Usages" off, none while lines wrap, and they are read agai
   const screen = await editing(t, off, { content: CONTENT });
   assert.doesNotMatch(await screen.frame(), /used by/);
   const wrapped = await editing(t, fakeServer({ computer: { 'editor-usage-counts': COUNTS } }), { content: CONTENT, wrap: true });
-  assert.doesNotMatch(await wrapped.frame(), /\{\} {2}used by/);
+  assert.doesNotMatch(await wrapped.frame(), /\{} {2}used by/);
   let counts: unknown = null;
   const changing = fakeServer({ computer: { 'editor-usage-counts': () => counts } });
   const narrow = await editing(t, changing, { content: CONTENT, width: 28 });
   counts = COUNTS;
   await narrow.run(() => changing.link.emit('knowledge-changed'));
-  assert.match(await narrow.frame(), /\{\} {2}use/);
+  assert.match(await narrow.frame(), /\{} {2}use/);
 });
 
 test('a hint with no room, or on a line out of sight, is not drawn', async (t) => {
@@ -213,13 +213,13 @@ test('a hint with no room, or on a line out of sight, is not drawn', async (t) =
     ],
   };
   const screen = await editing(t, fakeServer({ computer: { 'editor-usage-counts': counts } }), { content, height: 10 });
-  assert.match(await screen.frame(), /run\(\) \{\} {2}used by 3/);
+  assert.match(await screen.frame(), /run\(\) \{} {2}used by 3/);
   assert.doesNotMatch(await screen.frame(), /used by 4/);
   await screen.put('later');
   await pause(screen, 30);
-  assert.match(await screen.frame(), /later\(\) \{\} {2}used by 4/);
+  assert.match(await screen.frame(), /later\(\) \{} {2}used by 4/);
   const tight = await editing(t, fakeServer({ computer: { 'editor-usage-counts': counts } }), { content, width: 18 });
-  assert.doesNotMatch(await tight.frame(), /\{\} {2}u/);
+  assert.doesNotMatch(await tight.frame(), /\{} {2}u/);
 });
 
 test('places with no column or no line, and a list that comes after the cursor moved on', async (t) => {

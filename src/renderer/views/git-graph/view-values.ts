@@ -11,7 +11,7 @@ export function repoColorStyle(color: string): CSSProperties & Record<'--repo-co
   return { '--repo-color': color };
 }
 
-export { issueUrlOf } from '../../../../shared/src/git-links';
+export { issueUrlOf } from '../../../../shared/src/git-forge-links';
 
 /** The closest element matching `selector` from an event's target, itself included; none from what is not an element. */
 export function closestFrom(target: EventTarget | null, selector: string): HTMLElement | null {

@@ -21,7 +21,7 @@ export type UpdateState = Result<'updater-state'>;
 
 export const UPDATE_EVENTS = ['updater-event'] as const;
 
-const readState = async (link: Link): Promise<UpdateState | null> => (link.has('updater-state') ? link.request('updater-state') : null);
+const readState = async (link: Link): Promise<UpdateState | null> => (link.has('updater-state') ? await link.request('updater-state') : null);
 
 /** The version that runs; null where the engine does not say it. */
 export async function readVersion(link: Link): Promise<string | null> {

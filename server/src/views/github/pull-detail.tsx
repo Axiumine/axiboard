@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import { DETAIL_TABS, statusRows, type DetailTab } from '@axiboard/shared/pulls-detail-model';
 import { prStatus } from '@axiboard/shared/pulls-list-model';
-import { prFileHit, type Search } from '@axiboard/shared/pulls-search-model';
+import { prFileHit, type Search } from '@axiboard/shared/pulls-search';
 import type { PullRequest, PullRequestCommit, PullRequestFile, PullRequestHead } from '@axiboard/shared/remote/dto-review';
 import { useKeys, useLoaded } from '../../ui/hooks';
 import { Message, plainText, State, Tabs } from '../../ui/kit';

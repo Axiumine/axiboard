@@ -5,14 +5,12 @@
 import type { ReactNode } from 'react';
 import type { Link } from '../../link/link';
 import { DiffView, type DiffViewProps } from '../../ui/diff-view';
-import { useLoaded } from '../../ui/hooks';
 import { nameText } from '../../ui/plain-text';
 import { Message, State } from '../../ui/state';
 import type { BranchChange } from './branch-rows';
 import type { ReadAt } from './comments-reads';
 import { FileComments } from './file-comments';
-import { useFolderChanges } from './repos';
-import { useSlowLook } from './slow-look';
+import { useWatched } from './watched';
 
 export interface BranchDiffProps {
   readonly at: ReadAt;
@@ -31,10 +29,7 @@ function useBranchDiff({ at, base, change }: BranchDiffProps) {
     if (answer.error) throw new Error(answer.error);
     return answer;
   };
-  const loaded = useLoaded(`branch-diff:${at.id}\n${at.repo}\n${base}\n${path}`, read);
-  useFolderChanges([at.repo], loaded.reload);
-  useSlowLook(loaded, read);
-  return loaded;
+  return useWatched(`branch-diff:${at.id}\n${at.repo}\n${base}\n${path}`, at.repo, read);
 }
 
 export function BranchDiff(props: BranchDiffProps): ReactNode {

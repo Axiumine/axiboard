@@ -5,22 +5,14 @@
 import { useEffect, useRef } from 'react';
 import type { Link } from '../../link/link';
 import { useShell } from '../../ui/hooks';
-import { createStore, useStore, type Store } from '../../ui/store';
+import { createStore, perLink, useStore } from '../../ui/store';
 
 /** The most sessions kept: the one that ended longest ago goes. */
 export const MOST_KEPT = 20;
 
 type Outputs = ReadonlyMap<string, string>;
 
-const engines = new WeakMap<Link, Store<Outputs>>();
-
-export function outputsOf(link: Link): Store<Outputs> {
-  const known = engines.get(link);
-  if (known) return known;
-  const made = createStore<Outputs>(new Map());
-  engines.set(link, made);
-  return made;
-}
+export const outputsOf = perLink(() => createStore<Outputs>(new Map()));
 
 /** Keeps what a session wrote last; with null, as when the user ended it, what was kept goes. */
 export function keepOutput(link: Link, sessionId: string, output: string | null): void {

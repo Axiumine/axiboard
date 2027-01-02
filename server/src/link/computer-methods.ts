@@ -9,7 +9,7 @@
 // preload's table (src/common/ipc/api-table.ts) says which member calls the channel, and types.d.ts what it takes and
 // gives, so no type is written here.
 import type { GitGraphActionResult, GraphData } from '@axiboard/shared/remote/dto-git';
-import type { PrTextsAnswer } from '@axiboard/shared/pulls-search-model';
+import type { PrTextsAnswer } from '@axiboard/shared/pulls-search';
 import type { ProjectTasksAnswer, TaskRun } from '@axiboard/shared/remote/dto-actions';
 import type { ApiTable } from '../../../src/common/ipc/api-table';
 import type { LicenseDocumentsApi, WindowApi } from '../../../src/common/ipc/types';

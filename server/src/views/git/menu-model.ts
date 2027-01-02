@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The entries of the History's menu, with the desktop's words and ids, and what choosing one does.
-import { hgWorded } from '@axiboard/shared/vcs-words';
+import { hgWords } from '@axiboard/shared/hg-words';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
 import type { ActionDialog } from './action-dialog';
@@ -63,7 +63,7 @@ export interface MenuDoes {
 export const entry = (category: Category, id: string, title: string, run: () => unknown): MenuEntry => ({ id, category, title, run });
 
 /** Git's words, in Mercurial's when the views are on it. */
-export const worded = (hg: boolean, title: string): string => (hg ? hgWorded(title) : title);
+export const worded = (hg: boolean, title: string): string => (hg ? hgWords(title) : title);
 
 /** A dialog's title and button in those words. */
 export const wordedDialog = (hg: boolean, dialog: ActionDialog): ActionDialog => ({ ...dialog, title: worded(hg, dialog.title), yes: worded(hg, dialog.yes) });

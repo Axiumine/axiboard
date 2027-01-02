@@ -12,7 +12,7 @@ import type { Mark, Marks } from './marks';
 import { readUsage } from './reads';
 import { TasksTab } from './tasks-tab';
 import { useDiskTree, type OpenDiskTree } from './use-disk-tree';
-import { useEvery } from './use-every';
+import { useEvery } from '../../ui/every';
 import { useMarks } from './use-marks';
 
 const TABS: readonly Tab[] = [

@@ -13,7 +13,7 @@ import { measuredText, projectLines } from './disk-lines';
 import { DiskTable } from './disk-table';
 import { measureInterval, readProjectDisk } from './reads';
 import { useDiskTree, type OpenDiskTree } from './use-disk-tree';
-import { useEvery } from './use-every';
+import { useEvery } from '../../ui/every';
 
 interface FoldersProps {
   readonly usage: ProjectDiskUsage;

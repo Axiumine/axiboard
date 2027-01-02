@@ -15,7 +15,7 @@ import type { Row } from './rows';
 import { SectionList, useSectionCursor, wrap } from './section-list';
 import { searchSections } from './sections-code';
 import type { TabProps } from './tab-props';
-import { createAsks, useAsked, useRun } from './use-actions';
+import { createAsks, useKeptAsk, useRun } from './use-actions';
 import { useOpenRow } from './use-open';
 
 const EMPTY: Asked = { kind: 'symbols', query: '', label: '', meaning: false, namePattern: '', filePattern: '', regex: false };
@@ -25,18 +25,14 @@ const useKeptForm = createKept<Asked>();
 const useKeptFound = createAsks<SearchPage>();
 
 /** The form and its results, both kept: what asks for a page, the first or the next one. */
-function useSearchForm({ projectId, folder, focusOn }: TabProps) {
-  const { link } = useShell();
-  const key = `${projectId}\n${folder.path}`;
-  const [form, keep] = useKeptForm(key, () => EMPTY);
-  const found = useAsked(useKeptFound(key));
+function useSearchForm(props: TabProps) {
+  const { link, at, key, form, change, result: found } = useKeptAsk(props, useKeptForm, EMPTY, useKeptFound);
   const run = (asked: Asked, prev: SearchPage | null): void => {
     if (nothingToSearch(asked)) found.clear();
-    else found.ask(() => search(link, { projectId, folder: folder.path }, asked, prev));
+    else found.ask(() => search(link, at, asked, prev));
   };
-  const change = (patch: Partial<Asked>): void => keep((was) => ({ ...was, ...patch }));
   // The symbols of a file, asked from Files.
-  useRequest(focusOn, 'search', ({ files }) => {
+  useRequest(props.focusOn, 'search', ({ files }) => {
     if (!files) return;
     const asked = { ...EMPTY, filePattern: files };
     change(asked);

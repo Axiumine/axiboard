@@ -78,7 +78,7 @@ test('while the terminal is typed in, a file asked for waits behind a line, and 
   const screen = await panel();
   await screen.type('x');
   await screen.open('/w/a.ts');
-  assert.match(await screen.frame(), /↗ Asks to show a\.ts · ctrl\+\] i/);
+  assert.match(await screen.frame(), /↗ Asks to show a\.ts · ctrl\+] i/);
   assert.doesNotMatch(await screen.frame(), /text of/);
   await screen.open('/w/b.ts');
   assert.match(await screen.frame(), /↗ Asks to show 2 files/);

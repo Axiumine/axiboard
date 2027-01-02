@@ -3,7 +3,8 @@
 // An action dialog of the History, as the desktop's: its title, its fields with their defaults from the settings, and
 // what its button does. action-panel.tsx draws it; the dialogs are in branch-dialogs.ts, commit-dialogs.ts,
 // tag-dialogs.ts and tree-dialogs.ts.
-import { GIT_DIALOG_DEFAULTS, substituteSpaces, validateRefName } from '@axiboard/shared/git-dialogs';
+import { FORM_DEFAULTS } from '@axiboard/shared/git-graph-form';
+import { refNameError, substituteSpaces } from '@axiboard/shared/git-ref-name';
 import { isRecord } from '@axiboard/shared/is-record';
 import type { Field, FormValues } from '../../ui/form-model';
 
@@ -50,9 +51,9 @@ const record = (value: unknown): Readonly<Record<string, unknown>> => (isRecord(
 
 export function defaultsOf(preferences: unknown): Defaults {
   const saved = record(record(preferences)['dialogDefaults']);
-  const builtIn: Readonly<Record<string, unknown>> = GIT_DIALOG_DEFAULTS;
+  const builtIn: Readonly<Record<string, unknown>> = FORM_DEFAULTS;
   const read = (dialog: string, field: string): unknown => record(saved[dialog])[field] ?? record(builtIn[dialog])[field];
-  const spaces = asText(saved['referenceInputSpaceSubstitution'] ?? GIT_DIALOG_DEFAULTS.referenceInputSpaceSubstitution);
+  const spaces = asText(saved['referenceInputSpaceSubstitution'] ?? FORM_DEFAULTS.referenceInputSpaceSubstitution);
   return {
     flag: (dialog, field) => read(dialog, field) === true,
     word: (dialog, field) => asText(read(dialog, field) ?? ''),
@@ -87,7 +88,7 @@ export const firstRemote = (remotes: readonly string[]): string[] => (remotes.in
 /** The name typed, with why git would refuse it; '' when it would not. */
 export function namedBy(values: FormValues, defaults: Defaults): { name: string; invalid: string } {
   const name = defaults.refName(written(values, 'name'));
-  return { name, invalid: validateRefName(name) ?? '' };
+  return { name, invalid: refNameError(name) ?? '' };
 }
 
 /** One action of a dialog: closes it when it went through, else shows why. */
@@ -98,7 +99,7 @@ export async function runOnce(acts: Acts, actionId: string, params: Readonly<Rec
 
 /** Runs an action on what is checked out, unless that changed while the dialog was read. */
 export async function onCheckout(acts: Acts, actionId: string, params: Readonly<Record<string, unknown>>): Promise<string | null> {
-  return (await acts.moved()) || runOnce(acts, actionId, params);
+  return (await acts.moved()) || (await runOnce(acts, actionId, params));
 }
 
 /** The same action once for each set of params, as a push to several remotes: every failure is said. */
@@ -116,5 +117,5 @@ export async function replacing(acts: Acts, made: { make: () => Promise<string>;
   const why = await made.make();
   if (!/already exists/i.test(why)) return why;
   if (!(await acts.confirm(`Replace the ${made.what}?`, `A ${made.what} named "${made.name}" already exists. Replace it?`, 'Replace'))) return why;
-  return (await made.remove()) || made.make();
+  return (await made.remove()) || (await made.make());
 }

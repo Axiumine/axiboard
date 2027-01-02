@@ -6,6 +6,7 @@
 // main process's, and so is whether a spoken yes counts.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
+import { noAnswerText } from '../../../../shared/src/question-time';
 import { originOf } from '../../../../shared/src/session-origin';
 import type { Confirmation } from '../../../common/ipc/confirmations-api';
 import { optionalApi } from '../../state/optional-api';
@@ -50,22 +51,20 @@ function Answers({ id, held }: Readonly<{ id: string; held: boolean }>): ReactEl
   );
 }
 
-/** A time shorter than this is told in seconds. */
-const SHORT_MS = 90_000;
-
 export const isOfVoice = ({ sessionId }: Confirmation): boolean => originOf(sessionId) === 'voice';
 
 /** Until when it waits and, for a question that says how it is answered, whether a spoken yes counts. */
 function Note({ question }: Readonly<{ question: Confirmation }>): ReactElement {
   const { expiresAt, answers } = question;
   const left = useTimeLeft(expiresAt);
-  const until = left < SHORT_MS ? `in ${Math.ceil(left / 1000)} s` : `by ${new Date(expiresAt).toLocaleTimeString()} (${Math.floor(left / 60_000)} min left)`;
   const byHand = useByHand('yes or no');
   const bySpeaking = answers === 'voice-or-click' ? `${byHand}.` : 'Only a click answers this one.';
   return (
     <>
       {/* A timer is not read out at every change, as the rest of the stack is. */}
-      <span key="until" role="timer">{`No answer ${until} counts as a no.`}</span>
+      <span key="until" role="timer">
+        {noAnswerText(expiresAt, left)}
+      </span>
       {answers ? <span key="how">{` ${bySpeaking}`}</span> : null}
     </>
   );

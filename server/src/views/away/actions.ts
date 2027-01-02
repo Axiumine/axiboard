@@ -28,16 +28,19 @@ export async function changeStart({ link, dialogs, reload }: Acting, item: Night
   reload();
 }
 
-export async function cancelItem({ link, dialogs, reload }: Acting, item: NightItemView): Promise<void> {
-  const text = `“${line(item.text)}” is taken out of the night. To have it back, hand it over again.`;
-  if (!(await dialogs.confirm({ title: 'Cancel this handed over task?', text, yes: 'Cancel the task', danger: true }))) return;
-  await attempt(dialogs, async () => accepted(await link.request('cancel-night-item', item.id)));
+/** Asks first, then does what was said yes to and reads again. */
+async function afterYes({ dialogs, reload }: Acting, question: Parameters<Dialogs['confirm']>[0], request: () => Promise<unknown>): Promise<void> {
+  if (!(await dialogs.confirm(question))) return;
+  await attempt(dialogs, async () => accepted(await request()));
   reload();
 }
 
-export async function stopWaiting({ link, dialogs, reload }: Acting, wait: WaitView): Promise<void> {
+export async function cancelItem(acting: Acting, item: NightItemView): Promise<void> {
+  const text = `“${line(item.text)}” is taken out of the night. To have it back, hand it over again.`;
+  await afterYes(acting, { title: 'Cancel this handed over task?', text, yes: 'Cancel the task', danger: true }, () => acting.link.request('cancel-night-item', item.id));
+}
+
+export async function stopWaiting(acting: Acting, wait: WaitView): Promise<void> {
   const text = `${line(wait.session)} waits ${line(wait.text)}. It will not go on by itself.`;
-  if (!(await dialogs.confirm({ title: `${AWAY_WORDS.stopWaiting}?`, text, yes: AWAY_WORDS.stopWaiting, danger: true }))) return;
-  await attempt(dialogs, async () => accepted(await link.request('cancel-session-wait', wait.id)));
-  reload();
+  await afterYes(acting, { title: `${AWAY_WORDS.stopWaiting}?`, text, yes: AWAY_WORDS.stopWaiting, danger: true }, () => acting.link.request('cancel-session-wait', wait.id));
 }

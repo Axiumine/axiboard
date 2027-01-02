@@ -42,6 +42,14 @@ function refNameError(name: string): string | null {
   return refCharacterError(name) || refShapeError(name);
 }
 
+/** The same for a remote's name, as git-actions.js's REMOTE_NAME_RE takes it. */
+function remoteNameError(name: string): string | null {
+  if (!name) return 'Name is required.';
+  if (name.startsWith('-')) return 'Name cannot start with "-".';
+  if (!/^[A-Za-z0-9._-]+$/.test(name)) return 'Name can only contain letters, digits, "." "_" and "-".';
+  return null;
+}
+
 /** A tag name as its prefix, the number after it and the rest; null with no number, or with a line end after it. */
 function numberedName(name: string): { prefix: string; lead: number; rest: string } | null {
   const m = /^(\D*)(\d+)/.exec(name);
@@ -64,4 +72,4 @@ function suggestNextTagName(existing: readonly (string | null | undefined)[] | n
   return best ? `${best.prefix}${best.lead + 1}${best.rest}` : '';
 }
 
-export { substituteSpaces, refNameError, suggestNextTagName };
+export { substituteSpaces, refNameError, remoteNameError, suggestNextTagName };

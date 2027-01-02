@@ -5,7 +5,7 @@
 import { choiceField, firstRemote, onCheckout, remoteSwitches, runEach, runOnce, shownValue, textField, ticked, tickedRemotes, toggle, written, type ActionDialog, type Acts } from './action-dialog';
 import type { DialogFacts } from './commit-dialogs';
 import type { Field, FormValues } from '../../ui/form-model';
-import { validateRefName } from '@axiboard/shared/git-dialogs';
+import { refNameError } from '@axiboard/shared/git-ref-name';
 
 /** A name asked for in one field, refused where git would refuse it. */
 function nameDialog({ defaults }: DialogFacts, asked: { title: string; yes: string; label: string; initial: string; send: (name: string, acts: Acts) => Promise<string | null> }): ActionDialog {
@@ -15,7 +15,7 @@ function nameDialog({ defaults }: DialogFacts, asked: { title: string; yes: stri
     fields: () => [textField('name', asked.label, asked.initial)],
     submit: async (values, acts) => {
       const name = defaults.refName(written(values, 'name'));
-      return validateRefName(name) ?? asked.send(name, acts);
+      return refNameError(name) ?? (await asked.send(name, acts));
     },
   };
 }

@@ -81,16 +81,6 @@ export function describeAccess(status: RemoteStatus): string {
   return status.error.includes('already in use') ? `waiting: ${status.error}, trying again every few seconds` : `Could not start: ${status.error}`;
 }
 
-/** What one tunnel is doing. */
-export function tunnelState(status: RemoteStatus, provider: string): { text: string; tone: 'muted' | 'danger' | 'ok' } {
-  const tunnel = status.tunnels?.[provider];
-  if (!tunnel?.configured) return { text: 'Not set up', tone: 'muted' };
-  if (tunnel.error) return { text: tunnel.error, tone: 'danger' };
-  if (tunnel.url) return { text: tunnel.url.replace(/^wss:\/\//, ''), tone: 'ok' };
-  if (tunnel.running) return { text: 'Connecting…', tone: 'muted' };
-  return { text: status.enabled ? 'Not running' : 'Runs while access is on', tone: 'muted' };
-}
-
 /** "paired 3d ago, now" or "paired 3d ago, last seen 5m ago". */
 export function deviceDetail(device: RemoteDevice, connected: boolean, now = Date.now()): string {
   const ago = (time: number): string => relativeTime(new Date(time).toISOString(), now);

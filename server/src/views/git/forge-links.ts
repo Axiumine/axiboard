@@ -3,7 +3,7 @@
 // What the History's menu opens in the terminal's views of a forge: the form of a new request for a branch, as the
 // repository's Pull Request Creation says, and the page of an issue of the project's own forge. Where there is no such
 // page the address is shown (link-dialogs.ts): the desktop opens a browser instead.
-import { parseRemoteUrl, type PullRequestProvider } from '@axiboard/shared/git-links';
+import { remoteInfo, type PullRequestProvider } from '@axiboard/shared/git-forge-links';
 import { VIEW_IDS } from '../links';
 import type { ActionDialog } from './action-dialog';
 import { linkDialog } from './link-dialogs';
@@ -26,7 +26,7 @@ const named = (remotes: readonly Remote[], name: string | undefined, otherwise: 
 export function requestPlace(provider: PullRequestProvider | null, remotes: readonly Remote[], branch: { readonly name: string; readonly remote?: string | undefined }): ForgePlace | null {
   const service = provider?.kind;
   if (!provider || (service !== 'github' && service !== 'gitlab')) return null;
-  // The remotes as the address takes them (shared/src/git-links.ts, pullRequestUrl).
+  // The remotes as the address takes them (shared/src/git-forge-links.ts, pullRequestUrl).
   const source = named(remotes, provider.sourceRemote || branch.remote, remotes[0]);
   const into = named(remotes, provider.destRemote, source);
   // From one remote into another is from a fork: the form takes two branches of one repository.
@@ -43,7 +43,7 @@ const isGitHub = (host: string): boolean => host.includes('github') || host.ends
 /** The page of an issue whose address is of one of the repository's remotes. */
 export function issuePlace(url: string, remotes: readonly Remote[]): ForgePlace | null {
   for (const remote of remotes) {
-    const at = parseRemoteUrl(remote.url);
+    const at = remoteInfo(remote.url);
     if (!at) continue;
     const prefix = `https://${at.host}/${at.owner}/${at.repo}/`;
     if (!url.toLowerCase().startsWith(prefix.toLowerCase())) continue;

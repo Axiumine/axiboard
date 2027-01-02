@@ -117,7 +117,9 @@ describe('GenUiDialog', () => {
 
   test('an action goes to the session it was opened from', async () => {
     mount();
-    act(() => store.open({ title: 'T', source: 's', sessionId: 'terminal-session' }));
+    act(() => {
+      store.open({ title: 'T', source: 's', sessionId: 'terminal-session' });
+    });
     await actSettled(() => fireEvent.click(screen.getByRole('button', { name: 'send' })));
     expect(sendLine).toHaveBeenCalledWith('terminal-session', 'Approve the plan');
   });
@@ -125,7 +127,9 @@ describe('GenUiDialog', () => {
   test('with text in the prompt that was not sent, it is shown and the action is sent only on Continue', async () => {
     api.claimPrompt.mockImplementation((_id: string, seen: string | null) => Promise.resolve({ waiting: seen === null ? { text: 'the review', canDrop: true } : null }));
     mount();
-    act(() => store.open({ title: 'T', source: 's', sessionId: 's1' }));
+    act(() => {
+      store.open({ title: 'T', source: 's', sessionId: 's1' });
+    });
     await actSettled(() => fireEvent.click(screen.getByRole('button', { name: 'send' })));
     expect(screen.getByText(/not sent: “the review”/)).toBeInTheDocument();
     await actSettled(() => fireEvent.click(screen.getByRole('button', { name: 'Cancel' })));

@@ -118,7 +118,8 @@ export function unscoped(scope: string, values: FormValues): FormValues {
 export function useEdits(first: FormValues = {}) {
   const [values, setValues] = useState<FormValues>(first);
   const keep = (all: FormValues, changed: string): void => setValues((was) => ({ ...was, ...Object.fromEntries(Object.entries(all).filter(([id]) => id === changed)) }));
-  return { values, keep };
+  const clear = (): void => setValues({});
+  return { values, keep, clear };
 }
 
 /** A permission picked is a mode and the skip flag, as the desktop's button sets both. */

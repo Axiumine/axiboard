@@ -196,7 +196,7 @@ test('b gives an action a key after the prefix, says what is taken, and lets go 
   await screen.press('b');
   await answer(screen, 'r');
   assert.equal(notice(screen), 'Check it: ctrl+] r');
-  assert.match(await screen.frame(), /ask · ctrl\+\] r · Check the work/);
+  assert.match(await screen.frame(), /ask · ctrl\+] r · Check the work/);
   await screen.press('down', 'b');
   await answer(screen, 'r');
   assert.match(notice(screen) ?? '', /r is taken: an action of an agent/);

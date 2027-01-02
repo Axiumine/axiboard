@@ -4,7 +4,8 @@
 import { useState, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
 import { useHoldsEscape, useKeys } from '../../ui/hooks';
-import { TextField, useTheme } from '../../ui/kit';
+import { TextField } from '../../ui/kit';
+import { SearchRow } from '../../ui/search-field';
 
 export interface Find {
   /** What is searched for. */
@@ -35,7 +36,6 @@ export function findKeys(find: Find): KeyBinding[] {
 }
 
 export function FindLine({ find, focused }: Readonly<{ find: Find; focused: boolean }>): ReactNode {
-  const theme = useTheme();
   const typing = focused && find.typing;
   useHoldsEscape(focused && (find.typing || find.query !== ''));
   useKeys(typing, [
@@ -44,11 +44,8 @@ export function FindLine({ find, focused }: Readonly<{ find: Find; focused: bool
   ]);
   if (!find.typing && !find.query) return null;
   return (
-    <box height={1} flexShrink={0} flexDirection="row" paddingLeft={1}>
-      <text flexShrink={0} fg={theme.accent}>
-        {'Search '}
-      </text>
+    <SearchRow>
       <TextField value={find.query} onChange={find.type} focused={typing} />
-    </box>
+    </SearchRow>
   );
 }

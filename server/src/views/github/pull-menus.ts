@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The menus over the list of pull requests: which states show, whose (People, by author), and a prompt about those shown.
 import { PR_FILTERS, type PrFilterKey } from '@axiboard/shared/pulls-list-model';
-import { PR_PROMPTS, prGroupedPrompt, prPeopleChoices, type PromptKind, type PromptRepo } from '@axiboard/shared/pulls-search-model';
+import { PR_PROMPTS, prGroupedPrompt, prPeopleChoices, type PromptKind, type PromptRepo } from '@axiboard/shared/pulls-search';
 import type { PullRequest } from '@axiboard/shared/remote/dto-review';
 import type { Dialogs } from '../../ui/contract';
 import { menu, pickMany } from '../forges/dialogs';

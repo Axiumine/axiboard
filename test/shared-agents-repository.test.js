@@ -59,3 +59,14 @@ test('a look and a write are counted in a line', () => {
   assert.match(T.writtenText({ folder: '/r', files: 1 }), /^1 file changed in \/r\. Nothing was staged/);
   assert.match(T.writtenText({ folder: '/r', files: 2 }), /^2 files changed/);
 });
+
+test('a write goes to the repository picked, else the only one, else the one that has it already', () => {
+  const followed = (repository, more = {}) => ({ repository, items: [item('same', { here: here(true), ...more })] });
+  const shared = { what: 'agent', id: 'x' };
+  const all = [followed('a', { state: 'another' }), followed('b', { what: 'squad' }), followed('c')];
+  assert.equal(T.chosenOf(all, 'b', shared), all[1]);
+  assert.equal(T.chosenOf(all, 'nowhere', shared), undefined);
+  assert.equal(T.chosenOf([all[0]], '', shared), all[0]);
+  assert.equal(T.chosenOf(all, '', shared), all[2]);
+  assert.equal(T.chosenOf(all, '', { what: 'agent', id: 'y' }), undefined);
+});

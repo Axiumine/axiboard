@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A commit's subject with its web addresses as links, as in its body, and with the issues it names as links, by its
 // repository's Issue Linking, as the desktop draws it. The History says each repository's linking.
-import { issueParts, type IssueLinking } from '@axiboard/shared/git-links';
+import { issueParts, type IssueLinking } from '@axiboard/shared/git-forge-links';
 import type { RepoConfig } from '@axiboard/shared/git-graph-options';
 import { createContext, useContext, type ReactNode } from 'react';
 import { plainText } from '../../ui/plain-text';

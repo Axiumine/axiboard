@@ -2,26 +2,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // "Open to the Side": two editors beside each other. F6 changes the one with the keyboard; Escape in the right one
 // closes it, in the left one leaves both, each after asking for what is not saved.
-import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
-import { ShellContext, UnsavedContext, useKeys, useShell } from '../../ui/hooks';
+import { ShellContext, UnsavedContext, useKeys, useOwnUnsaved, useShell } from '../../ui/hooks';
 import { Split } from '../../ui/split';
 import { Message } from '../../ui/state';
-import { createUnsaved, leaving, unsavedOf } from '../../ui/unsaved';
+import { leaving } from '../../ui/unsaved';
 import { EditorView } from './editor-view';
 
 /** The right side is a place of its own: closing it closes that side, and it answers for what it holds unsaved. */
 function Side({ close, children }: Readonly<{ close: () => void; children: ReactNode }>): ReactNode {
   const shell = useShell();
-  const parent = useContext(UnsavedContext);
-  const [mine] = useState(createUnsaved);
-  useEffect(() => {
-    const read = (): string | null => unsavedOf(mine).join(', ') || null;
-    parent.holders.add(read);
-    return () => {
-      parent.holders.delete(read);
-    };
-  }, [parent, mine]);
+  const mine = useOwnUnsaved();
   const own = { ...shell, navigation: { ...shell.navigation, close: () => leaving(mine, shell.dialogs, close) } };
   return (
     <UnsavedContext.Provider value={mine}>

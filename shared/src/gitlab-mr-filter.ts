@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the list of GitLab's merge requests is asked for: its filters as the options of a call to main, which of them are
-// on, and the words of their menus. Pure: the desktop's view and the phone app share it.
+// on, and the choices and words of their menus. Pure: the desktop's view, the phone app and the terminal share it.
 
 type MrStateFilter = 'opened' | 'merged' | 'closed' | 'all';
 
@@ -83,6 +83,15 @@ const FILTER_CHOICES: Readonly<Record<'author' | 'assignee' | 'reviewer' | 'mile
   target: [{ value: '', label: 'Any target branch' }],
 };
 
+type FilterChoice = { value: string; label: string };
+
+/** What a menu offers: the choices before the project's own, the one the filter holds now when the first page of the project's lacks it, then those. */
+const offered = (key: keyof typeof FILTER_CHOICES, current: string, names: readonly string[]): FilterChoice[] => [...FILTER_CHOICES[key], ...(current && !names.includes(current) && current !== 'None' ? [{ value: current, label: current }] : []), ...names.map((name) => ({ value: name, label: name }))];
+
+const peopleChoices = (key: 'author' | 'assignee' | 'reviewer', current: string, names: readonly string[]): FilterChoice[] => offered(key, current, names);
+const milestoneChoices = (current: string, titles: readonly string[]): FilterChoice[] => offered('milestone', current, titles);
+const targetChoices = (current: string, names: readonly string[]): FilterChoice[] => offered('target', current, names);
+
 /** Whether a filter changes what the list shows. */
 function isOn(filters: Filters, key: FilterKey): boolean {
   if (key === 'labels') return filters.labels.length > 0;
@@ -96,5 +105,24 @@ const anyOn = (filters: Filters): boolean => filters.search !== '' || (['author'
 /** The filters with none on, in the state they have. */
 const cleared = (filters: Filters): Filters => ({ ...filters, author: '', assignee: '', reviewer: '', labels: [], milestone: '', draft: '', target: '', search: '' });
 
-export { DEFAULT_SORT, emptyFilters, SORTS, DRAFTS, listOptions, FILTERS, FILTER_CHOICES, isOn, anyOn, cleared };
-export type { Filters, FilterKey, MrStateFilter };
+const labelOf = (choices: readonly (readonly [string, string])[], value: string): string => choices.find(([key]) => key === value)?.[1] ?? value;
+
+/** The filters that are on, in words: what stands over a narrowed list on the terminal. */
+function filtersText(filters: Filters): string {
+  const words: Record<FilterKey, string> = {
+    author: filters.author,
+    assignee: filters.assignee,
+    reviewer: filters.reviewer,
+    labels: filters.labels.join(', '),
+    milestone: filters.milestone,
+    target: filters.target,
+    draft: labelOf(DRAFTS, filters.draft),
+    sort: labelOf(SORTS, filters.sort),
+  };
+  const search = filters.search ? [`Search: “${filters.search}”`] : [];
+  const on = FILTERS.filter(([key]) => isOn(filters, key)).map(([key, label]) => `${label}: ${words[key]}`);
+  return [...search, ...on].join(' · ');
+}
+
+export { DEFAULT_SORT, emptyFilters, SORTS, DRAFTS, listOptions, FILTERS, FILTER_CHOICES, isOn, anyOn, cleared, peopleChoices, milestoneChoices, targetChoices, filtersText };
+export type { Filters, FilterKey, FilterChoice, MrStateFilter };

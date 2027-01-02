@@ -53,7 +53,7 @@ function useWrite({ id, folder, change }: EditPanelProps) {
       yes: 'Overwrite',
       danger: true,
     });
-    return overwrite ? write(text, null) : null;
+    return overwrite ? await write(text, null) : null;
   };
   return write;
 }

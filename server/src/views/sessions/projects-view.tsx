@@ -15,6 +15,7 @@ import { useNow } from '../attempt';
 import { ProjectPicture, useDrawsPictures } from '../projects/picture';
 import { isRunning } from './list-model';
 import { listRow } from './list-rows';
+import { moveKeys } from './move-keys';
 import { openProjectMenu } from './project-menu';
 import { movedStarred, projectListRow, projectRows, type ProjectFacts, type ProjectRowItem } from './projects-model';
 import { useProjectsSearch, type ProjectsSearch, type SearchedRow } from './projects-search';
@@ -46,10 +47,10 @@ function useMenu() {
 
 /** Shift and an arrow move a starred project among the starred ones. */
 function orderKeys(deps: Deps, rows: readonly ProjectRowItem[], id: string): KeyBinding[] {
-  return ([-1, 1] as const).flatMap((step): KeyBinding[] => {
-    const ids = movedStarred(rows, id, step);
-    return ids ? [{ key: step < 0 ? 'shift+up' : 'shift+down', label: 'move', run: () => void change(deps, 'set-starred-order', ids) }] : [];
-  });
+  return moveKeys(
+    (step) => movedStarred(rows, id, step),
+    (ids) => change(deps, 'set-starred-order', ids),
+  );
 }
 
 function emptyText(loading: boolean, searching: boolean): string {

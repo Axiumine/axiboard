@@ -36,5 +36,5 @@ export async function discardHunk({ link, dialogs }: { readonly link: Link; read
     yes: 'Discard Changes',
     danger: true,
   });
-  return yes ? attempt(dialogs, 'Could not discard', () => takeOut(link, asked)) : false;
+  return yes ? await attempt(dialogs, 'Could not discard', () => takeOut(link, asked)) : false;
 }

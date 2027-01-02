@@ -3,6 +3,7 @@
 // The first steps in Axiboard, as the desktop app's (src/renderer/views/onboarding) but for the step of the voice, which
 // is about dictating with the computer's own microphone, and a server opens none: the steps, and what each says of itself
 // in their list.
+import { FIRST_AGENTS } from '@axiboard/shared/first-steps';
 import type { RemoteDevice, RemoteStatus } from '../../../../src/common/ipc/p3-answers';
 import type { InstallationNow } from '../installers/installation';
 import type { SettingRow } from '../settings/rows';
@@ -35,7 +36,7 @@ export interface StepState {
 export const AT_START = { first: 'start' } as const;
 
 /** The agents' ids, as the check of the installation names them (src/main/installation/parts.ts). */
-export const AGENTS: ReadonlySet<string> = new Set(['claude', 'codex', 'opencode']);
+export const AGENTS: ReadonlySet<string> = new Set(FIRST_AGENTS);
 
 function agentsLine({ parts, problem }: InstallationNow, working: readonly string[]): string {
   if (problem !== null) return 'Not checked';

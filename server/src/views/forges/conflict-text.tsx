@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One conflict in full: what git says of the file, the lines of the target branch, of the common ancestor and of the
 // request's branch, side by side where there is room, else one under the other, with the lines around them.
-import { CUT_WORDS, NOT_HERE_WORDS, NOTE_WORDS } from '@axiboard/shared/pull-conflicts-model';
+import { CONFLICT_NOTES, CUT_WORDS, NOT_HERE_WORDS } from '@axiboard/shared/pull-conflicts';
 import type { ConflictBlock, ConflictFile } from '@axiboard/shared/remote/dto-conflicts';
 import type { ReactNode } from 'react';
 import { Message, plainText, Scroll } from '../../ui/kit';
@@ -63,7 +63,7 @@ function Block({ block, base, beside }: Readonly<{ block: ConflictBlock; base: s
 
 /** What stands in the way of a choice, or is left out, in words. */
 function notesOf({ file }: ConflictRow): string[] {
-  const note = file.note ? [NOTE_WORDS[file.note]] : [];
+  const note = file.note ? [CONFLICT_NOTES[file.note]] : [];
   const cut = file.cut ? [CUT_WORDS] : [];
   const not = file.resolve ? [] : [NOT_HERE_WORDS];
   return [...file.messages.map(plainText), ...note, ...cut, ...not];

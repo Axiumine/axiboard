@@ -3,7 +3,7 @@
 // What was read and chosen about the conflicts of a request, kept while its head commit stays the same, so that a page
 // opened again shows them as they were left. And the request they are about.
 import type { RepoRef } from '@axiboard/shared/issues-model';
-import { conflictItem, conflictPrompt, type AgentRequest } from '@axiboard/shared/pull-conflicts-model';
+import { conflictItem, conflictPrompt, type AgentRequest } from '@axiboard/shared/pull-conflicts';
 import type { BlockChoice, ConflictsAnswer, ConflictsAsk, ResolveAnswer } from '@axiboard/shared/remote/dto-conflicts';
 import type { Link } from '../../link/link';
 import type { Shell } from '../../ui/hooks';

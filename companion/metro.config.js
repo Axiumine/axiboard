@@ -37,9 +37,14 @@ const MODULES = {
 const PARTS = { Alert: 'alert.ts', Appearance: 'appearance.ts', BackHandler: 'back-handler.ts', Pressable: 'pressable.tsx', Switch: 'switch.tsx' };
 const PART = /[\\/:]react-native-web[\\/]dist[\\/](?:cjs[\\/])?exports[\\/](\w+)[\\/]index\.js$/;
 
+// Packages whose main file hands `require` on to a function of its own (UMD): Metro knows a module only by a require it can
+// read, so on a phone the app stopped as it started ("Requiring unknown module"). Their form as ES modules has none of that.
+const AS_MODULES = { 'jsonc-parser': 'lib/esm/main.js' };
+
 const { resolveRequest } = config.resolver;
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   const resolve = resolveRequest ?? context.resolveRequest;
+  if (Object.hasOwn(AS_MODULES, moduleName)) return { type: 'sourceFile', filePath: path.join(__dirname, 'node_modules', moduleName, AS_MODULES[moduleName]) };
   const fromShim = context.originModulePath.startsWith(SHIMS + path.sep);
   if (platform !== 'web' || fromShim) return resolve(context, moduleName, platform);
   if (Object.hasOwn(MODULES, moduleName)) return { type: 'sourceFile', filePath: path.join(SHIMS, MODULES[moduleName]) };

@@ -3,11 +3,13 @@
 // A pairing code: its QR drawn in text, the link beside it, and where it reaches this computer.
 import type { BoxRenderable } from '@opentui/core';
 import { useRef, useState, type ReactNode } from 'react';
+import type { KeyBinding } from '../../ui/contract';
 import { Message, Scroll, useTheme } from '../../ui/kit';
 import { useKeysOf } from '../../ui/prefix';
 import { useNow } from '../attempt';
 import { qrLines, QR_INK, QR_PAPER } from './qr';
 import { countdown, type Pairing } from './remote-model';
+import type { usePhoneAccess } from './use-phone-access';
 
 /** How long the code works: above it, so that it is seen with the code. */
 function Heading({ pairing }: Readonly<{ pairing: Pairing }>): ReactNode {
@@ -49,6 +51,14 @@ function TooSmall({ lines, room }: Readonly<{ lines: readonly string[]; room: { 
   const columns = lines.join('\n').indexOf('\n') + 1;
   if (rows <= room.height && columns <= room.width) return null;
   return <Message text={`The code does not fit here (${columns} columns, ${rows} rows): press ${zoom} when the side bar is in sight, make the window larger or the font smaller, or copy the link (c).`} tone="warning" />;
+}
+
+/** The keys while a code is shown. */
+export function codeKeys(phone: Pick<ReturnType<typeof usePhoneAccess>, 'cancel'>, link: string, copy: (text: string) => void): KeyBinding[] {
+  return [
+    { key: 'escape', label: 'cancel code', run: () => phone.cancel() },
+    { key: 'c', label: 'copy link', run: () => copy(link) },
+  ];
 }
 
 export function PairingCode({ pairing, focused }: Readonly<{ pairing: Pairing; focused: boolean }>): ReactNode {

@@ -63,7 +63,7 @@ const TOO_LARGE_FOR_A_PHONE = 'File is too large to send to the phone';
 async function read(link: Link, ref: FileRef): Promise<ProjectFile> {
   if ('filePath' in ref && ref.anyPath) return readAnyPath(link, ref.filePath);
   const file = await ('filePath' in ref ? link.request('read-listed-file', ref.filePath) : link.request('read-project-file', ref.root, ref.path));
-  return file.error === TOO_LARGE_FOR_A_PHONE ? readAnyPath(link, refPath(ref)) : file;
+  return file.error === TOO_LARGE_FOR_A_PHONE ? await readAnyPath(link, refPath(ref)) : file;
 }
 
 const PICTURE = /\.(?:png|jpe?g|gif|webp|svg|bmp|ico|avif)$/i;

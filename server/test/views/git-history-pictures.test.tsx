@@ -79,7 +79,7 @@ test('what was kept on this terminal is taken only as it should be', async (t) =
   await keep({ graphTags: 'odd', graphRefSort: 5 });
   assert.match(await screen.frame(), /1 "all"/);
   await keep({ graphTags: { 'p\n/work/app': ['v1', 2], 'p\n/work/lib': 'odd' }, graphRefSort: -1 });
-  assert.match(await screen.frame(), /-1 \["v1"\]/);
+  assert.match(await screen.frame(), /-1 \["v1"]/);
 });
 
 const settings = (extra: Answers = {}, host: unknown = 'git.example.com', computer: unknown = { ok: true }): Promise<Opened> =>

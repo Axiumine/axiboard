@@ -16,7 +16,7 @@ import { wrap } from './section-list';
 import { tableView } from './sections-code';
 import type { TableView } from './sections-code';
 import type { TabProps } from './tab-props';
-import { createAsks, useAsked, useRun } from './use-actions';
+import { createAsks, useKeptAsk, useRun } from './use-actions';
 
 interface Line {
   readonly id: string;
@@ -63,13 +63,8 @@ function queryLines(text: string): string[] {
   return left > 1 ? [...lines.slice(0, QUERY_LINES - 1), `… ${left} more lines (e shows the whole query)`] : lines;
 }
 
-function useQuery({ projectId, folder }: TabProps) {
-  const { link } = useShell();
-  const at = { projectId, folder: folder.path };
-  const key = `${projectId}\n${folder.path}`;
-  const [editing, keep] = useKeptEditing(key, () => FIRST);
-  const result = useAsked(useKeptTable(key));
-  const change = (patch: Partial<Editing>): void => keep((was) => ({ ...was, ...patch }));
+function useQuery(props: TabProps) {
+  const { link, at, form: editing, change, result } = useKeptAsk(props, useKeptEditing, FIRST, useKeptTable);
   const start = (): void => {
     const ran = { query: editing.text, graph: editing.graph };
     if (ran.query.trim()) result.ask(async () => ({ ...(await runCypher(link, at, ran)), ran }));

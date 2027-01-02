@@ -58,7 +58,7 @@ test('it shows over the page and takes no key: its command opens it, on Refuse',
   const shown = await screen.frame();
   assert.match(shown, /A window asks to come in/);
   assert.match(shown, /Its code: K7QF/);
-  assert.match(shown, /ctrl\+\] ; \(or a click\) to answer/);
+  assert.match(shown, /ctrl\+] ; \(or a click\) to answer/);
   await screen.press('y', 'n', 'return');
   assert.deepEqual([ran, answers], [['y', 'n', 'return'], []]);
   await open();

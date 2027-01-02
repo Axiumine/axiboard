@@ -2,12 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What is done to an issue: asked through dialogs where it takes a choice or a yes, and sent to the forge.
 import type { IssueChange, RepoRef } from '@axiboard/shared/issues-model';
-import { titleProblem } from '@axiboard/shared/pulls-detail-model';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
 import { messageOf } from '../../ui/hooks';
 import { editableText, plainText } from '../../ui/plain-text';
-import { pickMany, written } from './dialogs';
+import { askTitle, pickMany, written } from './dialogs';
 import type { Change } from './hooks';
 import type { IssueAction, IssueRead, IssueService, IssueSide, Option } from './issue-service';
 import { joined } from './text';
@@ -57,14 +56,8 @@ export async function editText(context: IssueContext, what: string, body: string
 export async function retitle(context: IssueContext, issue: IssueRead): Promise<void> {
   if (!issue.title) return;
   if (!context.change.ready()) return;
-  const title = await context.dialogs.prompt({ title: 'Edit title', label: 'Title', verb: 'save', initial: issue.page.title });
-  if (title === null || title.trim() === issue.page.title) return;
-  const problem = titleProblem(title);
-  if (problem) {
-    context.dialogs.notice(problem, 'error');
-    return;
-  }
-  await send(context, issue.title(title.trim()), 'Title saved.');
+  const title = await askTitle(context.dialogs, issue.page.title);
+  if (title !== null) await send(context, issue.title(title), 'Title saved.');
 }
 
 export async function changeIssueState(context: IssueContext, change: IssueChange): Promise<void> {

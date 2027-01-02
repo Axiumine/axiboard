@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A repository's remotes: shown or not in the graph, fetched in the desktop's Fetch Remote dialog (with prune), added
 // and edited in its one form of name and address, and deleted.
-import { validateRemoteName } from '@axiboard/shared/git-dialogs';
+import { remoteNameError } from '@axiboard/shared/git-ref-name';
 import type { RepoConfig } from '@axiboard/shared/git-graph-options';
 import { useRef, type ReactNode } from 'react';
 import { useCopy } from '../../ui/clipboard';
@@ -50,7 +50,7 @@ function remoteDialog(remote: Remote | null, done: (title: string) => void): Act
     submit: async (values, acts) => {
       const name = written(values, 'name');
       const url = written(values, 'url');
-      const problem = validateRemoteName(name) || (url ? '' : 'URL is required.');
+      const problem = remoteNameError(name) || (url ? '' : 'URL is required.');
       if (problem) return problem;
       const why = await (remote ? runOnce(acts, 'editRemote', { oldName: remote.name, newName: name, url }) : runOnce(acts, 'addRemote', { name, url }));
       if (why === null) done(title);

@@ -140,6 +140,13 @@ test('a regular expression that never ends is stopped with its worker, and the n
   await settled();
   FakeWorker.instances[2].emit('message', { id: 3, result: [] });
   assert.deepEqual(await gone, []);
+  // The worker stops as the limit passes, before the search has let go of its timer: there is nothing left to end.
+  const late = search.find('d', PLAIN);
+  await settled();
+  FakeWorker.instances[2].emit('exit', 4);
+  t.mock.timers.tick(10_000);
+  await assert.rejects(late, /stopped \(4\)/);
+  assert.equal(FakeWorker.instances[2].isEnded, undefined);
 });
 
 test('the worker answers from the database what the main thread would', async () => {

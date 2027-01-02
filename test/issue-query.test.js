@@ -113,3 +113,29 @@ test('scopedQuery names the repository, asks for issues, and drops what would le
   }
   assert.equal(q.scopedQuery('is:closed is:public -label:wip author:ann', 'acme/widgets'), 'repo:acme/widgets is:issue is:closed is:public -label:wip author:ann');
 });
+
+test("the filter menus of the list, and the choices before the repository's own", () => {
+  assert.deepEqual(
+    q.FILTERS.map(([key]) => key),
+    ['author', 'label', 'milestone', 'assignee', 'sort'],
+  );
+  const values = Object.entries(q.FILTER_CHOICES).map(([key, choices]) => [key, choices.map((choice) => choice.value)]);
+  assert.deepEqual(Object.fromEntries(values), { author: [''], assignee: ['', 'none'], milestone: ['', 'none'] });
+});
+
+test('a menu reads what it has picked from the query, nobody and nothing too, and the default sort as no pick', () => {
+  assert.deepEqual(q.filterValues('author:ann label:a label:b', 'label'), ['a', 'b']);
+  assert.deepEqual(q.filterValues('no:assignee', 'assignee'), ['none']);
+  assert.deepEqual(q.filterValues('no:milestone assignee:ann', 'assignee'), ['ann']);
+  assert.deepEqual(q.filterValues('no:milestone', 'milestone'), ['none']);
+  assert.deepEqual(q.filterValues('no:label', 'label'), []);
+  assert.deepEqual([q.filterValues('sort:created-desc', 'sort'), q.filterValues('sort:updated-asc', 'sort')], [[], ['updated-asc']]);
+});
+
+test('a pick of a menu replaces its own words and leaves the others', () => {
+  assert.equal(q.withFilter('is:open author:bob', 'author', 'ann'), 'is:open author:ann');
+  assert.equal(q.withFilter('is:open assignee:bob no:milestone', 'assignee', 'none'), 'is:open no:milestone no:assignee');
+  assert.equal(q.withFilter('is:open no:assignee', 'assignee', ''), 'is:open');
+  assert.equal(q.withSort('is:open sort:updated-asc', q.DEFAULT_SORT), 'is:open');
+  assert.equal(q.withSort('is:open', 'comments-desc'), 'is:open sort:comments-desc');
+});

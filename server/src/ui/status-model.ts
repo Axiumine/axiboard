@@ -63,10 +63,13 @@ function resourcePart(id: string, text: string, { level, keep }: { level: Resour
 function resetOf(line: string): string {
   const said = ' — resets ';
   const at = line.indexOf(said);
+  // What follows the reset says when it was all read.
   return at < 0
     ? ''
     : line
         .slice(at + said.length)
+        .split(' — ', 1)
+        .join('')
         .split(' (', 1)
         .join('');
 }

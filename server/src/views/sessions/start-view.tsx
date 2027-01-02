@@ -4,7 +4,7 @@
 // and "Start something" with a new session and a new project. "." opens the menu of a session.
 import type { LiveState, Project, Session } from '@axiboard/shared/remote/dto';
 import { projectOf } from '@axiboard/shared/session-places';
-import { relativeTime, rowState, sessionTitle, type Notices } from '@axiboard/shared/session-rows';
+import { relativeTime, sessionTitle, shownState, type Notices } from '@axiboard/shared/session-rows';
 import { latestFirst, startAction, startSays, type StartState } from '@axiboard/shared/start-page';
 import { useContext, useState, type ReactNode } from 'react';
 import { useOpenMenu } from '../../ui/command-registry';
@@ -26,7 +26,8 @@ function stateOf(id: string, data: { live: Readonly<Record<string, LiveState>>; 
   if (state?.attention || data.notices.attention.has(id)) return 'attention';
   if (data.notices.ready.has(id)) return 'ready';
   if (state?.busy) return 'busy';
-  return isRunning(data, id) ? 'open' : 'closed';
+  if (!isRunning(data, id)) return 'closed';
+  return state?.awaiting ? 'awaiting' : 'open';
 }
 
 /** When the last thing happened in it: the start of the turn at work, else its last message. */
@@ -43,7 +44,7 @@ function latestRow(session: Session, data: LiveSessions, now: number): StartRow 
   const state = stateOf(id, data);
   const says = startSays(state, relativeTime(new Date(timeOf(session, data)).toISOString(), now));
   const detail = [startAction(state, session.type === 'terminal'), folderName(session, data.projects), says].filter(Boolean).join(' · ');
-  const { mark, tone } = markOf(rowState(id, data.live[id], data.notices));
+  const { mark, tone } = markOf(shownState(id, data.live[id], data.notices));
   return { kind: 'latest', key: id, session, list: { title: sessionTitle(session), detail, mark, tone, indent: 1 } };
 }
 

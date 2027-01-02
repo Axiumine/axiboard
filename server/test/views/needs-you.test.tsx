@@ -84,10 +84,8 @@ test('the buttons, the words, the place and the side bar rows of a need', () => 
   assert.deepEqual([who?.title, who?.detail, who?.heading], ['Fix the login of the shop', undefined, undefined]);
   assert.deepEqual([asks?.title, asks?.more, asks?.heading, asks?.below, asks?.target, asks?.viewId], ['Which one?', 'Web', true, true, who?.target, who?.viewId]);
   assert.deepEqual([who?.search, asks?.search], ['Fix the login of the shop Web · Which one?', 'Fix the login of the shop Web · Which one?']);
-  assert.deepEqual(
-    blockRows([]).map(({ title, detail }) => [title, detail]),
-    [['Nothing needs you', undefined]],
-  );
+  // As on the desktop, the side bar has nothing of it while nothing waits.
+  assert.deepEqual(blockRows([]), []);
 });
 
 test('a permission is read whole, and allowed only once the list has been still', async () => {

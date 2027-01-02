@@ -6,7 +6,7 @@ import { TIME_GROUPS, timeBand, type GroupMode } from '@axiboard/shared/drawer-g
 import type { Track } from '@axiboard/shared/remote/dto';
 import { launchGroupOf, type launchIndex } from '@axiboard/shared/session-launches';
 import { NEXT_STEPS, nextStepOf, type SessionPullRequest } from '@axiboard/shared/session-next-step';
-import type { RowState, Session } from '@axiboard/shared/session-rows';
+import type { Session, ShownState } from '@axiboard/shared/session-rows';
 import { HERE } from './sidebar-marks';
 
 export interface RowGroup {
@@ -16,7 +16,7 @@ export interface RowGroup {
 }
 
 export interface GroupFacts {
-  readonly stateOf: (session: Session) => RowState;
+  readonly stateOf: (session: Session) => ShownState;
   /** Whether its program runs. */
   readonly isOpen: (session: Session) => boolean;
   readonly pulls: Readonly<Partial<Record<string, readonly SessionPullRequest[]>>>;
@@ -40,19 +40,21 @@ function timeGroups(sessions: readonly Session[], { stateOf }: GroupFacts): RowG
 
 const STATES = [
   ['attention', 'Needs you'],
+  ['awaiting', 'Awaiting'],
   ['running', 'Open'],
   ['idle', 'Idle'],
 ] as const;
 
 function stateGroups(sessions: readonly Session[], { stateOf, isOpen }: GroupFacts): RowGroup[] {
   return banded(sessions, STATES, (session) => {
-    if (stateOf(session) === 'attention') return 'attention';
+    const state = stateOf(session);
+    if (state === 'attention' || state === 'awaiting') return state;
     return isOpen(session) ? 'running' : 'idle';
   });
 }
 
 /** What the state says to "Next step": a subagent at work is work. */
-const DOING: Readonly<Partial<Record<RowState, 'attention' | 'working'>>> = { attention: 'attention', busy: 'working', subagent: 'working' };
+const DOING: Readonly<Partial<Record<ShownState, 'attention' | 'working' | 'awaiting'>>> = { attention: 'attention', busy: 'working', subagent: 'working', awaiting: 'awaiting' };
 
 const nextGroups = (sessions: readonly Session[], { stateOf, pulls }: GroupFacts): RowGroup[] => banded(sessions, NEXT_STEPS, (session) => nextStepOf(DOING[stateOf(session)] ?? 'idle', pulls[session.sessionId] ?? []));
 

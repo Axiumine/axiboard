@@ -58,10 +58,7 @@ export function placeOf({ key, open }: Row): Place | null {
   return open?.op === 'open-session' ? { view: 'terminal.live', target: { sessionId: open.id } } : null;
 }
 
-function headRow(count: number): SidebarRow {
-  const waits = count > 0;
-  return { key: 'needs', title: waits ? 'Needs you' : 'Nothing needs you', detail: waits ? String(count) : undefined, mark: waits ? '!' : '✓', tone: waits ? 'warning' : 'muted', indent: 0, target: {}, viewId: 'alerts.needs' };
-}
+const headRow = (count: number): SidebarRow => ({ key: 'needs', title: 'Needs you', detail: String(count), mark: '!', tone: 'warning', indent: 0, target: {}, viewId: 'alerts.needs' });
 
 /**
  * Two lines, so that both are read: who waits, and under it what it asks, which the cursor passes over. What is asked
@@ -77,8 +74,9 @@ function needRows(need: EveryNeed): SidebarRow[] {
   return title ? [row, { key: `need-asks:${key}`, title, more, tone: 'muted', indent: 4, heading: true, below: true, ...leads }] : [row];
 }
 
-/** "Needs you" on top of the side bar: how many, and the first of them. */
+/** "Needs you" on top of the side bar: how many, and the first of them; nothing at all while nothing waits, as on the desktop. */
 export function blockRows(needs: readonly EveryNeed[]): SidebarRow[] {
+  if (!needs.length) return [];
   const more = needs.length - LISTED;
   const rest: SidebarRow[] = more > 0 ? [{ key: 'needs-more', title: `+${more} more`, indent: 2, tone: 'muted', target: {}, viewId: 'alerts.needs' }] : [];
   return [headRow(needs.length), ...needs.slice(0, LISTED).flatMap(needRows), ...rest];

@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Over the message box, as the desktop's strip: that the CLI works, for how long and how to stop it; that it has gone
-// quiet; or that it waits for an answer that the chat cannot show.
+// quiet; that it waits for an answer that the chat cannot show; or, its turn over, what it awaits and what it still runs
+// in the background.
+import { awaitingText, backgroundText } from '@axiboard/shared/session-awaiting-text';
 import { quietText } from '@axiboard/shared/session-quiet-text';
 import { elapsedLabel, type LiveState } from '@axiboard/shared/session-rows';
 import type { ReactNode } from 'react';
+import { plainText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
 import { useTheme } from '../../ui/theme';
 import { useNow } from '../attempt';
@@ -29,6 +32,12 @@ function Working({ cli, since, writing, stop }: WorkingProps): ReactNode {
   );
 }
 
+/** With its turn over: what it goes on waiting for, else what it still runs. */
+function After({ state, now }: Readonly<{ state: LiveState; now: number }>): ReactNode {
+  if (state.awaiting) return <Message text={plainText(awaitingText(state.awaiting, now))} />;
+  return state.background ? <Message text={plainText(backgroundText(state.background, now))} /> : null;
+}
+
 export interface StripProps {
   readonly state: LiveState | undefined;
   readonly cli: string;
@@ -50,5 +59,5 @@ export function StateStrip({ state, cli, waits, shown, writing, now, stop }: Str
   if (waits) return shown ? null : <Message text="The session waits for your answer: press t to answer it in the terminal." tone="warning" />;
   if (!state || state.exited) return null;
   if (state.quiet) return <Message text={quietText(state.quiet, now)} tone="warning" />;
-  return state.busy ? <Working cli={cli} since={state.busySince} writing={writing} stop={stop} /> : null;
+  return state.busy ? <Working cli={cli} since={state.busySince} writing={writing} stop={stop} /> : <After state={state} now={now} />;
 }

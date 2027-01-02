@@ -8,17 +8,19 @@ import { launchChip, launcherOf } from '@axiboard/shared/session-launches';
 import { mainPullRequest, pullRequestShort } from '@axiboard/shared/session-next-step';
 import { projectOf } from '@axiboard/shared/session-places';
 import { quietShort } from '@axiboard/shared/session-quiet-text';
-import { elapsedLabel, relativeTime, rowState, sessionSubtitle, sessionTitle, type RowState } from '@axiboard/shared/session-rows';
+import { awaitingShort } from '@axiboard/shared/session-awaiting-text';
+import { elapsedLabel, relativeTime, sessionSubtitle, sessionTitle, shownState, type LiveState, type ShownState } from '@axiboard/shared/session-rows';
 import { snoozeWakeDescription } from '@axiboard/shared/snooze';
 import { starTintColor } from '@axiboard/shared/star-tints';
 import { formatBytes } from '@axiboard/shared/usage-chart';
 import { fitParts, type Part } from '../../ui/fit-parts';
 import type { ListRow, Tone } from '../../ui/kit';
+import { plainText } from '../../ui/plain-text';
 import { HERE } from '../../ui/sidebar-marks';
 import { STATE_MARKS } from '../../ui/sidebar-model';
 import type { ListFacts, SessionRowItem } from './list-model';
 
-export const markOf = (state: RowState): { mark: string; tone: Tone; words: string } => STATE_MARKS[state];
+export const markOf = (state: ShownState): { mark: string; tone: Tone; words: string } => STATE_MARKS[state];
 
 /** A fact of the row; the higher `keep`, the longer it stays. */
 const said = (id: string, keep: number, text: string): Part => ({ id, keep, text });
@@ -70,12 +72,19 @@ function extraParts(session: Session, facts: ListFacts): Part[] {
   return [said('conflict', 8, conflictText(session, facts)), said('memory', 2, bytes ? formatBytes(bytes) : ''), said('branch', 3, branch ? `⎇ ${branch}` : ''), said('messages', 2, messages ? counted : ''), said('project', 5, ownerOf(session, facts))];
 }
 
+/** How long it has worked, or what it awaits. */
+function doingMore(live: LiveState | undefined, now: number): { working?: string; awaiting?: string } {
+  const since = live?.busySince;
+  const awaited = live?.awaiting;
+  return { ...(since === undefined ? {} : { working: elapsedLabel(now - since) }), ...(awaited === undefined ? {} : { awaiting: plainText(awaitingShort(awaited, now)) }) };
+}
+
 /** "Claude · harbor-app · working 44s" */
 function subtitleOf(session: Session, facts: ListFacts, now: number): Part[] {
-  const state = rowState(session.sessionId, facts.live[session.sessionId], facts.notices);
-  const since = facts.live[session.sessionId]?.busySince;
-  const doing = state === 'unread' ? 'running' : state;
-  const subtitle = sessionSubtitle(session, { state: doing, ...(since === undefined ? {} : { working: elapsedLabel(now - since) }) });
+  const live = facts.live[session.sessionId];
+  const state = shownState(session.sessionId, live, facts.notices);
+  const doing = state === 'unread' || state === 'awaiting' ? 'running' : state;
+  const subtitle = sessionSubtitle(session, { state: doing, ...doingMore(live, now) });
   return [said('subtitle', 10, subtitle), said('unread', 9, state === 'unread' ? 'not read' : '')];
 }
 
@@ -89,7 +98,7 @@ export function rowDetail(session: Session, facts: ListFacts, { now, earlier = 0
 }
 
 function sessionRow(session: Session, facts: ListFacts, asked: { now: number; earlier?: number; room?: number | undefined }): ListRow {
-  const { mark, tone } = markOf(rowState(session.sessionId, facts.live[session.sessionId], facts.notices));
+  const { mark, tone } = markOf(shownState(session.sessionId, facts.live[session.sessionId], facts.notices));
   const { now, earlier, room } = asked;
   const detail = rowDetail(session, facts, { now, ...(earlier ? { earlier } : {}), ...(room === undefined ? {} : { room }) });
   // The star of a pinned one has its own colour, so that several pinned ones tell apart.

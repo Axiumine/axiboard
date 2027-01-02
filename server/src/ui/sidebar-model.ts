@@ -7,7 +7,7 @@ import { compareByRank } from '@axiboard/shared/pinned-order';
 import { truncateRenderItems } from '@axiboard/shared/session-cards-order';
 import { launchIndex } from '@axiboard/shared/session-launches';
 import { projectOf } from '@axiboard/shared/session-places';
-import { cliLabel, rowState, sessionTitle, shortProjectPath, type RowState, type Session } from '@axiboard/shared/session-rows';
+import { cliLabel, sessionTitle, shortProjectPath, shownState, type Session, type ShownState } from '@axiboard/shared/session-rows';
 import { quietShort } from '@axiboard/shared/session-quiet-text';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { ViewTarget } from './contract';
@@ -55,16 +55,18 @@ export interface SidebarRow extends RowMarks {
  * A session's state in one character, each its own shape: the colour only adds to it. The side bar, the Sessions list and
  * the projects all read it here, so that a sign means one thing wherever it is.
  */
-export const STATE_MARKS: Readonly<Record<RowState, { mark: string; tone: Tone; words: string }>> = {
+export const STATE_MARKS: Readonly<Record<ShownState, { mark: string; tone: Tone; words: string }>> = {
   attention: { mark: '!', tone: 'warning', words: 'waiting for you' },
   busy: { mark: '●', tone: 'ok', words: 'working' },
   subagent: { mark: '◐', tone: 'ok', words: 'a subagent is working' },
+  // Its turn is over, and it goes on by itself: nothing is asked of the user.
+  awaiting: { mark: '◌', tone: 'info', words: 'awaiting' },
   unread: { mark: '◆', tone: 'info', words: 'finished, not read' },
   running: { mark: '○', tone: 'ok', words: 'running' },
   idle: { mark: '·', tone: 'muted', words: '' },
 };
 
-export const stateOfSession = (session: Session, data: Pick<LiveSessions, 'live' | 'notices'>): RowState => rowState(session.sessionId, data.live[session.sessionId], data.notices);
+export const stateOfSession = (session: Session, data: Pick<LiveSessions, 'live' | 'notices'>): ShownState => shownState(session.sessionId, data.live[session.sessionId], data.notices);
 
 /** A session whose program runs. */
 export function isOpen(data: Pick<LiveSessions, 'live'>, sessionId: string): boolean {

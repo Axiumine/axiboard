@@ -4,7 +4,8 @@
 // opens the session's actions, as ctrl+] m does; one on the limit of its CLI, what can be done at it (views/alerts); one
 // on its agent, on what its branch changed or on its review, that screen.
 import type { MouseEvent } from '@opentui/core';
-import { cliLabel, rowState, sessionTitle, type Session } from '@axiboard/shared/session-rows';
+import { awaitingShort } from '@axiboard/shared/session-awaiting-text';
+import { cliLabel, sessionTitle, shownState, type LiveState, type Session, type ShownState } from '@axiboard/shared/session-rows';
 import type { ReactNode } from 'react';
 import { useBranches } from '../../ui/branches';
 import { useOfferedCommands } from '../../ui/command-registry';
@@ -12,6 +13,7 @@ import type { FrontProps, ViewTarget } from '../../ui/contract';
 import type { LiveSessions } from '../../ui/live-sessions';
 import { useShell } from '../../ui/hooks';
 import { clicked, RIGHT_BUTTON } from '../../ui/mouse';
+import { plainText } from '../../ui/plain-text';
 import { STATE_MARKS } from '../../ui/sidebar-model';
 import { sessionOf } from '../../ui/target';
 import { useTheme } from '../../ui/theme';
@@ -38,15 +40,22 @@ function ownFacts(session: Session | undefined): Pick<HeaderFacts, 'agent' | 'na
   return { agent: session.agentName, name: sessionTitle(session), cli: session.type === 'terminal' ? undefined : cliLabel(session) };
 }
 
+/** The state in words; one that awaits says what and for how long. */
+function stateWords(state: ShownState, live: LiveState | undefined): string {
+  if (state === 'awaiting' && live?.awaiting) return plainText(awaitingShort(live.awaiting, Date.now()));
+  return STATE_MARKS[state].words || 'stopped';
+}
+
 function factsOf({ data, session, target, branch }: Read): Omit<HeaderFacts, 'limit'> {
   const id = sessionOf(target);
   const live = data.live[id];
-  const { mark, tone, words } = STATE_MARKS[rowState(id, live, data.notices)];
+  const state = shownState(id, live, data.notices);
+  const { mark, tone } = STATE_MARKS[state];
   const projectId = session?.projectId ?? target.projectId;
   return {
     mark,
     tone,
-    words: words || 'stopped',
+    words: stateWords(state, live),
     ...ownFacts(session),
     project: data.projects.find((project) => project.id === projectId)?.name,
     branch,

@@ -109,6 +109,14 @@ test('the status bar says the desktop figures, each limit with its reset', () =>
   assert.deepEqual(statusParts({ ...figures, counts: null, quotas: [], unread: '', activity: '' }), []);
 });
 
+test('a limit read at a known time still says its reset alone', () => {
+  const read = quotaGroup('Codex', { limits: [{ kind: 'session', percent: 10, reset: '5pm' }], readAt: Date.now() });
+  const line = statusParts({ ...figures, counts: null, quotas: read ? [read] : [], unread: '', activity: '' })
+    .map(({ text }) => text)
+    .join(' · ');
+  assert.match(line, /↻ 5pm$/);
+});
+
 test('phone access is marked while it is on, with the devices connected of those paired', () => {
   const said = (phone: Figures['phone']) => statusParts({ ...figures, counts: null, quotas: [], unread: '', activity: '', phone }).map(({ text, tone, opens }) => [text, tone, opens]);
   assert.deepEqual(said({ failed: false, connected: 2, paired: 3 }), [['phone 2/3', 'ok', 'access.phone']]);

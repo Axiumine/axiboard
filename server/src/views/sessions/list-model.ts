@@ -102,6 +102,7 @@ export function contextOf(facts: ListFacts, { inProject, searchIds, now }: Pick<
     needsInput: (id) => !!live[id]?.attention || notices.attention.has(id) || reviewing.has(id),
     isBusy: (id) => !!live[id]?.busy,
     isResponseReady: (id) => notices.ready.has(id),
+    isAwaiting: (id) => !!live[id]?.awaiting,
     timeOf: (session) => {
       const state = live[session.sessionId];
       if (state?.busy && state.busySince !== undefined) return state.busySince;

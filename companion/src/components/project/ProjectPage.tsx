@@ -151,6 +151,7 @@ export function ProjectPage({ id, nav, onClose, file }: Props) {
 
   const bodies: Record<ProjectTab, ReactNode> = {
     overview: <OverviewTab project={project} active={tab === 'overview'} tabs={tabKeys} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={selectTab} />,
+    workboard: null,
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: file ?? <FilesTab project={project} />,

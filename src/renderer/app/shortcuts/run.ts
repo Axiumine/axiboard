@@ -166,6 +166,7 @@ export const RUN: Partial<Record<CommandId, Run>> = {
 
   'project-overview': goToProjectTab('overview'),
   'project-sessions': goToProjectTab('session'),
+  'project-workboard': goToProjectTab('workboard'),
   'project-plan': goToProjectTab('plan'),
   'project-todos': goToProjectTab('todos'),
   'project-files': goToProjectTab('files'),

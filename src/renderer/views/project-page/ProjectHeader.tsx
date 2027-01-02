@@ -121,6 +121,17 @@ function TitleRow({ project, running, state }: Readonly<Pick<ProjectHeaderProps,
   );
 }
 
+/** The tabs before Plan: the Overview, the sessions while there are some, and the Workboard. */
+function LeadTabs({ tab, project, tabName, tabSession, showSessionTab }: Readonly<{ tab: TabButton } & Pick<ProjectHeaderProps, 'project' | 'tabName' | 'tabSession' | 'showSessionTab'>>): ReactElement {
+  return (
+    <>
+      {tab('overview', 'ws-tab', undefined, 'Overview')}
+      {showSessionTab ? <SessionTab project={project} tabName={tabName} tabSession={tabSession} /> : null}
+      {tab('workboard', 'ws-tab', 'The canvas of the project: notes, shapes, drawings and documents laid out on boards', 'Workboard')}
+    </>
+  );
+}
+
 /** The tabs after Plan and Todos: the folder's files, Git and Mercurial, the software factory, the activity of the agents, the code graph, the preload, the merge queue and the settings. */
 function TailTabs({ tab, project }: Readonly<{ tab: TabButton; project: ShellProject }>): ReactElement {
   const projectId = project.id;
@@ -194,8 +205,7 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
     <div className="ws-header">
       <TitleRow project={project} running={running} state={state} />
       <ScrollingTabs className="ws-tabs" activeSelector=".ws-tab.active" scrollLeft={tabsScroll} revealKey={draw}>
-        {tab('overview', 'ws-tab', undefined, 'Overview')}
-        {showSessionTab ? <SessionTab project={project} tabName={tabName} tabSession={tabSession} /> : null}
+        <LeadTabs tab={tab} project={project} tabName={tabName} tabSession={tabSession} showSessionTab={showSessionTab} />
         {tab(
           'plan',
           'ws-tab',

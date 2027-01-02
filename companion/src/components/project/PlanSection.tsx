@@ -147,7 +147,7 @@ export function PlanSection({
     <>
       {part === 'plan' ? (
         <Section title={plan.total ? `Plan · ${plan.done} of ${plan.total} done` : 'Plan'}>
-          {!data.hasTracker ? <Text style={styles.empty}>{inFiles ? 'No plan tracker yet. Ask a session to write plan-tracker.md, or add the first item.' : canArrange ? 'No plan yet. Ask a session for one, or add the first phase.' : 'No plan yet. Ask a session for one, or add the first item.'}</Text> : null}
+          {!data.hasTracker ? <Text style={styles.empty}>{isReadOnly ? 'No plan tracker yet.' : inFiles ? 'No plan tracker yet. Ask a session to write plan-tracker.md, or add the first item.' : `No plan yet. Ask a session for one, or add the first ${canArrange ? 'phase' : 'item'}.`}</Text> : null}
           {shelves.phases.map(phaseRow)}
           {!shelves.phases.length && shelves.archived.length ? <Text style={styles.empty}>No active phase: what is done is in the archive.</Text> : null}
           {canArrange ? <SectionLink label="Add a phase…" onPress={() => setAdding('phase')} /> : isReadOnly ? null : <SectionLink label="Add to the plan…" onPress={() => setAdding('plan')} />}
@@ -156,7 +156,7 @@ export function PlanSection({
         </Section>
       ) : (
         <Section title={todos.length ? `Todos · ${shelves.todos.length} open` : 'Todos'}>
-          {!shelves.todos.length ? <Text style={styles.empty}>{todos.length ? 'Everything is done.' : `Nothing open. Any session can add ${inFiles ? 'to todos.md' : 'a todo'}, or add one here.`}</Text> : null}
+          {!shelves.todos.length ? <Text style={styles.empty}>{todos.length ? 'Everything is done.' : isReadOnly ? 'Nothing open.' : `Nothing open. Any session can add ${inFiles ? 'to todos.md' : 'a todo'}, or add one here.`}</Text> : null}
           {shelves.todos.map(todoRow)}
           {isReadOnly ? null : <SectionLink label="Add a todo…" onPress={() => setAdding('todo')} />}
           {shelves.doneTodos.length ? <ShowRow label="Show done" count={shelves.doneTodos.length} on={showDone} onPress={() => setShowDone(!showDone)} /> : null}

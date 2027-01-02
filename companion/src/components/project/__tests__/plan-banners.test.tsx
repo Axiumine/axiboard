@@ -65,6 +65,12 @@ describe('a plan that could not be moved', () => {
     expect(screen.has('Edit…')).toBe(false);
   });
 
+  it('offers no first item when its files hold none', async () => {
+    await draw({ ...inFiles, plan: { phases: [], done: 0, total: 0, next: null }, hasTracker: false } as never);
+    expect(says('No plan tracker yet.')).toBe(true);
+    expect(says('add the first')).toBe(false);
+  });
+
   it('is moved again when asked, and read after it', async () => {
     await draw(inFiles);
     await screen.tap('Retry');

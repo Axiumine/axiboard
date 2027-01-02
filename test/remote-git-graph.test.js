@@ -167,27 +167,9 @@ test('remotes a phone edits or deletes must exist, one it adds must not', async 
   assert.equal(await check('addRemote', { name: 'up', url: 'https://x' }), null);
 });
 
-test('a file is reset only by its literal name', async () => {
+test('a file is reset whatever its name: git is told to read it as it is', async () => {
   const check = checker();
-  for (const relPath of [
-    ':(glob)**',
-    ':/',
-    'src/*.js',
-    'a?.txt',
-    'a[1].txt',
-    'a\\b.txt',
-    // The action resolves these to a path that opens with ':' before git sees it.
-    'x/../:(attr:text)',
-    './:/',
-    'a/../:(top)b',
-    './src/../:(glob)**',
-    'src/:(top)a',
-  ]) {
-    assert.match(await check('resetFileToRevision', { commit: 'abc1234', relPath }), /characters git reads as a pattern/, relPath);
-  }
-  for (const relPath of ['src/app.ts', './src/app.ts', 'src/../lib/a b.txt']) {
-    assert.equal(await check('resetFileToRevision', { commit: 'abc1234', relPath }), null, relPath);
-  }
+  for (const relPath of [':(glob)**', 'src/*.js', 'a?.txt', 'a[1].txt', 'src/app.ts']) assert.equal(await check('resetFileToRevision', { commit: 'abc1234', relPath }), null, relPath);
 });
 
 const fs = require('node:fs');

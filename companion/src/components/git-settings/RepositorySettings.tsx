@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, Text } from 'react-native';
 
 import { Chips, ErrorText, Field, formStyles, Label, PrimaryButton, SwitchRow } from '@/components/form';
+import { PICTURES } from '@/components/git/AuthorPicture';
 import { attempt, call, useRepoSettings, type RepoConfig } from '@/git/graph-settings';
 import { COMMIT_ORDERS, DISPLAY_SWITCHES, FETCH_SWITCHES, OPEN_SWITCHES, type Switch } from '@axiboard/shared/git-graph-settings-fields';
 import { colors } from '@/theme';
@@ -14,6 +15,7 @@ import { TypedField } from './TypedField';
 /** One repository's Git Graph settings, as the desktop's drawer. */
 export function RepositorySettings({ projectId, folder }: { projectId: string; folder: string }) {
   const { config, remotes, patch } = useRepoSettings(projectId, folder);
+  const client = useQueryClient();
   const saved: RepoConfig | undefined = config.data?.config;
   if (!saved) return config.error ? <ErrorText>{config.error.message}</ErrorText> : <ActivityIndicator color={colors.accent} />;
   const switches = (list: Switch[]) =>
@@ -59,7 +61,7 @@ export function RepositorySettings({ projectId, folder }: { projectId: string; f
       <UserDetails projectId={projectId} folder={folder} />
       <Label>Issue Linking</Label>
       <TypedField label="Issue pattern (regular expression)" value={linking.regex ?? ''} onSave={(regex) => link({ regex })} />
-      <TypedField label="Issue URL ( is the number)" value={linking.url ?? ''} onSave={(url) => link({ url })} />
+      <TypedField label="Issue URL ($1 is the number)" value={linking.url ?? ''} onSave={(url) => link({ url })} />
       <SwitchRow label="Use for all repositories" value={!!linking.useGlobally} onChange={(useGlobally) => link({ useGlobally })} />
       <Label>Display</Label>
       {switches(DISPLAY_SWITCHES)}
@@ -96,12 +98,12 @@ export function RepositorySettings({ projectId, folder }: { projectId: string; f
         ]}
         selected={avatars}
         onSelect={(value) => {
-          void patch({ fetchAvatars: value === 'inherit' ? null : value === 'on' });
+          void patch({ fetchAvatars: value === 'inherit' ? null : value === 'on' }).then(() => client.resetQueries({ queryKey: PICTURES }));
         }}
       />
       <Pressable
         onPress={() => {
-          void attempt('Avatar cache', () => call('clear-git-graph-avatar-cache', []));
+          void attempt('Avatar cache', () => call('clear-git-graph-avatar-cache', [])).then(() => client.resetQueries({ queryKey: PICTURES }));
         }}
         accessibilityRole="button"
       >

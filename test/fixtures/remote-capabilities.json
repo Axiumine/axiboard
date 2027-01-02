@@ -1609,6 +1609,10 @@
   "params": 4,
   "kind": "run"
  },
+ "read-git-graph-avatar": {
+  "params": 3,
+  "kind": "run"
+ },
  "read-importable-subagent": {
   "params": 1,
   "kind": "channel"

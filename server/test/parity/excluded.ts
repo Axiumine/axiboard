@@ -214,6 +214,7 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'stop-voice-plan': VOICE,
   'get-project-icon': PICTURE,
   'get-git-graph-avatar-url': PICTURE,
+  'read-git-graph-avatar': PICTURE,
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-folder-repo-url': PAGE,
   'get-file-draft': DRAFTS,

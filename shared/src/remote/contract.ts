@@ -310,6 +310,7 @@ type CoreMethods = {
     result: GraphData;
   };
   'run-git-graph-action': { params: [p1: string, p2: string, p3: unknown, p4: object]; result: GitGraphActionResult };
+  'read-git-graph-avatar': { params: [p1: string, p2: string, p3: string]; result: Git.AvatarPicture };
   'set-git-graph-avatars-gitlab-host': { params: [p1: string, p2: string, p3: string]; result: unknown };
   'set-git-graph-global-preferences': { params: [p1: object]; result: unknown };
   'set-git-graph-repo-config': { params: [p1: string, p2: string, p3: object]; result: unknown };

@@ -363,6 +363,24 @@ function findCachedFile(key: string): string | null {
   return match ? path.join(dir, match) : null;
 }
 
+/** The kinds of picture a paired device draws. */
+const PICTURE_TYPES: ReadonlyMap<string, string> = new Map([
+  ['.png', 'image/png'],
+  ['.jpg', 'image/jpeg'],
+  ['.gif', 'image/gif'],
+  ['.webp', 'image/webp'],
+]);
+
+/**
+ * The picture kept here of an address, whole, for a paired device: it cannot open the addresses of toPreviewUrl, which
+ * are of this computer. Null when there is none, or it is of a kind a device does not draw.
+ */
+export function cachedPicture(email: string): string | null {
+  const file = findCachedFile(cacheKeyFor(email));
+  const type = file && PICTURE_TYPES.get(path.extname(file));
+  return type ? `data:${type};base64,${fs.readFileSync(file).toString('base64')}` : null;
+}
+
 function saveToCache(key: string, buffer: Buffer, contentType: unknown): string {
   const dir = ensureDataDir();
   const file = path.join(dir, key + extFromContentType(contentType));

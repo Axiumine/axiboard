@@ -64,6 +64,7 @@ const REMOTE_MODULES = [
   'remote-schedules',
   'remote-screen-yes',
   'remote-session-extras',
+  'remote-shortcuts',
   'remote-speech',
   'remote-squad',
   'remote-voice',
@@ -75,6 +76,8 @@ desktop('remote-handoff').offerContinuation({ plan: async () => ({ error: '' }),
 desktop('remote-dictation').offerDictation({ open: () => null, isReady: async () => false });
 desktop('remote-look-at-prompt').offerLookAtPrompt({ sessionOf: () => undefined });
 desktop('remote-speech').offerEngines({}, {});
+desktop('remote-installation').offerLog(() => '');
+desktop('remote-shortcuts').offerShortcuts({ shortcuts: {}, isMac: false });
 desktop('remote-local-model').offerLocalModels({});
 desktop('remote-voice').offerVoice({ board: { view: () => null }, plans: {}, turns: () => [], onListening() {}, addSink() {}, thinkers: {} });
 desktop('remote-voice-plan').offerPlan({ board: { view: () => null }, acts: {}, addSink() {} });

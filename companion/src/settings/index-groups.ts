@@ -12,7 +12,7 @@ export type IndexGroup = { name: string; items: { key: IndexKey; label: string }
 
 const GROUPS: readonly (readonly [string, readonly IndexKey[]])[] = [
   ['Connection', ['computer']],
-  ['App', ['application', 'notifications', 'editor']],
+  ['App', ['application', 'notifications', 'shortcuts', 'editor']],
   ['Sessions', ['agents', 'squads', 'improver', 'voice']],
   ['Tools', ['features', 'knowledge', 'installers']],
 ];

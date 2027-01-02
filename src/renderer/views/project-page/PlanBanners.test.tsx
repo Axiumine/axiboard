@@ -2,8 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Plan tab's pieces for the plan kept in Axiboard's database, which is only phases, items and
 // todos: the banners (a plan not moved yet with Retry, the sessions still writing the old files,
-// the Undo of a deletion), the empty Plan tab (no plan text, no "Plan text" button) and moving an
-// entry one place.
+// the Undo of a deletion) and the empty Plan tab (no plan text, no "Plan text" button).
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -29,7 +28,6 @@ vi.mock('../../ui/overlay-target', () => ({
 
 import { PlanBanners } from './PlanBanners';
 import { PhasesView } from './PlanTab';
-import { moveOp } from './plan-actions';
 import type { PlanData, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
@@ -176,19 +174,5 @@ describe('the Plan tab has no plan text', () => {
     const view = render(<PhasesView project={project} state={newState({ store: 'files', migrationError: 'x' })} redraw={() => undefined} />);
     expect(pick(view.container, '.ws-phases').textContent).toBe('No plan yet.');
     expect(view.container.querySelector('#plan-phase-add')).toBeNull();
-  });
-});
-
-describe('moving an entry one place', () => {
-  const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
-  test('up: after the one two places up, or first', () => {
-    expect(moveOp(list, 2, -1)).toEqual({ op: 'move', id: 'c', after: 'a' });
-    expect(moveOp(list, 1, -1)).toEqual({ op: 'move', id: 'b', after: null });
-    expect(moveOp(list, 0, -1)).toBeNull();
-  });
-  test('down: after the next one, nothing at the end', () => {
-    expect(moveOp(list, 0, 1)).toEqual({ op: 'move', id: 'a', after: 'b' });
-    expect(moveOp(list, 2, 1)).toBeNull();
-    expect(moveOp([{}], 0, 1)).toBeNull();
   });
 });

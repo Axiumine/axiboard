@@ -118,7 +118,8 @@ test('a page and a phone get the same answers, made with the programs the app us
   );
   assert.match((await phone.call('check-installation-part', [])).error, /Wrong parameter 1/);
   assert.ok(phone.capabilities().includes('check-installation-part'));
-  assert.ok(!phone.capabilities().includes('show-log'), "the log is the computer's");
+  assert.ok(!phone.capabilities().includes('show-log'), 'its folder is shown at the computer');
+  assert.deepEqual((await phone.call('read-computer-log', [])).result, { text: '', from: 0 }, 'the log itself is read');
 });
 
 test("no page but the app's own may ask, and only a page has the log shown", { skip: process.platform === 'win32' }, async (t) => {

@@ -26,6 +26,7 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/store/connection', () => jest.requireActual<typeof import('@/agents/testing/desktop')>('@/agents/testing/desktop').connection);
+jest.mock('@/components/Sheet', () => jest.requireActual<typeof import('@/agents/testing/knowledge-actions')>('@/agents/testing/knowledge-actions').sheet);
 jest.mock('@/shell/words', () => ({
   get ON_COMPUTER() {
     return mockOnComputer;
@@ -173,6 +174,26 @@ describe('the editor of an action', () => {
     expect(shows(screen, 'Not set')).toBe(true);
     await tap(screen, 'Save');
     expect(saved()).toEqual([['a1', { id: 'y', name: 'Action y', prompt: 'Prompt y', opens: 'session', shortcut: '' }]]);
+  });
+
+  it('takes a shortcut chosen from the lists, when the computer says what its keys are', async () => {
+    desktop.methods.add('get-computer-shortcuts');
+    desktop.answers['get-computer-shortcuts'] = () => ({ isMac: true, changes: { fork: 'Cmd+Digit1' } });
+    const screen = await open();
+    await tap(screen, 'Edit Action y');
+    await tap(screen, 'Remove the shortcut');
+    await tap(screen, 'Set the shortcut');
+    await tap(screen, '⌘ Command');
+    await tap(screen, 'Key: Choose a key…');
+    await tap(screen, '1');
+    await tap(screen, 'Use these keys');
+    expect(shows(screen, '⌘1 is already the shortcut of “Fork session”.')).toBe(true);
+    expect(await press(screen, 'Save')).toBe(false);
+    await tap(screen, 'Change the shortcut');
+    await tap(screen, '⌥ Option');
+    await tap(screen, 'Use these keys');
+    await tap(screen, 'Save');
+    expect(saved()).toEqual([['a1', { id: 'y', name: 'Action y', prompt: 'Prompt y', opens: 'session', shortcut: 'Cmd+Alt+Digit1' }]]);
   });
 
   it('keeps what was written when the computer refuses it', async () => {

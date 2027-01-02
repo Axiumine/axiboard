@@ -146,18 +146,26 @@ test('an agent that waits for its approval says so, and its page is one press aw
 test('Look and Write open their dialogs; what was done is said, and the focus stays on the button or goes to its row', async () => {
   await open(shop({ state: 'changedBoth', here: mine }));
   const look = button('Look at Reviewer in shop');
-  act(() => look.focus());
+  act(() => {
+    look.focus();
+  });
   await press(look);
   const [repository, item, { opener, onClosed }] = must(vi.mocked(openRepositoryLook).mock.lastCall);
   expect([repository.name, item.id, opener]).toEqual(['shop', 'reviewer', look]);
-  act(() => onClosed(''));
+  act(() => {
+    onClosed('');
+  });
   expect(look).toHaveFocus();
   await press(button('Write Reviewer in shop'));
   const [shared, from] = must(vi.mocked(openRepositoryShare).mock.lastCall);
   expect([shared, from.repository?.name]).toEqual([{ what: 'agent', id: 'a1', name: 'Reviewer' }, 'shop']);
-  act(() => must(from.onClosed)());
+  act(() => {
+    must(from.onClosed)();
+  });
   await press(look);
-  act(() => onClosed('Imported 1 squad.'));
+  act(() => {
+    onClosed('Imported 1 squad.');
+  });
   expect(status()).toHaveTextContent('Imported 1 squad.');
   lists(shop({ state: 'same', here: mine }));
   await changed();
@@ -176,14 +184,18 @@ test('a row that changed under an open dialog has the focus once the dialog clos
   await changed();
   expect(inDialog).toHaveFocus();
   inDialog.remove();
-  act(() => onClosed('Imported 1 squad.'));
+  act(() => {
+    onClosed('Imported 1 squad.');
+  });
   expect(must(rows()[0])).toHaveFocus();
 });
 
 test('Stop following is done at once and said; the focus goes to the list, as the row goes', async () => {
   await open(shop({ state: 'gone', here: mine }));
   const stop = button('Stop following Reviewer in shop');
-  act(() => stop.focus());
+  act(() => {
+    stop.focus();
+  });
   fake('stopFollowingRepository').mockResolvedValueOnce({ error: 'No database' });
   await press(stop);
   expect(alert).toHaveBeenCalledWith('No database');

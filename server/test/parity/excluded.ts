@@ -45,6 +45,7 @@ const ASKED = "a permission is answered in the session's own terminal, which is 
 const CODE = 'no screen of the terminal goes from a name to where it is defined yet: a file is read and edited as text';
 const WINDOWS = 'the shortcuts are those of the windows of the computer app, which the terminal version has not: its own keys are fixed';
 const LOG = 'the log is a file of this computer, in the data folder: it is read with any program';
+const OUTSIDE = 'the apps outside Axiboard come in through the tunnel of the phone access: no screen of the terminal lists them yet, and a paired device changes them';
 const PICKED = 'no screen of the terminal picks a file of the computer yet';
 const PROJECTS_ONLY = 'the tasks are those of a project: no screen of the terminal shows a folder outside the projects yet';
 const CONFLICTS = 'no screen of the terminal shows the conflicts of a pull request side by side yet';
@@ -159,6 +160,12 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'set-computer-shortcut': WINDOWS,
   'reset-computer-shortcuts': WINDOWS,
   'read-computer-log': LOG,
+  'get-external-apps': OUTSIDE,
+  'set-external-apps-on': OUTSIDE,
+  'add-external-app': OUTSIDE,
+  'update-external-app': OUTSIDE,
+  'renew-external-app': OUTSIDE,
+  'remove-external-app': OUTSIDE,
   'list-folder-files': PICKED,
   'add-opened-file': PICKED,
   'use-knowledge-program-file': PICKED,

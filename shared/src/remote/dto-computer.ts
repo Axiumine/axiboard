@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The keyboard shortcuts and the log of the computer, for a paired device (src/main/remote-shortcuts.ts, remote-installation.ts).
+// The keyboard shortcuts of the computer, its log and the apps outside Axiboard, for a paired device (src/main/
+// remote-shortcuts.ts, remote-installation.ts, remote-external-apps.ts).
 
 import type { CommandId, ShortcutChanges } from '../agents-actions-commands';
 import type { Maybe } from './maybe';
@@ -25,3 +26,6 @@ export interface ComputerLogPiece {
   text: string;
   from: number;
 }
+
+/** An app's new token, told once and to this device alone: it is not to be kept anywhere. */
+export type ExternalAppMade = { name: string; token: string } | { error: string };

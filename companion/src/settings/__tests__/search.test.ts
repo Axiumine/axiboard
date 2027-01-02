@@ -113,6 +113,12 @@ const ids = (sources: SettingsSources, tab: string) =>
     .map((e) => e.id);
 
 describe('settingsEntries', () => {
+  it('finds the switch of the apps outside Axiboard, with a computer that has it', () => {
+    const found = (externalApps: boolean) => settingsEntries(tabs, { ...all, externalApps }).filter(({ id }) => id === 'external-apps');
+    expect(found(true)).toEqual([expect.objectContaining({ tab: 'agents', title: 'Let other apps use Axiboard', where: 'CLIs › Apps outside Axiboard' })]);
+    expect(found(false)).toEqual([]);
+  });
+
   it('finds a command of the computer by its name, in its group', () => {
     const entries = settingsEntries(settingsTabs({ global: false, knowledge: false, improver: false, shortcuts: true }), {});
     expect(entries.find(({ title }) => title === 'Fork session')).toEqual({ tab: 'shortcuts', id: 'shortcut:fork', title: 'Fork session', description: '', where: 'Shortcuts › Session' });

@@ -8,7 +8,7 @@ import { isFieldShown, searchWhere } from '@axiboard/shared/settings-model';
 import { binaryText, knowledgeFields } from '@axiboard/shared/knowledge-config-model';
 import type { KnowledgeBinary, KnowledgeConfig } from './knowledge';
 import { TEMPLATES, TEMPLATES_AFTER, computerHas, fieldsFor, harnessHelp, terminalEngineNow, type CatalogTabKey } from '@axiboard/shared/settings-fields';
-import { COMPUTER, IMPROVER, IMPROVER_INTRO, VOICE_TRY, addressesText, desktopVersionText, mobileVersionText, pairedText, shortcutRow, templateOwner } from './rows';
+import { COMPUTER, EXTERNAL_APPS, IMPROVER, IMPROVER_INTRO, VOICE_TRY, addressesText, desktopVersionText, mobileVersionText, pairedText, shortcutRow, templateOwner } from './rows';
 import type { PhoneSettingsTab } from './tabs';
 import type { GlobalSettingsInfo } from './types';
 
@@ -54,6 +54,8 @@ export interface SettingsSources {
   improver?: PromptImproverInfo;
   /** The computer has the settings of "While you are away". */
   away?: boolean;
+  /** The computer lets a device see and change the apps outside Axiboard. */
+  externalApps?: boolean;
 }
 
 type Row = { id: string; title: string; description?: string; section?: string };
@@ -72,7 +74,7 @@ function rowsOf(tab: PhoneSettingsTab, sources: SettingsSources): Row[] {
     case 'agents':
     case 'voice':
     case 'editor':
-      return sources.global ? [...catalogRows(tab, sources.global), ...(tab === 'voice' ? [VOICE_TRY] : []), ...(tab === 'agents' && sources.away ? AWAY_ROWS : [])] : [];
+      return sources.global ? [...catalogRows(tab, sources.global), ...(tab === 'voice' ? [VOICE_TRY] : []), ...(tab === 'agents' && sources.away ? AWAY_ROWS : []), ...(tab === 'agents' && sources.externalApps ? [EXTERNAL_APPS] : [])] : [];
     case 'knowledge':
       return sources.binary ? knowledgeRows(sources.binary, sources.config) : [];
     case 'improver':

@@ -1520,14 +1520,14 @@ Because a session that an agent starts is started exactly as yours, an agent tha
 
 ## Apps outside Axiboard
 
-An app that is not on this computer, such as Claude on the web or on your phone, can use a part of Axiboard's tools: read your projects and plans, change the plans, and start sessions after your yes. It is an [MCP](https://modelcontextprotocol.io) server on the Internet, off until you turn it on in Settings › CLIs › **Apps outside Axiboard**, which only the computer has.
+An app that is not on this computer, such as Claude on the web or on your phone, can use a part of Axiboard's tools: read your projects and plans, change the plans, and start sessions after your yes. It is an [MCP](https://modelcontextprotocol.io) server on the Internet, off until you turn it on in Settings › CLIs › **Apps outside Axiboard**, on the computer, in Axiboard Mobile or in Axiboard Remote.
 
 ### Connect an app
 
-1. Turn on Mobile access (the phone in the sidebar) and set up Cloudflare or ngrok there. The app comes in through that tunnel: there is no other way in, and no port to open.
+1. At the computer, turn on Mobile access (the phone in the sidebar) and set up Cloudflare or ngrok there. The app comes in through that tunnel: there is no other way in, and no port to open.
 2. In Settings › CLIs › Apps outside Axiboard, turn on **Let other apps use Axiboard**.
 3. **Add an app…**: its name, what it may do, whether it reads what was said in sessions, and the projects it sees.
-4. Copy the address (`https://<your tunnel>/mcp`) and the value of the `Authorization` header (`Bearer axb_…`). The token is shown once: Axiboard keeps only its SHA-256.
+4. Copy the address (`https://<your tunnel>/mcp`) and the value of the `Authorization` header (`Bearer axb_…`). The token is shown once, on the computer or the device you added the app from, and no other device gets it: Axiboard keeps only its SHA-256.
 5. In Claude, add a custom connector with that address and a request header named `Authorization` with that value. In another MCP client, add an HTTP server with the same two.
 
 Name the connector something other than `axiboard`: the sessions of Axiboard already have a server with that name, and Claude Code would see two.

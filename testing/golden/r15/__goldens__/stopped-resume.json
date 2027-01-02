@@ -46,7 +46,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500
@@ -131,7 +131,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500
@@ -216,7 +216,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500
@@ -305,7 +305,7 @@
       "overlays": null,
       "calls": [
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500
@@ -440,7 +440,7 @@
       "overlays": null,
       "calls": [
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500
@@ -524,7 +524,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500
@@ -669,7 +669,7 @@
           "args": []
         },
         {
-          "method": "readSessionTail",
+          "method": "readSessionEnd",
           "args": [
             "s1",
             500

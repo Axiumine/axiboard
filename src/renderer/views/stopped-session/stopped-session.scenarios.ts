@@ -24,7 +24,8 @@ export const m = {
 
 export const api = {
   getActiveSessions: vi.fn((): Promise<string[]> => Promise.resolve([])),
-  readSessionTail: vi.fn<typeof window.api.readSessionTail>(() => Promise.resolve({ entries: [{ id: 'e1' }], before: 5, earlier: 25 })),
+  readSessionEnd: vi.fn<typeof window.api.readSessionEnd>(() => Promise.resolve({ entries: [{ id: 'e1' }], before: 5, earlier: 25 })),
+  readSessionPlace: vi.fn<typeof window.api.readSessionPlace>(() => Promise.resolve({ before: 5, earlier: 25 })),
   readSessionBefore: vi.fn<typeof window.api.readSessionBefore>(() => Promise.resolve({ entries: [{ id: 'e0' }], before: 1, earlier: 0 })),
 };
 
@@ -72,7 +73,8 @@ export function resetPanelPage(resetPanel: () => void): void {
   m.openSession.mockImplementation(() => Promise.resolve(undefined));
   m.unarchiveSession.mockImplementation(() => Promise.resolve(true));
   api.getActiveSessions.mockImplementation(() => Promise.resolve([]));
-  api.readSessionTail.mockImplementation(() => Promise.resolve({ entries: [{ id: 'e1' }], before: 5, earlier: 25 }));
+  api.readSessionEnd.mockImplementation(() => Promise.resolve({ entries: [{ id: 'e1' }], before: 5, earlier: 25 }));
+  api.readSessionPlace.mockImplementation(() => Promise.resolve({ before: 5, earlier: 25 }));
   api.readSessionBefore.mockImplementation(() => Promise.resolve({ entries: [{ id: 'e0' }], before: 1, earlier: 0 }));
   window.api = partly<typeof window.api>(api);
 }

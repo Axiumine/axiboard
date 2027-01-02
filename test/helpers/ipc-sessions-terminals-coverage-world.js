@@ -59,6 +59,14 @@ function sessionsRig(over = {}) {
         if (row.summary === 'unreadable') throw new Error('cannot read since');
         return { entries: [{ text: row.runtime }], earlier: 0, before: 1, cursor: 10, asked: count };
       },
+      end: async (row, count) => {
+        if (row.summary === 'unreadable') throw new Error('cannot read since');
+        return { entries: [{ text: row.runtime }, { text: 'last' }], cursor: 10, messages: 1, asked: count };
+      },
+      place: async (row, shown) => {
+        if (row.summary === 'unreadable') throw new Error('cannot read since');
+        return { before: 3, earlier: 2, asked: shown };
+      },
       before: async (row, before, count) => {
         if (row.summary === 'unreadable') throw new Error('cannot read since');
         return { before: 1, asked: [before, count] };

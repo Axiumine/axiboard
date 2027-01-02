@@ -26,6 +26,7 @@ export const CHANNEL = {
   windowsClose: 'shell:windows-close',
   windowAnswer: 'shell:window-answer',
   pointer: 'shell:pointer',
+  pageGoes: 'shell:page-goes',
   focus: 'shell:focus',
   command: 'shell:command',
   ready: 'shell:ready',

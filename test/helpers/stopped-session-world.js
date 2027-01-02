@@ -26,6 +26,9 @@ function element() {
       listeners[name] ||= [];
       listeners[name].push(fn);
     },
+    removeEventListener(name, fn) {
+      listeners[name] = (listeners[name] || []).filter((other) => other !== fn);
+    },
     fire(name, event = {}) {
       for (const fn of listeners[name] || []) fn({ button: 0, pointerId: 1, detail: 1, clientY: 0, preventDefault() {}, stopPropagation() {}, ...event });
     },
@@ -54,6 +57,11 @@ function scrollingBody() {
       appendChild(row) {
         this.rows.push(row);
       },
+      /** Each row where it is on screen, as the viewer measures it. */
+      get children() {
+        return this.rows.map((_row, i) => ({ getBoundingClientRect: () => ({ top: i * ROW_PX - this.scrollTop, height: ROW_PX }) }));
+      },
+      getBoundingClientRect: () => ({ top: 0, height: ROW_PX }),
       querySelectorAll: () => [],
     }),
   );
@@ -103,6 +111,8 @@ function page({ live = [], open = {}, tail, before, openResult, unarchive = true
     Set,
     Math,
     Promise,
+    // The rows here have their height at once: nothing moves in the next frames.
+    requestAnimationFrame: () => 0,
     ...earlierMessages,
     document: { getElementById: byId, querySelectorAll: () => [], querySelector: (selector) => (selector.startsWith('#') ? byId(selector.slice(1)) : null), createElement: element, addEventListener() {} },
     activeSessionId: null,
@@ -143,8 +153,8 @@ function page({ live = [], open = {}, tail, before, openResult, unarchive = true
       calls.push(['ask']);
       return live;
     },
-    readSessionTail: async (id, count) => {
-      calls.push(['tail', id, count]);
+    readSessionEnd: async (id, count) => {
+      calls.push(['end', id, count]);
       return tail || { entries: ['m1'], before: 0, earlier: 0 };
     },
     readSessionBefore: async (...args) => {

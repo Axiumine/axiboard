@@ -3085,7 +3085,11 @@ button.cm-status-item:disabled { cursor: default; }
 #jsonl-viewer-body::-webkit-scrollbar-track { background: transparent; }
 #jsonl-viewer-body::-webkit-scrollbar-thumb { background: var(--axc-plain-ffffff0f); border-radius: 6px; }
 
+/* An entry out of sight is not laid out, or a long conversation takes seconds to appear; until it comes near, its height is a
+   guess (transcript/keep-place.ts). */
 .jsonl-entry {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 90px;
   margin-bottom: 2px;
   padding: 8px 14px;
   border-radius: 6px;

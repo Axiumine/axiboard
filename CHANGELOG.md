@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The sidebar can be **compact**, on the computer, in Axiboard Remote and, on DeX and tablets, in Axiboard Mobile: its buttons stay in sight in a column, with their numbers, and Projects, Agents and Files open their list over the page, which does not move. Under the mouse the list stays for as long as the mouse is there; clicked, or tapped, until you click elsewhere, press Escape or choose something. A dot on Projects says that something needs you. It is kept between one start and the next. In the two apps the button is the last of the strip, and Agents opens its page as before.
+- An HTML file opened in Axiboard Mobile or Axiboard Remote is the whole page: with the styles, pictures, fonts, scripts and data beside it in the project, and its links go to the other pages, with Back and Forward. A link to a site opens in the browser. The button over it shows the code, as for Markdown.
 
 ### Changed
 
@@ -17,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Going to a running session with the **Chat** open no longer stops the window for seconds: the terminal hidden behind the chat was drawn again, a character at a time.
+- A stopped session, however long, shows its last messages at once: only the end of its conversation is read, and only what is in sight is drawn.
 - In Axiboard Remote, and in Axiboard Mobile on DeX and tablets, the line between the sidebar and the page is there again to drag, and what is open beside the sidebar follows its width at once, also when the sidebar goes into a window of its own.
 
 ## [2.2.1] - 2027-01-02

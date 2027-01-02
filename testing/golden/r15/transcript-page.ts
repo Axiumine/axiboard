@@ -100,6 +100,12 @@ function escapeHtml(str) {
 // jsdom has no layout: a body that scrolls, 100px a message.
 Object.defineProperty(jsonlViewerBody, 'scrollTop', { value: 0, writable: true, configurable: true });
 Object.defineProperty(jsonlViewerBody, 'scrollHeight', { get() { return this.children.length * 100; }, configurable: true });
+const entryRect = Element.prototype.getBoundingClientRect;
+Element.prototype.getBoundingClientRect = function () {
+  if (this.parentElement !== jsonlViewerBody) return entryRect.call(this);
+  const top = [...jsonlViewerBody.children].indexOf(this) * 100 - jsonlViewerBody.scrollTop;
+  return { top, left: 0, width: 100, height: 100 };
+};
 jsonlViewer.getClientRects = () => (jsonlViewer.style.display === 'none' ? [] : [{}]);
 Element.prototype.scrollBy = function (options) { __log.push(['scrollBy', options.top, options.behavior]); };
 Element.prototype.setPointerCapture = function (id) { __log.push(['setPointerCapture', this.id, id === undefined ? null : id]); };

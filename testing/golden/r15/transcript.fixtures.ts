@@ -228,7 +228,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   // --- A session that is not running ---
 
   'stopped-select-stopped': () => ({
-    results: { getActiveSessions: [], readSessionTail: tail(3, 0, 0) },
+    results: { getActiveSessions: [], readSessionEnd: tail(3, 0, 0) },
     async run(h) {
       await h.call('selectSession', stopped());
       h.snap('shown');
@@ -237,7 +237,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
 
   'stopped-select-running': () => ({
-    results: { getActiveSessions: ['s1'], readSessionTail: tail(2, 0, 0) },
+    results: { getActiveSessions: ['s1'], readSessionEnd: tail(2, 0, 0) },
     async run(h) {
       await h.call('selectSession', stopped());
       h.snap('asked main, running');
@@ -255,7 +255,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
 
   'stopped-select-api-fails': () => ({
-    results: { getActiveSessions: () => Promise.reject(new Error('no main')), readSessionTail: tail(2, 0, 0) },
+    results: { getActiveSessions: () => Promise.reject(new Error('no main')), readSessionEnd: tail(2, 0, 0) },
     async run(h) {
       inPage(h.env, "activePtyIds.add('s1')");
       await h.call('selectSession', stopped());
@@ -269,7 +269,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
     async run(h) {
       const answer = deferred();
       h.answer('getActiveSessions', () => answer.promise);
-      h.answer('readSessionTail', tail(2, 0, 0));
+      h.answer('readSessionEnd', tail(2, 0, 0));
       const first = h.start('selectSession', stopped());
       const second = h.start('selectSession', stopped({ sessionId: 's2' }));
       answer.resolve([]);
@@ -284,20 +284,20 @@ export const SCENARIOS: Record<string, () => Scenario> = {
       const { env } = h;
       h.answer('getActiveSessions', []);
       h.answer('readSessionJsonl', { entries: [entry('user', 'whole')] });
-      h.answer('readSessionTail', { error: 'Session not found in cache' });
+      h.answer('readSessionEnd', { error: 'Session not found in cache' });
       await h.call('selectSession', stopped());
       h.snap('never wrote its transcript');
-      h.answer('readSessionTail', { error: 'Disk <full>' });
+      h.answer('readSessionEnd', { error: 'Disk <full>' });
       await h.call('selectSession', stopped());
       h.snap('error');
-      h.answer('readSessionTail', () => Promise.reject(new Error('thrown')));
+      h.answer('readSessionEnd', () => Promise.reject(new Error('thrown')));
       await h.call('selectSession', stopped());
       h.snap('thrown');
-      h.answer('readSessionTail', { entries: [] });
+      h.answer('readSessionEnd', { entries: [] });
       await h.call('selectSession', stopped());
       h.snap('empty');
       const slow = deferred();
-      h.answer('readSessionTail', () => slow.promise);
+      h.answer('readSessionEnd', () => slow.promise);
       const first = h.start('selectSession', stopped());
       await env.settle();
       h.snap('loading');
@@ -309,7 +309,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
 
   'stopped-resume': () => ({
-    results: { getActiveSessions: [], readSessionTail: tail(2, 0, 0) },
+    results: { getActiveSessions: [], readSessionEnd: tail(2, 0, 0) },
     async run(h) {
       const { env } = h;
       await h.call('selectSession', stopped());
@@ -345,7 +345,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
   }),
 
   'stopped-running-sync': () => ({
-    results: { getActiveSessions: [], readSessionTail: tail(2, 0, 0) },
+    results: { getActiveSessions: [], readSessionEnd: tail(2, 0, 0) },
     async run(h) {
       const { env } = h;
       await h.call('selectSession', stopped());
@@ -372,7 +372,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
     async run(h) {
       const { env } = h;
       h.answer('getActiveSessions', []);
-      h.answer('readSessionTail', tail(3, 25, 12));
+      h.answer('readSessionEnd', tail(3, 25, 12));
       h.answer('readSessionBefore', (_id: string, before: number, count: number) =>
         Promise.resolve({
           entries: Array.from({ length: Math.min(count, before) }, (_, i) => entry('user', `Earlier ${before - i}`)).reverse(),
@@ -436,7 +436,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
     async run(h) {
       const { env } = h;
       h.answer('getActiveSessions', []);
-      h.answer('readSessionTail', tail(2, 5, 5));
+      h.answer('readSessionEnd', tail(2, 5, 5));
       await h.call('selectSession', stopped());
       h.answer('readSessionBefore', { error: 'Cannot <read>' });
       await env.click('#load-earlier-btn');
@@ -464,7 +464,7 @@ export const SCENARIOS: Record<string, () => Scenario> = {
     async run(h) {
       const { env } = h;
       h.answer('getActiveSessions', []);
-      h.answer('readSessionTail', tail(2, 4, 4));
+      h.answer('readSessionEnd', tail(2, 4, 4));
       h.answer('readSessionJsonl', { entries: [entry('user', 'the whole thing')] });
       await h.call('selectSession', stopped());
       await h.call('showJsonlViewer', stopped({ sessionId: 's2' }));

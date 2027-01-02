@@ -51,11 +51,12 @@ export interface TranscriptHarness {
  * the file is shorter than the cursor (it was rewritten), reading starts over
  * from the top and `reset` is true. The file is read in pieces, a line at a
  * time: only the entries stay in memory, and the caller goes on between reads.
+ * `upTo`: where to stop, before the end of the file.
  */
-export async function readTranscriptSince(filePath: string, cursor: number = 0): Promise<TranscriptRead> {
+export async function readTranscriptSince(filePath: string, cursor: number = 0, upTo: number = Infinity): Promise<TranscriptRead> {
   const handle = await fs.promises.open(filePath, 'r');
   try {
-    const { size } = await handle.stat();
+    const size = Math.min((await handle.stat()).size, upTo);
     let start = Number.isInteger(cursor) && cursor >= 0 ? cursor : 0;
     let reset = false;
     if (start > size) {
@@ -90,11 +91,11 @@ const FIRST_WINDOW_BYTES = 256 * 1024;
 /**
  * Asks `enough` about the entries at the end of a transcript: the last window's
  * worth, then four times more, until it has an answer (`bytes` is the size of
- * the window asked about), or the window is the whole file and `whole` answers. With `unterminated` the text after the last
+ * the window asked about, `cursor` where its last whole line ends), or the window is the whole file and `whole` answers. With `unterminated` the text after the last
  * newline counts as a line, as when a transcript is read whole to its end;
  * without it, as when it is read from a cursor, it waits for its newline.
  */
-export async function readFromEnd<T>(filePath: string, enough: (entries: unknown[], bytes: number) => T | undefined, whole: (entries: unknown[]) => T, unterminated: boolean): Promise<T> {
+export async function readFromEnd<T>(filePath: string, enough: (entries: unknown[], bytes: number, cursor: number) => T | undefined, whole: (entries: unknown[], cursor: number) => T, unterminated: boolean): Promise<T> {
   const handle = await fs.promises.open(filePath, 'r');
   try {
     const { size } = await handle.stat();
@@ -102,9 +103,9 @@ export async function readFromEnd<T>(filePath: string, enough: (entries: unknown
       const from = Math.max(0, size - bytes);
       // A window that starts inside a file starts one byte early, and leaves out the line that byte is in:
       // what is left is whole lines.
-      const { entries } = await parseLines(handle, Math.max(0, from - 1), size, { skipFirst: from > 0, unterminated, label: filePath });
-      if (from === 0) return whole(entries);
-      return enough(entries, bytes) ?? (await window(bytes * 4));
+      const { entries, end } = await parseLines(handle, Math.max(0, from - 1), size, { skipFirst: from > 0, unterminated, label: filePath });
+      if (from === 0) return whole(entries, end);
+      return enough(entries, bytes, end) ?? (await window(bytes * 4));
     };
     return await window(FIRST_WINDOW_BYTES);
   } finally {
@@ -146,7 +147,7 @@ export function startWithin(entries: readonly unknown[], start: number, end: num
 }
 
 /** Whether a viewer entry belongs to the conversation: its messages, tool calls and their results. */
-function isConversationEntry(entry: TranscriptEntry | null | undefined): boolean {
+export function isConversationEntry(entry: TranscriptEntry | null | undefined): boolean {
   return !!entry && (entry.type === 'user' || entry.type === 'assistant') && !entry.isMeta;
 }
 

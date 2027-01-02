@@ -15,6 +15,8 @@ test('the reading channels answer the message of a read that failed', async () =
   assert.deepEqual(await rec.invoke('get-session-last-message', 'bad'), { error: 'cannot read' });
   assert.deepEqual(await rec.invoke('read-session-entries', 'bad', 0), { error: 'cannot read since' });
   assert.deepEqual(await rec.invoke('read-session-tail', 'bad', 3), { error: 'cannot read since' });
+  assert.deepEqual(await rec.invoke('read-session-end', 'bad', 3), { error: 'cannot read since' });
+  assert.deepEqual(await rec.invoke('read-session-place', 'bad', 10, 3, 1), { error: 'cannot read since' });
   assert.deepEqual(await rec.invoke('read-session-before', 'bad', 1, 3), { error: 'cannot read since' });
 });
 

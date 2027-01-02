@@ -62,6 +62,8 @@ export function namedValues(properties: readonly Property[], { id, values }: Tab
   return { id, ...Object.fromEntries(filled) };
 }
 
+const STATUS_COLORS = { todo: 'gray', doing: 'blue', done: 'green' } as const;
+
 const groupOf = (name: string, index: number, count: number): (typeof STATUS_GROUPS)[number] => {
   if (/^(done|complete|completed|closed|shipped|finished)$/i.test(name) || index === count - 1) return 'done';
   return index === 0 ? 'todo' : 'doing';
@@ -73,6 +75,8 @@ export function optionsNamed(type: string, names: unknown, had: readonly Option[
   return list.map((name, index) => {
     const old = had.find((option) => option.name.toLowerCase() === name.toLowerCase());
     if (old) return old;
-    return { id: newId(), name, color: COLORS[index % COLORS.length] ?? 'gray', ...(type === 'status' && { group: groupOf(name, index, list.length) }) };
+    if (type !== 'status') return { id: newId(), name, color: COLORS[index % COLORS.length] ?? 'gray' };
+    const group = groupOf(name, index, list.length);
+    return { id: newId(), name, color: STATUS_COLORS[group], group };
   });
 }

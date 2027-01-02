@@ -86,6 +86,16 @@ describe('a list kept to one row', () => {
     expect(item(container, 2).dataset['row']).toBe('below');
   });
 
+  test('an open list keeps its toggle where all would fit, as the style sheet gives it more room', () => {
+    const view = render(list('roomy', 4));
+    press(view.container);
+    width = 1000;
+    view.rerender(list('roomy', 4));
+    expect(toggle(view.container)?.textContent).toBe('Show less');
+    press(view.container);
+    expect(toggle(view.container)).toBeNull();
+  });
+
   test('a list left open is open when it is drawn again', () => {
     const first = render(list('kept', 4));
     press(first.container);

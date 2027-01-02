@@ -64,7 +64,8 @@ export function OneRow({ name, className, itemClassName, role, label, children }
   useLayoutEffect(() => {
     const list = present(ref.current, 'one row list');
     const measure = () => {
-      setMore(needsRows(list));
+      // Open, it stays so until it is closed: the style sheet may give it more room, where all would fit.
+      setMore(open || needsRows(list));
       fitRows(list, open);
     };
     measure();

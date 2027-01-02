@@ -20,7 +20,8 @@ function draw(kit: Kit, canvas: HTMLCanvasElement): Scale | null {
   const paint = kit.engine.paint();
   if (!pen || !paint) return null;
   const view = kit.engine.seen();
-  const boxes = kit.store.doc.all().flatMap((element) => (element.kind === 'connector' || element.kind === 'group' || element.hidden ? [] : [element.box]));
+  const shown = kit.store.doc.all().filter(({ kind, hidden }) => kind !== 'connector' && kind !== 'group' && !hidden);
+  const boxes = shown.map((element) => element.box);
   const [x, y, w, h] = around([...boxes, view]) as Box;
   const scale = Math.min(WIDE / w, TALL / h);
   const at: Scale = { scale, x: x - (WIDE / scale - w) / 2, y: y - (TALL / scale - h) / 2 };
@@ -28,8 +29,11 @@ function draw(kit: Kit, canvas: HTMLCanvasElement): Scale | null {
   canvas.width = WIDE * ratio;
   canvas.height = TALL * ratio;
   pen.setTransform(scale * ratio, 0, 0, scale * ratio, -at.x * scale * ratio, -at.y * scale * ratio);
-  pen.fillStyle = paint.faint;
-  for (const box of boxes) pen.fillRect(...box);
+  // Frames pale, so that what they hold is seen in them.
+  for (const { kind, box } of shown) {
+    pen.fillStyle = kind === 'frame' ? paint.veil : paint.faint;
+    pen.fillRect(...box);
+  }
   pen.strokeStyle = paint.ink;
   pen.lineWidth = 1 / scale;
   pen.strokeRect(...view);

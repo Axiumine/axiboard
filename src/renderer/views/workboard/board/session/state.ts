@@ -56,7 +56,7 @@ export interface UiState {
   conflict: Conflict | null;
   /** The names over what an agent has just added or changed. */
   marks: ReadonlyMap<string, string>;
-  away: { who: string; ids: string[] } | null;
+  away: { who: string; did: 'added' | 'changed'; ids: string[] } | null;
   /** What is said aloud. */
   said: string;
   /** A change waiting for a yes, as removing a board. */

@@ -36,20 +36,29 @@ function mark(kit: Kit, who: string, ids: readonly string[]): void {
   }, MARK_MS);
 }
 
-export function arrived(kit: Kit, change: DocChange): void {
-  if (change.origin !== 'remote') return;
-  const all = byAgents(kit, change);
-  const [first] = all;
-  if (!first) return;
-  const who = first.element.by.name || 'An agent';
+const counted = (count: number): string => (count === 1 ? '1 element' : `${count} elements`);
+
+/** What one agent did, in sight and out of it. */
+function announce(kit: Kit, who: string, all: readonly Arrived[]): void {
   const view = kit.engine.seen();
   const isInSight = ({ element }: Arrived): boolean => touches(view, kit.store.doc.boxOf(element.id) ?? element.box);
   const seen = all.filter(isInSight).map(({ element }) => element.id);
-  const away = all.filter((one) => !isInSight(one)).map(({ element }) => element.id);
+  const away = all.filter((one) => !isInSight(one));
+  const did = all.every(({ isNew }) => isNew) ? 'added' : 'changed';
   if (seen.length > 0) mark(kit, who, seen);
-  if (away.length > 0) kit.ui.setState({ away: { who, ids: away } });
-  const what = all.length === 1 ? '1 element' : `${all.length} elements`;
-  say(kit, `${who} ${first.isNew ? 'added' : 'changed'} ${what}`);
+  if (away.length > 0) kit.ui.setState({ away: { who, did, ids: away.map(({ element }) => element.id) } });
+  say(kit, `${who} ${did} ${counted(all.length)}`);
+}
+
+export function arrived(kit: Kit, change: DocChange): void {
+  if (change.origin !== 'remote') return;
+  // One read may bring the changes of more than one agent.
+  const agents = new Map<string, Arrived[]>();
+  for (const one of byAgents(kit, change)) {
+    const who = one.element.by.name || 'An agent';
+    agents.set(who, [...(agents.get(who) ?? []), one]);
+  }
+  for (const [who, all] of agents) announce(kit, who, all);
 }
 
 export function showAway(kit: Kit): void {

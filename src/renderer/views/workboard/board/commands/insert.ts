@@ -61,7 +61,7 @@ function widgets(): Insertable[] {
   return WIDGET_IDS.flatMap((id): Insertable[] => {
     const { title, group, icon, edits } = WIDGETS[id];
     const section = SECTIONS[group];
-    const existing: Insertable = { section, label: edits === 'place' ? `Existing ${title.toLowerCase()}…` : `${title}…`, icon, lists: id };
+    const existing: Insertable = { section, label: edits === 'place' ? `Existing ${title}…` : `${title}…`, icon, lists: id };
     return edits === 'place' ? [{ section, label: title, icon, run: (kit) => void makeWidget(kit, id) }, existing] : [existing];
   });
 }

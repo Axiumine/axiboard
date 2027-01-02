@@ -7,6 +7,7 @@ import { bare } from '../../../../../../shared/src/workboard/copying';
 import { fitSize, heightAt } from '../../../../../../shared/src/workboard/fit';
 import { inverseOf, type BoardOp } from '../../../../../../shared/src/workboard/ops';
 import { isEmpty, plainText } from '../../../../../../shared/src/workboard/rich';
+import { between } from '../../../../../../shared/src/workboard/order';
 import { same } from '../../../../../../shared/src/workboard/same';
 import type { BoardElement, Box, Rich } from '../../../../../../shared/src/workboard/types';
 import type { Kit } from '../kit';
@@ -170,7 +171,7 @@ function mineOps(kit: Kit, { id, mine, was }: Conflict): BoardOp[] {
 function copyOps(kit: Kit, { id, was }: Conflict): BoardOp[] {
   const now = kit.store.doc.get(id);
   const [x, y, w, h] = now?.box ?? was.box;
-  return [{ op: 'put', element: { ...bare(was), id: newId(), box: now ? [x + w + 24, y, w, h] : [x, y, w, h] } }];
+  return [{ op: 'put', element: { ...bare(was), id: newId(), z: between(kit.store.doc.all().at(-1)?.z ?? '', ''), box: now ? [x + w + 24, y, w, h] : [x, y, w, h] } }];
 }
 
 export function settle(kit: Kit, choice: Choice): void {

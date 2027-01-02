@@ -67,6 +67,8 @@ function Ends({ wire }: Readonly<{ wire: ElementWith<'connector'> }>): ReactElem
 function Chosen({ elements }: Readonly<{ elements: readonly BoardElement[] }>): ReactElement | null {
   const { engine } = useKit();
   const isEditing = useUi((state) => state.editing !== null);
+  // A drag writes new guides at each step: the frame follows what is dragged.
+  useUi((state) => state.guides);
   const [one, more] = elements;
   if (!one || isEditing) return null;
   if (one.kind === 'connector' && !more) return <Ends wire={one} />;

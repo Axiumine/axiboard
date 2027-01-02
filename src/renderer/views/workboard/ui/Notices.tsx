@@ -5,7 +5,7 @@
 import { useRef, type ReactElement } from 'react';
 import type { Rich } from '../../../../../shared/src/workboard/types';
 import { insertables } from '../board/commands/insert';
-import { useKit, useUi } from '../board/kit';
+import { useKit, useUi, type Kit } from '../board/kit';
 import { showAway } from '../board/session/arrivals';
 import { settle } from '../board/session/writing';
 import type { Conflict } from '../board/session/state';
@@ -21,7 +21,7 @@ function Away(): ReactElement | null {
     <div className="wb-float wb-away" role="status">
       <Icon name="bot" size={13} />
       <span>
-        {away.who} changed {away.ids.length === 1 ? '1 element' : `${away.ids.length} elements`} out of view
+        {away.who} {away.did} {away.ids.length === 1 ? '1 element' : `${away.ids.length} elements`} out of view
       </span>
       <button type="button" className="wb-text-button is-primary" onClick={() => showAway(kit)}>
         Show
@@ -38,13 +38,22 @@ function Theirs({ conflict }: Readonly<{ conflict: Conflict }>): ReactElement {
   return <div className="wb-theirs">{props.text ? <RichText rich={props.text} /> : (props.title ?? props.label?.text ?? '')}</div>;
 }
 
+const CARD = { width: 340, height: 190 };
+
+/** Under the element it is about, kept inside the board. */
+function under(kit: Kit, { id, was }: Conflict): { left: number; top: number } {
+  const [x, y, w, h] = kit.engine.onScreen(kit.store.doc.boxOf(id) ?? was.box);
+  const { width, height } = kit.engine.size;
+  return { left: Math.max(8, Math.min(width - CARD.width - 8, x + w / 2 - CARD.width / 2)), top: Math.max(56, Math.min(height - CARD.height - 70, y + h + 12)) };
+}
+
 function ConflictCard(): ReactElement | null {
   const kit = useKit();
   const conflict = useUi((state) => state.conflict);
   if (!conflict) return null;
   const who = kit.store.doc.get(conflict.id)?.by.name;
   return (
-    <div className="wb-card-over wb-conflict" role="alertdialog" aria-label="Changed while you were writing">
+    <div className="wb-card-over wb-conflict" style={under(kit, conflict)} role="alertdialog" aria-label="Changed while you were writing">
       <p>
         <b>{who || 'Someone else'} changed this while you were writing</b>
       </p>

@@ -18,9 +18,12 @@ function Layer({ elements }: Readonly<{ elements: readonly BoardElement[] }>): R
   const selection = useUi((state) => state.selection);
   const editing = useUi((state) => state.editing);
   const marks = useUi((state) => state.marks);
+  const conflict = useUi((state) => state.conflict);
+  // Until the user chooses, what was typed stays in sight where it was typed.
+  const shown = elements.map((element) => (conflict?.id === element.id ? ({ ...element, props: { ...element.props, ...conflict.mine } } as BoardElement) : element));
   return (
     <>
-      {elements.map((element) => (
+      {shown.map((element) => (
         <ElementView key={element.id} element={element} rank={engine.doc.rank(element.id)} isSelected={selection.has(element.id)} isEditing={editing?.id === element.id} mark={marks.get(element.id)} />
       ))}
     </>
@@ -32,6 +35,9 @@ export function World(): ReactElement {
   const elements = useSyncExternalStore(engine.subscribe, engine.mounted);
   const selection = useUi((state) => state.selection);
   const editing = useUi((state) => state.editing);
+  const conflict = useUi((state) => state.conflict);
+  // One that was deleted while it was written in is still shown, with its words.
+  const ghost = conflict && !engine.doc.get(conflict.id) ? [conflict.was] : [];
   const wires = elements.filter((element): element is ElementWith<'connector'> => element.kind === 'connector');
   return (
     <>
@@ -45,7 +51,7 @@ export function World(): ReactElement {
         ))}
       </svg>
       <div className="wb-elements">
-        <Layer elements={elements.filter(({ kind }) => kind !== 'frame' && kind !== 'connector' && kind !== 'group')} />
+        <Layer elements={[...elements, ...ghost].filter(({ kind }) => kind !== 'frame' && kind !== 'connector' && kind !== 'group')} />
       </div>
     </>
   );

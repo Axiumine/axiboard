@@ -12,7 +12,8 @@ import { randomUUID } from 'crypto';
 import { run, runRaw } from './git-exec';
 import { remoteList } from './git-reads';
 import { targetFor as gitlabTarget } from './gitlab/mr-target';
-import { conflictBlocks, parseMergeTree, type MergedTree } from './pull-conflict-parse';
+import { conflictBlocks, parseMergeTree, parseStages, type MergedTree, type Sides } from './pull-conflict-parse';
+import { present } from '../common/present';
 import * as pr from './pull-requests';
 import type { ConflictBlock, ConflictCommits, ConflictFile, ConflictsAnswer } from '../common/pull-conflicts';
 import { fieldsIn, messageOf } from '../common/unknown-values';
@@ -104,9 +105,14 @@ async function fetched(dir: string, { forge, number, base, source }: Request): P
 /** A merge git made in memory: what it wrote, the commits it merged and the name of the target branch. */
 export interface Merge {
   merged: MergedTree;
+  /** What each side has of the conflicting paths. */
+  stages: ReadonlyMap<string, Sides>;
   commits: ConflictCommits;
   branch: string;
 }
+
+/** What each side has of a conflicting path. */
+export const sidesOf = ({ stages }: Merge, path: string): Sides => present(stages.get(path), path);
 
 /** The entry of a path in a tree (or a commit's), or null when it has none. */
 export async function entryOf(dir: string, tree: string, path: string): Promise<{ mode: string; sha: string } | null> {
@@ -160,7 +166,7 @@ async function fileOf(dir: string, merge: Merge, path: string): Promise<Conflict
   const file = await contentOf(dir, merge, path);
   if (!byHand(merge, path)) return file;
   if (!file.note && !file.cut) return { ...file, resolve: 'blocks' };
-  const [ours, theirs] = await Promise.all([entryOf(dir, merge.commits.base, path), entryOf(dir, merge.commits.head, path)]);
+  const { ours, theirs } = sidesOf(merge, path);
   return { ...file, resolve: 'sides', ...(!ours && { gone: 'ours' }), ...(!theirs && { gone: 'theirs' }) };
 }
 
@@ -168,8 +174,9 @@ async function fileOf(dir: string, merge: Merge, path: string): Promise<Conflict
 export async function mergeOf(dir: string, request: Request): Promise<Merge> {
   const commits = await fetched(dir, request);
   // git ends with 1 when the merge has conflicts.
-  const output = await runRaw(['merge-tree', '--write-tree', '-z', '--name-only', '--messages', commits.base, commits.head], dir, { allowExitCodes: [1] });
-  return { merged: parseMergeTree(output), commits, branch: request.base };
+  const mergeTree = (...written: string[]): Promise<string> => runRaw(['merge-tree', '--write-tree', '-z', ...written, commits.base, commits.head], dir, { allowExitCodes: [1] });
+  const [named, staged] = await Promise.all([mergeTree('--name-only', '--messages'), mergeTree('--no-messages')]);
+  return { merged: parseMergeTree(named), stages: parseStages(staged), commits, branch: request.base };
 }
 
 async function read(dir: string, request: Request): Promise<ConflictsAnswer> {

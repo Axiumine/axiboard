@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Reading what `git merge-tree --write-tree -z --name-only --messages` writes, and the conflict markers of the files it
-// merged. The commits given to merge-tree are full hashes, so a marker is known by the hash after it, and a line of the
+// Reading what `git merge-tree --write-tree -z` writes, with --name-only --messages and with --no-messages, and the
+// conflict markers of the files it merged. The commits given to merge-tree are full hashes, so a marker is known by the hash after it, and a line of the
 // file that only looks like one is not taken for it.
 
 import type { BlockChoice, ConflictBlock } from '../common/pull-conflicts';
@@ -34,6 +34,41 @@ export function parseMergeTree(output: string): MergedTree {
     at += count + 3;
   }
   return { tree: fields.slice(0, 1).join(''), paths: end > 0 ? fields.slice(1, end) : [], messages };
+}
+
+/** A side's file of a conflicting path. */
+export interface SideEntry {
+  mode: string;
+  sha: string;
+}
+
+/** What each side has of a conflicting path; a side that no longer has the file has none. */
+export interface Sides {
+  ours?: SideEntry;
+  theirs?: SideEntry;
+}
+
+/** The stage git gives a side's file: 1 is the common one. */
+const STAGES = new Map<string, keyof Sides>([
+  ['2', 'ours'],
+  ['3', 'theirs'],
+]);
+
+/**
+ * The sides of each conflicting path as the merge has them, under its new name where a side renamed it: after the tree,
+ * `mode sha stage\tpath` up to an empty field.
+ */
+export function parseStages(output: string): Map<string, Sides> {
+  const found = new Map<string, Sides>();
+  for (const field of output.split('\0').slice(1)) {
+    const tab = field.indexOf('\t');
+    const [mode, sha, stage] = field.slice(0, Math.max(tab, 0)).split(' ');
+    if (!mode || !sha || !stage) break;
+    const path = field.slice(tab + 1);
+    const side = STAGES.get(stage);
+    if (side) found.set(path, { ...found.get(path), [side]: { mode, sha } });
+  }
+  return found;
 }
 
 /** Where a conflict is in the lines of a merged file: its first marker, its sides' markers and its last one. */

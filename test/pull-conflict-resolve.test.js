@@ -311,6 +311,19 @@ test('the side a conflict takes keeps its own line end, whatever the other one h
   }
 });
 
+test('a file one side renamed is taken as that side has it, its bytes and its end', { skip }, async () => {
+  const lines = (last) => ['a', 'b', 'c', 'd', 'e', 'f', 'g', last].join('\n');
+  const text = await diverged({ start: { f: lines('h\n') }, ours: { f: null, f2: lines('M\n') }, theirs: { f: lines('S') } });
+  assert.equal((await resolve(text.repo, [{ path: 'f2', blocks: ['theirs'] }])).ok, true);
+  assert.equal(await fileAt(text.bare, 'feature', 'f2'), lines('S'));
+
+  const binary = await diverged({ start: { f: `a\0\n${lines('h\n')}` }, ours: { f: null, f2: `a\0\n${lines('M\n')}` }, theirs: { f: `a\0\n${lines('S\n')}` } });
+  const [file] = (await conflicts(binary.repo, ASK)).files;
+  assert.deepEqual([file.path, file.resolve, file.gone], ['f2', 'sides', undefined]);
+  assert.equal((await resolve(binary.repo, [{ path: 'f2', side: 'theirs' }])).ok, true);
+  assert.equal(await fileAt(binary.bare, 'feature', 'f2'), `a\0\n${lines('S\n')}`);
+});
+
 test('a carriage return inside a line stops the typing of a text, and stays when a side is taken', { skip }, async () => {
   const { repo, bare: origin } = await diverged({ start: { f: 'a\nb\n' }, ours: { f: 'a\nmain\rOVER\n' }, theirs: { f: 'a\nS\n' } });
   const [file] = (await conflicts(repo, ASK)).files;

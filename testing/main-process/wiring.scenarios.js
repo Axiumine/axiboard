@@ -201,8 +201,9 @@ test('the apps outside Axiboard reach the tunnels and the remote access of main'
 
 test('once the sessions herdr-core kept running are picked up, the windows read the lists again', async () => {
   let release = () => {};
+  /** @type {Promise<void>} */
   const gate = new Promise((resolve) => {
-    release = () => resolve(undefined);
+    release = () => resolve();
   });
   const pty = { record: null, detach: true, kill() {}, onData() {}, onExit() {}, write() {}, resize() {} };
   const ctx = await h.bootMain({

@@ -152,6 +152,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Resolving the conflicts of a pull or merge request: a file that one branch renamed is taken as that branch has it. A binary one was deleted when the branch that had not renamed it was chosen, and a side with no line end at its end got one.
 - Saving a proposed change from the file panel asks first when the file changed on disk since, instead of writing over it.
 - The command palette's **Switch branch…** lists the repository's branches again, also in Axiboard Mobile and Axiboard Remote.
 - Saving an agent's file in Files, or a plan of Claude Code, no longer writes over what was written to it meanwhile.

@@ -4,7 +4,7 @@
 // it. A mode is suggested at the first start alone: who opens the steps again finds what they have, which may be no mode.
 import * as React from 'react';
 import type { InstallationRow } from '../../../../shared/src/installation';
-import { BYPASS_MODE, choicesWith, FIRST_STEPS, isMode, nameOfMode, noteOn, SUGGESTED_MODE } from '../../../../shared/src/first-steps';
+import { NO_ASKING_MODE, choicesWith, FIRST_STEPS, isMode, nameOfMode, noteOn, SUGGESTED_MODE } from '../../../../shared/src/first-steps';
 import type { Mode, ModeChoice } from '../../../../shared/src/first-steps';
 import { FieldNote } from '../settings/FieldNote';
 import type { StepSettings } from './step-settings';
@@ -84,7 +84,7 @@ export function PermissionsStep({ permissions, settings }: Readonly<{ permission
           <ModeRow key={choice.value} choice={choice} isPicked={choice.value === picked} pick={pick} />
         ))}
       </div>
-      {picked === BYPASS_MODE ? (
+      {picked === NO_ASKING_MODE ? (
         <div className="settings-notice" role="alert">
           <strong>{WORDS.bypass}</strong> {WORDS.bypassWhy}
         </div>

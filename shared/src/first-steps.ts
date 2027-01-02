@@ -24,7 +24,7 @@ const FIRST_STEPS = {
 const FIRST_AGENTS: readonly string[] = ['claude', 'codex', 'opencode'];
 
 const SUGGESTED_MODE = 'auto';
-const BYPASS_MODE = 'bypassPermissions';
+const NO_ASKING_MODE = 'bypassPermissions';
 /** What Auto takes from 16 February 2027 (https://code.claude.com/docs/en/permission-modes). */
 const AUTO_NEEDS = '2.1.345';
 
@@ -41,7 +41,7 @@ const MODE_CHOICES: readonly ModeChoice[] = [
   { value: SUGGESTED_MODE, label: 'Auto', desc: 'A second model checks most commands and network use, and blocks what looks risky. Few questions. It can be wrong, and it can push to your repository.' },
   { value: 'default', label: 'Manual', desc: 'Claude asks before most edits, commands and network use. Work with nobody at the computer stops at the first question.' },
   { value: 'acceptEdits', label: 'Accept edits', desc: 'Claude edits files in the folder by itself, and asks before most commands. Work with nobody at the computer stops there too.' },
-  { value: BYPASS_MODE, label: 'Bypass', desc: 'Claude does everything without asking.' },
+  { value: NO_ASKING_MODE, label: 'Bypass', desc: 'Claude does everything without asking.' },
 ];
 
 const isMode = (value: unknown): value is Mode => value === null || typeof value === 'string';
@@ -64,4 +64,4 @@ const nameOfMode = (mode: Mode): string => [...MODE_CHOICES, ...PERMISSION_MODES
 
 export type { Mode, ModeChoice };
 
-export { FIRST_STEPS, FIRST_AGENTS, SUGGESTED_MODE, BYPASS_MODE, isMode, noteOn, choicesWith, nameOfMode };
+export { FIRST_STEPS, FIRST_AGENTS, SUGGESTED_MODE, NO_ASKING_MODE, isMode, noteOn, choicesWith, nameOfMode };

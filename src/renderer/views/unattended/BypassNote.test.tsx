@@ -18,13 +18,13 @@ function said(cli: string, options: Record<string, unknown>, more: More = {}): s
   cleanup();
   return text;
 }
-const BYPASS = 'Claude starts in Bypass: it runs everything without asking.';
+const NO_ASKING = 'Claude starts in Bypass: it runs everything without asking.';
 const OTHERS = ' Others can write what this task starts from, and nothing checks what it does.';
 const FULL = { codexSandbox: 'danger-full-access' };
 
 test.each([
-  ['claude', { permissionMode: 'bypassPermissions' }, BYPASS],
-  ['claude', { permissionMode: 'plan', dangerouslySkipPermissions: true }, BYPASS],
+  ['claude', { permissionMode: 'bypassPermissions' }, NO_ASKING],
+  ['claude', { permissionMode: 'plan', dangerouslySkipPermissions: true }, NO_ASKING],
   ['codex', { ...FULL, codexApproval: 'never' }, 'Codex starts in Full Access, Never: it runs everything without asking.'],
   ['codex', { dangerouslySkipPermissions: true }, 'Codex starts in Bypass Approvals and Sandbox: it runs everything without asking.'],
   ['opencode', { dangerouslySkipPermissions: true }, 'OpenCode starts with Auto-approve Permissions: it does everything that is not denied without asking.'],
@@ -52,5 +52,5 @@ test.each([
 test("the agent's permissions go over the folder's, and the task's own over both, as at the launch", () => {
   const agent = partly<AgentProfileRow>({ cli: 'claude', permissions: { permissionMode: 'auto' } });
   expect(said('claude', { permissionMode: 'bypassPermissions' }, { agent })).toBe('');
-  expect(said('claude', { permissionMode: 'bypassPermissions' }, { agent, own: { permissionMode: 'bypassPermissions' } })).toBe(BYPASS);
+  expect(said('claude', { permissionMode: 'bypassPermissions' }, { agent, own: { permissionMode: 'bypassPermissions' } })).toBe(NO_ASKING);
 });

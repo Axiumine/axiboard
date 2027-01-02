@@ -30,7 +30,7 @@ export function MiniMap({ layout, moves: { view, size, moveTo } }: Readonly<{ la
     const { left, top } = event.currentTarget.getBoundingClientRect();
     const show = ({ clientX, clientY }: Pick<MouseEvent, 'clientX' | 'clientY'>): void => moveTo((now) => sightAt(mini, { x: clientX - left, y: clientY - top }, now.zoom, size));
     show(event);
-    followDrag(show);
+    followDrag(event.currentTarget, show);
   };
   return (
     // Who reads with their ears, or moves with the keys, has the cards themselves.

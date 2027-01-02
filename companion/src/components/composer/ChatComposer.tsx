@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { useCallback } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { useSessionAgents } from '@/agents/queries';
 import { CHAT_COLUMN } from '@/components/ChatView';
 import { cursorMoved, replaceDraft, useDictation } from '@/dictation/dictation';
 import { useDictationReady } from '@/dictation/queries';
 import { uploadHint } from '@/sessions/attachments';
-import { draftReady, getDraft, sendDraft, setDraftText, useDraft } from '@/sessions/drafts';
+import { draftReady, getDraft, idNow, lineOf, sendDraft, setDraftText, useDraft } from '@/sessions/drafts';
 import type { Session, SessionState } from '@/sessions/model';
+import { doubtHint, sendOrAsk, tellNotTyped } from '@/sessions/type-in';
 import { withAgentRequests } from '@axiboard/shared/agent-mentions';
 import { applyToDraft } from '@axiboard/shared/command-catalog-model';
 import { request, useCapability, useConnection } from '@/store/connection';
@@ -39,6 +40,7 @@ const ESC = '\x1b';
  * command being typed shows the ones that complete it; the button after it
  * improves the draft (ImproveButton), Undo taking it back. The microphone in
  * the field writes what is said into it (DictationButton); Send waits for it.
+ * After a Send with no answer, the next one asks before it types (sendOrAsk).
  */
 export function ChatComposer({
   sessionId,
@@ -66,9 +68,8 @@ export function ChatComposer({
   // An older computer cannot take files from the phone: no Attach, and what is attached is left out.
   const canAttach = useCapability('save-session-attachment');
   const computer = useConnection((s) => s.desktop?.name);
-  const [sending, setSending] = useState(false);
 
-  const write = useCallback((data: string) => request('terminal-input', [sessionId, data]), [sessionId]);
+  const write = useCallback((data: string) => request('terminal-input', [idNow(sessionId), data]), [sessionId]);
   const commands = useCommandsPanel({
     sessionId,
     session,
@@ -89,27 +90,33 @@ export function ChatComposer({
   });
   const shown = canAttach ? attachments.items : [];
   const empty = !draft.text.trim() && shown.length === 0;
-  const stop = state === 'busy' && empty;
+  const { doubt } = draft;
+  // Text that arrived and waits for its Enter needs Send, in a session that works too.
+  const stop = state === 'busy' && empty && !doubt?.arrived;
   const canDictate = useDictationReady();
   const dictating = useDictation((s) => s.sessionId === sessionId && s.phase !== 'idle');
-  const canSend = !sending && !dictating && draftReady(draft, canAttach);
+  // Either composer's Send holds the other's: they share the attachments and what may wait at the prompt.
+  const line = useDraft(lineOf(sessionId));
+  const busy = !!draft.sending || !!line.sending || !!doubt?.pressing;
+  // A write in doubt can be run with nothing written.
+  const canSend = !busy && !dictating && (draftReady(draft, canAttach) || (!!doubt && empty));
 
   const agents = useSessionAgents(sessionId, draft.text.includes('@'));
 
-  const submit = async () => {
-    if (!canSend) return;
-    setSending(true);
+  const post = async () => {
     try {
       // A message that names an agent with @ also tells the CLI what it is.
       await sendDraft(sessionId, write, { attach: canAttach, sentAs: (text) => withAgentRequests(text, agents) });
-    } catch (err: any) {
-      Alert.alert('Could not send', err?.message || String(err));
-    } finally {
-      setSending(false);
+    } catch (err) {
+      tellNotTyped('Could not send', err);
     }
   };
+  const nothingNow = () => !getDraft(sessionId).text.trim() && !(canAttach && getDraft(sessionId).attachments.length);
+  const submit = () => {
+    if (canSend) sendOrAsk(sessionId, nothingNow, () => void post());
+  };
   const interrupt = () => {
-    write(ESC).catch((err: any) => Alert.alert('Could not stop', err?.message || String(err)));
+    write(ESC).catch((err: unknown) => tellNotTyped('Could not stop', err));
   };
 
   return (
@@ -131,6 +138,7 @@ export function ChatComposer({
               onChangeText={(text) => setDraftText(sessionId, text)}
               onSelectionChange={({ nativeEvent }) => cursorMoved(sessionId, nativeEvent.selection.end)}
               placeholder={`Message ${cli}…`}
+              note={doubtHint(doubt)}
               minHeight={44}
               onSend={submit}
               accessibilityLabel={`Message ${cli}`}
@@ -138,7 +146,7 @@ export function ChatComposer({
             />
             {canDictate ? <DictationButton sessionId={sessionId} /> : null}
           </View>
-          {stop ? <StopButton onPress={interrupt} /> : <SendButton onPress={submit} disabled={!canSend} busy={sending || (canAttach && attachments.uploading)} />}
+          {stop ? <StopButton onPress={interrupt} /> : <SendButton onPress={submit} disabled={!canSend} busy={busy || (canAttach && attachments.uploading)} />}
         </View>
       </View>
     </View>

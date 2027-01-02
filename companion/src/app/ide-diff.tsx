@@ -34,7 +34,8 @@ export default function IdeDiffScreen() {
   // What was typed in the editor, or null when the change goes as proposed.
   const edited = async () => {
     const text = editing ? await editor.current?.getText() : undefined;
-    return text === undefined || text === diff?.newContent ? null : text;
+    // The editor gives its lines back with LF alone, whatever line ends the proposal has.
+    return text === undefined || text === diff?.newContent?.replace(/\r\n?/g, '\n') ? null : text;
   };
 
   const answer = async (action: 'accept' | 'reject') => {

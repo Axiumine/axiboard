@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The window's own save of a file (save-file-for-panel): any path, unlike a phone's.
+import { isUtf8 } from 'node:buffer';
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import { messageOf } from '../common/unknown-values';
 import { ownWrite } from './agent-setup/own-writes';
 import { sha1Hex } from './project-files';
+import { NOT_UTF8 } from './text-bytes';
+import { keepLineEnds } from './text-line-ends';
 import { changedAnswer, saveText } from './versioned-save';
 
 export interface PanelSaveOptions {
@@ -30,6 +33,14 @@ export function savePanelFile(deps: PanelSaveDeps, filePath: string, content: st
   return ownWrite([filePath], () => save(deps, { filePath, content }, options));
 }
 
+/** A save with no version: never over bytes that were shown as marks, which it would write in their place. */
+function writePlain(fs: PanelSaveDeps['fs'], resolved: string, content: string): object {
+  const current = fs.readFileSync(resolved);
+  if (!isUtf8(current)) return { ok: false, error: NOT_UTF8 };
+  fs.writeFileSync(resolved, keepLineEnds(current.toString('utf8'), content), 'utf8');
+  return { ok: true };
+}
+
 function save({ path, fs }: PanelSaveDeps, { filePath, content }: { filePath: string; content: string }, options: PanelSaveOptions | null | undefined): object {
   try {
     const resolved = path.resolve(filePath);
@@ -45,8 +56,7 @@ function save({ path, fs }: PanelSaveDeps, { filePath, content }: { filePath: st
       const real = fs.realpathSync(resolved);
       return saveText(real, content, options.expectedVersion);
     }
-    fs.writeFileSync(resolved, content, 'utf8');
-    return { ok: true };
+    return writePlain(fs, resolved, content);
   } catch (err) {
     return { ok: false, error: messageOf(err) };
   }

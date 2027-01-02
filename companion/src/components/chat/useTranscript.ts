@@ -24,11 +24,13 @@ function newReading() {
  * `earlier` is how many messages come before the ones read, and `loadEarlier`
  * reads some of them (missing when there are none, or with a computer that
  * cannot send them). Leaving the session stops the reading; another session id
- * (a fork, Codex getting its own) starts over from nothing.
+ * (a fork, Codex getting its own) starts over from nothing. `missing`: the
+ * computer has nothing saved for this session.
  */
 export function useTranscript(sessionId: string, enabled = true) {
   const [items, setItems] = useState<ChatItem[]>([]);
   const [error, setError] = useState('');
+  const [missing, setMissing] = useState(false);
   const [loading, setLoading] = useState(true);
   // The messages not read yet, and the place they end (the computer's, for the next read before it).
   const [left, setLeft] = useState<{ earlier: number; before?: number }>({ earlier: 0 });
@@ -42,6 +44,7 @@ export function useTranscript(sessionId: string, enabled = true) {
     setShown(sessionId);
     setItems([]);
     setError('');
+    setMissing(false);
     setLoading(true);
     setLeft({ earlier: 0 });
     setLoadingEarlier(false);
@@ -72,9 +75,11 @@ export function useTranscript(sessionId: string, enabled = true) {
           const result = first && canTail ? await request('read-session-tail', [sessionId, FIRST_ENTRIES], { timeoutMs: FIRST_READ_TIMEOUT_MS }) : await request('read-session-entries', [sessionId, at.cursor], { timeoutMs: first ? FIRST_READ_TIMEOUT_MS : undefined });
           // Left the session meanwhile: what came is dropped, and nothing more is read.
           if (!at.live) return;
+          // A session that has not written its transcript yet has none to read.
+          const none = result.error === 'Session not found in cache';
+          setMissing(none);
           if (result.error) {
-            // A session that has not written its transcript yet has none to read.
-            setError(result.error === 'Session not found in cache' ? '' : result.error);
+            setError(none ? '' : result.error);
             setLoading(false);
             continue;
           }
@@ -142,6 +147,7 @@ export function useTranscript(sessionId: string, enabled = true) {
   return {
     items,
     error,
+    missing,
     loading: enabled && loading,
     earlier,
     loadingEarlier,

@@ -29,6 +29,8 @@ import { localFileHref, openedRecently } from '@/files/incoming';
 import { AppStack as Stack } from '@/layout/AppStack';
 import { BottomInsetTaken } from '@/layout/bottomInset';
 import { SidebarDivider } from '@/layout/SidebarDivider';
+import { useDisplaySize } from '@/layout/size';
+import { useSideRoom } from '@/layout/sideRoom';
 import { isDuoModel } from '@/layout/hinge';
 import { onFront } from '@/notifications/front';
 import { CommandPalette } from '@/palette/Palette';
@@ -68,12 +70,16 @@ export default function RootLayout() {
     return () => clearTimeout(timer);
   }, []);
 
+  // A change of Android's display size keeps the activity, but switches, fields and icons keep the sizes they were made
+  // with: the screens are drawn anew, and the router keeps the ones that are open.
+  const displaySize = useDisplaySize();
+
   return (
     // Keyboard height and movement, for screens that keep a field above the keyboard.
     <KeyboardProvider>
       <QueryClientProvider client={queryClient}>
         <StatusBar style={statusBarStyle} />
-        <WithDownloadBar>
+        <WithDownloadBar key={displaySize}>
           <Stack
             screenOptions={{
               // The line under a header drawn in JavaScript (a computer's) is light unless told.
@@ -225,8 +231,9 @@ function WithDownloadBar({ children }: { children: ReactNode }) {
   const demo = useConnection((s) => isDemo(s.desktop)) && !typing;
   // The demo's bar is the lowest: it takes the edge of the screen from the bars above it.
   const below = shown || notice || asking || demo;
+  const sides = useSideRoom();
   return (
-    <View style={styles.screens}>
+    <View style={[styles.screens, sides]}>
       {ON_COMPUTER ? <ConnectionBanner wholeWindow /> : null}
       <BottomInsetTaken taken={shown || notice || asking || telling || status || demo}>
         <View style={styles.screens}>{children}</View>

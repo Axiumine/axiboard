@@ -11,6 +11,7 @@ import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contr
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import { countsFor } from '@axiboard/shared/notifications-model';
 import { overviewLayoutKey } from '@/overview/keys';
+import { refreshSchedules } from '@/projects/refresh-schedules';
 import { queryClient } from '@/remote/query';
 import type { PairingPayload } from '@/remote/pairing';
 import { notificationsChanged } from '@/notifications/cache';
@@ -293,6 +294,8 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           // A session just started sends nothing else until it works.
           refreshLive();
           if (args[0] === 'project') queryClient.invalidateQueries({ queryKey: ['project-plan'] });
+          // A task made, changed or run is said this way too; an older computer gives no reason.
+          if (args[0] !== 'sessions') void refreshSchedules(queryClient);
           return;
         }
         if (event === 'prompt-improver-settings-changed') {

@@ -11,6 +11,7 @@ import { CHECK_WIDTH, CommitRow, ROW_LEFT, ROW_RIGHT, TEXT_GAP, TableHeader } fr
 import { GitBar } from '@/components/git/GitBar';
 import { FindBar, GraphTools, PhoneGitBar } from '@/components/git/GraphTools';
 import { openRepoTerminal, useBranchChoice, useBranchNames, useGraphFind } from '@/components/git/useGraphCommands';
+import { useReadOnReturn } from '@/components/git/useReadOnReturn';
 import { UncommittedPanel } from '@/components/git/UncommittedPanel';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
@@ -59,6 +60,7 @@ export function GitGraphView({
   commit,
   embedded = false,
   lead,
+  active = true,
 }: {
   projectId: string;
   folders: readonly string[];
@@ -71,6 +73,8 @@ export function GitGraphView({
   embedded?: boolean;
   /** On a computer, what starts the row of the commands: the Git tab's views. */
   lead?: ReactNode;
+  /** Whether it is the view in sight: the tab keeps it mounted behind the others. */
+  active?: boolean;
 }) {
   const online = useConnection((s) => s.status.state === 'online');
   const canPull = useCanPull();
@@ -173,6 +177,7 @@ export function GitGraphView({
   // Sideways the list is as wide as its widest row, guessed for every loaded row and measured for the ones drawn,
   // so a long subject and every branch on it can be read, and as wide as the open row's details need.
   const foldersKey = folders.join('\n');
+  useReadOnReturn(projectId, foldersKey, active);
   const [viewport, setViewport] = useState(0);
   const [measured, setMeasured] = useState({ key: foldersKey, width: 0 });
   const [scrollX] = useState(() => new Animated.Value(0));
@@ -524,7 +529,8 @@ export function GitGraphView({
       )}
       {commit && !isAskedLoaded && !loading && !fetching && !errors.some(Boolean) ? <Text style={styles.empty}>This commit is not in the list: another one took its place, or it is on a branch that is left out here.</Text> : null}
       {table && history.length ? <TableHeader left={ROW_LEFT + leading + graphWidth + TEXT_GAP} /> : null}
-      <Animated.ScrollView horizontal style={styles.fill} onLayout={(e) => setViewport(e.nativeEvent.layout.width)} onScroll={onScrollX} scrollEventThrottle={16} showsHorizontalScrollIndicator>
+      {/* A dialog opened from a row is its child too: without this the first tap there only closes the keyboard. */}
+      <Animated.ScrollView horizontal keyboardShouldPersistTaps="handled" style={styles.fill} onLayout={(e) => setViewport(e.nativeEvent.layout.width)} onScroll={onScrollX} scrollEventThrottle={16} showsHorizontalScrollIndicator>
         <FlatList
           ref={list}
           keyboardShouldPersistTaps="handled"
@@ -602,6 +608,8 @@ export function GitGraphView({
           }}
           // With a row open the heights differ: the list measures them itself.
           getItemLayout={open ? undefined : (_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
+          // On its own page the last row scrolls clear of the navigation bar; the compare bar, when there, does it.
+          contentContainerStyle={embedded || ticked.size >= 2 ? undefined : { paddingBottom: insets.bottom }}
           initialNumToRender={25}
           windowSize={11}
           refreshControl={pullToRefresh}

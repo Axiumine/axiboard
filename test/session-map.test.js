@@ -125,7 +125,7 @@ describe('the filters', () => {
     );
     assert.deepEqual(
       choices.state.map(({ name }) => name),
-      ['Needs you', 'Working', 'Unread', 'Open', 'Closed'],
+      ['Needs you', 'Working', 'Awaiting', 'Unread', 'Open', 'Closed'],
     );
     assert.deepEqual(
       choices.kind.map(({ value }) => value),

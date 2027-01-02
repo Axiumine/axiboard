@@ -80,6 +80,15 @@ test('a folder with neither file gets a CLAUDE.md, and one made meanwhile is not
   assert.equal(read(folder, 'CLAUDE.md'), '## Notes\n\n- Run the tests twice.\n');
 });
 
+test('a file that is not UTF-8 is not written to: its bytes stay', (t) => {
+  const { folder, deps, entry, memories } = setup(t, {});
+  const latin1 = Buffer.from('caf\xe9\n', 'latin1');
+  fs.writeFileSync(noteFile(folder), latin1);
+  assert.throws(() => movePreview(deps, entry.id, null), /not UTF-8 text/);
+  assert.deepEqual(fs.readFileSync(noteFile(folder)), latin1);
+  assert.equal(memories.list('a').length, 1);
+});
+
 test('only a memory in use moves, and only to a file that is offered', (t) => {
   const { folder, deps, entry, memories } = setup(t, { 'CLAUDE.md': '' });
   const waiting = memories.propose({ profileId: 'a', projectId: 'shop', sessionId: 's' }, { text: 'waiting' });

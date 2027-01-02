@@ -31,7 +31,8 @@ export function useMapKeys(map: RefObject<HTMLElement | null>, isOwn: boolean): 
       if (isUnderSomething(element) || isElsewhere(element, event)) return;
       if (closeLast(isOwn)) event.preventDefault();
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
+    const page = map.current?.ownerDocument;
+    page?.addEventListener('keydown', onKey);
+    return () => page?.removeEventListener('keydown', onKey);
   }, [map, isOwn]);
 }

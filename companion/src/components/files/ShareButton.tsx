@@ -13,9 +13,15 @@ import { useCapability } from '@/store/connection';
  * an older desktop cannot do. Nothing where this build cannot share.
  */
 export function ShareButton({ root, path, name, known }: { root: string; path: string; name: string; known?: KnownContent | (() => Promise<KnownContent>) }) {
+  const share = useShareFile(root, path, name, known);
+  return share ? <HeaderButton icon={Platform.OS === 'ios' ? 'share-outline' : 'share-social-outline'} accessibilityLabel={`Share ${name}`} onPress={share} /> : null;
+}
+
+/** What the button does, for a menu too; null where this build cannot share. */
+export function useShareFile(root: string, path: string, name: string, known?: KnownContent | (() => Promise<KnownContent>)): (() => void) | null {
   const canDownload = useCapability('read-project-file-chunk');
   if (!downloadSupported()) return null;
-  const share = () => {
+  return () => {
     if (!known && !canDownload) {
       Alert.alert('Share', 'Sharing this kind of file needs a newer Axiboard on the computer. Update it there, then try again.');
       return;
@@ -24,5 +30,4 @@ export function ShareButton({ root, path, name, known }: { root: string; path: s
       .then((content) => shareProjectFile(root, path, name, content))
       .catch((err: any) => Alert.alert(`Could not share “${name}”`, err?.message || String(err)));
   };
-  return <HeaderButton icon={Platform.OS === 'ios' ? 'share-outline' : 'share-social-outline'} accessibilityLabel={`Share ${name}`} onPress={share} />;
 }

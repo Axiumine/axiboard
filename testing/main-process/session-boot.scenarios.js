@@ -71,6 +71,20 @@ test('the agents, their packages and the check before a start read the settings 
   assert.equal(preflight.profile('no-such-agent'), null);
 });
 
+test('a task run from elsewhere asks the check before a start whether the shell finds its CLI', async () => {
+  /** @type {unknown[][]} */
+  const asked = [];
+  const missingCli = async (/** @type {unknown[]} */ ...args) => {
+    asked.push(args);
+    return 'not found';
+  };
+  const { ctx } = await boot({ 'app/agent-preflight-wiring.createAgentPreflight': () => ({ check: async () => null, refusal: async () => null, missingCli }) });
+  /** @type {{ missingCli: (cli: string, projectId: string, folder: string) => Promise<string | null> }} */
+  const launcher = h.having(ctx.first('createSessionLauncher').args[0], 'missingCli');
+  assert.equal(await launcher.missingCli('claude', 'p1', h.ROOT), 'not found');
+  assert.deepEqual(asked, [['claude', 'p1', h.ROOT]]);
+});
+
 test('the trials and the reviews get the settings, the notifications and the plan', async () => {
   const { ctx, given } = await boot();
   followsSettings(given.trials.isCliEnabled);

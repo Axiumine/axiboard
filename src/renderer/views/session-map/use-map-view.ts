@@ -66,7 +66,7 @@ function useDrag(change: (next: (view: MapView) => MapView) => void): Pick<MapMo
       if (event.button !== 0) return;
       dragged.current = false;
       let last = { x: event.clientX, y: event.clientY };
-      followDrag((moved) => {
+      followDrag(event.currentTarget, (moved) => {
         const [x, y] = [moved.clientX - last.x, moved.clientY - last.y];
         if (!dragged.current && Math.hypot(x, y) < STILL) return;
         dragged.current = true;

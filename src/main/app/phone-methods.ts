@@ -33,7 +33,7 @@ export interface PhoneMethodsDeps {
   terminalFanout: ReturnType<typeof import('../terminal-fanout').createTerminalFanout>;
   sessionNotices: ReturnType<NoticesModule['createSessionNotices']>;
   sessionAlerts: { opened: (sessionId: string) => unknown; snapshot: () => unknown };
-  launcher: () => { runSchedule: (scheduleId: string) => unknown };
+  launcher: () => { runSchedule: (scheduleId: string, trusted: { unseen: boolean }) => unknown };
   projects: {
     changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
     addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
@@ -95,7 +95,7 @@ function sessionMethods({ sessionNotices, sessionAlerts, launcher }: PhoneMethod
     },
     'get-session-alerts': () => sessionAlerts.snapshot(),
     'list-pending-diffs': () => listPendingDiffs(),
-    'run-schedule': (_client: ClientHandle, scheduleId: string) => launcher().runSchedule(scheduleId),
+    'run-schedule': (_client: ClientHandle, scheduleId: string) => launcher().runSchedule(scheduleId, { unseen: true }),
     'mcp-diff-response': (_client: ClientHandle, sessionId: string, diffId: string, action: string) => ({ ok: resolvePendingDiff(sessionId, diffId, action, null) }),
     'mcp-diff-accept-edited': (_client: ClientHandle, sessionId: string, diffId: string, content: string) => ({ ok: resolvePendingDiff(sessionId, diffId, 'accept-edited', content) }),
   };

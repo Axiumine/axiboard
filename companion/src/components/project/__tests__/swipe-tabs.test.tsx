@@ -5,7 +5,7 @@ import { expect, it, jest } from '@jest/globals';
 import { createRoot } from 'test-renderer';
 
 import type { ProjectTab } from '@/projects/tabs';
-import { SwipeTabs, useSwipeHold } from '../SwipeTabs';
+import { SwipePane, SwipeTabs, useSwipeHold } from '../SwipeTabs';
 
 // While a widget is dragged in the Overview, the finger that goes sideways with it does not change tab.
 
@@ -83,4 +83,25 @@ it('changes tab with a swipe, but not while something inside is dragged', () => 
   draw(true, false);
   swipe();
   expect(onChange).toHaveBeenCalledTimes(2);
+});
+
+// A tab left behind stays mounted: a picture zoomed there must not hold the swipe on the others.
+it('holds the swipe only for the tab in sight', () => {
+  const pane = (isShown: boolean) =>
+    act(() => {
+      root.render(
+        <SwipeTabs tabs={[{ key: 'files' }, { key: 'git' }]} active="files" onChange={onChange}>
+          <SwipePane isShown={isShown}>
+            <Grid isDragged />
+          </SwipePane>
+        </SwipeTabs>,
+      );
+    });
+  pane(true);
+  expect(mockPan.isOn).toBe(false);
+  pane(false);
+  expect(mockPan.isOn).toBe(true);
+  // Back on it, what is still zoomed holds again.
+  pane(true);
+  expect(mockPan.isOn).toBe(false);
 });

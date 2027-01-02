@@ -46,6 +46,7 @@ else
   # jira.conf has JIRA_BASE, where the API answers (https://api.atlassian.com/ex/jira/CLOUD-ID for a token with scopes),
   # JIRA_SITE, for the links (https://your-site.atlassian.net; without it, JIRA_BASE), and JIRA_EMAIL.
   JIRA_BASE='' JIRA_SITE='' JIRA_EMAIL=''
+  # shellcheck source=/dev/null
   [ -r "$dir/jira.conf" ] && . "$dir/jira.conf"
   [ -n "$JIRA_BASE" ] && [ -n "$JIRA_EMAIL" ] || fail 10 'jira.conf needs JIRA_BASE and JIRA_EMAIL'
   base="${JIRA_SITE:-$JIRA_BASE}/browse/"; auth="user = \"$JIRA_EMAIL:$key\""
@@ -53,8 +54,8 @@ else
   if [ "$kind" = label ]; then only="labels = \"$name\" AND statusCategory != Done"; else only="status = \"$name\""; fi
   ask -G --data-urlencode "jql=project = \"$team\" AND $only ORDER BY created ASC" \
     --data-urlencode 'fields=summary,description,created' --data-urlencode 'maxResults=100' "$JIRA_BASE/rest/api/3/search/jql"
-  shape='{ more: (.isLast == false), all: [.issues[] | { id: .key, at: .fields.created, title: .fields.summary, url: ($b + .key),
-    text: ([.fields.description | .. | objects | select(.type == "text") | .text] | join(" ")) }] }'
+  shape="{ more: (.isLast == false), all: [.issues[] | { id: .key, at: .fields.created, title: .fields.summary, url: (\$b + .key),
+    text: ([.fields.description | .. | objects | select(.type == \"text\") | .text] | join(\" \")) }] }"
 fi
 found=$(printf '%s' "$body" | jq -c --arg b "$base" "$shape" 2>/dev/null) || fail 13 'the answer was not understood'
 [ "$(printf '%s' "$found" | jq .more)" = false ] || fail 13 'more than 100 tickets: choose a narrower label or state'

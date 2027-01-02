@@ -74,4 +74,13 @@ describe('a terminal enlarged from its card', () => {
     expect(await pressLabel(screen, 'Back to the cards')).toBe(true);
     expect(onWhole).toHaveBeenLastCalledWith(false);
   });
+
+  it('is still over the page that a turn of the phone builds', async () => {
+    const screen = await show(<OverviewPage byChips controls={false} />);
+    await pressLabel(screen, 'Maximize');
+    await screen.again(<></>);
+    await screen.again(<OverviewPage beside />);
+    expect(screen.container.queryAll((node) => node.props.accessibilityLabel === 'terminal s1')).toHaveLength(1);
+    expect(await pressLabel(screen, 'Back to the cards')).toBe(true);
+  });
 });

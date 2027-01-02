@@ -9,15 +9,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { HeaderButton } from '@/components/HeaderButton';
 import { STATE_COLORS } from '@/components/SessionFacts';
-import { RunsAs } from '@/components/agents/RunsAs';
 import { InnerLine } from '@/components/page/ComputerLine';
 import { BandActions, BandButton, BandTitle } from '@/components/project/tabs/SessionBand';
-import { LaunchedBy } from '@/components/session/LaunchedBy';
+import { AboutSession } from '@/components/session/AboutSession';
 import type { Session, SessionState } from '@/sessions/model';
 import { ON_COMPUTER } from '@/shell/words';
 import { chrome, colors, spacing } from '@/theme';
-
-export { LaunchedBy };
 
 export type SessionTab = 'chat' | 'terminal';
 /** The project's Sessions tab has the desktop's third one. */
@@ -134,8 +131,7 @@ export function SessionHeader(props: HeaderProps) {
         ) : null}
       </View>
       <InnerLine style={styles.line} />
-      <RunsAs session={session} />
-      <LaunchedBy session={session} />
+      <AboutSession session={session} />
       {showTabs ? (
         <View style={styles.tabs}>
           <SegmentedControl tab={tab} onChange={onTab} waiting={state === 'attention'} />

@@ -3,7 +3,7 @@
     <!-- A window of its own for one tab (Samsung DeX, a tablet's free windows or split screen). -->
     <activity
       android:name="expo.modules.axiboardwindow.WindowActivity"
-      android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode|smallestScreenSize|fontScale"
       android:exported="false"
       android:launchMode="standard"
       android:resizeableActivity="true"

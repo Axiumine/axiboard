@@ -7,6 +7,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useOnFront } from '@/components/git/useReadOnReturn';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
@@ -95,11 +96,12 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   // from a screen (a session, the Git Graph) where worktrees may have changed.
   // A read already under way is joined, not started over.
   const { refetch } = listing;
-  useFocusEffect(
-    useCallback(() => {
-      if (active && online && supported) refetch({ cancelRefetch: false });
-    }, [active, online, supported, refetch]),
-  );
+  const readAgain = useCallback(() => {
+    if (active && online && supported) refetch({ cancelRefetch: false });
+  }, [active, online, supported, refetch]);
+  useFocusEffect(readAgain);
+  // Back to the app too, which focus does not tell.
+  useOnFront(readAgain);
   const pull = usePullRefresh(() => (online ? refetch({ cancelRefetch: false }) : undefined));
 
   const repositories = listing.data?.repositories;

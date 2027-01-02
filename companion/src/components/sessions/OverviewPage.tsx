@@ -17,6 +17,7 @@ import { loadPrefs } from '@/store/prefs';
 import { attachedIds, cardWidth, CARD_GAP, columnsFor, rowsOf } from '@/sessions/overview-layout';
 import { previewText, useSessionPreviews } from '@/sessions/previews';
 import { askToStopOne } from '@/sessions/stop';
+import { useWholeCard } from '@/sessions/turn';
 import { useSessionListModel } from '@/sessions/useSessionListModel';
 import { emptyLabel, filterChips, folderOf, projectOf, resetFilters, type Card, type ListGroup } from '@/sessions/view';
 import { includesClosed } from '@axiboard/shared/session-view-model';
@@ -122,14 +123,14 @@ export function OverviewPage({
 
   const [selected, setSelected] = useState<Session | null>(null);
   const [groupMenu, setGroupMenu] = useState<ListGroup | null>(null);
-  const [maximized, setMaximized] = useState<Session | null>(null);
+  const [maximized, setMaximized] = useWholeCard(projectId ?? '');
   const whole = !!maximized;
   useEffect(() => {
     onWhole?.(whole);
   }, [whole, onWhole]);
   const showActions = useCallback((session: Session) => setSelected(session), []);
   const press = useCallback((session: Session) => open(session), [open]);
-  const maximize = useCallback((session: Session) => setMaximized(session), []);
+  const maximize = useCallback((session: Session) => setMaximized(session), [setMaximized]);
   // Resumed where it is: the card gets its terminal, and the page stays.
   const resumable = useCallback(
     (session: Session) => {

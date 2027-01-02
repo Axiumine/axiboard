@@ -18,7 +18,15 @@ function projectHolding(projects: readonly Project[], file: string): string | un
   return holding.sort((a, b) => b.path.length - a.path.length)[0]?.id;
 }
 
+export const ASK_SELECTION = 'Ask an agent about the selection';
+
 export function AskSelectionButton({ filePath, read }: { filePath: string; read: () => Promise<string> | undefined }) {
+  const ask = useAskSelection(filePath, read);
+  return ask ? <HeaderButton icon="chatbubble-ellipses-outline" accessibilityLabel={ASK_SELECTION} onPress={ask} /> : null;
+}
+
+/** What the button does, for a menu too; null with a computer that cannot be asked. */
+export function useAskSelection(filePath: string, read: () => Promise<string> | undefined): (() => void) | null {
   const canAsk = useCanAsk();
   const tree = useProjectTree();
   if (!canAsk) return null;
@@ -31,5 +39,5 @@ export function AskSelectionButton({ filePath, read }: { filePath: string; read:
       Alert.alert('Could not read the selection', err instanceof Error ? err.message : String(err));
     }
   };
-  return <HeaderButton icon="chatbubble-ellipses-outline" accessibilityLabel="Ask an agent about the selection" onPress={() => void ask()} />;
+  return () => void ask();
 }

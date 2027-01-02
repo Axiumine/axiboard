@@ -3,18 +3,22 @@
 // The pointer followed while its button is down, wherever it goes. It is not captured, as ui/follow-pointer.ts does: a click
 // of a captured pointer is the map's, and would not say on which card it was.
 
+import { present } from '../../../common/present';
+
 const ENDS = ['pointerup', 'pointercancel', 'blur'];
 
-export function followDrag(onMove: (event: PointerEvent) => void): void {
+/** `held`: what the pointer went down on, in whichever window it is. */
+export function followDrag(held: Element, onMove: (event: PointerEvent) => void): void {
+  const page = present(held.ownerDocument.defaultView, 'window of the map');
   const end = (): void => {
-    window.removeEventListener('pointermove', move);
-    for (const type of ENDS) window.removeEventListener(type, end);
+    page.removeEventListener('pointermove', move);
+    for (const type of ENDS) page.removeEventListener(type, end);
   };
   const move = (event: PointerEvent): void => {
     // Released where this page could not see it.
     if (event.buttons === 0) end();
     else onMove(event);
   };
-  window.addEventListener('pointermove', move);
-  for (const type of ENDS) window.addEventListener(type, end);
+  page.addEventListener('pointermove', move);
+  for (const type of ENDS) page.addEventListener(type, end);
 }

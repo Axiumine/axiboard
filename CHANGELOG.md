@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A project's own window has a **Sessions** tab, with the conversation of the session you pick.
 - A web page that a session serves on this computer opens in Axiboard's web view, apart from the other pages.
 - **Needs you** folds to one line with a click on its heading, and opens with another, in Axiboard Mobile and Axiboard Remote too.
+- [Game-Anything](https://github.com/HKUDS/Game-Anything) comes with the installers: your agent turns a topic you want to learn into a game for the browser.
 - **Manual**, a permission mode in which Claude asks before most edits, commands and network use. With Manual, update Axiboard Mobile and Axiboard Remote too: up to 2.1.8 they cannot open Hand over tonight and the duel of two agents.
 - **Set up Axiboard** has a step for the permissions of Claude Code, with Auto suggested at the first start. It is saved only with Continue.
 - An install where Claude runs in Bypass says so once, at the foot of the projects list. It changes nothing by itself. Axiboard Server does not show it.
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Awaiting**, a state for a session that ended its turn and waits for other sessions, a time, checks or a file. Its row, card and chat say what it waits for and for how long, on Axiboard Mobile and Axiboard Remote too. Axiboard Server does not show it.
 - A Claude Code session whose turn is over says when a command or another task of it still runs in the background.
 - Other CLIs: give a name and a command in Settings › CLIs, and Axiboard opens that CLI in a terminal of the project's folder. Start only: no history, status, usage or Axiboard tools.
+- On Android, an image opened in Files of Axiboard Mobile can be zoomed, as on an iPhone: pinch, drag to move around it, double tap to zoom in where you tapped and back. On both it is fitted to the whole view.
 
 ### Changed
 
@@ -43,6 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An agent with permissions of its own waits for your approval again when an import changes its CLI: a permission is for one CLI, and without it the agent would get those of the folder.
 - When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
 - A scheduled task that waits for a command or for updated pull or merge requests no longer starts by itself in Bypass until you say yes in its dialog, once for that task. On OpenCode it always needs the yes, as OpenCode has no mode that asks. Run now always works, and the tasks you already have stay as they are. Axiboard Mobile and Axiboard Remote show why a task did not start.
+- On a phone held on its side, the terminal keeps more room: its tools are behind a button in its corner, the keys show one row at a time (a key shows the other), and while you type the bars over the terminal step aside.
+- A phone that pairs proposes its model's name (iPhone or iPad on iOS) instead of “Device”.
 
 ### Fixed
 
@@ -57,6 +61,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Text that Axiboard puts in a session's prompt for you to send, such as an agent's answer or the findings on a branch, could go out with a message that was being sent at the same moment. It now waits for that moment to pass, and if the session has started to work it says so and puts nothing.
 - With `diff.relative` on in the configuration of git, a review of a folder inside a repository sees every file that changed, and no longer only those of the folder.
 - A file that changed while its diff was being read no longer keeps the diff of before in the Uncommitted Changes: it is read once more.
+- In Axiboard Mobile and Axiboard Remote, a command sent from a terminal's field while the computer cannot be reached is no longer lost: it stays in the field with its attachments, and you are told it was not sent. It is never sent later by itself.
+- What you typed in a terminal's field is kept when the computer goes away or you leave the session, and Run in the Commands panel of a terminal says when the command did not reach the computer.
+- A terminal that has ended keeps its name and says that it has ended, and a session with no saved conversation says so, instead of offering Resume and Fork, which could not work.
+- On Android, typing in a terminal or a chat with the phone on its side no longer opens a field that fills the screen.
+- “Fit to phone” stays on when you turn the phone, and with the phone on its side it no longer makes the computer's terminal only a few rows high.
+- On the phone, a scheduled task you save, pause or delete shows at once in the list and in its calendar; pull the list down to read it again.
+- On the phone, the Git tab reads the changes again when you come back to it, and Commit in its dialog works at the first tap while the keyboard is open.
+- Turning the phone keeps Chat or Terminal as it was, and a terminal enlarged from its card stays enlarged.
+- On the phone, a command or a message is no longer typed twice when the computer was slow to answer: Send asks before it types again, and only presses Enter when the computer says late that it has the text. Send stays busy while one is on its way, and a slow computer is told in plain words.
+- On the phone, turning it keeps the terminal's text size, and with the phone on its side a long command scrolls in two lines instead of covering the terminal and the buttons.
+- On a phone held on its side and on a tablet, the Session Overview is no longer drawn under the status bar, and New session no longer covers the sort menu of Projects.
+- On Android, the clock and the icons of the status bar keep a colour that can be seen after a change of theme, and the navigation bar, with a dialog open too, follows the app's theme instead of Android's light or dark.
+- On Android, on a phone held on its side, the right edge of the Session Overview is no longer under the navigation bar, the screens keep clear of a camera cut-out, and the strip beside the bar takes the app's colour.
+- On Android, a change of the font size or of the display size leaves you on the page you were on.
+- On the phone, **Run now** of a scheduled task says that it started, and says so when the computer does not have its CLI.
+- In Axiboard Mobile and Axiboard Remote, “The computer took too long to answer” goes away once the terminal works again, and **Run** in the Commands panel asks first when the last command got no answer.
+- On the phone, the name of an open file can be read on every width: the buttons that do not fit are in a “…” menu.
+- On the phone, the Git tab, the full-screen changes, the worktrees and the open differences are read again when you come back to the app, and the last row of the full-screen pages can be scrolled above the navigation bar.
+- In a wide window, a picture left zoomed in Files no longer stops the swipe between the project's other tabs.
+- The chat's full-screen picture zooms around your fingers and is no longer dragged out of sight, and a double tap (a double click on a computer) zooms in where you tapped and back.
+- The Schedules page of Axiboard Mobile and Axiboard Remote shows a scheduled task that changes on the computer while the page is open.
+- In a window of its own, a project's Worktrees and Pull Requests and a repository's changes are read again when they are shown.
+- The key numbers of Overview say “1 open todo”, “1 needs you”, “1 open PR” and “1 check failed”; on the phone, “Nothing needs you” stays inside its card and the name of an open file takes two lines.
+- Resolving the conflicts of a pull or merge request: a file that one branch renamed is taken as that branch has it. A binary one was deleted when the branch that had not renamed it was chosen, and a side with no line end at its end got one.
+- Solving a pull request's conflicts no longer adds a final newline neither side had, and where a line holds a carriage return a side is taken instead of a typed text, which would have split it.
+- A file that is not UTF-8 (latin-1, Windows-1252) is no longer damaged: staging and unstaging lines keep its bytes, the editors refuse to save over it and say why, and the app's own changes (ignore lists, the brief, hgrc) leave every other byte as it was.
+- Staging or unstaging a line added after a last line that had no line end no longer glues the two into one line: the index holds exactly the lines you picked.
+- Saving a file with more than one kind of line end from an editor (the desktop's, Axiboard Server's or a phone's) keeps the line end of every line you did not touch, and a line holding a lone carriage return is no longer split. Choosing a line ending for the whole file still changes it.
+- Of a long output of a commit's hooks, the first lines are kept too, with how many were left out, not only the last.
+- A file of the computer saved from Axiboard Mobile or Axiboard Remote keeps its line ends, as does a proposed change accepted with edits there: one with Windows (CRLF) or lone CR line ends no longer becomes LF on every line, and **Save** is no longer offered for such a file that nobody touched.
 
 ## [2.1.8] - 2027-01-02
 

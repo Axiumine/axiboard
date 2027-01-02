@@ -6,6 +6,7 @@ import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { CommonActions, useNavigationState, useRoute } from 'expo-router/react-navigation';
 import { memo, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DiffStat } from '@/components/git/CommitDetails';
 import { mono } from '@/components/git/diff-style';
@@ -49,6 +50,7 @@ export default function CompareScreen() {
   const width = useAreaWidth();
   const wide = width >= TWO_COLUMNS;
   const online = useConnection((s) => s.status.state === 'online');
+  const insets = useSafeAreaInsets();
   const { steps, matrix, loading, error } = useCompareSteps(projectId, folder, hashes);
   const [chosen, setChosen] = useState<Chosen | null>(null);
   // Always opens as a tree; the desktop's own choice is not the phone's here.
@@ -99,6 +101,7 @@ export default function CompareScreen() {
       keyExtractor={(row) => `${row.kind === 'folder' ? 'd' : 'f'}:${row.key}`}
       extraData={chosen}
       stickyHeaderIndices={[0]}
+      contentContainerStyle={{ paddingBottom: insets.bottom }}
       ListHeaderComponent={
         <View style={styles.head}>
           {labels.map((label, i) => (

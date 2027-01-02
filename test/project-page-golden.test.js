@@ -8,6 +8,6 @@
 // scripts (phase A); once they are gone the TypeScript page must give the same HTML, window.api
 // calls, stand-in calls, dialogs and saved choices. R20B_CONVERTED=1 runs the converted island
 // beside the legacy file for what it publishes (see testing/golden/r20b/project-page.js).
-// Scenarios: testing/golden/r20b/scenarios.js. One process runs out of memory on all of them: this file runs every other
-// one, and project-page-golden-2.test.js the rest.
-require('../testing/golden/r20b/run-half')(0);
+// Scenarios: testing/golden/r20b/scenarios.js. One process runs out of memory on all of them, and on half of them: this
+// file runs every fourth one, and project-page-golden-2, -3 and -4.test.js the rest.
+require('../testing/golden/r20b/run-part')(0);

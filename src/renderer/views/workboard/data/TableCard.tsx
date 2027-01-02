@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The small view of a table for a widget on a board: its views to switch between and the first records of the one shown.
 // To write in it, it is opened in full.
-import type { ReactElement } from 'react';
+import { useEffect, type ReactElement } from 'react';
 import { columnsOf, titleOf } from '../../../../../shared/src/workboard/data/schema';
 import type { Property, TableRecord } from '../../../../../shared/src/workboard/data/model';
 import { groupRecords } from '../../../../../shared/src/workboard/data/group';
@@ -74,6 +74,8 @@ function Board({ property, title, records }: Readonly<{ property: Property; titl
 export function TableCard({ host, projectId, data, onOpen, onView }: Readonly<Props>): ReactElement {
   const { model, state, error } = useTable(host, projectId, data.table);
   const { view, setViewId, records } = useView(model, state, () => {}, data.view);
+  // The widget's own view comes first again when it changes, as when a choice is undone.
+  useEffect(() => setViewId(null), [data.view, setViewId]);
   const title = state && titleOf(state.def.properties);
   if (!state || !title) return <div className="wbd-card-root">{error === null ? <p className="wbd-note">Loading…</p> : <p className="wbd-note wbd-error">{error}</p>}</div>;
   const group = boardProperty({ state, view });

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Axiboard Mobile and Axiboard Remote change the keyboard shortcuts of the computer, in Settings › **Shortcuts**, and read its log, in Settings › Application › Installation. Axiboard Remote records the keys; on a phone you choose what is held and the key from lists, for the microphone of the computer and the actions of an agent too.
+
 ## [2.2.0] - 2027-01-02
 
 ### Added
@@ -17,8 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On a Mac, a question about the screen, the mouse or the keyboard can be answered on Axiboard Mobile with a yes signed by your fingerprint or your face. Let the phone in once at the Mac (on the phone: Settings › Computer › Yes to the screen); Settings › Features on the Mac lists such phones and removes them.
 - The plan of a task is read whole, approved, changed, explained and carried out from Axiboard Mobile and Axiboard Remote too. A step that uses the mouse and the keyboard then asks once more, at the computer or on a phone that signs its yes.
 - Axiboard Mobile and Axiboard Remote speak to the voice of the computer: type or dictate what to do in Settings › Voice › Show the board, see what came of it, choose from a list and stop what it is doing.
-- Axiboard Mobile and Axiboard Remote change the settings of the voice, the microphone, the screen and the mouse of the computer, which they only showed. Axiboard Remote records the keys that open the microphone; on a phone you choose them from lists.
-- Axiboard Mobile and Axiboard Remote change the keyboard shortcuts of the computer, in Settings › **Shortcuts**, and read its log, in Settings › Application › Installation. Axiboard Remote records the keys; on a phone you choose what is held and the key from lists, for the actions of an agent too.
+- Axiboard Mobile and Axiboard Remote change the settings of the voice, the microphone, the screen and the mouse of the computer, which they only showed. On a phone the keys that open the microphone are shown and removed; Axiboard Remote records them.
 - Axiboard Mobile and Axiboard Remote download, stop and try the local models for spoken commands, in Settings › Voice, and take back the yes of a CLI that thinks about your tasks, in Settings › CLIs.
 - A project's own window has a **Sessions** tab, with the conversation of the session you pick.
 - A web page that a session serves on this computer opens in Axiboard's web view, apart from the other pages.

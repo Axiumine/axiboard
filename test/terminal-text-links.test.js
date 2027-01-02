@@ -72,8 +72,7 @@ test('a hyperlink opens a web page or an interface, and nothing else', () => {
 
 test('every address of an interface is found with where it stands, and an id is exactly ten letters and digits', () => {
   const address = `axiboard-ui://${ID}`;
-  assert.deepEqual(findGenUiLinks(`a ${address} b ${address}x ${address}.`), [
-    { id: ID, start: 2, end: 2 + address.length },
-    { id: ID, start: 6 + 2 * address.length, end: 6 + 3 * address.length },
-  ]);
+  const text = `a ${address} b ${address}x ${address}.`;
+  const at = (start) => ({ id: ID, start, end: start + address.length });
+  assert.deepEqual(findGenUiLinks(text), [at(text.indexOf(address)), at(text.lastIndexOf(address))]);
 });

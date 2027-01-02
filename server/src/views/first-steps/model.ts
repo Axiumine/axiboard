@@ -6,7 +6,7 @@ import type { RemoteDevice, RemoteStatus } from '../../../../src/common/ipc/p3-a
 import type { InstallationNow } from '../installers/installation';
 import type { SettingRow } from '../settings/rows';
 
-export type StepId = 'agents' | 'notifications' | 'phone' | 'project';
+export type StepId = 'agents' | 'permissions' | 'notifications' | 'phone' | 'project';
 
 interface Step {
   readonly id: StepId;
@@ -15,6 +15,7 @@ interface Step {
 
 export const STEPS: readonly Step[] = [
   { id: 'agents', name: 'Agents' },
+  { id: 'permissions', name: 'Permissions' },
   { id: 'notifications', name: 'Notifications' },
   { id: 'phone', name: 'Phone' },
   { id: 'project', name: 'First project' },
@@ -25,7 +26,12 @@ export interface StepState {
   readonly line: string;
   /** What it is for is there. */
   readonly isSet: boolean;
+  /** What Continue does before the next step; one that has it can be continued from, set or not. */
+  readonly onContinue?: () => void;
 }
+
+/** On the place the start opened them at: only then is a permission mode suggested, and leaving it closes them. */
+export const AT_START = { first: 'start' } as const;
 
 /** The agents' ids, as the check of the installation names them (src/main/installation/parts.ts). */
 export const AGENTS: ReadonlySet<string> = new Set(['claude', 'codex', 'opencode']);

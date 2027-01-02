@@ -70,7 +70,7 @@ test('escape goes back to the form with nothing sent, and without read-only it s
   await screen.type('Why?');
   await screen.press('tab', 'tab', 'space', 'ctrl+s');
   const words = (await screen.frame()).replaceAll(/\s+/g, ' ');
-  assert.match(words, /It may change files\. Permissions: Default\. A question of permission waits for you\./);
+  assert.match(words, /It may change files\. Permissions: Claude Code's own setting\. A question of permission waits for you\./);
   assert.deepEqual(link.callsOf('get-effective-settings').at(-1), ['/work/fernwood/api']);
   await screen.press('escape');
   assert.match(await screen.frame(), /Your question/);

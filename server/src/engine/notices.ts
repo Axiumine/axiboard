@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The unread and needs-you marks. In the desktop app its page keeps them (src/renderer/app/shell/activity.ts) and tells
 // main.ts, which tells the phones; a server has no page, so they are kept here, by the same rules. "Seen" is what a
-// client has on its screen: the terminal interface or a phone, both through 'set-viewing'.
+// client has on its screen: the terminal interface or a phone, both through 'set-viewing'. A turn that ends while the
+// session awaits something (src/main/session-awaiting.ts) is no end: its answer is unread once it awaits nothing more.
 import fs from 'node:fs';
 import type { AddSink } from './desktop.cjs';
 
@@ -34,6 +35,8 @@ interface Kept {
 
 const isKept = (value: unknown): value is Kept => typeof value === 'object' && value !== null;
 
+const isAwaited = (value: unknown): value is { answering?: unknown } => typeof value === 'object' && value !== null;
+
 /** What was kept at the last quit; nothing when there is no file, or it cannot be read. */
 function saved(file: string): Kept {
   try {
@@ -48,6 +51,8 @@ class Marks {
   readonly ready: Set<string>;
   readonly attention: Set<string>;
   private readonly busy = new Set<string>();
+  /** The sessions that await something: whether each answers what the user wrote meanwhile. */
+  private readonly awaiting = new Map<string, boolean>();
   private seen = new Set<string>();
 
   constructor(from: Kept) {
@@ -64,8 +69,26 @@ class Marks {
       this.ready.delete(id);
     } else {
       this.busy.delete(id);
-      if (!this.seen.has(id)) this.ready.add(id);
+      this.endTurn(id);
     }
+  }
+
+  /** Unread, unless someone looks at it or it goes on by itself: the end of an answer to the user is told all the same. */
+  private endTurn(id: string): void {
+    if (!this.seen.has(id) && this.awaiting.get(id) !== false) this.ready.add(id);
+  }
+
+  /** One that awaits nothing more and has not gone back to work has finished only now. */
+  awaits(id: string, awaiting: unknown): void {
+    const hasEnded = this.awaiting.has(id) && !awaiting && !this.busy.has(id);
+    if (isAwaited(awaiting)) this.awaiting.set(id, awaiting.answering === true);
+    else this.awaiting.delete(id);
+    if (hasEnded && !this.seen.has(id)) this.ready.add(id);
+  }
+
+  /** Its process is over, and what it awaited with it: that is no turn that ended. */
+  exited(id: string): void {
+    this.awaiting.delete(id);
   }
 
   notice(id: string, kind: unknown): void {
@@ -73,7 +96,7 @@ class Marks {
     else if (kind === 'attention' && !this.seen.has(id)) this.attention.add(id);
     else if (kind === 'idle') {
       this.setBusy(id, false);
-      if (!this.seen.has(id)) this.ready.add(id);
+      this.endTurn(id);
     }
   }
 
@@ -99,6 +122,10 @@ class Marks {
   rekey(from: string, to: string): void {
     if (from === to) return;
     for (const set of [this.ready, this.attention, this.busy]) if (set.delete(from)) set.add(to);
+    const answering = this.awaiting.get(from);
+    if (answering === undefined) return;
+    this.awaiting.delete(from);
+    this.awaiting.set(to, answering);
   }
 
   snapshot(): Notices {
@@ -106,16 +133,30 @@ class Marks {
   }
 }
 
+type Hear = (marks: Marks, id: string, args: unknown[]) => void;
+
+const rekeyed: Hear = (marks, id, [, to]) => marks.rekey(id, String(to));
+
+/** What the engine's events say of a session, by their channel. */
+const HEARD: ReadonlyMap<string, Hear> = new Map<string, Hear>([
+  ['cli-busy-state', (marks, id, [, busy]) => marks.setBusy(id, busy === true)],
+  ['terminal-notification', (marks, id, [, , kind]) => marks.notice(id, kind)],
+  ['remote-mark-read', (marks, id, [, read]) => (read === true ? marks.markRead(id) : marks.markUnread(id))],
+  ['session-detected', rekeyed],
+  ['session-forked', rekeyed],
+  ['session-awaiting', (marks, id, [, awaiting]) => marks.awaits(id, awaiting)],
+  ['process-exited', (marks, id) => marks.exited(id)],
+]);
+
 function heard(marks: Marks, channel: string, args: unknown[]): boolean {
-  const [first, second, third] = args;
-  if (channel === 'remote-viewing') marks.viewing(textIds(first));
-  else if (typeof first !== 'string') return false;
-  else if (channel === 'cli-busy-state') marks.setBusy(first, second === true);
-  else if (channel === 'terminal-notification') marks.notice(first, third);
-  else if (channel === 'remote-mark-read' && second === true) marks.markRead(first);
-  else if (channel === 'remote-mark-read') marks.markUnread(first);
-  else if (channel === 'session-detected' || channel === 'session-forked') marks.rekey(first, String(second));
-  else return false;
+  const [first] = args;
+  if (channel === 'remote-viewing') {
+    marks.viewing(textIds(first));
+    return true;
+  }
+  const hear = HEARD.get(channel);
+  if (!hear || typeof first !== 'string') return false;
+  hear(marks, first, args);
   return true;
 }
 

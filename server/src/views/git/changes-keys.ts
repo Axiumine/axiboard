@@ -9,7 +9,8 @@ import { discard, pathsOf, stageFiles } from './changes-ops';
 import { changesOf, type ChangeRow } from './changes-rows';
 import type { ChangesStore } from './changes-state';
 import type { MenuAsks } from './changes-menu';
-import { runChoice, menuOf } from './changes-menu';
+import { canComment, runChoice, menuOf } from './changes-menu';
+import { useComments } from './comments-data';
 import { sectionPaths } from '@axiboard/shared/git-staging';
 import type { Dialogs } from '../../ui/contract';
 
@@ -73,6 +74,18 @@ function repoKeys(keys: ChangesKeys): KeyBinding[] {
   ];
 }
 
+/** "Comments (3)" of the repository of the row, where it has some. */
+function commentsKeys({ row, asks }: ChangesKeys, count: number): KeyBinding[] {
+  return row && count ? [{ key: 'n', label: `comments (${count})`, run: () => asks.comments(row.repo.path) }] : [];
+}
+
+/** To the branch, in Git alone, and to the comments. */
+function scopeKeys(keys: ChangesKeys, count: number): KeyBinding[] {
+  const { row, asks } = keys;
+  const branch = row?.repo.git && asks.ops.vcs === 'git' ? [{ key: 'u', label: 'branch', run: () => asks.branch(row.repo.path) }] : [];
+  return [...branch, ...commentsKeys(keys, count)];
+}
+
 function listKeys(keys: ChangesKeys, who: KeyBinding | null): KeyBinding[] {
   const { row, state } = keys;
   return [
@@ -107,17 +120,20 @@ function diffKeys(keys: ChangesKeys): KeyBinding[] {
   };
   // A conflict and Mercurial have no lines to stage.
   const lines = menuOf(row, keys.asks).some((choice) => choice.id === 'lines') ? [{ key: 'l', label: 'lines', run: () => run(keys, 'lines') }] : [];
-  return [{ key: 's', label: row.section.key === 'merge' ? 'mark resolved' : word, run: stage }, ...lines];
+  const comment = canComment(row) ? [{ key: 'c', label: 'comment', run: () => keys.asks.comment(row) }] : [];
+  return [{ key: 's', label: row.section.key === 'merge' ? 'mark resolved' : word, run: stage }, ...lines, ...comment];
 }
 
 export function useChangesKeys(keys: ChangesKeys): void {
-  const { focused, state } = keys;
+  const { focused, state, row, asks } = keys;
   const { navigation } = useShell();
-  useKeys(focused && state.side === 'left', listKeys(keys, whoOf(keys, navigation)));
+  const count = useComments(asks.ops.id).kept.filter((one) => one.repo === row?.repo.path).length;
+  useKeys(focused && state.side === 'left', [...listKeys(keys, whoOf(keys, navigation)), ...scopeKeys(keys, count)]);
   // Beside a diff the list's keys rest, but for what is done to its file. The diff has keys of its own, and Escape
   // while it finds.
   useKeys(focused && state.side === 'right' && state.panel.kind === 'diff', [
     ...diffKeys(keys),
+    ...commentsKeys(keys, count),
     { key: 'left', label: 'list', run: state.back },
     {
       key: 'escape',

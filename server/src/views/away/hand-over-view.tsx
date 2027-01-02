@@ -17,7 +17,7 @@ import { request, useAgents } from '../agents/data';
 import { mayStartSessions } from '../agents/model';
 import { editField } from './hand-over-fields';
 import { chosenOf, handOverRow, handOverRows, MOST_ITEMS, toggled, type Draft, type HandOverRow, type Offered, type Shown } from './hand-over-model';
-import { readPlan } from './hand-over-plan';
+import { readPlan, useAskingMode } from './hand-over-plan';
 import { previewText } from './hand-over-text';
 import { Preview } from './preview';
 
@@ -103,13 +103,21 @@ function HandOver({ offered, target, focused }: Readonly<{ offered: Offered; tar
   };
   const rows = handOverRows(shown);
   const row = present(rows.find((one) => one.id === selected) ?? rows[0], 'a row');
+  const asking = useAskingMode(shown.project.root, shown.agent);
   useKeys(focused && !preview, [
     { key: 'space', label: 'tick or change', run: () => open(row) },
     { key: 'ctrl+s', label: AWAY_WORDS.handOverButton.toLowerCase(), run: review },
     { key: 'escape', label: 'cancel', run: () => navigation.close() },
   ]);
   if (preview) return <Preview title={`${AWAY_WORDS.handOver}?`} text={preview.text} yes={AWAY_WORDS.handOverButton} focused={focused} onYes={() => send(preview)} onNo={back} />;
-  return <List items={rows} keyOf={(one) => one.id} row={handOverRow} focused={focused} selected={row.id} skips={(one) => one.kind === 'heading'} onSelect={(one) => setSelected(one.id)} onOpen={open} />;
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      <List items={rows} keyOf={(one) => one.id} row={handOverRow} focused={focused} selected={row.id} skips={(one) => one.kind === 'heading'} onSelect={(one) => setSelected(one.id)} onOpen={open} />
+      {asking.map((note) => (
+        <Message key={note} text={note} tone="warning" />
+      ))}
+    </box>
+  );
 }
 
 interface Read {

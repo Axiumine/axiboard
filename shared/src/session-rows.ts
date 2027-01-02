@@ -125,6 +125,14 @@ function shownState(sessionId: string, live: LiveState | undefined, notices: Not
   return live?.awaiting && state !== 'attention' && sessionState(live) === 'running' ? 'awaiting' : state;
 }
 
+/**
+ * The state of a session whose turn is over and that asks the user nothing (`asks`, as a mark kept says it): what it
+ * awaits and what it still runs in the background show then, and not while it works or one of its subagents does.
+ */
+function stateAfterTurn(live: LiveState | undefined, asks: boolean): LiveState | undefined {
+  return !asks && sessionState(live) === 'running' ? live : undefined;
+}
+
 /** A context as the computer sends it (a state's `context`, or the session-context event); none for anything else. */
 function contextOf(raw: unknown): ContextUsage | undefined {
   if (!isRecord(raw)) return undefined;
@@ -313,5 +321,5 @@ function sessionSubtitle(session: Pick<Session, 'type' | 'runtime' | 'projectPat
   return [cliLabel(session), doing.track, folder, doingWords(doing)].filter(Boolean).join(' · ');
 }
 
-export { cleanDisplayName, sessionTitle, shortProjectPath, runtimeLabel, cliLabel, canFork, relativeTime, sessionState, noticesFrom, rowState, shownState, liveFromStates, applyLiveEvent, elapsedLabel, sessionSubtitle };
+export { cleanDisplayName, sessionTitle, shortProjectPath, runtimeLabel, cliLabel, canFork, relativeTime, sessionState, noticesFrom, rowState, shownState, stateAfterTurn, liveFromStates, applyLiveEvent, elapsedLabel, sessionSubtitle };
 export type { SessionState, RowState, ShownState, Notices, Session, Folder, LiveState };

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The comments into the prompt of a session, never sent: the box of its Chat, in this window or in the main one, else its
 // terminal, where the main process types them once nobody is about to press Enter (main/app/draft-into.ts).
+import { inPromptText } from '../../../../shared/src/diff-comment-words';
 import type { DiffCommentsRequest } from '../../../common/diff-comments';
 import type { DiffCommentsDraft } from '../../../common/ipc/diff-comments-api';
 import { textIn } from '../../../common/unknown-values';
@@ -25,7 +26,7 @@ async function asked(sessionId: string, how: 'type' | 'draft', request: DiffComm
   return answer;
 }
 
-const inPrompt = (title: string, isAdded: boolean): PutOutcome => ({ isPut: true, said: isAdded ? `Added after what was already in the prompt of “${title}”. Not sent.` : `It is in the prompt of “${title}”, not sent.` });
+const inPrompt = (title: string, isAdded: boolean): PutOutcome => ({ isPut: true, said: inPromptText(title, isAdded) });
 
 async function put({ sessionId, title }: PutTo, request: DiffCommentsRequest): Promise<PutOutcome> {
   const { text } = await asked(sessionId, 'draft', request);

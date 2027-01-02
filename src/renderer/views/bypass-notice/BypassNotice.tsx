@@ -4,12 +4,11 @@
 // of the time). It stays until the user keeps the mode or changes it in the settings; src/main/bypass-notice.ts says who
 // sees it. It changes no mode by itself.
 import * as React from 'react';
+import { BYPASS_NOTICE } from '../../../../shared/src/permission-choice';
 import { projectWindow, sessionWindow } from '../../app/shell/state';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { openSettingsPage } from '../palette/settings-commands';
-
-const TITLE = 'Claude runs in Bypass mode';
 
 /** Whether it is to be shown in this window, and what puts it away. */
 export function useBypassNotice(): { isDue: boolean; keep: () => void } {
@@ -43,14 +42,14 @@ export function BypassNotice({ bar, keep }: Readonly<{ bar: HTMLElement; keep: (
     };
   }, [bar]);
   return (
-    <section className="donate-box" aria-label={TITLE}>
+    <section className="donate-box" aria-label={BYPASS_NOTICE.title}>
       <div className="donate-copy">
-        <span className="donate-title">{TITLE}</span>
-        <span className="donate-sub">It runs every command and changes every file without asking. New installs of Axiboard used to start this way, so you may not have chosen it. Nothing has changed.</span>
+        <span className="donate-title">{BYPASS_NOTICE.title}</span>
+        <span className="donate-sub">{BYPASS_NOTICE.text}</span>
       </div>
       <div className="donate-row">
         <button type="button" className="settings-check-updates-btn" onClick={keep}>
-          Keep Bypass
+          {BYPASS_NOTICE.keep}
         </button>
         <button
           type="button"
@@ -59,7 +58,7 @@ export function BypassNotice({ bar, keep }: Readonly<{ bar: HTMLElement; keep: (
             void openSettingsPage('agents');
           }}
         >
-          Review…
+          {BYPASS_NOTICE.review}
         </button>
       </div>
     </section>

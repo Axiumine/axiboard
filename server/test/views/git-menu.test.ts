@@ -95,6 +95,9 @@ async function menu(over: Partial<RowMenu> & { facts?: MenuFacts }, take = '', o
     changes: () => {
       seen.copied.push('changes');
     },
+    branchChanges: () => {
+      seen.copied.push('branch changes');
+    },
     picks: {
       selected: (name) => name === 'topic',
       set: (name, on) => {
@@ -108,6 +111,13 @@ async function menu(over: Partial<RowMenu> & { facts?: MenuFacts }, take = '', o
 }
 
 const REFS = { heads: ['topic'], remotes: [{ remote: 'origin', name: 'topic' }], tags: ['v1.0'] };
+
+test('the checked-out branch alone offers all it has more than its main branch, in Git alone', async () => {
+  const head = row({ refs: { heads: ['main'], remotes: [], tags: [] } });
+  assert.deepEqual((await menu({ row: head }, 'main: See Branch Changes')).copied, ['branch changes']);
+  assert.ok(!(await menu({ row: row({ refs: REFS }) })).titles.includes('topic: See Branch Changes'));
+  assert.ok(!(await menu({ row: head, facts: facts({ hg: true }) })).titles.some((title) => title.endsWith('See Branch Changes')));
+});
 
 test('a commit with names offers the entries of each, in the desktop order', async () => {
   const { titles } = await menu({ row: row({ refs: REFS }) });

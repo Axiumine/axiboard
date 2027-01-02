@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Staging (or unstaging) hunks and lines of a file's diff: pick them with space, Shift and the arrows, or the mouse,
 // then enter. An unstaged hunk can be discarded too, after a yes.
-import { changedLineIndices, parseUnifiedDiff, type DiffHunk } from '@axiboard/shared/git-diff-model';
+import { anchorAt, spanOf, type Span } from '@axiboard/shared/diff-comment-anchor';
+import { canCommentLines, changedLineIndices, parseUnifiedDiff, type DiffHunk } from '@axiboard/shared/git-diff-model';
 import { diffRows, lineMenu, linesLabel, pickedLines, stageOutcome, stageVerb, wholeFileOnlyReason, type DiffRow, type LineMenuEntry } from '@axiboard/shared/git-staging';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Choice, KeyBinding } from '../../ui/contract';
@@ -10,6 +11,7 @@ import { useKeys, useShell } from '../../ui/hooks';
 import { Message, State } from '../../ui/state';
 import { useSideDiff, type FileAsked } from './diff-pane';
 import { attempt } from './failure';
+import { commentLabel } from './comment-model';
 import { discardHunk } from './hunk-discard';
 import { changeOf, LineRows } from './line-rows';
 import { usePicks, type Picking, type Picks } from './use-picks';
@@ -22,6 +24,8 @@ export interface LinesPaneProps {
   readonly onDone: (changed: boolean) => void;
   /** Part of it went: the lists have something new to say. */
   readonly onChanged: () => void;
+  /** Opens a comment on these lines, from the first to the last; without it there is none to write. */
+  readonly onComment?: ((lines: { first: number; last: number; code: string }) => void) | undefined;
 }
 
 function pickingOf(data: { diff?: string | undefined; diffId?: string | undefined; truncated?: boolean | undefined }): Picking {
@@ -96,8 +100,38 @@ function useActs({ props, picking, picks, reload, row }: Doing) {
 
 type Acts = ReturnType<typeof useActs>;
 
+/** What a comment would be on: the lines picked, else the line of `at`. null for lines of two hunks, undefined for none. */
+function commented({ picking, picks }: Doing, at: DiffRow | undefined): Span | null | undefined {
+  if (!picking || !canCommentLines(picking.parsed)) return undefined;
+  const marked = pickedLines(picking.parsed, picks.picked);
+  const own = at?.kind === 'line' ? [at.index] : [];
+  const lines = marked.length ? marked : own;
+  return lines.length ? spanOf(picking.parsed, lines) : undefined;
+}
+
+/** "Comment on Line", of the desktop's menu of a line. */
+function commentChoices(doing: Doing, at: DiffRow): Choice[] {
+  const span = commented(doing, at);
+  if (!doing.props.onComment || span === undefined) return [];
+  return [span ? { id: 'comment', title: commentLabel(span) } : { id: 'comment', title: 'Comment: select in one hunk', disabled: true }];
+}
+
+/** With what the lines are here: the diff the comment is written on is read anew, and the file may have changed. */
+function comment(doing: Doing, at: DiffRow | undefined): void {
+  const span = commented(doing, at);
+  const anchor = span && doing.picking ? anchorAt(doing.picking.parsed, span.first, span.last) : null;
+  if (span && anchor) doing.props.onComment?.({ first: span.first, last: span.last, code: anchor.code });
+}
+
+/** Does the entry of the lines that was chosen, if it is one of them. */
+async function runEntry(entry: LineMenuEntry | undefined, picks: Picks, acts: Acts): Promise<void> {
+  if (entry?.key === 'clear') picks.clear();
+  else if (entry) await acts.send(entry.lines);
+}
+
 /** The menu of a line, as the desktop's right click on one. */
-async function openMenu({ picking, picks, props }: Doing, acts: Acts, at: DiffRow | undefined, choose: (choices: Choice[]) => Promise<string | null>): Promise<void> {
+async function openMenu(doing: Doing, acts: Acts, at: DiffRow | undefined, choose: (choices: Choice[]) => Promise<string | null>): Promise<void> {
+  const { picking, picks, props } = doing;
   if (!picking || picking.reason !== null || !at || at.kind === 'meta') return;
   const change = changeOf(at);
   const marked = pickedLines(picking.parsed, picks.picked).length > 0;
@@ -105,12 +139,14 @@ async function openMenu({ picking, picks, props }: Doing, acts: Acts, at: DiffRo
   // The line itself is offered only when it is a changed one, or others are picked.
   const entries: LineMenuEntry[] = lineMenu(picking.parsed, asked).filter((entry) => entry.key !== 'selection' || marked || change !== null);
   const discard = discardable(props.file.side, picking, at) ? [{ id: 'discard', title: 'Discard hunk…' }] : [];
-  const id = await choose([...entries.map((entry) => ({ id: entry.key, title: entry.label, detail: 'hint' in entry ? entry.hint : '' })), ...discard]);
+  const id = await choose([...entries.map((entry) => ({ id: entry.key, title: entry.label, detail: 'hint' in entry ? entry.hint : '' })), ...discard, ...commentChoices(doing, at)]);
   if (id === 'discard') await acts.discard(at);
-  for (const entry of entries.filter((one) => one.key === id)) {
-    if (entry.key === 'clear') picks.clear();
-    else await acts.send(entry.lines);
-  }
+  if (id === 'comment') comment(doing, at);
+  await runEntry(
+    entries.find((entry) => entry.key === id),
+    picks,
+    acts,
+  );
 }
 
 /** Where Shift and an arrow take the cursor, and what they pick on the way. */
@@ -149,6 +185,7 @@ function useLineKeys(doing: Doing, move: (key: string) => void): (menu: DiffRow)
     { key: 'return', label: stageVerb(props.file.side).toLowerCase(), run: () => void acts.send(acts.chosen()) },
     { key: 'c', label: 'clear', run: picks.clear },
     ...discard,
+    ...(props.onComment ? [{ key: 'm', label: 'comment', run: () => comment(doing, row()) }] : []),
     { key: '.', label: 'more', run: () => menuOf(row()) },
     { key: 'escape', label: 'back', run: () => props.onDone(false) },
   ]);

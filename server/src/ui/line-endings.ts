@@ -11,7 +11,8 @@ export const asRead = (text: string, read: string): string => (detectEol(read) =
 /** What a textarea over `held` has written: `held` itself while only the line ends differ, else `text` with its line ends. */
 export const asTyped = (text: string, held: string): string => (withLf(text) === withLf(held) ? held : asRead(text, held));
 
-const isMixed = (text: string): boolean => new Set(text.match(/\r\n|\r|\n/g)).size > 1;
+/** Whether a text has more than one kind of line end. */
+export const isMixed = (text: string): boolean => new Set(text.match(/\r\n|\r|\n/g)).size > 1;
 
 /**
  * Whether the file still says `held`, what was last read from it or written to it. A file with more than one kind of

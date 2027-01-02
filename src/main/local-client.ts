@@ -4,6 +4,7 @@
 // for it before main.ts is loaded. The desktop app has none.
 import { DESKTOP } from '../../shared/src/send-model';
 import type { SessionOrigin } from '../../shared/src/session-origin';
+import type { otherCliStartOf } from './other-cli-start';
 import type { createRemoteApi } from './remote-api';
 import type { LaunchResult, TrustedLaunch } from './remote-launch';
 import type { ClientHandle } from './remote-server-client';
@@ -14,6 +15,8 @@ export interface LocalClientParts {
   launcher: { runSchedule(scheduleId: string, trusted?: TrustedLaunch): Promise<LaunchResult> };
   onClientClosed: (client: ClientHandle) => void;
   desktopName: string;
+  /** Opens a CLI the user added (other-cli-start.ts): no phone has it. */
+  startOtherCli: ReturnType<typeof otherCliStartOf>;
 }
 
 /**

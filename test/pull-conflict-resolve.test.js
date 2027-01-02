@@ -279,6 +279,15 @@ test('which sides end a resolved file, and how', () => {
   assert.deepEqual([asItEnded('o\n', ['o', 't\n']), asItEnded('o\n', ['']), asItEnded('o', ['o']), asItEnded('o\r\n', ['o\r'])], ['o\n', 'o\n', 'o', 'o\r']);
 });
 
+test('a text typed for a conflict whose sides have both kinds of line end keeps the end of each line', () => {
+  const merged = ['a', '<<<<<<< AAA', 'M\r', 'N', '=======', 'S\r', '>>>>>>> BBB', 'z', ''].join('\n');
+  const put = (text) => resolveText(merged, 'AAA', 'BBB', [{ text }]);
+  // The line that is new stands where one with LF did.
+  assert.equal(put('M\nNew\nS'), 'a\nM\r\nNew\nS\r\nz\n');
+  assert.equal(put('M\nN\n'), 'a\nM\r\nN\nz\n');
+  assert.equal(put(''), 'a\nz\n');
+});
+
 /** A file with no line end at its end, changed in its last line on both sides. */
 const bare = (eol) => ({
   start: { f: ['alpha', 'beta', 'gamma'].join(eol) },

@@ -20,6 +20,7 @@ import { newAgentMenu } from './new-menu';
 import { catalogRows, isPassed, usedRows, type Folding, type RosterRow } from './roster';
 import { NO_CATALOG, useCatalog, useDrawers, useSquads } from './roster-data';
 import { openRow, rowKeys, type RowDeps } from './roster-keys';
+import { agentsDoing } from './agents-doing';
 import { RosterList } from './roster-list';
 import { SquadsList } from './squads-list';
 
@@ -45,13 +46,14 @@ interface PaneProps {
 
 /** The Used list, or the Catalog one. */
 function Pane({ rows, deps, drawers, toggleFold, focused, empty }: PaneProps): ReactNode {
-  const { projects } = useLiveSessions();
+  const store = useLiveSessions();
+  const { projects } = store;
   const [selected, setSelected] = useState<string | null>(null);
   const all: RowDeps = { ...deps, projects, toggleDrawer: drawers.toggle, toggleFold };
   const current = rows.find((row) => row.key === selected) ?? rows.find((row) => !isPassed(row));
   useKeys(focused, rowKeys(all, current));
   const names = new Map(projects.map((project) => [project.id, project.name]));
-  return <RosterList rows={rows} focused={focused} projects={names} empty={empty} onSelect={(row) => setSelected(row.key)} onOpen={(row) => openRow(all, row)} />;
+  return <RosterList rows={rows} focused={focused} projects={names} doing={agentsDoing(store)} empty={empty} onSelect={(row) => setSelected(row.key)} onOpen={(row) => openRow(all, row)} />;
 }
 
 /** What the lists hold for the search that is on. */

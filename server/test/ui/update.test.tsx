@@ -190,6 +190,20 @@ test('what the question named is read again after the yes', async () => {
   assert.deepEqual(changing.callsOf('updater-install'), [[true]]);
 });
 
+test('while the restart is asked about, asking again does nothing: a held key stacks no question', async () => {
+  const link = engine(READY);
+  const once = asking([true]);
+  const first = restartToUpdate({ link, dialogs: once.dialogs }, READY);
+  assert.equal(await restartToUpdate({ link, dialogs: once.dialogs }, READY), false);
+  assert.equal(await first, true);
+  assert.equal(once.texts.length, 1);
+  assert.deepEqual(link.callsOf('updater-install'), [[true]]);
+  // Once it is answered, it can be asked anew.
+  const later = asking([false]);
+  assert.equal(await restartToUpdate({ link, dialogs: later.dialogs }, READY), false);
+  assert.equal(later.texts.length, 1);
+});
+
 test('a second window says whose terminal restarts, and what cannot be told is not promised', async () => {
   const link = Object.assign(engine(READY, { 'get-global-settings': () => Promise.reject(new Error('busy')) }), { second: true });
   const no = asking([false]);

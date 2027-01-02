@@ -16,6 +16,7 @@ import type { Way } from '../../ui/pane-commands';
 import type { Preferences } from '../../ui/preferences';
 import { sessionsOf } from '../../ui/sidebar-model';
 import { starting } from '../session-overview/holding';
+import { openOtherCli } from '../sessions/other-clis';
 import { rememberStart } from '../sessions/start-again';
 import { launchOf } from './launch-memory';
 import { launchedId } from './session-terminal';
@@ -57,7 +58,7 @@ const folderRows = ({ project, projectPath = '' }: Source): TerminalFolder[] => 
 
 /** What a split can start: like this session, each CLI, a terminal in each folder, then each CLI set up in the form. */
 export function splitChoices(session: Session | undefined, clis: readonly Harness[], folders: readonly TerminalFolder[]): Choice[] {
-  const own = session ? cliLabel(session) : 'Claude Code';
+  const own = session ? (session.otherCli?.name ?? cliLabel(session)) : 'Claude Code';
   const enabled = clis.filter((one) => one.enabled);
   return [
     { id: 'like', title: 'Like this session', detail: own },
@@ -100,6 +101,19 @@ async function read(shell: Shell, asked: SplitAsked): Promise<{ source: Source; 
   return { source, choices: splitChoices(source.session, clis, folderRows(source)) };
 }
 
+/** Starts what was chosen; the id of the session, when it says one. */
+async function startSplit(shell: Shell, preferences: Preferences, chosen: string, split: { source: Source; asked: SplitAsked }): Promise<string | undefined> {
+  const { source } = split;
+  const like = chosen === 'like' ? source.session : undefined;
+  // Like one of a CLI the user added: that CLI again.
+  if (like?.otherCli) return openOtherCli(shell.link, preferences, like.otherCli, { projectPath: like.projectPath, ...source.place });
+  const spec = specOf(chosen, preferences, split);
+  const sessionId = await starting(shell.link, async () => launchedId(await act(shell.link, 'launch-session', spec)));
+  // One that never saves a message is started again by this.
+  if (sessionId) rememberStart(preferences, sessionId, spec);
+  return sessionId;
+}
+
 /** Asks what to split with and starts it; null when the user leaves it, or the New session form takes over. */
 export async function askSplit(shell: Shell, preferences: Preferences, asked: SplitAsked): Promise<Beside | null> {
   const { source, choices } = await read(shell, asked);
@@ -111,10 +125,7 @@ export async function askSplit(shell: Shell, preferences: Preferences, asked: Sp
     configure(shell, preferences, chosen.slice('configure:'.length), { source, asked: { ...asked, side } });
     return null;
   }
-  const spec = specOf(chosen, preferences, { source, asked });
-  const sessionId = await starting(shell.link, async () => launchedId(await act(shell.link, 'launch-session', spec)));
-  // One that never saves a message is started again by this.
-  if (sessionId) rememberStart(preferences, sessionId, spec);
+  const sessionId = await startSplit(shell, preferences, chosen, { source, asked });
   const { projectId } = source.place;
   return sessionId ? { sessionId, ...(projectId ? { projectId } : {}), ...(source.projectPath ? { folder: source.projectPath } : {}) } : null;
 }

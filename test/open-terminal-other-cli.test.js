@@ -6,6 +6,8 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const os = require('node:os');
 const { fixture } = require('../testing/open-terminal-fixture');
+const srcPaths = require('../testing/paths');
+const { LOCAL_INTERFACE } = require(srcPaths.file('src/main/other-cli-start.ts'));
 
 const MINE = { id: 'mine', name: 'Mine', command: 'mine --fast "two words"' };
 const WINDOW = { event: { sender: { id: 1 } } };
@@ -76,6 +78,12 @@ test('a phone, a schedule and another session, which call without a window, star
     assert.match(result.error, /Only a window of Axiboard on this computer/);
   }
   assert.equal(f.calls.spawn, null);
+});
+
+test("Axiboard Server's terminal, which is this computer's own interface and no window, starts it too", async () => {
+  const f = withMine();
+  assert.equal((await f.launch('t1', true, { type: 'terminal', otherCliId: 'mine' }, { event: LOCAL_INTERFACE })).ok, true);
+  assert.match(f.calls.spawn.args.at(-1), /mine --fast/);
 });
 
 test('a session of a known CLI does not become one', async () => {

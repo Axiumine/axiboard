@@ -9,6 +9,7 @@
 // handlers, and main.js's state is read through `get` when a page asks.
 
 import { isList, textOr } from '../../common/unknown-values';
+import { savingChosen } from '../text-line-ends';
 import type { BrowserWindow, Shell } from 'electron';
 import type * as PathModule from 'path';
 import type { IpcMainLike, Method, Wrappers, Dialogs } from './handler-types';
@@ -120,8 +121,8 @@ function registerGitFolders(ipcMain: IpcMainLike, { guarded }: Wrappers, get: ()
   ipcMain.handle(
     'save-project-git-edit-file',
     guarded((id: unknown, folderPath: unknown, ...rest: unknown[]) => {
-      const [filePath, content, version] = rest;
-      return get().projects.saveProjectGitEditFile(id, textOr(folderPath), { filePath: textOr(filePath), content, version });
+      const [filePath, content, version, eolChosen] = rest;
+      return savingChosen(eolChosen, () => get().projects.saveProjectGitEditFile(id, textOr(folderPath), { filePath: textOr(filePath), content, version }));
     }),
   );
   ipcMain.handle(

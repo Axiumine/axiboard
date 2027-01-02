@@ -4,8 +4,8 @@
 // base, and the line that names the base.
 import { useEffect } from 'react';
 import type { ReactElement } from 'react';
-import { branchBaseText } from '../../../../shared/src/agents-quality-checks';
-import type { BranchBase, GitRepo } from '../../../common/ipc/git-changes-answers';
+import { branchNote } from '../../../../shared/src/git-branch-note';
+import type { GitRepo } from '../../../common/ipc/git-changes-answers';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { takeAskedBranch } from './branch-asked';
 import { branchRepo, branchView, chooseBranch, readBranch, type BranchView } from './branch-view';
@@ -41,15 +41,9 @@ export function ScopeToggle({ store, repo }: Readonly<{ store: GitTabStore; repo
   );
 }
 
-const short = ({ ref, commit }: BranchBase): BranchBase => ({ ref, commit: commit.slice(0, 8) });
-
 function noteOf(view: BranchView): string {
   const { base, changes } = branchRepo(view) ?? {};
-  if (!base || !changes) return view.error || 'Reading the branch…';
-  const { ref, commit } = short(base);
-  if (!changes.length) return `This branch has nothing more than ${ref} (${commit}).`;
-  const more = view.left ? ` ${view.left.toLocaleString('en-US')} more files are not listed.` : '';
-  return branchBaseText({ ref, commit }) + more;
+  return branchNote(base && changes ? { base, count: changes.length } : null, view.error, view.left);
 }
 
 export const BranchNote = ({ view }: Readonly<{ view: BranchView }>): ReactElement => <div className="git-branch-note">{noteOf(view)}</div>;

@@ -27,21 +27,27 @@ interface Ended {
 
 /**
  * 'gone': nothing to come back to. 'dead': it died with no conversation saved, and only we still have it. 'saved': it is
- * resumed from its conversation.
+ * resumed from its conversation. A CLI the user added that died by itself is kept, unlike a shell: what it wrote says why.
  */
 async function fateOf(link: Link, session: Session | undefined, { sessionId, how }: Ended): Promise<'gone' | 'dead' | 'saved'> {
-  if (session?.type === 'terminal') return 'gone';
+  if (session?.type === 'terminal') return session.otherCli && exitLineOf(how) !== null ? 'dead' : 'gone';
   if (await isSaved(link, sessionId)) return 'saved';
   return exitLineOf(how) === null ? 'gone' : 'dead';
 }
 
+/** The CLI the user added that a kept start names, and the row's name, which is the CLI's. */
+function otherOf(kept: unknown): Partial<Pick<Session, 'otherCli' | 'name' | 'summary'>> {
+  const { id, name } = fieldsOf(kept);
+  return typeof id === 'string' && typeof name === 'string' ? { otherCli: { id, name }, name, summary: name } : {};
+}
+
 /** The row of one started here that the lists never had, made of what it was started with. */
 function startedHere(preferences: Preferences, sessionId: string): Session | undefined {
-  const { projectPath, projectId, trackId, runtime } = fieldsOf(keptStart(preferences, sessionId));
+  const { projectPath, projectId, trackId, runtime, otherCli } = fieldsOf(keptStart(preferences, sessionId));
   if (typeof projectPath !== 'string') return undefined;
   const filed = { ...(typeof projectId === 'string' ? { projectId } : {}), ...(typeof trackId === 'string' ? { trackId } : {}) };
   const cli = typeof runtime === 'string' ? runtime : 'claude';
-  const kind = cli === 'terminal' ? { type: 'terminal' as const } : { runtime: cli };
+  const kind = cli === 'terminal' ? { type: 'terminal' as const, ...otherOf(otherCli) } : { runtime: cli };
   return { sessionId, projectPath, modified: new Date().toISOString(), ...filed, ...kind };
 }
 
@@ -75,7 +81,8 @@ export function useGoneSessions(target: ViewTarget, data: { readonly folders: re
     const session = sessionsOf(data).find((one) => one.sessionId === sessionId) ?? startedHere(preferences, sessionId);
     void fateOf(link, session, { sessionId, how }).then((fate) => {
       if (fate === 'gone') leave(sessionId);
-      else if (fate === 'dead' && session) keepDead(link, session);
+      // A signal ended it from outside: its command is not to blame.
+      else if (fate === 'dead' && session) keepDead(link, session.otherCli ? { ...session, failed: !how[1] } : session);
     });
   });
 }

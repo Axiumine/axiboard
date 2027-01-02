@@ -46,6 +46,14 @@ test('a squad opens to its members, their parts and what is wrong with it', asyn
   assert.ok(!(await screen.frame()).includes('1. Financial Analyst'));
 });
 
+test('w shares a squad of the user’s in a repository; one of Axiboard’s, unchanged, has no share', async () => {
+  const own = await list({ 'get-agent-squads': squads([squad({ origin: 'user' })]) });
+  await own.screen.press('w');
+  assert.deepEqual(own.screen.place(), { viewId: 'agents.share', target: { focusOn: { what: 'squad', id: 'interface-squad', name: 'Interface squad' } } });
+  const usual = await list();
+  assert.ok(!usual.screen.hints().some((hint) => hint.label === 'share in a repository'));
+});
+
 test('s starts a new squad session in the project, with the squad chosen', async () => {
   const { screen } = await list();
   await screen.press('s');

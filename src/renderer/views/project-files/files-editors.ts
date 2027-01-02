@@ -178,10 +178,19 @@ export function isBriefFile(ed: Pick<SaveTarget, 'root' | 'rel'>, project: Proje
   return ed.root === project.root && (ed.rel === 'CLAUDE.md' || ed.rel === 'AGENTS.md');
 }
 
-function saveBrief(projectId: string, ed: SaveTarget, content: string, options: { create?: boolean; expectedVersion?: string } | undefined): Promise<FileSaveAnswer | null | undefined> {
+interface SaveOptions {
+  create?: boolean;
+  expectedVersion?: string;
+  /** The user picked the kind of line end in the editor. */
+  eolChosen?: boolean;
+}
+
+function saveBrief(projectId: string, ed: SaveTarget, content: string, options: SaveOptions | undefined): Promise<FileSaveAnswer | null | undefined> {
   // A kept text shown for a file that could not be read is no file's version: '' makes a file that is gone, and leaves one that is there.
-  const version = options?.create ? '' : options?.expectedVersion;
-  return window.api.saveProjectBrief(projectId, content, ...(version === undefined ? [] : [{ file: ed.rel, version }]));
+  const { create, expectedVersion, ...chosen }: SaveOptions = options ?? {};
+  const version = create ? '' : expectedVersion;
+  const read = { ...(version === undefined ? {} : { file: ed.rel, version }), ...chosen };
+  return window.api.saveProjectBrief(projectId, content, ...(Object.keys(read).length ? [read] : []));
 }
 
 /**
@@ -204,7 +213,7 @@ function noteProjectBrief(project: Project | null | undefined, ed: SaveTarget, s
   env.renderPlanMeta(project);
 }
 
-export async function saveProjectEditorFile(ed: SaveTarget | null | undefined, filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<PanelSaved> {
+export async function saveProjectEditorFile(ed: SaveTarget | null | undefined, filePath: string, content: string, options?: SaveOptions): Promise<PanelSaved> {
   if (!ed) return { ok: false };
   const project = env.findTreeProject(ed.projectId);
   const brief = !!project && isBriefFile(ed, project);

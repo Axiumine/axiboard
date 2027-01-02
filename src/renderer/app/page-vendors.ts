@@ -87,6 +87,7 @@ export interface EditorApi {
   cmCreatePreviewFind: typeof Find.createPreviewFind;
   cmGetText: typeof Core.editorText;
   cmSetText: typeof Core.setEditorText;
+  cmEolChosen: typeof Core.editorEolChosen;
   cmSetChangeBase: typeof ChangeMarks.setEditorChangeBase;
   cmDetectEol: typeof Indentation.detectEol;
   cmNormalizeEol: typeof Indentation.normalizeEol;

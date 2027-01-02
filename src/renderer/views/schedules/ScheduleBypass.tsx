@@ -6,9 +6,9 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { ScheduleCondition } from '../../../common/ipc/p3-answers';
-import { asksNothing, writtenByOthers } from '../../../../shared/src/schedule-bypass';
+import { BYPASS_ALLOW, BYPASS_WHY, asksNothing, writtenByOthers } from '../../../../shared/src/schedule-bypass';
+import { startPermissions, type StartAsked } from '../../../../shared/src/start-permissions';
 import { alertOnTarget } from '../../ui/overlay-target';
-import { startPermissions, type StartAsked } from '../unattended/start-permissions';
 import type { Schedule } from './schedules-model';
 
 export function useBypassYes(schedule: Schedule | null) {
@@ -32,7 +32,7 @@ export function ScheduleBypassField({ yes, condition, start }: Readonly<FieldPro
   if (needed === null || !isSilent(start)) return null;
   return (
     <div className="settings-notice sd-bypass">
-      <div id="sd-bypass-why">This task runs everything without asking for permission (Bypass), and others can write what it starts from: a ticket, a pull request. It does not start by itself until you allow it here. Run now always works.</div>
+      <div id="sd-bypass-why">{BYPASS_WHY}</div>
       <label className="sd-signal">
         <input
           type="checkbox"
@@ -43,7 +43,7 @@ export function ScheduleBypassField({ yes, condition, start }: Readonly<FieldPro
             yes.setYesFor(e.target.checked ? needed : null);
           }}
         />
-        <span>Let it start by itself in Bypass</span>
+        <span>{BYPASS_ALLOW}</span>
       </label>
     </div>
   );

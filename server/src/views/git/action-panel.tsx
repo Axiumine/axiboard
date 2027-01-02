@@ -11,6 +11,7 @@ import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { Form, Message, plainText, Scroll, useTheme } from '../../ui/kit';
 import { useStillHere } from '../forges/hooks';
 import type { ActionDialog, Acts } from './action-dialog';
+import { lastLines } from './failure';
 
 interface ActionPanelProps {
   readonly dialog: ActionDialog;
@@ -29,7 +30,7 @@ const SHORT = 6;
 /** With no panel to say it: what a dialog answered once its view was left. */
 function sayAway(dialogs: Dialogs, title: string, why: string | null): void {
   if (why === null) dialogs.notice(plainText(`${title}: done`));
-  else if (why) dialogs.notice(plainText(`${title}: ${why}`), 'error');
+  else if (why) dialogs.notice(plainText(`${title}: ${lastLines(why)}`), 'error');
 }
 
 /** What the button does, and how it went. */

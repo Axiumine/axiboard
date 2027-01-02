@@ -4,8 +4,8 @@
 // sessions. The phone app and Axiboard Server read it.
 
 import { compareByRank } from './pinned-order';
-import { rowState } from './session-rows';
-import type { LiveState, Notices, RowState, Session } from './session-rows';
+import { rowState, shownState } from './session-rows';
+import type { LiveState, Notices, RowState, Session, ShownState } from './session-rows';
 import { projectSnoozed } from './snooze';
 import type { Project, ProjectPlan, Track } from './remote/dto';
 
@@ -47,6 +47,14 @@ function rollupState(sessions: readonly Session[], live: LiveMap, notices: Notic
   return URGENCY.find((state) => states.has(state)) ?? 'idle';
 }
 
+const SHOWN_URGENCY: readonly ShownState[] = ['attention', 'busy', 'subagent', 'awaiting', 'unread', 'running', 'idle'];
+
+/** As rollupState, where a session that awaits is shown: after what works, before what was not read, as the desktop's dot. */
+function shownRollup(sessions: readonly Session[], live: LiveMap, notices: Notices): ShownState {
+  const states = new Set(sessions.map((session) => shownState(session.sessionId, live[session.sessionId], notices)));
+  return SHOWN_URGENCY.find((state) => states.has(state)) ?? 'idle';
+}
+
 const starFirst = (a: Project, b: Project): number => Number(!!b.starred) - Number(!!a.starred);
 
 const byStarRank = compareByRank(
@@ -77,5 +85,5 @@ function launchTarget(project: Project, track: Track | null): { projectPath: str
   return { projectPath: track?.cwd || project.defaultCwd || project.root, projectId: project.id, trackId: track?.id || null };
 }
 
-export { projectSessions, projectRowStats, rollupState, groupProjects, launchTarget };
+export { projectSessions, projectRowStats, rollupState, shownRollup, groupProjects, launchTarget };
 export type { RowStat, ProjectGroups };

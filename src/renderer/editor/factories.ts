@@ -39,6 +39,7 @@ type EditorGlobalName =
   | 'cmCreatePreviewFind'
   | 'cmGetText'
   | 'cmSetText'
+  | 'cmEolChosen'
   | 'cmSetChangeBase'
   | 'cmDetectEol'
   | 'cmNormalizeEol'
@@ -100,5 +101,20 @@ const editor = {
   prefs: (): EditorGlobals['cmEditorPrefs'] => requireEditorGlobal('cmEditorPrefs'),
 };
 
-export { editor, editorAvailable, editorGlobal, requireEditorGlobal };
+/** A method's type: it takes the editor's function, of a narrower parameter, whatever a panel calls its view. */
+type AsksOfView = { of(view: unknown): boolean }['of'];
+
+/** Whether the user picked the kind of line end of `view` in its status bar; a page without the editor has no such choice. */
+function eolChosen(view: unknown): boolean {
+  const ask: AsksOfView | null = editorGlobal('cmEolChosen');
+  return ask !== null && ask(view);
+}
+
+/** What a save says of that choice, as an argument of its own: nothing where none was made. */
+const eolChosenArgs = (view: unknown): [true] | [] => (eolChosen(view) ? [true] : []);
+
+/** The same as a field of the save's options. */
+const eolChosenFields = (view: unknown): { eolChosen?: true } => (eolChosen(view) ? { eolChosen: true } : {});
+
+export { editor, editorAvailable, editorGlobal, requireEditorGlobal, eolChosen, eolChosenArgs, eolChosenFields };
 export type { EditorGlobalName, EditorGlobals };

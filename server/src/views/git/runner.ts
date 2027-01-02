@@ -53,12 +53,31 @@ export interface Runner {
   readonly cancelOwn: () => void;
 }
 
-function useProgress(set: (update: (was: Running | null) => Running | null) => void): void {
+/** As many of the lines a run said as are kept, for why it did not go through. */
+const MOST_HEARD = 500;
+
+/** The engine keeps so many of the last lines in the error of a push, a pull or a fetch (git-actions.ts). */
+const CUT_AT = 10;
+
+/**
+ * Why, and after it all that git and its hooks said, where the error holds only the end of it: what is read first is that
+ * end, as the desktop shows it.
+ */
+function inFull(why: string, heard: readonly string[]): string {
+  const lines = why.split('\n');
+  const isCut = lines.length >= CUT_AT && heard.length > lines.length && heard.includes(plainText(String(lines.at(-1)).trim()));
+  return isCut ? [why, '', 'All that was said:', ...heard].join('\n') : why;
+}
+
+function useProgress(current: RefObject<Running | null>, heard: RefObject<string[]>, set: (update: (was: Running | null) => Running | null) => void): void {
   useEngineEvent(({ event, args }) => {
     if (event !== 'git-graph-action-progress') return;
     const [told] = args;
     if (!isRecord(told)) return;
-    set((was) => (was && was.folder === told['folderPath'] && was.actionId === told['actionId'] ? { ...was, progress: plainText(textOf(told['text'])) } : was));
+    const text = plainText(textOf(told['text']));
+    const isOf = (run: Running): boolean => run.folder === told['folderPath'] && run.actionId === told['actionId'];
+    if (current.current && isOf(current.current)) heard.current = [...heard.current, text].slice(-MOST_HEARD);
+    set((was) => (was && isOf(was) ? { ...was, progress: text } : was));
   });
 }
 
@@ -86,12 +105,14 @@ export function useRunner(id: string, after: () => void, folder?: string): Runne
   const stillHere = useStillHere();
   const [running, setRunning] = useState<Running | null>(null);
   const current = useRef<Running | null>(null);
-  useProgress(setRunning);
+  const heard = useRef<string[]>([]);
+  useProgress(current, heard, setRunning);
   const elsewhere = useElsewhere(id, current, after, folder);
   /** '' when the task went through, else why not. */
   const through = async ({ label, actionId, folder, run }: Task): Promise<string> => {
     if (current.current) return `Wait for ${current.current.label} to end`;
     current.current = { label, actionId, folder, progress: '' };
+    heard.current = [];
     setRunning(current.current);
     let why = '';
     try {
@@ -119,7 +140,8 @@ export function useRunner(id: string, after: () => void, folder?: string): Runne
   };
   return {
     running: running ?? elsewhere,
-    attempt,
+    // A dialog has a place to read a long reason in; a notice keeps to the end of it.
+    attempt: async (action) => inFull(await attempt(action), heard.current),
     // stillHere is asked after the wait: the arguments are read in their order.
     track: async (task) => said(dialogs, task.label, await through(task), stillHere()),
     act: async (action) => said(dialogs, action.label, await attempt(action), stillHere()),

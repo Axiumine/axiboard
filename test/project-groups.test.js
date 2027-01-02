@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
-const { groupProjects, launchTarget, projectRowStats, projectSessions, rollupState } = require(srcPaths.file('shared/src/project-groups'));
+const { groupProjects, launchTarget, projectRowStats, projectSessions, rollupState, shownRollup } = require(srcPaths.file('shared/src/project-groups'));
 const { noticesFrom } = require(srcPaths.file('shared/src/session-rows'));
 
 const now = Date.parse('2026-11-01T15:00:00Z');
@@ -103,6 +103,20 @@ test('a project reads as its most urgent session', () => {
   assert.equal(rollupState(projectSessions(p), { b: { ...idle, subagents: true } }, notices), 'subagent');
   assert.equal(rollupState(projectSessions(p), { b: { ...idle, subagents: true }, c: { ...idle, busy: true } }, notices), 'busy');
   assert.equal(rollupState(projectSessions(p), { b: { ...idle, subagents: true }, c: { ...idle, attention: true } }, notices), 'attention');
+});
+
+test('a project shows that a session of it awaits: after one that works, before one that was not read', () => {
+  const p = project('web', {
+    sessions: [
+      { sessionId: 'a', projectPath: '/p' },
+      { sessionId: 'b', projectPath: '/p' },
+    ],
+  });
+  const idle = { busy: false, attention: false, exited: false, starting: false };
+  const awaiting = { ...idle, awaiting: { since: 1, until: 2, for: [] } };
+  const notices = noticesFrom({ ready: ['a'] });
+  const state = (live) => shownRollup(projectSessions(p), live, notices);
+  assert.deepEqual([state({ b: awaiting }), state({ a: { ...idle, busy: true }, b: awaiting }), state({}), shownRollup([], {}, notices)], ['awaiting', 'busy', 'unread', 'idle']);
 });
 
 test("a session starts in the track's folder, then the project's default, then its own folder", () => {

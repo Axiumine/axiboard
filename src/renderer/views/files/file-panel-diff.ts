@@ -3,6 +3,7 @@
 // The diffs the MCP bridge sends to the session file panel: the panel's own
 // merge view, with accept and reject, in the files' place until it is answered
 // or closed.
+import { eolChosenArgs, eolChosenFields } from '../../editor/factories';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { confirmDestructive } from '../../ui/form-dialog';
 import { present } from '../../../common/present';
@@ -40,8 +41,9 @@ function diffToSave(): DiffSave | null {
 
 /** One write of the text, only over the file that has `version`; over whatever is there without one. */
 async function writeDiff({ tab, content }: DiffSave, version: string | undefined): Promise<FileSaveAnswer | null | undefined> {
+  const options = { ...(version ? { expectedVersion: version } : {}), ...eolChosenFields(tab.editorView) };
   try {
-    return await api().saveFileForPanel(tab.filePath, content, ...(version ? [{ expectedVersion: version }] : []));
+    return await api().saveFileForPanel(tab.filePath, content, ...(Object.keys(options).length ? [options] : []));
   } catch (err) {
     return { ok: false, error: messageOf(err) };
   }
@@ -173,7 +175,7 @@ function answerDiff(sessionId: string, tab: DiffCurrent, action: 'accept' | 'rej
   if (action === 'reject') return api().mcpDiffResponse(sessionId, tab.diffId, 'reject', null);
   const editedContent = editedDiffText(tab);
   if (editedContent && editedContent !== tab.newContent) {
-    return api().mcpDiffResponse(sessionId, tab.diffId, 'accept-edited', editedContent);
+    return api().mcpDiffResponse(sessionId, tab.diffId, 'accept-edited', editedContent, ...eolChosenArgs(tab.editorView));
   }
   return api().mcpDiffResponse(sessionId, tab.diffId, 'accept', null);
 }

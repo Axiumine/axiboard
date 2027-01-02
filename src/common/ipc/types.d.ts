@@ -387,7 +387,7 @@ export interface WindowApi
   onMcpCloseAllDiffs(callback: (sessionId: string) => void): Unsubscribe;
   onMcpCloseTab(callback: (sessionId: string, diffId: string) => void): Unsubscribe;
   onMcpDiffResolved(callback: (sessionId: string, diffId: string, action: unknown) => void): Unsubscribe;
-  mcpDiffResponse(sessionId?: unknown, diffId?: unknown, action?: unknown, editedContent?: unknown): Promise<boolean | undefined>;
+  mcpDiffResponse(sessionId?: unknown, diffId?: unknown, action?: unknown, editedContent?: unknown, eolChosen?: unknown): Promise<boolean | undefined>;
   readFileForPanel(filePath?: unknown): Promise<FileReadAnswer | null | undefined>;
   getFileChangeBase(filePath?: unknown): Promise<unknown>;
   lspOpen(filePath?: unknown): Promise<LspOpenAnswer | null>;

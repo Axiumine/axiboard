@@ -34,6 +34,9 @@ interface Here {
   'get-task-run': (folder: string, label: string) => Promise<TaskRun | null>;
   'stop-task': (folder: string, label: string, startedAt: number | null) => Promise<unknown>;
   'restart-task': (folder: string, label: string, startedAt: number | null) => Promise<unknown>;
+  // A CLI the user added, opened in a terminal of a folder: the window's open-terminal takes it from a window alone
+  // (engine/link.ts).
+  'start-other-cli': (otherCliId: string, place: { projectPath: string; projectId?: string; trackId?: string }) => Promise<{ sessionId: string } | { error: string }>;
   // The History's, with as many branches as are picked: a phone's method takes a thousand names at most.
   'get-project-git-graph': (id: string, folder: string, options: Readonly<Record<string, unknown>>) => Promise<GraphData>;
   'run-git-graph-action': (id: string, folder: string, action: 'resetFileToRevision', params: { commit: string; relPath: string }) => Promise<GitGraphActionResult>;
@@ -51,7 +54,18 @@ export const COMPUTER = {
   // a star for the box that asks for one (views/support).
   'get-first-steps': true,
   'end-first-steps': true,
+  // The global settings as they are saved: the first steps tell a permission mode never saved from Claude Code's own
+  // setting chosen, which get-global-settings gives as the same null.
+  'get-setting': true,
   'get-github-star': true,
+  // The notice that Claude runs in Bypass, said once (views/settings), behind the window's handlers too.
+  'get-bypass-notice': true,
+  'end-bypass-notice': true,
+  // The CLIs of Settings › CLIs › Other CLIs: a command is read and saved on the computer alone.
+  'get-other-clis': true,
+  'save-other-cli': true,
+  'remove-other-cli': true,
+  'start-other-cli': true,
   'remote-access-status': true,
   'remote-access-set-enabled': true,
   'remote-access-set-port': true,
@@ -126,6 +140,8 @@ export const COMPUTER = {
   'get-folder-repo-url': true,
   'add-project-files': true,
   'get-claude-accounts': true,
+  // Codex's usage read again now, as the desktop's button in Stats asks: a phone's method takes no such word.
+  'get-codex-usage': true,
   // Node Knowledge: a file of runtime traces, the program at a path of this computer, where the Lens is served.
   'knowledge-import-traces-file': true,
   'set-knowledge-global': true,
@@ -192,6 +208,12 @@ export const COMPUTER = {
   'reset-shortcuts': true,
   // A hunk discarded: the engine takes it out of the working file as bytes ('discard'), which a phone's list refuses.
   'stage-project-git-lines': true,
+  // All that a branch has more than its main branch, and the comments on a diff: the sessions they can go to, and the
+  // message, made and put in a session's prompt by the engine, never sent. A phone has none.
+  'get-branch-changes': true,
+  'get-branch-diff': true,
+  'get-diff-comment-sessions': true,
+  'draft-diff-comments': true,
 } as const satisfies Channels;
 
 export type ComputerMethod = keyof typeof COMPUTER;

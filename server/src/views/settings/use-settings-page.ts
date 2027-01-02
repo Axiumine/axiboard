@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ViewTarget } from '../../ui/contract';
 import { useLoaded } from '../../ui/hooks';
 import { UPDATE_EVENTS, readVersion } from '../../ui/update';
+import { OTHER_EVENTS, readOtherClis } from '../sessions/other-clis';
 import { ACCOUNT_EVENTS, readAccounts } from './accounts';
 import { AWAY_EVENTS, readAway } from './away';
 import type { SettingRow } from './rows';
@@ -47,12 +48,13 @@ function useSources(tab: SettingsTabKey) {
   const version = useLoaded('settings:version', readVersion);
   const away = useLoaded('settings:away', readAway, AWAY_EVENTS);
   const accounts = useLoaded('settings:accounts', readAccounts, ACCOUNT_EVENTS);
-  const sources: SettingsSources = { info: settings.data?.info, update: update.data, version: version.data, away: away.data, accounts: accounts.data };
+  const others = useLoaded('settings:other-clis', readOtherClis, OTHER_EVENTS);
+  const sources: SettingsSources = { info: settings.data?.info, update: update.data, version: version.data, away: away.data, accounts: accounts.data, otherClis: others.data };
   const reload = (): void => {
-    for (const read of [settings, update, away, accounts]) read.reload();
+    for (const read of [settings, update, away, accounts, others]) read.reload();
   };
   // Why something of this tab is not there, in the engine's words.
-  const error = [settings.error, tab === 'agents' ? away.error : null, tab === 'claude' ? accounts.error : null].find(Boolean) ?? null;
+  const error = [settings.error, tab === 'agents' ? away.error : null, tab === 'agents' ? others.error : null, tab === 'claude' ? accounts.error : null].find(Boolean) ?? null;
   // No row until what the tab shows is first read: the cursor stays on the row it lands on, and a row another view
   // asks for is still wanted when it comes.
   const own: Partial<Record<SettingsTabKey, Read>> = { application: update, agents: away, claude: accounts };

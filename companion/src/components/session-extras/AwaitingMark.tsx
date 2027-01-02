@@ -6,7 +6,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useMinute } from '@/projects/queries';
-import { sessionState } from '@/sessions/model';
+import { stateAfterTurn } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors } from '@/theme';
 import type { LiveState } from '@axiboard/shared/remote/dto';
@@ -33,7 +33,7 @@ function Words({ awaiting, background }: Pick<LiveState, 'awaiting' | 'backgroun
 }
 
 /** What the computer says of a session that neither works nor asks for something. */
-const shownOf = ({ live, notices }: Pick<ReturnType<typeof useConnection.getState>, 'live' | 'notices'>, sessionId: string): LiveState | undefined => (!notices?.attention.has(sessionId) && sessionState(live[sessionId]) === 'running' ? live[sessionId] : undefined);
+const shownOf = ({ live, notices }: Pick<ReturnType<typeof useConnection.getState>, 'live' | 'notices'>, sessionId: string): LiveState | undefined => stateAfterTurn(live[sessionId], !!notices?.attention.has(sessionId));
 
 export function AwaitingMark({ sessionId }: { sessionId: string }) {
   const live = useConnection((s) => shownOf(s, sessionId));

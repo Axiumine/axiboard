@@ -9,7 +9,8 @@
 // state is read through `get` when a page asks.
 
 import type { IpcMainLike, Method, Wrappers } from './handler-types';
-import { textOr } from '../../common/unknown-values';
+import { fieldsOf, textOr } from '../../common/unknown-values';
+import { savingChosen } from '../text-line-ends';
 
 interface PlanResult {
   ok?: boolean;
@@ -48,7 +49,7 @@ function registerFolderFiles(ipcMain: IpcMainLike, { guarded }: Pick<Wrappers, '
   );
   ipcMain.handle(
     'save-project-brief',
-    guarded((id: unknown, content: unknown, read: unknown) => get().projects.saveBrief(id, content, read)),
+    guarded((id: unknown, content: unknown, read: unknown) => savingChosen(fieldsOf(read)['eolChosen'], () => get().projects.saveBrief(id, content, read))),
   );
   ipcMain.handle(
     'create-project-file',

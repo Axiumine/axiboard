@@ -3,6 +3,7 @@
 // Everything a row of the Changes list offers, in one menu: the same things the keys do.
 import { changeMenu, type ChangeMenuAction } from '@axiboard/shared/git-change-menu';
 import { canEdit } from '@axiboard/shared/git-change-actions';
+import { isFolderEntry } from '@axiboard/shared/git-tree';
 import type { Choice } from '../../ui/contract';
 import { discard, ignore, pathsOf, stageFiles, targetOf, type Ops } from './changes-ops';
 import { changesOf, type ChangeRow } from './changes-rows';
@@ -19,6 +20,12 @@ export interface MenuAsks {
   readonly fetch: () => void;
   readonly terminal: (folder: string) => void;
   readonly impact: (folder: string) => void;
+  /** All that the branch of the repository has more than its main one. */
+  readonly branch: (folder: string) => void;
+  /** The list of the comments of the repository. */
+  readonly comments: (folder: string) => void;
+  /** The lines of a file, to comment on. */
+  readonly comment: (row: ChangeRow) => void;
 }
 
 const ACTIONS: readonly ChangeMenuAction[] = ['stage', 'unstage', 'discard', 'ignore', 'untrack'];
@@ -26,6 +33,9 @@ const ACTIONS: readonly ChangeMenuAction[] = ['stage', 'unstage', 'discard', 'ig
 type FileOrFolder = Extract<ChangeRow, { kind: 'file' | 'folder' }>;
 
 const isItem = (row: ChangeRow): row is FileOrFolder => row.kind === 'file' || row.kind === 'folder';
+
+/** A file of what is staged or not, whose lines can be commented: not a conflict, nor a folder listed as one entry. */
+export const canComment = (row: ChangeRow): boolean => row.kind === 'file' && row.section.side !== null && !isFolderEntry(row.change.path);
 
 function rowChoices(row: ChangeRow, { ops }: MenuAsks): Choice[] {
   if (!isItem(row)) return [];
@@ -35,7 +45,8 @@ function rowChoices(row: ChangeRow, { ops }: MenuAsks): Choice[] {
   // Mercurial has no index: its files are committed whole.
   const lines = row.section.side && ops.vcs !== 'hg' ? [{ id: 'lines', title: 'Stage or unstage hunks and lines' }] : [];
   const edit = canEdit(row.change) && ops.link.has('read-project-git-edit-file') ? [{ id: 'edit', title: 'Edit the file' }] : [];
-  return [...entries, ...lines, ...edit];
+  const comment = canComment(row) ? [{ id: 'comment', title: 'Comment on lines' }] : [];
+  return [...entries, ...lines, ...edit, ...comment];
 }
 
 function repoChoices(row: ChangeRow, { ops }: MenuAsks): Choice[] {
@@ -57,7 +68,18 @@ function runChange(row: FileOrFolder, action: ChangeMenuAction, ops: Ops): void 
 }
 
 export function runChoice(row: ChangeRow, id: string, asks: MenuAsks): void {
-  const own: Record<string, () => void> = { lines: asks.lines, edit: () => asks.edit(row), pull: asks.pull, push: asks.push, fetch: asks.fetch, history: () => asks.history(row.repo.path), commit: () => asks.commit(row.repo.path), terminal: () => asks.terminal(row.repo.path), impact: () => asks.impact(row.repo.path) };
+  const own: Record<string, () => void> = {
+    lines: asks.lines,
+    edit: () => asks.edit(row),
+    comment: () => asks.comment(row),
+    pull: asks.pull,
+    push: asks.push,
+    fetch: asks.fetch,
+    history: () => asks.history(row.repo.path),
+    commit: () => asks.commit(row.repo.path),
+    terminal: () => asks.terminal(row.repo.path),
+    impact: () => asks.impact(row.repo.path),
+  };
   const run = own[id];
   if (run) run();
   // The rest are of a file or folder, and only their rows offer them.

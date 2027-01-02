@@ -29,6 +29,8 @@ export interface LocalClientParts {
   launcher: { runSchedule: (scheduleId: string, trusted?: { renewTrust?: boolean }) => Promise<{ error?: string }> };
   onClientClosed: (client: unknown) => void;
   desktopName: string;
+  /** Opens a CLI the user added in a folder (src/main/other-cli-start.ts). */
+  startOtherCli: (otherCliId: unknown, place: unknown) => Promise<unknown>;
 }
 
 export interface CrashGuardDeps {
@@ -51,6 +53,8 @@ export interface Desktop {
   onLocalClient: (receive: (parts: LocalClientParts) => void) => void;
   /** The first steps in Axiboard (src/main/onboarding.ts): who is to see them, and that they were seen. */
   firstSteps: () => { show: () => 'all' | 'voice' | null; end: () => void };
+  /** The notice that Claude runs in Bypass (src/main/bypass-notice.ts): whether it is due, and the user's answer. */
+  bypassNotice: () => { isDue: () => boolean; keep: () => void };
   loadMain: () => void;
   addSink: AddSink;
   /** An IPC handler of the app, by its channel: 'handle' for ipcMain.handle, 'on' for ipcMain.on. */

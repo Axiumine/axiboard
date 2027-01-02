@@ -52,6 +52,9 @@ test('r works the statistics out again, a goes to the next account', async () =>
   const view = await show(VIEWS, {}, ANSWERS);
   await view.press('r');
   assert.deepEqual(view.link.callsOf('refresh-stats'), [['default']]);
+  // Codex is asked to read its usage now, and what it then has is shown.
+  assert.ok(view.link.callsOf('get-codex-usage').some(([force]) => force === true));
+  view.link.answer('get-codex-usage', (force: unknown) => (force === true ? Promise.reject(new Error('gone')) : CODEX));
   await view.press('a');
   assert.deepEqual(view.link.callsOf('get-usage').at(-1), ['work']);
   view.link.answer('refresh-stats', { statsError: 'claude is not signed in' });

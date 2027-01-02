@@ -11,6 +11,8 @@ import { AgentExportView } from './export-view';
 import { AgentImportView } from './import-view';
 import { LearnFront } from './learn-front';
 import { LearnView } from './learn-view';
+import { RepositoryLookView } from './repository-look-view';
+import { RepositoryShareView } from './repository-share-view';
 import { AgentsView } from './list-view';
 import { AgentView } from './page-view';
 import { ReviewView } from './review-view';
@@ -32,4 +34,6 @@ export const VIEWS: readonly ViewDefinition[] = [
   { hidden: true, id: 'agents.export', title: 'Export agent', scope: 'app', component: AgentExportView, needs: 'preview-agent-export' },
   { hidden: true, id: 'agents.import', title: 'Import agent', scope: 'app', component: AgentImportView, needs: 'read-agent-import' },
   { hidden: true, id: 'agents.learn', title: 'Learn', scope: 'app', component: LearnView, needs: 'prepare-agent-learn', front: LearnFront },
+  { hidden: true, id: 'agents.look', title: 'From a repository', scope: 'app', component: RepositoryLookView, needs: 'get-agents' },
+  { hidden: true, id: 'agents.share', title: 'Share in a repository', scope: 'app', component: RepositoryShareView, needs: 'get-agents' },
 ];

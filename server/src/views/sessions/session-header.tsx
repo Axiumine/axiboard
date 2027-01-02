@@ -4,16 +4,16 @@
 // opens the session's actions, as ctrl+] m does; one on the limit of its CLI, what can be done at it (views/alerts); one
 // on its agent, on what its branch changed or on its review, that screen.
 import type { MouseEvent } from '@opentui/core';
-import { awaitingShort } from '@axiboard/shared/session-awaiting-text';
-import { cliLabel, sessionTitle, shownState, type LiveState, type Session, type ShownState } from '@axiboard/shared/session-rows';
+import { cliLabel, sessionTitle, shownState, type Session, type ShownState } from '@axiboard/shared/session-rows';
 import type { ReactNode } from 'react';
+import { START_ONLY } from '../../../../src/common/other-clis';
 import { useBranches } from '../../ui/branches';
 import { useOfferedCommands } from '../../ui/command-registry';
 import type { FrontProps, ViewTarget } from '../../ui/contract';
 import type { LiveSessions } from '../../ui/live-sessions';
 import { useShell } from '../../ui/hooks';
 import { clicked, RIGHT_BUTTON } from '../../ui/mouse';
-import { plainText } from '../../ui/plain-text';
+import { awaitedWords } from '../../ui/awaited';
 import { STATE_MARKS } from '../../ui/sidebar-model';
 import { sessionOf } from '../../ui/target';
 import { useTheme } from '../../ui/theme';
@@ -34,16 +34,17 @@ interface Read {
   readonly branch: string | undefined;
 }
 
-/** What the session itself says: a new one may be in no list yet. A plain terminal has no CLI to name. */
+/** What the session itself says: a new one may be in no list yet. A plain terminal has no CLI to name; one that runs a CLI the user added says how little is done with it. */
 function ownFacts(session: Session | undefined): Pick<HeaderFacts, 'agent' | 'name' | 'cli'> {
   if (!session) return { agent: undefined, name: 'New session', cli: undefined };
-  return { agent: session.agentName, name: sessionTitle(session), cli: session.type === 'terminal' ? undefined : cliLabel(session) };
+  const plain = session.otherCli && START_ONLY;
+  return { agent: session.agentName, name: sessionTitle(session), cli: session.type === 'terminal' ? plain : cliLabel(session) };
 }
 
-/** The state in words; one that awaits says what and for how long. */
-function stateWords(state: ShownState, live: LiveState | undefined): string {
-  if (state === 'awaiting' && live?.awaiting) return plainText(awaitingShort(live.awaiting, Date.now()));
-  return STATE_MARKS[state].words || 'stopped';
+/** The state in words; one that awaits, or still runs something in the background, says what and for how long. */
+function stateWords(state: ShownState, id: string, data: LiveSessions): string {
+  const after = state === 'awaiting' || state === 'running' ? awaitedWords(id, data, Date.now()) : undefined;
+  return after ?? (STATE_MARKS[state].words || 'stopped');
 }
 
 function factsOf({ data, session, target, branch }: Read): Omit<HeaderFacts, 'limit'> {
@@ -55,7 +56,7 @@ function factsOf({ data, session, target, branch }: Read): Omit<HeaderFacts, 'li
   return {
     mark,
     tone,
-    words: stateWords(state, live),
+    words: stateWords(state, id, data),
     ...ownFacts(session),
     project: data.projects.find((project) => project.id === projectId)?.name,
     branch,

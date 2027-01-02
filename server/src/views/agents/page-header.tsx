@@ -6,22 +6,16 @@ import { agentStateOf } from '@axiboard/shared/agents-roster-list';
 import type { ReactNode } from 'react';
 import { Message, plainText, useTheme } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
-import { sessionsOf } from '../../ui/sidebar-model';
 import { agentColorOf } from './agent-color';
+import { agentsDoing } from './agents-doing';
 import { runsWith } from './model';
 import { useLogin } from './reads';
 
-/** Whether one of its sessions works now, and is not only open. */
-function useBusyAgent(id: string): boolean {
-  const store = useLiveSessions();
-  return sessionsOf(store).some(({ agentId, sessionId }) => agentId === id && store.live[sessionId]?.busy === true);
-}
-
 export function PageHeader({ agent, row }: Readonly<{ agent: AgentProfile; row: AgentProfileRow | undefined }>): ReactNode {
   const theme = useTheme();
-  const busy = useBusyAgent(agent.id);
+  const doing = agentsDoing(useLiveSessions()).get(agent.id);
   const login = useLogin(agent.cli, agent.claudeConfigDir);
-  const words = [agent.name, agentStateOf(agent, row, busy).text, runsWith(agent), login].filter(Boolean).join(' · ');
+  const words = [agent.name, agentStateOf(agent, row, doing === 'busy', doing === 'awaiting').text, runsWith(agent), login].filter(Boolean).join(' · ');
   return (
     <box flexDirection="column" flexShrink={0}>
       <box flexDirection="row" paddingLeft={1} paddingRight={1} flexShrink={0}>

@@ -120,13 +120,19 @@ test('a new file is made in its folder; one that is there stays', async () => {
 
 test('a save answers the new version, or that the file changed', async () => {
   const link = createFakeLink({ 'save-project-file': { ok: true, version: V2 }, 'save-listed-file': { ok: false, code: 'CHANGED', version: V3 } });
-  assert.deepEqual(await saveDocument(link, ref, 'y', V1), { version: V2 });
+  assert.deepEqual(await saveDocument(link, ref, { content: 'y', version: V1 }), { version: V2 });
   assert.deepEqual(link.callsOf('save-project-file'), [['/w', 'src/a.ts', 'y', V1]]);
-  assert.deepEqual(await saveDocument(link, listed, 'y', V1), { changed: V3 });
+  assert.deepEqual(await saveDocument(link, listed, { content: 'y', version: V1 }), { changed: V3 });
   link.answer('save-project-file', { ok: false, error: 'The text is too long' });
-  await assert.rejects(saveDocument(link, ref, 'y', V1), /too long/);
+  await assert.rejects(saveDocument(link, ref, { content: 'y', version: V1 }), /too long/);
   link.answer('save-project-file', null);
-  await assert.rejects(saveDocument(link, ref, 'y', V1), /was not saved/);
+  await assert.rejects(saveDocument(link, ref, { content: 'y', version: V1 }), /was not saved/);
+});
+
+test('a kind of line end the user picked is said in the save, which then goes as the window saves', async () => {
+  const link = createFakeLink({ 'save-file-for-panel': { ok: true, version: V2 } });
+  assert.deepEqual(await saveDocument(link, ref, { content: 'y\r\n', version: V1, eolChosen: true }), { version: V2 });
+  assert.deepEqual(link.callsOf('save-file-for-panel'), [['/w/src/a.ts', 'y\r\n', { expectedVersion: V1, eolChosen: true }]]);
 });
 
 const draft = { content: 'mine', version: V1, missing: false };

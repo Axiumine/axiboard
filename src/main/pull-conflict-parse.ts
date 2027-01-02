@@ -5,6 +5,7 @@
 // file that only looks like one is not taken for it.
 
 import type { BlockChoice, ConflictBlock } from '../common/pull-conflicts';
+import { withOwnEnds } from './text-line-ends';
 
 /** The lines kept around a conflict. */
 const CONTEXT_LINES = 3;
@@ -141,26 +142,32 @@ export function conflictBlocks(text: string, ours: string, theirs: string): { bl
   return { blocks, cut: false };
 }
 
-/** A typed text as lines of the file: none for an empty one, each with a CR in a file that has them. */
-function typed(text: string, crlf: boolean): string[] {
+const ended = (lines: readonly string[]): string => lines.map((line) => `${line}\n`).join('');
+
+/**
+ * A typed text as lines of the file: none for an empty one, each with a CR in a file that has them. Where the sides it
+ * was typed from have both kinds, each line takes the end of the one it comes from.
+ */
+function typed(text: string, sides: readonly string[], crlf: boolean): string[] {
   if (text === '') return [];
   // The file is handled byte by byte (latin1), so the text goes in as its UTF-8 bytes.
   const bytes = Buffer.from(text, 'utf8').toString('latin1').replaceAll('\r\n', '\n');
   const lines = (bytes.endsWith('\n') ? bytes.slice(0, -1) : bytes).split('\n');
+  const withCr = sides.filter((line) => line.endsWith('\r')).length;
+  if (withCr > 0 && withCr < sides.length) return withOwnEnds(ended(sides), ended(lines)).split('\n').slice(0, -1);
   return crlf ? lines.map((line) => `${line}\r`) : lines;
 }
 
 function chosenLines(lines: readonly string[], region: Region, choice: BlockChoice | undefined): string[] {
   if (choice === 'ours') return oursOf(lines, region);
   if (choice === 'both') return [...oursOf(lines, region), ...theirsOf(lines, region)];
-  if (typeof choice === 'object')
-    return typed(
-      choice.text,
-      lines
-        .slice(region.start, region.start + 1)
-        .join('')
-        .endsWith('\r'),
-    );
+  if (typeof choice === 'object') {
+    const isMarkerCr = lines
+      .slice(region.start, region.start + 1)
+      .join('')
+      .endsWith('\r');
+    return typed(choice.text, [...oursOf(lines, region), ...theirsOf(lines, region)], isMarkerCr);
+  }
   return theirsOf(lines, region);
 }
 

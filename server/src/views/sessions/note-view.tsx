@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { Dialogs, ViewProps } from '../../ui/contract';
 import { useKeys, useLoaded, useShell, useUnsaved } from '../../ui/hooks';
-import { Form, Message, State, TextField } from '../../ui/kit';
+import { Message, State, TextField } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
 import type { Link } from '../../link/link';
 import { act } from '../../ui/act';
@@ -73,27 +73,29 @@ export function NoteView({ target, focused }: ViewProps): ReactNode {
 
 export const BRIEF_FILE = 'CLAUDE.md';
 
-/** The text on screen, held until it is saved: leaving with it asks first. */
-function useDraft(file: ProjectFile, what: string) {
-  const [text, setText] = useState(file.content ?? '');
-  useUnsaved(text === (file.content ?? '') ? null : what);
-  return { text, setText };
+/** The brief as it is on the computer, and the version the next save is held to. */
+interface Brief {
+  readonly content: string;
+  readonly version: string | undefined;
 }
 
+const briefOf = (file: ProjectFile): Brief => ({ content: file.content ?? '', version: file.version });
+
 /**
- * Writes the brief, as the window saves it (a phone's save carries no version), over the version that was read. Says
- * whether the view must read it again.
+ * Writes the brief, as the window saves it (a phone's save carries no version), over the version that was read. Answers
+ * the brief as it then is, 'theirs' to read the computer's, or null to keep editing.
  */
-async function saveBrief(shell: { link: Link; dialogs: Dialogs }, projectId: string, text: string, version: string | undefined): Promise<boolean> {
+async function saveBrief(shell: { link: Link; dialogs: Dialogs }, projectId: string, text: string, version: string | undefined): Promise<Brief | 'theirs' | null> {
   const answer = fieldsOf(await shell.link.computer('save-project-brief', projectId, text, version === undefined ? {} : { file: BRIEF_FILE, version }));
   if (answer['ok']) {
     shell.dialogs.notice('Saved');
-    return true;
+    // The computer may have put its block back: what is on disk is what is shown.
+    return { content: typeof answer['content'] === 'string' ? answer['content'] : text, version: typeof answer['version'] === 'string' ? answer['version'] : version };
   }
   if (answer['code'] !== 'CHANGED') throw new Error(String(answer['error']));
   const picked = await askWhich(shell.dialogs, 'brief');
   if (picked === 'mine') return saveBrief(shell, projectId, text, String(answer['version']));
-  return picked === 'theirs';
+  return picked === 'theirs' ? picked : null;
 }
 
 /**
@@ -107,14 +109,31 @@ async function readBrief(link: Link, root: string): Promise<ProjectFile> {
   return { ok: true, content: '', version: '' };
 }
 
-function BriefForm({ projectId, file, focused, reload }: Readonly<{ projectId: string; file: ProjectFile; focused: boolean; reload: () => void }>): ReactNode {
+/** The field stays the same one through a save, so that its cursor stays where it was. */
+function BriefForm({ projectId, root, file, focused }: Readonly<{ projectId: string; root: string; file: ProjectFile; focused: boolean }>): ReactNode {
   const { link, dialogs, navigation } = useShell();
-  const { text, setText } = useDraft(file, 'the brief');
+  const [base, setBase] = useState(() => briefOf(file));
+  const [text, setText] = useState(base.content);
+  useUnsaved(text === base.content ? null : 'the brief');
   const save = (): Promise<boolean> =>
     attempt(dialogs, async () => {
-      if (await saveBrief({ link, dialogs }, projectId, text, file.version)) reload();
+      const saved = await saveBrief({ link, dialogs }, projectId, text, base.version);
+      if (saved === null) return;
+      const now = saved === 'theirs' ? briefOf(await readBrief(link, root)) : saved;
+      setBase(now);
+      // What was typed since the save began stays.
+      setText((typed) => (saved === 'theirs' || typed === text ? now.content : typed));
     });
-  return <Form fields={[{ kind: 'text', id: 'brief', label: 'Brief (CLAUDE.md and AGENTS.md)', value: file.content ?? '', multiline: true }]} focused={focused} onChange={(values) => setText(String(values['brief']))} onSubmit={() => void save()} onCancel={() => navigation.close()} />;
+  useKeys(focused, [
+    { key: 'ctrl+s', label: 'save', run: () => void save() },
+    { key: 'escape', label: 'cancel', run: () => navigation.close() },
+  ]);
+  return (
+    <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+      <Message text="Brief (CLAUDE.md and AGENTS.md)" />
+      <TextField value={text} onChange={setText} focused={focused} multiline grow />
+    </box>
+  );
 }
 
 /** The project's brief: what every session of it is told. The computer writes CLAUDE.md and AGENTS.md alike. */
@@ -122,5 +141,5 @@ export function BriefView({ target, focused }: ViewProps): ReactNode {
   const projectId = projectOf(target);
   const root = useLiveSessions().projects.find((one) => one.id === projectId)?.root ?? '';
   const loaded = useLoaded(`brief:${root}`, (link) => (root ? readBrief(link, root) : Promise.resolve(null)));
-  return <State of={loaded}>{(file) => (file ? <BriefForm key={file.version ?? ''} projectId={projectId} file={file} focused={focused} reload={loaded.reload} /> : <Message text="Loading…" />)}</State>;
+  return <State of={loaded}>{(file) => (file ? <BriefForm key={root} projectId={projectId} root={root} file={file} focused={focused} /> : <Message text="Loading…" />)}</State>;
 }

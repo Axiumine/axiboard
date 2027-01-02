@@ -46,9 +46,13 @@ export function open({ shell, overview }: PageContext, session: Session): void {
   shell.navigation.open(running || session.type === 'terminal' ? 'terminal.live' : 'sessions.chat', { sessionId: session.sessionId });
 }
 
-/** Resumed from the page, it stays on it. */
+/** Resumed from the page, it stays on it. A CLI the user added has nothing to resume: it is shown, and starts nothing. */
 export async function resume(context: PageContext, sessionId: string): Promise<void> {
   const { shell, overview } = context;
+  if (overview.sessions.some((one) => one.sessionId === sessionId && one.otherCli)) {
+    shell.navigation.open('terminal.live', { sessionId });
+    return;
+  }
   await attempt(shell.dialogs, async () => {
     const resumed = await resumeSession(shell.link, overview.preferences, { sessionId });
     resumedOnPage(overview.preferences, overview.scope, resumed);

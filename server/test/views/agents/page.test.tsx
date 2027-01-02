@@ -68,6 +68,9 @@ test('the header says an archived agent is archived, and a running one works onl
   assert.match(await idle.screen.frame(), /Reviewer · Idle/);
   const working = await page(running, { ...folders, 'get-session-states': [{ sessionId: 's1', busy: true }] });
   assert.match(await working.screen.frame(), /Reviewer · Working/);
+  const awaiting = { since: 1, until: 2, for: [] };
+  const waiting = await page(running, { ...folders, 'get-session-states': [{ sessionId: 's1', awaiting }] });
+  assert.match(await waiting.screen.frame(), /Reviewer · Awaiting/);
 });
 
 test('the sections say how many each has, and the header of another CLI says whose login it is', async () => {
@@ -112,6 +115,13 @@ test('the menu hands work over to it for tonight, and says why it cannot', async
   await waiting.screen.press('o');
   await answer(waiting.screen, 'hand-over');
   assert.equal(notice(waiting.screen), 'Approve this agent before its first session.');
+});
+
+test('the menu shares it in a repository', async () => {
+  const { screen } = await page();
+  await screen.press('o');
+  await answer(screen, 'share');
+  assert.deepEqual(screen.place(), { viewId: 'agents.share', target: { focusOn: { what: 'agent', id: 'a1', name: 'Reviewer' } } });
 });
 
 test('the menu duplicates, archives, restores, and deletes back to the list', async () => {

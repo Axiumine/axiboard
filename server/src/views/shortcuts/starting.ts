@@ -2,23 +2,27 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The desktop's New commands: in the project in front (its folder for sessions), else in the folder of the session in
 // front. A session of a CLI starts with the folder's defaults, as its row of the + menu does; "Start a session…" asks
-// the CLI and then the model; "New, for where you are" starts the project's usual session, or makes a project.
+// the CLI and then the model; "New, for where you are" starts the project's usual session, or makes a project. A CLI the
+// user added is in the + menu and the palette too, and is only started.
 import { isList } from '@axiboard/shared/is-record';
 import { FIELDS, fieldsFor } from '@axiboard/shared/session-config';
 import { shortProjectPath } from '@axiboard/shared/session-rows';
 import type { Project } from '@axiboard/shared/remote/dto';
 import { useContext } from 'react';
+import { START_ONLY, type SavedCli } from '../../../../src/common/other-clis';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import { titleOf, type CommandId } from '../../ui/commands';
 import type { Choice, ViewTarget } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
 import type { LiveSessions } from '../../ui/live-sessions';
 import type { Command } from '../../ui/palette-model';
+import { plainText } from '../../ui/plain-text';
 import { PreferencesContext } from '../../ui/preferences';
 import { sessionsOf } from '../../ui/sidebar-model';
 import { attempt } from '../attempt';
+import { useOtherClis } from '../sessions/other-clis';
 import { newTrack } from '../sessions/project-parts';
-import { start, startUsual, type Deps } from '../sessions/session-actions';
+import { start, startOtherCli, startUsual, type Deps } from '../sessions/session-actions';
 import { useStaying } from '../sessions/session-front';
 
 const FAILED = 'Could not start the session';
@@ -61,13 +65,17 @@ function projectItems(deps: Deps, project: Project): Item[] {
   ];
 }
 
-/** The + menu of the place: a session of each CLI that is on, a terminal, the form, and a project's own. */
-async function newMenu(deps: Deps, here: Here): Promise<void> {
+/** A CLI the user added, with what is not done with it. */
+const otherTitle = ({ name }: SavedCli): string => `New ${plainText(name)} session (${START_ONLY})`;
+
+/** The + menu of the place: a session of each CLI that is on, of each one added, a terminal, the form, and a project's own. */
+async function newMenu(deps: Deps, here: Here, others: readonly SavedCli[]): Promise<void> {
   const { projectPath, projectId } = here.where;
   await attempt(deps.dialogs, async () => {
     const clis = await enabledClis(deps);
     await pickAndRun(deps, `New · ${here.name}`, [
       ...clis.map(({ id, title }) => ({ id: `cli:${id}`, title: `New ${title} session`, run: () => startCli(deps, here, id) })),
+      ...others.map((cli) => ({ id: `other:${cli.id}`, title: otherTitle(cli), run: () => startOtherCli(deps, cli, here.where) })),
       { id: 'terminal', title: 'New terminal', run: () => startCli(deps, here, 'terminal') },
       { id: 'form', title: 'New session…', run: () => deps.navigation.open('sessions.new', { ...(projectId ? { projectId } : {}), folder: projectPath }) },
       ...(here.project ? projectItems(deps, here.project) : []),
@@ -120,12 +128,13 @@ const SESSIONS: readonly (readonly [CommandId, string])[] = [
   ['new-terminal', 'terminal'],
 ];
 
-function hereCommands(deps: Deps, here: Here): Command[] {
+function hereCommands(deps: Deps, here: Here, others: readonly SavedCli[]): Command[] {
   const group = `New · ${here.name}`;
   return [
     ...SESSIONS.map(([id, runtime]) => ({ id, label: titleOf(id), group, run: () => void startCli(deps, here, runtime) })),
+    ...others.map((cli) => ({ id: `other-cli:${cli.id}`, label: otherTitle(cli), group, run: () => void startOtherCli(deps, cli, here.where) })),
     { id: 'session:start', label: 'Start a session…', group, run: () => void startChosen(deps, here) },
-    { id: 'new-menu', label: titleOf('new-menu'), group, run: () => void newMenu(deps, here) },
+    { id: 'new-menu', label: titleOf('new-menu'), group, run: () => void newMenu(deps, here, others) },
   ];
 }
 
@@ -144,9 +153,10 @@ export function useStartCommands(target: ViewTarget, data: LiveSessions, viewId:
   const { link, dialogs } = useShell();
   const navigation = useStaying(data);
   const preferences = useContext(PreferencesContext);
+  const others = useOtherClis();
   const deps: Deps = { link, dialogs, navigation, reload: data.reload, preferences };
   if (!link.has('launch-session')) return [];
   const here = hereOf(where, data);
   const asksNew = !target.sessionId && !MAKES_ITS_OWN.has(viewId);
-  return [...(asksNew ? [newCommand(deps, here)] : []), ...(here ? hereCommands(deps, here) : [])];
+  return [...(asksNew ? [newCommand(deps, here)] : []), ...(here ? hereCommands(deps, here, others) : [])];
 }

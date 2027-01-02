@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { haveGit, makeRepo, rmrf } = require('./helpers/git-actions-rig');
 
-const { keepLineEnds, savingFor } = require(srcPaths.file('text-line-ends'));
+const { keepLineEnds, savingChosen, savingFor } = require(srcPaths.file('text-line-ends'));
 const { saveText } = require(srcPaths.file('versioned-save'));
 const { savePanelFile } = require(srcPaths.file('panel-save'));
 const { writeBrief } = require(srcPaths.file('brief-save'));
@@ -110,6 +110,28 @@ test('a choice made along with an edit is not taken for the kind the editor writ
   assert.equal(keepLineEnds(kept, 'w\nX\ny\n'), 'w\nX\ny\n');
 });
 
+test('a kind the user chose is written at once, also the one most lines have, and with an edit', () => {
+  const disk = 'a\r\nb\r\nc\r\nd\n';
+  assert.equal(
+    savingChosen(true, () => keepLineEnds(disk, 'a\r\nb\r\nc\r\nd\r\n')),
+    'a\r\nb\r\nc\r\nd\r\n',
+  );
+  assert.equal(
+    savingChosen(true, () => keepLineEnds('w\r\nx\r\ny\n', 'w\nX\ny\n')),
+    'w\nX\ny\n',
+  );
+  // Without the field of the editor, as an older caller sends it, what is sent is judged as before.
+  assert.equal(
+    savingChosen(undefined, () => keepLineEnds(disk, 'a\r\nb\r\nc\r\nd\r\n')),
+    disk,
+  );
+  // A phone offers no kind, whatever it says.
+  assert.equal(
+    savingFor('phone', () => savingChosen(true, () => keepLineEnds(disk, 'a\nb\nc\nd\n'))),
+    disk,
+  );
+});
+
 test('only the latest files written like that are remembered', () => {
   const flipped = (n) => keepLineEnds(`a\r\nb\r\nc${n}\r\nd\ne\n`, `c${n}\r\nd\r\ne\r\n`);
   const first = flipped(100);
@@ -190,6 +212,10 @@ test('the window keeps them too: the panel with no version, a memory, a plan', (
   const plans = handlers(registerPlans, { fs, path, console, PLANS_DIR: path.dirname(plan), claudeAccounts: { each: (of) => [{ path: of('default') }] } });
   assert.deepEqual(plans('save-plan', plan, EDITED), { ok: true });
   assert.equal(read(plan), WRITTEN);
+  // The kind the user chose in the window's editor, on every line.
+  fs.writeFileSync(plan, MIXED);
+  assert.deepEqual(plans('save-plan', plan, asEditor(MIXED, '\n'), { eolChosen: true }), { ok: true });
+  assert.equal(read(plan), asEditor(MIXED, '\n'));
 });
 
 test('the brief keeps the line ends of each of its two files', (t) => {

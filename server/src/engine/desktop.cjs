@@ -14,6 +14,7 @@ module.exports = {
   onLocalClient: (receive) => require('../../../src/main/local-client').onLocalClient(receive),
   // Over the settings main.ts keeps: asked once it is loaded.
   firstSteps: () => require('../../../src/main/onboarding').firstStepsOf(require('../../../src/main/db')),
+  bypassNotice: () => require('../../../src/main/bypass-notice').bypassNoticeOf(require('../../../src/main/db')),
   loadMain: () => {
     require('../../../src/main/main');
   },

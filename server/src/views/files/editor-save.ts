@@ -11,6 +11,8 @@ export interface Draft {
   /** The version the text was read at. */
   readonly version: string;
   readonly missing: boolean;
+  /** The user picked the kind of line end it has. */
+  readonly eolChosen?: boolean;
 }
 
 export type SaveOutcome = { readonly kind: 'saved'; readonly version: string } | { readonly kind: 'reload' } | { readonly kind: 'kept' };
@@ -45,7 +47,7 @@ async function writeDraft({ link, dialogs }: { link: Link; dialogs: Dialogs }, f
   // A file outside the projects that is gone is made again.
   let remade = draft.missing && 'filePath' in file ? file.filePath : null;
   for (;;) {
-    const saved = remade === null ? await saveDocument(link, file, draft.content, version) : await remakeDocument(link, remade, draft.content);
+    const saved = remade === null ? await saveDocument(link, file, { content: draft.content, version, eolChosen: draft.eolChosen }) : await remakeDocument(link, remade, draft.content);
     if ('version' in saved) return { kind: 'saved', version: saved.version };
     const choice = await askAboutChange(dialogs);
     if (choice === 'reload') return { kind: 'reload' };

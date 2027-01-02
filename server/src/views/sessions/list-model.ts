@@ -14,6 +14,7 @@ import { buildOverviewGroups, overviewPlaces, type OverviewCard, type OverviewCo
 import { folderOf, projectOf, type PlaceProject } from '@axiboard/shared/session-places';
 import type { Notices } from '@axiboard/shared/session-rows';
 import type { ListContext, Place, SessionView } from '@axiboard/shared/session-view-model';
+import { isAwaitingNow } from '../../ui/awaited';
 import { HERE } from '../../ui/sidebar-marks';
 
 /** What the Sessions list says on its rows beyond what every list of sessions knows. */
@@ -102,7 +103,7 @@ export function contextOf(facts: ListFacts, { inProject, searchIds, now }: Pick<
     needsInput: (id) => !!live[id]?.attention || notices.attention.has(id) || reviewing.has(id),
     isBusy: (id) => !!live[id]?.busy,
     isResponseReady: (id) => notices.ready.has(id),
-    isAwaiting: (id) => !!live[id]?.awaiting,
+    isAwaiting: (id) => isAwaitingNow(id, { live, notices }),
     timeOf: (session) => {
       const state = live[session.sessionId];
       if (state?.busy && state.busySince !== undefined) return state.busySince;

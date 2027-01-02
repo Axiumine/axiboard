@@ -49,4 +49,11 @@ export const AGENT_COMPUTER = {
   'insert-agent-answer': true,
   'insert-agent-request': true,
   'draft-branch-findings': true,
+  // The agents and squads that the repositories share (src/main/agents/repository): read, imported and written here alone.
+  'get-repository-agents': true,
+  'look-at-repository-item': true,
+  'import-repository-item': true,
+  'preview-repository-write': true,
+  'write-repository-files': true,
+  'stop-following-repository': true,
 } as const satisfies Partial<Record<ApiTable[keyof ApiTable]['channel'], true>>;

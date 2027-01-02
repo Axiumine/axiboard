@@ -14,10 +14,11 @@ import type { BrowserWindow, Shell, WebContents } from 'electron';
 import type * as FsModule from 'fs';
 import type * as PathModule from 'path';
 import type { Checked, Dialogs, IpcMainLike } from './handler-types';
-import { fieldOf, messageIn, textOr } from '../../common/unknown-values';
+import { fieldOf, fieldsOf, messageIn, textOr } from '../../common/unknown-values';
 import type { TimelineNames } from '../file-timeline';
 import { savePanelFile } from '../panel-save';
 import type { PanelSaveOptions } from '../panel-save';
+import { savingChosen } from '../text-line-ends';
 import { listFileNames } from '../quick-open';
 
 interface IpcEvent {
@@ -281,7 +282,7 @@ async function openWithApp(get: () => FilesDeps, filePath: unknown, projectRoot:
 
 /** What the viewer panels and the terminals use: a diff answered, references resolved, a file opened, shared or read. */
 function registerViewers(ipcMain: IpcMainLike, get: () => FilesDeps): void {
-  ipcMain.handle('mcp-diff-response', (_event: unknown, ...[sessionId, diffId, action, editedContent]: [sessionId: unknown, diffId: unknown, action: unknown, editedContent: unknown]) => get().resolvePendingDiff(sessionId, diffId, action, editedContent));
+  ipcMain.handle('mcp-diff-response', (_event: unknown, ...[sessionId, diffId, action, editedContent, eolChosen]: [sessionId: unknown, diffId: unknown, action: unknown, editedContent: unknown, eolChosen?: unknown]) => savingChosen(eolChosen, () => get().resolvePendingDiff(sessionId, diffId, action, editedContent)));
 
   ipcMain.handle('resolve-terminal-files', (_event: unknown, references: unknown, context: unknown) => get().resolveTerminalFiles(references, context));
   ipcMain.handle('resolve-document-link', (_event: unknown, reference: unknown, fromFile: unknown) => get().resolveDocumentLink(reference, fromFile));
@@ -344,5 +345,5 @@ export function register(ipcMain: IpcMainLike, get: () => FilesDeps): void {
     }),
   );
 
-  ipcMain.handle('save-file-for-panel', (_event: unknown, filePath: string, content: string, options: PanelSaveOptions | null | undefined) => answered(() => savePanelFile(get(), filePath, content, options)));
+  ipcMain.handle('save-file-for-panel', (_event: unknown, filePath: string, content: string, options: PanelSaveOptions | null | undefined) => answered(() => savingChosen(fieldsOf(options)['eolChosen'], () => savePanelFile(get(), filePath, content, options))));
 }

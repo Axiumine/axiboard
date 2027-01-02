@@ -44,6 +44,24 @@ test('folders open and close, and the cursor climbs to the folder above', async 
   await screen.destroy();
 });
 
+test('what is made outside in a folder on screen shows by itself: the tree has its open folders watched', async () => {
+  const link = fake();
+  const screen = await open(link);
+  await screen.press('right');
+  const watched = (): unknown[] => link.callsOf('watch-file').map(([path]) => path);
+  assert.ok(watched().includes('/work/harbor') && watched().includes('/work/harbor/src'));
+  listings['/work/harbor:src'] = [file('src/b.ts'), file('src/outside.ts')];
+  await screen.run(() => link.emit('file-changed', '/work/harbor/src'));
+  assert.match(await screen.frame(), /outside\.ts/);
+  // One of another folder changes nothing here.
+  const read = link.callsOf('list-project-directory').length;
+  await screen.run(() => link.emit('file-changed', '/work/other'));
+  assert.equal(link.callsOf('list-project-directory').length, read);
+  listings['/work/harbor:src'] = [file('src/b.ts')];
+  await screen.destroy();
+  assert.ok(link.callsOf('unwatch-file').some(([path]) => path === '/work/harbor'));
+});
+
 test('“New” on the Files tab, as by its key after the prefix, makes a file', async () => {
   const link = fake();
   const screen = await open(link);

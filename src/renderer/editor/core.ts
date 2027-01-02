@@ -33,7 +33,7 @@ import { findSupport, findKeymap, frameKeys } from './find';
 import { changeMarks } from './change-marks';
 import { symbolKeymap } from './symbols';
 import { textCommandsKeymap, foldChordsKeymap } from './text-commands';
-import { detectIndentation, detectEol, eolField, setEol, textOf, normalizeEol, indentCompartment, indentationConfig, indentGuides } from './indentation';
+import { detectIndentation, detectEol, eolField, eolChosenField, setEol, textOf, normalizeEol, indentCompartment, indentationConfig, indentGuides } from './indentation';
 import { prefExtensions, firstPrefExtensions, vimMode } from './prefs';
 import type { EditorContext, EditorHooks } from './prefs';
 import { navigationSupport } from './navigation';
@@ -217,7 +217,7 @@ function textExtensions({ filename = '', language = 'auto', doc = '' }: EditorEx
   const name = markdownOnly ? 'Markdown' : languageName(filename);
   return {
     name,
-    extensions: [languageCompartment.of(markdownOnly ? markdownSupport() : getLanguageExt(filename)), languageNameField.init(() => name), lazyLanguage, indentCompartment.of(indentationConfig(detectIndentation(doc))), eolField.init(() => detectEol(doc))],
+    extensions: [languageCompartment.of(markdownOnly ? markdownSupport() : getLanguageExt(filename)), languageNameField.init(() => name), lazyLanguage, indentCompartment.of(indentationConfig(detectIndentation(doc))), eolField.init(() => detectEol(doc)), eolChosenField],
   };
 }
 
@@ -331,20 +331,28 @@ function setEditorText(view: EditorView, text: string | null | undefined): boole
   const next = normalizeEol(source, '\n');
   const current = view.state.doc.toString();
   const change = minimalChange(current, next);
-  const effects = view.state.field(eolField, false) !== eol ? [setEol.of(eol)] : [];
-  if (!change && !effects.length) return false;
+  const isOtherKind = view.state.field(eolField, false) !== eol;
+  // A kind the user had picked was of the text that goes.
+  const wasChosen = view.state.field(eolChosenField, false) === true;
+  if (!change && !isOtherKind && !wasChosen) return false;
   view.dispatch({
     changes: change ?? [],
-    effects,
+    effects: isOtherKind || wasChosen ? [setEol.of(eol)] : [],
     userEvent: 'input.reload',
   });
-  return true;
+  return !!change || isOtherKind;
 }
 
 /** The text of an editor (the edited side of a MergeView) with its file's line breaks. */
 function editorText(view: EditorView | MergeView | null | undefined): string {
   const target = view && 'b' in view ? view.b : view;
   return target ? textOf(target.state) : '';
+}
+
+/** Whether the user picked the kind of line end of an editor (the edited side of a MergeView), in its status bar. */
+function editorEolChosen(view: EditorView | MergeView | null | undefined): boolean {
+  const target = view && 'b' in view ? view.b : view;
+  return target?.state.field(eolChosenField, false) === true;
 }
 
 // ── The editors the app has always made, now all the same editor ────
@@ -393,4 +401,4 @@ function createUnifiedMergeViewer(parent: EditorParent, originalContent: string,
 
 export type { ChangeHandler, EditorExtensionOptions, EditorExtensions, MergeOptions, CodeEditorOptions, CodeEditorView, EditorParent, EditorHooks };
 
-export { editorExtensions, createCodeEditor, setEditorText, editorText, mergedCompletions, createPlanEditor, createReadOnlyViewer, createEditableViewer, createMergeViewer, createUnifiedMergeViewer };
+export { editorExtensions, createCodeEditor, setEditorText, editorText, editorEolChosen, mergedCompletions, createPlanEditor, createReadOnlyViewer, createEditableViewer, createMergeViewer, createUnifiedMergeViewer };

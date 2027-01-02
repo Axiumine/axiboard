@@ -39,6 +39,16 @@ export function savingFor<T>(who: SessionOrigin, call: () => T): T {
   return who === 'phone' ? phoneSave.run(true, call) : call();
 }
 
+const chosenSave = new AsyncLocalStorage<true>();
+
+/**
+ * Runs `call`, the save of an editor that offers the kinds of line end: `chosen`, its own field, says that the user made
+ * that choice, also when it is the kind most lines of the file have already. Who leaves it out is judged by what is sent.
+ */
+export function savingChosen<T>(chosen: unknown, call: () => T): T {
+  return chosen === true ? chosenSave.run(true, call) : call();
+}
+
 /** The kind an editor sent for a file that now has another one in most of its lines, by that file's text: it goes on sending it. */
 const sentFor = new Map<string, string>();
 const keyOf = (text: string): string => sha1Hex(Buffer.from(text, 'utf8'));
@@ -56,7 +66,9 @@ function remember(disk: string, written: string, sent: ReadonlySet<string>): voi
 /** Whether the one kind the editor sent is the user's choice for the whole file, not the kind it writes by itself. */
 function isChosen(disk: string, edited: string, sent: ReadonlySet<string>): boolean {
   const [kind] = sent;
-  if (phoneSave.getStore() || sent.size !== 1 || kind === detectEol(disk) || kind === sentFor.get(keyOf(disk))) return false;
+  if (phoneSave.getStore() || sent.size !== 1) return false;
+  if (chosenSave.getStore()) return true;
+  if (kind === detectEol(disk) || kind === sentFor.get(keyOf(disk))) return false;
   // An editor that cannot show a line end writes LF, whatever the file has: that is a choice when nothing else changed.
   return kind !== '\n' || disk.replaceAll(/\r\n?/g, '\n') === edited;
 }
@@ -114,6 +126,11 @@ function withEndsOf(old: readonly Line[], edited: readonly Line[]): string {
   // The old last line may have no end: the one before it says then.
   const endAt = (at: number): string => old[at]?.end || String(old[at - 1]?.end);
   return edited.map((line, at) => (line.end ? line.text + endAt(Number(sources[at])) : line.text)).join('');
+}
+
+/** `edited`, each line with the end of the line of `source` it comes from, as a text an editor changed keeps them. */
+export function withOwnEnds(source: string, edited: string): string {
+  return withEndsOf(linesOf(source), linesOf(edited));
 }
 
 /**

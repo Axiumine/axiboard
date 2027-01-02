@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 const { appPageEvent } = require('../testing/app-page-event');
-const { registerBypassNotice } = require(paths.file('src/main/bypass-notice'));
+const { bypassNoticeOf, registerBypassNotice } = require(paths.file('src/main/bypass-notice'));
 
 const PAGE = appPageEvent();
 const BYPASS = { permissionMode: 'bypassPermissions', appTheme: 'x' };
@@ -66,4 +66,13 @@ test("only the app's own page asks and answers", () => {
   }
   assert.deepEqual(app.written, []);
   assert.equal(app.isDue(), true);
+});
+
+test('Axiboard Server, which is no page, asks and answers by the same rules', () => {
+  const store = new Map([['global', BYPASS]]);
+  const notice = bypassNoticeOf({ getSetting: (key) => store.get(key) ?? null, setSetting: (key, value) => store.set(key, value) });
+  assert.equal(notice.isDue(), true);
+  notice.keep();
+  assert.equal(notice.isDue(), false);
+  assert.equal(store.get('bypassNotice'), 'done');
 });

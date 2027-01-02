@@ -60,6 +60,27 @@ test('what waits for the user shows on the row, whatever the state of the agent'
   assert.match(frame, /● Busy/);
 });
 
+test('an agent whose open session awaits something says so, and one that works as well does not', async () => {
+  const sessions = [
+    { sessionId: 's1', projectPath: '/w', agentId: 'c' },
+    { sessionId: 's2', projectPath: '/w', agentId: 'd' },
+    { sessionId: 's3', projectPath: '/w', agentId: 'd' },
+    { sessionId: 's4', projectPath: '/w' },
+  ];
+  const awaiting = { since: 1, until: 2, for: [] };
+  const agents = [used({ id: 'c', name: 'Waiting', figures: figures({ running: 1 }) }), used({ id: 'd', name: 'Both', figures: figures({ running: 2 }) })];
+  const states = [
+    { sessionId: 's1', awaiting },
+    { sessionId: 's2', busy: true },
+    { sessionId: 's3', awaiting },
+  ];
+  const { screen } = await list({ 'get-agent-profiles': agents, 'get-projects': [{ folder: 'f', projectPath: '/w', sessions }], 'get-session-states': states });
+  const frame = await screen.frame();
+  assert.match(frame, /◌ Waiting/);
+  assert.match(frame, /1 running · awaiting/);
+  assert.match(frame, /● Both/);
+});
+
 test('enter opens the page, s starts a session, d copies, a archives and restores', async () => {
   const { screen, link } = await list({ 'duplicate-agent-profile': { id: 'copy' }, 'set-agent-profile-status': {} });
   await screen.press('return');

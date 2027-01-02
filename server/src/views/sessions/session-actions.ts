@@ -3,6 +3,7 @@
 // What can be done with one session, with the words the phone app uses.
 import type { RemoteMethod, Params } from '@axiboard/shared/remote/contract';
 import { busyNote, listLines, runningWorkLines, type RunningWork } from '@axiboard/shared/project-questions';
+import type { OtherCli } from '@axiboard/shared/other-cli';
 import type { Project, Session } from '@axiboard/shared/remote/dto';
 import { sessionTitle, cleanDisplayName } from '@axiboard/shared/session-rows';
 import { projectOf } from '@axiboard/shared/session-places';
@@ -14,6 +15,7 @@ import type { Link } from '../../link/link';
 import { attempt } from '../attempt';
 import { starting } from '../session-overview/holding';
 import { optionsProblem } from './options-form';
+import { openOtherCli, type OtherPlace } from './other-clis';
 import { launch, rememberStart, resumeSession } from './start-again';
 
 export interface Deps {
@@ -45,6 +47,11 @@ export async function start(deps: Deps, spec: object, failed: string): Promise<v
     rememberStart(deps.preferences, sessionId, spec);
     show(deps, sessionId);
   });
+}
+
+/** A terminal of a CLI the user added. */
+export async function startOtherCli(deps: Deps, cli: OtherCli, place: OtherPlace): Promise<void> {
+  await attempt(deps.dialogs, async () => show(deps, await openOtherCli(deps.link, deps.preferences, cli, place)));
 }
 
 /** Whether it is in the archive. A caller that knows the id alone gives no folder: the lists are read for it. */
@@ -130,10 +137,11 @@ export async function linkPull(deps: Deps, session: Session): Promise<void> {
 
 /**
  * The page the way a session opens from a list: its terminal, or its chat once it ended; a plain terminal is started. One
- * that died before it saved a message has no chat: its terminal shows what it wrote.
+ * that died before it saved a message has no chat: its terminal shows what it wrote. One of a CLI the user added is shown
+ * as it is, and a click starts nothing.
  */
 export function openSession(deps: Deps, session: Session, running: (sessionId: string) => boolean): void {
-  if (running(session.sessionId) || isDead(deps.link, session.sessionId)) deps.navigation.open('terminal.live', { sessionId: session.sessionId });
+  if (running(session.sessionId) || isDead(deps.link, session.sessionId) || session.otherCli) deps.navigation.open('terminal.live', { sessionId: session.sessionId });
   else if (session.type === 'terminal') void resume(deps, session);
   else deps.navigation.open('sessions.chat', { sessionId: session.sessionId });
 }

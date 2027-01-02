@@ -23,6 +23,19 @@ function isDue({ getSetting, setSetting }: BypassNoticeDeps): boolean {
   return false;
 }
 
+/**
+ * The same two for Axiboard Server, whose interface is no page of a window: the handlers below refuse it.
+ * @public Axiboard Server asks (server/src/engine/desktop.cjs), by a path knip does not follow.
+ */
+export function bypassNoticeOf(deps: BypassNoticeDeps): { isDue: () => boolean; keep: () => void } {
+  return {
+    isDue: () => isDue(deps),
+    keep: () => {
+      deps.setSetting(KEY, 'done');
+    },
+  };
+}
+
 export function registerBypassNotice(ipcMain: IpcMainLike, { guardedEvent }: Pick<Wrappers, 'guardedEvent'>, deps: BypassNoticeDeps): void {
   ipcMain.handle(
     'get-bypass-notice',

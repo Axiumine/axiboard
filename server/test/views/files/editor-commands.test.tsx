@@ -174,6 +174,34 @@ test('the indentation, the line endings and wrap are chosen and shown', async ()
   assert.match(await (await open('\uFEFFx')).frame(), /UTF-8 with BOM/);
 });
 
+test('a kind of line end picked in a mixed file is a change, also the kind most lines have, and the save says it', async () => {
+  const screen = await open('a\r\nb\r\nc\n');
+  assert.doesNotMatch(await screen.frame(), /● Not saved/);
+  screen.link.answer('save-file-for-panel', { ok: true, version: V2 });
+  await screen.menu('line-endings', '\r\n');
+  assert.match(await screen.frame(), /● Not saved[\s\S]*CRLF/);
+  await screen.press('ctrl+s');
+  assert.deepEqual(screen.link.callsOf('save-file-for-panel'), [['/w/a.txt', 'a\r\nb\r\nc\r\n', { expectedVersion: V1, eolChosen: true }]]);
+  assert.deepEqual(screen.link.callsOf('save-project-file'), []);
+  assert.doesNotMatch(await screen.frame(), /● Not saved/);
+});
+
+test('a save with no kind picked leaves a file mixed: the kind most lines have is still a change, said by one save alone', async () => {
+  const screen = await open('a\r\nb\r\nc\n');
+  screen.link.answer('save-file-for-panel', { ok: true, version: V2 });
+  await screen.type('x');
+  await screen.press('ctrl+s');
+  assert.doesNotMatch(await screen.frame(), /● Not saved/);
+  await screen.menu('line-endings', '\r\n');
+  assert.match(await screen.frame(), /● Not saved/);
+  await screen.press('ctrl+s');
+  assert.equal(screen.link.callsOf('save-file-for-panel').length, 1);
+  // It is written: the next save says nothing of it.
+  await screen.press('ctrl+s');
+  assert.equal(screen.link.callsOf('save-file-for-panel').length, 1);
+  assert.equal(screen.link.callsOf('save-project-file').length, 2);
+});
+
 test('ctrl+d takes the next occurrence, and what is typed goes to each', async () => {
   const screen = await open('ab ab ab');
   await screen.press('ctrl+d', 'ctrl+d');

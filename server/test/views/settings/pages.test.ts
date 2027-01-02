@@ -157,12 +157,13 @@ test('a folder is added, and a refusal is said', async () => {
   assert.deepEqual(refused.notices, ['Not a folder.']);
 });
 
-test('the squads page is three rows into the view of agents, and the shortcuts are one into their page', () => {
+test('the squads page is four rows into the view of agents, and the shortcuts are one into their page', () => {
   assert.deepEqual(
     squadRows().map(({ opens, focus }) => [opens, focus?.['tab']]),
     [
       ['agents.settings', 'squads'],
       ['agents.settings', 'agents'],
+      ['agents.settings', 'repositories'],
       ['agents.settings', 'files'],
     ],
   );

@@ -4,6 +4,7 @@
 // It is put in the prompt and never sent. The comments stay, marked, as the user may still lose what is in a prompt.
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent as KeyPress, ReactElement } from 'react';
+import { added, isNew, requestOf, sessionName, sessionOf, type Listed } from '../../../../shared/src/diff-comment-list';
 import type { DiffCommentsRequest } from '../../../common/diff-comments';
 import type { DiffCommentSession } from '../../../common/ipc/diff-comments-api';
 import { useGlobalEvent } from '../sidebar/owner-document';
@@ -13,35 +14,13 @@ import { CommentRow } from './CommentRow';
 import { commentsStore, type KeptComment } from './comments-store';
 import type { DiffSource } from './diff-source';
 import { putComments } from './put-comments';
-import { added } from './use-line-comments';
-import { sentOf, useListed, useMessage, useSessions, type Listed } from './use-message';
+import { useListed, useMessage, useSessions } from './use-message';
 
 interface Props {
   projectId: string;
   repo: string;
   source: DiffSource;
   onClose: () => void;
-}
-
-const STATES: Record<DiffCommentSession['state'], string> = { idle: '', working: 'working', waiting: 'waiting for you' };
-
-function sessionName({ title, state, isHere }: DiffCommentSession): string {
-  const notes = [STATES[state], isHere ? '' : 'in another folder'].filter((one) => one);
-  return notes.length ? `${title} (${notes.join(', ')})` : title;
-}
-
-/** The session picked, else the one comments last went to, else the best one. */
-function sessionOf(sessions: readonly DiffCommentSession[], picked: string | null, listed: readonly Listed[]): DiffCommentSession | null {
-  const puts = listed.flatMap(({ comment }) => comment.put ?? []).sort((a, b) => b.at - a.at);
-  const wanted = [picked, ...puts.map((one) => one.sessionId)];
-  return wanted.map((id) => sessions.find((one) => one.sessionId === id)).find((one) => !!one) ?? sessions[0] ?? null;
-}
-
-/** What goes, or why nothing can yet. */
-function requestOf(repo: string, chosen: readonly Listed[]): { request: DiffCommentsRequest | null; why: string } {
-  if (!chosen.length) return { request: null, why: 'Choose at least one comment.' };
-  const comments = chosen.map(sentOf).filter((one) => one !== null);
-  return comments.length === chosen.length ? { request: { repo, comments }, why: '' } : { request: null, why: 'Reading the diff…' };
 }
 
 /** Once the list is drawn again, the focus goes to the row asked for. */
@@ -177,8 +156,6 @@ function SessionSelect({ sessions, session, onPick }: Readonly<{ sessions: reado
     </label>
   );
 }
-
-const isNew = ({ comment: { text, put } }: Listed): boolean => text !== '' && !put;
 
 /** Who gets them, the message, and the way there. */
 function Message({ projectId, repo, listed, chosen, said, onSay }: Readonly<Pick<Props, 'projectId' | 'repo'> & Pick<DeliveryProps, 'chosen' | 'said' | 'onSay'> & { listed: readonly Listed[] }>): ReactElement {

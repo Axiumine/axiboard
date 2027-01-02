@@ -5,6 +5,7 @@
 // before.
 import { catalogIdOf, type AgentCatalogList } from '@axiboard/shared/agent-catalog';
 import type { AgentDraft, AgentProfileRow } from '@axiboard/shared/agent-profile';
+import { REPOSITORY_WORDS } from '@axiboard/shared/agents-repository';
 import { AGENTS_SHOWN, listedAgents, restoreAgentQuestion, SQUADS_WORDS, type ListedAgent } from '@axiboard/shared/agents-squads-text';
 import { useState, type ReactNode } from 'react';
 import type { Choice, Dialogs, Navigation } from '../../ui/contract';
@@ -16,6 +17,7 @@ import type { Link } from '../../link/link';
 import { ask, useAgents } from './data';
 import { Editor } from './editor';
 import { FindLine, findKeys, useFind } from './find-line';
+import { shareInRepository } from './repository';
 import { NO_CATALOG, useCatalog, useChangedAgents } from './roster-data';
 
 interface Deps {
@@ -77,13 +79,15 @@ async function restore(deps: Deps, { key, name }: ListedAgent): Promise<void> {
   deps.reload();
 }
 
-function choicesOf({ key, agent, isChanged }: ListedAgent): Choice[] {
+function choicesOf({ key, agent, row, isChanged }: ListedAgent): Choice[] {
   const own = catalogIdOf(key) === null;
   return [
     { id: 'words', title: 'Name and description…' },
     { id: 'instructions', title: 'Instructions…' },
     ...(own && agent ? [{ id: 'usual', title: 'Instructions as the catalog has them…' }] : []),
     { id: 'page', title: 'Open its page', detail: 'Memory, skills and permissions' },
+    // One of the catalog that is nobody's yet is on every computer already.
+    ...(row ? [{ id: 'share', title: REPOSITORY_WORDS.share }] : []),
     ...(isChanged ? [{ id: 'restore', title: 'Restore…' }] : []),
   ];
 }
@@ -95,7 +99,8 @@ function openPage({ navigation }: Deps, { key }: ListedAgent): void {
 
 async function menu(deps: Deps, one: ListedAgent): Promise<void> {
   const picked = await deps.dialogs.pick({ title: plainText(one.name), choices: choicesOf(one) });
-  const { agent } = one;
+  const { agent, row } = one;
+  if (picked === 'share' && row) shareInRepository(deps.navigation, { what: 'agent', id: row.id, name: one.name });
   if (picked === 'words') await rename(deps, one);
   if (picked === 'instructions') await attempt(deps.dialogs, async () => deps.edit({ one, text: await instructionsOf(deps.link, one) }));
   if (picked === 'usual' && agent) await usual(deps, one, agent.id);

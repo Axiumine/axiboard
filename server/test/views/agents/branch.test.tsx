@@ -199,3 +199,20 @@ test('an engine with no checks says so, a refusal is shown, and escape goes back
   await refused.screen.press('escape');
   assert.equal(refused.screen.place().viewId, 'agents.branch');
 });
+
+test('the changes are one key away when the project of the session has the repository', async () => {
+  const own = { ...project({ folders: [{ path: '/work/fernwood/api', mode: 'in-place' }] }), sessions: [session] };
+  for (const repository of ['/work/fernwood', '/work/fernwood/api']) {
+    const { screen } = await view({ ...store([own]), 'get-branch-report': report({ repository }) });
+    await screen.press('c');
+    assert.deepEqual(screen.place(), { viewId: 'git.changes', target: { projectId: 'p1', folder: repository } });
+    await screen.destroy();
+  }
+  const elsewhere = await view({ ...store([own]), 'get-branch-report': report({ repository: '/work/other' }) });
+  assert.ok(!elsewhere.screen.hints().some((hint) => hint.label === 'see the changes'));
+  await elsewhere.screen.destroy();
+  // A session that no project has: neither by its rows nor by its folder.
+  const none = await view({ ...store([project({ root: '/work/elsewhere' })]) });
+  assert.ok(!none.screen.hints().some((hint) => hint.label === 'see the changes'));
+  await none.screen.destroy();
+});

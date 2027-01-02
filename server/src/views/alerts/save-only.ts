@@ -67,7 +67,7 @@ export async function saveOnly({ link, dialogs }: { link: Link; dialogs: Dialogs
       if (choice !== 'overwrite') return choice;
       await stillWaits(link, diff);
     }
-    const saved = await saveDocument(link, ref, text, version);
+    const saved = await saveDocument(link, ref, { content: text, version });
     if ('version' in saved) return 'saved';
     version = saved.changed;
     changed = true;

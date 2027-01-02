@@ -49,6 +49,8 @@ const NO_AGENTS = {
   'draft-remove': true,
   'list-drafts': [],
   'get-chosen-remotes': [],
+  // No CLI was added.
+  'get-other-clis': [],
 };
 
 const isAnswer = (value: unknown): value is (...given: readonly unknown[]) => unknown => typeof value === 'function';

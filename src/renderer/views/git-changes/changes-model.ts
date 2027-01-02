@@ -29,6 +29,8 @@ export interface GitEditSession {
   version: unknown;
   saved: string;
   busy: boolean;
+  /** The kind of line end the user picked in this editor is in the file: nothing more to save for it. */
+  eolSaved?: boolean;
   filePath: string;
   kept: string | null;
   draftTimer: ReturnType<typeof setTimeout> | null;

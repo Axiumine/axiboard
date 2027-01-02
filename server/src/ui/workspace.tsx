@@ -91,7 +91,9 @@ function SideColumn({ data, places, shell, side, size, onAt, narrow }: Body & { 
   const columns = useTerminalDimensions().width;
   const width = narrow ? columns : size.width - 1;
   const lineColor = shell.area === 'sidebar' ? theme.accent : theme.border;
-  const foot = useStore(useWaiting().foot);
+  const waiting = useWaiting();
+  const foot = useStore(waiting.foot);
+  const notice = useStore(waiting.notice);
   return (
     <>
       <box width={width} flexShrink={0} flexDirection="column" onMouseDown={() => shell.setArea('sidebar')}>
@@ -111,7 +113,7 @@ function SideColumn({ data, places, shell, side, size, onAt, narrow }: Body & { 
           onMenu={(row) => openMenu(row.target)}
           onAt={onAt}
         />
-        {foot}
+        {notice ?? foot}
       </box>
       {narrow ? null : <box width={1} flexShrink={0} border={['left']} borderColor={lineColor} onMouseDrag={(event) => size.resize(event.x + 1)} />}
     </>

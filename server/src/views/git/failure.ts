@@ -11,8 +11,9 @@ export async function attempt(dialogs: Dialogs, title: string, run: () => Promis
     await run();
     return true;
   } catch (error) {
-    // What a server or a hook wrote may be in it.
-    dialogs.notice(plainText(`${title}: ${messageOf(error)}`), 'error');
+    const why = messageOf(error);
+    // The engine's own words may begin as the title does: said once. What a server or a hook wrote may be in it.
+    dialogs.notice(plainText(why.startsWith(title) ? why : `${title}: ${why}`), 'error');
     return false;
   }
 }

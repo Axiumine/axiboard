@@ -4,10 +4,10 @@
 
 import { isUtf8 } from 'node:buffer';
 import type * as PlansSourceModule from '../plans-source';
-import { messageIn } from '../../common/unknown-values';
+import { fieldsOf, messageIn } from '../../common/unknown-values';
 import { sha1Hex } from '../project-files';
 import { NOT_UTF8 } from '../text-bytes';
-import { keepLineEnds } from '../text-line-ends';
+import { keepLineEnds, savingChosen } from '../text-line-ends';
 import { saveText } from '../versioned-save';
 import type { AppDeps } from './app-types';
 import type { IpcMainLike, Saved } from './handler-types';
@@ -115,5 +115,5 @@ export function registerPlans(ipcMain: IpcMainLike, ctx: AppDeps): void {
   ipcMain.handle('read-plan', (_event: unknown, filename: string, dir?: unknown) => readPlan(ctx, filename, dir));
 
   // --- IPC: save-plan ---
-  ipcMain.handle('save-plan', (_event: unknown, filePath: string, content: string, options?: { expectedVersion?: unknown } | null) => savePlan(ctx, filePath, content, options));
+  ipcMain.handle('save-plan', (_event: unknown, filePath: string, content: string, options?: { expectedVersion?: unknown } | null) => savingChosen(fieldsOf(options)['eolChosen'], () => savePlan(ctx, filePath, content, options)));
 }

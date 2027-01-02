@@ -10,6 +10,7 @@ import { plainText, useTheme, type Theme } from '../../ui/kit';
 import { Rows } from '../../ui/rows';
 import { useCursor } from '../../ui/use-cursor';
 import { agentColorOf } from './agent-color';
+import type { AgentDoing } from './agents-doing';
 import { cliName, plural } from './model';
 import { isPassed, type RosterRow } from './roster';
 
@@ -24,17 +25,24 @@ interface Line {
 
 type Names = ReadonlyMap<string, string>;
 
-function stateMark({ figures, approved }: AgentProfileRow): string {
+function stateMark({ figures, approved }: AgentProfileRow, doing: AgentDoing | undefined): string {
   if (figures.attention) return '!';
   if (!approved) return '?';
-  return figures.running ? '●' : '◇';
+  if (!figures.running) return '◇';
+  return doing === 'awaiting' ? '◌' : '●';
 }
 
-function agentLine(agent: AgentProfileRow, theme: Theme): Line {
+/** How many of its sessions run, and that one of them awaits something while none works. */
+function runningMarks({ figures }: AgentProfileRow, doing: AgentDoing | undefined): string[] {
+  if (!figures.running) return [];
+  return [`${figures.running} running`, doing === 'awaiting' ? 'awaiting' : ''];
+}
+
+function agentLine(agent: AgentProfileRow, theme: Theme, doing: AgentDoing | undefined): Line {
   const { figures } = agent;
-  const marks = [agent.approved ? '' : 'to approve', figures.proposals ? plural(figures.proposals, 'proposal') : '', figures.running ? `${figures.running} running` : '', agent.scheduled ? 'scheduled' : ''];
+  const marks = [agent.approved ? '' : 'to approve', figures.proposals ? plural(figures.proposals, 'proposal') : '', ...runningMarks(agent, doing), agent.scheduled ? 'scheduled' : ''];
   const detail = [...marks, cliName(agent.cli), agentSubLine(agent)].filter(Boolean).join(' · ');
-  return { title: agent.name, detail, mark: stateMark(agent), color: agentColorOf(theme, agent.color), indent: 1 };
+  return { title: agent.name, detail, mark: stateMark(agent, doing), color: agentColorOf(theme, agent.color), indent: 1 };
 }
 
 function sessionLine(session: AgentSessionRow, theme: Theme, projects: Names): Line {
@@ -44,8 +52,16 @@ function sessionLine(session: AgentSessionRow, theme: Theme, projects: Names): L
   return { title, detail, mark: session.running ? '●' : '·', color: session.running ? theme.ok : theme.muted, indent: 5 };
 }
 
-function lineOf(row: RosterRow, theme: Theme, projects: Names): Line {
-  if (row.kind === 'agent') return agentLine(row.agent, theme);
+/** What the rows read beside themselves. */
+interface Around {
+  /** The names of the projects, by id, for the sessions under a row. */
+  readonly projects: Names;
+  /** What the sessions of each agent do (agents-doing.ts). */
+  readonly doing: ReadonlyMap<string, AgentDoing>;
+}
+
+function lineOf(row: RosterRow, theme: Theme, { projects, doing }: Around): Line {
+  if (row.kind === 'agent') return agentLine(row.agent, theme, doing.get(row.agent.id));
   if (row.kind === 'session') return sessionLine(row.session, theme, projects);
   if (row.kind === 'ready') return { title: row.agent.name, detail: row.agent.role, mark: '◇', color: agentColorOf(theme, row.agent.color), indent: 1 };
   if (row.kind === 'fold') return { title: `${row.open ? '▾' : '▸'} ${row.title} (${row.count})`, color: theme.accent };
@@ -80,11 +96,9 @@ function RowText({ line, selected }: Readonly<{ line: Line; selected: boolean }>
   );
 }
 
-interface RosterListProps {
+interface RosterListProps extends Around {
   readonly rows: readonly RosterRow[];
   readonly focused: boolean;
-  /** The names of the projects, by id, for the sessions under a row. */
-  readonly projects: Names;
   readonly empty: string;
   readonly onSelect: (row: RosterRow) => void;
   readonly onOpen: (row: RosterRow) => void;
@@ -92,12 +106,12 @@ interface RosterListProps {
 
 const keyOf = (row: RosterRow): string => row.key;
 
-export function RosterList({ rows, focused, projects, empty, onSelect, onOpen }: RosterListProps): ReactNode {
+export function RosterList({ rows, focused, projects, doing, empty, onSelect, onOpen }: RosterListProps): ReactNode {
   const theme = useTheme();
   const cursor = useCursor({ items: rows, keyOf, textOf: keyOf, focused, skips: isPassed, onSelect, onOpen });
   return (
     <Rows cursor={cursor} focused={focused} keyOf={keyOf} empty={empty}>
-      {(row, selected) => <RowText line={lineOf(row, theme, projects)} selected={selected} />}
+      {(row, selected) => <RowText line={lineOf(row, theme, { projects, doing })} selected={selected} />}
     </Rows>
   );
 }

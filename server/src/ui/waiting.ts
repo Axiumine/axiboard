@@ -25,9 +25,11 @@ export interface Waiting {
   readonly questionsShown: Store<boolean>;
   /** What stands under the side bar, as the box that asks for a star (views/support). */
   readonly foot: Store<ReactNode>;
+  /** What is said there once, in the place of that box while it is due (views/settings). */
+  readonly notice: Store<ReactNode>;
 }
 
-export const createWaiting = (): Waiting => ({ block: createStore<readonly SidebarRow[]>([]), chips: createStore<Readonly<Record<string, Chip>>>({}), box: createStore<Box | null>(null), questionsShown: createStore(false), foot: createStore<ReactNode>(null) });
+export const createWaiting = (): Waiting => ({ block: createStore<readonly SidebarRow[]>([]), chips: createStore<Readonly<Record<string, Chip>>>({}), box: createStore<Box | null>(null), questionsShown: createStore(false), foot: createStore<ReactNode>(null), notice: createStore<ReactNode>(null) });
 
 export const WaitingContext = createContext<Waiting>(createWaiting());
 

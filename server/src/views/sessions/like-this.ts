@@ -3,10 +3,9 @@
 // "New session like this one", as the desktop's New does in a session: the CLI, model and permissions it was started
 // with, in its folder, project and track. With none remembered, the folder's defaults.
 import type { Session } from '@axiboard/shared/remote/dto';
-import { plainText } from '../../ui/plain-text';
 import { createPreferences } from '../../ui/preferences';
 import { launchOf, noteLaunch } from '../terminal/launch-memory';
-import { start, type Deps } from './session-actions';
+import { start, startOtherCli, type Deps } from './session-actions';
 
 const FAILED = 'Could not start the session';
 
@@ -22,9 +21,9 @@ export async function newLikeThis(deps: Deps, session: Session): Promise<void> {
   const { projectPath, projectId, trackId } = session;
   const where = { mode: 'new', projectPath, ...(projectId ? { projectId } : {}), ...(trackId ? { trackId } : {}) };
   if (session.type === 'terminal') {
-    await start(deps, { ...where, runtime: 'terminal' }, FAILED);
-    // One of a CLI the user added: only the desktop app starts those for now, and it must not pass for one.
-    if (session.otherCli) deps.dialogs.notice(`This is a plain terminal: only the desktop app starts ${plainText(session.otherCli.name)} for now.`);
+    // One of a CLI the user added starts that CLI again, as the desktop's does.
+    if (session.otherCli) await startOtherCli(deps, session.otherCli, where);
+    else await start(deps, { ...where, runtime: 'terminal' }, FAILED);
     return;
   }
   const runtime = session.runtime || 'claude';

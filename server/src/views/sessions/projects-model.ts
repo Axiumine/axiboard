@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Projects list: grouped as the desktop's sidebar, each with its state, its picture as text and its numbers.
 import { moveId } from '@axiboard/shared/pinned-order';
-import { groupProjects, projectRowStats, projectSessions, rollupState } from '@axiboard/shared/project-groups';
+import { groupProjects, projectRowStats, projectSessions, shownRollup } from '@axiboard/shared/project-groups';
 import type { LiveState, Project, ProjectPlan } from '@axiboard/shared/remote/dto';
 import type { Notices } from '@axiboard/shared/session-rows';
 import { snoozeWakeDescription } from '@axiboard/shared/snooze';
@@ -70,7 +70,7 @@ function runningText(count: number): string {
 export function projectListRow(row: ProjectRowItem, { live, notices, plans, tasks, now }: ProjectFacts): ListRow {
   if (row.kind === 'group') return { title: row.label, tone: 'accent' };
   const { project } = row;
-  const { mark, tone, words } = markOf(rollupState(projectSessions(project), { ...live }, notices));
+  const { mark, tone, words } = markOf(shownRollup(projectSessions(project), { ...live }, notices));
   const stats = projectRowStats(project, plans[project.id]).map((stat) => `${stat.label} ${stat.value}`);
   const snoozed = project.snoozedUntil && Date.parse(project.snoozedUntil) > now ? `wakes ${snoozeWakeDescription(project.snoozedUntil, new Date(now))}` : '';
   return { title: `[${iconText(project)}] ${project.name}`, detail: [words, runningText(tasks.get(project.id) ?? 0), snoozed, ...stats].filter(Boolean).join(' · '), mark, tone };

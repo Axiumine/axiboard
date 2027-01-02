@@ -161,3 +161,17 @@ test('a file is found by a part of its name and opened', async () => {
   assert.match(await none.frame(), /This project is gone\./);
   await none.destroy();
 });
+
+test('right after a start the files are listed once the computer has read the projects, and not again after that', async () => {
+  const link = createFakeLink({ 'get-project-tree': { projects: [] } }, { computer: { 'list-project-file-names': [{ folder: PROJECT.root, files: ['README.md'] }] } });
+  const screen = await renderView(names, { projectId: 'p1' }, link, { width: 120 });
+  assert.match(await screen.frame(), /This project is gone\./);
+  link.answer('get-project-tree', TREE);
+  await screen.run(() => link.emit('file-changed', PROJECT.root));
+  await screen.run(() => link.emit('projects-changed', 'sessions'));
+  await screen.type('READ');
+  assert.match(await screen.frame(), /README\.md/);
+  await screen.run(() => link.emit('projects-changed', 'sessions'));
+  assert.equal(link.callsOf('list-project-file-names').length, 1);
+  await screen.destroy();
+});

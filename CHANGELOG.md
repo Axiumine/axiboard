@@ -11,16 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Manual**, a permission mode in which Claude asks before most edits, commands and network use. With Manual, update Axiboard Mobile and Axiboard Remote too: up to 2.1.8 they cannot open Hand over tonight and the duel of two agents.
 - **Set up Axiboard** has a step for the permissions of Claude Code, with Auto suggested at the first start. It is saved only with Continue.
-- An install where Claude runs in Bypass says so once, at the foot of the projects list. It changes nothing by itself. Axiboard Server does not show it.
-- The dialogs of a scheduled task and of **Hand over tonight** say when Claude would stop to ask with nobody at the computer.
-- In the Uncommitted Changes you can comment on the lines of a diff, one or more at a time, with the mouse or the keyboard. **Comments** lists them by file and puts the ones you choose in the prompt of a session, without sending them. They stay on this computer until you remove them, follow their lines when the file changes, and say when those lines are gone or can no longer be told from others like them.
-- **Branch**, beside Uncommitted in the heading of the changes, shows all that the checked-out branch has more than its main branch, committed or not, to read and comment in the same way. It is also in the menu of that branch in the History and in the findings on the branch of a session. It uses no network. Git only.
+- An install where Claude runs in Bypass says so once, at the foot of the projects list. It changes nothing by itself. Axiboard Server says it too, under its side bar.
+- The dialogs of a scheduled task and of **Hand over tonight** say when Claude would stop to ask with nobody at the computer. Axiboard Server says it too.
+- In the Uncommitted Changes you can comment on the lines of a diff, one or more at a time, with the mouse or the keyboard. **Comments** lists them by file and puts the ones you choose in the prompt of a session, without sending them. They stay on this computer until you remove them, follow their lines when the file changes, and say when those lines are gone or can no longer be told from others like them. Axiboard Server has them too.
+- **Branch**, beside Uncommitted in the heading of the changes, shows all that the checked-out branch has more than its main branch, committed or not, to read and comment in the same way. It is also in the menu of that branch in the History and in the findings on the branch of a session. It uses no network. Git only. Axiboard Server has it too.
 - The diff of a renamed file, of one that is too long to stage in parts and of a Mercurial repository now shows line numbers.
-- Agents and squads can be shared through a repository, in a `.axiboard-team` folder. Axiboard writes the files and leaves the commit to you. What others wrote there does nothing until you import it, and each agent waits for your approval. Secrets, folders of your computer and tailnet addresses stop a write, and only the strictest permissions are shared.
+- Agents and squads can be shared through a repository, in a `.axiboard-team` folder. Axiboard writes the files and leaves the commit to you. What others wrote there does nothing until you import it, and each agent waits for your approval. Secrets, folders of your computer and tailnet addresses stop a write, and only the strictest permissions are shared. Axiboard Server has this too, in **Agents & Squads**.
 - A recipe in the guide starts a session when a ticket gets a label or enters a state in Linear or Jira. It is a script you copy, for macOS and Linux, and it only reads the tickets.
 - **Awaiting**, a state for a session that ended its turn and waits for other sessions, a time, checks or a file. Its row, card and chat say what it waits for and for how long, on Axiboard Mobile, Axiboard Remote and Axiboard Server too.
 - A Claude Code session whose turn is over says when a command or another task of it still runs in the background.
-- Other CLIs: give a name and a command in Settings › CLIs, and Axiboard opens that CLI in a terminal of the project's folder. Start only: no history, status, usage or Axiboard tools.
+- Other CLIs: give a name and a command in Settings › CLIs, and Axiboard opens that CLI in a terminal of the project's folder. Start only: no history, status, usage or Axiboard tools. Axiboard Server has them too, also in its command palette.
 - Axiboard Server's **Node Knowledge** does what the desktop's does: the whole architecture and its call cycles, search filters and **More**, a symbol's outline, trace and file, a trace graph opened step by step, runtime trace import, the options of **Impact**, saved queries, file checks, and the Lens's address to open from another computer. Its Files search can include the files Git ignores.
 - Axiboard Server's projects have the desktop's header and **Settings** tab and only the tabs that fit them, open on their Overview and then on the tab you left, show their picture where the terminal draws pictures, and mark the tasks that run in them.
 - Axiboard Server's **New project** is one form beside what Create will make, with a branch of its own for each worktree, the repositories inside a folder one by one, and an icon.
@@ -50,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In Axiboard Server **Accent Color** applies to the Axiboard theme, dark and light.
 - In Axiboard Server the switches **Show agent questions as cards** and **Syntax highlighting** work in the Chat.
 - Axiboard Server installed by `install-server.sh` downloads a new version and restarts into it from inside, after checking its SHA-256 (and its build provenance, where `gh` can, asking again when `gh` could not check it) and asking; **Settings › Application › Updates** has Check for Updates, **Stop the download** and the release notes.
-- Axiboard Server guides the first start: the agents installed and how to get one, notifications to try, a phone to pair and a first project, each to skip. **Settings › Application › Set up Axiboard** opens the steps again.
+- Axiboard Server guides the first start: the agents installed and how to get one, the permissions of Claude Code, notifications to try, a phone to pair and a first project, each to skip. **Settings › Application › Set up Axiboard** opens the steps again.
 - Axiboard Server has **Quit and Stop All Sessions** in the command palette.
 - Axiboard Server shows its log from the check of the installation (`l`) and from the command palette: followed and searched, its last lines copied, a copy saved to send.
 - While a phone can see a working session, or the software factory works, Axiboard Server keeps the computer from going to sleep on its own, where `systemd-inhibit` is there.
@@ -72,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server draws PNG, JPEG, GIF and WebP pictures in Files.
 - Axiboard Server finds text in a diff, goes to the next and previous change and file, and shows a diff side by side on a wide screen.
 - Axiboard Server has a header over a session's terminal and Chat, with its state, CLI, context used, project and branch, and its actions.
-- Axiboard Server has a status bar with the sessions, memory, disk, the limits of Claude and Codex, the phone access with the devices connected, what it is doing and the version that runs.
+- Axiboard Server has a status bar with the sessions, memory, disk, the limits of Claude and Codex and when they were read, the phone access with the devices connected, what it is doing and the version that runs.
 - Axiboard Server's side bar has the desktop's marks and the menus of sessions and projects, folds projects, and can be resized and hidden.
 - In Axiboard Server `ctrl+]` then `k` or `j` goes to the previous or next open session, and `d` does the desktop's **New, for where you are**.
 - Axiboard Server's **Needs you** lists what waits in every project, on the side bar too, and answers it there.
@@ -156,7 +156,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The usage of your Claude Code and Codex plans is now read through the two CLIs, with `/usage` and the Codex app-server. An older Claude Code may need an update to show it.
 - An agent with permissions of its own waits for your approval again when an import changes its CLI: a permission is for one CLI, and without it the agent would get those of the folder.
 - When the command of a scheduled task's condition fails, the task says its exit code: “the command failed (exit code 10)”.
-- A scheduled task that waits for a command or for updated pull or merge requests no longer starts by itself in Bypass until you say yes in its dialog, once for that task. On OpenCode it always needs the yes, as OpenCode has no mode that asks. Run now always works, and the tasks you already have stay as they are. Axiboard Mobile and Axiboard Remote show why a task did not start.
+- A scheduled task that waits for a command or for updated pull or merge requests no longer starts by itself in Bypass until you say yes in its dialog, once for that task. On OpenCode it always needs the yes, as OpenCode has no mode that asks. Run now always works, and the tasks you already have stay as they are. Axiboard Mobile and Axiboard Remote show why a task did not start. In Axiboard Server the yes is a switch in the editor of the task, and the whole prompt and condition are shown before it.
 - In Axiboard Server, one column or side by side is one choice for every diff while it runs. Of a very large diff only the first 5000 lines are drawn, and it says so.
 - In Axiboard Server `ctrl+s` saves a file edited from Changes and stays in edit mode, staging some lines keeps them on screen, and a remote is fetched with the desktop's Fetch Remote dialog (`f`).
 - In Axiboard Server, a key that most terminals cannot tell from another one can no longer be a shortcut or the prefix.
@@ -259,6 +259,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - In a window of its own, a project's Worktrees and Pull Requests and a repository's changes are read again when they are shown.
 - The key numbers of Overview say “1 open todo”, “1 needs you”, “1 open PR” and “1 check failed”; on the phone, “Nothing needs you” stays inside its card and the name of an open file takes two lines.
 - A file of the computer saved from Axiboard Mobile or Axiboard Remote keeps its line ends, as does a proposed change accepted with edits there: one with Windows (CRLF) or lone CR line ends no longer becomes LF on every line, and **Save** is no longer offered for such a file that nobody touched.
+- A line-end kind picked in an editor is written on every line of a file that has more than one kind, also when it is the kind most of its lines have already, and at once with what was typed. It did nothing, though the editor said Saved.
+- A text typed by hand for a conflict of a pull or merge request keeps each line's own end where the sides have both kinds.
+- Axiboard Server: saving a project's brief leaves the cursor where it was; **Find file** comes back after a restart; a file or a folder made outside shows in Files by itself; a failed push shows all that its hook said in its dialog; “Could not discard” is said once; and the restart question does not come twice under a held key.
 
 ## [2.1.8] - 2027-01-02
 

@@ -53,6 +53,22 @@ test('a push whose remotes cannot be read says why', async () => {
   assert.equal(actions(opened).length, 0);
 });
 
+test('a push that failed says all that its hook said, not only the end the engine keeps', async () => {
+  const said = Array.from({ length: 30 }, (_, at) => `hook line ${at}.`);
+  const opened: Opened = await view({
+    'run-git-graph-action': () => {
+      for (const text of said) opened.link.emit('git-graph-action-progress', { folderPath: '/work/app', actionId: 'pushBranch', text });
+      return { error: said.slice(-10).join('\n') };
+    },
+  });
+  await keys(opened, 'shift+p');
+  // The end first, as the desktop says it; the page keys go on to the whole.
+  assert.match(await keys(opened, 'ctrl+s'), /Error: hook line 20\./);
+  // A line of one digit is not among the ten of the end.
+  assert.match(await keys(opened, 'pagedown', 'pagedown', 'pagedown'), /hook line \d\./);
+  await opened.destroy();
+});
+
 test('a detached checkout has nothing to push', async () => {
   const opened = await view({}, repository({ detached: true }));
   assert.match(await keys(opened, 'shift+p'), /No branch is checked out/);

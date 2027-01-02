@@ -28,4 +28,8 @@ function asksNothing(cli: string, { permissionMode, dangerouslySkipPermissions, 
 /** Why such a task did not start, in its skipped starts. */
 const WAITS_FOR_YES = 'Waits for your yes: it would run everything without asking for permission (Bypass), and others can write what it starts from. Allow it in the task, on the computer, or choose a mode that asks, if its CLI has one.';
 
-export { writtenByOthers, asksNothing, WAITS_FOR_YES };
+/** What the task says where the yes is asked for, and the words of that yes. */
+const BYPASS_WHY = 'This task runs everything without asking for permission (Bypass), and others can write what it starts from: a ticket, a pull request. It does not start by itself until you allow it here. Run now always works.';
+const BYPASS_ALLOW = 'Let it start by itself in Bypass';
+
+export { writtenByOthers, asksNothing, WAITS_FOR_YES, BYPASS_WHY, BYPASS_ALLOW };

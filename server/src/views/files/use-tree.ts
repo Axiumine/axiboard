@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The state of one tree: what is open, ticked, selected, and the listings read for it.
+import { resolve } from 'node:path';
 import { useEffect, useState } from 'react';
 import { createKept } from './kept';
-import { parentRelative, treeRows, type TreeRow } from '@axiboard/shared/files-tree';
+import { foldersToList, parentRelative, treeRows, type TreeRow } from '@axiboard/shared/files-tree';
 import type { FileEntry } from '@axiboard/shared/remote/dto-files';
 import { collectFolders } from '@axiboard/shared/file-selection';
 import { useLoaded, useShell, type Loaded } from '../../ui/hooks';
 import { listFolder, listTree, type Listings } from './tree-data';
+import { useWatchedFolders } from './use-watch';
 
 export interface Tree {
   readonly root: string;
@@ -60,6 +62,11 @@ export function useTree(root: string, focused: boolean, reveal: string | undefin
   useEffect(() => {
     if (focused) reload();
   }, [expanded, focused, reload]);
+  // And while it is looked at: a folder or a file made outside shows without leaving it.
+  useWatchedFolders(
+    foldersToList(expanded).map((folder) => resolve(root, folder)),
+    reload,
+  );
   const rows = treeRows(listing.data ?? {}, expanded);
   const current = (rows.find((row) => row.entry.relativePath === selected) ?? rows[0])?.entry ?? null;
   const ticked = rows.filter((row) => marked.has(row.entry.relativePath)).map((row) => row.entry);

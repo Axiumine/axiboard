@@ -44,6 +44,7 @@ const COMPUTER_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>([
   'lsp-message',
   'lsp-state',
   'opened-files-changed',
+  'other-clis-changed',
 ]);
 
 /** What a second window does not hear: open_in_axiboard moves the first window alone, as it moves the desktop's main one. */
@@ -55,7 +56,7 @@ const PAGE_EVENTS: ReadonlySet<string> = new Set<ComputerEvent>(['place-folder-a
 /** As for a phone: 'projects-changed' comes several times a minute for each running session. */
 const PROJECTS_CHANGED_MS = 1000;
 
-export interface LinkParts extends Pick<LocalClientParts, 'api' | 'onClientClosed' | 'desktopName'>, Pick<Desktop, 'addSink' | 'getHandler' | 'forPhones' | 'firstSteps'> {
+export interface LinkParts extends Pick<LocalClientParts, 'api' | 'onClientClosed' | 'desktopName' | 'startOtherCli'>, Pick<Desktop, 'addSink' | 'getHandler' | 'forPhones' | 'firstSteps' | 'bypassNotice'> {
   log: { error: (...data: unknown[]) => void };
   /** Answers the next dialog for a file (electron/dialog.ts). */
   choosing: <T>(file: string, run: () => T) => T;
@@ -157,9 +158,13 @@ function computerClient(name: string, emit: Emit, bufferedAmount: () => number) 
 type Handler = NonNullable<ReturnType<LinkParts['getHandler']>>;
 
 /** Their handlers take only a page of the window, which the terminal is not: what is behind them is asked. */
-const BEHIND: ReadonlyMap<string, (parts: LinkParts) => unknown> = new Map<ComputerMethod, (parts: LinkParts) => unknown>([
+const BEHIND: ReadonlyMap<string, (parts: LinkParts, params: unknown[]) => unknown> = new Map<ComputerMethod, (parts: LinkParts, params: unknown[]) => unknown>([
+  // The window's open-terminal takes a CLI the user added from a window alone: the engine's own start for this interface.
+  ['start-other-cli', ({ startOtherCli }, [id, place]) => startOtherCli(id, place)],
   ['get-first-steps', ({ firstSteps }) => firstSteps().show()],
   ['end-first-steps', ({ firstSteps }) => firstSteps().end()],
+  ['get-bypass-notice', ({ bypassNotice }) => bypassNotice().isDue()],
+  ['end-bypass-notice', ({ bypassNotice }) => bypassNotice().keep()],
 ]);
 
 /**
@@ -175,7 +180,7 @@ function answerOf({ kind, fn }: Handler, params: unknown[]): unknown {
 /** One of the computer's own handlers, by its channel. */
 function callHandler(parts: LinkParts, method: string, params: unknown[]): unknown {
   const behind = BEHIND.get(method);
-  if (behind) return behind(parts);
+  if (behind) return behind(parts, params);
   const { getHandler, choosing } = parts;
   const handler = Object.hasOwn(COMPUTER, method) ? getHandler(method) : null;
   if (!handler) throw new Error(`Not available on this computer: ${method}`);

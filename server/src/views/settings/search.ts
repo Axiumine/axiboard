@@ -6,12 +6,14 @@ import type { ClaudeAccount } from '@axiboard/shared/remote/dto';
 import type { UnattendedSettings } from '@axiboard/shared/remote/dto-agents-unattended';
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
 import { SEARCH_GROUPS, searchSettings, searchStatus, searchWhere } from '@axiboard/shared/settings-model';
+import type { SavedCli } from '../../../../src/common/other-clis';
 import { firstStepsRow } from '../first-steps/settings-row';
 import { supportRow } from '../support/settings-row';
 import { licenceRows, sourceRow, versionRow } from './about';
 import { accountRows } from './accounts';
 import { awayRows } from './away';
 import { databaseRows, improverRows, installationRows, installerRows, knowledgeRows, outsideRows, phoneRows, shortcutRows, squadRows } from './links';
+import { otherCliRows } from './other-clis';
 import { catalogRows, type SettingRow } from './rows';
 import { SETTINGS_TABS, isCatalogTab, type SettingsTabKey } from './sections';
 import { updateRows, type UpdateData } from './update';
@@ -23,6 +25,7 @@ export interface SettingsSources {
   readonly version?: string | null | undefined;
   readonly away?: UnattendedSettings | null | undefined;
   readonly accounts?: readonly ClaudeAccount[] | null | undefined;
+  readonly otherClis?: readonly SavedCli[] | undefined;
 }
 
 /** What stands after the settings of Application, in the desktop's order. */
@@ -48,9 +51,16 @@ const OWN_ROWS: Readonly<Record<SettingsTabKey, (sources: SettingsSources) => Se
   installers: installerRows,
 };
 
+/** The desktop's Other CLIs stand right after the switches of the CLIs. */
+function withOtherClis(settings: readonly SettingRow[], clis: readonly SettingRow[]): SettingRow[] {
+  const after = settings.findLastIndex((row) => row.section === 'CLI Agents') + 1;
+  return [...settings.slice(0, after), ...clis, ...settings.slice(after)];
+}
+
 export function rowsOfTab(tab: SettingsTabKey, sources: SettingsSources): SettingRow[] {
   const settings = sources.info && isCatalogTab(tab) ? catalogRows(tab, sources.info) : [];
-  return [...settings, ...OWN_ROWS[tab](sources)];
+  const catalog = tab === 'agents' ? withOtherClis(settings, otherCliRows(sources.otherClis)) : settings;
+  return [...catalog, ...OWN_ROWS[tab](sources)];
 }
 
 /** “Tab › Section” of a row. */

@@ -63,7 +63,8 @@ async function goOn(link: Link, preferences: Preferences | undefined, { sessionI
     return await launch(link, { mode: 'resume', sessionId, ...chosen }, FAILED);
   } catch (error) {
     const kept = preferences?.get(STARTS)[sessionId];
-    if (!preferences || !kept || (await isSaved(link, sessionId))) throw error;
+    // One of a CLI the user added is not started again: this would open a plain shell under its name.
+    if (!preferences || !kept || 'otherCli' in kept || (await isSaved(link, sessionId))) throw error;
     // What was picked now goes over what it was started with, which keeps its agent, worktree and account.
     const again = options ? { ...kept, options: { ...fieldsOf(kept['options']), ...options } } : kept;
     const started = await launch(link, again, FAILED);

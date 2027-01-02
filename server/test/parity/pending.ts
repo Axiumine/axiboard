@@ -83,26 +83,5 @@ export const PENDING_BY_PHASE: Readonly<Record<2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 1
     'disallow-voice-thinker',
   ],
   // What main brought in after 2.1.8
-  13: [
-    // Git: all that a branch has more than its main branch, and comments on the lines of a diff.
-    'get-branch-changes',
-    'get-branch-diff',
-    'get-diff-comment-sessions',
-    'draft-diff-comments',
-    // The side bar: that Claude runs in Bypass, said once.
-    'get-bypass-notice',
-    'end-bypass-notice',
-    // Settings and the New session menus: the CLIs the user added.
-    'get-other-clis',
-    'save-other-cli',
-    'remove-other-cli',
-    'other-clis-changed',
-    // Agents & Squads: those that a repository shares.
-    'get-repository-agents',
-    'look-at-repository-item',
-    'import-repository-item',
-    'preview-repository-write',
-    'write-repository-files',
-    'stop-following-repository',
-  ],
+  13: [],
 };

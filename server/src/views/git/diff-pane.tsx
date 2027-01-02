@@ -13,6 +13,7 @@ import { useLoaded, type Loaded } from '../../ui/hooks';
 import { plainText } from '../../ui/plain-text';
 import { Message, State } from '../../ui/state';
 import { useDiffFileKeys } from '../files/diff-keys';
+import { FileComments } from './file-comments';
 import { useFolderChanges } from './repos';
 import { useSlowLook } from './slow-look';
 
@@ -55,6 +56,7 @@ function Shown({ file, focused, onFile, onEdit }: DiffPaneProps): ReactNode {
       {(data) => (
         <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
           {data.truncated ? <Message text="This diff is cut short" tone="warning" /> : null}
+          {file.side ? <FileComments at={{ id: file.id, repo: file.folder }} path={file.path} where={file.side} /> : null}
           <DiffView diff={data.diff ?? ''} path={file.path} focused={focused} onFile={onFile} keys={keys} />
         </box>
       )}

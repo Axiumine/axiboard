@@ -4,11 +4,11 @@
 import type { ScheduleCondition } from '@axiboard/shared/remote/dto';
 import { FIRST } from '@axiboard/shared/schedule-templates';
 import type { Dialogs } from '../../ui/contract';
-import type { Field, FormValues } from '../../ui/kit';
+import { plainText, type Field, type FormValues } from '../../ui/kit';
 
 export const NOTHING_TICKED = 'Tick what to wait for, or choose Every time.';
 
-const SIGNALS = [
+export const SIGNALS = [
   { id: 'commits', label: 'New commits', help: 'On any branch, on this computer or on the remote' },
   { id: 'checks', label: 'Failed checks', help: 'On GitHub or GitLab' },
   { id: 'pulls', label: 'Updated pull or merge requests', help: 'On GitHub or GitLab' },
@@ -61,5 +61,11 @@ export function conditionOf(values: FormValues): Waits {
   return { condition };
 }
 
+/**
+ * What is read before a yes is all of what runs or is sent: a control character is shown, not obeyed, so that none hides
+ * the text beside it.
+ */
+export const shownWhole = (text: string): string => plainText(text.replaceAll('\r\n', '\n').replaceAll(/(?![\t\n])\p{Cc}/gu, '\uFFFD'));
+
 /** The command in full, before the computer is told to run it. */
-export const confirmCommand = (dialogs: Dialogs, command: string, yes: string): Promise<boolean> => dialogs.confirm({ title: 'Run this command on the computer?', text: `${command}\n\nIt runs on the computer, in the task's folder, without asking.`, yes, danger: true, allows: true });
+export const confirmCommand = (dialogs: Dialogs, command: string, yes: string): Promise<boolean> => dialogs.confirm({ title: 'Run this command on the computer?', text: `${shownWhole(command)}\n\nIt runs on the computer, in the task's folder, without asking.`, yes, danger: true, allows: true });

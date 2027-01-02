@@ -21,6 +21,7 @@ test('each door loads its module when it is asked for, and passes on what it is 
     'app/crash-guard': { installCrashGuard: note('installCrashGuard', 'fail'), startFailed: note('startFailed', false) },
     'local-client': { onLocalClient: note('onLocalClient') },
     onboarding: { firstStepsOf: note('firstStepsOf', 'the steps') },
+    'bypass-notice': { bypassNoticeOf: note('bypassNoticeOf', 'the notice') },
     db: 'the database',
     main: {},
     broadcast: { addSink: note('addSink', 'remove') },
@@ -41,10 +42,23 @@ test('each door loads its module when it is asked for, and passes on what it is 
   assert.equal(desktop.startFailed(), false);
   desktop.onLocalClient('receive');
   assert.equal(desktop.firstSteps(), 'the steps');
+  assert.equal(desktop.bypassNotice(), 'the notice');
   desktop.loadMain();
   assert.equal(desktop.addSink('sink'), 'remove');
   assert.equal(desktop.getHandler('channel'), 'handler');
   assert.deepEqual(desktop.forPhones('event', [1]), ['shaped']);
   assert.equal(desktop.previewAsset('request'), 'served');
-  assert.deepEqual(asked, [['dataFolder'], ['holdDataFolder', 'server'], ['installCrashGuard', 'deps'], ['startFailed'], ['onLocalClient', 'receive'], ['firstStepsOf', 'the database'], ['addSink', 'sink'], ['getHandler', 'channel'], ['forPhones', 'event', [1]], ['handlePreviewAssetRequest', 'request']]);
+  assert.deepEqual(asked, [
+    ['dataFolder'],
+    ['holdDataFolder', 'server'],
+    ['installCrashGuard', 'deps'],
+    ['startFailed'],
+    ['onLocalClient', 'receive'],
+    ['firstStepsOf', 'the database'],
+    ['bypassNoticeOf', 'the database'],
+    ['addSink', 'sink'],
+    ['getHandler', 'channel'],
+    ['forPhones', 'event', [1]],
+    ['handlePreviewAssetRequest', 'request'],
+  ]);
 });

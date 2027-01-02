@@ -43,8 +43,24 @@ async function restartText(link: Link, { details }: UpdateState): Promise<string
   return [does, plainText(details ?? '')].join('\n\n').trimEnd();
 }
 
-/** Restarts into the ready version, after a yes that names it. False when nothing was asked of the engine. */
+/** The engines whose restart is being asked about. */
+const beingAsked = new WeakSet<Link>();
+
+/**
+ * Restarts into the ready version, after a yes that names it. False when nothing was asked of the engine, as when the
+ * question is up already: a key held on what opens it would stack the same one over what comes after.
+ */
 export async function restartToUpdate(asks: Asks, shown: UpdateState): Promise<boolean> {
+  if (beingAsked.has(asks.link)) return false;
+  beingAsked.add(asks.link);
+  try {
+    return await askToRestart(asks, shown);
+  } finally {
+    beingAsked.delete(asks.link);
+  }
+}
+
+async function askToRestart(asks: Asks, shown: UpdateState): Promise<boolean> {
   const { link, dialogs } = asks;
   const said = await restartText(link, shown);
   const version = String(shown.version);
@@ -55,7 +71,7 @@ export async function restartToUpdate(asks: Asks, shown: UpdateState): Promise<b
     return false;
   }
   // A session may have started meanwhile: what the restart would stop is asked again.
-  if ((await restartText(link, now)) !== said) return restartToUpdate(asks, now);
+  if ((await restartText(link, now)) !== said) return askToRestart(asks, now);
   await link.request('updater-install', true);
   return true;
 }

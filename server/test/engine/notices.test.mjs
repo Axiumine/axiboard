@@ -53,6 +53,39 @@ test('what a CLI says: it waits, it has finished, it was answered', (t) => {
   assert.deepEqual(last(), { ready: ['b'], attention: [] });
 });
 
+test('a turn that ends while the session awaits something is unread only once it awaits nothing more', (t) => {
+  const { emit, last } = setup(t);
+  emit('cli-busy-state', 'a', true);
+  emit('session-awaiting', 'a', { since: 1, until: 2, for: [] }, null);
+  emit('cli-busy-state', 'a', false);
+  emit('terminal-notification', 'a', 'done', 'idle');
+  assert.deepEqual(last().ready, []);
+  // A new id keeps what it awaits.
+  emit('session-forked', 'a', 'b');
+  emit('session-forked', 'nothing', 'else');
+  emit('session-awaiting', 'b', null, null);
+  assert.deepEqual(last().ready, ['b']);
+  // Gone back to work before the wait was over: the end of that turn is the end.
+  emit('cli-busy-state', 'c', true);
+  emit('session-awaiting', 'c', { since: 1 }, null);
+  emit('session-awaiting', 'c', null, null);
+  emit('session-awaiting', 'c', null, null);
+  assert.deepEqual(last().ready, ['b']);
+  // The answer to what the user wrote meanwhile is told at once.
+  emit('session-awaiting', 'd', { since: 1, answering: true }, null);
+  emit('cli-busy-state', 'd', true);
+  emit('cli-busy-state', 'd', false);
+  assert.deepEqual(last().ready, ['b', 'd']);
+  // A process that is over ends no turn, and one on a screen leaves nothing unread.
+  emit('session-awaiting', 'e', { since: 1 }, null);
+  emit('process-exited', 'e', 0);
+  emit('session-awaiting', 'e', null, null);
+  emit('remote-viewing', ['f']);
+  emit('session-awaiting', 'f', { since: 1 }, null);
+  emit('session-awaiting', 'f', null, null);
+  assert.deepEqual(last().ready, ['b', 'd']);
+});
+
 test('a session on a screen is seen: opening it clears its marks, and it gets no new ones', (t) => {
   const { emit, last } = setup(t, '{"ready":["a","b"],"attention":["a"]}');
   emit('remote-viewing', ['a']);

@@ -9,6 +9,7 @@ import type { LiveSessions } from '../../src/ui/live-sessions';
 import { sidebarRows } from '../../src/ui/sidebar-model';
 import { PLAIN_VIEW, type SidebarView } from '../../src/ui/sidebar-marks';
 import { VIEWS } from '../../src/views/sessions/index';
+import { ProjectHeader } from '../../src/views/projects/header';
 import { StateStrip } from '../../src/views/sessions/chat-strip';
 import { contextOf, type ListFacts } from '../../src/views/sessions/list-model';
 import { SessionHeader } from '../../src/views/sessions/session-header';
@@ -73,4 +74,44 @@ test('under the chat: what it awaits, what runs in the background, or nothing', 
     assert.match((await screen.frame()).replaceAll('\n', ' '), said);
     await screen.destroy();
   }
+});
+
+const BACKGROUND = { count: 1, since: NOW - 60_000 };
+
+test('the rows of the side bar say what it awaits, or what still runs, and nothing of it while it works or asks', () => {
+  const detail = (state: LiveState, asked: readonly string[] = []): string | undefined => {
+    const read = { ...data({ a: state }), notices: { ready: new Set<string>(), attention: new Set(asked) } };
+    return sidebarRows(read, new Set(), [], PLAIN_VIEW).find((row) => row.key === 'session:a')?.detail;
+  };
+  assert.match(detail({ ...QUIET, awaiting: AWAITING }) ?? '', /^Awaiting the checks of pull request #204 · 1m/);
+  assert.match(detail({ ...QUIET, background: BACKGROUND }) ?? '', /^Background task running · 1m/);
+  assert.match(detail({ ...QUIET, awaiting: AWAITING, background: BACKGROUND }) ?? '', /^Awaiting/);
+  for (const hidden of [detail({ ...QUIET, busy: true, awaiting: AWAITING }), detail({ ...QUIET, subagents: true, background: BACKGROUND }), detail({ ...QUIET, awaiting: AWAITING }, ['a'])]) assert.equal(hidden, 'Claude');
+});
+
+test('the Sessions list and the header say that a task still runs in the background', async () => {
+  const states = { 'get-session-states': [{ sessionId: 'a', busy: false, background: BACKGROUND }] };
+  const list = await renderView(viewIn(VIEWS, 'sessions.list'), {}, listEngine(SESSIONS, states), SIZE);
+  assert.match(await list.frame(), /Background task running · 1m/);
+  await list.destroy();
+  const hosts = createHosts(createFakeLink(), 'terminal.live', { sessionId: 'a' });
+  const screen = await renderInShell(<SessionHeader target={{ sessionId: 'a' }} data={data({ a: { ...QUIET, background: BACKGROUND } })} />, hosts, { width: 140, height: 5 });
+  assert.match(await screen.frame(), /Background task running · 1m/);
+  await screen.destroy();
+});
+
+test('under the chat nothing of it shows while a subagent works', async () => {
+  const strip = <StateStrip state={{ ...QUIET, subagents: true, awaiting: AWAITING }} cli="Claude" waits={false} shown={false} writing={false} now={NOW} stop={() => undefined} />;
+  const screen = await renderInShell(strip, createHosts(createFakeLink(), 'sessions.chat', { sessionId: 'a' }), { width: 200, height: 4 });
+  assert.match(await screen.frame(), /^\s*$/);
+  await screen.destroy();
+});
+
+test('the header of a project says that one of its sessions awaits', async () => {
+  const project = { ...PROJECT, sessions: SESSIONS };
+  const read = { ...data({ a: { ...QUIET, awaiting: AWAITING } }), projects: [project] };
+  const hosts = createHosts(createFakeLink(), 'sessions.project', { projectId: 'p1' });
+  const screen = await renderInShell(<ProjectHeader target={{ projectId: 'p1' }} data={read} />, hosts, { width: 140, height: 5 });
+  assert.match(await screen.frame(), /◌ awaiting/);
+  await screen.destroy();
 });

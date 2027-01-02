@@ -121,6 +121,8 @@ export function ClosedCard(props: ClosedCardProps): ReactNode {
   const theme = useTheme();
   const preview = usePreview(card.id, card.session.modified ?? '');
   const meta = [messages(card.session.messageCount), relativeTime(card.session.modified, now)].filter(Boolean).join(' · ');
+  // A CLI the user added is only started: the button shows the one that ended.
+  const action = card.session.otherCli ? 'Open' : 'Resume';
   return (
     <>
       <CardTitle {...props} />
@@ -137,7 +139,7 @@ export function ClosedCard(props: ClosedCardProps): ReactNode {
         </box>
         <box height={1} flexShrink={0} flexDirection="row">
           <text flexShrink={0} fg={theme.accent} onMouseDown={clicked(onResume)}>
-            {selected ? '[ Resume ⏎ ]' : '[ Resume ]'}
+            {selected ? `[ ${action} ⏎ ]` : `[ ${action} ]`}
           </text>
           {card.earlier > 0 ? (
             <text flexShrink={0} fg={theme.accent} onMouseDown={clicked(onEarlier)}>

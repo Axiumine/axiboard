@@ -4,6 +4,7 @@
 // CLI and the environment files its shell sources.
 
 import { agentLaunches } from '../agents/agent-launch';
+import { LOCAL_INTERFACE } from '../other-cli-start';
 import { optionsToStart } from './open-terminal-launch';
 import { asText } from './open-terminal-plan';
 import type { ChosenCli, ChosenOtherCli, LaunchRequest, OpenResult, OpenTerminalDeps, Options, StartOptions } from './open-terminal-types';
@@ -107,12 +108,13 @@ const GONE = 'This CLI is no longer in Settings › CLIs. Add it again, or open 
 
 /**
  * The CLI of the user's that a terminal is asked to run. A window gives its id alone, and the command is the one saved
- * (other-clis.ts). Only a window may: a phone, a schedule and another session, which call without an event, start none.
+ * (other-clis.ts). Only this computer's own interface may: a window, or Axiboard Server's terminal (other-cli-start.ts).
+ * A phone, a schedule and another session, which call without an event, start none.
  */
 export function chooseOtherCli({ deps, event }: LaunchRequest, { isPlainTerminal, sessionOptions }: StartOptions): ChosenOtherCli | { answer: OpenResult } {
   const id = isPlainTerminal ? (sessionOptions?.otherCliId ?? null) : null;
   if (id === null) return { otherCli: undefined };
-  if (!event?.sender) return { answer: { ok: false, error: 'Only a window of Axiboard on this computer can start this CLI.' } };
+  if (!event?.sender && event !== LOCAL_INTERFACE) return { answer: { ok: false, error: 'Only a window of Axiboard on this computer can start this CLI.' } };
   const otherCli = deps.otherCli(id);
   return otherCli ? { otherCli } : { answer: { ok: false, error: GONE } };
 }

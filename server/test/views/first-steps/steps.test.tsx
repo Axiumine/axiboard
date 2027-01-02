@@ -45,6 +45,7 @@ function engine(answers: Answers = {}, { devices = [] as unknown[], clients = []
     {
       computer: {
         'end-first-steps': null,
+        'get-setting': null,
         'remote-access-status': () => status,
         'remote-access-list-devices': devices,
         'remote-access-set-enabled': (on: boolean) => {
@@ -100,7 +101,7 @@ test('a short window lists the step shown alone, and leaves out what does not fi
   assert.match(frame, /1 Agents[^\n]*\n Agents on this computer[^\n]*\n Axiboard runs the coding agents installed here\. One is/);
   assert.doesNotMatch(frame, /2 Notifications|You find these steps/);
   await screen.press('tab');
-  assert.match(await screen.frame(), /2 Notifications/);
+  assert.match(await screen.frame(), /2 Permissions/);
   assert.doesNotMatch(await screen.frame(), /1 Agents/);
 });
 
@@ -118,7 +119,7 @@ test('parts that cannot be read are said', async (t) => {
 test('the notifications are set, refused ones said, and one is tried', async (t) => {
   const link = engine();
   const screen = await open(t, link);
-  await screen.press('tab');
+  await screen.press('3');
   await shows(screen, 'When Axiboard calls you', 'When a Session Needs You', 'Try it');
   await screen.press('return');
   assert.deepEqual(link.callsOf('set-global-settings'), [[{ notifyAttention: false }]]);
@@ -138,7 +139,7 @@ test('the notifications are set, refused ones said, and one is tried', async (t)
 test('the phone: turned on with no device it shows a code at once, which escape cancels', async (t) => {
   const link = engine();
   const screen = await open(t, link);
-  await screen.press('3');
+  await screen.press('4');
   await shows(screen, 'Axiboard on your phone', 'Mobile app access: Off');
   // On a narrow screen the line has room for these alone, before the way out.
   const kept = fitStatus(screen.hints(), 26).map(({ label }) => label);
@@ -167,7 +168,7 @@ test('the phone with a device: it is named, and another is added on demand', asy
   ];
   const link = engine({}, { devices, clients: [{ id: 'd' }] });
   const screen = await open(t, link);
-  await screen.press('3');
+  await screen.press('4');
   await screen.press('t');
   await shows(screen, '✓ Pixel · connected', '✓ Tablet');
   assert.ok(labels(screen).includes('add a device'));
@@ -179,7 +180,7 @@ test('the phone with a device: it is named, and another is added on demand', asy
 test('a code that has run out is said and taken off the screen', async (t) => {
   const link = engine({}, { computer: { 'remote-access-start-pairing': { ...PAIRING, expiresAt: Date.now() - 1 } } });
   const screen = await open(t, link);
-  await screen.press('3');
+  await screen.press('4');
   await screen.press('t');
   while (!(await screen.frame()).includes('The pairing code expired.')) await new Promise((resolve) => setTimeout(resolve, 5));
   await shows(screen, 'Mobile app access: On, port 47210');
@@ -188,7 +189,7 @@ test('a code that has run out is said and taken off the screen', async (t) => {
 
 test('what a phone calls itself is drawn as text', async (t) => {
   const screen = await open(t, engine({}, { devices: [{ id: 'd', name: '\u001b[31mRed\u0007', pairedAt: 0 }] }));
-  await screen.press('3');
+  await screen.press('4');
   await screen.press('t');
   await shows(screen, '✓ Red');
 });
@@ -199,20 +200,20 @@ test('an access that does not come up shows no code, and devices that cannot be 
   };
   const link = engine({}, { comesUp: false, computer: { 'remote-access-list-devices': broken } });
   const screen = await open(t, link);
-  await screen.press('3');
+  await screen.press('4');
   await screen.press('t');
   assert.deepEqual(link.callsOf('remote-access-start-pairing'), []);
 });
 
 test('a phone step not yet read takes no key of its own', async (t) => {
   const screen = await open(t, engine({}, { computer: { 'remote-access-status': () => new Promise(() => undefined) } }));
-  await screen.press('3');
+  await screen.press('4');
   assert.ok(!labels(screen).includes('turn on'));
 });
 
 test('the steps are gone through by tab, their digits and a click', async (t) => {
   const screen = await open(t, engine());
-  await screen.press('tab', 'tab', 'tab');
+  await screen.press('tab', 'tab', 'tab', 'tab');
   await shows(screen, 'Your first project', 'Finish without a project');
   assert.ok(!labels(screen).includes('skip'));
   await screen.press('shift+tab');
@@ -235,7 +236,7 @@ test('escape closes the setup and goes back, also when the end cannot be noted',
 test('the last step ends them with or without a project', async (t) => {
   const link = engine();
   const screen = await open(t, link);
-  await screen.press('4', 'return');
+  await screen.press('5', 'return');
   // New project's form takes the place of the steps, which are closed and gone from the way back.
   assert.equal(screen.place().viewId, 'projects.new');
   assert.equal(link.callsOf('end-first-steps').length, 1);

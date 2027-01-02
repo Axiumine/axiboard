@@ -3,6 +3,7 @@
 // Changes: every repository of the project with what is staged and what is not, and beside it the diff of the file
 // under the cursor. From here: stage and unstage (files, hunks, lines), discard, ignore, edit, commit, pull, push, fetch,
 // a terminal in the repository.
+import type { Repository } from '@axiboard/shared/remote/dto-git';
 import { useMemo, type ReactNode } from 'react';
 import type { ViewProps } from '../../ui/contract';
 import { useMayLeave, useShell } from '../../ui/hooks';
@@ -10,16 +11,18 @@ import { List } from '../../ui/list';
 import { Split } from '../../ui/split';
 import { State } from '../../ui/state';
 import { useAskedGit } from './asked';
-import { useFocusOn, useRunningCommit } from './changes-focus';
+import { useFocusOn, useRunningCommit, useShownComment } from './changes-focus';
+import { ChangesHead } from './changes-head';
 import { useChangesKeys } from './changes-keys';
 import type { MenuAsks } from './changes-menu';
 import type { Ops } from './changes-ops';
 import { ChangesRight } from './changes-right';
 import { InitGit } from './init-git';
 import { changeRows, fileAway, listRowOf, repoName, type ChangeRow } from './changes-rows';
-import { useChangesState, type ChangesStore, type Panel } from './changes-state';
+import { panelAt, useChangesState, type ChangesStore, type Panel } from './changes-state';
 import { useRepositories } from './repos';
 import { RunningLine } from './running-line';
+import { showBranch } from './scope';
 import { useSlowLook } from './slow-look';
 import { useRunner, type Runner } from './runner';
 import { fetchAll, pull, push, type Sync } from './sync';
@@ -39,10 +42,12 @@ interface Asked {
   readonly projectId: string;
   /** There are several repositories: what is asked says which. */
   readonly several: boolean;
+  /** The folder the view is of, '' for all of the project's: where the list of comments comes back to. */
+  readonly from: string;
 }
 
 /** What a row and the keys ask of the view. */
-function useAsks({ ops, runner, slot, state, row, projectId, several }: Asked): MenuAsks {
+function useAsks({ ops, runner, slot, state, row, projectId, several, from }: Asked): MenuAsks {
   const reach = useReach();
   const { navigation, copy } = reach;
   const mayLeave = useMayLeave();
@@ -60,6 +65,9 @@ function useAsks({ ops, runner, slot, state, row, projectId, several }: Asked): 
     fetch: () => repo && void fetchAll(sync, repo),
     terminal: (folder) => void attempt(ops.dialogs, 'Terminal', () => openRepoTerminal(reach, { id: ops.id, folder })),
     impact: (folder) => navigation.open('knowledge.graph', { projectId, folder, focusOn: { tab: 'impact', against: 'uncommitted' } }),
+    branch: (folder) => mayLeave(() => showBranch(projectId, folder)),
+    comments: (folder) => navigation.open('git.comments', { projectId, folder, focusOn: { from } }),
+    comment: (at) => panel({ kind: 'comment', key: at.key }),
   };
 }
 
@@ -74,10 +82,43 @@ function useChanges(projectId: string, { folder, focusOn }: ViewProps['target'],
   const ops: Ops = { link, dialogs, id: versions.id, vcs: versions.vcs, reload: info.reload };
   const slot = useActionSlot(runner.cancelOwn);
   const several = repos.filter((repo) => repo.git).length > 1;
-  const asks = useAsks({ ops, runner, slot, state, row, projectId, several });
+  const asks = useAsks({ ops, runner, slot, state, row, projectId, several, from: folder ?? '' });
   // What the palette asked to be done on this repository.
   useAskedGit(focusOn, { versions, repos, runner, slot, commit: asks.commit });
   return { dialogs, state, info, repos, rows, row, runner, slot, asks };
+}
+
+interface ListsProps {
+  readonly versions: Versions;
+  readonly repos: readonly Repository[];
+  readonly rows: readonly ChangeRow[];
+  readonly row: ChangeRow | undefined;
+  readonly state: ChangesStore;
+  /** The view has the keyboard, and no dialog of it is open. */
+  readonly live: boolean;
+  /** Something changed the working tree. */
+  readonly changed: () => void;
+  readonly comments: (folder: string) => void;
+}
+
+/** The list of the changes, and beside it what is said of the row under the cursor. */
+function Lists({ versions, repos, rows, row, state, live, changed, comments }: Readonly<ListsProps>): ReactNode {
+  const open = (one: ChangeRow): void => {
+    if (one.kind === 'folder') state.fold(one.key);
+    else if (one.kind === 'file') state.set({ side: 'right' });
+  };
+  const onFile = (direction: 1 | -1): void => {
+    const next = fileAway(rows, row?.key, direction);
+    if (next) state.set({ selected: next });
+  };
+  return (
+    <Split
+      side={state.side}
+      onSide={(side) => state.set({ side })}
+      left={<List items={rows} keyOf={(one) => one.key} row={listRowOf} focused={live && state.side === 'left'} selected={state.selected} onSelect={(one) => state.set({ selected: one.key, ...panelAt(state.panel, one.key) })} onOpen={open} />}
+      right={<ChangesRight id={versions.id} vcs={versions.vcs} repos={repos} row={row} state={state} focused={live && state.side === 'right'} onFile={onFile} changed={changed} comments={comments} />}
+    />
+  );
 }
 
 export function ChangesView({ target, focused }: ViewProps): ReactNode {
@@ -91,40 +132,17 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
   const live = focused && !slot.open;
   useChangesKeys({ focused: live, row, state, asks, dialogs, versions, refresh: info.reload, cancel: runner.cancel });
   useFocusOn(target.focusOn, rows, state);
+  useShownComment(projectId, rows, info.data !== undefined, state);
   useRunningCommit(versions.id, repos, state);
-  const open = (one: ChangeRow): void => {
-    if (one.kind === 'folder') state.fold(one.key);
-    else if (one.kind === 'file') state.set({ side: 'right' });
-  };
-  const onFile = (direction: 1 | -1): void => {
-    const next = fileAway(rows, row?.key, direction);
-    if (next) state.set({ selected: next });
-  };
   return (
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <RunningLine running={runner.running} />
+      <ChangesHead id={versions.id} vcs={versions.vcs} repos={repos} row={row} onBranch={asks.branch} onComments={asks.comments} />
       {slot.panel(focused)}
       {state.panel.kind === 'commit' ? null : <InitGit projectId={projectId} info={info} focused={live} />}
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} visible={!slot.open}>
         <State of={info} empty="No folder of this project is attached yet." isEmpty={() => !repos.length}>
-          {() => (
-            <Split
-              side={state.side}
-              onSide={(side) => state.set({ side })}
-              left={
-                <List
-                  items={rows}
-                  keyOf={(one) => one.key}
-                  row={listRowOf}
-                  focused={live && state.side === 'left'}
-                  selected={state.selected}
-                  onSelect={(one) => state.set({ selected: one.key, ...(state.panel.kind === 'commit' || state.panel.kind === 'edit' ? {} : { panel: { kind: 'diff' as const } }) })}
-                  onOpen={open}
-                />
-              }
-              right={<ChangesRight id={versions.id} vcs={versions.vcs} repos={repos} row={row} state={state} focused={live && state.side === 'right'} onFile={onFile} changed={info.reload} />}
-            />
-          )}
+          {() => <Lists versions={versions} repos={repos} rows={rows} row={row} state={state} live={live} changed={info.reload} comments={asks.comments} />}
         </State>
       </box>
     </box>

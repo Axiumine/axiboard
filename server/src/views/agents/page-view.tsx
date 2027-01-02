@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // An agent's page: who it is, and its sections. "[" and "]" or a digit change section.
 import type { AgentProfile, AgentProfileRow } from '@axiboard/shared/agent-profile';
+import { REPOSITORY_WORDS } from '@axiboard/shared/agents-repository';
 import { RESET_WORDS } from '@axiboard/shared/agents-roster-settings';
 import { createElement, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { present } from '../../../../src/common/present';
@@ -19,6 +20,7 @@ import { mayStartSessions } from './model';
 import { OverviewTab } from './overview-tab';
 import { approve, HAND_OVER_CHOICE, handOverTo, scheduleAgent } from './page-actions';
 import { PageHeader } from './page-header';
+import { shareInRepository } from './repository';
 import { SessionsTab } from './sessions-tab';
 import { SettingsTab } from './settings-tab';
 import { SkillsTab } from './skills-tab';
@@ -47,19 +49,24 @@ function tabsOf(row: AgentProfileRow | undefined): { id: string; title: string }
   });
 }
 
-/** Schedule, hand over tonight, duplicate, archive, reset and delete, from a menu. */
+async function remove(deps: AgentDeps, agent: AgentProfile): Promise<void> {
+  if (await deleteAgent(deps, agent)) deps.navigation.open('agents.list', {});
+}
+
+/** Schedule, hand over tonight, duplicate, export, share, archive, reset and delete, from a menu. */
 async function menu(deps: AgentDeps, agent: AgentProfile, schedule: () => void): Promise<void> {
-  const picked = await deps.dialogs.pick({
-    title: agent.name,
-    choices: [{ id: 'schedule', title: 'Schedule…' }, HAND_OVER_CHOICE, { id: 'duplicate', title: 'Duplicate' }, { id: 'export', title: 'Export…' }, { id: 'archive', title: agent.status === 'archived' ? 'Unarchive' : 'Archive' }, { id: 'reset', title: RESET_WORDS.button }, { id: 'delete', title: 'Delete…' }],
-  });
-  if (picked === 'schedule') schedule();
-  if (picked === HAND_OVER_CHOICE.id) handOverTo(deps, agent);
-  if (picked === 'duplicate') await duplicateAgent(deps, agent.id);
-  if (picked === 'export') deps.navigation.open('agents.export', { focusOn: { id: agent.id, name: agent.name } });
-  if (picked === 'archive') await archiveAgent(deps, agent);
-  if (picked === 'reset') await resetAgent(deps, agent);
-  if (picked === 'delete' && (await deleteAgent(deps, agent))) deps.navigation.open('agents.list', {});
+  const items: readonly { id: string; title: string; run: () => unknown }[] = [
+    { id: 'schedule', title: 'Schedule…', run: schedule },
+    { ...HAND_OVER_CHOICE, run: () => handOverTo(deps, agent) },
+    { id: 'duplicate', title: 'Duplicate', run: () => duplicateAgent(deps, agent.id) },
+    { id: 'export', title: 'Export…', run: () => deps.navigation.open('agents.export', { focusOn: { id: agent.id, name: agent.name } }) },
+    { id: 'share', title: REPOSITORY_WORDS.share, run: () => shareInRepository(deps.navigation, { what: 'agent', id: agent.id, name: agent.name }) },
+    { id: 'archive', title: agent.status === 'archived' ? 'Unarchive' : 'Archive', run: () => archiveAgent(deps, agent) },
+    { id: 'reset', title: RESET_WORDS.button, run: () => resetAgent(deps, agent) },
+    { id: 'delete', title: 'Delete…', run: () => remove(deps, agent) },
+  ];
+  const picked = await deps.dialogs.pick({ title: agent.name, choices: items.map(({ id, title }) => ({ id, title })) });
+  await items.find(({ id }) => id === picked)?.run();
 }
 
 const sectionOf = (asked: string | undefined): string | undefined => SECTIONS.find((one) => one.id === asked)?.id;

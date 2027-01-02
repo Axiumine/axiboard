@@ -9,6 +9,8 @@ import type { Vcs } from '@axiboard/shared/vcs-id';
 import type { Link } from '../../link/link';
 import type { DiffViewProps } from '../../ui/diff-view';
 import { useShell } from '../../ui/hooks';
+import { CommentPane } from './comment-pane';
+import type { OpenAt } from './comment-state';
 import { CommitPanel } from './commit-panel';
 import { DiffPane } from './diff-pane';
 import { EditPanel } from './edit-panel';
@@ -28,14 +30,47 @@ export interface RightProps {
   readonly onFile: DiffViewProps['onFile'];
   /** Something changed the working tree. */
   readonly changed: () => void;
+  /** To the list of the comments of a repository. */
+  readonly comments: (folder: string) => void;
 }
+
+type Under = NonNullable<ReturnType<typeof fileUnder>>;
+/** A file of one side of what is not committed. */
+type Sided = Under & { readonly side: 'staged' | 'unstaged' };
 
 /** Whether the file of a change can be opened in the editor, by this computer. */
 const editableIn = (link: Link, change: Parameters<typeof canEdit>[0]): boolean => canEdit(change) && link.has('read-project-git-edit-file');
 
-export function ChangesRight({ id, vcs, repos, row, state, focused, onFile, changed }: RightProps): ReactNode {
-  const { panel } = state;
+type Commenting = Extract<ChangesStore['panel'], { kind: 'comment' }>;
+
+/** The lines of a file, with the comments on them. */
+function Comments({ props: { id, state, focused, comments }, file, panel }: Readonly<{ props: RightProps; file: Sided; panel: Commenting }>): ReactNode {
+  const { folder, change, side } = file;
+  const diff = (): void => state.set({ panel: { kind: 'diff' } });
+  const all = (): void => comments(folder);
+  return <CommentPane key={`${folder}\n${change.path}\n${side}`} at={{ id, repo: folder }} path={change.path} from={change.oldPath ?? undefined} where={side} open={panel.open} focused={focused} onBack={diff} onList={state.back} onComments={all} />;
+}
+
+/** What stands beside a changed file: its comments, its lines to stage or to comment, else its diff. */
+function FilePane({ props, file, done }: Readonly<{ props: RightProps; file: Under; done: (did: boolean) => void }>): ReactNode {
+  const { id, state, focused, onFile, changed } = props;
   const { link } = useShell();
+  const { panel } = state;
+  const { side, folder, change } = file;
+  const asked = { id, folder, path: change.path };
+  if (side && panel.kind === 'comment') return <Comments props={props} file={{ ...file, side }} panel={panel} />;
+  if (side && panel.kind === 'lines') {
+    const comment = (open: OpenAt): void => state.set({ panel: { kind: 'comment', key: file.row.key, open } });
+    return <LinesPane key={`${folder}\n${change.path}\n${side}`} file={{ ...asked, side }} focused={focused} onDone={done} onChanged={changed} onComment={comment} />;
+  }
+  const edit = (line: number): void => state.set({ panel: { kind: 'edit', row: file.row, line }, side: 'right' });
+  const editable = editableIn(link, change);
+  return <DiffPane key={`${folder}\n${change.path}\n${side}`} file={{ ...asked, side }} change={change} focused={focused} onFile={onFile} onEdit={editable ? edit : null} />;
+}
+
+export function ChangesRight(props: RightProps): ReactNode {
+  const { id, vcs, repos, row, state, focused, changed } = props;
+  const { panel } = state;
   const done = (did: boolean): void => {
     state.back();
     if (did) changed();
@@ -48,10 +83,6 @@ export function ChangesRight({ id, vcs, repos, row, state, focused, onFile, chan
   // The editor stays on the file it was opened for, wherever the cursor goes.
   const file = fileUnder(panel.kind === 'edit' ? panel.row : row);
   if (!file) return row && <RepoSummary repo={row.repo} />;
-  const asked = { id, folder: file.folder, path: file.change.path };
-  if (panel.kind === 'edit') return <EditPanel key={`${id}\n${asked.folder}\n${asked.path}`} id={id} folder={file.folder} change={file.change} vcs={vcs} focused={focused} line={panel.line} onDone={done} onSaved={changed} />;
-  if (panel.kind === 'lines' && file.side) return <LinesPane key={`${file.folder}\n${file.change.path}\n${file.side}`} file={{ ...asked, side: file.side }} focused={focused} onDone={done} onChanged={changed} />;
-  const edit = (line: number): void => state.set({ panel: { kind: 'edit', row: file.row, line }, side: 'right' });
-  const editable = editableIn(link, file.change);
-  return <DiffPane key={`${file.folder}\n${file.change.path}\n${file.side}`} file={{ ...asked, side: file.side }} change={file.change} focused={focused} onFile={onFile} onEdit={editable ? edit : null} />;
+  if (panel.kind === 'edit') return <EditPanel key={`${id}\n${file.folder}\n${file.change.path}`} id={id} folder={file.folder} change={file.change} vcs={vcs} focused={focused} line={panel.line} onDone={done} onSaved={changed} />;
+  return <FilePane props={props} file={file} done={done} />;
 }

@@ -68,7 +68,7 @@ export interface ForgeApi {
   discardProjectGitFiles(id?: unknown, folderPath?: unknown, paths?: unknown): Promise<GitActionAnswer | null | undefined>;
   ignoreProjectGitPaths(id?: unknown, folderPath?: unknown, paths?: unknown, untrack?: unknown, folders?: unknown): Promise<GitActionAnswer | null | undefined>;
   readProjectGitEditFile(id?: unknown, folderPath?: unknown, filePath?: unknown): Promise<GitEditFileAnswer | null | undefined>;
-  saveProjectGitEditFile(id?: unknown, folderPath?: unknown, filePath?: unknown, content?: unknown, version?: unknown): Promise<GitEditFileAnswer | null | undefined>;
+  saveProjectGitEditFile(id?: unknown, folderPath?: unknown, filePath?: unknown, content?: unknown, version?: unknown, eolChosen?: unknown): Promise<GitEditFileAnswer | null | undefined>;
   getFolderGitStatus(folderPath?: unknown): Promise<{ git?: boolean; branch?: string } | null | undefined>;
   getFolderRepoUrl(folderPath?: unknown): Promise<{ ok?: boolean; url?: string | null } | null>;
   findFolderRepositories(folderPath?: unknown): Promise<FoundReposAnswer | null | undefined>;

@@ -36,6 +36,7 @@ describe('createEditorApi', () => {
       'cmFindNext',
       'cmGetText',
       'cmSetText',
+      'cmEolChosen',
       'cmSetChangeBase',
       'cmDetectEol',
       'cmNormalizeEol',

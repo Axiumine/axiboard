@@ -17,7 +17,7 @@ export interface Figures {
   readonly counts: { readonly running: number; readonly sessions: readonly object[]; readonly folders: number; readonly projects: number } | null;
   readonly resources: Resources;
   readonly quotas: readonly QuotaGroup[];
-  /** Why Claude's limits of the account in front cannot be shown; '' otherwise. */
+  /** Which CLI's limits cannot be shown now, as "Claude (Work) n/a"; '' otherwise. */
   readonly unread: string;
   readonly activity: string;
   /** Null while access from the phone is off, or not read yet. */
@@ -96,7 +96,20 @@ function quotaPart({ short, percent, level, line }: QuotaRow, { group, at, row }
   return { id: `quota:${group.cli}:${row}`, text: `${name}${short} ${barText(percent / 100, BAR)} ${percent}%${sign}${when}`, short: bare, keep, tone: TONES[level], opens: 'usage.main' };
 }
 
-const quotaParts = (quotas: readonly QuotaGroup[]): StatusPart[] => quotas.flatMap((group, at) => group.rows.map((one, row) => quotaPart(one, { group, at, row })));
+const READ = ' — read at ';
+
+/**
+ * When a CLI's bars were read, which the desktop says as the mouse rests on one: the first to go where the line is
+ * short, as Stats says it too.
+ */
+function readParts({ cli, rows }: QuotaGroup): StatusPart[] {
+  return rows.slice(0, 1).flatMap<StatusPart>(({ line }) => {
+    const at = line.indexOf(READ);
+    return at < 0 ? [] : [{ id: `quota-read:${cli}`, text: `read at ${line.slice(at + READ.length)}`, keep: 6, tone: 'muted', opens: 'usage.main' }];
+  });
+}
+
+const quotaParts = (quotas: readonly QuotaGroup[]): StatusPart[] => quotas.flatMap((group, at) => [...group.rows.map((one, row) => quotaPart(one, { group, at, row })), ...readParts(group)]);
 
 /** As the button of the desktop's side bar: the devices connected of those paired, while access is on. */
 function phonePart(phone: Figures['phone']): StatusPart[] {

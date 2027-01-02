@@ -17,6 +17,8 @@ import { DEFAULT_INDENT, detectEol, detectIndentation, indentOf, leadingBlanks, 
 import type { IndentationSetting } from '../../../shared/src/editor-text';
 
 const setEol = StateEffect.define<string>();
+/** The kind the user picked in the status bar's menu, for the whole file. */
+const chooseEol = StateEffect.define<string>();
 
 /** The line break the editor's text is written with. */
 const eolField = StateField.define<string>({
@@ -24,7 +26,21 @@ const eolField = StateField.define<string>({
     return '\n';
   },
   update(value, tr) {
-    for (const e of effectsOf(tr)) if (e.is(setEol)) return e.value;
+    for (const e of effectsOf(tr)) if (e.is(setEol) || e.is(chooseEol)) return e.value;
+    return value;
+  },
+});
+
+/** Whether the user picked that kind since the text was last read: the save says so (src/main/text-line-ends.ts). */
+const eolChosenField = StateField.define<boolean>({
+  create() {
+    return false;
+  },
+  update(value, tr) {
+    for (const e of effectsOf(tr)) {
+      if (e.is(chooseEol)) return true;
+      if (e.is(setEol)) return false;
+    }
     return value;
   },
 });
@@ -159,4 +175,4 @@ const indentGuides = [indentGuidesPlugin, indentGuidesTheme];
 
 export type { IndentationSetting };
 
-export { DEFAULT_INDENT, detectIndentation, detectEol, setEol, eolField, textOf, normalizeEol, indentCompartment, indentationConfig, currentIndentation, leadingColumns, convertIndentationChanges, indentGuides };
+export { DEFAULT_INDENT, detectIndentation, detectEol, setEol, chooseEol, eolField, eolChosenField, textOf, normalizeEol, indentCompartment, indentationConfig, currentIndentation, leadingColumns, convertIndentationChanges, indentGuides };

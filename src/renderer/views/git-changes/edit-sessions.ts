@@ -15,7 +15,7 @@ interface Draft {
 interface EditApi {
   platform?: string;
   readProjectGitEditFile(projectId: string, repoPath: string, path: string): Promise<GitEditFileAnswer | null | undefined>;
-  saveProjectGitEditFile(projectId: string, repoPath: string, path: string, text: string, version: unknown): Promise<GitEditFileAnswer | null | undefined>;
+  saveProjectGitEditFile(projectId: string, repoPath: string, path: string, text: string, version: unknown, eolChosen?: true): Promise<GitEditFileAnswer | null | undefined>;
   setDraft?(filePath: string, draft: Draft): { ok?: boolean } | undefined;
   getDraft?(filePath: string): Draft | null | undefined;
   removeDraft?(filePath: string, change: unknown): unknown;

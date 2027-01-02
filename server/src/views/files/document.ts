@@ -118,7 +118,16 @@ export async function createDocument(link: Link, ref: FileRef): Promise<void> {
   await link.request('create-project-entry', ref.root, folder, ref.path.slice(folder ? folder.length + 1 : 0), 'file').catch(() => {});
 }
 
-function write(link: Link, ref: FileRef, { content, version }: { content: string; version: string }): Promise<unknown> {
+/** A text to write over the version read; `eolChosen` says that the user picked its kind of line end. */
+interface Writing {
+  readonly content: string;
+  readonly version: string;
+  readonly eolChosen?: boolean | undefined;
+}
+
+function write(link: Link, ref: FileRef, { content, version, eolChosen }: Writing): Promise<unknown> {
+  // A phone's methods take no such word, and its editor offers no kind: it is saved as the window saves it.
+  if (eolChosen) return link.computer('save-file-for-panel', refPath(ref), content, { expectedVersion: version, eolChosen: true });
   if (!('filePath' in ref)) return link.request('save-project-file', ref.root, ref.path, content, version);
   return ref.anyPath ? link.computer('save-file-for-panel', ref.filePath, content, { expectedVersion: version }) : link.request('save-listed-file', ref.filePath, content, version);
 }
@@ -134,7 +143,7 @@ function savedFrom(given: unknown): Saved {
 }
 
 /** Nothing is written when the file changed since `version`: the answer then has the version it has now. */
-export const saveDocument = async (link: Link, ref: FileRef, content: string, version: string): Promise<Saved> => savedFrom(await write(link, ref, { content, version }));
+export const saveDocument = async (link: Link, ref: FileRef, { content, version, eolChosen }: Writing): Promise<Saved> => savedFrom(await write(link, ref, { content, version, eolChosen }));
 
 /** A file of the computer that is gone, made again with this text, as the desktop's viewer does. */
 export const remakeDocument = async (link: Link, filePath: string, content: string): Promise<Saved> => savedFrom(await link.computer('save-file-for-panel', filePath, content, { create: true }));

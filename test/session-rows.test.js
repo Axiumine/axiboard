@@ -5,7 +5,7 @@ const { describe, it, test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
-const { applyLiveEvent, canFork, cleanDisplayName, cliLabel, elapsedLabel, liveFromStates, noticesFrom, relativeTime, rowState, runtimeLabel, sessionState, sessionSubtitle, sessionTitle, shortProjectPath, shownState } = require(srcPaths.file('shared/src/session-rows'));
+const { applyLiveEvent, canFork, cleanDisplayName, cliLabel, elapsedLabel, liveFromStates, noticesFrom, relativeTime, rowState, runtimeLabel, sessionState, sessionSubtitle, sessionTitle, shortProjectPath, shownState, stateAfterTurn } = require(srcPaths.file('shared/src/session-rows'));
 
 const now = Date.parse('2026-11-01T15:00:00Z');
 const at = (minutesAgo) => new Date(now - minutesAgo * 60000).toISOString();
@@ -292,6 +292,12 @@ test('a session awaits only when it neither works, asks nor is over, and comes b
   assert.equal(state({ exited: true }), 'idle');
   assert.equal(state({ awaiting: null }), 'running');
   assert.equal(shownState('s1', undefined, quietNotices), 'idle');
+});
+
+test('what a turn left shows only while nothing works and nothing is asked', () => {
+  const live = { busy: false, attention: false, exited: false, starting: false, background: { count: 1, since: 1 } };
+  assert.equal(stateAfterTurn(live, false), live);
+  assert.deepEqual([stateAfterTurn(live, true), stateAfterTurn({ ...live, busy: true }, false), stateAfterTurn({ ...live, subagents: true }, false), stateAfterTurn({ ...live, attention: true }, false), stateAfterTurn(undefined, false)], [undefined, undefined, undefined, undefined, undefined]);
 });
 
 test('a phone that does not know the state reads the session as before', () => {

@@ -83,7 +83,7 @@ test('any file of the computer is read and saved with the computer’s own chann
     },
   );
   assert.deepEqual(await openDocument(link, ref), { kind: 'text', content: 'x', version: 'v1' });
-  assert.deepEqual(await saveDocument(link, ref, 'y', 'v1'), { version: 'v2' });
+  assert.deepEqual(await saveDocument(link, ref, { content: 'y', version: 'v1' }), { version: 'v2' });
   assert.deepEqual(link.callsOf('save-file-for-panel'), [['/w/a.ts', 'y', { expectedVersion: 'v1' }]]);
   link.answer('read-file-for-panel', null);
   const refused = await openDocument(link, ref);

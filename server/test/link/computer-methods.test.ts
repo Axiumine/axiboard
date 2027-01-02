@@ -15,7 +15,8 @@ test('every open channel is one the window calls, not one it only hears', () => 
       .map(({ channel }) => channel),
   );
   // The licences have a bridge of their own in the window: the table has no line for them.
-  const apart = (channel: string): boolean => channel.startsWith('license-documents-');
+  // A CLI the user added is started by the window's open-terminal: this interface has a start of its own (engine/link.ts).
+  const apart = (channel: string): boolean => channel.startsWith('license-documents-') || channel === 'start-other-cli';
   assert.deepEqual(
     Object.keys(COMPUTER).filter((channel) => !called.has(channel) && !apart(channel)),
     [],

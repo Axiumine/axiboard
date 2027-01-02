@@ -3,7 +3,7 @@
 // Settings › CLIs › Other CLIs: a name and a command for a CLI that Axiboard does not know, which it then opens in a
 // terminal from the New session menus (src/main/other-clis.ts). Each change is saved at once.
 import * as React from 'react';
-import { COMMAND_MAX, NAME_MAX, START_ONLY_MEANS, type CliSpec, type SavedCli } from '../../../common/other-clis';
+import { COMMAND_HELP, COMMAND_MAX, NAME_MAX, START_ONLY_MEANS, type CliSpec, type SavedCli } from '../../../common/other-clis';
 import { otherClis } from '../../state/other-clis';
 import { useValue } from '../../state/useStore';
 import { FormDialog } from '../../ui/FormDialog';
@@ -49,8 +49,6 @@ function TextField({ id, label, value, maxLength, onChange, help = [] }: Readonl
     </div>
   );
 }
-
-const COMMAND_HELP = ['One line, as you would type it in your terminal. No keys or tokens here: put them in local.sh.', 'Axiboard adds no options and sets no permissions. This CLI follows its own settings.'];
 
 /** Adds a CLI (`cli` null), or changes one. */
 function CliDialog({ cli, onClose }: Readonly<{ cli: SavedCli | null; onClose: () => void }>): React.ReactElement {

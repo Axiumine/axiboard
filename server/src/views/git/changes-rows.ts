@@ -90,10 +90,13 @@ export function fileAway(rows: readonly ChangeRow[], key: string | undefined, di
 
 const LETTER_TONES: Readonly<Record<string, Tone>> = { M: 'warning', T: 'warning', A: 'ok', U: 'ok', D: 'danger', R: 'accent', C: 'accent', '!': 'danger' };
 
+/** The colour of the letter of a change, which says it by itself too. */
+export const toneOfLetter = (letter: string): Tone => LETTER_TONES[letter] ?? 'muted';
+
 function fileListRow(row: Extract<ChangeRow, { kind: 'file' }>): ListRow {
   const letter = sideLetter(row.change, row.section.side);
   const detail = isFolderEntry(row.change.path) ? 'folder' : undefined;
-  return { title: row.name, detail, mark: letter, tone: LETTER_TONES[letter] ?? 'muted', indent: 2 + row.depth * 2 };
+  return { title: row.name, detail, mark: letter, tone: toneOfLetter(letter), indent: 2 + row.depth * 2 };
 }
 
 /** Detached in the middle of a rebase, the row has room for what is under way only; the summary says both. */

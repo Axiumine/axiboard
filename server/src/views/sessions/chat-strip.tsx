@@ -5,7 +5,7 @@
 // in the background.
 import { awaitingText, backgroundText } from '@axiboard/shared/session-awaiting-text';
 import { quietText } from '@axiboard/shared/session-quiet-text';
-import { elapsedLabel, type LiveState } from '@axiboard/shared/session-rows';
+import { elapsedLabel, stateAfterTurn, type LiveState } from '@axiboard/shared/session-rows';
 import type { ReactNode } from 'react';
 import { plainText } from '../../ui/plain-text';
 import { Message } from '../../ui/state';
@@ -32,10 +32,11 @@ function Working({ cli, since, writing, stop }: WorkingProps): ReactNode {
   );
 }
 
-/** With its turn over: what it goes on waiting for, else what it still runs. */
+/** With its turn over: what it goes on waiting for, else what it still runs. Not while a subagent works or it asks. */
 function After({ state, now }: Readonly<{ state: LiveState; now: number }>): ReactNode {
-  if (state.awaiting) return <Message text={plainText(awaitingText(state.awaiting, now))} />;
-  return state.background ? <Message text={plainText(backgroundText(state.background, now))} /> : null;
+  const ended = stateAfterTurn(state, false);
+  if (ended?.awaiting) return <Message text={plainText(awaitingText(ended.awaiting, now))} />;
+  return ended?.background ? <Message text={plainText(backgroundText(ended.background, now))} /> : null;
 }
 
 export interface StripProps {

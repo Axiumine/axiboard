@@ -18,7 +18,7 @@ const { createGuarded } = require(paths.file('src/main/app/guarded.ts'));
 const { createScheduleTables } = require(paths.file('src/main/db-schema-projects.ts'));
 const { asksNothing, writtenByOthers } = require(paths.file('shared/src/schedule-bypass.ts'));
 const { resolveOptions } = require(paths.file('shared/src/session-config.ts'));
-const { startPermissions } = require(paths.file('src/renderer/views/unattended/start-permissions.ts'));
+const { startPermissions } = require(paths.file('shared/src/start-permissions.ts'));
 
 const NONE = { commits: false, checks: false, pulls: false, command: null };
 const COMMITS = { ...NONE, commits: true };

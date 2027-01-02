@@ -7,7 +7,8 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 
 const { commentsText, readComments } = require(paths.file('src/main/checks/comments-text.ts'));
-const { CODE_LINES_MAX, CODE_MAX, COMMENT_MAX, COMMENTS_MAX, MESSAGE_MAX, clipCode, clipLine } = require(paths.file('src/common/diff-comments.ts'));
+const { CODE_LINES_MAX, CODE_MAX, COMMENT_MAX, COMMENTS_MAX, MESSAGE_MAX, clipCode } = require(paths.file('src/common/diff-comments.ts'));
+const { clipLine } = require('../shared/src/diff-comments.ts');
 
 const comment = (more = {}) => ({ path: 'src/shop/cart.ts', where: 'unstaged', old: null, new: [40, 42], code: ' const total = sum(items);\n+const tax = total * 0.2;\n+return total + tax;', more: 0, text: 'The rate must come from the settings.', isOutdated: false, ...more });
 const request = (...comments) => ({ repo: '/srv/shop', comments });

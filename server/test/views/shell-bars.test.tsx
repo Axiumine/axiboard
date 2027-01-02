@@ -357,6 +357,39 @@ test('the limits are read again every five minutes', async (t) => {
   await shell.destroy();
 });
 
+test('a CLI that gives no limits is said so only once it had some, and says when the ones shown were read', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const link = engine();
+  link.answer('get-claude-accounts', { accounts: [ACCOUNT('a', 'Work')], current: 'a', pending: false });
+  link.answer('get-codex-usage', { _error: true, message: 'Codex did not answer in time.' });
+  link.answer('get-usage', { limits: [{ kind: 'session', percent: 42 }], readAt: new Date(2026, 0, 1, 14, 5).getTime() });
+  const shell = await open(link, 220);
+  assert.match(await shell.frame(), /Claude 5h[^\n]*read at 14:05/);
+  assert.doesNotMatch(await shell.frame(), /n\/a/);
+  link.answer('get-usage', { _error: true, message: 'Claude Code did not answer in time.' });
+  await shell.run(() => t.mock.timers.tick(5 * 60_000));
+  assert.match(await shell.frame(), /Claude n\/a/);
+  assert.doesNotMatch(await shell.frame(), /Codex n\/a|Claude 5h/);
+  await shell.destroy();
+});
+
+test('Claude Code that gave no limits is asked once more a minute later, and no more until the next round', async (t) => {
+  const link = engine();
+  const accounts = [ACCOUNT('a', 'Work'), ACCOUNT('b', 'Home')];
+  link.answer('get-claude-accounts', (id: unknown) => ({ accounts, current: id === 's2' ? 'b' : 'a', pending: false }));
+  link.answer('get-usage', (account: unknown) => (account === 'b' ? { _error: true } : { limits: [{ kind: 'session', percent: 42 }] }));
+  const shell = await open(link);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await shell.run(() => shell.hosts.navigation.navigation.open('terminal.live', { sessionId: 's2' }));
+  assert.match(await shell.frame(), /Claude \(Home\) n\/a/);
+  const asked = link.callsOf('get-usage').length;
+  await shell.run(() => t.mock.timers.tick(60_000));
+  assert.equal(link.callsOf('get-usage').length, asked + 1);
+  await shell.run(() => t.mock.timers.tick(60_000));
+  assert.equal(link.callsOf('get-usage').length, asked + 1);
+  await shell.destroy();
+});
+
 test('a session of no project is listed apart, and no branch is asked for its folder', async () => {
   const link = engine();
   const loose = { sessionId: 's9', name: 'Loose end', projectPath: '/work/loose', runtime: 'claude' };

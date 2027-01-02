@@ -37,11 +37,14 @@ function useUsageKeys(focused: boolean, usage: Usage): boolean {
   const change = (work: () => Promise<unknown>) => (): void => void attempt(shell.dialogs, work).then(reload);
   const refresh = async (): Promise<void> => {
     setBusy(true);
+    // The desktop has a button of its own for Codex: asked by hand, it is read again now, whatever becomes of Claude's.
+    const codexAgain = shell.link.computer('get-codex-usage', true).then(usage.codex.reload, () => undefined);
     const done = await attempt(shell.dialogs, async () => {
       const answer = await shell.link.request('refresh-stats', account);
       if (answer?.statsError) throw new Error(`Stats refresh failed. ${answer.statsError}${answer.stats ? ' Showing cached data.' : ''}`);
     });
     if (done) reload();
+    await codexAgain;
     setBusy(false);
   };
   const another = (): void => {

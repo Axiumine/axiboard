@@ -7,7 +7,7 @@ import { filesRoots } from '@axiboard/shared/files-tree';
 import { matchFiles, type QuickOpenFile } from '@axiboard/shared/quick-open-match';
 import type { Link } from '../../link/link';
 import type { ViewProps } from '../../ui/contract';
-import { messageOf, useKeys, useLoaded, useShell } from '../../ui/hooks';
+import { messageOf, useEngineEvent, useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { act, List, Message, State, TextField, useTheme } from '../../ui/kit';
 import { isRecord } from '../../ui/record';
 import { createKept } from '../files/kept';
@@ -82,5 +82,10 @@ function Finder({ names, projectId, focused }: Readonly<{ names: Names; projectI
 export function NameSearchView({ target, focused }: ViewProps): ReactNode {
   const projectId = projectOf(target);
   const files = useLoaded(projectId, (link) => readNames(link, projectId));
+  // Right after a start the engine may not have read the projects yet: it says so once it has. Once listed, the files are
+  // not listed again for it, as in the desktop: projects change several times a minute while sessions run.
+  useEngineEvent(({ event }) => {
+    if (event === 'projects-changed' && !files.data) files.reload();
+  });
   return <State of={files}>{(data) => <Finder names={data} projectId={projectId} focused={focused} />}</State>;
 }

@@ -8,6 +8,7 @@ import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import type { HandOverChoice, HandOverChoices, UnattendedSettings } from '../../../common/ipc/agents-unattended-api';
 import { present } from '../../../common/present';
 import { AWAY_WORDS, nightWindow } from '../../../../shared/src/agents-away-unattended';
+import { AGENTS_MODE_HINT } from '../../../../shared/src/start-permissions';
 import { FormDialog } from '../../ui/FormDialog';
 import { AskingModeNote } from './AskingModeNote';
 
@@ -141,7 +142,7 @@ function NightMode({ opening, form }: Readonly<{ opening: HandOverOpening; form:
     'agent',
   );
   const options = useFolderOptions(project.root);
-  return <AskingModeNote cli={agent.cli} agent={agent} options={options} hint="Choose another mode in the agent's permissions." />;
+  return <AskingModeNote cli={agent.cli} agent={agent} options={options} hint={AGENTS_MODE_HINT} />;
 }
 
 export function HandOverDialog({ opening, onClose }: Readonly<{ opening: HandOverOpening; onClose: () => void }>): ReactElement {

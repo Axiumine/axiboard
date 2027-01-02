@@ -19,5 +19,7 @@ export const COMMAND_MAX = 1000;
 
 export const START_ONLY = 'Start only';
 export const START_ONLY_MEANS = 'Start only. Axiboard opens it in a terminal: no history, status, usage or Axiboard tools.';
+/** Under the command's field. */
+export const COMMAND_HELP = ['One line, as you would type it in your terminal. No keys or tokens here: put them in local.sh.', 'Axiboard adds no options and sets no permissions. This CLI follows its own settings.'];
 /** Under the exit of one that failed. */
 export const CHECK_COMMAND = 'Check the command in Settings › CLIs › Other CLIs.';

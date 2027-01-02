@@ -32,7 +32,8 @@ test('the permission modes have "Dangerous Skip", each said with what it means',
   const skipping = field('claude', 'permissionMode', { dangerouslySkipPermissions: true });
   assert.equal(skipping?.value, 'dangerous-skip');
   assert.equal(skipping.help, 'Skip all permission prompts');
-  assert.equal(field('claude', 'permissionMode', {})?.help, 'Prompt for all actions');
+  assert.equal(field('claude', 'permissionMode', {})?.help, 'Axiboard adds nothing. Recent versions start in Auto');
+  assert.equal(field('claude', 'permissionMode', { permissionMode: 'default' })?.help, 'Asks before most edits, commands and network use');
   assert.equal(field('claude', 'permissionMode', { permissionMode: 'nonsense' })?.help, '');
   assert.deepEqual(optionsOf('claude', { permissionMode: 'dangerous-skip' }, {}), { permissionMode: null, dangerouslySkipPermissions: true });
   assert.deepEqual(optionsOf('claude', { permissionMode: 'plan' }, { dangerouslySkipPermissions: true }), { permissionMode: 'plan', dangerouslySkipPermissions: false });

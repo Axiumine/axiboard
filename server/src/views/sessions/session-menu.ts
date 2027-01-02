@@ -47,10 +47,12 @@ function openItems(deps: Deps, session: Session, { running }: MenuFacts): MenuIt
   const at = { sessionId: session.sessionId };
   const terminal = session.type === 'terminal';
   const again = session.archived ? 'Unarchive & resume' : 'Resume';
+  // One of a CLI the user added that ended is shown as it is: it has nothing to resume.
+  const other = !!session.otherCli;
   return [
-    ...(running ? [{ id: 'terminal', title: 'Terminal', run: () => deps.navigation.open('terminal.live', at) }] : []),
+    ...(running || other ? [{ id: 'terminal', title: 'Terminal', run: () => deps.navigation.open('terminal.live', at) }] : []),
     ...(terminal ? [] : [{ id: 'chat', title: 'Chat', run: () => deps.navigation.open('sessions.chat', at) }]),
-    ...(running ? [] : [{ id: 'resume', title: again, run: () => resume(deps, session) }]),
+    ...(running || other ? [] : [{ id: 'resume', title: again, run: () => resume(deps, session) }]),
     ...(running || terminal ? [] : [{ id: 'resume-options', title: 'Resume with options…', run: () => deps.navigation.open('sessions.new', { sessionId: session.sessionId, focusOn: { resume: session.sessionId } }) }]),
     // Of a running one too, as on the desktop: it goes on, and the new one starts from what it saved.
     ...(canFork(session) ? [{ id: 'fork', title: 'Fork', detail: 'a new session that goes on from here', run: () => fork(deps, session) }] : []),
@@ -122,10 +124,10 @@ function extraItems(deps: Deps, session: Session, { pulls, changed, agentic }: M
 
 /**
  * The skills and commands of its CLI; a session of no project has them in a view of its own. Not of an archived one: the
- * project's view would show, and type into, another session.
+ * project's view would show, and type into, another session. A CLI the user added has no catalog.
  */
-function commandItems(deps: Deps, { sessionId, projectId, archived }: Session): MenuItem[] {
-  if (archived || !deps.link.has('get-command-catalog')) return [];
+function commandItems(deps: Deps, { sessionId, projectId, archived, otherCli }: Session): MenuItem[] {
+  if (archived || otherCli || !deps.link.has('get-command-catalog')) return [];
   const view = projectId ? 'agent-setup.catalog' : 'sessions.commands';
   const run = (): void => deps.navigation.open(view, { sessionId, ...(projectId ? { projectId } : {}) });
   return [{ id: 'commands', title: 'Commands', detail: 'skills and commands of its CLI', run }];

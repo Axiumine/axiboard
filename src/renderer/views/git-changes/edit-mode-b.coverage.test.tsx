@@ -255,6 +255,15 @@ test('nothing to save, or a save already running, does nothing; forcing saves un
   expect(calls.find((call) => call[0] === 'save')).toEqual(['save', store.project.id, '/r', 'a.ts', 'file text', null]);
 });
 
+test('a kind of line end picked with no edit is saved, and once', async () => {
+  const { store, edit, calls } = await started();
+  Reflect.set(window, 'cmEolChosen', () => true);
+  await gitSaveEdit(store, repo, item(), { session: edit });
+  await gitSaveEdit(store, repo, item(), { session: edit });
+  expect(calls.filter((call) => call[0] === 'save')).toEqual([['save', store.project.id, '/r', 'a.ts', 'file text', 'v1', true]]);
+  Reflect.deleteProperty(window, 'cmEolChosen');
+});
+
 test('a file that changed on disk is overwritten when the user agrees, and left alone when not', async () => {
   const { store, edit, viewer, calls } = await started({ save: { ok: false, code: 'CHANGED' } });
   viewer.text = 'edited';

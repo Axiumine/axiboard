@@ -70,6 +70,11 @@ function joinEntries({ facts, does }: Asked, add: Add, from: Ref): MenuEntry[] {
   return [add('merge', 'Merge into current branch…', () => does.open(mergeDialog(facts, from, current))), add('rebase', 'Rebase current branch on Branch…', () => does.open(rebaseDialog(facts, from, { current, interactive: does.interactive })))];
 }
 
+/** The changes of a branch are read from the files on disk: only the one that is checked out has them. Git alone. */
+function seeEntries({ facts, does }: Asked, add: Add, name: string): MenuEntry[] {
+  return name === facts.head.branch && !facts.hg ? [add('seeBranchChanges', 'See Branch Changes', () => does.branchChanges())] : [];
+}
+
 /** What only a branch that is not checked out offers. */
 function otherBranchEntries(asked: Asked, add: Add, name: string): { first: MenuEntry[]; rest: MenuEntry[] } {
   const { facts, does } = asked;
@@ -84,6 +89,7 @@ function branchEntries(asked: Asked, name: string): MenuEntry[] {
   const add = adds('branch', name, facts.hg);
   const other = name === facts.head.branch ? { first: [], rest: [] } : otherBranchEntries(asked, add, name);
   return [
+    ...seeEntries(asked, add, name),
     ...other.first,
     add('rename', 'Rename Branch…', () => does.open(renameBranchDialog(facts, name))),
     ...other.rest,

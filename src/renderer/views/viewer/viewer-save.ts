@@ -3,6 +3,7 @@
 // Saving the file a viewer panel shows (ViewerPanel._save): what the host is asked, and what its answer
 // does to the panel.
 import type { ViewerPanel, ViewerPanelOptions, ViewerSaveResult } from './viewer-panel';
+import { eolChosenFields } from '../../editor/factories';
 
 /** The member of window.api the save calls; a window may lack it. */
 const api = (): { removeDraft?(filePath: string): unknown } => window.api;
@@ -49,10 +50,16 @@ function saved(panel: ViewerPanel, saving: Saving, quiet: boolean, written: stri
   if (!quiet) panel.toolbar.flashSave();
 }
 
-/** What the host is told besides the text: a file that is gone is made again; any other is written only over the version read. */
-function saveOptions({ _missing, _diskVersion }: ViewerPanel): { create: true } | { expectedVersion: string } | undefined {
+/** A file that is gone is made again; any other is written only over the version read. */
+function askedOfFile({ _missing, _diskVersion }: ViewerPanel): { create: true } | { expectedVersion: string } | null {
   if (_missing) return { create: true };
-  return _diskVersion ? { expectedVersion: _diskVersion } : undefined;
+  return _diskVersion ? { expectedVersion: _diskVersion } : null;
+}
+
+/** What the host is told besides the text: what is asked of the file, and a kind of line end the user picked. */
+function saveOptions(panel: ViewerPanel): Parameters<NonNullable<ViewerPanelOptions['onSave']>>[2] {
+  const options = { ...askedOfFile(panel), ...eolChosenFields(panel.editorView) };
+  return Object.keys(options).length ? options : undefined;
 }
 
 /** The host's answer to a save, or what it threw as the answer: a save that failed. */

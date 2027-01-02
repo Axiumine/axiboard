@@ -135,7 +135,8 @@ export function releaseEnded(preferences: Preferences, sessionId: string, exit: 
     // One that ended before it was seen to run is awaited no longer.
     page.places.pending.delete(sessionId);
     const session = page.places.held.get(sessionId);
-    if (!session || !(intended || session.type === 'terminal')) continue;
+    // A CLI the user added that died keeps its card, as a session of any CLI does.
+    if (!session || !(intended || (session.type === 'terminal' && !session.otherCli))) continue;
     page.places.held.delete(sessionId);
     undockEverywhere(preferences, sessionId);
     redraw(page);

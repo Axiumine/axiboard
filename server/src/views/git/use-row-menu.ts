@@ -23,6 +23,7 @@ import { readMenuFacts, type MenuFacts } from './menu-facts';
 import { wordedDialog, type Immediate, type MenuDoes } from './menu-model';
 import { interactiveRebase, openRepoTerminal } from './repo-terminal';
 import type { Runner } from './runner';
+import { leaveBranch, showBranch } from './scope';
 import type { ActionSlot } from './use-action-slot';
 import type { Versions } from './vcs';
 
@@ -110,7 +111,14 @@ function doesOf(reach: Reach, { keys, folder, facts }: Opened): MenuDoes {
     interactive: (params) => interactiveRebase({ ...terminal, copy: quietCopy }, { id, folder }, params),
     terminal: () => attempt(dialogs, 'Terminal', () => openRepoTerminal(terminal, { id, folder })),
     impact: (against, ref) => navigation.open('knowledge.graph', { projectId, folder, focusOn: { tab: 'impact', against, ...(ref ? { ref } : {}) } }),
-    changes: () => navigation.open('git.changes', { projectId, folder }),
+    changes: () => {
+      leaveBranch(projectId);
+      navigation.open('git.changes', { projectId, folder });
+    },
+    branchChanges: () => {
+      showBranch(projectId, folder);
+      navigation.open('git.changes', { projectId, folder });
+    },
     forge: forgeOf(reach, projectId, folder),
     picks: keys.picksOf(folder),
   };

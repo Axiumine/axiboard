@@ -13,7 +13,7 @@
 // re-created here, the legacy createUnifiedMergeViewer is called when needed.
 // The tab draws through the store (the React view), so a change of the edit
 // state is a change to the shared tab state followed by store.emit().
-import { editor, editorGlobal } from '../../editor/factories';
+import { editor, editorGlobal, eolChosen, eolChosenArgs } from '../../editor/factories';
 import { pageDeps } from './page-deps';
 import { gitDiffKey, gitEditKey, pathBasename } from './changes-model';
 import { api, gitAddEditSession, gitDropEditDraft, gitDropEditSession, gitEditDirty, gitEditSessions, gitEditText, gitStopDraftTimer, shareViewerDraft } from './edit-sessions';
@@ -192,14 +192,17 @@ export interface SaveRequest {
   force?: boolean;
 }
 
+/** A kind of line end the user picked that no save has written yet: the text reads the same when it is the one most lines had. */
+const hasPickedEol = (session: GitEditSession): boolean => !session.eolSaved && eolChosen(session.view);
+
 export async function gitSaveEdit(store: GitTabStore, repo: GitRepo, item: Item, { session, force = false }: SaveRequest): Promise<void> {
-  if (session.busy || (!force && !gitEditDirty(session))) return;
+  if (session.busy || (!force && !gitEditDirty(session) && !hasPickedEol(session))) return;
   const text = gitEditText(session.view);
   session.busy = true;
   gitEditChanged(session);
   let result: GitEditFileAnswer | null | undefined;
   try {
-    result = await api().saveProjectGitEditFile(store.project.id, repo.path, item.change.path, text, force ? null : session.version);
+    result = await api().saveProjectGitEditFile(store.project.id, repo.path, item.change.path, text, force ? null : session.version, ...eolChosenArgs(session.view));
   } catch (err) {
     result = { ok: false, error: messageOf(err) };
   }
@@ -207,6 +210,7 @@ export async function gitSaveEdit(store: GitTabStore, repo: GitRepo, item: Item,
   if (result && result.ok) {
     session.version = result.version;
     session.saved = text;
+    session.eolSaved = eolChosen(session.view);
     gitKeepEdit(session);
     gitEditChanged(session);
     // The lists, with the edit to stage.

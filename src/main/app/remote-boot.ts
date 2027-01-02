@@ -13,6 +13,7 @@ import { createRemoteProtocol } from '../../../shared/src/remote-protocol';
 import { register as registerRemote } from '../ipc/remote';
 import type { RemoteDeps } from '../ipc/remote';
 import { offerLocalClient } from '../local-client';
+import { otherCliStartOf } from '../other-cli-start';
 import type { LocalClientParts } from '../local-client';
 import { createRemoteAccessRun } from '../remote-access-run';
 import { createRemoteApi } from '../remote-api';
@@ -72,7 +73,7 @@ type Settings = ReturnType<typeof createSettings>;
 function createServerAndTunnels(deps: RemoteBootDeps, remoteAccessSettings: Settings) {
   const { ipcMain, createRemoteTunnels, nacl, remoteAuth, database, sessionTools, getSetting, setSetting, emit, log, getHandler, localMethods, isScreenOpenTo, onClientClosed, desktopName, addSink, launcher } = deps;
   const api = createRemoteApi({ getHandler, localMethods, isScreenOpenTo });
-  offerLocalClient({ api, launcher, onClientClosed, desktopName });
+  offerLocalClient({ api, launcher, onClientClosed, desktopName, startOtherCli: otherCliStartOf(deps) });
   const externalApps = createExternalApps({ ipcMain, database, sessionTools, tunnels: () => remoteTunnels, remoteAccess: () => remoteAccessSettings(), getSetting, setSetting, emit, log, appVersion: app.getVersion() });
   const remoteServer: Server = createRemoteServer({
     protocol: createRemoteProtocol(nacl),

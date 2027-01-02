@@ -82,7 +82,7 @@ export type ViewerSyntax = { errors: number; warnings: number; first: string } |
 export type ViewerSaveResult = { ok?: boolean; error?: string; code?: string; version?: string } | null | undefined;
 
 export interface ViewerPanelOptions {
-  onSave?: (filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }) => Promise<ViewerSaveResult> | ViewerSaveResult;
+  onSave?: (filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string; eolChosen?: boolean }) => Promise<ViewerSaveResult> | ViewerSaveResult;
   onClose?: () => void;
   onPopOut?: () => void;
   autosaveMs?: number;

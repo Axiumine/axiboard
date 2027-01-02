@@ -9,6 +9,7 @@ import type { KeyBinding } from '../../ui/contract';
 import { useKeys, useShell, type Loaded } from '../../ui/hooks';
 import { List, Message, plainText, useCopy, type ListRow } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
+import { shareInRepository } from './repository';
 import { NO_CATALOG } from './roster-data';
 import { copySquad, deleteSquad, duplicateSquad, editSquad, restoreSquad, restoreSquads, startSquad, type SquadDeps } from './squad-actions';
 
@@ -32,8 +33,12 @@ function under(squad: SquadRow): Item[] {
 function squadKeys(deps: SquadDeps, squad: SquadRow, more: { copy: (text: string) => boolean; start: () => void }): KeyBinding[] {
   const starts = squad.problem ? [] : [{ key: 's', label: 'new squad', run: more.start }];
   const restores = squad.origin === 'changed' ? [{ key: 'r', label: 'restore', run: () => void restoreSquad(deps, squad) }] : [];
+  // One of Axiboard's, unchanged, is on every computer already.
+  const share = (): void => shareInRepository(deps.navigation, { what: 'squad', id: squad.id, name: squad.name });
+  const shares = squad.origin === 'default' ? [] : [{ key: 'w', label: 'share in a repository', run: share }];
   return [
     ...starts,
+    ...shares,
     { key: 'e', label: 'edit', run: () => editSquad(deps, squad.id) },
     { key: 'd', label: 'duplicate', run: () => void duplicateSquad(deps, squad) },
     { key: 'c', label: 'copy JSON', run: () => void copySquad(deps, squad, more.copy) },

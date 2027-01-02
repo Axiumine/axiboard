@@ -2,18 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The comments on the lines of a diff, on their way to a session (src/main/checks/comments-draft.ts).
 
-import type { DiffCommentsRequest } from '../diff-comments';
+import type { DiffCommentSession, DiffCommentsRequest } from '../../../shared/src/diff-comments';
 import type { ChecksFailure } from '../../../shared/src/remote/dto-agents-checks';
 
 /** A running session the comments can go to. */
-export interface DiffCommentSession {
-  sessionId: string;
-  title: string;
-  cli: string;
-  /** It works in the repository of the comments. */
-  isHere: boolean;
-  state: 'idle' | 'working' | 'waiting';
-}
+export type { DiffCommentSession };
 
 /** The message; `isAdded` when it went after text that was in the prompt already. */
 export interface DiffCommentsDraft {

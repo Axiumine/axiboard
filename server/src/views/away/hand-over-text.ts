@@ -7,6 +7,7 @@ import { AWAY_WORDS, whenText } from '@axiboard/shared/agents-away-unattended';
 import type { AgentPreflight } from '@axiboard/shared/remote/dto-agents-profiles';
 import type { HandOverChoice } from '@axiboard/shared/remote/dto-agents-unattended';
 import type { WorktreeSettings } from '@axiboard/shared/remote/dto-git';
+import { AGENTS_MODE_HINT, askingModeNote } from '@axiboard/shared/start-permissions';
 import { textOf } from '@axiboard/shared/text-of';
 import { runsWith } from '../agents/model';
 import { optionsOf, permissionWords } from '../agents/permission-words';
@@ -52,6 +53,12 @@ function checks({ check }: Plan): string[] {
   return [...account, ...check.problems.map(({ level, text }) => `${level === 'stop' ? 'Cannot start now' : 'Warning'}: ${text}`), ...check.notes];
 }
 
+/** The desktop's line on a mode that stops at a question with nobody there, of the folder's settings with the agent's over them. */
+export function askingLines(agent: AgentProfileRow, folder: Readonly<Record<string, unknown>>): string[] {
+  const note = askingModeNote({ cli: agent.cli, agent, options: folder }, AGENTS_MODE_HINT);
+  return note === null ? [] : [note];
+}
+
 const HOLDS = [
   'Axiboard merges nothing, pushes nothing and opens no pull request. The session is told not to either: that is an instruction, and what stops it is only the permissions above.',
   'Each new worktree is attached to the project, and Claude Code is told to trust it, as for one made in the Worktrees tab.',
@@ -70,6 +77,7 @@ export function previewText(plan: Plan): string {
     `Repository: ${line(repository)}, each in a new worktree and a branch night/…`,
     `Agent: ${line(agent.name)} · ${line(runsWith(agent))}`,
     `Permissions: ${permissionWords(agent, plan.folder, ', with nobody watching')}`,
+    ...askingLines(agent, plan.folder),
     ...extras(plan).map(line),
     ...checks(plan).map(line),
     '',

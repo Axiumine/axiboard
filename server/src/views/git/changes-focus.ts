@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react';
 import type { ViewTarget } from '../../ui/contract';
 import type { ChangeRow } from './changes-rows';
 import type { ChangesStore } from './changes-state';
+import { askedComment, tookComment } from './scope';
 import { useGitRunning } from './git-running';
 import { takeOrder } from '../../ui/orders';
 
@@ -37,5 +38,16 @@ export function useRunningCommit(id: string, repos: readonly Repository[], state
     looked.current = true;
     const folder = running.find((run) => run.actionId === 'commitStaged' && repos.some((repo) => repo.path === run.folder))?.folder;
     if (folder) state.set({ selected: folder, side: 'right', panel: { kind: 'commit', folder } });
+  });
+}
+
+/** The file of a comment that was asked to be shown, with its lines and the cursor on the comment, once they are read. */
+export function useShownComment(projectId: string, rows: readonly ChangeRow[], isRead: boolean, state: ChangesStore): void {
+  useEffect(() => {
+    const asked = askedComment(projectId);
+    if (!isRead || !asked || asked.where === 'branch') return;
+    tookComment(projectId);
+    const key = `${asked.repo}\n${asked.where === 'staged' ? 'staged' : 'changes'}\n${asked.path}`;
+    if (rows.some((row) => row.key === key)) state.set({ selected: key, side: 'right', panel: { kind: 'comment', key, open: asked.id } });
   });
 }

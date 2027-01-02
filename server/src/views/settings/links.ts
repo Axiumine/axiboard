@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The pages of the desktop's Settings, and the parts of its pages, that are views of their own here: each is a row that
 // opens the view.
+import { REPOSITORY_WORDS } from '@axiboard/shared/agents-repository';
 import { SQUADS_WORDS } from '@axiboard/shared/agents-squads-text';
 import { INSTALLATION_HELP } from '@axiboard/shared/installation';
 import { COMPACT_HELP } from '@axiboard/shared/maintenance-text';
@@ -41,6 +42,7 @@ const squadsPage = (tab: 'squads' | 'agents' | 'files', help: string): SettingRo
 export const squadRows = (): SettingRow[] => [
   squadsPage('squads', SQUADS_WORDS.about),
   squadsPage('agents', 'Every agent, with whether sessions can call it: its name, what it is for and its instructions.'),
+  link({ tab: 'squads', section: REPOSITORY_WORDS.title }, REPOSITORY_WORDS.title, REPOSITORY_WORDS.about, { opens: 'agents.settings', focus: { tab: 'repositories' } }),
   squadsPage('files', 'Import and export the JSON files of the squads and of the agents, and restore the defaults.'),
 ];
 

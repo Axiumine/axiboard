@@ -10,6 +10,7 @@ import { projectOf } from '@axiboard/shared/session-places';
 import { cliLabel, sessionTitle, shortProjectPath, shownState, type Session, type ShownState } from '@axiboard/shared/session-rows';
 import { quietShort } from '@axiboard/shared/session-quiet-text';
 import type { Project } from '@axiboard/shared/remote/dto';
+import { awaitedWords } from './awaited';
 import type { ViewTarget } from './contract';
 import type { LiveSessions } from './live-sessions';
 import { modifiedOf, rowGroups, type GroupFacts } from './sidebar-groups';
@@ -77,12 +78,13 @@ export function isOpen(data: Pick<LiveSessions, 'live'>, sessionId: string): boo
 /** Rows that must stay listed: the cursor's and the one of the place on screen. */
 export type Kept = ReadonlySet<string>;
 
-/** That it went quiet, as on the desktop's row; else who runs it. */
-function detailOf(session: Session, data: LiveSessions): string {
+/** That it went quiet, as on the desktop's row, or what it goes on with after its turn; none where nothing is told. */
+function newsOf(session: Session, data: LiveSessions): string | undefined {
   const quiet = data.live[session.sessionId]?.quiet;
-  if (quiet) return quietShort(quiet, Date.now());
-  return session.agentName ? `◇ ${session.agentName}` : cliLabel(session);
+  return quiet ? quietShort(quiet, Date.now()) : awaitedWords(session.sessionId, data, Date.now());
 }
+
+const runsIt = (session: Session): string => (session.agentName ? `◇ ${session.agentName}` : cliLabel(session));
 
 /** What the rows are made of, beside the sessions of the group. */
 interface Facts {
@@ -119,11 +121,12 @@ function sessionRow(session: Session, head: Head, facts: Facts): SidebarRow {
   const count = view.messages ? (session.messageCount ?? 0) : 0;
   const counted = count === 1 ? '1 msg' : `${count} msgs`;
   const messages = count ? counted : undefined;
+  const news = newsOf(session, data);
   return {
     key: `session:${id}`,
     title: sessionTitle(session),
-    detail: detailOf(session, data),
-    bare: !session.agentName && !data.live[id]?.quiet,
+    detail: news ?? runsIt(session),
+    bare: !session.agentName && news === undefined,
     messages,
     mark: state.mark,
     tone: state.tone,

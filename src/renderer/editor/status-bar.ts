@@ -14,7 +14,7 @@ import { showEditorMenu } from './menu';
 import type { MenuItem } from './menu';
 import { openGotoLine } from './find';
 import { LANGUAGE_NAMES, languageByName, languageNameField, languageCompartment, setLanguageName } from './languages';
-import { eolField, setEol, indentCompartment, indentationConfig, currentIndentation, convertIndentationChanges } from './indentation';
+import { eolField, chooseEol, indentCompartment, indentationConfig, currentIndentation, convertIndentationChanges } from './indentation';
 import type { IndentationSetting } from './indentation';
 import { PREFS, readPref, togglePref, setPref } from './prefs';
 import { lspStatus, languageServerOf } from './lsp-hook';
@@ -74,7 +74,7 @@ function indentMenu(view: EditorView): MenuItem[] {
 
 function eolMenu(view: EditorView): MenuItem[] {
   const now = view.state.field(eolField);
-  const set = (eol: string) => view.dispatch({ effects: setEol.of(eol) });
+  const set = (eol: string) => view.dispatch({ effects: chooseEol.of(eol) });
   return [
     { label: 'LF', hint: 'macOS and Linux', checked: now === '\n', disabled: !canEdit(view.state), run: () => set('\n') },
     { label: 'CRLF', hint: 'Windows', checked: now === '\r\n', disabled: !canEdit(view.state), run: () => set('\r\n') },

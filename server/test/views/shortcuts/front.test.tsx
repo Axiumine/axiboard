@@ -9,7 +9,7 @@ import { App, createAppHosts } from '../../../src/ui/app';
 import type { ViewDefinition, ViewTarget } from '../../../src/ui/contract';
 import { VIEWS as SHORTCUTS } from '../../../src/views/shortcuts/index';
 import { createDemoLink } from '../../support/demo-data';
-import type { Answers, FakeLinkOptions } from '../../support/fake-link';
+import type { Answers, FakeLink, FakeLinkOptions } from '../../support/fake-link';
 import { createFakeLink } from '../../support/fake-link';
 import { draw } from '../../support/harness';
 
@@ -42,11 +42,13 @@ const TREE = { projects: [project('harbor', 'harbor-app', '/work/harbor-app/api'
 
 const METHODS: readonly RemoteMethod[] = ['get-harnesses', 'get-project-tree', 'get-projects', 'launch-session', 'get-effective-settings', 'get-codex-models', 'set-global-settings', 'compact-database', 'updater-check', 'create-track'];
 
-async function open(answers: Answers = {}, options: FakeLinkOptions = {}) {
+/** `first` answers what only the computer has, before the interface is drawn. */
+async function open(answers: Answers = {}, options: FakeLinkOptions = {}, first: (link: FakeLink) => void = () => {}) {
   const demo = createDemoLink();
   const link = options.missing ? createFakeLink({}, options) : demo;
   const given: Answers = { 'get-harnesses': HARNESSES, 'get-project-tree': TREE, 'launch-session': { sessionId: 'n1' }, ...answers };
   for (const method of METHODS.filter((one) => one in given)) link.answer(method, given[method]);
+  first(link);
   const hosts = createAppHosts(VIEWS);
   const screen = await draw(<App link={link} views={VIEWS} hosts={hosts} quit={() => undefined} />, { width: 120, height: 34 });
   const offered = () => hosts.commands.offered.get().flat();
@@ -166,6 +168,26 @@ test('the new menu has a session of each CLI that is on, a terminal, the form an
   assert.equal(shell.choices().at(-1), 'New session…');
   await shell.reply('form');
   assert.deepEqual([shell.place().viewId, shell.place().target.folder], ['sessions.new', '/work/loose']);
+  await shell.destroy();
+});
+
+test('a CLI the user added is in the new menu and in the palette, and is only started', async () => {
+  const shell = await open({}, {}, (link) => {
+    link.answer('get-other-clis', [{ id: 'mine', name: 'Mine', command: 'mine' }]);
+    link.answer('start-other-cli', { sessionId: 'n2' });
+  });
+  await shell.go('overview.main', { projectId: 'notes' });
+  assert.equal(shell.commandOf('other-cli:mine')?.label, 'New Mine session (Start only)');
+  await shell.run('new-menu');
+  assert.deepEqual(shell.choices().slice(3, 5), ['New Mine session (Start only)', 'New terminal']);
+  await shell.reply('other:mine');
+  await shell.go('overview.main', { projectId: 'notes' });
+  await shell.run('other-cli:mine');
+  const place = { projectPath: '/work/field-notes', projectId: 'notes' };
+  assert.deepEqual(shell.link.callsOf('start-other-cli'), [
+    ['mine', place],
+    ['mine', place],
+  ]);
   await shell.destroy();
 });
 

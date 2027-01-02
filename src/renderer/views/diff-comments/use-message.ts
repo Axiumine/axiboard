@@ -3,24 +3,13 @@
 // What the list of comments reads while it is open: where each comment is now, the sessions they can go to, and the
 // message as the main process makes it.
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import type { DiffCommentsRequest, SentDiffComment } from '../../../common/diff-comments';
+import { listOf, type Listed } from '../../../../shared/src/diff-comment-list';
+import type { DiffCommentsRequest } from '../../../common/diff-comments';
 import type { DiffCommentSession } from '../../../common/ipc/diff-comments-api';
 import { textIn } from '../../../common/unknown-values';
 import { useGlobalEvent } from '../sidebar/owner-document';
-import { placeIn, startOf } from './anchor';
-import { commentsStore, type KeptComment } from './comments-store';
+import { commentsStore } from './comments-store';
 import type { DiffSource } from './diff-source';
-
-export interface Listed {
-  comment: KeptComment;
-  at: ReturnType<typeof placeIn>;
-}
-
-/** As in the diffs: by file, then by line, with a line taken away before the one in its place. */
-function inOrder(a: Listed, b: Listed): number {
-  const [one, other] = [a.at ?? a.comment, b.at ?? b.comment];
-  return a.comment.path.localeCompare(b.comment.path) || startOf(one) - startOf(other) || Number(one.new !== null) - Number(other.new !== null);
-}
 
 /** The comments of a repository by file, and how many the project has on its others. */
 export function useListed(projectId: string, repo: string, source: DiffSource): { listed: Listed[]; elsewhere: number } {
@@ -31,17 +20,7 @@ export function useListed(projectId: string, repo: string, source: DiffSource): 
   useEffect(() => {
     for (const { path, where } of here) source.request(path, where);
   });
-  const listed = here.map((comment) => ({ comment, at: placeIn(comment, source.sides(comment.path)) }));
-  listed.sort(inOrder);
-  return { listed, elsewhere: all.length - here.length };
-}
-
-/** A comment as it goes: with the numbers its lines have now. Null while the diff that tells is being read. */
-export function sentOf({ comment, at }: Listed): SentDiffComment | null {
-  if (at === undefined) return null;
-  const { path, from, where, old, new: now, code, more, text } = comment;
-  const place = at ? { where: at.side, old: at.old, new: at.new } : { where, old, new: now };
-  return { path, ...(from !== undefined && { from }), ...place, code, more, text, isOutdated: !at };
+  return listOf(all, repo, source.sides);
 }
 
 /** The sessions running now, read again when the user comes back to this window. */

@@ -10,7 +10,7 @@ import { EditorView } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
 import { MergeView } from '@codemirror/merge';
 import { marked } from 'marked';
-import { createCodeEditor, setEditorText, editorText, createPlanEditor, createReadOnlyViewer, createEditableViewer, createMergeViewer, createUnifiedMergeViewer } from './core';
+import { createCodeEditor, setEditorText, editorText, editorEolChosen, createPlanEditor, createReadOnlyViewer, createEditableViewer, createMergeViewer, createUnifiedMergeViewer } from './core';
 import { highlightCodeLines } from './languages';
 import { setEditorChangeBase } from './change-marks';
 import { syntaxCheck } from './syntax-lint';
@@ -141,6 +141,8 @@ export function createEditorApi(): EditorApi {
     // The text with its file's line breaks, and a file read again put in place.
     cmGetText: editorText,
     cmSetText: setEditorText,
+    // Whether the user picked its kind of line end, which a save says.
+    cmEolChosen: editorEolChosen,
     // What the gutter's change marks are measured from.
     cmSetChangeBase: setEditorChangeBase,
     cmDetectEol: detectEol,

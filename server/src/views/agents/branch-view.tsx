@@ -8,9 +8,10 @@ import { useState, type ReactNode } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { escapeIsHeld, useKeys, useShell } from '../../ui/hooks';
 import { Message, plainText, Scroll, State, useCopy, useTheme } from '../../ui/kit';
-import { useLiveSessions } from '../../ui/live-sessions';
+import { useLiveSessions, type LiveSessions } from '../../ui/live-sessions';
 import { sessionsOf } from '../../ui/sidebar-model';
 import { sessionOf } from '../../ui/target';
+import { showBranch } from '../git/scope';
 import { draftFindings } from './answer-back';
 import { useBranchReport } from './branch-data';
 import { useRedProof, type Step } from './red-proof';
@@ -57,11 +58,10 @@ function Proof({ step }: Readonly<{ step: Exclude<Step, { at: 'ask' }> }>): Reac
 }
 
 /** "Put in the prompt" and "Copy", for the message about the weaker tests. */
-function useDraftKeys(sessionId: string, report: SessionBranchReport): { keys: KeyBinding[]; done: string } {
+function useDraftKeys(sessionId: string, report: SessionBranchReport, store: LiveSessions): { keys: KeyBinding[]; done: string } {
   const { link, dialogs } = useShell();
   const copy = useCopy();
   const [done, setDone] = useState('');
-  const store = useLiveSessions();
   // OpenCode takes the message from the clipboard alone.
   const canType = sessionsOf(store).find((one) => one.sessionId === sessionId)?.runtime !== 'opencode';
   if (!report.weakened.length && !report.removedTests.length) return { keys: [], done };
@@ -70,6 +70,27 @@ function useDraftKeys(sessionId: string, report: SessionBranchReport): { keys: K
   };
   const keys: KeyBinding[] = [{ key: 'y', label: 'copy the message', run: () => copy(findingsText(report)) }];
   return { keys: canType ? [{ key: 'p', label: 'put in the prompt', run: () => void put() }, ...keys] : keys, done };
+}
+
+/** The project of the session, when the repository is one of its folders: the Changes show only those. */
+function projectWith({ projects, folders }: LiveSessions, sessionId: string, repository: string): string | null {
+  const project =
+    projects.find((one) => [...one.sessions, ...one.tracks.flatMap((track) => track.sessions)].some((session) => session.sessionId === sessionId)) ??
+    projects.find((one) => folders.some((folder) => folder.sessions.some((session) => session.sessionId === sessionId && `${session.projectPath}/`.startsWith(`${one.root}/`))));
+  const isAttached = project?.root === repository || project?.folders.some((one) => one.path === repository);
+  return project && isAttached ? project.id : null;
+}
+
+/** "See the changes": all that the branch has more than its main one, in the Changes of its project. */
+function useSeeKeys(store: LiveSessions, sessionId: string, repository: string): KeyBinding[] {
+  const { navigation } = useShell();
+  const projectId = projectWith(store, sessionId, repository);
+  if (projectId === null) return [];
+  const see = (): void => {
+    showBranch(projectId, repository);
+    navigation.open('git.changes', { projectId, folder: repository });
+  };
+  return [{ key: 'c', label: 'see the changes', run: see }];
 }
 
 interface ReportProps {
@@ -97,11 +118,12 @@ function useOtherKeys({ report, pick }: ReportProps, proof: ReturnType<typeof us
 function Report(props: Readonly<ReportProps>): ReactNode {
   const { sessionId, report, focused } = props;
   const theme = useTheme();
-  const draft = useDraftKeys(sessionId, report);
+  const store = useLiveSessions();
+  const draft = useDraftKeys(sessionId, report, store);
   const proof = useRedProof(sessionId, report.repository);
   const { step } = proof;
   // While the command is read, its preview has the keys.
-  useKeys(focused && step.at !== 'ask', [...draft.keys, ...useOtherKeys(props, proof)]);
+  useKeys(focused && step.at !== 'ask', [...draft.keys, ...useOtherKeys(props, proof), ...useSeeKeys(store, sessionId, report.repository)]);
   const weaker = findingsText(report);
   if (step.at === 'ask') return <ProofPreview plan={step.plan} command={step.command} focused={focused} run={proof.run} other={proof.other} back={proof.back} />;
   return (

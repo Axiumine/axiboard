@@ -6,7 +6,7 @@
 import { baseName } from '@axiboard/shared/overview/paths';
 import type { Project, ProjectFolder } from '@axiboard/shared/remote/dto';
 import type { FolderGit } from '@axiboard/shared/remote/dto-git';
-import type { RowState } from '@axiboard/shared/session-rows';
+import type { ShownState } from '@axiboard/shared/session-rows';
 import { projectSnoozed } from '@axiboard/shared/snooze';
 import { fitParts, type Part } from '../../ui/fit-parts';
 import { plainText } from '../../ui/plain-text';
@@ -29,7 +29,7 @@ export interface HeaderFacts {
   readonly mark: string;
   readonly name: string;
   readonly status: Status;
-  readonly state: RowState;
+  readonly state: ShownState;
   readonly folders: readonly ProjectFolder[];
   readonly git: Readonly<Partial<Record<string, FolderGit>>>;
   readonly hasNote: boolean;
@@ -45,7 +45,7 @@ function folderPart(folder: ProjectFolder, git: FolderGit | undefined, at: numbe
   return { id: `folder:${folder.path}`, text: folder.mode === 'worktree' ? `⎇ ${text}` : text, short: name, keep: 40 - at, tone: 'muted' };
 }
 
-function stateParts(state: RowState): Part[] {
+function stateParts(state: ShownState): Part[] {
   const { mark, words, tone } = STATE_MARKS[state];
   return state === 'idle' ? [] : [{ id: 'state', text: `${mark} ${words}`, short: mark, keep: 70, tone }];
 }

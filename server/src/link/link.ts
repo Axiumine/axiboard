@@ -23,6 +23,7 @@ export type ComputerEvent =
   | 'project-note-changed'
   | 'project-tasks-changed'
   | 'claude-accounts-changed'
+  | 'other-clis-changed'
   | 'remote-access-status'
   | 'git-running-changed'
   | 'updater-event'

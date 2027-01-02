@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Reads what the status bar says, at the desktop's pace: the memory and the disk every 15 seconds, the limits every 5
-// minutes, Claude's of the account of the session in front when there are more accounts. The access of the phones is
-// read once, and then as the engine says it changes.
+// minutes, Claude's of the account of the session in front when there are more accounts. The limits are the CLIs' own
+// answers, which a CLI takes seconds to give: the bar goes on with what it has. The access of the phones is read once,
+// and then as the engine says it changes.
 import { fieldsOf, quotaGroup, type QuotaGroup } from '@axiboard/shared/quota-bars';
 import { resourceStatus } from '@axiboard/shared/usage-chart';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Link } from '../link/link';
 import { connectedIds, statusOf } from '../views/access/remote-model';
 import { useEvery } from './every';
@@ -21,6 +22,8 @@ const QUOTA_MS = 5 * 60_000;
 const DONE_MS = 3000;
 /** When a session that has just started is asked again which account it is on. */
 const PENDING_MS = 2000;
+/** Claude Code may have the limits a minute after it gave none: one more turn before the next round, as on the desktop. */
+const AGAIN_MS = 60_000;
 
 /** The archived sessions count too, as on the desktop. */
 function useCounts(data: LiveSessions): Figures['counts'] {
@@ -38,36 +41,53 @@ function useResources(): Resources {
   return resourceStatus(usage.data);
 }
 
-interface Claude {
+interface Quota {
   readonly group: QuotaGroup | null;
+  /** Why it has no bars, said in their place; Stats has the sentence. */
   readonly unread: string;
+  /** The CLI did not say. */
+  readonly failed?: boolean;
   /** The session has not said yet which account it is on. */
   readonly pending?: boolean;
 }
 
-const NONE: Claude = { group: null, unread: '' };
+const NONE: Quota = { group: null, unread: '' };
 
-/** Why an account with no bars has none, when its usage could not be read. */
-function whyNone(usage: unknown, label: string): string {
-  const { _error: failed, _rateLimited: limited } = fieldsOf(usage);
-  return failed || limited ? `Claude (${label}) n/a` : '';
+const isFailed = (usage: unknown): boolean => !!fieldsOf(usage)['_error'];
+
+/** The CLIs that had bars since the program started, by engine. */
+const hadBars = new WeakMap<Link, Set<string>>();
+
+/** The bars of a CLI with one account: that it has none is said only once it had some, as one not signed in never does. */
+function quotaOfOne(link: Link, cli: string, usage: unknown): Quota {
+  const had = hadBars.get(link) ?? new Set<string>();
+  hadBars.set(link, had);
+  const group = quotaGroup(cli, usage);
+  if (group) had.add(cli);
+  const failed = isFailed(usage);
+  return { group, failed, unread: !group && failed && had.has(cli) ? `${cli} n/a` : '' };
+}
+
+/** The bars of one of several accounts, which they name; that it has none is said whenever it did not say. */
+function quotaOfAccount(usage: unknown, label: string): Quota {
+  const group = quotaGroup('Claude', usage, label);
+  const failed = isFailed(usage);
+  return { group, failed, unread: !group && failed ? `Claude (${label}) n/a` : '' };
 }
 
 /** With more than one account, the bars of the one the session in front runs with, which they name. */
-async function claudeOf(link: Link, sessionId: string): Promise<Claude> {
+async function claudeOf(link: Link, sessionId: string): Promise<Quota> {
   if (!link.has('get-usage')) return NONE;
   const answer = link.has('get-claude-accounts') ? await link.request('get-claude-accounts', sessionId || null) : null;
-  if (!answer || answer.accounts.length < 2) return { group: quotaGroup('Claude', await link.request('get-usage')), unread: '' };
+  if (!answer || answer.accounts.length < 2) return quotaOfOne(link, 'Claude', await link.request('get-usage'));
   // A session that has just started has no bars until its account is known: never another's.
   if (answer.pending) return { ...NONE, pending: true };
   const usage = await link.request('get-usage', answer.current);
-  const label = answer.accounts.find((account) => account.id === answer.current)?.label ?? answer.current;
-  const group = quotaGroup('Claude', usage, label);
-  return { group, unread: group ? '' : whyNone(usage, label) };
+  return quotaOfAccount(usage, answer.accounts.find((account) => account.id === answer.current)?.label ?? answer.current);
 }
 
 /** The desktop hears which account a new session is on; here it is asked again until the session has one. */
-function useAskAgain({ data, reload }: Loaded<Claude>): void {
+function useAskAgain({ data, reload }: Loaded<Quota>): void {
   useEffect(() => {
     if (!data?.pending) return undefined;
     const timer = setTimeout(reload, PENDING_MS);
@@ -76,20 +96,45 @@ function useAskAgain({ data, reload }: Loaded<Claude>): void {
   }, [data, reload]);
 }
 
+/** One more reading a minute after Claude Code gave none; the next round of the bar may have another. */
+function useOnceMore({ data, reload }: Loaded<Quota>): () => void {
+  const done = useRef(false);
+  useEffect(() => {
+    if (!data?.failed || done.current) return undefined;
+    const timer = setTimeout(() => {
+      done.current = true;
+      reload();
+    }, AGAIN_MS);
+    timer.unref();
+    return () => clearTimeout(timer);
+  }, [data, reload]);
+  return () => {
+    done.current = false;
+  };
+}
+
 function useQuotaGroups(front: string): Pick<Figures, 'quotas' | 'unread'> {
   const accounts = useLoaded('status-accounts', async (link) => (link.has('get-claude-accounts') ? link.request('get-claude-accounts') : null));
   // With one account, another session in front changes no bar, and nothing is asked again.
   const session = (accounts.data?.accounts.length ?? 0) > 1 ? front : '';
   const claude = useLoaded(`status-claude:${session}`, (link) => claudeOf(link, session));
   useAskAgain(claude);
-  const codex = useLoaded('status-codex', async (link) => (link.has('get-codex-usage') ? quotaGroup('Codex', await link.request('get-codex-usage')) : null));
+  const newRound = useOnceMore(claude);
+  const codex = useLoaded('status-codex', async (link) => (link.has('get-codex-usage') ? quotaOfOne(link, 'Codex', await link.request('get-codex-usage')) : NONE));
   useEvery(QUOTA_MS, () => {
+    newRound();
     accounts.reload();
     claude.reload();
     codex.reload();
   });
-  const groups = [claude.data?.group, codex.data].flatMap((group) => (group ? [group] : []));
-  return { quotas: groups, unread: claude.data?.unread ?? '' };
+  const read = [claude.data, codex.data].flatMap((quota) => (quota ? [quota] : []));
+  return {
+    quotas: read.flatMap(({ group }) => (group ? [group] : [])),
+    unread: read
+      .map((quota) => quota.unread)
+      .filter(Boolean)
+      .join(' · '),
+  };
 }
 
 /** What the engine says it does; what it says is done stays a moment. */

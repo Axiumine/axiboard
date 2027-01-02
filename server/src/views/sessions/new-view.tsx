@@ -1,17 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// "New session", and "Resume with options": where, with which CLI, its options and the first message.
+// "New session", and "Resume with options": where, with which CLI, its options and the first message. A CLI the user added
+// is among them and takes the folder alone: Axiboard only starts it.
 import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
+import type { OtherCli } from '@axiboard/shared/other-cli';
 import type { ClaudeAccount, Folder, Project } from '@axiboard/shared/remote/dto';
 import type { Harness } from '@axiboard/shared/remote/dto-files';
 import { sessionTitle, shortProjectPath, type Session } from '@axiboard/shared/session-rows';
 import { isAbsolute } from 'node:path';
 import { useContext, useState, type ReactNode } from 'react';
+import { START_ONLY, START_ONLY_MEANS, type SavedCli } from '../../../../src/common/other-clis';
 import { fieldsOf } from '../../../../src/common/unknown-values';
 import type { ViewProps, ViewTarget } from '../../ui/contract';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { Form, Message, State, type Field, type FormValues } from '../../ui/kit';
 import { useLiveSessions } from '../../ui/live-sessions';
+import { plainText } from '../../ui/plain-text';
 import { PreferencesContext } from '../../ui/preferences';
 import { ask } from '../agents/data';
 import { useBusy } from '../attempt';
@@ -23,7 +27,8 @@ import { useFirstMessage, type Writing } from './new-actions';
 import { agentOptions, givenWith, mayStart, useAgentChoice, useStartNotes } from './new-agent';
 import { firstPlace, newSpec, OTHER_PLACE, placeChoices, placesOf, type Place } from './new-model';
 import { editedOptions, formFields, optionsOf, optionsProblem, scoped, unscoped, useEdits } from './options-form';
-import { resume, start, type Deps } from './session-actions';
+import { OTHER_EVENTS, readOtherClis } from './other-clis';
+import { resume, start, startOtherCli, type Deps } from './session-actions';
 import { useSession } from './session-front';
 
 interface Sources {
@@ -32,6 +37,8 @@ interface Sources {
   readonly projects: readonly Project[];
   readonly folders: readonly Folder[];
   readonly agents: readonly AgentProfileRow[];
+  /** The CLIs the user added. */
+  readonly others: readonly SavedCli[];
 }
 
 /** The CLIs that are on, and the accounts Claude can run with. */
@@ -39,10 +46,10 @@ function useSources() {
   return useLoaded(
     'new-session',
     async (link) => {
-      const [harnesses, accounts, agents] = await Promise.all([link.request('get-harnesses'), link.has('get-claude-accounts') ? link.request('get-claude-accounts') : null, link.has('get-agents') ? ask(link, 'get-agent-profiles') : []]);
-      return { clis: harnesses.filter((one) => one.enabled), accounts: accounts?.accounts ?? [], agents };
+      const [harnesses, accounts, agents, others] = await Promise.all([link.request('get-harnesses'), link.has('get-claude-accounts') ? link.request('get-claude-accounts') : null, link.has('get-agents') ? ask(link, 'get-agent-profiles') : [], readOtherClis(link)]);
+      return { clis: harnesses.filter((one) => one.enabled), accounts: accounts?.accounts ?? [], agents, others };
     },
-    ['claude-accounts-changed'],
+    ['claude-accounts-changed', ...OTHER_EVENTS],
   );
 }
 
@@ -96,10 +103,27 @@ function placeFields(sources: Sources, target: ViewTarget, { values, folder }: {
   return { fields, place };
 }
 
-/** An agent is not a plain terminal, and keeps its own CLI until the user picks another. */
-function cliField(sources: Sources, runtime: string, agent: AgentProfileRow | undefined): Field {
-  const terminal = agent ? [] : [{ id: 'terminal', title: 'Terminal' }];
-  const choices = [...sources.clis.map(({ id, label }) => ({ id, title: label })), ...terminal];
+/** In the choice of what to start with, before the id of a CLI the user added. */
+const OTHER = 'other:';
+
+/** The CLI of the user's the form is on. One removed meanwhile is still asked for, and the computer says why not. */
+function otherOf({ others }: Sources, runtime: string): OtherCli | null {
+  if (!runtime.startsWith(OTHER)) return null;
+  const id = runtime.slice(OTHER.length);
+  return { id, name: others.find((one) => one.id === id)?.name ?? 'Removed CLI' };
+}
+
+/** The CLIs the user added, and the one the form is on, by its name, once it was removed. */
+function otherChoices({ others }: Sources, on: OtherCli | null): { id: string; title: string }[] {
+  const saved = others.map(({ id, name }) => ({ id: `${OTHER}${id}`, title: `${plainText(name)} (${START_ONLY})` }));
+  if (!on || others.some(({ id }) => id === on.id)) return saved;
+  return [...saved, { id: `${OTHER}${on.id}`, title: on.name }];
+}
+
+/** An agent is not a plain terminal nor a CLI the user added, and keeps its own CLI until the user picks another. */
+function cliField(sources: Sources, runtime: string, { agent, other }: { agent: AgentProfileRow | undefined; other: OtherCli | null }): Field {
+  const plain = agent ? [] : [...otherChoices(sources, other), { id: 'terminal', title: 'Terminal' }];
+  const choices = [...sources.clis.map(({ id, label }) => ({ id, title: label })), ...plain];
   return { kind: 'choice', id: agent ? `runtime:${agent.id}` : 'runtime', label: 'With', value: runtime, choices };
 }
 
@@ -127,20 +151,21 @@ function useNewForm(target: ViewTarget, sources: Sources) {
   const { field: agentField, agent, problem } = useAgentChoice(sources.agents, { values, focusOn: target.focusOn }, place);
   const agentId = agent?.id ?? '';
   const runtime = runtimeOf(sources, values, agent);
+  const other = otherOf(sources, runtime);
   const given = givenWith(useGiven(place.projectPath, target), agent, runtime);
   const shape = { accounts: sources.accounts, codex: useCodexModels() };
   // The options are of this CLI in this folder, for this agent: another has its own.
   const scope = `${runtime}:${textOf(values, 'place')}:${agentId}`;
   const writing = useFirstMessage({ agentId, picked: textOf(values, `action:${agentId}`), place, projects: sources.projects });
   const prompt = promptOf(values, target, writing);
-  const fields: Field[] = [...where, ...(agentField ? [agentField] : []), cliField(sources, runtime, agent)];
-  if (runtime !== 'terminal') fields.push(...messageFields(writing, prompt), ...scoped(scope, formFields(runtime, { given, own: unscoped(scope, values), shape })));
+  const fields: Field[] = [...where, ...(agentField ? [agentField] : []), cliField(sources, runtime, { agent, other })];
+  if (runtime !== 'terminal' && !other) fields.push(...messageFields(writing, prompt), ...scoped(scope, formFields(runtime, { given, own: unscoped(scope, values), shape })));
   /** The options to launch with: of an agent, only it and what the user changed. */
   const optionsFor = (filled: FormValues): Record<string, unknown> => {
     const options = optionsOf(runtime, unscoped(scope, filled), given, shape);
     return agent ? agentOptions(agent.id, options, editedOptions(runtime, { given, own: unscoped(scope, values), codex: shape.codex })) : options;
   };
-  return { fields, keep, folder, place, runtime, agent, problem, prompt, optionsFor, account: unscoped(scope, values)['claudeConfigDir'] };
+  return { fields, keep, folder, place, runtime, other, agent, problem, prompt, optionsFor, account: unscoped(scope, values)['claudeConfigDir'] };
 }
 
 type NewSession = ReturnType<typeof useNewForm>;
@@ -152,28 +177,34 @@ function refusalOf({ problem, place, runtime }: NewSession, options: Record<stri
 }
 
 /** As the desktop's dialog heads it. */
-function headingOf({ agent, runtime, place }: NewSession, clis: readonly Harness[]): string {
-  const cli = clis.find((one) => one.id === runtime)?.label ?? 'Terminal';
+function headingOf({ agent, runtime, other, place }: NewSession, clis: readonly Harness[]): string {
+  const cli = other ? plainText(other.name) : (clis.find((one) => one.id === runtime)?.label ?? 'Terminal');
   return [agent ? 'New session' : `New ${cli} Session`, shortProjectPath(place.projectPath)].filter(Boolean).join(' — ');
+}
+
+/** The line of the plan or the todos it was asked for. A launch may not name a pull request to file under (remote-launch-checks.ts of src/main): it starts unfiled. */
+function planItemOf({ focusOn }: ViewTarget) {
+  const file = focusOn?.['planFile'];
+  return file && file !== 'github-pulls' ? { file, itemText: focusOn['planText'] ?? '' } : undefined;
 }
 
 function useSubmit(target: ViewTarget, form: NewSession): (filled: FormValues) => Promise<void> {
   const { link, dialogs, navigation } = useShell();
   const preferences = useContext(PreferencesContext);
   return async (filled) => {
-    const { place, runtime, agent, prompt } = form;
-    const options = form.optionsFor(filled);
+    const { place, runtime, other, agent, prompt } = form;
+    // A CLI the user added takes no options, no first message and no line of the plan.
+    const options = other ? {} : form.optionsFor(filled);
     const refused = refusalOf(form, options);
     if (refused) {
       dialogs.notice(refused, 'error');
       return;
     }
     if (agent && !(await mayStart({ link, dialogs }, { agent, place, runtime, account: form.account }))) return;
-    const file = target.focusOn?.['planFile'];
-    // A launch may not name a pull request to file under (remote-launch-checks.ts of src/main): it starts unfiled.
-    const planItem = file && file !== 'github-pulls' ? { file, itemText: target.focusOn['planText'] ?? '' } : undefined;
+    const planItem = planItemOf(target);
     const deps: Deps = { link, dialogs, navigation: afterStart(navigation, preferences, target), reload: () => undefined, preferences };
-    await start(deps, newSpec({ place, runtime, options, prompt, planItem }), 'Could not start the session');
+    if (other) await startOtherCli(deps, other, place);
+    else await start(deps, newSpec({ place, runtime, options, prompt, planItem }), 'Could not start the session');
   };
 }
 
@@ -190,6 +221,7 @@ function NewForm({ target, focused, sources }: Readonly<ViewProps & { sources: S
       {starting.busy ? <Message text="Starting…" tone="info" /> : null}
       {form.problem ? <Message text={form.problem} tone="danger" /> : null}
       <CliProblem runtime={form.runtime} />
+      {form.other ? <Message text={START_ONLY_MEANS} /> : null}
       {notes.text ? <Message text={notes.text} tone={notes.stopped ? 'danger' : 'muted'} /> : null}
       <Form fields={form.fields} focused={focused} onChange={form.keep} onSubmit={(filled) => void starting.run(() => submit(filled))} onCancel={() => navigation.close()} submitLabel="Start" />
     </box>

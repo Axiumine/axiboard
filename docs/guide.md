@@ -206,7 +206,7 @@ The mode of every session is in Settings › CLIs, and **Set up Axiboard** asks 
 
 A session started by another session, a squad, a scheduled task or the night shift gets the mode of its folder. The mode of its agent comes first; in a session that another one starts, only when it comes before the folder's in this order: Plan Mode, Don't Ask, Manual, Claude Code's own setting, Accept Edits, Auto, Bypass. So an agent with Claude Code's own setting, started in a folder with Accept Edits, can start in Auto. In a mode that asks, the session stops and shows under **Needs you** until somebody answers; in Auto it can stop too, after several blocked actions. The dialogs of a scheduled task and of **Hand over tonight** say so when the mode is Manual, Accept Edits or Plan Mode. In Bypass, a scheduled task that starts from what others write [waits for your yes](#bypass-needs-your-yes). The software factory and installs in the background have permissions of their own.
 
-Up to 2.1.8, a new install saved Bypass as the mode of every session. An update does not change the mode you have: an install with Bypass says so once, in a box at the foot of the projects list, until you press **Keep Bypass** or choose another mode. Axiboard Server does not show it: look at its settings.
+Up to 2.1.8, a new install saved Bypass as the mode of every session. An update does not change the mode you have: an install with Bypass says so once, in a box at the foot of the projects list, until you press **Keep Bypass** or choose another mode. Axiboard Server says it too, under its side bar, with both buttons in its command palette.
 
 ### Installers
 
@@ -298,7 +298,7 @@ What follows from this:
 
 Others can write what some tasks start from: a pull or merge request, or what a **Command** prints, such as a ticket. In Bypass nothing checks what such a text makes the session do. So a task that waits for **Updated pull or merge requests** or for a **Command** does not start by itself in Bypass until you say yes, once for that task. **Run now** always works.
 
-- **Say yes** in the task's dialog, with **Let it start by itself in Bypass**. The box is there only when the task needs it. In Axiboard Server it is in the menu of the task, after its first start was held. Only you can say yes, at the computer: no session, imported file or phone can.
+- **Say yes** in the task's dialog, with **Let it start by itself in Bypass**. The box is there only when the task needs it. In Axiboard Server it is a switch in the task's editor, and in the menu of the task after its first start was held; the whole prompt and condition are shown before the yes. Only you can say yes, at the computer: no session, imported file or phone can.
 - **The yes is for what the task waits for now.** When the command changes, or you tick or untick pull or merge requests, it is gone, and the box asks again.
 - **Until then nothing is lost.** The task does not look, so the same ticket or pull request is still new after your yes, and starts the task at its next time. **Skipped starts…** says why it waits, on Axiboard Mobile and Axiboard Remote too.
 - **What counts is the mode the session would get**: from its folder, its own settings or its agent, with **Dangerous Skip** too. For Codex it is **Full Access**, whatever the approval, and **Bypass Approvals and Sandbox**. The same options written in **Custom Arguments** count too. A task on OpenCode always needs the yes, also without **Auto-approve Permissions**: by itself OpenCode asks only before it reads a `.env` file, and it has no mode that asks.
@@ -1009,6 +1009,7 @@ People who work on one repository can share agents and squads through a `.axiboa
 - **The account, the memory, the sessions, the trials, the actions and the approval are never in the files.** A secret, a folder of your computer or an address of your tailnet in any text stops the write, and no file is written. An email address or an id is only pointed out.
 - **Axiboard writes in the working copy, inside that folder only.** It never stages, commits or pushes. With more worktrees it uses the main checkout when it is attached to a project, else the first one. Outside Git, as with Mercurial, it uses the folder that is attached.
 - **An import takes nothing away**: a skill that the folder no longer has stays in the agent, and the preview names it. A link, a file that is too large or one with the marks of a Git conflict is not read, and the reason is shown.
+- **In Axiboard Server**, **From your repositories** is a section of **Agents & Squads** (`]`). `l` is **Look…**, where `m` ticks **Replace mine**; `w` is **Write…**, `o` opens the page of an agent that waits, `r` reads again, and `enter` on a row has **Stop following** too. **Share in a repository…** is in the menu of an agent's page and of an agent in the list, and `w` on a squad of yours. A changed file is shown whole, with `-` and `+` before what goes and what comes, not side by side. **Import** and **Write** are taken once the end of the text was on screen ([Saying yes](#saying-yes)).
 
 The squads that the app brings are in [`src/common/squads/default-squads.json`](../src/common/squads/default-squads.json), in the same format; the ready agents are in [`templates/agent-catalog`](../templates/agent-catalog).
 
@@ -2009,7 +2010,7 @@ docker run -d --name axiboard --stop-timeout 30 -v axiboard:/home/axiboard ghcr.
 
 ### First start and Settings
 
-The first start opens **Set up Axiboard**: the agents installed, what you are told of (with an alert to try), your phone and a first project, each to skip with `tab`; `esc` closes it, and **Settings › Application › Set up Axiboard** opens it again.
+The first start opens **Set up Axiboard**: the agents installed, what Claude Code may do without asking (`enter` picks a mode, and only Continue with `tab` saves it), what you are told of (with an alert to try), your phone and a first project, each to skip with `tab`; `esc` closes it, and **Settings › Application › Set up Axiboard** opens it again.
 
 **Settings** has the desktop's pages, in its order, as tabs (the left and right arrows), with one search over them all (`/`). A change is saved as it is made. Some pages, or parts of one, open a view of their own: phone access, the check of the installation, the database, **Agents & Squads**, **Prompt Improver**, **Node Knowledge** and **Installers**; **Shortcuts** opens the list of the keys. What differs from the desktop app:
 
@@ -2067,7 +2068,7 @@ In **Needs you** the cursor stays on the need you chose while the list changes, 
 
 ### Around a session
 
-A line over a session's terminal and Chat has its agent, name, CLI, context used (with a warning near its end), project, branch and state. `⋯`, or a right click on the line, opens its actions. The status bar, over the line of the keys, has the sessions, folders and projects, the memory and the disk (a click opens the Task Manager), the limits of Claude and Codex with their reset (a click opens Stats), the phone access while it is on, with how many of the paired devices are connected (a click opens **Phone access**), what the program is doing, and the version that runs (a click opens **Settings**). On a narrow screen what matters least goes first.
+A line over a session's terminal and Chat has its agent, name, CLI, context used (with a warning near its end), project, branch and state. `⋯`, or a right click on the line, opens its actions. The status bar, over the line of the keys, has the sessions, folders and projects, the memory and the disk (a click opens the Task Manager), the limits of Claude and Codex with their reset and, where the line has room, when they were read (a click opens Stats; a CLI that had limits and stops giving them is said as `n/a`), the phone access while it is on, with how many of the paired devices are connected (a click opens **Phone access**), what the program is doing, and the version that runs (a click opens **Settings**). On a narrow screen what matters least goes first.
 
 **Improve prompt** (`ctrl+]` then `shift+b`) reads what is typed in the CLI's box from the terminal on screen, and opens a window over the page: correct the text, choose the context for this run, and press **Improve** (`ctrl+s`). The rewrite opens at its first line, and the original stands under it, with **Try again**, **Copy**, **Insert** and **Replace in terminal** (`ctrl+s` again). Nothing is sent, and Replace is held where the desktop holds it. With no terminal on screen, write or paste the prompt in the window.
 
@@ -2087,6 +2088,8 @@ The program opens where you left it. With no place to come back to, it opens on 
 ### Starting and going on
 
 **New session** offers the projects, their tracks and attached folders, and the recent folders, with the project you are in chosen (that of the session in front, or of the side bar's row, too); for another folder, its path is written or walked to with `ctrl+o`. The actions of an agent write the first message. The form says when the CLI you picked is not installed, with the command that installs it, and so do **Continue in…**, **New squad…**, a scheduled task, an agent's settings and a review. A dialog that picks a CLI, as a track's or a session in a worktree, and the form of a new worktree say it too. **Continue in…** takes a CLI, and an agent or none. Under the Chat of a stopped session, `r` resumes it (taking it out of the archive first), `o` resumes it with options and `shift+f` forks it. A session started here that ended before it saved a message is started again as it was. **Later…** in a session's menu sets it aside, and then **Bring back now** and **Change when it comes back…** are there. **Commands**, in the same menu, is the catalog of the session's CLI: `e` opens the file of a skill or command of yours. Under the Chat `/` opens it too, and **Insert** then writes in the message box.
+
+A CLI you added in **Settings › CLIs › Other CLIs** (**Add a CLI…** adds one, `enter` on its row edits or removes it) is under **With** in New session, marked **Start only**, and takes the folder alone. It is also in the **New** menu (`ctrl+]` then `shift+n`) and in the command palette. What Axiboard does with it is the same as in the desktop app ([Other CLIs](#other-clis)).
 
 ### In a session's terminal
 
@@ -2152,6 +2155,8 @@ A change an agent proposes to a file waits for your answer: `a` accepts it, `r` 
 - **Lines** (`l`, Git only): `space` picks a line, `h` a hunk, `shift` with up or down a range (or a drag, or `shift` and a click), `enter` stages or unstages what is picked, and `d` discards the unstaged hunk under the cursor, after a yes.
 - **Merge queue**: its tab says how many things wait for you, and the menu of a rejected commit saves it as a trial for an agent.
 - **Edit** (`e`), and the editor of Files: a sign marks each line that differs from the staged copy. `ctrl+s` saves, `ctrl+n` and `ctrl+p` go to the next and previous change, `alt+z` takes one back and `ctrl+o` lists the lines it replaced.
+- **Branch** (Git only): `u` in Changes turns from **Uncommitted** to **Branch** and back, as a click on those words does. Nothing in it is staged, discarded or edited. It opens too from **See Branch Changes**, in the menu of the checked-out branch in History, and with `c` from what the branch of a session changed.
+- **Comments on a diff**: `c` on the diff of a file, `m` in **Lines**, or **Comment on lines** in the menu of its row. `enter` comments the line under the cursor, `shift` with up or down (or a drag) takes more lines of one hunk, `ctrl+s` adds the comment and `esc` cancels it; `e` edits one, `d` removes it, `]` and `[` go to the next and previous change. `n` is **Comments**: `space` chooses, `s` picks the session, `p` puts the message in its prompt, never sent, `y` copies it and `enter` shows a comment in its diff.
 
 Where it differs from the desktop app:
 
@@ -2161,6 +2166,10 @@ Where it differs from the desktop app:
 - The tags ticked in Branches, and the order of the names, are kept on this terminal.
 - These settings of the graph are kept but change nothing here: the graph's style and that of the uncommitted changes, the labels of remote HEADs, the mailmap, the signature badge, the alignment of the labels, and where and how the commit details open.
 - In a Mercurial project, the Git settings have none of Mercurial's remotes.
+- A diff shows its comments in short over it. `c` shows them under their lines, in one column and with no colouring of the code.
+- The comments are kept in the data folder, apart from those made in the desktop app: each app has its own.
+- With Claude Code and Codex the comments go in the terminal's prompt, also for a session you read as a Chat; with OpenCode, in the box of its Chat.
+- Removing a comment, and leaving words you wrote, ask first.
 
 ### Files and editor
 

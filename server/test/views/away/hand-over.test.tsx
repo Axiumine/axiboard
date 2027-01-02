@@ -72,10 +72,21 @@ function sent(link: Awaited<ReturnType<typeof view>>['link']): Record<string, un
 test('the entry it was opened from is ticked, and the preview says what runs, with what, and what it may not do', async () => {
   const { screen, link } = await view();
   const list = await screen.frame();
-  for (const words of [/Project: Fernwood Shop/, /Repository: fernwood/, /Agent: Reviewer/, /Start at: 22:00/, /At once: 2/, /\[x\] Fix the cart/, /\[ \] Add the tax/, /\[-\] Taken one/]) assert.match(list, words);
+  for (const words of [/Project: Fernwood Shop/, /Repository: fernwood/, /Agent: Reviewer/, /Start at: 22:00/, /At once: 2/, /\[x\] Fix the cart/, /\[ \] Add the tax/, /\[-\] Taken one/, /Claude asks for permission here \(Accept Edits\)\./]) assert.match(list, words);
   await screen.press('ctrl+s');
   const preview = await screen.frame();
-  for (const words of [/Fix the cart \(Todo\)/, /Permissions: Accept Edits/, /Runs first in each new worktree: npm ci/, /Runs before the CLI: nvm use/, /Claude account: Personal/, /Cannot start now: The quota is used up/, /Warning: A key is set/, /Nothing is merged or pushed/]) assert.match(preview, words);
+  for (const words of [
+    /Fix the cart \(Todo\)/,
+    /Permissions: Accept Edits/,
+    /Claude asks for permission here \(Accept Edits\)\./,
+    /Runs first in each new worktree: npm ci/,
+    /Runs before the CLI: nvm use/,
+    /Claude account: Personal/,
+    /Cannot start now: The quota is used up/,
+    /Warning: A key is set/,
+    /Nothing is merged or pushed/,
+  ])
+    assert.match(preview, words);
   assert.equal(link.callsOf('hand-over-tonight').length, 0);
 });
 
@@ -268,7 +279,7 @@ test('the permissions are said as the computer will put them: the agent over the
   assert.match(previewText(plan('claude', {}, skips)), /Skip all permission prompts/);
   // The agent asks for a mode: the bypass of the folder does not hold.
   assert.match(previewText(plan('claude', { permissionMode: 'plan' }, skips)), /Permissions: Plan Mode/);
-  assert.match(previewText(plan('claude', {})), /Permissions: Default\. A question of permission waits for you\./);
+  assert.match(previewText(plan('claude', {})), /Permissions: Claude Code's own setting\. A question of permission waits for you\./);
   assert.match(previewText(plan('claude', { permissionMode: 'dontAsk' })), /Permissions: Don't Ask\. What is not allowed is refused, with no question\./);
   // The new worktree is attached to the project, and what is attached is trusted (app/folder-trust.ts).
   assert.match(previewText(plan('claude', {})), /Claude Code is told to trust it/);
@@ -286,4 +297,16 @@ test('the command of a new worktree runs only where the project says so for agen
   assert.equal(postCreateOf(settings, 'opencode'), '');
   assert.equal(postCreateOf({ ...settings, postCreateForAgents: false }, 'claude'), '');
   assert.equal(postCreateOf(null, 'claude'), '');
+});
+
+test("with the settings of the folder unread, the mode of the agent's own is said, and no other", async () => {
+  const unread = { 'get-effective-settings': () => Promise.reject(new Error('Not here.')) };
+  const own = await view(unread);
+  assert.match(await own.screen.frame(), /Claude asks for permission here \(Accept Edits\)\./);
+  await own.screen.destroy();
+  const none = await view(unread, { computer: { 'get-agent-profiles': [row()] } });
+  const frame = await none.screen.frame();
+  assert.match(frame, /Agent: Reviewer/);
+  assert.doesNotMatch(frame, /Claude asks for permission/);
+  await none.screen.destroy();
 });

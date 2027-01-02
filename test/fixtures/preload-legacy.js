@@ -208,7 +208,7 @@ contextBridge.exposeInMainWorld('api', {
   discardProjectGitFiles: (id, folderPath, paths) => ipcRenderer.invoke('discard-project-git-files', id, folderPath, paths),
   ignoreProjectGitPaths: (id, folderPath, paths, untrack, folders) => ipcRenderer.invoke('ignore-project-git-paths', id, folderPath, paths, untrack, folders),
   readProjectGitEditFile: (id, folderPath, filePath) => ipcRenderer.invoke('read-project-git-edit-file', id, folderPath, filePath),
-  saveProjectGitEditFile: (id, folderPath, filePath, content, version) => ipcRenderer.invoke('save-project-git-edit-file', id, folderPath, filePath, content, version),
+  saveProjectGitEditFile: (id, folderPath, filePath, content, version, eolChosen) => ipcRenderer.invoke('save-project-git-edit-file', id, folderPath, filePath, content, version, eolChosen),
   getFolderGitStatus: (folderPath) => ipcRenderer.invoke('get-folder-git-status', folderPath),
   getFolderRepoUrl: (folderPath) => ipcRenderer.invoke('get-folder-repo-url', folderPath),
   findFolderRepositories: (folderPath) => ipcRenderer.invoke('find-folder-repositories', folderPath),
@@ -555,8 +555,8 @@ contextBridge.exposeInMainWorld('api', {
 
   // MCP bridge (renderer → main)
   // Resolves whether this answer was the one taken (the first answer wins).
-  mcpDiffResponse: (sessionId, diffId, action, editedContent) =>
-    ipcRenderer.invoke('mcp-diff-response', sessionId, diffId, action, editedContent),
+  mcpDiffResponse: (sessionId, diffId, action, editedContent, eolChosen) =>
+    ipcRenderer.invoke('mcp-diff-response', sessionId, diffId, action, editedContent, eolChosen),
   readFileForPanel: (filePath) => ipcRenderer.invoke('read-file-for-panel', filePath),
   getFileChangeBase: (filePath) => ipcRenderer.invoke('get-file-change-base', filePath),
   // The editor's language servers (lsp/manager.js): one session per window, folder and server.

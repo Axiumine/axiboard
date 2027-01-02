@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One comment in the list of them: whether it goes, its lines, its words, and what can be done with it from here.
 import type { ReactElement } from 'react';
+import { unfinished, type Listed } from '../../../../shared/src/diff-comment-list';
 import type { CommentSide } from './anchor';
 import { capitalized, rangeName } from './comment-words';
 import { CommentCode, CommentMarks } from './LineComment';
-import type { Listed } from './use-message';
 
 interface Props {
   listed: Listed;
@@ -14,12 +14,6 @@ interface Props {
   onAdd: (text: string) => void;
   onShow: (side: CommentSide) => void;
   onRemove: () => void;
-}
-
-/** One that was not added yet has no words to send; one that is being changed goes as it was. */
-function unfinished(text: string, draft: string | undefined): string {
-  if (draft === undefined) return '';
-  return text ? 'Being changed' : 'Not added yet';
 }
 
 export function CommentRow({ listed: { comment, at }, isChosen, onChoose, onAdd, onShow, onRemove }: Readonly<Props>): ReactElement {

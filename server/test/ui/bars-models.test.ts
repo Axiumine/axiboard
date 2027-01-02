@@ -109,12 +109,12 @@ test('the status bar says the desktop figures, each limit with its reset', () =>
   assert.deepEqual(statusParts({ ...figures, counts: null, quotas: [], unread: '', activity: '' }), []);
 });
 
-test('a limit read at a known time still says its reset alone', () => {
-  const read = quotaGroup('Codex', { limits: [{ kind: 'session', percent: 10, reset: '5pm' }], readAt: Date.now() });
-  const line = statusParts({ ...figures, counts: null, quotas: read ? [read] : [], unread: '', activity: '' })
-    .map(({ text }) => text)
-    .join(' · ');
-  assert.match(line, /↻ 5pm$/);
+test('a limit read at a known time says its reset alone, and after its bars when it was read', () => {
+  const read = quotaGroup('Codex', { limits: [{ kind: 'session', percent: 10, reset: '5pm' }], readAt: new Date(2026, 0, 1, 14, 5).getTime() });
+  const parts = statusParts({ ...figures, counts: null, quotas: read ? [read] : [], unread: '', activity: '' });
+  assert.match(parts.map(({ text }) => text).join(' · '), /↻ 5pm · read at 14:05$/);
+  // Where the line is short, the time goes first: Stats says it too.
+  assert.ok(fitParts(parts, 30).every(({ id }) => id !== 'quota-read:Codex'));
 });
 
 test('phone access is marked while it is on, with the devices connected of those paired', () => {

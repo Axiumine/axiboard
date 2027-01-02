@@ -9,7 +9,10 @@ import { createStore, useStore, type Store } from './store';
 /** The most rows kept: the one that ended longest ago goes. */
 export const MOST_DEAD = 20;
 
-type Dead = ReadonlyMap<string, Session>;
+/** `failed`: the CLI the user added that it ran ended with an error, so its command may be wrong. */
+type Kept = Session & { readonly failed?: boolean };
+
+type Dead = ReadonlyMap<string, Kept>;
 
 const engines = new WeakMap<Link, Store<Dead>>();
 
@@ -21,7 +24,7 @@ export function deadOf(link: Link): Store<Dead> {
   return made;
 }
 
-export function keepDead(link: Link, session: Session): void {
+export function keepDead(link: Link, session: Kept): void {
   deadOf(link).set((was) => {
     const others = [...was].filter(([id]) => id !== session.sessionId);
     return new Map([...others, [session.sessionId, session] as const].slice(-MOST_DEAD));

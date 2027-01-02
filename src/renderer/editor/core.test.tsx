@@ -8,11 +8,11 @@ import { EditorView } from '@codemirror/view';
 import { CompletionContext, completeAnyWord } from '@codemirror/autocomplete';
 import type { CompletionResult } from '@codemirror/autocomplete';
 import { MergeView } from '@codemirror/merge';
-import { createCodeEditor, createEditableViewer, createMergeViewer, createPlanEditor, createReadOnlyViewer, createUnifiedMergeViewer, editorExtensions, editorText, mergedCompletions, setEditorText } from './core';
+import { createCodeEditor, createEditableViewer, createMergeViewer, createPlanEditor, createReadOnlyViewer, createUnifiedMergeViewer, editorExtensions, editorText, mergedCompletions, setEditorText, editorEolChosen } from './core';
 import { loadedAddon } from './addons';
 import { languageNameField, setLanguageName } from './languages';
 import { changeField } from './change-marks';
-import { eolField } from './indentation';
+import { chooseEol, eolField } from './indentation';
 
 const created: (EditorView | MergeView)[] = [];
 const host = (): HTMLElement => {
@@ -110,6 +110,29 @@ describe('the diff editors', () => {
     expect(expanded.dom.textContent).not.toContain('unchanged lines');
     const noOriginal = track(createCodeEditor(host(), { doc: 'x', merge: { original: null } }));
     expect(noOriginal.state.doc.toString()).toBe('x');
+  });
+});
+
+describe('a kind of line end picked in the status bar', () => {
+  test('is told, also the one the text has already, until the text is read again', () => {
+    const view = track(createCodeEditor(host(), { doc: 'a\r\nb' }));
+    expect(editorEolChosen(view)).toBe(false);
+    view.dispatch({ effects: chooseEol.of('\r\n') });
+    expect(editorEolChosen(view)).toBe(true);
+    // The same text read again changes nothing, and what was picked for the one before is gone.
+    expect(setEditorText(view, 'a\r\nb')).toBe(false);
+    expect(editorEolChosen(view)).toBe(false);
+    view.dispatch({ effects: chooseEol.of('\n') });
+    expect(setEditorText(view, 'a\r\nb')).toBe(true);
+    expect(editorEolChosen(view)).toBe(false);
+  });
+
+  test('is that of the edited side of a side by side view, and none without an editor', () => {
+    const merge = track(createMergeViewer(host(), 'a', 'b'));
+    merge.b.dispatch({ effects: chooseEol.of('\r\n') });
+    expect(editorEolChosen(merge)).toBe(true);
+    expect(editorText(merge)).toBe('b');
+    expect(editorEolChosen(null)).toBe(false);
   });
 });
 

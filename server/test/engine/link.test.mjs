@@ -36,6 +36,8 @@ function setup({ results = {}, handlers = {}, synchronous = [], buffered, runs, 
     ...(runs ? { runs } : {}),
     ...(stopUpdate ? { stopUpdate } : {}),
     firstSteps: () => ({ show: () => 'all', end: () => seen.closed.push('first steps') }),
+    startOtherCli: async (id, place) => ({ sessionId: `${id} in ${place.projectPath}` }),
+    bypassNotice: () => ({ isDue: () => true, keep: () => seen.closed.push('bypass kept') }),
   };
   const { link, raw, close } = createLink(parts);
   const events = [];
@@ -259,4 +261,16 @@ test('the first steps are asked and ended behind the handlers that take only a p
   assert.equal(await link.computer('get-first-steps'), 'all');
   await link.computer('end-first-steps');
   assert.deepEqual(seen.closed, ['first steps']);
+});
+
+test('the notice of the bypass is asked and answered behind its handlers likewise', async () => {
+  const { link, seen } = setup({ handlers: { 'get-bypass-notice': () => false } });
+  assert.equal(await link.computer('get-bypass-notice'), true);
+  await link.computer('end-bypass-notice');
+  assert.deepEqual(seen.closed, ['bypass kept']);
+});
+
+test("a CLI the user added is started by the engine's own start, not by the window's handler", async () => {
+  const { link } = setup();
+  assert.deepEqual(await link.computer('start-other-cli', 'mine', { projectPath: '/p' }), { sessionId: 'mine in /p' });
 });

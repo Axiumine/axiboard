@@ -56,7 +56,7 @@ test('each tab has its rows, only as far as they are read', () => {
   );
   assert.deepEqual(
     (['squads', 'improver', 'knowledge', 'installers', 'shortcuts'] as const).flatMap((tab) => rowsOfTab(tab, {}).map(({ id }) => id)),
-    ['agents.settings:squads', 'agents.settings:agents', 'agents.settings:files', 'prompt-improver.settings', 'knowledge.program', 'installers.list', 'shortcuts.settings'],
+    ['agents.settings:squads', 'agents.settings:agents', 'agents.settings:repositories', 'agents.settings:files', 'prompt-improver.settings', 'knowledge.program', 'installers.list', 'shortcuts.settings'],
   );
   assert.deepEqual([rowsOfTab('claude', {}), rowsOfTab('editor', {}), rowsOfTab('features', {})], [[], [], []]);
   const application = rowsOfTab('application', { info: infoWith(), update: available });

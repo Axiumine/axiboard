@@ -120,11 +120,14 @@ test('with none shown there is no mark to switch', async () => {
 test('the menu offers what each agent takes, and opens its page or the ready one', async () => {
   const { screen } = await page();
   await screen.press('return');
-  assert.deepEqual(choices(screen), ['words', 'instructions', 'page']);
+  assert.deepEqual(choices(screen), ['words', 'instructions', 'page', 'share']);
+  await answer(screen, 'share');
+  assert.deepEqual(screen.place(), { viewId: 'agents.share', target: { focusOn: { what: 'agent', id: 'a1', name: 'Reviewer' } } });
+  await screen.press('return');
   await answer(screen, 'page');
   assert.deepEqual(screen.place(), { viewId: 'agents.page', target: { focusOn: { id: 'a1' } } });
   await screen.press('down', 'return');
-  assert.deepEqual(choices(screen), ['words', 'instructions', 'usual', 'page', 'restore']);
+  assert.deepEqual(choices(screen), ['words', 'instructions', 'usual', 'page', 'share', 'restore']);
   await answer(screen, null);
   await screen.press('down', 'return');
   assert.deepEqual(choices(screen), ['words', 'instructions', 'page']);
@@ -197,7 +200,10 @@ test('the instructions of the catalog are put back, and a changed agent restored
 });
 
 test('[ and ] change section', async () => {
-  const { screen } = await page();
+  const { screen, link } = await page();
+  link.answer('get-repository-agents', []);
+  await screen.press(']');
+  assert.match(await screen.frame(), /None of your repositories has such a folder/);
   await screen.press(']');
   assert.match(await screen.frame(), /Squads as JSON/);
   await screen.press(']');

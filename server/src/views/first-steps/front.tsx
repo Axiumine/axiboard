@@ -6,11 +6,9 @@
 import { useEffect, useRef } from 'react';
 import type { FrontProps } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
+import { AT_START } from './model';
 
 const VIEW = 'first-steps.steps';
-
-/** On the place the start opened them at, so that leaving it is told from opening them again from Settings. */
-const AT_START = { first: 'start' };
 
 export function FirstStepsFront({ target }: Pick<FrontProps, 'target'>): null {
   const { link, navigation } = useShell();

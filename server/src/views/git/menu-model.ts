@@ -51,6 +51,8 @@ export interface MenuDoes {
   readonly impact: (against: 'uncommitted' | 'since', ref: string) => void;
   /** Opens the Changes of the repository. */
   readonly changes: () => void;
+  /** Opens them on all that its checked-out branch has more than its main branch. */
+  readonly branchChanges: () => void;
   /** Opens a view of the repository's forge, or `otherwise` where the repository is not on it. */
   readonly forge: (place: ForgePlace, otherwise: () => void) => Promise<void>;
   /** The branches of the repository that the History shows. */

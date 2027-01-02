@@ -4,7 +4,7 @@
 // the tasks or the schedules their view, on its buttons it attaches a folder or starts a session; on "⋯", or a right
 // click anywhere on it, the project's actions.
 import type { MouseEvent } from '@opentui/core';
-import { projectSessions, rollupState } from '@axiboard/shared/project-groups';
+import { projectSessions, shownRollup } from '@axiboard/shared/project-groups';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { ReactNode } from 'react';
 import { useNow } from '../attempt';
@@ -39,7 +39,7 @@ function useFacts({ project, data }: Read, isPictured: boolean): HeaderFacts {
   const now = useNow();
   const git = useFolderGit(project);
   const tasks = useRunningTasks([project]).get(project.id) ?? 0;
-  const state = rollupState(projectSessions(project), { ...data.live }, data.notices);
+  const state = shownRollup(projectSessions(project), { ...data.live }, data.notices);
   return {
     mark: isPictured ? '' : iconText(project),
     name: project.name,

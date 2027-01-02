@@ -7,7 +7,7 @@ import { detectEol } from '@axiboard/shared/editor-text';
 import { useRef, useState, type RefObject } from 'react';
 import type { Dialogs } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
-import { withLf } from '../../ui/line-endings';
+import { isMixed, withLf } from '../../ui/line-endings';
 import { plainText } from '../../ui/plain-text';
 import { refName, type FileRef } from './document';
 import type { Draft } from './editor-drafts';
@@ -57,7 +57,7 @@ const withEol = (text: string, eol: string): string => (eol === '\r\n' ? withLf(
 
 /** The draft to put back: one that says something else than the file. */
 function restored({ opened, draft }: Opening): { draft: Draft | null; conflict: Text | null; saved: Saved } {
-  const saved = { content: opened.content, version: opened.version, missing: opened.missing ?? false };
+  const saved = { content: opened.content, version: opened.version, missing: opened.missing ?? false, mixed: isMixed(opened.content) };
   if (!draft || withLf(draft.content) === withLf(opened.content)) return { draft: null, conflict: null, saved };
   // The file moved on since the edits began: which stays is asked, and a save before that asks too.
   if (saved.missing || withLf(draft.base) === withLf(opened.content)) return { draft, conflict: null, saved };
@@ -71,7 +71,11 @@ function useWritten(opening: Opening) {
   const saved = useRef<Saved>(start.saved);
   const latest = useRef(withLf(first));
   const eol = useRef(detectEol(first));
-  const isDirty = (): boolean => latest.current !== withLf(saved.current.content) || eol.current !== detectEol(saved.current.content);
+  /** The user picked that kind: the save says so. */
+  const chosen = useRef(false);
+  // In a file of more than one kind, the kind picked changes it whatever it is.
+  const isOtherKind = (): boolean => eol.current !== detectEol(saved.current.content) || (chosen.current && saved.current.mixed);
+  const isDirty = (): boolean => latest.current !== withLf(saved.current.content) || isOtherKind();
   const [dirty, setDirty] = useState(isDirty);
   const [, setEndings] = useState(eol.current);
   const note = (text: string): void => {
@@ -80,12 +84,13 @@ function useWritten(opening: Opening) {
   };
   // Until the user says which stays, the draft keeps the text its edits started from.
   const held = (): Draft & { dirty: boolean } => ({ content: withEol(latest.current, eol.current), base: saved.current.base ?? saved.current.content, dirty: isDirty() });
-  const endings = (next: string): void => {
+  const endings = (next: string, isChosen = false): void => {
     eol.current = next;
+    chosen.current = isChosen;
     setEndings(next);
     setDirty(isDirty());
   };
-  return { start, saved, latest, eol, dirty, note, held, endings, isDirty };
+  return { start, saved, latest, eol, chosen, dirty, note, held, endings, isDirty };
 }
 
 interface Reloading {
@@ -126,10 +131,14 @@ export function useEditor(opening: Opening, saveAs?: (content: string, discard: 
   reread.current = () => disk.read(true);
   const reload = (): Promise<void> => reloaded({ file, kept, disk, dialogs, isDirty: written.isDirty });
   const store = async (content: string): Promise<boolean> => {
-    const outcome = await saveDraft({ link, dialogs }, file, { ...written.saved.current, content });
+    const eolChosen = written.chosen.current;
+    const outcome = await saveDraft({ link, dialogs }, file, { ...written.saved.current, content, eolChosen });
     if (outcome.kind === 'reload') await disk.read();
     if (outcome.kind !== 'saved') return false;
-    written.saved.current = { content, version: outcome.version, missing: false };
+    // With no kind picked, the computer keeps each line's own end: a file of more than one stays so.
+    written.saved.current = { content, version: outcome.version, missing: false, mixed: !eolChosen && written.saved.current.mixed };
+    // The choice is written: a later save says nothing of it. Another one, picked while this save was on its way, stays.
+    written.chosen.current &&= written.eol.current !== detectEol(content);
     setLastSave(content);
     written.note(text());
     kept.keeper.flush();
@@ -149,7 +158,7 @@ export function useEditor(opening: Opening, saveAs?: (content: string, discard: 
     return done;
   };
   const setEol = (next: string): void => {
-    written.endings(next);
+    written.endings(next, true);
     kept.keeper.note();
   };
   return { area, initial: written.latest.current, dirty: written.dirty, saving, lastSave, eol: written.eol.current, setEol, text, content, changed, save, reload, discard: kept.keeper.discard, isDirty: written.isDirty, disk, kept };

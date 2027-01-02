@@ -27,6 +27,7 @@ import { useRepositories } from './repos';
 import { useSlowLook } from './slow-look';
 import { RunningLine } from './running-line';
 import { useRunner, type Runner } from './runner';
+import { leaveBranch } from './scope';
 import { useShown, type Shown } from './shown';
 import { useTrust } from './trust';
 import { useActionSlot } from './use-action-slot';
@@ -175,8 +176,12 @@ export function GraphView({ target, focused }: ViewProps): ReactNode {
   const slot = useActionSlot(runner.cancelOwn);
   const open = (row: RepoRow): void => {
     // The uncommitted changes are no commit: Changes shows them.
-    if (row.kind === 'uncommitted') navigation.open('git.changes', { projectId, folder: row.folder });
-    else ticks.open(row);
+    if (row.kind !== 'uncommitted') {
+      ticks.open(row);
+      return;
+    }
+    leaveBranch(projectId);
+    navigation.open('git.changes', { projectId, folder: row.folder });
   };
   const under = (): RepoRow | null => history.merged.rows.find((row) => row.hash === current.current?.hash) ?? null;
   useGraphKeys({ focused: focused && !filtering, projectId, versions, history, shown, repos, ticks, runner, slot, current: under, picksOf, branches: () => setFiltering(true) });

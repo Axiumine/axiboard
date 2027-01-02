@@ -159,6 +159,11 @@ test('a hunk git does not take out is said', async (t) => {
   assert.match(await discarded(opened), /Could not discard: The file changed/);
   opened.link.answer('stage-project-git-lines', { ok: false, error: 'patch does not apply' });
   assert.match(await discarded(opened), /Could not discard: patch does not apply/);
+  // Words that begin as the title does are not said twice.
+  opened.link.answer('stage-project-git-lines', { ok: false, error: 'Could not discard these lines: a filter changes this file.' });
+  const said = await discarded(opened);
+  assert.match(said, /Could not discard these lines: a filter/);
+  assert.doesNotMatch(said, /Could not discard: Could not discard/);
   assert.equal(opened.changed(), 0);
 });
 

@@ -5,7 +5,7 @@
 import type { TextareaRenderable } from '@opentui/core';
 import { useState, type RefObject } from 'react';
 import { messageOf, useShell, type Shell } from '../../ui/hooks';
-import { isHeld, withLf } from '../../ui/line-endings';
+import { isHeld, isMixed, withLf } from '../../ui/line-endings';
 import { openDocument, refPath, type FileRef, type OpenedDocument } from './document';
 import { useWatched } from './use-watch';
 
@@ -15,6 +15,8 @@ export interface Saved {
   content: string;
   version: string;
   missing: boolean;
+  /** The file has more than one kind of line end, which `content` no longer says once it is what a save sent. */
+  mixed: boolean;
   /** What the unsaved text started from, while that is not what the file has. */
   base?: string;
 }
@@ -52,7 +54,7 @@ export interface Disk {
   readonly back: () => void;
 }
 
-const savedAs = ({ content, version }: Text): Saved => ({ content, version, missing: false });
+const savedAs = ({ content, version }: Text): Saved => ({ content, version, missing: false, mixed: isMixed(content) });
 
 const CHOICES = [
   { id: 'reload', title: 'Reload it', detail: 'Your edits are lost' },

@@ -13,6 +13,7 @@ import { elapsedLabel, relativeTime, sessionSubtitle, sessionTitle, shownState, 
 import { snoozeWakeDescription } from '@axiboard/shared/snooze';
 import { starTintColor } from '@axiboard/shared/star-tints';
 import { formatBytes } from '@axiboard/shared/usage-chart';
+import { backgroundWords } from '../../ui/awaited';
 import { fitParts, type Part } from '../../ui/fit-parts';
 import type { ListRow, Tone } from '../../ui/kit';
 import { plainText } from '../../ui/plain-text';
@@ -85,7 +86,7 @@ function subtitleOf(session: Session, facts: ListFacts, now: number): Part[] {
   const state = shownState(session.sessionId, live, facts.notices);
   const doing = state === 'unread' || state === 'awaiting' ? 'running' : state;
   const subtitle = sessionSubtitle(session, { state: doing, ...doingMore(live, now) });
-  return [said('subtitle', 10, subtitle), said('unread', 9, state === 'unread' ? 'not read' : '')];
+  return [said('subtitle', 10, subtitle), said('unread', 9, state === 'unread' ? 'not read' : ''), said('background', 8, backgroundWords(session.sessionId, facts, now) ?? '')];
 }
 
 /** Every fact of a session, or those that fit `room` columns. */

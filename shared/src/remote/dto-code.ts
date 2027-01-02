@@ -43,3 +43,56 @@ export type CodeSymbolAt = { line: number; character: number; word?: string; tex
  * device shows the files outside the projects and the new names too. Without it such a rename is refused.
  */
 export type CodeRenameAt = { line: number; character: number; name: string; version: string; token?: string; outside?: boolean };
+
+/** What a symbol is tied to, besides its definition and its usages. */
+export type CodeRelation = 'implementations' | 'type' | 'supers';
+
+/** find-code-places: where they are, or in `note` why there are none. */
+export type CodeRelatedAnswer = { ok: boolean; error?: string; found?: CodePlaces; note?: string };
+
+/** get-code-usage-counts: the symbols a file declares (`line` from 1), and how many use and implement each. */
+export type CodeUsageCounts = { symbols: { name: string; line: number; users: number; implementers: number }[] };
+
+/** open-code-file: `id` names the file from here on; without one, `note` says why no language server has it. */
+export type CodeFileAnswer = {
+  ok: boolean;
+  error?: string;
+  id?: string;
+  note?: string;
+  /** What the server can be asked while the text is written, with the characters that ask by themselves. */
+  can?: { completion?: string[]; signature?: string[] };
+};
+
+/** What was typed: `insert` in place of what was between two places of the text, which is then `length` long; or the whole text. */
+export type CodeEdit = { from: number; to: number; insert: string; length: number } | { text: string };
+
+/** change-code-file: `needsText` when the computer had another text, and wants the whole of it. */
+export type CodeEdited = { ok: boolean; error?: string; needsText?: boolean };
+
+export type CodeSpot = { line: number; character: number };
+export type CodeTextEdit = { start: CodeSpot; end: CodeSpot; text: string };
+
+/** One of code-problems: what the language server found wrong in a file. */
+export type CodeProblem = { start: CodeSpot; end: CodeSpot; severity: 'error' | 'warning' | 'info' | 'hint'; message: string; source?: string };
+
+export type CodeCompletion = {
+  label: string;
+  /** What is written, when it is not the label. */
+  text?: string;
+  kind?: string;
+  detail?: string;
+  /** `text` has places to fill in, as a language server writes them. */
+  isSnippet?: boolean;
+  /** What changes elsewhere in the file with it, as an import. */
+  also?: CodeTextEdit[];
+};
+
+/** get-code-completions: each replaces the line from the character `from` up to the cursor. `isPartial`: with more letters there are others. */
+export type CodeCompletions = { from: number; items: CodeCompletion[]; isPartial: boolean };
+
+/** get-code-signature: `active` is where the parameter being written is in `label`; `others` how many more signatures there are. */
+export type CodeSignature = { label: string; active?: [number, number]; about?: string; others: number };
+
+/** format-code-file: the text in the device's editor, or the part `range` of it, and how that editor indents. */
+export type CodeFormatAt = { text: string; range?: { from: number; to: number } | null; insertSpaces: boolean; size: number };
+export type CodeFormatAnswer = { ok: boolean; error?: string; text?: string };

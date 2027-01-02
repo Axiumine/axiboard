@@ -1,179 +1,144 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A language server client with no editor, for what a paired device asks (device-code.ts): it speaks to the
+// A language server client with no editor, for what a paired device asks (device-code.ts, device-live.ts): it speaks to the
 // same manager as the windows, as an owner of its own, so the servers, their limits and their idle stop are
-// the windows'. A file is opened for one question, with the text the device has, and closed again.
+// the windows'. A file is opened for one question, with the text the device has, and closed again; or kept open while the
+// device shows it, and the server says what it finds in it.
 
 import { pathToFileURL } from 'url';
-import type { LspSessionInfo } from './session';
+import { answerOf, capabilitiesOf, clientFor, indexed, request, stateOf, write, type Client, type Context, type HeadlessManager, type LiveFile, type OpenFile } from './headless-client';
 import type { LspUnavailable } from './manager-context';
 import { isRecord } from '../../common/unknown-values';
 
-/** The owner the manager knows this client by: no window has this id. */
+export type { HeadlessManager, OpenFile } from './headless-client';
+
+/** The first owner the manager knows such a client by, and the next ones under it: no window has these ids. */
 export const DEVICE_OWNER = -1;
 
-export interface HeadlessManager {
-  open(args: { ownerId: number; filePath: string }): Promise<LspSessionInfo | LspUnavailable>;
-  fromClient(ownerId: number, sessionId: string, text: string): void;
+type Ask<T> = (open: OpenFile) => Promise<T>;
+type Asked<T> = { answer: T } | { unavailable: LspUnavailable };
+
+interface Question<T> {
+  path: string;
+  languageId: string;
+  /** The text to ask about; null for the one of a file that is kept open. */
+  text: string | null;
+  ask: Ask<T>;
+  /** Places are asked for once the server has read the project: an early answer would miss some. */
+  waits: boolean;
 }
 
-/** One question to the server about the open file, and what the server says it can do. */
-export interface OpenFile {
-  uri: string;
-  capabilities: Record<string, unknown>;
-  request(method: string, params: Record<string, unknown>): Promise<unknown>;
-}
-
-interface Waiting {
-  resolve(value: unknown): void;
-  reject(error: Error): void;
-}
-
-interface Client {
-  sessionId: string;
-  timeout: number;
-  pending: Map<number, Waiting>;
-  capabilities: Promise<Record<string, unknown>> | null;
-  /** One question at a time: two would open the same file twice. */
-  queue: Promise<unknown>;
-  indexing: (() => void)[] | null;
-}
-
-interface Context {
-  manager: () => HeadlessManager;
-  clients: Map<string, Client>;
-  nextId: number;
-}
-
-const CLIENT_CAPABILITIES = {
-  textDocument: {
-    synchronization: {},
-    hover: { contentFormat: ['plaintext', 'markdown'] },
-    definition: { linkSupport: true },
-    references: {},
-    rename: {},
-  },
-  workspace: { workspaceEdit: { documentChanges: true } },
-};
-
-function write(ctx: Context, client: Client, message: Record<string, unknown>): void {
-  ctx.manager().fromClient(DEVICE_OWNER, client.sessionId, JSON.stringify({ jsonrpc: '2.0', ...message }));
-}
-
-function request(ctx: Context, client: Client, method: string, params: Record<string, unknown>): Promise<unknown> {
-  const id = ctx.nextId++;
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      client.pending.delete(id);
-      reject(new Error('The language server took too long to answer'));
-    }, client.timeout);
-    client.pending.set(id, {
-      resolve: (value) => {
-        clearTimeout(timer);
-        resolve(value);
-      },
-      reject: (error) => {
-        clearTimeout(timer);
-        reject(error);
-      },
-    });
-    write(ctx, client, { id, method, params });
-  });
-}
-
-async function initialize(ctx: Context, client: Client): Promise<Record<string, unknown>> {
-  const answer = await request(ctx, client, 'initialize', { capabilities: CLIENT_CAPABILITIES });
-  write(ctx, client, { method: 'initialized', params: {} });
-  return isRecord(answer) && isRecord(answer.capabilities) ? answer.capabilities : {};
-}
-
-/** Waits while the server says it is indexing, no longer than its timeout: an early answer would miss places. */
-function indexed(client: Client): Promise<void> {
-  const waiting = client.indexing;
-  if (!waiting) return Promise.resolve();
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, client.timeout);
-    waiting.push(() => {
-      clearTimeout(timer);
-      resolve();
-    });
-  });
-}
-
-function clientFor(ctx: Context, info: LspSessionInfo): Client {
-  let client = ctx.clients.get(info.sessionId);
-  if (!client) {
-    client = { sessionId: info.sessionId, timeout: info.timeout, pending: new Map(), capabilities: null, queue: Promise.resolve(), indexing: info.state === 'indexing' ? [] : null };
-    ctx.clients.set(info.sessionId, client);
-  }
-  return client;
-}
-
-async function withFile<T>(ctx: Context, client: Client, file: { path: string; languageId: string; text: string }, ask: (open: OpenFile) => Promise<T>): Promise<T> {
-  client.capabilities ??= initialize(ctx, client);
-  const capabilities = await client.capabilities.catch((error: unknown) => {
-    client.capabilities = null;
-    throw error;
-  });
+/** The server is told the text of a file that is kept open: all of it, which every server takes. */
+function tell(ctx: Context, client: Client, { file, languageId, text }: { file: LiveFile; languageId: string; text: string }): void {
   const uri = pathToFileURL(file.path).href;
-  write(ctx, client, { method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: file.languageId, version: 1, text: file.text } } });
+  const version = ++file.version;
+  if (file.client !== client) write(ctx, client, { method: 'textDocument/didOpen', params: { textDocument: { uri, languageId, version, text } } });
+  else if (file.told !== text) write(ctx, client, { method: 'textDocument/didChange', params: { textDocument: { uri, version }, contentChanges: [{ text }] } });
+  file.client = client;
+  file.told = text;
+}
+
+/** A question about a file that is kept open. One about another text of it (the saved one) leaves it as it was. */
+async function inLive<T>(ctx: Context, client: Client, file: LiveFile, { languageId, text, ask, waits }: Question<T>): Promise<T> {
+  const capabilities = await capabilitiesOf(ctx, client);
+  tell(ctx, client, { file, languageId, text: text ?? file.text });
   try {
-    await indexed(client);
-    return await ask({ uri, capabilities, request: (method, params) => request(ctx, client, method, params) });
+    if (waits) await indexed(client);
+    return await ask({ uri: pathToFileURL(file.path).href, capabilities, request: (method, params) => request(ctx, client, method, params) });
+  } finally {
+    // Not when it was closed, or the server stopped, meanwhile.
+    if (file.client === client && ctx.live.get(file.path) === file) tell(ctx, client, { file, languageId, text: file.text });
+  }
+}
+
+async function inFile<T>(ctx: Context, client: Client, question: Question<T>): Promise<T> {
+  const live = ctx.live.get(question.path);
+  if (live) return inLive(ctx, client, live, question);
+  const { text } = question;
+  if (text === null) throw new Error('The file was closed meanwhile');
+  const capabilities = await capabilitiesOf(ctx, client);
+  const uri = pathToFileURL(question.path).href;
+  write(ctx, client, { method: 'textDocument/didOpen', params: { textDocument: { uri, languageId: question.languageId, version: 1, text } } });
+  try {
+    if (question.waits) await indexed(client);
+    return await question.ask({ uri, capabilities, request: (method, params) => request(ctx, client, method, params) });
   } finally {
     write(ctx, client, { method: 'textDocument/didClose', params: { textDocument: { uri } } });
   }
 }
 
-/** The session is gone, or runs a new process that knows nothing of this client. */
-function drop(ctx: Context, client: Client): void {
-  ctx.clients.delete(client.sessionId);
-  for (const waiting of client.pending.values()) waiting.reject(new Error('The language server stopped'));
-  client.pending.clear();
+/** One question at a time of each server. */
+async function put<T>(ctx: Context, { path, text, ask, waits }: Omit<Question<T>, 'languageId'>): Promise<Asked<T>> {
+  const info = await ctx.manager().open({ ownerId: ctx.ownerId, filePath: path });
+  if ('unavailable' in info) return { unavailable: info };
+  const client = clientFor(ctx, info);
+  const run = client.queue.then(() => inFile(ctx, client, { path, languageId: info.languageId, text, ask, waits }));
+  client.queue = run.catch(() => {});
+  return { answer: await run };
 }
 
-function stateOf(ctx: Context, client: Client, state: unknown): void {
-  if (state === 'restarted' || state === 'stopped' || state === 'error') drop(ctx, client);
-  else if (state === 'indexing') client.indexing ??= [];
-  else {
-    for (const done of client.indexing ?? []) done();
-    client.indexing = null;
-  }
+/** The server has the text of each file that is kept open: after a change, or when it started again. */
+async function show(ctx: Context, path: string): Promise<Asked<Record<string, unknown>>> {
+  return put(ctx, { path, text: null, ask: (open) => Promise.resolve(open.capabilities), waits: false });
 }
 
-/** An answer to a question of this client; a request of the server the manager did not answer gets a refusal. */
-function answerOf(ctx: Context, client: Client, text: unknown): void {
-  const message: unknown = JSON.parse(String(text));
-  if (!isRecord(message)) return;
-  if (typeof message.method === 'string') {
-    if (message.id !== undefined) write(ctx, client, { id: message.id, error: { code: -32601, message: 'Not supported' } });
-    return;
-  }
-  const waiting = client.pending.get(Number(message.id));
-  if (!waiting) return;
-  client.pending.delete(Number(message.id));
-  if (isRecord(message.error)) waiting.reject(new Error(String(message.error.message)));
-  else waiting.resolve(message.result);
+function leave(ctx: Context, path: string): void {
+  const file = ctx.live.get(path);
+  const client = file?.client;
+  ctx.live.delete(path);
+  if (!client) return;
+  client.queue = client.queue.then(() => {
+    if (file.client === client) write(ctx, client, { method: 'textDocument/didClose', params: { textDocument: { uri: pathToFileURL(path).href } } });
+  });
 }
 
-export function createHeadlessLsp(manager: () => HeadlessManager) {
-  const ctx: Context = { manager, clients: new Map(), nextId: 1 };
+export interface HeadlessOptions {
+  ownerId?: number;
+  /** Hears what the server found in a file that is kept open. */
+  onProblems?: Context['onProblems'];
+}
+
+export function createHeadlessLsp(manager: () => HeadlessManager, { ownerId = DEVICE_OWNER, onProblems = () => {} }: HeadlessOptions = {}) {
+  const ctx: Context = { manager, ownerId, clients: new Map(), live: new Map(), nextId: 1, onProblems };
   return {
-    /** What the manager sends to the owner DEVICE_OWNER. */
+    /** What the manager sends to this owner. */
     receive(channel: string, sessionId: unknown, payload: unknown): void {
       const client = ctx.clients.get(String(sessionId));
       if (!client) return;
-      if (channel === 'lsp-message') answerOf(ctx, client, payload);
-      else if (isRecord(payload)) stateOf(ctx, client, payload.state);
+      if (channel === 'lsp-message') {
+        answerOf(ctx, client, payload);
+        return;
+      }
+      if (!isRecord(payload)) return;
+      const had = [...ctx.live.values()].filter((file) => file.client === client);
+      stateOf(ctx, client, payload['state']);
+      // A new process knows nothing of the files the device still shows.
+      if (payload['state'] === 'restarted') for (const file of had) show(ctx, file.path).catch(() => {});
     },
     /** `ask` about `filePath` with `text` in it, or why no server can be asked. */
-    async open<T>(filePath: string, text: string, ask: (open: OpenFile) => Promise<T>): Promise<{ answer: T } | { unavailable: LspUnavailable }> {
-      const info = await manager().open({ ownerId: DEVICE_OWNER, filePath });
-      if ('unavailable' in info) return { unavailable: info };
-      const client = clientFor(ctx, info);
-      const run = client.queue.then(() => withFile(ctx, client, { path: filePath, languageId: info.languageId, text }, ask));
-      client.queue = run.catch(() => {});
-      return { answer: await run };
+    open: <T>(filePath: string, text: string, ask: Ask<T>): Promise<Asked<T>> => put(ctx, { path: filePath, text, ask, waits: true }),
+    /** `ask` about a file that is kept open, as the device has it, without waiting for the whole project to be read. */
+    askLive: <T>(filePath: string, ask: Ask<T>): Promise<Asked<T>> => put(ctx, { path: filePath, text: null, ask, waits: false }),
+    /** Keeps `filePath` open until `leave`: what its server can do, or why there is none. */
+    async follow(filePath: string, text: string): Promise<Asked<Record<string, unknown>>> {
+      const file: LiveFile = { path: filePath, text, version: 0, client: null, told: '' };
+      ctx.live.set(filePath, file);
+      const got = await show(ctx, filePath).catch((error: unknown) => {
+        ctx.live.delete(filePath);
+        throw error;
+      });
+      if ('unavailable' in got) ctx.live.delete(filePath);
+      return got;
+    },
+    /** The text of a file that is kept open is another one now. */
+    async change(filePath: string, text: string): Promise<void> {
+      const file = ctx.live.get(filePath);
+      if (!file) return;
+      file.text = text;
+      await show(ctx, filePath).catch(() => null);
+    },
+    leave: (filePath: string): void => {
+      leave(ctx, filePath);
     },
   };
 }

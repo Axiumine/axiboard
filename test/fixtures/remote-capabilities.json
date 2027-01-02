@@ -151,6 +151,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "change-code-file": {
+  "params": 2,
+  "kind": "local"
+ },
  "change-night-item": {
   "params": 2,
   "kind": "channel"
@@ -174,6 +178,10 @@
  "clear-git-graph-avatar-cache": {
   "params": 0,
   "kind": "channel"
+ },
+ "close-code-file": {
+  "params": 1,
+  "kind": "local"
  },
  "close-merge-queue-dashboard": {
   "params": 1,
@@ -411,6 +419,10 @@
   "params": 2,
   "kind": "run"
  },
+ "find-code-places": {
+  "params": 3,
+  "kind": "local"
+ },
  "find-folder-repositories": {
   "params": 1,
   "kind": "channel"
@@ -438,6 +450,10 @@
  "forget-claude-folder": {
   "params": 1,
   "kind": "channel"
+ },
+ "format-code-file": {
+  "params": 3,
+  "kind": "local"
  },
  "get-actions-caches": {
   "params": 3,
@@ -676,8 +692,20 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-code-completions": {
+  "params": 2,
+  "kind": "local"
+ },
+ "get-code-signature": {
+  "params": 2,
+  "kind": "local"
+ },
  "get-code-symbol": {
   "params": 3,
+  "kind": "local"
+ },
+ "get-code-usage-counts": {
+  "params": 2,
   "kind": "local"
  },
  "get-codex-models": {
@@ -1498,6 +1526,10 @@
   "kind": "local"
  },
  "move-pinned-files-project": {
+  "params": 2,
+  "kind": "local"
+ },
+ "open-code-file": {
   "params": 2,
   "kind": "local"
  },

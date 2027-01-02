@@ -8,7 +8,7 @@ import type { CodeAction, FileSymbol, SymbolAt } from '@/editor/bridge';
 import type { FileSource } from '@/files/file-source';
 import { request, useCapability } from '@/store/connection';
 import { DEVICE } from '@/shell/words';
-import type { CodePlace, CodePlaces, CodeRenameAnswer, CodeSymbolAnswer } from '@axiboard/shared/remote/dto-code';
+import type { CodePlace, CodePlaces, CodeRelation, CodeRenameAnswer, CodeSymbolAnswer } from '@axiboard/shared/remote/dto-code';
 
 /** What is over the editor: the sheet of a name, a list, a field or a word of why not. */
 export type CodePanel =
@@ -16,6 +16,7 @@ export type CodePanel =
   | { kind: 'places'; title: string; found: CodePlaces }
   | { kind: 'symbols'; symbols: FileSymbol[] }
   | { kind: 'line' }
+  | { kind: 'problems' }
   | { kind: 'rename'; at: SymbolAt }
   | { kind: 'files'; at: SymbolAt; name: string; answer: CodeRenameAnswer }
   | { kind: 'message'; title: string; text: string };
@@ -30,6 +31,9 @@ export type CodeFile = {
   /** The file was written on the computer: read it again. */
   reload: () => void;
 };
+
+/** What a name is tied to, as the sheets call it. */
+export const RELATED: Record<CodeRelation, string> = { implementations: 'Implementations', type: 'Type declaration', supers: 'Implemented or extended' };
 
 const NEEDS_NAME = { kind: 'message', title: 'No name chosen', text: 'Press and hold a name, or put the cursor on one, then try again.' } as const;
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -49,6 +53,7 @@ export function useCodeIntel({ source, editor, dirty, version, reload }: CodeFil
   const supported = useCapability('get-code-symbol');
   // A computer of this version shows the files outside the projects too, and makes them on a yes.
   const showsAll = useCapability('set-file-line-ends');
+  const canRelate = useCapability('find-code-places');
   const refused = whyNot(source, supported);
   const root = source.kind === 'project' ? source.root : '';
   const path = source.kind === 'project' ? source.path : '';
@@ -85,6 +90,22 @@ export function useCodeIntel({ source, editor, dirty, version, reload }: CodeFil
       else fail(at.word, answer.note || (action === 'definition' ? 'No definition found.' : 'No usages found.'));
     } catch (error) {
       fail(at.word, reason(error));
+    }
+  };
+
+  /** What the name is tied to: where there is one place it is opened, else they are listed. */
+  const relate = async (relation: CodeRelation, at: SymbolAt) => {
+    const title = RELATED[relation];
+    if (refused || !canRelate) return fail(title, refused || `Update Axiboard on the computer to find this from this ${DEVICE}.`);
+    try {
+      const text = dirty ? await editor.current?.getText() : undefined;
+      const { ok, error, found, note } = await request('find-code-places', [root, path, { ...at, text, relation }]);
+      const [only] = found?.places ?? [];
+      if (!ok || !found) fail(title, error || note || 'Nothing found.');
+      else if (only && found.places.length === 1 && !found.outside) open(only);
+      else setPanel({ kind: 'places', title: `${title}: ${at.word}`, found });
+    } catch (error) {
+      fail(title, reason(error));
     }
   };
 
@@ -127,12 +148,13 @@ export function useCodeIntel({ source, editor, dirty, version, reload }: CodeFil
     const name = at === undefined ? await editor.current?.symbolAt().catch(() => null) : at;
     if (!name) return setPanel(NEEDS_NAME);
     if (action === 'rename') return startRename(name);
+    if (action === 'implementations' || action === 'type' || action === 'supers') return relate(action, name);
     return ask(action, name);
   };
 
   const goToLine = (line: number) => editor.current?.goTo(line - 1);
 
-  return { panel, run, close: () => setPanel(null), open, places, startRename, rename, goToLine };
+  return { panel, run, canRelate: canRelate && !refused, showProblems: () => setPanel({ kind: 'problems' }), goTo: (line: number, character: number) => editor.current?.goTo(line, character), close: () => setPanel(null), open, places, startRename, rename, goToLine };
 }
 
 export type CodeIntel = ReturnType<typeof useCodeIntel>;

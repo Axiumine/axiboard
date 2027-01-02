@@ -39,6 +39,7 @@ const PREFS: [keyof EditorPrefs, string, string][] = [
   ['stickyScroll', 'Sticky scroll', 'Sticky'],
   ['minimap', 'Minimap', 'Map'],
   ['vim', 'Vim mode', 'Vim'],
+  ['usageHints', 'Usages beside the names', 'Uses'],
 ];
 const SIZES = [2, 4, 8];
 
@@ -54,12 +55,16 @@ type Props = {
   ends: LineEnds;
   /** Saves the file with other line ends; null where the computer cannot, or for a file it has not. */
   onEnds: ((ends: LineEnds) => void) | null;
+  /** Formats the text, or what is selected of it; null where the computer cannot. */
+  onFormat: ((onlySelected: boolean) => void) | null;
+  /** Why no language server has the file. */
+  note?: string | null;
   menu: ToolsMenu | null;
   onMenu: (menu: ToolsMenu | null) => void;
 };
 
 /** The choices of one menu. */
-function useOptions({ editor, place, isEditing, settings, ends, onEnds, menu, onMenu }: Props): SheetOption[] {
+function useOptions({ editor, place, isEditing, settings, ends, onEnds, onFormat, menu, onMenu }: Props): SheetOption[] {
   const [names, setNames] = useState<string[]>([]);
   useEffect(() => {
     if (menu !== 'language') return;
@@ -83,6 +88,7 @@ function useOptions({ editor, place, isEditing, settings, ends, onEnds, menu, on
     return [...use(true), ...use(false), convert(true), convert(false)];
   }
   return [
+    ...(isEditing && onFormat ? [{ label: 'Format document', onPress: () => onFormat(false) }, ...(place?.selected ? [{ label: 'Format selection', onPress: () => onFormat(true) }] : [])] : []),
     ...(isEditing ? LINES.map(run) : []),
     ...FOLDS.map(run),
     { label: 'Indentation…', hint: place ? indentText(place) : undefined, onPress: open('indent') },
@@ -96,9 +102,9 @@ const TITLES: Record<ToolsMenu, string> = { tools: 'Lines, folds and language', 
 
 /** The sheet of the tools, with the choices of `menu`. */
 export function EditorToolsSheet(props: Props) {
-  const { menu, onMenu } = props;
+  const { menu, onMenu, note } = props;
   const options = useOptions(props);
-  return <Sheet visible={menu !== null} title={menu ? TITLES[menu] : ''} options={options} onClose={() => onMenu(null)} />;
+  return <Sheet visible={menu !== null} title={menu ? TITLES[menu] : ''} options={options} footer={menu === 'tools' ? (note ?? undefined) : undefined} onClose={() => onMenu(null)} />;
 }
 
 function Word({ label, onPress, isOn }: { label: string; onPress?: () => void; isOn?: boolean }) {

@@ -27,7 +27,7 @@ import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction,
 import type { GlobalSettingsInfo, KnowledgeBinary, KnowledgeConfig, SavedGlobalSettings } from './dto-review';
 import type { LanguageServersAnswer } from './dto-lsp';
 import type { ScreenQuestions, ScreenSignature } from './dto-screen-yes';
-import type { CodeRenameAnswer, CodeRenameAt, CodeSymbolAnswer, CodeSymbolAt } from './dto-code';
+import type { CodeCompletions, CodeEdit, CodeEdited, CodeFileAnswer, CodeFormatAnswer, CodeFormatAt, CodeRelatedAnswer, CodeRelation, CodeRenameAnswer, CodeRenameAt, CodeSignature, CodeSpot, CodeSymbolAnswer, CodeSymbolAt, CodeUsageCounts } from './dto-code';
 import type { SourceAnswer } from '../overview/sources';
 import type { OverviewLayout } from '../overview/types';
 import type { ChooseRemoteAnswer, ChosenRemote, OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from './dto-overview';
@@ -80,6 +80,15 @@ type ComputerMethods = {
   // What the code of a file says at a place, and the rename of what is there (lsp/device-code.ts).
   'get-code-symbol': { params: [p1: string, p2: string, p3: CodeSymbolAt]; result: CodeSymbolAnswer };
   'rename-code-symbol': { params: [p1: string, p2: string, p3: CodeRenameAt]; result: CodeRenameAnswer };
+  'find-code-places': { params: [p1: string, p2: string, p3: CodeSymbolAt & { relation: CodeRelation }]; result: CodeRelatedAnswer };
+  'get-code-usage-counts': { params: [p1: string, p2: string]; result: CodeUsageCounts };
+  'format-code-file': { params: [p1: string, p2: string, p3: CodeFormatAt]; result: CodeFormatAnswer };
+  // A file the device shows, kept open at its language server until it is closed or the connection ends (lsp/device-live.ts).
+  'open-code-file': { params: [p1: string, p2: string]; result: CodeFileAnswer };
+  'change-code-file': { params: [p1: string, p2: CodeEdit]; result: CodeEdited };
+  'close-code-file': { params: [p1: string]; result: boolean };
+  'get-code-completions': { params: [p1: string, p2: CodeSpot & { trigger?: string }]; result: CodeCompletions | null };
+  'get-code-signature': { params: [p1: string, p2: CodeSpot & { trigger?: string }]; result: CodeSignature | null };
   // A project's language servers (lsp/project-servers.ts), and whether they run at all.
   'get-language-servers': { params: []; result: boolean };
   'set-language-servers': { params: [p1: boolean]; result: { ok: boolean; error?: string } };

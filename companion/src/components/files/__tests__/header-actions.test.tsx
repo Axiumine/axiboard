@@ -26,6 +26,8 @@ jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));
 jest.mock('@/components/files/DocumentView', () => ({ DocumentView: () => null }));
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
 jest.mock('@/components/files/ImagePreview', () => ({ ImagePreview: () => null }));
+jest.mock('@/files/live/useLiveCode', () => ({ useLiveCode: () => ({ can: null, note: null, problems: [], onLive: () => {} }), useUsageCounts: () => [] }));
+jest.mock('@/components/files/ProblemsLine', () => ({ ProblemsLine: () => null }));
 jest.mock('@/components/files/HtmlPreview', () => ({ HtmlPreview: () => null }));
 jest.mock('@/components/files/JsonTree', () => ({ JsonTree: () => null }));
 jest.mock('@/components/files/EditorTools', () => ({ EditorStatusLine: () => null, EditorToolsSheet: () => null, saveFirst: () => {} }));

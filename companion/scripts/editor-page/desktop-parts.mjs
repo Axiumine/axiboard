@@ -4,7 +4,7 @@
 // the root, with the packages of this app, and with what of the desktop they reach beyond themselves put in by desktop/.
 import { join, sep } from 'node:path';
 
-const STAND_INS = { './languages': 'languages.ts', './find': 'find.ts', './theme': 'theme.ts' };
+const STAND_INS = { './prefs': 'prefs.ts', '../state/optional-api': 'optional-api.ts', './languages': 'languages.ts', './find': 'find.ts', './theme': 'theme.ts' };
 
 /** The plugin, for the companion's folder `root`. */
 export function desktopParts(root) {

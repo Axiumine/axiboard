@@ -19,6 +19,10 @@
 //   tools { line, column, selected, insertSpaces, size, language, vim }
 //                                    for the status line, after every change of these
 //   names { id, names }              the answer to languageNames(id)
+//   edited, ask, problemHere         what is typed, and what the computer is asked (live.ts)
+//   format                           Shift+Alt+F
+//   formatting { id, text, from, to, insertSpaces, size }
+//                                    the answer to formatting(id): the text, and what is selected
 //   code { action, at }              a name pressed (code.ts): long press, right click, or a key of the desktop
 //   symbols { id, symbols }          the answer to symbols(id): the file's symbols (symbols.ts)
 //   at { id, at }                    the answer to symbolAt(id): the name at the cursor, or null
@@ -96,6 +100,8 @@ import { changeMarks, markFrom } from './marks';
 import { setLanguageName } from './desktop/languages';
 import { THEME_EVENT } from './desktop/theme';
 import { runTool, setIndentation, setPrefs, toolsExtension, toolsState, wantsVim, type EditorPrefs } from './tools';
+import { currentIndentation } from 'desktop-editor/indentation';
+import { afterLoad, answer, liveExtension, sendWhole, setLive, setProblems, setUsages } from './live';
 import { putVim, type VimAddon } from './vim';
 import type { EditorPalette } from '@axiboard/shared/app-themes';
 
@@ -348,9 +354,16 @@ const appKeys: [test: (event: KeyboardEvent) => boolean, type: string][] = [
   [(event) => event.key.toLowerCase() === 'f', 'openFind'],
   [(event) => event.key.toLowerCase() === 's', 'save'],
 ];
+/** The desktop's keys for formatting, by the place of the key: with Alt a Mac types another letter. */
+const isFormatKey = (event: KeyboardEvent): boolean => event.shiftKey && event.altKey && !event.metaKey && !event.ctrlKey && event.code === 'KeyF';
 const appKeysFirst = Prec.highest(
   EditorView.domEventHandlers({
     keydown(event) {
+      if (isFormatKey(event)) {
+        event.preventDefault();
+        post({ type: 'format' });
+        return true;
+      }
       const isMac = /Mac/.test(navigator.platform);
       if (event.altKey || event.shiftKey || (isMac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey)) return false;
       const found = appKeys.find(([test]) => test(event));
@@ -379,6 +392,7 @@ function createState(text: string, filename: string, wrap: boolean, base?: strin
       findExtension(),
       multipleCursors(),
       codeExtension(post),
+      liveExtension(post),
       languageCompartment.of(languageFor(filename)),
       wrapCompartment.of(wrap ? EditorView.lineWrapping : []),
       fontCompartment.of(fontExtension(fontSize)),
@@ -427,6 +441,7 @@ function afterNewState() {
   if (chosenLanguage !== null) effects.push(languageCompartment.reconfigure(entry ? entry.support() : []));
   view.dispatch({ effects });
   followVim();
+  afterLoad(view);
 }
 
 const languageNamed = (name: string): CodeLanguage | null => CODE_LANGUAGES.find((each) => each.name === name) ?? null;
@@ -581,6 +596,23 @@ function setMarksBase(text: string | null) {
   revert,
   saved,
   cursors,
+  // The file's language server on the computer (live.ts).
+  setLive: (able: Parameters<typeof setLive>[1]) => setLive(view, able),
+  setProblems: (problems: Parameters<typeof setProblems>[1]) => setProblems(view, problems),
+  setUsages,
+  sendWhole: () => sendWhole(view),
+  answer,
+  formatting: (id: unknown) => {
+    const { from, to } = view.state.selection.main;
+    post({ type: 'formatting', id, text: view.state.doc.toString(), from, to, ...currentIndentation(view.state) });
+  },
+  reformat: (id: unknown, before: string, after: string) => {
+    // Typed in meanwhile: what came back is of another text.
+    const isSame = view.state.doc.toString() === before;
+    const change = isSame ? changeTo(view.state.doc, held(after)) : null;
+    if (change) view.dispatch({ changes: change, userEvent: 'format' });
+    post({ type: 'text', id, text: isSame ? 'formatted' : '' });
+  },
   undo: () => undo(view),
   redo: () => redo(view),
   getText: (id: unknown) => post({ type: 'text', id, text: view.state.doc.toString() }),

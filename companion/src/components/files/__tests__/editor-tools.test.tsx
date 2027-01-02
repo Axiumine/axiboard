@@ -45,12 +45,13 @@ jest.mock('@/components/Sheet', () => {
 const place: EditorPlace = { line: 3, column: 5, selected: 4, insertSpaces: true, size: 2, language: 'TypeScript', vim: 'NORMAL' };
 const editor = { tool: jest.fn(), setIndentation: jest.fn(), setLanguage: jest.fn(), languageNames: async () => ['Python', 'TypeScript'] };
 const ends = jest.fn();
+const format = jest.fn();
 
 async function draw({ isEditing = true, start = null }: { isEditing?: boolean; start?: ToolsMenu | null } = {}) {
   function Page() {
     const settings = useEditorPrefs();
     const [menu, setMenu] = useState<ToolsMenu | null>(start);
-    const props = { editor: { current: editor as never }, place, isEditing, settings, ends: 'lf' as const, onEnds: ends, menu, onMenu: setMenu };
+    const props = { editor: { current: editor as never }, place, isEditing, settings, ends: 'lf' as const, onEnds: ends, onFormat: format, note: 'There is no language server for this kind of file.', menu, onMenu: setMenu };
     return (
       <>
         <EditorStatusLine {...props} />
@@ -106,6 +107,16 @@ describe('the tools of the editor', () => {
     await act(async () => {});
     await pressText(screen, 'Python');
     expect(editor.setLanguage).toHaveBeenCalledWith('Python');
+  });
+
+  it('format the text, or what is selected of it', async () => {
+    const screen = await draw({ start: 'tools' });
+    await pressText(screen, 'Format selection');
+    expect(format).toHaveBeenLastCalledWith(true);
+    const again = await draw({ start: 'tools' });
+    await pressText(again, 'Format document');
+    expect(format).toHaveBeenLastCalledWith(false);
+    expect(textsOf(await draw({ start: 'tools', isEditing: false }))).not.toContain('Format document');
   });
 
   it('open one sheet from the other', async () => {

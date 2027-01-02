@@ -23,6 +23,7 @@ import { HtmlPreview } from '@/components/files/HtmlPreview';
 import { ImagePreview } from '@/components/files/ImagePreview';
 import { JsonTree } from '@/components/files/JsonTree';
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
+import { ProblemsLine } from '@/components/files/ProblemsLine';
 import { ShareButton } from '@/components/files/ShareButton';
 import { UnsavedNotes } from '@/components/files/UnsavedNotes';
 import { HeaderButton } from '@/components/HeaderButton';
@@ -34,6 +35,7 @@ import { downloadSupported, type KnownContent } from '@/files/download';
 import { AskOnLeave } from '@/files/drafts/AskOnLeave';
 import { useUnsaved, type DiskText } from '@/files/drafts/useUnsaved';
 import { draftPlace } from '@/files/drafts/place';
+import { useLiveCode, useUsageCounts } from '@/files/live/useLiveCode';
 import { useFileWatch, useMarksBase } from '@/files/useOpenFile';
 import { initialRaw, rememberRaw } from '@/files/markdown-mode';
 import { readSource, saveLocalCopy, saveSource, sourceKey, sourceName, sourcePlace, type FileSource } from '@/files/file-source';
@@ -165,7 +167,23 @@ export function FileView({ source, line, section, inline = false, isFront = true
     await file.refetch();
   };
   const ends = useMemo(() => lineEndsOf(data?.content ?? ''), [data?.content]);
-  const toolsProps = { editor, place, isEditing: editing, settings, ends, onEnds: canSetEnds && placeThere ? (ends: LineEnds) => void setEnds(ends) : null, menu: tools, onMenu: setTools };
+  // The editor shows the text: not the formatted Markdown, nor a picture.
+  const inEditor = isText && (!hasPreview || raw);
+  const live = useLiveCode({ source, editor, isShown: inEditor && isFront });
+  const usages = useUsageCounts({ source, version: data?.version, isOn: inEditor && settings.prefs.usageHints });
+  const [here, setHere] = useState('');
+  const canFormat = useCapability('format-code-file') && source.kind === 'project';
+  /** The text as the computer formats it, put in the editor as one edit: Save writes it. */
+  const format = async (onlySelected: boolean) => {
+    try {
+      const { from, to, ...given } = await editor.current!.formatting();
+      const { text } = await act<{ text: string }>('format-code-file', [root, path, { ...given, range: onlySelected && from < to ? { from, to } : null }]);
+      if (!(await editor.current!.reformat(given.text, text))) Alert.alert('Not formatted', 'The text changed meanwhile. Try again.');
+    } catch (err: any) {
+      Alert.alert('Not formatted', err.message);
+    }
+  };
+  const toolsProps = { editor, place, isEditing: editing, settings, ends, onEnds: canSetEnds && placeThere ? (ends: LineEnds) => void setEnds(ends) : null, onFormat: canFormat ? (onlySelected: boolean) => void format(onlySelected) : null, note: live.note, menu: tools, onMenu: setTools };
   const toggleRaw = () => {
     closeFind();
     if (isMarkdown) rememberRaw(!raw);
@@ -312,8 +330,6 @@ export function FileView({ source, line, section, inline = false, isFront = true
   };
 
   const code = useCodeIntel({ source, editor, dirty: editing && edit.dirty, version, reload: () => void file.refetch() });
-  // The editor shows the text: not the formatted Markdown, nor a picture.
-  const inEditor = isText && (!hasPreview || raw);
   const onEditor = (action: CodeAction) => (inEditor ? () => void code.run(action) : undefined);
 
   usePaletteHere(() =>
@@ -324,6 +340,9 @@ export function FileView({ source, line, section, inline = false, isFront = true
         : {
             definition: onEditor('definition'),
             usages: onEditor('usages'),
+            ...(code.canRelate ? { implementations: onEditor('implementations'), type: onEditor('type'), supers: onEditor('supers') } : {}),
+            problems: live.problems.length ? code.showProblems : undefined,
+            format: editing && canFormat ? () => void format(false) : undefined,
             rename: onEditor('rename'),
             symbols: onEditor('symbols'),
             line: onEditor('line'),
@@ -373,6 +392,12 @@ export function FileView({ source, line, section, inline = false, isFront = true
           marksBase={marksBase}
           prefs={settings.prefs}
           onPlace={setPlace}
+          live={live.can}
+          problems={live.problems}
+          usages={usages}
+          onLive={live.onLive}
+          onProblemHere={setHere}
+          onFormat={() => void (editing && canFormat ? format(false) : undefined)}
           onSave={() => void (editing && edit.dirty ? save() : undefined)}
           unsaved={unsaved.unsaved}
           onChange={unsaved.onChange}
@@ -420,12 +445,13 @@ export function FileView({ source, line, section, inline = false, isFront = true
       )}
       <AskOnLeave isHeld={unsaved.isHeld} leave={unsaved.leave} />
       {body}
+      {inEditor ? <ProblemsLine problems={live.problems} here={here} onPress={code.showProblems} /> : null}
       {inEditor && !isNarrow ? <EditorStatusLine {...toolsProps} /> : null}
       <EditorToolsSheet {...toolsProps} />
       {/* Over the keyboard while editing: VS Code's multiple cursors. */}
       {editing && isText ? <CursorBar cursors={edit.cursors} onAction={(action) => editor.current?.cursors(action)} /> : null}
       <ScreenKeyboardSpacer />
-      <CodePanels code={code} />
+      <CodePanels code={code} problems={live.problems} />
       {menu === null ? null : (
         <FileMenu
           visible={menu}

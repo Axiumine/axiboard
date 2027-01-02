@@ -6,6 +6,8 @@
  * page sends back with postMessage.
  */
 
+import type { CodeEdit } from '@axiboard/shared/remote/dto-code';
+
 /** `cursors`: how many cursors and selections the text has (several with the cursor bar or Cmd+D). */
 export type EditorState = { dirty: boolean; canUndo: boolean; canRedo: boolean; cursors: number };
 
@@ -25,7 +27,7 @@ export type FindResult = { count: number; current: number; limited: boolean; err
 
 /** A name in the file: its line and its character from 0 (scripts/editor-page/code.ts). */
 export type SymbolAt = { word: string; line: number; character: number };
-export type CodeAction = 'menu' | 'definition' | 'usages' | 'rename' | 'symbols' | 'line';
+export type CodeAction = 'menu' | 'definition' | 'usages' | 'implementations' | 'type' | 'supers' | 'rename' | 'symbols' | 'line';
 /** A symbol of the file (scripts/editor-page/symbols.ts); `line` from 0. */
 export type FileSymbol = { name: string; kind: string; line: number; depth: number };
 
@@ -35,12 +37,21 @@ export type Indentation = { insertSpaces: boolean; size: number };
 /** Where the cursor is, from 1, and what the file is written with; `vim` is its mode, null without Vim. */
 export type EditorPlace = Indentation & { line: number; column: number; selected: number; language: string | null; vim: string | null };
 /** How an editor is drawn, and Vim: the names are the computer's settings'. */
-export type EditorPrefs = { whitespace: boolean; stickyScroll: boolean; minimap: boolean; vim: boolean };
+export type EditorPrefs = { whitespace: boolean; stickyScroll: boolean; minimap: boolean; vim: boolean; usageHints: boolean };
+/** A question of the page to the file's language server, answered with `answer` by its id (scripts/editor-page/live.ts). */
+export type LiveQuestion = { id: number; kind: 'completion' | 'signature'; line: number; character: number; trigger?: string };
+/** The text to format, and what is selected of it. */
+export type ToFormat = Indentation & { text: string; from: number; to: number };
 
 export type EditorMessage =
   | ({ type: 'tools' } & EditorPlace)
   | { type: 'names'; id: number; names: string[] }
   | { type: 'save' }
+  | { type: 'format' }
+  | ({ type: 'formatting'; id: number } & ToFormat)
+  | { type: 'edited'; edit: CodeEdit }
+  | ({ type: 'ask' } & LiveQuestion)
+  | { type: 'problemHere'; text: string }
   | { type: 'code'; action: CodeAction; at: SymbolAt | null }
   | { type: 'symbols'; id: number; symbols: FileSymbol[] }
   | { type: 'at'; id: number; at: SymbolAt | null }
@@ -81,7 +92,14 @@ export type EditorCall =
   | 'clearFind'
   | 'symbols'
   | 'symbolAt'
-  | 'goTo';
+  | 'goTo'
+  | 'setLive'
+  | 'setProblems'
+  | 'setUsages'
+  | 'sendWhole'
+  | 'answer'
+  | 'formatting'
+  | 'reformat';
 
 /**
  * The script that calls window.ax[fn](...args) in the page. Each argument
@@ -110,7 +128,7 @@ export function languageScript(addon: string, source: string): string {
   return `${source}\n;window.ax.languageReady(${JSON.stringify(addon)});true;`;
 }
 
-const CODE_ACTIONS: readonly string[] = ['menu', 'definition', 'usages', 'rename', 'symbols', 'line'];
+const CODE_ACTIONS: readonly string[] = ['menu', 'definition', 'usages', 'implementations', 'type', 'supers', 'rename', 'symbols', 'line'];
 const isCount = (value: unknown): boolean => Number.isInteger(value) && (value as number) >= 0;
 
 function symbolOf(at: any): SymbolAt | null {
@@ -133,6 +151,19 @@ function toolsMessage({ line, column, selected, insertSpaces, size, language, vi
   return { type: 'tools', line, column, selected, insertSpaces, size, language: textOrNull(language), vim: textOrNull(vim) };
 }
 
+/** The messages for the file's language server, and for its formatting. */
+function liveMessage(message: any): EditorMessage | null {
+  const { type, id, text, from, to, insert, length, kind, line, character, trigger, insertSpaces, size } = message;
+  if (type === 'problemHere') return typeof text === 'string' ? { type, text } : null;
+  if (type === 'edited') {
+    if (typeof text === 'string') return { type, edit: { text } };
+    return [from, to, length].every(isCount) && typeof insert === 'string' ? { type, edit: { from, to, insert, length } } : null;
+  }
+  if (!Number.isInteger(id)) return null;
+  if (type === 'ask') return (kind === 'completion' || kind === 'signature') && isCount(line) && isCount(character) ? { type, id, kind, line, character, ...(typeof trigger === 'string' && trigger.length === 1 ? { trigger } : {}) } : null;
+  return typeof text === 'string' && [from, to, size].every(isCount) ? { type: 'formatting', id, text, from, to, insertSpaces: insertSpaces === true, size } : null;
+}
+
 /** A message from the page, or null for anything that is not one. */
 export function parseMessage(data: string): EditorMessage | null {
   let message: any;
@@ -148,7 +179,13 @@ export function parseMessage(data: string): EditorMessage | null {
     case 'changed':
     case 'openFind':
     case 'save':
+    case 'format':
       return { type: message.type };
+    case 'formatting':
+    case 'edited':
+    case 'ask':
+    case 'problemHere':
+      return liveMessage(message);
     case 'tools':
       return toolsMessage(message);
     case 'names':

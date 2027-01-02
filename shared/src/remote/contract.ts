@@ -134,6 +134,11 @@ type CoreMethods = {
   'create-schedule': { params: [p1: ScheduleFields & { name: string; prompt: string; projectId?: string | null | undefined; cwd?: string | null | undefined }]; result: unknown };
   'create-track': { params: [p1: string, p2: { name: string; cwd?: string | null | undefined; cli?: string | null | undefined }]; result: unknown };
   'delete-project': { params: [p1: string]; result: unknown };
+  // A folder of the lists of sessions: added (a hidden one comes back), or hidden, its files left as they are.
+  'add-project': { params: [p1: string]; result: OkAnswer };
+  'remove-project': { params: [p1: string]; result: OkAnswer };
+  // A plan that could not be moved into the database (get-project-plan's `store` is 'files').
+  'retry-plan-migration': { params: [p1: string]; result: OkAnswer };
   'delete-schedule': { params: [p1: string]; result: unknown };
   'delete-track': { params: [p1: string, p2?: { archiveSessions?: boolean } | null | undefined]; result: unknown };
   'detach-project-folder': { params: [p1: string, p2: string, p3?: { removeWorktree?: boolean; force?: boolean } | null | undefined]; result: DetachResult };

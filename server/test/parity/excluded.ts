@@ -22,6 +22,8 @@ const SPEECH = 'the models of dictation and of the voice, which the terminal ver
 const VOICE = 'the terminal version has no voice';
 const PICTURE = 'a terminal draws no picture: it shows the name, type, size and path';
 const PAGE = 'a terminal shows no web page';
+const FOLDERS = 'the terminal starts a session in any folder: no screen of it adds one to the lists or hides one yet';
+const MOVE = 'no screen of the terminal tries the move of a plan into the database again yet';
 const PINS = 'the terminal pins and unpins a file: it does not put the pinned ones in order, or pin a project, yet';
 const HERE = 'the files are on this computer already: there is nothing to send from another device';
 const CLOCK = "the computer's clock opens a task's session with it: the views ask run-schedule";
@@ -209,6 +211,9 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-folder-repo-url': PAGE,
   'get-gen-ui-page': PAGE,
+  'add-project': FOLDERS,
+  'remove-project': FOLDERS,
+  'retry-plan-migration': MOVE,
   'move-pinned-file': PINS,
   'move-pinned-files-project': PINS,
   'set-files-project-pinned': PINS,

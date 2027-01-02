@@ -92,7 +92,8 @@ export function PlanSection({
   };
 
   const writes = usePlanWrites({ projectId, data, onChanged, onDeleted });
-  const { tick, canArrange } = writes;
+  const { canArrange, isReadOnly } = writes;
+  const tick = isReadOnly ? undefined : writes.tick;
   const isOpen = (phase: Phase) => open[phaseKey(phase)] ?? (!phase.archivedAt && phase.line === plan.next?.line);
   const toggleArchived = () => {
     keepShowsArchived(!showArchived);
@@ -116,14 +117,14 @@ export function PlanSection({
     void writes.apply({ op: 'add_item', phase: to.phase.id, text });
   };
 
-  const todoRow = (item: PlanItem) => <ItemRow key={item.id ?? item.line} item={item} mark={mark('todo', item.id, item.done)} onTick={(done) => tick('todos', item, done)} onLongPress={() => setSelected({ file: 'todos', item })} />;
+  const todoRow = (item: PlanItem) => <ItemRow key={item.id ?? item.line} item={item} mark={mark('todo', item.id, item.done)} onTick={tick && ((done) => tick('todos', item, done))} onLongPress={() => setSelected({ file: 'todos', item })} />;
   const phaseRow = (phase: Phase) =>
     phase.single ? (
-      <ItemRow key={phaseKey(phase)} item={headingOf(phase)} mark={mark('plan', phase.id, phase.done || !!phase.archivedAt)} onTick={(done) => tick('plan', headingOf(phase), done)} onLongPress={() => setSelected({ file: 'plan', phase })} />
+      <ItemRow key={phaseKey(phase)} item={headingOf(phase)} mark={mark('plan', phase.id, phase.done || !!phase.archivedAt)} onTick={tick && ((done) => tick('plan', headingOf(phase), done))} onLongPress={() => setSelected({ file: 'plan', phase })} />
     ) : (
       <Sought key={phaseKey(phase)} isWanted={!!planPhase && planPhase.id === phase.id} onReveal={reveal}>
         <Pressable onPress={() => setOpen((o) => ({ ...o, [phaseKey(phase)]: !isOpen(phase) }))} onLongPress={() => setSelected({ file: 'plan', phase })} style={({ pressed }) => [styles.phase, pressed && styles.pressed]} accessibilityRole="button" accessibilityState={{ expanded: isOpen(phase) }}>
-          <Check done={phase.done} onPress={() => tick('plan', headingOf(phase), !phase.done)} />
+          <Check done={phase.done} onPress={tick && (() => tick('plan', headingOf(phase), !phase.done))} />
           <Text style={[styles.phaseTitle, phase.done && styles.doneText]} numberOfLines={2}>
             {phase.title}
           </Text>
@@ -133,7 +134,7 @@ export function PlanSection({
           </Text>
           <Ionicons name={isOpen(phase) ? 'chevron-down' : 'chevron-forward'} size={14} color={colors.textFaint} />
         </Pressable>
-        {isOpen(phase) ? phase.items.map((item) => <ItemRow key={item.id ?? item.line} item={item} indent mark={mark('plan', item.id, item.done)} onTick={(done) => tick('plan', item, done)} onLongPress={() => setSelected({ file: 'plan', item, phase })} />) : null}
+        {isOpen(phase) ? phase.items.map((item) => <ItemRow key={item.id ?? item.line} item={item} indent mark={mark('plan', item.id, item.done)} onTick={tick && ((done) => tick('plan', item, done))} onLongPress={() => setSelected({ file: 'plan', item, phase })} />) : null}
         {isOpen(phase) && canArrange && phase.id && !phase.archivedAt ? (
           <View style={styles.indent}>
             <SectionLink label="Add an item…" onPress={() => setAdding({ phase })} />
@@ -146,18 +147,18 @@ export function PlanSection({
     <>
       {part === 'plan' ? (
         <Section title={plan.total ? `Plan · ${plan.done} of ${plan.total} done` : 'Plan'}>
-          {!data.hasTracker ? <Text style={styles.empty}>{inFiles ? 'No plan tracker yet. Ask a session to write plan-tracker.md, or add the first item.' : canArrange ? 'No plan yet. Ask a session for one, or add the first phase.' : 'No plan yet. Ask a session for one, or add the first item.'}</Text> : null}
+          {!data.hasTracker ? <Text style={styles.empty}>{isReadOnly ? 'No plan tracker yet.' : inFiles ? 'No plan tracker yet. Ask a session to write plan-tracker.md, or add the first item.' : `No plan yet. Ask a session for one, or add the first ${canArrange ? 'phase' : 'item'}.`}</Text> : null}
           {shelves.phases.map(phaseRow)}
           {!shelves.phases.length && shelves.archived.length ? <Text style={styles.empty}>No active phase: what is done is in the archive.</Text> : null}
-          {canArrange ? <SectionLink label="Add a phase…" onPress={() => setAdding('phase')} /> : <SectionLink label="Add to the plan…" onPress={() => setAdding('plan')} />}
+          {canArrange ? <SectionLink label="Add a phase…" onPress={() => setAdding('phase')} /> : isReadOnly ? null : <SectionLink label="Add to the plan…" onPress={() => setAdding('plan')} />}
           {shelves.archived.length ? <ShowRow label="Show archived" count={shelves.archived.length} on={showArchived} onPress={toggleArchived} /> : null}
           {showArchived ? shelves.archived.map(phaseRow) : null}
         </Section>
       ) : (
         <Section title={todos.length ? `Todos · ${shelves.todos.length} open` : 'Todos'}>
-          {!shelves.todos.length ? <Text style={styles.empty}>{todos.length ? 'Everything is done.' : `Nothing open. Any session can add ${inFiles ? 'to todos.md' : 'a todo'}, or add one here.`}</Text> : null}
+          {!shelves.todos.length ? <Text style={styles.empty}>{todos.length ? 'Everything is done.' : isReadOnly ? 'Nothing open.' : `Nothing open. Any session can add ${inFiles ? 'to todos.md' : 'a todo'}, or add one here.`}</Text> : null}
           {shelves.todos.map(todoRow)}
-          <SectionLink label="Add a todo…" onPress={() => setAdding('todo')} />
+          {isReadOnly ? null : <SectionLink label="Add a todo…" onPress={() => setAdding('todo')} />}
           {shelves.doneTodos.length ? <ShowRow label="Show done" count={shelves.doneTodos.length} on={showDone} onPress={() => setShowDone(!showDone)} /> : null}
           {showDone ? shelves.doneTodos.map(todoRow) : null}
         </Section>
@@ -203,9 +204,10 @@ export function PlanSection({
   );
 }
 
-function Check({ done, onPress }: { done: boolean; onPress: () => void }) {
+/** The box of a tick; of a plan that is only read, one that does nothing. */
+function Check({ done, onPress }: { done: boolean; onPress?: () => void }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="checkbox" accessibilityState={{ checked: done }}>
+    <Pressable onPress={onPress} disabled={!onPress} hitSlop={8} style={!onPress && styles.off} accessibilityRole="checkbox" accessibilityState={{ checked: done, disabled: !onPress }}>
       <Ionicons name={done ? 'checkbox' : 'square-outline'} size={20} color={done ? colors.running : colors.textDim} />
     </Pressable>
   );
@@ -222,10 +224,10 @@ function ShowRow({ label, count, on, onPress }: { label: string; count: number; 
   );
 }
 
-function ItemRow({ item, indent, mark, onTick, onLongPress }: { item: PlanItem; indent?: boolean; mark?: ReactNode; onTick: (done: boolean) => void; onLongPress: () => void }) {
+function ItemRow({ item, indent, mark, onTick, onLongPress }: { item: PlanItem; indent?: boolean; mark?: ReactNode; onTick?: (done: boolean) => void; onLongPress: () => void }) {
   return (
     <Pressable onLongPress={onLongPress} style={({ pressed }) => [styles.item, indent && styles.indent, pressed && styles.pressed]}>
-      <Check done={item.done} onPress={() => onTick(!item.done)} />
+      <Check done={item.done} onPress={onTick && (() => onTick(!item.done))} />
       <Text style={[styles.itemText, item.done && styles.doneText]}>{item.text}</Text>
       {mark}
     </Pressable>
@@ -243,5 +245,6 @@ const styles = StyleSheet.create({
   show: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, marginTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   showText: { color: colors.textDim, fontSize: 15 },
   pressed: { backgroundColor: colors.raised },
+  off: { opacity: 0.5 },
   empty: { color: colors.textFaint, fontSize: 13, paddingVertical: spacing.sm },
 });

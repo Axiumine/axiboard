@@ -3,7 +3,7 @@
 // The pages a branch of the Git Graph leads to: its issue, and a new pull request of it.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { issueUrl, newPullRequestUrl, pullRequestUrl, remoteInfo } = require('../shared/src/git-forge-links.ts');
+const { isIssueRegex, issueParts, issueUrl, issueUrlOf, newPullRequestUrl, pullRequestUrl, remoteInfo } = require('../shared/src/git-forge-links.ts');
 
 const LINKING = { regex: '#?(\\d+)-(\\w+)', url: 'https://example.com/$2/$1$3' };
 const REMOTES = [
@@ -22,6 +22,23 @@ test('an issue is named by what the pattern takes of the branch', () => {
     [{ regex: '1' }, '1'],
   ])
     assert.equal(issueUrl(...none), null);
+});
+
+test('a match fills the Issue URL, an unmatched group with nothing', () => {
+  assert.equal(issueUrlOf('$1-$2', /a(1)?(b)?/.exec('a1')), '1-');
+});
+
+test('an Issue Regex is taken when it compiles, and none is', () => {
+  assert.equal(isIssueRegex(''), true);
+  assert.equal(isIssueRegex('#(\\d+)'), true);
+  assert.equal(isIssueRegex('('), false);
+});
+
+test('a subject is cut at each issue it names', () => {
+  const linking = { regex: '#(\\d+)', url: 'https://example.com/issues/$1' };
+  assert.deepEqual(issueParts('Fix #1 now', linking), [{ text: 'Fix ' }, { text: '#1', url: 'https://example.com/issues/1' }, { text: ' now' }]);
+  assert.deepEqual(issueParts('Fix #1', null), [{ text: 'Fix #1' }]);
+  assert.deepEqual(issueParts('ab', { regex: 'x*', url: 'https://example.com' }), [{ text: 'ab' }]);
 });
 
 test('the repository a remote is of', () => {

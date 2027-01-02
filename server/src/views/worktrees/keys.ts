@@ -4,7 +4,7 @@
 import type { Session } from '@axiboard/shared/remote/dto';
 import { FILTERS, SORT_ORDERS } from '@axiboard/shared/worktree-list';
 import { pickable } from '@axiboard/shared/worktree-remove';
-import { HG_NO_FILTERS } from '@axiboard/shared/worktree-vcs';
+import { HG_NO_FILTERS, isHg } from '@axiboard/shared/worktree-vcs';
 import type { KeyBinding } from '../../ui/contract';
 import { useKeys } from '../../ui/hooks';
 import { collapse, entriesOf, perform, type Acting } from './actions';
@@ -12,7 +12,6 @@ import { run } from './ops';
 import { removeTicked } from './remove-many';
 import type { RowActions } from './menu';
 import type { Row } from './rows';
-import { isHg } from './vcs-words';
 
 export interface ListKeys {
   readonly focused: boolean;

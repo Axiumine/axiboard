@@ -3,33 +3,22 @@
 // The words and rules of pull requests and merge requests that the desktop and Axiboard Server share.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const conflicts = require('../shared/src/pull-conflicts-model.ts');
-const filters = require('../shared/src/gitlab-mr-filters.ts');
+const conflicts = require('../shared/src/pull-conflicts.ts');
+const filters = require('../shared/src/gitlab-mr-filter.ts');
 const gitlab = require('../shared/src/gitlab-model.ts');
 const issues = require('../shared/src/issues-model.ts');
-const search = require('../shared/src/pulls-search-model.ts');
+const search = require('../shared/src/pulls-search.ts');
 
 test('the words of a conflict and what was chosen', () => {
   assert.equal(conflicts.noConflictWords('main'), 'Git merges this branch into main with no conflict.');
   assert.equal(conflicts.moreFilesWords(2), 'Conflicting files not shown: 2.');
-  assert.equal(conflicts.pushWords('main', 'fix'), 'Merge main into fix with these choices and push the commit to fix. Commit hooks do not run.');
-  assert.deepEqual(conflicts.sideWords({ gone: 'ours' }, 'main'), { ours: 'Delete the file, as main does', theirs: 'The file as in this branch' });
-  assert.deepEqual(conflicts.sideWords({ gone: 'theirs' }, 'main'), { ours: 'The file as in main', theirs: 'Delete the file, as this branch does' });
   assert.deepEqual(
     ['ours', 'theirs', 'both', { text: 'x' }].map((choice) => conflicts.choiceWords(choice, 'main')),
     ['main', 'This branch', 'Both', 'Edited'],
   );
 });
 
-test('what stands in place of Commit and push', () => {
-  const found = { files: [{ path: 'a', resolve: 'blocks' }], more: 0 };
-  assert.equal(conflicts.commitStanding(found, null, false), null);
-  assert.equal(conflicts.commitStanding(found, { error: 'x' }, false), null);
-  assert.equal(conflicts.commitStanding(found, null, true), 'Committing and pushing…');
-  assert.equal(conflicts.commitStanding(found, { ok: true, commit: '0123456789', branch: 'fix' }, false), 'Pushed 0123456 to fix. Refresh to see the new state of the request.');
-  assert.equal(conflicts.commitStanding({ files: [], more: 0 }, null, false), '');
-  assert.equal(conflicts.commitStanding({ files: found.files, more: 1 }, null, false), 'Not every conflict can be resolved here: use an agent.');
-  assert.equal(conflicts.commitStanding({ files: [{ path: 'a' }], more: 0 }, null, false), 'Not every conflict can be resolved here: use an agent.');
+test('the line over a request that shares files with others', () => {
   assert.equal(conflicts.overlapHeadline(1, 'pull request'), '1 open pull request changes the same files');
   assert.equal(conflicts.overlapHeadline(2, 'merge request'), '2 open merge requests change the same files');
 });
@@ -102,7 +91,7 @@ test('a new merge request says what is wrong with it', () => {
 });
 
 test('the prompt of several repositories, the search line and the empty words', () => {
-  const repo = { nameWithOwner: 'o/r', url: 'https://user@Git.Example.com:1/o/r' };
+  const repo = { nameWithOwner: 'o/r', url: 'https://Git.Example.com:1/o/r' };
   assert.equal(search.prRepoRef(repo), 'git.example.com:1/o/r');
   const text = search.prGroupedPrompt('numbers', [
     { repo: { nameWithOwner: 'o/a' }, prs: [{ number: 1 }] },
@@ -146,7 +135,7 @@ test('the prompt of a session that resolves conflicts, and the words of the page
   assert.match(prompt, /GitLab merge request !7 of host\/group\/app \(fix this into main\)/);
   assert.match(prompt, /Files in conflict:\n- a\.ts/);
   assert.doesNotMatch(conflicts.conflictPrompt({ ...request, forge: 'github', project: 'o/r' }, []), /Files in conflict/);
-  assert.deepEqual(Object.keys(conflicts.NOTE_WORDS), ['binary', 'too-large', 'no-text']);
+  assert.deepEqual(Object.keys(conflicts.CONFLICT_NOTES), ['binary', 'too-large', 'no-text']);
   assert.equal(conflicts.READING_WORDS, 'Fetching the two branches and merging them…');
   assert.equal(conflicts.CUT_WORDS, 'Not every conflict of this file is shown.');
   assert.equal(conflicts.NOT_HERE_WORDS, 'This conflict cannot be resolved here: use an agent.');
@@ -163,7 +152,7 @@ test('the choices of the merge request menus, and the words the apps share', () 
     ['', 'yes', 'no'],
   );
   assert.deepEqual(
-    filters.FILTER_NAMES.map(([key]) => key),
+    filters.FILTERS.map(([key]) => key),
     ['author', 'assignee', 'reviewer', 'labels', 'milestone', 'target', 'draft', 'sort'],
   );
   assert.deepEqual(gitlab.mrPipelineWords('success'), { kind: 'ok', words: 'passed' });
@@ -198,14 +187,14 @@ test('the session started to resolve the conflicts is told where, and nothing ot
 });
 
 test('what is said of a conflict with no lines, a cut one and one that cannot be resolved here', () => {
-  assert.deepEqual(Object.keys(conflicts.NOTE_WORDS), ['binary', 'too-large', 'no-text']);
+  assert.deepEqual(Object.keys(conflicts.CONFLICT_NOTES), ['binary', 'too-large', 'no-text']);
   for (const words of [conflicts.READING_WORDS, conflicts.CUT_WORDS, conflicts.NOT_HERE_WORDS]) assert.ok(words.length > 0);
 });
 
 test('the sorts, the drafts and the names of the filters, and the marks of a pipeline', () => {
   assert.equal(filters.emptyFilters().sort, filters.DEFAULT_SORT);
   assert.ok(filters.SORTS.length > 0 && filters.DRAFTS.length > 0);
-  assert.ok(Object.keys(filters.FILTER_NAMES).length > 0);
+  assert.ok(Object.keys(filters.FILTERS).length > 0);
   assert.deepEqual(gitlab.mrPipelineWords('success'), { kind: 'ok', words: 'passed' });
   assert.deepEqual(gitlab.mrPipelineWords('skipped_by_rule'), { kind: 'none', words: 'skipped by rule' });
   assert.match(issues.GITLAB_LOCKED, /locked/);

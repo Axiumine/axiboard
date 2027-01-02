@@ -4,7 +4,7 @@
 import type { RepoConfig } from '@axiboard/shared/git-graph-options';
 import type { Link } from '../../link/link';
 import { useState, type ReactNode } from 'react';
-import { isIssueRegex } from '@axiboard/shared/git-links';
+import { isIssueRegex } from '@axiboard/shared/git-forge-links';
 import { Form } from '../../ui/form';
 import type { FormValues } from '../../ui/form-model';
 import { useKeys, useLoaded, useMayLeave, useShell, useUnsaved } from '../../ui/hooks';

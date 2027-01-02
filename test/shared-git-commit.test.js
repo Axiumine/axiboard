@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const { beforeEach, describe, it } = require('node:test');
 const { expect } = require('@playwright/test');
-const { canCommitWith, clearCommitDraft, commitDraft, commitOutcome, expectedBranch, MAX_MESSAGE, pullError, setCommitDraft } = require('../shared/src/git-commit.ts');
+const { canCommitWith, clearCommitDraft, commitDoneText, commitDraft, commitErrorText, commitOutcome, expectedBranch, MAX_MESSAGE, pullError, setCommitDraft } = require('../shared/src/git-commit.ts');
 
 describe('the branch the computer checks', () => {
   it('is the one shown, or HEAD when detached', () => {
@@ -86,5 +86,19 @@ describe('the answer of a pull', () => {
     expect(pullError({ error: 'Diverged' })).toBe('Diverged');
     expect(pullError({ ok: false })).toBe('Git could not pull');
     expect(pullError(undefined)).toBe('Git could not pull');
+  });
+});
+
+describe('what is said of a commit', () => {
+  it('names why it did not go through', () => {
+    expect(commitErrorText('')).toBe('Git could not commit.');
+    expect(commitErrorText('git-graph: "commitStaged" was cancelled')).toBe('The commit was cancelled.');
+    expect(commitErrorText('git-graph: "commitStaged" timed out')).toBe('The commit took too long and was stopped: a hook may be stuck.');
+  });
+
+  it('names the new commit, where it went and its first line', () => {
+    expect(commitDoneText({ hash: 'abcdef123456', branch: 'main' }, '\n fix \n')).toBe('Committed abcdef12 to main: fix');
+    expect(commitDoneText({}, 'x'.repeat(80))).toBe(`Committed  (detached HEAD): ${'x'.repeat(71)}…`);
+    expect(commitDoneText({}, '')).toBe('Committed  (detached HEAD): ');
   });
 });

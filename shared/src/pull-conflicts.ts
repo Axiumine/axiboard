@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Resolving the conflicts of a pull request (GitLab: merge request): the resolution made from the choices, the words of
-// the page, and the first prompt of a session started to resolve them. Pure: the desktop's page and the phone app share it.
+// the page, and the first prompt of a session started to resolve them. Pure: the desktop's page, the phone app and the
+// terminal share it.
 import type { BlockChoice, ConflictFile, Conflicts, FileChoice, ResolveAnswer } from './remote/dto-conflicts';
 
 const blockKey = (path: string, at: number): string => `${path}\n${at}`;
@@ -99,5 +100,24 @@ function standingText({ files, more }: Pick<Conflicts, 'files' | 'more'>, { sent
   return pushing ? 'Committing and pushing…' : null;
 }
 
-export { blockKey, choicesOf, conflictItem, conflictPrompt, CONFLICT_NOTES, sideLabels, editOf, pushQuestion, standingText };
+const READING_WORDS = 'Fetching the two branches and merging them…';
+const CUT_WORDS = 'Not every conflict of this file is shown.';
+const NOT_HERE_WORDS = 'This conflict cannot be resolved here: use an agent.';
+const noConflictWords = (base: string): string => `Git merges this branch into ${base} with no conflict.`;
+const moreFilesWords = (more: number): string => `Conflicting files not shown: ${more}.`;
+
+/** What was chosen for a conflict or a file, in a word or two: the terminal's list says it beside each. */
+function choiceWords(choice: BlockChoice, base: string): string {
+  if (typeof choice === 'object') return 'Edited';
+  const words = { ours: base, theirs: 'This branch', both: 'Both' };
+  return words[choice];
+}
+
+/** "2 open pull requests change the same files": the line over a request that shares files with others. */
+function overlapHeadline(count: number, noun: string): string {
+  const open = `${count} open ${noun}${count === 1 ? '' : 's'}`;
+  return `${open} ${count === 1 ? 'changes' : 'change'} the same files`;
+}
+
+export { blockKey, choicesOf, conflictItem, conflictPrompt, CONFLICT_NOTES, sideLabels, editOf, pushQuestion, standingText, READING_WORDS, CUT_WORDS, NOT_HERE_WORDS, noConflictWords, moreFilesWords, choiceWords, overlapHeadline };
 export type { AgentRequest };

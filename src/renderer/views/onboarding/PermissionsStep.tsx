@@ -4,14 +4,13 @@
 // it. A mode is suggested at the first start alone: who opens the steps again finds what they have, which may be no mode.
 import * as React from 'react';
 import type { InstallationRow } from '../../../../shared/src/installation';
-import { NO_ASKING_MODE, choicesWith, FIRST_STEPS, isMode, nameOfMode, noteOn, SUGGESTED_MODE } from '../../../../shared/src/first-steps';
+import { NO_ASKING_MODE, choicesWith, FIRST_STEPS, nameOfMode, noteOn, PERMISSION_KEY as KEY, permissionNow, SUGGESTED_MODE } from '../../../../shared/src/first-steps';
 import type { Mode, ModeChoice } from '../../../../shared/src/first-steps';
 import { FieldNote } from '../settings/FieldNote';
 import type { StepSettings } from './step-settings';
 import { StepPage } from './StepPage';
 import type { StepState } from './StepPage';
 
-const KEY = 'permissionMode';
 const WORDS = FIRST_STEPS.permissions;
 
 export interface PermissionsState extends StepState {
@@ -24,23 +23,17 @@ export interface PermissionsState extends StepState {
 }
 
 export function usePermissions({ values, fields, set }: StepSettings, claude: InstallationRow | undefined, isFirstTime: boolean): PermissionsState {
-  const saved = isMode(values[KEY]) ? values[KEY] : undefined;
-  /** Without one saved Claude Code's own setting holds. */
-  const current = saved ?? null;
-  const isToChoose = isFirstTime && saved === undefined;
-  const [choices] = React.useState(() => choicesWith(isToChoose ? undefined : current));
   const [chosen, pick] = React.useState<Mode>();
-  const saving = React.useSyncExternalStore(fields.subscribe, () => fields.noteOf(KEY));
   const note = noteOn(claude);
-  const suggested = note ? undefined : SUGGESTED_MODE;
-  const atFirst = isToChoose ? suggested : current;
-  const picked = chosen === undefined ? atFirst : chosen;
+  const { current, isToChoose, picked } = permissionNow({ saved: values[KEY], chosen, isFirstTime, note });
+  const [choices] = React.useState(() => choicesWith(isToChoose ? undefined : current));
+  const saving = React.useSyncExternalStore(fields.subscribe, () => fields.noteOf(KEY));
   return {
     choices,
     picked,
     pick,
     note,
-    line: saving?.error ? 'Not saved' : nameOfMode(current),
+    line: saving?.error ? WORDS.notSaved : nameOfMode(current),
     isSet: !isToChoose,
     ...(picked !== undefined && {
       onContinue: () => {
@@ -67,7 +60,7 @@ function ModeRow({ choice, isPicked, pick }: Readonly<{ choice: ModeChoice; isPi
       />
       <span className="settings-field-info" id={about}>
         <span className="settings-label">{label}</span>
-        {value === SUGGESTED_MODE ? <span className="inst-copy">suggested</span> : null}
+        {value === SUGGESTED_MODE ? <span className="inst-copy">{WORDS.suggested}</span> : null}
         <span className="settings-description">{desc}</span>
       </span>
     </label>

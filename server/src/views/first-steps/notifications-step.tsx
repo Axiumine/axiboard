@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The second step: what Axiboard calls the user for, the settings of Settings › Notifications, and one alert to try how
 // this terminal takes it.
+import { FIRST_STEPS } from '@axiboard/shared/first-steps';
 import type { GlobalSettingsInfo } from '@axiboard/shared/remote/dto-review';
 import { ALERT_FIELDS } from '@axiboard/shared/settings-choices';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -71,7 +72,7 @@ function Alerts({ data, reload, focused }: AlertsProps): ReactNode {
 
 export function NotificationsStep({ settings, focused }: Readonly<{ settings: Loaded<SettingsData>; focused: ViewProps['focused'] }>): ReactNode {
   return (
-    <StepPage title="When Axiboard calls you" text="Only while you are not looking at that session.">
+    <StepPage title={FIRST_STEPS.notifications.title} text={FIRST_STEPS.notifications.text}>
       <State of={settings}>{(data) => <Alerts data={data} reload={settings.reload} focused={focused} />}</State>
     </StepPage>
   );

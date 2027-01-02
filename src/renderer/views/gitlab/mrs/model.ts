@@ -356,9 +356,4 @@ export { mrKey, mrPrompt } from '../../../../../shared/src/forge-prompts';
 /** The file of plan_links a merge request's sessions are filed under. */
 export const MR_FILE = 'gitlab-mrs';
 
-/** A first title for a merge request from the name of its branch: `feat/add-widgets` is "Add widgets". */
-export function titleFromBranch(branch: string): string {
-  const last = branch.slice(branch.lastIndexOf('/') + 1);
-  const words = last.replace(/[-_]+/g, ' ').trim();
-  return words ? words.charAt(0).toUpperCase() + words.slice(1) : '';
-}
+export { titleFromBranch } from '../../../../../shared/src/gitlab-model';

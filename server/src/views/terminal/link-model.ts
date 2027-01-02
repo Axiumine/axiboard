@@ -3,6 +3,7 @@
 // The links in a line of a terminal, found as the desktop's terminal finds them: those the program named (OSC 8)
 // first, then web addresses, the interfaces an agent showed (show_ui), and what looks like a file.
 import { findFileReferences } from '@axiboard/shared/terminal-links';
+import { findGenUiLinks } from '@axiboard/shared/terminal-text-links';
 import type { NamedLink } from './output-marks';
 import type { Line, Span } from './scrollback';
 
@@ -56,10 +57,8 @@ function addresses(text: string): Found[] {
   });
 }
 
-/** The address of a shown interface, as GENUI_ID_PATTERN of shared/chat/genui has it: ten letters and digits. */
-const INTERFACE = /axiboard-ui:\/\/[A-Za-z0-9]{10}(?![A-Za-z0-9])/g;
-
-const interfaces = (text: string): Found[] => [...text.matchAll(INTERFACE)].map((match) => ({ kind: 'interface', uri: match[0], start: match.index, end: match.index + match[0].length }));
+/** The shown interfaces, found as the phone's terminal finds them. */
+const interfaces = (text: string): Found[] => findGenUiLinks(text).map(({ start, end }) => ({ kind: 'interface', uri: text.slice(start, end), start, end }));
 
 const files = (text: string): Found[] => findFileReferences(text).map(({ reference, start, end }) => ({ kind: 'file', uri: reference, start, end }));
 

@@ -40,8 +40,7 @@ test('what a repository inside a folder says after where its code is', () => {
   assert.equal(Words.moduleExtra({ state: 'own', gaps: 0, graph: null }), '');
 });
 
-test('the names of the architecture, and the words of the Lens', () => {
+test('the names of the architecture, and of its columns', () => {
   assert.equal(Words.ARCH_HINTS.hotspots, 'The most called code: a change here reaches far');
   assert.equal(Words.COLUMN_LABELS.qn, 'symbol');
-  for (const text of [Words.LENS_WARNING, Words.LENS_ABOUT, Words.LENS_SILENT]) assert.ok(text.length > 50);
 });

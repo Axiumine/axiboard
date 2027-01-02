@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The list of the steps, each with how it is now. A click or its digit goes to it.
+import { FIRST_STEPS } from '@axiboard/shared/first-steps';
 import type { ReactNode } from 'react';
 import { useTheme } from '../../ui/kit';
 import { STEPS, markOf, type Place, type StepId, type StepState } from './model';
@@ -21,7 +22,7 @@ export function Rail({ place, states, go, short }: RailProps): ReactNode {
     <box flexDirection="column" flexShrink={0}>
       <box paddingLeft={1} flexShrink={0}>
         <text fg={theme.text}>
-          <b>Set up Axiboard</b>
+          <b>{FIRST_STEPS.title}</b>
         </text>
       </box>
       {STEPS.map(({ id, name }, at) =>

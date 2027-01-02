@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The search of a list of pull requests, its People filter and its Prompt menu, for the desktop's view and the phone
-// app. Shared: no DOM, no Node.
+// The search of a list of pull requests, its People filter and its Prompt menu, for the desktop's view, the phone app
+// and the terminal. Shared: no DOM, no Node.
 //
 // The search takes words, and every word must be found in a pull request: in
 // its title, its number (#12), its description, its comments, or the path of
@@ -18,6 +18,12 @@ const textOr = (value: unknown): string => textOf(value || '');
 
 /** The same, where 0 and false are said. */
 const textIfAny = (value: unknown): string => textOf(value ?? '');
+
+// How many pull requests' texts one request reads, and how many such requests go at once for a repository.
+const PR_TEXTS_BATCH = 20;
+const PR_TEXTS_PARALLEL = 2;
+/** With the search or People on, a page of closed and merged ones holds this many. */
+const PR_NARROWED_PAGE_SIZE = 100;
 
 // --- The search ---
 
@@ -361,5 +367,56 @@ ${each}:
 `;
 }
 
-export { prGlobRegExp, prParseSearch, prGlobMatches, prSearchMatch, prTextsStale, prSearchWhereText, prSearchRanges, prMarkPieces, prFileHit, prSearchIn, prPeopleChoices, prPeopleLabel, prTogglePerson, prByPeople, PR_PROMPTS, prRepoRef, prPromptText };
-export type { TextTerm, GlobTerm, SearchTerm, Search, MaybeSearch, SearchWhere, WhereLike, SearchMatch, PrTexts, TextsRead, PrRow, PersonChoice, PromptKind, PromptRepo };
+/** What get-pull-request-texts answers. */
+type PrTextsAnswer = { ok?: boolean; error?: string; code?: string; items?: (PrTexts & { number: number })[] };
+
+/** The prompt of several repositories: the one of each, with its own repository named, one after the other. */
+function prGroupedPrompt(kind: string, groups: readonly { repo: PromptRepo | undefined; prs: Array<PrRow | null | undefined> }[]): string {
+  return groups
+    .map((group) => prPromptText(kind, group.prs, group.repo))
+    .filter(Boolean)
+    .join('\n');
+}
+
+/** The line of a search over what has been read: what could not be searched, how far the reading is, or how many match. */
+function prSearchStatusText({ failed, error, read, unread, total, matching }: { failed: number; error: string; read: number; unread: number; total: number; matching: number }): string {
+  const words = (count: number): string => `${count} pull request${count === 1 ? '' : 's'}`;
+  if (failed && error) return `${words(failed)} could not be searched: ${error}`;
+  if (unread) return `Searching descriptions, comments and files: ${read} of ${total} read`;
+  return `${matching} of ${words(total)} match`;
+}
+
+/** What is said where no pull request shows, narrowed by people or a search: "No open pull requests by ann matching “x”". */
+function prNarrowedText(nothing: string, people: readonly string[], search: string): string {
+  const who = people.length > 1 ? `${people.slice(0, -1).join(', ')} or ${people.slice(-1).join('')}` : people.join('');
+  const by = who ? ` by ${who}` : '';
+  const matching = search.trim() ? ` matching “${search.trim()}”` : '';
+  return `${nothing}${by}${matching}`;
+}
+
+export {
+  prGlobRegExp,
+  prParseSearch,
+  prGlobMatches,
+  prSearchMatch,
+  prTextsStale,
+  prSearchWhereText,
+  prSearchRanges,
+  prMarkPieces,
+  prFileHit,
+  prSearchIn,
+  prPeopleChoices,
+  prPeopleLabel,
+  prTogglePerson,
+  prByPeople,
+  PR_PROMPTS,
+  prRepoRef,
+  prPromptText,
+  PR_TEXTS_BATCH,
+  PR_TEXTS_PARALLEL,
+  PR_NARROWED_PAGE_SIZE,
+  prGroupedPrompt,
+  prSearchStatusText,
+  prNarrowedText,
+};
+export type { TextTerm, GlobTerm, SearchTerm, Search, MaybeSearch, SearchWhere, WhereLike, SearchMatch, PrTexts, TextsRead, PrRow, PersonChoice, PromptKind, PromptRepo, PrTextsAnswer };

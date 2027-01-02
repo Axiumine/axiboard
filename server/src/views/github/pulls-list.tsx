@@ -4,7 +4,7 @@
 // first with more of the closed and merged ones, and a prompt about those shown.
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import { badges, DEFAULT_FILTER, emptyText, filterLabel, mergeRepoPullRequests, morePages, PAGE_SIZE, pageStates, prStatus, summaryTextMany, whenText, type PrFilterKey } from '@axiboard/shared/pulls-list-model';
-import { PR_NARROWED_PAGE_SIZE, prByPeople, prNarrowedText, prPeopleLabel, prSearchWhereText, type Search, type SearchWhere } from '@axiboard/shared/pulls-search-model';
+import { PR_NARROWED_PAGE_SIZE, prByPeople, prNarrowedText, prPeopleLabel, prSearchWhereText, type Search, type SearchWhere } from '@axiboard/shared/pulls-search';
 import type { PullRequest, PullRequestRepo } from '@axiboard/shared/remote/dto-review';
 import { repoColorMap } from '@axiboard/shared/repo-colors';
 import { useEffect, useState, type ReactNode } from 'react';

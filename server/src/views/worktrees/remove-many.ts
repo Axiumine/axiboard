@@ -5,9 +5,9 @@ import type { WorktreeRepository } from '@axiboard/shared/remote/dto-git';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { plural, worktreeLabel } from '@axiboard/shared/worktree-list';
 import { pickedNotes, pickedRows, removeMany, type PickedRow, type Ticks } from '@axiboard/shared/worktree-remove';
+import { isHg, vcsWords, type VcsWords } from '@axiboard/shared/worktree-vcs';
 import { confirmBulk } from './bulk';
 import { ask, type Ops } from './ops';
-import { isHg, vcsWords, type VcsWords } from './vcs-words';
 
 /** What the removal is allowed to do: a worktree with changes or a lock goes only when turned on so. */
 async function ticksFor(ops: Ops, title: string): Promise<Ticks | null> {

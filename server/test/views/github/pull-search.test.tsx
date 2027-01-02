@@ -3,7 +3,7 @@
 // The list's search, its People filter, the prompt, and several repositories in one list.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
-import type { Search } from '@axiboard/shared/pulls-search-model';
+import type { Search } from '@axiboard/shared/pulls-search';
 import { promptMenu } from '../../../src/views/github/pull-menus';
 import { PullList } from '../../../src/views/github/pulls-list';
 import type { FakeLinkOptions } from '../../support/fake-link';

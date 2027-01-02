@@ -3,7 +3,7 @@
 // The menus of the names on a commit: a local branch, a remote's branch and a tag, as the desktop's, each entry headed
 // by its name.
 import { archiveTargets, type ArchiveTarget } from '@axiboard/shared/git-graph-actions';
-import { buildIssueUrl, pullRequestUrl, type PullRequestProvider } from '@axiboard/shared/git-links';
+import { issueUrl, pullRequestUrl, type PullRequestProvider } from '@axiboard/shared/git-forge-links';
 import { isRecord } from '@axiboard/shared/is-record';
 import type { RepoRow } from '@axiboard/shared/git-multi-history';
 import { checkoutRemoteDialog, deleteBranchDialog, fetchIntoDialog, mergeDialog, pullIntoDialog, pushDialog, rebaseDialog, renameBranchDialog, type Ref } from './branch-dialogs';
@@ -51,7 +51,7 @@ function providerOf(saved: unknown): PullRequestProvider | null {
 /** The form of the new request where the terminal has one, and the forge's address, which the desktop opens. */
 function requestEntries({ facts, does }: Asked, add: Add, branch: { name: string; remote?: string }): MenuEntry[] {
   const provider = providerOf(facts.config['pullRequestProvider']);
-  const url = pullRequestUrl({ provider, remotes: facts.remoteList, defaultBranch: facts.head.branch ?? undefined, branch: branch.name, remoteName: branch.remote });
+  const url = pullRequestUrl({ provider, remotes: facts.remoteList, defaultBranch: facts.head.branch }, branch.name, branch.remote);
   if (!url) return [];
   const show = (): void => does.open(linkDialog('Create Pull Request', url));
   const place = facts.hg ? null : requestPlace(provider, facts.remoteList, branch);
@@ -62,7 +62,7 @@ function requestEntries({ facts, does }: Asked, add: Add, branch: { name: string
 
 /** View Issue and Create Pull Request, for a branch whose name and repository give an address. */
 function linkEntries(asked: Asked, add: Add, branch: { name: string; remote?: string }): MenuEntry[] {
-  const issue = buildIssueUrl(linkingOf(asked.facts.config), branch.name);
+  const issue = issueUrl(linkingOf(asked.facts.config), branch.name);
   return [...(issue ? [add('viewIssue', 'View Issue', () => viewIssue(asked, issue))] : []), ...requestEntries(asked, add, branch)];
 }
 

@@ -6,7 +6,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import type { Overlap, Overlaps } from '../../../common/pr-overlap';
-import { overlapHeadline } from '../../../../shared/src/pull-conflicts-model';
+import { overlapHeadline } from '../../../../shared/src/pull-conflicts';
 
 export type OverlapAsk = { forge: 'github' | 'gitlab'; remote: string | null | undefined; number: number };
 

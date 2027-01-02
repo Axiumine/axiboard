@@ -3,7 +3,7 @@
 // GitHub's pull requests of a project's repositories: the list, a pull request's page and what it leads to.
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { RepoRef } from '@axiboard/shared/issues-model';
-import type { Search } from '@axiboard/shared/pulls-search-model';
+import type { Search } from '@axiboard/shared/pulls-search';
 import type { PullRequest, PullRequestCommit, PullRequestFile } from '@axiboard/shared/remote/dto-review';
 import type { Overlaps } from '../../../../src/common/pr-overlap';
 import type { ViewProps, ViewTarget } from '../../ui/contract';

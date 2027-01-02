@@ -4,7 +4,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import { statusRows } from '@axiboard/shared/pulls-detail-model';
-import { prSearchRanges, type Search } from '@axiboard/shared/pulls-search-model';
+import { prSearchRanges, type Search } from '@axiboard/shared/pulls-search';
 import type { ConversationAnswer, PullRequestHead, ReviewThread, TimelineItem } from '@axiboard/shared/remote/dto-review';
 import type { Link } from '../../link/link';
 import { LabelChips } from '../../ui/chips';

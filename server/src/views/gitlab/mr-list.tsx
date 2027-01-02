@@ -3,7 +3,7 @@
 // The merge requests of a repository by state, a page at a time, filtered, searched and sorted as GitLab does it.
 import { useEffect, useState, type ReactNode } from 'react';
 import { MR_STATES, mrBadges, mrCountText, mrKind } from '@axiboard/shared/gitlab-model';
-import { anyOn, cleared, emptyFilters, filtersText, listOptions, type Filters } from '@axiboard/shared/gitlab-mr-filters';
+import { anyOn, cleared, emptyFilters, filtersText, listOptions, type Filters } from '@axiboard/shared/gitlab-mr-filter';
 import { statusWords } from '@axiboard/shared/gitlab-ci-model';
 import type { RepoRef } from '@axiboard/shared/issues-model';
 import type { MergeRequestRow, MergeRequestsAnswer } from '@axiboard/shared/remote/dto-gitlab';

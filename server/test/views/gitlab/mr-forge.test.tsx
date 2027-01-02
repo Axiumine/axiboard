@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The filters of the merge requests, what stands over a request's page, its differences and the pages they lead to.
 import type { MergeRequestHead, MrFile } from '@axiboard/shared/remote/dto-gitlab';
-import { emptyFilters, type Filters } from '@axiboard/shared/gitlab-mr-filters';
+import { emptyFilters, type Filters } from '@axiboard/shared/gitlab-mr-filter';
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import type { ViewTarget } from '../../../src/ui/contract';

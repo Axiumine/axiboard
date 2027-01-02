@@ -3,7 +3,7 @@
 // The conflicts of an open pull request (GitLab: merge request): every conflict in a list, the one under the cursor in
 // full below, a choice for each (the target's lines, the request's, both, or a typed text; for a file taken whole, one
 // side's), then the merge committed and pushed after a yes; or a session started to resolve them.
-import { blockKey, choiceWords, choicesOf, commitStanding, moreFilesWords, noConflictWords, pushWords, READING_WORDS, sideWords } from '@axiboard/shared/pull-conflicts-model';
+import { blockKey, choiceWords, choicesOf, moreFilesWords, noConflictWords, pushQuestion, READING_WORDS, sideLabels, standingText } from '@axiboard/shared/pull-conflicts';
 import type { BlockChoice, ConflictFile, Conflicts, ConflictsAnswer, ResolveAnswer } from '@axiboard/shared/remote/dto-conflicts';
 import { useState, type ReactNode } from 'react';
 import type { KeyBinding } from '../../ui/contract';
@@ -53,11 +53,7 @@ function useChoices({ row, base, folder, chosen, choose }: Choosing): Offered[] 
   const { file, blocks } = row;
   if (!file.resolve) return [];
   if (file.resolve === 'sides') {
-    const words = sideWords(file, base);
-    return [
-      { key: 't', title: words.ours, run: () => choose('ours') },
-      { key: 'b', title: words.theirs, run: () => choose('theirs') },
-    ];
+    return sideLabels(file, base).map(([side, title]) => ({ key: side === 'ours' ? 't' : 'b', title, run: () => choose(side) }));
   }
   const edit = async (): Promise<void> => {
     // What was typed before is gone on with; else both sides, to cut from.
@@ -99,7 +95,7 @@ function useCommit({ asked, found, kept, changed }: ListingProps) {
       dialogs.notice('Choose for every conflict first', 'error');
       return;
     }
-    if (!(await dialogs.confirm({ title: 'Commit and push', text: plainText(pushWords(asked.base, asked.branch)), yes: 'Commit and push', allows: true }))) return;
+    if (!(await dialogs.confirm({ title: 'Commit and push', text: plainText(pushQuestion(asked.base, asked.branch)), yes: 'Commit and push', allows: true }))) return;
     const got: { sent?: ResolveAnswer } = {};
     const send = async (): Promise<ResolveAnswer> => {
       const answer = await link.computer('resolve-pull-conflicts', asked.ref.projectId, asked.ref.folder, { ...askOf(asked), commits: found.commits, files });
@@ -117,7 +113,7 @@ function useCommit({ asked, found, kept, changed }: ListingProps) {
 
 /** The line under the list: what came of a commit, why there can be none, or how far the choosing is. */
 function Standing({ found, kept }: Readonly<{ found: Conflicts; kept: Kept }>): ReactNode {
-  const standing = commitStanding(found, kept.sent, kept.pushing);
+  const standing = standingText(found, { sent: kept.sent, pushing: kept.pushing });
   if (standing !== null) return <Message text={plainText(standing)} tone={kept.sent && 'ok' in kept.sent ? 'ok' : 'warning'} />;
   const all = rowsOf(found.files);
   const chosen = all.filter((row) => kept.drafts.has(row.key)).length;
@@ -158,7 +154,7 @@ function Listing(props: ListingProps): ReactNode {
     0,
     rows.findIndex((row) => row.key === selected),
   );
-  const committable = commitStanding(found, kept.sent, kept.pushing) === null;
+  const committable = standingText(found, { sent: kept.sent, pushing: kept.pushing }) === null;
   useKeys(focused, [{ key: 'tab', label: reading ? 'the list' : 'read', run: () => setReading((was) => !was) }, ...(committable ? [{ key: 'c', label: 'commit and push', run: () => void commit() }] : [])]);
   return (
     <>

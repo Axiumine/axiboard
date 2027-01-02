@@ -6,6 +6,7 @@ import type { WorktreeRepository } from '@axiboard/shared/remote/dto-git';
 import type { Session } from '@axiboard/shared/remote/dto';
 import { plural } from '@axiboard/shared/worktree-list';
 import { baseChoices, mergedChoices, type MergedChoice } from '@axiboard/shared/worktree-remove';
+import { isHg, vcsWords } from '@axiboard/shared/worktree-vcs';
 import { useState, type ReactNode } from 'react';
 import { useKeys, useLoaded } from '../../ui/hooks';
 import { List } from '../../ui/list';
@@ -13,7 +14,6 @@ import { Message, State } from '../../ui/state';
 import { refused } from '../git/failure';
 import { confirmBulk } from './bulk';
 import { ask, type Ops } from './ops';
-import { isHg, vcsWords } from './vcs-words';
 
 export interface MergedPanelProps {
   readonly ops: Ops;

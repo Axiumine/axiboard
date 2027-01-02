@@ -56,10 +56,4 @@ const ARCH_HINTS: Readonly<Record<string, string>> = {
 
 const COLUMN_LABELS: Readonly<Record<string, string>> = { qn: 'symbol', fan_in: 'called by', fan_out: 'calls out', top_nodes: 'main symbols' };
 
-const LENS_WARNING = 'The Lens has no login: any program on this computer can open it, and through it read every indexed project and start or delete indexes. It listens on 127.0.0.1 only; never publish its port through a tunnel.';
-
-const LENS_ABOUT = "The Lens is codebase-memory-mcp's own view of the graph: a 3D map of the whole codebase (Galaxy), the architecture, the decision record, coverage and the daemon.";
-
-const LENS_SILENT = "codebase-memory-mcp's daemon serves it, and reads this setting when it starts. The daemon is shared with your agents' sessions: it starts again, with the Lens, once they have all ended. Another program may also hold the port; change it in Settings › Node Knowledge.";
-
-export { graphSize, gapLine, crossLine, innerLine, moduleExtra, ARCH_HINTS, COLUMN_LABELS, LENS_WARNING, LENS_ABOUT, LENS_SILENT };
+export { graphSize, gapLine, crossLine, innerLine, moduleExtra, ARCH_HINTS, COLUMN_LABELS };

@@ -138,6 +138,19 @@ function ontoCommitActions(row: ActionRow, { currentBranch: into, headHash, give
   return [...(row.hash === headHash ? [] : join), asking(`Reset ${into} to this commit`, 'resetToCommit', resetToCommitForm({ commit: row.hash, into, ...given('resetCurrentBranchToCommit') }))];
 }
 
+type DroppableCommit = { parents?: string[] | undefined; children?: { parents?: string[] | undefined }[] | undefined };
+
+/** Whether the Git Graph's menu on a computer offers Drop…: it needs exactly one child that is no merge, and a parent of its own to rebase onto. */
+function commitDropVisible(commit: DroppableCommit | null | undefined): boolean {
+  if (!commit) return false;
+  const parents = commit.parents || [];
+  if (parents.length === 0) return false; // root commit — nothing to rebase onto
+  if (parents.length >= 2) return false; // merge commit
+  const children = commit.children || [];
+  if (children.length !== 1) return false;
+  return children.every((child) => (child.parents || []).length < 2);
+}
+
 function commitActions(row: ActionRow, known: Known): GraphAction[] {
   const { given, remotes, tags } = known;
   const commit = { commit: row.hash, short: row.shortHash, parents: row.parents };
@@ -206,4 +219,4 @@ function archiveTargets(row: Pick<ActionRow, 'kind' | 'refs' | 'hash' | 'shortHa
 
 export type { GraphAction, ActionRow, ActionContext, ArchiveTarget };
 
-export { defaultRemote, pushAction, rowActions, resetFileAction, usesNetwork, archiveTargets };
+export { defaultRemote, pushAction, commitDropVisible, rowActions, resetFileAction, usesNetwork, archiveTargets };

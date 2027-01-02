@@ -4,6 +4,7 @@
 import { toggleGroup } from '@axiboard/shared/worktree-list';
 import type { WorktreeListing } from '@axiboard/shared/remote/dto-git';
 import type { Session } from '@axiboard/shared/remote/dto';
+import { isHg } from '@axiboard/shared/worktree-vcs';
 import type { Navigation } from '../../ui/contract';
 import type { Preferences } from '../../ui/preferences';
 import { attempt } from '../git/failure';
@@ -13,7 +14,6 @@ import { repositoryEntries, worktreeEntries } from './menu';
 import { attach, detach, lock, move, prune, repair, repairMoved, run, type Ops } from './ops';
 import type { Row } from './rows';
 import { clis, startInWorktree } from './session';
-import { isHg } from './vcs-words';
 
 export interface Acting {
   readonly ops: Ops;

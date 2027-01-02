@@ -8,12 +8,12 @@ import { sessionTitle } from '@axiboard/shared/session-rows';
 import { plural, shortPath, worktreeLabel } from '@axiboard/shared/worktree-list';
 import { removeReady } from '@axiboard/shared/worktree-remove';
 import { textOf } from '@axiboard/shared/text-of';
+import { isHg, vcsWords } from '@axiboard/shared/worktree-vcs';
 import { useState, type ReactNode } from 'react';
 import { Form } from '../../ui/form';
 import type { Field, FormValues } from '../../ui/form-model';
 import { Message } from '../../ui/state';
 import { ask, run, type Ops } from './ops';
-import { isHg, vcsWords } from './vcs-words';
 
 export interface RemovePanelProps {
   readonly ops: Ops;

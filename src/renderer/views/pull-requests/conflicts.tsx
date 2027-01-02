@@ -8,7 +8,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import type { ConflictsAnswer, ConflictsAsk, FileChoice, ResolveAnswer, ResolveAsk } from '../../../common/pull-conflicts';
 import { reasonOf } from '../../../common/unknown-values';
-import { READING_WORDS } from '../../../../shared/src/pull-conflicts-model';
+import { READING_WORDS } from '../../../../shared/src/pull-conflicts';
 import type { Hand } from './conflict-choices';
 import { ConflictCommit } from './conflict-commit';
 import { ConflictFiles } from './conflict-files';

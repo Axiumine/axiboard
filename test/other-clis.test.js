@@ -31,6 +31,7 @@ test('a CLI is added with a name and a command, changed by its id, and removed',
   clis.remove(id);
   assert.equal(clis.get(id), undefined);
   assert.deepEqual(settings.get('otherClis'), [{ id: second.id, name: 'Other', command: 'other' }], 'a setting of its own, apart from the global ones');
+  assert.ok(clis.save(null, { name: '\u{1f469}\u200d\u{1f4bb} CLI', command: 'x' }).id, 'an emoji may have a joiner in it');
 });
 
 test('a name or a command that cannot be kept is refused, with the reason', () => {
@@ -41,6 +42,7 @@ test('a name or a command that cannot be kept is refused, with the reason', () =
   assert.match(error({ name: 7, command: 'x' }), /a name/);
   assert.match(error({ name: 'x'.repeat(NAME_MAX + 1), command: 'x' }), /40 characters/);
   assert.match(error({ name: 'TAKEN', command: 'x' }), /Another CLI has this name/);
+  for (const name of ['Taken\u200b', '\u200b\u2060', 'Taken\u202e', 'Ta\u200eken', 'Taken\u001b[2J']) assert.match(error({ name, command: 'x' }), /do not show/);
   assert.match(error({ name: 'New', command: '  ' }), /Write the command/);
   assert.match(error({ name: 'New', command: 'x'.repeat(COMMAND_MAX + 1) }), /1000 characters/);
   for (const command of ['one\ntwo', 'one\rtwo', 'one\u0000', 'one\ttwo', 'one\u001b[2Jtwo']) assert.match(error({ name: 'New', command }), /one line/);

@@ -21,6 +21,12 @@ const textIn = (value: unknown): string => (typeof value === 'string' ? value : 
 /** A command is one line: a line break would be a second command, and a control character cannot be seen in the field. */
 const hasControl = (text: string): boolean => /\p{Cc}/u.test(text);
 
+/**
+ * A name that is not what it looks like: characters that do not show, or that turn the direction of the text, would make
+ * two look the same. The joiners are taken: emoji and some scripts need them.
+ */
+const hasHidden = (text: string): boolean => /[\p{Cc}\p{Bidi_Control}\u200b\u2060\ufeff]/u.test(text);
+
 /** What the user wrote of a CLI, checked, or why it cannot be kept. `others` are the names it may not have. */
 function specOf(asked: unknown, others: readonly SavedCli[]): CliSpec | { error: string } {
   const given = fieldsOf(asked);
@@ -28,6 +34,7 @@ function specOf(asked: unknown, others: readonly SavedCli[]): CliSpec | { error:
   const command = textIn(given.command).trim();
   if (!name) return { error: 'Give the CLI a name.' };
   if (name.length > NAME_MAX) return { error: `The name can have ${NAME_MAX} characters at most.` };
+  if (hasHidden(name)) return { error: 'The name has characters that do not show. Type it again.' };
   if (others.some((other) => other.name.toLowerCase() === name.toLowerCase())) return { error: 'Another CLI has this name.' };
   if (!command) return { error: 'Write the command that starts it.' };
   if (command.length > COMMAND_MAX) return { error: `The command can have ${COMMAND_MAX} characters at most.` };

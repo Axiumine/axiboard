@@ -85,9 +85,13 @@ function CliDialog({ cli, onClose }: Readonly<{ cli: SavedCli | null; onClose: (
   );
 }
 
-function CliRow({ cli, edit }: Readonly<{ cli: SavedCli; edit: () => void }>): React.ReactElement {
-  const remove = (): void => {
-    if (confirmOnTarget(`Remove ${cli.name}? Sessions already open go on.`)) void window.api.removeOtherCli(cli.id);
+function CliRow({ cli, edit }: Readonly<{ cli: SavedCli; edit: React.MouseEventHandler<HTMLButtonElement> }>): React.ReactElement {
+  const remove = async (button: HTMLButtonElement): Promise<void> => {
+    if (!confirmOnTarget(`Remove ${cli.name}? Sessions already open go on.`)) return;
+    // The row goes away with the focus in it: the focus goes to the row after it, the next CLI or Add a CLI.
+    const next = button.closest('.settings-field')?.nextElementSibling?.querySelector('button');
+    await window.api.removeOtherCli(cli.id);
+    next?.focus();
   };
   return (
     <div className="settings-field">
@@ -101,7 +105,14 @@ function CliRow({ cli, edit }: Readonly<{ cli: SavedCli; edit: () => void }>): R
         <button type="button" className="settings-check-updates-btn" aria-label={`Edit: ${cli.name}`} onClick={edit}>
           Edit
         </button>
-        <button type="button" className="settings-check-updates-btn" aria-label={`Remove: ${cli.name}`} onClick={remove}>
+        <button
+          type="button"
+          className="settings-check-updates-btn"
+          aria-label={`Remove: ${cli.name}`}
+          onClick={(event) => {
+            void remove(event.currentTarget);
+          }}
+        >
           Remove
         </button>
       </div>
@@ -113,17 +124,22 @@ export function OtherClisSection(): React.ReactElement {
   const clis = useValue(otherClis);
   /** The CLI its dialog is open for; null for a new one, undefined with no dialog. */
   const [open, setOpen] = React.useState<SavedCli | null | undefined>();
+  /** The button that opened the dialog: it has the focus again when the dialog closes. */
+  const opener = React.useRef<HTMLButtonElement>(null);
+  React.useEffect(() => {
+    if (open === undefined) opener.current?.focus();
+  }, [open]);
+  const openFor =
+    (cli: SavedCli | null): React.MouseEventHandler<HTMLButtonElement> =>
+    (event) => {
+      opener.current = event.currentTarget;
+      setOpen(cli);
+    };
   return (
     <div className="settings-section" id="sv-other-clis">
       <div className="settings-section-title">Other CLIs</div>
       {clis.map((cli) => (
-        <CliRow
-          key={cli.id}
-          cli={cli}
-          edit={() => {
-            setOpen(cli);
-          }}
-        />
+        <CliRow key={cli.id} cli={cli} edit={openFor(cli)} />
       ))}
       <div className="settings-field">
         <div className="settings-field-info">
@@ -131,13 +147,7 @@ export function OtherClisSection(): React.ReactElement {
           <div className="settings-description">{START_ONLY_MEANS}</div>
         </div>
         <div className="settings-field-control">
-          <button
-            type="button"
-            className="settings-check-updates-btn"
-            onClick={() => {
-              setOpen(null);
-            }}
-          >
+          <button type="button" className="settings-check-updates-btn" onClick={openFor(null)}>
             Add a CLI…
           </button>
         </div>

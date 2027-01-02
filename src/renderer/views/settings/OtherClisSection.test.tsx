@@ -97,3 +97,36 @@ test('one is removed once the user confirms', async () => {
   await press('Remove: Mine');
   expect(api.removeOtherCli.mock.calls).toEqual([['mine']]);
 });
+
+test('the focus is back on the button that opened the dialog: after Add, Save and Escape', async () => {
+  otherClis.set([MINE]);
+  render(<OtherClisSection />);
+  expect(document.activeElement).toBe(document.body);
+  for (const [opener, end] of [
+    ['Add a CLI…', () => press('Add')],
+    ['Edit: Mine', () => press('Save')],
+    ['Edit: Mine', () => act(() => fireEvent.keyDown(document, { key: 'Escape' }))],
+  ] as const) {
+    await press(opener);
+    expect(document.activeElement).toBe(field('Name'));
+    await end();
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: opener }));
+  }
+});
+
+test('the focus goes from a removed CLI to the next one, and from the last to Add a CLI', async () => {
+  const other: SavedCli = { id: 'other', name: 'Other', command: 'other' };
+  otherClis.set([MINE, other]);
+  render(<OtherClisSection />);
+  fns.confirm.mockReturnValue(true);
+  for (const [name, left, next] of [
+    ['Mine', [other], 'Edit: Other'],
+    ['Other', [], 'Add a CLI…'],
+  ] as const) {
+    screen.getByRole('button', { name: `Remove: ${name}` }).focus();
+    await press(`Remove: ${name}`);
+    act(() => otherClis.set([...left]));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: next }));
+  }
+});

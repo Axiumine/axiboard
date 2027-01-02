@@ -10,6 +10,8 @@ vi.mock('../../app/shell/state', async () => (await import('./stopped-session.sc
 vi.mock('../dialogs/dialogs', async () => (await import('./stopped-session.scenarios')).dialogsModule);
 const overview = vi.hoisted(() => ({ isUnsaved: false, leave: vi.fn<() => Promise<boolean>>() }));
 vi.mock('../overview/edit/leave', () => ({ isOverviewUnsaved: () => overview.isUnsaved, leaveOverview: overview.leave }));
+const terminals = vi.hoisted(() => ({ showSession: vi.fn<(id: string) => void>() }));
+vi.mock('../../terminal/terminal-manager', () => terminals);
 vi.mock('../projects/menus-items', async () => (await import('./stopped-session.scenarios')).menusModule);
 vi.mock('../transcript/viewer', async () => (await import('./stopped-session.scenarios')).viewerModule);
 
@@ -30,6 +32,20 @@ describe('selectSession', () => {
     await selectSession(session);
     expect(m.openSession).toHaveBeenCalledWith(session);
     expect(api.readSessionTail).not.toHaveBeenCalled();
+  });
+
+  test('a CLI the user added that ended is shown as it is, and starts again only when its terminal is gone', async () => {
+    const session = stopped({ type: 'terminal', otherCli: { id: 'mine', name: 'Mine' } });
+    m.openSessions.set('s1', { closed: true });
+    await selectSession(session);
+    expect(terminals.showSession.mock.calls).toEqual([['s1']]);
+    expect(m.openSession).not.toHaveBeenCalled();
+    m.openSessions.set('s1', {});
+    await selectSession(session);
+    m.openSessions.delete('s1');
+    await selectSession(session);
+    expect(m.openSession).toHaveBeenCalledTimes(2);
+    expect(terminals.showSession).toHaveBeenCalledOnce();
   });
 
   test('a session whose terminal is here opens, and forgets that it was shown by its messages', async () => {

@@ -77,7 +77,7 @@ For example, GitHub Copilot CLI has the name `Copilot` and the command `copilot`
 - The command is one line of your shell, run after the project's `local.sh`. Put keys and tokens there, not in the command: the command is kept as it is, and the list of the computer's processes can show it.
 - Axiboard adds no options and sets no permissions: the CLI follows its own settings.
 - Only you, at the computer, can add a CLI, change it or start it. A phone sees its sessions and can type in them, and sessions cannot start one.
-- When the CLI ends with an error, its terminal stays open with the reason.
+- When the CLI ends with an error, its terminal stays open with the reason. A click on its row shows it again and starts nothing: to start the CLI again, use the New session menu.
 
 ## Features at a glance
 

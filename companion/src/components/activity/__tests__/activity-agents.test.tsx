@@ -22,7 +22,7 @@ jest.mock('@/projects/open-session', () => ({ useOpenSession: () => jest.fn() })
 
 const AGENTS = [{ type: 'Explore', count: 2, errors: 1 }];
 const found = action({ agent: 'a1', subagent: { type: 'Explore', task: null, model: null } });
-const asked = () => mockAct.mock.calls.map(([, [, search]]) => search);
+const asked = () => mockAct.mock.calls.filter(([method]) => method !== 'get-dictation').map(([, [, search]]) => search);
 const mounted: ReturnType<typeof createRoot>[] = [];
 
 const settle = () =>

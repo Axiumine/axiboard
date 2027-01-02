@@ -15,6 +15,7 @@ let mockHold: (held: object) => void;
 
 jest.mock('@/layout/size', () => ({ ...jest.requireActual<typeof import('@/layout/size')>('@/layout/size'), useWindowHeight: () => mockHeight }));
 jest.mock('@/store/connection', () => ({ useCapability: () => false, useConnection: () => 'Test Mac' }));
+jest.mock('@/dictation/queries', () => ({ useDictationReady: () => false }));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('../AttachButton', () => ({ AttachButton: () => null }));
 jest.mock('../AttachmentStrip', () => ({ AttachmentStrip: () => null }));

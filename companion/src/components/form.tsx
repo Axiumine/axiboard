@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
+import { VoiceInput, type VoiceInputProps } from '@/components/voice-field/VoiceInput';
 import { chrome, colors, spacing } from '@/theme';
 import type { Choice } from '@/worktrees/model';
 
@@ -33,11 +34,11 @@ export function ErrorText({ children }: { children: ReactNode }) {
 /**
  * A text field. On Android it never takes the screen over (disableFullscreenUI): with little room around a field (a phone held
  * sideways, its keyboard up) the keyboard would show its own copy of the field over the whole window, and a sheet or a dialog
- * holding the field, with its buttons, would be hidden under it.
+ * holding the field, with its buttons, would be hidden under it. It has the microphone of VoiceInput.
  */
-export function Field(props: TextInputProps & { mono?: boolean }) {
+export function Field(props: VoiceInputProps & { mono?: boolean }) {
   const { mono, style, ...rest } = props;
-  return <TextInput disableFullscreenUI placeholderTextColor={chrome.input.placeholder} autoCapitalize="none" autoCorrect={false} spellCheck={false} {...rest} style={[styles.input, mono && styles.mono, rest.multiline && styles.multiline, style]} />;
+  return <VoiceInput disableFullscreenUI placeholderTextColor={chrome.input.placeholder} autoCapitalize="none" autoCorrect={false} spellCheck={false} {...rest} style={[styles.input, mono && styles.mono, rest.multiline && styles.multiline, style]} />;
 }
 
 /** A chip is drawn lower than a finger: this is what it takes around it, to reach 44. */

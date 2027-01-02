@@ -9,6 +9,7 @@ import { FontSizeButtons } from '@/components/files/FontSizeButtons';
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
 import { ShareButton } from '@/components/files/ShareButton';
 import { HeaderButton } from '@/components/HeaderButton';
+import { InSight } from '@/components/voice-field/in-sight';
 import type { FindResult } from '@/editor/bridge';
 import { NOTE_FILE } from '@/notes/model';
 import { registerNoteFlush } from '@/notes/panel';
@@ -95,7 +96,9 @@ export function NoteEditor({ projectId, floating = false }: { projectId: string;
         {/* Kept while the formatted text shows, with its edits and history. */}
         <View style={[styles.fill, !raw && styles.hidden]}>
           {findOpen && raw ? <FindBar target={editor} result={found} canReplace textLength={note.text.length} onClose={closeFind} /> : null}
-          <CodeEditor ref={editor} text={note.text} filename={NOTE_FILE} editable wrap onState={onState} onChange={onChange} onFind={setFound} onOpenFind={() => setFindOpen(true)} />
+          <InSight.Provider value={raw}>
+            <CodeEditor ref={editor} text={note.text} filename={NOTE_FILE} editable wrap onState={onState} onChange={onChange} onFind={setFound} onOpenFind={() => setFindOpen(true)} />
+          </InSight.Provider>
         </View>
         {raw ? null : <MarkdownPreview root={root ?? ''} path={NOTE_FILE} content={preview} />}
       </View>

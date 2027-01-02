@@ -3,7 +3,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { memo, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { FileIcon } from '@/components/files/FileIcon';
 import { SearchIconButton as IconButton, SearchToggle as Toggle } from '@/components/search/SearchControls';
@@ -30,6 +30,7 @@ import {
   type SearchMatch,
   type SearchResult,
 } from '@/files/search';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { useDebounced } from '@/files/useDebounced';
 import { act } from '@/projects/queries';
 import { request, useCapability, useConnection } from '@/store/connection';
@@ -186,7 +187,7 @@ export function SearchPanel({
             </Pressable>
           ) : null}
           <View style={[styles.field, !!failure && styles.fieldError]}>
-            <TextInput value={form.query} onChangeText={(query) => setForm({ query })} placeholder="Search" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={styles.input} accessibilityLabel="Search text" />
+            <VoiceInput value={form.query} onChangeText={(query) => setForm({ query })} placeholder="Search" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} returnKeyType="search" style={styles.input} accessibilityLabel="Search text" />
             <Toggle on={form.matchCase} label="Match case" onPress={() => setForm({ matchCase: !form.matchCase })}>
               <Text style={[styles.toggleText, form.matchCase && styles.toggleTextOn]}>Aa</Text>
             </Toggle>
@@ -204,7 +205,7 @@ export function SearchPanel({
           <View style={styles.formRow}>
             <View style={styles.chevron} />
             <View style={styles.field}>
-              <TextInput value={form.replace} onChangeText={(replace) => setForm({ replace })} placeholder="Replace" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.input} accessibilityLabel="Replace with" />
+              <VoiceInput value={form.replace} onChangeText={(replace) => setForm({ replace })} placeholder="Replace" placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.input} accessibilityLabel="Replace with" />
               <Toggle on={form.preserveCase} label="Preserve case" onPress={() => setForm({ preserveCase: !form.preserveCase })}>
                 <Text style={[styles.toggleText, form.preserveCase && styles.toggleTextOn]}>AB</Text>
               </Toggle>
@@ -315,7 +316,7 @@ function GlobField({ label, placeholder, value, onChange }: { label: string; pla
       {/* Lines up with the query field above, which has the replace chevron before it. */}
       <View style={styles.chevronSpace} />
       <View style={styles.field}>
-        <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.input} accessibilityLabel={label} />
+        <VoiceInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={colors.textFaint} autoCapitalize="none" autoCorrect={false} style={styles.input} accessibilityLabel={label} />
       </View>
     </View>
   );

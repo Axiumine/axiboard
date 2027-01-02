@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { typeKeys } from '@axiboard/shared/chat/answer-keys';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { ConnectionError } from '@/remote/client';
 import { request } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -54,7 +55,7 @@ export function NotSent({ why }: { why: string }) {
 
 /** Where an answer is written by hand. */
 export function AnswerField({ label, placeholder, value, onChange, disabled = false, tall = false }: { label: string; placeholder: string; value: string; onChange: (text: string) => void; disabled?: boolean; tall?: boolean }) {
-  return <TextInput style={[styles.field, tall && styles.tall]} value={value} onChangeText={onChange} editable={!disabled} multiline autoFocus={tall} placeholder={placeholder} placeholderTextColor={colors.textFaint} accessibilityLabel={label} />;
+  return <VoiceInput style={[styles.field, tall && styles.tall]} value={value} onChangeText={onChange} editable={!disabled} multiline autoFocus={tall} placeholder={placeholder} placeholderTextColor={colors.textFaint} accessibilityLabel={label} />;
 }
 
 const styles = StyleSheet.create({

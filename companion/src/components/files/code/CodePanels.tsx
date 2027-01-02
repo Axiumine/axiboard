@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 
 import type { CodeIntel, CodePanel } from '@/components/files/code/useCodeIntel';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 import type { CodePlaces, CodeProblem } from '@axiboard/shared/remote/dto-code';
@@ -98,7 +99,7 @@ function Symbols({ code, panel }: { code: CodeIntel; panel: Extract<CodePanel, {
     }));
   return (
     <Sheet visible title="Go to symbol" options={options} onClose={code.close}>
-      <TextInput value={filter} onChangeText={setFilter} autoFocus={ON_COMPUTER} autoCapitalize="none" autoCorrect={false} placeholder="Filter symbols" placeholderTextColor={colors.textFaint} accessibilityLabel="Filter symbols" style={styles.filter} />
+      <VoiceInput value={filter} onChangeText={setFilter} autoFocus={ON_COMPUTER} autoCapitalize="none" autoCorrect={false} placeholder="Filter symbols" placeholderTextColor={colors.textFaint} accessibilityLabel="Filter symbols" style={styles.filter} />
     </Sheet>
   );
 }

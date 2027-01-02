@@ -68,6 +68,7 @@ export type EditorMessage =
 export type EditorCall =
   | 'load'
   | 'setText'
+  | 'insertSaid'
   | 'follow'
   | 'setMarksBase'
   | 'tool'

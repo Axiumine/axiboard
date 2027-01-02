@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useEffect, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from 'react-native';
 
 import { ErrorText, PrimaryButton } from '@/components/form';
 import { DialogButton, DialogFrame, useDialogSpace } from '@/components/notifications/DialogFrame';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { typedFirst } from '@/layout/sheet';
 import { TYPED_LABEL } from '@axiboard/shared/factory-consent-text';
 import { chrome, colors, spacing } from '@/theme';
@@ -92,7 +93,7 @@ function Body({ intro, points, extras = [], typed, error, actions }: SheetProps)
       <Text style={styles.intro}>
         {TYPED_LABEL}: <Text style={styles.name}>{typed.name}</Text>
       </Text>
-      <TextInput disableFullscreenUI value={typed.value} onChangeText={typed.onChange} autoCapitalize="none" autoCorrect={false} spellCheck={false} placeholder={typed.name} placeholderTextColor={chrome.input.placeholder} style={styles.input} accessibilityLabel="Project name" />
+      <VoiceInput disableFullscreenUI value={typed.value} onChangeText={typed.onChange} autoCapitalize="none" autoCorrect={false} spellCheck={false} placeholder={typed.name} placeholderTextColor={chrome.input.placeholder} style={styles.input} accessibilityLabel="Project name" />
     </View>
   ) : null;
   const buttons = actions.map((action) => (

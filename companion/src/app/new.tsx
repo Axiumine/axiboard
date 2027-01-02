@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useHandoff } from '@/agents/handoff';
 import { useNewAgent } from '@/agents/useNewAgent';
@@ -11,6 +11,7 @@ import { NewSessionActions } from '@/components/agents/actions/NewSessionActions
 import { AgentField } from '@/components/agents/AgentField';
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { OptionsForm, type Options } from '@/components/OptionsForm';
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { ChooseFolder } from '@/components/worktrees/ChooseFolder';
 import { returnToProject } from '@/projects/open-session';
 import { sessionTitle, shortProjectPath, type Folder } from '@/sessions/model';
@@ -223,7 +224,7 @@ export default function NewSessionScreen() {
             {runtime !== 'terminal' ? (
               <>
                 <Text style={styles.label}>First message (optional)</Text>
-                <TextInput value={prompt} onChangeText={setPrompt} multiline placeholder="What should it work on?" placeholderTextColor={colors.textFaint} style={[styles.input, styles.prompt]} />
+                <VoiceInput value={prompt} onChangeText={setPrompt} multiline placeholder="What should it work on?" placeholderTextColor={colors.textFaint} style={[styles.input, styles.prompt]} />
               </>
             ) : null}
           </>

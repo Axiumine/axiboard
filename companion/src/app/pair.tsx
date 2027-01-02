@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { VoiceInput } from '@/components/voice-field/VoiceInput';
 import { homeHref } from '@/needs/home';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -97,7 +98,7 @@ export default function PairScreen() {
           <Text style={styles.heading}>Pair with {payload.desktopName}?</Text>
           <Text style={styles.text}>This {DEVICE} will be able to see and drive Axiboard on that computer while phone access is on there.</Text>
           <Text style={styles.label}>Name of this {DEVICE}</Text>
-          <TextInput value={name} onChangeText={setName} style={styles.input} placeholderTextColor={colors.textFaint} />
+          <VoiceInput value={name} onChangeText={setName} style={styles.input} placeholderTextColor={colors.textFaint} />
           <RoutePicker internet={payload.routes} value={route} onChange={setRoute} label="Pair through" />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <Pressable onPress={confirm} disabled={pairing} style={[styles.primary, pairing && { opacity: 0.6 }]} accessibilityRole="button">

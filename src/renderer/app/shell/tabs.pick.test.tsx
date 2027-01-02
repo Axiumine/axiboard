@@ -15,8 +15,8 @@ const doubles = vi.hoisted(() => ({
   showNewProject: vi.fn(),
   showNewSession: vi.fn(),
   wireListSwitch: vi.fn<typeof import('./list-switch').wireListSwitch>(),
-  leaveProjectViews: vi.fn(),
-  hideAgentViewer: vi.fn(),
+  leaveProjectViews: vi.fn<() => void>(),
+  hideAgentViewer: vi.fn<() => void>(),
   pressedInColumn: vi.fn(() => false),
   wireCompactSidebar: vi.fn<typeof import('../../views/sidebar/compact').wireCompactSidebar>(),
 }));

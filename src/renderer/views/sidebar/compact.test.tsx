@@ -15,7 +15,7 @@ const doubles = vi.hoisted(() => {
   const showListOf = vi.fn((tab: string) => {
     drawn.tab = tab;
   });
-  return { drawn, showListOf, clearTabSearch: vi.fn(), lightTabs: vi.fn(), hidePreview: vi.fn(), picked: vi.fn() };
+  return { drawn, showListOf, clearTabSearch: vi.fn<() => void>(), lightTabs: vi.fn<() => void>(), hidePreview: vi.fn<() => void>(), picked: vi.fn<(tab: string) => void>() };
 });
 vi.mock('../../app/shell/sidebar-areas', () => ({
   clearTabSearch: doubles.clearTabSearch,
@@ -111,7 +111,7 @@ afterEach(() => {
 describe('the column', () => {
   test('is made by its button and kept for the next start, and the other button brings the whole sidebar back', () => {
     start();
-    const resized = vi.fn();
+    const resized = vi.fn<() => void>();
     window.addEventListener('resize', resized);
     click(el('#sidebar-collapse-btn'));
     expect([isCompact(), localStorage.getItem('sidebarCompact'), button('agents').getAttribute('aria-expanded')]).toEqual([true, '1', 'false']);
@@ -426,7 +426,7 @@ describe('what closes it from outside', () => {
 
   test('the button in its head, which brings the whole sidebar back on that list', () => {
     pinned();
-    const chosen = vi.fn();
+    const chosen = vi.fn<() => void>();
     button('agents').addEventListener('click', chosen);
     click(el('#sidebar-list-head button'));
     expect([isCompact(), openTab(), chosen.mock.calls.length]).toEqual([false, null, 1]);
@@ -435,7 +435,7 @@ describe('what closes it from outside', () => {
   test('the button in its head over the list of the tab in use, which has nothing to press', () => {
     startCompact();
     run(() => openListOver('projects'));
-    const chosen = vi.fn();
+    const chosen = vi.fn<() => void>();
     button('projects').addEventListener('click', chosen);
     click(el('#sidebar-list-head button'));
     expect([isCompact(), chosen.mock.calls.length]).toEqual([false, 0]);

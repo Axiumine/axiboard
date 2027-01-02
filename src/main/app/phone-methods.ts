@@ -202,6 +202,9 @@ function fileWatches({ files, getHandler }: PhoneMethodsDeps) {
   });
 }
 
+// What the code of a file says, with the language servers of each device. A file that a rename moves takes its unsaved text with it.
+const codeMethods = ({ codeHost, files, drafts }: PhoneMethodsDeps) => createCodeMethods({ ...codeHost, roots: files.phoneRoots, onMoved: ({ from, to }) => drafts.follow({ action: 'rename', filePath: from, newFilePath: to }) });
+
 // The folders of the lists of sessions, and the move of a plan into the database.
 function folderMethods({ getHandler }: PhoneMethodsDeps) {
   const change = (channel: 'retry-plan-migration' | FolderChannel, asked: string) => present(getHandler(channel), `handler of ${channel}`).fn(null, asked);
@@ -214,6 +217,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
   const phoneTasks = createRemoteTasks({ roots: files.phoneRoots, isSessionFolder, taskManager });
   const phoneAttachments = registerAttachments(ipcMain, attachmentsDir);
   const watches = fileWatches(deps);
+  const code = codeMethods(deps);
 
   // A phone's change to a line of the plan, only if the line still holds the
   // text the phone saw there (remote-plan.ts), checked and made in one go on
@@ -230,9 +234,8 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...sessionMethods(deps),
     ...listedFileMethods(deps),
     ...projectEntryMethods(deps),
-    ...{ ...draftMethods(deps), ...watches.methods, ...createRemoteLineEnds({ pathOf: pathOf(files), probe: probeFile }) },
+    ...{ ...draftMethods(deps), ...watches.methods, ...code.methods, ...createRemoteLineEnds({ pathOf: pathOf(files), probe: probeFile }) },
     ...folderMethods(deps),
-    ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots, onMoved: ({ from, to }) => deps.drafts.follow({ action: 'rename', filePath: from, newFilePath: to }) }),
     ...{ ...createRepoPage({ roots: files.phoneRoots }), ...createRemoteQuickOpen({ roots: files.phoneRoots }) },
     // plan.md, plan-tracker.md and todos.md of a project whose plan is in the
     // database are read (and plan.md saved) there (remote-plan.ts withPlanFiles).
@@ -251,7 +254,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     closeDeviceDashboards(client);
     deviceDownloadsGone(client);
     lensGone(client);
-    watches.gone(client);
+    for (const { gone } of [watches, code]) gone(client);
     deps.dictations().clientClosed(client);
     for (const session of new Set(activeSessions.values())) terminals.releaseRemoteFit(session, client);
   };

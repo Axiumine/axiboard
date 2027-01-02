@@ -38,3 +38,14 @@ declare module 'desktop-editor/minimap' {
   import type { Extension } from '@codemirror/state';
   export function minimap(): Extension[];
 }
+
+declare module 'desktop-editor/completions' {
+  import type { CompletionContext, CompletionResult } from '@codemirror/autocomplete';
+  export function mergedCompletions(context: CompletionContext): Promise<CompletionResult | null>;
+}
+
+declare module 'desktop-editor/usage-hints' {
+  import type { Extension } from '@codemirror/state';
+  import type { EditorView } from '@codemirror/view';
+  export function usageHints(goTo: (view: EditorView, relation: 'usages' | 'implementations') => unknown): Extension;
+}

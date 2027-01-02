@@ -5,6 +5,7 @@
 // allowEvent(). Their arguments are what the desktop's IPC event carries.
 
 import type { NotificationCounts, OwnCounts, UserNotification } from '../notifications-model';
+import type { CodeProblem } from './dto-code';
 import type { Confirmation, ContextUsage, SessionAwaiting, SessionBackground, SessionQuiet } from './dto';
 
 /** Each event, by name, with its arguments. */
@@ -57,6 +58,8 @@ type RemoteEvents = {
   'notifications-changed': [counts: NotificationCounts, own?: OwnCounts];
   /** A file this device has open changed on disk: its id of watch-open-file. Only that device hears it. */
   'open-file-changed': [id: string];
+  // What the language server of a file the device has open (open-code-file) found in it: all of it, each time.
+  'code-problems': [id: string, problems: CodeProblem[]];
   /** The layout of a project's Overview was saved or removed: its id, or null for the common layout. Read it again. */
   'overview-layout-changed': [projectId: string | null];
   /** Sources of a project's Overview changed: its id, or null for every project, and their names. Read again the ones on screen. */
@@ -120,6 +123,7 @@ const REMOTE_EVENTS = [
   'chosen-remote-changed',
   'cli-busy-state',
   'cli-subagent-state',
+  'code-problems',
   'command-catalog-updated',
   'computer-shortcuts-changed',
   'confirmations-changed',

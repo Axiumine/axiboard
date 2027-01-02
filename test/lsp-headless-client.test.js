@@ -99,3 +99,18 @@ test('what is no answer to a question is ignored', async () => {
   });
   assert.deepEqual(await w.hover(), { answer: 'right' });
 });
+
+test('a change of a file that is not kept open says nothing to the server', async () => {
+  const w = world();
+  await w.lsp.change('/srv/a.ts', 'x');
+  w.lsp.leave('/srv/a.ts');
+  assert.deepEqual(w.sent, []);
+});
+
+test('a file closed while its server starts is not opened', async () => {
+  const w = world({ reply: () => ({ result: {} }) });
+  const followed = w.lsp.follow('/srv/a.ts', 'x');
+  w.lsp.leave('/srv/a.ts');
+  await assert.rejects(followed, /closed meanwhile/);
+  assert.equal(w.sent.includes('textDocument/didOpen'), false);
+});

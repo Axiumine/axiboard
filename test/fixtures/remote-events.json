@@ -5,6 +5,7 @@
  "chosen-remote-changed",
  "cli-busy-state",
  "cli-subagent-state",
+ "code-problems",
  "command-catalog-updated",
  "computer-shortcuts-changed",
  "confirmations-changed",

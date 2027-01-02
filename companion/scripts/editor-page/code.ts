@@ -16,7 +16,7 @@ export interface SymbolAt {
   character: number;
 }
 
-export type CodeAction = 'menu' | 'definition' | 'usages' | 'rename' | 'symbols' | 'line';
+export type CodeAction = 'menu' | 'definition' | 'usages' | 'implementations' | 'type' | 'supers' | 'rename' | 'symbols' | 'line';
 
 type Post = (message: Record<string, unknown>) => void;
 
@@ -112,7 +112,7 @@ export function codeExtension(post: Post): Extension {
     holding(post),
     // A text that cannot be edited takes the focus too, or a click and then F12 would reach nothing.
     EditorView.contentAttributes.of({ tabindex: '0' }),
-    Prec.high(keymap.of([key('F12', 'definition'), key('Shift-F12', 'usages'), key('F2', 'rename'), key('Mod-Shift-o', 'symbols'), key('Ctrl-g', 'line')])),
+    Prec.high(keymap.of([key('F12', 'definition'), key('Shift-F12', 'usages'), key('Mod-F12', 'implementations'), key('F2', 'rename'), key('Mod-Shift-o', 'symbols'), key('Ctrl-g', 'line')])),
     EditorView.domEventHandlers({
       contextmenu: (event, view) => {
         if (!fine() || !postAt(view, post, event, 'menu')) return false;

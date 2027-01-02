@@ -135,8 +135,8 @@ async function currentCapabilities() {
   return out;
 }
 
-/** What a device hears of its own dashboard and of the files it has open, sent to it alone and never to every phone (remote-merge-queue-dashboard.ts, remote-file-watch.ts). */
-const SENT_TO_ONE = ['merge-queue-dashboard-data', 'merge-queue-dashboard-exit', 'open-file-changed'];
+/** What a device hears of its own dashboard and of the files it has open, sent to it alone and never to every phone (remote-merge-queue-dashboard.ts, remote-file-watch.ts, remote-code.ts). */
+const SENT_TO_ONE = ['merge-queue-dashboard-data', 'merge-queue-dashboard-exit', 'open-file-changed', 'code-problems'];
 
 /** The events phones hear: the built-in ones of remote-api.js and those allowEvent() adds. */
 function currentEvents() {

@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import { useFeatureSwitch } from '../../state/useFeatureSwitch';
 import { PromptList } from './PromptList';
-import { promptsOf } from './prompts';
+import { promptsOf } from '../../../../shared/src/chat/prompts';
 import { usePromptNav } from './usePromptNav';
 import type { PromptNavProps } from './usePromptNav';
 

@@ -181,6 +181,8 @@ export const EXCLUDED: Readonly<Record<string, string>> = {
   'get-git-graph-avatar-url': PICTURE,
   'set-git-graph-avatars-gitlab-host': PICTURE,
   'get-gen-ui-page': PAGE,
+  'get-gen-ui': PAGE,
+  'look-at-prompt': "the terminal version attaches the session's own terminal, where a menu is seen: its Chat sends no message",
   'render-pull-request-markdown': 'the terminal draws the Markdown itself: it cannot draw the HTML GitHub makes of it',
   'upload-project-file-chunk': HERE,
   'resolve-schedule-launch': CLOCK,

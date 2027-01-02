@@ -153,6 +153,7 @@ const REMOTE_METHODS = [
   'list-templates',
   'list-worktree-branches',
   'locate-file',
+  'look-at-prompt',
   'lsp-detect',
   'lsp-project-servers',
   'manage-project-entry',

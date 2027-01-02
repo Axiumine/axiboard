@@ -7,7 +7,7 @@ import type { KeyboardEvent } from 'react';
 import { timeLabel } from '../../../../shared/src/chat/chat-groups';
 import { Popover } from '../../ui/Popover';
 import { LoadEarlier } from './LoadEarlier';
-import type { Prompt } from './prompts';
+import type { Prompt } from '../../../../shared/src/chat/prompts';
 
 type PromptListProps = Readonly<{
   anchor: HTMLElement;

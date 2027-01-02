@@ -3,7 +3,8 @@
 // The terminal link to a show_ui interface (terminal/genui-links.ts): the pure matcher, the OSC 8 URI, and the
 // provider over a fake xterm buffer (plain, wrapped and several links on a row).
 import { describe, expect, test, vi } from 'vitest';
-import { createGenUiLinkProvider, findGenUiLinks, genUiIdOfUri, GENUI_LINK_HINT } from './genui-links';
+import { findGenUiLinks } from '../../../shared/src/terminal-text-links';
+import { createGenUiLinkProvider, genUiIdOfUri, GENUI_LINK_HINT } from './genui-links';
 import { must } from '../../../testing/must';
 
 const ID = 'aB3dE6gH9j';

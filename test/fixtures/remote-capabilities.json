@@ -725,6 +725,10 @@
   "kind": "channel",
   "channel": "get-setting"
  },
+ "get-gen-ui": {
+  "params": 1,
+  "kind": "run"
+ },
  "get-gen-ui-page": {
   "params": 0,
   "kind": "run"
@@ -1344,6 +1348,10 @@
  "locate-file": {
   "params": 2,
   "kind": "local"
+ },
+ "look-at-prompt": {
+  "params": 1,
+  "kind": "run"
  },
  "lsp-detect": {
   "params": 1,

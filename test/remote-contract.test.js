@@ -73,6 +73,7 @@ for (const name of REMOTE_MODULES) desktop(name);
 desktop('remote-handoff').offerContinuation({ plan: async () => ({ error: '' }), write: async () => ({ error: '' }), launch: async () => ({ error: '' }) });
 // And these with the app's dictation (main.ts).
 desktop('remote-dictation').offerDictation({ open: () => null, isReady: async () => false });
+desktop('remote-look-at-prompt').offerLookAtPrompt({ sessionOf: () => undefined });
 desktop('remote-speech').offerEngines({}, {});
 desktop('remote-local-model').offerLocalModels({});
 desktop('remote-voice').offerVoice({ board: { view: () => null }, plans: {}, turns: () => [], onListening() {}, addSink() {}, thinkers: {} });

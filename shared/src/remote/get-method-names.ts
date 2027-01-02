@@ -81,6 +81,7 @@ const GET_METHODS = [
   'get-file-timeline-diff',
   'get-folder-git-status',
   'get-folder-settings',
+  'get-gen-ui',
   'get-gen-ui-page',
   'get-git-graph-avatar-url',
   'get-git-graph-commit-detail',

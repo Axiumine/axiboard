@@ -7,24 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [2.2.5] - 2027-01-02
-
-### Changed
-
-- In the chat of Axiboard Mobile, the list over the field has every command that completes what is typed, to scroll, as on the computer; on a phone it is there for a "/" typed anywhere in the message, and the pick goes where the cursor is.
-
-### Fixed
-
-- On a phone, a "/" typed in the chat no longer opens the whole screen of the commands, which closed the keyboard: only its button does.
-- On a phone with a text in the chat's field, the search of that screen no longer closes the keyboard as soon as it opens.
-- With the list of commands open, the keyboard no longer covers the chat's field.
-
-## [2.2.4] - 2027-01-02
-
 ### Added
 
-- The sidebar can be **compact**, on the computer, in Axiboard Remote and, on DeX and tablets, in Axiboard Mobile: its buttons stay in sight in a column, with their numbers, and Projects, Agents and Files open their list over the page, which does not move. Under the mouse the list stays for as long as the mouse is there; clicked, or tapped, until you click elsewhere, press Escape or choose something. A dot on Projects says that something needs you. It is kept between one start and the next. In the two apps the button is the last of the strip, and Agents opens its page as before.
-- An HTML file opened in Axiboard Mobile or Axiboard Remote is the whole page: with the styles, pictures, fonts, scripts and data beside it in the project, and its links go to the other pages, with Back and Forward. A link to a site opens in the browser. The button over it shows the code, as for Markdown.
 - Axiboard Server's **Node Knowledge** does what the desktop's does: the whole architecture and its call cycles, search filters and **More**, a symbol's outline, trace and file, a trace graph opened step by step, runtime trace import, the options of **Impact**, saved queries, file checks, and the Lens's address to open from another computer. Its Files search can include the files Git ignores.
 - Axiboard Server's projects have the desktop's header and **Settings** tab and only the tabs that fit them, open on their Overview and then on the tab you left, show their picture where the terminal draws pictures, and mark the tasks that run in them.
 - Axiboard Server's **New project** is one form beside what Create will make, with a branch of its own for each worktree, the repositories inside a folder one by one, and an icon.
@@ -154,7 +138,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Hide sidebar** leaves the buttons of the sidebar in a column, where it left only the one that shows it again. The shortcuts that go to a list, and the one of the search, open the list over the page while the sidebar is compact.
 - In Axiboard Server, one column or side by side is one choice for every diff while it runs. Of a very large diff only the first 5000 lines are drawn, and it says so.
 - In Axiboard Server `ctrl+s` saves a file edited from Changes and stays in edit mode, staging some lines keeps them on screen, and a remote is fetched with the desktop's Fetch Remote dialog (`f`).
 - In Axiboard Server, a key that most terminals cannot tell from another one can no longer be a shortcut or the prefix.
@@ -171,9 +154,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Axiboard Server's note on a scheduled task whose prompt a session wrote says, as the desktop does, that it runs with the folder's permissions, or with the agent's where they are stricter.
-- Going to a running session with the **Chat** open no longer stops the window for seconds: the terminal hidden behind the chat was drawn again, a character at a time.
-- A stopped session, however long, shows its last messages at once: only the end of its conversation is read, and only what is in sight is drawn.
-- In Axiboard Remote, and in Axiboard Mobile on DeX and tablets, the line between the sidebar and the page is there again to drag, and what is open beside the sidebar follows its width at once, also when the sidebar goes into a window of its own.
 - In Axiboard Server a carriage return in a title no longer hides its start, a `gh` installed in your own folders is found also after a start over a one-line `ssh`, and the file that was in front opens again when you come back. `ctrl+]` then `N` opens the New menu on Start, Agents and Settings too, and **New project** says under its rows, also on a narrow screen, what is still to be chosen.
 - The diff of a very large file shows its first part, and takes no lines one by one, instead of saying only `stdout maxBuffer length exceeded`. The History says that such a file is too large to preview, and no longer shows it as all new or all deleted.
 - A message of the Chat no longer takes with it text that Axiboard put in the session's prompt and you never saw (comments on a diff, an agent's answer, findings on a branch): the Chat shows it and asks whether to send both, only yours where the prompt holds nothing else, or not now. A phone is told once what is there before anything it types goes after it, and a draft waits for a message on its way.
@@ -236,6 +216,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A text typed by hand for a conflict of a pull or merge request keeps each line's own end where the sides have both kinds.
 - Axiboard Server: saving a project's brief leaves the cursor where it was; **Find file** comes back after a restart; a file or a folder made outside shows in Files by itself; a failed push shows all that its hook said in its dialog; “Could not discard” is said once; and the restart question does not come twice under a held key.
 - Discarding lines keeps the bytes of a file that is not UTF-8, as staging and unstaging them do.
+
+## [2.2.5] - 2027-01-02
+
+### Changed
+
+- In the chat of Axiboard Mobile, the list over the field has every command that completes what is typed, to scroll, as on the computer; on a phone it is there for a "/" typed anywhere in the message, and the pick goes where the cursor is.
+
+### Fixed
+
+- On a phone, a "/" typed in the chat no longer opens the whole screen of the commands, which closed the keyboard: only its button does.
+- On a phone with a text in the chat's field, the search of that screen no longer closes the keyboard as soon as it opens.
+- With the list of commands open, the keyboard no longer covers the chat's field.
+
+## [2.2.4] - 2027-01-02
+
+### Added
+
+- The sidebar can be **compact**, on the computer, in Axiboard Remote and, on DeX and tablets, in Axiboard Mobile: its buttons stay in sight in a column, with their numbers, and Projects, Agents and Files open their list over the page, which does not move. Under the mouse the list stays for as long as the mouse is there; clicked, or tapped, until you click elsewhere, press Escape or choose something. A dot on Projects says that something needs you. It is kept between one start and the next. In the two apps the button is the last of the strip, and Agents opens its page as before.
+- An HTML file opened in Axiboard Mobile or Axiboard Remote is the whole page: with the styles, pictures, fonts, scripts and data beside it in the project, and its links go to the other pages, with Back and Forward. A link to a site opens in the browser. The button over it shows the code, as for Markdown.
+
+### Changed
+
+- **Hide sidebar** leaves the buttons of the sidebar in a column, where it left only the one that shows it again. The shortcuts that go to a list, and the one of the search, open the list over the page while the sidebar is compact.
+
+### Fixed
+
+- Going to a running session with the **Chat** open no longer stops the window for seconds: the terminal hidden behind the chat was drawn again, a character at a time.
+- A stopped session, however long, shows its last messages at once: only the end of its conversation is read, and only what is in sight is drawn.
+- In Axiboard Remote, and in Axiboard Mobile on DeX and tablets, the line between the sidebar and the page is there again to drag, and what is open beside the sidebar follows its width at once, also when the sidebar goes into a window of its own.
 
 ## [2.2.1] - 2027-01-02
 

@@ -17,6 +17,7 @@ import { mountIsland, unmountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { shortProjectPath } from '../../ui/utils';
 import { listenOnBothWindows } from '../sidebar/owner-document';
+import { AskingModeNote } from '../unattended/AskingModeNote';
 import { ScheduleAgentField, useScheduleAgent } from './ScheduleAgent';
 import { ScheduleConditionField, useScheduleCondition } from './ScheduleCondition';
 import { CliField, ConfigModeField, NameField, PromptField, ToggleRow, TrackField, WhenField } from './ScheduleFields';
@@ -363,6 +364,7 @@ function sessionFields(props: DialogProps, d: Dialog): ReactElement {
       />
       <ConfigModeField text={view.defaultsText} title={view.defaultsTitle} mode={view.mode} disabled={view.modeDisabled} onChange={(e) => chooseMode(config, view, e.target.value)} />
       <div ref={config.fields} className="session-config-fields" id="sd-config-fields" hidden={view.fieldsHidden}></div>
+      <AskingModeNote {...view.effective} agent={d.agent.agents.find(({ id }) => id === d.agent.id)} hint="Choose another mode for this task under Session Settings › Customize." />
       <ToggleRow label="On" help="Off keeps it here without firing" id="sd-enabled" inputRef={d.refs.enabled} checked={schedule ? !!schedule.enabled : true} />
       <ToggleRow label="Catch up on missed runs" help="If it was due while Axiboard was closed, run once at the next launch" id="sd-catchup" inputRef={d.refs.catchUp} checked={!!schedule?.catchUp} />
     </>

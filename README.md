@@ -30,6 +30,8 @@ What Axiboard gives you:
 - **The Preload tab**: a `local.sh` for the project and for each attached folder, sourced before every session.
 - **Your phone as a second seat** (with Axiboard Mobile): see which session needs you, answer it, start new ones, review diffs, stage and commit. The phone talks to your computer over your local network or Tailscale, encrypted end to end, with no cloud relay. Cloudflare or ngrok tunnels are optional.
 
+**Permissions.** At the first start you choose what Claude Code may do without asking. Auto is suggested; until you choose, Claude Code's own setting holds. See [Permissions](docs/guide.md#permissions).
+
 Everything the app does, and how to work on it: [docs/guide.md](docs/guide.md).
 
 ## Repository

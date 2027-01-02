@@ -21,7 +21,7 @@ export interface HandOverAsk {
 
 export async function openHandOver({ projectId, profileId, itemText = '' }: HandOverAsk = {}): Promise<void> {
   const [agents, settings] = await Promise.all([readStartableAgents(), window.api.getUnattendedSettings()]);
-  const projects = startProjects().map(({ id, name }) => ({ id, name }));
+  const projects = startProjects().map(({ id, name, root }) => ({ id, name, root }));
   const agent = agents.find((one) => one.id === profileId) ?? agents[0];
   const project = projects.find((one) => one.id === projectId) ?? projects[0];
   if (!agent) alertOnTarget(AWAY_WORDS.noAgent);

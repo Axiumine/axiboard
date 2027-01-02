@@ -102,17 +102,11 @@ function PermissionModeSelect() {
         fieldValue('permissionMode'),
       )}
     >
-      {modes.map((m) =>
-        m.value === null ? (
-          <option key="" value="">
-            Default (none)
-          </option>
-        ) : (
-          <option key={m.value} value={m.value}>
-            {m.label}
-          </option>
-        ),
-      )}
+      {modes.map(({ value, label }) => (
+        <option key={value} value={value ?? ''}>
+          {label}
+        </option>
+      ))}
     </select>
   );
 }

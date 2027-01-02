@@ -1170,6 +1170,12 @@
           "args": []
         },
         {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onPlaceFolderAsked",
           "args": [
             "[fn]"

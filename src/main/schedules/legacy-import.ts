@@ -31,7 +31,7 @@ interface ImportContext {
 function legacyScheduleConfig(cli: Record<string, unknown> = {}) {
   return normalizeByCli({
     claude: {
-      permissionMode: cli['permission-mode'] === 'default' ? null : cli['permission-mode'] || 'acceptEdits',
+      permissionMode: cli['permission-mode'] || 'acceptEdits',
       allowedTools: cli['allowed-tools'] || 'Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch',
       appendSystemPrompt: cli['append-system-prompt'] || '',
       addDirs: cli['add-dirs'] || '',

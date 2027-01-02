@@ -106,8 +106,7 @@ const choiceKey = (value: unknown): string => (value === null || value === undef
 function choicesFor(field: SettingsField, info: GlobalSettingsInfo): ChoiceItem[] {
   const choices = [...(field.choices || [])];
   if (field.key === 'shellProfile') choices.push(...info.options.shellProfiles.map((p) => ({ value: p.id, label: p.name })));
-  // The desktop's select names "no mode" this way.
-  return choices.map((c) => ({ key: choiceKey(c.value), label: c.value === null ? 'Default (none)' : c.label, value: c.value }));
+  return choices.map(({ value, label }) => ({ key: choiceKey(value), label, value }));
 }
 
 // Empty or not a whole number is refused, with the range.
@@ -243,7 +242,7 @@ function folderFields(): { section: string; fields: SettingsField[] }[] {
 function folderField(field: SettingsField, own: unknown, info: GlobalSettingsInfo): { inherits: boolean; value: unknown; override: unknown } {
   const inherits = own === undefined || own === null;
   const inherited = savedValue(field, info) ?? field.default;
-  // A choice of no value ("Default (none)") is what "Use global default" stores.
+  // A choice of no value (Claude Code's own setting) is what "Use global default" stores.
   const override = inherited ?? choicesFor(field, info).find((c) => c.value !== null)?.value ?? field.default;
   return { inherits, value: inherits ? inherited : own, override };
 }

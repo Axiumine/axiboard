@@ -681,6 +681,8 @@
   "showLog": "invoke show-log",
   "getFirstSteps": "invoke get-first-steps",
   "endFirstSteps": "invoke end-first-steps",
+  "getBypassNotice": "invoke get-bypass-notice",
+  "endBypassNotice": "invoke end-bypass-notice",
   "stageProjectGitFiles": "invoke stage-project-git-files",
   "stageProjectGitLines": "invoke stage-project-git-lines",
   "startMemoryUpdate": "invoke start-memory-update",

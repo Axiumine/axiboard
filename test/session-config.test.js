@@ -161,6 +161,18 @@ test("a schedule's model and effort reach the argv of the CLI it runs on", async
   assert.ok(!bare.includes('--model') && !bare.includes('--effort'));
 });
 
+test('the mode that asks is a choice of its own, and no mode at all is what Claude Code starts in', () => {
+  const claude = require(srcPaths.file('harnesses/claude'));
+  const argsWith = (permissionMode) => claude.buildLaunchArgs({ sessionId: 'a', isNew: true, options: SessionConfig.resolveOptions('claude', { permissionMode }) });
+  const manual = argsWith('default');
+  assert.equal(manual[manual.indexOf('--permission-mode') + 1], 'default');
+  assert.ok(!argsWith(null).includes('--permission-mode'));
+  const said = Object.fromEntries(SessionConfig.PERMISSION_MODES.map(({ value, label, desc }) => [value, `${label}: ${desc}`]));
+  assert.match(said.default, /^Manual: Asks/);
+  assert.match(said.null, /^Claude Code's own setting: /);
+  assert.doesNotMatch(said.null, /prompt|ask/i, 'it does not say that Claude asks: recent versions start in Auto');
+});
+
 test('additional Claude instructions preserve multiline text through settings and launch', () => {
   const appendSystemPrompt = 'First line.\n  Indented instructions.\n';
   const options = SessionConfig.resolveOptions('claude', {}, { appendSystemPrompt, allowedTools: 'Read,Write' });

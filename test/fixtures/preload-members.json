@@ -684,6 +684,8 @@
   "showLog": "function",
   "getFirstSteps": "function",
   "endFirstSteps": "function",
+  "getBypassNotice": "function",
+  "endBypassNotice": "function",
   "stageProjectGitFiles": "function",
   "stageProjectGitLines": "function",
   "startMemoryUpdate": "function",

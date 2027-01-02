@@ -823,6 +823,8 @@ contextBridge.exposeInMainWorld('api', {
   showLog: () => ipcRenderer.invoke('show-log'),
   getFirstSteps: () => ipcRenderer.invoke('get-first-steps'),
   endFirstSteps: () => ipcRenderer.invoke('end-first-steps'),
+  getBypassNotice: () => ipcRenderer.invoke('get-bypass-notice'),
+  endBypassNotice: () => ipcRenderer.invoke('end-bypass-notice'),
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),
   getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),

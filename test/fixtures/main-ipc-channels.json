@@ -547,6 +547,8 @@
   "handle show-log",
   "handle get-first-steps",
   "handle end-first-steps",
+  "handle get-bypass-notice",
+  "handle end-bypass-notice",
   "handle export-agents-file",
   "handle get-agent-squads",
   "handle get-agents-file",

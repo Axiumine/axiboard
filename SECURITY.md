@@ -13,6 +13,10 @@ Please do not open a public issue. Report it privately with GitHub's
 Say what you found, the version, and how to reproduce it. We will answer as soon as we can,
 keep you posted on the fix, and credit you in the advisory if you want.
 
+## What agents may do
+
+Agents run as your user, with your files and your logins. Axiboard is not a sandbox. In Bypass mode nothing asks before a command runs, and a text the agent reads, on a web page or in a repository, can steer it: use it only in an isolated environment, such as a container or a virtual machine. New installs up to 2.1.7 started Claude Code in Bypass, and an update keeps the mode you have: look at Settings › CLIs if you installed one of them. The modes are in [the guide](docs/guide.md#permissions).
+
 ## Axiboard Server
 
 - **Saved secrets.** A server has no keychain. The tokens of the tunnels (Cloudflare, ngrok) and the OpenRouter key are sealed with AES-256-GCM, with a key in `~/.axiboard/server/secret.key` that only your user can read (mode 0600). The keys of the access from the phone are **not** sealed, and neither is the rest of the database: keep any copy of the database, such as a backup, private. Sealing protects nothing from whoever can read your files as your user or as root: keep the key out of places others can read, and out of the backups that hold the database.

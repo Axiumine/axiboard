@@ -7,6 +7,7 @@ import type { GitRepo } from '../../../common/ipc/git-changes-answers';
 import { textIn } from '../../../common/unknown-values';
 import { newTabState, type GitTabState } from './changes-model';
 import { drawViews, prepareChanges, shownStore, tabState, type GitTabStore } from './changes-store';
+import { outdateDiffs } from './diff-reads';
 
 export interface BranchView {
   /** Shown in place of what is not committed. */
@@ -60,7 +61,7 @@ export async function readBranch(asker: GitTabStore, repo: GitRepo): Promise<voi
   const { state } = view;
   // The page may have been drawn again since.
   const store = shownStore(asker);
-  for (const entry of state.diffs.values()) entry.stale = true;
+  outdateDiffs(state);
   if ('error' in answer) {
     Object.assign(view, { error: answer.error, left: 0 });
     state.repositories = null;

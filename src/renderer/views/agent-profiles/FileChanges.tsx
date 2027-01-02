@@ -9,7 +9,7 @@ import { fileState, isChanged, type FileChange } from './repository-words';
 function ChangedText({ path, text, before }: Readonly<FileChange & { before: string }>): ReactElement {
   return (
     <div role="group" aria-label={`What changes in ${path}`}>
-      <MergeView key={`${before}\u0000${text}`} className="agp-merge" original={before} modified={text} filename={path} readOnly mergeControls={false} />
+      <MergeView key={`${before}\u0000${text}`} className="agp-merge" original={before} modified={text} filename={path} readOnly mergeControls={false} collapse={false} />
     </div>
   );
 }

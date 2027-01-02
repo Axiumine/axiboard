@@ -58,7 +58,7 @@ function Row({ repository, item, act }: Readonly<{ repository: RepositoryAgents;
         <span className="agp-repository-state">{stateText(item)}</span>
       </span>
       {here && isWaiting(item) ? (
-        <button type="button" className="settings-check-updates-btn" aria-label={`Open the page of ${name}`} onClick={() => openAgentPage(here.id, 'overview')}>
+        <button type="button" className="settings-check-updates-btn" aria-label={`Open its page: ${name}`} onClick={() => openAgentPage(here.id, 'overview')}>
           Open its page
         </button>
       ) : null}

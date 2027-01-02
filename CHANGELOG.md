@@ -42,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A `schedule-*.md` file with `permission-mode: default` is imported in Manual, and no longer with no mode.
 - Text that Axiboard puts in a session's prompt for you to send, such as an agent's answer or the findings on a branch, could go out with a message that was being sent at the same moment. It now waits for that moment to pass, and if the session has started to work it says so and puts nothing.
 - With `diff.relative` on in the configuration of git, a review of a folder inside a repository sees every file that changed, and no longer only those of the folder.
+- A file that changed while its diff was being read no longer keeps the diff of before in the Uncommitted Changes: it is read once more.
 
 ## [2.1.8] - 2027-01-02
 

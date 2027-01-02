@@ -1,40 +1,61 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Which diffs of the Changes are to be read, and what of a read is kept: each comment asks for the diff of its file, and
-// git reads it once for all of them.
-import type { DiffEntry, GitRepo, GitTabState } from './changes-model';
+// Which diffs of the Changes are to be read, and what of a read is kept. Each comment asks for the diff of its file, and
+// git reads it once for all of them; a file that may have changed since then is read again, whatever is on its way.
+import type { DiffEntry, GitTabState } from './changes-model';
 
-/** The first reads of a diff that are still running, each with the reading of its repository it was asked with. */
-const firstReads = new WeakMap<GitTabState, Map<string, GitRepo>>();
-
-export function firstReadsOf(state: GitTabState): Map<string, GitRepo> {
-  const first = firstReads.get(state) ?? new Map<string, GitRepo>();
-  firstReads.set(state, first);
-  return first;
+/** The reads of one diff, by the order they were asked in. */
+interface Reads {
+  asked: number;
+  /** The last one that was kept: those before it are dropped when they land. */
+  kept: number;
+  /** Whether the last one was asked for since the repository was last read. */
+  isCurrent: boolean;
 }
 
-/** One read of a diff: what was held of it then, if anything. */
-export interface Reading {
-  first: Map<string, GitRepo>;
-  key: string;
-  repo: GitRepo;
-  cached: DiffEntry | undefined;
+const reads = new WeakMap<GitTabState, Map<string, Reads>>();
+
+function readsIn(state: GitTabState): Map<string, Reads> {
+  const all = reads.get(state) ?? new Map<string, Reads>();
+  reads.set(state, all);
+  return all;
 }
 
-/** Whether a diff is to be read: not one that is held, unless it is of before the last refresh, nor one on its way. */
-export function isToRead({ first, key, repo, cached }: Reading): boolean {
-  return cached ? !!cached.stale && !cached.refreshing : first.get(key) !== repo;
+function readsOf(state: GitTabState, key: string): Reads {
+  const all = readsIn(state);
+  const one = all.get(key) ?? { asked: 0, kept: 0, isCurrent: false };
+  all.set(key, one);
+  return one;
 }
 
-/** Keeps what was read; whether it is to be drawn. */
-export function keepDiff({ diffs }: GitTabState, { first, key, repo, cached }: Reading, next: DiffEntry): boolean {
-  const prev = diffs.get(key);
-  // Of two first reads, with the repository read again in between, the later one counts, whichever lands first.
-  const isLast = first.get(key) === repo;
-  if (isLast) first.delete(key);
-  else if (prev && !cached) return false;
-  diffs.set(key, next);
-  if (!prev) return true;
-  if (prev !== cached && !isLast) return false; // a newer read already landed
-  return !!prev.error || !!next.error || prev.diff !== next.diff;
+/** The repository was read again: every diff, on its way too, may be of before. What is held stays on screen until it is read again. */
+export function outdateDiffs(state: GitTabState): void {
+  for (const entry of state.diffs.values()) entry.stale = true;
+  for (const one of readsIn(state).values()) one.isCurrent = false;
+}
+
+/** Nothing is held of it any more, and what is on its way is dropped. */
+export function forgetDiff(state: GitTabState, key: string): void {
+  state.diffs.delete(key);
+  const one = readsOf(state, key);
+  one.kept = one.asked;
+}
+
+/** Counts a read of a diff that is to be made; null when it is held or on its way. It gives what keeps the answer, and says whether it is to be drawn. */
+export function startRead(state: GitTabState, key: string): ((next: DiffEntry) => boolean) | null {
+  const one = readsOf(state, key);
+  const held = state.diffs.get(key);
+  const isOnItsWay = one.isCurrent && one.asked > one.kept;
+  if (isOnItsWay || (held && !held.stale)) return null;
+  one.asked += 1;
+  one.isCurrent = true;
+  const mine = one.asked;
+  return (next) => {
+    if (mine <= one.kept) return false;
+    one.kept = mine;
+    const prev = state.diffs.get(key);
+    const isLast = mine === one.asked && one.isCurrent;
+    state.diffs.set(key, isLast ? next : { ...next, stale: true });
+    return !prev || !!prev.error || !!next.error || prev.diff !== next.diff;
+  };
 }

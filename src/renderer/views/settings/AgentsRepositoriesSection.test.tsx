@@ -139,7 +139,7 @@ test('a repository that cannot be read says why, beside the others', async () =>
 test('an agent that waits for its approval says so, and its page is one press away', async () => {
   await open(shop({ state: 'same', here: { ...mine, approved: false } }));
   expect(must(rows()[0])).toHaveTextContent('Up to date · Waits for your approval');
-  await press(button('Open the page of Reviewer'));
+  await press(button('Open its page: Reviewer'));
   expect(openAgentPage).toHaveBeenCalledWith('a1', 'overview');
 });
 

@@ -7,7 +7,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 vi.mock('./agents-page', () => ({ openAgentPage: vi.fn() }));
 vi.mock('../../editor/MergeView', () => ({
-  MergeView: ({ original, modified }: { original: string; modified: string }) => <pre data-testid="compared">{`${original} => ${modified}`}</pre>,
+  MergeView: ({ original, modified, collapse = true }: { original: string; modified: string; collapse?: boolean }) => (
+    <pre data-testid="compared" data-folds={collapse}>
+      {`${original} => ${modified}`}
+    </pre>
+  ),
 }));
 
 import type { RepositoryItem } from '../../../common/ipc/agents-repository-api';
@@ -109,7 +113,8 @@ test('a changed text is compared with the one that is here, a new one and one th
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
   expect(last).toHaveTextContent('Ship it.');
-  expect(screen.getAllByTestId('compared')).toHaveLength(1);
+  // No line is folded: a fold opens with the mouse alone.
+  expect(screen.getByTestId('compared')).toHaveAttribute('data-folds', 'false');
   expect(dialog).toHaveTextContent('skills/ship/old.sh');
   expect(dialog).toHaveTextContent('It names a command');
   expect(dialog).toHaveTextContent('Its limits stay');

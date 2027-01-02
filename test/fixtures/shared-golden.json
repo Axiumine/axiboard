@@ -18875,6 +18875,7 @@
     "parseUnifiedDiff",
     "changedLineIndices",
     "canPickLines",
+    "canCommentLines",
     "buildPartialPatch"
    ],
    "values": {
@@ -18891,6 +18892,11 @@
     "canPickLines": {
      "$": "fn",
      "name": "canPickLines",
+     "length": 1
+    },
+    "canCommentLines": {
+     "$": "fn",
+     "name": "canCommentLines",
      "length": 1
     },
     "buildPartialPatch": {
@@ -19252,6 +19258,74 @@
      },
      {
       "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     }
+    ],
+    "canCommentLines": [
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": true
+     },
+     {
+      "ok": true
      },
      {
       "ok": false
@@ -41096,6 +41170,7 @@
      "parseUnifiedDiff",
      "changedLineIndices",
      "canPickLines",
+     "canCommentLines",
      "buildPartialPatch"
     ]
    }

@@ -15,6 +15,7 @@ import { gitSelectedItem, gitSelectionKey, gitSideItems } from './changes-model'
 import type { GitRepo, GitTabState, Side } from './changes-model';
 import { currentRepo, gitCanCommit, gitCanDiscard, gitCanEdit, gitCanStage, gitChangesViewMode, gitDiscard, gitStageFiles, gitStageLines, paintRepositories, prepareChanges, prepareRepository, refreshRepositories, requestDiff, rowMenuItems, setGitChangesViewMode, storeFor, tabState } from './changes-store';
 import type { GitTabStore, Project } from './changes-store';
+import { outdateDiffs } from './diff-reads';
 import { gitExitEdit, gitSaveEdit, gitStartEdit, gitEditState, gitWatchEdit } from './edit-mode';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import type { IpcSubscribe } from '../../state/useIpcEvent';
@@ -352,7 +353,7 @@ function loadRepositories(store: GitTabStore): void {
     .then((result) => {
       if (request !== state.request) return;
       if (!result?.ok) throw new Error(result?.error || 'Could not read Git information.');
-      for (const entry of state.diffs.values()) entry.stale = true;
+      outdateDiffs(state);
       state.repositories = result.repositories || [];
       paintWhileShown(store, state, project.id, body);
     })

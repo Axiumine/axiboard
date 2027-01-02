@@ -20,8 +20,9 @@ import type { AgentLearnApi } from './agents-learn-api';
 import type { AgentPackageApi } from './agents-package-api';
 import type { AgentCatalogApi } from './agents-catalog-api';
 import type { AgentSquadsApi } from './agents-squads-api';
+import type { RepositoryAgentsApi } from './agents-repository-api';
 
-export interface AgentsApi extends AgentCatalogApi, AgentGuideApi, AgentLearnApi, AgentPackageApi, AgentReviewApi, AgentSquadsApi, AgentTrialsApi {
+export interface AgentsApi extends AgentCatalogApi, AgentGuideApi, AgentLearnApi, AgentPackageApi, AgentReviewApi, AgentSquadsApi, AgentTrialsApi, RepositoryAgentsApi {
   /** Active and archived, in the user's order. */
   getAgentProfiles(): Promise<AgentProfileRow[]>;
   getAgentProfile(id: string): Promise<AgentProfile | null>;

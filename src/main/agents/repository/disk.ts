@@ -1,0 +1,191 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The team folder of a repository on the disk. Whoever can commit there writes it, so it is read as something hostile:
+// no link is followed, nothing large is read, and a name is a name or it is told why it is not. It is written inside that
+// folder only, all of a change or none of it, and git is never asked anything.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import type { AgentPackageFile } from '../../../common/ipc/agents-package-api';
+import type { RepositoryItemKind } from '../../../common/ipc/agents-repository-api';
+import { Refusal } from '../../session-control-messages';
+import { readPackageFolder, readPlainFile, type PackageFolder } from '../agent-package-read';
+import { isFileId, WRONG_ID } from '../agents-file/read';
+import { isSkillPath } from '../skill-files';
+import { TEAM_FOLDER, withLf } from './layout';
+
+/** More than any team has, and few enough to be read at once when the list is opened. */
+const MOST_ENTRIES = 500;
+const MOST_TOGETHER = 20_000_000;
+/** What an entry counts beside its size, so that a folder of empty files ends too. */
+const ENTRY_COST = 1000;
+/** The largest file of a squad, and the largest notice. */
+const MOST_TEXT = 100_000;
+export const NOTICE = 'NOTICE.txt';
+const SQUAD_END = '.json';
+const TOO_LARGE = 'It is too large to be read, alone or with the others of this folder.';
+
+const KINDS = { agent: 'agents', squad: 'squads' } as const;
+
+export interface TeamEntry {
+  what: RepositoryItemKind;
+  id: string;
+  /** Why it is not read; '' when it can be. */
+  reason: string;
+}
+
+/** What is left to read of a repository, in bytes. */
+export interface Budget {
+  left: number;
+}
+export const budget = (): Budget => ({ left: MOST_TOGETHER });
+
+/** Where an agent's folder or a squad's file is, from the root of the working copy. */
+export const placeOf = (what: RepositoryItemKind, id: string): string => `${TEAM_FOLDER}/${KINDS[what]}/${id}${what === 'squad' ? SQUAD_END : ''}`;
+
+const inside = (root: string, at: string): string => path.join(root, ...at.split('/'));
+
+/** Whether an id can name a folder on every computer: `con` cannot on Windows. */
+export const isTeamId = (id: string): boolean => isFileId(id) && isSkillPath(id);
+
+/** The entries of a folder; none when it is not there, and a refusal when it is a link or a file. */
+function entriesOf(root: string, at: string): fs.Dirent[] {
+  const dir = inside(root, at);
+  const stat = fs.lstatSync(dir, { throwIfNoEntry: false });
+  if (!stat) return [];
+  if (!stat.isDirectory()) throw new Refusal(`${at} is not a folder, or is a link: a link is not followed.`);
+  const entries = fs.readdirSync(dir, { withFileTypes: true });
+  if (entries.length > MOST_ENTRIES) throw new Refusal(`${at} has more than ${MOST_ENTRIES} entries: it is not read.`);
+  return entries;
+}
+
+/** What a folder of agents or of squads has; what is neither is not a part of it, as a README. */
+function kindIn(root: string, what: RepositoryItemKind): TeamEntry[] {
+  return entriesOf(root, `${TEAM_FOLDER}/${KINDS[what]}`).flatMap((entry) => {
+    const isLink = entry.isSymbolicLink();
+    const isOne = isLink || (what === 'agent' ? entry.isDirectory() : entry.isFile());
+    if (!isOne || (what === 'squad' && !entry.name.endsWith(SQUAD_END))) return [];
+    const id = what === 'squad' ? entry.name.slice(0, -SQUAD_END.length) : entry.name;
+    const nameReason = isTeamId(id) ? '' : WRONG_ID;
+    return [{ what, id, reason: isLink ? 'It is a link: a link is not followed.' : nameReason }];
+  });
+}
+
+/** All that the team folder of a working copy has, or a refusal that says why it is not read. */
+export function teamEntries(root: string): TeamEntry[] {
+  entriesOf(root, TEAM_FOLDER);
+  return [...kindIn(root, 'agent'), ...kindIn(root, 'squad')];
+}
+
+/** The size of a folder with all that is in it. It stops as soon as that is more than `most`. */
+function sizeUnder(dir: string, most: number): number {
+  let size = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const at = path.join(dir, entry.name);
+    size += ENTRY_COST + (entry.isDirectory() ? sizeUnder(at, most - size) : fs.lstatSync(at).size);
+    if (size > most) throw new Refusal(TOO_LARGE);
+  }
+  return size;
+}
+
+/** The marks that git leaves in a file when two changes meet. Both are asked for: one alone can be a text about git. */
+export const hasConflict = (text: string): boolean => /^<{7}(?: |$)/m.test(text) && /^>{7}(?: |$)/m.test(text);
+
+/** A text with its lines ended alike, or a refusal when a conflict was left in it. */
+function plain(text: string, shown: string): string {
+  const read = withLf(text);
+  if (hasConflict(read)) throw new Refusal(`${shown} has the marks of a conflict of git: resolve it first.`);
+  return read;
+}
+
+/** The folder of an agent that `teamEntries` gave. */
+export function agentFolder(root: string, id: string, left: Budget = budget()): PackageFolder {
+  const dir = inside(root, placeOf('agent', id));
+  left.left -= sizeUnder(dir, left.left);
+  const folder = readPackageFolder(dir);
+  return {
+    ...folder,
+    manifest: plain(folder.manifest, 'agent.json'),
+    instructions: plain(folder.instructions, 'INSTRUCTIONS.md'),
+    skills: folder.skills.map(({ name, text, files }) => ({ name, text: plain(text, `skills/${name}/SKILL.md`), files: files.map((file) => ({ path: file.path, text: plain(file.text, `skills/${name}/${file.path}`) })) })),
+  };
+}
+
+/** The notice of a licence that is beside an agent; none when there is none. */
+export function noticeText(root: string, id: string): string[] {
+  const file = inside(root, `${placeOf('agent', id)}/${NOTICE}`);
+  return fs.existsSync(file) ? [plain(readPlainFile(file, MOST_TEXT, NOTICE), NOTICE)] : [];
+}
+
+/** The text of a squad that `teamEntries` gave. */
+export function squadText(root: string, id: string, left: Budget = budget()): string {
+  const shown = `${id}${SQUAD_END}`;
+  const text = readPlainFile(inside(root, placeOf('squad', id)), MOST_TEXT, shown);
+  left.left -= text.length + ENTRY_COST;
+  if (left.left < 0) throw new Refusal(TOO_LARGE);
+  return plain(text, shown);
+}
+
+/** A change of the files of a repository, its paths from the root of the working copy. */
+export interface TeamChange {
+  files: readonly AgentPackageFile[];
+  /** The files that go. */
+  removed: readonly string[];
+  /** The folders that go when their files are gone. */
+  emptied: readonly string[];
+}
+
+type Undo = (() => void)[];
+
+/** The folders above a file, made where they are missing. One that is a link stops the change. */
+function makeFolders(root: string, at: string, undo: Undo): void {
+  const names = at.split('/').slice(0, -1);
+  for (const [index] of names.entries()) {
+    const shown = names.slice(0, index + 1).join('/');
+    const dir = inside(root, shown);
+    const stat = fs.lstatSync(dir, { throwIfNoEntry: false });
+    if (stat?.isDirectory()) continue;
+    if (stat) throw new Refusal(`${shown} is not a folder, or is a link: nothing was written.`);
+    fs.mkdirSync(dir);
+    undo.push(() => fs.rmdirSync(dir));
+  }
+}
+
+/** The bytes of a plain file, or null when there is none. */
+function bytesOf(file: string, shown: string): Buffer | null {
+  const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+  if (!stat) return null;
+  if (!stat.isFile()) throw new Refusal(`${shown} is not a file, or is a link: nothing was written.`);
+  return fs.readFileSync(file);
+}
+
+function putOne(root: string, { path: at, text }: AgentPackageFile, undo: Undo): void {
+  makeFolders(root, at, undo);
+  const file = inside(root, at);
+  const before = bytesOf(file, at);
+  undo.push(() => (before === null ? fs.rmSync(file, { force: true }) : fs.writeFileSync(file, before)));
+  // In its place, and not beside it: a script stays one that can be run.
+  fs.writeFileSync(file, text, { flag: before === null ? 'wx' : 'w' });
+}
+
+function removeOne(root: string, at: string, undo: Undo): void {
+  const file = inside(root, at);
+  const before = bytesOf(file, at);
+  if (before === null) return;
+  const { mode } = fs.lstatSync(file);
+  fs.unlinkSync(file);
+  undo.push(() => fs.writeFileSync(file, before, { mode }));
+}
+
+/** Writes all of a change; when a part of it fails, what was there is put back. */
+export function putTeam(root: string, { files, removed, emptied }: TeamChange): void {
+  const undo: Undo = [];
+  try {
+    for (const file of files) putOne(root, file, undo);
+    for (const at of removed) removeOne(root, at, undo);
+  } catch (err) {
+    for (const back of undo.toReversed()) back();
+    throw err;
+  }
+  for (const at of emptied) fs.rmSync(inside(root, at), { recursive: true, force: true });
+}

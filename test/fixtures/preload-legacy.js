@@ -883,6 +883,12 @@ contextBridge.exposeInMainWorld('api', {
   pickAgentsFile: () => ipcRenderer.invoke('pick-agents-file'),
   readAgentsFile: (text) => ipcRenderer.invoke('read-agents-file', text),
   importAgentsFile: (token) => ipcRenderer.invoke('import-agents-file', token),
+  getRepositoryAgents: () => ipcRenderer.invoke('get-repository-agents'),
+  lookAtRepositoryItem: (repository, what, id, replace) => ipcRenderer.invoke('look-at-repository-item', repository, what, id, replace),
+  importRepositoryItem: (token) => ipcRenderer.invoke('import-repository-item', token),
+  previewRepositoryWrite: (repository, what, id) => ipcRenderer.invoke('preview-repository-write', repository, what, id),
+  writeRepositoryFiles: (token) => ipcRenderer.invoke('write-repository-files', token),
+  stopFollowingRepository: (what, id) => ipcRenderer.invoke('stop-following-repository', what, id),
   onAgentSquadsChanged: (callback) => {
     ipcRenderer.on('agent-squads-changed', () => callback());
   },

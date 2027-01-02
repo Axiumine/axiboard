@@ -53,7 +53,7 @@ const isSameSkill = (a: EntrySkill, b: EntrySkill): boolean => a === b || (typeo
 
 const shippedAgent = (agents: AgentProfiles, id: string | null): CatalogAgent | null => (id !== null && agents.catalog.has(id) ? agents.catalog.agent(id) : null);
 
-function find(agents: AgentProfiles, known: KnownAgents, id: string): Found {
+export function findHere(agents: AgentProfiles, known: KnownAgents, id: string): Found {
   const ref = known.refOf(id);
   const profile = ref === null ? null : known.profileOf(ref);
   const shipped = shippedAgent(agents, profile ? profile.catalogId : ref);
@@ -110,7 +110,7 @@ function notesOf(entry: AgentEntry, found: Found, changes: Changes): string[] {
 const completed = ({ entry, unsaid }: ReadAgent, { now }: Found): AgentEntry => unsaid.reduce((whole, key) => ({ ...whole, [key]: now?.[key] ?? whole[key] }), entry);
 
 function planAgent(read: ReadAgent, agents: AgentProfiles, known: KnownAgents): PlannedAgent {
-  const found = find(agents, known, read.entry.id);
+  const found = findHere(agents, known, read.entry.id);
   const entry = completed(read, found);
   const changes = changesOf(entry, found);
   const status = statusOf(entry, found, changes);

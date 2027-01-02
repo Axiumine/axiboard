@@ -103,7 +103,8 @@ export class AgentsFiles {
     return { agents: planned, squads, wrong: [...read.wrong, ...wrong] };
   }
 
-  import(token: string): AgentsImported {
+  /** `also` is written with it, or not at all: it gets the ids of the profiles that were written, by what the file calls them. */
+  import(token: string, also?: (made: ReadonlyMap<string, string>) => void): AgentsImported {
     const { agents } = this.#deps;
     const { read, seen } = this.#plans.take(token);
     const plan = this.#plan(read);
@@ -113,6 +114,7 @@ export class AgentsFiles {
       const made = new Map(newAgents.map((planned) => [planned.item.id, writeAgent(agents, this.#deps, planned)]));
       const known = agents.squads.known();
       for (const planned of newSquads) writeSquad(agents.squads, planned, { known, made });
+      also?.(made);
     });
     agents.squads.changed();
     return { agents: newAgents.length, squads: newSquads.length };

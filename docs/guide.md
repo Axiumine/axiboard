@@ -969,6 +969,27 @@ One page for the squads and for the agents that sessions can call. Axiboard Mobi
   "agents": [] }
 ```
 
+#### Agents and squads in a repository
+
+People who work on one repository can share agents and squads through a `.axiboard-team` folder at its root. One writes the files from Axiboard and commits them; the others pull, look at them, import them and approve them.
+
+```
+.axiboard-team/
+  agents/<id>/agent.json         name, role, icon, color, CLI, model, effort, limits, skills of the catalog by name
+  agents/<id>/INSTRUCTIONS.md    the instructions
+  agents/<id>/skills/<name>/     its own skills, each with SKILL.md and its files
+  agents/<id>/NOTICE.txt         only when the licence of the catalog asks for it
+  squads/<id>.json               name, purpose, how they work, members
+```
+
+- **A file is a proposal.** Opening, attaching or updating a repository changes nothing, and a session uses only the agents you have here. Nothing is written before **Import**, and only what you were shown. A new agent, or one whose words change, waits for **Approve**, and each skill of its own has a yes of its own. Once approved it works in all your projects, not only in that repository.
+- **Read the texts before you approve.** The name and the address of a repository say nothing of who wrote them.
+- **Axiboard remembers which agent follows which file**, so a new name makes no double, and says who changed since the last time: the repository, you, or both. It merges nothing: you take the file, or write yours over it. An agent follows one repository. When you have another agent with the same name, also one of the catalog, the file comes in beside it unless you ask to replace yours.
+- **Of the permissions only the strictest values are shared**: Plan, a read-only sandbox, approval on request, and bypass off. The others are yours to give, on the agent's page. An agent that is here keeps its permissions and limits, whatever its file says.
+- **The account, the memory, the sessions, the trials, the actions and the approval are never in the files.** A secret, a folder of your computer or an address of your tailnet in any text stops the write, and no file is written. An email address or an id is only pointed out.
+- **Axiboard writes in the working copy, inside that folder only.** It never stages, commits or pushes. With more worktrees it uses the main checkout when it is attached to a project, else the first one. Outside Git, as with Mercurial, it uses the folder that is attached.
+- **An import takes nothing away**: a skill that the folder no longer has stays in the agent, and the preview names it. A link, a file that is too large or one with the marks of a Git conflict is not read, and the reason is shown.
+
 The squads that the app brings are in [`src/common/squads/default-squads.json`](../src/common/squads/default-squads.json), in the same format; the ready agents are in [`templates/agent-catalog`](../templates/agent-catalog).
 
 ### Starting a session with an agent

@@ -10,6 +10,7 @@ vi.mock('./schedules-model', async (orig) => ({ ...(await orig<object>()), refre
 
 import { showScheduleDialog } from './ScheduleDialog';
 
+type Call = (...args: unknown[]) => Promise<unknown>;
 const api = {
   getHarnesses: vi.fn(),
   getScheduleContext: vi.fn(),
@@ -17,9 +18,9 @@ const api = {
   getAgentProfiles: vi.fn(),
   getAgentActions: vi.fn(),
   getSetting: vi.fn(),
-  createSchedule: vi.fn(),
+  createSchedule: vi.fn<Call>(),
   updateSchedule: vi.fn(),
-  allowScheduleBypass: vi.fn(),
+  allowScheduleBypass: vi.fn<Call>(),
 };
 const COMMAND = { commits: false, checks: false, pulls: false, command: 'tickets check' };
 const TASK = { id: 's1', name: 'Tickets', prompt: 'x', every: 'day', enabled: true, cwd: '/work/demo', condition: COMMAND };

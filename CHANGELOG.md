@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.4] - 2027-01-02
+
+### Fixed
+
+- Axiboard Mobile 2.2.3 closed as it was opened.
+
 ## [2.2.3] - 2027-01-02
 
 ### Added

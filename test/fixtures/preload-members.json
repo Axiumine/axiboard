@@ -730,5 +730,7 @@
   "cancelRedProof": "function",
   "getFileSessions": "function",
   "getAgentExperience": "function",
-  "getFileConflicts": "function"
+  "getFileConflicts": "function",
+  "getDiffCommentSessions": "function",
+  "draftDiffComments": "function"
 }

@@ -727,5 +727,7 @@
   "cancelRedProof": "invoke cancel-red-proof",
   "getFileSessions": "invoke get-file-sessions",
   "getAgentExperience": "invoke get-agent-experience",
-  "getFileConflicts": "invoke get-file-conflicts"
+  "getFileConflicts": "invoke get-file-conflicts",
+  "getDiffCommentSessions": "invoke get-diff-comment-sessions",
+  "draftDiffComments": "invoke draft-diff-comments"
 }

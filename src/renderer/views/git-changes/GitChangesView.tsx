@@ -23,7 +23,12 @@ import { gitDiffLines } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
 import { FoldedNote } from './folder-entry';
 import { DiffPane } from './diff-pane';
-import type { DiffActions } from './diff-pane';
+import type { DiffActions, ShownDiff } from './diff-pane';
+import { CommentsButton } from '../diff-comments/CommentsButton';
+import { splitVcsId } from '../../../../shared/src/vcs-id';
+import { diffSource, requestSides, sideDiffs } from './comment-diffs';
+import { commentMenuItems } from './comment-menu';
+import { useKeptFocus } from './kept-focus';
 import { ChangesList } from './change-rows';
 import type { RowActions } from './change-rows';
 import { RepoHeader, Overview } from './repo-overview';
@@ -159,19 +164,26 @@ export function diffMenuItems({ store, repo, item, cached, picked }: PickedDiff,
   return items;
 }
 
-/** The menu and the picking of a diff that can be staged in parts. */
-function diffHandlers(diff: PickedDiff, key: string): React.HTMLAttributes<HTMLDivElement> {
-  const { store, cached, picked } = diff;
+/** The menu of a diff, and the picking of one that can be staged in parts. */
+function diffHandlers(diff: PickedDiff & ShownDiff, key: string): React.HTMLAttributes<HTMLDivElement> {
+  const { store, cached, picked, pickable, comments } = diff;
   const state = tabState(store.project.id);
+  const parsed = present(cached.parsed, 'parsed diff');
+  const isStaged = pickable && gitCanStage();
   return {
     onContextMenu: (event) => {
-      const items = diffMenuItems(diff, event.currentTarget, present(elementOf(event.target), 'target of the click'));
+      const [pane, target] = [event.currentTarget, present(elementOf(event.target), 'target of the click')];
+      // A comment's text has the menu of any text.
+      if (target.closest('.git-comment')) return;
+      const staging = isStaged ? diffMenuItems(diff, pane, target) : [];
+      const commenting = comments ? commentMenuItems({ comments, parsed, picked, pane, target }) : [];
+      const items = [...staging, ...(staging.length && commenting.length ? [{ sep: true }] : []), ...commenting];
       if (!items.length) return;
       event.preventDefault();
       event.stopPropagation();
       pageDeps.showContextMenu(items, { x: event.clientX, y: event.clientY });
     },
-    ...pickingHandlers({ store, state, key, picked, parsed: present(cached.parsed, 'parsed diff') }),
+    ...(isStaged && pickingHandlers({ store, state, key, picked, parsed })),
   };
 }
 
@@ -200,6 +212,8 @@ function diffActions(store: GitTabStore, repo: GitRepo): DiffActions {
     redraw: () => store.emit(),
     diffHtml: gitDiffLines,
     handlers: (diff, key) => diffHandlers({ store, repo, ...diff }, key),
+    sides: (path) => sideDiffs(tabState(store.project.id), repo.path, path),
+    requestSides: (path) => requestSides(store, repo.path, path),
   };
 }
 
@@ -260,12 +274,13 @@ function changedNote(changed: number): string {
 
 function ChangesSection({ store, repo }: Readonly<{ store: GitTabStore; repo: GitRepo }>): React.ReactElement {
   const state = tabState(store.project.id);
+  const focus = useKeptFocus(store.project.id);
   const changed = repo.changes.length;
   const attached = (): boolean => !!changed && pageDeps.knIsAttached(store.project, repo.path);
   const impact = attached() ? htmlNodes(pageDeps.knImpactButtonHtml()) : null;
   const selected = changed ? gitSelectedItem(state, repo, gitSideItems(repo.changes)) : null;
   return (
-    <section className="git-section">
+    <section className="git-section" {...focus}>
       <div className="git-section-heading">
         <span>Changes</span>
         <span
@@ -276,6 +291,7 @@ function ChangesSection({ store, repo }: Readonly<{ store: GitTabStore; repo: Gi
           }}
         >
           {impact}
+          <CommentsButton projectId={splitVcsId(store.project.id).projectId} repo={repo.path} source={() => diffSource(store, repo.path)} />
           {changed ? <ViewToggle store={store} repo={repo} /> : null}
           <RefreshButton store={store} />
           <span className="git-section-meta">{changedNote(changed)}</span>

@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Where a comment on a diff is once the file, and so its diff, changed: with its lines wherever they went, or nowhere,
+// and never on lines that only look like them.
+// Run: npx vitest run src/renderer/views/diff-comments/anchor.test.tsx
+import { expect, test } from 'vitest';
+import { parseUnifiedDiff } from '../../../../shared/src/git-diff-model';
+import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
+import { CODE_LINES_MAX, CODE_MAX } from '../../../common/diff-comments';
+import { must } from '../../../../testing/must';
+import { anchorAt, hunkOf, place, placeIn, spanOf } from './anchor';
+
+/** A diff with one hunk for each list of lines, each hunk from the line given on both sides. */
+function diffOf(...hunks: [number, string[]][]): ParsedDiff {
+  const body = hunks.flatMap(([start, lines]) => {
+    const count = (signs: string): number => lines.filter((line) => signs.includes(line.charAt(0))).length;
+    return [`@@ -${start},${count(' -')} +${start},${count(' +')} @@`, ...lines];
+  });
+  return parseUnifiedDiff(['diff --git a/f b/f', '--- a/f', '+++ b/f', ...body, ''].join('\n'));
+}
+/** The comment on the lines of `diff` that start and end with these texts. */
+function on(diff: ParsedDiff, first: string, last = first) {
+  const at = (text: string): number => must(diff.hunks.flatMap((hunk) => hunk.lines).find((line) => line.text === text)).index;
+  return must(anchorAt(diff, at(first), at(last)));
+}
+const DIFF = diffOf([10, [' start', '-old', '+new', '+more', ' end']]);
+
+test('a comment keeps its lines with their signs, the lines beside them and the numbers on both sides', () => {
+  expect(on(DIFF, 'new')).toEqual({ old: null, new: [11, 11], code: '+new', more: 0, before: 'old', after: 'more' });
+  expect(on(DIFF, 'old')).toEqual({ old: [11, 11], new: null, code: '-old', more: 0, before: 'start', after: 'new' });
+  expect(on(DIFF, 'start', 'end')).toEqual({ old: [10, 12], new: [10, 13], code: ' start\n-old\n+new\n+more\n end', more: 0, before: null, after: null });
+  // Picked from the last to the first, they are the same lines.
+  expect(on(DIFF, 'end', 'start')).toEqual(on(DIFF, 'start', 'end'));
+});
+
+test('lines of two hunks, a line that is not there and the note about the end of the file take no comment', () => {
+  const two = diffOf([1, [' a', '+b']], [20, [' c', '+d']]);
+  const at = (hunk: number, line: number): number => must(two.hunks[hunk]?.lines[line]).index;
+  expect(anchorAt(two, at(0, 1), at(1, 1))).toBeNull();
+  expect(anchorAt(two, at(0, 1), 999)).toBeNull();
+  expect(hunkOf(two, at(1, 0))).toBe(1);
+  expect(hunkOf(two, 0)).toBe(-1);
+  const note = parseUnifiedDiff('--- a/f\n+++ b/f\n@@ -1 +1 @@\n-a\n\\ No newline at end of file\n+b\n\\ No newline at end of file\n');
+  const [first, eof, second] = must(note.hunks[0]).lines.map((line) => line.index);
+  expect(anchorAt(note, must(eof), must(eof))).toBeNull();
+  // The note between two lines is no line of the comment.
+  expect(anchorAt(note, must(first), must(second))).toMatchObject({ code: '-a\n+b', before: null, after: null });
+});
+
+test('lines chosen here and there are one span from the first to the last, in one hunk only', () => {
+  const two = diffOf([1, [' a', '+b', ' c']], [20, [' d', '+e']]);
+  const at = (hunk: number, line: number): number => must(two.hunks[hunk]?.lines[line]).index;
+  expect(spanOf(two, [at(0, 2), at(0, 0)])).toEqual({ first: at(0, 0), last: at(0, 2), count: 3 });
+  expect(spanOf(two, [at(1, 1)])).toEqual({ first: at(1, 1), last: at(1, 1), count: 1 });
+  expect(spanOf(two, [at(0, 1), at(1, 1)])).toBeNull();
+  expect(spanOf(two, [])).toBeNull();
+});
+
+test('a comment follows its line when lines are added above it', () => {
+  const moved = diffOf([10, [' start', '+one', '+two', '-old', '+new', '+more', ' end']]);
+  const found = must(place(on(DIFF, 'new'), moved));
+  expect(found).toMatchObject({ old: null, new: [13, 13] });
+  expect(moved.lines[found.last]).toBe('+new');
+});
+
+test('a brace that is everywhere is matched by the line beside it, and by the nearest of those', () => {
+  const body = (start: number, text: string): [number, string[]] => [start, [' {', `+${text}`, ' }', ' ']];
+  const before = diffOf(body(10, 'a();'), body(50, 'b();'));
+  const second = must(anchorAt(before, must(before.hunks[1]?.lines[2]).index, must(before.hunks[1]?.lines[2]).index));
+  expect(second).toMatchObject({ code: ' }', before: 'b();', after: '' });
+  // Its own line went away with the one above it: none of the other braces is taken, though the line under them is the same.
+  const gone = diffOf([10, [' {', '+a();', ' }', '+x']], [50, [' {', '+c();', ' }', '+y']]);
+  expect(place(second, gone)).toBeNull();
+  // Two lines taken away that are the same, by their old numbers.
+  const removed = (...starts: number[]): ParsedDiff => diffOf(...starts.map((start): [number, string[]] => [start, [' {', '-x();', ' }']]));
+  expect(must(place(on(removed(30), 'x();'), removed(5, 28, 60))).old).toEqual([29, 29]);
+  // Two that are the same: the nearest to where it was.
+  const twice = diffOf(body(20, 'b();'), body(44, 'b();'), body(90, 'b();'));
+  expect(must(place(second, twice)).new).toEqual([46, 46]);
+});
+
+test('a line that was changed, or whose both neighbours were, is not in the diff any more', () => {
+  const comment = on(DIFF, 'new');
+  expect(place(comment, diffOf([10, [' start', '-old', '+newer', '+more', ' end']]))).toBeNull();
+  expect(place(comment, diffOf([10, [' start', '-older', '+new', '+much more', ' end']]))).toBeNull();
+  expect(place(comment, diffOf([10, [' start', '-older', '+new', '+more', ' end']]))).not.toBeNull();
+});
+
+test('a line taken away is not the same line put back, and one that was added is when it became context', () => {
+  expect(place(on(DIFF, 'old'), diffOf([10, [' start', ' old', '+new', ' end']]))).toBeNull();
+  expect(must(place(on(DIFF, 'new'), diffOf([10, [' start', ' old', ' new', '+more', ' end']])))).toMatchObject({ old: [12, 12], new: [12, 12] });
+});
+
+test('a comment on a whole hunk is found only as a whole hunk', () => {
+  const alone = diffOf([1, ['+only']]);
+  const comment = on(alone, 'only');
+  expect(comment).toMatchObject({ before: null, after: null });
+  expect(place(comment, alone)).toMatchObject({ new: [1, 1] });
+  expect(place(comment, diffOf([1, ['+first', '+only']]))).toBeNull();
+});
+
+test('lines that are too many or too long to keep are still found by those kept', () => {
+  const many = Array.from({ length: CODE_LINES_MAX + 5 }, (_, i) => `+line ${i}`);
+  const comment = on(diffOf([1, [' top', ...many, ' bottom']]), 'line 0', `line ${CODE_LINES_MAX + 4}`);
+  expect(comment).toMatchObject({ more: 5, after: 'bottom' });
+  const moved = diffOf([1, [' other', ' top', ...many, ' bottom']]);
+  expect(must(place(comment, moved)).new).toEqual([3, CODE_LINES_MAX + 7]);
+  // The hunk is too short now to hold them all.
+  expect(place(comment, diffOf([1, [' top', ...many.slice(0, CODE_LINES_MAX + 2)]]))).toBeNull();
+  const long = diffOf([1, [' top', `+${'z'.repeat(CODE_MAX * 2)}`, ' bottom']]);
+  expect(place(must(anchorAt(long, must(long.hunks[0]?.lines[1]).index, must(long.hunks[0]?.lines[1]).index)), long)).not.toBeNull();
+});
+
+test('a comment is looked for on its own side first, then on the other, where staging its line took it', () => {
+  const comment = { ...on(DIFF, 'new'), where: 'unstaged' as const };
+  const without = diffOf([30, [' x', '+y']]);
+  expect(placeIn(comment, { unstaged: DIFF, staged: DIFF })).toMatchObject({ side: 'unstaged' });
+  expect(placeIn(comment, { unstaged: without, staged: DIFF })).toMatchObject({ side: 'staged', new: [11, 11] });
+  expect(placeIn(comment, { unstaged: null, staged: DIFF })).toMatchObject({ side: 'staged' });
+  expect(placeIn({ ...comment, where: 'staged' }, { unstaged: DIFF, staged: DIFF })).toMatchObject({ side: 'staged' });
+  expect(placeIn(comment, { unstaged: without, staged: null })).toBeNull();
+  expect(placeIn(comment, { unstaged: null, staged: null })).toBeNull();
+  // A side that is still being read may have it.
+  expect(placeIn(comment, { unstaged: without, staged: undefined })).toBeUndefined();
+  expect(placeIn(comment, { unstaged: undefined, staged: DIFF })).toBeUndefined();
+});

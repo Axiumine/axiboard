@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Set up Axiboard** has a step for the permissions of Claude Code, with Auto suggested at the first start. It is saved only with Continue.
 - An install where Claude runs in Bypass says so once, at the foot of the projects list. It changes nothing by itself. Axiboard Server does not show it.
 - The dialogs of a scheduled task and of **Hand over tonight** say when Claude would stop to ask with nobody at the computer.
+- In the Uncommitted Changes you can comment on the lines of a diff, one or more at a time, with the mouse or the keyboard. **Comments** lists them by file and puts the ones you choose in the prompt of a session, without sending them. They stay on this computer until you remove them, follow their lines when the file changes, and say when those lines are gone.
+- The diff of a renamed file, of one that is too long to stage in parts and of a Mercurial repository now shows line numbers.
 
 ### Changed
 
@@ -25,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A session started from a phone or Axiboard Remote before the settings of its folder were read there starts with the folder's permission mode, and no longer with none. In a folder in Bypass it still starts with none.
 - In Axiboard Server, an agent keeps the main Claude account chosen for it, which went back to Automatic when its settings were saved.
 - A `schedule-*.md` file with `permission-mode: default` is imported in Manual, and no longer with no mode.
+- Text that Axiboard puts in a session's prompt for you to send, such as an agent's answer or the findings on a branch, could go out with a message that was being sent at the same moment. It now waits for that moment to pass, and if the session has started to work it says so and puts nothing.
 
 ## [2.1.7] - 2027-01-02
 

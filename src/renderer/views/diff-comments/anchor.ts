@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Where a comment on a diff is. A comment keeps the lines it is on and the two beside them; when the diff changes it is
+// looked for again by those: the nearest place with the same lines and at least one of the two beside them, as a lone
+// "}" is everywhere. One that is in no place stays with the lines it kept, and is out of date.
+import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
+import { present } from '../../../common/present';
+import { clipCode, clipLine, type DiffComment, type LineRange } from '../../../common/diff-comments';
+
+type Line = ParsedDiff['hunks'][number]['lines'][number];
+export type CommentSide = DiffComment['where'];
+
+/** The lines of a comment, as they were when it was written. */
+export interface Anchor extends Pick<DiffComment, 'old' | 'new' | 'code' | 'more'> {
+  /** The lines beside them, without their sign; null at the end of a hunk. */
+  before: string | null;
+  after: string | null;
+}
+
+/** Where a comment is in a diff: the indexes of its first and last line there, and their numbers. */
+export interface Place extends Pick<DiffComment, 'old' | 'new'> {
+  first: number;
+  last: number;
+}
+
+const SIGNS: Record<Line['kind'], string> = { add: '+', remove: '-', context: ' ', eof: '' };
+
+/** The lines of a hunk that can have a comment: all but the notes about the end of the file. */
+export const linesOf = (hunk: ParsedDiff['hunks'][number]): Line[] => hunk.lines.filter((line) => line.kind !== 'eof');
+
+/** The hunk a line is in, -1 for none. */
+export const hunkOf = (parsed: ParsedDiff, index: number): number => parsed.hunks.findIndex((hunk) => linesOf(hunk).some((line) => line.index === index));
+
+function rangeOf(numbers: (number | null)[]): LineRange | null {
+  const found = numbers.filter((one) => one !== null);
+  return found.length ? [Math.min(...found), Math.max(...found)] : null;
+}
+
+const numbersOf = (lines: Line[]): Pick<DiffComment, 'old' | 'new'> => ({ old: rangeOf(lines.map((line) => line.oldLine)), new: rangeOf(lines.map((line) => line.newLine)) });
+
+/** The lines beside a place, null at the end of the hunk. */
+const besideOf = (lines: Line[], from: number, to: number): Pick<Anchor, 'before' | 'after'> => ({ before: lines[from - 1]?.text ?? null, after: lines[to + 1]?.text ?? null });
+
+export interface Span {
+  first: number;
+  last: number;
+  /** How many lines it has, those between the two included. */
+  count: number;
+}
+
+/** From the first to the last of these lines; null when there is none, or they are not of one hunk. */
+export function spanOf(parsed: ParsedDiff, indexes: readonly number[]): Span | null {
+  const [first, last] = [Math.min(...indexes), Math.max(...indexes)];
+  const hunk = parsed.hunks[hunkOf(parsed, first)];
+  if (!hunk || hunkOf(parsed, last) !== parsed.hunks.indexOf(hunk)) return null;
+  return { first, last, count: linesOf(hunk).filter((line) => line.index >= first && line.index <= last).length };
+}
+
+/** The comment on the lines between two of them, both included; null when they are not of one hunk. */
+export function anchorAt(parsed: ParsedDiff, one: number, other: number): Anchor | null {
+  const hunk = parsed.hunks[hunkOf(parsed, one)];
+  if (!hunk) return null;
+  const lines = linesOf(hunk);
+  const at = (index: number): number => lines.findIndex((line) => line.index === index);
+  const [from = -1, to = -1] = [at(one), at(other)].sort((a, b) => a - b);
+  if (from < 0) return null;
+  const chosen = lines.slice(from, to + 1);
+  return { ...numbersOf(chosen), ...clipCode(chosen.map((line) => SIGNS[line.kind] + line.text)), ...besideOf(lines, from, to) };
+}
+
+/** The same text, both taken away or both there: an added line that was staged is context, or added again. */
+function isSame(line: Line, kept: string): boolean {
+  return (line.kind === 'remove') === kept.startsWith('-') && clipLine(SIGNS[line.kind] + line.text).slice(1) === kept.slice(1);
+}
+
+function isBeside(kept: Anchor, now: Pick<Anchor, 'before' | 'after'>): boolean {
+  if (kept.before === null && kept.after === null) return now.before === null && now.after === null;
+  return (kept.before !== null && kept.before === now.before) || (kept.after !== null && kept.after === now.after);
+}
+
+/** The first of its lines, by its number now, or before when it was taken away. */
+export const startOf = ({ old, new: now }: Pick<DiffComment, 'old' | 'new'>): number => present(now ?? old, 'numbers of the lines')[0];
+
+/** Where the lines of a comment are in a diff now; null when they are not in it. */
+export function place(anchor: Anchor, parsed: ParsedDiff): Place | null {
+  const kept = anchor.code.split('\n');
+  const span = kept.length + anchor.more;
+  const found: Place[] = [];
+  for (const hunk of parsed.hunks) {
+    const lines = linesOf(hunk);
+    const isAt = (from: number): boolean => kept.every((text, i) => lines.slice(from + i, from + i + 1).some((one) => isSame(one, text)));
+    for (let from = 0; from + span <= lines.length; from++) {
+      if (!isAt(from) || !isBeside(anchor, besideOf(lines, from, from + span - 1))) continue;
+      const chosen = lines.slice(from, from + span);
+      found.push({ ...numbersOf(chosen), first: present(chosen[0], 'first line').index, last: present(chosen.at(-1), 'last line').index });
+    }
+  }
+  const distance = (one: Place): number => Math.abs(startOf(one) - startOf(anchor));
+  found.sort((a, b) => distance(a) - distance(b));
+  return found[0] ?? null;
+}
+
+/** The diffs of a file by side: null when that side has no change, undefined while it is being read. */
+export type SideDiffs = Record<CommentSide, ParsedDiff | null | undefined>;
+
+/** Where a comment is among the diffs of its file, on its own side first; null when it is in none, undefined while one that may tell is being read. */
+export function placeIn(comment: Anchor & Pick<DiffComment, 'where'>, diffs: SideDiffs): (Place & { side: CommentSide }) | null | undefined {
+  const sides: CommentSide[] = comment.where === 'staged' ? ['staged', 'unstaged'] : ['unstaged', 'staged'];
+  for (const side of sides) {
+    const parsed = diffs[side];
+    if (parsed === undefined) return undefined;
+    const found = parsed && place(comment, parsed);
+    if (found) return { ...found, side };
+  }
+  return null;
+}

@@ -22,7 +22,7 @@ const tick = async () => {
 };
 const DIFF = ['diff --git a/f.ts b/f.ts', '--- a/f.ts', '+++ b/f.ts', '@@ -1,3 +1,3 @@', ' one', '-two', '+TWO', ' three', '@@ -10,2 +10,4 @@', ' ten', '+eleven', '+twelve', '\\ No newline at end of file', ''].join('\n');
 const original = { ...pageDeps };
-const showContextMenu = vi.fn();
+const showContextMenu = vi.fn<(...asked: unknown[]) => void>();
 let n = 0;
 let calls: unknown[][];
 
@@ -239,8 +239,9 @@ test('without staging in the API the pane has no buttons and no picking', async 
   expect(body.querySelector('.git-diff-actions')).toBeNull();
   fireEvent.mouseDown(gutter(body, FIRST));
   expect(pickedLines(body)).toEqual([]);
-  expect(fireEvent.contextMenu(line(body, FIRST))).toBe(true);
-  expect(showContextMenu).not.toHaveBeenCalled();
+  // The lines can still be commented, which changes nothing in git.
+  expect(fireEvent.contextMenu(line(body, FIRST))).toBe(false);
+  expect(showContextMenu.mock.calls).toEqual([[[expect.objectContaining({ label: 'Comment on Line' })], expect.anything()]]);
 });
 
 test('the right-click menu of the pane shows for a line and stays shut over the heading', async () => {

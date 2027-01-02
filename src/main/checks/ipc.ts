@@ -6,8 +6,8 @@ import path from 'node:path';
 import type { FileConflict, FileSession, SessionBranchReport } from '../../common/ipc/agents-checks-api';
 import { findingsText } from '../../../shared/src/agents-quality-checks';
 import { fieldOf, messageOf } from '../../common/unknown-values';
-import { paste } from '../../../shared/src/chat/answer-keys';
 import { plainText } from '../agents/ask-prompt';
+import { mustBePut, type DraftInto } from '../draft-put';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { CheckBranch } from './branch-check';
 import type { BranchRead } from './branch-read';
@@ -20,9 +20,7 @@ export interface ChecksDeps {
   /** The repositories the work of a session in `folder` may be in (repositories.ts). */
   repositoriesOf: (sessionId: string, folder: string) => string[];
   proof: RedProofDeps;
-  /** Whether the session waits for no one, so that a draft can be typed in it. */
-  isReady: (sessionId: string) => boolean;
-  type: (sessionId: string, data: string) => void;
+  draft: DraftInto;
   fileSessions: (filePath: string) => FileSession[];
   experience: (sessionId: string) => Record<string, number>;
   conflicts: () => Record<string, FileConflict[]>;
@@ -82,9 +80,7 @@ async function draft(deps: ChecksDeps, sessionId: unknown, how: unknown, asked: 
   const where = repository === folder || !findings ? '' : `In the repository ${repository}:\n`;
   const text = plainText(`${where}${findings}`).trim();
   if (!text) throw new Error('No test got weaker.');
-  if (how !== 'type') return { ok: true, text };
-  if (!deps.isReady(id)) throw new Error('This session is working, waits for your answer or is not running. Try again when it is idle.');
-  deps.type(id, paste(text));
+  if (how === 'type') mustBePut(await deps.draft(id, text));
   return { ok: true, text };
 }
 

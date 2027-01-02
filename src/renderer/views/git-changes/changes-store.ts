@@ -60,6 +60,17 @@ export const gitTrashName = (): string => (typeof window !== 'undefined' && mayb
 
 type Mode = 'loading' | 'repos' | 'error';
 
+/** Who follows every view of the Changes, as what outlives one does: the page is drawn again, and its views with it. */
+const followers = new Set<() => void>();
+let drawn = 0;
+export const drawnTimes = (): number => drawn;
+export function followViews(listener: () => void): () => void {
+  followers.add(listener);
+  return () => {
+    followers.delete(listener);
+  };
+}
+
 /** What a tab body shows, and who is listening for it to change. */
 export class GitTabStore {
   version = 0;
@@ -72,6 +83,8 @@ export class GitTabStore {
   fixedRepo: string | null = null;
   /** Drawn inside another view (the History's Uncommitted Changes): no repository header, no overview. */
   embedded = false;
+  /** The diffs whose reading draws the view again though their file is not the selected one: comments are looked for there. */
+  readonly awaited = new Set<string>();
   /** Reads asked for with Refresh still running (its icon turns meanwhile). */
   refreshing = 0;
   private readonly listeners = new Set<() => void>();
@@ -96,8 +109,9 @@ export class GitTabStore {
   /** Draw again now, as the legacy code did when it repainted. */
   emit(): void {
     this.version++;
+    drawn++;
     flushSync(() => {
-      for (const listener of [...this.listeners]) listener();
+      for (const listener of [...this.listeners, ...followers]) listener();
     });
   }
 }
@@ -123,6 +137,9 @@ function liveStores(projectId: string): GitTabStore[] {
   return [...live].filter((store) => store.project.id === projectId);
 }
 
+/** The view of a project on the page now, for what `store` was asked by: the page may have been drawn again since. */
+export const shownStore = (store: GitTabStore): GitTabStore => liveStores(store.project.id).at(-1) ?? store;
+
 export const existingStore = (body: HTMLElement): GitTabStore | undefined => stores.get(body);
 
 /** The repository the tab shows: the selected one, else the first Git one that was read, else the first Git one, else the first. */
@@ -140,13 +157,13 @@ export function requestDiff(store: GitTabStore, state: GitTabState, repo: GitRep
   // A folder's row has no diff to read.
   if (!item || isFolderEntry(item.change.path)) return;
   const { side, change } = item;
-  if (state.editors.get(gitEditKey(repo, change.path))) return;
+  const key = gitDiffKey(repo, side, change.path);
+  if (!store.awaited.has(key) && state.editors.get(gitEditKey(repo, change.path))) return;
   const project = store.project;
   const body = store.body;
-  const key = gitDiffKey(repo, side, change.path);
   const cached = state.diffs.get(key);
   const selectedKey = gitSelectionKey(side, change.path);
-  const stillSelected = (): boolean => body.isConnected && state.selectedRepo === repo.path && (state.selectedFiles.get(repo.path) === selectedKey || state.selectedFiles.get(repo.path) === change.path);
+  const stillSelected = (): boolean => body.isConnected && state.selectedRepo === repo.path && (store.awaited.has(key) || state.selectedFiles.get(repo.path) === selectedKey || state.selectedFiles.get(repo.path) === change.path);
   // A diff read before the last refresh stays on screen while it is read
   // again, and is drawn again only if it changed.
   if (cached && !(cached.stale && !cached.refreshing)) return;

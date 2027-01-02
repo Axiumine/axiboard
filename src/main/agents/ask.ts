@@ -4,11 +4,11 @@
 // and the options of the agent's session are returned; the window then starts it as any other. What comes back of it,
 // and the request to consult an agent, are put in a session's prompt and never sent (src/common/ipc/agents-api.d.ts).
 
-import { paste } from '../../../shared/src/chat/answer-keys';
 import type { AgentProfile } from '../../../shared/src/agent-profile';
 import { ASK_QUESTION_MAX, ASK_SELECTION_MAX } from '../../../shared/src/agents-ask-model';
 import type { AgentAskOrigin, AgentAskPreview, AgentAskReady, AgentInsertHow } from '../../common/ipc/agents-api';
 import { fieldsOf, messageOf } from '../../common/unknown-values';
+import { mustBePut, type DraftInto } from '../draft-put';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { AskFiles } from './ask-files';
 import { keepReading } from './ask-grants';
@@ -37,8 +37,7 @@ export interface AgentAskDeps {
   isAtWork(sessionId: string): boolean;
   /** Open, idle and waiting for no one: what is typed there joins its prompt and answers nothing. */
   isReady(sessionId: string): boolean;
-  /** Types into its terminal, as the user would. */
-  type(sessionId: string, data: string): void;
+  draft: DraftInto;
 }
 
 const MAX_ID = 200;
@@ -176,12 +175,6 @@ function originOf(deps: AgentAskDeps, sessionId: unknown): AgentAskOrigin | null
   return { sessionId: link.fromSessionId, title: session.title, canInsert: takesText(session) };
 }
 
-/** Puts `text` in the prompt of `sessionId`: typed as a paste with no Enter, or left to the window for its Chat. */
-function put(deps: AgentAskDeps, sessionId: string, text: string, how: AgentInsertHow): { ok: true; text: string } {
-  if (how === 'type') deps.type(sessionId, paste(text));
-  return { ok: true, text };
-}
-
 async function insertAnswer(deps: AgentAskDeps, sessionId: unknown, way: unknown): Promise<{ ok: true; text: string }> {
   const id = idOf(sessionId);
   const how = howOf(way);
@@ -193,18 +186,21 @@ async function insertAnswer(deps: AgentAskDeps, sessionId: unknown, way: unknown
   if (how === 'copy') return { ok: true, text };
   if (!origin.canInsert) throw new Error('With OpenCode and shells the answer can only be copied.');
   // Read at the last moment: what was true when the button was drawn may not be any more.
-  if (!deps.isReady(origin.sessionId)) throw new Error(`“${origin.title}” is working, waits for your answer or is not running. Try again when it is idle, or copy the answer.`);
-  return put(deps, origin.sessionId, text, how);
+  const notReady = `“${origin.title}” is working, waits for your answer or is not running. Try again when it is idle, or copy the answer.`;
+  if (how === 'type') mustBePut(await deps.draft(origin.sessionId, text), { 'not-ready': notReady });
+  else if (!deps.isReady(origin.sessionId)) throw new Error(notReady);
+  return { ok: true, text };
 }
 
-function insertRequest(deps: AgentAskDeps, sessionId: unknown, profileId: unknown, way: unknown): { ok: true; text: string } {
+async function insertRequest(deps: AgentAskDeps, sessionId: unknown, profileId: unknown, way: unknown): Promise<{ ok: true; text: string }> {
   const id = idOf(sessionId);
   const how = howOf(way);
   const profile = startable(deps, profileId);
   if (!profile.callable) throw new Error('Other sessions cannot ask this agent. Turn it on in its Settings.');
   if (existing(deps, id)?.cli === 'terminal') throw new Error('A shell cannot ask an agent.');
-  if (how === 'type' && !deps.isReady(id)) throw new Error('This session is working, waits for your answer or is not running. Try again when it is idle.');
-  return put(deps, id, `Ask the agent "${profile.slug}" with the Axiboard tool ask_agent: `, how);
+  const text = `Ask the agent "${profile.slug}" with the Axiboard tool ask_agent: `;
+  if (how === 'type') mustBePut(await deps.draft(id, text));
+  return { ok: true, text };
 }
 
 /** A handler that answers what was thrown. */

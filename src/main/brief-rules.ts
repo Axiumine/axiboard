@@ -22,6 +22,8 @@ function briefRules(root: string, noteFile: string) {
 - Keep follow-ups and ideas as todos (update_plan, add_todo). When asked to add a todo,
   add it there. Tick a todo when it is done. Work that is already a phase or an item of
   the plan does not belong in the todos as well.
+- The project's Workboard, a canvas you both see, is read with read_workboard and changed
+  with update_workboard.
 - Never create or edit plan.md, plan-tracker.md or todos.md, and do not write the plan in
   any other file: Axiboard no longer reads them. Without Axiboard's tools (a session
   started outside Axiboard, or Axiboard is closed), tell the user the change you would make.

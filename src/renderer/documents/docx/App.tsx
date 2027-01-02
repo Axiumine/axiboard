@@ -13,12 +13,21 @@ import type { Store, WordState } from './store';
 
 const messages = Messages.default;
 
+const SETTLE_MS = 300;
 const plain = [{ value: '', label: 'Normal text' }];
 
 function stylesOf(store: Store): WordState['styles'] {
   const styles = store.editor?.getDocument()?.package.styles?.styles ?? [];
   const found = styles.filter((style) => style.type === 'paragraph' && !style.hidden && !style.semiHidden).map((style) => ({ value: style.styleId, label: style.name ?? style.styleId }));
   return found.length ? found : plain;
+}
+
+/** Comments are to be seen: a document that has some opens with them, in a narrow window too, where they lie over the page. */
+function showComments(store: Store): void {
+  // Once the editor has settled, so that its own opening of them is not turned back.
+  setTimeout(() => {
+    if (store.editor?.getCommentAnchors().length && !store.get().comments) store.editor.setCommentsPanelOpen(true);
+  }, SETTLE_MS);
 }
 
 /** What the toolbar shows, looked at after the selection or the text changed. */
@@ -84,7 +93,9 @@ export function App({ store }: Readonly<{ store: Store }>): ReactElement | null 
           }}
           onChange={() => edited(store)}
           onPagesChange={() => {
-            if (!store.get().ready) look(store);
+            if (store.get().ready) return;
+            look(store);
+            showComments(store);
           }}
           onCommentsPanelOpenChange={(comments) => store.set({ comments })}
           onCommentSubmitted={() => store.edited('comments')}

@@ -189,7 +189,7 @@ export function ViewerPanelView({ ui, hooks }: Readonly<{ ui: ViewerPanelUi; hoo
           <ConflictBar key="conflict" ui={ui} hooks={hooks} />
         ),
       )}
-      {ui.documentBar ? <DocumentBar items={ui.documentBar} onCommand={(id) => hooks.onDocumentCommand?.(id)} /> : null}
+      {ui.documentBar?.length ? <DocumentBar items={ui.documentBar} onCommand={(id) => hooks.onDocumentCommand?.(id)} /> : null}
       {ui.documentNotice ? <DocumentNotice notice={ui.documentNotice} onAction={(id) => hooks.onDocumentAction?.(id)} /> : null}
       <div className="viewer-panel-editor" style={ui.editorHidden ? { display: 'none' } : undefined} ref={hooks.editor} />
       {ui.compareHost ? <div className="viewer-panel-editor viewer-compare" ref={hooks.compare} /> : null}

@@ -4,7 +4,7 @@
 // be at the head of the new one, and among the objects written again only those the user's changes explain may differ: the
 // rules of prototypes of the PDF editor, checked on public files.
 import { createHash } from 'node:crypto';
-import { PDFDict, PDFDocument, PDFName, PDFStream } from '@cantoo/pdf-lib';
+import { PDFArray, PDFDict, PDFDocument, PDFName, PDFStream } from '@cantoo/pdf-lib';
 import type { PDFObject } from '@cantoo/pdf-lib';
 import type { DocumentChange } from '../../../shared/src/document-protocol';
 import type { LossContext } from './losses';
@@ -21,9 +21,15 @@ const dictOf = (object: PDFObject): PDFDict | null => {
 
 const named = (dict: PDFDict, key: string): string => dict.get(PDFName.of(key))?.toString() ?? '';
 
-function fingerprint(object: PDFObject): string {
+/** An object as text with the keys of its dictionaries in order: a writer may put them in any. */
+function canonical(object: PDFObject): string {
+  if (object instanceof PDFDict) {
+    const entries = object.entries().map(([key, value]) => `${key.toString()} ${canonical(value)}`);
+    return `<<${entries.toSorted((a, b) => a.localeCompare(b)).join(' ')}>>`;
+  }
+  if (object instanceof PDFArray) return `[${object.asArray().map(canonical).join(' ')}]`;
   if (!(object instanceof PDFStream)) return object.toString();
-  return object.dict.toString() + createHash('sha256').update(object.getContents()).digest('base64');
+  return canonical(object.dict) + createHash('sha256').update(object.getContents()).digest('base64');
 }
 
 async function objectsOf(bytes: Uint8Array, password: string | undefined) {
@@ -36,7 +42,11 @@ async function objectsOf(bytes: Uint8Array, password: string | undefined) {
 /** The keys that differ between the two forms of a dictionary. */
 function changedKeys(before: PDFDict, after: PDFDict): string[] {
   const keys = new Set([...before.keys(), ...after.keys()]);
-  return [...keys].filter((key) => before.get(key)?.toString() !== after.get(key)?.toString()).map((key) => key.decodeText());
+  const at = (dict: PDFDict, key: PDFName): string => {
+    const value = dict.get(key);
+    return value ? canonical(value) : '';
+  };
+  return [...keys].filter((key) => at(before, key) !== at(after, key)).map((key) => key.decodeText());
 }
 
 const ANY: readonly DocumentChange[] = ['annotations', 'form', 'pages'];
@@ -77,7 +87,7 @@ export async function pdfLosses(before: Uint8Array, after: Uint8Array, context: 
   const changes: Changes = new Set(context.changes);
   const was = await objectsOf(before, context.password);
   const is = await objectsOf(after, context.password);
-  const print = (objects: ReadonlyMap<string, PDFObject>) => new Map([...objects].map(([name, object]) => [name, fingerprint(object)]));
+  const print = (objects: ReadonlyMap<string, PDFObject>) => new Map([...objects].map(([name, object]) => [name, canonical(object)]));
   const lost = lostParts(print(was.objects), print(is.objects), (name) => {
     const object = was.objects.get(name);
     // The document's information (producer, date) is the writer's to say.

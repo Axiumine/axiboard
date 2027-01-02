@@ -29,6 +29,8 @@ export interface DocumentPanel {
   /** Show another file: a copy just written, or the original of one. */
   show: (filePath: string, notice: DocumentNoticeState | null) => Promise<void>;
   link: (url: string) => void;
+  /** The editor could not read the file. */
+  unreadable: () => void;
 }
 
 const DISK_NOTICE: DocumentNoticeState = {
@@ -75,7 +77,8 @@ export class ViewerDocument implements LiveDocument {
       newFile: (_name, bytes) => void this.beside(bytes),
       link: (url) => this.panel.link(url),
       saveKey: () => void this.save(),
-      error: (message) => this.panel.notice({ text: message, actions: [] }),
+      // What the engine said of it is not for the user.
+      error: () => this.panel.unreadable(),
     });
     this.load();
   }

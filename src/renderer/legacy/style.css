@@ -8611,7 +8611,7 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   padding: 5px 12px;
   border: 0;
   border-radius: 6px;
-  background: var(--axc-accent);
+  background: var(--axc-plain-8088ff);
   color: var(--axc-onfill-ffffff-on-accent);
   font: inherit;
   cursor: pointer;

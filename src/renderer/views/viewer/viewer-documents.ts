@@ -48,6 +48,12 @@ function panelOf(panel: ViewerPanel): DocumentPanel {
     read: () => readDocument(panel),
     show: (filePath, notice) => showOther(panel, filePath, notice),
     link: follow,
+    unreadable: () => {
+      closeDocument(panel);
+      panel._documentWhy = 'damaged';
+      if (panel.toolbar.saveBtn) setToolbarButton(panel.toolbar, 'saveBtn', { hidden: true });
+      panel._renderPreview();
+    },
   };
 }
 

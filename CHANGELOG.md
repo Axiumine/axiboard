@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- In the chat of Axiboard Mobile, the list over the field has every command that completes what is typed, to scroll, as on the computer; on a phone it is there for a "/" typed anywhere in the message, and the pick goes where the cursor is.
+
+### Fixed
+
+- On a phone, a "/" typed in the chat no longer opens the whole screen of the commands, which closed the keyboard: only its button does.
+- On a phone with a text in the chat's field, the search of that screen no longer closes the keyboard as soon as it opens.
+- With the list of commands open, the keyboard no longer covers the chat's field.
+
 ## [2.2.4] - 2027-01-02
 
 ### Added

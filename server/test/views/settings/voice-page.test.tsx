@@ -66,6 +66,19 @@ test('Voice has the engines, the language, the models and what is done without a
   assert.doesNotMatch(await screen.frame(), /Dictation button|Speak a command|Always listening|Microphone|mouse and the keyboard/);
 });
 
+test('all of it is allowed only after a yes of two keys: a letter alone saves nothing', async (t) => {
+  const fake = link();
+  const screen = await open(t, fake, 'voice');
+  await screen.click('Allow all');
+  await screen.press('return');
+  await shows(screen, 'Allow all of it without asking?');
+  await screen.press('y');
+  assert.deepEqual(fake.callsOf('set-global-settings'), []);
+  await shows(screen, 'Enter allows it');
+  await screen.press('return');
+  assert.equal(fake.callsOf('set-global-settings').length, 1);
+});
+
 test('an engine is chosen with Enter, and the tab reads again', async (t) => {
   const fake = link({ 'get-speech': speech([engine({ state: 'ready' })]) });
   const screen = await open(t, fake, 'voice');

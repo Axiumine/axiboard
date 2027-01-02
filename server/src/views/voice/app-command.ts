@@ -5,6 +5,8 @@
 // (renderer/app/shortcuts/asked-commands.ts): what the commands offered now or the project's tabs have, and nothing
 // else. It is begun only when it can be done at once, asking nothing: after a false, nothing happens.
 import { filesRoots } from '@axiboard/shared/files-tree';
+import { isList } from '@axiboard/shared/is-record';
+import { liveFromStates } from '@axiboard/shared/session-rows';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 import type { ProjectVcs } from '@axiboard/shared/remote/dto-git';
 import type { AppCommand, AskedAppCommand, ProjectTab } from '../../../../src/common/shortcuts/app-commands';
@@ -88,10 +90,17 @@ async function toTab(projectId: string | undefined, tab: ProjectTab, { link, dat
   };
 }
 
+/** One just started may run before the lists drawn here have it: the engine is asked, as the desktop reads them again. */
+async function runsInEngine(link: Link, sessionId: string): Promise<boolean> {
+  const states = await link.request('get-session-states');
+  const state = liveFromStates(isList(states) ? states : [])[sessionId];
+  return state !== undefined && !state.exited;
+}
+
 /** A stopped session of an agent shows its messages. A terminal has none: opened again, it would start again. */
-function toSession(sessionId: string, { data, open }: Here): Doing | null {
+async function toSession(sessionId: string, { link, data, open }: Here): Promise<Doing | null> {
   const session = sessionsOf(data).find((one) => one.sessionId === sessionId);
-  const running = isOpen(data, sessionId);
+  const running = isOpen(data, sessionId) || (await runsInEngine(link, sessionId));
   if (!running && (!session || session.type === 'terminal')) return null;
   return () => open(running ? 'terminal.live' : 'sessions.chat', { sessionId });
 }

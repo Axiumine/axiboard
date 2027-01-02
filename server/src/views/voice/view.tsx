@@ -30,10 +30,12 @@ const partsOf = ({ list, board, changes }: { list: boolean; board: boolean; chan
   return there.filter(([, is]) => is).map(([part]) => part);
 };
 
-/** The parts that are there, and the one that has the keyboard. One that goes gives it back to the field. */
+/** The parts that are there, and the one that has the keyboard. One that goes gives it back to the field for good. */
 function useParts(there: readonly Part[]) {
   const [wanted, setPart] = useState<Part>('field');
   const part: Part = wanted === 'rest' || there.includes(wanted) ? wanted : 'field';
+  // Written down: a part that comes back does not take the keyboard by itself, in the middle of what is typed.
+  if (part !== wanted) setPart(part);
   const round: readonly Part[] = there.length > 1 ? there : ['field', 'rest'];
   const next = (): void => setPart(round[(round.indexOf(part) + 1) % round.length] ?? 'field');
   return { part, setPart, next };

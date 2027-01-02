@@ -40,6 +40,8 @@ interface WiredSession extends SignalSession {
   _suppressBuffer?: boolean;
   outputBuffer: string[];
   outputBufferSize: number;
+  /** The start of what its terminal was written is no longer kept. */
+  replayCut?: boolean;
   mcpServer?: unknown;
   stopRequested?: boolean;
   projectId?: string | null;
@@ -263,6 +265,7 @@ function keepForReplay(session: WiredSession, data: string, maxSize: number): vo
   if (data === REPAINT) {
     session.outputBuffer = [];
     session.outputBufferSize = 0;
+    session.replayCut = false;
     session._suppressBuffer = false;
   }
   if (session._suppressBuffer) return;
@@ -270,6 +273,8 @@ function keepForReplay(session: WiredSession, data: string, maxSize: number): vo
   session.outputBufferSize += data.length;
   while (session.outputBufferSize > maxSize && session.outputBuffer.length > 1) {
     session.outputBufferSize -= present(session.outputBuffer.shift(), 'buffered chunk').length;
+    // A replay of it no longer draws the whole screen (app/screenless-prompt.ts).
+    session.replayCut = true;
   }
 }
 

@@ -80,6 +80,17 @@ test('a look is ok only when the prompt is there and empty, and else says what i
   assert.deepEqual([await over.look(), over.drawn], [{ ok: false, error: 'unread' }, []]);
 });
 
+test('of a replay whose start is gone, a box that is not there may be only one that was not drawn again', async () => {
+  const cut = { replayCut: true };
+  const app = world({ screen: MENU, more: cut });
+  assert.deepEqual(await app.look(), { ok: false, error: 'unread' }, 'so a paired device does not keep the message back');
+  assert.deepEqual(await app.dictate('go'), { ok: false, error: 'The terminal could not be read, so nothing was put there.' });
+  assert.deepEqual(app.typed, []);
+  // What is in the part that was drawn is read as ever.
+  assert.deepEqual(await world({ more: cut }).look(), { ok: true });
+  assert.deepEqual(await world({ screen: DRAFT, more: cut }).look(), { ok: false, error: 'draft' });
+});
+
 test('the screen is drawn from what the terminal was written, at its size, and read with the CLI of the session', async () => {
   const app = world({ screen: CODEX, more: { runtime: 'codex' } });
   assert.deepEqual(await app.look(), { ok: false, error: 'draft' });

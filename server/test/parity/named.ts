@@ -12,8 +12,8 @@ const WORDS: ReadonlySet<string> = new Set(['search']);
 
 const isComment = (line: string): boolean => ['//', '/*', '*'].some((mark) => line.trimStart().startsWith(mark));
 
-/** The door's own lists (link/*-methods.ts): to open a channel there is not yet to have it. */
-const isDoor = (file: string): boolean => file.startsWith('link') && file.endsWith('methods.ts');
+/** The door's own lists (link/*-methods.ts, engine/voice-doors.ts): to open a channel there is not yet to have it. */
+const isDoor = (file: string): boolean => (file.startsWith('link') && file.endsWith('methods.ts')) || file.endsWith('voice-doors.ts');
 
 const firstGroups = (code: string, pattern: RegExp): string[] => [...code.matchAll(pattern)].map((match) => match[1] ?? '');
 

@@ -199,6 +199,27 @@ test('what came of a phrase, and the ones before it a line each', async () => {
   await screen.destroy();
 });
 
+test('a part that goes away gives the keyboard to the field, and one that comes back does not take it', async () => {
+  const link = voiceLink({ 'get-voice-turns': [choice(1)] });
+  const screen = await openVoice(link);
+  await screen.press('tab');
+  assert.ok(screen.hints().some((hint) => hint.label === 'pick by number'));
+  const now = async (turns: unknown): Promise<void> => {
+    link.answer('get-voice-turns', turns);
+    await screen.run(() => link.emit('voice-turns-changed'));
+  };
+  await now([turn(2)]);
+  assert.ok(screen.hints().some((hint) => hint.label === 'send'));
+  await now([choice(3)]);
+  assert.ok(screen.hints().some((hint) => hint.label === 'send'));
+  await wait(screen, 1100);
+  await screen.type('2 orders');
+  await screen.press('return');
+  assert.deepEqual(link.callsOf('pick-for-voice'), []);
+  assert.equal(link.callsOf('say-to-voice')[0]?.[0], '2 orders');
+  await screen.destroy();
+});
+
 test('a click on a part gives it the keyboard, and one on a line of the list picks it', async () => {
   const refused = () => {
     throw new Error('the list is gone');
@@ -230,6 +251,20 @@ test('what the engine refuses is said', async () => {
   await screen.press('return');
   assert.match(await screen.frame(), /the engine is gone/);
   await screen.destroy();
+});
+
+test('what is typed to the voice is kept in no draft and no preference', async () => {
+  const link = voiceLink();
+  const hosts = createHosts(link, 'voice.main', {});
+  const screen = await renderInShell(<VoiceView target={{}} focused />, hosts, { width: 100, height: 30 });
+  await screen.type('sent words');
+  await screen.press('return');
+  await screen.type('not sent yet');
+  assert.match(await screen.frame(), /not sent yet/);
+  await screen.destroy();
+  assert.equal(link.callsOf('say-to-voice')[0]?.[0], 'sent words');
+  const { drafts, preferences } = hosts.stores;
+  assert.doesNotMatch(JSON.stringify([drafts.kept.get(), preferences.kept.get()]), /sent words|not sent yet/);
 });
 
 test('the view tells the engine while it is there', async () => {

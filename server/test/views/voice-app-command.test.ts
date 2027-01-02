@@ -4,15 +4,18 @@
 // begins past its time, with a dialog open or with something not saved.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createElement, type ReactNode } from 'react';
 import type { LiveState } from '@axiboard/shared/session-rows';
 import type { AppCommand, ProjectTab } from '../../../src/common/shortcuts/app-commands';
 import { PROJECT_TABS } from '../../../src/common/shortcuts/app-commands';
 import type { ViewTarget } from '../../src/ui/contract';
 import type { LiveSessions } from '../../src/ui/live-sessions';
 import type { Command } from '../../src/ui/palette-model';
+import { useVcs } from '../../src/views/git/vcs';
 import { runAsked, TABS, type Here } from '../../src/views/voice/app-command';
 import { ALL_VIEWS } from '../../src/views/index';
 import { createFakeLink, type Answers } from '../support/fake-link';
+import { createHosts, renderInShell } from '../support/render-view';
 import { PROJECT } from './fixtures';
 
 const session = (sessionId: string, type = 'session') => ({ sessionId, projectPath: PROJECT.root, type });
@@ -32,6 +35,10 @@ const ANSWERS: Answers = {
   'get-project-vcs': { ok: true, git: true, hg: false },
   'get-activity-settings': { view: true, index: true },
   'get-project-tree': { projects: DATA.projects },
+  'get-session-states': [
+    { sessionId: 'just-started', exited: false },
+    { sessionId: 'just-ended', exited: true },
+  ],
 };
 
 interface Setup {
@@ -96,6 +103,23 @@ test('each of the project’s tabs opens its view, which needs what that view ne
   );
 });
 
+/** What the Git views of the project read. */
+function Reading(): ReactNode {
+  return createElement('text', null, `reads ${useVcs('p1').vcs}.`);
+}
+
+test('the Git tab and the Mercurial tab of a project that has both open on the one asked for', async () => {
+  const answers: Answers = { 'get-project-vcs': { ok: true, git: true, hg: true } };
+  const { run } = setup({ answers });
+  for (const tab of ['hg', 'git', 'hg'] as const) {
+    assert.equal(await run({ kind: 'project', projectId: 'p1', tab }), true);
+    const screen = await renderInShell(createElement(Reading), createHosts(createFakeLink(answers), 'git.changes', {}), { width: 40, height: 4 });
+    const frame = await screen.frame();
+    assert.ok(frame.includes(`reads ${tab}.`), frame);
+    await screen.destroy();
+  }
+});
+
 test('a project opens on its Overview, and a tab asked with no project named is of the one in front', async () => {
   const { run, opened } = setup({ target: { projectId: 'p1' } });
   assert.equal(await run({ kind: 'project', projectId: 'p1' }), true);
@@ -134,6 +158,18 @@ test('a running session opens on its terminal, a stopped agent on its messages, 
     ['terminal.live', { sessionId: 'live' }],
     ['sessions.chat', { sessionId: 'stopped' }],
   ]);
+});
+
+test('a session the lists here do not have yet is asked of the engine, and opens on its terminal while it runs', async () => {
+  const { run, opened, link } = setup();
+  assert.equal(await run({ kind: 'session', sessionId: 'just-started' }), true);
+  assert.equal(await run({ kind: 'session', sessionId: 'just-ended' }), false);
+  assert.deepEqual(opened, [['terminal.live', { sessionId: 'just-started' }]]);
+  // One that is known to run is not asked about.
+  assert.equal(await run({ kind: 'session', sessionId: 'live' }), true);
+  assert.equal(link.callsOf('get-session-states').length, 2);
+  const odd = setup({ answers: { 'get-session-states': null } });
+  assert.equal(await odd.run({ kind: 'session', sessionId: 'just-started' }), false);
 });
 
 test('the previous and the next session are asked for only where there is another one running', async () => {

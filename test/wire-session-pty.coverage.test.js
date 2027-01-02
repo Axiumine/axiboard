@@ -197,7 +197,9 @@ test('the replay buffer keeps the newest output within its size, and a window re
   const s = wire({ over: { max: 10 } });
   s.feed('aaaa');
   s.feed('bbbb');
+  assert.equal(s.session.replayCut, undefined, 'all of it is still there');
   s.feed('cccc');
+  assert.equal(s.session.replayCut, true);
   assert.deepEqual(s.session.outputBuffer, ['bbbb', 'cccc']);
   assert.equal(s.session.outputBufferSize, 8);
   s.feed('d'.repeat(30));
@@ -211,11 +213,12 @@ test('the replay buffer keeps the newest output within its size, and a window re
 
 test('a screen painted again takes the place of the replay buffer, and is kept even while a resize holds output back', () => {
   const { REPAINT } = require(srcPaths.file('src/main/hc-pty.ts'));
-  const s = wire({ session: { isPlainTerminal: true } });
+  const s = wire({ session: { isPlainTerminal: true, replayCut: true } });
   s.feed('painted at another size');
   s.session._suppressBuffer = true;
   s.feed(REPAINT);
   s.feed('painted again');
+  assert.equal(s.session.replayCut, false, 'the screen painted again is whole');
   assert.deepEqual(s.session.outputBuffer, [REPAINT, 'painted again']);
   assert.equal(s.session.outputBufferSize, REPAINT.length + 'painted again'.length);
   assert.deepEqual(s.dataEvents.slice(1), [

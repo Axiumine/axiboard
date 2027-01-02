@@ -5,7 +5,7 @@
 // Here what the session's terminal was written is drawn on a screen of its size (screenRows, local-client.ts), and read
 // in the same way (hides-prompt.ts), with the same answers. Nothing of a screen, and nothing that is typed, goes to a
 // log or to the disk.
-import { readTuiPrompt, typeKeys } from '../../../shared/src/tui-prompt-reader';
+import { readTuiPrompt, typeKeys, type ReadResult } from '../../../shared/src/tui-prompt-reader';
 import type { SessionToWriteIn, TerminalRequest } from '../listening/in-session';
 import type { ScreenRows } from '../local-client';
 import { asksUser } from '../session-quiet';
@@ -14,7 +14,7 @@ import { writePty } from './pty-guard';
 import { USUAL_SIZE } from './terminal-io';
 
 /** A session as far as this reads and writes it. */
-type ScreenlessSession = SessionToWriteIn & ReplayedSession & { runtime?: string | null; realSessionId?: string; pty: { write(data: string): void; cols?: number; rows?: number } };
+type ScreenlessSession = SessionToWriteIn & ReplayedSession & { runtime?: string | null; realSessionId?: string; replayCut?: boolean; pty: { write(data: string): void; cols?: number; rows?: number } };
 
 export interface ScreenlessDeps {
   sessionOf: (sessionId: string) => ScreenlessSession | undefined;
@@ -25,10 +25,20 @@ export interface ScreenlessDeps {
 
 type Done = { ok: boolean; error?: string };
 
-/** 'none': something else is in the place of the prompt. 'unread': there is no screen to read, so nobody knows. */
+/** 'none': something else is in the place of the prompt. 'unread': there is no screen, or not all of it, so nobody knows. */
 type AtPrompt = 'empty' | 'draft' | 'none' | 'unread';
 
 const refused = (error: string): Done => ({ ok: false, error });
+
+/**
+ * What the reader made of the screen. A CLI that paints only what changes does not draw its box again: where the start of
+ * what it wrote is gone (`isCut`), a box that is not there may be only one that was not drawn.
+ */
+function foundIn({ text, confident }: ReadResult, isCut = false): AtPrompt {
+  if (text !== '') return 'draft';
+  if (confident) return 'empty';
+  return isCut ? 'unread' : 'none';
+}
 
 async function atPrompt(draw: ScreenRows | null, session: ScreenlessSession, cli: string): Promise<AtPrompt> {
   if (!draw) return 'unread';
@@ -37,9 +47,7 @@ async function atPrompt(draw: ScreenRows | null, session: ScreenlessSession, cli
   const rows = await draw(replayOf(session), cols, lines).catch(() => []);
   if (rows.length === 0) return 'unread';
   // The session's own CLI: who asks may not know it.
-  const read = readTuiPrompt(rows, session.runtime ?? cli);
-  if (read.text !== '') return 'draft';
-  return read.confident ? 'empty' : 'none';
+  return foundIn(readTuiPrompt(rows, session.runtime ?? cli), session.replayCut);
 }
 
 /** Ok only when the prompt is there and empty, else what is there. */

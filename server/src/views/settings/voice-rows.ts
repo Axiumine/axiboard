@@ -21,7 +21,7 @@ const EVERY = 'Everything listed here, what cannot be undone too, is done as soo
 
 /** Saves every switch of the section as `on`. Turning them all on asks first. */
 async function setAll(keys: readonly string[], on: boolean, { link, dialogs }: PressDeps): Promise<SaveNote | null> {
-  if (on && !(await dialogs.confirm({ title: 'Allow all of it without asking?', text: EVERY, yes: 'Allow all', danger: true }))) return null;
+  if (on && !(await dialogs.confirm({ title: 'Allow all of it without asking?', text: EVERY, yes: 'Allow all', danger: true, allows: true }))) return null;
   return noted(() => saveGlobal(link, Object.fromEntries(keys.map((key) => [key, on]))));
 }
 

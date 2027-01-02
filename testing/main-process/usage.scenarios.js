@@ -134,6 +134,21 @@ test('the Task Manager lists a process owner for each live session and each runn
   sessions.clear();
 });
 
+test('the map of the sessions is told the pages that the programs of the running ones serve', async (t) => {
+  const ctx = await fresh();
+  Object.assign(ctx.first('createProcessMonitor').result, {
+    snapshot: async () => new Map([[301, { pid: 301, ppid: 1, name: 'node' }]]),
+    openPorts: async () => [{ pid: 301, port: 5173 }],
+  });
+  t.mock.method(globalThis, 'fetch', async () => ({ status: 200, headers: new Headers({ 'content-type': 'text/html' }), body: null }));
+  const sessions = sessionsOf(ctx);
+  sessions.set('s1', { exited: false, pty: { pid: 301 } });
+  sessions.set('term', { exited: false, isPlainTerminal: true, pty: {} });
+  const { pages } = /** @type {{ pages: { list(): Promise<unknown[]> } }} */ (ctx.first('register', 'ipc/session-map').args[1]);
+  assert.deepEqual(await pages.list(), [{ id: 's1:port-5173', sessionId: 's1', kind: 'page', name: 'localhost:5173', place: 'http://localhost:5173', note: 'node', at: null }]);
+  sessions.clear();
+});
+
 test('the root process of an owner is the live session pid or the running task pid', async () => {
   const ctx = await fresh();
   /** @type {{ ownerRootPid(owner: { kind: string, id?: string, projectPath?: string | null, label?: string | null } | null): number | null | undefined }} */

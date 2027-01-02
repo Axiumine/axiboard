@@ -11,6 +11,7 @@ const logFile = require.resolve('electron-log');
 const warnings = [];
 require.cache[logFile] = { id: logFile, filename: logFile, loaded: true, children: [], paths: [], exports: { warn: (...args) => warnings.push(args) } };
 const W = require(srcPaths.file('src/main/app/project-windows.ts'));
+const { EVERY_PROJECT, MAP_TAB, isMapWindow } = require(srcPaths.file('src/common/session-map-window.ts'));
 afterEach(() => {
   warnings.length = 0;
 });
@@ -170,4 +171,9 @@ test('a page that does not load is logged with the name of the window, not left 
     setImmediate(resolve);
   });
   assert.deepEqual(warnings, [['[window] the git window of a project did not load', failure]]);
+});
+
+test('the map has a window of its own size, on a tab of every project', () => {
+  assert.equal(W.MAP_WINDOW_SPEC.title, 'Session map');
+  assert.deepEqual([isMapWindow(EVERY_PROJECT, MAP_TAB), isMapWindow('p1', MAP_TAB), isMapWindow(EVERY_PROJECT, 'git')], [true, false, false]);
 });

@@ -7,7 +7,7 @@ const { underElectron, file } = require('../testing/electron-db');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { PLAIN_SEARCH, SEARCH_OPTIONS, isPreciseSearch, textMatcher, textSearchOf } = require(srcPaths.file('shared/src/list-search'));
+const { PLAIN_SEARCH, SEARCH_OPTIONS, isPreciseSearch, matcherOf, textMatcher, textSearchOf } = require(srcPaths.file('shared/src/list-search'));
 const { findSessions } = require(srcPaths.file('session-find'));
 
 const holds = (query, text, options = {}) => textMatcher(query, { ...PLAIN_SEARCH, ...options }).matches(text);
@@ -86,4 +86,10 @@ test('on the real index: sessions alone, a quote in the query, and every row for
     assert.deepEqual(findSessions('(twice|once)$', { ...plain, isRegex: true }, texts).sort(), ['s1', 's2']);
   `),
   );
+});
+
+test('what is no regular expression, or no text, finds nothing', () => {
+  assert.equal(matcherOf('(', { ...PLAIN_SEARCH, isRegex: true })('('), false);
+  assert.equal(matcherOf(7)('7'), false);
+  assert.equal(matcherOf('a(')('a('), true);
 });

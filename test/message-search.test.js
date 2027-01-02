@@ -169,3 +169,15 @@ test('the worker answers from the database what the main thread would', async ()
 test('the worker file cannot be run outside a worker thread', () => {
   assert.throws(() => require(srcPaths.file('src/workers/search-messages')), /must run in a worker thread/);
 });
+
+test('a search whose worker has already stopped when its time is up ends nothing more', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const search = setup(t);
+  const found = search.find('one', PLAIN);
+  await settled();
+  const [finder] = FakeWorker.instances;
+  finder.emit('exit', 1);
+  // Before the caller has heard of the stop: its time is up in the same turn.
+  t.mock.timers.tick(10_000);
+  await assert.rejects(found, /The message search stopped \(1\)/);
+});

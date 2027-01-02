@@ -7,6 +7,7 @@ const srcPaths = require('../testing/paths');
 const { API, NOW, from, question, session, thing } = require('../testing/session-map');
 
 const { chainOf, isAlone, mapRoots } = require(srcPaths.file('shared/src/session-map/tree'));
+const { FILTER_KEYS, FILTER_WORDS } = require(srcPaths.file('shared/src/session-map/filters'));
 const { NO_FILTERS, filterChoices, isFiltering, savedFilters, seenMap } = require(srcPaths.file('shared/src/session-map/filters'));
 const { CARD_WIDTH, layoutMap } = require(srcPaths.file('shared/src/session-map/layout'));
 
@@ -203,5 +204,11 @@ describe('the places', () => {
   it('is empty with nothing in sight', () => {
     assert.deepEqual(layoutMap([]), { cards: [], origins: [], lines: [], projects: [], width: 0, height: 0 });
     assert.ok(NOW > 0);
+  });
+});
+
+describe('the filters of the map', () => {
+  it('have a word for each', () => {
+    assert.deepEqual(Object.keys(FILTER_WORDS), [...FILTER_KEYS]);
   });
 });

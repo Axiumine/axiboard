@@ -151,3 +151,7 @@ test('what was signed lasts a little less here than in the program, and the dial
   now += 1;
   assert.equal(signed.has(safari, false), false);
 });
+
+test('a program that answers no text gives none to sign', async (t) => {
+  assert.equal(await world(t, { 'text-to-sign': {} }).signedYes.textFor(SAFARI), '');
+});

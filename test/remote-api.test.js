@@ -3,6 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { setup, createRemoteApi } = require('./helpers/remote-api-world');
+const { DESKTOP } = require('../shared/src/send-model.ts');
 
 test('a listed method calls the window handler with a null event', async () => {
   const { api, calls } = setup({ 'rename-session': (id, name) => ({ name }) });
@@ -305,4 +306,10 @@ test('a launch from the page of an issue or a merge request names it', async () 
   const spec = (file) => ({ mode: 'new', projectPath: '/p', projectId: 'proj', planItem: { file, itemText: '#12 Fix the total' } });
   for (const file of ['plan', 'issues', 'gitlab-mrs', 'gitlab-issues']) assert.deepEqual(await api.call('launch-session', [spec(file)]), { result: { sessionId: 'id' } }, file);
   assert.match((await api.call('launch-session', [spec('github-pulls')])).error, /Wrong parameter 1/);
+});
+
+test('what is typed at Axiboard Server is handed on as it is: a phone alone is named to the handler', async () => {
+  const { api, calls } = setup({ 'terminal-input': () => true });
+  await api.call('terminal-input', ['s1', 'y'], { device: { id: DESKTOP } });
+  assert.deepEqual(calls, [['terminal-input', null, 's1', 'y']]);
 });

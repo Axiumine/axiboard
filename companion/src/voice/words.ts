@@ -32,8 +32,8 @@ export const stepText = ({ text, apps }: VoiceStepDto): string => text ?? `Uses 
 
 const AT = { plan: 'is thinking the task through', change: 'is writing the plan again', explanation: 'is explaining' } as const;
 
-export function thinkingText({ by, at, asks }: NonNullable<VoiceBoardDto['thinking']>): string {
-  return asks ? `Nothing has left the computer: ${by.label} waits for your yes there.` : `${by.label} ${AT[at]}…`;
+export function thinkingText({ by, at, asks }: NonNullable<VoiceBoardDto['thinking']>, isHere = false): string {
+  return asks ? `Nothing has left the computer: ${by.label} waits for your yes${isHere ? '' : ' there'}.` : `${by.label} ${AT[at]}…`;
 }
 
 const withModel = ({ model, effort }: VoiceThinkerDto): string => {
@@ -46,16 +46,18 @@ export function whoWrote(by: VoiceThinkerDto | null): string {
   return `Thought through by ${by.isLocal ? 'the local model' : by.label}${withModel(by)}.`;
 }
 
+/** They are read at the computer: they are long, and hold what was said. */
 export function sentText(sent: number): string {
   if (!sent) return 'Nothing left the computer for it.';
   return sent === 1 ? 'One text left the computer for it: read it there.' : `${sent} texts left the computer for it: read them there.`;
 }
 
-/** Said under every screen while a plan is open or somebody thinks; null when there is nothing to tell. */
-export function barText(board: VoiceBoardDto | null): string | null {
-  if (board?.thinking) return board.thinking.asks ? 'The voice waits for your yes, at the computer' : 'The voice is thinking';
+/** Said under every screen while a plan is open or somebody thinks; null when there is nothing to tell. `isHere`: what waits is answered on this device too. */
+export function barText(board: VoiceBoardDto | null, isHere = false): string | null {
+  const yes = isHere ? 'your yes' : 'your yes, at the computer';
+  if (board?.thinking) return board.thinking.asks ? `The voice waits for ${yes}` : 'The voice is thinking';
   const plan = board?.plan;
-  if (plan?.state === 'proposed') return 'A plan waits for your yes, at the computer';
+  if (plan?.state === 'proposed') return `A plan waits for ${yes}`;
   if (plan?.state === 'paused') return 'The plan is paused';
   if (plan?.state !== 'approved') return null;
   return plan.steps.some(({ isYours }) => isYours) ? 'A step of the plan is yours to do' : 'A plan is being carried out';

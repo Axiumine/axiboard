@@ -211,6 +211,28 @@ test('the screen is used without a question when the user lets it, and one of th
   }
 });
 
+test('a plan that a device approved takes a yes for the screen, and a click for what may not come back, whatever is allowed', async (t) => {
+  const world = using(t, { settings: { voiceMayUseScreen: true, voiceMayDoLasting: true, voiceMayWhenUnsure: true } });
+  await world.start('do-it', { fromDevice: true });
+  assert.notEqual(world.question(), undefined);
+  assert.equal(world.acts(), 0);
+  await world.yes();
+  await world.until(() => world.plans.current().state === 'done' || world.made.control.now()?.why === 'sure');
+  assert.equal(world.made.control.now()?.why, 'sure');
+});
+
+test('a step that was paused at the mouse goes on at the computer, and not from a device', async (t) => {
+  const world = using(t);
+  await world.allowed();
+  const { acts } = world.app.voice.board;
+  assert.equal(await acts.actFromDevice({ act: 'pause' }), '');
+  await turns();
+  assert.equal(world.plans.current().state, 'paused');
+  assert.match(await acts.actFromDevice({ act: 'resume' }), /go on at the computer/);
+  assert.deepEqual([world.plans.current().state, world.plans.current().isFromDevice], ['paused', false]);
+  assert.equal(await acts.actFromDevice({ act: 'stop' }), '');
+});
+
 test('with what cannot be undone allowed as well, nothing is asked at all', async (t) => {
   const world = using(t, { settings: { voiceMayUseScreen: true, voiceMayDoLasting: true } });
   await world.start();

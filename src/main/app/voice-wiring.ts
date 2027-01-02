@@ -17,6 +17,7 @@ import type { LocalModel } from '../local-model/service';
 import type { PlanProposals } from '../manage/plan-proposals';
 import { listFileNames } from '../quick-open';
 import { offerVoice } from '../remote-voice';
+import { offerPlan } from '../remote-voice-plan';
 import { offerSaying } from '../remote-voice-said';
 import { coreMlProgram, preparedModelsOf } from '../speech/core-ml';
 import { otherAppsOf } from '../speech/other-apps';
@@ -286,6 +287,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   const { speech, listening } = createHearing(deps);
   hearOut(listening, immediate, thinking);
   offerVoice({ board: board.board, plans, turns: () => immediate.turns(), onListening: (watcher) => listening.onChange(watcher), addSink: deps.listening.addSink, thinkers: board.thinkers });
+  offerPlan({ board: board.board, acts: board.acts, addSink: deps.listening.addSink });
   offerSaying({ immediate, addSink: deps.listening.addSink, log: deps.log });
   return { commands, control, immediate, model, board, spoken, plans, sessions, changes, permissions, speech, listening, leaving: letGoAtLast(plans, model) };
 }

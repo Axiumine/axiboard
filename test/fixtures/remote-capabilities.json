@@ -3,6 +3,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "act-on-voice-plan": {
+  "params": 1,
+  "kind": "run"
+ },
  "activate-merge-queue": {
   "params": 2,
   "kind": "channel"
@@ -62,6 +66,10 @@
  "approve-agent-profile": {
   "params": 1,
   "kind": "channel"
+ },
+ "approve-voice-plan": {
+  "params": 2,
+  "kind": "run"
  },
  "archive-session": {
   "params": 2,
@@ -1154,6 +1162,10 @@
   "kind": "channel"
  },
  "get-voice": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-voice-board": {
   "params": 0,
   "kind": "run"
  },

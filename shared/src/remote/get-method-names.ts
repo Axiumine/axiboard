@@ -191,6 +191,7 @@ const GET_METHODS = [
   'get-unattended-state',
   'get-usage',
   'get-voice',
+  'get-voice-board',
   'get-voice-thinkers',
   'get-voice-turns',
   'get-worktree-settings',

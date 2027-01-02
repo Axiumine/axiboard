@@ -7,12 +7,13 @@ import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '@/theme';
+import { useHasPlan } from '@/voice/plan';
 import { useVoice } from '@/voice/queries';
 import { barText } from '@/voice/words';
 
 /** What to tell of the voice here; null for nothing, and on its own screen. */
 export function useVoiceBar(): string | null {
-  const text = barText(useVoice()?.board ?? null);
+  const text = barText(useVoice()?.board ?? null, useHasPlan());
   return usePathname() === '/voice' ? null : text;
 }
 

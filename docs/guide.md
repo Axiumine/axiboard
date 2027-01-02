@@ -1660,7 +1660,7 @@ From Axiboard Mobile and Axiboard Remote, Settings › Voice › Commands lists 
 - **The local model** runs on this computer. It is good for simple tasks: read each step. Beside its plan there is a button for each CLI that is on, to have the task thought through again by it.
 - **Claude Code, Codex or OpenCode** get the task in your words, the names of your projects and, when you ask for a change or an explanation, the plan: never a recording, and no file but the one below. A step that uses the screen sends [more, and asks for it](#axiboard-at-the-mouse-and-the-keyboard), and so does [Show me where](#show-me-where). They run with your own login, in an empty folder. The board says how many texts left this computer, and shows each to the letter.
 
-**Your yes.** The first time for each CLI, you are asked before anything leaves this computer, and only on this computer. A yes is for that CLI, with any model and any account of it; with OpenCode the company that gets the task is the one of the model, whichever you choose. **Settings › CLIs › Who does the work** lists the CLIs you said yes to: **Stop allowing** takes the yes back, ends what that CLI is thinking of, and the next time you are asked again. You can take a yes back from a paired phone too, in the same place.
+**Your yes.** The first time for each CLI, you are asked before anything leaves this computer, here or on a paired device. A yes is for that CLI, with any model and any account of it; with OpenCode the company that gets the task is the one of the model, whichever you choose. **Settings › CLIs › Who does the work** lists the CLIs you said yes to: **Stop allowing** takes the yes back, ends what that CLI is thinking of, and the next time you are asked again. You can take a yes back from a paired phone too, in the same place.
 
 **What a CLI has while it thinks.** Nothing you added to it is loaded, since a plugin, a hook or an MCP server is code that would see your task.
 
@@ -1749,7 +1749,7 @@ What a window shows was written by others. It can lead whoever thinks to a wrong
 | **Stop**, in the frame or on the board | It ends the whole plan, not this step alone |
 | "Stop", "pause", "aspetta", without the name | The same as the two buttons, only while [Always listening](#always-listening) is on. Nothing else you say is heard meanwhile. A "stop" in the middle of a longer sentence is not recognised |
 | **Resume**, or `Ctrl+Alt+V` and then "resume", "riprendi" | It goes on. Said after "Axiboard" alone it does not: [a sound of the computer could say it](#always-listening) |
-| A paired phone | It sees the app and the state, and can pause it and end the plan |
+| A paired phone | It sees the app and the state, and can pause it and end the plan. To go on after a pause you come to the computer |
 | Turning off a switch of Settings › Features › Screen, taking back the yes to the CLI that looks, or choosing somebody else to think in Settings › CLIs | The step ends, says why, and no more pictures go to who got them. Turning it on again does not bring it back: **Try again** does |
 
 It always goes on from a new picture. An action that a pause cut short may have been done in part: whoever thinks is told so, and one that seems to send something is not done again on its own. While a step uses the screen, no phone writes in the sessions of that step.
@@ -1836,8 +1836,12 @@ On a Mac this holds back no other program: once macOS lets Axiboard use the micr
 ### From a phone or Axiboard Remote
 
 - **Dictation** uses the microphone of the device and the engine of this computer: see [Features at a glance](#features-at-a-glance).
-- **Settings › Voice** has the engines, to download on this computer, use and delete, the language, and the model for commands, among those that are here. What opens the microphone of this computer or its screen is changed only on it.
-- **The voice's board** is there to look at: the goal of the plan, how far each step is, who thought of it and how many texts left the computer. **Pause** and **Stop** work from there. To approve a plan, change it or go on with it you come to the computer. What you said, the texts that left and the words of a step that uses the screen do not go to a device.
+- **Settings › Voice** has the engines and the models for commands, to download on this computer, use and delete, the language, and all the other settings of the voice, the microphone and the screen. Always listening turned on from there shows its sign on the screen of this computer, as when you turn it on here.
+- **Commands** are typed or dictated there: see [The voice's window](#the-voices-window).
+- **The voice's board** has the whole plan, with the same buttons: **Do it**, **Guide me** and **No** under its last line, **Explain**, **Change…**, **Take out**, **Done**, **Try again**, **Pause**, **Go on** and **Stop**. Your yes is for the text the device shows: if the plan changed meanwhile, it does not count and you read it again. The texts that left the computer are counted there, and read here.
+- **The mouse and the keyboard.** In a plan that you approved or had go on from a device, each step that uses the screen asks once more, also with [Without asking](#without-asking) on: at the computer or, on a Mac, on [a phone that signs its yes](#a-yes-to-the-screen-from-your-phone). What may not come back waits for your click at the computer. A step that was paused while it was at the mouse goes on at the computer, and can be stopped from anywhere.
+- **Show me where** is at the computer, in front of what it shows.
+- With an older computer the board is there to look at, with **Pause** and **Stop**, and the settings of the microphone and the screen are shown as they are.
 
 ### Where it differs
 

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The voice of the computer on a device: its board, which is there to be looked
-// at, the bar that leads to it, and nothing at all with a computer from before it.
+// The voice of an older computer on a device: its board, which is there to be
+// looked at, the bar that leads to it, and nothing at all with one from before it
+// (plan.test.tsx has the board of a newer one).
 import { act, type ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
@@ -22,7 +23,7 @@ const mockPush = jest.fn();
 const mockRequest = jest.fn<(method: string, params?: unknown[]) => Promise<unknown>>();
 jest.mock('@/store/connection', () => ({
   request: (method: string, params?: unknown[]) => mockRequest(method, params),
-  useCapability: () => mockOffered,
+  useCapability: (method: string) => mockOffered && method !== 'get-voice-board' && method !== 'say-to-voice',
   useConnection: (select: (state: unknown) => unknown) => select({ status: { state: mockState } }),
 }));
 jest.mock('expo-router', () => ({ router: { push: (href: unknown) => mockPush(href) }, usePathname: () => mockPath }));
@@ -140,7 +141,7 @@ describe('the board on a device', () => {
       await queryClient.invalidateQueries({ queryKey: ['voice'] });
     });
     await settle();
-    expect(all()).toBe('Off\nNo plan now. Ask the voice to think a task through.');
+    expect(all()).toBe('Off\nNo plan now. Ask the voice, at the computer, to think a task through.');
   });
 
   it('is not asked of a computer from before it, nor shown once the connection is lost', async () => {
@@ -175,7 +176,7 @@ describe('the ways to the board', () => {
 
   it('say what there is, and nothing once the plan is over', () => {
     const thinking = (asks: boolean) => board({ thinking: { by: CLAUDE, at: 'change', asks } });
-    expect([null, board({ plan: null }), thinking(false), thinking(true)].map(barText)).toEqual([null, null, 'The voice is thinking', 'The voice waits for your yes, at the computer']);
+    expect([null, board({ plan: null }), thinking(false), thinking(true)].map((each) => barText(each))).toEqual([null, null, 'The voice is thinking', 'The voice waits for your yes, at the computer']);
     expect((['proposed', 'paused', 'done', 'stopped', 'expired'] as const).map((state) => barText(board({ plan: plan({ state }) })))).toEqual(['A plan waits for your yes, at the computer', 'The plan is paused', null, null, null]);
     expect(barText(board({ plan: plan({ steps: [step({ isYours: true })] }) }))).toBe('A step of the plan is yours to do');
   });

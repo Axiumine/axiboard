@@ -30,6 +30,8 @@ export interface PlanWorkDeps {
 
 /** What uses the screen for a step (screen-control/control.ts). */
 export interface ScreenWork {
+  /** The key of the step that uses it now, also while it is paused; null when none does. */
+  readonly key: string | null;
   /** Why it cannot now; '' when it can. */
   whyNot(): string;
   /** '' once the step is done, or why it is not. It is not told of a pause, but goes on after one. */
@@ -115,6 +117,11 @@ export class PlanWork {
     // One that failed begins again when the user says so.
     if (step && !step.isYours && (step.state === 'waiting' || step.state === 'stopped')) this.#begin(plan, step);
     this.#screen?.follow();
+  }
+
+  /** Whether a step is at the mouse and the keyboard, or was paused there. */
+  isAtScreen(): boolean {
+    return (this.#screen?.key ?? null) !== null;
   }
 
   #noteFront(key: string | null): void {

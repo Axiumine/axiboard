@@ -12,7 +12,9 @@ import { Alert } from 'react-native';
 import { openSessionFromTabs, useOpenSession } from '@/projects/open-session';
 import { useMinute } from '@/projects/queries';
 import { request, useConnection } from '@/store/connection';
-import { useViewPrefs, type ViewPatch, type ViewScope } from './list-prefs';
+import type { GroupBy } from '@axiboard/shared/session-view-model';
+import { useSearchPrefs } from './field-search';
+import { useViewPrefs, type ViewPatch, type ViewPrefs, type ViewScope } from './list-prefs';
 import type { Session } from './model';
 import { useOverviewSearch } from './overview-search';
 import { refreshSessionLists } from './refresh';
@@ -20,13 +22,34 @@ import { useShared } from './shared-search';
 import { useListData } from './useListData';
 import { appliedView, buildSessionList, projectOf, resortKey, samePlaces, type Places } from './view';
 
+export interface ListPlace {
+  /** The list stands under the one list's field, which has the search. */
+  underField?: boolean;
+  /** The groups it always has, whatever was chosen: By agent. */
+  by?: GroupBy | undefined;
+}
+
+/** The choices of a list as its place has them, and how to change them. */
+function useListPrefs(scope: ViewScope, { underField = false, by }: ListPlace): [ViewPrefs, (patch: ViewPatch) => void] {
+  const saved = useViewPrefs((s) => s[scope]);
+  const change = useViewPrefs((s) => s.change);
+  const [search, changeSearch] = useSearchPrefs(scope, underField);
+  const prefs = useMemo(() => ({ ...saved, search, group: { ...saved.group, by: by ?? saved.group.by } }), [saved, search, by]);
+  const update = useCallback(
+    ({ search: searched, ...patch }: ViewPatch) => {
+      if (searched) changeSearch(searched);
+      if (Object.keys(patch).length) change(scope, patch);
+    },
+    [change, changeSearch, scope],
+  );
+  return [prefs, update];
+}
+
 /** `projectId`: that project's sessions, with the choices of its own. */
-export function useSessionListModel(projectId?: string) {
+export function useSessionListModel(projectId?: string, place: ListPlace = {}) {
   const scope: ViewScope = projectId ? 'project' : 'all';
   const inProject = !!projectId;
-  const prefs = useViewPrefs((s) => s[scope]);
-  const change = useViewPrefs((s) => s.change);
-  const update = useCallback((patch: ViewPatch) => change(scope, patch), [change, scope]);
+  const [prefs, update] = useListPrefs(scope, place);
   const online = useConnection((s) => s.status.state === 'online');
 
   // Searching looks through the archived sessions too, so they are read as soon as something is typed.
@@ -100,6 +123,9 @@ export function useSessionListModel(projectId?: string) {
   return {
     projectId,
     inProject,
+    underField: !!place.underField,
+    /** Whether its groups can be chosen. */
+    choosesGroups: !place.by,
     prefs,
     update,
     online,

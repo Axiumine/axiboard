@@ -64,7 +64,7 @@ function bootOpenTerminal(host: LaunchHost, helpers: ReturnType<typeof bootLaunc
   const { withoutWindowLaunch, withForkProject, recordLaunchLink, endFailedStart, reattachSession, launchedSessionError, launchedSessionSettings, guardAgain } = helpers;
   const { getMeta, activeSessions, getCachedSession, log, activity, DEFAULT_HARNESS, getHarness, confirmFolderTrust, renewFolderTrust, effectiveShellProfileId, PROJECTS_DIR, state } = host;
   const { endTools, closeMcpServer, opencodeTools, cleanPtyEnv, shellEnvWrapperDir, spawnSessionPty, knowledge, CLIS_WITH_TOOLS, startMcpServer } = host;
-  const { ipcMain, giveTools, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep, wireSessionPty, claudeAccounts, accountWatch } = host;
+  const { ipcMain, giveTools, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep, wireSessionPty, claudeAccounts, accountWatch, otherClis } = host;
   // A session's launch, from a window, a phone, a schedule or another session
   // (app/open-terminal.ts). main.ts's state is read when a launch begins, and its
   // state again where a launch reads it after a wait.
@@ -74,7 +74,7 @@ function bootOpenTerminal(host: LaunchHost, helpers: ReturnType<typeof bootLaunc
     // What main.ts holds.
     ...{ mainWindow: state.mainWindow, sessionsReady: state.sessionsReady, sessionControlReady: state.sessionControlReady, getMeta, activeSessions, getCachedSession, log, projects: activity.scheduling },
     ...{ DEFAULT_HARNESS, getHarness, confirmFolderTrust, renewFolderTrust, effectiveShellProfileId, PROJECTS_DIR, endTools, closeMcpServer, opencodeTools, cleanPtyEnv, shellEnvWrapperDir, spawnSessionPty, knowledge },
-    ...{ CLIS_WITH_TOOLS, startMcpServer, giveTools, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep, wireSessionPty, accounts: claudeAccounts, accountWatch },
+    ...{ CLIS_WITH_TOOLS, startMcpServer, giveTools, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep, wireSessionPty, accounts: claudeAccounts, accountWatch, otherCli: otherClis.get },
     // The computer, its shells and the files of a session.
     ...{ fs, os, path, process, BrowserWindow, shouldBlockArchivedSession, shouldStartFresh, resolveShell, isWslShell, windowsToWslPath, encodeProjectPath, readHead, findOpenSession },
     ...{ shellArgs, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix, isTokenVar, bypassLoopbackProxy, withoutToken, createTerminalActivity, claudeAccountPrefix, claudeConversationPrefix },

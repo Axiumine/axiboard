@@ -12,7 +12,7 @@ import { agentLaunches } from '../agents/agent-launch';
 import { saidBy } from '../../common/unknown-values';
 import type { HcPty } from '../hc-engine';
 import { startCli } from './open-terminal-cli';
-import { startOptions, chooseCli, envFilesOf, notStarted, unsupported } from './open-terminal-options';
+import { startOptions, chooseCli, chooseOtherCli, envFilesOf, notStarted, unsupported } from './open-terminal-options';
 import { startPlain } from './open-terminal-plain';
 import { asksTrust, chooseAccount, launchIdOf, launchShell, noTranscript, renewsTrust, transcriptSnapshot, trustAddedDirs } from './open-terminal-plan';
 import { prepareCli } from './open-terminal-prepare';
@@ -45,6 +45,8 @@ async function planLaunch(get: () => OpenTerminalDeps, request: LaunchRequest, w
   const cli = chooseCli(request, options);
   const cannot = unsupported(cli, options.sessionOptions);
   if (cannot) return { answer: cannot };
+  const other = chooseOtherCli(request, options);
+  if ('answer' in other) return other;
   const why = await agentLaunches.refusal(request, options, cli.runtimeId);
   if (why) return { answer: { ok: false, error: why } };
   const { envProjectId, envFiles } = await envFilesOf(request, options.sessionOptions);
@@ -55,7 +57,7 @@ async function planLaunch(get: () => OpenTerminalDeps, request: LaunchRequest, w
   const shell = launchShell(request, options.isPlainTerminal);
   const transcript = cli.isClaudeSession ? transcriptSnapshot(request, options, account) : noTranscript();
   const launchId = launchIdOf(cli, options, request.sessionId);
-  return { ...request, ...options, ...cli, ...account, ...shell, ...transcript, envFiles, launchId, openBefore };
+  return { ...request, ...options, ...cli, ...other, ...account, ...shell, ...transcript, envFiles, launchId, openBefore };
 }
 
 /** What follows the start of a session: an OpenCode one's tools, where it is filed, and its output. */

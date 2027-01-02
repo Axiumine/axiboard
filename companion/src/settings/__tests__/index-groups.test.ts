@@ -10,11 +10,13 @@ it('groups the pages there are, and leaves out an empty group', () => {
       { key: 'computer', label: 'Computer' },
       { key: 'voice', label: 'Voice' },
       { key: 'agents', label: 'CLIs' },
+      { key: 'shortcuts', label: 'Shortcuts' },
     ],
     { installers: false, squads: true },
   );
   expect(groups.map((group) => [group.name, group.items.map((item) => item.label)])).toEqual([
     ['Connection', ['Computer']],
+    ['App', ['Shortcuts']],
     ['Sessions', ['CLIs', 'Agents & Squads', 'Voice']],
   ]);
   expect(settingsIndex([], { installers: true, squads: false })).toEqual([{ name: 'Tools', items: [{ key: 'installers', label: 'Installers' }] }]);

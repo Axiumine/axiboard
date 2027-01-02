@@ -19,6 +19,7 @@ import { svgElements } from '../../ui/Icon';
 import { useGlobalEvent } from './owner-document';
 import { nodeOf } from '../../ui/event-target';
 import { maybe } from '../../../common/maybe';
+import { EVERY_PROJECT, MAP_TAB } from '../../../common/session-map-window';
 
 const SHOW_AFTER_MS = 350;
 const HIDE_AFTER_MS = 200;
@@ -141,10 +142,17 @@ function listenToStrip(tips: Tips, strip: HTMLElement): () => void {
     el.addEventListener(type, fn);
     removers.push(() => el.removeEventListener(type, fn));
   };
-  for (const tab of Array.from(strip.querySelectorAll<HTMLElement>('.sidebar-tab[data-tip]'))) listenToTab(tips, tab, on);
+  // The session map has its button over the lists, and a window as they do.
+  const mapButton = strip.ownerDocument.getElementById('session-map-btn');
+  for (const tab of [...strip.querySelectorAll<HTMLElement>('.sidebar-tab[data-tip]'), mapButton]) if (tab) listenToTab(tips, tab, on);
   return () => {
     for (const remove of removers) remove();
   };
+}
+
+function openWindowOf(kind: string): void {
+  if (kind === 'session-map') void window.api.openProjectWindow(EVERY_PROJECT, MAP_TAB);
+  else void window.api.openToolWindow(kind);
 }
 
 /** The button that opens the tab's page in a window of its own. */
@@ -158,7 +166,7 @@ function WindowButton({ label, kind, hide }: Readonly<{ label: string; kind: str
       onClick={(event) => {
         event.stopPropagation();
         hide();
-        void window.api.openToolWindow(kind);
+        openWindowOf(kind);
       }}
     >
       {svgElements(ICONS.popOut(13))}

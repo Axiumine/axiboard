@@ -31,11 +31,10 @@ const require = createRequire(import.meta.url);
 const { bindPageDeps } = require('../../../../testing/page-deps.js') as { bindPageDeps(deps: object, source?: () => unknown): () => void };
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r9/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 describe('node knowledge tab, React against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       state.knowledgeTabs.clear();
       clearKnowledgeViews();
       knLensReset();

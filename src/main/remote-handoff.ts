@@ -3,13 +3,13 @@
 // "Continue in…" for a paired phone: what the window shows before it starts (plan-continuation), and the start
 // (continue-session). The computer chooses the folder, the project and the first part of the prompt from the old session,
 // writes the copy of its conversation and names it as the one continued: a phone says which session, with what CLI and
-// options, and the instructions.
+// options, and the instructions. And which sessions continue another one (get-handoffs), for "Open previous session".
 
 import { DEFAULT_INSTRUCTIONS, composeContinuationPrompt } from '../common/handoff-prompt';
-import type { HandoffPlan } from '../common/ipc/handoff-answers';
+import type { HandoffPlan, Handoffs } from '../common/ipc/handoff-answers';
 import type { SessionOrigin } from '../../shared/src/session-origin';
 import { originOfClient } from './local-client';
-import { allow } from './remote-api';
+import { allow, allowEvent } from './remote-api';
 import { isLaunchRuntime } from './remote-launch-checks';
 import { fields, isPlainObject, isString, type Check } from './remote-checks';
 import type { LaunchResult, LaunchSpec, TrustedLaunch } from './remote-launch';
@@ -18,6 +18,7 @@ export interface ContinuationDeps {
   plan(sessionId: string): Promise<HandoffPlan | { error: string }>;
   write(sessionId: string): Promise<{ path: string } | { error: string }>;
   launch(spec: LaunchSpec, trusted: TrustedLaunch): Promise<LaunchResult>;
+  links(): Handoffs;
 }
 
 interface Continuation {
@@ -54,7 +55,10 @@ async function start(deps: ContinuationDeps, sessionId: string, { runtime, optio
   );
 }
 
+allowEvent('handoffs-changed');
+
 export function offerContinuation(deps: ContinuationDeps): void {
+  allow('get-handoffs', [], { run: () => Object.fromEntries(Object.entries(deps.links()).map(([id, { from, title }]) => [id, { from, title }])) });
   allow('plan-continuation', [isId], {
     run: async (_client: unknown, sessionId: string) => {
       const plan = await deps.plan(sessionId);

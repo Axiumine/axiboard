@@ -22,6 +22,7 @@ import type { Exec, MeasuredOwner, MonitorContext } from './process-monitor-cont
 import { group, textOf } from './process-monitor-parsers';
 import { claudeConfigDir, snapshot, systemMemory } from './process-monitor-read';
 import { usage } from './process-monitor-usage';
+import { openPorts } from './process-ports';
 import { killInTree, killTree, stopTree } from './process-monitor-stop';
 
 export * from './process-monitor-parsers';
@@ -179,6 +180,7 @@ function createProcessMonitor(options: ProcessMonitorOptions = {}) {
 
   return {
     snapshot: () => snapshot(ctx),
+    openPorts: () => openPorts(platform, exec),
     claudeConfigDir: (rootPid: number | null | undefined) => claudeConfigDir(ctx, rootPid),
     measure,
     usage: <O extends { pid?: number | null }>(owners: O[], app?: { appPid?: number | null; hostNames?: string[] }) => usage(ctx, owners, app),

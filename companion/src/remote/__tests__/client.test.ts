@@ -3,22 +3,21 @@
 import { expect, jest, test } from '@jest/globals';
 import nacl from 'tweetnacl';
 
-import { ConnectionError, connectToDesktop, pairWithDesktop, RejectedError, RemoteClient, TimeoutError, type ConnectionStatus, type DesktopLink } from '../client';
+import { ConnectionError, connectToDesktop, pairWithDesktop, RejectedError, RemoteClient, TimeoutError, UnansweredError, type ConnectionStatus, type DesktopLink } from '../client';
 import { FakeDesktop } from '../testing/fake-desktop';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Slow, not racy: a reconnection waits for the client's real 1 s retry, then a whole
-// handshake (key exchange and encryption in JavaScript). On a loaded machine that passes
-// Jest's 5 s per test and the 3 s this file used to wait; the work is the same.
-jest.setTimeout(30_000);
+// handshake (key exchange and encryption in JavaScript), which a loaded machine stretches:
+// the waits here only give up on a hang.
 // The fake desktop answers at once or not at all (an unreachable address fails at once): the
 // client's real 4 s connect timeout only cuts a handshake short on a loaded machine.
-const CONNECT_TIMEOUT_MS = 20_000;
+const CONNECT_TIMEOUT_MS = 60_000;
 
 /** Wait until `check` holds; the handshake takes a while under Jest. */
-async function until(check: () => boolean, timeoutMs = 20_000) {
+async function until(check: () => boolean, timeoutMs = 60_000) {
   const deadline = Date.now() + timeoutMs;
   while (!check()) {
     if (Date.now() > deadline) throw new Error('Timed out waiting');
@@ -106,7 +105,7 @@ test('a slow reply times out', async () => {
   try {
     const quick = client.request('get-usage');
     jest.advanceTimersByTime(1);
-    await expect(quick).rejects.toThrow('get-usage took too long');
+    await expect(quick).rejects.toThrow('The computer took too long to answer.');
     // Told apart from a connection that is gone: the computer may still be at it.
     await expect(quick).rejects.toBeInstanceOf(TimeoutError);
     // A call known to be slow (a push) can wait longer.
@@ -124,7 +123,7 @@ test('a slow reply times out', async () => {
     await jest.advanceTimersByTimeAsync(5);
     expect(settled).toBe(false);
     jest.advanceTimersByTime(25);
-    await expect(slow).rejects.toThrow('get-usage took too long');
+    await expect(slow).rejects.toThrow('The computer took too long to answer.');
   } finally {
     jest.useRealTimers();
   }
@@ -198,9 +197,61 @@ test.each(ends)('what was asked of a connection that is %s ends as lost, not as 
   end(desktop, client);
   const error = await lost;
   expect(String(error)).toContain('The connection was lost');
+  // It had left: the computer may have done it.
+  expect(error).toBeInstanceOf(UnansweredError);
   expect(error).toBeInstanceOf(ConnectionError);
   expect(error).not.toBeInstanceOf(TimeoutError);
   client.stop();
+});
+
+/** A client whose computer holds its frames back until `wake`, as a stalled one does, and whose calls give up at once. */
+async function stalled(desktop: FakeDesktop) {
+  const device = await pairedPhone(desktop);
+  const client = new RemoteClient({ link: linkTo(desktop), device, socketFactory: desktop.factory, connectTimeoutMs: CONNECT_TIMEOUT_MS, requestTimeoutMs: 1 });
+  await client.start();
+  const receive = desktop.receive.bind(desktop);
+  const held: Parameters<FakeDesktop['receive']>[] = [];
+  desktop.receive = (...frame) => void held.push(frame);
+  const wake = () => {
+    desktop.receive = receive;
+    for (const frame of held.splice(0)) receive(...frame);
+  };
+  return { client, wake };
+}
+
+/** The error of a call that got no answer in its time. Not its `late` promise alone: an await would wait for that too. */
+const unanswered = (client: RemoteClient, method: 'get-usage' | 'get-stats') =>
+  client.request(method).then(
+    () => null,
+    (error: unknown) => error as TimeoutError,
+  );
+
+test('the answer that comes after the time of a call says what became of it', async () => {
+  const desktop = new FakeDesktop();
+  desktop.methods['get-usage'] = () => 7;
+  desktop.methods['get-stats'] = () => {
+    throw new Error('stats-cache.json is missing');
+  };
+  const { client, wake } = await stalled(desktop);
+  const done = await unanswered(client, 'get-usage');
+  const refused = await unanswered(client, 'get-stats');
+  expect([done, refused]).toEqual([expect.any(TimeoutError), expect.any(TimeoutError)]);
+  wake();
+  await expect(done?.late).resolves.toBe(7);
+  await expect(refused?.late).rejects.toThrow('stats-cache.json is missing');
+  client.stop();
+});
+
+test('an answer that can no longer come leaves it unknown', async () => {
+  const desktop = new FakeDesktop();
+  const { client } = await stalled(desktop);
+  const error = await unanswered(client, 'get-usage');
+  client.stop();
+  await expect(error?.late).rejects.toBeInstanceOf(UnansweredError);
+  // What never left is not in doubt.
+  const never = await client.request('get-usage').catch((error: unknown) => error);
+  expect(never).toBeInstanceOf(ConnectionError);
+  expect(never).not.toBeInstanceOf(UnansweredError);
 });
 
 test('a connection given up on is replaced, and the old one is not heard any more', async () => {

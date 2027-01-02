@@ -13,7 +13,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { decodeField, statusFields } from './status-record';
 import { DEFAULT_ACCOUNT } from '../claude-accounts';
-import type { LiveStatus, StatusReport } from '../cli-state';
+import type { LiveStatus, StatusReport, TaskReport } from '../cli-state';
 import { fieldOf } from '../../common/unknown-values';
 
 const textOf = (said: unknown): string => (typeof said === 'string' ? said : '');
@@ -96,6 +96,17 @@ export function parseStatusReport(payload: unknown): StatusReport | null {
   if (!STATES.has(state) || app !== 'claude-code' || id) return null;
   const message = decodeField(msg);
   return { state: state === 'blocked' ? 'attention' : 'other', own: true, ...(message ? { message } : {}) };
+}
+
+/**
+ * The record of something that Claude runs in the background, which has an id: a command, or a call it moved there. It
+ * says so again while it runs, and "clear" when it has ended. Null for any other record.
+ */
+export function parseTaskReport(payload: unknown): TaskReport | null {
+  const { state = '', app = 'claude-code', id, title } = statusFields(payload);
+  if (!id || !STATES.has(state) || app !== 'claude-code') return null;
+  const name = decodeField(title);
+  return { id, isRunning: state === 'working' || state === 'blocked', ...(name ? { title: name } : {}) };
 }
 
 /** Claude's own record has no id. */

@@ -131,6 +131,7 @@
   "activityLabels": {
     "attention": "Needs you",
     "running": "Working",
+    "awaiting": "Awaiting",
     "ready": "Finished, not read yet",
     "idle": "Open"
   },
@@ -138,6 +139,7 @@
     "attention",
     "ready",
     "running",
+    "awaiting",
     "idle",
     ""
   ]

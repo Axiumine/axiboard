@@ -232,6 +232,16 @@ test('a project that turns the graph on loses the kit block of its brief, and it
   assert.deepEqual(synced, ['p1']);
 });
 
+test('the kit block goes from a brief that is not UTF-8 with every other byte as it was', async () => {
+  const root = tempDir();
+  const file = path.join(root, 'CLAUDE.md');
+  fs.writeFileSync(file, Buffer.from('R\xe8gles\n\n<!-- cbm:start -->\nold kit\n<!-- cbm:end -->\n\nd\xe9j\xe0\n', 'latin1'));
+  setup({ projects: { p1: [] }, projectExtra: { p1: { root } }, over: { syncBrief: () => Promise.resolve() } });
+  knowledge.setSettings('p1', { enabled: true });
+  await flush();
+  assert.deepEqual(fs.readFileSync(file), Buffer.from('R\xe8gles\n\nd\xe9j\xe0\n', 'latin1'));
+});
+
 test('a brief that cannot be tidied is only warned about, and the sync still runs', async (t) => {
   if (isRoot) return t.skip('a root user can write a read-only file');
   const root = tempDir();

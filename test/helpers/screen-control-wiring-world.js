@@ -44,7 +44,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
       },
     },
   });
-  const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: () => users.some((uses) => uses()), isOpen: new Set(), drawn: [], shortcuts: [] };
+  const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: () => users.some((uses) => uses()), drawn: [], shortcuts: [] };
   const users = [];
   const window = windowOf({ app: 'Numbers' });
   const frameIn = ({ x, y, width, height }, at) => at.x >= x && at.y >= y && at.x < x + width && at.y < y + height;
@@ -133,7 +133,6 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
       },
     },
     confirmations: () => app.confirmations,
-    currentId: (id) => `${id} now`,
     getSettings: () => saved,
     log: {
       error: (...args) => {
@@ -141,7 +140,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
       },
     },
     screen: {
-      isOpenTo: (id) => world.isOpen.has(id),
+      canSign: () => Promise.resolve(false),
       canTellLock: async () => canTellLock,
       stopKeys: () => keys,
       isShortcut: ({ key }) => world.shortcuts.includes(key),
@@ -180,7 +179,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
   const { plans, control } = app.voice;
   /** Time goes on until it is so. The files of a CLI are real, and a disk that is busy is given real time. */
   const until = async (isSo) => {
-    for (let step = 0; step < 2000 && !isSo(); step++) {
+    for (let step = 0, end = performance.now() + 60_000; !isSo() && (step < 2000 || performance.now() < end); step++) {
       now += 20;
       t.mock.timers.tick(20);
       await turns(5);
@@ -202,13 +201,15 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
     });
     handlers.get('ask-screen-control')(page(), 'do-it');
   };
-  const start = async (mode = 'do-it') => {
+  /** `fromDevice`: pressed on a paired device. */
+  const start = async (mode = 'do-it', { fromDevice = false } = {}) => {
     control.propose({ goal: 'x', steps: [step({ text: 'Write the total', apps: ['Numbers'] })] }, control.startConversation());
     const plan = plans.current();
     plans.inSight(plan, 1, true);
     t.mock.timers.tick(1000);
     plans.inSight(plan, 1, true);
-    plans.approve(plan, mode);
+    if (fromDevice) plans.approveFromDevice(plan, mode);
+    else plans.approve(plan, mode);
     await turns();
   };
   const question = () => app.confirmations.list()[0];

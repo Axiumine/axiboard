@@ -34,6 +34,7 @@ const conditions = [
   ['a time that came says the clock', { kind: 'time', at }, {}, 0, 'It is May 3, 14:05.'],
   ['a continue waits for the reset', { kind: 'continue', at }, {}, 0, 'It is May 3, 14:05.'],
   ['a session at work says nothing', { kind: 'session', sessionId: 's2' }, state('working'), HOUR, null],
+  ['a session that awaits something itself has not finished', { kind: 'session', sessionId: 's2' }, state('awaiting'), HOUR, null],
   ['a session that ended', { kind: 'session', sessionId: 's2' }, state('ended'), 0, 'Session s2 has ended.'],
   ['a session that waits for the user', { kind: 'session', sessionId: 's2' }, state('waiting'), 0, 'Session s2 waits for the user.'],
   ['an idle session not yet begun says nothing', { kind: 'session', sessionId: 's2' }, state('idle'), 59_000, null],
@@ -207,7 +208,10 @@ test('a look that is still going is not doubled', async () => {
   const w = world();
   let reads = 0;
   let open;
-  w.check = () => (reads++, new Promise((resolve) => (open = resolve)));
+  w.check = () => {
+    reads++;
+    return new Promise((resolve) => (open = resolve));
+  };
   w.add('s1', ci);
   const look = w.waits.tick();
   await w.waits.tick();

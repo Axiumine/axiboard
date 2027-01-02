@@ -18,6 +18,7 @@ import { EditorSection, ImproverSection, KnowledgeSection } from './sections';
 import { openFirstSteps } from '../onboarding/open';
 import { InstallationSection } from './InstallationSection';
 import { InstallersSection } from './InstallersSection';
+import { ScreenPhones } from './ScreenPhones';
 import { ShortcutsSection } from './ShortcutsSection';
 import { UpdateField } from './UpdateField';
 import { VoiceSection } from './VoiceSection';
@@ -274,7 +275,7 @@ function EngineFields() {
 /** The first steps in the app, for who closed them or wants them again. */
 function FirstStepsField() {
   return (
-    <Field label="Set up Axiboard" description="Agents, voice, notifications, phone and a first project, one step at a time.">
+    <Field label="Set up Axiboard" description="Agents, permissions, voice, notifications, phone and a first project, one step at a time.">
       <button
         type="button"
         className="settings-check-updates-btn"
@@ -426,6 +427,7 @@ function GlobalPanes({ data, repositoryUrl, stores, fields }: Readonly<{ data: F
       </div>
       <div className="settings-pane" data-tab="features" id="sv-pane-features" role="tabpanel" aria-labelledby="sv-tab-features" hidden>
         <CatalogSections tab="features" />
+        <ScreenPhones />
       </div>
       <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden>
         <AgentsSections />

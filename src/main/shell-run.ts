@@ -65,6 +65,7 @@ const SETTLE_AFTER_MS = 2000;
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isPiped = (child: unknown): child is PipedChild => !!(fieldsOf(child).stdin && fieldsOf(child).stdout && fieldsOf(child).stderr);
+const notStarted = (why: unknown): ShellResult => ({ code: -1, stdout: '', stderr: messageOf(why), timedOut: false, cancelled: false });
 
 /** How the command is started, with what is left out filled in; without a shell it cannot be. */
 function launchOf(launch: Launch | null | undefined): Required<Launch> {
@@ -79,6 +80,10 @@ function commandOf({ binary, args, typed, launch }: ShellRun): { shell: string; 
   const before = isPosix ? `${envSourcePrefix(shell, envFiles)}${accountPrefix}` : '';
   const cmd = typed ?? `${isPosix ? 'exec ' : ''}${quoteArgvForShell(shell, [binary, ...args])}`;
   return { shell, argv: shellArgs(shell, before + cmd, extraArgs) };
+}
+
+function startIn({ cwd, env }: ShellRun, { shell, argv }: ReturnType<typeof commandOf>, { spawn, platform }: Required<Pick<ShellRunDeps, 'spawn' | 'platform'>>): ChildProcess {
+  return spawn(shell, argv, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: platform !== 'win32', windowsHide: true });
 }
 
 /** What a run writes on its two streams, as it comes, up to MAX_OUTPUT each. */
@@ -102,24 +107,23 @@ function collected(child: PipedChild, onStdout: ShellRun['onStdout']): { stdout:
  * function that stops the run (its whole process group on macOS and Linux).
  */
 export function runThroughShell(spec: ShellRun, { spawn = spawnProcess, platform = process.platform, started: hear }: ShellRunDeps = {}): Promise<ShellResult> {
-  const { stdin, cwd, env, timeoutMs, onKill, onStdout } = spec;
+  const { stdin, timeoutMs, onKill, onStdout } = spec;
   return new Promise<ShellResult>((resolve) => {
-    const { shell, argv } = commandOf(spec);
+    const command = commandOf(spec);
     let started: ChildProcess;
     try {
-      started = spawn(shell, argv, {
-        cwd,
-        env,
-        stdio: ['pipe', 'pipe', 'pipe'],
-        detached: platform !== 'win32',
-        windowsHide: true,
-      });
+      started = startIn(spec, command, { spawn, platform });
     } catch (err) {
-      resolve({ code: -1, stdout: '', stderr: messageOf(err), timedOut: false, cancelled: false });
+      resolve(notStarted(err));
       return;
     }
     if (started.pid) hear?.(started.pid);
-    const child = narrowed(started, isPiped, 'a child process with three pipes');
+    const child = started;
+    if (!isPiped(child)) {
+      // With too many files open there are no pipes, and why comes as an error.
+      started.once('error', (err) => resolve(notStarted(err)));
+      return;
+    }
     let timedOut = false;
     let cancelled = false;
     let done = false;

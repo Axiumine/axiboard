@@ -16,6 +16,7 @@
   "stopped-session.css",
   "sessions-tab.css",
   "sidebar-nav.css",
+  "session-map.css",
   "pptx-preview.css",
   "voice.css",
   "voice-board.css",
@@ -168,9 +169,21 @@
    "kind": "plain",
    "text": "rgba(255,255,255,0.06)"
   },
+  "--axc-border-e05070": {
+   "kind": "border",
+   "text": "#e05070"
+  },
+  "--axc-plain-ffffff14": {
+   "kind": "plain",
+   "text": "rgba(255,255,255,0.08)"
+  },
   "--axc-plain-ffffff-2": {
    "kind": "plain",
    "text": "#ffffff"
+  },
+  "--axc-plain-1b1b26": {
+   "kind": "plain",
+   "text": "#1b1b26"
   },
   "--axc-plain-9090a8": {
    "kind": "plain",
@@ -195,10 +208,6 @@
   "--axc-plain-6a6a80": {
    "kind": "plain",
    "text": "#6a6a80"
-  },
-  "--axc-plain-ffffff14": {
-   "kind": "plain",
-   "text": "rgba(255,255,255,0.08)"
   },
   "--axc-plain-ffffff08": {
    "kind": "plain",
@@ -296,10 +305,6 @@
    "kind": "plain",
    "text": "#9b8cf2"
   },
-  "--axc-border-4fc3f7": {
-   "kind": "border",
-   "text": "#4fc3f7"
-  },
   "--axc-plain-f0f0ff": {
    "kind": "plain",
    "text": "#f0f0ff"
@@ -336,17 +341,9 @@
    "kind": "plain",
    "text": "rgba(79,195,247,0.1)"
   },
-  "--axc-plain-4fc3f7b3": {
-   "kind": "plain",
-   "text": "rgba(79,195,247,0.7)"
-  },
   "--axc-plain-4fc3f799": {
    "kind": "plain",
    "text": "rgba(79,195,247,0.6)"
-  },
-  "--axc-border-f0a050b3": {
-   "kind": "border",
-   "text": "rgba(240,160,80,0.7)"
   },
   "--axc-plain-e36a78": {
    "kind": "plain",
@@ -700,10 +697,6 @@
    "kind": "plain",
    "text": "rgba(227,106,120,0.08)"
   },
-  "--axc-plain-1b1b26": {
-   "kind": "plain",
-   "text": "#1b1b26"
-  },
   "--axc-plain-0000007a": {
    "kind": "plain",
    "text": "rgba(0,0,0,0.48)"
@@ -936,6 +929,10 @@
    "kind": "plain",
    "text": "rgba(24, 24, 31, 0.85)"
   },
+  "--axc-plain-bdbdd0": {
+   "kind": "plain",
+   "text": "#bdbdd0"
+  },
   "--axc-plain-d6a53c": {
    "kind": "plain",
    "text": "#d6a53c"
@@ -971,6 +968,10 @@
   "--axc-plain-6f9477": {
    "kind": "plain",
    "text": "#6f9477"
+  },
+  "--axc-border-4fc3f7": {
+   "kind": "border",
+   "text": "#4fc3f7"
   },
   "--axc-border-7a7a90": {
    "kind": "border",
@@ -1147,10 +1148,6 @@
   "--axc-plain-8fa7e8": {
    "kind": "plain",
    "text": "#8fa7e8"
-  },
-  "--axc-plain-bdbdd0": {
-   "kind": "plain",
-   "text": "#bdbdd0"
   },
   "--axc-plain-14141a": {
    "kind": "plain",
@@ -1632,10 +1629,6 @@
    "kind": "border",
    "text": "rgba(224,80,112,0.5)"
   },
-  "--axc-border-e05070": {
-   "kind": "border",
-   "text": "#e05070"
-  },
   "--axc-onfill-ffffff-on-e05070": {
    "kind": "onFill",
    "text": "#fff",
@@ -1663,6 +1656,14 @@
   "--axc-plain-df71802e": {
    "kind": "plain",
    "text": "rgba(223,113,128,0.18)"
+  },
+  "--axc-plain-4fc3f7b3": {
+   "kind": "plain",
+   "text": "rgba(79,195,247,0.7)"
+  },
+  "--axc-border-f0a050b3": {
+   "kind": "border",
+   "text": "rgba(240,160,80,0.7)"
   },
   "--axc-plain-c0c0d4": {
    "kind": "plain",
@@ -2095,6 +2096,110 @@
    "fill": {
     "accent": true
    }
+  },
+  "--axc-plain-ffffff14-2": {
+   "kind": "plain",
+   "text": "#ffffff14"
+  },
+  "--axc-plain-13131a": {
+   "kind": "plain",
+   "text": "#13131a"
+  },
+  "--axc-border-ffffff21": {
+   "kind": "border",
+   "text": "#ffffff21"
+  },
+  "--axc-plain-8d94ee": {
+   "kind": "plain",
+   "text": "#8d94ee"
+  },
+  "--axc-plain-5fb8d8": {
+   "kind": "plain",
+   "text": "#5fb8d8"
+  },
+  "--axc-border-ffffff14-2": {
+   "kind": "border",
+   "text": "#ffffff14"
+  },
+  "--axc-plain-191921": {
+   "kind": "plain",
+   "text": "#191921"
+  },
+  "--axc-plain-c9ccff": {
+   "kind": "plain",
+   "text": "#c9ccff"
+  },
+  "--axc-border-ffffff1f-2": {
+   "kind": "border",
+   "text": "#ffffff1f"
+  },
+  "--axc-plain-24242e": {
+   "kind": "plain",
+   "text": "#24242e"
+  },
+  "--axc-plain-ffffff0a-2": {
+   "kind": "plain",
+   "text": "#ffffff0a"
+  },
+  "--axc-plain-20202b": {
+   "kind": "plain",
+   "text": "#20202b"
+  },
+  "--axc-plain-00000080-2": {
+   "kind": "plain",
+   "text": "#00000080"
+  },
+  "--axc-plain-ffffff0d-2": {
+   "kind": "plain",
+   "text": "#ffffff0d"
+  },
+  "--axc-plain-262633": {
+   "kind": "plain",
+   "text": "#262633"
+  },
+  "--axc-border-5d5d74": {
+   "kind": "border",
+   "text": "#5d5d74"
+  },
+  "--axc-border-ffffff59": {
+   "kind": "border",
+   "text": "#ffffff59"
+  },
+  "--axc-plain-2a2219": {
+   "kind": "plain",
+   "text": "#2a2219"
+  },
+  "--axc-border-42798f": {
+   "kind": "border",
+   "text": "#42798f"
+  },
+  "--axc-plain-16202a": {
+   "kind": "plain",
+   "text": "#16202a"
+  },
+  "--axc-plain-191922": {
+   "kind": "plain",
+   "text": "#191922"
+  },
+  "--axc-border-c3c7ff": {
+   "kind": "border",
+   "text": "#c3c7ff"
+  },
+  "--axc-plain-e0507033": {
+   "kind": "plain",
+   "text": "#e0507033"
+  },
+  "--axc-plain-f08ca0": {
+   "kind": "plain",
+   "text": "#f08ca0"
+  },
+  "--axc-border-8d94ee": {
+   "kind": "border",
+   "text": "#8d94ee"
+  },
+  "--axc-plain-aab0ff": {
+   "kind": "plain",
+   "text": "#aab0ff"
   },
   "--axc-plain-d8d8e5": {
    "kind": "plain",

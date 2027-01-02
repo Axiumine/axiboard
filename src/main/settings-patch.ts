@@ -99,6 +99,19 @@ async function saveGlobal(rawPatch: unknown, { setSetting, harnessIds, launchabl
   });
 }
 
+/** Saves the sidebar's width beside the settings as they are by then. */
+function saveWidth(width: unknown, { setSetting, withTransaction }: Pick<SettingsPatcherDeps, 'setSetting' | 'withTransaction'>, stored: () => SettingsObject): { ok: boolean; error?: string } {
+  if (typeof width !== 'number' || !Number.isInteger(width) || width <= 0) return { ok: false, error: 'Not a width' };
+  withTransaction(() => setSetting('global', { ...stored(), sidebarWidth: width }));
+  return { ok: true };
+}
+
+interface SettingsPatcher {
+  patch: (key: unknown, rawPatch: unknown) => Promise<PatchResult>;
+  /** The width a window's sidebar was dragged to: no setting of the model, which no page shows and no phone changes. */
+  saveSidebarWidth: (width: unknown) => { ok: boolean; error?: string };
+}
+
 /**
  * `harnessIds`, `launchableHarnessIds` and `shellProfileIds` are functions
  * (the computer's CLIs and shells are read when a patch arrives; the shells may
@@ -109,7 +122,7 @@ async function saveGlobal(rawPatch: unknown, { setSetting, harnessIds, launchabl
  * effect that fails is logged (`log.error`): the value is saved by then, so it
  * is still announced and reported as saved.
  */
-function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableHarnessIds, shellProfileIds, onHarnessesChanged, onLanguageServers, emit, withTransaction, here = process, log = console }: SettingsPatcherDeps): { patch: (key: unknown, rawPatch: unknown) => Promise<PatchResult> } {
+function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableHarnessIds, shellProfileIds, onHarnessesChanged, onLanguageServers, emit, withTransaction, here = process, log = console }: SettingsPatcherDeps): SettingsPatcher {
   const stored = (key: string): SettingsObject => {
     const value = getSetting(key);
     return isObject(value) ? value : {};
@@ -157,7 +170,7 @@ function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableH
     return { ok: false, error: 'Unsupported settings key' };
   }
 
-  return { patch };
+  return { patch, saveSidebarWidth: (width) => saveWidth(width, { setSetting, withTransaction }, () => stored('global')) };
 }
 
 export { createSettingsPatcher, keepOneHarnessOn };

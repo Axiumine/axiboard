@@ -49,6 +49,9 @@ export const APP_POLICY = [
 /** The terminal's and the editor's: everything is in the page, and nothing can leave it but through the app. */
 export const PAGE_POLICY = ["default-src 'none'", "script-src 'unsafe-inline' 'unsafe-eval'", "style-src 'unsafe-inline'", 'img-src data: blob:', 'font-src data:', "base-uri 'none'", "form-action 'none'"].join('; ');
 
+/** The Lens's: it makes its own parts (scripts and workers, as blobs) of what the app brings it, and reaches nothing either. */
+export const PARTS_POLICY = PAGE_POLICY.replace("'unsafe-eval'", "'unsafe-eval' blob:").replace('font-src data:', 'font-src data: blob:; worker-src blob:');
+
 /**
  * The file of the app's bundle an address asks for, or null for one of the
  * app's own routes (/session/…), which the page itself resolves.

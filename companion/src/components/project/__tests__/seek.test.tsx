@@ -85,7 +85,7 @@ describe('a phase of the plan', () => {
     act(async () => {
       useProjectUiStore.getState().patch('p', { planPhase: { id } });
     });
-  const draw = () => screen.draw(<Tab>{(reveal) => <PlanSection projectId="p" data={data} part="plan" onChanged={() => {}} onStart={() => {}} onReveal={reveal} />}</Tab>);
+  const draw = () => screen.draw(<Tab>{(reveal) => <PlanSection projectId="p" data={data} part="plan" onChanged={() => {}} onStart={() => {}} onReveal={reveal} onDeleted={() => {}} />}</Tab>);
 
   it('is unfolded and scrolled to, once', async () => {
     await ask('b');

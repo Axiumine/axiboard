@@ -94,7 +94,7 @@ describe('fieldsFor', () => {
   });
 
   it('what only the computer changes is there to be seen: the screen for the sessions and for Axiboard, its microphone, and what the voice does without asking', () => {
-    const readOnly = (['features', 'voice', 'agents'] as const).flatMap((tab) => fieldsFor(tab).flatMap((s) => s.fields.filter(isReadOnly).map((f) => f.key)));
+    const readOnly = (['features', 'voice', 'agents'] as const).flatMap((tab) => fieldsFor(tab).flatMap((s) => s.fields.filter((f) => isReadOnly(f, { options: {} } as GlobalSettingsInfo)).map((f) => f.key)));
     expect(readOnly).toEqual(['agentsSeeScreen', 'axiboardUsesScreen', 'voiceDictationButton', 'voiceWriteWhileSpeaking', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening', 'voiceMayWrite', 'voiceMayStart', 'voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayDoLasting', 'voiceMayWhenUnsure']);
     const info = { values: { agentsSeeScreen: true, voiceShortcut: 'Ctrl+Shift+Digit5', voiceMicrophone: '' } } as unknown as GlobalSettingsInfo;
     expect(['agentsSeeScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening'].map((key) => readOnlyText(field(key), info))).toEqual(['On', 'Ctrl+Shift+5', 'The system’s', 'Off']);
@@ -257,7 +257,7 @@ describe('parseFieldInput', () => {
     expect(parseFieldInput(field('languageServers'), false, info)).toEqual({ ok: true, patch: { languageServers: false } });
   });
 
-  it("a choice: Default (none) of Permission Mode is null, Sandbox's Default is empty", () => {
+  it("a choice: Claude Code's own setting of Permission Mode is null, Sandbox's Default is empty", () => {
     expect(parseFieldInput(field('permissionMode'), '', info)).toEqual({ ok: true, patch: { permissionMode: null } });
     expect(parseFieldInput(field('codexSandbox'), '', info)).toEqual({ ok: true, patch: { codexSandbox: '' } });
     expect(parseFieldInput(field('codexSandbox'), 'workspace-write', info)).toEqual({ ok: true, patch: null });
@@ -296,8 +296,8 @@ describe('the pieces a control shows', () => {
     expect(savedValue(field('visibleSessionCount'), info)).toBe(5);
   });
 
-  it("choicesFor: Default (none) as on the desktop, and the computer's shells", () => {
-    expect(choicesFor(field('permissionMode'), info)[0]).toEqual({ key: '', label: 'Default (none)', value: null });
+  it("choicesFor: the words of the catalog, as on the desktop, and the computer's shells", () => {
+    expect(choicesFor(field('permissionMode'), info)[0]).toEqual({ key: '', label: "Claude Code's own setting", value: null });
     expect(choicesFor(field('shellProfile'), info)).toEqual([
       { key: 'auto', label: 'Auto (detect)', value: 'auto' },
       { key: 'zsh', label: 'zsh', value: 'zsh' },

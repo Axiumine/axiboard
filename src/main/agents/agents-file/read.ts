@@ -20,6 +20,8 @@ export const FILE_VERSION = 1;
 const MOST = 2000;
 const MOST_SKILLS = 100;
 const ID = /^[a-z\d][a-z\d-]{0,79}$/;
+export const WRONG_ID = 'Its id is not in lower case letters, digits and dashes, 80 at most.';
+export const isFileId = (value: string): boolean => ID.test(value);
 
 const MAY_BE_UNSAID = ['role', 'instructions', 'icon', 'color'] as const;
 
@@ -50,7 +52,7 @@ export interface Reader extends Runners {
 }
 
 const idOf = (value: unknown): string => {
-  if (typeof value !== 'string' || !ID.test(value)) throw new Refusal('Its id is not in lower case letters, digits and dashes, 80 at most.');
+  if (typeof value !== 'string' || !isFileId(value)) throw new Refusal(WRONG_ID);
   return value;
 };
 
@@ -137,14 +139,17 @@ function entriesOf<Read>(value: unknown, what: AgentsImportWrong['what'], wrong:
   if (!isList(value) || value.length > MOST) throw new Refusal(`The ${what}s of this file are not a list of ${MOST} at most.`);
   const seen = new Set<string>();
   return value.flatMap((entry: unknown, index) => {
+    const left = (reason: string): [] => {
+      wrong.push({ what, name: calledOf(entry, index), reason });
+      return [];
+    };
     try {
       const one = read(entry);
-      if (seen.has(one.id)) throw new Refusal('It is in the file twice: only the first is taken.');
+      if (seen.has(one.id)) return left('It is in the file twice: only the first is taken.');
       seen.add(one.id);
       return [one];
     } catch (err) {
-      wrong.push({ what, name: calledOf(entry, index), reason: messageOf(err) });
-      return [];
+      return left(messageOf(err));
     }
   });
 }

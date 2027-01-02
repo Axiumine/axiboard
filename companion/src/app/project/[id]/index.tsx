@@ -4,13 +4,14 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
+import { AsideForKeyboard } from '@/components/AsideForKeyboard';
 import { PhoneHeader } from '@/components/project/PhoneHeader';
 import { FolderChips } from '@/components/project/FolderChips';
 import type { Rename } from '@/components/project/actions';
 import { ProjectActions } from '@/components/project/ProjectActions';
 import { ProjectBar } from '@/components/project/ProjectBar';
 import { ProjectTabBar } from '@/components/project/ProjectTabBar';
-import { SwipeTabs } from '@/components/project/SwipeTabs';
+import { SwipePane, SwipeTabs } from '@/components/project/SwipeTabs';
 import { FilesTab } from '@/components/project/tabs/FilesTab';
 import { GitTab, HgTab } from '@/components/project/tabs/GitTab';
 import { ActivityTab } from '@/components/project/tabs/ActivityTab';
@@ -33,12 +34,13 @@ import { PlanTab } from '@/components/project/tabs/PlanTab';
 import { QueueTab } from '@/components/project/tabs/QueueTab';
 import { SessionTab } from '@/components/project/tabs/SessionTab';
 import { SettingsTab } from '@/components/project/tabs/SettingsTab';
-import { STATE_COLORS } from '@/components/SessionRow';
+import { STATE_COLORS } from '@/components/SessionFacts';
 import { OverviewPage } from '@/components/sessions/OverviewPage';
 import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
 import { SessionList } from '@/components/sessions/SessionList';
 import { useCardsPage } from '@/components/sessions/useCardsPage';
 import { useProjectTab } from '@/components/project/useProjectTab';
+import { wasTerminal } from '@/components/session/useSessionData';
 import { RenamePrompt } from '@/components/project/RenamePrompt';
 import { Sheet } from '@/components/Sheet';
 import { dropEdit } from '@/overview/edit/open-edits';
@@ -80,7 +82,7 @@ export default function ProjectScreen() {
   const alone = !useHinge() && !ON_COMPUTER;
   const { selectTab, sessionId, hasSessions, mode, showMode } = nav;
   const cards = mode === 'cards';
-  const cardsPage = useCardsPage();
+  const cardsPage = useCardsPage(id);
   const sessionState = useConnection((s) => (sessionId ? rowState(sessionId, s.live[sessionId], s.notices) : 'idle'));
   // Node Knowledge only when the computer offers it (a desktop older than it does not).
   const knowledge = useKnowledgeSupported();
@@ -121,7 +123,7 @@ export default function ProjectScreen() {
 
   const refresh = useCallback(() => Promise.all([refetch(), plan.refetch()]), [refetch, plan]);
   const { remember } = useOpeningView(sessionId ?? '', nav.view, id);
-  const plainSession = !!project && projectSessions(project).find((x) => x.sessionId === sessionId)?.type === 'terminal';
+  const plainSession = !!project && (projectSessions(project).find((x) => x.sessionId === sessionId)?.type === 'terminal' || wasTerminal(sessionId ?? ''));
   // The folders button's chips: the branch git reports, else the one the project stored (what is cached is enough here).
   const gitInfo = useGitInfo(id, false);
   const chips = useMemo(() => (project ? folderChips(project, gitInfo.data?.repositories) : []), [project, gitInfo.data?.repositories]);
@@ -200,40 +202,42 @@ export default function ProjectScreen() {
           headerShown: false,
         }}
       />
-      {ON_COMPUTER ? (
-        <ProjectHeader project={project} now={now} chips={chips} dot={running ? colors.running : undefined} onAttach={attachFolder} onActions={() => setActions(true)} />
-      ) : (
-        <PhoneHeader
-          project={project}
-          onFolders={() => setFolderSheet(true)}
-          onNewSession={tab === 'session' ? () => router.push({ pathname: '/new', params: { target: `p:${project.id}` } }) : undefined}
-          onSessionActions={tab === 'session' && !cards ? () => setSessionActions(true) : undefined}
-          onActions={() => setActions(true)}
+      <AsideForKeyboard top>
+        {ON_COMPUTER ? (
+          <ProjectHeader project={project} now={now} chips={chips} dot={running ? colors.running : undefined} onAttach={attachFolder} onActions={() => setActions(true)} />
+        ) : (
+          <PhoneHeader
+            project={project}
+            onFolders={() => setFolderSheet(true)}
+            onNewSession={tab === 'session' ? () => router.push({ pathname: '/new', params: { target: `p:${project.id}` } }) : undefined}
+            onSessionActions={tab === 'session' && !cards ? () => setSessionActions(true) : undefined}
+            onActions={() => setActions(true)}
+          />
+        )}
+        <ProjectTabBar
+          tabs={tabs}
+          active={tab}
+          onChange={selectTab}
+          meta={meta}
+          dots={sessionState === 'idle' ? undefined : { session: STATE_COLORS[sessionState] }}
+          // As on the desktop, every tab but Session opens in a window of its own (DeX, a tablet).
+          popOut={WINDOW_TABS}
+          onPopOut={
+            canPopOut
+              ? (key) => {
+                  if (key !== 'session') openWindow({ kind: 'project', projectId: project.id, tab: key }, project.name);
+                }
+              : undefined
+          }
         />
-      )}
-      <ProjectTabBar
-        tabs={tabs}
-        active={tab}
-        onChange={selectTab}
-        meta={meta}
-        dots={sessionState === 'idle' ? undefined : { session: STATE_COLORS[sessionState] }}
-        // As on the desktop, every tab but Session opens in a window of its own (DeX, a tablet).
-        popOut={WINDOW_TABS}
-        onPopOut={
-          canPopOut
-            ? (key) => {
-                if (key !== 'session') openWindow({ kind: 'project', projectId: project.id, tab: key }, project.name);
-              }
-            : undefined
-        }
-      />
+      </AsideForKeyboard>
       <ProjectSessionContext.Provider value={nav.openSession}>
         <SwipeTabs tabs={tabs} active={tab} onChange={selectTab}>
           {tabs
             .filter(({ key }) => key === tab || visited.includes(key))
             .map(({ key }) => (
               <View key={key} style={[styles.pane, key !== tab && styles.hidden]}>
-                {bodies[key]}
+                <SwipePane isShown={key === tab}>{bodies[key]}</SwipePane>
               </View>
             ))}
         </SwipeTabs>

@@ -73,8 +73,8 @@ describe('listModel', () => {
   test('commitListModel draws the model again, and does nothing when there is no container or no model', () => {
     commitListModel();
     expect(content.textContent).toBe('');
-    commitList(content, partly<ListModel>({ ...emptyModel(), entries: [{ kind: 'toolbar' }] }));
-    expect(byId('list-stub').textContent).toBe('toolbar');
+    commitList(content, partly<ListModel>({ ...emptyModel(), entries: [{ kind: 'other-drawer' }] }));
+    expect(byId('list-stub').textContent).toBe('other-drawer');
     Object.assign(env, { projectsContent: null });
     commitListModel();
   });
@@ -160,9 +160,9 @@ describe('renderProjectList', () => {
     expect(env.currentProjectTree).not.toHaveBeenCalled();
   });
 
-  test('draws an empty list, with a toolbar and a line that says there are no projects, when the page has no tree', () => {
+  test('draws an empty list, with a line that says there are no projects, when the page has no tree', () => {
     renderProjectList();
-    expect(byId('list-stub').textContent).toBe('toolbar,empty');
+    expect(byId('list-stub').textContent).toBe('empty');
     expect(env.projectSnoozedKey).toHaveBeenCalledWith([]);
     expect(env.armProjectWakeTimer).toHaveBeenCalledWith([]);
     expect(bags.drawers.refreshProjectDrawers).toHaveBeenCalledTimes(1);
@@ -234,6 +234,6 @@ test('with the projects without sessions hidden, a starred one without them is l
   setListState({ showsEmpty: false });
   commitList(content, emptyModel());
   renderProjectList();
-  expect(listModel(content)?.entries.map((entry) => ('id' in entry ? entry.id : entry.kind))).toEqual(['toolbar']);
+  expect(listModel(content)?.entries.map((entry) => ('id' in entry ? entry.id : entry.kind))).toEqual([]);
   setListState({ showsEmpty: true });
 });

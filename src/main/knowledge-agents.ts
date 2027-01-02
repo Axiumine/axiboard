@@ -119,13 +119,14 @@ function removeKitBlock(root: string): void {
     const target = path.join(root, file);
     let text: string;
     try {
-      text = fs.readFileSync(target, 'utf8');
+      // One character a byte (the block is ASCII): what is not the block is written back as it was.
+      text = fs.readFileSync(target, 'latin1');
     } catch {
       continue;
     }
     if (!KIT_BLOCK.test(text)) continue;
     const next = text.replace(KIT_BLOCK, '\n').replace(/(?<!\n)\n{3,}$/, '\n');
-    if (next !== text) fs.writeFileSync(target, next, 'utf8');
+    if (next !== text) fs.writeFileSync(target, next, 'latin1');
   }
 }
 

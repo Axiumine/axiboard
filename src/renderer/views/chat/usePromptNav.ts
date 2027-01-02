@@ -10,7 +10,7 @@ import { useKeyBinding } from '../../app/keymap/react';
 import { commandOf, DIALOGS } from '../../app/shortcuts/bindings';
 import { nodeOf } from '../../ui/event-target';
 import { promptSteps } from './prompt-steps';
-import type { Prompt } from './prompts';
+import type { Prompt } from '../../../../shared/src/chat/prompts';
 import type { ChatScroll } from './useChatScroll';
 
 /** The room left above a request gone to. */

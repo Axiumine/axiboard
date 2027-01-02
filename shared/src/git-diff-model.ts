@@ -209,10 +209,24 @@ function canPickLines(parsed: ParsedDiff | null | undefined): boolean {
   return !!parsed && !parsed.binary && !parsed.combined && !parsed.isRename && !parsed.hasModeChange && parsed.files <= 1 && parsed.hunks.length > 0;
 }
 
+/**
+ * Whether lines of this diff can be told apart for a comment: a rename or a
+ * mode change too, as nothing is staged by it. A conflict numbers its lines by
+ * three versions, and a submodule has a commit where a file has lines.
+ */
+function canCommentLines(parsed: ParsedDiff | null | undefined): boolean {
+  return !!parsed && !parsed.binary && !parsed.combined && parsed.files <= 1 && parsed.hunks.length > 0 && !headerOf(parsed).some((line) => / 160000$/.test(line));
+}
+
+/** The lines before and between the hunks. */
+function headerOf(parsed: ParsedDiff): string[] {
+  const inHeader = new Set(parsed.header);
+  return parsed.lines.filter((_line, index) => inHeader.has(index));
+}
+
 /** The lines before and between the hunks, but for `index …`, which does not hold for a part of the change. */
 function headerTexts(parsed: ParsedDiff): string[] {
-  const inHeader = new Set(parsed.header);
-  return parsed.lines.filter((line, index) => inHeader.has(index) && !line.startsWith('index '));
+  return headerOf(parsed).filter((line) => !line.startsWith('index '));
 }
 
 type SidePaths = { minusPath: string | null; plusPath: string | null };
@@ -262,36 +276,61 @@ function keptKind(kind: DiffLineKind, on: boolean, reverse: boolean): DiffLineKi
 
 type HunkCounts = { oldCount: number; newCount: number };
 
+/** A line as one side of the patch has it; `note` is git's for a line with no line end, else ''. */
+type PatchSide = { text: string; note: string };
+
+/** A line of the patch: what it is on each side, and its place in the hunk. */
+type PatchLine = { at: number; old: PatchSide | null; now: PatchSide | null };
+
+/** The lines of the hunk the patch has, each as it was in the diff. */
+function patchLines(hunk: DiffHunk, chosen: Set<number>, reverse: boolean): PatchLine[] {
+  const out: PatchLine[] = [];
+  for (const [at, line] of hunk.lines.entries()) {
+    const kind = line.kind === 'eof' ? null : keptKind(line.kind, chosen.has(line.index), reverse);
+    if (!kind) continue;
+    const next = hunk.lines[at + 1];
+    const side: PatchSide = { text: line.text, note: next?.kind === 'eof' ? next.text : '' };
+    out.push({ at, old: kind === 'add' ? null : side, now: kind === 'remove' ? null : side });
+  }
+  return out;
+}
+
+/** Whether the line at `at`, given the end it lacked, gets CRLF: as the lines before it in its file, else as the others of the hunk. */
+function endsInCr(lines: DiffLine[], at: number): boolean {
+  const kind = lines[at]?.kind;
+  const ended = (line: DiffLine, i: number): boolean => line.kind !== 'eof' && lines[i + 1]?.kind !== 'eof';
+  const own = lines.slice(0, at).filter((line, i) => ended(line, i) && (line.kind === 'context' || line.kind === kind));
+  const near = own.at(-1) ?? lines.find(ended);
+  return near?.text.endsWith('\r') === true;
+}
+
+/**
+ * Only the last line of a side may lack its line end. A line left out of the picked ones can be followed by others
+ * there, and git would glue them to it: it gets the end the file's lines have.
+ */
+function endAllButLast(lines: PatchLine[], name: 'old' | 'now', source: DiffLine[]): void {
+  for (const line of lines.filter((one) => one[name]).slice(0, -1)) {
+    const side = line[name];
+    if (!side?.note) continue;
+    const cr = !side.text.endsWith('\r') && endsInCr(source, line.at);
+    line[name] = { note: '', text: cr ? `${side.text}\r` : side.text };
+  }
+}
+
+const noted = (mark: string, { text, note }: PatchSide): string[] => (note ? [mark + text, note] : [mark + text]);
+
+/** A line of the patch as it is written: one that is the same on both sides is context, any other one line a side. */
+function writtenLines({ old, now }: PatchLine): string[] {
+  if (old && now && old.text === now.text && old.note === now.note) return noted(' ', old);
+  return [...(old ? noted('-', old) : []), ...(now ? noted('+', now) : [])];
+}
+
 /** The lines a hunk has in the patch, and how many each side of them counts. */
 function hunkBody(hunk: DiffHunk, chosen: Set<number>, reverse: boolean): HunkCounts & { body: string[] } {
-  const body: string[] = [];
-  let oldCount = 0;
-  let newCount = 0;
-  let lastKept = false;
-  for (const line of hunk.lines) {
-    if (line.kind === 'eof') {
-      if (lastKept) body.push(line.text);
-      continue;
-    }
-    const kind = keptKind(line.kind, chosen.has(line.index), reverse);
-    if (!kind) {
-      lastKept = false;
-      continue;
-    }
-    lastKept = true;
-    if (kind === 'context') {
-      body.push(' ' + line.text);
-      oldCount += 1;
-      newCount += 1;
-    } else if (kind === 'add') {
-      body.push('+' + line.text);
-      newCount += 1;
-    } else {
-      body.push('-' + line.text);
-      oldCount += 1;
-    }
-  }
-  return { body, oldCount, newCount };
+  const lines = patchLines(hunk, chosen, reverse);
+  endAllButLast(lines, 'old', hunk.lines);
+  endAllButLast(lines, 'now', hunk.lines);
+  return { body: lines.flatMap(writtenLines), oldCount: lines.filter((line) => line.old).length, newCount: lines.filter((line) => line.now).length };
 }
 
 /** The start of the side of `count` lines that is worked out from the other, of `kept` lines, which starts at `from`. */
@@ -347,4 +386,4 @@ function buildPartialPatch(parsed: ParsedDiff, picked: Iterable<number> | null |
 
 export type { DiffLineKind, DiffLine, DiffHunk, ParsedDiff };
 
-export { parseUnifiedDiff, changedLineIndices, canPickLines, buildPartialPatch };
+export { parseUnifiedDiff, changedLineIndices, canPickLines, canCommentLines, buildPartialPatch };

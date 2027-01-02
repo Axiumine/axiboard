@@ -8,10 +8,11 @@
 // It is a priority, not a cap: the cores can still all be in use. macOS has no cap to give, and keeping a program on the
 // slow cores (taskpolicy -b) stops it altogether while the computer is loaded.
 //
-// A terminal of the user is left alone, and so are the tasks. A priority cannot be raised again without being root, so a
-// session keeps it until it ends.
+// A terminal of the user is left alone, unless it runs a CLI they added (other-clis.ts), and so are the tasks. A
+// priority cannot be raised again without being root, so a session keeps it until it ends.
 import os from 'node:os';
 import log from 'electron-log';
+import { isShell } from '../../shared/src/other-cli';
 import { codeOf, fieldsOf, messageOf } from '../common/unknown-values';
 import { runThroughShell, type ShellResult, type ShellRun } from './shell-run';
 
@@ -34,8 +35,8 @@ function createLowPriority({ setPriority, log: logger }: LowPriorityDeps) {
   }
 
   /** The program of a session was started, or picked up after a restart of the app: `labels` are the session's (hc-engine.ts). */
-  function sessionBegan(pid: number, labels: Record<string, unknown>): void {
-    if (labels.kind !== 'terminal') lower(pid);
+  function sessionBegan(pid: number, { kind, otherCli }: Record<string, unknown>): void {
+    if (!isShell({ isPlainTerminal: kind === 'terminal', otherCli })) lower(pid);
   }
 
   return { lower, sessionBegan };

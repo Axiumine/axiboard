@@ -19,6 +19,7 @@ import type { PromptImproverWindowDeps } from './prompt-improver-window';
 import { createWebWindow } from './web-window';
 import type { WebWindowDeps } from './web-window';
 import type { CommandsWindowModule, ElectronMain } from '../main-types';
+import { offerShortcuts } from '../remote-shortcuts';
 import type { ShortcutsModule } from '../shortcuts-store-types';
 import type { UnsavedCloseDeps, UnsavedCloseModule, UntitledDeps, UntitledWindowsModule } from './untitled-types';
 
@@ -56,18 +57,21 @@ export interface PageToolsDeps {
 /** The window a page is shown in. */
 const windowOfPage = (page: WebContents) => BrowserWindow.fromWebContents(page);
 
-// The keyboard shortcuts, told to every window as they change, and a new untitled file by its shortcut in any page.
+// The keyboard shortcuts, told to every window and paired device as they change, and a new untitled file by its shortcut in any page.
 function createClosing(deps: PageToolsDeps) {
   const { ipcMain, dialog, getSetting, setSetting, drafts, mainWindow, projectsRoot, toolWindowKindOf } = deps;
+  const isMac = process.platform === 'darwin';
   const shortcuts = deps.createShortcuts({
     getSetting,
     setSetting,
-    mac: process.platform === 'darwin',
+    mac: isMac,
     emit: (channel, ...args) => {
       for (const win of BrowserWindow.getAllWindows()) win.webContents.send(channel, ...args);
+      deps.emit('computer-shortcuts-changed');
     },
   });
   shortcuts.register(ipcMain);
+  offerShortcuts({ shortcuts, isMac });
   const places = new PlaceAsker(ipcMain);
   const isPlace: UntitledDeps['isPlace'] = (page) => /^(session$|project-)/.test(String(toolWindowKindOf(page)));
   const untitled = new deps.UntitledWindows(ipcMain, {

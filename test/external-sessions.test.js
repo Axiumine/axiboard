@@ -91,7 +91,8 @@ test('permissions that ask nothing are said loud, the others as the settings wor
   };
   assert.match(await permissions({ dangerouslySkipPermissions: true }), /^ALL SKIPPED/);
   assert.match(await permissions({ permissionMode: 'bypassPermissions' }), /^ALL SKIPPED/);
-  assert.equal(await permissions({ permissionMode: null }), 'Default: Prompt for all actions');
+  assert.equal(await permissions({ permissionMode: null }), "Claude Code's own setting: Axiboard adds nothing. Recent versions start in Auto");
+  assert.equal(await permissions({ permissionMode: 'default' }), 'Manual: Asks before most edits, commands and network use');
 });
 
 test('a no starts nothing, and is told as a no', async () => {
@@ -100,7 +101,7 @@ test('a no starts nothing, and is told as a no', async () => {
   assert.equal(app.launches.length, 0);
 });
 
-test('an answer that comes later starts it all the same, and check_request tells', { timeout: 10_000 }, async (t) => {
+test('an answer that comes later starts it all the same, and check_request tells', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const app = make();
   const call = app.use('start_session', WORK);

@@ -5,10 +5,12 @@
 
 import type Database from 'better-sqlite3';
 import { readAgentDraft, type AgentProfile, type AgentRevision } from '../../../shared/src/agent-profile';
+import { AgentAsks } from './asks';
 import { AgentDefaultsStore } from './defaults';
 import { deleteQualityOfAgent } from './quality/schema';
 import { deleteKnowledge, forgetLearnt, knowledgeCounts, type KnowledgeCounts } from './knowledge-store';
 import { AgentLinks } from './links';
+import { forgetLink } from './repository/links';
 import { createAgentTables } from './schema';
 import { forgetTrials } from './trials/schema';
 
@@ -50,6 +52,7 @@ function rowOf(profile: AgentProfile): ProfileRow {
 export class AgentStore {
   readonly links: AgentLinks;
   readonly defaults: AgentDefaultsStore;
+  readonly asks: AgentAsks;
   readonly #db: Database.Database;
 
   constructor(db: Database.Database) {
@@ -57,6 +60,7 @@ export class AgentStore {
     this.#db = db;
     this.links = new AgentLinks(db);
     this.defaults = new AgentDefaultsStore(db);
+    this.asks = new AgentAsks(db);
   }
 
   /** Every profile, in the user's order. */
@@ -138,6 +142,7 @@ export class AgentStore {
       deleteKnowledge(this.#db, id);
       forgetTrials(this.#db, id);
       deleteQualityOfAgent(this.#db, id);
+      forgetLink(this.#db, 'agent', id);
       this.defaults.forgetProfile(id);
       this.links.forgetProfile(id);
       paused = this.#db.prepare<[string]>('UPDATE schedules SET enabled = 0 WHERE agentProfileId = ? AND enabled = 1').run(id).changes;

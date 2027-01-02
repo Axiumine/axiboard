@@ -12,7 +12,7 @@ vi.mock('./schedules-model', async (orig) => ({ ...(await orig<object>()), refre
 import { showScheduleDialog } from './ScheduleDialog';
 import type { Schedule } from './schedules-model';
 
-const agent = (id: string, extra: object = {}) => ({ id, name: `Agent ${id}`, status: 'active', approved: true, ...extra });
+const agent = (id: string, extra: object = {}) => ({ id, name: `Agent ${id}`, cli: 'claude', permissions: {}, status: 'active', approved: true, ...extra });
 const api = {
   getHarnesses: vi.fn(),
   getScheduleContext: vi.fn(),

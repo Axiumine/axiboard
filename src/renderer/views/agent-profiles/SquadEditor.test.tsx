@@ -31,8 +31,10 @@ afterEach(() => {
 
 async function open(squad: Parameters<typeof openSquadEditor>[0]): Promise<ReturnType<typeof userEvent.setup>> {
   render(<div />);
-  act(() => openSquadEditor(squad));
-  await act(async () => {});
+  await act(() => {
+    openSquadEditor(squad);
+    return Promise.resolve();
+  });
   return userEvent.setup();
 }
 const field = (name: RegExp | string): HTMLElement => screen.getByRole('textbox', { name });

@@ -21,8 +21,8 @@ export interface FormSources {
 
 /** Nothing of the agent's own: the folder's rules. */
 const FOLDER = 'folder';
-/** The CLI's own default, where the value the CLI takes is null or ''. */
-const USUAL = 'default';
+/** The CLI's own default, where the value the CLI takes is null or ''. Never a value of a choice: 'default' is Manual, and the main Claude account. */
+const USUAL = 'usual';
 
 const GROUP_NAMES: Readonly<Record<(typeof AGENT_TOOL_GROUPS)[number], string>> = { read: 'Read', plan: 'Plan and todos', sessions: 'Sessions', projects: 'Projects', devices: 'Devices', screen: 'Screen' };
 
@@ -122,12 +122,14 @@ function permissionsOf(cli: string, values: FormValues): Record<string, unknown>
   return Object.fromEntries(out);
 }
 
+const asDraft = (fields: Record<string, unknown>): AgentDraft => fields;
+
 /** `values` holds every field shown (Form gives them all). The engine checks each one. */
 export function changeOf(values: FormValues): AgentDraft {
   const cli = String(values['cli']);
   const groups = AGENT_TOOL_GROUPS.filter((group) => values[`tools:${group}`] === true);
   const account = values['account'];
-  const draft: Record<string, unknown> = {
+  return asDraft({
     name: values['name'],
     role: values['role'],
     cli,
@@ -140,6 +142,5 @@ export function changeOf(values: FormValues): AgentDraft {
     proposes: values['proposes'],
     icon: values['icon'],
     color: values['color'],
-  };
-  return draft;
+  });
 }

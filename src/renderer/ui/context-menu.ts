@@ -18,7 +18,12 @@ import { nodeOf } from './event-target';
 
 export type { MenuEntry, MenuItem, MenuPosition } from './menu-model';
 
-interface MenuElement extends HTMLDivElement {
+/** A menu or a submenu, and how it is put again in its place when a row of it grows. */
+interface PlacedMenu extends HTMLDivElement {
+  _place?: () => void;
+}
+
+interface MenuElement extends PlacedMenu {
   _subs: HTMLElement[];
 }
 
@@ -113,6 +118,18 @@ function sideButton(side: NonNullable<MenuItem['side']>): HTMLButtonElement {
   return button;
 }
 
+/** Adds to the hint of a row, after its label, what was read of it. */
+function addHint(menu: PlacedMenu, row: HTMLElement, words: string): void {
+  if (!words) return;
+  const label = present(row.querySelector('.ctx-label'), 'label of the row');
+  const before = row.querySelector('.ctx-hint');
+  const hint = before ?? document.createElement('span');
+  hint.className = 'ctx-hint';
+  hint.textContent = before ? `${before.textContent} · ${words}` : words;
+  label.after(hint);
+  menu._place?.();
+}
+
 /** A row as drawn: icon, label, hint, arrow of a submenu and side button. */
 function menuRow(item: MenuItem): RowElement {
   const row: RowElement = document.createElement('div');
@@ -129,11 +146,14 @@ function placeSubmenu(row: RowElement, items: readonly MenuEntry[], depth: numbe
   const built = buildMenu(items, depth + 1);
   built.classList.add('ctx-submenu');
   placeOverlay(built, 'menu');
-  const rect = row.getBoundingClientRect();
-  const view = built.ownerDocument.defaultView || window;
-  const { left, top } = submenuPlacement({ w: built.offsetWidth, h: built.offsetHeight }, rect, view);
-  built.style.left = `${left}px`;
-  built.style.top = `${top}px`;
+  built._place = () => {
+    const rect = row.getBoundingClientRect();
+    const view = built.ownerDocument.defaultView || window;
+    const { left, top } = submenuPlacement({ w: built.offsetWidth, h: built.offsetHeight }, rect, view);
+    built.style.left = `${left}px`;
+    built.style.top = `${top}px`;
+  };
+  built._place();
   return built;
 }
 
@@ -169,8 +189,8 @@ function wireSubmenu(menu: HTMLElement, row: RowElement, items: readonly MenuEnt
   };
 }
 
-export function buildMenu(items: readonly MenuEntry[], depth = 0): HTMLDivElement {
-  const menu = document.createElement('div');
+export function buildMenu(items: readonly MenuEntry[], depth = 0): PlacedMenu {
+  const menu: PlacedMenu = document.createElement('div');
   menu.className = 'ctx-menu';
   for (const entry of items) {
     if (!entry) continue;
@@ -199,6 +219,7 @@ export function buildMenu(items: readonly MenuEntry[], depth = 0): HTMLDivElemen
       };
     }
     menu.appendChild(row);
+    void item.hintLater?.().then((words) => addHint(menu, row, words));
   }
   return menu;
 }
@@ -215,7 +236,8 @@ export function showContextMenu(items: readonly MenuEntry[], position?: MenuPosi
   };
   placeOverlay(menu, 'menu');
   openCtxMenu = menu;
-  placeMenu(menu, position || { x: 20, y: 20 });
+  menu._place = () => placeMenu(menu, position || { x: 20, y: 20 });
+  menu._place();
   setTimeout(() => {
     // Closed before this turn: listeners added now would outlive it, and the one of the keys stops Escape.
     if (openCtxMenu !== menu) return;

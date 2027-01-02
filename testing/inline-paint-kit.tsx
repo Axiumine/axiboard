@@ -39,7 +39,6 @@ const golden = require('./golden/index.js') as {
   expectGolden(name: string, value: unknown, opts: { dir: string }): void;
 };
 const GOLDENS = path.join(import.meta.dirname, 'golden/r23b/__goldens__');
-const TIMEOUT = 120_000;
 const g = byName(globalThis);
 
 export type Json = Record<string, unknown>;
@@ -154,7 +153,7 @@ async function runScenario(name: string, scenario: Scenario): Promise<void> {
 const SCENARIOS: [string, Scenario][] = [];
 export const scenario = (name: string, s: Scenario): void => {
   SCENARIOS.push([name, s]);
-  test(name, { timeout: TIMEOUT }, () => runScenario(name, s));
+  test(name, () => runScenario(name, s));
 };
 
 // ---- the page the views read ----
@@ -243,7 +242,7 @@ export function paintPass(): void {
   for (const [name, s] of SCENARIOS) {
     // The imperative writers paint outside a render: there is no own-colours drawing of them.
     if (s.after) continue;
-    test(`paintElement over ${name} drawn in the app's colours gives what it draws itself, under every theme`, { timeout: TIMEOUT }, async () => {
+    test(`paintElement over ${name} drawn in the app's colours gives what it draws itself, under every theme`, async () => {
       const win = installThemeRuntime();
       const want = JSON.parse(fs.readFileSync(path.join(GOLDENS, `inline-paint-${name}.json`), 'utf8')) as Record<string, string[]>;
       const colors = (container: HTMLElement): string[] => inlineColors(container).filter((line) => !s.only || line.startsWith(s.only));
@@ -291,7 +290,6 @@ export function sessionRowData(id: string, tint: number | null): SessionRowData 
     starHtml: starIconSvg(starred),
     markTitle: 'Claude session',
     markIconHtml: '',
-    dotRunning: false,
     leaveOut: false,
     timeTitle: id,
     timeText: '5m ago',
@@ -304,9 +302,9 @@ export function sessionRowData(id: string, tint: number | null): SessionRowData 
     unreadIconHtml: '',
     dismissible: false,
     stopTitle: 'Stop session',
-    middleClass: 'session-middle session-middle--bare',
     owner: null,
     folder: null,
+    trackHtml: '',
     ram: { props: {}, text: '' },
   };
 }

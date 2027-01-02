@@ -14,19 +14,19 @@
 // phone already types into terminals and starts sessions.
 //
 // The program itself too: download (install or update), restart, the agents'
-// installer (its dry run first, as on the desktop), and which one runs, only
-// among the programs the computer found (remote-knowledge-program.ts).
+// installer (its dry run first, as on the desktop), and which one runs, among
+// the programs the computer found or any file of it (remote-knowledge-program.ts).
 //
-// Left out on purpose, desktop-only: set-knowledge-global with a path of the
-// device's choosing, the Lens (a web page on the desktop, without a login: a
-// device draws a map of its own from knowledge-query) and
-// the native dialogs (the traces file, the program). The Lens keys ui_enabled and
-// ui_port go through the desktop's own set-knowledge-config handler, but the
-// phone's allow list in remote-settings.js refuses them. A phone sends traces
-// as data instead.
+// The Lens (a web page of this computer alone, without a login) is brought to a
+// device through the encrypted channel, and its port to no network:
+// remote-lens.ts. Its keys ui_enabled and ui_port are refused by the phone's
+// allow list in remote-settings.js: a device only turns it on.
+//
+// Left out on purpose, desktop-only: the native dialogs (the traces file, the
+// program). A phone sends traces as data instead.
 
 import { allow, allowEvent } from './remote-api';
-import { listKnowledgePrograms, useKnowledgeProgram } from './remote-knowledge-program';
+import { listKnowledgePrograms, useKnowledgeProgram, useKnowledgeProgramFile } from './remote-knowledge-program';
 import { arrayOf, fields, isBool, isInt, isPath, isPlainObject, isString, isText, oneOf, optional, type Check } from './remote-checks';
 
 const isId = isString(200);
@@ -83,6 +83,7 @@ allow('knowledge-restart');
 allow('knowledge-install-agents', [fields({ dryRun: isBool }, ['dryRun'])]);
 allow('list-knowledge-programs', [], { run: listKnowledgePrograms });
 allow('use-knowledge-program', [isText(4096)], { run: useKnowledgeProgram });
+allow('use-knowledge-program-file', [isPath], { run: useKnowledgeProgramFile });
 
 // Index jobs, settings, ADR and traces: the phone's queries refresh on it.
 allowEvent('knowledge-changed');

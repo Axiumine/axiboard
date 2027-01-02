@@ -33,14 +33,14 @@ import { waitTools } from '../agents/wait-tools';
 import { TICK_MS, Waits, type Wait } from '../agents/wait-until';
 import { LEAD } from '../manage/squad-link';
 import { FactoryStore } from '../factory/store';
-import { fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
+import { getAuthMode } from '../codex-auth';
 import { createLaunchQuota } from '../launch-quota';
 import { buildPtyEnv } from '../pty-env';
 import * as pullDetail from '../pull-request-detail';
 import { findNestedRepos, hasGitEntry } from '../repo-nested';
 import { createCheckStore } from '../schedules/check-store';
 import { SessionPullRequests } from '../session-pull-requests';
-import { claudeUsage } from '../usage-cache';
+import { claudeUsage, codexUsage } from '../usage-cache';
 import * as worktrees from '../worktrees';
 import type { createAgents } from './agents-wiring';
 import type { SessionControlWiring } from './session-control-wiring';
@@ -81,7 +81,7 @@ function sessionOf({ activeSessions, dbModule, getCachedSession }: SessionHost, 
 function sessionsOf(host: SessionHost, { sessionTools, launcher }: UnattendedWiring): SessionsAccess {
   return {
     session: (id) => sessionOf(host, id),
-    state: (id) => stateOf(runningSession(host.activeSessions, id)),
+    state: (id, waiterId) => stateOf(runningSession(host.activeSessions, id), waiterId === undefined ? null : runningSession(host.activeSessions, waiterId)),
     type: (id, line) => {
       sessionTools.delivery.enqueue(id, line, { keep: true });
     },
@@ -304,7 +304,7 @@ function connectWaitTool(host: SessionHost, { agents, sessionTools }: Unattended
 async function nightHeld(nightApp: NightAppDeps, { projectId, repository, profileId }: NightItem): Promise<string | null> {
   const profile = nightApp.profile(profileId);
   const waits = quotaReserve.agentHeld(profileId) ?? (await quotaReserve.held(profile?.cli ?? 'claude', projectId, { agentId: profileId }));
-  return waits ?? (profile ? agentLaunches.startRefusal({ profileId, projectId, projectPath: repository, cli: profile.cli, bySession: false }) : null);
+  return waits ?? (profile ? await agentLaunches.startRefusal({ profileId, projectId, projectPath: repository, cli: profile.cli, bySession: false }) : null);
 }
 
 /** One notification for what did not work out in a look. */
@@ -352,7 +352,7 @@ function madeOf(host: SessionHost, wiring: UnattendedWiring): Pick<UnattendedDep
   const db = dbModule.database;
   const changed = (): void => emit('unattended-changed');
   const sessions = sessionsOf(host, wiring);
-  const usage = createLaunchQuota({ claudeUsage: claudeUsage.raw, codexUsage: fetchCodexUsage, codexAuthMode: getAuthMode, accounts: claudeAccounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() });
+  const usage = createLaunchQuota({ claudeUsage: claudeUsage.raw, codexUsage: codexUsage.raw, codexAuthMode: getAuthMode, accounts: claudeAccounts, claudeAccountOf: (id) => projects.claudeAccountOf(id), now: () => Date.now() });
   const probes = { sessionState: sessions.state, checks: checksReader(() => Date.now()), stampOf: (file: string) => waitTools.deps?.stampOf(file) ?? '' };
   const waits = new Waits({ db, probes, wake: wakerOf(host, wiring, sessions), changed, now: () => Date.now(), newId: () => randomUUID(), log });
   const nightApp = nightAppOf(host, wiring);
@@ -366,6 +366,7 @@ export function wireUnattended(host: SessionHost, wiring: UnattendedWiring): voi
   const morning = morningOf(host, made.nightApp, made.night);
   connectReserve(host, wiring, made.usage);
   connectWaitTool(host, wiring, made);
+  wiring.sessionTools.awaitings.serveRows(() => made.waits.list());
   registerUnattended(ipcMain, unattendedHandlers({ ...made, db: dbModule, sent: sentBackOf(host, wiring), morning: () => morning(summarySince(host)), now: () => Date.now() }), log);
   // A session goes on under another id when its CLI gives it the real one, and in the same process after /clear, a plan
   // accepted or a fork: what waits for it, and what it waits for, follow.

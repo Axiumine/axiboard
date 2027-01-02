@@ -4,12 +4,26 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { chrome, colors, spacing } from '@/theme';
 
+/** What is said of a session that nothing can be done with. */
+function Over({ title, text }: { title: string; text?: string }) {
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>{title}</Text>
+      {text ? <Text style={styles.text}>{text}</Text> : null}
+    </View>
+  );
+}
+
 /**
  * In place of the composer when the session is not running: resume it, resume
- * it with options, or fork it. A plain terminal that ended has nothing to resume.
+ * it with options, or fork it. A plain terminal that ended has nothing to
+ * resume, nor has a session with nothing saved: one the computer still has the
+ * start of (`startable`) starts again with it.
  */
 export function NotRunningCard({
   terminal,
+  unsaved = false,
+  startable = false,
   starting,
   forkable = true,
   onResume,
@@ -17,6 +31,9 @@ export function NotRunningCard({
   onFork,
 }: {
   terminal: boolean;
+  /** The computer has no conversation to go on from. */
+  unsaved?: boolean;
+  startable?: boolean;
   starting: boolean;
   /** False for a CLI whose sessions cannot be forked yet (OpenCode). */
   forkable?: boolean;
@@ -24,28 +41,25 @@ export function NotRunningCard({
   onOptions: () => void;
   onFork: () => void;
 }) {
-  if (terminal) {
-    return (
-      <View style={styles.card}>
-        <Text style={styles.title}>This terminal has ended.</Text>
-      </View>
-    );
-  }
+  if (terminal) return <Over title="This terminal has ended." />;
+  if (unsaved && !startable) return <Over title="Nothing to resume" text="This session has no saved conversation to go on from. Start a new session." />;
+  const canFork = forkable && !unsaved;
+  const words = unsaved ? { title: 'Ended before its first message', text: 'Start it again with the options and the first message it had.', go: 'Start again' } : { title: 'Closed', text: canFork ? 'Resume it to continue, or fork it into a new session.' : 'Resume it to continue.', go: 'Resume' };
   return (
     <View style={styles.card}>
-      <Text style={styles.title}>Closed</Text>
-      <Text style={styles.text}>{forkable ? 'Resume it to continue, or fork it into a new session.' : 'Resume it to continue.'}</Text>
+      <Text style={styles.title}>{words.title}</Text>
+      <Text style={styles.text}>{words.text}</Text>
       {starting ? (
         <ActivityIndicator color={colors.accent} style={styles.spinner} />
       ) : (
         <View style={styles.actions}>
           <Pressable onPress={onResume} style={({ pressed }) => [styles.button, styles.primary, pressed && styles.pressed]} accessibilityRole="button">
-            <Text style={styles.primaryText}>Resume</Text>
+            <Text style={styles.primaryText}>{words.go}</Text>
           </Pressable>
           <Pressable onPress={onOptions} style={({ pressed }) => [styles.button, styles.secondary, pressed && styles.pressed]} accessibilityRole="button">
-            <Text style={styles.secondaryText}>Resume with options…</Text>
+            <Text style={styles.secondaryText}>{`${words.go} with options…`}</Text>
           </Pressable>
-          {forkable ? (
+          {canFork ? (
             <Pressable onPress={onFork} style={({ pressed }) => [styles.button, styles.secondary, pressed && styles.pressed]} accessibilityRole="button">
               <Text style={styles.secondaryText}>Fork</Text>
             </Pressable>

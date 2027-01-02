@@ -65,7 +65,7 @@ describe("a project's header", () => {
   it('has the line, and every button it had', async () => {
     const screen = await show(<PhoneHeader project={project} {...act} />);
     expect(textsOf(screen)).toEqual(['Website', '2', 'Studio', 'figures']);
-    for (const label of ['Back', 'Folders, 2 attached', 'Note', 'New session', 'Session actions']) expect(await pressLabel(screen, label)).toBe(true);
+    for (const label of ['Back', 'Folders, 2 attached', 'Note', 'New session', 'More actions']) expect(await pressLabel(screen, label)).toBe(true);
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(mockNote).toHaveBeenCalledWith('p1');
     for (const done of [act.onFolders, act.onNewSession, act.onSessionActions]) expect(done).toHaveBeenCalledTimes(1);

@@ -4,6 +4,7 @@
 // looking at a session here, and the system notification when nobody is.
 
 import type { BrowserWindow, Notification as ElectronNotification, PowerMonitor } from 'electron';
+import { originOf } from '../../shared/src/session-origin';
 import { fieldsOf } from '../common/unknown-values';
 
 // Longer without a key or a mouse move than this, and the one at the computer is away.
@@ -19,19 +20,23 @@ interface LookingCheckDeps {
 
 /**
  * Whether a session is in front of someone: its window has the focus, shows
- * it, and the computer is in use.
+ * it, and the computer is in use. The voice asks in a window on top of every
+ * other, whoever has the focus.
  *
  * deps: powerMonitor (Electron's), focusedWindow(), mainWindow(),
  * frontSessionId() (the main window's), sessionWindow(sessionId)
  * (session-windows.js).
  */
 export function createLookingCheck({ powerMonitor, focusedWindow, mainWindow, frontSessionId, sessionWindow }: LookingCheckDeps) {
-  return function isLooking(sessionId: string): boolean {
-    const focused = focusedWindow();
-    if (!focused) return false;
+  const isInUse = (): boolean => {
     // 'unknown' (some Linux desktops) counts as in use.
     const idle = powerMonitor.getSystemIdleState(AWAY_AFTER_SECONDS);
-    if (idle === 'idle' || idle === 'locked') return false;
+    return idle !== 'idle' && idle !== 'locked';
+  };
+  return function isLooking(sessionId: string): boolean {
+    if (originOf(sessionId) === 'voice') return isInUse();
+    const focused = focusedWindow();
+    if (!focused || !isInUse()) return false;
     if (focused === mainWindow()) return frontSessionId() === sessionId;
     return focused === sessionWindow(sessionId);
   };

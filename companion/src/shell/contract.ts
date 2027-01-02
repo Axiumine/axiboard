@@ -68,8 +68,8 @@ export interface AxiboardShell {
     saveAs(from: FileRef, name: string): Promise<boolean>;
   };
 
-  /** A page of the app's own (the terminal, the editor) at an address of its own, for a frame. */
-  servePage(html: string): Promise<string>;
+  /** A page of the app's own (the terminal, the editor) at an address of its own, for a frame. `makesParts`: it runs the scripts it makes itself (the Lens). */
+  servePage(html: string, makesParts?: boolean): Promise<string>;
 
   notifications: {
     show(notification: ShellNotification): void;

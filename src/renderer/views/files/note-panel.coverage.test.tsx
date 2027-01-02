@@ -54,7 +54,6 @@ async function load() {
 }
 
 // The first load of the page's modules is slow on a busy machine.
-vi.setConfig({ testTimeout: 30_000 });
 
 beforeEach(() => {
   panels = [];

@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The methods of the Files page: the files opened and pinned in the app, and the agents' files (part of contract.ts, which
+// has the rules).
+
+import type { MemoriesAnswer, OpenedFileAdded, OpenedFilesAnswer, ProjectFile, SidebarCounts } from './dto-files';
+
+type FilesPageMethods = {
+  'get-memories': { params: []; result: MemoriesAnswer };
+  'get-opened-files': { params: []; result: OpenedFilesAnswer };
+  'get-sidebar-counts': { params: []; result: SidebarCounts };
+  'add-opened-file': { params: [p1: string]; result: OpenedFileAdded };
+  'remove-opened-file': { params: [p1: string]; result: OpenedFilesAnswer };
+  'set-file-pinned': { params: [p1: string, p2: boolean]; result: OpenedFilesAnswer };
+  // Among the pinned ones: the place it takes. A project's group is named by its `folder` of get-memories.
+  'move-pinned-file': { params: [p1: string, p2: number]; result: OpenedFilesAnswer };
+  'move-pinned-files-project': { params: [p1: string, p2: number]; result: OpenedFilesAnswer };
+  'set-files-project-pinned': { params: [p1: string, p2: boolean]; result: OpenedFilesAnswer };
+  'read-listed-file': { params: [p1: string]; result: ProjectFile };
+  'save-listed-file': { params: [p1: string, p2: string, p3?: string | null | undefined]; result: unknown };
+};
+
+export type { FilesPageMethods };

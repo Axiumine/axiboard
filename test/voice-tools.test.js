@@ -334,6 +334,15 @@ test('watch says once that a session is done, waits or has ended, and refuses on
   const told = () => app.did.splice(0).map(([, id, title, body]) => [id, title, body]);
   assert.deepEqual(await app.use('watch', { session: 'Menu' }), { watch: 'on' });
   await app.use('watch', { session: 'Menu' });
+  // Its turn is over, and it waits for another session: not done, and it may still be watched.
+  const awaiting = { since: 1, until: 2, for: [{ kind: 'session', sessionId: 'login' }] };
+  await change('cli-busy-state', ['menu', false], { busy: false, awaiting });
+  assert.deepEqual(told(), []);
+  assert.deepEqual(await app.use('watch', { session: 'Menu' }), { watch: 'on' });
+  await change('session-awaiting', ['menu', null, null], { awaiting: undefined });
+  assert.deepEqual(told(), [['menu', 'The session you asked about', 'It has finished.']]);
+  await change('cli-busy-state', ['menu', true], { busy: true });
+  await app.use('watch', { session: 'Menu' });
   await change('cli-busy-state', ['menu', false], { busy: false });
   assert.deepEqual(told(), [['menu', 'The session you asked about', 'It has finished.']], 'once, however often it was asked');
   await change('cli-busy-state', ['menu', true], { busy: true });

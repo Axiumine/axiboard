@@ -108,11 +108,11 @@ export function saveProjectsUi(ui: ProjectsUi): void {
   writeKept('projects.otherOpen', ui.otherOpen ? '1' : null);
 }
 
-export const PROJECT_WORKSPACE_TABS: ReadonlySet<string> = new Set(['overview', 'session', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
+export const PROJECT_WORKSPACE_TABS: ReadonlySet<string> = new Set(['overview', 'session', 'sessions', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
 // The two tabs drawn from the project's plan data (get-project-plan): the phases and the todos.
 export const PLAN_TABS: ReadonlySet<string> = new Set(['plan', 'todos']);
 
-export const GROUP_STATE_ORDER: readonly string[] = ['attention', 'running', 'subagent', 'ready', 'idle'];
-export const GROUP_STATE_LABEL: Readonly<Record<string, string>> = { running: 'Working', subagent: 'A subagent is working', ready: 'Finished, not read yet', attention: 'Needs you', idle: 'Open', woke: 'Back from snooze' };
+export const GROUP_STATE_ORDER: readonly string[] = ['attention', 'running', 'subagent', 'awaiting', 'ready', 'idle'];
+export const GROUP_STATE_LABEL: Readonly<Record<string, string>> = { running: 'Working', subagent: 'A subagent is working', awaiting: 'Awaiting', ready: 'Finished, not read yet', attention: 'Needs you', idle: 'Open', woke: 'Back from snooze' };
 // Every class a project dot can carry: the session states plus the woke marker.
 export const PROJECT_DOT_STATES: readonly string[] = [...GROUP_STATE_ORDER, 'woke'];

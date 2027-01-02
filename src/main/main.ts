@@ -317,7 +317,7 @@ registerSessionsIpc(ipcMain, {
 const messageSearch = createMessageSearch(() => dbModule.database.name);
 
 // --- IPC: settings, and what follows a CLI switched on or off (app/settings-wiring.ts) ---
-const { settingsPatcher } = createSettingsWiring({
+const { settingsPatcher, otherClis } = createSettingsWiring({
   ipcMain,
   state: { allHarnesses, deleteSetting, disabledHarnessIds, effectiveSettings, getHarness, getSetting, shellProfileChoices, keepOneHarnessOn, log, projects, setSetting, SETTING_DEFAULTS, SettingsModel },
   late: () => ({ opencodeTools, terminalEngineStatus: state.terminalEngineStatus }),
@@ -420,7 +420,7 @@ const { sessionNotices, sessionWindows, phoneNotificationMethods, agentSends, se
 const memoriesHandler = asDeclared(getHandler);
 const phoneAccess = createPhoneFileAccess({ dbModule, claudePlanDirs, shell, uploadsDir: path.join(dbModule.DATA_DIR, 'uploads'), getHandler: memoriesHandler, readOpenedFilesState, projects });
 const { localMethods: remoteLocalMethods, onClientClosed: remoteClientClosed } = createPhoneMethods({
-  ...{ ipcMain, attachmentsDir: path.join(dbModule.DATA_DIR, 'attachments'), files: phoneAccess, codeHost, taskManager, activeSessions, terminals: { liveSession, resizeForRemote, releaseRemoteFit }, terminalFanout, sessionNotices },
+  ...{ ipcMain, attachmentsDir: path.join(dbModule.DATA_DIR, 'attachments'), files: phoneAccess, codeHost, taskManager, hasSessionsIn: dbModule.hasSessionsIn, activeSessions, terminals: { liveSession, resizeForRemote, releaseRemoteFit }, terminalFanout, sessionNotices },
   ...{ sessionAlerts, launcher: () => sessionLauncher, projects, getHandler, describeOpenedFilesState, notificationMethods: phoneNotificationMethods, dictations: () => phoneDictations },
 });
 
@@ -440,16 +440,16 @@ const { stopSessions } = createStopSessions(sessionHost, tools);
 
 const remoteAuth = createRemoteAuth({ nacl, getSetting, setSetting });
 // --- The voice, dictation for the phones, what sessions see of the screen and Axiboard's mouse and keyboard (app/voice-boot.ts) ---
-const { voice, phoneDictations, screenControl } = createVoiceAndScreen({
+const { voice, phoneDictations } = createVoiceAndScreen({
   ...{ ipcMain, addSink, mainWindow: () => state.mainWindow, isPlace, bringForward, windows: { createPageWindow, toolWindowSettings }, contextOf: cliRunContext, newOpencodeId, hideSession, isCliEnabled: harnessEnabled, getSetting },
   ...{ setSetting, sessionTools, launcher: sessionLauncher, log, db: dbModule, saveSettings: (patch) => settingsPatcher.patch('global', patch), sessionOf: (id) => activeSessions.get(id), inChat: insertInChat },
-  ...{ inTerminal: (request) => promptImproverWindows.apply(request), notifications: userNotifications, currentId: sessionControl.shared.live.currentId },
+  ...{ inTerminal: (request) => promptImproverWindows.apply(request), notifications: userNotifications },
 });
 
 // --- Remote access, the apps outside Axiboard and the check of the installation (app/remote-boot.ts) ---
 const { remoteServer, remoteTunnels, remoteAccessSettings, startRemoteAccess } = createRemoteBoot({
   ...{ ipcMain, createRemoteTunnels, nacl, qrcode, remoteAuth, database: dbModule.database, sessionTools, getSetting, setSetting, emit, addSink, log, getHandler, localMethods: remoteLocalMethods },
-  ...{ isScreenOpenTo: (id) => screenControl.isOpenTo(activeSessions.get(id)?.realSessionId || id), onClientClosed: remoteClientClosed, desktopName, launcher: sessionLauncher },
+  ...{ onClientClosed: remoteClientClosed, desktopName, launcher: sessionLauncher },
   isWorking: () => [...activeSessions.values()].some((s) => !s.exited && s._cliBusy),
   installation: { wrappers: { guardedEvent }, isCliEnabled: harnessEnabled, effectiveShellProfileId, cleanPtyEnv, dataDir: dbModule.DATA_DIR, terminalEngine: () => state.terminalEngineStatus, configuredCbm, speech: voice.speech },
 });
@@ -468,7 +468,7 @@ const { wireSessionPty, startIdeBridge, isKeptRunning, claimKnownClaudeId, spawn
 const launch = bootLaunch({
   ...{ ipcMain, state, getMeta, projects, log, activeSessions, sessionWindows, getCachedSession, sessionMcpDir, effectiveSettings, activity, DEFAULT_HARNESS, getHarness, confirmFolderTrust, renewFolderTrust, effectiveShellProfileId, PROJECTS_DIR },
   ...{ endTools, closeMcpServer, opencodeTools, cleanPtyEnv, shellEnvWrapperDir, spawnSessionPty, knowledge, CLIS_WITH_TOOLS, startMcpServer, giveTools, claimKnownClaudeId, startTerminalActivitySweep, wireSessionPty },
-  ...{ claudeAccounts, accountWatch },
+  ...{ claudeAccounts, accountWatch, otherClis },
 });
 
 // "Squad messages" in a session's menu: its squad's story.md, written now (ipc/squads.ts).

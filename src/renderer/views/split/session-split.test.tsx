@@ -177,6 +177,13 @@ describe('where a split runs and what it launches', () => {
     expect(fallback.options.runtime).toBe('claude');
   });
 
+  test('a session like this one has the permissions this one started with, whatever was chosen since', async () => {
+    mocks.resolveDefaults.mockResolvedValue({ permissionMode: 'bypassPermissions' });
+    split.rememberLaunchSpec('S1', { projectPath: APP }, { permissionMode: 'plan' });
+    expect((await split.splitSpecFor({ sessionId: 'S1', projectPath: APP })).options.permissionMode).toBe('plan');
+    expect((await split.splitSpecFor({ sessionId: 'S2', projectPath: APP })).options.permissionMode).toBe('bypassPermissions');
+  });
+
   test('splitTargetFor takes the folder of the launch when the session has none', () => {
     split.rememberLaunchSpec('S1', { projectPath: APP }, {});
     expect(split.splitTargetFor({ sessionId: 'S1', projectId: 'p' })).toEqual({ projectPath: APP, projectId: 'p', trackId: null });
@@ -276,6 +283,15 @@ describe('splitSession', () => {
     expect(mocks.launchTerminal).toHaveBeenCalledTimes(1);
   });
 
+  test('a terminal of a CLI the user added splits into another one of it; a terminal asked for from it is a shell', async () => {
+    const otherCli = { id: 'mine', name: 'Mine' };
+    keep('T1', { type: 'terminal', otherCli });
+    await split.splitSession('T1');
+    expect(mocks.launchTerminal).toHaveBeenLastCalledWith({ projectPath: APP, projectId: 'p', trackId: 't', otherCli }, { show: false });
+    await split.splitSession('T1', { kind: { terminal: true } });
+    expect(mocks.launchTerminal).toHaveBeenLastCalledWith({ projectPath: APP, projectId: 'p', trackId: 't' }, { show: false });
+  });
+
   test('a launch that gives no id places nothing', async () => {
     keep('S1');
     mocks.launchNew.mockResolvedValue(undefined);
@@ -358,6 +374,21 @@ describe('the split menus', () => {
     expect(itemOf(items, 'Like this session').hint).toBe('Claude');
     for (const item of items) item.onClick?.();
     expect(start.mock.calls.map((call) => call[0])).toEqual([null, { runtime: 'claude' }, { runtime: 'codex' }, { runtime: 'opencode' }, { terminal: true }, { runtime: 'claude', configure: true }, { runtime: 'codex', configure: true }, { runtime: 'opencode', configure: true }]);
+  });
+
+  test("each CLI says the permissions it starts with in the session's folder; what goes on as the session is says none", async () => {
+    const getEffectiveSettings = vi.fn(() => Promise.resolve({ permissionMode: 'auto' }));
+    window.api = partly<typeof window.api>({ getEffectiveSettings, getSetting: () => Promise.resolve(null) });
+    const items = split.splitKindItems({ sessionId: 'S1', projectPath: APP }, start);
+    expect(getEffectiveSettings).not.toHaveBeenCalled();
+    expect(await Promise.all(items.map(async (item) => item.hintLater?.()))).toEqual([undefined, undefined, 'Auto', '', '', undefined, undefined, undefined, undefined, undefined]);
+    expect(getEffectiveSettings).toHaveBeenCalledExactlyOnceWith(APP);
+    expect(split.splitKindItems(null, start).every((item) => item.hintLater === undefined)).toBe(true);
+  });
+
+  test('a terminal of a CLI the user added names it', () => {
+    const items = split.splitKindItems({ sessionId: 'T1', type: 'terminal', otherCli: { id: 'mine', name: 'Mine' } }, start);
+    expect(itemOf(items, 'Like this session').hint).toBe('Mine');
   });
 
   test('a terminal session says so, and a CLI session names its CLI', () => {

@@ -9,6 +9,7 @@ const { write, repository } = require('./helpers/checks-repo');
 const { proofDeps, read, textAt } = require('./helpers/checks-proof');
 
 const { registerChecks } = require(paths.file('src/main/checks/ipc.ts'));
+const { paste } = require(paths.file('shared/src/chat/answer-keys.ts'));
 
 const report = (more = {}) => ({ base: { ref: 'main', commit: 'abc' }, risks: [], weakened: [], removedTests: [], testFiles: [], isPartial: false, ...more });
 const branch = (more = {}, changes = []) => ({ root: '/r', report: report(more), changes });
@@ -22,8 +23,10 @@ function setup(more = {}) {
     folderOf: (id) => (id === 's1' ? '/r' : null),
     repositoriesOf: () => ['/r'],
     proof: proofDeps(() => ({})).deps,
-    isReady: () => true,
-    type: (id, data) => typed.push([id, data]),
+    draft: async (id, text) => {
+      typed.push([id, paste(text)]);
+      return 'put';
+    },
     fileSessions: (file) => [{ file }],
     experience: (id) => ({ [id]: 1 }),
     conflicts: () => ({ s1: [] }),
@@ -53,7 +56,14 @@ test('files, experience and conflicts are answered from what was given, the path
 test('of the repositories of a session the one with the most to say is reported, unless one is asked for', async () => {
   const reads = { '/quiet': branch(), '/changed': branch({}, [{ status: 'M', path: 'a' }]), '/weak': branch(WEAK), '/risky': branch({ risks: [{}] }), '/tests': branch({ testFiles: ['t'] }), '/gone': branch({ removedTests: ['t'] }) };
   const asked = [];
-  const only = (...names) => setup({ repositoriesOf: () => names, check: async (folder) => (asked.push(folder), reads[folder]) });
+  const only = (...names) =>
+    setup({
+      repositoriesOf: () => names,
+      check: async (folder) => {
+        asked.push(folder);
+        return reads[folder];
+      },
+    });
   for (const loud of ['/weak', '/risky', '/tests', '/gone']) {
     const found = await only('/quiet', '/changed', loud).invoke('get-branch-report', 's1');
     assert.equal(found.repository, loud);
@@ -102,7 +112,7 @@ test('a file name cannot end the paste or press Enter in the terminal', async ()
 test('nothing is typed with no weaker test, nor in a session that is busy', async () => {
   const clean = setup({ repositoriesOf: () => ['/api'] });
   assert.deepEqual(await clean.invoke('draft-branch-findings', 's1', 'type'), { error: 'No test got weaker.' });
-  const busy = setup({ check: async () => branch(WEAK), isReady: () => false });
+  const busy = setup({ check: async () => branch(WEAK), draft: async () => 'not-ready' });
   assert.match((await busy.invoke('draft-branch-findings', 's1', 'type')).error, /idle/);
   assert.equal((await busy.invoke('draft-branch-findings', 's1', 'copy')).ok, true);
   assert.deepEqual([...clean.typed, ...busy.typed], []);

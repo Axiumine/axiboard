@@ -84,8 +84,8 @@ function savedValue(field: SettingsField, info: GlobalSettingsInfo): unknown {
   return prefs[field.key.slice(PREF_PREFIX.length)];
 }
 
-/** What only the computer may change (it refuses a phone's patch): shown here as it is. */
-const isReadOnly = (field: SettingsField): boolean => field.where === 'computer';
+/** What only an older computer may change (it refuses a device's patch): shown here as it is. */
+const isReadOnly = (field: SettingsField, { options }: GlobalSettingsInfo): boolean => field.where === 'computer' && options.allFromDevices !== true;
 
 /** What an empty text of theirs means. */
 const EMPTY_TEXT: Readonly<Record<string, string>> = { voiceShortcut: 'Not set', voiceMicrophone: 'The system’s' };
@@ -106,8 +106,7 @@ const choiceKey = (value: unknown): string => (value === null || value === undef
 function choicesFor(field: SettingsField, info: GlobalSettingsInfo): ChoiceItem[] {
   const choices = [...(field.choices || [])];
   if (field.key === 'shellProfile') choices.push(...info.options.shellProfiles.map((p) => ({ value: p.id, label: p.name })));
-  // The desktop's select names "no mode" this way.
-  return choices.map((c) => ({ key: choiceKey(c.value), label: c.value === null ? 'Default (none)' : c.label, value: c.value }));
+  return choices.map(({ value, label }) => ({ key: choiceKey(value), label, value }));
 }
 
 // Empty or not a whole number is refused, with the range.
@@ -243,7 +242,7 @@ function folderFields(): { section: string; fields: SettingsField[] }[] {
 function folderField(field: SettingsField, own: unknown, info: GlobalSettingsInfo): { inherits: boolean; value: unknown; override: unknown } {
   const inherits = own === undefined || own === null;
   const inherited = savedValue(field, info) ?? field.default;
-  // A choice of no value ("Default (none)") is what "Use global default" stores.
+  // A choice of no value (Claude Code's own setting) is what "Use global default" stores.
   const override = inherited ?? choicesFor(field, info).find((c) => c.value !== null)?.value ?? field.default;
   return { inherits, value: inherits ? inherited : own, override };
 }

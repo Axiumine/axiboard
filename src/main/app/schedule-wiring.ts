@@ -32,6 +32,7 @@ interface ScheduledSession {
   _titleAttention?: boolean;
   _needsAttention?: boolean;
   _statusAttention?: boolean;
+  _awaiting?: unknown;
 }
 
 export interface ScheduleWiringDeps {
@@ -64,7 +65,8 @@ export interface ScheduleWiringDeps {
 function sessionNow(session: ScheduledSession | undefined): SessionNow | null {
   if (!session) return null;
   return {
-    busy: !!(session._cliBusy || session._subagentsBusy),
+    // One that waits for other sessions, a time, checks or a file goes on by itself (session-awaiting.ts): its run is not over.
+    busy: !!(session._cliBusy || session._subagentsBusy || session._awaiting),
     asking: !!(session._titleAttention || session._needsAttention || session._statusAttention),
     worked: session._cliBusy !== undefined,
     exited: !!session.exited,
@@ -147,10 +149,13 @@ function refusalOf({ cli, projectId, projectPath, agent, account }: ScheduleStar
   return agentLaunches.startRefusal({ profileId: agent.profileId, projectId, projectPath, bySession: agent.bySession, ...(on && { cli: on }), ...(account && { claudeConfigDir: account }) });
 }
 
-/** A scheduled start that must wait (the reserve, the agent's limit, the preflight): the reason goes with the task's skipped starts. */
-function holdOf(deps: ScheduleWiringDeps): (id: string) => Promise<string | null> | null {
+/**
+ * A scheduled start that must wait (the reserve, the agent's limit, the preflight): the reason goes with the task's
+ * skipped starts, once for a start that is tried again and told the same.
+ */
+function holdOf(deps: ScheduleWiringDeps): (id: string, isRetry: boolean) => Promise<string | null> | null {
   const checks = createCheckStore(deps.db.database);
-  return (id) => {
+  return (id, isRetry) => {
     const start = startOf(deps, id);
     if (!start) return null;
     const { cli, projectId, agent, account } = start;
@@ -159,7 +164,7 @@ function holdOf(deps: ScheduleWiringDeps): (id: string) => Promise<string | null
     return Promise.resolve(reserve)
       .then((why) => why ?? refusalOf(start))
       .then((why) => {
-        if (why) checks.skip(id, new Date().toISOString(), why, true);
+        if (why && !(isRetry && checks.get(id)?.skips?.[0]?.text === why)) checks.skip(id, new Date().toISOString(), why, true);
         return why;
       });
   };

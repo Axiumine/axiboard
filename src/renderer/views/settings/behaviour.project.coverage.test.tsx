@@ -50,7 +50,6 @@ const patches = (): unknown[] => (api.patchSetting ? callsOf(api.patchSetting) :
 
 // Slow, not racy: each test draws the whole page, about 60 ms on an idle computer and more than five seconds with the whole
 // suite beside it on a loaded one. The first page is drawn here, as the file loads (drawOnce); the work is the same.
-vi.setConfig({ testTimeout: 30_000 });
 await drawOnce(open, () => {
   controller?.dispose();
   controller = undefined;

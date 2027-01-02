@@ -12,6 +12,15 @@ import { ON_COMPUTER } from '@/shell/words';
  */
 export const FIT_BY_DEFAULT = false;
 
+/**
+ * The fewest rows "Fit to phone" asks the computer for: with fewer, what runs
+ * there cannot draw itself. A view that shows less pans, on the newest ones.
+ */
+export const MIN_FIT_ROWS = 16;
+
+/** The rows to ask for where `rows` can be seen. A computer's window or pane takes what it has, as its own terminals do. */
+export const fitRows = (rows: number): number => (ON_COMPUTER ? rows : Math.max(rows, MIN_FIT_ROWS));
+
 export const MIN_FONT_SIZE = 8;
 export const MAX_FONT_SIZE = 22;
 /** On a computer everything is drawn smaller (desktop/src/zoom.ts): 14 is 12 there. */

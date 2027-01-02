@@ -237,6 +237,8 @@ test('a session is called what the user, its transcript or its terminal says, on
   seen.push(sessionTitle({ ...all, row: { summary: '<b>First</b>\n words' } }), sessionTitle({ ...all, row: null }), sessionTitle({ meta: null, row: null, live: null }));
   assert.deepEqual(seen, ['App', 'Mine', 'By the AI', 'First words', 'Terminal', '']);
   assert.equal(sessionTitle({ meta: { name: 'x'.repeat(200) }, row: null, live: null }).length, 80);
+  const otherCli = { id: 'c', name: 'My CLI' };
+  assert.deepEqual([sessionTitle({ meta: null, row: null, live: { otherCli } }), sessionTitle({ meta: { name: 'Mine' }, row: null, live: { otherCli } })], ['My CLI', 'Mine'], 'a CLI the user added');
 });
 
 test('a task is stopped in the run the page shows, not in the one that took its place', () => {

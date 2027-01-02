@@ -19,7 +19,7 @@ describe('islands-index entry: a part that fails', () => {
     document.body.innerHTML = '';
   });
 
-  test('is reported under its name, and the parts after it still install', { timeout: 30_000 }, async () => {
+  test('is reported under its name, and the parts after it still install', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     document.body.innerHTML = '<div id="app-container"></div>';
     await import('./index');

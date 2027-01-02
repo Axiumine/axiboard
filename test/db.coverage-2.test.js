@@ -40,7 +40,7 @@ test('without a data folder given, the database is in .axiboard in the home fold
     assert.equal(require('node:fs').existsSync(path.join(db.DATA_DIR, 'axiboard.db')), true);
     Database.prototype.close = () => { throw new Error('busy'); };
     assert.doesNotThrow(() => db.closeDb());
-    assert.equal(db.getSetting('global').permissionMode, 'bypassPermissions', 'still open');
+    assert.equal(db.getSetting('onboarding'), 'new', 'still open');
   `,
     { home: true },
   );

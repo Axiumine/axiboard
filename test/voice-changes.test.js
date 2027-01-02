@@ -252,7 +252,7 @@ test('what was done a while ago is undone only after a yes, which says what it i
         'undo_change',
         'Undo something of a while ago',
         'voice-or-click',
-        'computer',
+        undefined,
         [
           { label: 'What', value: what },
           { label: 'When', value: when },

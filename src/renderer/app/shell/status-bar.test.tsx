@@ -306,6 +306,57 @@ describe('refreshQuotaGauge, with one Claude account', () => {
     expect(view.statusBarView.get().quota?.[0]?.rows[0]?.percent).toBe(99);
   });
 
+  it('says when the bars were read', async () => {
+    const { sb, view } = await load();
+    api.getUsage.mockResolvedValue({ session: 10, readAt: new Date(2027, 0, 2, 9, 5).getTime() });
+    api.getCodexUsage.mockResolvedValue({ limits: [{ percent: 3 }] });
+    await sb.refreshQuotaGauge();
+    expect(view.statusBarView.get().quota?.map(({ runtime, readAt }) => [runtime, readAt])).toEqual([
+      ['claude', '09:05'],
+      ['codex', null],
+    ]);
+  });
+
+  it('says why a CLI that had bars has none any more, and nothing of one that never had any', async () => {
+    const { sb, view } = await load();
+    const failed = { _error: true, message: 'It did not answer in time.' };
+    api.getUsage.mockResolvedValue({ session: 10 });
+    api.getCodexUsage.mockResolvedValue(failed);
+    await sb.refreshQuotaGauge();
+    expect(view.statusBarView.get().quota?.map(({ runtime }) => runtime)).toEqual(['claude']);
+    api.getUsage.mockResolvedValue(failed);
+    await sb.refreshQuotaGauge();
+    expect(view.statusBarView.get().quota).toEqual([{ runtime: 'claude', rows: [], readAt: null, note: 'It did not answer in time.' }]);
+    expect(view.statusBarView.get().quotaShown).toBe(true);
+    api.getUsage.mockResolvedValue({});
+    await sb.refreshQuotaGauge();
+    expect(view.statusBarView.get().quotaShown).toBe(false);
+  });
+
+  it('asks for Claude once more a minute after it failed, and Codex only with the next round', async () => {
+    const { sb, view } = await load();
+    vi.useFakeTimers();
+    try {
+      api.getUsage.mockResolvedValue({ _error: true, message: 'No limits this time.' });
+      api.getCodexUsage.mockResolvedValue({});
+      await sb.refreshQuotaGauge();
+      await sb.refreshQuotaGauge();
+      await vi.advanceTimersByTimeAsync(59_000);
+      expect(api.getUsage).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(4 * 60_000);
+      expect(api.getUsage).toHaveBeenCalledTimes(3);
+      await sb.refreshQuotaGauge();
+      api.getUsage.mockResolvedValue({ session: 10 });
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(view.statusBarView.get().quota?.[0]?.rows[0]?.percent).toBe(10);
+      await vi.advanceTimersByTimeAsync(10 * 60_000);
+      expect(api.getUsage).toHaveBeenCalledTimes(5);
+      expect(api.getCodexUsage).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('swallows a failure outside the two requests', async () => {
     const { sb, view } = await load();
     api.getUsage.mockResolvedValue({ session: 10 });
@@ -343,7 +394,7 @@ describe('refreshQuotaGauge, with several Claude accounts', () => {
     await sb.refreshQuotaGauge();
     expect(api.getClaudeAccounts).toHaveBeenCalledWith('s1');
     expect(api.getUsage).toHaveBeenCalledWith('/a2');
-    expect(view.statusBarView.get().quota?.[0]).toMatchObject({ runtime: 'claude', account: { label: 'two', dir: '/a2dir', note: undefined } });
+    expect(view.statusBarView.get().quota?.[0]).toMatchObject({ runtime: 'claude', account: { label: 'two', dir: '/a2dir' }, note: undefined });
   });
 
   it('shows no bars before the account of a session that just started is known', async () => {
@@ -354,16 +405,19 @@ describe('refreshQuotaGauge, with several Claude accounts', () => {
     expect(view.statusBarView.get().quotaShown).toBe(false);
   });
 
-  it('says why there are no bars: asked too often, or the sign-in expired, naming the account by its id when it is unknown', async () => {
+  it('says why there are no bars, in the words of the answer, naming the account by its id when it is unknown', async () => {
     const { sb, view } = await severalLoaded();
     api.getClaudeAccounts.mockResolvedValue(accountsAnswer({ current: '/other' }));
-    api.getUsage.mockResolvedValueOnce({ _rateLimited: true });
+    api.getUsage.mockResolvedValueOnce({ _error: true, message: 'Update Claude Code to see the usage of your plan.' });
     await sb.refreshQuotaGauge();
-    expect(view.statusBarView.get().quota?.[0]?.account).toEqual({ label: '/other', dir: '/other', note: 'The usage was asked for too often. It is read again in a few minutes.' });
+    expect(view.statusBarView.get().quota?.[0]).toEqual({ runtime: 'claude', rows: [], readAt: null, note: 'Update Claude Code to see the usage of your plan.', account: { label: '/other', dir: '/other' } });
 
-    api.getUsage.mockRejectedValueOnce(new Error('expired'));
+    api.getUsage.mockRejectedValueOnce(new Error('no main'));
     await sb.refreshQuotaGauge();
-    expect(view.statusBarView.get().quota?.[0]?.account?.note).toBe('The usage cannot be read. The sign-in may have expired: a session with this account renews it.');
+    expect(view.statusBarView.get().quota?.[0]?.note).toBe('no main');
+    api.getUsage.mockResolvedValueOnce({ _error: true });
+    await sb.refreshQuotaGauge();
+    expect(view.statusBarView.get().quota?.[0]?.note).toBe('The usage cannot be read.');
   });
 
   it('shows nothing for Claude when it is switched off, and when the accounts cannot be read', async () => {

@@ -35,6 +35,12 @@ test('nobody looks without a focused window, or away from the computer', () => {
   assert.equal(lookingAt({ idle: 'unknown' })('a'), true);
 });
 
+test('what the voice asks is before whoever is at the computer, in a window on top of every other', () => {
+  for (const focused of ['none', 'main', 'other']) assert.equal(lookingAt({ focused })('user:voice'), true, focused);
+  assert.equal(lookingAt({ idle: 'unknown' })('user:voice'), true);
+  for (const idle of ['idle', 'locked']) assert.equal(lookingAt({ idle })('user:voice'), false, idle);
+});
+
 function popups({ enabled = true, supported = true } = {}) {
   const made = [];
   const opened = [];

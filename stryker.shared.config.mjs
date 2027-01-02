@@ -29,12 +29,15 @@ export default {
   mutate: ['shared/src/**/*.ts', '!shared/src/app-theme-data*.ts', '!shared/src/app-theme-licenses.ts'],
   coverageAnalysis: 'perTest',
   // One test runner a core, but one. Capped: each file is a process of its own, and some start more.
-  concurrency: Math.max(1, Math.min(20, availableParallelism() - 1)),
+  // STRYKER_CONCURRENCY: a job that knows its machine has more to give (the release, on runner4).
+  concurrency: Number(process.env.STRYKER_CONCURRENCY) || Math.max(1, Math.min(20, availableParallelism() - 1)),
   incremental: true,
   incrementalFile: 'reports/stryker-incremental-shared.json',
   tempDirName: '.stryker-tmp',
   cleanTempDir: true,
   ignorePatterns: ['out', 'dist', 'reports', 'coverage', '.git', 'playwright-report', 'test-results'],
+  // Only our own code gets `// @ts-nocheck`: the scripts of the catalog's skills are texts, marked as read (test/agent-catalog-files.test.js).
+  disableTypeChecks: '{src,shared,test,testing,scripts}/**/*.{js,jsx,ts,tsx,mjs,mts,cjs,cts}',
   // The preprocessor that switches type checks off parses every file of the project.
   warnings: { preprocessorErrors: false },
   reporters: ['clear-text', 'progress', 'html'],

@@ -9,6 +9,7 @@ import { mountIsland, unmountIsland } from '../../app/mount';
 import { app } from '../../app/shell/state';
 import { installNeeds } from './install';
 import { NeedCard } from './NeedCard';
+import { setNeedsFolded } from './needs-fold';
 import { NeedsYou } from './NeedsYou';
 
 const doubles = vi.hoisted(() => ({ openInApp: vi.fn(), runAction: vi.fn(() => Promise.resolve(true)), selectProject: vi.fn(), confirm: vi.fn(() => true), alert: vi.fn(), tree: vi.fn((id: string) => (id === 'p1' ? { id, name: 'Fernwood Shop' } : null)) }));
@@ -40,6 +41,15 @@ const mount = async (): Promise<void> => {
     await Promise.resolve();
   });
 };
+/** What waits is now `next`, and the sidebar is told. */
+const change = async (next: unknown[]): Promise<void> => {
+  items = next;
+  const changed = must(api.onOverviewSourceChanged.mock.calls.at(-1))[0];
+  await act(async () => {
+    changed('p1', ['waiting']);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+};
 const press = async (button: HTMLElement): Promise<void> => {
   await act(async () => {
     button.click();
@@ -66,10 +76,74 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test('says so when nothing waits', async () => {
+test('shows nothing while it is being read and while nothing waits: it comes with the first thing and goes with the last', async () => {
   items = [];
   await mount();
-  await vi.waitFor(() => expect(host().textContent).toContain('Nothing needs you'));
+  expect(host()).toBeEmptyDOMElement();
+  await vi.waitFor(() => expect(api.readOverviewSource).toHaveBeenCalled());
+  await change([]);
+  expect(host()).toBeEmptyDOMElement();
+  await change([PERMISSION]);
+  await vi.waitFor(() => expect(host().querySelector('.needs-head')?.textContent).toBe('Needs you 1'));
+  await change([]);
+  await vi.waitFor(() => expect(host()).toBeEmptyDOMElement());
+});
+
+test('when the last one goes with the button the keyboard was on, the keyboard goes to the search field under it', async () => {
+  const field = document.body.appendChild(document.createElement('input'));
+  field.id = 'search-input';
+  items = [PERMISSION];
+  await mount();
+  await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
+  byLabel('Deny: Checkout bug').focus();
+  items = [];
+  await press(byLabel('Deny: Checkout bug'));
+  await vi.waitFor(() => expect(host()).toBeEmptyDOMElement());
+  expect(field).toHaveFocus();
+});
+
+test('a keyboard that went elsewhere is left where it is when the last one goes', async () => {
+  const other = document.body.appendChild(document.createElement('button'));
+  const deny = (): HTMLButtonElement => byLabel('Deny: Checkout bug');
+  const goneAfter = async (moves: () => void): Promise<void> => {
+    await change([PERMISSION]);
+    await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
+    deny().focus();
+    moves();
+    await change([]);
+    await vi.waitFor(() => expect(host()).toBeEmptyDOMElement());
+  };
+  await mount();
+  // With no search field there is nowhere to go.
+  await goneAfter(() => undefined);
+  expect(document.body).toHaveFocus();
+  document.body.appendChild(document.createElement('input')).id = 'search-input';
+  await goneAfter(() => {
+    deny().blur();
+    other.focus();
+  });
+  expect(other).toHaveFocus();
+  await goneAfter(() => {
+    other.focus();
+    other.blur();
+  });
+  expect(document.body).toHaveFocus();
+});
+
+test('the title folds the list: it keeps the number and says what comes first', async () => {
+  items = [PERMISSION, EDIT];
+  await mount();
+  await vi.waitFor(() => expect(host().querySelectorAll('.need')).toHaveLength(2));
+  const title = must(host().querySelector<HTMLElement>('.needs-toggle'));
+  expect([title.getAttribute('aria-expanded'), title.title]).toEqual(['true', 'Fold what needs you']);
+  await press(title);
+  expect(host().querySelectorAll('.need')).toHaveLength(0);
+  expect([title.getAttribute('aria-expanded'), title.title, host().querySelector('.needs-count')?.textContent]).toEqual(['false', 'Show what needs you', '2']);
+  expect(host().querySelector('.needs-first')?.textContent).not.toBe('');
+  await press(title);
+  expect(host().querySelectorAll('.need')).toHaveLength(2);
+  expect(host().querySelector('.needs-first')).toBeNull();
+  setNeedsFolded(false);
 });
 
 test('a permission shows its whole command, and Allow waits a moment', async () => {
@@ -84,7 +158,7 @@ test('a permission shows its whole command, and Allow waits a moment', async () 
   expect(byLabel('Allow: Checkout bug').nextElementSibling).toBe(byLabel('Deny: Checkout bug'));
   await press(byLabel('Deny: Checkout bug'));
   expect(api.answerPermission).toHaveBeenCalledWith('s1', 'c1', false);
-  await vi.waitFor(() => expect(byLabel('Allow: Checkout bug').disabled).toBe(false), { timeout: 3000 });
+  await vi.waitFor(() => expect(byLabel('Allow: Checkout bug').disabled).toBe(false));
   api.answerPermission.mockResolvedValueOnce({ error: 'Too late' });
   await press(byLabel('Allow: Checkout bug'));
   expect(api.answerPermission).toHaveBeenLastCalledWith('s1', 'c1', true);
@@ -106,7 +180,7 @@ test("a question of Axiboard's own is answered as in its dialog, and one that is
   await mount();
   await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
   expect(host().querySelector('button.need-words')).toBeNull();
-  await vi.waitFor(() => expect(byLabel('Allow: Phone app').disabled).toBe(false), { timeout: 3000 });
+  await vi.waitFor(() => expect(byLabel('Allow: Phone app').disabled).toBe(false));
   doubles.confirm.mockReturnValueOnce(false);
   await press(byLabel('Allow: Phone app'));
   expect(api.answerConfirmation).not.toHaveBeenCalled();
@@ -118,21 +192,16 @@ test("a question of Axiboard's own is answered as in its dialog, and one that is
 test('a source that changes is read again', async () => {
   items = [];
   await mount();
-  await vi.waitFor(() => expect(host().textContent).toContain('Nothing needs you'));
-  items = [PERMISSION];
-  const changed = must(api.onOverviewSourceChanged.mock.calls.at(-1))[0];
-  await act(async () => {
-    changed('p1', ['waiting']);
-    await Promise.resolve();
-  });
-  await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull(), { timeout: 4000 });
+  await change([PERMISSION]);
+  await vi.waitFor(() => expect(host().querySelector('.need')).not.toBeNull());
 });
 
-test('is mounted in the main window, where its element is', () => {
+test('is mounted in the main window, where its element is', async () => {
+  items = [PERMISSION];
   act(() => {
     installNeeds();
   });
-  expect(host().querySelector('.needs')).not.toBeNull();
+  await vi.waitFor(() => expect(host().querySelector('.needs')).not.toBeNull());
 });
 
 test('before the projects are read, what the sessions ask is told all the same', async () => {
@@ -146,7 +215,7 @@ test('a yes the question takes is not followed by any alert', async () => {
   items = [ASKED];
   api.answerConfirmation.mockResolvedValueOnce({ ok: true });
   await mount();
-  await vi.waitFor(() => expect(byLabel('Allow: Phone app').disabled).toBe(false), { timeout: 3000 });
+  await vi.waitFor(() => expect(byLabel('Allow: Phone app').disabled).toBe(false));
   await press(byLabel('Allow: Phone app'));
   expect(doubles.alert).not.toHaveBeenCalled();
 });

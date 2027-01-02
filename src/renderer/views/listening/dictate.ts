@@ -31,7 +31,7 @@ function start(target: DictationTarget): void {
     open = null;
     holding.set(null);
   };
-  const mine = openDictation('sessionId' in target ? { sessionId: target.sessionId } : {}, {
+  open = openDictation('sessionId' in target ? { sessionId: target.sessionId } : {}, {
     onText: (text) => {
       if ('field' in target && !writeInField(target.field, text)) tellNews('The field is no longer there.', text);
     },
@@ -45,7 +45,7 @@ function start(target: DictationTarget): void {
       void bringFirstEngine();
     },
   });
-  open = mine;
+  const mine = open;
   holding.set(target);
 }
 

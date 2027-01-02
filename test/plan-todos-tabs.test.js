@@ -33,7 +33,7 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
   // The tab tables, now views/projects/ui-state.ts.
   const { PROJECT_WORKSPACE_TABS, PLAN_TABS } = require(srcPaths.file('src/renderer/views/projects/ui-state.ts'));
   const nav = { tabs: PROJECT_WORKSPACE_TABS, planTabs: PLAN_TABS };
-  assert.deepEqual([...nav.tabs], ['overview', 'session', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...nav.tabs], ['overview', 'session', 'sessions', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
   assert.deepEqual([...nav.planTabs], ['plan', 'todos']);
 
   // The tab strip is the ScrollingTabs of ProjectHeader.tsx: Plan and Todos, then the tabs of TailTabs.
@@ -55,7 +55,7 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
 test('each tab opens in a window of its own, Todos as well', () => {
   const loaded = load(rendererScript({ modules: [`views/project-page/project-window`], names: ['PROJECT_WINDOW_TAB_LABELS', 'PROJECT_WINDOW_TAB_ORDER'] }));
   const windows = { labels: loaded.PROJECT_WINDOW_TAB_LABELS, order: loaded.PROJECT_WINDOW_TAB_ORDER };
-  assert.deepEqual([...windows.order], ['overview', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...windows.order], ['overview', 'sessions', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
   assert.equal(windows.labels.queue, 'Queue');
   assert.equal(windows.labels.factory, 'Factory');
   assert.equal(windows.labels.activity, 'Activity');

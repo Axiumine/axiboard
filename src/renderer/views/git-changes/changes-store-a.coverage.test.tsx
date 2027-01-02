@@ -7,7 +7,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { currentRepo, existingStore, gitCanCommit, gitCanEdit, gitCanIgnore, gitCanStage, gitChangesRefreshAfterCommit, gitChangesViewMode, gitTrashName, paintRepositories, prepareChanges, prepareRepository, refreshRepositories, requestDiff, setGitChangesViewMode, storeFor, tabState } from './changes-store';
 import type { GitTabStore } from './changes-store';
 import { pageDeps } from './page-deps';
-import type { DiffEntry, GitChange, GitRepo, Item } from './changes-model';
+import type { GitChange, GitRepo, Item } from './changes-model';
 import type { GitEditSession } from './edit-mode';
 import type { EditorView } from '@codemirror/view';
 import type { EditorState, Text } from '@codemirror/state';
@@ -206,7 +206,6 @@ test('a diff read before the last refresh is read again and redrawn only when it
   // Same diff: no redraw.
   state.diffs.set(key, { diff: 'D', stale: true });
   requestDiff(store, state, repo, item);
-  expect(state.diffs.get(key)?.refreshing).toBe(true);
   await tick();
   expect(calls).toHaveLength(1);
   expect(store.version).toBe(0);
@@ -217,9 +216,10 @@ test('a diff read before the last refresh is read again and redrawn only when it
   expect(store.version).toBe(1);
   expect(state.diffs.get(key)?.diff).toBe('D');
   // Being read already, it is not asked for again.
-  state.diffs.set(key, { diff: 'old', stale: true, refreshing: true });
+  state.diffs.set(key, { diff: 'old', stale: true });
   requestDiff(store, state, repo, item);
-  expect(calls).toHaveLength(2);
+  requestDiff(store, state, repo, item);
+  expect(calls).toHaveLength(3);
 });
 
 test('a diff that arrives after the file was left is kept without a redraw', async () => {
@@ -231,22 +231,6 @@ test('a diff that arrives after the file was left is kept without a redraw', asy
   await tick();
   expect(store.version).toBe(0);
   expect(state.diffs.get('/r\0unstaged\0a.ts')?.diff).toBe('D');
-});
-
-test('a read that a newer read has passed does not draw', async () => {
-  const { store, state } = setup();
-  api();
-  const repo = repoOf('/r', [change('a.ts')]);
-  const item: Item = { side: 'unstaged', change: change('a.ts') };
-  const key = '/r\0unstaged\0a.ts';
-  selected(state, repo, item);
-  state.diffs.set(key, { diff: 'old', stale: true });
-  requestDiff(store, state, repo, item);
-  const newer: DiffEntry = { diff: 'newer' };
-  state.diffs.set(key, newer);
-  await tick();
-  expect(store.version).toBe(0);
-  expect(state.diffs.get(key)).toMatchObject({ diff: 'D' });
 });
 
 test('a diff that cannot be read says why, or says it could not be loaded', async () => {

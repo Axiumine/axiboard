@@ -72,7 +72,7 @@ test('a Codex conversation that began without the agent gets the instructions an
   const given = withAgentChannel('codex', resumed.launch, disk());
   assert.equal(given.agentInstructions, AGENT);
   assert.equal(given.initialPrompt, `go on ${LINE}`);
-  assert.match(resumed.lines.join('\n'), /info \[agents\] codex: the text of reviewer is named in the first message/);
+  assert.match(resumed.lines.join('\n'), /info \[agents] codex: the text of reviewer is named in the first message/);
 
   const opened = launchOf({ startFresh: false, start: { born: false } });
   assert.equal(withAgentChannel('codex', opened.launch, disk()).initialPrompt, undefined, 'opening a session starts no turn');
@@ -126,7 +126,7 @@ test('OpenCode takes the text as it is, up to its limit; a shell it cannot use l
 
   const fish = launchOf({ shell: '/usr/bin/fish', start: { readOnly: true } });
   assert.equal(withAgentChannel('opencode', fish.launch, disk()).initialPrompt, LINE);
-  assert.match(fish.lines.join('\n'), /warn \[agents\] opencode: this session cannot be started read-only/);
+  assert.match(fish.lines.join('\n'), /warn \[agents] opencode: this session cannot be started read-only/);
 
   const writer = launchOf({ shell: '/usr/bin/fish' });
   withAgentChannel('opencode', writer.launch, disk());

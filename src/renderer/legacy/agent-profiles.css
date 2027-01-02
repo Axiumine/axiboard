@@ -4,15 +4,11 @@
 
 /* ---- Search field and order ---- */
 #agents-order-select { display: none; }
-#search-bar.with-order { display: flex; align-items: flex-start; gap: 6px; }
-#search-bar.with-order #search-input { flex: 1; min-width: 0; width: auto; }
-#search-bar.with-order #search-clear { right: calc(34px + 74px); }
-#search-bar.with-order #search-titles-toggle { right: calc(16px + 74px); }
 #search-bar.with-order #agents-order-select {
   display: block;
   flex: none;
-  width: 68px;
-  align-self: stretch;
+  width: 74px;
+  height: 30px;
   padding: 0 6px;
   background: var(--axc-plain-ffffff0a);
   border: 1px solid var(--axc-border-ffffff0f);
@@ -377,3 +373,27 @@ input[type="time"].settings-input { color-scheme: var(--axc-scheme-dark); }
 .agp-settings-list > .agp-item:first-child { border-top: 0; }
 .agp-import-items { display: flex; flex-direction: column; gap: 10px; max-height: 46vh; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
 .agp-import-item { flex: none; padding: 8px 10px; border: 1px solid var(--axc-border-ffffff14); border-radius: 6px; }
+
+/* The agents and squads of the repositories: the list in Settings, and the dialogs that look at one and write one. */
+.agp-repository { margin: 0 0 14px; }
+.agp-repository > .agp-settings-list { margin: 8px 0 0; }
+.agp-repository > .agp-settings-list > .agp-item { flex-wrap: wrap; }
+.agp-repository > .agp-settings-list > .agp-item > .agp-item-text { flex-basis: 220px; }
+.agp-repository > .agp-settings-list > .agp-item:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.agp-repository-bar { align-items: center; justify-content: space-between; }
+.agp-repository-text { color: var(--axc-plain-bdbdd0); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.agp-repository-status { color: var(--axc-plain-f0f0ff); font-size: 13px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.agp-repository-state { color: var(--axc-plain-f0f0ff); font-size: 12px; }
+/* The texts can be long: they scroll between the title and the buttons, which stay in sight. */
+.gg-dialog.agp-repository-dialog { display: flex; flex-direction: column; width: 760px; overflow: hidden; }
+.agp-repository-dialog > :not(.gg-dialog-body) { flex: none; }
+.agp-repository-dialog > .gg-dialog-body { min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--axc-plain-ffffff29) transparent; }
+.agp-repository-dialog > .gg-dialog-body > * { flex: none; }
+.agp-repository-dialog :is(.agp-package-check, summary) { font-size: 13px; }
+.agp-repository-dialog .agp-dim { color: var(--axc-plain-bdbdd0); }
+.agp-repository-dialog .agp-package-lines, .agp-file-changes { margin: 0; }
+.agp-repository-dialog .agp-package-lines > span { overflow-wrap: anywhere; }
+.agp-file-changes { display: flex; flex-direction: column; gap: 6px; }
+.agp-file-changes > .agp-package-file > summary { overflow-wrap: anywhere; }
+.agp-repository-items { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.agp-repository-items > .agp-import-item > :is(.agp-package-lines, .agp-file-changes) { margin-top: 8px; }

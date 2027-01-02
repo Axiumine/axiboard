@@ -4,7 +4,7 @@ import { homeHref } from '@/needs/home';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { TryDemo } from '@/components/demo/TryDemo';
 import { RoutePicker } from '@/components/RoutePicker';
@@ -17,8 +17,15 @@ import { useConnection } from '@/store/connection';
 import { canLeaveComputer, leaveScreens } from '@/store/switch-computer';
 import { chrome, colors, spacing } from '@/theme';
 
-// A computer says its own name; a phone's is the user's to write.
-const DEFAULT_NAME = shell?.deviceName || 'Device';
+/** What React Native knows of the model: Android's own name of it; on iOS only which of the two it is. */
+function modelName(): string | undefined {
+  if (Platform.OS === 'android') return Platform.constants.Model?.trim();
+  if (Platform.OS === 'ios') return Platform.isPad ? 'iPad' : 'iPhone';
+  return undefined;
+}
+
+// A computer says its own name; a phone proposes its model's, which the user may change.
+const defaultName = (): string => shell?.deviceName || modelName() || 'Device';
 
 function readLink(text: string): { payload: PairingPayload | null; error: string } {
   try {
@@ -53,7 +60,7 @@ export default function PairScreen() {
     setError(result.error);
   }
   const [pasted, setPasted] = useState('');
-  const [name, setName] = useState(DEFAULT_NAME);
+  const [name, setName] = useState(defaultName);
   const [pairing, setPairing] = useState(false);
   // The way to pair through: the local network unless the user picks one from the Internet.
   const [route, setRoute] = useState<RouteName>('lan');
@@ -71,7 +78,7 @@ export default function PairScreen() {
     setPairing(true);
     setError('');
     try {
-      await pair(payload, name.trim() || DEFAULT_NAME, route);
+      await pair(payload, name.trim() || defaultName(), route);
       // Not only this screen: the ones under it show the computer used until now.
       leaveScreens();
       router.replace(homeHref);

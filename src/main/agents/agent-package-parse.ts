@@ -26,7 +26,7 @@ const ACTION_NAME_MAX = 60;
 const MOST_ACTIONS = 50;
 const CATALOG_ID_MAX = 100;
 
-function manifestOf(text: string): Record<string, unknown> {
+export function manifestOf(text: string): Record<string, unknown> {
   let read: unknown;
   try {
     read = JSON.parse(text);
@@ -58,7 +58,7 @@ function actionsOf(value: unknown, notes: string[]): ImportPlan['actions'] {
   return value.map((action: unknown) => actionOf(action, notes));
 }
 
-function skillOf({ name, text, files }: PackageFolder['skills'][number], notes: string[]): SkillWords {
+export function skillOf({ name, text, files }: PackageFolder['skills'][number], notes: string[]): SkillWords {
   const { data, body } = readFrontmatter(text, { lenient: true });
   const file = `skills/${name}/SKILL.md`;
   if (typeof data.name === 'string' && data.name !== name) notes.push(`${file} names itself differently: the name of its folder is used.`);

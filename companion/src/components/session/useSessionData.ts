@@ -7,9 +7,32 @@ import { Alert } from 'react-native';
 import { lastUserTime, useTranscript } from '@/components/chat/useTranscript';
 import { useSeconds } from '@/components/session/useSeconds';
 import type { SessionView } from '@/projects/tabs';
-import { elapsedLabel, sessionState } from '@/sessions/model';
+import { useMinute } from '@/projects/queries';
+import { moveLine } from '@/sessions/drafts';
+import { useSessionLaunch } from '@/sessions/launch-again';
+import { elapsedLabel, sessionState, type Session } from '@/sessions/model';
 import { typeIn } from '@/sessions/type-in';
 import { onDesktopEvent, request, useConnection } from '@/store/connection';
+import { awaitingShort } from '@axiboard/shared/session-awaiting-text';
+
+// The plain terminals seen in the list, by id. The computer takes one out of the list as soon as it ends, and a page
+// may still show it, or show it again: a project page remembers the session it had open.
+const terminals = new Map<string, Session>();
+
+/** Whether a session was seen to be a plain terminal, listed or not any more. */
+export const wasTerminal = (sessionId: string): boolean => terminals.has(sessionId);
+
+/**
+ * The session as the list has it. A plain terminal seen there goes on being one,
+ * and `gone` says that the list no longer has it.
+ */
+function useKeptTerminal(listed: Session | undefined, sessionId: string): { session: Session | undefined; gone: boolean } {
+  useEffect(() => {
+    if (listed?.type === 'terminal') terminals.set(sessionId, listed);
+  }, [listed, sessionId]);
+  const kept = listed ? undefined : terminals.get(sessionId);
+  return { session: kept ?? listed, gone: !!kept };
+}
 
 /**
  * Everything a view of one session reads: the session, its live state, its
@@ -31,7 +54,8 @@ export function useSessionData(id: string, onIdChange?: (next: string) => void) 
   const [starting, setStarting] = useState(false);
 
   const projects = useQuery({ queryKey: ['projects'], queryFn: () => request('get-projects', [false]), enabled: online });
-  const session = (projects.data || []).flatMap((f) => f.sessions).find((s) => s.sessionId === sessionId);
+  const listed = (projects.data || []).flatMap((f) => f.sessions).find((s) => s.sessionId === sessionId);
+  const { session, gone } = useKeptTerminal(listed, sessionId);
   const isTerminal = session?.type === 'terminal';
   const state = sessionState(live);
   const running = state !== 'idle';
@@ -53,13 +77,20 @@ export function useSessionData(id: string, onIdChange?: (next: string) => void) 
   const now = useSeconds(state === 'busy');
   const since = live?.busySince ?? lastUserTime(transcript.items);
   const working = state === 'busy' && since ? elapsedLabel(now - since) : undefined;
+  const minute = useMinute();
+  const awaiting = live?.awaiting && awaitingShort(live.awaiting, Math.max(minute, live.awaiting.since));
   const diffs = useConnection((s) => s.diffs);
   const waiting = Object.values(diffs).filter((d) => d.sessionId === sessionId);
+  // Not in the list and with nothing saved: the computer refuses to resume or fork it.
+  const unsaved = !session && transcript.missing;
+  // Its program ended before it wrote anything: the computer may have what it was started with.
+  const startable = !!useSessionLaunch(sessionId, unsaved && !running);
 
   useEffect(
     () =>
       onDesktopEvent((event, args) => {
         if ((event === 'session-detected' || event === 'session-forked') && args[0] === sessionId) {
+          moveLine(args[0], args[1]);
           setSessionId(args[1]);
           onIdChange?.(args[1]);
         }
@@ -93,7 +124,7 @@ export function useSessionData(id: string, onIdChange?: (next: string) => void) 
     [sessionId, refreshLive],
   );
 
-  return { sessionId, session, isTerminal, state, running, track, transcript, working, waiting, send, launch, starting };
+  return { sessionId, session, gone, unsaved, startable, isTerminal, state, running, track, transcript, working, awaiting, waiting, send, launch, starting };
 }
 
 export type SessionData = ReturnType<typeof useSessionData>;

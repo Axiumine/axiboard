@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The members of window.api about what sessions do besides their terminals: what they changed, what they continue, their pull
-// requests, until when they are set aside, and the apps outside Axiboard with tools like theirs. Part of API_TABLE (api-table.ts), in a file of its own.
+// The members of window.api about what sessions do besides their terminals: what they await, what they changed, what they continue, their pull
+// requests, until when they are set aside, the apps outside Axiboard with tools like theirs, and the CLIs the user added. Part of API_TABLE (api-table.ts), in a
+// file of its own.
 
 export const SESSIONS_TABLE = {
+  // What a session whose turn is over waits for (src/main/session-awaiting.ts, src/common/ipc/session-quiet-api.d.ts).
+  onSessionAwaiting: { kind: 'on', channel: 'session-awaiting', args: ['sessionId', 'awaiting', 'background'] },
   // What sessions change and show with their tools (src/main/ipc/session-changes.ts, src/common/ipc/session-changes-api.d.ts).
   getChangedSessions: { kind: 'invoke', channel: 'get-changed-sessions', args: [] },
   getSessionChanges: { kind: 'invoke', channel: 'get-session-changes', args: ['sessionId'] },
@@ -22,6 +25,8 @@ export const SESSIONS_TABLE = {
   planHandoff: { kind: 'invoke', channel: 'plan-handoff', args: ['sessionId'] },
   writeHandoff: { kind: 'invoke', channel: 'write-handoff', args: ['sessionId'] },
   onHandoffsChanged: { kind: 'on', channel: 'handoffs-changed', args: [] },
+  // The map of the sessions (src/main/ipc/session-map.ts, src/common/ipc/session-map-api.d.ts).
+  getSessionMap: { kind: 'invoke', channel: 'get-session-map', args: ['sessionIds', 'missing'] },
   // The pull requests of the sessions (src/main/app/session-pull-requests-wiring.ts, src/common/ipc/session-pull-requests-api.d.ts).
   getSessionPullRequests: { kind: 'invoke', channel: 'get-session-pull-requests', args: [] },
   linkPullRequest: { kind: 'invoke', channel: 'link-pull-request', args: ['sessionId', 'address'] },
@@ -39,4 +44,9 @@ export const SESSIONS_TABLE = {
   renewExternalApp: { kind: 'invoke', channel: 'external-apps-renew', args: ['id'] },
   removeExternalApp: { kind: 'invoke', channel: 'external-apps-remove', args: ['id'] },
   onExternalAppsChanged: { kind: 'on', channel: 'external-apps-changed', args: [] },
+  // The CLIs the user added, which a terminal starts (src/main/ipc/other-clis.ts, src/common/ipc/other-clis-api.d.ts).
+  getOtherClis: { kind: 'invoke', channel: 'get-other-clis', args: [] },
+  saveOtherCli: { kind: 'invoke', channel: 'save-other-cli', args: ['id', 'spec'] },
+  removeOtherCli: { kind: 'invoke', channel: 'remove-other-cli', args: ['id'] },
+  onOtherClisChanged: { kind: 'on', channel: 'other-clis-changed', args: [] },
 } as const;

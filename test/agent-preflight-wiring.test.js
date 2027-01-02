@@ -26,14 +26,16 @@ standIn('src/main/shell-run', {
     return { code: world.shellCode, stdout: '', timedOut: false };
   },
 });
-standIn('src/main/codex-auth', { getAuthMode: () => world.authMode, fetchUsage: async () => null });
+standIn('src/main/codex-auth', { getAuthMode: () => world.authMode });
 standIn('src/main/usage-cache', {
+  // A start takes what was read last: it does not wait for a CLI (`raw`).
   claudeUsage: {
-    raw: async (dir) => {
+    latest: async (dir) => {
       world.dirs.push(dir);
       return world.usage;
     },
   },
+  codexUsage: { latest: async () => null },
 });
 standIn('src/main/pty-env', { buildPtyEnv: () => ({}) });
 standIn('src/main/shell-profiles', {
@@ -140,6 +142,25 @@ test("the project's account and local.sh files are the folder's, and files that 
   assert.equal(seen.length, 1);
   assert.equal((await ask({ projectId: null })).account, 'work');
   assert.equal(seen.length, 1, 'a session of no project has none');
+});
+
+test('a local.sh with nothing to run, as a project is made with, does not make a missing CLI a warning', async (t) => {
+  const files = [];
+  const { ask, root } = wire(t, { projects: { envFilesFor: async () => files } });
+  const file = path.join(root, 'local.sh');
+  files.push(file);
+  world.binaries = {};
+  const cases = [
+    ['#!/bin/bash\n\n\n', 'cli-missing'],
+    ['  # tools\r\n \r\n', 'cli-missing'],
+    ['#!/bin/bash\nPATH="$HOME/tools:$PATH"\n', 'cli-not-seen'],
+  ];
+  for (const [text, code] of cases) {
+    fs.writeFileSync(file, text);
+    assert.deepEqual(codes(await ask()), [code], text);
+  }
+  fs.rmSync(file);
+  assert.deepEqual(codes(await ask()), ['cli-not-seen'], 'a file that cannot be read may hold anything');
 });
 
 test('the efforts of a model are the ones the Codex harness lists for it', async (t) => {

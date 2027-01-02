@@ -270,7 +270,7 @@ describe('the tracks', () => {
     await draw('tracks', { project, room: 600 });
     expect(screen.texts()).toEqual(expect.arrayContaining(['General', 'Tidy up', 'Cart', 'Add the totals', 'Old', 'done · 1']));
     expect(screen.texts().join()).not.toMatch(/Kept away|Long ago/);
-    expect(row('Add the totals')).toContain('working');
+    expect(row('Add the totals')).toContain('Working');
     await screen.tap(row('Add the totals'));
     expect(does()).toEqual([{ op: 'open-session', id: 'Add the totals' }]);
   });
@@ -284,7 +284,7 @@ describe('the tracks', () => {
   });
 
   it('says how many sessions it has no room for', async () => {
-    await draw('tracks', { project, room: 160 });
+    await draw('tracks', { project, room: 180 });
     expect(screen.has('Cart')).toBe(false);
     const more = screen.texts().find((text) => text.includes('more'));
     expect(more).toBe('+2 more');

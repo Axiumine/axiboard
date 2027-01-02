@@ -21,12 +21,15 @@ import { parsePorcelain, parseShortStat } from './git-parse';
 import type { PorcelainChange, ShortStat } from './git-parse';
 import { untrackedLineCounts } from './git-untracked-stats';
 import { assertEditable, readText, writeUnchanged } from './edited-file';
+import { notTakenOut, withoutLines } from './git-discard-lines';
+import { ownWriteAsync } from './agent-setup/own-writes';
 import { branchExists, errorMessage, MAX_DIFF_LENGTH, refuseOptionLike, runOr, safeRelativePath, STATUS_ARGS } from './git-common';
 import { stageFiles, stagingTarget, workingChanges } from './git-changes';
 import { parseCommits } from './git-history';
 import type { Commit } from './git-history';
 import { present } from '../common/present';
 import { buildPartialPatch, canPickLines, changedLineIndices, parseUnifiedDiff } from '../../shared/src/git-diff-model';
+import type { DiffHunk } from '../../shared/src/git-diff-model';
 
 type DiffSide = 'unstaged' | 'staged';
 
@@ -259,14 +262,21 @@ async function fileDiff(dir: string, filePath: string): Promise<{ path: string; 
 // --- Staging: files, hunks and lines -----------------------------------------
 // The Git tab stages and unstages like a Git client: whole files with git add /
 // git reset, and the lines picked in a diff with a patch of those lines that
-// git apply writes to the index (git-diff-model.js builds it). Everything runs
-// at the top of the checkout, where git status paths and diff paths start.
+// git apply writes to the index (git-diff-model.js builds it). Lines that are
+// discarded are taken out of the working file here (git-discard-lines.ts).
+// Everything runs at the top of the checkout, where git status paths and diff
+// paths start. A patch is made of the diff's bytes, one character each, so a
+// file of any encoding keeps its own.
 
-const DIFF_ARGS: string[] = ['diff', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '--unified=3'];
+// --no-textconv: the lines of a converted text are not the file's.
+const DIFF_ARGS: string[] = ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--src-prefix=a/', '--dst-prefix=b/', '--unified=3'];
 
-function diffId(diff: string): string {
-  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- names a diff's text, to see that it is still the one shown: not a security use
-  return crypto.createHash('sha1').update(diff).digest('hex'); // eslint-disable-line sonarjs/hashing -- names a diff's text, to see that it is still the one shown: not a security use
+/** A diff's bytes as they are read: to be shown, as the UTF-8 they mostly are. */
+const shownText = (raw: string): string => Buffer.from(raw, 'latin1').toString('utf8');
+
+function diffId(raw: string): string {
+  // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_sha1 -- names a diff's bytes, to see that it is still the one shown: not a security use
+  return crypto.createHash('sha1').update(raw, 'latin1').digest('hex'); // eslint-disable-line sonarjs/hashing -- names a diff's bytes, to see that it is still the one shown: not a security use
 }
 
 /**
@@ -277,24 +287,35 @@ function diffId(diff: string): string {
  */
 type SideDiff = { path: string; side: DiffSide; diff: string; truncated: boolean; diffId: string; change: PorcelainChange };
 
-async function sideDiff(dir: string, filePath: string, side: unknown): Promise<SideDiff> {
+/** The side's diff as git writes it, a byte a character: what a patch is made of. */
+async function rawSideDiff(dir: string, filePath: string, side: unknown, extra: readonly string[] = []): Promise<SideDiff> {
   if (side !== 'unstaged' && side !== 'staged') throw new Error('Unknown side of the diff');
   const { top, relative } = await stagingTarget(dir, filePath);
   const change = (await workingChanges(top)).find((item) => item.path === relative);
   if (!change) throw new Error('File is not currently changed');
+  const bytes = { encoding: 'latin1' as const };
+  const args = [...DIFF_ARGS, ...extra];
   let diff: string;
   if (side === 'unstaged' && change.status === 'untracked') {
     const nullPath = process.platform === 'win32' ? 'NUL' : '/dev/null';
-    diff = await runRaw([...DIFF_ARGS, '--no-index', '--', nullPath, relative], top, { allowExitCodes: [1] });
+    diff = await runRaw([...args, '--no-index', '--', nullPath, relative], top, { ...bytes, allowExitCodes: [1] });
   } else if (side === 'unstaged') {
-    diff = await runRaw([...DIFF_ARGS, '--', relative], top);
+    diff = await runRaw([...args, '--', relative], top, bytes);
   } else {
     const paths = change.oldPath ? [change.oldPath, relative] : [relative];
-    diff = await runRaw([...DIFF_ARGS, '--cached', '-M', '--', ...paths], top);
+    diff = await runRaw([...args, '--cached', '-M', '--', ...paths], top, bytes);
   }
-  const truncated = diff.length > MAX_DIFF_LENGTH;
-  if (truncated) diff = diff.slice(0, MAX_DIFF_LENGTH) + '\n\n… diff truncated by Axiboard …\n';
+  const truncated = shownText(diff).length > MAX_DIFF_LENGTH;
   return { path: relative, side, diff, truncated, diffId: diffId(diff), change };
+}
+
+async function sideDiff(dir: string, filePath: string, side: unknown): Promise<SideDiff> {
+  const read = await rawSideDiff(dir, filePath, side);
+  // What git holds as binary may have a text a program of the user's makes of it (textconv): that one is shown. No line
+  // of it is ever picked: a pick is counted in the diff itself, which has none.
+  const seen = parseUnifiedDiff(read.diff).binary ? await rawSideDiff(dir, filePath, side, ['--textconv']) : read;
+  const diff = shownText(seen.diff);
+  return { ...read, truncated: seen.truncated, diff: seen.truncated ? diff.slice(0, MAX_DIFF_LENGTH) + '\n\n… diff truncated by Axiboard …\n' : diff };
 }
 
 /** Fails when the file's diff is no longer the one the lines were picked in (code 'STALE'), or is too long to be picked from. */
@@ -307,43 +328,68 @@ function assertPickable(current: SideDiff, expectedDiffId: string): void {
   if (current.truncated) throw new Error('This diff is too long to stage in parts: stage the whole file');
 }
 
-/** Write a patch of some lines to the index; with `reverse`, take it out. */
-async function applyToIndex(top: string, patch: string, reverse: boolean): Promise<void> {
+/** What is done with picked lines: staged, unstaged, or taken out of the working file. */
+type LinesAction = DiffSide | 'discard';
+
+const VERBS: Record<LinesAction, string> = { unstaged: 'stage', staged: 'unstage', discard: 'discard' };
+
+/** Write a patch of some lines, in the diff's own bytes, to the index; for the staged side, take it out. */
+async function applyToIndex(top: string, patch: string, side: DiffSide): Promise<void> {
   const args = ['apply', '--cached', '--recount', '--whitespace=nowarn'];
-  if (reverse) args.push('--reverse');
+  if (side === 'staged') args.push('--reverse');
   args.push('-');
   try {
-    await runWithInput(args, top, patch);
+    await runWithInput(args, top, Buffer.from(patch, 'latin1'));
   } catch (err) {
-    throw new Error(`Could not ${reverse ? 'unstage' : 'stage'} these lines: ${errorMessage(err)}`, { cause: err });
+    throw new Error(`Could not ${VERBS[side]} these lines: ${errorMessage(err)}`, { cause: err });
   }
 }
 
-/**
- * Stage the picked lines of the unstaged diff, or unstage the picked lines
- * of the staged diff. `lines` are indices in diff.split('\n') of the diff
- * named by `expectedDiffId`; when the file's diff is no longer that one the
- * call fails with code 'STALE' and nothing changes.
- */
-async function stageLines(dir: string, filePath: string, side: DiffSide, ...picks: [expectedDiffId: string, lines: unknown]): Promise<{ whole: boolean }> {
-  const [expectedDiffId, lines] = picks;
-  const current = await sideDiff(dir, filePath, side);
+/** Take the picked unstaged lines out of the working file: a plain file that stays one. A new or deleted file goes as a whole. */
+async function takeOut(top: string, relative: string, picked: { hunks: readonly DiffHunk[]; chosen: ReadonlySet<number> }): Promise<void> {
+  const abs = path.join(top, ...relative.split('/'));
+  await assertEditable(abs);
+  const next = withoutLines(await fs.promises.readFile(abs, 'latin1'), picked.hunks, picked.chosen);
+  if (next === null) throw new Error(notTakenOut(await run(['check-attr', '-z', 'filter', '--', relative], top)));
+  await ownWriteAsync([abs], () => fs.promises.writeFile(abs, next, 'latin1'));
+}
+
+/** Of the lines given, those the diff changes. */
+function pickedOf(changed: number[], lines: unknown): number[] {
+  const picked = new Set((Array.isArray(lines) ? (lines as unknown[]) : []).filter((i): i is number => Number.isInteger(i)));
+  return changed.filter((i) => picked.has(i));
+}
+
+/** The diff the lines were picked in, read into hunks; refused when parts of it cannot go on their own. */
+async function pickableDiff(dir: string, filePath: string, action: LinesAction, expectedDiffId: string): Promise<{ current: SideDiff; parsed: ReturnType<typeof parseUnifiedDiff> }> {
+  const current = await rawSideDiff(dir, filePath, action === 'discard' ? 'unstaged' : action);
   assertPickable(current, expectedDiffId);
   const parsed = parseUnifiedDiff(current.diff);
-  if (!canPickLines(parsed)) throw new Error('This change can only be staged as a whole file');
+  const whole = action === 'discard' && (parsed.isNew || parsed.isDeleted);
+  if (whole || !canPickLines(parsed)) throw new Error(`This change can only be ${action === 'discard' ? 'discarded' : 'staged'} as a whole file`);
+  return { current, parsed };
+}
+
+/**
+ * Stage the picked lines of the unstaged diff, unstage the picked lines of the staged diff, or discard (`discard`)
+ * picked lines of the unstaged one. `lines` are indices in diff.split('\n') of the diff named by `expectedDiffId`;
+ * when the file's diff is no longer that one the call fails with code 'STALE' and nothing changes.
+ */
+async function stageLines(dir: string, filePath: string, side: LinesAction, ...picks: [expectedDiffId: string, lines: unknown]): Promise<{ whole: boolean }> {
+  const [expectedDiffId, lines] = picks;
+  const { current, parsed } = await pickableDiff(dir, filePath, side, expectedDiffId);
   const changed = changedLineIndices(parsed);
-  const picked = new Set((Array.isArray(lines) ? (lines as unknown[]) : []).filter((i): i is number => Number.isInteger(i)));
-  const chosen = changed.filter((i) => picked.has(i));
-  if (!chosen.length) throw new Error('Pick the lines to stage first');
+  const chosen = pickedOf(changed, lines);
+  if (!chosen.length) throw new Error(`Pick the lines to ${VERBS[side]} first`);
   const { top } = await stagingTarget(dir);
-  const reverse = side === 'staged';
-  if (chosen.length === changed.length) {
+  if (side !== 'discard' && chosen.length === changed.length) {
     // Every line: the same as the whole file, and git add / reset handle it best.
-    await stageFiles(top, [current.path, ...(current.change.oldPath ? [current.change.oldPath] : [])], !reverse);
+    await stageFiles(top, [current.path, ...(current.change.oldPath ? [current.change.oldPath] : [])], side === 'unstaged');
     return { whole: true };
   }
-  const patch = buildPartialPatch(parsed, new Set(chosen), { reverse });
-  await applyToIndex(top, String(patch), reverse);
+  if (side === 'discard') await takeOut(top, current.path, { hunks: parsed.hunks, chosen: new Set(chosen) });
+  // A patch taken out of what it was made of (the index) is built the other way round.
+  else await applyToIndex(top, String(buildPartialPatch(parsed, new Set(chosen), { reverse: side === 'staged' })), side);
   return { whole: false };
 }
 

@@ -33,6 +33,14 @@ function scheduleSummary(schedule: Schedule): string {
   return schedule.enabled ? waits : `${waits} (paused)`;
 }
 
+/** Why it did not start, a line for each reason, the latest first: "2026-12-24 09:30: nothing new (3 times in a row)". */
+function skippedStarts({ skips = [] }: Pick<Schedule, 'skips'>): string[] {
+  return skips.map(({ at, text, times }) => {
+    const many = times > 1 ? ` (${times} times in a row)` : '';
+    return `${localMinute(at)}: ${text}${many}`;
+  });
+}
+
 type ScheduleForm = {
   name: string;
   prompt: string;
@@ -140,4 +148,4 @@ function scheduleFields(existing: Schedule | undefined, form: ScheduleForm): Sch
 }
 
 export type { ScheduleForm, ScheduleFields, ScheduleInput };
-export { scheduleSummary, defaultDate, dateText, scheduleFields };
+export { scheduleSummary, skippedStarts, defaultDate, dateText, scheduleFields };

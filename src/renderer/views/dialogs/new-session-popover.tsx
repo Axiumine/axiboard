@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The "new session" popover of a folder's + button (the former dialogs.js,
 // showNewSessionPopover): one pair of rows per enabled CLI (launch with the
-// folder's defaults, or configure first) and a Terminal row. React, portalled
+// folder's defaults, or configure first), one per CLI the user added and a Terminal row. React, portalled
 // to the end of the body of the window the user is in (ui/overlay-target.ts: the
 // detached sidebar's when they last pressed there), marked data-react-owned so
 // views/sidebar/two-windows.ts leaves it where React put it: a click outside closes it.
@@ -14,6 +14,7 @@ import { listenOnBothWindows } from '../sidebar/owner-document';
 import { escapeHtml, harnessIcon } from '../../ui/utils';
 import { ICONS } from '../../ui/icons';
 import { claudeAccounts, severalAccounts } from '../../state/claude-accounts';
+import { otherClis } from '../../state/other-clis';
 import { openNewAccountDialog } from '../claude-account/ClaudeDirPicker';
 import { showNewSessionDialog } from './dialogs';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
@@ -24,9 +25,11 @@ import { openCatalog } from '../agent-profiles/catalog-actions';
 import { defaultFirst, readDefaultAgent, readStartableAgents } from '../agent-profiles/agent-start';
 import type { LaunchProject } from './session-launch';
 import { launchTerminalSession, resolveDefaultSessionOptions } from './session-launch';
+import { readFolderSettings, startWords, type FolderSettings } from './last-permissions';
 import { withReveal } from '../sidebar/reveal';
 import { nodeOf } from '../../ui/event-target';
 import { maybe } from '../../../common/maybe';
+import { START_ONLY } from '../../../common/other-clis';
 
 /** One CLI of window.api.getHarnesses(). */
 interface Harness {
@@ -70,14 +73,27 @@ export function closeNewSessionPopover(): void {
 
 type Start = (claudeConfigDir?: string) => Promise<void>;
 
+/** What a row says after its name, when there is something to say. */
+const aside = (...words: string[]): string => {
+  const said = words.filter(Boolean).join(' · ');
+  return said && ` <span class="popover-option-account">${escapeHtml(said)}</span>`;
+};
+
+/** How the rows of a CLI look: its name, its icon and the permissions it starts with. */
+interface Face {
+  label: string;
+  icon: string;
+  mode: string;
+}
+
 /** With more than one Claude account, a row for each (views/projects/menus-items.ts has them for a project). */
-function accountOptions(label: string, icon: string, start: Start, close: () => void): PopoverOption[] {
+function accountOptions({ label, icon, mode }: Face, start: Start, close: () => void): PopoverOption[] {
   const options: PopoverOption[] = [];
   for (const account of claudeAccounts.get()) {
     options.push({
       key: `claude-account-${account.id}`,
       className: 'popover-option-claude',
-      html: `${icon} ${escapeHtml(label)} <span class="popover-option-account">${escapeHtml(account.label)}</span>`,
+      html: `${icon} ${escapeHtml(label)}${aside(account.label, mode)}`,
       onClick: () => {
         close();
         void start(account.id);
@@ -98,8 +114,8 @@ function accountOptions(label: string, icon: string, start: Start, close: () => 
   return options;
 }
 
-/** A CLI's rows: launch with the folder's defaults (under each account), or configure first. */
-function harnessOptions(project: LaunchProject, h: Harness, close: () => void): PopoverOption[] {
+/** A CLI's rows: launch with the folder's defaults (under each account), which say the permissions, or configure first. */
+function harnessOptions(project: LaunchProject, h: Harness, mode: string, close: () => void): PopoverOption[] {
   const icon = harnessIcon(h.id, 16, `popover-option-icon ${h.id}-icon`);
   const start = async (claudeConfigDir?: string): Promise<void> => {
     const options = await resolveDefaultSessionOptions(project);
@@ -110,14 +126,14 @@ function harnessOptions(project: LaunchProject, h: Harness, close: () => void): 
   return [
     {
       key: `${h.id}-launch`,
-      html: `${icon} ${escapeHtml(h.label)}`,
+      html: `${icon} ${escapeHtml(h.label)}${aside(mode)}`,
       className: 'popover-option-' + h.id,
       onClick: () => {
         close();
         void start();
       },
     },
-    ...(h.id === 'claude' && severalAccounts() ? accountOptions(h.label, icon, start, close) : []),
+    ...(h.id === 'claude' && severalAccounts() ? accountOptions({ label: h.label, icon, mode }, start, close) : []),
     {
       key: `${h.id}-configure`,
       html: `${icon} ${escapeHtml(h.label)} (Configure...)`,
@@ -161,29 +177,45 @@ function agentOptions(project: LaunchProject, agents: readonly AgentProfileRow[]
   return [head, ...rows, ...all, catalog];
 }
 
+/**
+ * Every switched-on CLI. Whether its binary is actually installed is not something the main process can tell — sessions
+ * run through a login shell with a different PATH — so launching is what finds out, and the shell's own error lands in
+ * the terminal.
+ */
+async function switchedOn(): Promise<Harness[]> {
+  const list = await window.api.getHarnesses();
+  return (maybe(list) || []).filter((h) => h.enabled);
+}
+
 /** The agents to offer in `project`, its default first. */
 async function popoverAgents(project: LaunchProject): Promise<AgentProfileRow[]> {
   const [agents, byDefault] = await Promise.all([readStartableAgents(), readDefaultAgent(project.projectId, project.trackId)]);
   return defaultFirst(agents, byDefault);
 }
 
-/**
- * One pair of rows per CLI, built from what main reports rather than
- * hardcoded, so a CLI added later appears without a change here. Switching
- * one off in settings is what takes it out of the list. Then the Terminal row.
- */
-function popoverOptions(project: LaunchProject, harnesses: Harness[], close: () => void): PopoverOption[] {
-  const terminal: PopoverOption = {
-    key: 'terminal',
-    html: terminalIcon(16, 'popover-option-icon terminal-icon') + ' Terminal',
+/** The rows of terminals: each CLI the user added, which Axiboard only starts, then the user's own shell. */
+function terminalRows(project: LaunchProject, close: () => void): PopoverOption[] {
+  const row = (key: string, text: string, place: LaunchProject): PopoverOption => ({
+    key,
+    html: `${terminalIcon(16, 'popover-option-icon terminal-icon')} ${text}`,
     className: 'popover-option-terminal',
     // As the page's global did (island.ts): from the detached sidebar, the main window comes forward first.
     onClick: () => {
       close();
-      void withReveal('launchTerminalSession', launchTerminalSession)(project);
+      void withReveal('launchTerminalSession', launchTerminalSession)(place);
     },
-  };
-  return [...harnesses.flatMap((h) => harnessOptions(project, h, close)), terminal];
+  });
+  const others = otherClis.get().map(({ id, name }) => row(`other-cli-${id}`, `${escapeHtml(name)} <span class="popover-option-account">${START_ONLY}</span>`, { ...project, otherCli: { id, name } }));
+  return [...others, row('terminal', 'Terminal', project)];
+}
+
+/**
+ * One pair of rows per CLI, built from what main reports rather than
+ * hardcoded, so a CLI added later appears without a change here. Switching
+ * one off in settings is what takes it out of the list. Then the terminals.
+ */
+function popoverOptions(project: LaunchProject, harnesses: Harness[], folder: FolderSettings, close: () => void): PopoverOption[] {
+  return [...harnesses.flatMap((h) => harnessOptions(project, h, startWords(h.id, folder), close)), ...terminalRows(project, close)];
 }
 
 /** Whether it goes above its button: decided at its first drawing, and kept. */
@@ -256,34 +288,37 @@ export function showNewSessionPopover(project: LaunchProject, anchorEl: HTMLElem
     if (openRoot === root) closeNewSessionPopover();
   };
 
-  // Claude alone until main answers, so the popover never renders empty. The agents are read later (withAgents): no row
-  // moves under the pointer.
+  // Claude alone until main answers, so the popover never renders empty. The agents are read later (withAgents), and the
+  // permissions of each CLI, which go in its row: no row moves under the pointer.
   let harnesses: Harness[] = [{ id: 'claude', label: 'Claude' }];
   let agents: AgentProfileRow[] = [];
+  let folder: FolderSettings = { effective: {}, own: {} };
   function render(): void {
-    const options = withAgents(popoverOptions(project, harnesses, close), agentOptions(project, agents, close), at.above);
+    const options = withAgents(popoverOptions(project, harnesses, folder, close), agentOptions(project, agents, close), at.above);
     mountIsland(root, createPortal(<NewSessionPopover options={options} popoverRef={at.ref()} />, target.body), { sync: true });
   }
 
-  render();
-  window.api
-    .getHarnesses()
-    .then((list) => {
-      // Every switched-on CLI is offered. Whether its binary is actually
-      // installed is not something the main process can tell — sessions run
-      // through a login shell with a different PATH — so launching is what
-      // finds out, and the shell's own error lands in the terminal.
-      const usable = (maybe(list) || []).filter((h) => h.enabled);
-      if (openRoot !== root || !usable.length) return;
-      harnesses = usable;
-      render();
-    })
-    .catch(() => {});
-  void popoverAgents(project).then((found) => {
-    if (openRoot !== root || !found.length) return;
-    agents = found;
-    render();
-  });
+  /** Puts in the rows what was read, unless the popover closed meanwhile; what cannot be read leaves them as they are. */
+  const put = <T,>(reading: Promise<T>, keep: (found: T) => void): void => {
+    void reading.then(
+      (found) => {
+        if (openRoot !== root) return;
+        keep(found);
+        render();
+      },
+      () => {},
+    );
+  };
 
+  render();
+  put(switchedOn(), (found) => {
+    if (found.length) harnesses = found;
+  });
+  put(readFolderSettings(project.projectPath), (found) => {
+    folder = found;
+  });
+  put(popoverAgents(project), (found) => {
+    agents = found;
+  });
   closeOnOutside(() => at.popover, anchorEl, close);
 }

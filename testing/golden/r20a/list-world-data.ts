@@ -156,7 +156,7 @@ export const GLOBAL_NAMES = [
   'projectsContent',
   'projectViewer',
   'terminalHeader',
-  'searchInput',
+  'shownSearch',
   'searchMatchIds',
   'searchExcluded',
   'cachedProjectTree',

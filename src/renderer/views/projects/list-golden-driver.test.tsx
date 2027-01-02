@@ -4,7 +4,7 @@
 // golden. Here the golden is a spy, so the driver's own steps (the clock, the final step) are what is asserted.
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
-import { TIMEOUT, golden, runTwin, skip } from './list-golden-driver';
+import { golden, runTwin, skip } from './list-golden-driver';
 import { unchecked } from '../../../../testing/stand-in';
 import { wireProjectPage } from '../../app/wire/project-page';
 import { wireProjects } from '../../app/wire/projects';
@@ -23,7 +23,7 @@ afterEach(() => {
 });
 
 describe('runTwin', () => {
-  test('moves the fake clock with the scenario and ends with a step of what it left', { skip, timeout: TIMEOUT }, async () => {
+  test('moves the fake clock with the scenario and ends with a step of what it left', { skip }, async () => {
     const matched = vi.spyOn(golden, 'matchGolden').mockReturnValue({ file: 'none' });
     let ticked = 0;
     await runTwin(

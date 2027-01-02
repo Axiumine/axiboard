@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DiffBody } from '@/components/git/DiffBody';
 import { mono } from '@/components/git/diff-style';
+import { useOnFront } from '@/components/git/useReadOnReturn';
 import { compareTarget, UNCOMMITTED_HASH, type CompareStep, type FileChange } from '@/git/compare';
 import { stepTitle } from '@/git/compare-queries';
 import { lineDiff } from '@/git/history';
@@ -90,6 +92,8 @@ function StepButton({ icon, label, disabled, onPress }: { icon: keyof typeof Ion
 /** The diff of the file in one step, the same lines as the Git Graph's diff screen. */
 function Page({ projectId, folder, path, step, changed }: { projectId: string; folder: string; path: string; step: CompareStep; changed: boolean }) {
   const online = useConnection((s) => s.status.state === 'online');
+  const insets = useSafeAreaInsets();
+  const queryClient = useQueryClient();
   const result = useQuery({
     queryKey: ['git-graph-diff-between', projectId, folder, step.from, step.to, path],
     // The Git Graph sends both versions; the diff is worked out here.
@@ -101,15 +105,20 @@ function Page({ projectId, folder, path, step, changed }: { projectId: string; f
     const data = result.data;
     return !data || data.error ? [] : lineDiff(data.oldContent || '', data.newContent || '');
   }, [result.data]);
+  // The working tree may have changed while the app was away.
+  useOnFront(() => {
+    if (step.to === UNCOMMITTED_HASH) void queryClient.invalidateQueries({ queryKey: ['git-graph-diff-between', projectId, folder, step.from, step.to, path] }, { cancelRefetch: false });
+  });
 
   if (!changed) return <Text style={styles.centered}>No change in this step</Text>;
   // Pending, not just loading: offline the query waits, disabled, and an empty answer would read as "No differences".
   if (result.isPending) return <ActivityIndicator style={styles.spinner} color={colors.accent} />;
-  const error = result.error?.message || result.data?.error;
+  // A read that failed keeps the diff already here, and its place: the app back in front may find the connection gone.
+  const error = result.data ? result.data.error : result.error?.message;
   if (error) return <Text style={styles.centered}>{error}</Text>;
   if (!lines.length) return <Text style={styles.centered}>No differences.</Text>;
   return (
-    <ScrollView>
+    <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom }}>
       <DiffBody lines={lines} style={styles.line} contentStyle={styles.content} />
     </ScrollView>
   );

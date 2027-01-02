@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { textMatcher, textSearchOf } from '@axiboard/shared/list-search';
 import type { Folder, Project, Session } from '@axiboard/shared/remote/dto';
 
 import { demoSession, ROOTS } from '../sample/projects';
@@ -86,6 +87,8 @@ export const SESSIONS: Answers = {
   'get-session-alerts': () => [],
   'list-pending-diffs': () => [],
   'get-confirmations': () => [],
+  'get-voice-thinkers': () => [],
+  'get-screen-questions': () => ({ can: 'nothing', questions: [] }),
   'set-viewing': viewing,
   'read-session-tail': ({ world }, [id]) => read(world, id),
   'read-session-entries': ({ world }, [id, cursor]) => read(world, id, cursor ?? 0),
@@ -98,6 +101,11 @@ export const SESSIONS: Answers = {
           .toLowerCase()
           .includes(String(query).toLowerCase()),
       ),
+  'find-sessions': ({ world }, [query, options]) => {
+    const { matches, error } = textMatcher(String(query), textSearchOf(options));
+    if (error !== null) return { error };
+    return { ids: world.sessions.filter((s) => matches(s.name || s.aiTitle || s.summary) || matches(JSON.stringify(world.transcripts[s.sessionId] ?? []))).map((s) => s.sessionId) };
+  },
   'stop-session': ({ world, emit }, [id]) => {
     delete world.running[id];
     emit('process-exited', id);

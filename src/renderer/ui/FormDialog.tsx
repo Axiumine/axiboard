@@ -37,6 +37,8 @@ export interface FormDialogProps {
   focusSelector?: string | undefined;
   modifierEnterOnly?: boolean;
   canSubmit?: () => boolean;
+  /** The primary button is shown off, and can still be reached: the body says why. `canSubmit` is what stops it. */
+  isPrimaryOff?: boolean;
   onBusyCancel?: () => void;
   onIdle?: () => void;
 }
@@ -47,17 +49,23 @@ interface DialogState {
   closed: boolean;
   /** The fields and buttons disabled while busy, enabled again after. */
   disabled: (HTMLInputElement | HTMLButtonElement)[];
+  /** The one of them that had the focus, which a browser takes from a control that is disabled. */
+  focused: HTMLElement | undefined;
 }
 
 /** While the primary action runs every field and button is disabled; an action that can be stopped keeps its Cancel. */
 function disableFields(dialog: HTMLDivElement, state: DialogState, latest: RefObject<FormDialogProps>): void {
   state.disabled = Array.from(dialog.querySelectorAll<HTMLInputElement | HTMLButtonElement>('input,select,textarea,button')).filter((x) => !x.disabled && !(latest.current.onBusyCancel && x.className.includes('gg-dialog-cancel')));
+  const active = dialog.ownerDocument.activeElement;
+  state.focused = state.disabled.find((x) => x === active);
   for (const x of state.disabled) x.disabled = true;
 }
 
-/** The fields and buttons disabled while busy are enabled again. */
+/** The fields and buttons disabled while busy are enabled again, and the focus they lost is theirs again. */
 function enableFields(state: DialogState): void {
-  for (const x of state.disabled) x.disabled = false;
+  const { disabled, focused } = state;
+  for (const x of disabled) x.disabled = false;
+  if (focused && focused.ownerDocument.activeElement === focused.ownerDocument.body) focused.focus();
   state.disabled = [];
 }
 
@@ -66,7 +74,7 @@ function useFormActions(dialog: RefObject<HTMLDivElement | null>, latest: RefObj
   // null until the first submit: aria-busy is set from then on, as the legacy dialog does.
   const [busy, setBusyState] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const state = useRef<DialogState>({ busy: false, closed: false, disabled: [] });
+  const state = useRef<DialogState>({ busy: false, closed: false, disabled: [], focused: undefined });
 
   // Read through a call: the dialog may close while its action runs.
   const isClosed = (): boolean => state.current.closed;
@@ -150,7 +158,7 @@ function DialogButtons({
   latest: RefObject<FormDialogProps>;
   form: ReturnType<typeof useFormActions>;
 }>): ReactElement {
-  const { primaryLabel = 'OK', cancelLabel = 'Cancel', primaryDanger = false, singleButton = false } = props;
+  const { primaryLabel = 'OK', cancelLabel = 'Cancel', primaryDanger = false, singleButton = false, isPrimaryOff = false } = props;
   const { busy, state, cancel, submit } = form;
   return (
     <div className="add-project-actions">
@@ -169,6 +177,7 @@ function DialogButtons({
       <button
         type="button"
         className={`add-project-add-btn gg-dialog-primary${primaryDanger ? ' gg-dialog-primary-danger' : ''}`}
+        aria-disabled={isPrimaryOff || undefined}
         onClick={() => {
           void submit();
         }}

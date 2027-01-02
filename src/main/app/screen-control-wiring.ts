@@ -27,10 +27,8 @@ export interface ScreenControlDeps extends Pick<FrameWindowDeps, 'app' | 'Browse
   display: FrameWindowDeps['screen'];
   ipcMain: Pick<IpcMainLike, 'handle'>;
   screen: ScreenOfApp;
-  voice: Pick<Voice, 'plans' | 'changes' | 'sessions' | 'permissions'> & { board: Pick<Voice['board'], 'work' | 'where' | 'thinker' | 'chosen' | 'forgetPictures'>; listening: Pick<Voice['listening'], 'during' | 'onChange'> };
+  voice: Pick<Voice, 'plans' | 'changes' | 'permissions'> & { board: Pick<Voice['board'], 'work' | 'where' | 'thinker' | 'chosen' | 'forgetPictures'>; listening: Pick<Voice['listening'], 'during' | 'onChange'> };
   confirmations: () => Pick<Confirmations, 'request'>;
-  /** The id that a session has now. */
-  currentId: (sessionId: string) => string;
   /** The saved settings of the app. */
   getSettings: () => unknown;
   log: FrameWindowDeps['log'];
@@ -38,8 +36,6 @@ export interface ScreenControlDeps extends Pick<FrameWindowDeps, 'app' | 'Browse
 
 export interface ScreenControlOfApp {
   control: StepControl;
-  /** Whether a session, by the id it has now, may see something of the screen or is of the step that uses it: no phone writes in it meanwhile. */
-  isOpenTo: (sessionId: string) => boolean;
 }
 
 /** What is said while it uses the screen: anyone's stop and pause count, and nobody's word has it go on, as a sound of the computer can say that too (voice/levels.ts). */
@@ -134,7 +130,8 @@ function stepControlOf(deps: ScreenControlDeps, { hands, frame, ears, followKeys
   } = deps;
   const hasOthersText = (): boolean => plans.current()?.level === 'click';
   // A code is for the question of the Mac, which comes right after: the user must have read it.
-  const isAllowed = ({ step: { step }, code }: ToAllow): boolean => code === null && permissions.mayUseScreen(step, hasOthersText());
+  // What the user allows once and for all is for who is at the computer: a plan that goes on from a device takes a yes each time.
+  const isAllowed = ({ step: { step }, code }: ToAllow): boolean => code === null && plans.current()?.isFromDevice !== true && permissions.mayUseScreen(step, hasOthersText());
   const control: StepControl = new StepControl({
     plans,
     sights: screen.looks,
@@ -143,8 +140,10 @@ function stepControlOf(deps: ScreenControlDeps, { hands, frame, ears, followKeys
     thinker: board.thinker,
     who: board.chosen,
     whyNotTo: ({ provider }) => (provider === 'local' ? NOT_TO_THE_LOCAL : ''),
-    allow: (asked, signal) => (isAllowed(asked) ? Promise.resolve() : allowControl(confirmations(), { ...asked, stops: stopsOf(screen.stopKeys(), ears.canHear) }, signal)),
-    mayPressAll: () => permissions.mayPressAll(hasOthersText()),
+    allow: async (asked, signal) => {
+      if (!isAllowed(asked)) await allowControl(confirmations(), { ...asked, stops: stopsOf(screen.stopKeys(), ears.canHear), canSign: await screen.canSign() }, signal);
+    },
+    mayPressAll: () => plans.current()?.isFromDevice !== true && permissions.mayPressAll(hasOthersText()),
     isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true,
     isShortcut: screen.isShortcut,
     minutes: async () => ((await screen.canTellLock()) ? CONTROL_MINUTES : SHORT_MINUTES),
@@ -183,10 +182,9 @@ function followScreen({ voice: { board }, screen }: ScreenControlDeps, control: 
 
 export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp {
   const {
-    voice: { plans, sessions, board, listening },
+    voice: { plans, board, listening },
     screen,
     ipcMain,
-    currentId,
   } = deps;
   const hands: ReturnType<ScreenOfApp['hands']> = screen.hands({
     touched: () => {
@@ -211,6 +209,5 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
   followScreen(deps, control);
   registerScreenControl(ipcMain, { isFrame: (page) => frame.isPage(page), now: () => control.now(), ask: decide });
   board.work.useScreen(control);
-  const isOfItsStep = (id: string): boolean => control.key !== null && sessions.startedFor(control.key).some(({ sessionId }) => currentId(sessionId) === id);
-  return { control, isOpenTo: (id) => screen.isOpenTo(id) || isOfItsStep(id) };
+  return { control };
 }

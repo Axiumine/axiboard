@@ -25,7 +25,7 @@ const DOCK_MIN = 240;
  * Its window button opens it in a window of its own where windows can open.
  * Nothing when the computer has no catalog for the session's CLI.
  */
-export function useCommandsPanel({ sessionId, session, state, write, onInsert, onRan }: { sessionId: string; session: Pick<Session, 'type' | 'runtime'> | null | undefined; state: SessionState; write: (data: string) => unknown; onInsert: (text: string) => void; onRan?: (entry: CommandDoc) => void }): {
+export function useCommandsPanel({ sessionId, session, state, write, onInsert, onRan }: { sessionId: string; session: Pick<Session, 'type' | 'runtime'> | null | undefined; state: SessionState; write: (data: string) => Promise<unknown>; onInsert: (text: string) => void; onRan?: (entry: CommandDoc) => void }): {
   button: ReactNode;
   dock: ReactNode;
 } {

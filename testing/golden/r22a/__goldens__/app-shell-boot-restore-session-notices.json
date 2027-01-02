@@ -60,16 +60,19 @@
         "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
+        "          <span class=\"is-stopped row-state\" title=\"Closed\">",
+        "            <span class=\"row-state-dot\"></span>",
+        "            <span class=\"row-state-word\">Closed</span>",
+        "          </span>",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
-        "          <span class=\"session-ram\" data-session-id=\"a1\" hidden=\"\"></span>",
         "        </div>",
         "        <div class=\"session-footer\">",
         "          <div class=\"session-meta\">",
         "            <span class=\"session-mark\" title=\"Claude session\">",
         "              <span class=\"session-mark-icon\"></span>",
-        "              <span class=\"session-status-dot\"></span>",
         "            </span>",
         "            <span class=\"session-time\" title=\"a1\">2m ago · 4 msgs</span>",
+        "            <span class=\"session-ram\" data-session-id=\"a1\" hidden=\"\"></span>",
         "          </div>",
         "          <div class=\"session-actions\">",
         "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
@@ -88,16 +91,19 @@
         "          <button aria-label=\"Unpin session\" aria-pressed=\"true\" class=\"pinned session-pin\" style=\"color: rgb(138, 156, 255)\" title=\"Unpin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
+        "          <span class=\"is-stopped row-state\" title=\"Closed\">",
+        "            <span class=\"row-state-dot\"></span>",
+        "            <span class=\"row-state-word\">Closed</span>",
+        "          </span>",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/beta</div>",
-        "          <span class=\"session-ram\" data-session-id=\"b2\" hidden=\"\"></span>",
         "        </div>",
         "        <div class=\"session-footer\">",
         "          <div class=\"session-meta\">",
         "            <span class=\"session-mark\" title=\"Claude session\">",
         "              <span class=\"session-mark-icon\"></span>",
-        "              <span class=\"session-status-dot\"></span>",
         "            </span>",
         "            <span class=\"session-time\" title=\"b2\">5d ago · 4 msgs</span>",
+        "            <span class=\"session-ram\" data-session-id=\"b2\" hidden=\"\"></span>",
         "          </div>",
         "          <div class=\"session-actions\">",
         "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
@@ -139,16 +145,19 @@
         "              <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "            </div>",
         "            <div class=\"session-middle\">",
+        "              <span class=\"is-attention row-state\" title=\"Needs you\">",
+        "                <span class=\"row-state-dot\"></span>",
+        "                <span class=\"row-state-word\">Needs you</span>",
+        "              </span>",
         "              <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
-        "              <span class=\"session-ram\" data-session-id=\"a3\" hidden=\"\"></span>",
         "            </div>",
         "            <div class=\"session-footer\">",
         "              <div class=\"session-meta\">",
         "                <span class=\"session-mark\" title=\"Claude session\">",
         "                  <span class=\"session-mark-icon\"></span>",
-        "                  <span class=\"session-status-dot\"></span>",
         "                </span>",
         "                <span class=\"session-time\" title=\"a3\">1h ago · 4 msgs</span>",
+        "                <span class=\"session-ram\" data-session-id=\"a3\" hidden=\"\"></span>",
         "              </div>",
         "              <div class=\"session-actions\">",
         "                <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
@@ -167,16 +176,19 @@
         "              <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "            </div>",
         "            <div class=\"session-middle\">",
+        "              <span class=\"is-stopped row-state\" title=\"Closed\">",
+        "                <span class=\"row-state-dot\"></span>",
+        "                <span class=\"row-state-word\">Closed</span>",
+        "              </span>",
         "              <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
-        "              <span class=\"session-ram\" data-session-id=\"a4\" hidden=\"\"></span>",
         "            </div>",
         "            <div class=\"session-footer\">",
         "              <div class=\"session-meta\">",
         "                <span class=\"session-mark\" title=\"Claude session\">",
         "                  <span class=\"session-mark-icon\"></span>",
-        "                  <span class=\"session-status-dot\"></span>",
         "                </span>",
         "                <span class=\"session-time\" title=\"a4\">1h ago · 4 msgs</span>",
+        "                <span class=\"session-ram\" data-session-id=\"a4\" hidden=\"\"></span>",
         "              </div>",
         "              <div class=\"session-actions\">",
         "                <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
@@ -201,16 +213,19 @@
         "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
+        "          <span class=\"is-ready row-state\" title=\"Finished, not read yet\">",
+        "            <span class=\"row-state-dot\"></span>",
+        "            <span class=\"row-state-word\">Unread</span>",
+        "          </span>",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/beta</div>",
-        "          <span class=\"session-ram\" data-session-id=\"b1\" hidden=\"\"></span>",
         "        </div>",
         "        <div class=\"session-footer\">",
         "          <div class=\"session-meta\">",
         "            <span class=\"session-mark\" title=\"Codex session\">",
         "              <span class=\"session-mark-icon\"></span>",
-        "              <span class=\"session-status-dot\"></span>",
         "            </span>",
         "            <span class=\"session-time\" title=\"b1\">7m ago · 4 msgs</span>",
+        "            <span class=\"session-ram\" data-session-id=\"b1\" hidden=\"\"></span>",
         "          </div>",
         "          <div class=\"session-actions\">",
         "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
@@ -229,16 +244,19 @@
         "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
+        "          <span class=\"is-ready row-state\" title=\"Finished, not read yet\">",
+        "            <span class=\"row-state-dot\"></span>",
+        "            <span class=\"row-state-word\">Unread</span>",
+        "          </span>",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
-        "          <span class=\"session-ram\" data-session-id=\"a2\" hidden=\"\"></span>",
         "        </div>",
         "        <div class=\"session-footer\">",
         "          <div class=\"session-meta\">",
         "            <span class=\"session-mark\" title=\"Claude session\">",
         "              <span class=\"session-mark-icon\"></span>",
-        "              <span class=\"session-status-dot\"></span>",
         "            </span>",
         "            <span class=\"session-time\" title=\"a2\">15m ago · 4 msgs</span>",
+        "            <span class=\"session-ram\" data-session-id=\"a2\" hidden=\"\"></span>",
         "          </div>",
         "          <div class=\"session-actions\">",
         "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
@@ -257,16 +275,19 @@
         "          <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "        </div>",
         "        <div class=\"session-middle\">",
+        "          <span class=\"is-stopped row-state\" title=\"Closed\">",
+        "            <span class=\"row-state-dot\"></span>",
+        "            <span class=\"row-state-word\">Closed</span>",
+        "          </span>",
         "          <div class=\"session-folder\" title=\"/work/alpha\">work/gamma</div>",
-        "          <span class=\"session-ram\" data-session-id=\"g1\" hidden=\"\"></span>",
         "        </div>",
         "        <div class=\"session-footer\">",
         "          <div class=\"session-meta\">",
         "            <span class=\"session-mark\" title=\"Claude session\">",
         "              <span class=\"session-mark-icon\"></span>",
-        "              <span class=\"session-status-dot\"></span>",
         "            </span>",
         "            <span class=\"session-time\" title=\"g1\">2h ago · 4 msgs</span>",
+        "            <span class=\"session-ram\" data-session-id=\"g1\" hidden=\"\"></span>",
         "          </div>",
         "          <div class=\"session-actions\">",
         "            <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
@@ -294,16 +315,19 @@
         "            <button aria-label=\"Pin session\" aria-pressed=\"false\" class=\"session-pin\" title=\"Pin session\" type=\"button\"></button>",
         "          </div>",
         "          <div class=\"session-middle\">",
+        "            <span class=\"is-stopped row-state\" title=\"Closed\">",
+        "              <span class=\"row-state-dot\"></span>",
+        "              <span class=\"row-state-word\">Closed</span>",
+        "            </span>",
         "            <div class=\"session-folder\" title=\"/work/alpha\">work/alpha</div>",
-        "            <span class=\"session-ram\" data-session-id=\"a6\" hidden=\"\"></span>",
         "          </div>",
         "          <div class=\"session-footer\">",
         "            <div class=\"session-meta\">",
         "              <span class=\"session-mark\" title=\"Claude session\">",
         "                <span class=\"session-mark-icon\"></span>",
-        "                <span class=\"session-status-dot\"></span>",
         "              </span>",
         "              <span class=\"session-time\" title=\"a6\">Dec 2 · 4 msgs</span>",
+        "              <span class=\"session-ram\" data-session-id=\"a6\" hidden=\"\"></span>",
         "            </div>",
         "            <div class=\"session-actions\">",
         "              <button aria-label=\"Archive\" class=\"session-archive-btn\" title=\"Archive\" type=\"button\"></button>",
@@ -476,6 +500,12 @@
         },
         {
           "method": "onProjectPlanStraggler",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTabWindowAction",
           "args": [
             "[fn]"
           ]
@@ -713,6 +743,12 @@
           ]
         },
         {
+          "method": "onSessionAwaiting",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getSessionStates",
           "args": []
         },
@@ -895,6 +931,16 @@
           ]
         },
         {
+          "method": "getOtherClis",
+          "args": []
+        },
+        {
+          "method": "onOtherClisChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onHandoffsChanged",
           "args": [
             "[fn]"
@@ -954,6 +1000,16 @@
         },
         {
           "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getBypassNotice",
+          "args": []
+        },
+        {
+          "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"
           ]

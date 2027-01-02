@@ -23,7 +23,8 @@ function world({ state = 'ready', timeout = 1000, reply = () => ({ result: null 
       sent.push(message.method);
       if (!message.method || message.id === undefined) return;
       const body = reply(message.method, say);
-      if (body) setImmediate(() => say('lsp-message', JSON.stringify({ id: message.id, ...body })));
+      // Before any timer: on a busy computer a short `timeout` would else end a question that has its answer.
+      if (body) queueMicrotask(() => say('lsp-message', JSON.stringify({ id: message.id, ...body })));
     },
   };
   lsp = createHeadlessLsp(() => manager);

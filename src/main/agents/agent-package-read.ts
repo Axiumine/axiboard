@@ -26,7 +26,7 @@ export const MOST_BYTES = {
 } as const;
 const MOST_SKILLS = 50;
 /** What a file manager leaves in any folder it shows. */
-const IGNORED = '.DS_Store';
+export const IGNORED = '.DS_Store';
 
 export interface PackageFolder {
   manifest: string;

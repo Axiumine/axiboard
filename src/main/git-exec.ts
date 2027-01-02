@@ -205,8 +205,8 @@ function runCapture(args: string[], cwd: string): Promise<{ stdout: string; stde
   });
 }
 
-/** Run git with `input` on its standard input. */
-function runWithInput(args: string[], cwd: string, input: string): Promise<string> {
+/** Run git with `input` on its standard input: text goes as UTF-8, bytes as they are. */
+function runWithInput(args: string[], cwd: string, input: string | Buffer): Promise<string> {
   return new Promise((resolve, reject) => {
     // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
     const child = cp.spawn('git', args, { cwd, env: gitEnv() });

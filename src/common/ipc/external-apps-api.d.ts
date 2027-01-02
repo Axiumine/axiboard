@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import type { ClientSpec, ExternalAppsState, NewClient } from '../external-apps';
 
-/** The part of window.api for the apps outside Axiboard (src/main/ipc/external-apps.ts). For this computer's windows only. */
+/** The part of window.api for the apps outside Axiboard (src/main/ipc/external-apps.ts). */
 export interface ExternalAppsApi {
   getExternalApps(): Promise<ExternalAppsState>;
   setExternalAppsOn(isOn: boolean): Promise<ExternalAppsState>;

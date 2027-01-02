@@ -36,6 +36,7 @@
         "tabs": [
           "overview",
           "session",
+          "sessions",
           "plan",
           "todos",
           "files",
@@ -56,12 +57,14 @@
           "attention",
           "running",
           "subagent",
+          "awaiting",
           "ready",
           "idle"
         ],
         "labels": {
           "running": "Working",
           "subagent": "A subagent is working",
+          "awaiting": "Awaiting",
           "ready": "Finished, not read yet",
           "attention": "Needs you",
           "idle": "Open",
@@ -71,6 +74,7 @@
           "attention",
           "running",
           "subagent",
+          "awaiting",
           "ready",
           "idle",
           "woke"

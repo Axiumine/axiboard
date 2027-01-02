@@ -12,6 +12,7 @@ import type { SheetOption } from '@/components/Sheet';
 import type { SessionView } from '@/projects/tabs';
 import { sessionSubtitle, sessionTitle } from '@/sessions/model';
 import { useOpeningView } from '@/sessions/session-view';
+import { useViewOverTurn } from '@/sessions/turn';
 import { useViewing } from '@/sessions/viewing';
 import { ON_COMPUTER } from '@/shell/words';
 import { onTouch } from '@/shell/touch';
@@ -39,9 +40,10 @@ export function SessionColumn({
   onIdChange: (id: string) => void;
 }) {
   const data = useSessionData(id, onIdChange);
-  const { sessionId, session, isTerminal, state, running, track, working } = data;
+  const { sessionId, session, isTerminal, state, running, track, working, awaiting } = data;
   const { opening, remember } = useOpeningView(id, undefined);
   const { view, showView: setView, terminalOpened } = useSessionView(opening);
+  useViewOverTurn(id, view, setView);
   const [finding, setFinding] = useState(false);
   const [actions, setActions] = useState(false);
   const showView = useCallback(
@@ -68,9 +70,9 @@ export function SessionColumn({
       <SessionHeader
         back={back}
         title={session ? sessionTitle(session) : 'Session'}
-        subtitle={session ? sessionSubtitle(session, { track, state, working }) : ''}
+        subtitle={session ? sessionSubtitle(session, { track, state, working, awaiting }) : ''}
         state={state}
-        onMore={session ? () => setActions(true) : undefined}
+        onMore={session && !data.gone ? () => setActions(true) : undefined}
         onFind={(isTerminal ? 'terminal' : view) === 'chat' || running ? () => setFinding(!finding) : undefined}
         finding={finding}
         tab={isTerminal ? 'terminal' : view}

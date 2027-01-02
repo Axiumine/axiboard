@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What main answers the calls of window.api (types.d.ts, which names and re-exports them) about files and folders, searches, terminals,
 // the Improve prompt window, the code graph and the running sessions.
-import type { ContextUsage, SessionQuiet } from '../../../shared/src/remote/dto';
+import type { OtherCli } from '../../../shared/src/other-cli';
+import type { ContextUsage, SessionAwaiting, SessionBackground, SessionQuiet } from '../../../shared/src/remote/dto';
 
 /** A file read for a viewer or the Files tab: `content` is its text, or what the viewer of its kind takes. */
 export interface FileReadAnswer {
@@ -193,6 +194,7 @@ export interface SessionStateAnswer {
   sessionId: string;
   exited?: boolean;
   type?: string;
+  otherCli?: OtherCli;
   projectPath?: string;
   projectId?: string | null;
   trackId?: string | null;
@@ -201,4 +203,6 @@ export interface SessionStateAnswer {
   subagents?: unknown;
   context?: ContextUsage;
   quiet?: SessionQuiet;
+  awaiting?: SessionAwaiting;
+  background?: SessionBackground;
 }

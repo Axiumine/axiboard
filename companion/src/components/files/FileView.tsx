@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AskSelectionButton } from '@/components/agents/ask/AskSelectionButton';
 import { WhoChangedButton } from '@/components/agents/quality/WhoChangedButton';
@@ -14,8 +14,11 @@ import { useCodeIntel } from '@/components/files/code/useCodeIntel';
 import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor';
 import { CursorBar } from '@/components/files/CursorBar';
 import { DocumentView } from '@/components/files/DocumentView';
+import { FileMenu, type MenuPick } from '@/components/files/FileMenu';
 import { FindBar } from '@/components/files/FindBar';
 import { FontSizeButtons } from '@/components/files/FontSizeButtons';
+import { buttonsRoom, headerKeys, overflowing, type FileButtonKey } from '@/components/files/header-fit';
+import { ImagePreview } from '@/components/files/ImagePreview';
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
 import { ShareButton } from '@/components/files/ShareButton';
 import { HeaderButton } from '@/components/HeaderButton';
@@ -25,8 +28,9 @@ import { usePaletteHere } from '@/palette/here';
 import { downloadSupported, type KnownContent } from '@/files/download';
 import { initialRaw, rememberRaw } from '@/files/markdown-mode';
 import { readSource, saveLocalCopy, saveSource, sourceKey, sourceName, sourcePlace, type FileSource } from '@/files/file-source';
+import { useAreaWidth, useLayoutClass } from '@/layout/size';
 import { useConnection } from '@/store/connection';
-import { colors, spacing } from '@/theme';
+import { chrome, colors, spacing } from '@/theme';
 import { DEVICE } from '@/shell/words';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -74,6 +78,13 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   const [findOpen, setFindOpen] = useState(false);
   const [found, setFound] = useState<FindResult | null>(null);
   const name = sourceName(source) || 'File';
+  // On a phone the header's buttons leave the name a few letters of the navigator's own title.
+  const isNarrow = useLayoutClass() === 'compact';
+  const areaWidth = useAreaWidth();
+  // The bar beside the tree is narrower than the window: measured once drawn.
+  const [barWidth, setBarWidth] = useState(0);
+  // Null until the "more" menu is asked for: it reads what its rows need only then.
+  const [menu, setMenu] = useState<boolean | null>(null);
   const data = file.data;
   const isText = data?.previewType === 'text' || data?.previewType === 'html';
   const isMarkdown = /\.(md|markdown)$/i.test(name);
@@ -83,7 +94,13 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     setFindOpen(false);
     setFound(null);
   };
-  const findButton = canFind ? <HeaderButton icon="search-outline" accessibilityLabel={findOpen ? 'Close find' : 'Find in file'} onPress={() => (findOpen ? closeFind() : setFindOpen(true))} /> : null;
+  const toggleFind = () => (findOpen ? closeFind() : setFindOpen(true));
+  const findButton = <HeaderButton icon="search-outline" accessibilityLabel={findOpen ? 'Close find' : 'Find in file'} onPress={toggleFind} />;
+  const toggleRaw = () => {
+    closeFind();
+    rememberRaw(!raw);
+    setRaw(!raw);
+  };
 
   // Markdown is edited raw.
   const startEditing = () => {
@@ -155,19 +172,32 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   const known: KnownContent | undefined = isText ? { text: data?.content ?? '' } : data?.previewType === 'image' && data.base64 ? { base64: data.base64 } : undefined;
   // A file of the Files tab outside the projects can only go as it is shown: the computer does not send it whole.
   const canShare = !!data && downloadSupported() && (source.kind === 'project' || !!known);
+  const filePath = source.kind === 'local' || !path ? '' : source.kind === 'listed' ? source.filePath : `${root}/${path}`;
+
+  // The buttons the name leaves room for; the others are in the "more" menu.
+  const keys = headerKeys({ isEditing: editing, canFind, isText, isMarkdown, hasPath: !!filePath, canShare });
+  const hidden = overflowing(keys, buttonsRoom((inline && barWidth) || areaWidth, { isInline: inline, isEditing: editing }));
+  const sees = (key: FileButtonKey) => keys.includes(key) && !hidden.includes(key);
+  const more = hidden.length ? <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="More actions" onPress={() => setMenu(true)} /> : null;
+  const pick = (choice: MenuPick) => {
+    if (choice === 'find') toggleFind();
+    else if (choice === 'raw') toggleRaw();
+    else editor.current?.[choice]();
+  };
 
   const buttons = () => {
     if (editing) {
       const canSave = edit.dirty && !saving;
       return (
-        <View style={styles.textButtons}>
+        <View style={[styles.textButtons, hidden.length > 0 && styles.tight]}>
           <Pressable onPress={cancel} disabled={saving} hitSlop={10} accessibilityRole="button">
             <Text style={styles.headerButtonDim}>Cancel</Text>
           </Pressable>
-          {findButton}
-          <FontSizeButtons />
-          <HeaderButton icon="arrow-undo-outline" accessibilityLabel="Undo" onPress={() => editor.current?.undo()} disabled={!edit.canUndo || saving} />
-          <HeaderButton icon="arrow-redo-outline" accessibilityLabel="Redo" onPress={() => editor.current?.redo()} disabled={!edit.canRedo || saving} />
+          {sees('find') ? findButton : null}
+          {sees('size') ? <FontSizeButtons /> : null}
+          {sees('undo') ? <HeaderButton icon="arrow-undo-outline" accessibilityLabel="Undo" onPress={() => editor.current?.undo()} disabled={!edit.canUndo || saving} /> : null}
+          {sees('redo') ? <HeaderButton icon="arrow-redo-outline" accessibilityLabel="Redo" onPress={() => editor.current?.redo()} disabled={!edit.canRedo || saving} /> : null}
+          {more}
           <Pressable onPress={() => save()} disabled={!canSave} hitSlop={10} accessibilityRole="button" accessibilityState={{ disabled: !canSave }}>
             <Text style={[styles.headerButton, !canSave && !saving && styles.off]}>{saving ? 'Saving…' : 'Save'}</Text>
           </Pressable>
@@ -177,23 +207,14 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     if (!isText && !canShare) return null;
     return (
       <View style={styles.headerButtons}>
-        {findButton}
-        {isText ? <FontSizeButtons /> : null}
-        {isText && isMarkdown ? (
-          <HeaderButton
-            icon={raw ? 'document-text-outline' : 'code-slash-outline'}
-            accessibilityLabel={raw ? 'Show formatted' : 'Show raw Markdown'}
-            onPress={() => {
-              closeFind();
-              rememberRaw(!raw);
-              setRaw(!raw);
-            }}
-          />
-        ) : null}
-        {source.kind === 'local' || !path || !canFind ? null : <AskSelectionButton filePath={source.kind === 'listed' ? source.filePath : `${root}/${path}`} read={() => editor.current?.getSelection()} />}
-        {source.kind === 'local' || !path ? null : <WhoChangedButton filePath={source.kind === 'listed' ? source.filePath : `${root}/${path}`} />}
-        {canShare ? <ShareButton root={root} path={path} name={name} known={known} /> : null}
-        {isText ? <HeaderButton icon="create-outline" accessibilityLabel={`Edit ${name}`} onPress={startEditing} /> : null}
+        {sees('find') ? findButton : null}
+        {sees('size') ? <FontSizeButtons /> : null}
+        {sees('raw') ? <HeaderButton icon={raw ? 'document-text-outline' : 'code-slash-outline'} accessibilityLabel={raw ? 'Show formatted' : 'Show raw Markdown'} onPress={toggleRaw} /> : null}
+        {sees('ask') ? <AskSelectionButton filePath={filePath} read={() => editor.current?.getSelection()} /> : null}
+        {sees('who') ? <WhoChangedButton filePath={filePath} /> : null}
+        {sees('share') ? <ShareButton root={root} path={path} name={name} known={known} /> : null}
+        {more}
+        {sees('edit') ? <HeaderButton icon="create-outline" accessibilityLabel={`Edit ${name}`} onPress={startEditing} /> : null}
       </View>
     );
   };
@@ -223,11 +244,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   if (file.isLoading || (source.kind === 'local' && !file.isFetchedAfterMount)) body = <ActivityIndicator style={{ margin: spacing.xl }} color={colors.accent} />;
   else if (!data?.ok) body = <Text style={styles.error}>{failureText(name, data)}</Text>;
   else if (data.previewType === 'image' && data.base64) {
-    body = (
-      <ScrollView maximumZoomScale={4} minimumZoomScale={1} contentContainerStyle={styles.imageBox}>
-        <Image source={{ uri: `data:${data.mimeType};base64,${data.base64}` }} style={styles.image} resizeMode="contain" />
-      </ScrollView>
-    );
+    body = <ImagePreview uri={`data:${data.mimeType};base64,${data.base64}`} />;
   } else if (isText && isMarkdown && !raw) {
     body = <MarkdownPreview root={root} path={path} content={data.content || ''} section={section} />;
   } else if (isText) {
@@ -255,7 +272,7 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
       {inline ? (
-        <View style={styles.bar}>
+        <View style={styles.bar} onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}>
           <View style={styles.barText}>
             <Text style={styles.barName} numberOfLines={1}>
               {name}
@@ -267,19 +284,32 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
           {buttons()}
         </View>
       ) : (
-        <Stack.Screen options={{ title: name, headerRight: buttons }} />
+        <Stack.Screen options={{ title: name, headerTitle: isNarrow ? () => <HeaderName name={name} /> : undefined, headerRight: buttons }} />
       )}
       {body}
       {/* Over the keyboard while editing: VS Code's multiple cursors. */}
       {editing && isText ? <CursorBar cursors={edit.cursors} onAction={(action) => editor.current?.cursors(action)} /> : null}
       <ScreenKeyboardSpacer />
       <CodePanels code={code} />
+      {menu === null ? null : (
+        <FileMenu visible={menu} keys={hidden} name={name} root={root} path={path} filePath={filePath} known={known} read={() => editor.current?.getSelection()} findOpen={findOpen} raw={raw} canUndo={edit.canUndo && !saving} canRedo={edit.canRedo && !saving} onPick={pick} onClose={() => setMenu(false)} />
+      )}
     </KeyboardAvoidingView>
+  );
+}
+
+/** The file's name in a phone's header: smaller, and on two lines before it is cut. */
+function HeaderName({ name }: { name: string }) {
+  return (
+    <Text style={styles.headerName} numberOfLines={2} accessibilityRole="header">
+      {name}
+    </Text>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  headerName: { color: chrome.header.text, fontSize: 14, lineHeight: 18, fontWeight: '600', paddingEnd: spacing.sm },
   notice: { color: colors.textDim, fontSize: 13, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   screen: { flex: 1, backgroundColor: colors.background },
   editorBox: { flex: 1 },
@@ -289,10 +319,10 @@ const styles = StyleSheet.create({
   barPath: { color: colors.textFaint, fontSize: 12, fontFamily: mono },
   headerButtons: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   textButtons: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.sm },
+  // Short of room: the words and buttons stand closer.
+  tight: { gap: spacing.sm },
   headerButton: { color: colors.accent, fontSize: 17, fontWeight: '600' },
   headerButtonDim: { color: colors.textDim, fontSize: 17 },
   off: { opacity: 0.4 },
-  imageBox: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  image: { width: '100%', aspectRatio: 1 },
   error: { color: colors.textDim, padding: spacing.lg },
 });

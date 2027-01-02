@@ -10420,13 +10420,18 @@
     "PERMISSION_MODES": [
      {
       "value": null,
-      "label": "Default",
-      "desc": "Prompt for all actions"
+      "label": "Claude Code's own setting",
+      "desc": "Axiboard adds nothing. Recent versions start in Auto"
      },
      {
       "value": "auto",
       "label": "Auto",
-      "desc": "Classifier allows routine work, stops for risky actions"
+      "desc": "A second model blocks what looks risky. It can be wrong"
+     },
+     {
+      "value": "default",
+      "label": "Manual",
+      "desc": "Asks before most edits, commands and network use"
      },
      {
       "value": "acceptEdits",
@@ -10436,7 +10441,7 @@
      {
       "value": "plan",
       "label": "Plan Mode",
-      "desc": "Read-only exploration, no writes"
+      "desc": "Reads and plans. A command it runs can still change files"
      },
      {
       "value": "dontAsk",
@@ -10446,7 +10451,7 @@
      {
       "value": "bypassPermissions",
       "label": "Bypass",
-      "desc": "Auto-accept all tool calls"
+      "desc": "Runs everything without asking"
      }
     ],
     "CODEX_SANDBOX_MODES": [
@@ -10554,13 +10559,18 @@
        "choices": [
         {
          "value": null,
-         "label": "Default",
-         "desc": "Prompt for all actions"
+         "label": "Claude Code's own setting",
+         "desc": "Axiboard adds nothing. Recent versions start in Auto"
         },
         {
          "value": "auto",
          "label": "Auto",
-         "desc": "Classifier allows routine work, stops for risky actions"
+         "desc": "A second model blocks what looks risky. It can be wrong"
+        },
+        {
+         "value": "default",
+         "label": "Manual",
+         "desc": "Asks before most edits, commands and network use"
         },
         {
          "value": "acceptEdits",
@@ -10570,7 +10580,7 @@
         {
          "value": "plan",
          "label": "Plan Mode",
-         "desc": "Read-only exploration, no writes"
+         "desc": "Reads and plans. A command it runs can still change files"
         },
         {
          "value": "dontAsk",
@@ -10580,7 +10590,7 @@
         {
          "value": "bypassPermissions",
          "label": "Bypass",
-         "desc": "Auto-accept all tool calls"
+         "desc": "Runs everything without asking"
         }
        ]
       },
@@ -12764,7 +12774,6 @@
     "DESKTOP_TABS",
     "PHONE_TABS",
     "FIELDS",
-    "COMPUTER_ONLY",
     "EDITOR_PREFS",
     "APP_THEME_CHOICES",
     "UI_FONT_CHOICES",
@@ -13401,13 +13410,18 @@
       "choices": [
        {
         "value": null,
-        "label": "Default",
-        "desc": "Prompt for all actions"
+        "label": "Claude Code's own setting",
+        "desc": "Axiboard adds nothing. Recent versions start in Auto"
        },
        {
         "value": "auto",
         "label": "Auto",
-        "desc": "Classifier allows routine work, stops for risky actions"
+        "desc": "A second model blocks what looks risky. It can be wrong"
+       },
+       {
+        "value": "default",
+        "label": "Manual",
+        "desc": "Asks before most edits, commands and network use"
        },
        {
         "value": "acceptEdits",
@@ -13417,7 +13431,7 @@
        {
         "value": "plan",
         "label": "Plan Mode",
-        "desc": "Read-only exploration, no writes"
+        "desc": "Reads and plans. A command it runs can still change files"
        },
        {
         "value": "dontAsk",
@@ -13427,7 +13441,7 @@
        {
         "value": "bypassPermissions",
         "label": "Bypass",
-        "desc": "Auto-accept all tool calls"
+        "desc": "Runs everything without asking"
        }
       ]
      },
@@ -14157,22 +14171,6 @@
       "default": true,
       "folder": false
      }
-    ],
-    "COMPUTER_ONLY": [
-     "agentsSeeScreen",
-     "axiboardUsesScreen",
-     "voiceDictationButton",
-     "voiceWriteWhileSpeaking",
-     "voiceShortcut",
-     "voiceMicrophone",
-     "voiceAlwaysListening",
-     "voiceMayWrite",
-     "voiceMayStart",
-     "voiceMayStop",
-     "voiceMayCarryOut",
-     "voiceMayUseScreen",
-     "voiceMayDoLasting",
-     "voiceMayWhenUnsure"
     ],
     "EDITOR_PREFS": [
      {
@@ -18860,6 +18858,7 @@
     "parseUnifiedDiff",
     "changedLineIndices",
     "canPickLines",
+    "canCommentLines",
     "buildPartialPatch"
    ],
    "values": {
@@ -18876,6 +18875,11 @@
     "canPickLines": {
      "$": "fn",
      "name": "canPickLines",
+     "length": 1
+    },
+    "canCommentLines": {
+     "$": "fn",
+     "name": "canCommentLines",
      "length": 1
     },
     "buildPartialPatch": {
@@ -19237,6 +19241,74 @@
      },
      {
       "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     }
+    ],
+    "canCommentLines": [
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": true
+     },
+     {
+      "ok": true
      },
      {
       "ok": false
@@ -37648,6 +37720,10 @@
       "Working"
      ],
      [
+      "awaiting",
+      "Awaiting"
+     ],
+     [
       "ready",
       "Unread"
      ],
@@ -41014,7 +41090,6 @@
      "DESKTOP_TABS",
      "PHONE_TABS",
      "FIELDS",
-     "COMPUTER_ONLY",
      "EDITOR_PREFS",
      "APP_THEME_CHOICES",
      "UI_FONT_CHOICES",
@@ -41077,6 +41152,7 @@
      "parseUnifiedDiff",
      "changedLineIndices",
      "canPickLines",
+     "canCommentLines",
      "buildPartialPatch"
     ]
    }

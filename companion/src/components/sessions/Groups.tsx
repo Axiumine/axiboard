@@ -2,18 +2,19 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ProjectActions } from '@/components/project/ProjectActions';
 import { useFolderSettingsSupported, openFolderSettings } from '@/settings/folder';
 import { Sheet, type SheetOption } from '@/components/Sheet';
+import { baseName } from '@/files/computer-path';
 import { useMinute, useProjectTree } from '@/projects/queries';
+import { askToArchive, countOf } from '@/sessions/archive-many';
+import { askToHide } from '@/sessions/folders';
 import { groupHasActions, groupSize, newSessionParams, sessionsToArchive } from '@/sessions/group-actions';
 import { shortProjectPath, type Session } from '@/sessions/model';
-import { refreshSessionLists } from '@/sessions/refresh';
-import { isLive } from '@/sessions/search-stop';
-import { projectOf, type ListGroup } from '@/sessions/view';
-import { request, useConnection } from '@/store/connection';
+import { isWorktreePath, projectOf, type ListGroup } from '@/sessions/view';
+import { useCapability } from '@/store/connection';
 import { chrome, colors, spacing } from '@/theme';
 
 const newSessionIn = (group: ListGroup) => {
@@ -65,26 +66,11 @@ function HeaderAction({ icon, label, onPress }: { icon: 'add' | 'ellipsis-horizo
   );
 }
 
-/** Stop what runs, then archive: as the desktop's "Archive all sessions…" of a folder. */
-async function archiveAll(sessions: Session[]) {
-  const live = useConnection.getState().live;
-  try {
-    for (const session of sessions) {
-      if (isLive(live[session.sessionId])) await request('stop-session', [session.sessionId]);
-      await request('archive-session', [session.sessionId, 1]);
-    }
-  } catch (err: any) {
-    Alert.alert('That did not work', err?.message || String(err));
-  } finally {
-    useConnection.getState().refreshLive();
-    refreshSessionLists();
-  }
-}
-
 /**
  * The ⋯ of a group: a project's own menu, or a folder's new session, its
- * project, its settings and "Archive all sessions…". The desktop's folder
- * tasks, schedules and Hide worktree are not offered to the phone.
+ * project, its tasks, its settings, Hide worktree for one of Claude's and
+ * "Archive all sessions…". The desktop's schedules of a folder are not offered
+ * to the phone.
  */
 export function GroupMenu({
   group,
@@ -102,6 +88,8 @@ export function GroupMenu({
   const tree = useProjectTree();
   const projects = tree.data?.projects || [];
   const canSetFolder = useFolderSettingsSupported();
+  const canHide = useCapability('remove-project');
+  const canRunTasks = useCapability('list-folder-tasks');
   const project = group?.kind === 'project' ? (projects.find((p) => p.id === group.projectId) ?? null) : null;
 
   const options: SheetOption[] = [];
@@ -113,23 +101,17 @@ export function GroupMenu({
     if (holder && !inProject) {
       options.push({ label: `Open ${holder.name}`, hint: 'project', onPress: () => router.push({ pathname: '/project/[id]', params: { id: holder.id } }) });
     }
+    if (canRunTasks) options.push({ label: 'Tasks', onPress: () => router.push({ pathname: '/tasks', params: { folder: path } }) });
     if (canSetFolder) options.push({ label: 'Folder settings', onPress: () => openFolderSettings(path) });
+    if (canHide && isWorktreePath(path)) {
+      options.push({ label: 'Hide worktree…', onPress: () => askToHide({ folder: path, title: `Hide worktree “${baseName(path)}”?`, text: 'Session files are not deleted.' }) });
+    }
     const archive = sessionsToArchive(sessions, path);
     if (archive.length) {
       options.push({
         label: 'Archive all sessions…',
         destructive: true,
-        onPress: () =>
-          Alert.alert(`Archive all ${archive.length} session${archive.length > 1 ? 's' : ''} in ${shortProjectPath(path)}?`, undefined, [
-            { text: 'Cancel', style: 'cancel' },
-            {
-              text: 'Archive',
-              style: 'destructive',
-              onPress: () => {
-                archiveAll(archive);
-              },
-            },
-          ]),
+        onPress: () => askToArchive(`Archive all ${countOf(archive.length)} in ${shortProjectPath(path)}?`, archive),
       });
     }
   }

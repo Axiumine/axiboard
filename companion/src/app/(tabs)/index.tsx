@@ -3,6 +3,7 @@
 import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ComputersLoading } from '@/components/ComputersLoading';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
@@ -29,12 +30,14 @@ export default function TerminalsScreen() {
   const [whole, setWhole] = useState(false);
   // As on the desktop: every open session of the list in a window of its own.
   const { onShown } = useShownSessions();
+  const { top } = useSafeAreaInsets();
 
   if (!loaded) return <ComputersLoading />;
   if (!desktop) return <Redirect href="/pair" />;
 
   return (
-    <View style={styles.screen}>
+    // Beside a sidebar no header is over the page: it keeps clear of the status bar itself.
+    <View style={[styles.screen, !phone && { paddingTop: top }]}>
       {phone ? (
         <PageHeader title="Terminals">
           <PageButton icon="options-outline" label={filtering ? 'Hide filters' : 'Search and filter the terminals'} onPress={() => setFiltering(!filtering)} />

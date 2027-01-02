@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, router, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ComputersLoading } from '@/components/ComputersLoading';
 import { ComputerSwitcher } from '@/components/ComputerSwitcher';
 import { ConnectionBanner } from '@/components/ConnectionBanner';
 import { DonateBox } from '@/components/DonateBox';
+import { StarBox } from '@/components/StarBox';
+import { FirstStepsNotice } from '@/components/first-steps/FirstStepsNotice';
 import { ProjectActions } from '@/components/project/ProjectActions';
 import { OneListControls } from '@/components/projects/OneListControls';
 import { EmptyProjects } from '@/components/projects/EmptyProjects';
@@ -34,15 +37,17 @@ import { groupProjects, projectSessions, type Project } from '@/projects/model';
 import { openSessionFromTabs } from '@/projects/open-session';
 import { useSessionMemory } from '@/processes/session-memory';
 import { useMinute, useProjectTree } from '@/projects/queries';
-import { launchIndex, launchLabel } from '@/sessions/launches';
-import { rowState, type Session } from '@/sessions/model';
+import { useTrackTags } from '@/projects/track-tags';
+import { isLowWindow, useWindowHeight } from '@/layout/size';
+import { launchIndex } from '@/sessions/launches';
+import { rowState, shownState, type Session } from '@/sessions/model';
 import { isLive, projectSearchResults, runningAmong } from '@/sessions/search-stop';
 import { useSessionSearch } from '@/sessions/useSessionSearch';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { useDonate, useDonateBoxDue } from '@/store/donate';
+import { useStarDue } from '@/store/star';
 import { SideNeeds } from '@/components/needs/SideNeeds';
 import { SIDE_BACKGROUND } from '@/computer/look';
-import { SideAction } from '@/computer/SideAction';
 import { ON_COMPUTER } from '@/shell/words';
 import { useCanOpenWindows } from '@/windows/open';
 import { chrome, colors, spacing } from '@/theme';
@@ -65,6 +70,7 @@ export default function ProjectsScreen() {
   const notices = useConnection((s) => s.notices);
   // What each live session uses, at the right of its row, as on the desktop.
   const memory = useSessionMemory();
+  const tracks = useTrackTags();
   const navigation = useNavigation();
   const tree = useProjectTree();
   const now = useMinute();
@@ -77,7 +83,10 @@ export default function ProjectsScreen() {
   const canOrderPinned = useCapability('set-pinned-order');
   const canSetIcon = useCapability('import-project-icon');
   const donateDue = useDonateBoxDue();
+  const starDue = useStarDue();
   const closeDonate = useDonate((s) => s.close);
+  // A phone on its side: the floating button would lie on the search and the sort over the list.
+  const low = isLowWindow(useWindowHeight());
 
   const projects = useMemo(() => tree.data?.projects || [], [tree.data]);
   // The folders of the Sessions tab, for the sessions no project claims.
@@ -98,8 +107,10 @@ export default function ProjectsScreen() {
   // Projects and sessions are one list: one search for both its views.
   const choice = useOneList();
   const shared = useShared('all', 'query');
-  const { query, setQuery, search, searching, matchIds, excludedSessions, excludedProjects, leftOut, leaveOut, restore } = useSessionSearch('projects', allSessions, shared);
-  const allView = choice.view === 'sessions';
+  const [options] = useShared('all', 'options');
+  const how = useMemo(() => ({ ...options, titlesOnly: choice.titlesOnly }), [options, choice.titlesOnly]);
+  const { query, setQuery, search, error, matches, searching, matchIds, excludedSessions, excludedProjects, leftOut, leaveOut, restore } = useSessionSearch('projects', allSessions, shared, how);
+  const byProject = choice.view === 'projects';
   const sidebar = useCanOpenWindows() || ON_COMPUTER;
   const empty = useMemo(() => projects.filter((project) => !projectSessions(project).some((one) => !one.archived)), [projects]);
   const isRunning = useCallback((id: string) => isLive(live[id]), [live]);
@@ -117,7 +128,7 @@ export default function ProjectsScreen() {
   );
 
   const rows = useMemo(() => {
-    const found = matchIds ? new Map(projectSearchResults(projects, { query: search, matchIds, excludedProjects, excludedSessions, isRunning }).map((r) => [r.project.id, r.sessions])) : null;
+    const found = matchIds ? new Map(projectSearchResults(projects, { matches, matchIds, excludedProjects, excludedSessions, isRunning }).map((r) => [r.project.id, r.sessions])) : null;
     const other = matchIds ? sessionsWithoutProject(folders.data || [], projects, (s) => matchIds.has(s.sessionId) && !excludedSessions.has(s.sessionId)) : otherAll;
     const archivedOf = (projectId: string) => {
       const full = treeAll.data?.projects.find((p) => p.id === projectId);
@@ -128,7 +139,7 @@ export default function ProjectsScreen() {
         : [];
     };
     return projectListRows({ groups: groupProjects(projects, { now, live, notices }), found, other, ui, stateOf, archivedOf, now, showsEmpty: choice.showsEmpty });
-  }, [projects, folders.data, otherAll, treeAll.data, matchIds, search, excludedProjects, excludedSessions, isRunning, now, live, notices, ui, stateOf, choice.showsEmpty]);
+  }, [projects, folders.data, otherAll, treeAll.data, matchIds, matches, excludedProjects, excludedSessions, isRunning, now, live, notices, ui, stateOf, choice.showsEmpty]);
 
   // Each group ordered by dragging, its ids in the order on screen.
   const orderIds = useMemo(() => {
@@ -219,14 +230,14 @@ export default function ProjectsScreen() {
             session={item.session}
             project={item.project}
             here={item.session.sessionId === selected}
-            state={rowState(item.session.sessionId, live[item.session.sessionId], notices)}
+            state={shownState(item.session.sessionId, live[item.session.sessionId], notices)}
             showTrack={item.showTrack}
             archived={item.archived}
             ram={memory.get(item.session.sessionId)}
             onPress={(session) => openSession(session, item.project)}
             onLongPress={setActionsFor}
             handle={ordered}
-            launch={launchLabel(item.session, launches)}
+            launches={launches}
           />
         );
         if (!ordered || !item.project) return row;
@@ -250,12 +261,13 @@ export default function ProjectsScreen() {
           <View style={[styles.nested, item.session.sessionId === selected && styles.here]}>
             <SessionRow
               session={item.session}
-              state={rowState(item.session.sessionId, live[item.session.sessionId], notices)}
+              state={shownState(item.session.sessionId, live[item.session.sessionId], notices)}
               ram={memory.get(item.session.sessionId)}
               onPress={(session) => openSession(session, item.project)}
               onLongPress={setActionsFor}
               onLeaveOut={(session) => leaveOut({ sessionId: session.sessionId })}
-              launch={launchLabel(item.session, launches)}
+              launches={launches}
+              track={tracks.get(item.session.trackId ?? '')}
             />
           </View>
         );
@@ -276,18 +288,17 @@ export default function ProjectsScreen() {
       ) : (
         <PageHeader title="Projects">
           <PageButton icon="calendar-outline" label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
-          <PageButton icon="folder-open-outline" label="New project" disabled={!online} onPress={newProject} />
+          {low ? <PageButton icon="add" label="New session" disabled={!online} onPress={() => router.push('/new')} /> : null}
         </PageHeader>
       )}
       <ConnectionBanner />
+      <FirstStepsNotice />
       {sidebar ? <SideNeeds /> : null}
-      <OneListControls query={query} onQuery={setQuery} empty={empty.length}>
-        {searching && !allView ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
+      <OneListControls query={query} onQuery={setQuery} error={error} empty={empty.length} online={online} onNewProject={newProject} onNewSession={() => router.push('/new')} more={ON_COMPUTER ? <SchedulesButton disabled={!online} /> : null}>
+        {searching && byProject ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
       </OneListControls>
-      {ON_COMPUTER ? <SideAction label="New project" disabled={!online} onPress={newProject} /> : null}
-      {ON_COMPUTER ? <SideAction label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} /> : null}
-      {allView ? <SessionList hideSearch footer={choice.showsEmpty && !searching ? <EmptyProjects projects={empty} now={now} onOpen={openProject} onActions={setProjectActionsFor} onNewSession={(id) => newSession(`p:${id}`)} /> : null} /> : null}
-      {allView ? null : (
+      {byProject ? null : <SessionList key={choice.view} underField by={choice.view === 'agents' ? 'agent' : undefined} footer={choice.showsEmpty && !searching ? <EmptyProjects projects={empty} now={now} onOpen={openProject} onActions={setProjectActionsFor} onNewSession={(id) => newSession(`p:${id}`)} /> : null} />}
+      {!byProject ? null : (
         <ReorderProvider
           onOrder={(group, ids) => {
             saveOrder(group as OrderGroup, ids);
@@ -315,16 +326,28 @@ export default function ProjectsScreen() {
         </ReorderProvider>
       )}
       {/* Pinned below the list, which gets the height left (src/store/donate.ts says when). */}
-      {donateDue ? <DonateBox onClose={closeDonate} style={styles.donate} /> : null}
+      {/* One box at a time: both are due after the same hour. */}
+      {starDue ? <StarBox style={styles.donate} /> : donateDue ? <DonateBox onClose={closeDonate} style={styles.donate} /> : null}
       <SessionActions session={actionsFor} onClose={() => setActionsFor(null)} />
       <ProjectActions project={projectActionsFor} now={now} onClose={() => setProjectActionsFor(null)} />
-      {ON_COMPUTER ? null : <NewSessionFab />}
+      {ON_COMPUTER || low ? null : <NewSessionFab />}
     </View>
+  );
+}
+
+/** The way to the scheduled tasks on a computer, where the page has no header of its own. */
+function SchedulesButton({ disabled }: { disabled: boolean }) {
+  return (
+    <Pressable onPress={() => router.push('/schedules')} disabled={disabled} hitSlop={4} style={({ pressed }) => [styles.schedules, (pressed || disabled) && styles.faint]} accessibilityRole="button" accessibilityLabel="Schedules" accessibilityState={{ disabled }}>
+      <Ionicons name="calendar-outline" size={16} color={colors.textDim} />
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: SIDE_BACKGROUND },
+  schedules: { width: 26, height: 26, marginStart: 'auto', alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
+  faint: { opacity: 0.5 },
   list: { paddingBottom: spacing.xl },
   room: { paddingBottom: FAB_ROOM },
   donate: { marginHorizontal: spacing.sm, marginBottom: spacing.sm },

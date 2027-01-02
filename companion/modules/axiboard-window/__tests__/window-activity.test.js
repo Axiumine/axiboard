@@ -34,4 +34,10 @@ describe('WindowActivity', () => {
     const changed = body('onConfigurationChanged');
     expect(changed.indexOf('DisplayMetricsHolder.initDisplayMetrics(this)')).toBeGreaterThan(changed.indexOf('super.onConfigurationChanged('));
   });
+
+  // As MainActivity (plugins/with-system-look.js): made again, its root mounts anew and a project's tab is lost.
+  it('is kept over a change of the font size', () => {
+    const manifest = fs.readFileSync(path.join(__dirname, '../android/src/main/AndroidManifest.xml'), 'utf8');
+    expect(/android:configChanges="([^"]*)"/.exec(manifest)[1].split('|')).toContain('fontScale');
+  });
 });

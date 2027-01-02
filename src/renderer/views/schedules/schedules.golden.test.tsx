@@ -42,7 +42,6 @@ vi.mock('../../ui/icons', async (actual) => (await import('../../../../testing/w
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const COMMON = path.join(import.meta.dirname, '../../../common');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 /** schedule-time.ts as the page loads it: a classic script, types stripped. */
 const scheduleTime = (): string => ts.transpileModule(fs.readFileSync(path.join(COMMON, 'schedule-time.ts'), 'utf8'), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -51,8 +50,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** As JSON.parse revives it: no "no agent" in what is saved, no call that reads the agents. */
-function withoutAgents(key: string, value: unknown): unknown {
+/** The line on work with nobody there, which the legacy dialog did not have (ScheduleDialog.permissions.test.tsx). */
+const ASKING_MODE = /^ *<div class="asking-mode settings-notice">.*<\/div>\n/gm;
+
+/** As JSON.parse revives it: no "no agent" in what is saved, no call that reads the agents, no line on who would answer. */
+function asLegacyHad(key: string, value: unknown): unknown {
+  if (typeof value === 'string') return value.replace(ASKING_MODE, '');
   if (key === 'agentProfileId' && value === null) return undefined;
   if (!Array.isArray(value)) return value;
   const list: unknown[] = value;
@@ -61,7 +64,7 @@ function withoutAgents(key: string, value: unknown): unknown {
 
 describe('scheduled tasks, React twin against the legacy goldens', () => {
   for (const [name, make] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       const scenario = make();
       const env = await golden.renderReact(React.createElement('div'), {
         // The legacy dialog had no "Start from": switched off, the twin's is the same.
@@ -80,8 +83,8 @@ describe('scheduled tasks, React twin against the legacy goldens', () => {
       installSchedulesIsland();
       publishScheduleNames();
       const steps = await playScenario(env, scenario, (element) => golden.normalizeHtml(instance(element, Node)));
-      // The legacy dialog knew no agents: compared without the call that reads them and without "no agent" in what is saved.
-      const asLegacy = JSON.parse(JSON.stringify(steps), withoutAgents) as unknown;
+      // The legacy dialog knew no agents and no asking modes: compared without them.
+      const asLegacy = JSON.parse(JSON.stringify(steps), asLegacyHad) as unknown;
       expect(() => golden.matchGolden(`schedules-${name}`, { steps: asLegacy }, { dir: GOLDENS })).not.toThrow();
       await env.unmount();
     });

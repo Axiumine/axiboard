@@ -160,6 +160,7 @@ test('get-setting, patch-setting and set-global-settings read and patch through 
   assert.deepEqual(await rec.invoke('patch-setting', 'k', { a: 1 }), { patched: ['k', { a: 1 }] });
   assert.deepEqual(await rec.invoke('patch-setting', 'k', 'throw'), { ok: false, error: 'patch failed' });
   assert.deepEqual(await rec.invoke('set-global-settings', { b: 2 }), { patched: ['global', { b: 2 }] });
+  assert.deepEqual(rec.invoke('save-sidebar-width', 420), { width: 420 });
   assert.deepEqual(await rec.invoke('set-global-settings', 'throw'), { ok: false, error: 'patch failed' });
   assert.deepEqual(
     log.map((entry) => entry[0]),
@@ -180,6 +181,7 @@ test('get-global-settings gives the values in force and the options a phone need
       shellProfiles: [{ id: 'sh', name: 'Shell' }],
       terminalEngine: { engine: 'xterm' },
       templatesDir: '/templates',
+      allFromDevices: true,
     },
   });
   const bare = settingsRig({ getSetting: () => null, projects: { templatesRoot: () => '' } });

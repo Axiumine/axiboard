@@ -17,7 +17,7 @@ type Answer = (params: any[]) => unknown;
 export const desktop = {
   methods: new Set<string>(),
   answers: {} as Record<string, Answer>,
-  state: { status: { state: 'online' }, desktop: { deviceId: 'd' } as object | null, loaded: true, live: {}, offlineSince: null as number | null, refreshLive: jest.fn(async () => {}) },
+  state: { status: { state: 'online' }, desktop: { deviceId: 'd' } as object | null, loaded: true, live: {}, notices: { ready: new Set<string>(), attention: new Set<string>() }, offlineSince: null as number | null, refreshLive: jest.fn(async () => {}) },
 };
 
 export const request = jest.fn(async (method: string, params: unknown[] = []) => {

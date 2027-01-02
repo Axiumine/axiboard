@@ -34,4 +34,6 @@ export interface NotificationsApi {
   openQuestionSession(sessionId: string): Promise<{ opened: boolean }>;
   /** How many every device shows, and what each has of its own (countsFor). */
   onNotificationsChanged(callback: (counts: NotificationCounts, own?: OwnCounts) => void): () => void;
+  /** What the terminal of a session notifies. */
+  onTerminalNotification: (callback: (sessionId: string, message: string, kind: unknown) => void) => () => void;
 }

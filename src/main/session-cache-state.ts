@@ -4,6 +4,7 @@
 
 import type Database from 'better-sqlite3';
 import type { Worker } from 'worker_threads';
+import type { OtherCli } from '../../shared/src/other-cli';
 import { emit } from './broadcast';
 
 // What the cache uses of the harness registry, spelled out: the registry is
@@ -109,6 +110,7 @@ export interface GlobalSettings {
 export interface ActiveSession {
   exited?: boolean;
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   projectPath?: string;
   _openedAt: number;
   _cliTitle?: string | null;

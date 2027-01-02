@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the user is asked before one look at a window where the system has a
 // question of its own: on a Mac, to unlock the program that sees. Theirs shows
-// a code, which they have to have read here first.
+// a code, which they have to have read here first: so only the computer asks.
 
 import type { Confirmations } from '../manage/confirmations';
 import { ANSWER_MS } from '../manage/confirmations';
@@ -33,6 +33,7 @@ export async function allowLook(confirmations: Pick<Confirmations, 'request'>, {
       tool: 'show_where',
       title: `Look at ${quoted(app)} once?`,
       answers: level,
+      where: 'computer',
       details: [
         { label: 'Then your Mac asks', value: macAsks(code) },
         { label: `Step ${place}`, value: visible(step.text) },

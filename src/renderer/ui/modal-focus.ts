@@ -3,7 +3,7 @@
 // The focus of a modal dialog: in when it opens, kept while Tab moves, back where it was when it closes.
 export const FIELDS = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled])';
 const BUTTONS = 'button:not([disabled])';
-const FOCUSABLE = `${FIELDS}, ${BUTTONS}, a[href], [tabindex]:not([tabindex="-1"])`;
+const FOCUSABLE = `${FIELDS}, ${BUTTONS}, a[href], summary, [tabindex]:not([tabindex="-1"])`;
 
 const canFocus = (element: Element | null): element is HTMLElement => element !== null && 'focus' in element;
 

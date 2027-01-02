@@ -77,6 +77,7 @@ import { findExtension, findSummary, setFind, findNext, replaceOne, replaceAll }
 import { themeLook } from './look';
 import { codeExtension, currentSymbol, goTo } from './code';
 import { fileSymbols } from './symbols';
+import { held } from './held';
 import type { EditorPalette } from '@axiboard/shared/app-themes';
 
 // ── Languages ────────────────────────────────────────────────────────
@@ -274,7 +275,8 @@ let fontSize = DEFAULT_FONT_SIZE;
 const fontExtension = (px: number) => EditorView.theme({ '&': { fontSize: `${px}px` } });
 
 let editable = false;
-let original = '';
+/** The text as loaded or saved, as the editor holds it: what is typed is compared with that. */
+let original = held('');
 let shown: { filename: string; wrap: boolean; base: string | null } = { filename: '', wrap: false, base: null };
 
 /** The changes from `base` in the text itself, as they are typed: added lines marked, removed ones shown between. */
@@ -286,7 +288,7 @@ const editableExtension = (on: boolean) => [EditorView.editable.of(on), EditorSt
 function postState(state: EditorState) {
   const message = {
     type: 'state',
-    dirty: state.doc.length !== original.length || state.doc.toString() !== original,
+    dirty: !state.doc.eq(original),
     canUndo: undoDepth(state) > 0,
     canRedo: redoDepth(state) > 0,
     cursors: state.selection.ranges.length,
@@ -363,7 +365,7 @@ setLanguageHost({
 /** Shows a file: its text, highlighted by its name; `line` marks a line and scrolls it into view. */
 function load(text: string, filename: string, options?: LoadOptions | null) {
   const { line = null, wrap = false, base = null } = (options || {}) as LoadOptions;
-  original = text;
+  original = held(text);
   shown = { filename, wrap, base };
   view.setState(createState(text, filename, wrap, base));
   lastState = '';
@@ -419,7 +421,7 @@ function selectedText(): string {
 /** Back to the text as it was loaded, where the reader is now. */
 function revert() {
   const scrollTop = view.scrollDOM.scrollTop;
-  view.setState(createState(original, shown.filename, shown.wrap, shown.base));
+  view.setState(createState(original.toString(), shown.filename, shown.wrap, shown.base));
   view.scrollDOM.scrollTop = scrollTop;
   lastState = '';
   postState(view.state);
@@ -455,7 +457,7 @@ function cursors(action: string) {
 
 /** `text` was saved: it is the new clean text (dirty again only if the editor has changed since), with the history kept. */
 function saved(text?: unknown) {
-  original = typeof text === 'string' ? text : view.state.doc.toString();
+  original = typeof text === 'string' ? held(text) : view.state.doc;
   lastState = '';
   postState(view.state);
 }

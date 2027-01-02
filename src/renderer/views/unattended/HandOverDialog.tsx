@@ -6,11 +6,15 @@ import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 import type { HandOverChoice, HandOverChoices, UnattendedSettings } from '../../../common/ipc/agents-unattended-api';
+import { present } from '../../../common/present';
 import { AWAY_WORDS, nightWindow } from '../../../../shared/src/agents-away-unattended';
 import { FormDialog } from '../../ui/FormDialog';
+import { AskingModeNote } from './AskingModeNote';
+import { BypassNote } from './BypassNote';
+import { useFolderOptions } from './folder-options';
 
 export interface HandOverOpening {
-  projects: readonly { id: string; name: string }[];
+  projects: readonly { id: string; name: string; root: string }[];
   agents: readonly AgentProfileRow[];
   settings: UnattendedSettings;
   projectId: string;
@@ -116,6 +120,26 @@ function Times({ form, change }: Readonly<{ form: Form; change: Change }>): Reac
   );
 }
 
+function NightMode({ opening, form }: Readonly<{ opening: HandOverOpening; form: Form }>): ReactElement {
+  const project = present(
+    opening.projects.find(({ id }) => id === form.projectId),
+    'project',
+  );
+  const agent = present(
+    opening.agents.find(({ id }) => id === form.profileId),
+    'agent',
+  );
+  // A session of the night starts with the settings of the project's folder (src/main/agents/unattended-night.ts).
+  const options = useFolderOptions(project.root);
+  const start = { cli: agent.cli, agent, options };
+  return (
+    <>
+      <AskingModeNote {...start} hint="Choose another mode in the agent's permissions." />
+      <BypassNote {...start} />
+    </>
+  );
+}
+
 export function HandOverDialog({ opening, onClose }: Readonly<{ opening: HandOverOpening; onClose: () => void }>): ReactElement {
   const { projects, agents, settings } = opening;
   const [form, setForm] = useState<Form>({ projectId: opening.projectId, repository: '', profileId: opening.profileId, from: settings.nightFrom, to: settings.nightTo, parallel: 2, chosen: new Set() });
@@ -131,6 +155,7 @@ export function HandOverDialog({ opening, onClose }: Readonly<{ opening: HandOve
       {choices.repositories.length > 1 ? <Pick label="Repository" value={form.repository} options={choices.repositories.map(({ path, name }) => ({ id: path, name }))} onPick={(repository) => change({ repository })} /> : null}
       <Entries choices={choices} chosen={form.chosen} change={change} />
       <Pick label="Agent" value={form.profileId} options={agents} onPick={(profileId) => change({ profileId })} />
+      <NightMode opening={opening} form={form} />
       <Times form={form} change={change} />
       <div className="agp-dim">{AWAY_WORDS.handOverNote}</div>
     </FormDialog>

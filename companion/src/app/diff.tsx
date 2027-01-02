@@ -12,6 +12,7 @@ import { CodeEditor, type CodeEditorHandle } from '@/components/files/CodeEditor
 import { CursorBar } from '@/components/files/CursorBar';
 import { FindBar } from '@/components/files/FindBar';
 import { LINE_STYLES, mono } from '@/components/git/diff-style';
+import { useOnFront } from '@/components/git/useReadOnReturn';
 import { HeaderButton } from '@/components/HeaderButton';
 import { Sheet } from '@/components/Sheet';
 import type { EditorState, FindResult } from '@/editor/bridge';
@@ -58,6 +59,7 @@ export default function DiffScreen() {
   }>();
   const online = useConnection((s) => s.status.state === 'online');
   const queryClient = useQueryClient();
+  const insets = useSafeAreaInsets();
   const canStage = useCanStage();
   const side: Side | null = !from && canStage && (sideParam === 'staged' || sideParam === 'unstaged') ? sideParam : null;
   // The list says what the file is; without that (an older list) Edit stays out.
@@ -75,6 +77,10 @@ export default function DiffScreen() {
         : request<SideDiff>('get-project-git-diff', [projectId, folder, path, ...(side ? [side] : [])]),
     enabled: online && !!projectId && !!folder && !!path && !folderEntry,
     refetchOnMount: 'always',
+  });
+  // The file may have changed while the app was away; the picked lines stay while it has not.
+  useOnFront(() => {
+    void queryClient.invalidateQueries({ queryKey: ['diff', projectId, folder, path, from, to, side] }, { cancelRefetch: false });
   });
   const lines = useMemo(() => {
     const data: any = result.data;
@@ -119,7 +125,7 @@ export default function DiffScreen() {
       ) : (
         <>
           {empty ? <Text style={styles.empty}>No differences.</Text> : null}
-          <ScrollView>
+          <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom }}>
             <DiffBody lines={lines} style={styles.line} contentStyle={styles.content} />
           </ScrollView>
         </>

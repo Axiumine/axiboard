@@ -37,7 +37,7 @@ contextBridge.exposeInMainWorld('api', {
   onClaudeAccountsChanged: (callback) => {
     ipcRenderer.on('claude-accounts-changed', (_event, sessionId) => callback(sessionId));
   },
-  getCodexUsage: () => ipcRenderer.invoke('get-codex-usage'),
+  getCodexUsage: (force) => ipcRenderer.invoke('get-codex-usage', force),
   getMemories: () => ipcRenderer.invoke('get-memories'),
   readMemory: (filePath) => ipcRenderer.invoke('read-memory', filePath),
   saveMemory: (filePath, content) => ipcRenderer.invoke('save-memory', filePath, content),
@@ -80,7 +80,7 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('sidebar-window-close-requested', () => callback());
   },
   // A project's tab in a window of its own, and what that window asks the main window to do.
-  openProjectWindow: (projectId, tab) => ipcRenderer.invoke('open-project-window', projectId, tab),
+  openProjectWindow: (projectId, tab, show) => ipcRenderer.invoke('open-project-window', projectId, tab, show),
   focusProjectWindow: (projectId, tab) => ipcRenderer.invoke('focus-project-window', projectId, tab),
   switchProjectWindowTab: (tab) => ipcRenderer.invoke('switch-project-window-tab', tab),
   openGitCompareWindow: (projectId, repoPath, hashes, labels, subjects) => ipcRenderer.invoke('open-git-compare-window', projectId, repoPath, hashes, labels, subjects),
@@ -134,6 +134,7 @@ contextBridge.exposeInMainWorld('api', {
   forgetSessionLaunch: (sessionId) => ipcRenderer.invoke('forget-session-launch', sessionId),
   search: (type, query, titleOnly) => ipcRenderer.invoke('search', type, query, titleOnly),
   searchSessionIds: (query, sessionIds) => ipcRenderer.invoke('search-session-ids', query, sessionIds),
+  findSessions: (query, options) => ipcRenderer.invoke('find-sessions', query, options),
   searchSessions: (query, options) => ipcRenderer.invoke('search-sessions', query, options),
   getSessionPreviews: (sessionIds) => ipcRenderer.invoke('get-session-previews', sessionIds),
   readSessionJsonl: (sessionId) => ipcRenderer.invoke('read-session-jsonl', sessionId),
@@ -156,12 +157,15 @@ contextBridge.exposeInMainWorld('api', {
   cancelRemotePairing: () => ipcRenderer.invoke('remote-access-cancel-pairing'),
   listRemoteDevices: () => ipcRenderer.invoke('remote-access-list-devices'),
   revokeRemoteDevice: (id) => ipcRenderer.invoke('remote-access-revoke-device', id),
+  getScreenPhones: () => ipcRenderer.invoke('get-screen-phones'),
+  removeScreenPhone: (id) => ipcRenderer.invoke('remove-screen-phone', id),
 
   // Settings
   getSetting: (key) => ipcRenderer.invoke('get-setting', key),
   setSetting: (key, value) => ipcRenderer.invoke('set-setting', key, value),
   // One field saved at a time: ({ ok: true, settings } | { ok: false, error }).
   patchSetting: (key, patch) => ipcRenderer.invoke('patch-setting', key, patch),
+  saveSidebarWidth: (width) => ipcRenderer.invoke('save-sidebar-width', width),
   onGlobalSettingsChanged: (callback) => {
     const handler = (_event, payload) => callback(payload);
     ipcRenderer.on('global-settings-changed', handler);
@@ -422,6 +426,9 @@ contextBridge.exposeInMainWorld('api', {
   },
   onSessionQuiet: (callback) => {
     ipcRenderer.on('session-quiet', (_event, sessionId, quiet) => callback(sessionId, quiet));
+  },
+  onSessionAwaiting: (callback) => {
+    ipcRenderer.on('session-awaiting', (_event, sessionId, awaiting, background) => callback(sessionId, awaiting, background));
   },
 
   onSessionForked: (callback) => {
@@ -798,6 +805,7 @@ contextBridge.exposeInMainWorld('api', {
   onHandoffsChanged: (callback) => {
     ipcRenderer.on('handoffs-changed', () => callback());
   },
+  getSessionMap: (sessionIds, missing) => ipcRenderer.invoke('get-session-map', sessionIds, missing),
   getSessionPullRequests: () => ipcRenderer.invoke('get-session-pull-requests'),
   linkPullRequest: (sessionId, address) => ipcRenderer.invoke('link-pull-request', sessionId, address),
   unlinkPullRequest: (sessionId, url) => ipcRenderer.invoke('unlink-pull-request', sessionId, url),
@@ -818,11 +826,19 @@ contextBridge.exposeInMainWorld('api', {
   onExternalAppsChanged: (callback) => {
     ipcRenderer.on('external-apps-changed', () => callback());
   },
+  getOtherClis: () => ipcRenderer.invoke('get-other-clis'),
+  saveOtherCli: (id, spec) => ipcRenderer.invoke('save-other-cli', id, spec),
+  removeOtherCli: (id) => ipcRenderer.invoke('remove-other-cli', id),
+  onOtherClisChanged: (callback) => {
+    ipcRenderer.on('other-clis-changed', () => callback());
+  },
   getInstallationParts: () => ipcRenderer.invoke('get-installation-parts'),
   checkInstallationPart: (id) => ipcRenderer.invoke('check-installation-part', id),
   showLog: () => ipcRenderer.invoke('show-log'),
   getFirstSteps: () => ipcRenderer.invoke('get-first-steps'),
   endFirstSteps: () => ipcRenderer.invoke('end-first-steps'),
+  getBypassNotice: () => ipcRenderer.invoke('get-bypass-notice'),
+  endBypassNotice: () => ipcRenderer.invoke('end-bypass-notice'),
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),
   getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),
@@ -872,6 +888,12 @@ contextBridge.exposeInMainWorld('api', {
   pickAgentsFile: () => ipcRenderer.invoke('pick-agents-file'),
   readAgentsFile: (text) => ipcRenderer.invoke('read-agents-file', text),
   importAgentsFile: (token) => ipcRenderer.invoke('import-agents-file', token),
+  getRepositoryAgents: () => ipcRenderer.invoke('get-repository-agents'),
+  lookAtRepositoryItem: (repository, what, id, replace) => ipcRenderer.invoke('look-at-repository-item', repository, what, id, replace),
+  importRepositoryItem: (token) => ipcRenderer.invoke('import-repository-item', token),
+  previewRepositoryWrite: (repository, what, id) => ipcRenderer.invoke('preview-repository-write', repository, what, id),
+  writeRepositoryFiles: (token) => ipcRenderer.invoke('write-repository-files', token),
+  stopFollowingRepository: (what, id) => ipcRenderer.invoke('stop-following-repository', what, id),
   onAgentSquadsChanged: (callback) => {
     ipcRenderer.on('agent-squads-changed', () => callback());
   },
@@ -922,6 +944,10 @@ contextBridge.exposeInMainWorld('api', {
   getFileSessions: (filePath) => ipcRenderer.invoke('get-file-sessions', filePath),
   getAgentExperience: (sessionId) => ipcRenderer.invoke('get-agent-experience', sessionId),
   getFileConflicts: () => ipcRenderer.invoke('get-file-conflicts'),
+  getDiffCommentSessions: (projectId, repo) => ipcRenderer.invoke('get-diff-comment-sessions', projectId, repo),
+  draftDiffComments: (sessionId, how, request) => ipcRenderer.invoke('draft-diff-comments', sessionId, how, request),
+  getBranchChanges: (projectId, repo) => ipcRenderer.invoke('get-branch-changes', projectId, repo),
+  getBranchDiff: (projectId, repo, file) => ipcRenderer.invoke('get-branch-diff', projectId, repo, file),
   getAgentMemory: (id) => ipcRenderer.invoke('get-agent-memory', id),
   getAgentRepositories: () => ipcRenderer.invoke('get-agent-repositories'),
   checkAgentMemory: (id) => ipcRenderer.invoke('check-agent-memory', id),

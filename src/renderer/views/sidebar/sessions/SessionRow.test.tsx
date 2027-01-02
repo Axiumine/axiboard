@@ -82,7 +82,8 @@ describe('what a row shows', () => {
     expect(container.querySelector('.session-time')?.textContent).toBe('3h ago · 4 msgs');
     expect(container.querySelector('.session-time')?.getAttribute('title')).toBe('a');
     expect(container.querySelector('.session-mark')?.getAttribute('title')).toBe('Claude session');
-    expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot');
+    expect(container.querySelector('.session-middle')?.firstElementChild?.className).toBe('row-state is-stopped');
+    expect(container.querySelector('.row-state')?.textContent).toBe('Closed');
     expect(container.querySelector('.session-archive-btn')?.getAttribute('title')).toBe('Archive');
     expect(container.querySelector('.session-fork-btn')?.getAttribute('title')).toBe('Fork session');
     expect(container.querySelector('.session-unread-btn')?.getAttribute('title')).toBe('Mark as unread');
@@ -95,18 +96,19 @@ describe('what a row shows', () => {
     expect(container.querySelector('.session-launch-chip')).toBeNull();
   });
 
-  test('a pinned, running session with its owner, folder, memory and chips', () => {
+  test('a pinned, running session with its owner, folder, track, memory and chips', () => {
+    fakeEnv.sessionActivity.mockReturnValue('idle');
     const { container } = draw(
       rowData('a', {
         starred: true,
         pinTitle: 'Unpin session',
         pinColor: '#f5be3c',
-        dotRunning: true,
         leaveOut: true,
         dismissible: true,
         stopTitle: 'Dismiss session',
         owner: { name: 'Demo' },
         folder: { text: 'work/demo', title: '/work/demo' },
+        trackHtml: '<i class="track">T</i>',
         ram: { props: { className: 'session-ram has-ram' }, text: '1.2 GB' },
         scheduleChipHtml: '<i class="sched">S</i>',
         launchChipHtml: '<i class="launch">L</i>',
@@ -116,16 +118,25 @@ describe('what a row shows', () => {
     expect(pin?.className).toBe('session-pin pinned');
     expect(pin?.getAttribute('aria-pressed')).toBe('true');
     expect(pin?.style.color).not.toBe('');
-    expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot running');
+    expect(container.querySelector('.row-state')?.className).toBe('row-state is-idle');
     expect(container.querySelector('.session-exclude-btn')?.getAttribute('title')).toBe('Leave out of this search');
     expect(container.querySelector('.session-project')?.textContent).toBe('Demo');
     expect(container.querySelector('.session-project')?.getAttribute('title')).toBe('Project: Demo');
-    expect(container.querySelector('.session-folder')?.textContent).toBe('work/demo');
+    // Its project says where it is: the folder goes to the third line.
+    expect(container.querySelector('.session-middle .session-folder')).toBeNull();
+    expect(container.querySelector('.session-meta .session-folder')?.textContent).toBe('work/demo');
+    expect(container.querySelector('.session-track .track')?.textContent).toBe('T');
     expect(container.querySelector('.session-ram')?.textContent).toBe('1.2 GB');
     expect(container.querySelector('.session-schedule-chip .sched')?.textContent).toBe('S');
     expect(container.querySelector('.session-launch-chip .launch')?.textContent).toBe('L');
     expect(container.querySelector('.session-stop-btn')?.className).toBe('session-stop-btn session-dismiss-btn');
     expect(container.querySelector('.session-stop-btn')?.getAttribute('aria-label')).toBe('Dismiss session');
+  });
+
+  test('a session of no project names its folder on the second line', () => {
+    const { container } = draw(rowData('a', { folder: { text: 'work/demo', title: '/work/demo' } }));
+    expect(container.querySelector('.session-middle .session-folder')?.getAttribute('title')).toBe('/work/demo');
+    expect(container.querySelector('.session-meta .session-folder')).toBeNull();
   });
 
   test('a pin with no color and no star has no inline color and is not pressed', () => {

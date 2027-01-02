@@ -7,6 +7,7 @@
 // they run, so it may be declared after these are made.
 
 import type * as PathModule from 'path';
+import { isShell, type OtherCli } from '../../../shared/src/other-cli';
 import { isOrigin, originId } from '../../../shared/src/session-origin';
 import { isClientSession } from '../external/client-id';
 import { continuations } from '../handoff/continuations';
@@ -34,6 +35,7 @@ interface StartedSession {
   rendererAttached?: boolean;
   firstResize?: boolean;
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   mcpServer?: unknown;
   ideLost?: boolean;
   pty: { kill(): void };
@@ -68,14 +70,15 @@ function settleLaunches({ activeSessions, hcEngine, getCachedSession, log }: Lau
   }
 }
 
-type Start = Record<'sessionOptions' | 'asked', Options> & { engine: LaunchEngine | undefined };
+type Start = Record<'sessionOptions' | 'asked', Options> & { engine: LaunchEngine | undefined; projectPath: string | undefined };
 
 /** What is kept of a session the user started from elsewhere than the window; null for any other. */
 const originLaunch = (origin: unknown): { launchedBy: string } | null => (isOrigin(origin) ? { launchedBy: originId(origin) } : null);
 
 /** A new session was started: what its window asked for it is kept, and what it continues (handoff/continuations.ts). */
-function keepStart(sessionId: string, cached: (sessionId: string) => unknown, { sessionOptions, asked, engine }: Start): void {
+function keepStart(sessionId: string, cached: (sessionId: string) => unknown, { sessionOptions, asked, engine, projectPath }: Start): void {
   sessionLaunches.remember(sessionId, asked, cached, engine);
+  if (projectPath !== undefined) sessionLaunches.startedIn(sessionId, projectPath);
   continuations.started(sessionId, sessionOptions);
 }
 
@@ -139,12 +142,13 @@ interface LaunchLink {
   sessionOptions?: LaunchOptions | null;
   asked?: LaunchOptions | null;
   engine?: LaunchEngine;
+  projectPath?: string;
 }
 
 /** Record who launched a new session, and keep what its window asked for it, whole (`asked`, session-launches.ts), with the engine its process runs in. A failure is logged and the session still starts. */
-function recordLaunchLink(get: GetDeps, sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked, engine }: LaunchLink): void {
+function recordLaunchLink(get: GetDeps, sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked, engine, projectPath }: LaunchLink): void {
   const { projects, log, getCachedSession } = get();
-  if (startFresh && !isPlainTerminal) keepStart(sessionId, getCachedSession, { sessionOptions, asked, engine });
+  if (startFresh && !isPlainTerminal) keepStart(sessionId, getCachedSession, { sessionOptions, asked, engine, projectPath });
   const launch = sessionOptions?.launch ?? originLaunch(sessionOptions?.origin);
   if (isPlainTerminal || !launch) return;
   try {
@@ -187,7 +191,7 @@ function endFailedStart(get: GetDeps, sessionId: string, session: StartedSession
 function reattachSession(get: GetDeps, key: string, session: StartedSession, sender: unknown): { ok: true; reattached: true; mcpActive: boolean; ideLost: boolean } {
   const { sessionWindows } = get();
   session.rendererAttached = true;
-  session.firstResize = !session.isPlainTerminal;
+  session.firstResize = !isShell(session);
 
   // The replay answers this window's request, so it goes to the window
   // only; a broadcast would repeat the backlog in every other client.

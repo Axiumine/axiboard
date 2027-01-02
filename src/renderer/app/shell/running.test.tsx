@@ -53,6 +53,7 @@ import * as grid from '../../views/grid/grid-view';
 import * as stoppedSessions from '../../views/stopped-session/stopped-session';
 import * as taskRunner from '../../views/task-runner/task-runner';
 import * as sidebar from './sidebar-controls';
+import { setSessionAwaiting } from '../../state/session-awaiting';
 import { setRunningPage } from './seams';
 import { unchecked } from '../../../../testing/stand-in';
 
@@ -270,7 +271,6 @@ describe('the running marks', () => {
     const item = document.createElement('div');
     item.className = ['session-item', ...classes].join(' ');
     item.dataset.sessionId = id;
-    item.append(child('span', 'session-status-dot'));
     document.body.append(item);
     return item;
   }
@@ -288,7 +288,6 @@ describe('the running marks', () => {
     sessionBusyState.set('idle', true);
     running.updateRunningIndicators();
     expect(live.classList.contains('has-running-pty')).toBe(true);
-    expect(live.querySelector('.session-status-dot')?.classList.contains('running')).toBe(true);
     expect(idle.classList.contains('has-running-pty')).toBe(false);
     expect(idle.classList.contains('cli-busy')).toBe(false);
     expect(idle.classList.contains('needs-attention')).toBe(true);
@@ -481,20 +480,19 @@ describe('startRunning', () => {
 describe('a card of the Overview', () => {
   it('names the state its session is in, where a grid card only says whether it runs', () => {
     const cards = new Map<string, HTMLElement>();
-    for (const id of ['asks', 'works', 'ready', 'idle', 'gone']) {
-      const card = document.createElement('div');
-      card.className = 'ov-card';
-      card.append(child('div', 'grid-card-footer', document.createElement('span')));
-      cards.set(id, card);
+    for (const id of ['asks', 'works', 'awaits', 'ready', 'idle', 'gone']) {
+      cards.set(id, child('div', 'ov-card', child('div', 'grid-card-footer', document.createElement('span'))));
     }
     doubles.gridCards.mockReturnValue(cards);
-    app.activePtyIds = new Set(['asks', 'works', 'ready', 'idle']);
+    app.activePtyIds = new Set(['asks', 'works', 'awaits', 'ready', 'idle']);
+    setSessionAwaiting('awaits', { since: 1, until: 2, for: [] }, null);
     attentionSessions.add('asks');
     sessionBusyState.set('works', true);
     responseReadySessions.add('ready');
     running.updateRunningIndicators();
     const said = [...cards.values()].map((card) => card.querySelector('span')?.dataset.state);
-    expect(new Set(said).size).toBe(5);
+    setSessionAwaiting('awaits', null, null);
+    expect(new Set(said).size).toBe(6);
     for (const card of cards.values()) expect(card.textContent).not.toBe('');
   });
 });

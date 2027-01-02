@@ -7,6 +7,7 @@
 
 import crypto from 'crypto';
 import { fieldsOf } from '../common/unknown-values';
+import type { LaunchAgain } from './app/session-launches';
 import { agentCliOf } from './schedules/agent';
 import { findOpenSession } from './session-launch';
 import { withSetup, type WorktreeSetup } from './worktree-setup';
@@ -24,7 +25,7 @@ interface OpenSession {
 /** The legacy page module session-config (UMD, still JavaScript): what is used here. */
 interface SessionConfigModule {
   FIELDS: Record<string, unknown>;
-  fieldsFor(runtime: string): Array<{ key: string }>;
+  fieldsFor(runtime: string): Array<{ key: string; newOnly?: boolean }>;
   own(values: unknown, key: string): boolean;
   resolveOptions(runtime: string, defaults: unknown, overrides: unknown): SessionOptions;
 }
@@ -53,6 +54,10 @@ export interface TrustedLaunch {
   origin?: SessionOrigin;
   /** The post-create command to run in front of the CLI, in the worktree an agent asked for. Never in the options, which are saved. */
   setup?: WorktreeSetup;
+  /** A task run now from a phone or Axiboard Server: nothing of its session is shown there, so one that cannot start is said. */
+  unseen?: boolean;
+  /** What a session with no conversation yet is started again with, once it was stopped for that (remote-restart.ts). */
+  again?: LaunchAgain;
 }
 
 export interface LaunchResult {
@@ -87,6 +92,10 @@ interface SessionLauncherDeps {
   activeSessions: Map<string, OpenSession>;
   onLaunched?: (sessionId: string) => void;
   resolveScheduleLaunch?: (scheduleId: string) => ScheduleLaunch | null | undefined;
+  /** Why a CLI cannot start in a folder, as its shell does not find it (agents/preflight.ts); null when it may. */
+  /** What a session that never wrote a conversation was started with (app/session-launches.ts). */
+  launchKept?: (sessionId: string) => LaunchAgain | null;
+  missingCli?: (cli: string, projectId: string | null, projectPath: string) => Promise<string | null>;
 }
 
 /**
@@ -111,12 +120,30 @@ function applyTrusted(options: SessionOptions, trusted: TrustedLaunch | null, is
   if (renewTrust) options.renewTrust = true;
 }
 
+/** Every option any CLI reads. */
+const allFields = (sessionConfig: SessionConfigModule): ReturnType<SessionConfigModule['fieldsFor']> => Object.keys(sessionConfig.FIELDS).flatMap((runtime) => sessionConfig.fieldsFor(runtime));
+
 /** The folder's defaults for every option any CLI reads, as the window resolves them. */
 function folderDefaults(deps: SessionLauncherDeps, projectPath: string): SessionOptions {
   const { sessionConfig } = deps;
   const effective = deps.effectiveSettings(projectPath) || {};
-  const keys = new Set(Object.keys(sessionConfig.FIELDS).flatMap((runtime) => sessionConfig.fieldsFor(runtime).map((field) => field.key)));
+  const keys = new Set(allFields(sessionConfig).map((field) => field.key));
   return Object.fromEntries([...keys].filter((key) => sessionConfig.own(effective, key)).map((key) => [key, effective[key]]));
+}
+
+/** What lifts every check. Never taken from the folder for what a client left out: its form showed the CLI's own default. */
+const WIDEST: SessionOptions = { permissionMode: 'bypassPermissions', codexSandbox: 'danger-full-access', dangerouslySkipPermissions: true };
+
+/**
+ * The options a client sent, and the folder's for what it left out: one that could not read them sends few or none, and
+ * the session would start without the folder's permission mode. What was sent stays, null too. A conversation that goes
+ * on takes nothing that is read only when one starts (newOnly). With no options at all, all is as the folder says.
+ */
+function overFolder(deps: SessionLauncherDeps, sent: SessionOptions | undefined, projectPath: string, goesOn: boolean): SessionOptions {
+  const folder = folderDefaults(deps, projectPath);
+  if (!sent) return folder;
+  const left = new Set(goesOn ? allFields(deps.sessionConfig).flatMap(({ key, newOnly }) => (newOnly ? [key] : [])) : []);
+  return { ...Object.fromEntries(Object.entries(folder).filter(([key, value]) => !left.has(key) && WIDEST[key] !== value)), ...sent };
 }
 
 /** An unset choice is said as '', null or nothing. */
@@ -140,10 +167,13 @@ function markFormChoices(deps: SessionLauncherDeps, options: SessionOptions, pro
   options.agentShown = sent;
 }
 
-/** The options of a client's form, or null: a task's own are its choices, not a form's. */
-const formOf = (spec: LaunchSpec, trusted: TrustedLaunch | null): SessionOptions | null => ((trusted?.origin === 'phone' || trusted?.origin === 'terminal') && !spec.scheduleId ? (spec.options ?? null) : null);
+/** Whether the user starts it from a paired device or from Axiboard Server, and not a task of theirs. */
+const isFromDevice = (spec: LaunchSpec, trusted: TrustedLaunch | null): boolean => (trusted?.origin === 'phone' || trusted?.origin === 'terminal') && !spec.scheduleId;
 
-function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string | undefined): boolean {
+/** The options of a client's form, or null: a task's own are its choices, not a form's. */
+const formOf = (spec: LaunchSpec, trusted: TrustedLaunch | null): SessionOptions | null => (isFromDevice(spec, trusted) ? (spec.options ?? null) : null);
+
+export function isRunning(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string | undefined): boolean {
   for (const [key, session] of activeSessions) {
     if (!session.exited && (key === sessionId || session.realSessionId === sessionId)) return true;
   }
@@ -156,13 +186,24 @@ type Planned = { sessionId: string; projectPath: string; isNew: boolean; options
 /** Said of a session that cannot be resumed or forked. */
 const NOTHING_SAVED = 'This session has no saved conversation to go on from. Start a new session.';
 
+/**
+ * A session whose program ended before it wrote a conversation: started again under its own id with what it was started
+ * with, its first prompt too, and over that what was chosen now. As its window does (renderer/app/shell/open-session.ts).
+ */
+function startingAgain(deps: SessionLauncherDeps, { mode, sessionId, options }: LaunchSpec, trusted: TrustedLaunch | null): Planned {
+  const kept = sessionId !== undefined && mode === 'resume' ? (trusted?.again ?? deps.launchKept?.(sessionId)) : null;
+  // As after a plain terminal: there is nothing to go on from.
+  if (!kept || sessionId === undefined) return { result: { error: NOTHING_SAVED } };
+  if (isRunning(deps.activeSessions, sessionId)) return { result: { sessionId, alreadyRunning: true } };
+  return { sessionId, projectPath: kept.projectPath, isNew: false, options: { ...kept.options, ...options } };
+}
+
 /** A session gone on with: resumed under its own id, or forked under a new one. */
-function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
+function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec, trusted: TrustedLaunch | null): Planned {
   const row = deps.getCachedSession(spec.sessionId);
-  // As after a program that never started, or a plain terminal: there is no transcript to go on from.
-  if (!row || spec.sessionId === undefined) return { result: { error: NOTHING_SAVED } };
+  if (!row || spec.sessionId === undefined) return startingAgain(deps, spec, trusted);
   const projectPath = row.projectPath;
-  const options = { ...(spec.options || folderDefaults(deps, projectPath)) };
+  const options = overFolder(deps, spec.options, projectPath, true);
   if (row.runtime) options.runtime = row.runtime;
   if (spec.mode === 'resume') {
     if (isRunning(deps.activeSessions, spec.sessionId)) return { result: { sessionId: spec.sessionId, alreadyRunning: true } };
@@ -172,10 +213,10 @@ function goingOn(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
   return { sessionId: crypto.randomUUID(), projectPath, isNew: true, options };
 }
 
-/** A session of an agent goes over the folder's options, and runs on the agent's CLI when none is named. */
+/** A session of an agent goes over the folder's options, and runs on the agent's CLI when none is named. A task's options are whole. */
 function withRuntime(deps: SessionLauncherDeps, spec: LaunchSpec, projectPath: string): SessionOptions {
   const agent = spec.options?.['agentProfileId'];
-  if (typeof agent !== 'string' || !agent) return { ...(spec.options || folderDefaults(deps, projectPath)), runtime: spec.runtime || 'claude' };
+  if (typeof agent !== 'string' || !agent) return { ...((spec.scheduleId && spec.options) || overFolder(deps, spec.options, projectPath, false)), runtime: spec.runtime || 'claude' };
   return { ...folderDefaults(deps, projectPath), ...spec.options, runtime: spec.runtime || agentCliOf(agent) || 'claude' };
 }
 
@@ -201,8 +242,8 @@ function startingNew(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
   return { sessionId, projectPath, isNew: true, options };
 }
 
-function planned(deps: SessionLauncherDeps, spec: LaunchSpec): Planned {
-  if (spec.mode === 'resume' || spec.mode === 'fork') return goingOn(deps, spec);
+function planned(deps: SessionLauncherDeps, spec: LaunchSpec, trusted: TrustedLaunch | null): Planned {
+  if (spec.mode === 'resume' || spec.mode === 'fork') return goingOn(deps, spec, trusted);
   if (spec.mode === 'new') return startingNew(deps, spec);
   return { result: { error: `Unknown launch mode: ${spec.mode}` } };
 }
@@ -212,20 +253,30 @@ function finishOptions(options: SessionOptions, spec: LaunchSpec, trusted: Trust
   if (spec.initialPrompt && options.type !== 'terminal') options.initialPrompt = spec.initialPrompt;
   applyTrusted(options, trusted, isNew);
 
-  // Nobody may be at the desktop to review a diff: Claude asks for
-  // permission in the terminal instead, where the phone can answer.
-  // Nor to answer the desktop's question about trusting attached folders:
-  // Claude's own question shows in the terminal the phone sees.
-  if (options.type !== 'terminal') {
-    options.mcpEmulation = false;
-    options.unattended = true;
-  }
+  // Nobody may be at the desktop to answer its question about trusting
+  // attached folders: Claude's own shows in the terminal the phone sees.
+  if (options.type !== 'terminal') options.unattended = true;
+}
+
+/**
+ * Whether Claude shows its changes in Axiboard, to review. A device reviews
+ * them too, so a session started there goes by the setting, as one of the
+ * window does. Any other has Claude ask in its terminal: nobody may be there.
+ */
+function chooseReview(deps: SessionLauncherDeps, options: SessionOptions, projectPath: string, isReviewed: boolean): void {
+  if (options.type !== 'terminal') options.mcpEmulation = isReviewed && deps.effectiveSettings(projectPath)?.['mcpEmulation'] === true;
 }
 
 /** The id of the open session: another launch may have been faster, and its session may have another id by now. */
 function openedAs(activeSessions: SessionLauncherDeps['activeSessions'], sessionId: string, openBefore: Set<OpenSession>, reattached: boolean | undefined): string {
   const [openId] = (reattached && findOpenSession<OpenSession>(activeSessions, sessionId, openBefore)) || ([sessionId] as const);
   return openId;
+}
+
+/** Why a run nobody sees would end at once. One seen in a window starts, and its shell says it there. */
+async function unseenRefusal(deps: SessionLauncherDeps, runtime: string, target: ScheduleLaunch['target'], trusted: TrustedLaunch | undefined): Promise<string | null> {
+  if (!trusted?.unseen || !deps.missingCli) return null;
+  return deps.missingCli(runtime, target.projectId ?? null, target.projectPath);
 }
 
 export function createSessionLauncher(deps: SessionLauncherDeps): {
@@ -249,10 +300,11 @@ export function createSessionLauncher(deps: SessionLauncherDeps): {
    * make a session look like another's child.
    */
   async function launch(spec: LaunchSpec, trusted: TrustedLaunch | null = {}): Promise<LaunchResult> {
-    const plan = planned(deps, spec);
+    const plan = planned(deps, spec, trusted);
     if ('result' in plan) return plan.result;
     const { sessionId, projectPath, isNew, options } = plan;
     finishOptions(options, spec, trusted, isNew);
+    chooseReview(deps, options, projectPath, isFromDevice(spec, trusted));
     markFormChoices(deps, options, projectPath, formOf(spec, trusted));
 
     const openBefore = new Set(activeSessions.values());
@@ -269,6 +321,8 @@ export function createSessionLauncher(deps: SessionLauncherDeps): {
     if (!resolved || resolved.error) return { error: resolved?.error || 'Schedule not found' };
     const { schedule, target } = resolved;
     const runtime = resolved.runtime || 'claude';
+    const why = await unseenRefusal(deps, runtime, target, trusted);
+    if (why) return { error: why };
     const options = sessionConfig.resolveOptions(runtime, deps.effectiveSettings(target.projectPath) || {}, schedule.sessionConfig?.[runtime] || {});
     return launch({ mode: 'new', projectPath: target.projectPath, projectId: target.projectId, trackId: target.trackId, runtime, initialPrompt: schedule.prompt, scheduleId: schedule.id, options }, trusted);
   }

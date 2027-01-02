@@ -3,6 +3,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "act-on-voice-plan": {
+  "params": 1,
+  "kind": "run"
+ },
  "activate-merge-queue": {
   "params": 2,
   "kind": "channel"
@@ -15,9 +19,25 @@
   "params": 2,
   "kind": "channel"
  },
+ "add-external-app": {
+  "params": 1,
+  "kind": "run"
+ },
+ "add-opened-file": {
+  "params": 1,
+  "kind": "local"
+ },
+ "add-project": {
+  "params": 1,
+  "kind": "local"
+ },
  "add-project-file-bytes": {
   "params": 3,
   "kind": "local"
+ },
+ "add-screen-phone": {
+  "params": 1,
+  "kind": "run"
  },
  "adopt-catalog-agent": {
   "params": 1,
@@ -39,6 +59,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "answer-screen-question": {
+  "params": 3,
+  "kind": "run"
+ },
  "append-plan-item": {
   "params": 3,
   "kind": "channel"
@@ -55,6 +79,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "approve-voice-plan": {
+  "params": 2,
+  "kind": "run"
+ },
  "archive-session": {
   "params": 2,
   "kind": "channel"
@@ -66,6 +94,10 @@
  "ask-factory": {
   "params": 2,
   "kind": "channel"
+ },
+ "ask-lens": {
+  "params": 1,
+  "kind": "run"
  },
  "attach-project-folder": {
   "params": 2,
@@ -90,6 +122,10 @@
  "cancel-installer": {
   "params": 1,
   "kind": "channel"
+ },
+ "cancel-local-model-download": {
+  "params": 0,
+  "kind": "run"
  },
  "cancel-night-item": {
   "params": 1,
@@ -267,6 +303,10 @@
   "params": 1,
   "kind": "local"
  },
+ "disallow-voice-thinker": {
+  "params": 1,
+  "kind": "run"
+ },
  "discard-download": {
   "params": 1,
   "kind": "run"
@@ -282,6 +322,10 @@
  "dismiss-open-question": {
   "params": 1,
   "kind": "channel"
+ },
+ "download-local-model": {
+  "params": 1,
+  "kind": "run"
  },
  "download-speech-engine": {
   "params": 1,
@@ -335,6 +379,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "end-first-steps": {
+  "params": 0,
+  "kind": "run"
+ },
  "exclude-project-env-file": {
   "params": 2,
   "kind": "channel"
@@ -361,6 +409,10 @@
  },
  "find-folder-repositories": {
   "params": 1,
+  "kind": "channel"
+ },
+ "find-sessions": {
+  "params": 2,
   "kind": "channel"
  },
  "finish-dictation": {
@@ -636,6 +688,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-computer-shortcuts": {
+  "params": 0,
+  "kind": "run"
+ },
  "get-confirmations": {
   "params": 0,
   "kind": "channel"
@@ -659,6 +715,10 @@
  "get-effective-settings": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-external-apps": {
+  "params": 0,
+  "kind": "run"
  },
  "get-factory-state": {
   "params": 1,
@@ -684,14 +744,26 @@
   "params": 5,
   "kind": "local"
  },
+ "get-first-steps": {
+  "params": 0,
+  "kind": "local"
+ },
  "get-folder-git-status": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-folder-repo-url": {
+  "params": 1,
+  "kind": "local"
  },
  "get-folder-settings": {
   "params": 1,
   "kind": "channel",
   "channel": "get-setting"
+ },
+ "get-gen-ui": {
+  "params": 1,
+  "kind": "run"
  },
  "get-gen-ui-page": {
   "params": 0,
@@ -735,6 +807,10 @@
  },
  "get-git-graph-user-details": {
   "params": 2,
+  "kind": "channel"
+ },
+ "get-github-star": {
+  "params": 0,
   "kind": "channel"
  },
  "get-gitlab-ci-file": {
@@ -808,6 +884,10 @@
  "get-hand-over-choices": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-handoffs": {
+  "params": 0,
+  "kind": "run"
  },
  "get-harnesses": {
   "params": 0,
@@ -1041,6 +1121,14 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-screen-questions": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-screen-yes-text": {
+  "params": 1,
+  "kind": "run"
+ },
  "get-send-targets": {
   "params": 0,
   "kind": "local"
@@ -1061,6 +1149,14 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-session-launch": {
+  "params": 1,
+  "kind": "run"
+ },
+ "get-session-map": {
+  "params": 2,
+  "kind": "channel"
+ },
  "get-session-notices": {
   "params": 0,
   "kind": "local"
@@ -1075,7 +1171,7 @@
  },
  "get-session-states": {
   "params": 0,
-  "kind": "channel"
+  "kind": "run"
  },
  "get-sessions-later": {
   "params": 0,
@@ -1118,6 +1214,18 @@
   "kind": "channel"
  },
  "get-voice": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-voice-board": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-voice-thinkers": {
+  "params": 0,
+  "kind": "run"
+ },
+ "get-voice-turns": {
   "params": 0,
   "kind": "run"
  },
@@ -1249,6 +1357,14 @@
   "params": 1,
   "kind": "run"
  },
+ "list-folder-files": {
+  "params": 2,
+  "kind": "run"
+ },
+ "list-folder-tasks": {
+  "params": 1,
+  "kind": "local"
+ },
  "list-folders": {
   "params": 2,
   "kind": "local"
@@ -1288,6 +1404,10 @@
  "locate-file": {
   "params": 2,
   "kind": "local"
+ },
+ "look-at-prompt": {
+  "params": 1,
+  "kind": "run"
  },
  "lsp-detect": {
   "params": 1,
@@ -1345,6 +1465,18 @@
   "params": 2,
   "kind": "local"
  },
+ "move-pinned-file": {
+  "params": 2,
+  "kind": "local"
+ },
+ "move-pinned-files-project": {
+  "params": 2,
+  "kind": "local"
+ },
+ "open-lens": {
+  "params": 3,
+  "kind": "run"
+ },
  "open-merge-queue-dashboard": {
   "params": 2,
   "kind": "run"
@@ -1355,6 +1487,10 @@
  },
  "pause-voice-plan": {
   "params": 1,
+  "kind": "run"
+ },
+ "pick-for-voice": {
+  "params": 2,
   "kind": "run"
  },
  "plan-agent-calibration": {
@@ -1437,6 +1573,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "read-computer-log": {
+  "params": 1,
+  "kind": "run"
+ },
  "read-download-chunk": {
   "params": 2,
   "kind": "run"
@@ -1448,6 +1588,10 @@
  "read-importable-subagent": {
   "params": 1,
   "kind": "channel"
+ },
+ "read-lens-piece": {
+  "params": 2,
+  "kind": "run"
  },
  "read-listed-file": {
   "params": 1,
@@ -1489,6 +1633,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "read-squad-messages": {
+  "params": 1,
+  "kind": "run"
+ },
  "refresh-stats": {
   "params": 1,
   "kind": "channel"
@@ -1513,7 +1661,15 @@
   "params": 1,
   "kind": "channel"
  },
+ "remove-external-app": {
+  "params": 1,
+  "kind": "run"
+ },
  "remove-opened-file": {
+  "params": 1,
+  "kind": "local"
+ },
+ "remove-project": {
   "params": 1,
   "kind": "local"
  },
@@ -1534,6 +1690,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "renew-external-app": {
+  "params": 1,
+  "kind": "run"
+ },
  "replace-in-project-files": {
   "params": 2,
   "kind": "local"
@@ -1541,6 +1701,10 @@
  "reset-agent-profile": {
   "params": 1,
   "kind": "channel"
+ },
+ "reset-computer-shortcuts": {
+  "params": 0,
+  "kind": "run"
  },
  "reset-overview-layout": {
   "params": 1,
@@ -1585,6 +1749,10 @@
  "restore-memory": {
   "params": 3,
   "kind": "channel"
+ },
+ "retry-plan-migration": {
+  "params": 1,
+  "kind": "local"
  },
  "review-activity": {
   "params": 1,
@@ -1670,6 +1838,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "say-to-voice": {
+  "params": 1,
+  "kind": "run"
+ },
  "search": {
   "params": 3,
   "kind": "channel"
@@ -1738,7 +1910,19 @@
   "params": 2,
   "kind": "channel"
  },
+ "set-computer-shortcut": {
+  "params": 2,
+  "kind": "run"
+ },
+ "set-external-apps-on": {
+  "params": 1,
+  "kind": "run"
+ },
  "set-file-pinned": {
+  "params": 2,
+  "kind": "local"
+ },
+ "set-files-project-pinned": {
   "params": 2,
   "kind": "local"
  },
@@ -1848,6 +2032,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "start-session-again": {
+  "params": 1,
+  "kind": "run"
+ },
  "start-squad": {
   "params": 1,
   "kind": "channel"
@@ -1880,6 +2068,10 @@
   "params": 1,
   "kind": "run"
  },
+ "stop-voice-thinking": {
+  "params": 0,
+  "kind": "run"
+ },
  "suggest-worktree-path": {
   "params": 3,
   "kind": "channel"
@@ -1908,6 +2100,14 @@
   "params": 3,
   "kind": "channel"
  },
+ "try-local-model": {
+  "params": 0,
+  "kind": "run"
+ },
+ "turn-on-lens": {
+  "params": 0,
+  "kind": "run"
+ },
  "undo-session-change": {
   "params": 2,
   "kind": "channel"
@@ -1923,6 +2123,10 @@
  "update-agent-profile": {
   "params": 2,
   "kind": "channel"
+ },
+ "update-external-app": {
+  "params": 2,
+  "kind": "run"
  },
  "update-project": {
   "params": 2,
@@ -1961,6 +2165,10 @@
   "kind": "local"
  },
  "use-knowledge-program": {
+  "params": 1,
+  "kind": "run"
+ },
+ "use-knowledge-program-file": {
   "params": 1,
   "kind": "run"
  },

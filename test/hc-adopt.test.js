@@ -106,6 +106,23 @@ test('a kept terminal gets its shell back for the activity sweep, and a resumed 
   assert.deepEqual(claimed, ['resumed'], "the Claude session's id, not the terminal's");
 });
 
+test('a kept terminal of a CLI the user added says which one it runs, and has no busy or idle state', async () => {
+  const labels = { app: 'axiboard', kind: 'terminal', shell: 'zsh', projectPath: '/src/web' };
+  const { active } = await adopt([
+    { address: 't1', cwd: '/src/web', labels: { ...labels, sid: 'mine-1', otherCli: 'mine', otherCliName: 'Mine' } },
+    { address: 't2', cwd: '/src/web', labels: { ...labels, sid: 'half', otherCli: 'mine' } },
+    { address: 't3', cwd: '/src/web', labels: { ...labels, sid: 'cli', kind: 'cli', otherCli: 'mine', otherCliName: 'Mine' } },
+  ]);
+  const mine = active.get('mine-1');
+  assert.equal(mine.isPlainTerminal, true);
+  assert.deepEqual(mine.otherCli, { id: 'mine', name: 'Mine' });
+  assert.equal(mine.activity, null);
+  const half = active.get('half');
+  assert.equal('otherCli' in half, false, 'half a label is a shell');
+  assert.equal(half.activity.opts.shellName, 'zsh');
+  assert.equal('otherCli' in active.get('cli'), false);
+});
+
 test('a kept session with an IDE server in the bridge gets it back; one started before the bridge has none', async () => {
   const { active, ideAdopted } = await adopt(
     [

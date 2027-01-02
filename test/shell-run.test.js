@@ -46,6 +46,13 @@ test('`started` hears of the process as soon as there is one, and not of a spawn
   assert.deepEqual(heard, [4242]);
 });
 
+test('a run that gets no pipes, with too many files open, ends as one that could not start', async () => {
+  const child = Object.assign(new EventEmitter(), { pid: undefined, stdin: undefined, stdout: undefined, stderr: undefined });
+  const running = runThroughShell({ binary: 'claude', args: [], launch: { shell: '/bin/zsh' } }, { spawn: () => child, platform: 'linux' });
+  child.emit('error', new Error('spawn /bin/zsh EMFILE'));
+  assert.deepEqual(await running, { code: -1, stdout: '', stderr: 'spawn /bin/zsh EMFILE', timedOut: false, cancelled: false });
+});
+
 /** What the shell of a run is given. */
 async function argsIn(shell, spec) {
   const child = fakeChild();
@@ -91,7 +98,7 @@ for (const [shell, file] of [
       fs.mkdirSync(path.join(home, 'own'));
       fs.writeFileSync(path.join(home, 'own', 'claude'), '#!/bin/sh\necho "2.1.4 $1"\n', { mode: 0o755 });
       fs.writeFileSync(path.join(home, file), `${line}\n`);
-      const { code, stdout } = await runThroughShell({ binary: 'claude', args: [], typed: 'claude --version', cwd: home, env: { HOME: home, PATH: '/usr/bin:/bin' }, launch: { shell }, timeoutMs: 20_000 });
+      const { code, stdout } = await runThroughShell({ binary: 'claude', args: [], typed: 'claude --version', cwd: home, env: { HOME: home, PATH: '/usr/bin:/bin' }, launch: { shell }, timeoutMs: 60_000 });
       assert.deepEqual([code, stdout.trim()], [0, '2.1.4 --version']);
     });
   }

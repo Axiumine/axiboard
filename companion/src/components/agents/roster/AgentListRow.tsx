@@ -4,7 +4,7 @@
 // session with it, and its menu (the button or a long press).
 
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 
 import { AGENT_CLI_LABELS } from '@/agents/model';
 import { openAgentPage } from '@/agents/routes';
@@ -15,16 +15,16 @@ import type { AgentProfileRow } from '@axiboard/shared/agent-profile';
 import { agentSubLine, whyNotStartable } from '@axiboard/shared/agents-roster-list';
 import { AgentDrawer } from './AgentDrawer';
 
-type Props = { agent: AgentProfileRow; isOpen: boolean; isBusy: boolean; onToggle: () => void; onMenu: () => void };
+type Props = { agent: AgentProfileRow; isOpen: boolean; isBusy: boolean; isAwaiting: boolean; onToggle: () => void; onMenu: () => void };
 
-export function AgentListRow({ agent, isOpen, isBusy, onToggle, onMenu }: Props) {
+export function AgentListRow({ agent, isOpen, isBusy, isAwaiting, onToggle, onMenu }: Props) {
   return (
     <View style={styles.entry}>
       <View style={styles.row}>
         <Pressable onPress={onToggle} style={styles.side} accessibilityRole="button" accessibilityLabel={`Sessions of ${agent.name}`} accessibilityState={{ expanded: isOpen }}>
           <Ionicons name={isOpen ? 'chevron-down' : 'chevron-forward'} size={16} color={colors.textFaint} />
         </Pressable>
-        <RowText agent={agent} isBusy={isBusy} onMenu={onMenu} />
+        <RowText agent={agent} isBusy={isBusy} isAwaiting={isAwaiting} onMenu={onMenu} />
         {whyNotStartable(agent) ? null : (
           <Pressable onPress={() => startSession(agent.id)} style={styles.side} accessibilityRole="button" accessibilityLabel={`New session with ${agent.name}`}>
             <Ionicons name="add" size={20} color={colors.accent} />
@@ -39,9 +39,15 @@ export function AgentListRow({ agent, isOpen, isBusy, onToggle, onMenu }: Props)
   );
 }
 
-function RowText({ agent, isBusy, onMenu }: { agent: AgentProfileRow; isBusy: boolean; onMenu: () => void }) {
+/** What its open sessions do, when none of them asks for you. */
+function doingOf({ isBusy, isAwaiting }: Pick<Props, 'isBusy' | 'isAwaiting'>): { word: string; dot: ViewStyle } {
+  if (isBusy) return { word: 'Working', dot: { backgroundColor: colors.running } };
+  return isAwaiting ? { word: 'Awaiting', dot: { borderWidth: 1.5, borderColor: colors.textFaint } } : { word: 'Open', dot: { backgroundColor: colors.textFaint } };
+}
+
+function RowText({ agent, isBusy, isAwaiting, onMenu }: Pick<Props, 'agent' | 'isBusy' | 'isAwaiting' | 'onMenu'>) {
   const { attention, running } = agent.figures;
-  const word = attention ? 'Needs you' : isBusy ? 'Working' : 'Open';
+  const { word, dot } = attention ? { word: 'Needs you', dot: { backgroundColor: colors.attention } } : doingOf({ isBusy, isAwaiting });
   const count = attention || running;
   const about = [AGENT_CLI_LABELS[agent.cli], agent.scheduled ? 'on a schedule' : null, agent.approved ? null : 'not approved', count ? `${count} ${word}` : null];
   return (
@@ -53,7 +59,7 @@ function RowText({ agent, isBusy, onMenu }: { agent: AgentProfileRow; isBusy: bo
             {agent.name}
           </Text>
           {agent.scheduled ? <Ionicons name="time-outline" size={12} color={colors.textFaint} /> : null}
-          {count ? <View style={[styles.dot, { backgroundColor: attention ? colors.attention : isBusy ? colors.running : colors.textFaint }]} /> : null}
+          {count ? <View style={[styles.dot, dot]} /> : null}
           {count ? <Text style={styles.meta}>{count}</Text> : null}
         </View>
         <Text style={styles.meta} numberOfLines={2}>

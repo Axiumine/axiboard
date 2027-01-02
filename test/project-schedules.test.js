@@ -57,7 +57,10 @@ test('a task takes only an agent that can start, with what it may do today', () 
     assert.equal(projects.listSchedules()[0].name, 'Daily', 'a refused patch saves nothing');
     const patches = [];
     const write = t.db.updateSchedule;
-    t.db.updateSchedule = (id, patch) => (patches.push(patch), write(id, patch));
+    t.db.updateSchedule = (id, patch) => {
+      patches.push(patch);
+      return write(id, patch);
+    };
     assert.equal(projects.updateSchedule(schedule.id, { agentProfileId: 'a' }).ok, true);
     assert.equal(patches[0].agentProfileId, 'a');
     assert.deepEqual(JSON.parse(patches[0].agentApproval), { by: 'user', permissions: { permissionMode: 'plan' }, toolLimit: null });

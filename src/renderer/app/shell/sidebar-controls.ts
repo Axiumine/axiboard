@@ -17,10 +17,9 @@ import { mountIsland } from '../mount';
 import { Icon } from '../../ui/Icon';
 import type { FlowSession } from '../../views/project-flows/flows-env';
 import { app, el, pageElement, searchExcluded, sessionBusyState } from './state';
-import { filterFoldersForSearch, runningAmong, searchMatchesWithTitles, uniqueSessions } from '../../views/sidebar/search-results';
+import { filterFoldersForSearch, runningAmong, uniqueSessions } from '../../views/sidebar/search-results';
 import { saveSessionListPrefs } from '../../views/sidebar/session-list';
 import { renderFiles } from '../../views/files/files-view';
-import { shortProjectPath } from '../../ui/utils';
 import { loadProjects } from './projects';
 import { ICONS } from '../../ui/icons';
 import { projectFlows } from '../../views/project-flows/island';
@@ -29,6 +28,7 @@ import { searchActionsView } from './search-actions-view';
 import { shownView } from '../../views/sidebar/list-view';
 import { isListTab, paintFilterMark } from './list-switch';
 import { sidebarPage } from './seams';
+import { findInLists, forgetSearch, wireSearchOptions } from './sidebar-search';
 import { setAgentQuery } from '../../views/agent-profiles/agents-view-state';
 
 /** The icon a button of the sidebar shows (icons.js's markup, as React). */
@@ -168,6 +168,7 @@ export function clearSearch(): void {
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = null;
   }
+  forgetSearch();
   if (app.activeTab === 'sessions' || app.activeTab === 'projects') {
     app.searchMatchIds = null;
     app.searchMatchProjectPaths = null;
@@ -257,49 +258,38 @@ function wireSearchTitles(): void {
     const saved = await window.api.getSetting('searchTitlesOnly');
     if (saved) {
       app.searchTitlesOnly = true;
-      el('searchTitlesToggle').classList.add('active');
+      paintSearchTitles();
     }
   })();
 
   el('searchTitlesToggle').addEventListener('click', () => void toggleSearchTitles());
+  paintSearchTitles();
+}
+
+function paintSearchTitles(): void {
+  el('searchTitlesToggle').classList.toggle('active', app.searchTitlesOnly);
+  el('searchTitlesToggle').setAttribute('aria-pressed', String(app.searchTitlesOnly));
+}
+
+/** Runs the search on show again, when there is one. */
+function searchAgain(): void {
+  if (el('searchInput').value.trim()) el('searchInput').dispatchEvent(new Event('input'));
 }
 
 /** The "Search titles only" toggle pressed: saved, and the search on show run again. */
 async function toggleSearchTitles(): Promise<void> {
   app.searchTitlesOnly = !app.searchTitlesOnly;
-  el('searchTitlesToggle').classList.toggle('active', app.searchTitlesOnly);
+  paintSearchTitles();
   await window.api.setSetting('searchTitlesOnly', app.searchTitlesOnly);
-  // Re-run current search if there's a query
-  const query = el('searchInput').value.trim();
-  if (query) {
-    el('searchInput').dispatchEvent(new Event('input'));
-  }
-}
-
-/** When title-only, the projects whose name matches show too; null when none does. */
-function projectsNamed(query: string): Set<string> | null {
-  const lowerQ = query.toLowerCase();
-  let paths: Set<string> | null = null;
-  for (const p of app.cachedAllProjects) {
-    if (shortProjectPath(p.projectPath).toLowerCase().includes(lowerQ)) {
-      if (!paths) paths = new Set();
-      paths.add(p.projectPath);
-    }
-  }
-  return paths;
+  searchAgain();
 }
 
 async function searchSessions(query: string): Promise<void> {
-  const results = await window.api.search('session', query, app.searchTitlesOnly);
-  // The index has no terminals and no session without a transcript yet,
-  // so those are found by the title their row shows.
-  app.searchMatchIds = searchMatchesWithTitles(
-    results.map((r) => r.id),
-    app.cachedAllProjects,
-    query,
-  );
+  const found = await findInLists(query);
+  if (!found) return;
+  app.searchMatchIds = found.matchIds;
   resetSearchExclusions(query);
-  app.searchMatchProjectPaths = app.searchTitlesOnly ? projectsNamed(query) : null;
+  app.searchMatchProjectPaths = found.projectPaths;
   refreshSidebar({ resort: true });
 }
 
@@ -374,5 +364,6 @@ export function startSidebarControls(): void {
   // --- Search (debounced, per-tab FTS) ---
   // (searchDebounceTimer: this module's; searchTitlesOnly: state.ts.)
   wireSearchTitles();
+  wireSearchOptions(searchAgain);
   wireSearchBox();
 }

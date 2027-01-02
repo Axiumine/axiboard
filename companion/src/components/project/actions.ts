@@ -3,7 +3,7 @@
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
-import type { Project, Schedule, Track } from '@/projects/model';
+import { skippedStarts, type Project, type Schedule, type Track } from '@/projects/model';
 import { useConnection } from '@/store/connection';
 import type { SheetOption } from '../Sheet';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
@@ -31,15 +31,27 @@ export function trackOptions(project: Project, track: Track, run: Run, setRename
   ];
 }
 
+/** Run now starts a session on the computer and shows nothing of it here: say so. A refusal is said by who asked. */
+export function sayStarted(name: string): void {
+  Alert.alert('Started', `A new session runs “${name}”.`);
+}
+
+/** "Skipped starts…", for a task that did not start at some of its times: why, the latest first. */
+export function skippedOptions(schedule: Schedule): SheetOption[] {
+  return schedule.skips?.length ? [{ label: 'Skipped starts…', onPress: () => Alert.alert(`“${schedule.name}” did not start`, skippedStarts(schedule).join('\n\n')) }] : [];
+}
+
 export function scheduleOptions(project: Project, schedule: Schedule, run: Run): SheetOption[] {
   return [
     {
       label: 'Run now',
       onPress: () =>
-        run('run-schedule', [schedule.id]).then(() => {
+        run('run-schedule', [schedule.id], () => {
+          sayStarted(schedule.name);
           useConnection.getState().refreshLive();
         }),
     },
+    ...skippedOptions(schedule),
     { label: 'Edit…', onPress: () => router.push({ pathname: '/schedule', params: { projectId: project.id, id: schedule.id } }) },
     { label: schedule.enabled ? 'Pause' : 'Resume', onPress: () => run('update-schedule', [schedule.id, { enabled: !schedule.enabled }]) },
     {

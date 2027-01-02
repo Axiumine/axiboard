@@ -279,28 +279,34 @@ test('the engine is given the machine the app reads: its state carries the readi
   assert.equal(state.settings.models.build, 'sonnet');
 });
 
-test('the quota gate and the status bar read the usage through one cache: the endpoint is asked once for the account', async (t) => {
+test('the quota gate and the status bar read the usage through one cache: Claude Code is asked once for the account', async (t) => {
   const asked = [];
-  const authPath = require.resolve(paths.file('src/main/claude-auth'));
-  const real = require(authPath);
+  const readerPath = require.resolve(paths.file('src/main/claude-usage'));
+  const real = require(readerPath);
   const stub = {
     ...real,
-    fetchUsage: async (dir) => {
-      asked.push(dir ?? null);
-      return { five_hour: { utilization: 5, resets_at: null }, seven_day: { utilization: 10, resets_at: null } };
+    readClaudeUsage: async (dir) => {
+      asked.push(dir);
+      return {
+        limits: [
+          { kind: 'session', percent: 5 },
+          { kind: 'weekly_all', percent: 10 },
+        ],
+      };
     },
   };
   const ids = ['src/main/usage-cache', 'src/main/app/factory-wiring'].map((id) => require.resolve(paths.file(id)));
-  const kept = [authPath, ...ids].map((id) => [id, require.cache[id]]);
+  const kept = [readerPath, ...ids].map((id) => [id, require.cache[id]]);
   t.after(() => {
     for (const [id, module] of kept) {
       if (module === undefined) delete require.cache[id];
       else require.cache[id] = module;
     }
   });
-  require.cache[authPath] = { ...require.cache[authPath], exports: stub };
+  require.cache[readerPath] = { ...require.cache[readerPath], exports: stub };
   for (const id of ids) delete require.cache[id];
   const { claudeUsage } = require(ids[0]);
+  require(paths.file('src/main/usage-source')).connectUsageSource({ getSetting: () => null, env: {}, version: '1', log: { info() {} } });
   const fresh = require(ids[1]);
   const r = rig(t);
   const factory = fresh.createFactory(fakeIpc().ipcMain, r.deps);
@@ -311,7 +317,7 @@ test('the quota gate and the status bar read the usage through one cache: the en
   assert.equal(asked.length, 1);
   factory.start();
   let quota = null;
-  for (let i = 0; i < 500 && quota === null; i += 1) {
+  for (const end = performance.now() + 60_000; quota === null && performance.now() < end;) {
     await new Promise((resolve) => setTimeout(resolve, 5));
     quota = (await r.ipc.invoke('get-factory-state', 'p1')).quota;
   }

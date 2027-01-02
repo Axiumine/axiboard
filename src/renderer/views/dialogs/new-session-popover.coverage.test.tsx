@@ -20,7 +20,8 @@ vi.mock('../claude-account/ClaudeDirPicker', () => ({ openNewAccountDialog }));
 vi.mock('../sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 
 import { claudeAccounts } from '../../state/claude-accounts';
-import { showNewSessionPopover } from './new-session-popover';
+import { otherClis } from '../../state/other-clis';
+import { closeNewSessionPopover, showNewSessionPopover } from './new-session-popover';
 import { partly } from '../../../../testing/stand-in';
 
 const PROJECT = { projectPath: '/work/demo', projectId: 'p1' };
@@ -29,6 +30,8 @@ const ACCOUNTS = [
   { id: '/home/me/.claude-work', dir: '/home/me/.claude-work', label: '~/.claude-work', signedIn: true },
 ];
 let getHarnesses: ReturnType<typeof vi.fn>;
+const getEffectiveSettings = vi.fn<(path: string) => Promise<Record<string, unknown>>>();
+const getSetting = vi.fn<(key: string) => Promise<unknown>>();
 let anchor: HTMLButtonElement;
 
 const popover = () => document.querySelector('.new-session-popover');
@@ -41,7 +44,9 @@ const flush = () =>
 
 beforeEach(() => {
   getHarnesses = vi.fn().mockResolvedValue([{ id: 'claude', label: 'Claude', enabled: true }]);
-  Reflect.set(window, 'api', { getHarnesses });
+  Reflect.set(window, 'api', { getHarnesses, getEffectiveSettings, getSetting });
+  getEffectiveSettings.mockReset().mockResolvedValue({});
+  getSetting.mockReset().mockResolvedValue(null);
   resolveDefaultSessionOptions.mockReset().mockResolvedValue({ model: 'm' });
   for (const fn of [launchNewSession, showNewSessionDialog, launchTerminalSession, openNewAccountDialog]) fn.mockReset();
   claudeAccounts.set([]);
@@ -109,6 +114,63 @@ describe('the rows', () => {
     showNewSessionPopover(PROJECT, anchor);
     fireEvent.click(screen.getByRole('button', { name: 'Terminal' }));
     expect(launchTerminalSession).toHaveBeenCalledWith(PROJECT);
+    expect(popover()).toBeNull();
+  });
+});
+
+describe('the permissions a row starts with', () => {
+  beforeEach(() => {
+    getHarnesses.mockResolvedValue([
+      { id: 'claude', label: 'Claude', enabled: true },
+      { id: 'codex', label: 'Codex', enabled: true },
+      { id: 'opencode', label: 'OpenCode', enabled: true },
+    ]);
+  });
+
+  test('are beside each CLI that has them, once read; the rows of the dialog say none', async () => {
+    getEffectiveSettings.mockResolvedValue({ permissionMode: 'bypassPermissions', codexSandbox: 'danger-full-access', codexApproval: 'never' });
+    showNewSessionPopover(PROJECT, anchor);
+    await flush();
+    await flush();
+    expect(labels()).toEqual(['Claude Bypass', 'Claude (Configure...)', 'Codex Full Access, Never', 'Codex (Configure...)', 'OpenCode', 'OpenCode (Configure...)', 'Terminal']);
+    expect(getEffectiveSettings).toHaveBeenCalledExactlyOnceWith('/work/demo');
+  });
+
+  test('are said to be of the folder when it has its own, under each account too', async () => {
+    claudeAccounts.set(ACCOUNTS);
+    getEffectiveSettings.mockResolvedValue({ permissionMode: 'plan' });
+    getSetting.mockResolvedValue({ permissionMode: 'plan' });
+    showNewSessionPopover(PROJECT, anchor);
+    await flush();
+    await flush();
+    expect(labels().slice(0, 4)).toEqual(['Claude Plan Mode · this folder', 'Claude ~/.claude · Plan Mode · this folder', 'Claude ~/.claude-work · Plan Mode · this folder', 'Claude, new account…']);
+    expect(getSetting).toHaveBeenCalledExactlyOnceWith('project:/work/demo');
+  });
+
+  test('read after the popover closed do not bring it back; when they cannot be read, the rows say none', async () => {
+    showNewSessionPopover(PROJECT, anchor);
+    closeNewSessionPopover();
+    await flush();
+    expect(popover()).toBeNull();
+    getEffectiveSettings.mockRejectedValue(new Error('gone'));
+    showNewSessionPopover(PROJECT, anchor);
+    await flush();
+    await flush();
+    expect(labels().slice(0, 2)).toEqual(['Claude', 'Claude (Configure...)']);
+  });
+});
+
+describe('the CLIs the user added', () => {
+  afterEach(() => {
+    otherClis.set([]);
+  });
+
+  test('each has a row before the terminal, which says that Axiboard only starts it, and opens it in the folder by its id and name', () => {
+    otherClis.set([{ id: 'mine', name: 'Mine & <b>co</b>', command: 'mine --fast' }]);
+    showNewSessionPopover(PROJECT, anchor);
+    expect(labels()).toEqual(['Claude', 'Claude (Configure...)', 'Mine & <b>co</b> Start only', 'Terminal']);
+    fireEvent.click(screen.getByRole('button', { name: /Start only/ }));
+    expect(launchTerminalSession).toHaveBeenCalledWith({ ...PROJECT, otherCli: { id: 'mine', name: 'Mine & <b>co</b>' } });
     expect(popover()).toBeNull();
   });
 });

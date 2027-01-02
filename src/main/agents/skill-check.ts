@@ -7,7 +7,7 @@
 const RUNNERS = new Set(['sh', 'bash', 'zsh', 'dash', 'python', 'python3', 'node', 'perl', 'ruby', 'iex']);
 const FETCHES = /\b(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod|base64 (?:-d|-D|--decode))\b/i;
 /** What runs what another program writes: `$(curl`, `<(curl`, `iex (irm`. */
-const SUBSTITUTED = /(?:[$<]\(\s*(?:curl|wget)\b|\biex\s*\(\s*(?:irm|iwr|New-Object)\b)/i;
+const SUBSTITUTED = /[$<]\(\s*(?:curl|wget)\b|\biex\s*\(\s*(?:irm|iwr|New-Object)\b/i;
 const PERMISSIONS = ['--dangerously-', 'bypassPermissions', '--yolo', 'danger-full-access', '--ask-for-approval never', '--permission-mode auto', '--permission-mode dontAsk'];
 const PROTECTIONS = ['--no-verify', 'Set-ExecutionPolicy Bypass', 'Set-ExecutionPolicy Unrestricted', 'chmod 777', 'chmod -R 777'];
 

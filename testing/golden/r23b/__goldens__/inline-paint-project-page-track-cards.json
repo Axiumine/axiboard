@@ -5,7 +5,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -15,7 +15,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -25,7 +25,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(174, 68, 140);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(164, 89, 0);",
     "span.tcard-name | style=color: rgb(60, 122, 0);"
   ],
@@ -35,7 +35,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -45,7 +45,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(166, 62, 133);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(155, 84, 0);",
     "span.tcard-name | style=color: rgb(56, 116, 0);"
   ],
@@ -55,7 +55,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -65,7 +65,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(166, 62, 133);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(155, 84, 0);",
     "span.tcard-name | style=color: rgb(56, 116, 0);"
   ],
@@ -75,7 +75,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -85,7 +85,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(176, 70, 142);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(166, 91, 0);",
     "span.tcard-name | style=color: rgb(61, 124, 0);"
   ],
@@ -95,7 +95,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -105,7 +105,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -115,7 +115,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -125,7 +125,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -135,7 +135,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(166, 62, 133);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(155, 84, 0);",
     "span.tcard-name | style=color: rgb(56, 116, 0);"
   ],
@@ -145,7 +145,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -155,7 +155,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -165,7 +165,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(172, 67, 139);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(162, 88, 0);",
     "span.tcard-name | style=color: rgb(59, 121, 0);"
   ],
@@ -175,7 +175,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -185,7 +185,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -195,7 +195,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -205,7 +205,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -215,7 +215,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -225,7 +225,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(171, 66, 138);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(161, 88, 0);",
     "span.tcard-name | style=color: rgb(59, 120, 0);"
   ],
@@ -235,7 +235,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -245,7 +245,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -255,7 +255,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(245, 133, 205);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -265,7 +265,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(166, 61, 133);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(154, 83, 0);",
     "span.tcard-name | style=color: rgb(56, 115, 0);"
   ],
@@ -275,7 +275,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -285,7 +285,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -295,7 +295,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(148, 44, 117);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(132, 71, 0);",
     "span.tcard-name | style=color: rgb(47, 98, 0);"
   ],
@@ -305,7 +305,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(244, 133, 205);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -315,7 +315,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -325,7 +325,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(164, 59, 131);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(152, 82, 0);",
     "span.tcard-name | style=color: rgb(55, 113, 0);"
   ],
@@ -335,7 +335,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -345,7 +345,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(171, 66, 138);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(161, 88, 0);",
     "span.tcard-name | style=color: rgb(59, 120, 0);"
   ],
@@ -355,7 +355,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -365,7 +365,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -375,7 +375,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(172, 67, 139);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(162, 88, 0);",
     "span.tcard-name | style=color: rgb(59, 121, 0);"
   ],
@@ -385,7 +385,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -395,7 +395,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(169, 64, 136);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(158, 85, 0);",
     "span.tcard-name | style=color: rgb(57, 118, 0);"
   ],
@@ -405,7 +405,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ],
@@ -415,7 +415,7 @@
     "button.pane-pin | style=",
     "span.tcard-name | style=color: rgb(239, 128, 200);",
     "button.pane-pin | style=",
-    "span.pane-tag.pane-tag--launch | style=",
+    "span.pane-tag.pane-tag--launch.pane-tag--from | style=",
     "button.pane-pin.pinned | style=color: rgb(245, 154, 74);",
     "span.tcard-name | style=color: rgb(167, 239, 128);"
   ]

@@ -13,6 +13,7 @@ import { filterSessionsByPrefs, flatSessionsFolder, orderRenderItems, sessionFil
 import type { RenderItem } from '../session-list';
 import type { OrderEntry, SidebarFolder, SidebarSession } from '../types';
 import { present } from '../../../../common/present';
+import { isAwaiting } from '../../../state/session-awaiting';
 import { env } from './env';
 import { underHeadings } from './headings';
 import { inSavedOrder, worktreesByParent } from './model-folders';
@@ -147,27 +148,26 @@ function stateClasses(id: string): string[] {
   if (env.responseReadySessions.has(id)) classes.push('response-ready');
   if (env.sessionBusyState.get(id)) classes.push('cli-busy');
   if (env.sessionSubagentState && env.sessionSubagentState.get(id)) classes.push('subagent-busy');
+  if (isAwaiting(id)) classes.push('session-awaiting');
   return classes;
 }
 
-/** Stands in a holder to learn what the shell (status-bar.ts) paints in the memory element and whether the middle line makes room for it. */
-function paintedRam(sessionId: string): { ram: SessionRowData['ram']; hasRam: boolean } {
+/** What the shell (status-bar.ts) paints in the memory element, learnt on a stand-in. */
+function paintedRam(sessionId: string): SessionRowData['ram'] {
   const holder = document.createElement('div');
   const ramProbe = env.sessionMemoryElement(sessionId);
   holder.append(ramProbe);
   env.paintSessionMemory(ramProbe);
-  return { ram: { props: propsOf(ramProbe), text: ramProbe.textContent || '' }, hasRam: holder.classList.contains('has-ram') };
+  return { props: propsOf(ramProbe), text: ramProbe.textContent || '' };
 }
 
-/** The middle line: the project, the folder and the memory. */
-function rowMiddle(session: SidebarSession, folderLabel: string): Pick<SessionRowData, 'middleClass' | 'owner' | 'folder' | 'ram'> {
-  const { ram, hasRam } = paintedRam(session.sessionId);
+/** Where the session is, on the second line: its project, its folder and its track. */
+function rowPlace(session: SidebarSession, folderLabel: string): Pick<SessionRowData, 'owner' | 'folder' | 'trackHtml'> {
   const owner = env.projectForSession ? env.projectForSession(session)?.project : null;
   return {
-    middleClass: 'session-middle' + (folderLabel || owner ? '' : ' session-middle--bare') + (hasRam ? ' has-ram' : ''),
     owner: owner ? { name: owner.name } : null,
     folder: folderLabel ? { text: folderLabel, title: session.projectPath || folderLabel } : null,
-    ram,
+    trackHtml: owner ? env.trackTagHtml(session) : '',
   };
 }
 
@@ -233,13 +233,13 @@ export function sessionRow(session: SidebarSession, folderLabel = ''): SessionRo
     title: displayName,
     ...rowStar(session),
     ...rowMark(session),
-    dotRunning: env.activePtyIds.has(id),
     leaveOut: env.searchMatchIds !== null,
     timeTitle: id,
     timeText: timeStr + (!env.hideSidebarMessageCount && session.messageCount ? ` · ${session.messageCount} msgs` : ''),
     ...rowChips(session),
     ...rowActions(session),
-    ...rowMiddle(session, folderLabel),
+    ...rowPlace(session, folderLabel),
+    ram: paintedRam(id),
   };
 }
 
@@ -338,7 +338,7 @@ function scheduleButtonHtml(projectPath: string): string {
 const DAY_MS = 86400000;
 
 /** Whether the most recent session of a list is older than the auto-collapse limit (and no search or filter is on). */
-function staleList(filtered: SidebarSession[]): boolean {
+export function staleList(filtered: SidebarSession[]): boolean {
   if (env.searchMatchIds !== null || sessionFiltersActive(env.sessionListPrefs)) return false;
   const mostRecent = filtered[0]?.modified;
   return !!mostRecent && Date.now() - new Date(mostRecent).getTime() > env.sessionMaxAgeDays * DAY_MS;
@@ -346,7 +346,7 @@ function staleList(filtered: SidebarSession[]): boolean {
 
 // ---- the model ----
 
-export function collectKeys(model: { folders: FolderData[] | null; flat: SessionsListData | null }): { ids: Set<string>; keys: Set<string> } {
+export function collectKeys(model: Pick<SessionsModel, 'folders' | 'flat' | 'agents'>): { ids: Set<string>; keys: Set<string> } {
   const ids = new Set<string>();
   const keys = new Set<string>();
   const addList = (list: SessionsListData): void => {
@@ -366,6 +366,10 @@ export function collectKeys(model: { folders: FolderData[] | null; flat: Session
       keys.add('ph-' + wt.id);
       addList(wt.list);
     }
+  }
+  for (const agent of model.agents ?? []) {
+    keys.add('ph-' + agent.id);
+    addList(agent.list);
   }
   if (model.flat) addList(model.flat);
   return { ids, keys };

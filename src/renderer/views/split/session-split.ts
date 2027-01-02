@@ -34,6 +34,7 @@ import { openSessions, projectWindow, sessionMap } from '../../app/shell/state';
 import { ICONS } from '../../ui/icons';
 import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel, menuClis } from '../../ui/utils';
 import { showNewSessionDialog } from '../dialogs/dialogs';
+import { modesOf } from '../dialogs/last-permissions';
 import { launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
 import { isSessionOverviewOpen, scheduleOverviewRefresh } from '../overview/overview';
 import { keepInOverviewSearch } from '../overview/panel';
@@ -43,6 +44,7 @@ import { terminalFolders } from '../projects/terminal-folders';
 import { sessionWindowMenuItems } from '../session-window/host';
 import { withReveal } from '../sidebar/reveal';
 import type { TileLayout } from '../tiles/tile-layout-model';
+import type { OtherCli } from '../../../../shared/src/other-cli';
 import { TILE_ICONS, placeTileSplit, tileState, tileStore } from '../tiles/tile-view';
 import { cleanLaunchSpec, isLaunchSpecObject, launchSpecTarget, readLaunchSpecs } from './launch-specs';
 import type { LaunchOptions, LaunchSpec, LaunchTarget } from './launch-specs';
@@ -71,6 +73,7 @@ export interface SplitConfigureOptions {
 export interface SplitMenuItem {
   label?: string;
   hint?: string;
+  hintLater?: () => Promise<string>;
   icon?: string;
   muted?: boolean;
   sep?: boolean;
@@ -151,12 +154,12 @@ export function normalizeSplitKind(kind: unknown): SplitKind {
   return kind.configure === true ? { runtime: kind.runtime, configure: true } : { runtime: kind.runtime };
 }
 
-/** A terminal in the session's folder, or in `path`, another folder of its project. */
-async function startTerminal(session: SplitSourceSession, path: string | undefined): Promise<unknown> {
+/** A terminal in the session's folder, or in `path`, another folder of its project: a shell, or the `otherCli` a split like this one starts again. */
+async function startTerminal(session: SplitSourceSession, { path, otherCli }: { path?: string | undefined; otherCli?: OtherCli | undefined }): Promise<unknown> {
   // By name it was the opener the page publishes (views/sidebar/reveal.ts): from the detached sidebar it brings the main window forward.
   const target = splitTargetFor(session);
   if (path) target.projectPath = path;
-  return withReveal('launchTerminalSession', launchTerminalSession)(target, { show: false });
+  return withReveal('launchTerminalSession', launchTerminalSession)({ ...target, ...(otherCli && { otherCli }) }, { show: false });
 }
 
 /** Another CLI, with the folder's defaults. */
@@ -177,7 +180,8 @@ async function startLike(session: SplitSourceSession): Promise<unknown> {
 
 /** Starts what `chosen` says (a "configure…" one is the form's, not this); resolves what was started. */
 function startSplit(session: SplitSourceSession, chosen: SplitKind): Promise<unknown> {
-  if ((chosen && 'terminal' in chosen) || (!chosen && session.type === 'terminal')) return startTerminal(session, chosen && 'terminal' in chosen ? chosen.path : undefined);
+  if (chosen && 'terminal' in chosen) return startTerminal(session, { path: chosen.path });
+  if (!chosen && session.type === 'terminal') return startTerminal(session, { otherCli: session.otherCli });
   return chosen ? startCli(session, chosen.runtime) : startLike(session);
 }
 
@@ -283,6 +287,13 @@ function splitTerminalItems(session: SplitSourceSession | null | undefined, star
   return folders.map(({ path, hint }, index) => (index === 0 ? { ...here, hint } : { label: 'Terminal', icon, hint, onClick: () => start({ terminal: true, path }) }));
 }
 
+/** What the row of a CLI says of the permissions it starts with in the session's folder. */
+function permissionHints(session: SplitSourceSession | null | undefined): (cli: string) => Pick<SplitMenuItem, 'hintLater'> {
+  if (!session) return () => ({});
+  const permissions = modesOf(splitTargetFor(session).projectPath);
+  return (cli) => ({ hintLater: () => permissions(cli) });
+}
+
 /**
  * What a split can start, as menu items that call start(kind): "Like this
  * session", each CLI with the folder's defaults and Terminal in each folder of
@@ -295,11 +306,12 @@ export function splitKindItems(session: SplitSourceSession | null | undefined, s
   const cliIcon = (cli: string): string => harnessIcon(cli, 14, cliIconClass(cli));
   const terminalIcon = ICONS.terminal(14);
   const isTerminal = session?.type === 'terminal';
-  const own = isTerminal ? 'Terminal' : label(session?.runtime || 'claude');
+  const own = isTerminal ? (session.otherCli?.name ?? 'Terminal') : label(session?.runtime || 'claude');
+  const permissions = permissionHints(session);
   return [
     { label: 'Like this session', hint: own, icon: isTerminal ? terminalIcon : cliIcon(session?.runtime || 'claude'), onClick: () => start(null) },
     { sep: true },
-    ...clis.map((cli) => ({ label: label(cli), icon: cliIcon(cli), onClick: () => start({ runtime: cli }) })),
+    ...clis.map((cli) => ({ label: label(cli), icon: cliIcon(cli), ...permissions(cli), onClick: () => start({ runtime: cli }) })),
     ...splitTerminalItems(session, start),
     { sep: true },
     ...clis.map((cli) => ({ label: `${label(cli)}, configure…`, muted: true, onClick: () => start({ runtime: cli, configure: true }) })),

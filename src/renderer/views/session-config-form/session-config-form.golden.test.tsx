@@ -19,11 +19,10 @@ import { golden } from '../../../../testing/golden-api';
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 describe('session config form, React twin against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       const env = await golden.renderReact(React.createElement('div'), { results: scenario.results, time: Date.UTC(2026, 0, 1, 12) });
       const recorder = new FormRecorder();
       const hosts: string[] = [];

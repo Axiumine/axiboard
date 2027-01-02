@@ -1,5 +1,5 @@
 name: Scope
-description: Says what a pull request can break, so that a suite it cannot affect can skip its steps. The desktop app is the root; server/ is Axiboard Server; companion/ is Axiboard Mobile and Axiboard Remote. A release asks nothing, and runs everything.
+description: Says what a pull request can break, so that a suite it cannot affect can skip its steps. The desktop app is the root; server/ is Axiboard Server; companion/ is Axiboard Mobile and Axiboard Remote. A release asks nothing and a run started by hand cannot tell, so both run everything.
 outputs:
   code:
     description: '"false" when every changed file is a Markdown file in the root or under docs/; "true" otherwise, and whenever it cannot tell.'
@@ -23,9 +23,10 @@ runs:
         desktop=true
         companion=true
         server=true
-        # The merge commit of a pull request has the base as its first parent (checkout with fetch-depth 2).
+        # Only a pull request can tell: its merge commit has the base as its first parent (checkout with fetch-depth 2).
+        # Started by hand on a branch, HEAD^1 is the commit before the last one, which says nothing of the others.
         # --no-renames: a file moved out of src/ into docs/ shows up as its old path too.
-        if files=$(git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null) && [ -n "$files" ]; then
+        if [ "$GITHUB_EVENT_NAME" = pull_request ] && files=$(git diff --no-renames --name-only HEAD^1 HEAD 2>/dev/null) && [ -n "$files" ]; then
           changed=$(printf '%s\n' "$files" | grep -vE '^(docs/|[^/]+\.md$)' || true)
           [ -n "$changed" ] || code=false
           printf '%s' "$changed" | grep -qv '^companion/' || desktop=false

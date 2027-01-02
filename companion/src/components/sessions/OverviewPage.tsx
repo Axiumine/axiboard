@@ -11,24 +11,28 @@ import { SessionActions } from '@/components/SessionActions';
 import type { SheetOption } from '@/components/Sheet';
 import { TerminalView } from '@/components/TerminalView';
 import { SIDE_BACKGROUND } from '@/computer/look';
-import { rowState, sessionTitle, type Session } from '@/sessions/model';
-import { NO_CHOICE, overviewShape, parseOverviewView, useOverviewView } from '@/sessions/overview-view';
+import { groupOptions } from '@/sessions/archive-many';
+import { shownState, sessionTitle, type Session } from '@/sessions/model';
+import { NO_CHOICE, overviewShape, parseOverviewView, sharedLength, useOverviewView } from '@/sessions/overview-view';
 import { loadPrefs } from '@/store/prefs';
-import { attachedIds, cardWidth, CARD_GAP, columnsFor, rowsOf } from '@/sessions/overview-layout';
+import { attachedIds, CARD_GAP, columnsFor, rowsOf } from '@/sessions/overview-layout';
 import { previewText, useSessionPreviews } from '@/sessions/previews';
 import { askToStopOne } from '@/sessions/stop';
+import { useWholeCard } from '@/sessions/turn';
 import { useSessionListModel } from '@/sessions/useSessionListModel';
 import { emptyLabel, filterChips, folderOf, projectOf, resetFilters, type Card, type ListGroup } from '@/sessions/view';
 import { includesClosed } from '@axiboard/shared/session-view-model';
 import { colors, spacing } from '@/theme';
 import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
+import { OlderRow } from './OlderRow';
 import { OverviewCard } from './OverviewCard';
+import { OverviewColumns } from './OverviewColumns';
 import { OverviewHeader } from './OverviewHeader';
 import { OverviewViewButton } from './OverviewViewButton';
 import { useStateChips } from './StateChips';
 
-type Item = { kind: 'row'; key: string; cards: Card[] } | { kind: 'older'; groupKey: string; count: number };
+type Item = { kind: 'row'; key: string; cards: Card[] } | { kind: 'older'; groupKey: string; cards: Card[] };
 
 type Section = { key: string; group: ListGroup; data: Item[] };
 type OnViewable = NonNullable<SectionListProps<Item, Section>['onViewableItemsChanged']>;
@@ -81,9 +85,9 @@ export function OverviewPage({
   const inner = page.width - 2 * spacing.lg;
   // A phone has one card under another, whatever was chosen on a wider screen.
   const wide = columnsFor(inner) > 1;
-  const { columns, cardHeight } = overviewShape(wide ? view : NO_CHOICE, inner, page.height - TOOLBAR_ROOM);
+  const { columns, width: size, cardHeight } = overviewShape(wide ? view : NO_CHOICE, inner, page.height - TOOLBAR_ROOM);
   const carousels = wide && view.carousels;
-  const size = cardWidth(inner, columns);
+  const down = carousels && view.axis === 'down';
   const onLayout = useCallback(({ nativeEvent: { layout } }: LayoutChangeEvent) => setPage({ width: layout.width, height: layout.height }), []);
 
   const byState = useStateChips(list.groups, data.facts);
@@ -94,7 +98,7 @@ export function OverviewPage({
     const collapsed = new Set(grouped ? applied.group.collapsed : []);
     return groups.map((group) => {
       const rows: Item[] = rowsOf(group.cards, carousels ? group.cards.length || 1 : columns).map((cards) => ({ kind: 'row', key: cards.map((c) => c.id).join('|'), cards }));
-      if (group.older.length) rows.push({ kind: 'older', groupKey: group.key, count: group.older.length });
+      if (group.older.length) rows.push({ kind: 'older', groupKey: group.key, cards: group.older });
       return { key: group.key, group, data: collapsed.has(group.key) ? [] : rows };
     });
   }, [groups, grouped, applied.group.collapsed, columns, carousels]);
@@ -106,6 +110,7 @@ export function OverviewPage({
     onShown?.(order);
   }, [order, onShown]);
   const [inView, setInView] = useState<ReadonlySet<string>>(() => new Set());
+  const showInView = useCallback((ids: ReadonlySet<string>) => setInView((before) => (before.size === ids.size && [...ids].every((id) => before.has(id)) ? before : ids)), []);
   // One function for the list's life: React Native refuses a new one later.
   const [onViewable] = useState((): OnViewable => ({ viewableItems }) => {
     const ids = new Set<string>();
@@ -113,7 +118,7 @@ export function OverviewPage({
       const item = token.item as Item | undefined;
       if (item?.kind === 'row') for (const card of item.cards) ids.add(card.id);
     }
-    setInView((before) => (before.size === ids.size && [...ids].every((id) => before.has(id)) ? before : ids));
+    showInView(ids);
   });
   const attached = useMemo(() => attachedIds(order, inView), [order, inView]);
 
@@ -122,14 +127,14 @@ export function OverviewPage({
 
   const [selected, setSelected] = useState<Session | null>(null);
   const [groupMenu, setGroupMenu] = useState<ListGroup | null>(null);
-  const [maximized, setMaximized] = useState<Session | null>(null);
+  const [maximized, setMaximized] = useWholeCard(projectId ?? '');
   const whole = !!maximized;
   useEffect(() => {
     onWhole?.(whole);
   }, [whole, onWhole]);
   const showActions = useCallback((session: Session) => setSelected(session), []);
   const press = useCallback((session: Session) => open(session), [open]);
-  const maximize = useCallback((session: Session) => setMaximized(session), []);
+  const maximize = useCallback((session: Session) => setMaximized(session), [setMaximized]);
   // Resumed where it is: the card gets its terminal, and the page stays.
   const resumable = useCallback(
     (session: Session) => {
@@ -143,40 +148,42 @@ export function OverviewPage({
     resort();
   });
 
+  const renderCard = useCallback(
+    (card: Card, width: number, height: number) => {
+      const session = card.session;
+      const folder = folderOf(session, projects).label;
+      const project = projectOf(session, projects)?.name;
+      return (
+        <OverviewCard
+          key={card.id}
+          session={session}
+          state={reviewing?.has(session.sessionId) ? 'attention' : shownState(session.sessionId, live[session.sessionId], notices)}
+          live={card.live}
+          width={width}
+          height={height}
+          attach={attached.has(card.id)}
+          folder={folder}
+          project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
+          preview={card.live ? null : previewText(previews, session)}
+          earlier={card.earlier.length}
+          onOpen={press}
+          onMaximize={maximize}
+          onMore={showActions}
+          onStop={askToStopOne}
+          onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
+        />
+      );
+    },
+    [projects, reviewing, live, notices, attached, inProject, applied.group.by, previews, press, maximize, showActions, resumable],
+  );
+
+  const renderOlder = useCallback((groupKey: string, cards: readonly Card[]) => <OlderRow cards={cards} inset={false} onShow={() => setExpanded((set) => new Set(set).add(groupKey))} />, [setExpanded]);
+
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
-      if (item.kind === 'older') {
-        return (
-          <Pressable onPress={() => setExpanded((set) => new Set(set).add(item.groupKey))} style={({ pressed }) => [styles.older, pressed && styles.pressed]} accessibilityRole="button">
-            <Text style={styles.olderText}>{`+ ${item.count} older`}</Text>
-          </Pressable>
-        );
-      }
-      const cards = item.cards.map((card) => {
-        const session = card.session;
-        const folder = folderOf(session, projects).label;
-        const project = projectOf(session, projects)?.name;
-        return (
-          <OverviewCard
-            key={card.id}
-            session={session}
-            state={reviewing?.has(session.sessionId) ? 'attention' : rowState(session.sessionId, live[session.sessionId], notices)}
-            live={card.live}
-            width={size}
-            height={cardHeight}
-            attach={attached.has(card.id)}
-            folder={folder}
-            project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
-            preview={card.live ? null : previewText(previews, session)}
-            earlier={card.earlier.length}
-            onOpen={press}
-            onMaximize={maximize}
-            onMore={showActions}
-            onStop={askToStopOne}
-            onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
-          />
-        );
-      });
+      if (item.kind === 'older') return renderOlder(item.groupKey, item.cards);
+      const width = carousels && view.fit ? sharedLength(inner, item.cards.length, 'across') : size;
+      const cards = item.cards.map((card) => renderCard(card, width, cardHeight));
       return carousels ? (
         <ScrollView horizontal contentContainerStyle={styles.row}>
           {cards}
@@ -185,8 +192,9 @@ export function OverviewPage({
         <View style={styles.row}>{cards}</View>
       );
     },
-    [projects, reviewing, live, notices, size, cardHeight, carousels, attached, inProject, applied.group.by, previews, press, maximize, showActions, resumable, setExpanded],
+    [renderCard, renderOlder, size, cardHeight, carousels, view.fit, inner],
   );
+  const renderInColumn = useCallback((card: Card, height: number) => renderCard(card, size, height), [renderCard, size]);
 
   const chips = filterChips(applied.filters, projects);
   const running = selected ? !!live[selected.sessionId] && !live[selected.sessionId].exited : false;
@@ -213,6 +221,29 @@ export function OverviewPage({
     );
   }
 
+  const heading = (group: ListGroup) => (grouped ? <GroupHeader group={group} background={background} collapsed={applied.group.collapsed.includes(group.key)} onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), group.key)] } })} onMenu={() => setGroupMenu(group)} /> : null);
+  const columnOf = (key: string, group: ListGroup, items: readonly Item[]) => ({
+    key,
+    header: heading(group),
+    cards: items.flatMap((item) => (item.kind === 'row' ? item.cards : [])),
+    footer: items.map((item) => (item.kind === 'older' ? <View key={keyOf(item)}>{renderOlder(item.groupKey, item.cards)}</View> : null)),
+  });
+  const empty = (
+    <View style={styles.emptyBox}>
+      <Text style={styles.empty}>{!online ? '' : data.loading || !data.ready ? 'Loading sessions…' : emptyLabel(applied, search.searching)}</Text>
+      {online && data.ready && !search.searching && !includesClosed(applied) ? (
+        <Pressable onPress={() => update({ includeClosed: true })} style={styles.emptyAction} accessibilityRole="button">
+          <Text style={styles.emptyActionText}>Include closed</Text>
+        </Pressable>
+      ) : null}
+      {online && data.ready && !search.searching && chips.length ? (
+        <Pressable onPress={() => update({ filters: resetFilters() })} style={styles.emptyAction} accessibilityRole="button">
+          <Text style={styles.emptyActionText}>Reset filters</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+
   return (
     <View style={styles.fill} onLayout={onLayout}>
       {byChips ? byState.chips : null}
@@ -223,36 +254,24 @@ export function OverviewPage({
           <OverviewViewButton />
         </View>
       ) : null}
-      <SectionList
-        sections={sections}
-        keyExtractor={keyOf}
-        renderItem={renderItem}
-        renderSectionHeader={({ section }) =>
-          grouped ? <GroupHeader group={section.group} background={background} collapsed={applied.group.collapsed.includes(section.group.key)} onToggle={() => update({ group: { collapsed: [...toggled(new Set(applied.group.collapsed), section.group.key)] } })} onMenu={() => setGroupMenu(section.group)} /> : null
-        }
-        stickySectionHeadersEnabled
-        contentContainerStyle={[styles.content, byChips && { paddingBottom: FAB_ROOM }]}
-        onViewableItemsChanged={onViewable}
-        viewabilityConfig={VIEWABILITY}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={pull}
-        ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Text style={styles.empty}>{!online ? '' : data.loading || !data.ready ? 'Loading sessions…' : emptyLabel(applied, search.searching)}</Text>
-            {online && data.ready && !search.searching && !includesClosed(applied) ? (
-              <Pressable onPress={() => update({ includeClosed: true })} style={styles.emptyAction} accessibilityRole="button">
-                <Text style={styles.emptyActionText}>Include closed</Text>
-              </Pressable>
-            ) : null}
-            {online && data.ready && !search.searching && chips.length ? (
-              <Pressable onPress={() => update({ filters: resetFilters() })} style={styles.emptyAction} accessibilityRole="button">
-                <Text style={styles.emptyActionText}>Reset filters</Text>
-              </Pressable>
-            ) : null}
-          </View>
-        }
-      />
-      <SessionActions session={selected} onClose={() => setSelected(null)} extra={rowOptions} />
+      {down && sections.length ? (
+        <OverviewColumns columns={sections.map(({ key, group, data: items }) => columnOf(key, group, items))} width={size} cardHeight={cardHeight} fit={view.fit} renderCard={renderInColumn} onInView={showInView} refreshControl={pull} />
+      ) : (
+        <SectionList
+          sections={sections}
+          keyExtractor={keyOf}
+          renderItem={renderItem}
+          renderSectionHeader={({ section }) => heading(section.group)}
+          stickySectionHeadersEnabled
+          contentContainerStyle={[styles.content, byChips && { paddingBottom: FAB_ROOM }]}
+          onViewableItemsChanged={onViewable}
+          viewabilityConfig={VIEWABILITY}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={pull}
+          ListEmptyComponent={empty}
+        />
+      )}
+      <SessionActions session={selected} onClose={() => setSelected(null)} extra={rowOptions} trailing={groupOptions(list.groups, selected)} />
       <GroupMenu group={groupMenu} sessions={data.sessions} inProject={inProject} onClose={() => setGroupMenu(null)} />
     </View>
   );
@@ -264,8 +283,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: CARD_GAP, marginBottom: CARD_GAP },
   viewRow: { alignItems: 'flex-end', paddingHorizontal: spacing.lg },
   pressed: { backgroundColor: colors.raised },
-  older: { paddingVertical: spacing.md },
-  olderText: { color: colors.accent, fontSize: 13 },
   maximizedBar: { height: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   maximizedTitle: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700' },
   restore: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border },

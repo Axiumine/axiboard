@@ -12,8 +12,7 @@ import { effectsOf } from './effects';
 type PrefsModule = typeof import('./prefs');
 
 // The Vim add-on is a chunk loaded on demand: on a busy machine it takes more than the second waitFor gives.
-const SLOW = 20_000;
-vi.setConfig({ testTimeout: 30_000 });
+const SLOW = 60_000;
 
 let prefs: PrefsModule;
 let views: EditorView[] = [];

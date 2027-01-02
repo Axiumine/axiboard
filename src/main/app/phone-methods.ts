@@ -11,11 +11,18 @@ import { resolvePendingDiff, listPendingDiffs } from '../mcp-bridge';
 import { closeDeviceDashboards } from '../remote-merge-queue-dashboard';
 import { deviceDownloadsGone } from '../remote-downloads';
 import { createFolder, listFoldersForPhone } from '../remote-files';
+import '../remote-folder-files';
+import { lensGone } from '../remote-lens';
 import { createRemoteTasks } from '../remote-tasks';
+import { createRepoPage } from '../remote-repo-page';
+import { createPinnedFiles, type PinChannel } from '../remote-pinned-files';
+import { createPlanMove } from '../remote-plan-move';
+import { createSessionFolders, type FolderChannel } from '../remote-session-folders';
 import { createCodeMethods } from '../remote-code';
 import { drawForRemote } from './terminal-io';
 import type { CodeHost } from '../lsp/device-code';
 import type { ClientHandle } from '../remote-server';
+import type { OpenedFileAdded, OpenedFilesAnswer } from '../../../shared/src/remote/dto-files';
 import type { createPhoneFileAccess } from './phone-files';
 import type { NoticesModule, MainSession } from '../main-types';
 
@@ -28,17 +35,19 @@ export interface PhoneMethodsDeps {
   files: PhoneAccess;
   codeHost: CodeHost;
   taskManager: Parameters<typeof createRemoteTasks>[0]['taskManager'];
+  /** Whether a session known to the app ran in this folder. */
+  hasSessionsIn: (folder: string) => boolean;
   activeSessions: Map<string, MainSession>;
   terminals: ReturnType<typeof import('./terminal-io').createRemoteTerminals<MainSession>>;
   terminalFanout: ReturnType<typeof import('../terminal-fanout').createTerminalFanout>;
   sessionNotices: ReturnType<NoticesModule['createSessionNotices']>;
   sessionAlerts: { opened: (sessionId: string) => unknown; snapshot: () => unknown };
-  launcher: () => { runSchedule: (scheduleId: string) => unknown };
+  launcher: () => { runSchedule: (scheduleId: string, trusted: { unseen: boolean }) => unknown };
   projects: {
     changePlanLine: (projectId: string, line: { kind: string; lineNo: number; expected: unknown }, change: { done: boolean } | { text: unknown }) => unknown;
     addProjectFileBytes: (projectId: string, name: string, bytes: Buffer) => unknown;
   };
-  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file') => { fn: (event: null, ...args: unknown[]) => unknown } | null;
+  getHandler: (channel: 'set-file-pinned' | 'remove-opened-file' | 'add-opened-files' | 'retry-plan-migration' | PinChannel | FolderChannel) => { fn: (event: null, ...args: unknown[]) => unknown } | null;
   describeOpenedFilesState: () => unknown;
   notificationMethods: object;
   dictations: () => { clientClosed: (client: ClientHandle) => unknown };
@@ -95,10 +104,18 @@ function sessionMethods({ sessionNotices, sessionAlerts, launcher }: PhoneMethod
     },
     'get-session-alerts': () => sessionAlerts.snapshot(),
     'list-pending-diffs': () => listPendingDiffs(),
-    'run-schedule': (_client: ClientHandle, scheduleId: string) => launcher().runSchedule(scheduleId),
+    'run-schedule': (_client: ClientHandle, scheduleId: string) => launcher().runSchedule(scheduleId, { unseen: true }),
     'mcp-diff-response': (_client: ClientHandle, sessionId: string, diffId: string, action: string) => ({ ok: resolvePendingDiff(sessionId, diffId, action, null) }),
     'mcp-diff-accept-edited': (_client: ClientHandle, sessionId: string, diffId: string, content: string) => ({ ok: resolvePendingDiff(sessionId, diffId, 'accept-edited', content) }),
   };
+}
+
+/** What the window's own handler says of a dropped file (ipc/app-opened-files.ts). */
+type Added = OpenedFilesAnswer & { added: string[]; rejected: { reason: string }[] };
+
+function saidOfAdded({ added, rejected, opened, pinned, pinnedProjects }: Added): OpenedFileAdded {
+  const [file] = added;
+  return file === undefined ? { error: rejected[0]?.reason ?? 'Not added' } : { opened, pinned, pinnedProjects, added: file };
 }
 
 // The sidebar's Files tab, the folders, and the memories.
@@ -113,6 +130,8 @@ function listedFileMethods({ files, getHandler, describeOpenedFilesState }: Phon
     // The text of the opened files is not read again for the search index, which only the computer's own tab refreshes.
     'get-opened-files': () => describeOpenedFilesState(),
     'remove-opened-file': (_client: ClientHandle, filePath: string) => listedFiles.change(null, () => present(getHandler('remove-opened-file'), 'handler of remove-opened-file').fn(null, filePath)),
+    ...createPinnedFiles({ inTurn: (apply) => listedFiles.change(null, apply), change: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args) }),
+    'add-opened-file': async (_client: ClientHandle, filePath: string) => saidOfAdded((await listedFiles.change(null, () => present(getHandler('add-opened-files'), 'handler of add-opened-files').fn(null, [filePath]))) as Added),
     'read-listed-file': (_client: ClientHandle, filePath: string) => listedFiles.read(filePath),
     'save-listed-file': (_client: ClientHandle, filePath: string, content: string, expectedVersion?: string) => listedFiles.save(filePath, content, expectedVersion),
   };
@@ -136,9 +155,16 @@ function projectEntryMethods({ files }: PhoneMethodsDeps) {
   };
 }
 
+// The folders of the lists of sessions, and the move of a plan into the database.
+function folderMethods({ getHandler }: PhoneMethodsDeps) {
+  const change = (channel: 'retry-plan-migration' | FolderChannel, asked: string) => present(getHandler(channel), `handler of ${channel}`).fn(null, asked);
+  return { ...createSessionFolders({ change }), ...createPlanMove({ change }) };
+}
+
 export function createPhoneMethods(deps: PhoneMethodsDeps) {
   const { ipcMain, attachmentsDir, files, taskManager, projects, sessionNotices, terminalFanout, activeSessions, terminals } = deps;
-  const phoneTasks = createRemoteTasks({ roots: files.phoneRoots, taskManager });
+  const isSessionFolder = (folder: string): boolean => deps.hasSessionsIn(folder) || [...activeSessions.values()].some((session) => session.projectPath === folder);
+  const phoneTasks = createRemoteTasks({ roots: files.phoneRoots, isSessionFolder, taskManager });
   const phoneAttachments = registerAttachments(ipcMain, attachmentsDir);
 
   // A phone's change to a line of the plan, only if the line still holds the
@@ -156,7 +182,9 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...sessionMethods(deps),
     ...listedFileMethods(deps),
     ...projectEntryMethods(deps),
+    ...folderMethods(deps),
     ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots }),
+    ...createRepoPage({ roots: files.phoneRoots }),
     // plan.md, plan-tracker.md and todos.md of a project whose plan is in the
     // database are read (and plan.md saved) there (remote-plan.ts withPlanFiles).
     ...files.phonePlanFiles,
@@ -173,6 +201,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     terminalFanout.detachClient(client);
     closeDeviceDashboards(client);
     deviceDownloadsGone(client);
+    lensGone(client);
     deps.dictations().clientClosed(client);
     for (const session of new Set(activeSessions.values())) terminals.releaseRemoteFit(session, client);
   };

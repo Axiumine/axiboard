@@ -10,6 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { agent, qualityWorld, git, branchRepo, commit, ownGitConfig, head, write } = require('./helpers/agent-quality-world');
 const { fakeIpc } = require('../testing/fake-ipc');
+const { lastChoice } = require('../testing/last-choice');
 const paths = require('../testing/paths');
 
 const { wireAgentQuality } = require(paths.file('src/main/app/agent-quality-wiring.ts'));
@@ -23,7 +24,7 @@ ownGitConfig();
 const PASS = JSON.stringify({ verdict: 'pass', summary: 'Fine.', findings: [] });
 const said = (type, text) => ({ type, message: { role: type, content: type === 'user' ? text : [{ type: 'text', text }] } });
 
-function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: ' Mind the logs. ' }), agent('o', { cli: 'opencode' }), agent('old', { status: 'archived' }), agent('new', { approved: false })], enabled = ['claude', 'codex', 'opencode'] } = {}) {
+function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: ' Mind the logs. ' }), agent('o', { cli: 'opencode' }), agent('old', { status: 'archived' }), agent('new', { approved: false })], enabled = ['claude', 'codex', 'opencode'], settingsFor = () => ({}) } = {}) {
   const base = qualityWorld(profiles);
   // The tables of the activity and of the pull requests, which the report of a session reads.
   const stores = [new ActivityStore(base.database), new SessionPullRequests(base.database)];
@@ -53,13 +54,16 @@ function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: 
     agents: { store: { get: base.profile }, isSame: () => !seen.reset, noteUse: (id) => seen.used.push(id), knowledge: { memory: (profileId) => memories.get(profileId) ?? [] } },
     host: {
       running: () => state.running,
-      settingsFor: () => ({}),
+      settingsFor,
       createWorktree: async (_projectId, spec) => {
         const folder = path.join(path.dirname(String(spec.repoPath)), String(spec.branch).replaceAll('/', '-'));
         git(String(spec.repoPath), 'worktree', 'add', '--quiet', '-b', String(spec.branch), folder);
         return { worktree: { path: folder, branch: spec.branch, mainPath: spec.repoPath }, ...state.made };
       },
-      carryAnswers: async (from, to) => (seen.carried.push([from, to]), state.carry()),
+      carryAnswers: async (from, to) => {
+        seen.carried.push([from, to]);
+        return await state.carry();
+      },
       launcher: {
         launch: async (asked, extra) => {
           seen.launched.push({ asked, extra });
@@ -67,7 +71,12 @@ function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: 
         },
       },
     },
-    transcripts: { lastMessages: async (row, count, fold) => (seen.counts.push(count), fold(transcripts.get(row.sessionId) ?? [], count)) },
+    transcripts: {
+      lastMessages: async (row, count, fold) => {
+        seen.counts.push(count);
+        return fold(transcripts.get(row.sessionId) ?? [], count);
+      },
+    },
     planTools: () => ({ read: () => state.plan }),
     consult: {},
     isCliEnabled: (cli) => enabled.includes(cli),
@@ -82,7 +91,11 @@ function app({ profiles = [agent('a'), agent('b', { cli: 'codex', instructions: 
   return { ...base, stores, repo, lib, notes, seen, state, invoke, sessions, memories, transcripts, sink: (...args) => sink(...args) };
 }
 
-const answer = (t, text = PASS) => t.mock.method(CliQuestions.prototype, 'ask', async (question) => ((answer.last = question), text));
+const answer = (t, text = PASS) =>
+  t.mock.method(CliQuestions.prototype, 'ask', async (question) => {
+    answer.last = question;
+    return text;
+  });
 
 test('a review takes the first request, the open phases of the plan and the running folder of the session', async (t) => {
   const w = app();
@@ -111,7 +124,7 @@ test('a review takes the first request, the open phases of the plan and the runn
   w.seen.reset = true;
   await w.invoke('ask-agent-review', { sessionId: 's1', profileId: 'a' });
   assert.deepEqual(w.seen.used, ['a']);
-  assert.match(answer.last.user, /## What was asked\nPlease add it\.\n\n## The plan\nOpen phase\n {2}\[ \] left\n {2}\[x\] made\n\n## Files changed/);
+  assert.match(answer.last.user, /## What was asked\nPlease add it\.\n\n## The plan\nOpen phase\n {2}\[ ] left\n {2}\[x] made\n\n## Files changed/);
   assert.doesNotMatch(answer.last.user, /Done phase|Archived phase/);
   assert.ok(w.seen.counts.includes(1000), 'the whole beginning of the transcript is read');
   assert.equal((await w.invoke('get-agent-reviews', 's1')).length, 2);
@@ -269,6 +282,15 @@ test('a try offers only the folders that are git repositories, and starts each a
   assert.deepEqual(await w.invoke('keep-agent-duel', view.id, 0), { ok: true });
   assert.deepEqual([w.seen.archived, w.seen.changed], [[['run-2', true]], 1]);
   assert.deepEqual(await w.invoke('keep-agent-duel', 'x', 0), { error: 'There is no such try.' });
+});
+
+test('each side of a try starts with the last permissions the user chose, and leaves them as they were', async () => {
+  const choice = await lastChoice({ permissionMode: 'bypassPermissions', codexSandbox: 'danger-full-access', codexApproval: 'never' });
+  const w = app({ settingsFor: choice.settingsFor });
+  await w.invoke('start-agent-duel', { projectId: 'p1', prompt: 'Do it', profileIds: ['a', 'b'] });
+  const [claude, codex] = w.seen.launched.map(({ asked }) => asked.options);
+  assert.deepEqual([claude.permissionMode, codex.codexSandbox, codex.codexApproval], ['bypassPermissions', 'danger-full-access', 'never']);
+  assert.ok(choice.isAsSaved());
 });
 
 test('the setup command of a new worktree goes with the start, and a CLI that is off or a start that fails is told', async () => {

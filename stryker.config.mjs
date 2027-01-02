@@ -61,7 +61,8 @@ export default {
   coverageAnalysis: 'perTest',
   // One test runner a core, but one. Capped: each holds a jsdom and its modules, about 1 GB, and a runner of ours may use
   // 20 GB in all, the files of a temporary folder in memory included (.github/actions/mutation puts it on the disk).
-  concurrency: Math.max(1, Math.min(10, availableParallelism() - 1)),
+  // STRYKER_CONCURRENCY: a job that knows its machine has more to give (the release, on runner4).
+  concurrency: Number(process.env.STRYKER_CONCURRENCY) || Math.max(1, Math.min(10, availableParallelism() - 1)),
   // A test runner grows with each mutant: about 1.5 GB after some 900 of them. A new one takes its place before that.
   maxTestRunnerReuse: 400,
   // A static mutant (in a top-level initialiser) needs the whole suite for each run: 6% of the mutants, 88% of the time.
@@ -71,6 +72,8 @@ export default {
   tempDirName: '.stryker-tmp',
   cleanTempDir: true,
   ignorePatterns: ['out', 'dist', 'reports', 'coverage', '.git', 'build', 'playwright-report', 'test-results'],
+  // Only our own code gets `// @ts-nocheck`: the scripts of the catalog's skills are texts, marked as read (test/agent-catalog-files.test.js).
+  disableTypeChecks: '{src,shared,test,testing,scripts}/**/*.{js,jsx,ts,tsx,mjs,mts,cjs,cts}',
   // The preprocessor that switches type checks off parses every file of the project, the two above included.
   warnings: { preprocessorErrors: false },
   reporters: ['clear-text', 'progress', 'html'],

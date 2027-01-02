@@ -18,8 +18,6 @@ vi.mock('../../views/files/note-panel', () => ({ showNotesOf: h.show, setNoteNav
 vi.mock('../../views/projects/helpers-island', () => ({ projectHelpers: () => ({ projectForSession: h.projectForSession }) }));
 vi.mock('../../views/projects/drawers-render', () => ({ selectProject: h.select }));
 
-vi.setConfig({ testTimeout: 30_000 });
-
 const at = (place: unknown): void => {
   h.currentPlace.mockReturnValue(place);
 };

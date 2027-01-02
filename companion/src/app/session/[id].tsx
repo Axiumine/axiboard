@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AsideForKeyboard } from '@/components/AsideForKeyboard';
 import { AskReturn } from '@/components/agents/ask/AskReturn';
 import { ContinueAt } from '@/components/agents/away/ContinueAt';
 import { QualityBar, QualityButtons } from '@/components/agents/quality/QualityBar';
@@ -28,6 +29,7 @@ import { AreaWidth } from '@/layout/size';
 import { parseSessionView } from '@/projects/tabs';
 import { cliLabel, sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
 import { useOpeningView } from '@/sessions/session-view';
+import { useViewOverTurn } from '@/sessions/turn';
 import { useViewing } from '@/sessions/viewing';
 import { onTouch } from '@/shell/touch';
 import { SessionSwipe } from '@/components/session/SessionSwipe';
@@ -48,7 +50,7 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
   // `from=project`: opened on both screens from a project's Session tab, which One screen goes back to.
   const params = useLocalSearchParams<{ id: string; tab?: string; split?: string; from?: string; beside?: string }>();
   const data = useSessionData(params.id);
-  const { sessionId, session, isTerminal, state, running, track, transcript, working } = data;
+  const { sessionId, session, isTerminal, state, running, track, transcript, working, awaiting } = data;
   const [actions, setActions] = useState<Session | null>(null);
   const { opening, remember } = useOpeningView(params.id, parseSessionView(params.tab));
   const { view, showView: setView, terminalOpened } = useSessionView(opening);
@@ -115,11 +117,13 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
 
   // Two sessions, one a side: this one and `beside`, where they fit (a Duo open across both screens, a wide tablet).
   const fitsBeside = useFitsBeside();
+  // Side by side each column keeps its own.
+  useViewOverTurn(fitsBeside && params.beside ? null : params.id, view, showView);
   const openBeside = (beside: string) => navigation.setParams({ split: '1', beside });
   const besideMenu = useBeside(sessionId, openBeside);
 
   const title = session ? sessionTitle(session) : 'Session';
-  const subtitle = session ? sessionSubtitle(session, { track, state, working }) : '';
+  const subtitle = session ? sessionSubtitle(session, { track, state, working, awaiting }) : '';
 
   if (fitsBeside && params.beside) {
     const toOne = (id: string) => (params.from === 'project' && id === sessionId ? router.back() : navigation.setParams({ id, split: '0', beside: undefined }));
@@ -137,7 +141,7 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
         <Stack.Screen options={{ title, headerShown: false }} />
         <AreaWidth.Provider value={hinge.x}>
           <View style={{ width: hinge.x }}>
-            <SessionHeader title={title} subtitle={subtitle} state={state} onMore={session ? () => setActions(session) : undefined} onFind={() => setFinding(!finding)} finding={finding} tab="chat" onTab={() => {}} showTabs={false} session={session} />
+            <SessionHeader title={title} subtitle={subtitle} state={state} onMore={session && !data.gone ? () => setActions(session) : undefined} onFind={() => setFinding(!finding)} finding={finding} tab="chat" onTab={() => {}} showTabs={false} session={session} />
             <DiffBanner data={data} />
             <ContinueAt sessionId={sessionId} />
             <QualityBar sessionId={sessionId} noteOnly={ON_COMPUTER} />
@@ -185,23 +189,25 @@ function SessionPage({ onTurn }: { onTurn: () => void }) {
   return (
     <View style={styles.screen} {...onTouch(touched)}>
       <Stack.Screen options={{ title, headerShown: false }} />
-      <SessionSwipe sessionId={sessionId} onStep={stepTo} beside={ON_COMPUTER ? null : <QualityButtons sessionId={sessionId} small />}>
-        <SessionHeader
-          title={title}
-          subtitle={subtitle}
-          state={state}
-          onMore={session ? () => setActions(session) : undefined}
-          onFind={canFind ? () => setFinding(!finding) : undefined}
-          finding={finding}
-          tab={isTerminal ? 'terminal' : view}
-          onTab={(next) => {
-            remember(next);
-            showView(next);
-          }}
-          showTabs={!isTerminal}
-          session={session}
-        />
-      </SessionSwipe>
+      <AsideForKeyboard top>
+        <SessionSwipe sessionId={sessionId} onStep={stepTo} beside={ON_COMPUTER ? null : <QualityButtons sessionId={sessionId} small />}>
+          <SessionHeader
+            title={title}
+            subtitle={subtitle}
+            state={state}
+            onMore={session && !data.gone ? () => setActions(session) : undefined}
+            onFind={canFind ? () => setFinding(!finding) : undefined}
+            finding={finding}
+            tab={isTerminal ? 'terminal' : view}
+            onTab={(next) => {
+              remember(next);
+              showView(next);
+            }}
+            showTabs={!isTerminal}
+            session={session}
+          />
+        </SessionSwipe>
+      </AsideForKeyboard>
       <SessionBody banded data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} onShowSession={showPane} />
       {splitMenu.sheet}
       <SessionActions session={actions} onClose={() => setActions(null)} extra={[...splitOption, ...besideMenu.options, ...splitMenu.options]} />

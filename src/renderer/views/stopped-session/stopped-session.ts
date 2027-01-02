@@ -18,11 +18,13 @@
 // (app/shell), showResumeSessionDialog (dialogs), forkSessionInPlace
 // (projects), cliCanFork (utils) and openSession (its chain: a project window
 // wraps it, the sidebar's reveal is at its base).
+import type { OtherCli } from '../../../../shared/src/other-cli';
 import { earlierChoiceAt, earlierChoices as sharedEarlierChoices, earlierLabel } from '../../../../shared/src/earlier-messages';
 import { clearNotifications } from '../../app/shell/activity';
 import { replaceable } from '../../app/shell/replaceable';
 import { openSession, unarchiveSession } from '../../app/shell/open-session';
 import { app, el, openSessions, sessionMap } from '../../app/shell/state';
+import { showSession } from '../../terminal/terminal-manager';
 import { cliCanFork } from '../../ui/utils';
 import { showResumeSessionDialog } from '../dialogs/dialogs';
 import type { LaunchSession } from '../dialogs/session-launch';
@@ -39,6 +41,8 @@ export interface StoppedSession extends TranscriptSession {
   type?: string;
   archived?: number | boolean;
   runtime?: string;
+  /** The CLI the user added that this terminal runs. */
+  otherCli?: OtherCli;
 }
 
 /** The entries of a first look, as on the phone (useTranscript.ts). */
@@ -115,10 +119,18 @@ export async function isSessionLive(sessionId: string): Promise<boolean> {
   }
 }
 
+/** A CLI the user added that ended by itself: its terminal is here still, with the reason. */
+const hasEndedCli = (session: StoppedSession): boolean => !!session.otherCli && !!(openSessions.get(session.sessionId) as { closed?: boolean } | undefined)?.closed;
+
 /** selectSession itself, without the wrappers. */
 async function selectSessionNow(session: StoppedSession): Promise<void> {
   if (isOverviewUnsaved() && !(await leaveOverview())) return;
   const selection = ++sessionSelection;
+  // It has no messages to show: its terminal stays as it is, and the click starts nothing, as for the known CLIs.
+  if (hasEndedCli(session)) {
+    showSession(session.sessionId);
+    return;
+  }
   const opens = session.type === 'terminal' || (!session.archived && (await isSessionLive(session.sessionId)));
   // Another one was picked while main answered.
   if (selection !== sessionSelection) return;
@@ -139,7 +151,7 @@ const selectSessionChain = replaceable<SelectSessionFn>(selectSessionNow);
 /**
  * A session was picked (its row, a search result, its notification): a running
  * one opens, a stopped or archived one shows its messages and does not start.
- * A plain terminal has none, and opens. Goes through the wrappers (wrapSelectSession).
+ * A plain terminal has none, and opens; one whose CLI ended is shown as it is. Goes through the wrappers (wrapSelectSession).
  */
 export function selectSession(session: StoppedSession): Promise<void> {
   return selectSessionChain.call(session);

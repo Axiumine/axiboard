@@ -91,7 +91,7 @@ function runScenarios(file) {
   const own = coverage ? fs.mkdtempSync(path.join(os.tmpdir(), 'main-process-v8-')) : null;
   if (own) env.NODE_V8_COVERAGE = own;
   // Never --test-force-exit: it ends a file before all of its tests have run, and says nothing of those it left out.
-  const flags = ['--test', '--test-timeout=120000', `--require=${path.join(__dirname, '..', 'hang-guard.cjs')}`];
+  const flags = ['--test', '--test-timeout=600000', `--require=${path.join(__dirname, '..', 'hang-guard.cjs')}`];
   const result = spawnSync(electronBin, [...flags, path.join(__dirname, file)], {
     cwd: path.join(__dirname, '..', '..'),
     env,

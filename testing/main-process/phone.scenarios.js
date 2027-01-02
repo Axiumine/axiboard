@@ -167,8 +167,8 @@ test('the notices and the alerts a phone reads and marks go to the session notic
 test('a phone runs a schedule, lists and makes folders, and edits the plan through main', async () => {
   const ctx = await fresh({ 'projects.changePlanLine': (/** @type {unknown[]} */ ...args) => ({ planLine: args }), 'projects.addProjectFileBytes': (/** @type {unknown[]} */ ...args) => ({ added: args }) });
   const methods = methodsOf(ctx);
-  Object.assign(ctx.first('createSessionLauncher').result, { runSchedule: (/** @type {string} */ id) => ({ ran: id }) });
-  assert.deepEqual(methods['run-schedule'](client, 'sched-1'), { ran: 'sched-1' });
+  Object.assign(ctx.first('createSessionLauncher').result, { runSchedule: (/** @type {string} */ id, /** @type {object} */ trusted) => ({ ran: id, trusted }) });
+  assert.deepEqual(methods['run-schedule'](client, 'sched-1'), { ran: 'sched-1', trusted: { unseen: true } });
   const base = tmpDir('folders');
   fs.mkdirSync(path.join(base, 'visible'));
   fs.mkdirSync(path.join(base, '.hidden'));
@@ -275,6 +275,14 @@ test('the Files tab of a phone lists, pins, reads and saves only the files it al
   ]);
   await methods['remove-opened-file'](client, opened);
   assert.deepEqual(app.readOpenedFilesState().opened, []);
+  const added = h.record(await methods['add-opened-file'](client, other));
+  assert.equal(added.added, fs.realpathSync(other));
+  assert.deepEqual(Object.keys(added).sort(), ['added', 'opened', 'pinned', 'pinnedProjects']);
+  assert.deepEqual(
+    app.readOpenedFilesState().opened.map((/** @type {{ filePath: string }} */ entry) => entry.filePath),
+    [fs.realpathSync(other)],
+  );
+  assert.deepEqual(await methods['add-opened-file'](client, dir), { error: 'Folders cannot be opened' });
 });
 
 test('an attachment from a phone is saved for its session, and the tasks of a phone are its own methods', async () => {
@@ -297,4 +305,10 @@ test('an attachment from a phone is saved for its session, and the tasks of a ph
   const taskMethods = ctx.first('createRemoteTasks').result.methods;
   assert.ok(Object.keys(taskMethods).length > 0);
   for (const name of Object.keys(taskMethods)) assert.equal(methods[name], taskMethods[name]);
+  const { isSessionFolder } = ctx.first('createRemoteTasks').args[0];
+  assert.equal(isSessionFolder('/seen/live'), false);
+  sessionsOf(ctx).set('live', { exited: false, projectPath: '/seen/live' });
+  assert.equal(isSessionFolder('/seen/live'), true);
+  db().upsertCachedSessions([{ sessionId: 'old', folder: 'f', projectPath: '/seen/before', modified: new Date().toISOString() }]);
+  assert.equal(isSessionFolder('/seen/before'), true);
 });

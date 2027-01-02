@@ -18,7 +18,7 @@ function asking(t, more = {}, signal = new AbortController().signal) {
   t.after(() => {
     confirmations.closeAll();
   });
-  const asked = { step: stepOf(more.step), who: more.who ?? local, app: 'Numbers', code: more.code ?? null, isClickOnly: more.isClickOnly ?? false, minutes: more.minutes ?? 15, asksEach: more.asksEach ?? false, stops: { pause: 'Touch the mouse.', end: 'Click Stop.' } };
+  const asked = { step: stepOf(more.step), who: more.who ?? local, app: 'Numbers', code: more.code ?? null, isClickOnly: more.isClickOnly ?? false, minutes: more.minutes ?? 15, asksEach: more.asksEach ?? false, canSign: more.canSign ?? false, stops: { pause: 'Touch the mouse.', end: 'Click Stop.' } };
   const allowed = allowControl(confirmations, asked, signal).then(
     () => 'yes',
     (err) => err.message,
@@ -31,14 +31,13 @@ test('the yes to the plan is enough only when nothing leaves the computer, the s
   assert.deepEqual([needs({}), needs({ who: claude }), needs({ step: stepOf({ marks: ['deletes'] }) }), needs({ step: stepOf({ marks: ['unsure'] }) }), needs({ code: '123' })], [false, true, true, true, true]);
 });
 
-test('it says which app, for how long, who looks and what leaves the computer; no phone hears of it, or answers it', async (t) => {
+test('it says which app, for how long, who looks and what leaves the computer; no paired phone hears of it, or answers it', async (t) => {
   const { confirmations, question, said, allowed } = asking(t, { who: claude });
-  assert.deepEqual([question.title, question.answers, question.where, confirmations.forPhones()], ['Let Axiboard use "Numbers" for 15 minutes?', 'voice-or-click', 'computer', []]);
+  assert.deepEqual([question.title, question.answers, question.where, confirmations.forPhones(), confirmations.answerFromPhone(question.id, true)], ['Let Axiboard use "Numbers" for 15 minutes?', 'voice-or-click', 'computer', [], false]);
   assert.equal(said['Step 2'], 'Write the total');
   assert.match(said['Who looks'], /^Claude Code, with your own login\. Before each action it gets the text of the step and a picture of the window/);
   assert.deepEqual([said['To pause it'], said['To end it']], ['Touch the mouse.', 'Click Stop.']);
   assert.match(said['It does'], /It touches no other app/);
-  assert.equal(confirmations.answerFromPhone(question.id, true), false);
   assert.equal(confirmations.answer(question.id, true), true);
   assert.equal(await allowed, 'yes');
 });
@@ -62,10 +61,18 @@ test('where the system does not say what is under the mouse, it says that each c
   assert.equal(asking(t, { asksEach: true, step: { marks: ['deletes', 'moves', 'overwrites', 'publishes'] } }).said['It asks'], undefined);
 });
 
-test('on a Mac that is locked for it, the code of the question that follows comes first', (t) => {
-  const { question } = asking(t, { code: '407' });
+test('on a Mac that is locked for it, the code of the question that follows comes first, and only the computer has it', (t) => {
+  const { question, confirmations } = asking(t, { code: '407' });
+  assert.deepEqual([question.where, confirmations.forPhones(), confirmations.answerFromPhone(question.id, true)], ['computer', [], false]);
   assert.equal(question.details[0].label, 'Then your Mac asks');
   assert.match(question.details[0].value, /407/);
+});
+
+test('a phone that may sign is asked too: for that app, with the mouse and the keyboard, and never with the code', (t) => {
+  const { question, confirmations } = asking(t, { code: '407', canSign: true });
+  assert.deepEqual([question.where, confirmations.wishOf(question.id)], ['signed', { app: 'Numbers', hands: true, minutes: 15 }]);
+  assert.equal(JSON.stringify(confirmations.toSign()).includes('407'), false);
+  assert.deepEqual([confirmations.forPhones(), confirmations.answerFromPhone(question.id, true)], [[], false]);
 });
 
 test('a no, no answer, a stop, or another question that is open: each says why nothing was done', async (t) => {
@@ -80,5 +87,5 @@ test('a no, no answer, a stop, or another question that is open: each says why n
   ending.abort();
   assert.match(await stopped.allowed, /cancelled/);
   const busy = asking(t);
-  await assert.rejects(allowControl(busy.confirmations, { step: stepOf(), who: local, app: 'Numbers', code: null, isClickOnly: false, minutes: 15, asksEach: false, stops: { pause: '', end: '' } }, new AbortController().signal), /Answer that, then press Try again/);
+  await assert.rejects(allowControl(busy.confirmations, { step: stepOf(), who: local, app: 'Numbers', code: null, isClickOnly: false, minutes: 15, asksEach: false, canSign: false, stops: { pause: '', end: '' } }, new AbortController().signal), /Answer that, then press Try again/);
 });

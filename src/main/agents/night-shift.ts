@@ -8,6 +8,7 @@
 
 import { FARTHEST_MS } from './night-choices';
 import type { NightItem, NightStore } from './night-store';
+import type { UnattendedState } from './unattended-sessions';
 
 export interface Started {
   sessionId: string;
@@ -26,7 +27,7 @@ export interface NightDeps {
   outcome: (item: NightItem) => Promise<{ commits: number | null; limitReached: boolean }>;
   /** Items that failed or were missed in this look, to tell the user. */
   stopped: (items: readonly NightItem[]) => void;
-  sessionState: (sessionId: string) => 'working' | 'waiting' | 'idle' | 'ended';
+  sessionState: (sessionId: string) => UnattendedState;
   changed: () => void;
   now: () => number;
   log: { error(...args: unknown[]): void };

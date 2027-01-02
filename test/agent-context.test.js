@@ -93,9 +93,15 @@ test('the exact text is what a new session in that project would be told', () =>
   const asked = [];
   const knowledge = {
     skillFolder: () => '/s',
-    memory: (...args) => (asked.push(['memory', ...args]), [{ text: 'Known', pinned: false }]),
+    memory: (...args) => {
+      asked.push(['memory', ...args]);
+      return [{ text: 'Known', pinned: false }];
+    },
     skills: () => [],
-    recent: (...args) => (asked.push(['recent', ...args]), []),
+    recent: (...args) => {
+      asked.push(['recent', ...args]);
+      return [];
+    },
   };
   const get = ipc({ profile: (id) => (id === 'a' ? profile() : null), knowledge: () => knowledge });
   const answer = get('a', 'p1');

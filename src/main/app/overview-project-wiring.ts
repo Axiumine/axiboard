@@ -9,7 +9,7 @@ import { noteReader, processesReader, schedulesReader, tasksReader } from '../ov
 import { costReader, quotaReader } from '../overview/readers/spending';
 import type { SourceReaders } from '../overview/reading';
 import { schedulePausedReason } from '../project-schedules';
-import { recentClaudeUsage, recentCodexUsage } from '../usage-cache';
+import { claudeUsage, codexUsage } from '../usage-cache';
 import { projectBilling, type ProjectBillingDeps } from './overview-billing';
 
 export interface ProjectReadersDeps extends ProjectBillingDeps {
@@ -28,6 +28,6 @@ export function projectReaders(deps: ProjectReadersDeps, { titleOf, isKnown }: P
     schedules: schedulesReader({ pausedReason: schedulePausedReason, isKnown }),
     processes: processesReader({ titleOf }),
     cost: costReader({ weekCost: (projectId, now) => weekCost(activity, projectId, now), billingOf }),
-    quota: quotaReader({ isEnabled: harnessEnabled, billingOf, accountOf, accounts, claudeUsage: recentClaudeUsage, codexUsage: recentCodexUsage }),
+    quota: quotaReader({ isEnabled: harnessEnabled, billingOf, accountOf, accounts, claudeUsage: claudeUsage.raw, codexUsage: codexUsage.raw }),
   };
 }

@@ -9,8 +9,6 @@ import { colors, spacing } from '@/theme';
 /** What is done at the computer alone, and why: each is seen here, so nobody looks for it in vain. */
 const ROWS: readonly { title: string; why: string }[] = [
   { title: 'Mobile access', why: 'It opens the computer to the outside. From here you see whether the connection is there.' },
-  { title: 'Apps outside Axiboard', why: 'They let other programs reach your projects, so they are allowed by who sits at the computer.' },
-  { title: 'Keyboard shortcuts', why: 'They are the keys of that computer.' },
   { title: 'Show in folder and Open with', why: 'They act on the computer. From here, download a file or share it with another app.' },
 ];
 

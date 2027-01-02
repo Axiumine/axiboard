@@ -6,9 +6,8 @@
 // checks before an act, and Pause and Stop are as they were.
 
 import type { VoicePermissions } from '../../common/voice-choices';
-import type { OpenedBy } from '../listening/listener';
 import type { PlanContent, PlanStep } from '../manage/plan-content';
-import type { AskedAction, FreeChange } from './levels';
+import { isMeant, type AskedAction, type FreeChange, type SaidBy } from './levels';
 
 type Kind = Exclude<keyof VoicePermissions, 'unsure'>;
 
@@ -31,7 +30,7 @@ const KINDS = {
 
 /** How it was asked for. With the app's name alone it may be a video's, and after a text of others it may be that text's. */
 export interface Heard {
-  by: OpenedBy;
+  by: SaidBy;
   hasOthersText: boolean;
 }
 
@@ -65,6 +64,8 @@ export class Permissions {
 
   #has(kinds: readonly Kind[], { by, hasOthersText }: Heard): boolean {
     const allowed = this.#saved();
-    return kinds.every((kind) => allowed[kind]) && (allowed.unsure || (by === 'hand' && !hasOthersText));
+    // Who sent it from a device is known by what any program could write: for the screen they are asked, here or with a yes they sign.
+    if (by === 'device' && kinds.includes('screen')) return false;
+    return kinds.every((kind) => allowed[kind]) && (allowed.unsure || (isMeant(by) && !hasOthersText));
   }
 }

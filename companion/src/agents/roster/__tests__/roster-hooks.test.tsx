@@ -205,7 +205,7 @@ describe('what the pages read besides the agent', () => {
     expect(known.current).toEqual([{ id: '/x', label: 'Work' }]);
   });
 
-  it('says which agent and session work now, and names a session it knows', async () => {
+  it('says which agent and session work now, which await something, and names a session it knows', async () => {
     desktop.answers['get-projects'] = () => [
       {
         sessions: [
@@ -217,6 +217,10 @@ describe('what the pages read besides the agent', () => {
     desktop.state.live = { s1: { busy: true }, s2: { busy: true, exited: true } };
     const facts = await hook(useSessionFacts);
     expect([facts.current.isAgentBusy('a1'), facts.current.isAgentBusy('a2'), facts.current.isBusy('s2')]).toEqual([true, false, false]);
+    const awaiting = { since: 1, until: 2, for: [{ kind: 'time', at: 2 }] };
+    desktop.state.live = { s1: { busy: true, awaiting }, s2: { awaiting } };
+    const waits = await hook(useSessionFacts);
+    expect([waits.current.isAgentAwaiting('a1'), waits.current.isAgentAwaiting('a2')]).toEqual([false, true]);
     expect([facts.current.nameOf('s1'), facts.current.nameOf('gone')]).toEqual(['Fix the basket', 'another session']);
     desktop.state.live = {};
   });

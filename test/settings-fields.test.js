@@ -39,8 +39,10 @@ test('the tabs have the fields of the catalog, the Editor one switch for each pr
 });
 
 test('a setting that is only shown says its value', () => {
-  assert.equal(F.isReadOnly(field('agentsSeeScreen')), true);
-  assert.equal(F.isReadOnly(field('chrome')), false);
+  // By an older computer, which refuses it from a device.
+  assert.equal(F.isReadOnly(field('agentsSeeScreen'), info), true);
+  assert.equal(F.isReadOnly(field('agentsSeeScreen'), { ...info, options: { ...info.options, allFromDevices: true } }), false);
+  assert.equal(F.isReadOnly(field('chrome'), info), false);
   const text = (key, values) => F.readOnlyText(field(key), infoWith(values));
   assert.equal(text('chrome', { chrome: true }), 'On');
   assert.equal(text('chrome', {}), 'Off');
@@ -53,7 +55,7 @@ test('a setting that is only shown says its value', () => {
 
 test('the choices are those of the catalog, with the shells of the computer, and no value has words of its own', () => {
   assert.deepEqual(F.choicesFor(field('shellProfile'), info).at(-1), { key: 'zsh', label: 'zsh', value: 'zsh' });
-  assert.deepEqual(F.choicesFor(field('permissionMode'), info)[0], { key: '', label: 'Default (none)', value: null });
+  assert.deepEqual(F.choicesFor(field('permissionMode'), info)[0], { key: '', label: "Claude Code's own setting", value: null });
   assert.deepEqual(F.choicesFor(field('chrome'), info), []);
   assert.deepEqual([F.choiceKey(undefined), F.choiceKey(null), F.choiceKey(3)], ['', '', '3']);
 });
@@ -123,6 +125,7 @@ test('a folder has the CLIs fields it may override, each following the global on
   assert.deepEqual(F.folderField(field('chrome'), true, info), { inherits: false, value: true, override: false });
   const mode = F.folderField(field('permissionMode'), null, infoWith({ permissionMode: null }));
   assert.equal(mode.override, F.choicesFor(field('permissionMode'), info)[1].value);
+  assert.equal(mode.override, 'auto', 'the first mode of the list, which an older computer takes too');
   assert.equal(F.folderField(field('codexModel'), null, { values: {} }).override, '');
   assert.equal(F.folderField(field('accentColor'), null, { values: {} }).override, null);
 });

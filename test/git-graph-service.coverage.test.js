@@ -206,7 +206,7 @@ test('on macOS or Windows the working tree is watched; .git changes are ignored 
     fs.writeFileSync(path.join(repo, 'draft.txt'), 'draft\n');
     seen.callback('rename', 'draft.txt');
     seen.callback('change', null);
-    await waitUntil(() => tree().length > 0, { timeout: 5000, interval: 10 });
+    await waitUntil(() => tree().length > 0, { interval: 10 });
     assert.equal(tree().length, 1, 'a new status is reported');
     assert.deepEqual(tree()[0].args, [repo, { workingTree: true }]);
     seen.callback('change', 'draft.txt');

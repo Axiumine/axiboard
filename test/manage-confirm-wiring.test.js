@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The questions put together with the app: who hears of them and answers, what
 // makes one a no, and what a tool does with the answer.
+const Module = require('node:module');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 const { appPageEvent } = require('../testing/app-page-event');
 
-const { createConfirmations } = require(srcPaths.file('src/main/app/confirmation-wiring'));
+const { createConfirmations, electronWindowOf } = require(srcPaths.file('src/main/app/confirmation-wiring'));
 const { sessionStates } = require(srcPaths.file('src/main/session-states'));
 const { createAskUser } = require(srcPaths.file('src/main/manage/ask-user'));
 const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
@@ -127,7 +128,7 @@ test('the question of an app outside Axiboard is told to the alerts alone: no se
   assert.deepEqual(session, {});
 });
 
-test('a question for the computer alone: the windows hear of it and answer, the phones and the alerts do not', async () => {
+test('a question for the computer alone: the windows hear of it and answer, the phones are told only where it waits', async () => {
   const session = {};
   const { confirmations, handlers, emitted } = wired({}, new Map([['s1', session]]));
   const ofSession = confirmations.request({ ...question('s1'), where: 'computer' });
@@ -135,27 +136,28 @@ test('a question for the computer alone: the windows hear of it and answer, the 
   assert.deepEqual(handlers['get-confirmations'](null), []);
   assert.deepEqual(handlers['get-confirmations'](appPageEvent({ url: 'https://example.com/' })), []);
   assert.equal(handlers['get-confirmations'](appPageEvent()).length, 2);
-  // The phones show the state of every session: that it waits is no secret, what it asks is.
   assert.deepEqual(
     emitted.filter(([channel]) => channel !== 'confirmations-changed'),
-    [['terminal-notification', 's1', 'Needs your input', 'attention']],
+    [
+      ['terminal-notification', 's1', 'Waits for your answer at the computer: t', 'attention'],
+      ['client-question', 'client:c1', 'Waits for your answer at the computer: t'],
+    ],
   );
   assert.equal(session._confirming, true);
   for (const { id } of [ofSession, ofApp]) assert.deepEqual(handlers['answer-confirmation'](null, id, true), { ok: false });
   for (const { id } of [ofSession, ofApp]) assert.deepEqual(handlers['answer-confirmation'](appPageEvent(), id, true), { ok: true });
   assert.deepEqual([await ofSession.answer, await ofApp.answer], ['yes', 'yes']);
-  assert.equal(
-    emitted.some(([channel]) => channel === 'client-question-over'),
-    false,
-  );
 });
 
-test('a question of the voice raises no alert: the user is there, talking to it', () => {
+test('a question of the voice is told to the alerts as that of an app: who is away from the computer hears of it on a phone', () => {
   const { confirmations, emitted } = wired({}, new Map());
   confirmations.answer(confirmations.request({ ...question('user:voice'), client: 'Voice', answers: 'voice-or-click' }).id, true);
   assert.deepEqual(
-    emitted.map(([channel]) => channel),
-    ['confirmations-changed', 'confirmations-changed'],
+    emitted.filter(([channel]) => channel !== 'confirmations-changed'),
+    [
+      ['client-question', 'user:voice', 'Waits for your answer: t'],
+      ['client-question-over', 'user:voice'],
+    ],
   );
 });
 
@@ -318,4 +320,18 @@ test('a prompt a session wrote is known until it is written again', () => {
   assert.equal(prompts.isAgentWritten('s', 'Do it.'), true);
   assert.equal(prompts.isAgentWritten('s', 'Do other.'), false);
   assert.equal(prompts.isAgentWritten('t', 'Do it.'), false);
+});
+
+test('the window of a page is the one Electron knows, and Electron is asked only then', (t) => {
+  const name = require.resolve('electron');
+  const had = require.cache[name];
+  t.after(() => {
+    if (had) require.cache[name] = had;
+    else delete require.cache[name];
+  });
+  const fake = new Module(name);
+  fake.exports = { BrowserWindow: { fromWebContents: (page) => ({ of: page }) } };
+  fake.loaded = true;
+  require.cache[name] = fake;
+  assert.deepEqual(electronWindowOf('a page'), { of: 'a page' });
 });

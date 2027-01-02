@@ -48,7 +48,7 @@
       },
       "bodyHtml": [
         "<body>",
-        "  <div id=\"app-container\">",
+        "  <div id=\"app-container\" style=\"--smap-beside: 46%\">",
         "    <div id=\"sidebar-dock-rail\">",
         "      <button aria-label=\"Attach the sidebar to this window\" class=\"sidebar-window-btn\" id=\"sidebar-attach-btn\" title=\"Attach the sidebar to this window\" type=\"button\"></button>",
         "      <button aria-label=\"Show the sidebar window\" class=\"sidebar-window-btn\" id=\"sidebar-show-btn\" title=\"Show the sidebar window\" type=\"button\"></button>",
@@ -80,17 +80,20 @@
         "          <button id=\"sidebar-collapse-btn\" title=\"Hide sidebar\"></button>",
         "        </div>",
         "      </div>",
-        "      <div id=\"needs-you\">",
-        "        <section aria-label=\"Needs you\" class=\"needs\">",
-        "          <h2 class=\"needs-head\">Needs you</h2>",
-        "          <p class=\"needs-none\">Nothing needs you</p>",
-        "        </section>",
-        "      </div>",
+        "      <div id=\"needs-you\"></div>",
         "      <div class=\"with-group\" id=\"search-bar\">",
-        "        <input id=\"search-input\" placeholder=\"Search projects and sessions\" type=\"text\" @value=\"\">",
-        "        <button aria-label=\"Clear search\" id=\"search-clear\" type=\"button\">×</button>",
-        "        <button aria-label=\"Search titles only\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
-        "        <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group each project's sessions by\" @value=\"time\">",
+        "        <div id=\"search-box\">",
+        "          <label aria-label=\"Search\" class=\"search-lens\" for=\"search-input\"></label>",
+        "          <input aria-describedby=\"search-error\" id=\"search-input\" placeholder=\"Search projects and sessions\" type=\"text\" @value=\"\">",
+        "          <button aria-label=\"Clear search\" id=\"search-clear\" title=\"Clear search\" type=\"button\">×</button>",
+        "          <span aria-label=\"How to search\" class=\"search-options\" role=\"group\">",
+        "            <button aria-label=\"Match case\" aria-pressed=\"false\" class=\"search-option\" data-search-option=\"matchCase\" title=\"Match case\" type=\"button\"></button>",
+        "            <button aria-label=\"Match whole word\" aria-pressed=\"false\" class=\"search-option\" data-search-option=\"wholeWord\" title=\"Match whole word\" type=\"button\"></button>",
+        "            <button aria-label=\"Use regular expression\" aria-pressed=\"false\" class=\"search-option\" data-search-option=\"isRegex\" title=\"Use regular expression\" type=\"button\"></button>",
+        "            <button aria-label=\"Search titles only\" aria-pressed=\"false\" id=\"search-titles-toggle\" title=\"Search titles only\" type=\"button\">Tt</button>",
+        "          </span>",
+        "        </div>",
+        "        <select aria-label=\"Group sessions by\" id=\"projects-group-select\" title=\"Group the sessions by\" @value=\"time\">",
         "          <option value=\"time\">Time</option>",
         "          <option value=\"track\">Track</option>",
         "          <option value=\"state\">State</option>",
@@ -101,22 +104,29 @@
         "          <option value=\"recent\">Recent</option>",
         "          <option value=\"name\">Name</option>",
         "        </select>",
+        "        <button aria-label=\"Session map\" class=\"bar-btn\" data-tip=\"Session map\" data-window=\"session-map\" id=\"session-map-btn\" type=\"button\"></button>",
+        "        <button aria-label=\"New project\" class=\"bar-btn\" id=\"proj-new-btn\" title=\"New project\" type=\"button\"></button>",
+        "        <p hidden=\"\" id=\"search-error\" role=\"alert\"></p>",
         "      </div>",
         "      <div id=\"list-switch\">",
         "        <div id=\"list-choices\">",
-        "          <div class=\"list-choices-row\">",
-        "            <div aria-label=\"How the list is shown\" class=\"list-seg\" id=\"view-switch\" role=\"group\">",
-        "              <button aria-pressed=\"true\" class=\"on\" data-view=\"projects\" type=\"button\">By project</button>",
-        "              <button aria-pressed=\"false\" data-view=\"sessions\" type=\"button\">All sessions</button>",
-        "            </div>",
-        "            <button aria-controls=\"session-filters\" aria-expanded=\"false\" hidden=\"\" id=\"list-filters-btn\" type=\"button\">Filters</button>",
+        "          <div aria-label=\"How the list is shown\" class=\"list-seg\" id=\"view-switch\" role=\"group\">",
+        "            <button aria-label=\"By project\" aria-pressed=\"true\" class=\"on\" data-view=\"projects\" title=\"By project\" type=\"button\">",
+        "              <span class=\"list-seg-name\">By project</span>",
+        "            </button>",
+        "            <button aria-label=\"By agent\" aria-pressed=\"false\" data-view=\"agents\" title=\"By agent\" type=\"button\">",
+        "              <span class=\"list-seg-name\">By agent</span>",
+        "            </button>",
+        "            <button aria-label=\"All sessions\" aria-pressed=\"false\" data-view=\"sessions\" title=\"All sessions\" type=\"button\">",
+        "              <span class=\"list-seg-name\">All sessions</span>",
+        "            </button>",
         "          </div>",
-        "          <label class=\"list-empties\">",
-        "            <input id=\"empty-projects-toggle\" type=\"checkbox\" @checked=\"true\">",
-        "            <span id=\"empty-projects-label\">Projects without sessions</span>",
-        "            <span id=\"empty-projects-count\"></span>",
+        "          <button aria-controls=\"session-filters\" aria-expanded=\"false\" aria-label=\"Filters\" hidden=\"\" id=\"list-filters-btn\" title=\"Filters\" type=\"button\"></button>",
+        "          <label class=\"list-empties\" hidden=\"\" id=\"empty-projects\" title=\"0 projects without sessions: shown, click to hide them\">",
+        "            <input aria-label=\"Projects without sessions\" id=\"empty-projects-toggle\" type=\"checkbox\" @checked=\"true\">",
+        "            <span id=\"empty-projects-count\">0</span>",
+        "            <span>empty</span>",
         "          </label>",
-        "          <button hidden=\"\" id=\"new-session-btn\" type=\"button\">+ New session</button>",
         "        </div>",
         "        <div aria-label=\"Files or plans\" class=\"list-seg\" hidden=\"\" id=\"files-switch\" role=\"group\">",
         "          <button class=\"sidebar-tab\" data-tab=\"memory\" type=\"button\">",
@@ -212,11 +222,6 @@
         "        </div>",
         "      </div>",
         "      <div id=\"projects-content\">",
-        "        <div class=\"proj-toolbar\" id=\"proj-toolbar\">",
-        "          <button class=\"proj-new-btn\" id=\"proj-new-btn\" type=\"button\">",
-        "            <span>New project</span>",
-        "          </button>",
-        "        </div>",
         "        <div class=\"projects-empty\" id=\"projects-empty\">",
         "          <div class=\"projects-empty-text\">No projects yet. A project is a folder that holds a brief, a plan, and the sessions that work on it.</div>",
         "        </div>",
@@ -441,6 +446,7 @@
         "        </div>",
         "      </div>",
         "    </div>",
+        "    <div id=\"session-map\"></div>",
         "  </div>",
         "  <div class=\"hidden\" id=\"update-toast\"></div>",
         "  <div id=\"status-bar\">",
@@ -627,6 +633,12 @@
         },
         {
           "method": "onProjectPlanStraggler",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTabWindowAction",
           "args": [
             "[fn]"
           ]
@@ -859,6 +871,12 @@
           ]
         },
         {
+          "method": "onSessionAwaiting",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getSessionStates",
           "args": []
         },
@@ -1041,6 +1059,16 @@
           ]
         },
         {
+          "method": "getOtherClis",
+          "args": []
+        },
+        {
+          "method": "onOtherClisChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onHandoffsChanged",
           "args": [
             "[fn]"
@@ -1100,6 +1128,16 @@
         },
         {
           "method": "onSidebarWindowCloseRequested",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getBypassNotice",
+          "args": []
+        },
+        {
+          "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"
           ]

@@ -54,7 +54,7 @@ function fakeEyes({ sees = 'windows', windows = [windowOf()] } = {}) {
   /** @type {Eyes} */
   const eyes = {
     sees,
-    unlockCode: (isToAct) => {
+    unlockCode: (_wanted, isToAct) => {
       acts.push(isToAct);
       return screen.code;
     },

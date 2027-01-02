@@ -48,4 +48,6 @@ export interface LaunchHost {
   wireSessionPty: OpenTerminalDeps['wireSessionPty'];
   claudeAccounts: OpenTerminalDeps['accounts'];
   accountWatch: OpenTerminalDeps['accountWatch'];
+  /** The CLIs the user added (other-clis.ts). */
+  otherClis: { get: OpenTerminalDeps['otherCli'] };
 }

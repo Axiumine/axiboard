@@ -17,7 +17,7 @@ import { LimitOffer } from './limit-offer';
 import { useStatusTip } from './StatusTip';
 import type { StatusTip } from './StatusTip';
 
-/** One limit window of the usage API (the fields the gauge reads). */
+/** One limit window of a CLI's usage (the fields the gauge reads). */
 export interface QuotaRow {
   kind?: string;
   label?: string;
@@ -32,8 +32,12 @@ export interface QuotaRow {
 export interface QuotaGroupView {
   runtime: string;
   rows: QuotaRow[];
-  /** The Claude account they are of, with more than one: its folder, and why there are no bars. */
-  account?: { label: string; dir: string; note?: string | undefined };
+  /** When they were read, as the clock shows it; not every answer says. */
+  readAt?: string | null;
+  /** Why there are no bars. */
+  note?: string | undefined;
+  /** The Claude account they are of, with more than one, and its folder. */
+  account?: { label: string; dir: string };
 }
 
 export interface StatusBarView {
@@ -84,10 +88,10 @@ function fillLevel(pct: number): string {
   return pct >= 60 ? ' quota-mid' : '';
 }
 
-function QuotaBar({ row }: Readonly<{ row: QuotaRow }>) {
+function QuotaBar({ row, readAt }: Readonly<{ row: QuotaRow; readAt: string | null | undefined }>) {
   const pct = row.percent;
   const who = row.runtime === 'codex' ? 'Codex' : 'Claude';
-  const title = `${who} — ${row.label}: ${pct}%` + (row.reset ? ` — resets ${row.reset}` : '');
+  const title = `${who} — ${row.label}: ${pct}%` + (row.reset ? ` — resets ${row.reset}` : '') + (readAt ? ` — read at ${readAt}` : '');
   return (
     <span className={row.runtime ? `quota-item quota-item-${row.runtime}` : 'quota-item'} data-tip={title}>
       <span className="quota-label">{shortQuotaLabel(row)}</span>
@@ -117,13 +121,13 @@ function QuotaGroup({ group }: Readonly<{ group: QuotaGroupView }>) {
           {group.account.label}
         </span>
       ) : null}
-      {group.account?.note ? (
-        <span className="quota-note" data-tip={group.account.note}>
+      {group.note ? (
+        <span className="quota-note" data-tip={group.note}>
           n/a
         </span>
       ) : null}
       {group.rows.map((row, i) => (
-        <QuotaBar key={i} row={row} />
+        <QuotaBar key={i} row={row} readAt={group.readAt} />
       ))}
     </span>
   );

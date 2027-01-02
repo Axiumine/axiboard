@@ -52,6 +52,8 @@ function startupImports(P) {
   const projectsWatcher = load('app/projects-watcher');
   /** @type {typeof import('../src/main/app/pending-launch')} */
   const pendingLaunch = load('app/pending-launch');
+  /** @type {typeof import('../src/main/app/restart-wiring')} */
+  const restartWiring = load('app/restart-wiring');
   /** @type {typeof import('../src/main/session-transitions')} */
   const sessionTransitions = load('session-transitions');
   /** @type {typeof import('../src/main/app/start-theme')} */
@@ -75,7 +77,10 @@ function startupImports(P) {
   const squadStart = load('app/squad-start');
   /** @type {typeof import('../shared/src/session-config')} */
   const sessionConfig = require(path.join(__dirname, '..', 'shared', 'src', 'session-config.ts'));
+  /** @type {typeof import('../src/main/other-clis')} */
+  const otherClis = load('other-clis');
   return {
+    otherClis: otherClis.createOtherClis({ getSetting: () => null, setSetting() {} }),
     createWireSessionPty: sessionWiring.createWireSessionPty,
     createSpawnSessionPty: openTerminal.createSpawnSessionPty,
     registerOpenTerminal: openTerminal.register,
@@ -90,6 +95,8 @@ function startupImports(P) {
     agentLaunches: agentLaunch.agentLaunches,
     offerAgents: offered.offerAgents,
     createMaintenance: maintenance.createMaintenance,
+    launchKeptWith: restartWiring.launchKeptWith,
+    wireRestart: restartWiring.wireRestart,
     SessionControlWiring: sessionControl.SessionControlWiring,
     CLIS_WITH_TOOLS: toolsServer.CLIS_WITH_TOOLS,
     createProjectsWatcher: projectsWatcher.createProjectsWatcher,

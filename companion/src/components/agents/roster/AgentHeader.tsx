@@ -48,8 +48,8 @@ export function AgentHeader({ profile, row, tab, onTab }: Props) {
 function Title({ profile, row }: Pick<Props, 'profile' | 'row'>) {
   const [picking, setPicking] = useState(false);
   const { busy, send } = useAgentSend();
-  const { isAgentBusy } = useSessionFacts();
-  const state = agentStateOf(profile, row, isAgentBusy(profile.id));
+  const { isAgentAwaiting, isAgentBusy } = useSessionFacts();
+  const state = agentStateOf(profile, row, isAgentBusy(profile.id), isAgentAwaiting(profile.id));
   return (
     <View style={styles.title}>
       <Pressable onPress={() => setPicking(true)} style={styles.mark} accessibilityRole="button" accessibilityLabel="Icon and color">

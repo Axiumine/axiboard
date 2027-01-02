@@ -9,8 +9,18 @@ import { textInTitled, TITLED_NOTICE } from './harnesses/claude-signals';
 
 export const FINISHED_BODY = 'Finished and is waiting for you';
 export const ATTENTION_BODY = 'Needs your input';
-/** What a question of Axiboard's own says before its title. */
-export const CONFIRM_PREFIX = 'Waits for your answer: ';
+/** What a question of Axiboard's own says before its title, by where it is answered: on any device, at the computer alone, or there and on a phone that signs its yes. */
+const CONFIRM = {
+  anywhere: 'Waits for your answer: ',
+  computer: 'Waits for your answer at the computer: ',
+  signed: 'Waits for your answer, at the computer or signed on your phone: ',
+} as const;
+
+/** How a question of Axiboard's own is told. */
+export const confirmWords = (title: string, where: keyof typeof CONFIRM = 'anywhere'): string => CONFIRM[where] + title;
+
+/** Whether these are the words of such a question. */
+export const isConfirmWords = (words: string): boolean => Object.values(CONFIRM).some((start) => words.startsWith(start));
 
 /** The characters of the agent's text an alert holds. */
 const MAX_CHARS = 200;

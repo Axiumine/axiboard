@@ -104,7 +104,7 @@ function decidingOn({ asked = false, state = '', lines = 0, thinks = false }) {
 const OPEN = [{}, { asked: true }, { state: 'proposed' }, { state: 'approved' }, { state: 'paused' }, { lines: 1 }, { lines: 2 }, { state: 'proposed', lines: 1 }, { state: 'proposed', asked: true }];
 
 /** All that is asked of the app by every word, with anything open, when the microphone was opened so. */
-async function askedBy(/** @type {'hand' | 'name'} */ by) {
+async function askedBy(/** @type {'hand' | 'name' | 'device'} */ by) {
   const all = new Set();
   for (const open of OPEN) {
     for (const said of [...Object.values(SAID), ...PLANNED]) {
@@ -123,6 +123,15 @@ test('of all that the words can do, what always listening cannot is each way of 
   assert.deepEqual(
     [...byName].filter((call) => !byHand.has(call)),
     [],
+  );
+});
+
+test('words from a device are commands, and no yes: it has something thought through, and nothing that waits is answered', async () => {
+  const [byHand, byDevice] = [await askedBy('hand'), await askedBy('device')];
+  const may = new Set(['board.again', 'board.change', 'board.thinkWith', 'changes.undoLast', 'work.tryAgain']);
+  assert.deepEqual(
+    [...byHand].filter((call) => !byDevice.has(call)).sort(),
+    YES.filter((call) => !may.has(call)),
   );
 });
 

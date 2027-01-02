@@ -6,9 +6,11 @@
 // back whole. Positions are LSP's: line and UTF-16 character, which is how
 // JavaScript strings count.
 
+import { isUtf8 } from 'buffer';
 import fs from 'fs';
 import { fieldsIn, present } from '../../common/unknown-values';
 import { ownWrite } from '../agent-setup/own-writes';
+import { NOT_UTF8 } from '../text-bytes';
 
 /** An LSP position: line and UTF-16 character. */
 export interface Position {
@@ -54,11 +56,18 @@ export function applyTextEdits(text: string, edits: TextEdit[]): string {
   return out;
 }
 
+/** The text of a file to edit: not one that is not UTF-8, whose other bytes the write would change. */
+function textToEdit(file: string): string {
+  const bytes = fs.readFileSync(file);
+  if (!isUtf8(bytes)) throw new Error(NOT_UTF8);
+  return bytes.toString('utf8');
+}
+
 /**
  * Write `fileEdits` ({ [path]: TextEdit[] }) to disk. Every file must be inside
  * a project folder (`folderOf`), or nothing is written. Returns { ok, files } or { error }.
  */
-export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folderOf, readFile = (f) => fs.readFileSync(f, 'utf8'), writeFile = (f, t) => fs.writeFileSync(f, t, 'utf8') }: WriteOptions): WriteResult {
+export function writeFileEdits(fileEdits: FileEdits | null | undefined, { folderOf, readFile = textToEdit, writeFile = (f, t) => fs.writeFileSync(f, t, 'utf8') }: WriteOptions): WriteResult {
   const files = Object.keys(fileEdits || {});
   const outside = files.filter((f) => !folderOf(f));
   if (outside.length) return { error: `Not in a project: ${outside.join(', ')}` };

@@ -23,11 +23,10 @@ import { must } from '../../../../testing/must';
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 
 describe('worktrees dialogs, React twin against the legacy goldens', () => {
   for (const [name, scenario] of Object.entries(SCENARIOS)) {
-    test(name, { skip, timeout: TIMEOUT }, async () => {
+    test(name, { skip }, async () => {
       const env = await golden.renderReact(React.createElement('div'), { results: scenario.results, time: Date.UTC(2026, 0, 1, 12) });
       const effects: unknown[] = [];
       const steps: unknown[] = [];

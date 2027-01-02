@@ -10,9 +10,9 @@
 
 import { fieldsOf, isList } from '../common/unknown-values';
 import { originOfClient } from './local-client';
+import { savingFor } from './text-line-ends';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
 import { DEVICE_ANSWER_BYTES } from './remote-limits';
-import { phoneWords } from './remote-typing';
 import { isLaunchSpec } from './remote-launch-checks';
 import { byCodeUnit } from './knowledge-text';
 
@@ -81,6 +81,8 @@ allow('search-session-ids', [isString(500), optional(arrayOf(isId, 5000))]);
 // The Sessions tab's "Search in messages": the first or last `n` messages, or
 // all of them, and the last message of the closed sessions it lists.
 allow('search-sessions', [isString(500), optional(fields({ which: oneOf('first', 'last', 'all'), n: isInt(1, 20) }))]);
+// The search of the list with Match case, Match whole word or a regular expression.
+allow('find-sessions', [isString(500), optional(fields({ matchCase: optional(isBool), wholeWord: optional(isBool), isRegex: optional(isBool) }))]);
 allow('get-session-previews', [arrayOf(isId, 200)]);
 allow('toggle-star', [isId]);
 // A project's pinned sessions, in the order they were dragged into.
@@ -312,7 +314,7 @@ allow(
 // they are, and pinning or dropping one. Its files are read and saved one by one, only
 // those the lists hold (remote-listed-files.js): their folders stay closed to the phone.
 // get-memories is local: main remembers the agent files it answered with; set-file-pinned too,
-// so a phone cannot add a file of its choosing to the lists by pinning it; get-opened-files, so
+// so a phone adds no file by pinning it (add-opened-file adds one: remote-folder-files.ts); get-opened-files, so
 // it does not reindex. A file is opened off the main thread before it is read or saved: a macOS
 // prompt for a guarded folder (Downloads, Documents…) would otherwise freeze the app.
 allow('get-opened-files', [], { local: true });
@@ -380,8 +382,10 @@ allow('get-claude-accounts', [optional(isId)]);
 // An account is a folder of the computer: adding or forgetting one carries no sign-in, which happens in a session there.
 allow('add-claude-folder', [isString(4096), optional(isBool)]);
 allow('forget-claude-folder', [isString(4096)]);
-allow('get-usage', [optional(isString(4096))]);
-allow('get-codex-usage');
+// A phone gives up after 20 seconds, and a CLI that is asked how much is used may take longer: then it is told so.
+const usageWait = (client: unknown): unknown[] => (originOfClient(client) === 'phone' ? [false, 15_000] : []);
+allow('get-usage', [optional(isString(4096))], { added: usageWait });
+allow('get-codex-usage', [], { added: usageWait });
 allow('get-stats', [optional(isString(4096))]);
 // The Stats tab's Refresh: the account's statistics worked out again (`claude "/stats"` on the computer), and its usage read.
 allow('refresh-stats', [optional(isString(4096))]);
@@ -450,9 +454,7 @@ export function refusal(method: string, args: unknown[]): string | null {
 /** What a phone is told of a handler that failed. */
 const failure = (err: unknown): { error: string } => ({ error: String(fieldsOf(err).message || err) });
 
-/** `isScreenOpenTo`: the session may see or use the screen of this computer now (remote-typing.ts). */
-export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo = () => false }: { getHandler: (channel: string) => RemoteHandler | null | undefined; localMethods?: Record<string, LocalMethod | undefined>; isScreenOpenTo?: (sessionId: string) => boolean }) {
-  const heldBack = phoneWords(isScreenOpenTo);
+export function createRemoteApi({ getHandler, localMethods = {} }: { getHandler: (channel: string) => RemoteHandler | null | undefined; localMethods?: Record<string, LocalMethod | undefined> }) {
   const implementation = (spec: MethodSpec): Implementation | null | undefined => {
     if (spec.run) return { local: spec.run };
     return spec.local ? localImplementation(localMethods[spec.channel]) : getHandler(spec.channel);
@@ -474,10 +476,10 @@ export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo 
     if (!handler) return { error: `Not available on this desktop: ${method}` };
     const args: unknown = params === undefined ? [] : params;
     if (!isList(args)) return { error: `Wrong parameters for ${method}` };
-    const refused = refusal(method, args) ?? heldBack(method, args);
+    const refused = refusal(method, args);
     if (refused !== null) return { error: refused };
     try {
-      const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args, client));
+      const result = await savingFor(originOfClient(client), () => (handler.local ? handler.local(client, ...args) : handler.fn(null, ...withAdded(spec, args, client))));
       return { result: forPhone(method, result) };
     } catch (err) {
       return failure(err);

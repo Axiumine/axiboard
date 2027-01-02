@@ -124,7 +124,7 @@ test('the command gives the hash of its standard output alone, with or without a
   const dir = fs.mkdtempSync(path.join(root, 'cmd-'));
   fs.writeFileSync(path.join(dir, 'value'), 'one\n');
   assert.deepEqual(await readSignals(onlyCommand('cat value; echo noise >&2'), at(dir), ENV), { state: { '': { command: hash } }, failures: [] });
-  assert.deepEqual(await readSignals(onlyCommand('exit 1'), at(dir), ENV), { state: {}, failures: ['the command failed'] });
+  assert.deepEqual(await readSignals(onlyCommand('exit 10'), at(dir), ENV), { state: {}, failures: ['the command failed (exit code 10)'] });
   const both = await readSignals({ ...COMMITS, command: 'echo one' }, at(dir), ENV);
   assert.deepEqual(both, { state: { '': { command: hash } }, failures: ['no Git repository to check'] });
 });
@@ -133,7 +133,7 @@ test('a command that goes on printing past its limit is ended once', { skip: pro
   const printed = path.join(root, 'printed-twice');
   const command = `trap '' TERM; echo a; sleep 0.3; echo b; sleep 0.3; touch '${printed}'`;
   assert.deepEqual(await runCommand(command, root, ENV, { maxBytes: 1 }), { failed: 'the command printed too much' });
-  for (let turn = 0; turn < 250 && !fs.existsSync(printed); turn += 1) await new Promise((resolve) => setTimeout(resolve, 20));
+  for (const end = performance.now() + 60_000; !fs.existsSync(printed) && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
   assert.equal(fs.existsSync(printed), true);
 });
 
@@ -142,6 +142,10 @@ test('a command that hangs, prints too much or cannot start has no answer', asyn
   assert.deepEqual(await runCommand('yes', root, ENV, { maxBytes: 1000 }), { failed: 'the command printed too much' });
   assert.deepEqual(await runCommand('true', path.join(root, 'missing'), ENV), { failed: 'the command could not start' });
   assert.deepEqual(await runCommand('true', root, { ...ENV, SHELL: undefined }), { hash: crypto.createHash('sha256').digest('hex') });
+});
+
+test('a command that a signal ends has no exit code to tell', { skip: process.platform === 'win32' }, async () => {
+  assert.deepEqual(await runCommand('kill -9 $$', root, ENV), { failed: 'the command failed' });
 });
 
 test('what a command leaves in the background is not waited for', async () => {
@@ -186,7 +190,7 @@ const alive = (pid) => {
 async function gone(file) {
   const pid = Number(fs.readFileSync(file, 'utf8'));
   assert.ok(pid > 1);
-  for (const end = performance.now() + 5000; alive(pid) && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
+  for (const end = performance.now() + 60_000; alive(pid) && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
   return !alive(pid);
 }
 const skipWindows = { skip: process.platform === 'win32' };

@@ -11,15 +11,17 @@ import { PageHeader } from '@/components/page/PageHeader';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { SessionActions } from '@/components/SessionActions';
 import { SessionRow } from '@/components/SessionRow';
+import { useNeedsFold } from '@/needs/needs-fold';
 import { useEveryNeeds } from '@/needs/useEveryNeeds';
 import { useEverySession, useProjectNames } from '@/needs/useEverySession';
 import { useShown } from '@/layout/shown';
 import { useSessionMemory } from '@/processes/session-memory';
-import { rowState, type Session } from '@/sessions/model';
+import { shownState, type Session } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { useAsItWasAt } from '@/store/last-online';
 import { colors, spacing } from '@/theme';
 import { NeedList } from './NeedList';
+import { NeedsHead } from './NeedsHead';
 import { OfflineCard } from './OfflineCard';
 import { openSession } from './useNeedRun';
 
@@ -35,7 +37,7 @@ function Sessions({ title, sessions, projectNames }: { title: string; sessions: 
         {title} <Text style={styles.count}>{sessions.length}</Text>
       </Text>
       {sessions.map((session) => (
-        <SessionRow key={session.sessionId} session={session} state={rowState(session.sessionId, live[session.sessionId], notices)} project={projectNames.get(session.sessionId)} ram={memory.get(session.sessionId)} onPress={(one) => openSession(one.sessionId, 'chat')} onLongPress={setActionsFor} />
+        <SessionRow key={session.sessionId} session={session} state={shownState(session.sessionId, live[session.sessionId], notices)} project={projectNames.get(session.sessionId)} ram={memory.get(session.sessionId)} onPress={(one) => openSession(one.sessionId, 'chat')} onLongPress={setActionsFor} />
       ))}
       <SessionActions session={actionsFor} onClose={() => setActionsFor(null)} />
     </View>
@@ -49,10 +51,11 @@ export function NeedsPage() {
   const notices = useConnection((s) => s.notices);
   const connecting = useConnection((s) => s.status.state === 'connecting');
   const at = useAsItWasAt();
+  const isFolded = useNeedsFold((s) => s.isFolded);
   const { needs, known, projects, refresh } = useEveryNeeds(useShown());
   const sessions = useEverySession();
   const projectNames = useProjectNames(projects);
-  const inState = (states: readonly string[]) => sessions.filter((session) => states.includes(rowState(session.sessionId, live[session.sessionId], notices)));
+  const inState = (states: readonly string[]) => sessions.filter((session) => states.includes(shownState(session.sessionId, live[session.sessionId], notices)));
   const working = inState(['busy', 'subagent']);
   const unread = inState(['unread']);
   const pull = usePullRefresh(refresh);
@@ -65,8 +68,13 @@ export function NeedsPage() {
       <ScrollView contentContainerStyle={styles.content} refreshControl={pull}>
         <View style={styles.cards}>
           <OfflineCard />
-          <NeedList needs={needs} projects={projects} sessions={sessions} refresh={refresh} />
         </View>
+        {needs.length ? <NeedsHead needs={needs} /> : null}
+        {isFolded ? null : (
+          <View style={styles.cards}>
+            <NeedList needs={needs} projects={projects} sessions={sessions} refresh={refresh} />
+          </View>
+        )}
         {!needs.length && known ? <Text style={styles.empty}>Nothing needs you.</Text> : null}
         {!known && online ? <ActivityIndicator style={styles.loading} color={colors.accent} accessibilityLabel="Reading what waits" /> : null}
         {!known && !online ? <Text style={styles.empty}>{`You see what waits once ${computer} is connected.`}</Text> : null}

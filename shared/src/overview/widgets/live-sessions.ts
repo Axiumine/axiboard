@@ -23,6 +23,12 @@ const MINUTE_MS = 60_000;
 /** Its CLI works, or a subagent of it, and it waits for nobody. */
 const isAtWork = ({ asks, live: { busy, subagents, exited } }: OpenSession): boolean => !asks && !exited && (busy || !!subagents);
 
+/** What the next step of one that does not wait for the user goes by. */
+function doingNow(one: OpenSession): 'working' | 'awaiting' | 'idle' {
+  if (isAtWork(one)) return 'working';
+  return one.live.awaiting ? 'awaiting' : 'idle';
+}
+
 /** `npm test · 3m`: the time says how long a command has been running, or how long ago an action was. */
 function doingText(doing: Doing, now: number): string {
   if (doing.kind === 'action') return [doing.text, agoText(doing.at, now)].filter(Boolean).join(' · ');
@@ -162,10 +168,10 @@ interface Apart {
  */
 function countSteps({ sessions }: SessionsSource, pulls: SessionPullsSource['bySession'], { asking, aside }: Apart): Record<NextStepKey, Counted> {
   const none = (): Counted => ({ all: 0, closed: 0 });
-  const counts: Record<NextStepKey, Counted> = { attention: { ...none(), all: asking.size }, working: none(), review: none(), done: none(), idle: none() };
+  const counts: Record<NextStepKey, Counted> = { attention: { ...none(), all: asking.size }, working: none(), awaiting: none(), review: none(), done: none(), idle: none() };
   const isApart = (id: string): boolean => asking.has(id) || aside.has(id);
   const open = sessions.filter(({ live, session }) => !live.exited && !isApart(session.sessionId));
-  for (const one of open) counts[nextStepOf(isAtWork(one) ? 'working' : 'idle', pulls[one.session.sessionId] ?? [])].all += 1;
+  for (const one of open) counts[nextStepOf(doingNow(one), pulls[one.session.sessionId] ?? [])].all += 1;
   const running = new Set(open.map(({ session }) => session.sessionId));
   for (const [id, linked] of Object.entries(pulls)) {
     if (running.has(id) || isApart(id) || nextStepOf('stopped', linked) !== 'review') continue;
@@ -185,6 +191,8 @@ interface Beside {
 
 /** The steps that only the pull requests of a session tell. */
 const OF_PULLS: ReadonlySet<NextStepKey> = new Set(['review', 'done']);
+/** Those that the sessions tell, whatever their pull requests. */
+const TOLD_BY_ITSELF: ReadonlySet<NextStepKey> = new Set(['attention', 'working', 'awaiting']);
 
 function stepFigure(key: NextStepKey, label: string, { all, closed }: Counted): Figure {
   const tone = all ? STEP_TONES[key] : undefined;
@@ -199,7 +207,7 @@ function stepFigures(sessions: SessionsSource, { waiting, pulls, later, isOff }:
     aside: new Set(later?.sessions.map(({ sessionId }) => sessionId)),
   });
   // Which sessions are idle is not known either without their pull requests.
-  const isKnown = (key: NextStepKey): boolean => isOff || pulls !== null || key === 'attention' || key === 'working';
+  const isKnown = (key: NextStepKey): boolean => isOff || pulls !== null || TOLD_BY_ITSELF.has(key);
   return NEXT_STEPS.filter(([key]) => !isOff || !OF_PULLS.has(key)).map(([key, label]) => {
     if (!isKnown(key)) return { key, label, value: '–', hint: 'The pull requests of the sessions could not be read' };
     return { ...stepFigure(key, label, counts[key]), ...(key === 'attention' && openAsking(items)) };

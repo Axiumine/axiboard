@@ -2,8 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Projects view's status dots: what a session or a group of them is doing, and the dots that show it (helpers.ts puts them together).
 import { present } from '../../../common/present';
+import { isAwaiting } from '../../state/session-awaiting';
 import type { HelpersEnv } from './env';
-import { bumpSessionRowStatus, isReactOwned } from './session-row';
+import { bumpSessionRowStatus } from '../../state/session-status';
+import { isReactOwned } from './session-row';
 import { queryAllInPage } from '../sidebar/owner-document';
 import { GROUP_STATE_LABEL, GROUP_STATE_ORDER, PROJECT_DOT_STATES } from './ui-state';
 import type { PProject, PSession, ProjectTree } from './types';
@@ -33,6 +35,14 @@ function must<T>(name: string, value: T | undefined): T {
   return value;
 }
 
+/** What one that neither asks nor works is doing. */
+function restActivity(id: string, { alive, responseReady }: { alive: boolean; responseReady: ReadonlySet<string> }): string {
+  // Its turn is over and it goes on by itself: not finished yet.
+  if (alive && isAwaiting(id)) return 'awaiting';
+  if (responseReady.has(id)) return 'ready';
+  return alive ? 'idle' : '';
+}
+
 export function activityHelpers(env: HelpersEnv, h: () => Pick<StatePeers, 'sessionActivity' | 'projectTabSession'>) {
   return {
     // --- Status ---
@@ -46,7 +56,7 @@ export function activityHelpers(env: HelpersEnv, h: () => Pick<StatePeers, 'sess
 
     /**
      * What a session is doing, for the roll-up dot: 'running' while the CLI is
-     * working, 'ready' when it has finished and nobody has looked, 'attention'
+     * working, 'awaiting' when it waits for something else than the user, 'ready' when it has finished and nobody has looked, 'attention'
      * when it wants an answer, 'idle' for a live session doing none of those.
      */
     sessionActivity(session: PSession): string {
@@ -57,8 +67,7 @@ export function activityHelpers(env: HelpersEnv, h: () => Pick<StatePeers, 'sess
       if (alive && must('sessionBusyState', env.sessionBusyState).get(id) === true) return 'running';
       // The main agent waits while a subagent works: work all the same.
       if (alive && env.sessionSubagentState !== undefined && env.sessionSubagentState.get(id) === true) return 'subagent';
-      if (must('responseReadySessions', env.responseReadySessions).has(id)) return 'ready';
-      return alive ? 'idle' : '';
+      return restActivity(id, { alive, responseReady: must('responseReadySessions', env.responseReadySessions) });
     },
 
     /** The dot on the Session tab: what the session it shows is doing. */
@@ -138,17 +147,12 @@ function updateTrackCards(h: () => DotPeers): void {
 
 function updateSessionRows(env: HelpersEnv, h: () => DotPeers): void {
   queryAllInPage<HTMLElement>('.pane-session[data-session-id], .tcard-session[data-session-id]').forEach((el) => {
-    // A row of a React tree draws its dot and star again itself (bumpSessionRowStatus, below).
+    // A row of a React tree draws its star again itself (bumpSessionRowStatus, below), and every row what it is doing.
     if (isReactOwned(el)) return;
     const session = env.sessionMap.get(String(el.dataset.sessionId));
     // A pin from the phone, or from another row of the same session.
     const pin = el.querySelector<HTMLElement>('.pane-pin');
     if (session && pin && pin.getAttribute('aria-pressed') !== String(!!session.starred)) h().paintPaneStar(pin, session);
-    const dot = el.querySelector('.session-status-dot');
-    if (!session || !dot) return;
-    const state = h().sessionState(session);
-    dot.classList.toggle('running', state === 'running');
-    dot.classList.toggle('needs-attention', state === 'attention');
   });
 }
 

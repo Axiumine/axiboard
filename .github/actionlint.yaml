@@ -4,4 +4,5 @@ self-hosted-runner:
     - android-build
     - codeql
     - runner3
+    - runner4
     - winvm

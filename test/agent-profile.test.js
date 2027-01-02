@@ -96,7 +96,7 @@ test('a start takes the model of the profile on its own CLI, and the permissions
 
 test('the stricter of two permissions, key by key', () => {
   const mode = (a, b) => strictest(a === undefined ? {} : { permissionMode: a }, b === undefined ? {} : { permissionMode: b }).permissionMode;
-  const order = ['plan', 'dontAsk', null, 'acceptEdits', 'auto', 'bypassPermissions'];
+  const order = ['plan', 'dontAsk', 'default', null, 'acceptEdits', 'auto', 'bypassPermissions'];
   for (const [i, strict] of order.entries()) {
     for (const loose of order.slice(i)) {
       assert.equal(mode(strict, loose), strict, `${strict} ${loose}`);
@@ -104,7 +104,7 @@ test('the stricter of two permissions, key by key', () => {
     }
   }
   // An absent one is the folder's: it wins over what is looser than the default, and loses to the rest.
-  for (const value of ['plan', 'dontAsk', null]) assert.equal(mode(value, undefined), value);
+  for (const value of ['plan', 'dontAsk', 'default', null]) assert.equal(mode(value, undefined), value);
   for (const value of ['acceptEdits', 'auto', 'bypassPermissions']) assert.equal(mode(undefined, value), undefined);
   assert.equal(mode('nonsense', 'bypassPermissions'), 'bypassPermissions', 'what is not known is the loosest');
   assert.deepEqual(strictest({ codexSandbox: 'workspace-write', codexApproval: 'never', dangerouslySkipPermissions: true }, { codexSandbox: '', codexApproval: 'on-request', dangerouslySkipPermissions: false }), { codexSandbox: '', codexApproval: 'on-request', dangerouslySkipPermissions: false });

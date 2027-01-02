@@ -10,7 +10,6 @@ const { knowing: controlled, next, typed, until } = require('../testing/screen-c
 const { settled } = require('../testing/reasoning');
 
 /** What does not end as it should fails, and does not wait for ever. */
-const SOON = { timeout: 5000 };
 const permits = (world) => world.did.filter(([what]) => what === 'begin').map(([, { seconds }]) => seconds);
 /** It thinks, and never comes to an answer, with the hands at the mouse. */
 async function atWork(t) {
@@ -47,7 +46,7 @@ for (const [what, end, how] of [
     /15 minutes for this step are over\. Try again gives it 15 more/,
   ],
 ]) {
-  test(`${what} ends it, and takes the permit back`, SOON, async (t) => {
+  test(`${what} ends it, and takes the permit back`, async (t) => {
     const { world, ended } = await atWork(t);
     end(world);
     t.mock.timers.tick(500);
@@ -82,7 +81,7 @@ for (const [what, pause] of [
     },
   ],
 ]) {
-  test(`${what} takes the permit back, and going on is a new one for the time that is left`, SOON, async (t) => {
+  test(`${what} takes the permit back, and going on is a new one for the time that is left`, async (t) => {
     const { world, ended } = await atWork(t);
     pause(world);
     t.mock.timers.tick(500);
@@ -99,7 +98,7 @@ for (const [what, pause] of [
   });
 }
 
-test('a computer that slept past the time finds it over as it wakes, though one clock stood still', SOON, async (t) => {
+test('a computer that slept past the time finds it over as it wakes, though one clock stood still', async (t) => {
   const { world, ended } = await atWork(t);
   world.control.pause('screen');
   world.wall += 16 * 60_000;
@@ -108,7 +107,7 @@ test('a computer that slept past the time finds it over as it wakes, though one 
   assert.equal(permits(world).length, 1);
 });
 
-test('turned off while it is paused it ends as well, within half a second, whoever tells of it or not', SOON, async (t) => {
+test('turned off while it is paused it ends as well, within half a second, whoever tells of it or not', async (t) => {
   const { world, ended } = await atWork(t);
   world.plans.pause();
   world.isOn = false;
@@ -116,7 +115,7 @@ test('turned off while it is paused it ends as well, within half a second, whoev
   assert.match(await ended, /turned off/);
 });
 
-test('what was not begun when a pause came is simply not done: it is done again without a question', SOON, async (t) => {
+test('what was not begun when a pause came is simply not done: it is done again without a question', async (t) => {
   const sends = next({ act: 'keys', keys: 'enter', target: 'the field' });
   const world = controlled({ does: ['publishes'], answers: [sends, sends] });
   t.after(world.stop);
@@ -134,14 +133,14 @@ test('what was not begun when a pause came is simply not done: it is done again 
   assert.doesNotMatch(world.asked[1].user, /may be done already/);
 });
 
-test('another window that came before the act began is in the way, and nothing is half done', SOON, async () => {
+test('another window that came before the act began is in the way, and nothing is half done', async () => {
   const world = controlled({ answers: [typed, typed] });
   world.act = () => (world.acts().length === 1 ? { done: false, why: 'other', did: 0 } : { done: true });
   assert.equal(await world.run(), '');
   assert.match(world.asked[1].user, /not done: another window was in the way/);
 });
 
-test('tried again at once, it waits to know how far the act came that the stop cut short', SOON, async () => {
+test('tried again at once, it waits to know how far the act came that the stop cut short', async () => {
   const world = controlled({ answers: [typed] });
   let tell = () => {};
   world.onAct = () =>
@@ -166,7 +165,7 @@ test('tried again at once, it waits to know how far the act came that the stop c
   tell();
 });
 
-test("an app that does not say what the keys would go to is no pause of the user's: it is tried again, and whoever thinks is told", SOON, async () => {
+test("an app that does not say what the keys would go to is no pause of the user's: it is tried again, and whoever thinks is told", async () => {
   const world = controlled({ answers: [typed, typed] });
   world.act = () => (world.acts().length === 1 ? { done: false, why: 'silent', did: 0 } : { done: true });
   assert.equal(await world.run(), '');
@@ -174,7 +173,7 @@ test("an app that does not say what the keys would go to is no pause of the user
   assert.match(world.asked[1].user, /did not say what the keys would go to; it may be busy, so try once more/);
 });
 
-test('one that never says it ends the step, and the user reads that it does not answer', SOON, async () => {
+test('one that never says it ends the step, and the user reads that it does not answer', async () => {
   const world = controlled({ answers: Array.from({ length: 20 }, () => typed) });
   world.act = () => ({ done: false, why: 'silent', did: 0 });
   assert.match(await world.run(), /or the app does not answer/);

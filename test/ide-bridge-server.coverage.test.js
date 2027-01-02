@@ -145,7 +145,7 @@ test('a bridge whose Axiboard has been away too long, with no CLI connected, end
   const app = appClient(where);
   await app.open('k', [], 0);
   app.disconnect();
-  await waitUntil(() => bridge.state.exited, { timeout: 5000, interval: 10 });
+  await waitUntil(() => bridge.state.exited, { interval: 10 });
   assert.equal(bridge.state.exited, true);
   assert.ok(lines.includes('Axiboard has been away too long and no session is connected'));
 });
@@ -258,8 +258,8 @@ async function rawApp(where) {
   );
   await new Promise((resolve) => socket.once('connect', resolve));
   socket.write(line({ t: 'hello', secret: info.secret, protocol: BRIDGE_PROTOCOL, version: '1.0.0' }));
-  await waitUntil(() => messages.some((m) => m.t === 'welcome'), { timeout: 5000, interval: 5 });
-  return { socket, messages, send: (message) => socket.write(line(message)), until: (check) => waitUntil(check, { timeout: 5000, interval: 5 }) };
+  await waitUntil(() => messages.some((m) => m.t === 'welcome'), { interval: 5 });
+  return { socket, messages, send: (message) => socket.write(line(message)), until: (check) => waitUntil(check, { interval: 5 }) };
 }
 
 test('a message from Axiboard that is not one of the known kinds is ignored; the folders of a server are only strings, and a reply for a call that is gone is dropped', async () => {
@@ -298,7 +298,7 @@ test('an error answer from Axiboard goes to the CLI as a JSON-RPC error, and a C
   claude.call('openDiff', { tab_name: 'gone' });
   await app.until(() => app.messages.some((m) => m.t === 'call' && m.name === 'openDiff'));
   claude.ws.close();
-  await waitUntil(() => app.messages.some((m) => m.t === 'cli' && m.connected === false), { timeout: 5000, interval: 5 });
+  await waitUntil(() => app.messages.some((m) => m.t === 'cli' && m.connected === false), { interval: 5 });
   const diff = app.messages.find((m) => m.t === 'call' && m.name === 'openDiff');
   app.send({ t: 'reply', key: 'k', callId: diff.callId, result: {} });
 });
@@ -322,7 +322,7 @@ test('a CLI that speaks without the subprotocol is let in, a call with no argume
   ws.send(JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }));
   ws.send(JSON.stringify({ jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'getDiagnostics' } }));
   ws.send(JSON.stringify({ jsonrpc: '2.0', id: 8, method: 'tools/call' }));
-  await waitUntil(() => replies.length >= 2, { timeout: 5000, interval: 5 });
+  await waitUntil(() => replies.length >= 2, { interval: 5 });
   assert.deepEqual(replies.map((r) => r.id).sort(), [7, 8]);
   assert.equal(replies.find((r) => r.id === 8).error.code, -32602);
   const other = new WebSocket(`ws://127.0.0.1:${port}`, 'something-else', { headers: { 'x-claude-code-ide-authorization': lockOf(where, port).authToken } });
@@ -349,7 +349,7 @@ test('a saved state that is not a list opens nothing, and a lock file that is go
   fs.rmSync(path.join(where.ideDir, `${port}.lock`));
   app.close('k');
   const empty = () => JSON.parse(fs.readFileSync(bridgeFiles(where.dataDir).state, 'utf8')).length === 0;
-  assert.equal(await waitUntil(() => !fs.existsSync(bridgeFiles(where.dataDir).state) || empty(), { timeout: 5000, interval: 5 }), true);
+  assert.equal(await waitUntil(() => !fs.existsSync(bridgeFiles(where.dataDir).state) || empty(), { interval: 5 }), true);
   app.disconnect();
 });
 

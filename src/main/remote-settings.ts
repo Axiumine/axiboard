@@ -24,12 +24,14 @@
 // no new power: a paired phone already types into terminals (terminal-input)
 // and starts sessions.
 //
-// Still desktop-only: whether sessions may look at the screen, and the
-// computer's microphone: its keys, which one it is, always listening
-// (COMPUTER_ONLY); get-setting and set-setting of any other key; a CBM program
-// of the device's choosing (set-knowledge-global, knowledge-pick-binary; a
-// device picks among those found, remote-knowledge.ts), the Lens (ui_enabled and
-// ui_port: a web page on the desktop, without a login) and
+// It changes what is about who sits at the computer too: whether sessions may
+// look at the screen, the computer's microphone, what the voice does without
+// asking (decided on 2027-01-01). Each keeps its limits here: the microphone
+// opens only with its sign in sight, and a yes to the screen is given at the
+// computer or signed by a phone (remote-screen-yes.ts), whatever these say.
+//
+// Still desktop-only: get-setting and set-setting of any other key, the port of
+// the Lens (ui_port; a device turns the Lens on and sees it: remote-lens.ts) and
 // open-path (which opens the Finder).
 
 import { allow, allowEvent } from './remote-api';
@@ -38,7 +40,7 @@ import './remote-installers';
 import { isPath } from './remote-checks';
 import { fieldsOf } from '../common/unknown-values';
 // The shared settings model (the page loads it too).
-import { COMPUTER_ONLY, KNOWLEDGE_CONFIG_FIELDS } from '../../shared/src/settings-model';
+import { KNOWLEDGE_CONFIG_FIELDS } from '../../shared/src/settings-model';
 
 const isText =
   (max: number) =>
@@ -64,13 +66,8 @@ const smallJson =
 // above the longest field (a command, a path, a prompt).
 const MAX_PATCH_BYTES = 64 * 1024;
 const isPatch = (v: unknown): boolean => isPlainObject(v) && smallJson(MAX_PATCH_BYTES)(v);
-/**
- * What a patch of a phone may not hold: what is for who sits at the computer to
- * say, and the speech engine, which has a method of its own (use-speech-engine,
- * remote-speech.ts): saved here, it could open the computer's microphone.
- */
-const NOT_IN_A_PATCH: readonly string[] = [...COMPUTER_ONLY, 'voiceEngine'];
-const isGlobalPatch = (v: unknown): boolean => isPatch(v) && !NOT_IN_A_PATCH.some((key) => key in fieldsOf(v));
+/** The speech engine has a method of its own (use-speech-engine, remote-speech.ts), which looks at what is downloaded. */
+const isGlobalPatch = (v: unknown): boolean => isPatch(v) && !('voiceEngine' in fieldsOf(v));
 
 const FOLDER_KEY = 'project:';
 const isFolderKey = (v: unknown): boolean => typeof v === 'string' && v.length <= 4096 && v.startsWith(FOLDER_KEY) && isPath(v.slice(FOLDER_KEY.length));

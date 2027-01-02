@@ -37,7 +37,7 @@ async function open() {
   return view;
 }
 
-test('Run workflow reads the form again when its ref changes, with the new fields', { skip, timeout: 60_000 }, async () => {
+test('Run workflow reads the form again when its ref changes, with the new fields', { skip }, async () => {
   const view = await open();
   await view.click('[data-act="dispatch"]');
   await view.input('#act-in-note', 'typed');
@@ -52,7 +52,7 @@ test('Run workflow reads the form again when its ref changes, with the new field
   await view.unmount();
 });
 
-test('Escape closes "Run workflow" and the tab polls again', { skip, timeout: 60_000 }, async () => {
+test('Escape closes "Run workflow" and the tab polls again', { skip }, async () => {
   const view = await open();
   await view.click('[data-act="dispatch"]');
   expect(view.document.querySelector('.gg-dialog-overlay')).not.toBeNull();

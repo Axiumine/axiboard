@@ -6,6 +6,7 @@
 // where main.js registered the handlers, and main.js's state is read through
 // `get` when a window asks.
 
+import { isShell, type OtherCli } from '../../../shared/src/other-cli';
 import { resizePty } from './pty-guard';
 
 interface IpcEvent {
@@ -15,6 +16,7 @@ interface IpcEvent {
 interface TerminalSession {
   exited?: boolean;
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   rendererAttached?: boolean;
   firstResize?: boolean;
   desktopSize?: { cols: number; rows: number };
@@ -37,18 +39,18 @@ function fit({ terminalFanout, setTimeout }: Pick<TerminalSizeDeps, 'terminalFan
   terminalFanout.resized(session, cols, rows);
   // For plain terminals, suppress buffering during resize to avoid
   // accumulating prompt redraws that pollute reattach replay
-  if (session.isPlainTerminal) session._suppressBuffer = true;
+  if (isShell(session)) session._suppressBuffer = true;
 
   resizePty(session, cols, rows);
 
-  if (session.isPlainTerminal) {
+  if (isShell(session)) {
     setTimeout(() => {
       session._suppressBuffer = false;
     }, 200);
   }
 
   // First resize: nudge to force TUI redraw on reattach (skip for plain terminals — causes duplicate prompts)
-  if (session.firstResize && !session.isPlainTerminal) {
+  if (session.firstResize && !isShell(session)) {
     session.firstResize = false;
     setTimeout(() => {
       if (!resizePty(session, cols + 1, rows)) return;

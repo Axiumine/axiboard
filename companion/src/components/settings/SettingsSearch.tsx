@@ -8,6 +8,7 @@ import { ErrorText } from '@/components/form';
 import { ROUTES } from '@/components/RoutePicker';
 import { usePromptImproverInfo } from '@/prompt-improver/queries';
 import { routesOffered } from '@/remote/client';
+import { useScreenYes } from '@/screen-yes/queries';
 import { useKnowledgeBinary, useKnowledgeConfig } from '@/settings/knowledge';
 import { useGlobalSettings } from '@/settings/queries';
 import { settingsEntries, type SettingsEntry } from '@/settings/search';
@@ -47,7 +48,9 @@ export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label
   const config = useKnowledgeConfig(!!binary.data?.found?.ok);
   const improver = usePromptImproverInfo();
   const away = useCapability('get-unattended-settings');
+  const externalApps = useCapability('get-external-apps');
   const hello = status.state === 'online' ? status.hello : null;
+  const screenYes = useScreenYes().can !== 'nothing';
   const routes = desktop ? routesOffered(desktop.internet, desktop.route ?? 'lan') : [];
   const entries = settingsEntries(tabs, {
     computer: desktop
@@ -59,6 +62,7 @@ export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label
           offline: status.state === 'offline',
           mobileVersion: APP_VERSION,
           keepAlive: keepAliveAvailable,
+          screenYes,
         }
       : undefined,
     global: global.data,
@@ -66,6 +70,7 @@ export function useSettingsEntries(tabs: readonly { key: PhoneSettingsTab; label
     config: config.data,
     improver: improver.data,
     away,
+    externalApps,
   });
   const queries = [global, binary, config, improver];
   return {

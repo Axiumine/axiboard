@@ -10,7 +10,8 @@ import { ATTENTION_BODY } from './alert-words';
 import { getHandler } from './ipc-registry';
 import { agentWordsStayHere } from './remote-agent-words';
 import { allow, allowEvent } from './remote-api';
-import { type Check, fields, isBool, isInt, isString, isText, optional } from './remote-checks';
+import { stateForPhones } from './remote-background';
+import { arrayOf, type Check, fields, isBool, isInt, isString, isText, optional } from './remote-checks';
 
 const isId = isString(200);
 /** The reason is optional, and a form that has none sends it empty. */
@@ -21,6 +22,10 @@ const isLater: Check = (value) => value === null || isSetAside(value);
 allow('get-sessions-later');
 allow('set-session-later', [isId, isLater]);
 allowEvent('sessions-later-changed');
+
+// The map of the sessions (ipc/session-map.ts): who asked which agent, and what each session made.
+const areIds = arrayOf(isId, 5000);
+allow('get-session-map', [areIds, areIds]);
 
 // Linking takes a GitHub address, which the handler checks; unlinking only forgets the link.
 allow('get-session-pull-requests');
@@ -54,5 +59,14 @@ allow('get-session-changes', [isId]);
 allow('undo-session-change', [isId, isInt(0, Number.MAX_SAFE_INTEGER)]);
 allowEvent('session-changes-changed');
 
-// The quiet mark of the lists, as it comes and goes (get-session-states says it too).
+// The quiet mark of the lists and what a session awaits, as they come and go (get-session-states says them too).
 allowEvent('session-quiet');
+allowEvent('session-awaiting');
+
+/** The window's list, in place of the plain one of remote-api.ts: the names of what runs in the background stay on the computer. */
+async function getSessionStates(): Promise<unknown> {
+  const states = await getHandler('get-session-states')?.fn(null);
+  return isList(states) ? states.map(stateForPhones) : [];
+}
+
+allow('get-session-states', [], { run: getSessionStates });

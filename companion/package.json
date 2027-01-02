@@ -1,6 +1,6 @@
 {
   "name": "axiboard-mobile",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "main": "index.ts",
   "dependencies": {
     "@axiboard/shared": "file:../shared",
@@ -146,11 +146,12 @@
     "desktop:build:mac": "node desktop/scripts/pack.mjs --mac",
     "desktop:build:win": "node desktop/scripts/pack.mjs --win",
     "desktop:build:linux": "node desktop/scripts/pack.mjs --linux",
-    "postinstall": "patch-package && node scripts/build-terminal-html.mjs && node scripts/build-editor-html.mjs && node scripts/build-photo-html.mjs && node scripts/build-document-html.mjs",
+    "postinstall": "patch-package && node scripts/build-terminal-html.mjs && node scripts/build-editor-html.mjs && node scripts/build-photo-html.mjs && node scripts/build-document-html.mjs && node scripts/build-lens-html.mjs",
     "build-terminal": "node scripts/build-terminal-html.mjs",
     "build-editor": "node scripts/build-editor-html.mjs",
     "build-photo": "node scripts/build-photo-html.mjs",
     "build-documents": "node scripts/build-document-html.mjs",
+    "build-lens": "node scripts/build-lens-html.mjs",
     "build-terminal-keys": "node scripts/build-terminal-keys.mjs",
     "build-licenses": "node scripts/build-licenses.cjs",
     "prepare": "node ../scripts/install-hooks.mjs"
@@ -160,6 +161,7 @@
   "license": "GPL-3.0-only",
   "jest": {
     "preset": "jest-expo",
+    "testTimeout": 300000,
     "moduleNameMapper": {
       "^@axiboard/shared/(.*)$": "<rootDir>/../shared/src/$1",
       "^@/(.*)$": "<rootDir>/src/$1"

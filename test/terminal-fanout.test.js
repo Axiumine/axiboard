@@ -67,6 +67,15 @@ test("the replay turns the program's mouse modes on again, which the buffer may 
   assert.equal(plain.sent[0].args[1], 'screen');
 });
 
+test('a CLI the user added is replayed on the screen it draws, as the known ones, and keeps its cursor', () => {
+  const { fanout } = setup();
+  const s = session({ altScreen: true, isPlainTerminal: true, otherCli: { id: 'mine', name: 'Mine' } });
+  output(fanout, s, 'screen');
+  const phone = client();
+  fanout.attach(s, 't1', phone);
+  assert.deepEqual(phone.sent[0].args.slice(1), ['\x1b[?1049hscreen', 6, { altScreen: true, plain: false, cols: null, rows: null }]);
+});
+
 test('a plain terminal replays its buffer without screen or cursor codes', () => {
   const { fanout } = setup();
   const s = session({ isPlainTerminal: true, altScreen: true });

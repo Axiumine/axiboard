@@ -214,7 +214,7 @@ const stepsOf = (values, answers) => viewIn('nextstep', { sessions: sessionsOf()
 const valuesIn = (view) => Object.fromEntries(view.body.figures.map(({ key, value }) => [key, value]));
 
 test('what comes next for the sessions is counted once each, those set aside apart', () => {
-  const sessions = sessionsOf(busy('work'), openSession('idle'), openSession('review'), openSession('done'), openSession('asks', {}, { asks: true }), openSession('aside'), openSession('ended', { exited: true }), openSession('aside-asks'));
+  const sessions = sessionsOf(busy('work'), openSession('idle'), openSession('review'), openSession('done'), openSession('asks', {}, { asks: true }), openSession('aside'), openSession('ended', { exited: true }), openSession('aside-asks'), openSession('awaits', { awaiting: { since: NOW, until: NOW, for: [] } }));
   const waiting = { items: [waits('asks'), waits('aside-asks', { askedAt: NOW - HOUR }), waits('client:notes', { kind: 'confirmation', confirmation: asks({ client: 'client:notes' }) })] };
   const later = { sessions: ['aside', 'aside-asks', 'closed-aside'].map((sessionId) => ({ sessionId, title: '', until: NOW + DAY, note: '' })) };
   const bySession = {
@@ -233,13 +233,14 @@ test('what comes next for the sessions is counted once each, those set aside apa
       figures: [
         { key: 'attention', label: 'Needs you', value: '2', tone: 'warn', hint: 'Opens the session that waits for longest', open: openIt('aside-asks') },
         { key: 'working', label: 'Working', value: '1', tone: 'busy', open: { op: 'open-sessions', step: 'working' } },
+        { key: 'awaiting', label: 'Awaiting', value: '1', open: { op: 'open-sessions', step: 'awaiting' } },
         { key: 'review', label: 'In review', value: '2', tone: 'info', open: { op: 'open-sessions', step: 'review', withClosed: true } },
         { key: 'done', label: 'Done', value: '1', tone: 'good', open: { op: 'open-sessions', step: 'done' } },
         { key: 'idle', label: 'Idle', value: '1', open: { op: 'open-sessions', step: 'idle' } },
       ],
     },
   });
-  assert.deepEqual(valuesIn(stepsOf({})), { attention: '0', working: '0', review: '0', done: '0', idle: '0' });
+  assert.deepEqual(valuesIn(stepsOf({})), { attention: '0', working: '0', awaiting: '0', review: '0', done: '0', idle: '0' });
 });
 
 test('the next steps wait for the pull requests and for what is set aside, and never guess at them', () => {
@@ -247,9 +248,9 @@ test('the next steps wait for the pull requests and for what is set aside, and n
   assert.deepEqual(stepsOf({}, { later: undefined }), { state: 'loading' });
   const sessions = sessionsOf(busy('a'), openSession('b'));
   // Off: the two steps they tell are not there, and the others are certain.
-  assert.deepEqual(valuesIn(stepsOf({ sessions }, { sessionPulls: { state: 'off', text: 'Off' } })), { attention: '0', working: '1', idle: '1' });
+  assert.deepEqual(valuesIn(stepsOf({ sessions }, { sessionPulls: { state: 'off', text: 'Off' } })), { attention: '0', working: '1', awaiting: '0', idle: '1' });
   const view = stepsOf({ sessions }, { sessionPulls: failed('No.'), later: failed('No.') });
-  assert.deepEqual(valuesIn(view), { attention: '0', working: '1', review: '–', done: '–', idle: '–' });
-  assert.equal(view.body.figures[2].hint, 'The pull requests of the sessions could not be read');
+  assert.deepEqual(valuesIn(view), { attention: '0', working: '1', awaiting: '0', review: '–', done: '–', idle: '–' });
+  assert.equal(view.body.figures[3].hint, 'The pull requests of the sessions could not be read');
   assert.deepEqual(view.trouble, { text: 'Could not read the pull requests of the sessions', act: retry('sessionPulls', 'later') });
 });

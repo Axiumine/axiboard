@@ -3,6 +3,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
+import { PLAIN_SEARCH, textSearchOf } from '@axiboard/shared/list-search';
 import { pressLabel, pressText, textsOf } from '@/activity/testing/press';
 import { desktop, newDesktop, show, unmountAll } from '@/agents/testing/desktop';
 import { FilterChips, ListControls } from '@/components/sessions/ListControls';
@@ -52,8 +53,10 @@ function model(filters: ViewPatch['filters'] = {}, by: ViewPrefs['group']['by'] 
     online: true,
     sessions,
     inProject: false,
+    underField: false,
+    choosesGroups: true,
     data: { ready: true, loading: false, facts: { projects: [], live: {}, notices: {}, launches: new Map() }, clis: null, sessions },
-    search: { searching: false, query: '', excluded: new Set(), windows: false, search: '' },
+    search: { searching: false, query: '', excluded: new Set(), windows: false, search: '', options: textSearchOf(PLAIN_SEARCH), setOptions: () => {}, error: null },
     changeQuery: () => {},
     list: { total: 0, running: 0, runningSessions: [], groups: [] },
     resort: () => {},

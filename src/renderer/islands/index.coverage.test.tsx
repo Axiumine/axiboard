@@ -13,7 +13,7 @@ describe('islands-index entry: the Chat host chunk', () => {
     document.body.innerHTML = '';
   });
 
-  test('the entry sets chatHostSource.load to the import of views/chat/chat-host', { timeout: 30_000 }, async () => {
+  test('the entry sets chatHostSource.load to the import of views/chat/chat-host', async () => {
     document.body.innerHTML = '<div id="app-container"></div>';
     await import('./index');
     const load = chatHostSource.load;

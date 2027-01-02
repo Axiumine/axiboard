@@ -12,6 +12,7 @@
 // An alert carries the agent's words (its question, the end of its last
 // message), unless the user keeps them off the computer or the phone.
 
+import { originOf } from '../../shared/src/session-origin';
 import type { Optional } from '../common/maybe';
 import { present } from '../common/present';
 import { fieldsOf, textOr } from '../common/unknown-values';
@@ -110,7 +111,13 @@ function sessionRoutes(on: AlertEvents): [string, Route][] {
         on.exited(id);
       },
     ],
-    // Of an app outside Axiboard (app/confirmation-wiring.ts).
+    [
+      'session-awaiting',
+      (id, args) => {
+        on.awaitingChanged(id, !!args[1], fieldsOf(args[1]).answering === true);
+      },
+    ],
+    // Of an app outside Axiboard, or of the voice (app/confirmation-wiring.ts).
     [
       'client-question',
       (id, args) => {
@@ -171,10 +178,13 @@ function createVoice({ emit, titleOf, isLooking, onPhone, show, close, wanted = 
   // Whether a quiet session is told of is a setting of its own, read before this.
   const audible = (alert: SessionAlert): boolean => (alert.quiet !== undefined || wanted(alert.kind)) && !onPhone(alert.sessionId) && !isLooking(alert.sessionId);
 
+  // The voice's own window shows what it asks, and nothing said to it is kept: the phones alone are told.
+  const isOfVoice = ({ sessionId }: SessionAlert): boolean => originOf(sessionId) === 'voice';
+
   function publish(state: AlertState, alert: SaidAlert): void {
     state.alert = alert;
     emit('session-alert', forPhone(alert));
-    show(wordedAs(alert, quotes('computer')));
+    if (!isOfVoice(alert)) show(wordedAs(alert, quotes('computer')));
   }
 
   function announce(state: AlertState, alert: SessionAlert): void {
@@ -182,7 +192,7 @@ function createVoice({ emit, titleOf, isLooking, onPhone, show, close, wanted = 
     const said = { ...alert, title: titleOf(alert.sessionId) || 'A session', at: now() };
     publish(state, said);
     // As it is: the centre words it for each who lists it.
-    record(said);
+    if (!isOfVoice(said)) record(said);
   }
 
   function takeBack(id: string): void {
@@ -328,6 +338,23 @@ function createStates(deps: SessionAlertsDeps, voice: Voice) {
 
 type States = ReturnType<typeof createStates>;
 
+/**
+ * A turn that ended while the session waits for another, a time, checks or a file (session-awaiting.ts) is said once the
+ * session does not wait any more, unless another turn began. The answer to what the user wrote meanwhile is said at once:
+ * the end of the wait is then another end.
+ */
+function createHold(stateOf: States['stateOf'], finished: (id: string) => void) {
+  return (id: string, isAwaiting: boolean, isAnswering: boolean): void => {
+    const state = stateOf(id);
+    const { isHeld: wasHeld, isAnswering: hasAnswered } = state;
+    // One that is found waiting, after a restart, ended its turn before.
+    Object.assign(state, { isAwaiting, isAnswering, isHeld: isAwaiting && !state.busy });
+    if (!wasHeld || isAwaiting || state.busy) return;
+    if (hasAnswered) state.said = false;
+    finished(id);
+  };
+}
+
 /** What the turns of a session raise: a question, its end, the start of another. */
 function createTurns({ sessions, stateOf, read, schedule, quoting }: States, now: () => number) {
   function words(id: string, text: string): void {
@@ -349,7 +376,8 @@ function createTurns({ sessions, stateOf, read, schedule, quoting }: States, now
   function finished(id: string): void {
     const state = stateOf(id);
     state.busy = false;
-    if (state.said || asks(latest(state))) return;
+    state.isHeld = !!state.isAwaiting;
+    if ((state.isHeld && !state.isAnswering) || state.said || asks(latest(state))) return;
     state.said = true;
     schedule(state, { sessionId: id, kind: 'finished', body: FINISHED_BODY }, FINISHED_DELAY_MS);
   }
@@ -365,11 +393,12 @@ function createTurns({ sessions, stateOf, read, schedule, quoting }: States, now
     state.busy = true;
     state.over = false;
     state.said = false;
+    state.isHeld = false;
     // A question was answered, or a new turn began.
     read(id);
   }
 
-  return { words, attention, finished, busyChanged };
+  return { words, attention, finished, busyChanged, awaitingChanged: createHold(stateOf, finished) };
 }
 
 /** What ends an alert, or moves it: a change that is gone, a CLI that ended, a session with a new id. */
@@ -385,9 +414,7 @@ function createEndings({ sessions, read }: States, voice: Voice) {
     if (!state) return;
     // A question nobody can answer any more goes; "finished" stays true.
     if (latest(state)?.kind === 'attention') read(id);
-    state.busy = false;
-    state.over = true;
-    state.said = false;
+    Object.assign(state, { busy: false, over: true, said: false, isAwaiting: false, isHeld: false, isAnswering: false });
   }
 
   function rekey(oldId: string, newId: unknown): void {

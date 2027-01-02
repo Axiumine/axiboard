@@ -84,7 +84,12 @@ test('a language server message goes to the window that owns the server, if it i
 test("what a server says for a paired device reaches no window, and a device's graph question goes to the project", async () => {
   /** @type {unknown[][]} */
   const asked = [];
-  const ctx = await fresh({ 'knowledge.query': (/** @type {unknown[]} */ ...args) => (asked.push(args), 'rows') });
+  const ctx = await fresh({
+    'knowledge.query': (/** @type {unknown[]} */ ...args) => {
+      asked.push(args);
+      return 'rows';
+    },
+  });
   const manager = h.having(ctx.first('createLspManager').args[0], 'send');
   /** @type {typeof import('../../src/main/lsp/headless')} */
   const { DEVICE_OWNER } = require(h.src('lsp/headless.ts'));
@@ -267,6 +272,20 @@ test('a harness switched on or off restarts the watchers and tells the windows',
   });
   failing.first('createSettingsPatcher').args[0].onHarnessesChanged();
   assert.deepEqual(h.need(failing.logCalls.find(([, tag]) => tag === '[harness-toggle]')).slice(0, 3), ['error', '[harness-toggle]', 'disk gone']);
+});
+
+test('a CLI the user adds is kept apart from the global settings, told to the windows, and found by the launch', async () => {
+  const ctx = await fresh();
+  const events = ctx.fakes.remote.events;
+  events.length = 0;
+  const { id } = h.record(ctx.invoke('save-other-cli', null, { name: 'Mine', command: 'mine --fast' }));
+  assert.deepEqual(db().getSetting('otherClis'), [{ id, name: 'Mine', command: 'mine --fast' }]);
+  assert.deepEqual(db().getSetting('global'), {});
+  assert.ok(events.some(([channel]) => channel === 'other-clis-changed'));
+  const launchDeps = ctx.first('register', 'app/open-terminal').args[1]();
+  assert.deepEqual(launchDeps.otherCli(id), { id, name: 'Mine', command: 'mine --fast' });
+  ctx.invoke('remove-other-cli', id);
+  assert.equal(launchDeps.otherCli(id), undefined);
 });
 
 test('a harness is enabled unless the global settings disable it', async () => {

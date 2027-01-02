@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The checks without a model (src/main/checks), put together from what main.ts has: the sessions' rows and states, the
 // activity index, the squads' claims and what types into a session's terminal.
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import type { AgentProfiles } from '../agents/service';
 import { runGit } from '../factory/git-run';
@@ -9,16 +10,19 @@ import type { IpcMainLike } from '../ipc/handler-types';
 import { runAtLowPriority } from '../low-priority';
 import type { DbModule } from '../main-types';
 import { createBranchCheck } from '../checks/branch-check';
+import { registerBranchDiff } from '../checks/branch-diff';
+import { registerDiffComments, type RunningForComments } from '../checks/comments-draft';
 import { fileConflicts, type RunningSession } from '../checks/conflicts';
 import { fileSessions } from '../checks/file-sessions';
 import { registerChecks } from '../checks/ipc';
 import { sweepRedProofs, type ProofContext } from '../checks/red-proof';
 import { foldersOfProject, projectIdOfSession, repositoriesOf, type ProjectDb } from '../checks/repositories';
 import { agentExperience, writesOf } from '../checks/write-history';
+import { requireGitFolder } from '../projects-git-folders';
 import type { SessionState } from '../session-states';
 import { sessionTitle } from '../session-title';
 import { createSquadStore } from '../squad-store';
-import { createTypeIntoSession, type TypeIntoSessionDeps } from './terminal-io';
+import { createDraftInto, type DraftIntoDeps } from './draft-into';
 
 /** How far back the writes of a session count when it is not known when it started. */
 const LATELY_MS = 12 * 60 * 60 * 1000;
@@ -27,9 +31,9 @@ export interface ChecksWiringDeps {
   ipcMain: Pick<IpcMainLike, 'handle'>;
   db: ProjectDb & Pick<DbModule, 'DATA_DIR' | 'database'>;
   agents: Pick<AgentProfiles, 'store'>;
-  activeSessions: TypeIntoSessionDeps['activeSessions'];
+  activeSessions: DraftIntoDeps['activeSessions'];
   states: () => SessionState[];
-  delivery: { canSendNow(sessionId: string): string | null; onUserInput(sessionId: string, data: string): void };
+  delivery: DraftIntoDeps['delivery'];
   contextOf: (sessionId: string, cli: string) => Promise<ProofContext>;
   onQuit: (stop: () => void) => void;
   log: { error(...args: unknown[]): void };
@@ -68,6 +72,30 @@ function running(deps: ChecksWiringDeps, squads: ReturnType<typeof createSquadSt
   });
 }
 
+/** What the index has of a session that runs; a new one is not there yet. */
+function indexedOf({ db }: ChecksWiringDeps, sessionId: string, startedAt: number | null | undefined) {
+  const row = db.getCachedSessionInfo(sessionId);
+  return { cli: row?.runtime ?? 'claude', folder: row?.projectPath ?? null, at: Date.parse(row?.modified ?? '') || (startedAt ?? 0) };
+}
+
+/** The sessions that run, for the comments on a diff to go to one. */
+function runningForComments(deps: ChecksWiringDeps): RunningForComments[] {
+  const live = deps.states().filter((state) => !state.exited);
+  return live.map(({ sessionId, type, runtime, projectId, projectPath, busy, subagents, attention, startedAt }) => {
+    const { cli, folder, at } = indexedOf(deps, sessionId, startedAt);
+    return {
+      sessionId,
+      title: titleOf(deps, sessionId),
+      cli: type === 'terminal' ? type : (runtime ?? cli),
+      projectId: projectId ?? projectIdOfSession(deps.db, sessionId),
+      folder: projectPath ?? folder,
+      isBusy: busy || subagents,
+      isWaiting: attention,
+      at,
+    };
+  });
+}
+
 function agentOf({ agents }: ChecksWiringDeps, sessionId: string): { id: string; name: string } | null {
   const link = agents.store.links.linkOf(sessionId);
   return link ? { id: link.profileId, name: agents.store.get(link.profileId)?.name ?? link.profileName } : null;
@@ -75,19 +103,16 @@ function agentOf({ agents }: ChecksWiringDeps, sessionId: string): { id: string;
 
 export function wireChecks(deps: ChecksWiringDeps): void {
   const { ipcMain, db, activeSessions, delivery, contextOf } = deps;
-  const { typeIntoSession } = createTypeIntoSession(() => ({ activeSessions }));
   const squads = createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
+  const draft = createDraftInto({ activeSessions, delivery });
+  registerDiffComments(ipcMain, { sessions: () => runningForComments(deps), draft, randomId: randomUUID });
+  registerBranchDiff(ipcMain, { git: runGit, folderOf: (projectId, repo) => requireGitFolder(projectId, repo).path });
   const stop = registerChecks(ipcMain, {
     check: createBranchCheck(),
     folderOf: (id) => folderOf(deps, id),
     repositoriesOf: (id, folder) => repositoriesOf(folder, foldersOfProject(db, projectIdOfSession(db, id))),
     proof: { git: runGit, run: runAtLowPriority, context: (id) => contextOf(id, deps.db.getCachedSessionInfo(id)?.runtime ?? 'claude') },
-    isReady: (id) => delivery.canSendNow(id) !== 'not-ready',
-    type: (id, data) => {
-      typeIntoSession(id, data);
-      // It is a draft now: a squad's line must not join it (send-now.ts).
-      delivery.onUserInput(id, data);
-    },
+    draft,
     fileSessions: (file) =>
       fileSessions(
         {

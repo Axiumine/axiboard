@@ -79,7 +79,7 @@ const ASSIGNED_WORD = /(?:^|[\s;&|])CODEX_HOME=("[^"]*"|'[^']*'|[^\s;&|]*)/;
 function literalOf(assigned: string, home: string): string | null {
   const value = assigned.replace(/^(["'])(.*)\1$/, '$2');
   if (assigned.startsWith("'")) return value;
-  const expanded = value.replace(/^(~|\$HOME|\$\{HOME\})(?=$|\/)/, () => home);
+  const expanded = value.replace(/^(~|\$HOME|\$\{HOME})(?=$|\/)/, () => home);
   return /[$`\\]/.test(expanded) ? null : expanded;
 }
 

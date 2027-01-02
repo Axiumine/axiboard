@@ -23,6 +23,9 @@ const PERMISSION_KEYS: Record<AgentCli, readonly (keyof AgentPermissions)[]> = {
 /** A read-only start, as the permissions of every CLI say it: kept with the session, so that a resume is read-only too. */
 const READ_ONLY: AgentPermissions = { permissionMode: 'plan', codexSandbox: 'read-only', dangerouslySkipPermissions: false };
 
+/** What a bypass of the folder's comes to, whatever the modes saved beside it say. */
+const BYPASSED: AgentPermissions = { permissionMode: 'bypassPermissions', codexSandbox: 'danger-full-access', codexApproval: 'never' };
+
 export const isReadOnly = ({ permissionMode, codexSandbox }: AgentPermissions): boolean => permissionMode === READ_ONLY.permissionMode && codexSandbox === READ_ONLY.codexSandbox;
 
 /** What was saved with a scheduled task that runs as an agent (schedules.agentApproval). */
@@ -139,9 +142,10 @@ function permissionPatch(input: PolicyInput): Record<string, unknown> {
   const agreed: Record<string, unknown> = { ...agentPermissions(input) };
   const patch: Record<string, unknown> = {};
   const shown = shownInForm(options);
+  const folder: Options = options.dangerouslySkipPermissions ? { ...options, ...BYPASSED } : options;
   for (const key of PERMISSION_KEYS[cli]) {
     const onlyRestricts = !starter.trusted || shown.has(key);
-    if (agreed[key] === undefined || (onlyRestricts && !isStricter(key, agreed[key], options[key]))) continue;
+    if (agreed[key] === undefined || (onlyRestricts && !isStricter(key, agreed[key], folder[key]))) continue;
     patch[key] = agreed[key];
   }
   // A bypass of the folder's would cancel the mode the agent asks for.

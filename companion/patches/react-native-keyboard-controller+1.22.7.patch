@@ -1,0 +1,19 @@
+diff --git a/node_modules/react-native-keyboard-controller/android/src/main/java/com/reactnativekeyboardcontroller/modules/statusbar/StatusBarManagerCompatModuleImpl.kt b/node_modules/react-native-keyboard-controller/android/src/main/java/com/reactnativekeyboardcontroller/modules/statusbar/StatusBarManagerCompatModuleImpl.kt
+--- a/node_modules/react-native-keyboard-controller/android/src/main/java/com/reactnativekeyboardcontroller/modules/statusbar/StatusBarManagerCompatModuleImpl.kt
++++ b/node_modules/react-native-keyboard-controller/android/src/main/java/com/reactnativekeyboardcontroller/modules/statusbar/StatusBarManagerCompatModuleImpl.kt
+@@ -96,11 +96,11 @@
+     }
+   }
+ 
++  // Axiboard Mobile: both, each time. Up to Android 14 `controller` writes only the old flag, which Android 11+ drops once
++  // anything has used its insets controller, as React Native's module does: its call changes the window and the open
++  // dialogs. The old flag is what androidx reads back there (a new dialog copies it) and what MainActivity keeps it to.
+   fun setStyle(style: String) {
+-    if (!isEnabled()) {
+-      return original.setStyle(style)
+-    }
+-
++    original.setStyle(style)
+     UiThreadUtil.runOnUiThread {
+       getController()?.isAppearanceLightStatusBars = style == "dark-content"
+     }

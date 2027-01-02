@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { AWAY_IDS } from './away-ids';
+import { COMMANDS } from '@axiboard/shared/agents-actions-commands';
 import { AWAY_WORDS } from '@axiboard/shared/agents-away-unattended';
 import type { PromptImproverInfo } from '@axiboard/shared/remote/dto-review';
 import { isFieldShown, searchWhere } from '@axiboard/shared/settings-model';
 import { binaryText, knowledgeFields } from '@axiboard/shared/knowledge-config-model';
 import type { KnowledgeBinary, KnowledgeConfig } from './knowledge';
 import { TEMPLATES, TEMPLATES_AFTER, computerHas, fieldsFor, harnessHelp, terminalEngineNow, type CatalogTabKey } from '@axiboard/shared/settings-fields';
-import { COMPUTER, IMPROVER, IMPROVER_INTRO, VOICE_TRY, addressesText, desktopVersionText, mobileVersionText, pairedText, templateOwner } from './rows';
+import { COMPUTER, EXTERNAL_APPS, IMPROVER, IMPROVER_INTRO, VOICE_TRY, addressesText, desktopVersionText, mobileVersionText, pairedText, shortcutRow, templateOwner } from './rows';
 import type { PhoneSettingsTab } from './tabs';
 import type { GlobalSettingsInfo } from './types';
 
@@ -40,6 +41,8 @@ export interface ComputerInfo {
   mobileVersion: string | null;
   /** This build can stay connected in the background (Android). */
   keepAlive: boolean;
+  /** This phone can sign a yes to the screen of that computer. */
+  screenYes: boolean;
 }
 
 /** What has been read of each tab; a tab whose data is missing gives no rows. */
@@ -51,6 +54,8 @@ export interface SettingsSources {
   improver?: PromptImproverInfo;
   /** The computer has the settings of "While you are away". */
   away?: boolean;
+  /** The computer lets a device see and change the apps outside Axiboard. */
+  externalApps?: boolean;
 }
 
 type Row = { id: string; title: string; description?: string; section?: string };
@@ -69,11 +74,14 @@ function rowsOf(tab: PhoneSettingsTab, sources: SettingsSources): Row[] {
     case 'agents':
     case 'voice':
     case 'editor':
-      return sources.global ? [...catalogRows(tab, sources.global), ...(tab === 'voice' ? [VOICE_TRY] : []), ...(tab === 'agents' && sources.away ? AWAY_ROWS : [])] : [];
+      return sources.global ? [...catalogRows(tab, sources.global), ...(tab === 'voice' ? [VOICE_TRY] : []), ...(tab === 'agents' && sources.away ? AWAY_ROWS : []), ...(tab === 'agents' && sources.externalApps ? [EXTERNAL_APPS] : [])] : [];
     case 'knowledge':
       return sources.binary ? knowledgeRows(sources.binary, sources.config) : [];
     case 'improver':
       return sources.improver ? improverRows(sources.improver) : [];
+    case 'shortcuts':
+      // The commands are the same with every computer that has the tab.
+      return COMMANDS.map((command) => ({ ...shortcutRow(command), section: command.group }));
     default:
       return [];
   }
@@ -91,7 +99,7 @@ const AWAY_ROWS: readonly Row[] = [
   away('queue', AWAY_WORDS.queue),
 ];
 
-function computerRows({ desktop, computers, routes, hello, offline, mobileVersion, keepAlive }: ComputerInfo): Row[] {
+function computerRows({ desktop, computers, routes, hello, offline, mobileVersion, keepAlive, screenYes }: ComputerInfo): Row[] {
   const rows: (Row | false)[] = [
     { id: 'computers', title: COMPUTER.computers, description: computers.join(', ') },
     routes.length > 1 && { id: 'route', title: COMPUTER.route, description: routes.join(', ') },
@@ -102,6 +110,7 @@ function computerRows({ desktop, computers, routes, hello, offline, mobileVersio
     !!hello && { id: 'device', title: COMPUTER.device, description: hello.deviceName },
     { id: 'addresses', title: COMPUTER.addresses, description: addressesText(desktop) },
     { id: 'paired', title: COMPUTER.paired, description: pairedText(desktop) },
+    screenYes && { id: 'screen-yes', title: COMPUTER.screenYes, description: COMPUTER.screenYesHelp },
     { id: 'notifications', title: COMPUTER.notifications, description: COMPUTER.notificationsHelp },
     keepAlive && { id: 'keep-connected', title: COMPUTER.keepConnected, description: COMPUTER.keepConnectedHelp },
     offline && { id: 'reconnect', title: COMPUTER.reconnect },

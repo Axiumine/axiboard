@@ -23,6 +23,7 @@ import { lockState, type LockState, type ScreenLockDeps } from '../screen/lock';
 import { SessionLookers } from '../screen/lookers';
 import { Looks } from '../screen/looks';
 import { ScreenTools } from '../screen/screen-tools';
+import { SignedYes } from '../screen/signed-yes';
 import { StopKeys } from '../screen/stop-keys';
 import { eyesFor, type EyesDeps } from '../screen/system-eyes';
 import type { Eyes } from '../screen/eyes';
@@ -39,7 +40,7 @@ export interface ScreenDeps extends Pick<EyesDeps, 'platform' | 'arch' | 'env'> 
     utilityProcess: { fork: (file: string, args: string[], options: { serviceName: string; stdio: 'ignore' }) => ListerChild };
   };
   sessionTools: Pick<SessionControlWiring, 'host' | 'serveScreen'>;
-  db: Pick<DbModule, 'getMeta' | 'getCachedSessionInfo' | 'setSetting' | 'withImmediateTransaction'> & { getSetting(key: 'global'): unknown };
+  db: Pick<DbModule, 'getMeta' | 'getCachedSessionInfo' | 'setSetting' | 'withImmediateTransaction'> & { getSetting(key: string): unknown };
   addSink: (sink: Sink) => unknown;
   run: ScreenLockDeps['run'];
   log: { error: (...args: unknown[]) => void };
@@ -70,6 +71,7 @@ function turnOffWhatIsNotHere(deps: ScreenDeps): void {
 
 class ScreenAccess {
   readonly tools: ScreenTools;
+  readonly signedYes: SignedYes;
   private readonly deps: ScreenDeps;
   private readonly consents: Consents;
   private readonly drawings: Drawings;
@@ -114,6 +116,7 @@ class ScreenAccess {
     });
     this.drawings = new Drawings({ platform, BrowserWindow: electron.BrowserWindow, screen: electron.screen, page: page('annotations.html'), keys: this });
     this.mac = this.ofThisMac();
+    this.signedYes = new SignedYes({ program: this.mac?.program ?? null, settings: { getSetting: (key) => db.getSetting(key), setSetting: (key, value) => db.setSetting(key, value) } });
     this.eyes = this.ofThisSystem();
     this.lockState = lockState({ platform, env: deps.env, powerMonitor: electron.powerMonitor, run: deps.run });
     this.watch = new LockWatch({
@@ -133,7 +136,7 @@ class ScreenAccess {
       isActing: () => this.isActing(),
     });
     const minutes = async (): Promise<number> => ((await this.lockState()) === 'unknown' ? SHORT_MINUTES : CONSENT_MINUTES);
-    const lookers = new SessionLookers({ consents: this.consents, stopKeys: () => this.keys.name, minutes, app: host.app, settingsFor: host.settingsFor, liveState: host.liveState, db });
+    const lookers = new SessionLookers({ consents: this.consents, stopKeys: () => this.keys.name, minutes, canSign: this.canSign, app: host.app, settingsFor: host.settingsFor, liveState: host.liveState, db });
     this.tools = new ScreenTools({ looks: this.looks, lookers, isOn: () => this.isOn('agentsSeeScreen'), sees: this.eyes.sees, log });
     this.wereOn = this.areOn();
   }
@@ -142,6 +145,8 @@ class ScreenAccess {
   readonly stop = (): void => {
     this.end(false);
   };
+
+  private readonly canSign = async (): Promise<boolean> => (await this.signedYes.phones()).length > 0;
 
   private end(isTurnedOff: boolean): void {
     this.looks.stop();
@@ -167,7 +172,6 @@ class ScreenAccess {
   /** What the rest of the app may know of it. */
   forApp(): ScreenOfApp {
     return {
-      isOpenTo: (id) => this.consents.isOpenTo(id),
       looks: this.looks,
       hands: (deps) => this.hands(deps),
       onStop: (listener) => {
@@ -184,6 +188,8 @@ class ScreenAccess {
       sees: this.eyes.sees,
       stopKeys: () => this.keys.name,
       isShortcut: (keys) => this.deps.electron.globalShortcut.isRegistered(asAccelerator(keys, this.deps.platform)),
+      signedYes: this.signedYes,
+      canSign: this.canSign,
       canTellLock: async () => (await this.lockState()) !== 'unknown',
     };
   }
@@ -293,8 +299,6 @@ class ScreenAccess {
 
 /** What the rest of the app may know of it. */
 export interface ScreenOfApp {
-  /** Whether this session, by the id it has now, may see something of the screen, or asks the user to: no phone writes in it meanwhile. */
-  isOpenTo: (sessionId: string) => boolean;
   looks: Pick<Looks, 'unlock' | 'findInFront' | 'shoot' | 'firstBare' | 'drawOn'>;
   /** What the system lets the app see. */
   sees: Eyes['sees'];
@@ -310,6 +314,10 @@ export interface ScreenOfApp {
   isShortcut: (keys: Keys) => boolean;
   /** Where it cannot be told that the screen was locked, nothing that uses it should last long. */
   canTellLock: () => Promise<boolean>;
+  /** The phones that may say yes to the screen, and what they sign. */
+  signedYes: SignedYes;
+  /** Whether there is such a phone. */
+  canSign: () => Promise<boolean>;
 }
 
 export function createScreen(deps: ScreenDeps): ScreenOfApp {

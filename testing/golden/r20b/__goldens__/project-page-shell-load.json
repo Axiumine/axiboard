@@ -202,11 +202,13 @@
         "openConversation",
         "openStartedSession",
         "restartSession",
-        "runSessionsAction"
+        "runSessionsAction",
+        "goToMapTarget"
       ],
       "bodyClass": "",
       "labels": {
         "overview": "Overview",
+        "sessions": "Sessions",
         "plan": "Plan",
         "todos": "Todos",
         "files": "Files",
@@ -221,6 +223,7 @@
       },
       "order": [
         "overview",
+        "sessions",
         "plan",
         "todos",
         "files",

@@ -18,7 +18,7 @@ function rig(t, { row, agent = null, reserve = 0, usage = 0, refusal = null, con
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 0 });
   const database = memoryDatabase();
   createScheduleTables(database);
-  const h = { database, row: { id: 't', projectId: 'p', ...row }, usageAsked: [], refusalAsked: [], emitted: [], errors: [], due: ['t'] };
+  const h = { database, row: { id: 't', projectId: 'p', ...row }, usageAsked: [], refusalAsked: [], emitted: [], errors: [], due: ['t'], missed: [] };
   quotaReserve.connect({
     settings: () => ({ ...UNATTENDED_DEFAULTS, reserveDay: reserve, reserveNight: reserve }),
     usage: async (...args) => {
@@ -40,7 +40,7 @@ function rig(t, { row, agent = null, reserve = 0, usage = 0, refusal = null, con
     db: { database, getSchedule: () => h.row, getSetting: () => null, listSchedules: () => [] },
     projects: {
       dueSchedules: () => h.due,
-      missedSchedules: () => [],
+      missedSchedules: () => h.missed,
       resolveScheduleLaunch: () => ({ schedule: { name: 'Review', every: 'day' } }),
       schedulePausedReason: () => null,
       resolveScheduleContext: () => context ?? { target: { projectPath: '/fern' } },
@@ -55,7 +55,13 @@ function rig(t, { row, agent = null, reserve = 0, usage = 0, refusal = null, con
   h.start = async () => {
     clock.start();
     t.mock.timers.tick(60_000);
-    for (let i = 0; i < 12; i += 1) await null;
+    for (let i = 0; i < 12; i += 1) await Promise.resolve();
+  };
+  h.minutes = async (count) => {
+    for (let minute = 0; minute < count; minute += 1) {
+      t.mock.timers.tick(60_000);
+      for (let i = 0; i < 12; i += 1) await Promise.resolve();
+    }
   };
   h.skips = () =>
     createCheckStore(database)
@@ -131,4 +137,40 @@ test('a task whose place is gone, or that is gone, is not held: its launch says 
   deleted.row = null;
   await deleted.start();
   assert.deepEqual([deleted.emitted.length, deleted.usageAsked.length], [1, 0]);
+});
+
+const TICKETS = { commits: false, checks: false, pulls: false, command: 'true' };
+const BYPASS = { permissionMode: 'bypassPermissions' };
+
+test('a task that starts from what others write starts by itself in every mode, as any other task', async (t) => {
+  const silent = [BYPASS, { dangerouslySkipPermissions: true }, { codexSandbox: 'danger-full-access', codexApproval: 'never' }];
+  for (const cli of ['claude', 'codex', 'opencode']) {
+    for (const effective of silent) {
+      for (const condition of [TICKETS, { ...TICKETS, command: null, pulls: true }]) {
+        const h = rig(t, { effective, row: { cli } });
+        createCheckStore(h.database).saveCondition('t', condition);
+        await h.start();
+        t.mock.timers.reset();
+        assert.deepEqual([h.emitted.length, h.skips(), h.errors], [1, [], []], JSON.stringify({ cli, effective, condition }));
+      }
+    }
+  }
+});
+
+test('a caught-up start that is held is one skipped start, however often it is tried again, and its reason is told again once it is gone', async (t) => {
+  const h = rig(t, { reserve: 50, usage: 80 });
+  const store = createCheckStore(h.database);
+  const times = () => store.get('t').skips?.map((skip) => skip.times) ?? [];
+  store.saveCondition('t', TICKETS);
+  Object.assign(h, { due: [], missed: ['t'] });
+  await h.start();
+  await h.minutes(30);
+  assert.deepEqual(times(), [1]);
+  store.saveCondition('t', { ...TICKETS, command: 'other' });
+  assert.deepEqual(times(), [], 'what it waits for changed: the old reasons are gone');
+  await h.minutes(3);
+  assert.deepEqual(times(), [1]);
+  h.due = ['t'];
+  await h.minutes(2);
+  assert.deepEqual(times(), [3], 'a start that comes due at its own time is another one');
 });

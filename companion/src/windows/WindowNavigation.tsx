@@ -3,7 +3,7 @@
 // Expo Router's own focus context (useIsFocused asks it): not in its index, so
 // from its build, which the package exports. Look here after an SDK upgrade.
 import { FocusedRouteKeyContext, IsFocusedContext } from 'expo-router/build/react-navigation/core/useIsFocused';
-import { NavigationContext, NavigationRouteContext } from 'expo-router/react-navigation';
+import { NavigationContainerRefContext, NavigationContext, NavigationRouteContext } from 'expo-router/react-navigation';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,7 +14,9 @@ import { chrome, colors, spacing } from '@/theme';
 // Router of its own (the router is global, the main window's). The screens
 // it shows still ask what navigation answers: whether they are in sight
 // (always, here), and what their header holds (Stack.Screen's title and
-// buttons). This answers that, and draws the header.
+// buttons). This answers that, and draws the header. Their useFocusEffect
+// waits for a navigation container first: the stand-in is that one too, or
+// the effect never runs.
 
 type HeaderOptions = { title?: string; headerRight?: () => ReactNode };
 
@@ -53,31 +55,33 @@ export function WindowNavigation({ title, tabs, action, bare = false, children }
   const navigation = useMemo(() => windowNavigation((next) => setOptions((now) => ({ ...now, ...next }))), []);
   return (
     // The stand-in has what the screens call; React Navigation's own type asks for much more.
-    <NavigationContext.Provider value={navigation as never}>
-      <NavigationRouteContext.Provider value={ROUTE as never}>
-        <IsFocusedContext.Provider value>
-          <FocusedRouteKeyContext.Provider value={ROUTE.key}>
-            <View style={styles.screen}>
-              {bare ? null : (
-                <View style={[styles.header, { paddingTop: insets.top }]}>
-                  <Text style={[styles.title, !tabs && styles.titleFills]} numberOfLines={1}>
-                    {options.title || title}
-                  </Text>
-                  {tabs}
-                  {action || options.headerRight ? (
-                    <View style={styles.right}>
-                      {action}
-                      {options.headerRight?.()}
-                    </View>
-                  ) : null}
-                </View>
-              )}
-              <View style={styles.body}>{children}</View>
-            </View>
-          </FocusedRouteKeyContext.Provider>
-        </IsFocusedContext.Provider>
-      </NavigationRouteContext.Provider>
-    </NavigationContext.Provider>
+    <NavigationContainerRefContext.Provider value={navigation as never}>
+      <NavigationContext.Provider value={navigation as never}>
+        <NavigationRouteContext.Provider value={ROUTE as never}>
+          <IsFocusedContext.Provider value>
+            <FocusedRouteKeyContext.Provider value={ROUTE.key}>
+              <View style={styles.screen}>
+                {bare ? null : (
+                  <View style={[styles.header, { paddingTop: insets.top }]}>
+                    <Text style={[styles.title, !tabs && styles.titleFills]} numberOfLines={1}>
+                      {options.title || title}
+                    </Text>
+                    {tabs}
+                    {action || options.headerRight ? (
+                      <View style={styles.right}>
+                        {action}
+                        {options.headerRight?.()}
+                      </View>
+                    ) : null}
+                  </View>
+                )}
+                <View style={styles.body}>{children}</View>
+              </View>
+            </FocusedRouteKeyContext.Provider>
+          </IsFocusedContext.Provider>
+        </NavigationRouteContext.Provider>
+      </NavigationContext.Provider>
+    </NavigationContainerRefContext.Provider>
   );
 }
 

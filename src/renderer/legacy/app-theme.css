@@ -39,7 +39,7 @@
   background: var(--vs-selection-background);
   color: var(--vs-selection-foreground);
 }
-:root[data-app-theme] .session-item.active:not(.needs-attention):not(.response-ready) .session-row :is(.session-summary, .session-time, .session-project, .session-folder, .session-meta, .session-mark-icon),
+:root[data-app-theme] .session-item.active:not(.needs-attention):not(.response-ready) .session-row :is(.session-summary, .session-time, .session-project, .session-folder, .session-meta, .awaiting-mark, .session-mark-icon),
 :root[data-app-theme] .session-item.active .session-row .session-actions button { color: var(--vs-selection-foreground); }
 /* High contrast themes outline it too. */
 :root[data-app-theme-type^="hc"] .session-item.active .session-row {
@@ -91,11 +91,11 @@
 
 /* ── Inputs and primary buttons ────────────────────────────────────── */
 
-:root[data-app-theme] :is(.settings-input, .settings-select, .session-filter-select, #search-input) {
+:root[data-app-theme] :is(.settings-input, .settings-select, .session-filter-select, #search-box) {
   background-color: var(--vs-input-background);
   color: var(--vs-input-foreground);
 }
-:root[data-app-theme] :is(.settings-input, .settings-select, .session-filter-select, #search-input):not(:focus):not(.is-on) {
+:root[data-app-theme] :is(.settings-input, .settings-select, .session-filter-select, #search-box):not(:focus):not(:focus-within):not(.is-on):not(.is-wrong) {
   border-color: var(--vs-input-border);
 }
 :root[data-app-theme] :is(.settings-input, #search-input)::placeholder { color: var(--vs-input-placeholder); }

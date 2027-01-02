@@ -28,7 +28,7 @@ function advance({ a, b, v, offset }: Search, d: number, k: number): boolean {
   return x >= a.length && y >= b.length;
 }
 
-/** The shortest edit script (Myers), or null past maxEdits. */
+/** The shortest edit script (Myers) from the lines `a` to the lines `b`, or null past maxEdits. */
 function editScript(a: string[], b: string[], maxEdits: number): Op[] | null {
   const offset = maxEdits + 1;
   const search: Search = { a, b, v: new Int32Array(2 * offset + 1), offset };
@@ -125,4 +125,4 @@ function lineDiff(before: string, after: string, context = 3, maxEdits = 1500): 
   return hunkRanges(ops, context).flatMap((range) => hunkLines(ops, range, numbers));
 }
 
-export { lineDiff };
+export { lineDiff, editScript };

@@ -3,6 +3,7 @@
 // What the parts of session-windows.ts share.
 
 import type { BrowserWindow } from 'electron';
+import type { OtherCli } from '../../shared/src/other-cli';
 
 export const RETURNING = 'returning';
 
@@ -26,6 +27,7 @@ export const SESSION_WINDOW_EVENTS = [
   'session-owner-changed',
   'session-context',
   'session-quiet',
+  'session-awaiting',
   'handoffs-changed',
   'session-changes-changed',
   'session-pull-requests-changed',
@@ -45,6 +47,7 @@ export interface WindowedSession {
   outputBuffer: string[];
   altScreen?: boolean;
   isPlainTerminal?: boolean;
+  otherCli?: OtherCli;
   projectPath?: string;
   runtime?: string;
   exited?: boolean;

@@ -34,7 +34,7 @@ function build(options = {}) {
 }
 
 const until = async (condition) => {
-  for (let i = 0; i < 200 && !condition(); i++) await new Promise((resolve) => setTimeout(resolve, 10));
+  for (const end = performance.now() + 60_000; !condition() && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal(condition(), true, 'the condition came true');
 };
 

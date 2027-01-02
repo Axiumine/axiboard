@@ -25,6 +25,7 @@ import { state } from './projects-state';
 import { writeIfMissing } from './projects-fs';
 import { ensureProjectEnvFile, LEGACY_ENV_FILE_NAME, migrateLegacyEnvFiles } from './projects-env';
 import type { ProjectRow } from './projects-types';
+import { fileText } from './text-bytes';
 
 const MANAGED_START = '<!-- axiboard:managed -->';
 const MANAGED_END = '<!-- /axiboard:managed -->';
@@ -113,18 +114,20 @@ export function writeProjectFiles(root: string, name: string, folderPaths: strin
  */
 function syncBriefFile(filePath: string, block: string): void {
   if (!fs.existsSync(filePath)) return;
-  const text = fs.readFileSync(filePath, 'utf8');
+  // The user's own text stays byte for byte, UTF-8 or not.
+  const { text, into, bytes } = fileText(fs.readFileSync(filePath));
+  const written = into(block.trimEnd());
   // Remove every complete block, not just the first. Do not let an unclosed
   // header consume a later block (or the user's notes between them).
   const done = { inserted: false };
   const replacement = (): string => {
     if (done.inserted) return '';
     done.inserted = true;
-    return block.trimEnd() + '\n';
+    return written + '\n';
   };
   let next = text.replace(/<!-- axiboard:managed -->(?:(?!<!-- axiboard:managed -->)[\s\S])*?<!-- \/axiboard:managed -->\r?\n?/g, replacement);
-  if (!done.inserted) next = block.trimEnd() + '\n\n' + next.trimStart();
-  if (next !== text) writeFileThrough(filePath, next);
+  if (!done.inserted) next = written + '\n\n' + next.trimStart();
+  if (next !== text) writeFileThrough(filePath, bytes(next));
 }
 
 function writeBriefBlock(projectId: string): void {

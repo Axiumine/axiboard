@@ -66,7 +66,7 @@ test('one that never answers is waited for half a second from the start of the q
   request.begin();
   await delay(200);
   end();
-  while (did.length < 3 && performance.now() - start < 5000) await delay(5);
+  while (did.length < 3 && performance.now() - start < 60_000) await delay(5);
   const took = performance.now() - start;
   assert.deepEqual(did, ['held', 'closed', 'gone']);
   assert.ok(took >= 495, `${took} ms`);

@@ -24,6 +24,7 @@ import { createAgents } from './agents-wiring';
 import { wireAgentTrials } from './agent-trials-wiring';
 import { createMaintenance } from './maintenance-wiring';
 import { wireChecks } from './checks-wiring';
+import { launchKeptWith, wireRestart } from './restart-wiring';
 import { SessionControlWiring } from './session-control-wiring';
 import { CLIS_WITH_TOOLS } from './session-tools-server';
 import { attempt } from './steps';
@@ -49,13 +50,13 @@ export function bootLauncher(host: SessionHost) {
   // Start, resume or fork a session with an id minted here, through the same open-terminal handler the window uses.
   const sessionLauncher = createSessionLauncher({
     openTerminal: (...args: unknown[]) => present(getHandler('open-terminal'), 'handler of open-terminal').fn(null, ...args),
-    effectiveSettings,
-    activeSessions,
-    sessionConfig,
-    getCachedSession,
+    ...{ effectiveSettings, activeSessions, sessionConfig, getCachedSession },
+    launchKept: launchKeptWith(getCachedSession),
     onLaunched: () => notifyRendererProjectsChanged('sessions'),
     resolveScheduleLaunch: (id) => activity.scheduling.resolveScheduleLaunch(id),
+    missingCli: (cli, projectId, projectPath) => preflight.missingCli(cli, projectId, projectPath),
   });
+  wireRestart(host, sessionLauncher);
 
   // What the agents did, and the review of it (app/activity-wiring.ts).
   const activity = createActivity(ipcMain, {

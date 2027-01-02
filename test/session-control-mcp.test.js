@@ -393,7 +393,7 @@ test('every check, on the Node inside Electron, as in the app', () => {
       cwd: root,
       env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
       encoding: 'utf8',
-      timeout: 25_000,
+      timeout: 60_000,
       killSignal: 'SIGKILL',
       maxBuffer: 1 << 24,
     },

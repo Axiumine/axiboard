@@ -9,9 +9,9 @@ import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } fro
 
 import { useGenUi } from '@/genui/store';
 import { act } from '@/projects/queries';
+import { typeCommand } from '@/sessions/type-in';
 import { request, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import { terminalSend } from '@axiboard/shared/attachment-paste';
 
 // react-native-webview types its class as WebView<P = undefined>, which makes
 // every prop `never`; give it the shape it actually has.
@@ -20,15 +20,6 @@ const WebView = RNWebView as unknown as ComponentType<WebViewProps & { ref?: Ref
 
 /** The page is a few megabytes: a slow link takes its time. */
 const PAGE_TIMEOUT_MS = 90_000;
-const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-/** What a button or a form of the interface sends: typed into the session, then Enter, as on the desktop. */
-async function sendLine(sessionId: string, text: string): Promise<void> {
-  const { writes, enterAfterMs } = terminalSend(text, []);
-  for (const data of writes) await request('terminal-input', [sessionId, data]);
-  await pause(enterAfterMs);
-  await request('terminal-input', [sessionId, '\r']);
-}
 
 /**
  * An interface an agent showed (show_ui), drawn by the computer's own renderer
@@ -63,9 +54,9 @@ export default function GenUiScreen() {
           Alert.alert('Not sent', 'The session is not running.');
           return;
         }
-        sendLine(shown.sessionId, message.text)
-          .then(() => Alert.alert('Sent', 'The answer was sent to the session.'))
-          .catch((err: any) => Alert.alert('Could not send', err?.message || String(err)));
+        // What a button or a form of the interface sends: typed into the session, then Enter, as on the desktop.
+        const sessionId = shown.sessionId;
+        typeCommand(sessionId, message.text, (data) => request('terminal-input', [sessionId, data]), { button: 'Send it', failed: 'Could not send', done: () => Alert.alert('Sent', 'The answer was sent to the session.') });
       } else if (message.type === 'open' && typeof message.url === 'string' && /^https?:\/\//i.test(message.url)) {
         Alert.alert('Open this link?', message.url, [
           { text: 'Cancel', style: 'cancel' },

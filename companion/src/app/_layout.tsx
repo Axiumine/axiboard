@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import '@/remote/random';
+import '@/projects/plan-writers';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { router, type Href } from 'expo-router';
@@ -29,6 +30,8 @@ import { localFileHref, openedRecently } from '@/files/incoming';
 import { AppStack as Stack } from '@/layout/AppStack';
 import { BottomInsetTaken } from '@/layout/bottomInset';
 import { SidebarDivider } from '@/layout/SidebarDivider';
+import { useDisplaySize } from '@/layout/size';
+import { useSideRoom } from '@/layout/sideRoom';
 import { isDuoModel } from '@/layout/hinge';
 import { onFront } from '@/notifications/front';
 import { CommandPalette } from '@/palette/Palette';
@@ -68,12 +71,16 @@ export default function RootLayout() {
     return () => clearTimeout(timer);
   }, []);
 
+  // A change of Android's display size keeps the activity, but switches, fields and icons keep the sizes they were made
+  // with: the screens are drawn anew, and the router keeps the ones that are open.
+  const displaySize = useDisplaySize();
+
   return (
     // Keyboard height and movement, for screens that keep a field above the keyboard.
     <KeyboardProvider>
       <QueryClientProvider client={queryClient}>
         <StatusBar style={statusBarStyle} />
-        <WithDownloadBar>
+        <WithDownloadBar key={displaySize}>
           <Stack
             screenOptions={{
               // The line under a header drawn in JavaScript (a computer's) is light unless told.
@@ -88,12 +95,15 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
             <Stack.Screen name="pair" options={{ title: 'Pair with a computer' }} />
             <Stack.Screen name="task-log" options={{ title: 'Task' }} />
+            <Stack.Screen name="first-steps" options={{ title: 'Set up Axiboard' }} />
+            <Stack.Screen name="computer-log" options={{ title: 'Log of the computer' }} />
             <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
             <Stack.Screen name="new-project" options={{ title: 'New project' }} />
             <Stack.Screen name="new" options={{ title: 'New session' }} />
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
             <Stack.Screen name="voice" options={{ title: 'Voice' }} />
             <Stack.Screen name="knowledge/map" options={{ title: 'Code map' }} />
+            <Stack.Screen name="knowledge/lens" options={{ title: 'Lens' }} />
             <Stack.Screen name="agents/index" options={{ title: 'Agents' }} />
             <Stack.Screen name="agents/[id]" options={{ title: 'Agent' }} />
             <Stack.Screen name="agents/new" options={{ title: 'New agent' }} />
@@ -113,9 +123,11 @@ export default function RootLayout() {
             <Stack.Screen name="agents/unattended" options={{ title: 'While you are away' }} />
             <Stack.Screen name="new-squad" options={{ title: 'New squad' }} />
             <Stack.Screen name="genui" options={{ title: 'Interface' }} />
+            <Stack.Screen name="squad-messages" options={{ title: 'Squad messages' }} />
             <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
             <Stack.Screen name="project/[id]/index" options={{ title: 'Project' }} />
+            <Stack.Screen name="session-map" options={{ title: 'Session map', headerShown: false }} />
             <Stack.Screen name="folders" options={{ title: 'Choose a folder' }} />
             <Stack.Screen name="folder-settings" options={{ title: 'Folder settings' }} />
             <Stack.Screen name="files" options={{ title: 'Files' }} />
@@ -224,8 +236,9 @@ function WithDownloadBar({ children }: { children: ReactNode }) {
   const demo = useConnection((s) => isDemo(s.desktop)) && !typing;
   // The demo's bar is the lowest: it takes the edge of the screen from the bars above it.
   const below = shown || notice || asking || demo;
+  const sides = useSideRoom();
   return (
-    <View style={styles.screens}>
+    <View style={[styles.screens, sides]}>
       {ON_COMPUTER ? <ConnectionBanner wholeWindow /> : null}
       <BottomInsetTaken taken={shown || notice || asking || telling || status || demo}>
         <View style={styles.screens}>{children}</View>

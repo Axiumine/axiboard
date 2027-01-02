@@ -14,7 +14,9 @@ import { env } from './env';
 import { useEnforcedClass } from './enforce';
 import { LATER_HEADER } from './later';
 import type { ShownModel } from './later';
+import type { AgentData } from './model-types';
 import type { FolderData, ItemData, SessionsListData, SlugGroupData, WorktreeData } from './model';
+import { SessionAgentMark, useAgentNow } from '../../agent-profiles/session-agent';
 import { SessionRow } from './SessionRow';
 import type { SidebarUi } from './ui-state';
 import { present } from '../../../../common/present';
@@ -331,6 +333,39 @@ function LaterGroup({ list, ctx }: Readonly<{ list: SessionsListData; ctx: TreeC
   );
 }
 
+/** An agent and the sessions it is at work in, under a heading that folds as a folder's does: its look, its name, what it is for. */
+function AgentGroup({ agent, ctx }: Readonly<{ agent: AgentData; ctx: TreeContext }>): ReactElement {
+  const { ui } = ctx;
+  const key = 'ph-' + agent.id;
+  const className = 'project-header agent-header' + (ui.isCollapsed(key) ? ' collapsed' : '');
+  const ref = useEnforcedClass<HTMLDivElement>(className);
+  const now = useAgentNow(agent.agentId, agent.name);
+  const count = agent.list.visible.length + agent.list.older.length;
+  return (
+    <div className="project-group agent-group" id={agent.id}>
+      <div
+        className={className}
+        id={key}
+        title={now.title}
+        ref={ref}
+        onClick={(e) => {
+          ui.setCollapsed(key, !e.currentTarget.classList.contains('collapsed'), true);
+        }}
+      >
+        <span className="arrow">▼</span>
+        {agent.agentId === null ? <span className="agent-none">{htmlNodes(ICONS.terminal(14))}</span> : <SessionAgentMark session={{ agentId: agent.agentId, agentName: agent.name }} size={26} />}
+        <span className="agent-names">
+          <span className="project-name">{now.name}</span>
+          {now.role ? <span className="agent-role">{now.role}</span> : null}
+        </span>
+        <span className="agent-state" />
+        <span className="agent-count">{count}</span>
+      </div>
+      <SessionsList list={agent.list} ctx={ctx} />
+    </div>
+  );
+}
+
 export interface SessionsTreeProps {
   model: ShownModel;
   ui: SidebarUi;
@@ -349,6 +384,9 @@ export function SessionsTree({ model, ui, bound, generation }: Readonly<Sessions
         <Fragment key={folder.id}>
           <FolderGroup folder={folder} ctx={ctx} />
         </Fragment>
+      ))}
+      {(model.agents ?? []).map((agent) => (
+        <AgentGroup key={agent.id} agent={agent} ctx={ctx} />
       ))}
       {model.flat ? <SessionsList list={model.flat} ctx={ctx} /> : null}
       {model.later ? <LaterGroup list={model.later} ctx={ctx} /> : null}

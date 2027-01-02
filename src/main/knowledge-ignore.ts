@@ -11,6 +11,7 @@ import { deps, memory } from './knowledge-state';
 import { allKnowledgeFolders, isInsidePath, realOrResolved } from './knowledge-folders';
 import { byCodeUnit, withoutTrailing } from './knowledge-text';
 import type { FolderEntry } from './knowledge-types';
+import { fileText, type FileText } from './text-bytes';
 
 // The block of .cbmignore this module keeps: the folders inside that have a graph of their own.
 const IGNORE_FILE = '.cbmignore';
@@ -60,10 +61,10 @@ function stripBlock(text: string): string {
 }
 
 /** The file's text with the block that leaves `inside` out, or without one when nothing is left out. */
-function withBlock(text: string, inside: string[]): string {
+function withBlock({ text, into }: FileText, inside: string[]): string {
   const rest = stripBlock(text);
   if (!inside.length) return rest;
-  const block = [IGNORE_START, ...inside.map(ignorePattern), IGNORE_END].join('\n');
+  const block = into([IGNORE_START, ...inside.map(ignorePattern), IGNORE_END].join('\n'));
   const kept = rest.trimEnd();
   const before = kept ? `${kept}\n\n` : '';
   return `${before}${block}\n`;
@@ -95,10 +96,10 @@ function statOf(file: string): Stats | null {
 }
 
 /** The text of the .cbmignore, empty when there is none; null when it cannot be read. */
-function textIn(file: string, stat: Stats | null): string | null {
-  if (!stat) return '';
+function textIn(file: string, stat: Stats | null): FileText | null {
+  if (!stat) return fileText(Buffer.alloc(0));
   try {
-    return fs.readFileSync(file, 'utf8');
+    return fileText(fs.readFileSync(file));
   } catch {
     return null;
   }
@@ -129,13 +130,13 @@ async function keepOutOfGit(repo: string): Promise<void> {
   }
   if (text.split('\n').some((l) => l.trim() === `/${IGNORE_FILE}` || l.trim() === IGNORE_FILE)) return;
   fs.mkdirSync(path.dirname(exclude), { recursive: true });
-  fs.writeFileSync(exclude, `${text}${text && !text.endsWith('\n') ? '\n' : ''}# codebase-memory-mcp rules, kept by Axiboard\n/${IGNORE_FILE}\n`, 'utf8');
+  fs.appendFileSync(exclude, `${text && !text.endsWith('\n') ? '\n' : ''}# codebase-memory-mcp rules, kept by Axiboard\n/${IGNORE_FILE}\n`);
 }
 
-async function writeBlock(folderPath: string, next: string, { isNew, isRepo }: { isNew: boolean; isRepo: boolean }): Promise<void> {
+async function writeBlock(folderPath: string, next: Buffer, { isNew, isRepo }: { isNew: boolean; isRepo: boolean }): Promise<void> {
   const file = path.join(folderPath, IGNORE_FILE);
-  if (!next.trim()) fs.rmSync(file, { force: true });
-  else fs.writeFileSync(file, next, 'utf8');
+  if (!next.toString('latin1').trim()) fs.rmSync(file, { force: true });
+  else fs.writeFileSync(file, next);
   if (isNew) await Promise.all([isRepo ? keepOutOfGit(folderPath) : null, keepOutOfHg(folderPath, IGNORE_FILE)]).catch(() => {});
 }
 
@@ -156,10 +157,10 @@ export async function reconcileFolder(folderPath: string, known?: Map<string, Fo
     noteIssue(folderPath, 'link', inside);
     return { changed: false };
   }
-  const text = textIn(file, stat);
-  if (text === null) return { changed: false };
-  const next = withBlock(text, inside);
-  if (next === text) {
+  const read = textIn(file, stat);
+  if (read === null) return { changed: false };
+  const next = withBlock(read, inside);
+  if (next === read.text) {
     memory.exclusionIssues.delete(folderPath);
     return { changed: false };
   }
@@ -168,7 +169,7 @@ export async function reconcileFolder(folderPath: string, known?: Map<string, Fo
     noteIssue(folderPath, 'tracked', inside);
     return { changed: false };
   }
-  await writeBlock(folderPath, next, { isNew: !stat, isRepo });
+  await writeBlock(folderPath, read.bytes(next), { isNew: !stat, isRepo });
   memory.exclusionIssues.delete(folderPath);
   return { changed: true };
 }

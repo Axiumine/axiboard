@@ -52,13 +52,14 @@ function writeOwn(missing: { name: string; file: string }[]): Installed {
 interface Hook {
   name: string;
   file: string;
-  before: string | null;
+  /** Its bytes, put back as they were. */
+  before: Buffer | null;
 }
 
 const hooksIn = (commonDir: string): Hook[] =>
   NAMES.map((name) => {
     const file = path.join(commonDir, 'hooks', name);
-    return { name, file, before: read(file) };
+    return { name, file, before: fs.existsSync(file) ? fs.readFileSync(file) : null };
   });
 
 /** Why no hooks would be installed in this repository, or null when they would. */

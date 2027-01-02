@@ -35,7 +35,7 @@ import { agentsData, agentsOrder } from './agents-view-state';
 import { installAgentProfiles } from './install';
 import { installLearn } from './learn-open';
 import { drafts } from './instructions-draft';
-import { paintSessionAgent, SessionAgentMark, setAgentPageOpener, watchAgents } from './session-agent';
+import { paintSessionAgent, SessionAgentMark, setAgentPageOpener, useAgentNow, watchAgents } from './session-agent';
 
 let page: FakeApi;
 
@@ -66,6 +66,27 @@ test('before the list is read the name the session kept is shown, without saying
   render(<SessionAgentMark session={session} size={14} />);
   expect(mark()).toHaveAttribute('title', 'Agent: Old name');
   expect(mark()).not.toHaveClass('is-gone');
+});
+
+function Now({ id, name = 'Old name' }: Readonly<{ id: string | null; name?: string }>) {
+  const now = useAgentNow(id, name);
+  return <p title={now.title}>{`${now.name}: ${now.role}`}</p>;
+}
+
+test('over its sessions an agent has the name and the role it has now, else the name they kept', () => {
+  const shown = (id: string | null, name?: string): [string | null, string | null] => {
+    const view = render(<Now id={id} {...(name !== undefined && { name })} />);
+    const line = must(view.container.querySelector('p'));
+    const now: [string | null, string | null] = [line.textContent, line.getAttribute('title')];
+    view.unmount();
+    return now;
+  };
+  expect(shown('a1')).toEqual(['Old name: ', 'Agent: Old name']);
+  expect(shown(null, 'No agent')).toEqual(['No agent: ', 'Sessions that no agent works in']);
+  ready();
+  const { name, role } = agentRow();
+  expect(shown('a1')).toEqual([`${name}: ${role}`, `Agent: ${name}`]);
+  expect(shown('gone')).toEqual(['Old name: ', 'Old name (deleted agent)']);
 });
 
 test('a deleted agent keeps its name and says so; one with no name is just Agent', () => {
@@ -140,16 +161,19 @@ test.each([
   expect(page.api.onOpenAgentPage).not.toHaveBeenCalled();
 });
 
-function mainWindow(): HTMLSelectElement {
+async function mainWindow(): Promise<HTMLSelectElement> {
   document.body.innerHTML = '<div id="agents-content"></div><div id="agent-viewer-body"></div><select id="agents-order-select"><option value="recent">r</option><option value="name">n</option></select>';
   localStorage.setItem('agentsOrder', 'name');
   localStorage.setItem('agentInstructionDrafts', JSON.stringify({ a1: { text: 't', base: 'b' } }));
-  act(() => installAgentProfiles());
+  await act(() => {
+    installAgentProfiles();
+    return Promise.resolve();
+  });
   return must(document.querySelector('select'));
 }
 
-test('the main window gets the tab: its list, its page, its tabs, the kept order and drafts', () => {
-  const combo = mainWindow();
+test('the main window gets the tab: its list, its page, its tabs, the kept order and drafts', async () => {
+  const combo = await mainWindow();
   expect(document.getElementById('agents-content')).toHaveTextContent('the list');
   expect(document.getElementById('agent-viewer-body')).toHaveTextContent('the page');
   expect(agentTabs.get().map((tab) => tab.id)).toEqual(['overview', 'instructions', 'memory', 'skills', 'actions', 'trials', 'sessions', 'settings']);
@@ -161,17 +185,17 @@ test('the main window gets the tab: its list, its page, its tabs, the kept order
   expect(agentsOrder.get()).toBe('recent');
 });
 
-test('a notification about an agent opens its page on the tab it names', () => {
-  mainWindow();
+test('a notification about an agent opens its page on the tab it names', async () => {
+  await mainWindow();
   page.emit('onOpenAgentPage', 'summary');
   expect(openAgentPage).not.toHaveBeenCalled();
   page.emit('onOpenAgentPage', 'a1/memory');
   expect(openAgentPage).toHaveBeenLastCalledWith('a1', 'memory');
 });
 
-test('the rows of the sessions are read again when an agent is renamed or deleted, not when the list is first read', () => {
+test('the rows of the sessions are read again when an agent is renamed or deleted, not when the list is first read', async () => {
   vi.mocked(loadProjects).mockClear();
-  mainWindow();
+  await mainWindow();
   ready();
   expect(loadProjects).not.toHaveBeenCalled();
   agentsData.set({ status: 'ready', rows: [agentRow({ name: 'Renamed' })], error: '' });

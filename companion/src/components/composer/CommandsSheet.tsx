@@ -7,11 +7,12 @@ import { ActivityIndicator, Alert, FlatList, Linking, Modal, Platform, Pressable
 
 import { useSessionAgents } from '@/agents/queries';
 import { useInstallersSupported, useSkillUsage } from '@/catalog/installers';
-import { runCommand, useCommandCatalog } from '@/catalog/queries';
+import { useCommandCatalog } from '@/catalog/queries';
 import { InstallersPanel } from '@/components/composer/InstallersPanel';
 import { ModalKeyboard } from '@/components/ModalKeyboard';
 import { useWindowInsets } from '@/layout/bottomInset';
 import type { SessionState } from '@/sessions/model';
+import { typeCommand } from '@/sessions/type-in';
 import { withAgentEntries } from '@axiboard/shared/agent-mentions';
 import { badgesOf, canRun, cliLabel, insertionFor, needsConfirm, searchCommands, stateNotice, tabsFor, usageText, type CatalogTab, type CommandBadge, type CommandDoc } from '@axiboard/shared/command-catalog-model';
 import { colors, spacing } from '@/theme';
@@ -24,8 +25,9 @@ import { catalogFootnote, catalogVersion, countsUse, isRowBadge, notUsed, shownT
  * text to the composer (`onInsert`), without Enter; Run, for a command that
  * needs no argument while the session is idle, writes it and Enter (`write`),
  * asking first for one that ends the session, replaces the conversation,
- * signs in or out or writes files. The CLI's own commands and flags are
- * copied in its session.
+ * signs in or out or writes files, and, as a Send, while something may wait at
+ * the prompt (typeCommand). The CLI's own commands and flags are copied in its
+ * session.
  *
  * Shown three ways, as the desktop's palette: full height (`sheet`, closed by
  * a pick), pinned in the session's page above the composer (`docked`, it
@@ -62,7 +64,7 @@ export function CommandsPanel({
   isTerminal: boolean;
   /** The CLIs with a catalog, for a plain terminal's choice. */
   clis: readonly string[];
-  write: (data: string) => unknown;
+  write: (data: string) => Promise<unknown>;
   onInsert: (text: string) => void;
   onRan?: (entry: CommandDoc) => void;
   /** Docked: how tall it is. */
@@ -109,13 +111,13 @@ export function CommandsPanel({
     }
   };
 
+  const typed = (text: string, done?: () => void) => {
+    if (!stays) onClose?.();
+    typeCommand(sessionId, text.trimEnd(), write, { button: 'Run it', failed: 'Could not run it', done });
+  };
+
   const run = (entry: CommandDoc, text: string) => {
-    const go = () => {
-      if (!stays) onClose?.();
-      runCommand(write, text)
-        .then(() => onRan?.(entry))
-        .catch((err: any) => Alert.alert('Could not run it', err?.message || String(err)));
-    };
+    const go = () => typed(text, () => onRan?.(entry));
     const question = needsConfirm(entry);
     if (question) {
       Alert.alert(question, undefined, [
@@ -213,14 +215,7 @@ export function CommandsPanel({
                 }
               : null
           }
-          run={
-            target === 'agent' && canRun({ kind: 'custom' } as CommandDoc, { target, state }).ok
-              ? (prompt) => {
-                  if (!stays) onClose?.();
-                  runCommand(write, prompt).catch((err: any) => Alert.alert('Could not run it', err?.message || String(err)));
-                }
-              : null
-          }
+          run={target === 'agent' && canRun({ kind: 'custom' } as CommandDoc, { target, state }).ok ? (prompt) => typed(prompt) : null}
         />
       ) : (
         <>

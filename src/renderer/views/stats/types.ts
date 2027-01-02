@@ -17,13 +17,12 @@ export type UsageLimit = { label?: string; percent: number | null | undefined; r
 
 export type Usage = {
   limits?: UsageLimit[];
-  _rateLimited?: boolean;
   _error?: boolean;
-  retryAfterSeconds?: number;
   message?: string;
   planType?: string;
   credits?: { unlimited?: boolean; balance?: string | null };
   resetCredits?: number;
+  readAt?: number;
   session?: number | null;
   sessionReset?: string;
   weekAll?: number | null;

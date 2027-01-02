@@ -3,7 +3,7 @@
 // The list the Plans tab draws into #plans-content: the empty states, or the
 // plans in groups (a header with arrow, name and count over its rows) or flat.
 // Class names and markup are the legacy ones (plans-memory-view.js).
-import { planKey } from './plan-key';
+import { planKey } from './plans-list';
 import { useState } from 'react';
 import type { MouseEvent } from 'react';
 import type { Plan, PlanGroup } from './plans-list';

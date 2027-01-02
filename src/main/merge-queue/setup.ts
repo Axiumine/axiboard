@@ -81,7 +81,7 @@ async function exclude(git: RunGit, { root, commonDir }: Repository): Promise<bo
   const file = path.join(commonDir, 'info', 'exclude');
   const content = read(file) ?? '';
   fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, `${content}${content && !content.endsWith('\n') ? '\n' : ''}${EXCLUDE_LINE}\n`);
+  fs.appendFileSync(file, `${content && !content.endsWith('\n') ? '\n' : ''}${EXCLUDE_LINE}\n`);
   return true;
 }
 
@@ -167,8 +167,9 @@ async function removeConfig(git: RunGit, { root, commonDir }: Repository, { conf
     fs.unlinkSync(file);
   }
   const excludeFile = path.join(commonDir, 'info', 'exclude');
-  const lines = excluded ? read(excludeFile) : null;
-  if (lines !== null) fs.writeFileSync(excludeFile, lines.replace(`${EXCLUDE_LINE}\n`, ''));
+  // One character a byte: the other lines are written back as they were.
+  const lines = excluded && fs.existsSync(excludeFile) ? fs.readFileSync(excludeFile, 'latin1') : null;
+  if (lines !== null) fs.writeFileSync(excludeFile, lines.replace(`${EXCLUDE_LINE}\n`, ''), 'latin1');
 }
 
 export async function tearDown(git: RunGit, repository: Repository, written: Written): Promise<void> {

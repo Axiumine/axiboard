@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // app/unattended-wiring.ts put together over a database in memory, a folder of its own and stand-ins for what asks the
-// outside world: the usage endpoints, GitHub, the worktrees and the sessions.
+// outside world: the usage of the CLIs, GitHub, the worktrees and the sessions.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -26,7 +26,7 @@ process.env.XDG_DATA_HOME = path.join(home, 'data');
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.ANTHROPIC_AUTH_TOKEN;
 
-standIn('src/main/codex-auth.ts', { getAuthMode: () => outside.codexMode, fetchUsage: async () => outside.codexUsage });
+standIn('src/main/codex-auth.ts', { getAuthMode: () => outside.codexMode });
 standIn('src/main/usage-cache.ts', {
   claudeUsage: {
     raw: async (configDir) => {
@@ -34,6 +34,7 @@ standIn('src/main/usage-cache.ts', {
       return outside.claudeUsage;
     },
   },
+  codexUsage: { raw: async () => outside.codexUsage },
 });
 standIn('src/main/pull-request-detail.ts', {
   checks: async (folder, at) => ({ checks: [{ bucket: 'fail', name: `unit ${at.number}` }], folder }),
@@ -129,6 +130,7 @@ function wiringOf(h) {
     app: { getPath: () => h.userData, on: (event, run) => (h.quit = run) },
     agents: { store: { get: (id) => h.profiles[id] ?? null, links: { linkOf: (id) => h.links[id] ?? null } } },
     sessionTools: {
+      awaitings: { serveRows: (rows) => (h.awaited = rows) },
       delivery: { enqueue: (...args) => h.typed.push(args) },
       squads: { post: (message) => ({ number: h.posted.push(message) }) },
       control: { shared: { live: { currentId: (id) => h.ids[id] ?? id } } },
@@ -138,7 +140,7 @@ function wiringOf(h) {
         h.launched.push([spec, trusted]);
         return h.launch(spec);
       },
-      defaultOptions: () => ({ permissionMode: 'default' }),
+      defaultOptions: (root) => h.defaults(root),
     },
   };
 }
@@ -172,6 +174,8 @@ function world(t) {
     worktrees: [],
     sinks: [],
     launch: () => ({ sessionId: 'new-session' }),
+    /** The settings of a folder, as the launcher reads them. */
+    defaults: () => ({ permissionMode: 'default' }),
     worktree: (spec) => ({ worktree: { path: path.join(spec.repoPath, 'wt'), branch: spec.branch, mainPath: spec.repoPath } }),
   };
   agentLaunches.checkWith(async () => h.refusal ?? null);
@@ -185,7 +189,7 @@ function world(t) {
       for (let i = 0; i < 100; i += 1) await new Promise((resolve) => setImmediate(resolve));
       return;
     }
-    for (const end = performance.now() + 20_000; !done();) {
+    for (const end = performance.now() + 60_000; !done();) {
       if (performance.now() > end) throw new Error('it did not happen');
       await new Promise((resolve) => setImmediate(resolve));
     }

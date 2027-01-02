@@ -14,8 +14,10 @@ import { FilterChips } from './ListControls';
 
 /**
  * The top of the Session Overview page beside the sidebar, as on the desktop:
- * its title, how many sessions, what is filtered, New session and the button
- * that opens those shown in windows. The toolbar and the search are under it (ListControls).
+ * its title over how many sessions there are, what is filtered, New session and
+ * the button that opens those shown in windows. The toolbar and the search are
+ * under it (ListControls). The count is not in the row that scrolls: beside the
+ * buttons that row has little width, and it would cut it.
  */
 export function OverviewHeader({ model, shown, view }: { model: ListModel; shown: readonly string[]; view?: ReactNode }) {
   const canOpenWindows = useCanOpenWindows();
@@ -25,11 +27,13 @@ export function OverviewHeader({ model, shown, view }: { model: ListModel; shown
   }, [shown, onShown]);
   return (
     <View style={styles.header}>
-      <Text style={styles.title} accessibilityRole="header">
-        Session Overview
-      </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.middle} contentContainerStyle={styles.chips}>
+      <View>
+        <Text style={styles.title} accessibilityRole="header">
+          Session Overview
+        </Text>
         <Text style={styles.count}>{model.data.ready ? countLabel(model.list.total, model.list.running) : ''}</Text>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.middle} contentContainerStyle={styles.chips}>
         <FilterChips model={model} />
       </ScrollView>
       {view}

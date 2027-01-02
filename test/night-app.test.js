@@ -22,13 +22,22 @@ function world(more = {}) {
   w.deps = {
     projects: () => [{ id: 'shop', name: 'Fernwood Shop', root: '/work/shop-root' }],
     repositories: () => w.repositories,
-    removeWorktree: async (projectId, path) => (w.removed.push([projectId, path]), w.kept),
+    removeWorktree: async (projectId, path) => {
+      w.removed.push([projectId, path]);
+      return w.kept;
+    },
     plan: () => w.plan,
     factoryKeys: () => w.factory,
     profile: (id) => w.profiles[id] ?? null,
-    createWorktree: async (projectId, spec) => (w.made.push([projectId, spec]), { worktree: { path: '/work/wt', branch: spec.branch, mainPath: REPOSITORY }, ...w.postCreate }),
+    createWorktree: async (projectId, spec) => {
+      w.made.push([projectId, spec]);
+      return { worktree: { path: '/work/wt', branch: spec.branch, mainPath: REPOSITORY }, ...w.postCreate };
+    },
     launcher: {
-      launch: async (spec, trusted) => (w.launches.push([spec, trusted]), typeof w.launched === 'function' ? w.launched() : w.launched),
+      launch: async (spec, trusted) => {
+        w.launches.push([spec, trusted]);
+        return typeof w.launched === 'function' ? w.launched() : w.launched;
+      },
       defaultOptions: (root) => ({ from: root }),
     },
     now: () => 1000,
@@ -116,7 +125,10 @@ test('an item starts in a worktree and a branch of its own, as its agent, with t
 test('the worktree is told of as soon as it is there, before the session starts in it', async () => {
   const w = world();
   const told = [];
-  w.launched = () => (told.push('launch'), { sessionId: 's1' });
+  w.launched = () => {
+    told.push('launch');
+    return { sessionId: 's1' };
+  };
   await startNightItem(w.deps, nightItem({ id: 'abcdef99' }), (place) => told.push(place));
   assert.deepEqual(told, [{ path: '/work/wt', branch: 'night/fix-the-cart-abcdef' }, 'launch']);
 });

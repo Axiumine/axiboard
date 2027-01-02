@@ -5,7 +5,7 @@
 // allowEvent(). Their arguments are what the desktop's IPC event carries.
 
 import type { NotificationCounts, OwnCounts, UserNotification } from '../notifications-model';
-import type { Confirmation, ContextUsage, SessionQuiet } from './dto';
+import type { Confirmation, ContextUsage, SessionAwaiting, SessionBackground, SessionQuiet } from './dto';
 
 /** Each event, by name, with its arguments. */
 type RemoteEvents = {
@@ -20,15 +20,21 @@ type RemoteEvents = {
   'cli-busy-state': unknown[];
   'cli-subagent-state': unknown[];
   'command-catalog-updated': unknown[];
+  /** The keyboard shortcuts of the computer changed. Read them again. */
+  'computer-shortcuts-changed': [];
   /** The room the computer's database takes changed, or it is being compacted. Read it again. */
   'database-changed': [];
   /** The questions of sessions that wait for a yes or no: all of them. */
   'confirmations-changed': [open: Confirmation[]];
+  /** The apps outside Axiboard, their switch or the last use of one changed. Read them again: it carries no token. */
+  'external-apps-changed': [];
   /** A project's factory changed: its id. Read its state again. */
   'factory-changed': [projectId: string];
   'git-graph-action-progress': unknown[];
   'git-graph-repo-changed': unknown[];
   'global-settings-changed': unknown[];
+  /** A session that continues another one started, or changed id: read get-handoffs again. */
+  'handoffs-changed': [];
   'harnesses-changed': unknown[];
   'installers-changed': [state: unknown];
   'knowledge-changed': unknown[];
@@ -37,6 +43,8 @@ type RemoteEvents = {
   'mcp-diff-resolved': unknown[];
   'mcp-open-diff': unknown[];
   /** What the dashboard a device opened draws, and that it ended. Only that device hears them. */
+  /** A download of a local model of the computer started or ended. Read them again. */
+  'local-models-changed': [];
   'merge-queue-dashboard-data': [id: string, data: string];
   'merge-queue-dashboard-exit': [id: string];
   /** A project's merge queue changed: its id. Read its state again. */
@@ -51,10 +59,14 @@ type RemoteEvents = {
   'overview-source-changed': [projectId: string | null, sources: string[]];
   'process-exited': unknown[];
   'project-plan-changed': unknown[];
+  /** A session still wrote plan-tracker.md or todos.md after the project's plan moved into the database: told once for each. */
+  'project-plan-straggler': [projectId: string, writer: { file: string; sessionId: string | null }];
   'projects-changed': unknown[];
   'prompt-improver-settings-changed': unknown[];
   'session-alert': unknown[];
   'session-alert-cleared': unknown[];
+  /** What a session whose turn is over waits for, or runs in the background, changed; null for what there is none of. */
+  'session-awaiting': [sessionId: string, awaiting: SessionAwaiting | null, background: SessionBackground | null];
   /** A session changed something with its tools, or a change was undone: the sessions that changed something. */
   'session-changes-changed': [sessionIds: string[]];
   /** The tokens in an open session's context changed; null when they are no longer known. */
@@ -105,15 +117,19 @@ const REMOTE_EVENTS = [
   'cli-busy-state',
   'cli-subagent-state',
   'command-catalog-updated',
+  'computer-shortcuts-changed',
   'confirmations-changed',
   'database-changed',
+  'external-apps-changed',
   'factory-changed',
   'git-graph-action-progress',
   'git-graph-repo-changed',
   'global-settings-changed',
+  'handoffs-changed',
   'harnesses-changed',
   'installers-changed',
   'knowledge-changed',
+  'local-models-changed',
   'mcp-close-all-diffs',
   'mcp-close-tab',
   'mcp-diff-resolved',
@@ -127,10 +143,12 @@ const REMOTE_EVENTS = [
   'overview-source-changed',
   'process-exited',
   'project-plan-changed',
+  'project-plan-straggler',
   'projects-changed',
   'prompt-improver-settings-changed',
   'session-alert',
   'session-alert-cleared',
+  'session-awaiting',
   'session-changes-changed',
   'session-context',
   'session-detected',

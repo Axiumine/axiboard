@@ -6,9 +6,11 @@ const READ_METHODS = [
   'read-agent-import',
   'read-agent-import-text',
   'read-agents-file',
+  'read-computer-log',
   'read-download-chunk',
   'read-factory-job-file',
   'read-importable-subagent',
+  'read-lens-piece',
   'read-listed-file',
   'read-merge-queue-log',
   'read-overview-source',
@@ -19,6 +21,7 @@ const READ_METHODS = [
   'read-session-before',
   'read-session-entries',
   'read-session-tail',
+  'read-squad-messages',
 ] as const;
 
 export { READ_METHODS };

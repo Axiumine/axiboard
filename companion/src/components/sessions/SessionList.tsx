@@ -9,9 +9,10 @@ import { SessionRow } from '@/components/SessionRow';
 import type { SheetOption } from '@/components/Sheet';
 import { SIDE_BACKGROUND } from '@/computer/look';
 import { useSessionMemory } from '@/processes/session-memory';
+import { useTrackTags } from '@/projects/track-tags';
 import { useListUi } from '@/projects/list-ui';
-import { launchChip } from '@/sessions/launches';
-import { rowState, type Session } from '@/sessions/model';
+import { groupOptions } from '@/sessions/archive-many';
+import { shownState, type Session } from '@/sessions/model';
 import { previewText, useSessionPreviews } from '@/sessions/previews';
 import { useSessionListModel } from '@/sessions/useSessionListModel';
 import { emptyLabel, filterChips, folderOf, projectOf, resetFilters, type Card, type ListGroup } from '@/sessions/view';
@@ -20,8 +21,9 @@ import { ON_COMPUTER } from '@/shell/words';
 import { chrome, colors, spacing } from '@/theme';
 import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
+import { OlderRow } from './OlderRow';
 
-type Item = { kind: 'card'; card: Card } | { kind: 'earlier'; session: Session; parent: string } | { kind: 'older'; groupKey: string; count: number };
+type Item = { kind: 'card'; card: Card } | { kind: 'earlier'; session: Session; parent: string } | { kind: 'older'; groupKey: string; cards: Card[] };
 
 type Section = { key: string; group: ListGroup; data: Item[] };
 type OnViewable = NonNullable<SectionListProps<Item, Section>['onViewableItemsChanged']>;
@@ -51,18 +53,21 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
 export function SessionList({
   projectId,
   onShown,
-  hideSearch = false,
+  underField = false,
+  by,
   footer,
 }: {
   projectId?: string;
-  /** The page has its own search field over the list. */
-  hideSearch?: boolean;
+  /** The one list's field is over it, and has the search. */
+  underField?: boolean;
+  /** The groups it always has: By agent. */
+  by?: 'agent' | undefined;
   /** What stands after the last session. */
   footer?: ReactElement | null;
   /** Told of the open sessions it shows, in their order. */
   onShown?: (ids: readonly string[]) => void;
 }) {
-  const model = useSessionListModel(projectId);
+  const model = useSessionListModel(projectId, { underField, by });
   const { update, online, data, applied, search, list, inProject, open, resume, setExpanded, resort } = model;
   const { projects, live, notices, reviewing, launches } = data.facts;
 
@@ -77,7 +82,7 @@ export function SessionList({
         items.push({ kind: 'card', card });
         if (earlierOpen.has(card.id)) for (const session of card.earlier) items.push({ kind: 'earlier', session, parent: card.id });
       }
-      if (group.older.length) items.push({ kind: 'older', groupKey: group.key, count: group.older.length });
+      if (group.older.length) items.push({ kind: 'older', groupKey: group.key, cards: group.older });
       return { key: group.key, group, data: collapsed.has(group.key) ? [] : items };
     });
   }, [list.groups, grouped, applied.group.collapsed, earlierOpen]);
@@ -95,6 +100,7 @@ export function SessionList({
   });
   const previews = useSessionPreviews(inView);
   const memory = useSessionMemory();
+  const tracks = useTrackTags();
 
   const press = useCallback((session: Session) => open(session), [open]);
 
@@ -116,7 +122,7 @@ export function SessionList({
       return (
         <SessionRow
           session={session}
-          state={reviewing?.has(id) ? 'attention' : rowState(id, live[id], notices)}
+          state={reviewing?.has(id) ? 'attention' : shownState(id, live[id], notices)}
           onPress={press}
           onLongPress={showActions}
           onLeaveOut={searching && !inset ? leaveOutRow : undefined}
@@ -124,8 +130,9 @@ export function SessionList({
           // Not on a project's own list, nor when the groups are projects or it reads as the folder.
           project={inProject || applied.group.by === 'project' || project === folder ? undefined : project}
           ram={memory.get(id)}
-          launch={launchChip(session, launches)}
-          closed={closed}
+          launches={launches}
+          track={tracks.get(session.trackId ?? '')}
+          hidesAgent={by === 'agent'}
           preview={closed ? previewText(previews, session) : null}
           earlier={earlier}
           earlierOpen={earlierOpen.has(id)}
@@ -134,18 +141,12 @@ export function SessionList({
         />
       );
     },
-    [projects, reviewing, live, notices, press, showActions, searching, leaveOutRow, inProject, applied.group.by, memory, launches, previews, earlierOpen, toggleEarlier, resume],
+    [projects, reviewing, live, notices, press, showActions, searching, leaveOutRow, inProject, applied.group.by, by, memory, tracks, launches, previews, earlierOpen, toggleEarlier, resume],
   );
 
   const renderItem = useCallback(
     ({ item }: { item: Item }) => {
-      if (item.kind === 'older') {
-        return (
-          <Pressable onPress={() => setExpanded((set) => new Set(set).add(item.groupKey))} style={({ pressed }) => [styles.older, pressed && styles.pressed]} accessibilityRole="button">
-            <Text style={styles.olderText}>{`+ ${item.count} older`}</Text>
-          </Pressable>
-        );
-      }
+      if (item.kind === 'older') return <OlderRow cards={item.cards} onShow={() => setExpanded((set) => new Set(set).add(item.groupKey))} />;
       if (item.kind === 'earlier') return <View style={styles.earlier}>{renderRow(item.session, true, 0, true)}</View>;
       const row = renderRow(item.card.session, !item.card.live, item.card.earlier.length, false);
       // On a computer the list stays beside what was opened from it.
@@ -167,7 +168,7 @@ export function SessionList({
 
   return (
     <View style={[styles.fill, !projectId && styles.side]}>
-      <ListControls model={model} hideSearch={hideSearch} />
+      <ListControls model={model} />
       <SectionList
         sections={sections}
         keyExtractor={keyOf}
@@ -206,7 +207,7 @@ export function SessionList({
           </View>
         }
       />
-      <SessionActions session={selected} onClose={() => setSelected(null)} extra={rowOptions} />
+      <SessionActions session={selected} onClose={() => setSelected(null)} extra={rowOptions} trailing={groupOptions(list.groups, selected)} />
       <GroupMenu group={groupMenu} sessions={data.sessions} inProject={inProject} onClose={() => setGroupMenu(null)} />
     </View>
   );
@@ -218,8 +219,6 @@ const styles = StyleSheet.create({
   // As the desktop marks the session on screen.
   here: { backgroundColor: chrome.list.selected ?? 'rgba(128,136,255,0.16)' },
   pressed: { backgroundColor: chrome.list.pressed ?? colors.surface },
-  older: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
-  olderText: { color: colors.accent, fontSize: 13 },
   earlier: { paddingLeft: spacing.lg },
   emptyBox: { alignItems: 'center', padding: spacing.xl, gap: spacing.md },
   empty: { color: colors.textFaint, textAlign: 'center' },

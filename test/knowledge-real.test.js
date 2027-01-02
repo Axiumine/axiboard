@@ -22,7 +22,7 @@ const found = process.env.AXIBOARD_TEST_CBM === '1' ? cbmLocator.locateCbm() : n
 const noCbm = !found?.ok && 'no codebase-memory-mcp recent enough on this computer';
 const skip = process.env.AXIBOARD_TEST_CBM !== '1' ? 'set AXIBOARD_TEST_CBM=1 to run against the real codebase-memory-mcp' : noCbm;
 
-test('index, query, trace and delete a throwaway repository', { skip, timeout: 180000 }, async (t) => {
+test('index, query, trace and delete a throwaway repository', { skip }, async (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kn-real-')));
   const repo = path.join(root, `kn-real-${process.pid}`);
   fs.mkdirSync(path.join(repo, 'src'), { recursive: true });
@@ -101,7 +101,7 @@ test('index, query, trace and delete a throwaway repository', { skip, timeout: 1
 // starts there finds the same graph; a folder with a graph of its own is left
 // out of the graph around it and taken back when its graph goes; the
 // repositories inside a folder are in its graph unless its rules leave them out.
-test('one file, one graph: the project folder, folders inside others, and repositories inside', { skip, timeout: 300000 }, async (t) => {
+test('one file, one graph: the project folder, folders inside others, and repositories inside', { skip }, async (t) => {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'kn-real-scope-')));
   const gitc = (cwd, ...args) => gitSync(['-c', 'user.email=t@example.invalid', '-c', 'user.name=t', '-c', 'protocol.file.allow=always', ...args], { cwd, stdio: 'pipe' });
   const js = (dir, rel, fn) => {

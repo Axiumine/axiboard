@@ -138,6 +138,10 @@ test('an idle session counts as over only after it had the time to begin, and on
   w.time += MINUTE;
   await w.shift.tick();
   assert.equal(w.get().status, 'running');
+  w.states['s-n1'] = 'awaiting'; // it goes on by itself
+  w.time += 60 * MINUTE;
+  await w.shift.tick();
+  assert.deepEqual([w.get().status, w.get().detail], ['running', '']);
   w.states['s-n1'] = 'waiting';
   await w.shift.tick();
   assert.equal(w.get().detail, 'Waits for you in its session.');
@@ -201,7 +205,12 @@ for (const [name, act, status] of whileHeld) {
 test('a look that is still going is not doubled', async () => {
   const read = gate();
   let asked = 0;
-  const w = world({ held: () => (asked++, read.promise) });
+  const w = world({
+    held: () => {
+      asked++;
+      return read.promise;
+    },
+  });
   w.add({});
   const first = w.shift.tick();
   await w.shift.tick();

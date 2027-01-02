@@ -15,6 +15,9 @@ export class NotSeen extends Refusal {
   }
 }
 
+/** For who reads it far from the computer: what no phone can do. */
+export const UNLOCK_BY_HAND = 'The system shows nothing of a locked screen, and no phone can unlock it: the computer has to be unlocked by hand.';
+
 /** The two texts of one reason, the session's first. */
 export type WhyNotSeen = readonly [forSession: string, forUser: string];
 

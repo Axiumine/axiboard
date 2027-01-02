@@ -8,9 +8,11 @@ import { agentMenuRows, continueItem, menuAgents, needsDefaults, readDefaults } 
 import { openCatalog } from '../agent-profiles/catalog-actions';
 import { learnMenuItems } from '../agent-profiles/learn-menu';
 import { CATALOG_WORDS } from '../../../../shared/src/agents-catalog-list';
+import { otherClis } from '../../state/other-clis';
 import { hasSessionChanges } from '../../state/session-changes';
 import { ICONS, PICONS } from '../../ui/icons';
 import { maybe } from '../../../common/maybe';
+import { START_ONLY } from '../../../common/other-clis';
 import { present } from '../../../common/present';
 import { showSessionChanges } from '../session-changes/SessionChangesDialog';
 import type { MenuEntry, MenuItem } from '../../ui/menu-model';
@@ -20,6 +22,7 @@ import { E, standIn } from './list-env';
 import { withReveal } from '../sidebar/reveal';
 import { accountLabel, claudeAccounts, severalAccounts } from '../../state/claude-accounts';
 import { openNewAccountDialog, openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
+import { modesOf } from '../dialogs/last-permissions';
 import { toggleProjectStar } from './list-rows';
 import { selectProject } from './drawers-render';
 import { STOP_ICON } from './session-row';
@@ -47,20 +50,23 @@ export function terminalLaunchItems(project: PProject, target: LaunchTarget): Me
   }));
 }
 
+/** The CLIs the user added, which Axiboard only starts, in the folder of the launch. */
+const otherCliItems = (target: LaunchTarget): MenuItem[] => otherClis.get().map(({ id, name }) => ({ label: name, icon: ICONS.terminal(14), hint: START_ONLY, onClick: () => E.launchTerminalSession({ ...target, otherCli: { id, name } }) }));
+
 /**
  * A session with one Claude account or another, when the computer has more:
  * first the project's own, then one row for each of the others, as a command
  * with its CLAUDE_CONFIG_DIR in front would start it, and a new one.
  */
-function claudeAccountItems(project: PProject, start: (claudeConfigDir?: string) => void): MenuItem[] {
+function claudeAccountItems(project: PProject, hintLater: () => Promise<string>, start: (claudeConfigDir?: string) => void): MenuItem[] {
   const icon = harnessIcon('claude', 14, cliIconClass('claude'));
   const own = project.claudeConfigDir || null;
   return [
-    { label: harnessLabel('claude'), icon, hint: own ? accountLabel(own) : 'automatic', onClick: () => start() },
+    { label: harnessLabel('claude'), icon, hint: own ? accountLabel(own) : 'automatic', hintLater, onClick: () => start() },
     ...claudeAccounts
       .get()
       .filter((account) => account.id !== own)
-      .map((account) => ({ label: harnessLabel('claude'), icon, hint: account.label, onClick: () => start(account.id) })),
+      .map((account) => ({ label: harnessLabel('claude'), icon, hint: account.label, hintLater, onClick: () => start(account.id) })),
     { label: `${harnessLabel('claude')}, new account…`, icon, onClick: () => openNewAccountDialog(start) },
   ];
 }
@@ -75,6 +81,7 @@ function agentItems(project: PProject, track: PTrack | null, target: LaunchTarge
 
 export function newSessionItems(project: PProject, track: PTrack | null): MenuItem[] {
   const target = E.launchTargetFor(project, track);
+  const permissions = modesOf(target.projectPath);
   const start = async (cli: string, claudeConfigDir?: string): Promise<void> => {
     const o = await E.resolveDefaultSessionOptions(target);
     o.runtime = cli;
@@ -85,11 +92,16 @@ export function newSessionItems(project: PProject, track: PTrack | null): MenuIt
     ...agentItems(project, track, target),
     ...menuClis().flatMap((cli) =>
       cli === 'claude' && severalAccounts()
-        ? claudeAccountItems(project, (claudeConfigDir) => {
-            void start(cli, claudeConfigDir);
-          })
-        : [{ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), onClick: () => start(cli) }],
+        ? claudeAccountItems(
+            project,
+            () => permissions(cli),
+            (claudeConfigDir) => {
+              void start(cli, claudeConfigDir);
+            },
+          )
+        : [{ label: harnessLabel(cli), icon: harnessIcon(cli, 14, cliIconClass(cli)), hintLater: () => permissions(cli), onClick: () => start(cli) }],
     ),
+    ...otherCliItems(target),
     ...standIn('terminalLaunchItems', terminalLaunchItems)(project, target),
     { sep: true },
     ...menuClis().map((cli) => ({ label: `${harnessLabel(cli)}, configure…`, muted: true, onClick: () => E.showNewSessionDialog(target, cli) })),

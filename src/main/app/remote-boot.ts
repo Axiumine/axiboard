@@ -17,6 +17,7 @@ import type { LocalClientParts } from '../local-client';
 import { createRemoteAccessRun } from '../remote-access-run';
 import { createRemoteApi } from '../remote-api';
 import { createRemoteServer, pairingLink, reachableAddresses } from '../remote-server';
+import { registerBypassNotice } from '../bypass-notice';
 import { registerOnboarding } from '../onboarding';
 import { purgeDownloads } from '../remote-downloads';
 import { createPowerSaveGuard } from '../window-lifecycle';
@@ -46,7 +47,6 @@ export interface RemoteBootDeps {
   log: ExternalAppsDeps['log'] & InstallationWiringDeps['log'] & Parameters<typeof createRemoteServer>[0]['log'];
   getHandler: ApiDeps['getHandler'];
   localMethods: NonNullable<ApiDeps['localMethods']>;
-  isScreenOpenTo: (sessionId: string) => boolean;
   onClientClosed: NonNullable<Parameters<typeof createRemoteServer>[0]['onClientClosed']>;
   desktopName: string;
   /** For a client in this process (local-client.ts). */
@@ -69,8 +69,8 @@ type Settings = ReturnType<typeof createSettings>;
 
 /** The server, and Cloudflare and ngrok, for the Fork: they run while remote access is on. */
 function createServerAndTunnels(deps: RemoteBootDeps, remoteAccessSettings: Settings) {
-  const { ipcMain, createRemoteTunnels, nacl, remoteAuth, database, sessionTools, getSetting, setSetting, emit, log, getHandler, localMethods, isScreenOpenTo, onClientClosed, desktopName, addSink, launcher } = deps;
-  const api = createRemoteApi({ getHandler, localMethods, isScreenOpenTo });
+  const { ipcMain, createRemoteTunnels, nacl, remoteAuth, database, sessionTools, getSetting, setSetting, emit, log, getHandler, localMethods, onClientClosed, desktopName, addSink, launcher } = deps;
+  const api = createRemoteApi({ getHandler, localMethods });
   offerLocalClient({ api, launcher, onClientClosed, desktopName });
   const externalApps = createExternalApps({ ipcMain, database, sessionTools, tunnels: () => remoteTunnels, remoteAccess: () => remoteAccessSettings(), getSetting, setSetting, emit, log, appVersion: app.getVersion() });
   const remoteServer: Server = createRemoteServer({
@@ -170,6 +170,7 @@ export function createRemoteBoot(deps: RemoteBootDeps) {
   const remoteRun = createRemoteAccessRun({ server: remoteServer, tunnels: remoteTunnels, settings: remoteAccessSettings });
   const remoteAccessStatus = registerHandlers(deps, { remoteServer, remoteTunnels, remoteAccessSettings, remoteRun });
   registerOnboarding(ipcMain, installation.wrappers, { getSetting, setSetting });
+  registerBypassNotice(ipcMain, installation.wrappers, { getSetting, setSetting });
   createInstallation(ipcMain, { ...installation, shell, log, getSetting, userDataDir: app.getPath('userData'), phoneAccess: remoteAccessStatus, systemPreferences });
   return { remoteServer, remoteTunnels, remoteAccessSettings, startRemoteAccess: remoteRun.start };
 }

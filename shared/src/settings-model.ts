@@ -221,8 +221,6 @@ const FIELDS: readonly SettingField[] = [
   { key: 'languageServers', tab: 'editor', section: 'Editor', kind: 'bool', label: 'Language Servers', help: LANGUAGE_SERVERS.help, default: true, folder: false },
 ];
 const FIELD_BY_KEY = new Map<string, SettingField>(FIELDS.map((f): [string, SettingField] => [f.key, f]));
-/** The settings only the computer may change: what they allow is about who sits at it. */
-const COMPUTER_ONLY: readonly string[] = FIELDS.filter(({ where }) => where === 'computer').map(({ key }) => key);
 
 const normalizeAccent = (value: unknown): string => (isHex(value) ? value.trim().toLowerCase() : ACCENT_DEFAULT);
 
@@ -370,7 +368,6 @@ export {
   DESKTOP_TABS,
   PHONE_TABS,
   FIELDS,
-  COMPUTER_ONLY,
   EDITOR_PREFS,
   APP_THEME_CHOICES,
   UI_FONT_CHOICES,

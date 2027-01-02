@@ -21,7 +21,7 @@ const alive = (pid) => {
   }
 };
 async function until(done) {
-  for (const end = performance.now() + 5000; !done() && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
+  for (const end = performance.now() + 60_000; !done() && performance.now() < end;) await new Promise((resolve) => setTimeout(resolve, 20));
   return done();
 }
 

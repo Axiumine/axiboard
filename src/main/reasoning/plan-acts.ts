@@ -11,10 +11,10 @@ import type { Began, Board } from './board';
 import type { PlanWork } from './plan-work';
 
 export interface PlanActsDeps {
-  board: Pick<Board, 'think' | 'thinkWith' | 'again' | 'change' | 'explain' | 'cancel' | 'isRewriting'>;
-  work: Pick<PlanWork, 'stepDone' | 'tryAgain'>;
+  board: Pick<Board, 'think' | 'thinkWith' | 'again' | 'change' | 'explain' | 'cancel' | 'isRewriting' | 'askedFromDevice'>;
+  work: Pick<PlanWork, 'stepDone' | 'tryAgain' | 'isAtScreen'>;
   where: Pick<ShowWhere, 'show'>;
-  plans: Pick<PlanProposals, 'approve' | 'removeStep' | 'stop' | 'pause' | 'resume'>;
+  plans: Pick<PlanProposals, 'approve' | 'approveFromDevice' | 'goesOnFromDevice' | 'removeStep' | 'stop' | 'pause' | 'resume'>;
   /** Shows a session to the user; false when it could not. */
   openSession: (sessionId: string) => Promise<boolean>;
 }
@@ -36,6 +36,13 @@ const APPROVED = {
 } as const;
 const REWRITING = 'It is being thought through again: wait for the new text, or cancel.';
 
+/** What is done at the computer alone: a look at its screen, and a session in its window. */
+const ONLY_HERE: ReadonlySet<Act> = new Set<Act>(['show-where', 'open-session']);
+const NOT_FROM_DEVICE = 'This is done at the computer.';
+const AT_SCREEN = 'It was paused while it used the mouse and the keyboard: have it go on at the computer, or stop it.';
+/** What ends or holds something, or only reads: it starts nothing. */
+const STARTS_NOTHING: ReadonlySet<Act> = new Set<Act>(['stop', 'pause', 'cancel-thinking', 'explain', 'explain-all', 'remove-step']);
+
 const said = (isDone: boolean): string => (isDone ? '' : NOT_NOW);
 
 export class PlanActs {
@@ -48,6 +55,24 @@ export class PlanActs {
   /** The yes, to the text the user sees. */
   approve(exact: Exact, mode: Mode): string {
     return this.#deps.board.isRewriting() ? REWRITING : APPROVED[this.#deps.plans.approve(exact, mode)];
+  }
+
+  /** The yes of a paired device, to the text it shows. */
+  approveFromDevice(exact: Exact, mode: Mode): string {
+    return this.#deps.board.isRewriting() ? REWRITING : APPROVED[this.#deps.plans.approveFromDevice(exact, mode)];
+  }
+
+  /** The rest, from there. What goes on after it takes a yes of its own for the screen, whatever the settings allow. */
+  async actFromDevice(act: VoicePlanAct): Promise<string> {
+    const { board, plans, work } = this.#deps;
+    if (ONLY_HERE.has(act.act)) return NOT_FROM_DEVICE;
+    // The yes it had there holds for some minutes, and is not for who is far to use.
+    if (act.act === 'resume' && work.isAtScreen()) return AT_SCREEN;
+    if (!STARTS_NOTHING.has(act.act)) {
+      plans.goesOnFromDevice();
+      board.askedFromDevice();
+    }
+    return this.act(act);
   }
 
   async act<Name extends Act>(act: Named<Name>): Promise<string> {

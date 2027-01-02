@@ -67,6 +67,12 @@ export interface PlanStorage {
   setItem(key: string, value: string): void;
 }
 
+/**
+ * What tells one plan from another, in the list and in the search index: its file name, with its folder for a plan of
+ * another Claude account, where a file of the same name may be.
+ */
+const planKey = (plan: { filename: string; dir?: string }): string => (plan.dir ? `${plan.dir}/${plan.filename}` : plan.filename);
+
 const PLAN_GROUPS: readonly PlanChoice[] = [
   ['none', 'No groups'],
   ['project', 'By project'],
@@ -348,6 +354,7 @@ function planPlaceLabel(plan: Plan | null | undefined, group: string): string {
 }
 
 export {
+  planKey,
   PLAN_GROUPS,
   PLAN_SORTS,
   PLAN_DATE_FILTERS,

@@ -9,6 +9,8 @@ const { createRemoteTasks } = require(srcPaths.file('remote-tasks'));
 
 const KNOWN = '/work/project';
 const OTHER = '/work/elsewhere';
+/** In no project, but a session ran there. */
+const SEEN = '/work/seen';
 
 /** A task manager that records every call, and an API over the methods remote-tasks.js gives main.js. */
 function setup() {
@@ -20,7 +22,7 @@ function setup() {
       return { named: name };
     };
   const taskManager = Object.fromEntries(['listTasks', 'getRun', 'startTask', 'stopTask', 'restartTask', 'stopAllTasks', 'sendInput', 'resize', 'listTasksForProjects'].map((name) => [name, record(name)]));
-  const tasks = createRemoteTasks({ roots: () => [KNOWN, '/work/attached'], taskManager });
+  const tasks = createRemoteTasks({ roots: () => [KNOWN, '/work/attached'], isSessionFolder: (folder) => folder === SEEN, taskManager });
   const api = createRemoteApi({ getHandler: () => null, localMethods: tasks.methods });
   return { api, calls };
 }
@@ -62,6 +64,24 @@ test('a folder that is not a project folder is refused before the task manager i
     assert.deepEqual(await api.call(method, params), { result: { error: 'Not a folder of a project' } }, method);
   }
   assert.deepEqual(calls, []);
+});
+
+test('a folder that is in no project has its tasks where a session ran in it', async () => {
+  const { api, calls } = setup();
+  for (const [method, params] of [
+    ['list-folder-tasks', [SEEN]],
+    ['start-task', [SEEN, 'dev']],
+    ['task-input', [SEEN, 'dev', 'x']],
+    ['list-folder-tasks', [KNOWN]],
+  ])
+    assert.equal((await api.call(method, params)).error, undefined, method);
+  assert.deepEqual(calls, [
+    ['listTasks', SEEN],
+    ['startTask', SEEN, 'dev'],
+    ['sendInput', SEEN, 'dev', 'x'],
+    ['listTasks', KNOWN],
+  ]);
+  assert.deepEqual(await api.call('list-folder-tasks', [OTHER]), { result: { error: 'Not a folder of a project' } });
 });
 
 test('task parameters are checked', async () => {

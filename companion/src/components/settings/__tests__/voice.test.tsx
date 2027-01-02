@@ -67,18 +67,23 @@ const engine = (change: Partial<SpeechEngineDto> = {}): SpeechEngineDto => ({
 });
 
 let values: Record<string, unknown>;
+/** What a newer computer says of itself beside the values. */
+let options: Record<string, unknown>;
 let engines: SpeechEngineDto[];
 let isReady: boolean;
 let local: LocalModelsDto;
+/** The shortcuts of the computer; an older one does not say them. */
+let keys: unknown;
 let refusal: string | null;
 const asked = (method: string) => mockRequest.mock.calls.filter(([name]) => name === method).map(([, params]) => params);
 const ANSWERS: Record<string, () => unknown> = {
-  'get-global-settings': () => ({ values, options: { harnesses: [], shellProfiles: [], terminalEngine: { engine: 'pty' }, templatesDir: '' } }),
+  'get-global-settings': () => ({ values, options: { harnesses: [], shellProfiles: [], terminalEngine: { engine: 'pty' }, templatesDir: '', ...options } }),
   'get-speech': () => ({ unavailable: null, engines }),
   'get-dictation': () => ({ isReady }),
   'get-local-model': () => local,
   'save-global-settings': () => ({ ok: true }),
   'finish-dictation': () => ({ text: 'Good morning.', isPartial: false }),
+  'get-computer-shortcuts': () => keys,
 };
 
 const mounted: ReturnType<typeof createRoot>[] = [];
@@ -86,9 +91,11 @@ beforeEach(() => {
   jest.restoreAllMocks();
   fakeAppState();
   values = { ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'voice').map((field) => [field.key, field.default])), disabledHarnesses: [] };
+  options = {};
   engines = [engine()];
   isReady = true;
   local = { isRunning: true, problem: null, models: [] };
+  keys = undefined;
   mockMissing = '';
   refusal = null;
   mockIsShown = true;
@@ -213,7 +220,7 @@ describe('the engines of the computer', () => {
   });
 
   it('the last one is deleted by who knows that Always listening goes with it', async () => {
-    const off = /^It can be downloaded again\.\s+Always listening turns off, and is turned on again only at the computer\.$/;
+    const off = /^It can be downloaded again\.\s+Always listening turns off with it\.$/;
     const said = async () => {
       const no = answer('Cancel');
       await tab.press('Delete');
@@ -251,7 +258,32 @@ describe('the engines of the computer', () => {
 });
 
 describe('what opens the microphone of the computer', () => {
-  it('is shown as it is, and is not to be changed from here', async () => {
+  it('is changed from here, with the keys shown and removed', async () => {
+    options = { allFromDevices: true };
+    values = { ...values, voiceAlwaysListening: true };
+    const tab = await show();
+    expect(tab.all()).not.toContain('Only on ');
+    expect(tab.texts()).toEqual(expect.arrayContaining(['Ctrl+Alt+V', 'Keys are recorded in Axiboard Remote.']));
+    await tab.press('Remove');
+    expect(asked('set-global-settings')).toEqual([[{ voiceShortcut: '' }]]);
+  });
+
+  it('takes keys chosen from the lists, and none that the system or a command of the computer has', async () => {
+    options = { allFromDevices: true };
+    keys = { isMac: true, changes: {} };
+    const tab = await show();
+    expect(tab.texts()).toContain('⌃⌥V');
+    await tab.press('Change');
+    await tab.press('⌥ Option');
+    await tab.press('⌃ Control');
+    await tab.press('⌘ Command');
+    await tab.press('⇧ Shift');
+    expect(tab.texts()).toContain('⇧⌘V');
+    await tab.press('Use these keys');
+    expect(asked('set-global-settings')).toEqual([[{ voiceShortcut: 'Cmd+Shift+KeyV' }]]);
+  });
+
+  it('is shown as it is by an older computer, and is not to be changed from here', async () => {
     values = { ...values, voiceAlwaysListening: true, voiceMicrophone: 'Desk microphone' };
     const tab = await show();
     expect(tab.texts()).toEqual(expect.arrayContaining(['Speak a command', 'Ctrl+Alt+V', 'Desk microphone', 'Always listening', 'On']));

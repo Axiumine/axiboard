@@ -37,6 +37,7 @@ export const SHEETS = [
   'stopped-session.css',
   'sessions-tab.css',
   'sidebar-nav.css',
+  'session-map.css',
   'pptx-preview.css',
   'voice.css',
   'voice-board.css',

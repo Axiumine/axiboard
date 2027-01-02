@@ -24,6 +24,8 @@ export interface MenuItem {
   /** HTML of the icon (an SVG string). */
   icon?: string;
   hint?: string;
+  /** Words to add to the hint ('' for none), read each time the row is drawn: it never fails. Of showContextMenu alone: no React menu has such a row. */
+  hintLater?: () => Promise<string>;
   danger?: boolean;
   disabled?: boolean;
   muted?: boolean;

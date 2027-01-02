@@ -102,8 +102,6 @@ export function useAttachments(sessionId: string) {
   // The file stays on the computer, which removes it after a week.
   const remove = useCallback((id: string) => update(sessionId, (current) => current.filter((item) => item.id !== id)), [sessionId]);
 
-  const clear = useCallback(() => update(sessionId, () => []), [sessionId]);
-
   return useMemo(
     () => ({
       items,
@@ -112,7 +110,6 @@ export function useAttachments(sessionId: string) {
       retry,
       edit,
       remove,
-      clear,
       picking,
       full: items.length >= MAX_ATTACHMENTS,
       uploading: items.some((item) => item.state === 'uploading'),
@@ -120,7 +117,7 @@ export function useAttachments(sessionId: string) {
       /** Paths on the computer of what is uploaded, in order. */
       paths: items.flatMap((item) => (item.state === 'done' && item.path ? [item.path] : [])),
     }),
-    [items, add, addGiven, retry, edit, remove, clear, picking],
+    [items, add, addGiven, retry, edit, remove, picking],
   );
 }
 

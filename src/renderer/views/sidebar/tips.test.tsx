@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { SidebarTips, startSidebarTips } from './tips';
 import { unchecked } from '../../../../testing/stand-in';
 
-const api = { openToolWindow: vi.fn() };
+const api = { openToolWindow: vi.fn(), openProjectWindow: vi.fn(() => Promise.resolve(true)) };
 let strip: HTMLElement;
 let widthSpy: { mockRestore(): void };
 
@@ -248,6 +248,22 @@ describe('the tab that opens a window of its own', () => {
     expect(stop).toHaveBeenCalled();
     expect(api.openToolWindow).toHaveBeenCalledWith('task-manager');
     expect(tipEl()?.hidden).toBe(true);
+  });
+});
+
+describe('the button of the session map, over the lists', () => {
+  test("has a tip as the tabs do, and a window of its own, which is every project's", () => {
+    const button = addTab(document.body, 'Session map', 'session-map');
+    button.id = 'session-map-btn';
+    const { unmount } = render(<SidebarTips strip={strip} />);
+    fireEvent.mouseEnter(button);
+    advance(350);
+    expect(tipEl()?.textContent).toContain('Session map');
+    fireEvent.click(unchecked<HTMLElement>(tipEl()?.querySelector('.sidebar-tip-window')));
+    expect(api.openProjectWindow).toHaveBeenCalledWith('*', 'map');
+    expect(api.openToolWindow).not.toHaveBeenCalled();
+    unmount();
+    button.remove();
   });
 });
 

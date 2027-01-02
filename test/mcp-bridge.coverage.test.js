@@ -167,7 +167,7 @@ test('a diff the bridge passes again while its file is still being read is shown
   await until(() => held.length === 1);
   const intruder = takeBridge();
   await until(() => intruder.welcomed);
-  await waitUntil(() => intruder.dropped, { interval: 20, timeout: 10_000 });
+  await waitUntil(() => intruder.dropped, { interval: 20 });
   assert.equal(await bridge.ideBridgeReady(), true);
   await until(() => held.length === 2);
   for (const release of held) release();
@@ -211,7 +211,7 @@ test('a diff the bridge passes twice is shown once; a CLI of a server this proce
   // Another connection takes the bridge from Axiboard, which connects again: the bridge passes the diffs that wait once more.
   const intruder = takeBridge();
   await until(() => intruder.welcomed);
-  await waitUntil(() => intruder.dropped, { interval: 20, timeout: 10_000 });
+  await waitUntil(() => intruder.dropped, { interval: 20 });
   assert.equal(await bridge.ideBridgeReady(), true);
   await claude.call('getDiagnostics', {});
   assert.equal(events.filter(([channel]) => channel === 'mcp-open-diff').length, 1);

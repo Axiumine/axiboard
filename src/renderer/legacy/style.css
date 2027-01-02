@@ -162,7 +162,7 @@ body { display: flex; flex-direction: column; }
   white-space: nowrap;
   cursor: pointer;
 }
-/* One bar per limit window; count varies with what the usage API reports. */
+/* One bar per limit window; count varies with what the CLI reports. */
 .quota-item {
   display: flex;
   align-items: center;
@@ -515,85 +515,117 @@ body { display: flex; flex-direction: column; }
 }
 
 /* ---- Search ---- */
+/* The first row: the field with its buttons inside, then the order of the list and the button that adds to it. */
 #search-bar {
-  padding: 0 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   position: relative;
+  z-index: 3;
+  padding: 0 10px 8px;
+}
+
+#search-box {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 30px;
+  padding-right: 3px;
+  background: var(--axc-plain-ffffff0a);
+  border: 1px solid var(--axc-border-ffffff0f);
+  border-radius: 7px;
+  color: var(--axc-plain-c0c0d0);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+#search-box:focus-within {
+  background: var(--axc-plain-ffffff0f);
+  border-color: rgb(from var(--accent) r g b / 0.6);
+}
+
+#search-bar.has-query #search-box:not(:focus-within) { border-color: rgb(from var(--accent) r g b / 0.4); }
+#search-box.is-wrong,
+#search-bar.has-query #search-box.is-wrong { border-color: var(--axc-border-e05070); }
+
+.search-lens {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 7px 0 9px;
+  color: var(--axc-plain-9a9ab1);
+  cursor: text;
 }
 
 #search-input {
+  flex: 1;
   width: 100%;
-  background: var(--axc-plain-ffffff0a);
-  border: 1px solid var(--axc-border-ffffff0f);
-  border-radius: 6px;
-  padding: 8px 44px 8px 12px;
-  font-size: 13px;
-  color: var(--axc-plain-c0c0d0);
-  outline: none;
-  font-family: inherit;
-  transition: all 0.2s;
-}
-
-#search-clear {
-  position: absolute;
-  right: 34px;
-  top: 0;
-  height: calc(100% - 14px);
-  display: none;
-  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
   background: none;
   border: none;
-  color: var(--axc-plain-9a9ab1);
-  font-size: 15px;
-  cursor: pointer;
-  padding: 0 4px;
-  line-height: 1;
-  transition: color 0.15s;
-}
-
-#search-clear:hover {
-  color: var(--axc-plain-b0b0c4);
-}
-
-#search-bar.has-query #search-clear {
-  display: flex;
-}
-
-#search-input:focus {
-  background: var(--axc-plain-ffffff0f);
-  border-color: rgb(from var(--accent) r g b / 0.4);
-  box-shadow: 0 0 0 3px rgb(from var(--accent) r g b / 0.08);
+  font-size: 13px;
+  color: inherit;
+  outline: none;
+  font-family: inherit;
 }
 
 #search-input::placeholder {
   color: var(--axc-plain-9a9ab1);
 }
 
-#search-titles-toggle {
-  position: absolute;
-  right: 16px;
-  top: 0;
-  height: calc(100% - 14px);
-  display: flex;
+#search-clear,
+.search-options button {
+  display: inline-flex;
   align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 23px;
+  height: 22px;
+  padding: 0;
   background: none;
-  border: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
   color: var(--axc-plain-9a9ab1);
-  font-size: 12px;
-  font-weight: 700;
+  font-family: inherit;
   cursor: pointer;
-  padding: 0 4px;
-  line-height: 1;
-  transition: color 0.15s;
-  letter-spacing: -0.5px;
 }
 
-#search-titles-toggle:hover {
-  color: var(--axc-plain-b0b0c4);
+#search-clear { display: none; font-size: 15px; line-height: 1; }
+#search-bar.has-query #search-clear { display: inline-flex; }
+.search-options { display: flex; gap: 1px; }
+#search-titles-toggle { font-size: 12px; font-weight: 700; letter-spacing: -0.5px; }
+
+#search-clear:hover,
+.search-options button:hover {
+  background: var(--axc-plain-ffffff14);
+  color: var(--axc-plain-e6e6f4);
 }
 
-#search-titles-toggle.active {
+.search-options button.active {
+  background: rgb(from var(--accent) r g b / 0.28);
+  border-color: var(--accent);
   color: var(--axc-plain-ffffff-2);
 }
+
+/* Match case, whole word and regular expression search the projects and the sessions only. */
+#search-bar:not(.with-group) .search-option { display: none; }
+
+#search-error {
+  position: absolute;
+  top: 34px;
+  left: 10px;
+  margin: 0;
+  padding: 5px 9px;
+  background: var(--axc-plain-1b1b26);
+  border: 1px solid var(--axc-border-e05070);
+  border-radius: 6px;
+  color: var(--axc-plain-e6e6f4);
+  font-size: 12px;
+}
+
+#search-error[hidden] { display: none; }
 
 /* ---- Search results: count, left out, Stop the running ones ---- */
 #search-actions {
@@ -669,25 +701,23 @@ body { display: flex; flex-direction: column; }
   background: var(--axc-plain-ffffff14);
 }
 
-/* Projects tab: the grouping combo sits right after the field, so the
-   field's own buttons move left by its width. */
-#projects-group-select { display: none; }
-#search-bar.with-group { display: flex; align-items: flex-start; gap: 6px; }
-#search-bar.with-group #search-input { flex: 1; min-width: 0; width: auto; }
-#search-bar.with-group #search-clear { right: calc(34px + 74px); }
-#search-bar.with-group #search-titles-toggle { right: calc(16px + 74px); }
+/* Over the projects and the sessions: the grouping, and what adds to the list. */
+#projects-group-select,
+#search-bar:not(.with-group) #session-map-btn,
+#search-bar:not(.with-group) #proj-new-btn { display: none; }
 #search-bar.with-group #projects-group-select {
   display: block;
   flex: none;
-  width: 68px;
-  align-self: stretch;
+  width: 74px;
+  height: 30px;
   padding: 0 20px 0 9px;
   background: var(--axc-plain-ffffff0a);
   border: 1px solid var(--axc-border-ffffff0f);
-  border-radius: 6px;
+  border-radius: 7px;
   color: var(--axc-plain-c0c0d0);
   font-family: inherit;
   font-size: 12px;
+  text-overflow: ellipsis;
   outline: none;
   cursor: pointer;
   -webkit-appearance: none;
@@ -698,6 +728,33 @@ body { display: flex; flex-direction: column; }
 }
 #search-bar.with-group #projects-group-select:hover { border-color: var(--axc-border-ffffff1f); }
 #search-bar.with-group #projects-group-select:focus { border-color: rgb(from var(--accent) r g b / 0.5); }
+
+.bar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: rgb(from var(--accent) r g b / 0.18);
+  border: none;
+  border-radius: 7px;
+  color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff));
+  cursor: pointer;
+}
+.bar-btn:hover { background: rgb(from var(--accent) r g b / 0.3); }
+.bar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* While something is being searched the field has the whole row. What stood beside it is out of sight, and still the next
+   stop of the Tab key: it comes back as the focus leaves the field. At rest only the buttons that are on stay in it. */
+#search-bar.with-group:has(#search-box:focus-within) > :is(#projects-group-select, .bar-btn) {
+  position: absolute;
+  right: 10px;
+  opacity: 0;
+  pointer-events: none;
+}
+#search-bar.with-group #search-box:not(:focus-within) .search-options button:not(.active) { display: none; }
 
 /* ---- Scrollable content ---- */
 #sidebar-content {
@@ -1197,11 +1254,12 @@ body { display: flex; flex-direction: column; }
   background: rgb(from var(--accent) r g b / 0.14);
 }
 
-/* Session cards use two lines, leaving the entire title width available. */
+/* Three lines, leaving the entire title width available. */
 .session-item[data-session-id] .session-row {
   flex-direction: column;
   align-items: stretch;
   gap: 3px;
+  padding: 7px 8px 8px;
 }
 
 /* The flat list's second line: which folder the session lives in. */
@@ -1244,31 +1302,32 @@ body { display: flex; flex-direction: column; }
   opacity: 1;
 }
 
-.session-footer {
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
+.session-footer { position: relative; }
 
 .session-item .session-footer .session-meta {
   margin-top: 0;
   align-items: center;
   justify-content: flex-start;
-  flex: 1 0 auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
 }
+.session-footer .session-time { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-.session-footer .session-mark {
-  margin-top: 0;
-}
-
-
+/* The buttons come over the end of the third line while the row is pointed at, or one of them has the focus. */
 .session-footer .session-actions {
-  position: static;
-  opacity: 1;
-  background: none;
-  padding: 0;
-  margin-left: auto;
+  position: absolute;
+  right: -3px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 0 0 14px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--axc-plain-18181f) 94%, var(--axc-plain-ffffff)) 12px);
+  pointer-events: none;
 }
+.session-item:hover .session-actions,
+.session-item:focus-within .session-actions { opacity: 1; pointer-events: auto; }
 
 /* ---- Pin ---- */
 .session-pin {
@@ -1292,14 +1351,11 @@ body { display: flex; flex-direction: column; }
   color: var(--axc-plain-f5be3c);
 }
 
-/* ---- Running dot ---- */
-/* The CLI logo and its status dot lead the session footer. */
+/* ---- The CLI's mark, first on the third line ---- */
 .session-mark {
-  position: relative;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
-  margin-top: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1317,45 +1373,13 @@ body { display: flex; flex-direction: column; }
 .session-item.is-opencode .session-mark-icon { color: var(--axc-plain-9b8cf2); }
 .session-item.is-terminal .session-mark-icon { color: var(--axc-plain-3ecf5a); }
 
-.session-status-dot {
-  position: absolute;
-  right: -2px;
-  bottom: -1px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: transparent;
-}
-
-/* Idle sessions show the logo alone — an always-on grey dot is noise. */
-.session-status-dot.running {
-  background: var(--axc-plain-3ecf5a);
-}
-
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
 
 /* ---- CLI busy spinner (braille spinner detected) ---- */
-/* needs-attention takes precedence — when both are set, attention ripple shows */
-.session-item.cli-busy:not(.needs-attention) .session-status-dot,
-.session-item.cli-busy:not(.needs-attention) .session-status-dot.running {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-.session-item.cli-busy:not(.needs-attention) .session-mark::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-4fc3f7);
-  border-top-color: transparent;
-  animation: spin-dot 0.8s linear infinite;
-}
-
+/* needs-attention takes precedence: when both are set, the attention ripple shows. */
 @keyframes spin-dot {
   to { transform: rotate(360deg); }
 }
@@ -1551,12 +1575,6 @@ body { display: flex; flex-direction: column; }
 }
 
 /* ---- Response ready indicator (Claude finished, unread output) ---- */
-.session-item.response-ready .session-status-dot {
-  background: var(--axc-plain-4fc3f7);
-  box-shadow: 0 0 8px var(--axc-plain-4fc3f7b3);
-  animation: none;
-}
-
 .session-item.response-ready .session-name {
   color: var(--axc-plain-4fc3f7);
   font-weight: 600;
@@ -1571,39 +1589,6 @@ body { display: flex; flex-direction: column; }
 }
 
 /* ---- Needs attention indicator (ripple) ---- */
-/* The dot is absolutely positioned in the gutter mark; it must stay that way
-   (it was `position: relative` when it was a plain flex child). */
-.session-item.needs-attention .session-status-dot,
-.session-item.needs-attention .session-status-dot.running {
-  background: var(--axc-plain-f0a050);
-  box-shadow: none;
-  animation: none;
-}
-
-/* The logo is the thing the eye lands on, so a blocked session colours that,
-   not just the 6px dot beside it. */
-.session-item.needs-attention .session-mark-icon,
-.session-item.needs-attention.is-codex .session-mark-icon,
-.session-item.needs-attention.is-opencode .session-mark-icon,
-.session-item.needs-attention.is-terminal .session-mark-icon {
-  color: var(--axc-plain-f0a050);
-  opacity: 1;
-}
-
-.session-item.needs-attention .session-status-dot::before,
-.session-item.needs-attention .session-status-dot::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-f0a050b3);
-  animation: ripple-out 2s ease-out infinite;
-}
-
-.session-item.needs-attention .session-status-dot::after {
-  animation-delay: 1s;
-}
-
 @keyframes ripple-out {
   0%   { transform: scale(1); opacity: 0.7; }
   100% { transform: scale(3.5); opacity: 0; }
@@ -4376,6 +4361,9 @@ button.cm-status-item:disabled { cursor: default; }
 .sv-work { display: flex; flex-wrap: wrap; gap: 10px; }
 .sv-work-part { display: flex; flex: 1 1 150px; flex-direction: column; gap: 3px; min-width: 0; font-size: 12px; color: var(--axc-plain-8a8aa0); }
 
+/* Settings > CLIs > Other CLIs (OtherClisSection.tsx): a long path or address in a command goes on a new line. */
+#sv-other-clis .settings-field-info { overflow-wrap: anywhere; }
+
 /* The command guard's rules: one regular expression per line. */
 .settings-input.sv-rules { resize: vertical; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12px; line-height: 1.5; }
 
@@ -4655,6 +4643,10 @@ button.cm-status-item:disabled { cursor: default; }
 .first-page .settings-description { color: var(--axc-plain-9090a8); }
 .first-page progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent); }
 .first-page > .settings-notice { margin: 8px 0 12px; }
+.settings-notice.asking-mode, .settings-notice.bypass-mode { margin: 8px 0; }
+.first-page .first-mode { justify-content: flex-start; gap: 12px; cursor: pointer; }
+.first-mode input { flex: none; margin: 0; accent-color: var(--accent); }
+.first-mode .settings-description { display: block; }
 .first-page > .new-project-label { display: block; }
 .first-page .np-row-head { margin: 18px 0 6px; }
 .first-page .folder-input-row input { font-family: inherit; }
@@ -4714,6 +4706,8 @@ button.cm-status-item:disabled { cursor: default; }
 .session-config-inheritance { margin-top: 4px; color: var(--axc-plain-8a8aa0); font-size: 12px; }
 .session-config-reset { padding: 0; border: 0; background: none; color: var(--axc-plain-a8b9f0); font: inherit; cursor: pointer; }
 .session-config-reset:hover { text-decoration: underline; }
+/* Where a change of the permissions goes: under the last of them, in the form's own rhythm. */
+.last-permissions { margin: 0; padding: 10px 18px 13px; border-bottom: 1px solid var(--axc-border-ffffff09); }
 .session-config-note { margin-top: 4px; color: var(--axc-plain-e8b04a); font-size: 12px; }
 /* "More options": a row in the form's own style that reveals the optional settings. */
 .session-config-more[hidden] { display: none !important; }
@@ -5006,13 +5000,6 @@ button.cm-status-item:disabled { cursor: default; }
 
 .popover-option-terminal:hover {
   background: var(--axc-plain-3ecf5a14);
-}
-
-/* ========== TERMINAL BADGE ========== */
-/* Terminal sessions: green status dot */
-.session-item.is-terminal .session-status-dot.running {
-  background: var(--axc-plain-3ecf5a);
-  box-shadow: 0 0 6px var(--axc-plain-3ecf5a80);
 }
 
 /* ========== FILE PANEL (MCP Bridge) ========== */
@@ -5473,7 +5460,7 @@ button.cm-status-item:disabled { cursor: default; }
   font-size: 13px;
 }
 .claude-folder-input:focus { outline: none; border-color: var(--accent); }
-.popover-option-account { margin-left: auto; padding-left: 12px; color: var(--axc-plain-888888); font-size: 12px; font-weight: 400; }
+.popover-option-account { margin-left: auto; padding-left: 12px; color: var(--axc-plain-bdbdd0); font-size: 12px; font-weight: 400; }
 
 /* Bars are tinted by the CLI that reported them too — the label alone
    ("Week") is ambiguous once two CLIs are on the bar. */
@@ -5933,7 +5920,7 @@ button.cm-status-item:disabled { cursor: default; }
 }
 
 /* Keep an inactive session dot from reserving space after the task count. */
-.proj-status > .proj-dot:not(.running, .subagent, .ready, .attention, .idle, .woke) {
+.proj-status > .proj-dot:not(.running, .subagent, .awaiting, .ready, .attention, .idle, .woke) {
   display: none;
 }
 
@@ -6887,8 +6874,9 @@ button.cm-status-item:disabled { cursor: default; }
 
 .git-heading-right { display: flex; align-items: center; gap: 10px; }
 
-/* List/tree switch for the Changes section, styled like .pane-seg. */
-.git-view-toggle {
+/* The switches of the Changes section, styled like .pane-seg: list/tree, and what is compared. */
+.git-view-toggle,
+.git-scope {
   display: inline-flex;
   border: 1px solid var(--axc-border-ffffff1a-2);
   border-radius: 6px;
@@ -6910,6 +6898,16 @@ button.cm-status-item:disabled { cursor: default; }
 
 .git-view-btn:hover { color: var(--axc-plain-b0b0c4); }
 
+/* What is not committed or all the branch, beside the title of the Changes, in words. In a narrow panel the rest of
+   the heading goes under it. */
+.git-section-heading:has(> .git-scope) { flex-wrap: wrap; row-gap: 6px; padding-block: 5px; }
+.git-section-heading:has(> .git-scope) .git-heading-right { flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+.git-section-heading:has(> .git-scope) .git-section-meta { white-space: nowrap; }
+.git-scope { flex: none; }
+.git-scope-btn { width: auto; height: 24px; padding: 0 9px; font-size: 12px; white-space: nowrap; }
+.git-scope-btn:focus-visible { outline-offset: -2px; }
+.git-branch-note { padding: 8px 14px; border-bottom: 1px solid var(--axc-border-ffffff0e); color: var(--axc-plain-bdbdd0); font-size: 12px; overflow-wrap: anywhere; }
+
 /* Refresh, beside the list/tree switch: its icon turns while git is read. */
 .git-refresh-btn {
   width: 24px;
@@ -6928,6 +6926,9 @@ button.cm-status-item:disabled { cursor: default; }
 .git-refresh-btn.is-spinning svg { animation: git-refresh-spin 0.9s linear infinite; }
 @keyframes git-refresh-spin { to { transform: rotate(360deg); } }
 .git-view-btn.on { background: rgb(from var(--accent) r g b / 0.16); color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
+/* Read in every theme, and the one chosen told by more than a tint, which forced colors take away. */
+.git-scope .git-scope-btn { color: var(--axc-plain-bdbdd0); }
+.git-scope .git-scope-btn.on { padding-top: 2px; color: var(--axc-plain-f0f0ff); border-bottom: 2px solid currentColor; }
 
 .git-changes {
   display: grid;
@@ -7023,6 +7024,12 @@ button.cm-status-item:disabled { cursor: default; }
   min-width: 0;
   background: var(--axc-plain-14141a);
 }
+/* What gets the focus is not left under the title, which stays on top (git-changes/head-height.ts), nor under the note
+   that the comments are not kept. The pane scrolls in the History, the whole page in a window of its own. */
+.git-diff-pane,
+.git-changes-window { scroll-padding: calc(var(--git-diff-head, 35px) + 9px) 0 12px; }
+.git-diff-pane:has(.git-comments-problem),
+.git-changes-window:has(.git-comments-problem) { scroll-padding-top: calc(var(--git-diff-head, 35px) + 65px); }
 
 .git-diff-title {
   position: sticky;
@@ -7110,8 +7117,9 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .git-file-dir { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-9a9ab1); font-size: 12px; }
 .git-folder-row .file-type-icon { width: 15px; height: 15px; }
 
-.git-diff-pane .git-diff-title { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; }
-.git-diff-file { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The buttons go under the name where the pane is too narrow for both, and on more rows if they must. */
+.git-diff-pane .git-diff-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 8px 6px 12px; }
+.git-diff-file { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .git-diff-side {
   flex-shrink: 0;
   padding: 1px 6px;
@@ -7124,7 +7132,7 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 }
 .git-diff-side.staged { background: var(--axc-plain-50c87824); color: var(--axc-plain-8fd6a0); }
 .git-diff-side.merge { background: var(--axc-plain-df718029); color: var(--axc-plain-e8a0aa); }
-.git-diff-actions { display: inline-flex; gap: 4px; flex-shrink: 0; }
+.git-diff-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-left: auto; }
 .git-diff-actions .ws-ghost { border-color: var(--axc-border-ffffff1a-2); font-family: var(--ui-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif); }
 .git-diff-actions .ws-ghost[hidden] { display: none; }
 .git-pick-act:not([disabled]),
@@ -7163,6 +7171,78 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .git-dl.picked .git-dl-gutter { background: rgb(from var(--accent) r g b / 0.38); color: var(--axc-plain-f0f0ff); box-shadow: inset 3px 0 0 color-mix(in srgb, var(--accent) 90%, var(--axc-plain-ffffff)); }
 .git-dl.add.picked { background: var(--axc-plain-3a9b4c33); }
 .git-dl.remove.picked { background: var(--axc-plain-b93f5233); }
+/* Comments on the lines of a diff: a + on each line, in a column of its own so that the gutter still picks lines, seen
+   on the line under the pointer and with the focus; the field and the card go under the lines they are on. */
+.git-dl-add {
+  flex-shrink: 0;
+  width: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff));
+  font: inherit;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0;
+  cursor: pointer;
+  user-select: none;
+}
+.git-dl-add::before { content: '+'; }
+.git-dl:hover .git-dl-add,
+.git-dl.in-range .git-dl-add,
+.git-dl-add:focus-visible { opacity: 1; }
+.git-dl-add:hover { background: rgb(from var(--accent) r g b / 0.3); }
+.git-dl-add:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, var(--axc-border-ffffff)); outline-offset: -2px; }
+.git-dl.in-range .git-dl-gutter,
+.git-dl.in-range .git-dl-add { background: rgb(from var(--accent) r g b / 0.24); }
+.git-dl.in-range .git-dl-gutter { color: var(--axc-plain-f0f0ff); }
+@media (hover: none) { .git-dl-add { opacity: 1; } }
+
+.git-comment {
+  margin: 4px 12px 8px 24px;
+  padding: 8px 10px;
+  border: 1px solid var(--axc-border-ffffff1a-2);
+  border-left: 3px solid rgb(from var(--accent) r g b / 0.7);
+  border-radius: 6px;
+  background: var(--axc-plain-1e1e2a);
+  color: var(--axc-plain-d0d0e8);
+  font: 12px/1.5 var(--ui-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+}
+.git-comments-outdated { padding: 8px 0 4px; border-bottom: 1px solid var(--axc-border-ffffff0e); }
+.git-diff-note.git-comments-problem { position: sticky; top: var(--git-diff-head, 35px); z-index: 1; background: var(--axc-plain-17171e); }
+.git-comment-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--axc-plain-bdbdd0); }
+.git-comment-mark { padding: 0 6px; border: 1px solid var(--axc-border-ffffff1a-2); border-radius: 6px; color: var(--axc-plain-bdbdd0); overflow-wrap: anywhere; }
+.git-comment-mark.is-outdated { color: var(--axc-plain-e6c07a); }
+.git-comment-code { max-height: 160px; margin: 6px 0 0; padding: 6px 8px; overflow: auto; border-radius: 6px; background: var(--axc-plain-14141a); color: var(--axc-plain-bdbdd0); font: 12px/1.5 var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 2; }
+.git-comment-text { margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.git-comment-field { display: block; width: 100%; min-height: 60px; margin-top: 6px; padding: 6px 8px; resize: vertical; border: 1px solid var(--axc-border-ffffff1a-2); border-radius: 6px; background: var(--axc-plain-14141a); color: var(--axc-plain-e6e6fa); font: inherit; }
+.git-comment-field:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 70%, var(--axc-border-ffffff)); outline-offset: -1px; }
+.git-comment-field::placeholder { color: var(--axc-plain-9a9ab1); }
+.git-comment-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.git-comment-acts .ws-ghost { height: 24px; border-color: var(--axc-border-ffffff1a-2); color: var(--axc-plain-bdbdd0); }
+.git-comment-acts .ws-ghost:not(:disabled, .git-comment-add):hover { color: var(--axc-plain-d0d0e8); }
+.git-comment-acts .ws-ghost:disabled,
+.git-pick-comment:disabled,
+.git-comments-dialog .ws-btn:disabled { opacity: 0.45; cursor: default; }
+.git-comment-add:not(:disabled) { color: var(--axc-plain-e4e4fa); background: rgb(from var(--accent) r g b / 0.2); border-color: rgb(from var(--accent) r g b / 0.5); }
+
+/* Only for a screen reader. */
+.git-comments-told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; text-transform: none; }
+
+/* Their list, on the way to a session. */
+.git-comments-open.ws-ghost { border-color: var(--axc-border-ffffff1a-2); text-transform: none; letter-spacing: 0; }
+.git-comments-dialog h3 { margin-bottom: 6px; }
+/* Both scroll, so that what is under them stays in sight in a low window too. */
+.git-comments-list { max-height: max(140px, 45vh - 160px); margin: 12px -4px; padding: 0 4px; overflow-y: auto; }
+.git-comments-dialog .git-comments-preview { max-height: max(90px, 45vh - 180px); }
+.git-comments-list h4 { margin: 10px 0 4px; color: var(--axc-plain-bdbdd0); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.git-comments-list ul { margin: 0; padding: 0; list-style: none; }
+.git-comments-row { padding: 8px 0 10px; border-top: 1px solid var(--axc-border-ffffff0e); color: var(--axc-plain-d0d0e8); font-size: 12px; }
+.git-comments-row label { min-height: 24px; cursor: pointer; }
+.git-comments-to { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.git-comments-to .settings-select { flex: 1; min-width: 0; }
+
 .git-tab-body.is-busy .git-changes { opacity: 0.7; pointer-events: none; }
 
 .git-diff-empty,
@@ -7549,7 +7629,7 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 }
 
 .ws-tab--session { display: inline-flex; align-items: center; gap: 6px; }
-.ws-tab--session .proj-dot:not(.running, .subagent, .ready, .attention, .idle) { display: none; }
+.ws-tab--session .proj-dot:not(.running, .subagent, .awaiting, .ready, .attention, .idle) { display: none; }
 
 .pane-seg {
   display: inline-flex;
@@ -9383,31 +9463,8 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .ws-link-danger:hover { color: var(--axc-plain-f07090); text-decoration: underline; }
 .ws-foot-note { margin-left: auto; font-size: 12px; color: var(--axc-plain-9a9ab1); }
 
-/* Pane and track card rows carry the Sessions tab's states: green dot while a
-   CLI is alive, blue text while it works or has an unread answer, orange when
-   it needs you. Same colours and motion as the Sessions tab. */
-.pane-session.running .pane-dot { display: block; background: var(--axc-plain-3ecf5a); box-shadow: 0 0 5px var(--axc-plain-3ecf5a80); }
-/* The spinner ring is wider than the 6px dot it replaces, so this state gets a
-   box the ring actually fits in. Drawn outside the box it crowded the track tag
-   beside it and bled into the row's left padding. */
-.pane-session.cli-busy:not(.needs-attention) .pane-dot {
-  display: block;
-  position: relative;
-  width: 10px;
-  height: 10px;
-  margin-right: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.pane-session.cli-busy:not(.needs-attention) .pane-dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-4fc3f7);
-  border-top-color: transparent;
-  animation: spin-dot 0.8s linear infinite;
-}
+/* The title of a session row in a drawer or a track card carries its state: blue while the CLI works or has an unread
+   answer, orange when it needs you. Same colours and motion as in the other lists. */
 .pane-session.cli-busy:not(.needs-attention) .pane-title {
   background: linear-gradient(110deg, var(--axc-plain-f0f0ff) 44%, var(--axc-plain-4fc3f7) 48%, var(--axc-plain-ffffff-2) 50%, var(--axc-plain-4fc3f7) 52%, var(--axc-plain-f0f0ff) 56%);
   background-size: 300% 100%;
@@ -9416,19 +9473,7 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   -webkit-text-fill-color: transparent;
   animation: shimmer-text 3s linear infinite;
 }
-.pane-session.response-ready:not(.needs-attention):not(.cli-busy) .pane-dot { display: block; background: var(--axc-plain-4fc3f7); box-shadow: 0 0 8px var(--axc-plain-4fc3f7b3); }
 .pane-session.response-ready:not(.needs-attention):not(.cli-busy) .pane-title { color: var(--axc-plain-4fc3f7); font-weight: 600; }
-.pane-session.needs-attention .pane-dot { display: block; position: relative; background: var(--axc-plain-f0a050); box-shadow: none; }
-.pane-session.needs-attention .pane-dot::before,
-.pane-session.needs-attention .pane-dot::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-f0a050b3);
-  animation: ripple-out 2s ease-out infinite;
-}
-.pane-session.needs-attention .pane-dot::after { animation-delay: 1s; }
 .pane-session.needs-attention .pane-title { color: var(--axc-plain-f0a050); font-weight: 600; }
 
 /* The card's status dot keeps its place in the header whether it is lit or not
@@ -9521,15 +9566,14 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 /* Stop, in archive's place on the row of a terminal that runs. */
 .pane-row-stop:hover { color: var(--axc-plain-e36a78); }
 .pane-row-stop:focus-visible { opacity: 1; }
-.pane-session:hover .pane-title { padding-right: 30px; }
-.pane-session.has-fork:hover .pane-title { padding-right: 54px; }
+.tcard .tcard-session:hover .pane-title { padding-right: 30px; }
+.tcard .tcard-session.has-fork:hover .pane-title { padding-right: 54px; }
 .tcard .tcard-session .pane-row-archive { right: 10px; top: 7px; }
 
 /* The star at the right of every session row, as on the Sessions tab: dim
    until the row is under the pointer, filled in its own tint when pinned. The
    archive button sits just left of it. */
-.pane-session > .pane-title,
-.pane-session > .pane-meta { margin-right: 20px; }
+.pane-session > .pane-title { margin-right: 20px; }
 .pane-pin {
   position: absolute;
   right: 4px;
@@ -9553,12 +9597,18 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .pane-pin:hover,
 .pane-pin:focus-visible { opacity: 1; color: var(--axc-plain-f5be3c); transform: scale(1.15); }
 .pane-pin.pinned { opacity: 1; }
-.pane-session .pane-row-archive { right: 28px; }
+/* Archive and fork come over the end of the third line, where the memory is. */
+.pane-session :is(.pane-row-archive, .pane-row-fork) { top: auto; bottom: 4px; right: 5px; height: 20px; }
+.pane-session:hover:has(.pane-row-archive) > .session-ram { visibility: hidden; }
+.tcard .tcard-session :is(.pane-row-archive, .pane-row-fork) { bottom: auto; height: 22px; }
+.tcard .tcard-session:hover > .session-ram { visibility: visible; }
+/* A card of the project page is wide: what the session is and its figures share the second line. */
+.tcard .tcard-session { flex-flow: row wrap; align-items: center; column-gap: 12px; }
+.tcard .tcard-session > .pane-title { flex: 1 0 calc(100% - 20px); }
 .tcard .tcard-session .pane-pin { right: 8px; top: 7px; }
 .tcard .tcard-session .pane-row-archive { right: 32px; }
-/* Fork takes archive's place beside the star; archive moves one step left. */
-.pane-session .pane-row-fork { right: 28px; }
-.pane-session.has-fork .pane-row-archive { right: 52px; }
+/* Fork takes archive's place at the end; archive moves one step left. */
+.pane-session.has-fork .pane-row-archive { right: 30px; }
 .tcard .tcard-session .pane-row-fork { right: 32px; top: 7px; }
 .tcard .tcard-session.has-fork .pane-row-archive { right: 56px; }
 
@@ -9608,7 +9658,6 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .pane-tag--schedule svg { flex-shrink: 0; }
 /* Icon only: the session list has no room for the task's name. */
 .pane-tag--icon { padding: 1px 3px; gap: 0; }
-.session-schedule-chip { display: inline-flex; margin-left: 6px; min-width: 0; }
 .session-schedule-chip .pane-tag { font-size: 9px; }
 
 /* The chip of a session started by another session (↳ its launcher), or that started some (⇢ how many). */
@@ -9620,7 +9669,6 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   background: rgb(from var(--accent) r g b / 0.12);
   max-width: 180px;
 }
-.session-launch-chip { display: inline-flex; margin-left: 6px; min-width: 0; }
 .session-launch-chip .pane-tag { font-size: 9px; max-width: 120px; }
 
 /* The dialog. */
@@ -10492,6 +10540,9 @@ body.session-window #main.project-working #terminal-area { top: 0; }
 /* The tabs of a window, and its name: the row wraps before the name gives way, so the tabs move below it when they do not fit. */
 .ws-header--window .ws-title-row { flex-wrap: wrap; row-gap: 6px; }
 .ws-header--window .ws-title-line { min-width: 0; max-width: 100%; }
+/* The pin is always at the end of the first row, wherever the tabs go. */
+.ws-header--window .ws-title-row { position: relative; padding-right: 38px; }
+.ws-header--window #tool-window-pin { position: absolute; top: 0; right: 0; }
 .ws-window-tab {
   font-size: 12px;
   font-weight: 600;
@@ -10755,8 +10806,15 @@ body.tm-window #stats-viewer { position: fixed; inset: 0; display: flex; }
 .session-ram[hidden] { display: none; }
 .session-ram--mid { color: var(--axc-plain-f0a050); }
 .session-ram--high { color: var(--axc-plain-e05070); font-weight: 600; }
-.session-middle { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.session-middle .session-folder { flex: 1 1 auto; }
+/* ---- The second line of a session's row: what it is doing, where it is, its agent, who started it ---- */
+.session-middle,
+.pane-facts { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 17px; font-size: 11px; color: var(--axc-plain-9090a8); white-space: nowrap; }
+.pane-facts { gap: 7px; }
+.session-middle .session-folder { flex: 0 4 auto; }
+/* What is left of the third line goes to the folder. Under 70 px a name says nothing: it goes to a line that is not seen. */
+.session-folder-room { display: flex; flex-wrap: wrap; flex: 1 1 0; min-width: 0; height: 15px; overflow: hidden; }
+.session-folder-room::before { content: ''; width: 0; height: 100%; }
+.session-folder-room > .session-folder { flex: 1 1 70px; max-width: max-content; margin: 0; line-height: 15px; }
 /* The project a session belongs to, first on the middle line: its name, cut short when long. */
 .session-middle .session-project {
   flex: 0 1 auto;
@@ -10772,8 +10830,39 @@ body.tm-window #stats-viewer { position: fixed; inset: 0; display: flex; }
   background: rgb(from var(--accent) r g b / 0.14);
   color: color-mix(in srgb, var(--accent) 60%, var(--axc-plain-ffffff));
 }
-.session-middle .session-ram { margin-left: auto; padding-right: 3px; }
-.session-middle--bare:not(.has-ram) { display: none; }
+.session-meta > .session-ram { margin-left: auto; padding-right: 3px; }
+:is(.session-track, .session-launch-chip, .session-schedule-chip) { display: contents; }
+.session-middle .session-track > .pane-tag { flex: 0 1 auto; min-width: 24px; }
+.session-middle .session-schedule-chip > .pane-tag { flex: none; }
+/* Who started it takes the room that is left, and how many it started is never cut. */
+:is(.session-middle, .pane-facts) .pane-tag--launch { flex: none; }
+:is(.session-middle, .pane-facts) .pane-tag--from { flex: 0 1 auto; min-width: 34px; }
+
+.row-state { display: inline-flex; align-items: center; gap: 6px; flex: none; font-weight: 600; color: var(--axc-plain-9090a8); }
+.row-state-dot { position: relative; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--axc-plain-6a6a80); }
+.row-state.is-awaiting { color: var(--axc-plain-bdbdd0); }
+.row-state.is-awaiting .row-state-dot { background: transparent; box-shadow: inset 0 0 0 1.5px var(--axc-plain-9a9ab1); }
+.row-state.is-idle { color: var(--axc-plain-5ec46a); }
+.row-state.is-idle .row-state-dot { background: var(--axc-plain-3ecf5a); }
+.row-state.is-ready { color: var(--axc-plain-4fc3f7); }
+.row-state.is-ready .row-state-dot { background: var(--axc-plain-4fc3f7); box-shadow: 0 0 6px var(--axc-plain-4fc3f7b3); }
+.row-state.is-working { color: var(--axc-plain-4fc3f7); }
+.row-state.is-working .row-state-dot { width: 10px; height: 10px; margin: 0 -1px 0 -2px; box-sizing: border-box; background: transparent; border: 1.5px solid var(--axc-border-4fc3f7); border-top-color: transparent; animation: spin-dot 0.8s linear infinite; }
+/* Grey while a subagent works and the main agent waits. */
+.row-state.is-subagent { color: var(--axc-plain-9090a8); }
+.row-state.is-subagent .row-state-dot { border-color: var(--axc-border-7a7a90); border-top-color: transparent; }
+.row-state.is-attention { color: var(--axc-plain-f0a050); }
+.row-state.is-attention .row-state-dot { background: var(--axc-plain-f0a050); }
+.row-state.is-attention .row-state-dot::before,
+.row-state.is-attention .row-state-dot::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 1.5px solid var(--axc-border-f0a050b3); animation: ripple-out 2s ease-out infinite; }
+.row-state.is-attention .row-state-dot::after { animation-delay: 1s; }
+
+/* Where the list is narrow and a row has all there is to say, the word of its state leaves its room to who started it: the
+   dot and its colour stay. */
+#sidebar-content { container: session-rows / inline-size; }
+@container session-rows (max-width: 420px) {
+  .session-middle:has(.session-project):has(.session-track):has(.pane-tag--from) .row-state-word { display: none; }
+}
 
 /* ========== PROJECT WINDOW TABS ==========
    A project's tab in a window of its own: the other tabs beside the title,
@@ -10872,39 +10961,6 @@ body.project-window .ws-body:has(> .note-window-body) { padding: 0; overflow: hi
   flex-shrink: 0;
 }
 .proj-new:hover { background: rgb(from var(--accent) r g b / 0.16); color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
-
-/* The session rows' spinner, grey, while a subagent works and the main agent waits. */
-.session-item.subagent-busy:not(.cli-busy):not(.needs-attention) .session-status-dot {
-  background: transparent !important;
-  box-shadow: none !important;
-}
-.session-item.subagent-busy:not(.cli-busy):not(.needs-attention) .session-mark::after {
-  content: '';
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-7a7a90);
-  border-top-color: transparent;
-  animation: spin-dot 0.8s linear infinite;
-}
-.pane-session.subagent-busy:not(.cli-busy):not(.needs-attention) .pane-dot {
-  display: block;
-  position: relative;
-  width: 10px;
-  height: 10px;
-  margin-right: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.pane-session.subagent-busy:not(.cli-busy):not(.needs-attention) .pane-dot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1.5px solid var(--axc-border-7a7a90);
-  border-top-color: transparent;
-  animation: spin-dot 0.8s linear infinite;
-}
 
 /* ========== FILES TAB (files-view.js, files-drop.js) ========== */
 /* The filter combo, right under the search field. */
@@ -11373,6 +11429,33 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
   color: var(--axc-plain-f0a050);
 }
 
+/* ---- A session that waits for something else than the user (ui/AwaitingMark.tsx) ----
+   Grey and still, with an hourglass and a hollow dot: orange that pulses is the one that waits for the user. Its logo and
+   its title stay as they are. Work, a subagent's too, and a question hide it. */
+.awaiting-mark {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--axc-plain-bdbdd0);
+}
+.awaiting-mark > svg { flex-shrink: 0; }
+.awaiting-mark-what { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* In a row it stands for the word of the state, which would say less. A title it waits for can be long: it gives way first. */
+:is(.session-middle, .pane-facts) > .awaiting-mark { flex: 0 2 auto; min-width: 56px; font-size: 11px; }
+.row-state.is-awaiting:has(+ .awaiting-mark) .row-state-word { display: none; }
+.session-item.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .session-status-dot,
+.session-item.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .session-status-dot.running,
+.pane-session.session-awaiting:not(.needs-attention):not(.cli-busy):not(.subagent-busy) .pane-dot,
+.proj-dot.awaiting {
+  display: block;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--axc-plain-9a9ab1);
+}
+
 /* ---- The pull request of a session (ui/PullRequestMark.tsx) ---- */
 .pr-mark {
   flex-shrink: 0;
@@ -11443,13 +11526,16 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 /* A project's session row is too narrow for the bar: the share and its colour say as much. */
 .pane-meta > .context-meter > .context-meter-track { display: none; }
 /* A session row with a meter: the tags, the date and the count end in an ellipsis to leave it whole. */
-.pane-meta:has(> :is(.context-meter, .quiet-mark, .pr-mark, .later-mark)) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter):not(.quiet-mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.pane-meta:has(> :is(.context-meter, .quiet-mark, .pr-mark, .later-mark)) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }
+.pane-meta:has(> :is(.context-meter, .quiet-mark, .awaiting-mark, .pr-mark, .later-mark)) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter):not(.quiet-mark):not(.awaiting-mark) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pane-meta:has(> :is(.context-meter, .quiet-mark, .awaiting-mark, .pr-mark, .later-mark)) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }
 /* A card's footer: between the status and the time. */
-.grid-card-footer > :is(.context-meter, .quiet-mark, .pr-mark, .later-mark) { order: 1; }
+.grid-card-footer > :is(.context-meter, .quiet-mark, .awaiting-mark, .pr-mark, .later-mark) { order: 1; }
 .grid-card-footer > span:nth-child(2) { order: 2; }
 /* The chat's header: one quiet line over the conversation. */
 .quiet-mark.chat-context { padding: 4px 18px 0; text-align: right; }
+/* What is announced (ui/AwaitingMark.tsx) keeps its place in the line while it is empty. */
+.awaiting-status { display: flex; flex-direction: column; }
+.awaiting-mark.chat-context { padding: 4px 18px 0; justify-content: flex-end; white-space: normal; }
 
 /* --- The project's Queue tab (views/merge-queue): the lists of commits, the output of a check and the live dashboard.
    Its buttons, notes and the screen that turns it on are the Factory tab's (factory.css). --- */

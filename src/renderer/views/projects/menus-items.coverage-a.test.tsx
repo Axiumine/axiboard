@@ -14,6 +14,7 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn(), confirmOnTar
 import { openAgentPage } from '../agent-profiles/agents-page';
 import { agentsData } from '../agent-profiles/agents-view-state';
 import { claudeAccounts } from '../../state/claude-accounts';
+import { otherClis } from '../../state/other-clis';
 import type { MenuItem } from '../../ui/menu-model';
 import { openNewAccountDialog, openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
 import { setListEnv, setStandIns } from './list-env';
@@ -85,7 +86,7 @@ const labels = (items: ReadonlyArray<unknown>): string[] => unchecked<MenuItem[]
 
 let m: Mocks;
 let restore: ListEnv;
-const api = { openPath: vi.fn(), browseFolders: vi.fn<() => Promise<unknown>>(), getFolderGitStatus: vi.fn<(path: string) => Promise<unknown>>() };
+const api = { getEffectiveSettings: vi.fn<(path: string) => Promise<unknown>>(), getSetting: vi.fn<(key: string) => Promise<unknown>>(), openPath: vi.fn(), browseFolders: vi.fn<() => Promise<unknown>>(), getFolderGitStatus: vi.fn<(path: string) => Promise<unknown>>() };
 
 beforeEach(() => {
   claudeAccounts.set([]);
@@ -93,6 +94,8 @@ beforeEach(() => {
   m = made.m;
   restore = setListEnv(made.env);
   window.api = unchecked<typeof window.api>(api);
+  api.getEffectiveSettings.mockResolvedValue({ permissionMode: 'plan', codexSandbox: 'danger-full-access', codexApproval: 'never' });
+  api.getSetting.mockResolvedValue({ permissionMode: 'plan' });
 });
 
 afterEach(() => {
@@ -137,6 +140,16 @@ describe('the new session menu', () => {
     expect(m('showNewSessionDialog')).toHaveBeenCalledWith(target, 'claude');
   });
 
+  test('each CLI the user added comes before the terminals, says that Axiboard only starts it, and is opened by its id and name', async () => {
+    otherClis.set([{ id: 'mine', name: 'Mine', command: 'mine --fast' }]);
+    const items = newSessionItems(project(), null);
+    otherClis.set([]);
+    expect(labels(items).slice(0, 5)).toEqual(['Claude', 'Codex', 'OpenCode', 'Mine', 'Terminal']);
+    expect(at(items, 3).hint).toBe('Start only');
+    await at(items, 3).onClick?.();
+    expect(m('launchTerminalSession')).toHaveBeenCalledWith({ ...target, otherCli: { id: 'mine', name: 'Mine' } });
+  });
+
   test("several accounts: the project's own first, then each other, then a new one", async () => {
     claudeAccounts.set(
       unchecked([
@@ -158,6 +171,22 @@ describe('the new session menu', () => {
     });
     items[2]?.onClick?.();
     expect(openNewAccountDialog).toHaveBeenCalledTimes(1);
+  });
+
+  test('each CLI says the permissions it starts with, under each account too; the form of one and a terminal say none', async () => {
+    const said = async (items: readonly MenuItem[]) => Promise.all(items.map(async (item) => item.hintLater?.()));
+    const items = newSessionItems(project(), null);
+    expect(api.getEffectiveSettings).not.toHaveBeenCalled();
+    expect(await said(items)).toEqual(['Plan Mode · this folder', 'Full Access, Never', '', undefined, undefined, undefined, undefined, undefined]);
+    expect(api.getEffectiveSettings).toHaveBeenCalledExactlyOnceWith('/demo/shop');
+    expect(api.getSetting).toHaveBeenCalledExactlyOnceWith('project:/demo/shop');
+    claudeAccounts.set(
+      unchecked([
+        { id: 'a', label: '~/.claude' },
+        { id: 'b', label: '~/.claude-work' },
+      ]),
+    );
+    expect((await said(newSessionItems(project({ claudeConfigDir: 'a' }), null))).slice(0, 3)).toEqual(['Plan Mode · this folder', 'Plan Mode · this folder', undefined]);
   });
 
   test("several accounts, none of them the project's own: the first row says automatic", () => {

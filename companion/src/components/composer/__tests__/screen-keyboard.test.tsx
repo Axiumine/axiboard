@@ -15,7 +15,7 @@ jest.mock('@/components/composer/KeyboardSpacer', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return { KeyboardSpacer: () => <View testID="keyboard-spacer" /> };
 });
-jest.mock('@tanstack/react-query', () => ({ QueryClient: class {}, useQuery: () => ({ data: undefined, isLoading: true }) }));
+jest.mock('@tanstack/react-query', () => ({ QueryClient: class {}, useQuery: () => ({ data: undefined, isLoading: true }), useQueryClient: () => ({}) }));
 jest.mock('expo-router', () => ({ router: {}, Stack: { Screen: () => null }, useLocalSearchParams: () => ({ projectId: 'p' }) }));
 jest.mock('@/store/connection', () => ({ request: jest.fn(), useCapability: () => false, useConnection: () => true }));
 jest.mock('@/projects/queries', () => ({ act: jest.fn(), useProject: () => ({ project: undefined }), useMinute: () => 0 }));
@@ -27,7 +27,9 @@ jest.mock('@/components/files/CodeEditor', () => ({ CodeEditor: () => null }));
 jest.mock('@/components/files/DocumentView', () => ({ DocumentView: () => null }));
 jest.mock('@/components/files/CursorBar', () => ({ CursorBar: () => null }));
 jest.mock('@/components/files/FindBar', () => ({ FindBar: () => null }));
+jest.mock('@/components/files/FileMenu', () => ({ FileMenu: () => null }));
 jest.mock('@/components/files/FontSizeButtons', () => ({ FontSizeButtons: () => null }));
+jest.mock('@/components/files/ImagePreview', () => ({ ImagePreview: () => null }));
 jest.mock('@/components/files/MarkdownPreview', () => ({ MarkdownPreview: () => null }));
 jest.mock('@/components/files/ShareButton', () => ({ ShareButton: () => null }));
 jest.mock('@/components/HeaderButton', () => ({ HeaderButton: () => null }));

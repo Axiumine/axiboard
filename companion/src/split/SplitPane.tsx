@@ -8,7 +8,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { NotRunningCard } from '@/components/session/NotRunningCard';
 import { OfflineNote } from '@/components/session/OfflineNote';
 import { PermissionAnswer } from '@/components/session/PermissionAnswer';
-import { STATE_COLORS } from '@/components/SessionRow';
+import { STATE_COLORS } from '@/components/SessionFacts';
 import { TerminalView } from '@/components/TerminalView';
 import { canFork, sessionState, sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
 import { onTouch } from '@/shell/touch';

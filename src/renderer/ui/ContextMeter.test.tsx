@@ -7,7 +7,7 @@ import { act, render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
 import { afterEach, describe, expect, test } from 'vitest';
 import type { ContextUsage } from '../../../shared/src/remote/dto';
-import { rekeySessionContext, seedSessionContext, setSessionContext } from '../state/session-context';
+import { contextTokensOf, rekeySessionContext, seedSessionContext, setSessionContext } from '../state/session-context';
 import { ContextMeter } from './ContextMeter';
 
 const IDS = ['a', 'b', 'c', 'd'];
@@ -17,6 +17,11 @@ const unknownWindow = (tokens: number): ContextUsage => ({ tokens, window: null 
 
 afterEach(() => {
   for (const id of IDS) setSessionContext(id, null);
+});
+
+test('the tokens alone are known as long as the value is', () => {
+  say('a', unknownWindow(142_000));
+  expect([contextTokensOf('a'), contextTokensOf('b')]).toEqual([142_000, null]);
 });
 
 describe('the context bar of a session', () => {

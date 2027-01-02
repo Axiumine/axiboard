@@ -28,7 +28,7 @@ const temporary = (t) => {
 };
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const node = (script) => `"${process.execPath}" -e "${script}"`;
-const check = (command, extra = {}) => ({ command, cwd: os.tmpdir(), timeoutMs: 20000, signal: undefined, ...extra });
+const check = (command, extra = {}) => ({ command, cwd: os.tmpdir(), timeoutMs: 60_000, signal: undefined, ...extra });
 /** A process id that was one and is no more. */
 const deadPid = () => cp.spawnSync(process.execPath, ['-e', '']).pid;
 

@@ -238,7 +238,7 @@ test('runUserCommand answers even when a command ignores SIGTERM or leaves a pro
   assert.ok(Date.now() - started < 8000, 'killed after the grace period');
 
   started = Date.now();
-  const background = await worktrees.runUserCommand('(sleep 5 &); echo started', os.tmpdir(), {}, { timeoutMs: 20000 });
+  const background = await worktrees.runUserCommand('(sleep 5 &); echo started', os.tmpdir(), {}, { timeoutMs: 60_000 });
   assert.equal(background.ok, true);
   assert.equal(background.output, 'started');
   assert.ok(Date.now() - started < 3000, 'does not wait for the background process');

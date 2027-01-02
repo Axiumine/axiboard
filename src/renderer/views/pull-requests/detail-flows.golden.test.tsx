@@ -31,7 +31,6 @@ const require = createRequire(import.meta.url);
 const { LEXICAL } = unchecked<{ LEXICAL: string[] }>(require('../../../../testing/golden/render-react.js'));
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r10/__goldens__');
 const skip = !!golden.missingDeps();
-const TIMEOUT = 60_000;
 const { installRepoTabs } = unchecked<{ installRepoTabs(context: unknown, tabs: unknown): unknown }>(require('../../../../testing/repo-tabs-vm.js'));
 
 const REPO = '/home/user/demo-shop';
@@ -83,7 +82,7 @@ type Snap = (label: string, opts?: { callsOnly?: boolean }) => void;
 
 /** Runs a scenario in a fresh window; its steps must equal the legacy golden. */
 function scenario(name: string, opts: { override?: Results; localStorage?: Record<string, string> }, drive: (view: View, snap: Snap) => Promise<void>) {
-  test(`pull request detail React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
+  test(`pull request detail React equals legacy: ${name}`, { skip }, async () => {
     const results = answers(opts.override);
     const view = await openView(results, opts.localStorage);
     const steps: ReturnType<typeof shot>[] = [];

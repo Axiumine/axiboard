@@ -4,12 +4,15 @@
 // or is downloaded without a click. An install from before them sees the voice alone, as the rest it has already set.
 import * as React from 'react';
 import type { FirstSteps } from '../../../common/ipc/onboarding-api';
+import { FIRST_STEPS } from '../../../../shared/src/first-steps';
 import type { SavedSettings } from '../settings/saved-settings';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import type { NewProjectController } from '../new-project/new-project-controller';
 import { AgentsStep, useAgents } from './AgentsStep';
 import type { AgentsState } from './AgentsStep';
 import { NotificationsStep, alertsState } from './NotificationsStep';
+import { PermissionsStep, usePermissions } from './PermissionsStep';
+import type { PermissionsState } from './PermissionsStep';
 import { PhoneStep, usePhone } from './PhoneStep';
 import { phoneState } from './phone-pairing';
 import type { PhonePairing } from './phone-pairing';
@@ -20,9 +23,10 @@ import type { StepId, StepState } from './StepPage';
 import { VoiceStep, useVoice } from './VoiceStep';
 import type { VoiceState } from './VoiceStep';
 
-const TITLE = 'Set up Axiboard';
+const TITLE = FIRST_STEPS.title;
 const STEPS: readonly { id: StepId; name: string }[] = [
   { id: 'agents', name: 'Agents' },
+  { id: 'permissions', name: 'Permissions' },
   { id: 'voice', name: 'Voice' },
   { id: 'notifications', name: 'Notifications' },
   { id: 'phone', name: 'Phone' },
@@ -32,6 +36,8 @@ const STEPS: readonly { id: StepId; name: string }[] = [
 interface OnboardingProps {
   /** The settings of the app, as they are saved. */
   saved: SavedSettings;
+  /** They opened by themselves, in an install that has not closed them yet. */
+  isFirstTime: boolean;
   close: () => void;
 }
 
@@ -131,7 +137,7 @@ interface FootProps extends Pick<RailProps, 'now' | 'states' | 'go'> {
 function Foot({ now, states, go, project, close }: Readonly<FootProps>): React.ReactElement {
   const at = STEPS.findIndex(({ id }) => id === now);
   const [before, after] = [STEPS[at - 1], STEPS[at + 1]];
-  const { isSet, isGoing = false } = states[now];
+  const { isSet, isGoing = false, onContinue } = states[now];
   return (
     <div className="first-foot">
       {after ? (
@@ -150,9 +156,10 @@ function Foot({ now, states, go, project, close }: Readonly<FootProps>): React.R
       ) : null}
       {after ? (
         <Button
-          label={isSet || isGoing ? 'Continue' : 'Skip'}
-          isMain={isSet}
+          label={isSet || isGoing || onContinue ? 'Continue' : 'Skip'}
+          isMain={isSet || onContinue !== undefined}
           act={() => {
+            onContinue?.();
             go(after.id);
           }}
         />
@@ -166,15 +173,18 @@ function Foot({ now, states, go, project, close }: Readonly<FootProps>): React.R
 interface Parts {
   settings: StepSettings;
   agents: AgentsState;
+  permissions: PermissionsState;
   voice: VoiceState;
   phone: PhonePairing;
   project: NewProjectController;
 }
 
-function Step({ now, settings, agents, voice, phone, project }: Readonly<Parts & { now: StepId }>): React.ReactElement {
+function Step({ now, settings, agents, permissions, voice, phone, project }: Readonly<Parts & { now: StepId }>): React.ReactElement {
   switch (now) {
     case 'agents':
       return <AgentsStep agents={agents} />;
+    case 'permissions':
+      return <PermissionsStep permissions={permissions} settings={settings} />;
     case 'voice':
       return <VoiceStep voice={voice} settings={settings} />;
     case 'notifications':
@@ -187,14 +197,15 @@ function Step({ now, settings, agents, voice, phone, project }: Readonly<Parts &
 }
 
 /** Every step, for a new install and for who opens them from the settings. */
-function AllSteps({ saved, close }: Readonly<OnboardingProps>): React.ReactElement {
+function AllSteps({ saved, isFirstTime, close }: Readonly<OnboardingProps>): React.ReactElement {
   const [{ now, seen }, setPlace] = React.useState<Pick<RailProps, 'now' | 'seen'>>({ now: 'agents', seen: new Set(['agents']) });
   const settings = useStepSettings(saved);
   const agents = useAgents();
+  const permissions = usePermissions(settings, agents.checked.rows.get('claude'), isFirstTime);
   const voice = useVoice(seen.has('voice'), settings);
   const phone = usePhone();
   const project = useFirstProject(close);
-  const states = { agents, voice, notifications: alertsState(settings), phone: phoneState(phone), project: projectState(project) };
+  const states = { agents, permissions, voice, notifications: alertsState(settings), phone: phoneState(phone), project: projectState(project) };
   const go = (step: StepId): void => {
     setPlace((place) => ({ now: step, seen: new Set(place.seen).add(step) }));
   };
@@ -202,7 +213,7 @@ function AllSteps({ saved, close }: Readonly<OnboardingProps>): React.ReactEleme
     <Frame close={close}>
       <Rail now={now} seen={seen} states={states} go={go} />
       <div className="first-step">
-        <Step now={now} settings={settings} agents={agents} voice={voice} phone={phone} project={project} />
+        <Step now={now} settings={settings} agents={agents} permissions={permissions} voice={voice} phone={phone} project={project} />
         <Foot now={now} states={states} go={go} project={project} close={close} />
       </div>
     </Frame>
@@ -210,7 +221,7 @@ function AllSteps({ saved, close }: Readonly<OnboardingProps>): React.ReactEleme
 }
 
 /** What is new to an install from before. */
-function VoiceAlone({ saved, close }: Readonly<OnboardingProps>): React.ReactElement {
+function VoiceAlone({ saved, close }: Readonly<Omit<OnboardingProps, 'isFirstTime'>>): React.ReactElement {
   const settings = useStepSettings(saved);
   const voice = useVoice(true, settings);
   const { isSet, isGoing } = voice;

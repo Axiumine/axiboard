@@ -11,9 +11,11 @@ import { env } from './env';
 import { withLater } from './later';
 import type { ShownModel } from './later';
 import { flatModel, projectsModel, rowsOf } from './model';
+import { agentsModel } from './model-agents';
 import type { ItemData, SessionRowData } from './model';
 import { SessionsTree } from './SessionsTree';
 import { SidebarUi } from './ui-state';
+import { shownView } from '../list-view';
 import { htmlElement } from '../../../ui/html-element';
 
 /** The state the tree keeps beside the model. */
@@ -41,6 +43,7 @@ function itemsOf(model: ShownModel): ItemData[] {
     out.push(...folder.list.visible, ...folder.list.older);
     for (const wt of folder.worktrees) out.push(...wt.list.visible, ...wt.list.older);
   }
+  for (const agent of model.agents ?? []) out.push(...agent.list.visible, ...agent.list.older);
   for (const list of [model.flat, model.later]) if (list) out.push(...list.visible, ...list.older);
   return out;
 }
@@ -51,6 +54,10 @@ function rowsOfModel(model: ShownModel): SessionRowData[] {
 }
 
 export function renderProjects(projects: SidebarFolder[], resort?: boolean): void {
+  if (shownView() === 'agents') {
+    commitSidebar(withLater(projects, resort, agentsModel));
+    return;
+  }
   if (!env.sessionListPrefs.groupByFolders) {
     renderFlatSessions(projects, resort);
     return;

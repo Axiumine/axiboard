@@ -268,7 +268,7 @@ test('the permissions are said as the computer will put them: the agent over the
   assert.match(previewText(plan('claude', {}, skips)), /Skip all permission prompts/);
   // The agent asks for a mode: the bypass of the folder does not hold.
   assert.match(previewText(plan('claude', { permissionMode: 'plan' }, skips)), /Permissions: Plan Mode/);
-  assert.match(previewText(plan('claude', {})), /Permissions: Default\. A question of permission waits for you\./);
+  assert.match(previewText(plan('claude', {})), /Permissions: Claude Code's own setting\. A question of permission waits for you\./);
   assert.match(previewText(plan('claude', { permissionMode: 'dontAsk' })), /Permissions: Don't Ask\. What is not allowed is refused, with no question\./);
   // The new worktree is attached to the project, and what is attached is trusted (app/folder-trust.ts).
   assert.match(previewText(plan('claude', {})), /Claude Code is told to trust it/);

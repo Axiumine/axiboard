@@ -303,12 +303,3 @@ test('a launch from the page of an issue or a merge request names it', async () 
   for (const file of ['plan', 'issues', 'gitlab-mrs', 'gitlab-issues']) assert.deepEqual(await api.call('launch-session', [spec(file)]), { result: { sessionId: 'id' } }, file);
   assert.match((await api.call('launch-session', [spec('github-pulls')])).error, /Wrong parameter 1/);
 });
-
-test('a phone cannot let a task start by itself in Bypass: the yes is given at the computer', async () => {
-  const { api, calls } = setup({ 'allow-schedule-bypass': () => ({ ok: true }), 'create-schedule': () => ({ ok: true }), 'update-schedule': () => ({ ok: true }) });
-  const condition = { commits: false, checks: false, pulls: true, command: null };
-  assert.match((await api.call('allow-schedule-bypass', ['s1', condition, true])).error, /Not available remotely/);
-  assert.match((await api.call('create-schedule', [{ name: 'Reviews', prompt: 'x', cwd: '/p/app', condition, bypassAllowed: true }])).error, /Wrong parameter 1/);
-  assert.match((await api.call('update-schedule', ['s1', { bypassAllowed: true }])).error, /Wrong parameter 2/);
-  assert.deepEqual(calls, []);
-});

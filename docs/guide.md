@@ -225,9 +225,27 @@ Axiboard passes the permission mode to Claude Code and adds no check of its own.
 | **Bypass** | Nothing is checked. Use it only in a container or a virtual machine. |
 | **Claude Code's own setting** | Axiboard passes nothing, and Claude Code starts as it is set in its own settings. A repository's `.claude/settings.json` can set it too. When neither sets one, version 2.1.283 and later start in Auto. |
 
-The mode of every session is in Settings › CLIs, and **Set up Axiboard** asks for it at the first start, with Auto suggested. It is saved only with **Continue**: until you choose, Claude Code's own setting holds. Opened again from the settings, that step shows the mode you have and changes it only if you pick another. A folder, a session, a scheduled task and an agent can have their own.
+The mode of every session is in Settings › CLIs, and **Set up Axiboard** asks for it at the first start, with Auto suggested. It is saved only with **Continue**: until you choose, Claude Code's own setting holds. Opened again from the settings, that step shows the mode you have and changes it only if you pick another.
 
-A session started by another session, a squad, a scheduled task or the night shift gets the mode of its folder. The mode of its agent comes first; in a session that another one starts, only when it comes before the folder's in this order: Plan Mode, Don't Ask, Manual, Claude Code's own setting, Accept Edits, Auto, Bypass. So an agent with Claude Code's own setting, started in a folder with Accept Edits, can start in Auto. In a mode that asks, the session stops and shows under **Needs you** until somebody answers; in Auto it can stop too, after several blocked actions. The dialogs of a scheduled task and of **Hand over tonight** say so when the mode is Manual, Accept Edits or Plan Mode. In Bypass, a scheduled task that starts from what others write [waits for your yes](#bypass-needs-your-yes). The software factory and installs in the background have permissions of their own.
+**The last choice holds.** Change the mode in **New Session → Configure…** and start: your next sessions start with it too, and so do scheduled tasks and night work. It is the same setting as in Settings › CLIs, so a change there is a last choice as well. Codex's sandbox and approval work in the same way. A start with an agent changes nothing, and OpenCode has no such setting: there a choice holds for that session only. Changing mode inside a session, with Shift+Tab, is not a choice for the next ones.
+
+**A folder can keep a mode of its own**: in its settings, take off **Use my last choice** beside the mode. What you then change in **Configure…** there holds for that session and for new sessions in other folders; the folder keeps its own. For Codex a folder can have only one of the two: the other follows your last choice, so a folder with Full Access and a last choice of Never give “Full Access, Never”.
+
+The **+** menu, a project's menu and the split menu say the mode each CLI starts with, and “this folder” when the folder has its own. They say nothing with Claude Code's own setting, which Axiboard does not know, and for OpenCode.
+
+| What starts | Its mode |
+|---|---|
+| A session from the **+**, a menu, a shortcut, a todo, an issue or a pull request, a fork, and one you bring back with **Resume**, whatever mode it had | The folder's own, else your last choice |
+| **Configure…** | The same, shown in the form: what you change there is your next last choice |
+| A session you resume or continue from its form | The same, shown in the form: what you change there is for that session |
+| **Like this session**, in the split menu | The one that session started with |
+| A session that another session, a squad, the night shift, the merge queue or a duel of two agents starts | The folder's own, else your last choice; its agent's comes first, as below |
+| A scheduled task | With **Use folder defaults**, the same, read at each run; with **Customize**, its own |
+| A session from a phone, Axiboard Remote or Axiboard Server | The same, and what you choose there is for that session |
+| A session that the voice or an app outside Axiboard asks for | The same, and when it asks you before it starts, the question says it |
+| The software factory and installs in the background | Permissions of their own |
+
+The mode of an agent comes before the folder's; in a session that another one starts, only when it comes before the folder's in this order: Plan Mode, Don't Ask, Manual, Claude Code's own setting, Accept Edits, Auto, Bypass. So an agent with Claude Code's own setting, started in a folder with Accept Edits, can start in Auto. In a mode that asks, the session stops and shows under **Needs you** until somebody answers; in Auto it can stop too, after several blocked actions. The dialogs of a scheduled task and of **Hand over tonight** say so when the mode is Manual, Accept Edits or Plan Mode. Those two and the one of a squad also say when a session would start in Bypass, or with Full Access for Codex; for a squad of agents, only of the session that leads it, not of its members. They only tell: nothing is asked and nothing is held.
 
 Up to 2.1.8, a new install saved Bypass as the mode of every session. An update does not change the mode you have: an install with Bypass says so once, in a box at the foot of the projects list, until you press **Keep Bypass** or choose another mode. Axiboard Server does not show it: look at its settings.
 
@@ -315,23 +333,9 @@ What follows from this:
 - A session that waits for your permission or your answer holds its task until you answer or close it.
 - Two tasks on one repository, or a squad whose members commit after the lead has finished, can start one another; the daily limit stops them.
 
-**Settings › Features › Schedules › Conditions** (on) turns this off: tasks with a condition then do not start by themselves (their menu says “paused: conditions are off”) and nothing is checked; **Run now** still works. Axiboard Mobile and Axiboard Remote set and test conditions too (the command runs on the computer: the app shows it in full, and asks before saving a new or changed one and before every test), have the one-time date, catch-up, session settings and templates, and list every scheduled task with a month calendar that the computer makes.
+**Settings › Features › Schedules › Conditions** (on) turns this off: tasks with a condition then do not start by themselves (their menu says “paused: conditions are off”) and nothing is checked; **Run now** still works. Axiboard Mobile and Axiboard Remote set and test conditions too (the command runs on the computer: the app shows it in full, and asks before saving a new or changed one and before every test), have the one-time date, catch-up, session settings, templates and **Skipped starts…**, and list every scheduled task with a month calendar that the computer makes.
 
-#### Bypass needs your yes
-
-Others can write what some tasks start from: a pull or merge request, or what a **Command** prints, such as a ticket. In Bypass nothing checks what such a text makes the session do. So a task that waits for **Updated pull or merge requests** or for a **Command** does not start by itself in Bypass until you say yes, once for that task. **Run now** always works.
-
-- **Say yes** in the task's dialog, with **Let it start by itself in Bypass**. The box is there only when the task needs it. In Axiboard Server it is in the menu of the task, after its first start was held. Only you can say yes, at the computer: no session, imported file or phone can.
-- **The yes is for what the task waits for now.** When the command changes, or you tick or untick pull or merge requests, it is gone, and the box asks again.
-- **Until then nothing is lost.** The task does not look, so the same ticket or pull request is still new after your yes, and starts the task at its next time. **Skipped starts…** says why it waits, on Axiboard Mobile and Axiboard Remote too.
-- **What counts is the mode the session would get**: from its folder, its own settings or its agent, with **Dangerous Skip** too. For Codex it is **Full Access**, whatever the approval, and **Bypass Approvals and Sandbox**. The same options written in **Custom Arguments** count too. A task on OpenCode always needs the yes, also without **Auto-approve Permissions**: by itself OpenCode asks only before it reads a `.env` file, and it has no mode that asks.
-- **The tasks you had before this rule** start as they did, until you change what they wait for.
-
-Axiboard does not see everything that lets a session run without asking, and a task with one of these starts without your yes:
-
-- a Bypass set outside Axiboard: in Claude Code's own settings, when the mode is **Claude Code's own setting**, or in the configuration of Codex. Choose a mode in the task's **Session Settings** to be sure;
-- a **Pre-launch Command** that changes how the CLI starts;
-- **Allowed Tools** that allow almost everything, such as `Bash`.
+Others can write what some tasks start from: a pull or merge request, or what a **Command** prints, such as a ticket. In Bypass nothing checks what such a text makes the session do, and the task starts by itself as any other: its dialog says so. To be safe, give it a mode that checks or asks under **Session Settings › Customize** ([what each mode does](#permissions)). On Codex, **Full Access** and **Bypass Approvals and Sandbox** check nothing either. OpenCode has no mode that asks: by itself it asks only before it reads a `.env` file.
 
 #### Start when a ticket arrives
 
@@ -341,7 +345,7 @@ It works on macOS and Linux. **Windows is not covered.** The steps are for Claud
 
 **Before you start**
 
-- **Never run this task in Bypass.** Nothing would check what a hostile ticket makes the session do. A new task takes the permission mode of its folder, and that can be Bypass: then it does not start by itself [until you say yes](#bypass-needs-your-yes). Do not say it here: step 8 says how to choose another mode.
+- **Never run this task in Bypass.** Nothing would check what a hostile ticket makes the session do. A new task takes the permission mode of its folder, and that can be Bypass: step 8 says how to choose another.
 - **Other people write the tickets.** A ticket can hold hostile instructions. The script marks every line of it with `| `, and the prompt below says that those lines give no orders. This lowers the risk and does not remove it. Whoever can add the label, or move the ticket, decides what starts. The label does not approve the text: the session gets it as it is when it starts, and it can change after the label. Do not choose the state that new tickets begin in: anyone who can open a ticket would start a session.
 - **Every program you run can read the key, agents included.** A hostile ticket could make a session send the key away. So make a key that can only read, and that reaches as little as possible.
 
@@ -408,7 +412,7 @@ It works on macOS and Linux. **Windows is not covered.** The steps are for Claud
    - **Prompt**: the one below. Its first line has the same words as your command, with `take` in place of `check`.
    - **When**: **Every 15 minutes**.
    - **Run**: **Only when something changed**, then your command in **Advanced › Command**.
-   - **Session Settings**: **Customize**, then **Auto** or **Manual** under **Permission Mode**. Do not choose **Bypass** or **Dangerous Skip**, nor **Claude Code's own setting**, which can be Bypass too, and Axiboard cannot see it ([what each mode does](#permissions)). In **Auto** the session goes on by itself, unless a command is blocked. In **Manual** it stops at the script and waits for your yes, and the task waits with it.
+   - **Session Settings**: **Customize**, then **Auto** or **Manual** under **Permission Mode**. Do not choose **Bypass** or **Dangerous Skip**, nor **Claude Code's own setting**, which can be Bypass too ([what each mode does](#permissions)). In **Auto** the session goes on by itself, unless a command is blocked. In **Manual** it stops at the script and waits for your yes, and the task waits with it.
 
    ```text
    Run this first, once: sh "$HOME/.config/ticket-recipes/tickets.sh" linear take ENG label agent

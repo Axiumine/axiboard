@@ -48,7 +48,7 @@ export interface SettingsDeps {
   setSetting: Checked<(key: string, value: unknown) => unknown>;
   SETTING_DEFAULTS: unknown;
   SettingsModel: { effectiveGlobalValues(global: unknown, defaults: unknown): unknown };
-  settingsPatcher: { patch(key: string, patch: unknown): Promise<unknown> };
+  settingsPatcher: { patch(key: string, patch: unknown): Promise<unknown>; saveSidebarWidth(width: unknown): unknown };
   terminalEngineStatus: unknown;
 }
 
@@ -75,6 +75,8 @@ function registerGlobalSettings(ipcMain: IpcMainLike, ctx: SettingsDeps): void {
       return { ok: false, error: messageIn(err) };
     }
   });
+
+  ipcMain.handle('save-sidebar-width', (_event: unknown, width: unknown) => ctx.settingsPatcher.saveSidebarWidth(width));
 
   // The global settings as a phone shows them: the values in force, and the
   // options its fields need (only what a phone reads, no folder listings).

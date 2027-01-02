@@ -144,6 +144,17 @@ test('an unattended launch says so, and a schedule can name its runtime and its 
   expect(options).toMatchObject({ runtime: 'codex', unattended: true, codexModel: 'm' });
 });
 
+test('a due schedule with the defaults of its folder starts in the mode that holds there then; one of its own goes over it', async () => {
+  const startsIn = async (mode: string, sessionConfig?: Schedule['sessionConfig']): Promise<unknown> => {
+    page.getEffectiveSettings.mockResolvedValue({ permissionMode: mode });
+    await model.launchScheduledSession({ schedule: { ...A, prompt: 'p', ...(sessionConfig && { sessionConfig }) }, target: { projectPath: '/p' } }, { unattended: true });
+    return must(stubs.launchNewSession.mock.calls.at(-1))[1].permissionMode;
+  };
+  expect(await startsIn('auto')).toBe('auto');
+  expect(await startsIn('bypassPermissions')).toBe('bypassPermissions');
+  expect(await startsIn('bypassPermissions', { claude: { permissionMode: 'plan' } })).toBe('plan');
+});
+
 test('run now: a launch error is shown, else the schedule starts', async () => {
   const api = useApi();
   api.resolveScheduleLaunch.mockResolvedValueOnce({ error: 'no folder' });

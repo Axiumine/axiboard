@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The permissions a start gets, for a form to tell before it happens. src/main/agents/launch-policy.ts decides them at
-// the launch: test/schedule-bypass.test.js checks that the two agree.
+// the launch: test/start-permissions.test.js checks that the two agree.
 import { AGENT_CLIS, agentLaunchOptions } from '../../../../shared/src/agent-profile';
 import type { AgentProfileRow } from '../../../../shared/src/agent-profile';
 

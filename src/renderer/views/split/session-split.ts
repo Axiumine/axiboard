@@ -34,6 +34,7 @@ import { openSessions, projectWindow, sessionMap } from '../../app/shell/state';
 import { ICONS } from '../../ui/icons';
 import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel, menuClis } from '../../ui/utils';
 import { showNewSessionDialog } from '../dialogs/dialogs';
+import { modesOf } from '../dialogs/last-permissions';
 import { launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
 import { isSessionOverviewOpen, scheduleOverviewRefresh } from '../overview/overview';
 import { keepInOverviewSearch } from '../overview/panel';
@@ -72,6 +73,7 @@ export interface SplitConfigureOptions {
 export interface SplitMenuItem {
   label?: string;
   hint?: string;
+  hintLater?: () => Promise<string>;
   icon?: string;
   muted?: boolean;
   sep?: boolean;
@@ -285,6 +287,13 @@ function splitTerminalItems(session: SplitSourceSession | null | undefined, star
   return folders.map(({ path, hint }, index) => (index === 0 ? { ...here, hint } : { label: 'Terminal', icon, hint, onClick: () => start({ terminal: true, path }) }));
 }
 
+/** What the row of a CLI says of the permissions it starts with in the session's folder. */
+function permissionHints(session: SplitSourceSession | null | undefined): (cli: string) => Pick<SplitMenuItem, 'hintLater'> {
+  if (!session) return () => ({});
+  const permissions = modesOf(splitTargetFor(session).projectPath);
+  return (cli) => ({ hintLater: () => permissions(cli) });
+}
+
 /**
  * What a split can start, as menu items that call start(kind): "Like this
  * session", each CLI with the folder's defaults and Terminal in each folder of
@@ -298,10 +307,11 @@ export function splitKindItems(session: SplitSourceSession | null | undefined, s
   const terminalIcon = ICONS.terminal(14);
   const isTerminal = session?.type === 'terminal';
   const own = isTerminal ? (session.otherCli?.name ?? 'Terminal') : label(session?.runtime || 'claude');
+  const permissions = permissionHints(session);
   return [
     { label: 'Like this session', hint: own, icon: isTerminal ? terminalIcon : cliIcon(session?.runtime || 'claude'), onClick: () => start(null) },
     { sep: true },
-    ...clis.map((cli) => ({ label: label(cli), icon: cliIcon(cli), onClick: () => start({ runtime: cli }) })),
+    ...clis.map((cli) => ({ label: label(cli), icon: cliIcon(cli), ...permissions(cli), onClick: () => start({ runtime: cli }) })),
     ...splitTerminalItems(session, start),
     { sep: true },
     ...clis.map((cli) => ({ label: `${label(cli)}, configure…`, muted: true, onClick: () => start({ runtime: cli, configure: true }) })),

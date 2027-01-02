@@ -7,6 +7,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { VoiceTurn } from '../../../../src/common/ipc/voice-api';
 import type { VoiceBoard } from '../../../../src/common/ipc/voice-plan-api';
+import { present } from '../../../../src/common/present';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { messageOf, useKeys, useShell } from '../../ui/hooks';
 import { Message } from '../../ui/state';
@@ -37,7 +38,7 @@ function useParts(there: readonly Part[]) {
   // Written down: a part that comes back does not take the keyboard by itself, in the middle of what is typed.
   if (part !== wanted) setPart(part);
   const round: readonly Part[] = there.length > 1 ? there : ['field', 'rest'];
-  const next = (): void => setPart(round[(round.indexOf(part) + 1) % round.length] ?? 'field');
+  const next = (): void => setPart(present(round[(round.indexOf(part) + 1) % round.length], 'a part'));
   return { part, setPart, next };
 }
 

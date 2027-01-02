@@ -194,12 +194,12 @@ test('b gives an action a key after the prefix, says what is taken, and lets go 
   await answer(screen, 'k');
   assert.match(notice(screen) ?? '', /k is taken: Previous session/);
   await screen.press('b');
-  await answer(screen, 'y');
-  assert.equal(notice(screen), 'Check it: ctrl+] y');
-  assert.match(await screen.frame(), /ask · ctrl\+\] y · Check the work/);
+  await answer(screen, 'r');
+  assert.equal(notice(screen), 'Check it: ctrl+] r');
+  assert.match(await screen.frame(), /ask · ctrl\+\] r · Check the work/);
   await screen.press('down', 'b');
-  await answer(screen, 'y');
-  assert.match(notice(screen) ?? '', /y is taken: an action of an agent/);
+  await answer(screen, 'r');
+  assert.match(notice(screen) ?? '', /r is taken: an action of an agent/);
 });
 
 test('a deleted action lets go of its key', async () => {

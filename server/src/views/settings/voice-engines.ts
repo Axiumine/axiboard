@@ -42,7 +42,7 @@ type Answered = Exclude<Act, 'cancel'>;
 
 const ASKED: Record<Answered, (link: Link, id: string) => Promise<{ error: string | null }>> = {
   download: (link, id) => link.computer('download-speech-engine', id),
-  use: (link, id) => link.computer('use-speech-engine', id),
+  use: (link, id) => link.request('use-speech-engine', id),
   delete: (link, id) => link.computer('delete-speech-engine', id),
 };
 

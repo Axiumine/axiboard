@@ -43,8 +43,6 @@ interface Here {
   // The picture comes as its bytes: a terminal has no preview address to read it from (engine/git-graph-doors.ts).
   'get-git-graph-avatar-url': (id: string, folder: string, email: string) => Promise<{ picture?: string | undefined }>;
   'confirm-git-graph-avatars-gitlab-host': (id: string, folder: string, host: string | null) => Promise<{ ok?: boolean; error?: string; cancelled?: boolean }>;
-  // As a phone chooses an engine of dictation: window.api has no member for it.
-  'use-speech-engine': (id: string) => Promise<{ error: string | null }>;
 }
 
 /** A name that is no channel does not compile. */
@@ -234,7 +232,6 @@ export const COMPUTER = {
   'download-speech-engine': true,
   'cancel-speech-download': true,
   'delete-speech-engine': true,
-  'use-speech-engine': true,
   'get-local-model': true,
   'download-local-model': true,
   'cancel-local-model-download': true,

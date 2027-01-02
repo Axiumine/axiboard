@@ -114,10 +114,10 @@ test('a key asked by its name is kept, and one that cannot be said', async () =>
   assert.deepEqual((await ask('zz')).notices, ['zz is no key']);
   assert.deepEqual((await ask('ctrl+i')).notices, ['Most terminals cannot tell ctrl+i from tab']);
   assert.deepEqual((await ask('Q')).notices, ['q is taken: Quit']);
-  assert.deepEqual((await ask(' y ')).notices, ['Zoom the view: ctrl+] y']);
-  assert.deepEqual(preferences.get(SHORTCUTS), { zoom: 'y' });
+  assert.deepEqual((await ask(' r ')).notices, ['Zoom the view: ctrl+] r']);
+  assert.deepEqual(preferences.get(SHORTCUTS), { zoom: 'r' });
   const none = await ask('');
-  assert.equal(none.asked[0]?.asked['initial'], 'y');
+  assert.equal(none.asked[0]?.asked['initial'], 'r');
   assert.deepEqual(none.notices, ['Zoom the view: no key']);
   assert.deepEqual(preferences.get(SHORTCUTS), { zoom: null });
   assert.equal((await ask(null)).asked[0]?.asked['initial'], '');

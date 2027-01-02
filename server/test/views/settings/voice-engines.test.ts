@@ -60,7 +60,7 @@ test('one of another app is used where it is, and is never deleted here', async 
   assert.ok(!used.help.includes('Said in its state.'));
 });
 
-test('Enter downloads, uses or cancels through the computer’s own channels', async () => {
+test('Enter downloads and cancels through the computer’s own channels, and chooses as a phone does', async () => {
   const link = answers();
   assert.equal((await press(rowFor({}), link, 'download')).note, null);
   assert.deepEqual((await press(rowFor({ state: 'ready' }), link, 'use')).note, { saved: true });

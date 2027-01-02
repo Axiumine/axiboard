@@ -17,14 +17,15 @@ interface SayFieldProps {
 export function SayField({ focused, onSay, onPress }: SayFieldProps): ReactNode {
   const theme = useTheme();
   const [text, setText] = useState('');
-  const startedAt = useRef<number | null>(null);
+  /** When the first character of what is there was typed; 0 while the field is empty. */
+  const startedAt = useRef(0);
   const change = (next: string): void => {
-    startedAt.current = next ? (startedAt.current ?? Date.now()) : null;
+    startedAt.current = next ? startedAt.current || Date.now() : 0;
     setText(next);
   };
   const send = (): void => {
     if (!text.trim()) return;
-    onSay(text, startedAt.current ?? Date.now());
+    onSay(text, startedAt.current);
     change('');
   };
   useKeys(focused, [{ key: 'return', label: 'send', run: send }]);

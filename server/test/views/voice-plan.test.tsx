@@ -11,6 +11,15 @@ import type { FakeLink, FakeLinkOptions } from '../support/fake-link';
 
 const EXACT = { id: 'p1', revision: 1, hash: 'h1' };
 
+/**
+ * Until the end was read and then the engine was told. What is set while a test waits is drawn only as that wait ends,
+ * so the telling, which goes by what was drawn, is in a second one.
+ */
+async function told(screen: Rendered): Promise<void> {
+  await wait(screen, 200);
+  await wait(screen, 300);
+}
+
 /** The view with the keyboard on the plan. */
 async function onPlan(shown: VoiceBoard, options: RenderOptions = {}, computer: FakeLinkOptions['computer'] = {}): Promise<{ link: FakeLink; screen: Rendered; acts: () => unknown[] }> {
   const link = voiceLink({ 'get-voice-board': shown, ...computer });
@@ -69,7 +78,7 @@ test('y then Enter approves only once the end was read; a lone y, another key an
   assert.deepEqual(link.callsOf('approve-voice-plan'), []);
   assert.deepEqual(link.callsOf('voice-plan-in-sight'), []);
   await screen.press('end');
-  await wait(screen, 400);
+  await told(screen);
   assert.deepEqual(link.callsOf('voice-plan-in-sight').at(-1), [EXACT, true]);
   await screen.press('y');
   assert.match(await screen.frame(), /Do it: the plan as it is written here\./);
@@ -82,7 +91,7 @@ test('y then Enter approves only once the end was read; a lone y, another key an
   await screen.press('return');
   assert.deepEqual(link.callsOf('approve-voice-plan'), []);
   await screen.press('end');
-  await wait(screen, 400);
+  await told(screen);
   await screen.press('y', 'return');
   await screen.press('m', 'return');
   assert.deepEqual(link.callsOf('approve-voice-plan'), [
@@ -104,7 +113,7 @@ test('why a yes or an act did not count is said', async () => {
   };
   const spoken = plan({ answers: 'voice-or-click', steps: [step('s1')] });
   const { link, screen } = await onPlan(board({ plan: spoken }), {}, { 'approve-voice-plan': 'It changed.', 'voice-plan-in-sight': untold });
-  await wait(screen, 400);
+  await told(screen);
   assert.ok(link.callsOf('voice-plan-in-sight').length > 0);
   assert.doesNotMatch(await screen.frame(), /may not come back|use the screen/);
   await screen.press('y', 'return');

@@ -66,7 +66,6 @@ export interface ComputerVoice {
   downloadEngine: (id: string) => Promise<Done>;
   cancelDownload: (id: string) => void;
   deleteEngine: (id: string) => Promise<Done>;
-  useEngine: (id: string) => Promise<Done>;
   localModel: () => Promise<LocalModelState>;
   downloadModel: (name: string) => Promise<void>;
   cancelModelDownload: () => void;

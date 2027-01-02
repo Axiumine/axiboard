@@ -308,7 +308,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   offerSaying({ immediate, addSink: deps.listening.addSink, log: deps.log });
   const computer = createComputerVoice({
     ...{ immediate, thinking, plans, commands, setup, board: board.board, acts: board.acts, thinkers: board.thinkers },
-    ...{ engines: listening.engines, keepClosed: () => listening.keepClosed(), saveSettings: deps.listening.saveSettings },
+    ...{ engines: listening.engines, keepClosed: () => listening.keepClosed() },
   });
   return { commands, control, immediate, model, board, spoken, plans, sessions, changes, permissions, speech, listening, leaving: letGoAtLast(plans, model), computer };
 }

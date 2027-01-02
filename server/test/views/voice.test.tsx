@@ -135,6 +135,8 @@ test('a line of a card opens its file, or copies its address', async () => {
   assert.deepEqual(copied, ['https://example.test/x']);
   await screen.press('down', 'return', 'home');
   assert.equal(screen.place().viewId, 'voice.main');
+  await screen.click('Nothing to open');
+  assert.deepEqual([screen.place().viewId, copied.length], ['voice.main', 1]);
   await screen.press('up', 'up', 'return');
   assert.deepEqual([screen.place().viewId, screen.place().target.focusOn], ['files.listed-editor', { filePath: '/work/orders.ts', panel: '1' }]);
   await screen.destroy();

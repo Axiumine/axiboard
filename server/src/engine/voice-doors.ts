@@ -43,7 +43,6 @@ const settings: readonly (readonly [ComputerMethod, Door])[] = [
   ['download-speech-engine', (voice, [id]) => voice.downloadEngine(textOf(id))],
   ['cancel-speech-download', (voice, [id]) => voice.cancelDownload(textOf(id))],
   ['delete-speech-engine', (voice, [id]) => voice.deleteEngine(textOf(id))],
-  ['use-speech-engine', (voice, [id]) => voice.useEngine(textOf(id))],
   ['get-local-model', (voice) => voice.localModel()],
   ['download-local-model', (voice, [name]) => voice.downloadModel(textOf(name))],
   ['cancel-local-model-download', (voice) => voice.cancelModelDownload()],

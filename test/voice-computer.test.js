@@ -35,7 +35,6 @@ function door({ engines = [] } = {}) {
       },
     },
     keepClosed: fake('keepClosed', Promise.resolve()),
-    saveSettings: fake('save', Promise.resolve()),
     setup: { state: fake('state', Promise.resolve('the models')), download: fake('model', Promise.resolve()), cancel: fake('cancelModel'), tryIt: fake('try', Promise.resolve('tried')) },
   });
   /** What the calls of `doing` reached. */
@@ -94,8 +93,4 @@ test('before an engine changes, always listening that does not hear is turned of
   assert.deepEqual(await reached(() => computer.cancelDownload('away')), [undefined, ['cancel', 'away']]);
   assert.deepEqual(await reached(() => computer.deleteEngine('there')), [{ error: null }, ['keepClosed'], ['remove', 'there']]);
   assert.deepEqual(await reached(() => computer.deleteEngine('busy')), [{ error: 'It is in use' }, ['keepClosed'], ['remove', 'busy']]);
-  assert.deepEqual(await reached(() => computer.useEngine('there')), [{ error: null }, ['status'], ['keepClosed'], ['save', { voiceEngine: 'there' }]]);
-  assert.deepEqual(await reached(() => computer.useEngine('shared')), [{ error: null }, ['status'], ['keepClosed'], ['download', 'shared']]);
-  assert.deepEqual(await reached(() => computer.useEngine('away')), [{ error: 'Download it first.' }, ['status']]);
-  assert.deepEqual(await reached(() => computer.useEngine('nobody')), [{ error: 'The computer has no such engine.' }, ['status']]);
 });

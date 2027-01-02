@@ -44,7 +44,10 @@ const { start } = require(process.argv[2]);
 async function hostRunsAWorker(dist, made) {
   const worker = path.join(made, 'worker.cjs');
   fs.writeFileSync(worker, "process.parentPort.on('message', ({ data }) => process.parentPort.postMessage({ heard: data }));");
-  const child = fork(path.join(dist, 'out', 'main', 'utility-host.js'), [worker], { serialization: 'advanced', stdio: ['ignore', 'ignore', 'ignore', 'ipc'], execArgv: [] });
+  // Not measured: its source is, by test/electron/utility-process.test.mjs. The bundle's ranges, mapped back onto the
+  // source, would count as branches that nothing runs.
+  const env = { ...process.env, NODE_V8_COVERAGE: '' };
+  const child = fork(path.join(dist, 'out', 'main', 'utility-host.js'), [worker], { serialization: 'advanced', stdio: ['ignore', 'ignore', 'ignore', 'ipc'], execArgv: [], env });
   child.send(Float32Array.of(1));
   const [said] = await once(child, 'message');
   assert.deepEqual(said, { heard: Float32Array.of(1) });

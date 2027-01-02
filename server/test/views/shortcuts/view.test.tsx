@@ -43,8 +43,8 @@ test('a letter records the key after the prefix or the one on its own, and escap
   const screen = await show();
   await screen.press('j', 'c');
   assert.match(await screen.frame(), /Press the key for "New, for where you are", pressed after ctrl\+\]\. Esc cancels\./);
-  await screen.press('y');
-  assert.deepEqual(screen.kept(), { new: 'y' });
+  await screen.press('r');
+  assert.deepEqual(screen.kept(), { new: 'r' });
   await screen.press('o');
   assert.match(await screen.frame(), /Press the keys for "New, for where you are"/);
   await screen.press('alt+n');
@@ -66,8 +66,8 @@ test('enter and a right click offer what can be done with a command', async () =
   const first = screen.asked();
   assert.deepEqual(first?.kind === 'pick' && first.choices.map((choice) => choice.title), ['Change the key after the prefix', 'Change the key on its own', 'Remove', 'Reset']);
   await screen.reply('after');
-  await screen.press('y');
-  assert.deepEqual(screen.kept(), { new: 'y' });
+  await screen.press('r');
+  assert.deepEqual(screen.kept(), { new: 'r' });
   await screen.rightClick('New, for where you are');
   await screen.reply('alone');
   assert.match(await screen.frame(), /an F key/);

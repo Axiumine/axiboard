@@ -177,7 +177,7 @@ function dictating(t) {
   return { computer: app.voice.computer, settings, engine, files };
 }
 
-test('the engines of dictation are listed with the paths of their files, and are used and deleted here', async (t) => {
+test('the engines of dictation are listed with the paths of their files, and are deleted here', async (t) => {
   const { computer, settings, engine, files } = dictating(t);
   const [detector, model] = files;
   const status = await computer.speech();
@@ -186,8 +186,8 @@ test('the engines of dictation are listed with the paths of their files, and are
     status.engines.find(({ id }) => id === engine.id).files.map((file) => file.path),
     [model],
   );
-  assert.deepEqual(await computer.useEngine(engine.id), { error: null });
-  assert.equal(settings.voiceEngine, engine.id);
+  // As a phone leaves it once it has chosen this one (remote-speech.ts).
+  settings.voiceEngine = engine.id;
   const other = status.engines.find(({ state }) => state === 'missing');
   assert.match((await computer.downloadEngine(other.id)).error, /offline/);
   computer.cancelDownload(other.id);

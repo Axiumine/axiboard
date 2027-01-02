@@ -85,7 +85,6 @@ const CASES: readonly (readonly [ComputerMethod, readonly unknown[], readonly un
   ['download-speech-engine', ['a'], ['downloadEngine', 'a']],
   ['cancel-speech-download', ['a'], ['cancelDownload', 'a']],
   ['delete-speech-engine', ['a'], ['deleteEngine', 'a']],
-  ['use-speech-engine', ['a'], ['useEngine', 'a']],
   ['get-local-model', [], ['localModel']],
   ['download-local-model', ['m'], ['downloadModel', 'm']],
   ['cancel-local-model-download', [], ['cancelModelDownload']],

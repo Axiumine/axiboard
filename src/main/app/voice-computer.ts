@@ -35,7 +35,6 @@ interface ComputerVoiceDeps {
   engines: EngineChoices;
   /** Before the engines change: always listening that does not hear now does not begin with what comes next. */
   keepClosed: () => Promise<void>;
-  saveSettings: (patch: Record<string, unknown>) => Promise<unknown>;
   setup: Pick<ModelSetup, 'state' | 'download' | 'cancel' | 'tryIt'>;
 }
 
@@ -93,8 +92,8 @@ const planOf = ({ board, plans, acts, thinkers, commands }: ComputerVoiceDeps) =
   },
 });
 
-/** What Settings asks of the engines of dictation, which the phones use here. */
-const speechOf = ({ engines, keepClosed, saveSettings }: ComputerVoiceDeps) => ({
+/** What Settings asks of the engines of dictation, which the phones use here. One is chosen as a phone chooses it. */
+const speechOf = ({ engines, keepClosed }: ComputerVoiceDeps) => ({
   speech: (): Promise<SpeechEngines> => engines.status(),
   downloadEngine: async (id: string): Promise<Done> => {
     await keepClosed();
@@ -106,17 +105,6 @@ const speechOf = ({ engines, keepClosed, saveSettings }: ComputerVoiceDeps) => (
   deleteEngine: async (id: string): Promise<Done> => {
     await keepClosed();
     return { error: await engines.remove(id).then(() => null, messageOf) };
-  },
-  /** As a phone chooses one (remote-speech.ts). */
-  useEngine: async (id: string): Promise<Done> => {
-    const engine = (await engines.status()).engines.find((one) => one.id === id);
-    if (!engine) return { error: 'The computer has no such engine.' };
-    if (engine.state !== 'ready' && !engine.sharedBy) return { error: 'Download it first.' };
-    await keepClosed();
-    // What is missing to use another app's model is small, and it is chosen once that has come.
-    if (engine.sharedBy) return { error: await engines.download(id) };
-    await saveSettings({ voiceEngine: id });
-    return { error: null };
   },
 });
 

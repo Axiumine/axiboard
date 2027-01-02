@@ -260,4 +260,12 @@ describe('attaching a folder as a worktree', () => {
     expect(env.showPromptDialog).toHaveBeenCalledWith({ title: 'Branch for libs', label: 'Branch name', confirm: 'Attach' });
     expect(env.loadProjects).not.toHaveBeenCalled();
   });
+
+  test('a worktree that is there although its hook failed is attached, and that is said', async () => {
+    env.projectBranchName = () => 'alpha';
+    Object.assign(api, { attachProjectFolder: vi.fn().mockResolvedValue({ ok: true, warning: 'The worktree is there, but a hook of it failed: no' }) });
+    await flowsOf().attachFolderFlow(project(), 'worktree', '/demo/libs');
+    expect(h.alerts).toEqual(['The worktree is there, but a hook of it failed: no']);
+    expect(env.loadProjects).toHaveBeenCalledTimes(1);
+  });
 });

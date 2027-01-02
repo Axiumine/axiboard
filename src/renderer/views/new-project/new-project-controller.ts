@@ -174,6 +174,7 @@ async function showCreated(result: CreateProjectAnswer): Promise<void> {
   if (result.errors?.length) {
     alertOnTarget(`Project created, but some worktrees could not be made:\n\n${result.errors.join('\n')}\n\nAttach them again from the project settings.`);
   }
+  if (result.warnings?.length) alertOnTarget(`Project created.\n\n${result.warnings.join('\n')}`);
 }
 
 export class NewProjectController {

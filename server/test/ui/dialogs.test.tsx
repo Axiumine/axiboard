@@ -282,6 +282,20 @@ test('one long word breaks anywhere, and the wheel scrolls to the end of a text'
   await screen.destroy();
 });
 
+test('one long word breaks no other word: those around it wrap whole', async () => {
+  const screen = await open();
+  const { dialogs } = screen.hosts.dialogs;
+  const words = ['abbreviation', 'accumulation', 'announcement', 'architecture', 'availability', 'cancellation', 'collaborator', 'compensation'];
+  await screen.run(() => {
+    void dialogs.confirm({ title: 'Restart', text: `${words.join(' ')}\n\n/made/up/${'x'.repeat(80)}END` });
+  });
+  const frame = await screen.frame();
+  for (const word of words) assert.ok(frame.includes(word), word);
+  assert.match(frame, /END/);
+  await screen.press('n');
+  await screen.destroy();
+});
+
 test('a "y" typed after another letter answers no dialog', async () => {
   const screen = await open();
   const { dialogs } = screen.hosts.dialogs;

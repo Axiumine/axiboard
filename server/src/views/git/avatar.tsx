@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { Link } from '../../link/link';
 import type { Dialogs } from '../../ui/contract';
 import { useShell } from '../../ui/hooks';
+import { usePicturesOff, WholeImage } from '../../ui/picture';
 import { plainText } from '../../ui/plain-text';
 import { useTheme } from '../../ui/theme';
 import { attempt, refused } from './failure';
@@ -47,6 +48,7 @@ function pictureOf(link: Link, author: Author): Promise<Uint8Array | null> {
 function useDrawsPictures(): boolean {
   const renderer = useRenderer();
   const [, redraw] = useState(0);
+  const off = usePicturesOff();
   // Each picture on screen listens, and there are more rows than an emitter takes without a warning on the screen.
   useState(() => renderer.setMaxListeners(Number.POSITIVE_INFINITY));
   // The terminal may say what it can after the first screen.
@@ -57,7 +59,7 @@ function useDrawsPictures(): boolean {
       renderer.off(CliRenderEvents.CAPABILITIES, again);
     };
   }, [renderer]);
-  return resolveImageRenderProtocol('auto', renderer.capabilities, renderer.resolution !== null) !== 'blocks';
+  return !off && resolveImageRenderProtocol('auto', renderer.capabilities, renderer.resolution !== null) !== 'blocks';
 }
 
 function Initial({ email }: Readonly<{ email: string }>): ReactNode {
@@ -85,7 +87,7 @@ export function Avatar({ id, folder, email }: Author): ReactNode {
   }, [draws, link, id, folder, email]);
   return (
     <box width={3} height={1} flexShrink={0} flexDirection="row">
-      {draws && picture ? <image source={picture} fit="fit" width={2} height={1} /> : <Initial email={email} />}
+      {draws && picture ? <WholeImage bytes={picture} instead={<Initial email={email} />} width={2} height={1} /> : <Initial email={email} />}
     </box>
   );
 }

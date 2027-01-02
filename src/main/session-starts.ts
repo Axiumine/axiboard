@@ -27,7 +27,7 @@ import type { createSquadLinks, LaunchLink } from './manage/squad-link';
 import type { FollowedSession } from './session-control-live';
 import { CANCELLED, NOT_OPEN, TURNED_OFF, refuse } from './session-control-messages';
 import type { Cli, ControlLiveState, SessionMeta } from './session-control-types';
-import { carryAnswers, newWorktree, startingPrompt, type CreateWorktree, type NewWorktree } from './session-control-worktree';
+import { carryAnswers, newWorktree, saidOfPlace, startingPrompt, type CreateWorktree, type NewWorktree } from './session-control-worktree';
 import { MODEL_OPTIONS, withStartChoice } from './start-choice';
 import type { WorktreeSetup } from './worktree-setup';
 
@@ -334,7 +334,7 @@ export class SessionStarts {
       folder: place.path,
       cli,
       ...(worktree !== undefined && { worktreePath: place.path }),
-      ...(place.note && { postCreate: place.note }),
+      ...saidOfPlace(place),
       ...(launched.note !== undefined && { note: launched.note }),
     };
   }

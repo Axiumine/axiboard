@@ -328,7 +328,7 @@ describe('Create', () => {
     const tab = q('.sidebar-tab');
     const clicked = vi.fn();
     tab.addEventListener('click', clicked);
-    setApi(baseApi({ createProject: () => Promise.resolve({ project: { id: 'p9' }, errors: ['a: no branch', 'b: exists'] }) }));
+    setApi(baseApi({ createProject: () => Promise.resolve({ project: { id: 'p9' }, errors: ['a: no branch', 'b: exists'], warnings: ['c: its hook failed'] }) }));
     const c = new NewProjectController({ name: 'Shop' });
     c.onClose = vi.fn();
     await c.open();
@@ -341,6 +341,7 @@ describe('Create', () => {
     expect(c.closed).toBe(true);
     expect(clicked).toHaveBeenCalledTimes(1);
     expect(alert).toHaveBeenCalledWith(expect.stringContaining('a: no branch\nb: exists'));
+    expect(alert).toHaveBeenLastCalledWith('Project created.\n\nc: its hook failed');
     const { app } = await import('../../app/shell/state');
     app.activeTab = 'projects';
     setApi(baseApi({ createProject: () => Promise.resolve({}) }));
@@ -352,7 +353,7 @@ describe('Create', () => {
     app.activeTab = 'sessions';
     await c.create();
     expect(mocks.showProjectOverview).toHaveBeenCalledTimes(2);
-    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert).toHaveBeenCalledTimes(2);
   });
 });
 

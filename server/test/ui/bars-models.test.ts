@@ -9,7 +9,7 @@ import { quotaGroup } from '@axiboard/shared/quota-bars';
 import { resourceStatus } from '@axiboard/shared/usage-chart';
 import { sameAs } from '../../src/ui/commands';
 import { fitParts, lineWidth } from '../../src/ui/fit-parts';
-import { fitStatus, wrapHints, type Hint } from '../../src/ui/key-store';
+import { fitStatus, hintsOf, wrapHints, type Hint } from '../../src/ui/key-store';
 import type { LiveSessions } from '../../src/ui/live-sessions';
 import { asPrefix, prefixRefusal } from '../../src/ui/prefix';
 import { steppedTo, openRows } from '../../src/ui/session-steps';
@@ -53,6 +53,18 @@ test('the keys that do not fit keep the ways out first, and after the prefix the
     ],
   );
   assert.deepEqual(wrapHints([hint('long', 'a very long name')], 5).length, 1);
+});
+
+test('what a page is for is the last to be left out of a short line', () => {
+  const bindings = [
+    { key: 'escape', label: 'close setup', run: () => undefined },
+    { key: 't', label: 'turn on', lead: true, run: () => undefined },
+    { key: 'tab', label: 'skip', lead: true, run: () => undefined },
+  ];
+  assert.deepEqual(
+    fitStatus(hintsOf([bindings]), 26).map(({ label }) => label),
+    ['turn on', 'skip', ''],
+  );
 });
 
 test('a key that a terminal sends as another is refused, with the reason', () => {

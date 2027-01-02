@@ -84,6 +84,10 @@ export interface Update {
   readonly show: () => void;
 }
 
+const downloadingNews = (version: string, { step, percent }: UpdateState): string => (step === 'checking' ? `checking where ${version} comes from` : `↓ ${version} ${Math.round(percent ?? 0)}%`);
+
+const installingNews = (version: string, { step }: UpdateState): string => (step === 'asking' ? `${version} waits for your answer` : `installing ${version}…`);
+
 /** What there is to do about a version; null with none: "Check for updates" of the palette looks for one. */
 function stepOf(state: UpdateState, shell: Shell, copy: (text: string) => void): Update | null {
   const { dialogs, navigation } = shell;
@@ -95,11 +99,11 @@ function stepOf(state: UpdateState, shell: Shell, copy: (text: string) => void):
     case 'available':
       return state.mode === 'manual' ? { news: out, label: `Update to ${version}: the command`, show: run(() => sayCommand(dialogs, copy, state)) } : { news: out, label: `Download Axiboard Server ${version}`, show: run(() => offerDownload(shell, state)) };
     case 'downloading':
-      return { news: `↓ ${version} ${Math.round(state.percent ?? 0)}%`, label: 'Updates…', show: settings };
+      return { news: downloadingNews(version, state), label: 'Updates…', show: settings };
     case 'ready':
       return { news: `↑ ${version} ready: restart`, label: `Restart to update to ${version}`, show: run(() => restartToUpdate(shell, state)) };
     case 'installing':
-      return { news: `installing ${version}…`, label: 'Updates…', show: settings };
+      return { news: installingNews(version, state), label: 'Updates…', show: settings };
     default:
       return null;
   }

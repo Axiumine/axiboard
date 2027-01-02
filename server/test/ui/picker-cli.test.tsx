@@ -62,3 +62,20 @@ test('a pick of anything else asks nothing of the installation, nor does a compu
   await screen.destroy();
   assert.deepEqual([link.callsOf('check-installation-part'), old.callsOf('check-installation-part')], [[], []]);
 });
+
+test('what the chosen row says and has no room for stands whole under the list', async () => {
+  const said = 'New sessions of the project stop working in it. Nothing on disk changes.';
+  const choices = [
+    { id: 'detach', title: 'Detach', detail: said },
+    { id: 'files', title: 'Show in Files', detail: 'Here' },
+  ];
+  const screen = await renderInShell(<Picker title="lib" choicesFor={() => choices} answer={() => undefined} />, createHosts(createFakeLink(CHECK), 'x.y', {}), { width: 80, height: 24 });
+  const words = (frame: string): string => frame.replaceAll(/[│\s]+/g, ' ');
+  assert.ok(words(await screen.frame()).includes(said), await screen.frame());
+  await screen.press('down');
+  assert.ok(!words(await screen.frame()).includes(said), await screen.frame());
+  // With no choice left there is nothing to say.
+  await screen.type('zzz');
+  assert.match(await screen.frame(), /Nothing matches/);
+  await screen.destroy();
+});

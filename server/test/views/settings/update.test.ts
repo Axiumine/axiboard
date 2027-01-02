@@ -3,6 +3,7 @@
 // Settings › Application › Updates: its rows, and what a press sends.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createPreferences } from '../../../src/ui/preferences';
 import { readVersion } from '../../../src/ui/update';
 import { readUpdate, runUpdate, updateRows, type UpdateData } from '../../../src/views/settings/update';
 import type { UpdateState } from '../../../src/ui/update';
@@ -61,6 +62,44 @@ test('a ready version restarts, one being installed has no notes, and a copy tha
   ]);
   const [off] = updateRows({ state: { mode: 'off', phase: 'idle' }, version: null });
   assert.deepEqual([off?.value, off?.help], ['v? — this copy does not update itself', '']);
+});
+
+test('a download can be given up, while it is downloaded and while it is checked', () => {
+  assert.deepEqual(of({ mode: 'auto', phase: 'downloading', version: '2.0.0', percent: 40 }), [
+    ['Version', 'info', 'v1.0.0 — downloading v2.0.0, 40%'],
+    ['Stop the download', 'action', ''],
+    ['Release notes', 'open', NOTES],
+  ]);
+  assert.deepEqual(of({ mode: 'auto', phase: 'downloading', version: '2.0.0', percent: 100, step: 'checking' }), [
+    ['Version', 'info', 'v1.0.0 — v2.0.0 downloaded, checking where it comes from…'],
+    ['Stop the download', 'action', ''],
+    ['Release notes', 'open', NOTES],
+  ]);
+  // The question of the restart waits: nothing is installed yet.
+  assert.deepEqual(of({ mode: 'auto', phase: 'installing', version: '2.0.0', step: 'asking' }), [['Version', 'info', 'v1.0.0 — v2.0.0 waits for your answer']]);
+  const [version] = updateRows({ state: { mode: 'auto', phase: 'installing', version: '2.0.0', step: 'asking' }, version: null });
+  assert.equal(version?.value, 'v? — v2.0.0 waits for your answer');
+});
+
+test('stopping the download asks the engine, and says that it stopped', async () => {
+  const stops: string[] = [];
+  const press = updateRows({ state: { mode: 'auto', phase: 'downloading', version: '2.0.0' }, version: '1.0.0' }).find(({ id }) => id === 'update-stop')?.press;
+  assert.ok(press);
+  const { dialogs, notices } = answering();
+  const link = Object.assign(createFakeLink(), {
+    stopUpdate: () => {
+      stops.push('stop');
+      return Promise.resolve();
+    },
+  });
+  const nothing = (): void => undefined;
+  const deps = { link, dialogs, navigation: { open: nothing, close: nothing, follow: nothing }, preferences: createPreferences(null), copy: () => true };
+  assert.equal(await press(deps), null);
+  assert.deepEqual([stops, notices], [['stop'], ['The download was stopped: nothing was installed.']]);
+  link.stopUpdate = () => Promise.reject(new Error('Gone.'));
+  assert.deepEqual(await press(deps), { error: 'Gone.' });
+  // An engine that downloads nothing has nothing to stop.
+  assert.equal(await press({ ...deps, link: createFakeLink() }), null);
 });
 
 test('a check and a download are sent to the engine', async () => {

@@ -295,3 +295,17 @@ test('merged worktrees: only clean, unlocked ones whose branch is in the base ca
     t.cleanup();
   }
 });
+
+test('a worktree whose post-checkout hook fails is made and attached, with the hook as a warning', { skip: skip || process.platform === 'win32' }, async () => {
+  const t = await setup();
+  try {
+    fs.writeFileSync(path.join(t.app, '.git', 'hooks', 'post-checkout'), '#!/bin/sh\necho HOOK-SAYS-NO >&2\nexit 1\n', { mode: 0o755 });
+    const made = await worktrees.createWorktree(t.projectId, { repoPath: t.app, mode: 'new', branch: 'hooked', attach: true });
+    assert.equal(made.ok, true, made.error);
+    assert.equal(made.attached, true);
+    assert.match(made.warnings[0], /^The worktree is there, but a hook of it failed: [\s\S]*HOOK-SAYS-NO/);
+    assert.equal(fs.existsSync(path.join(made.worktree.path, '.git')), true);
+  } finally {
+    t.cleanup();
+  }
+});

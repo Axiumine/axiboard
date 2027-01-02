@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A project's tracks and attached folders.
 import { cliChoices, detachQuestion, folderDetail, trackCwdChoices, trackDoneQuestion } from '@axiboard/shared/project-questions';
+import type { Params } from '@axiboard/shared/remote/contract';
 import type { Project, ProjectFolder, Track } from '@axiboard/shared/remote/dto';
+import { fieldsOf } from '../../../../src/common/unknown-values';
 import { act } from '../../ui/act';
 import { plainText } from '../../ui/plain-text';
 import { attempt } from '../attempt';
@@ -99,7 +101,16 @@ export async function attachFolder(deps: Deps, project: Project): Promise<void> 
   const branch = await deps.dialogs.prompt({ title: 'Branch (optional)' });
   if (branch === null) return;
   const env = await askCopyEnv(deps, path);
-  if (env) await change(deps, 'attach-project-folder', project.id, { path, mode: 'worktree', ...(branch.trim() ? { branch: branch.trim() } : {}), ...env });
+  if (env) await attachWorktree(deps, project.id, { path, mode: 'worktree', ...(branch.trim() ? { branch: branch.trim() } : {}), ...env });
+}
+
+/** As `change`; a worktree that is there although a hook of it failed is said too. */
+async function attachWorktree(deps: Deps, projectId: string, spec: Params<'attach-project-folder'>[1]): Promise<void> {
+  await attempt(deps.dialogs, async () => {
+    const { warning } = fieldsOf(await act(deps.link, 'attach-project-folder', projectId, spec));
+    if (typeof warning === 'string') deps.dialogs.notice(plainText(warning), 'error');
+  });
+  deps.reload();
 }
 
 /** Detaches it; a worktree can lose its checkout too, and a dirty one is asked about again. */

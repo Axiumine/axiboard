@@ -6,6 +6,7 @@ import { useContext, useState, type ReactNode } from 'react';
 import type { Dialogs, KeyBinding, ViewProps } from '../../ui/contract';
 import { useDesktopShortcuts } from '../../ui/desktop-keys';
 import { useKeys, useShell } from '../../ui/hooks';
+import { useHost } from '../../ui/host';
 import { keyLabel } from '../../ui/key-store';
 import { List, type ListRow } from '../../ui/list';
 import { SHORTCUTS } from '../../ui/commands';
@@ -36,6 +37,7 @@ interface Recording {
 function useActions(kept: Kept) {
   const { link, dialogs } = useShell();
   const deps: KeysDeps = { link, dialogs, preferences: useContext(PreferencesContext) };
+  const { outerKey } = useHost();
   const [recording, record] = useState<Recording | null>(null);
   const recordAlone = (row: CommandRow): void => {
     if (row.desktop) record({ row, alone: true });
@@ -55,7 +57,7 @@ function useActions(kept: Kept) {
     remove: (row: CommandRow) => void removeKeys(deps, row, kept.desktop),
     reset: (row: CommandRow) => void resetKeys(deps, row, kept.desktop),
     resetAll: () => void resetAll(deps),
-    prefix: () => void askPrefix(dialogs, deps.preferences),
+    prefix: () => void askPrefix(dialogs, deps.preferences, outerKey),
   };
 }
 

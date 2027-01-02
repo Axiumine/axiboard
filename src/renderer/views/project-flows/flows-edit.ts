@@ -73,6 +73,7 @@ async function attachFolderFlow(env: FlowsEnv, project: FlowProject, mode: strin
     alertOnTarget(result.error);
     return;
   }
+  if (result?.warning) alertOnTarget(result.warning);
   env.loadProjects();
 }
 

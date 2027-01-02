@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Offered while the project's folder is not a Git repository of its own, as on the desktop: git init, with no commit.
+// Offered while the project's folder is not a Git repository of its own, as on the desktop: git init, with no commit. It
+// is not shown over a commit of another repository, where it would read as that commit's.
 import type { GitInfo } from '@axiboard/shared/remote/dto-git';
 import type { ReactNode } from 'react';
 import { useKeys, useShell, type Loaded } from '../../ui/hooks';

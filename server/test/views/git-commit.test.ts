@@ -208,3 +208,26 @@ test('a conflict offers no lines to stage', async () => {
   assert.match(await opened.see(), /Merge Changes/);
   await opened.destroy();
 });
+
+test('with nothing staged the box says how to stage in this repository, and the git init of the project folder is not over it', async () => {
+  const info = { repositories: [repository({ path: '/work/other', changes: [change('src/b.ts', ' M')] })], projectFolder: { path: '/work/project', git: false } };
+  const opened = await view({ 'get-project-git-info': info, 'init-project-folder-git': { ok: true } });
+  assert.match(await opened.see(), /The project folder is not a Git repository/);
+  const box = (await keys(opened, 'c')).replaceAll(/\s+/g, ' ');
+  assert.match(box, /0 staged files on main/);
+  assert.match(box, /Nothing is staged in .*other: esc goes to the list/);
+  assert.doesNotMatch(box, /not a Git repository/);
+  assert.match(await keys(opened, 'escape'), /The project folder is not a Git repository/);
+  await opened.destroy();
+  const clean = await view({}, repository({ path: '/work/clean', changes: [] }));
+  assert.match((await keys(clean, 'c')).replaceAll(/\s+/g, ' '), /There is nothing to commit in .*clean: esc goes back\./);
+  await clean.destroy();
+});
+
+test('a merge that changes no file is not said to have nothing to commit', async () => {
+  const opened = await view({}, repository({ path: '/work/merged', changes: [], operation: 'merge' }));
+  const box = (await keys(opened, 'c')).replaceAll(/\s+/g, ' ');
+  assert.match(box, /0 staged files on main/);
+  assert.doesNotMatch(box, /nothing to commit|Nothing is staged/);
+  await opened.destroy();
+});

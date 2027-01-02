@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What quitting stops, said before it is done. A session kept by herdr-core goes on; one that runs inside this program
 // (the engine setting, or herdr-core that did not start) is stopped with it. Work handed over for tonight that still
-// waits starts only while the program runs.
+// waits starts only while the program runs, and a new version that is being downloaded is not kept.
 import { countOf, whenText } from '@axiboard/shared/agents-away-unattended';
 import type { Link } from '../link/link';
 
@@ -40,12 +40,19 @@ async function nightText(link: Link): Promise<string> {
   return ` ${countOf(waiting.length, 'item')} handed over wait to start, the first from ${from}: they will not while Axiboard Server is closed.`;
 }
 
+/** A download of a new version, or its check, that the quit stops; '' with none. */
+async function downloadText(link: Link): Promise<string> {
+  if (!link.has('updater-state')) return '';
+  const { phase, version } = await link.request('updater-state');
+  return phase === 'downloading' ? ` Axiboard Server ${String(version)} is being downloaded: quitting stops it, and nothing of it is kept.` : '';
+}
+
 /** When the engine does not say, nothing is promised. */
 export async function quitText(link: Link): Promise<string> {
   // A second window takes nothing with it.
   if (link.second) return 'This window closes. Axiboard Server goes on in the first one.';
-  const [sessions, night] = await Promise.all([sessionsText(link).catch(() => 'Running sessions may be stopped.'), nightText(link).catch(() => '')]);
-  return `${sessions} ${AWAY}${night}`;
+  const [sessions, night, download] = await Promise.all([sessionsText(link).catch(() => 'Running sessions may be stopped.'), nightText(link).catch(() => ''), downloadText(link).catch(() => '')]);
+  return `${sessions} ${AWAY}${night}${download}`;
 }
 
 /** What was written and not saved, which is lost with the program; '' with nothing. */
@@ -54,6 +61,6 @@ export const lostText = (lost: readonly string[]): string => (lost.length ? ` No
 /** What "Quit and Stop All Sessions" asks, in the desktop app's words (src/main/app/app-menu.ts). */
 export async function stopAllText(link: Link, count: number): Promise<string> {
   const question = `Stop ${count} running session${count === 1 ? '' : 's'} and quit?`;
-  const [plain, night] = await Promise.all([runInside(link).then(whatPlainQuitDoes, () => ''), nightText(link).catch(() => '')]);
-  return `${[question, plain, AWAY].filter(Boolean).join(' ')}${night}`;
+  const [plain, night, download] = await Promise.all([runInside(link).then(whatPlainQuitDoes, () => ''), nightText(link).catch(() => ''), downloadText(link).catch(() => '')]);
+  return `${[question, plain, AWAY].filter(Boolean).join(' ')}${night}${download}`;
 }

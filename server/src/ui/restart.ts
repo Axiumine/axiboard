@@ -6,13 +6,15 @@
 import type { Restart, RestartAsk } from '../link/link';
 import type { AppHosts } from './app-types';
 import { messageOf } from './hooks';
+import { plainText } from './plain-text';
 import { unsavedOf } from './unsaved';
 
 /** The questions of a restart that was asked for, by what stands in its way; none for one that may go on. */
 function questionsOf({ version, unchecked }: RestartAsk, lost: readonly string[]) {
   const asked = (title: string, text: string, yes: string) => ({ title, text, yes, danger: true, allows: true });
   const questions = lost.length > 0 ? [asked(`Restart into Axiboard Server ${version}?`, `Not saved: ${lost.join(', ')}. It is lost if you restart.`, 'Restart')] : [];
-  if (unchecked !== undefined) questions.push(asked(`Install ${version} without the provenance check?`, unchecked, 'Install'));
+  // It may carry the words of gh, another program.
+  if (unchecked !== undefined) questions.push(asked(`Install ${version} without the provenance check?`, plainText(unchecked), 'Install'));
   return questions;
 }
 

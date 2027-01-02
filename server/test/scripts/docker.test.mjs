@@ -59,3 +59,15 @@ test('after a program that was killed, the terminal is given back before Enter i
   // 1049 would put the cursor back over what a program that left by itself had written.
   assert.ok(!said.includes('[?1049'));
 });
+
+test('the program is told the key that the tmux of the image keeps for itself, which cannot be its prefix', (context) => {
+  const bin = mkdtempSync(path.join(os.tmpdir(), 'axiboard-key-'));
+  context.after(() => rmSync(bin, { recursive: true, force: true }));
+  writeFileSync(path.join(bin, 'axiboard-server'), `#!/bin/sh\nprintf %s "$AXIBOARD_IMAGE_KEY"\n`);
+  chmodSync(path.join(bin, 'axiboard-server'), 0o755);
+  const run = fileURLToPath(new URL('../../docker/run.sh', import.meta.url));
+  const said = execFileSync('/bin/sh', [run], { encoding: 'utf8', env: { PATH: `${bin}:/usr/bin:/bin` } });
+  // As tmux writes it in its file, with the backslash doubled.
+  const held = /^set -g prefix C-(\S+)$/m.exec(read('tmux.conf'))?.[1]?.replace('\\\\', '\\');
+  assert.equal(said, `ctrl+${held}`);
+});

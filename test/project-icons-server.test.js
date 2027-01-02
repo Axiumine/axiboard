@@ -4,6 +4,9 @@
 // own, as a process is a server or a desktop app for its whole life.
 
 const srcPaths = require('../testing/paths');
+const fs = require('node:fs');
+const path = require('node:path');
+const { fileURLToPath } = require('node:url');
 const { tmpDir, rm } = require('./helpers/projects-rig');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -18,9 +21,10 @@ process.env.AXIBOARD_DATA_DIR = data;
 test.before(() => assert.equal(holdDataFolder('server'), null));
 test.after(() => rm(data));
 
-/** A GIF as far as it is checked: the signature and the size of its screen. */
+/** A GIF as far as it is checked: the signature, the size of its screen and its trailer. */
 function gif(width, height) {
-  const bytes = Buffer.alloc(13);
+  const bytes = Buffer.alloc(14);
+  bytes[13] = 0x3b;
   bytes.write('GIF89a', 'latin1');
   bytes.writeUInt16LE(width, 6);
   bytes.writeUInt16LE(height, 8);
@@ -49,6 +53,31 @@ test('a picture from a file or a phone is kept as it is, with its real type', as
     assert.match(projects.setProjectIcon(project.id, Buffer.from('<svg/>').toString('base64')).error, /^An SVG picture has to be drawn/);
     assert.equal(projects.projectIcon(project.id).icon, set.icon, 'a refused one leaves what there was');
     assert.equal(projects.setProjectIcon(project.id, null).project.icon, null);
+  } finally {
+    t.cleanup();
+  }
+});
+
+test('a damaged picture is not taken, and one kept before that shows the initials', async () => {
+  const t = setup();
+  try {
+    const { project } = await projects.createProject({ name: 'Damaged' });
+    const cut = Buffer.from(gif(8, 8), 'base64').subarray(0, 13);
+    assert.match(projects.setProjectIcon(project.id, cut.toString('base64')).error, /^The picture is damaged: a part of it is cut off or wrong\./);
+
+    // As an earlier version kept it: the file of a version the row names.
+    const set = projects.setProjectIcon(project.id, gif(8, 8)).project;
+    const dir = path.dirname(fileURLToPath(set.iconUrl));
+    const version = '0123456789abcdef';
+    fs.writeFileSync(path.join(dir, `${project.id}-${version}.png`), cut);
+    t.db.updateProject(project.id, { icon: version });
+    assert.deepEqual(projects.projectIcon(project.id), { ok: true, icon: null, dataUrl: null });
+    assert.deepEqual(projects.projectIcon(project.id), { ok: true, icon: null, dataUrl: null }, 'asked again');
+    // One that cannot be read at all shows them too, and is looked at again.
+    const folder = 'fedcba9876543210';
+    fs.mkdirSync(path.join(dir, `${project.id}-${folder}.png`));
+    t.db.updateProject(project.id, { icon: folder });
+    assert.deepEqual(projects.projectIcon(project.id), { ok: true, icon: null, dataUrl: null });
   } finally {
     t.cleanup();
   }

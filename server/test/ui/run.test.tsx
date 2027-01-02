@@ -128,7 +128,7 @@ test('a screen that cannot be drawn says why on the terminal', async (context) =
   assert.deepEqual(exits, [1]);
 });
 
-async function started(context: TestContext, more: Partial<Engine> = {}, argv: string[] = []) {
+async function started(context: TestContext, more: Partial<Engine> = {}, argv: string[] = [], deps: Partial<RunDeps> = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-run-'));
   context.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const made = program(argv);
@@ -147,6 +147,7 @@ async function started(context: TestContext, more: Partial<Engine> = {}, argv: s
   const screen: { setup?: TestRendererSetup } = {};
   await run({
     ...unused,
+    ...deps,
     proc: made.proc,
     startEngine: () => Promise.resolve(engine),
     createRenderer: async (config) => {
@@ -180,6 +181,34 @@ async function started(context: TestContext, more: Partial<Engine> = {}, argv: s
   };
   return { ...made, link, dataDir, stopped, setup, until, press };
 }
+
+test('a frame that OpenTUI could not draw is said on the screen, and the prefix that tmux takes too', async (context) => {
+  const shell = await started(context, {}, [], { outerPrefix: () => Promise.resolve('ctrl+]') });
+  await shell.until(() => shell.setup.captureCharFrame().includes('tmux takes ctrl+] first'));
+  // As OpenTUI writes it, through the guard of stderr (frame-guard.ts).
+  shell.proc.stderr.write('[CliRenderer] Native frame render failed; waiting for the next render request\n');
+  await shell.until(() => shell.setup.captureCharFrame().includes('The screen could not be drawn'));
+  shell.send('SIGTERM');
+  await shell.until(() => shell.exits.length > 0);
+});
+
+test('tmux is asked for its prefix before anything of the terminal is taken', async () => {
+  const { proc, out } = program();
+  const taken: string[] = [];
+  await run({
+    ...unused,
+    proc,
+    outerPrefix: () => {
+      taken.push(out.join(''));
+      return Promise.resolve(null);
+    },
+    startEngine: () => {
+      taken.push('engine');
+      return Promise.reject(new Error('no engine here'));
+    },
+  });
+  assert.deepEqual(taken, ['', 'engine']);
+});
 
 test('it draws the shell, keeps other writers off the screen, and gives the screen back on a signal', async (context) => {
   assert.deepEqual([RENDERER.exitOnCtrlC, RENDERER.exitSignals], [false, []]);

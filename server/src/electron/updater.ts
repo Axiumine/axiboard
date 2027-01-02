@@ -7,7 +7,8 @@
 import { EventEmitter } from 'node:events';
 import os from 'node:os';
 import path from 'node:path';
-import { STALL_MS, discard, downloadRelease, ghOf, installRelease, installedByScript, isCurrent, provenance, runProgram, type Installed, type Run } from '../engine/self-update';
+import type { UpdateStep } from '../../../src/common/ipc/updater-api';
+import { STALL_MS, discard, downloadRelease, ghOf, installRelease, installedByScript, isCurrent, provenance, runProgram, sweepLeft, type Installed, type Run } from '../engine/self-update';
 import { goBackCommand, imageExists, installKind, isNewer, latestVersion, updateCommand, type InstallKind } from '../engine/updates';
 import type { Restart, RestartAsk } from '../link/link';
 import { app } from './app';
@@ -43,15 +44,31 @@ export class ServerUpdater extends EventEmitter {
   private readonly parts: UpdaterParts;
   private latest: string | null = null;
   private ready: Ready | null = null;
+  /** Of the download, or its check, that is under way. */
+  private stopping: AbortController | null = null;
 
   constructor(parts: UpdaterParts) {
     super();
     this.parts = parts;
-    // A download nobody installed does not stay on the disk.
+    const place = this.place();
+    // What a program that was killed left of its download.
+    if (place) sweepLeft(place.base);
+    // A download nobody installed does not stay on the disk: one under way stops, and gh with it.
     parts.atExit(() => {
+      this.stopDownload();
       if (this.ready?.file) discard(this.ready.file);
     });
   }
+
+  /** Gives up the download, or the check of it: the version is offered again. */
+  readonly stopDownload = (): void => {
+    this.stopping?.abort();
+  };
+
+  /** Hears what electron-updater has no event for (src/main/app-updates.ts, UpdaterState.step). */
+  readonly onStep = (listener: (step?: UpdateStep) => void): void => {
+    this.on('step', listener);
+  };
 
   /** Only an installed copy looks for new versions: one run from its sources has none. */
   isUpdaterActive(): boolean {
@@ -86,15 +103,21 @@ export class ServerUpdater extends EventEmitter {
       return;
     }
     this.latest = version;
-    this.emit('update-available', { version, ...this.howTo(kind, version) });
+    this.offer(version);
   }
 
   async downloadUpdate(): Promise<void> {
+    const stopping = new AbortController();
+    this.stopping = stopping;
     try {
-      this.ready = await this.get();
+      this.ready = await this.get(stopping.signal);
       this.announce(this.ready);
     } catch (error) {
-      this.fail(error);
+      // Given up on purpose: nothing failed.
+      if (stopping.signal.aborted) this.offer(String(this.latest));
+      else this.fail(error);
+    } finally {
+      this.stopping = null;
     }
   }
 
@@ -104,7 +127,17 @@ export class ServerUpdater extends EventEmitter {
     if (!ready) return;
     const unchecked = ready.unchecked === undefined ? {} : { unchecked: ready.unchecked };
     const asked: RestartAsk = { version: ready.version, ...unchecked, install: () => this.install(ready), stay: () => this.announce(ready) };
+    // Until the window has its answers nothing is being installed.
+    this.step('asking');
     this.emit('restart-asked', asked);
+  }
+
+  private offer(version: string): void {
+    this.emit('update-available', { version, ...this.howTo(installKind(this.parts.env), version) });
+  }
+
+  private step(step?: UpdateStep): void {
+    this.emit('step', step);
   }
 
   /** What a copy that cannot install it says to run: nothing where it can. */
@@ -125,16 +158,18 @@ export class ServerUpdater extends EventEmitter {
     this.emit('error', error);
   }
 
-  private async get(): Promise<Ready> {
+  private async get(stop: AbortSignal): Promise<Ready> {
     const place = this.place();
     const version = this.latest;
     if (!place || version === null) throw new Error('This copy does not install new versions by itself.');
     const back = `If the new version does not start, this goes back:\n${goBackCommand(place.root, this.parts.home())}`;
     if (isCurrent(place.base, version)) return { version, file: null, details: `It is installed already: the restart starts it.\n\n${back}` };
-    const net = { fetch: this.parts.fetch, stallMs: STALL_MS };
+    const net = { fetch: this.parts.fetch, stallMs: STALL_MS, stop };
     const file = await downloadRelease({ version, arch: this.parts.arch, base: place.base }, net, (percent) => this.emit('download-progress', { percent }));
     try {
-      const { said, ask } = await provenance(file, this.parts.gh(this.parts.env, place.root), this.parts);
+      const { said, ask } = await this.origin(file, place, stop);
+      // Given up meanwhile: what gh said of it counts for nothing.
+      stop.throwIfAborted();
       return { version, file, details: `Download checked: its SHA-256 is the release's. ${said}\n\n${back}`, ...(ask === undefined ? {} : { unchecked: ask }) };
     } catch (error) {
       discard(file);
@@ -142,8 +177,17 @@ export class ServerUpdater extends EventEmitter {
     }
   }
 
+  /** What gh says of where the file comes from. */
+  private origin(file: string, { root }: Installed, stop: AbortSignal): ReturnType<typeof provenance> {
+    const { env, run } = this.parts;
+    const gh = this.parts.gh(env, root);
+    if (gh !== null) this.step('checking');
+    return provenance(file, gh, { run, env, stop });
+  }
+
   /** Puts it in place; null when it could not, which the update's state then says. */
   private async install({ version, file }: Ready): Promise<Restart | null> {
+    this.step();
     const place = this.place();
     try {
       if (!place) throw new Error('This copy is no longer where install-server.sh put it.');

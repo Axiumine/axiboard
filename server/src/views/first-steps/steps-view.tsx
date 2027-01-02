@@ -62,7 +62,7 @@ function keysOf({ at, isSet, go, close }: Foot): KeyBinding[] {
   const before = STEPS[at - 1];
   const after = STEPS[at + 1];
   const keys: KeyBinding[] = STEPS.map(({ id }, index) => ({ key: String(index + 1), run: () => go(id) }));
-  if (after) keys.push({ key: 'tab', label: isSet ? 'continue' : 'skip', run: () => go(after.id) });
+  if (after) keys.push({ key: 'tab', label: isSet ? 'continue' : 'skip', lead: true, run: () => go(after.id) });
   if (before) keys.push({ key: 'shift+tab', label: 'back', run: () => go(before.id) });
   if (close) keys.push({ key: 'escape', label: 'close setup', run: close });
   return keys;

@@ -27,6 +27,8 @@ export interface ViewProps {
 export interface FrontProps {
   /** Where the interface is. */
   readonly target: ViewTarget;
+  /** Where the user is, for what is made new: the side bar's row while it has the keyboard; the target when not said. */
+  readonly where?: ViewTarget | undefined;
   /** What the shell has read of the projects and the sessions. */
   readonly data: LiveSessions;
   /** The view on screen, as a front is told; a header is not. */
@@ -62,6 +64,8 @@ export interface KeyBinding {
   readonly key: string;
   /** One or two words for the status line; without it the key works and is not shown. */
   readonly label?: string;
+  /** What this page is for: where the line is short it shows first, before the ways out. */
+  readonly lead?: boolean;
   readonly run: () => void;
 }
 

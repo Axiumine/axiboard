@@ -9,6 +9,7 @@ import { REPOS_DIR } from './project-layout';
 import { fieldsOf, isList, messageOf as errMessage } from '../common/unknown-values';
 import { git, state } from './projects-state';
 import { BRANCH_NAME_RE, isDirectory, shown } from './projects-fs';
+import { hookWarning } from './git-common';
 import { folderChanged } from './projects-events';
 import { syncProjectBrief } from './projects-brief';
 import { copyEnvFiles } from './projects-env-copy';
@@ -96,14 +97,14 @@ function targetProblem(existing: ProjectFolderRow[], source: string, target: str
   return existing.some((f) => f.path === target) ? 'That folder is already attached' : null;
 }
 
-async function addWorktree(project: ProjectRow, source: string, target: string, branch: string): Promise<{ error: string } | null> {
+async function addWorktree(project: ProjectRow, source: string, target: string, branch: string): Promise<{ error: string } | { warning: string }> {
   try {
     fs.mkdirSync(path.join(project.root, REPOS_DIR), { recursive: true });
-    await git.worktreeAdd(source, target, branch);
+    const hook = await git.worktreeAdd(source, target, branch);
+    return { warning: hook ? hookWarning(hook) : '' };
   } catch (err) {
     return { error: `git worktree add failed: ${errMessage(err)}` };
   }
-  return null;
 }
 
 /**
@@ -125,7 +126,7 @@ function bringEnvFiles(source: string, target: string, names: unknown): string[]
  */
 /** What attachWorktree answers: what only the other answer holds is never there. */
 type WorktreeResult =
-  | { error: string; ok?: never; project?: never; folder?: never; copiedEnv?: never }
+  | { error: string; ok?: never; project?: never; folder?: never; copiedEnv?: never; warning?: never }
   | {
       ok: boolean;
       project: ReturnType<typeof loadProjectNode>;
@@ -142,8 +143,8 @@ export async function attachWorktree(project: ProjectRow, spec: WorktreeSpec, { 
   const target = path.join(project.root, REPOS_DIR, spec.dirName || path.basename(source));
   const problem = targetProblem(existing, source, target);
   if (problem) return { error: problem };
-  const failed = await addWorktree(project, source, target, branch);
-  if (failed) return failed;
+  const made = await addWorktree(project, source, target, branch);
+  if ('error' in made) return made;
 
   const copiedEnv = bringEnvFiles(source, target, spec.copyEnv);
 
@@ -153,7 +154,7 @@ export async function attachWorktree(project: ProjectRow, spec: WorktreeSpec, { 
   state.log.info?.(`[projects] worktree ${target} on ${branch} from ${source}`);
   folderChanged(project.id, { path: target, mode: 'worktree', sourcePath: source, branch }, 'attached');
   if (notify) state.notifyRendererProjectsChanged();
-  return { ok: true, project: loadProjectNode(project.id), folder: { path: target, mode: 'worktree', sourcePath: source, branch }, copiedEnv };
+  return { ok: true, project: loadProjectNode(project.id), folder: { path: target, mode: 'worktree', sourcePath: source, branch }, copiedEnv, ...(made.warning && { warning: made.warning }) };
 }
 
 export async function attachFolder(id: string, spec: FolderSpec | null | undefined) {

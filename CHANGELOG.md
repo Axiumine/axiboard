@@ -37,7 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Server's Settings have the desktop's pages in its order, with their search: Editor (Vim Mode, Usages, Language Servers), Claude Code's accounts, **While you are away**, Agents & Squads and the pages beside them.
 - In Axiboard Server **Accent Color** applies to the Axiboard theme, dark and light.
 - In Axiboard Server the switches **Show agent questions as cards** and **Syntax highlighting** work in the Chat.
-- Axiboard Server installed by `install-server.sh` downloads a new version and restarts into it from inside, after checking its SHA-256 (and its build provenance, where `gh` can, asking again when GitHub could not be reached) and asking; **Settings › Application › Updates** has Check for Updates and the release notes.
+- Axiboard Server installed by `install-server.sh` downloads a new version and restarts into it from inside, after checking its SHA-256 (and its build provenance, where `gh` can, asking again when `gh` could not check it) and asking; **Settings › Application › Updates** has Check for Updates, **Stop the download** and the release notes.
 - Axiboard Server guides the first start: the agents installed and how to get one, notifications to try, a phone to pair and a first project, each to skip. **Settings › Application › Set up Axiboard** opens the steps again.
 - Axiboard Server has **Quit and Stop All Sessions** in the command palette.
 - Axiboard Server shows its log from the check of the installation (`l`) and from the command palette: followed and searched, its last lines copied, a copy saved to send.
@@ -156,6 +156,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Saving a proposed change from the file panel asks first when the file changed on disk since, instead of writing over it.
 - The command palette's **Switch branch…** lists the repository's branches again, also in Axiboard Mobile and Axiboard Remote.
 - Saving an agent's file in Files, or a plan of Claude Code, no longer writes over what was written to it meanwhile.
+- On a computer where Claude Code had never run, the conversations of its first sessions are indexed at once: they were not until Axiboard was restarted, and a session went by its terminal's title until then.
+- A worktree that is made although its `post-checkout` hook fails is attached to the project, and Axiboard says that the hook failed, not that the worktree could not be made.
 - A `CLAUDE.md` that cannot be read is no longer written over: Axiboard Server says why instead of showing an empty brief.
 - **Rename Symbol** writes none of the files that are not open when one of them changed while its question was up.
 - A verdict you passed over no longer says "You" twice, a notification of Axiboard's own no longer says it is from "A session", and the log of a session's changes no longer names a session by its id.

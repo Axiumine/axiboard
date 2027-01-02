@@ -6,6 +6,7 @@ import { test, type TestContext } from 'node:test';
 import { createElement } from 'react';
 import type { Alert } from '../../../src/link/link';
 import { HostContext } from '../../../src/ui/host';
+import { fitStatus } from '../../../src/ui/key-store';
 import { VIEWS } from '../../../src/views/first-steps/index';
 import { createFakeLink, type Answers, type FakeLink } from '../../support/fake-link';
 import { createHosts, renderInShell, type Rendered } from '../../support/render-view';
@@ -139,6 +140,12 @@ test('the phone: turned on with no device it shows a code at once, which escape 
   const screen = await open(t, link);
   await screen.press('3');
   await shows(screen, 'Axiboard on your phone', 'Mobile app access: Off');
+  // On a narrow screen the line has room for these alone, before the way out.
+  const kept = fitStatus(screen.hints(), 26).map(({ label }) => label);
+  assert.deepEqual(
+    kept.filter(Boolean).sort((a, b) => a.localeCompare(b)),
+    ['skip', 'turn on'],
+  );
   await screen.press('t');
   await shows(screen, 'Scan it with the Axiboard app');
   assert.ok(!(await screen.frame()).includes('First project'));

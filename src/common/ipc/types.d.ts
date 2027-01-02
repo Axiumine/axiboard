@@ -496,4 +496,5 @@ export interface CreateProjectAnswer {
   error?: string | undefined;
   project?: { id?: string };
   errors?: string[];
+  warnings?: string[]; // worktrees that are there although a hook of theirs failed
 }

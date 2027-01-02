@@ -146,6 +146,14 @@ test('with nothing typed the palette lists what was used last and the commands, 
   assert.deepEqual(ids('>! day'), ['session:s']);
 });
 
+test("a prefix that is the tmux's own around the program is taken, and said", async () => {
+  const preferences = createPreferences(null);
+  const dialogs = fakeDialogs('ctrl+b');
+  await askPrefix(dialogs, preferences, 'ctrl+b');
+  assert.deepEqual(dialogs.notices, ['tmux takes ctrl+b first: press it twice here, or choose another prefix in Settings › Shortcuts']);
+  assert.equal(preferences.get(PREFIX), 'ctrl+b');
+});
+
 test('a key the terminal needs is refused as the prefix, in words, and the prefix stays', async () => {
   const preferences = createPreferences(null);
   const dialogs = fakeDialogs('Ctrl+D');

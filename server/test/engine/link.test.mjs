@@ -7,7 +7,7 @@ import { BrowserWindow } from '../../src/electron/window.ts';
 import { createGitRuns } from '../../src/engine/git-running.ts';
 import { createLink } from '../../src/engine/link.ts';
 
-function setup({ results = {}, handlers = {}, synchronous = [], buffered, runs } = {}) {
+function setup({ results = {}, handlers = {}, synchronous = [], buffered, runs, stopUpdate } = {}) {
   const seen = { calls: [], closed: [], errors: [], sinks: new Set(), chosen: [] };
   const parts = {
     api: {
@@ -34,6 +34,7 @@ function setup({ results = {}, handlers = {}, synchronous = [], buffered, runs }
     },
     ...(buffered ? { buffered } : {}),
     ...(runs ? { runs } : {}),
+    ...(stopUpdate ? { stopUpdate } : {}),
     firstSteps: () => ({ show: () => 'all', end: () => seen.closed.push('first steps') }),
   };
   const { link, raw, close } = createLink(parts);
@@ -234,6 +235,23 @@ test('what a window runs on a repository is kept for every window, and the first
   assert.equal(second.events.filter((event) => event.event === 'git-running-changed').length, 1);
   first.close();
   assert.equal(setup().link.gitRunning, undefined);
+});
+
+test('a download is given up from any window, by a call of the program’s own', async () => {
+  let stopped = 0;
+  const stopUpdate = () => {
+    stopped += 1;
+  };
+  const first = setup({ stopUpdate, runs: createGitRuns() });
+  const second = setup({ stopUpdate, buffered: () => 0 });
+  await first.link.stopUpdate();
+  await second.raw.computer('server-stop-update', []);
+  assert.equal(stopped, 2);
+  // Every other call goes on to the engine's handlers.
+  await assert.rejects(second.raw.computer('answer-place-folder', [1]), /Not available on this computer/);
+  assert.equal(setup().link.stopUpdate, undefined);
+  first.close();
+  second.close();
 });
 
 test('the first steps are asked and ended behind the handlers that take only a page', async () => {

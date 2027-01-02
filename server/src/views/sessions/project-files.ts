@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import { renderTodos, renderTracker } from '@axiboard/shared/plan-serializer';
 import { active } from '@axiboard/shared/plan-entries';
 import type { Project } from '@axiboard/shared/remote/dto';
+import { codeOf } from '../../../../src/common/unknown-values';
 import { expandHome } from '../activity/history';
 import { attempt } from '../attempt';
 import { act } from '../../ui/act';
@@ -22,12 +23,21 @@ export function pictureProblem(path: string): string {
   return PICTURE.test(path) ? '' : 'Choose a PNG, JPEG, GIF or WebP image.';
 }
 
+/** Why a path given for a picture cannot be read, in words. */
+function unread(error: unknown): never {
+  const missing = ['ENOENT', 'ENOTDIR'].includes(codeOf(error) ?? '');
+  throw new Error(missing ? 'There is no file there' : 'The file cannot be read', { cause: error });
+}
+
 /** The picture of a file as the project's icon, kept as it is. */
 export async function importIcon(link: Deps['link'], projectId: string, path: string): Promise<void> {
   const file = expandHome(path);
-  const { size } = await stat(file);
+  const found = await stat(file).catch(unread);
+  if (found.isDirectory()) throw new Error('That is a folder, not a picture');
+  const { size } = found;
   if (!size || size > MOST_PICTURE_BYTES) throw new Error(size ? 'The picture is larger than 1 MB, the most a server keeps' : 'The file is empty');
-  await act(link, 'import-project-icon', projectId, basename(file), (await readFile(file)).toString('base64'));
+  const bytes = await readFile(file).catch(unread);
+  await act(link, 'import-project-icon', projectId, basename(file), bytes.toString('base64'));
 }
 
 export async function chooseIcon(deps: Deps, project: Project): Promise<void> {

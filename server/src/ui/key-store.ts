@@ -31,19 +31,23 @@ export const keyLabel = (key: string): string =>
 export interface Hint {
   readonly keys: string;
   readonly label: string;
+  /** What the page is for (contract.ts). */
+  readonly lead?: boolean;
 }
 
 /** One hint for each label, with the keys that do it: '↑↓ move'. */
 export function hintsOf(shown: readonly (readonly KeyBinding[])[]): Hint[] {
   const byLabel = new Map<string, string[]>();
-  for (const { key, label } of shown.flat()) {
+  const leading = new Set<string>();
+  for (const { key, label, lead } of shown.flat()) {
     if (!label) continue;
     const keys = byLabel.get(label) ?? [];
     const name = keyLabel(key);
     if (!keys.includes(name)) keys.push(name);
     byLabel.set(label, keys);
+    if (lead) leading.add(label);
   }
-  return [...byLabel].map(([label, keys]) => ({ keys: keys.every((key) => Array.from(key).length === 1) ? keys.join('') : keys.join('/'), label }));
+  return [...byLabel].map(([label, keys]) => ({ keys: keys.every((key) => Array.from(key).length === 1) ? keys.join('') : keys.join('/'), label, ...(leading.has(label) ? { lead: true } : {}) }));
 }
 
 const lengthOf = (text: string): number => Array.from(text).length;
@@ -81,9 +85,10 @@ export function wrapHints(hints: readonly Hint[], room: number): Hint[][] {
   return lines;
 }
 
-/** The ways out of where the user is come first, and the arrows that move, which everyone knows, last. */
+/** What the page is for comes first, then the ways out of it; the arrows that move, which everyone knows, last. */
 function waysOutFirst(hints: readonly Hint[]): Hint[] {
-  const rank = ({ keys, label }: Hint): number => {
+  const rank = ({ keys, label, lead }: Hint): number => {
+    if (lead) return -1;
     if (keys.startsWith('esc')) return 0;
     if (label === 'list') return 1;
     return label === 'move' ? 3 : 2;

@@ -79,6 +79,16 @@ test('folders are attached one at a time, and one that fails says why', async ()
   assert.equal(await refused('add_project_folder', { op: 'attach_folder', project: 'Shop', folders: [{ path: two }] }), `${two}: taken`);
 });
 
+test('a worktree that is there although its hook failed is attached, and the answer says it', async () => {
+  const { use, world } = appWith();
+  world.handlers['create-project'] = () => ({ project: { id: 'new' }, errors: [], warnings: ['two: the hook failed'] });
+  const made = await use('add_project_folder', { op: 'create_project', name: 'Hooked' });
+  assert.deepEqual([made.warnings, made.notAttached], [['two: the hook failed'], undefined]);
+  world.handlers['attach-project-folder'] = () => ({ ok: true, warning: 'the hook failed' });
+  const done = await use('add_project_folder', { op: 'attach_folder', project: 'shop', folders: [{ path: one, mode: 'worktree' }] });
+  assert.deepEqual([done.attached, done.warnings], [[one], [`${one}: the hook failed`]]);
+});
+
 test('what is refused before the user is asked', async () => {
   const { refused, world } = appWith();
   const attach = (more) => refused('add_project_folder', { op: 'attach_folder', project: 'Shop', ...more });

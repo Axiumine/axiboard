@@ -10,6 +10,12 @@ export type UpdateMode = 'auto' | 'manual' | 'off';
 
 export type UpdatePhase = 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'failed';
 
+/**
+ * What Axiboard Server says a phase is at, where electron-updater has no event: `checking`, a download is whole and where
+ * it comes from is being checked; `asking`, an install waits for a person's answer.
+ */
+export type UpdateStep = 'checking' | 'asking';
+
 export interface UpdaterState {
   mode: UpdateMode;
   phase: UpdatePhase;
@@ -17,6 +23,8 @@ export interface UpdaterState {
   version?: string;
   /** How much of it is downloaded. */
   percent?: number;
+  /** Where in `downloading` or `installing` it is. */
+  step?: UpdateStep;
   /** Why the last step failed, in words to show. */
   problem?: string;
   /** What else to read before the next step: Axiboard Server's command for a copy that cannot install, and its checks. */

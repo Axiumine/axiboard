@@ -11,25 +11,26 @@ import type { LiveSessions } from '../../ui/live-sessions';
 import { useAppCommands } from './app-commands';
 import { useStartCommands } from './starting';
 
-/** Those of a project only with one in front; each only where the computer can show its page. */
-function usePlaceCommands(target: ViewTarget, data: LiveSessions): Command[] {
+/**
+ * Those of a project only with one in front, each only where the computer can show its page. "New squad" is of the
+ * project where the user is.
+ */
+function usePlaceCommands(target: ViewTarget, data: LiveSessions, where: ViewTarget): Command[] {
   const { link, navigation } = useShell();
-  const project = data.projects.find((one) => one.id === target.projectId);
-  return PLACES.filter(({ needs, ofProject }) => (!needs || link.has(needs)) && (!ofProject || !!project)).map(({ id, label, group, view, focusOn, ofProject }) => {
-    const at = ofProject && project ? { projectId: project.id } : {};
-    return {
-      id,
-      label,
-      group: ofProject && project ? `${group} · ${project.name}` : group,
-      // A new object each time: the view does what it asks once for each (ui/orders.ts).
-      run: () => navigation.open(view, { ...at, ...(focusOn ? { focusOn: { ...focusOn } } : {}) }),
-    };
+  return PLACES.filter(({ needs }) => !needs || link.has(needs)).flatMap(({ id, label, group, view, focusOn, ofProject }): Command[] => {
+    const { projectId } = id === 'new-squad' ? where : target;
+    const project = ofProject ? data.projects.find((one) => one.id === projectId) : undefined;
+    if (ofProject && !project) return [];
+    const at = project ? { projectId: project.id } : {};
+    // A new object each time: the view does what it asks once for each (ui/orders.ts).
+    const run = (): void => navigation.open(view, { ...at, ...(focusOn ? { focusOn: { ...focusOn } } : {}) });
+    return [{ id, label, group: project ? `${group} · ${project.name}` : group, run }];
   });
 }
 
-export function EverydayFront({ target, data, viewId }: FrontProps): null {
-  const places = usePlaceCommands(target, data);
-  const starting = useStartCommands(target, data, viewId);
+export function EverydayFront({ target, data, viewId, where = target }: FrontProps): null {
+  const places = usePlaceCommands(target, data, where);
+  const starting = useStartCommands(target, data, viewId, where);
   const app = useAppCommands(target, data);
   useCommands([...starting, ...places, ...app]);
   return null;

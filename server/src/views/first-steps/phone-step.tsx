@@ -57,7 +57,7 @@ function keysOf(phone: Phone, { turn, copy, devices }: Acts): KeyBinding[] {
     ];
   }
   if (!status) return [];
-  const keys: KeyBinding[] = [{ key: 't', label: status.enabled ? 'turn off' : 'turn on', run: () => void turn(status) }];
+  const keys: KeyBinding[] = [{ key: 't', label: status.enabled ? 'turn off' : 'turn on', lead: true, run: () => void turn(status) }];
   if (status.running) keys.push({ key: 'a', label: devices.length ? 'add a device' : 'show a code', run: () => void phone.start() });
   return keys;
 }

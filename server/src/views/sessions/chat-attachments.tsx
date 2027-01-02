@@ -7,7 +7,7 @@ import { useTerminalDimensions } from '@opentui/react';
 import { readFileSync, statSync } from 'node:fs';
 import { basename } from 'node:path';
 import { useMemo, useState, type ReactNode } from 'react';
-import { MOST_PICTURE_BYTES } from '../../ui/picture';
+import { MOST_PICTURE_BYTES, WholeImage } from '../../ui/picture';
 import { useTheme } from '../../ui/theme';
 import { pastedPicture } from './chat-files';
 
@@ -25,9 +25,10 @@ export const bytesOfAddress = (address: string): Uint8Array => new Uint8Array(Bu
 export function Thumbnail({ bytes, onPress }: Readonly<{ bytes: Uint8Array; onPress?: (() => void) | undefined }>): ReactNode {
   const theme = useTheme();
   const [failed, setFailed] = useState(false);
+  const words = <text fg={theme.muted}>[image]</text>;
   return (
     <box width={WIDE} height={HIGH} flexShrink={0} flexDirection="column" onMouseDown={() => onPress?.()}>
-      {failed ? <text fg={theme.muted}>[image]</text> : <image source={bytes} fit="fit" flexGrow={1} flexShrink={1} minHeight={1} onError={() => setFailed(true)} />}
+      {failed ? words : <WholeImage bytes={bytes} instead={words} flexGrow={1} flexShrink={1} minHeight={1} onError={() => setFailed(true)} />}
     </box>
   );
 }

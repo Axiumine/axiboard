@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import type { Project } from '@axiboard/shared/remote/dto';
 import type { Folder, Session } from '@axiboard/shared/session-rows';
 import { act } from '../../src/ui/act';
-import { completeTarget } from '../../src/ui/complete-target';
+import { completeTarget, startTarget } from '../../src/ui/complete-target';
 import type { ViewDefinition } from '../../src/ui/contract';
 import type { LiveSessions } from '../../src/ui/live-sessions';
 import { choicesFor, commandsOf } from '../../src/ui/palette-model';
@@ -93,6 +93,10 @@ test('a target that names a project or a session alone is completed with its fol
   assert.deepEqual(completeTarget({ sessionId: 'not-read-yet', projectId: 'p' }, known), { sessionId: 'not-read-yet', projectId: 'p' });
   assert.deepEqual(completeTarget({ projectId: 'p', folder: '/other', focusOn: { a: 'b' } }, known), { projectId: 'p', folder: '/other', focusOn: { a: 'b' } });
   assert.deepEqual(completeTarget({}, known), {});
+  // What is made new takes the project; with none, the folder of a session; with neither, nothing.
+  assert.deepEqual(startTarget({ projectId: 'p', folder: '/work/p', sessionId: 'in' }), { projectId: 'p' });
+  assert.deepEqual(startTarget({ folder: '/work/out', sessionId: 'free' }), { folder: '/work/out' });
+  assert.deepEqual(startTarget({}), {});
 });
 
 test('the palette offers what fits where it is, and finds by name', () => {

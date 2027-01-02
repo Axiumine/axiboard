@@ -26,6 +26,8 @@ export const inSession = (env: Readonly<Record<string, string | undefined>>): bo
 
 /** What a window asks of what runs on repositories (engine/git-running.ts): the program's own, no channel of the app. */
 export const GIT_RUNNING = 'server-git-running';
+/** Gives up the download of a new version (electron/updater.ts): the program's own too. */
+export const STOP_UPDATE = 'server-stop-update';
 
 /** In a folder of its own, which only the user enters. */
 export const windowSocket = (dataDir: string): string => path.join(dataDir, 'server', 'window', 'window.sock');

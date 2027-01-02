@@ -64,6 +64,12 @@ test('what is unsaved is named and asked about, and kept on a no', async () => {
   assert.deepEqual(yes.done, ['install']);
 });
 
+test('what gh said is asked about as plain text', async () => {
+  const kept = windowWith(null, false);
+  await askedToRestart({ ...asked().ask, unchecked: 'gh said: \u001b]0;title\u0007no\u001b[2J answer' }, kept.hosts);
+  assert.deepEqual(kept.titles, ['Install 2.0.0 without the provenance check? gh said: no answer']);
+});
+
 test('a download whose provenance could not be checked takes a yes of its own', async () => {
   const no = asked();
   const kept = windowWith(null, false);

@@ -23,5 +23,11 @@ function ofProject(target: ViewTarget, data: Known): ViewTarget {
   return root && !target.folder ? { ...target, folder: root } : target;
 }
 
+/** Where the user is, as a form that starts something takes it: the project, else the folder of a session in none. */
+export function startTarget({ projectId, folder }: ViewTarget): ViewTarget {
+  if (projectId) return { projectId };
+  return folder ? { folder } : {};
+}
+
 /** The target with its session's project and folder, or its project's folder, where it did not say. */
 export const completeTarget = (target: ViewTarget, data: Known): ViewTarget => (target.sessionId ? ofSession(target, data) : ofProject(target, data));

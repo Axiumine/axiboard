@@ -9,6 +9,8 @@ interface Host {
   readonly dataDir: string;
   /** Shows an alert as one of the engine's is shown (alerts.ts). */
   readonly ring: (alert: Alert) => void;
+  /** The key that the tmux around the program takes first, as prefix.ts names keys (prefix.ts). */
+  readonly outerKey?: string | null | undefined;
 }
 
 export const HostContext = createContext<Host>({ dataDir: '', ring: () => undefined });

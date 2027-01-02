@@ -3,7 +3,8 @@
 // The new version of a copy that install-server.sh installed, put in place from inside the program. The archive of the
 // release and its SHA-256 go into a folder of their own and are checked, with the build provenance where gh can say it;
 // then the installer of the running version unpacks it beside and switches to it in one step. Until that last step nothing
-// of what runs is touched: a download that breaks and a disk that is full leave all as it was.
+// of what runs is touched: a download that breaks and a disk that is full leave all as it was. A download can be given up
+// until then, by the person or by the program ending.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
@@ -48,13 +49,20 @@ interface Ran {
   readonly late?: boolean;
 }
 
-export type Run = (file: string, args: readonly string[], env: NodeJS.ProcessEnv) => Promise<Ran>;
+interface RunOptions {
+  /** Ends the program at once. */
+  readonly stop?: AbortSignal | undefined;
+  /** How long it is given. */
+  readonly within?: number;
+}
+
+export type Run = (file: string, args: readonly string[], env: NodeJS.ProcessEnv, options?: RunOptions) => Promise<Ran>;
 
 const RUN_MS = 10 * 60_000;
 
-export const runProgram = (file: string, args: readonly string[], env: NodeJS.ProcessEnv, within = RUN_MS): Promise<Ran> =>
+export const runProgram = (file: string, args: readonly string[], env: NodeJS.ProcessEnv, { stop, within = RUN_MS }: RunOptions = {}): Promise<Ran> =>
   new Promise((resolve) => {
-    execFile(file, [...args], { env, timeout: within, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
+    execFile(file, [...args], { env, timeout: within, signal: stop, maxBuffer: 4 * 1024 * 1024 }, (error, stdout, stderr) => {
       resolve({ code: error ? 1 : 0, text: `${stdout}\n${stderr}`, late: error?.killed === true });
     });
   });
@@ -75,12 +83,44 @@ interface Provenance {
 
 const unchecked = (why: string): Provenance => ({ said: `Build provenance not checked: ${why}.` });
 
+/** gh judged nothing, and nobody knows that all is well: `what` happened is said, and the restart asks. */
+const couldNot = (what: string): Provenance => ({
+  said: `Build provenance could not be checked. ${what}`,
+  ask: `The build provenance of this download could not be checked. ${what}\n\nIts SHA-256 is the release's. Install it all the same?`,
+});
+
+/** As much of gh's words as a question can show. */
+const MOST_SAID = 300;
+
+function saidBy(text: string): string {
+  const said = linesOf(text).join(' ');
+  if (said === '') return 'gh said nothing.';
+  const cut = said.length > MOST_SAID ? `${said.slice(0, MOST_SAID)}…` : said;
+  return `gh said: ${cut}`;
+}
+
 const NOT_SIGNED_IN = 'gh is not signed in (gh auth login)';
 const TOO_OLD = 'this gh is too old to verify it';
-/** What gh writes when GitHub takes its token no more. */
-const REFUSED_LOGIN = /HTTP 401|Bad credentials|gh auth login/i;
-/** What it writes when it got no answer to judge by: the network, or a service that is down or full. */
-const NO_ANSWER = ['error connecting to ', 'dial tcp', 'read tcp', 'write tcp', 'i/o timeout', 'TLS handshake', 'deadline exceeded', 'connection reset', 'connection refused', 'connection lost', 'no such host', 'network is unreachable', '": EOF', 'unexpected EOF', 'rate limit', 'HTTP 429', 'HTTP 5'];
+/** What `gh auth token` writes when there is none. */
+const NO_TOKEN = /no oauth token|gh auth login/i;
+/** What gh writes when GitHub takes its token no more. Not "gh auth login": gh's warnings say it of a network too. */
+const REFUSED_LOGIN = /HTTP 401|Bad credentials/i;
+
+/**
+ * How `gh attestation verify` 2.108 says no, each at the head of its line: GitHub has no attestation of the file, its
+ * signature does not hold, or it was made elsewhere (pkg/cmd/attestation). Whatever else it says has judged nothing: no
+ * network, to GitHub or to Sigstore, says so in many ways, with the same exit code.
+ */
+const REFUSALS = ['Error: no attestations found', `Error: HTTP 404: Not Found (https://api.github.com/repos/${REPOSITORY.owner}/${REPOSITORY.name}/attestations/`, 'Error: verifying with issuer "', 'Error: expected SourceRepository', 'Error: expected Issuer to be '];
+
+const isRefusal = (line: string): boolean => REFUSALS.some((words) => line.startsWith(words));
+
+/** Why gh judged nothing: that it is too old or signed out is known; anything else is said in its own words. */
+function unjudged({ text, late }: Ran, signedOut: RegExp): Provenance {
+  if (late) return couldNot('gh gave no answer in time.');
+  if (text.includes('unknown command')) return unchecked(TOO_OLD);
+  return signedOut.test(text) ? unchecked(NOT_SIGNED_IN) : couldNot(saidBy(text));
+}
 
 /** Where the releases are: gh is asked there, whatever host it is set to. */
 const HOST = new URL(REPOSITORY_URL).host;
@@ -97,26 +137,27 @@ function forGithub(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 }
 
 /** What `gh attestation verify` came to; throws when it says no. */
-function verdict({ code, text, late }: Ran): Provenance {
-  if (code === 0) return { said: 'Build provenance verified with gh attestation.' };
-  if (text.includes('unknown command')) return unchecked(TOO_OLD);
-  if (REFUSED_LOGIN.test(text)) return unchecked(NOT_SIGNED_IN);
-  // One stopped for taking too long has judged nothing, as one with no answer.
-  if (late || NO_ANSWER.some((sign) => text.includes(sign))) {
-    const ask = "gh could not reach GitHub to check the build provenance of this download. Its SHA-256 is the release's. Install it all the same?";
-    return { ...unchecked('gh could not reach GitHub'), ask };
-  }
-  throw new Error(`Not installed, gh could not verify its build provenance: ${linesOf(text).at(-1) ?? 'it said nothing'}`);
+function verdict(ran: Ran): Provenance {
+  if (ran.code === 0) return { said: 'Build provenance verified with gh attestation.' };
+  const refusal = linesOf(ran.text).find(isRefusal);
+  if (refusal !== undefined) throw new Error(`Not installed, gh could not verify its build provenance: ${refusal}`);
+  return unjudged(ran, REFUSED_LOGIN);
 }
 
-/** What gh says of the build provenance of the file; throws when it is there to say it and does not confirm it. */
-export async function provenance(file: string, gh: string | null, { run, env }: { run: Run; env: NodeJS.ProcessEnv }): Promise<Provenance> {
+interface Asking {
+  readonly run: Run;
+  readonly env: NodeJS.ProcessEnv;
+  readonly stop?: AbortSignal | undefined;
+}
+
+/** What gh says of the build provenance of the file; throws when it says that it does not confirm it. */
+export async function provenance(file: string, gh: string | null, { run, env, stop }: Asking): Promise<Provenance> {
   if (gh === null) return unchecked('gh is not installed');
   const own = forGithub(env);
   // The token it would use, read on this computer: `gh auth status` asks GitHub, and a network that fails is no sign-out.
-  const login = await run(gh, ['auth', 'token', '--hostname', HOST], own);
-  if (login.code !== 0) return unchecked(login.text.includes('unknown command') ? TOO_OLD : NOT_SIGNED_IN);
-  return verdict(await run(gh, ['attestation', 'verify', file, '--repo', `${REPOSITORY.owner}/${REPOSITORY.name}`], { ...own, GH_HOST: HOST }));
+  const login = await run(gh, ['auth', 'token', '--hostname', HOST], own, { stop });
+  if (login.code !== 0) return unjudged(login, NO_TOKEN);
+  return verdict(await run(gh, ['attestation', 'verify', file, '--repo', `${REPOSITORY.owner}/${REPOSITORY.name}`], { ...own, GH_HOST: HOST }, { stop }));
 }
 
 /** How long a server may say nothing before a download is given up. */
@@ -127,6 +168,8 @@ const PREFIX = '.download-';
 interface Net {
   readonly fetch: typeof fetch;
   readonly stallMs: number;
+  /** Gives the download up. */
+  readonly stop?: AbortSignal | undefined;
 }
 
 /** An answer's body as it comes, whatever the types of the streams say of its pieces. */
@@ -140,8 +183,9 @@ const bodyOf = ({ body }: Streamed): Streamed['body'] => body;
 async function receive(url: string, net: Net, each: (piece: Uint8Array, total: number) => Promise<void>): Promise<void> {
   const stalled = new AbortController();
   const timer = setTimeout(() => stalled.abort(new Error('ETIMEDOUT')), net.stallMs);
+  const signal = net.stop ? AbortSignal.any([stalled.signal, net.stop]) : stalled.signal;
   try {
-    const answer = await net.fetch(url, { headers: { 'User-Agent': 'axiboard-server' }, signal: stalled.signal });
+    const answer = await net.fetch(url, { headers: { 'User-Agent': 'axiboard-server' }, signal });
     const body = bodyOf(answer);
     if (!answer.ok || !body) throw new Error(`The release does not give ${path.basename(url)} (${answer.status}).`);
     const total = Number(answer.headers.get('content-length'));
@@ -204,9 +248,12 @@ function downloadError(error: unknown): Error {
 /** Takes away the folder of a downloaded file. */
 export const discard = (file: string): void => fs.rmSync(path.dirname(file), { recursive: true, force: true });
 
-/** The folder install-server.sh unpacks in: `.new-<its process>-XXXXXX`, with no process from an older installer. */
+/**
+ * The folder install-server.sh unpacks in is `.new-<its process>-XXXXXX`, that of a download `.download-<the
+ * program's>-XXXXXX`; one of an older installer or program names no process.
+ */
 const STAGING = '.new-';
-const STAGED_BY = /^\.new-(\d+)-/;
+const OWNED_BY = /^\.(?:new|download)-(\d+)-/;
 
 function isRunning(pid: number): boolean {
   try {
@@ -218,16 +265,16 @@ function isRunning(pid: number): boolean {
   }
 }
 
-/** Whether a folder of the install is left behind: its installer is gone, or it is of more than a day ago. */
+/** Whether a folder of an install or a download is left behind: its process is gone, or it is of more than a day ago. */
 function isLeft(name: string, folder: string): boolean {
   if (!name.startsWith(STAGING) && !name.startsWith(PREFIX)) return false;
-  const pid = STAGED_BY.exec(name)?.[1];
+  const pid = OWNED_BY.exec(name)?.[1];
   if (pid !== undefined && !isRunning(Number(pid))) return true;
   return Date.now() - fs.lstatSync(folder).mtimeMs > DAY_MS;
 }
 
 /** Takes away what a program or an installer that was killed left behind. */
-function sweep(base: string): void {
+export function sweepLeft(base: string): void {
   for (const name of fs.readdirSync(base)) {
     const folder = path.join(base, name);
     try {
@@ -246,10 +293,12 @@ interface Wanted {
 
 /** The archive of a release, downloaded beside the installed versions and checked against its SHA-256. */
 export async function downloadRelease({ version, arch, base }: Wanted, net: Net, progress: (percent: number) => void): Promise<string> {
-  sweep(base);
+  sweepLeft(base);
   const name = `Axiboard-Server-${version}-linux-${arch}.tar.gz`;
   const url = `${REPOSITORY_URL}/releases/download/v${version}/${name}`;
-  const file = path.join(fs.mkdtempSync(path.join(base, PREFIX)), name);
+  const file = path.join(fs.mkdtempSync(path.join(base, `${PREFIX}${process.pid}-`)), name);
+  // A stop may be the program ending, where nothing more of this runs: the folder goes at once.
+  net.stop?.addEventListener('abort', () => discard(file));
   try {
     const sum = await sumOf(`${url}.sha256`, net);
     if ((await save(url, file, net, progress)) !== sum) throw new Error('checksum mismatch: the download is damaged');

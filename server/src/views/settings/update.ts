@@ -8,7 +8,7 @@ import type { Dialogs } from '../../ui/contract';
 import type { Link } from '../../link/link';
 import { plainText } from '../../ui/plain-text';
 import { readVersion, restartToUpdate } from '../../ui/update';
-import type { SettingRow } from './rows';
+import type { PressDeps, SettingRow } from './rows';
 import { noted } from './store';
 
 /** How often it looks, as src/main/app-updates.ts does. */
@@ -32,12 +32,37 @@ export async function readUpdate(link: Link): Promise<UpdateData | null> {
   return { state, version };
 }
 
-const row = (id: string, title: string, rest: Pick<SettingRow, 'kind' | 'value' | 'help' | 'action' | 'opens'>): SettingRow => ({ id, tab: 'application', section: 'Updates', title, ...rest });
+const row = (id: string, title: string, rest: Pick<SettingRow, 'kind' | 'value' | 'help' | 'action' | 'opens' | 'press'>): SettingRow => ({ id, tab: 'application', section: 'Updates', title, ...rest });
 
 /** A copy that cannot install still looks when asked, and has nothing to download. */
 function actionsOf(state: UpdateState): UpdateAction[] {
   if (state.mode !== 'manual') return updateActions(state);
   return updateActions({ ...state, mode: 'auto' }).filter((action) => action !== 'download');
+}
+
+async function stopDownload({ link, dialogs }: PressDeps): Promise<SaveNote | null> {
+  const note = await noted(async () => {
+    await link.stopUpdate?.();
+    dialogs.notice('The download was stopped: nothing was installed.');
+  });
+  return 'error' in note ? note : null;
+}
+
+/**
+ * While it is downloaded, or checked, it can be given up. No `action`: the cursor that stays with the buttons of the
+ * updates does not come to this one by itself, so a second Enter on Download stops nothing.
+ */
+function stopRows({ phase }: UpdateState): SettingRow[] {
+  if (phase !== 'downloading') return [];
+  return [row('update-stop', 'Stop the download', { kind: 'action', value: '', help: 'Gives up the download and its check: nothing of it is kept.', press: stopDownload })];
+}
+
+/** The version in use and where an update is: the shared words, and the server's own for its two waits. */
+function versionLine(current: string | null, state: UpdateState): string {
+  const { step, version } = state;
+  if (step === undefined) return updateLine(current, state);
+  const words = step === 'checking' ? `v${String(version)} downloaded, checking where it comes from…` : `v${String(version)} waits for your answer`;
+  return `v${current ?? '?'} — ${words}`;
 }
 
 /** What a copy that cannot install it says to run. */
@@ -57,8 +82,9 @@ export function updateRows({ state, version }: UpdateData): SettingRow[] {
   // The notes of a new version have a row of their own: of the shared pages, the one to download from is left.
   const pages = updatePages(state).filter(({ label }) => label === 'Download page');
   return [
-    row('update-version', 'Version', { kind: 'info', value: plainText(updateLine(version, state)), help }),
+    row('update-version', 'Version', { kind: 'info', value: plainText(versionLine(version, state)), help }),
     ...actionsOf(state).map((action) => row(`update-${action}`, UPDATE_LABELS[action], { kind: 'action', value: '', help: HELP[action], action })),
+    ...stopRows(state),
     ...commandRows(state),
     ...noteRows(state),
     ...pages.map(({ label, url }) => row(`update-page:${url}`, label, { kind: 'info', value: url, help: '' })),

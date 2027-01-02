@@ -13,6 +13,8 @@ export interface CreatedWorktree {
   worktree: { path: string; branch: string; mainPath: string };
   postCreateCmd?: string;
   postCreateForAgents?: boolean;
+  /** What went wrong though the worktree is there, as a post-checkout hook that failed. */
+  warnings?: string[];
 }
 
 export type CreateWorktree = (projectId: string, spec: Record<string, unknown>) => Promise<CreatedWorktree>;
@@ -22,7 +24,16 @@ export interface NewWorktree {
   path: string;
   setup?: WorktreeSetup;
   note?: string;
+  warnings?: string[];
 }
+
+const placed = (path: string, warnings: string[] | undefined): NewWorktree => (warnings?.length ? { path, warnings } : { path });
+
+/** What the answer of start_session says of the folder it made. */
+export const saidOfPlace = ({ note, warnings }: NewWorktree): { postCreate?: string; warnings?: string[] } => ({
+  ...(note && { postCreate: note }),
+  ...(warnings && { warnings }),
+});
 
 export interface WorktreeAsked {
   folder: string | null;
@@ -55,11 +66,12 @@ export async function newWorktree(createWorktree: CreateWorktree, project: { id:
   if (made.error) refuse(made.error);
   const { path, branch, mainPath } = made.worktree;
   const command = made.postCreateForAgents ? made.postCreateCmd : '';
-  if (!command) return { path };
-  if ((asked.platform ?? process.platform) === 'win32') return { path, note: 'not run on Windows' };
+  const at = placed(path, made.warnings);
+  if (!command) return at;
+  if ((asked.platform ?? process.platform) === 'win32') return { ...at, note: 'not run on Windows' };
   // OpenCode's launch script is waited for a limited time (opencode-launch.ts), and a command may take longer.
-  if (asked.cli === 'opencode') return { path, note: 'not run for OpenCode sessions' };
-  return { path, setup: { command, mainPath, worktreePath: path, branch } };
+  if (asked.cli === 'opencode') return { ...at, note: 'not run for OpenCode sessions' };
+  return { ...at, setup: { command, mainPath, worktreePath: path, branch } };
 }
 
 /** Gives the new folder what Claude Code keeps for the caller's (claude-trust.ts). It never stops the start. */

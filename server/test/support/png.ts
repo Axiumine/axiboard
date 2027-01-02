@@ -14,7 +14,8 @@ function chunk(type: string, data: Buffer): Buffer {
   return Buffer.concat([length, body, check]);
 }
 
-export function png(width: number, height: number): string {
+/** A PNG whose data holds `rows` rows under a header that says `height` of them: damaged, unless the two agree. */
+export function pngOfRows(height: number, rows: number, width = 4): string {
   const head = Buffer.alloc(13);
   head.writeUInt32BE(width, 0);
   head.writeUInt32BE(height, 4);
@@ -22,6 +23,8 @@ export function png(width: number, height: number): string {
   head.set([8, 2], 8);
   const row = Buffer.alloc(1 + width * 3, 0x80);
   row[0] = 0;
-  const pixels = deflateSync(Buffer.concat(Array.from({ length: height }, () => row)));
+  const pixels = deflateSync(Buffer.concat(Array.from({ length: rows }, () => row)));
   return Buffer.concat([SIGNATURE, chunk('IHDR', head), chunk('IDAT', pixels), chunk('IEND', Buffer.alloc(0))]).toString('base64');
 }
+
+export const png = (width: number, height: number): string => pngOfRows(height, height, width);

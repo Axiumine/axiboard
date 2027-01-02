@@ -7,12 +7,14 @@ import { useRenderer } from '@opentui/react';
 import { useMemo, type ReactNode } from 'react';
 import type { Project } from '@axiboard/shared/remote/dto';
 import { useLoaded } from '../../ui/hooks';
+import { usePicturesOff, WholeImage } from '../../ui/picture';
 
 type Pictured = Pick<Project, 'id' | 'icon'>;
 
 export function useDrawsPictures(): boolean {
   const renderer = useRenderer();
-  return resolveImageRenderProtocol('auto', renderer.capabilities, renderer.resolution !== null) !== 'blocks';
+  const off = usePicturesOff();
+  return !off && resolveImageRenderProtocol('auto', renderer.capabilities, renderer.resolution !== null) !== 'blocks';
 }
 
 /** The bytes of its picture (a PNG); null while it is read, and for a project with none. */
@@ -27,7 +29,7 @@ export function ProjectPicture({ project, width, height }: Readonly<{ project: P
   const bytes = useProjectIcon(project);
   return (
     <box width={width} height={height} flexShrink={0}>
-      {bytes ? <image source={bytes} fit="fit" width={width} height={height} /> : null}
+      {bytes ? <WholeImage bytes={bytes} width={width} height={height} /> : null}
     </box>
   );
 }

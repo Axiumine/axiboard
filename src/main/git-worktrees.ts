@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The git commands of a repository's worktrees: list, add, remove, lock, move, prune, repair.
 
+import fs from 'fs';
 import path from 'path';
 import { run, runCapture, runRaw } from './git-exec';
 import { branchExists, errorMessage, refuseOptionLike } from './git-common';
@@ -34,21 +35,33 @@ export interface WorktreeAddOptions {
   detach?: boolean;
 }
 
-/** @public Reached by name through the module that re-exports it: knip does not follow it. */
-export async function worktreeAdd(repo: string, targetPath: string, branch: string, options: WorktreeAddOptions = {}): Promise<void> {
+/** What `worktree add` is given after its name, by what is checked out. */
+async function addArgs(repo: string, targetPath: string, branch: string, options: WorktreeAddOptions): Promise<string[]> {
   const { startPoint = '', createBranch, track = false, detach = false } = options;
   refuseOptionLike(startPoint, 'Start point');
-  if (detach) {
-    await run(['worktree', 'add', '--detach', targetPath, startPoint || 'HEAD'], repo);
-    return;
-  }
+  if (detach) return ['--detach', targetPath, startPoint || 'HEAD'];
   refuseOptionLike(branch, 'Branch');
   const create = typeof createBranch === 'boolean' ? createBranch : !(await branchExists(repo, branch));
-  if (!create) {
-    await run(['worktree', 'add', targetPath, branch], repo);
-    return;
+  return create ? newBranchArgs(targetPath, branch, startPoint, track) : [targetPath, branch];
+}
+
+/**
+ * Answers '' once the worktree is there, or what git said when it made it and a hook (post-checkout) then failed: git
+ * keeps that worktree. Any other failure throws.
+ * @public Reached by name through the module that re-exports it: knip does not follow it.
+ */
+export async function worktreeAdd(repo: string, targetPath: string, branch: string, options: WorktreeAddOptions = {}): Promise<string> {
+  const args = await addArgs(repo, targetPath, branch, options);
+  // What a worktree has at its root: there after a failure, and not before it, means this call made it.
+  const link = path.resolve(repo, targetPath, '.git');
+  const had = fs.existsSync(link);
+  try {
+    await run(['worktree', 'add', ...args], repo);
+    return '';
+  } catch (err) {
+    if (had || !fs.existsSync(link)) throw err;
+    return errorMessage(err);
   }
-  await run(['worktree', 'add', ...newBranchArgs(targetPath, branch, startPoint, track)], repo);
 }
 
 /**

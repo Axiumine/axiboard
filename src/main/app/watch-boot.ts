@@ -29,7 +29,7 @@ type Pending = ReturnType<typeof createPendingLaunch>;
 function bootProjectsWatcher(host: WatchHost, { detectSessionTransitions }: Transitions, { hasPendingLaunches, resolvePendingLaunches }: Pick<Pending, 'hasPendingLaunches' | 'resolvePendingLaunches'>) {
   const { PROJECTS_DIR, DEFAULT_HARNESS, harnessEnabled, claudeHarness, refreshFolder, notifyRendererProjectsChanged, claudeAccounts } = host;
   // --- fs.watch on projects directory ---
-  let projectsWatchers: import('fs').FSWatcher[] = [];
+  let projectsWatchers: Array<{ close(): void }> = [];
 
   // Claude's projects folders, one for each account, watched
   // (app/projects-watcher.ts). main.ts's state is read when it starts, on each
@@ -50,7 +50,7 @@ function bootProjectsWatcher(host: WatchHost, { detectSessionTransitions }: Tran
     clearTimeout,
     console,
     claudeRoots: () => claudeAccounts.projectsRoots().map(({ root }) => root),
-    setProjectsWatcher: (watcher: import('fs').FSWatcher) => {
+    setProjectsWatcher: (watcher: { close(): void }) => {
       projectsWatchers.push(watcher);
     },
   }));

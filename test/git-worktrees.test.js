@@ -288,3 +288,18 @@ test('worktreeRemove with prune: false leaves other missing worktrees alone', { 
     cleanup();
   }
 });
+
+test('a worktree whose post-checkout hook fails is there, and the hook is what is answered', { skip: skip || process.platform === 'win32' }, async () => {
+  const { base, repo, cleanup } = await makeRepo();
+  try {
+    const hook = path.join(repo, '.git', 'hooks', 'post-checkout');
+    fs.writeFileSync(hook, '#!/bin/sh\necho HOOK-SAYS-NO >&2\nexit 1\n', { mode: 0o755 });
+    const made = path.join(base, 'app.worktrees', 'made');
+    assert.match(await git.worktreeAdd(repo, made, 'made'), /HOOK-SAYS-NO/);
+    assert.ok((await git.worktreeList(repo)).some((item) => item.path === made && item.branch === 'made'));
+    // Nothing is made where one is already: git's refusal is thrown.
+    await assert.rejects(git.worktreeAdd(repo, made, 'other'), /already exists/);
+  } finally {
+    cleanup();
+  }
+});

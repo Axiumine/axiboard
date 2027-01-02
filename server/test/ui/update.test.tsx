@@ -124,6 +124,8 @@ test('what is under way says so and leads to Settings, and a failure is said onc
     return shell.screen.frame();
   };
   assert.match(await becomes({ mode: 'auto', phase: 'downloading', version: '2.0.0', percent: 41.6 }), /↓ 2\.0\.0 42%/);
+  assert.match(await becomes({ mode: 'auto', phase: 'downloading', version: '2.0.0', percent: 100, step: 'checking' }), /\[checking where 2\.0\.0 comes from\] Updates…/);
+  assert.match(await becomes({ mode: 'auto', phase: 'installing', version: '2.0.0', step: 'asking' }), /\[2\.0\.0 waits for your answer\] Updates…/);
   assert.match(await becomes({ mode: 'auto', phase: 'installing', version: '2.0.0' }), /\[installing 2\.0\.0…\] Updates…/);
   await shell.press();
   await becomes({ mode: 'auto', phase: 'failed', version: '2.0.0', problem: 'The download is damaged: it was not installed.' });

@@ -126,7 +126,7 @@ export function useStaying(data: LiveSessions): Navigation {
   return stayingOn(navigation, { preferences, scope: () => pageOnScreen(preferences), knows: (id) => sessionsOf(data).some((session) => session.sessionId === id) });
 }
 
-export function SessionFront({ target, data }: FrontProps): null {
+export function SessionFront({ target, data, where = target }: FrontProps): null {
   const { link, dialogs } = useShell();
   const navigation = useStaying(data);
   const copy = useCopy();
@@ -145,7 +145,7 @@ export function SessionFront({ target, data }: FrontProps): null {
   const layouts = useLayouts();
   const agentic = useAgentFacts(session);
   const ofSession = session && read ? commandsFor(deps, session, factsOf(data, session, { marks: read, layouts, handoffs, agentic })) : [];
-  useCommands([...ofSession, ...makeCommands(deps, data.projects, target.projectId)]);
+  useCommands([...ofSession, ...makeCommands(deps, data.projects, where.projectId)]);
   useContextMenu((at) => rowMenu(deps, data, at, { layouts, handoffs }));
   return null;
 }

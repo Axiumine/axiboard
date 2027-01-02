@@ -120,7 +120,7 @@ export interface GitApi {
   defaultBranch(repo: string): Promise<string>;
   isValidBranchName(repo: string, name: string): Promise<boolean>;
   branchExists(repo: string, name: string): Promise<boolean>;
-  worktreeAdd(repo: string, targetPath: string, branch: string, options?: WorktreeAddOptions): Promise<void>;
+  worktreeAdd(repo: string, targetPath: string, branch: string, options?: WorktreeAddOptions): Promise<string>;
   worktreeRemove(repo: string, targetPath: string, opts?: { force?: boolean; prune?: boolean }): Promise<void>;
   worktreeLock(repo: string, targetPath: string, reason?: string): Promise<void>;
   worktreeUnlock(repo: string, targetPath: string): Promise<void>;

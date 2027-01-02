@@ -4,6 +4,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { hookWarning } from './git-common';
 import { postCreateOf } from './worktree-options';
 import { copyMatchingFiles } from './worktree-copy';
 import { mainOf, requireProjectRepository } from './worktree-repos';
@@ -150,6 +151,9 @@ async function attach(projectId: string, wanted: boolean | undefined, folder: { 
   return { attached: !result.error, warnings };
 }
 
+/** A `post-checkout` hook that failed is told first. */
+const withHook = (hook: string, warnings: string[]): string[] => (hook ? [hookWarning(hook), ...warnings] : warnings);
+
 /**
  * Create a worktree. spec: { repoPath, mode: new|existing|remote|detached,
  * branch, startPoint, remoteBranch, path, attach, copyEnv: [names] }.
@@ -168,9 +172,10 @@ export async function createWorktree(projectId: string, spec: CreateWorktreeSpec
   const settings = settingsFor(projectId);
   const target = targetOf(context, spec, settings.pathTemplate, branch || trimmed(spec.startPoint) || 'detached');
   if (isTaken(target)) return { error: `${target} already exists` };
+  let hook: string;
   try {
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    await git.worktreeAdd(mainPath, target, branch, options);
+    hook = await git.worktreeAdd(mainPath, target, branch, options);
   } catch (err) {
     return { error: messageOf(err) };
   }
@@ -183,7 +188,7 @@ export async function createWorktree(projectId: string, spec: CreateWorktreeSpec
     worktree: { path: target, branch, mainPath },
     attached,
     copied,
-    warnings,
+    warnings: withHook(hook, warnings),
     ...postCreateOf(settings),
   };
 }

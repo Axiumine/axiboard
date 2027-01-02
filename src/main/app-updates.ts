@@ -16,7 +16,7 @@ import fs from 'fs';
 import path from 'path';
 import type { MessageBoxOptions, MessageBoxReturnValue } from 'electron';
 import type { AppUpdater } from 'electron-updater';
-import type { UpdaterState } from '../common/ipc/updater-api';
+import type { UpdateStep, UpdaterState } from '../common/ipc/updater-api';
 import { releasePage } from '../common/repository';
 import { isTestPackage } from './test-package';
 
@@ -72,6 +72,15 @@ export function hasCertificate(execPath: string, execFile: ExecFile = cp.execFil
       resolve(!err && !/^Signature=adhoc$/m.test(stderr));
     });
   });
+}
+
+/** Axiboard Server's stand-in also says which step a phase is at, which electron-updater has no event for. */
+interface SaysSteps {
+  onStep(listener: (step?: UpdateStep) => void): void;
+}
+
+function saysSteps(updater: object): updater is SaysSteps {
+  return 'onStep' in updater && typeof updater.onStep === 'function';
 }
 
 /** Axiboard Server's stand-in for electron-updater says for itself that its copy cannot be replaced (`replaceable`). */
@@ -195,6 +204,18 @@ export class AppUpdates {
       log.error('[updater]', message);
       at('failed', { ...known(), problem: updateProblem(message) });
     });
+    if (saysSteps(updater)) {
+      updater.onStep((step) => {
+        this.atStep(step);
+      });
+    }
+  }
+
+  /** The state as it is, at that step of its phase, or past it. */
+  private atStep(step?: UpdateStep): void {
+    const state = { ...this.state };
+    delete state.step;
+    this.tell(step ? { ...state, step } : state);
   }
 
   private tell(state: UpdaterState): void {

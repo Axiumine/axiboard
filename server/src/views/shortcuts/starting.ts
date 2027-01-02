@@ -139,13 +139,14 @@ function newCommand(deps: Deps, here: Here | null): Command {
   return { id: 'new', label, group: 'New', run: () => deps.navigation.open('projects.new', {}) };
 }
 
-export function useStartCommands(target: ViewTarget, data: LiveSessions, viewId: string | undefined): Command[] {
+/** `where` is where the user is, which a new session is of; `target` the place on screen, whose session has its own New. */
+export function useStartCommands(target: ViewTarget, data: LiveSessions, viewId: string | undefined, where: ViewTarget): Command[] {
   const { link, dialogs } = useShell();
   const navigation = useStaying(data);
   const preferences = useContext(PreferencesContext);
   const deps: Deps = { link, dialogs, navigation, reload: data.reload, preferences };
   if (!link.has('launch-session')) return [];
-  const here = hereOf(target, data);
+  const here = hereOf(where, data);
   const asksNew = !target.sessionId && !MAKES_ITS_OWN.has(viewId);
   return [...(asksNew ? [newCommand(deps, here)] : []), ...(here ? hereCommands(deps, here) : [])];
 }

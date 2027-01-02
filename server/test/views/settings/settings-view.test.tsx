@@ -157,3 +157,26 @@ test('the cursor stays on the buttons of the updates as one makes way for the ne
   await heard({ mode: 'auto', phase: 'available', version: '2.0.0' });
   assert.match(await screen.frame(), /› Download/);
 });
+
+test('a second Enter on Download stops nothing: the cursor does not come to Stop by itself', async (t) => {
+  const stops: string[] = [];
+  const link = Object.assign(engine({ 'updater-state': { mode: 'auto', phase: 'available', version: '2.0.0' }, 'updater-download': null }), {
+    stopUpdate: () => {
+      stops.push('stop');
+      return Promise.resolve();
+    },
+  });
+  const screen = await open(t, link);
+  await screen.click('Download');
+  await screen.press('return');
+  link.answer('updater-state', { mode: 'auto', phase: 'downloading', version: '2.0.0', percent: 1 });
+  await screen.run(() => link.emit('updater-event'));
+  assert.match(await screen.frame(), /Stop the download/);
+  assert.doesNotMatch(await screen.frame(), /› Stop the download/);
+  await screen.press('return');
+  assert.deepEqual(stops, []);
+  // Whoever goes to it and presses it gives the download up.
+  await screen.click('Stop the download');
+  await screen.press('return');
+  assert.deepEqual(stops, ['stop']);
+});

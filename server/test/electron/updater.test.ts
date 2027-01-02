@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The stand-in for electron-updater, from the check to the restart, with the real installer in a home of its own.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test, type TestContext } from 'node:test';
@@ -35,6 +36,8 @@ async function updaterOf(t: TestContext, changed: Partial<UpdaterParts> = {}) {
   });
   const said: [string, unknown][] = [];
   for (const event of EVENTS) updater.on(event, (about: unknown) => said.push([event, about]));
+  const steps: unknown[] = [];
+  updater.onStep((step) => steps.push(step));
   const asks: RestartAsk[] = [];
   const stop = updater.onRestart((asked) => asks.push(asked));
   const end = (): void => {
@@ -49,7 +52,7 @@ async function updaterOf(t: TestContext, changed: Partial<UpdaterParts> = {}) {
     return error.message;
   };
   const folders = (): string[] => fs.readdirSync(base).filter((name) => name.startsWith('.download-'));
-  return { served, home, base, env, updater, said, last, errorOf, asks, stop, end, folders };
+  return { served, home, base, env, updater, said, last, errorOf, asks, steps, stop, end, folders };
 }
 
 const runs = (home: string): string => execFileSync(path.join(home, '.local', 'bin', 'axiboard-server'), { encoding: 'utf8' }).trim();
@@ -57,7 +60,7 @@ const runs = (home: string): string => execFileSync(path.join(home, '.local', 'b
 const asked = (asks: readonly RestartAsk[]): RestartAsk => asks.at(-1) ?? assert.fail('no restart was asked');
 
 test('a new version is found, downloaded and checked, and put in place only at the restart', async (t) => {
-  const { home, base, updater, said, last, asks, folders, stop, end } = await updaterOf(t);
+  const { home, base, updater, said, last, asks, steps, folders, stop, end } = await updaterOf(t);
   assert.equal(updater.isUpdaterActive(), true);
   assert.equal(updater.replaceable, true);
   updater.quitAndInstall();
@@ -75,11 +78,16 @@ test('a new version is found, downloaded and checked, and put in place only at t
   // Nothing of what runs is touched yet.
   assert.equal(runs(home), '1.0.0');
   assert.equal(folders().length, 1);
+  // With no gh there is no check to tell of.
+  assert.deepEqual(steps, []);
   updater.quitAndInstall();
   asked(asks).stay();
   assert.equal(last()[0], 'update-downloaded');
   assert.equal(asked(asks).version, '2.0.0');
+  // It waits for an answer, and installs nothing until it has it.
+  assert.deepEqual(steps, ['asking']);
   const restart: Restart | null = await asked(asks).install();
+  assert.deepEqual(steps, ['asking', undefined]);
   assert.deepEqual(restart, { version: '2.0.0', launcher: path.join(base, 'current', 'bin', 'axiboard-server'), goBack: 'sh ~/.local/share/axiboard-server/1.0.0/resources/install-server.sh --back' });
   assert.equal(runs(home), '2.0.0');
   assert.deepEqual(folders(), []);
@@ -147,10 +155,62 @@ test('a download gh could not check for the network is ready, and the restart sa
   await updater.checkForUpdates();
   await updater.downloadUpdate();
   assert.equal(last()[0], 'update-downloaded');
-  assert.match(JSON.stringify(last()[1]), /Build provenance not checked: gh could not reach GitHub\./);
+  assert.match(JSON.stringify(last()[1]), /Build provenance could not be checked\. gh said: error connecting to api\.github\.com/);
   updater.quitAndInstall();
   assert.match(asked(asks).unchecked ?? '', /Install it all the same\?$/);
   end();
+});
+
+/** A gh that is signed in and never ends its check by itself: only the stop ends it. */
+const checking: UpdaterParts['run'] = (file, args, env, options) => {
+  if (file !== '/made/up/gh') return runProgram(file, args, env, options);
+  if (args[0] === 'auth') return Promise.resolve({ code: 0, text: '' });
+  return new Promise((resolve) => {
+    const stopped = (): void => resolve({ code: 1, text: '' });
+    if (options?.stop?.aborted) stopped();
+    else options?.stop?.addEventListener('abort', stopped);
+  });
+};
+
+test('a check that is given up ends gh, takes the download away at once and offers the version again', async (t) => {
+  const { updater, said, last, asks, steps, folders } = await updaterOf(t, { run: checking, gh: () => '/made/up/gh' });
+  // With nothing under way there is nothing to give up.
+  updater.stopDownload();
+  await updater.checkForUpdates();
+  const stepped = once(updater, 'step');
+  const downloading = updater.downloadUpdate();
+  await stepped;
+  assert.deepEqual([steps, folders().length], [['checking'], 1]);
+  updater.stopDownload();
+  assert.deepEqual(folders(), []);
+  await downloading;
+  assert.deepEqual(last(), ['update-available', { version: '2.0.0' }]);
+  assert.ok(!said.some(([event]) => event === 'error' || event === 'update-downloaded'));
+  updater.quitAndInstall();
+  assert.equal(asks.length, 0);
+});
+
+test('a check under way as the program ends leaves nothing behind', async (t) => {
+  const { updater, folders, end } = await updaterOf(t, { run: checking, gh: () => '/made/up/gh' });
+  await updater.checkForUpdates();
+  const stepped = once(updater, 'step');
+  const downloading = updater.downloadUpdate();
+  await stepped;
+  end();
+  assert.deepEqual(folders(), []);
+  await downloading;
+});
+
+test('what a program that was killed left of its download goes as the next one starts', (t) => {
+  const { home, base, env } = installed(t, '1.0.0');
+  const gone = spawnSync(process.execPath, ['--version']).pid;
+  fs.mkdirSync(path.join(base, `.download-${gone}-aB1234`));
+  const parts = { env, arch: process.arch, version: () => '1.0.0', home: () => home, uid: () => 1000, fetch, run: runProgram, gh: () => null, atExit: () => undefined };
+  assert.equal(new ServerUpdater(parts).replaceable, true);
+  assert.deepEqual(
+    fs.readdirSync(base).filter((name) => name.startsWith('.download-')),
+    [],
+  );
 });
 
 test('a copy that moved away meanwhile is not installed over', async (t) => {

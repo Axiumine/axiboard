@@ -16,12 +16,14 @@ import { attempt } from './steps';
 
 interface Watcher {
   on(event: 'error', listener: (err: Error) => void): unknown;
+  close(): void;
 }
 
 export interface ProjectsWatcherDeps {
   fs: {
     existsSync(target: string): boolean;
     mkdirSync?(target: string, options: { recursive: boolean }): unknown;
+    readdirSync(target: string): string[];
     watch(target: string, options: { recursive: boolean }, listener: (eventType: string, filename: string | null) => void): Watcher;
   };
   path: Pick<typeof PathModule, 'join' | 'sep'>;
@@ -128,24 +130,13 @@ function gatherChanges(get: GetDeps, keyOf: (name: string) => string): (eventTyp
   };
 }
 
-function watchRoot(get: GetDeps, root: string): void {
-  const deps = get();
-  const { fs, path, PROJECTS_DIR, harnessEnabled, DEFAULT_HARNESS, console } = deps;
-  // An account that has not written a conversation yet has no folder to watch.
-  if (root !== PROJECTS_DIR && fs.mkdirSync) {
-    try {
-      fs.mkdirSync(root, { recursive: true });
-    } catch {
-      // One that cannot be made is not watched: the check below leaves it.
-    }
-  }
-  if (!fs.existsSync(root)) return;
-  if (!harnessEnabled(DEFAULT_HARNESS)) return;
-  // Another account's folders go by their whole path.
-  const keyOf = (name: string): string => (root === PROJECTS_DIR ? name : path.join(root, name));
+type Listener = ReturnType<typeof gatherChanges>;
 
+function follow(get: GetDeps, root: string, listener: Listener): void {
+  const deps = get();
+  const { fs, console } = deps;
   try {
-    const projectsWatcher = fs.watch(root, { recursive: true }, gatherChanges(get, keyOf));
+    const projectsWatcher = fs.watch(root, { recursive: true }, listener);
     deps.setProjectsWatcher(projectsWatcher);
 
     projectsWatcher.on('error', (err) => {
@@ -154,6 +145,56 @@ function watchRoot(get: GetDeps, root: string): void {
   } catch (err) {
     console.error('Failed to start projects watcher:', err);
   }
+}
+
+/** How often a default projects folder that is not there yet is looked for. */
+const LOOK_MS = 4000;
+
+/**
+ * The default folder is not made here: a computer that never ran Claude has none until its first session. It is looked
+ * for until it is there, then watched. Unwatched, its sessions would go by their terminals' titles, and their
+ * conversations would not be indexed, until the next start.
+ */
+function awaitRoot(get: GetDeps, root: string, listener: Listener): void {
+  const deps = get();
+  let timer: NodeJS.Timeout;
+  const wait = (): void => {
+    timer = deps.setTimeout(() => {
+      attempt(deps.console, 'projects-watch', 'the look for the projects folder', look);
+    }, LOOK_MS);
+    timer.unref();
+  };
+  const look = (): void => {
+    const { fs } = get();
+    if (!fs.existsSync(root)) {
+      wait();
+      return;
+    }
+    follow(get, root, listener);
+    // What was written before it was watched sends no event: each folder there is counts as changed.
+    for (const name of fs.readdirSync(root)) listener('rename', name);
+  };
+  wait();
+  // Closed with the watchers (app/watch-boot.ts), which ends the look.
+  deps.setProjectsWatcher({ on: () => undefined, close: () => deps.clearTimeout(timer) });
+}
+
+function watchRoot(get: GetDeps, root: string): void {
+  const { fs, path, PROJECTS_DIR, harnessEnabled, DEFAULT_HARNESS } = get();
+  // An account that has not written a conversation yet has no folder to watch.
+  if (root !== PROJECTS_DIR && fs.mkdirSync) {
+    try {
+      fs.mkdirSync(root, { recursive: true });
+    } catch {
+      // One that cannot be made is not watched: it is looked for below.
+    }
+  }
+  if (!harnessEnabled(DEFAULT_HARNESS)) return;
+  // Another account's folders go by their whole path.
+  const keyOf = (name: string): string => (root === PROJECTS_DIR ? name : path.join(root, name));
+  const listener = gatherChanges(get, keyOf);
+  if (fs.existsSync(root)) follow(get, root, listener);
+  else awaitRoot(get, root, listener);
 }
 
 export function createProjectsWatcher(get: GetDeps) {

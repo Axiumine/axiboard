@@ -7,10 +7,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { App, createAppHosts } from '../../src/ui/app';
 import type { ViewDefinition } from '../../src/ui/contract';
+import type { LiveSessions } from '../../src/ui/live-sessions';
+import { GitFront } from '../../src/views/git/front';
 import { VIEWS as GIT } from '../../src/views/git/index';
 import { createDemoLink } from '../support/demo-data';
 import type { Answers } from '../support/fake-link';
 import { draw } from '../support/harness';
+import { createHosts, renderInShell } from '../support/render-view';
+import { PROJECT } from './fixtures';
 import { keys, open, repository } from './git-fixtures';
 
 const Nothing = (): null => null;
@@ -75,6 +79,23 @@ test('with one repository they act on it at once, and say how it went', async ()
   await shell.run('git:pull');
   assert.match(await shell.frame(), /no remote/);
   await shell.destroy();
+});
+
+test('with the side bar on another project a new worktree is of that one, and the rest of the one on screen', async () => {
+  const first = { ...PROJECT, id: 'one', name: 'First' };
+  const second = { ...PROJECT, id: 'two', name: 'Second' };
+  const data: LiveSessions = { projects: [first, second], folders: [], live: {}, notices: { ready: new Set(), attention: new Set() }, confirmations: [], loading: false, error: null, reload: () => undefined };
+  const hosts = createHosts(createDemoLink(), 'git.changes', {});
+  const groupsOf = async (projectId: string): Promise<(string | undefined)[]> => {
+    const screen = await renderInShell(<GitFront target={{ projectId: first.id }} where={{ projectId }} data={data} />, hosts);
+    const offered = hosts.stores.commands.offered.get().flat();
+    const groups = ['git:commit', 'git:worktree'].map((id) => offered.find((one) => one.id === id)?.group);
+    await screen.destroy();
+    return groups;
+  };
+  assert.deepEqual(await groupsOf(second.id), [`Git · ${first.name}`, `Git · ${second.name}`]);
+  // Where the user is in no project there is no worktree to make.
+  assert.deepEqual(await groupsOf(''), [`Git · ${first.name}`, undefined]);
 });
 
 test('what has a dialog opens in Changes on the repository, and a new worktree in Worktrees', async () => {

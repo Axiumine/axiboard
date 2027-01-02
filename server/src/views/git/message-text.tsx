@@ -33,15 +33,15 @@ export function messageRuns(text: string): Run[] {
 
 const ADDRESS = /(https?:\/\/[^\s<>"']+)/;
 
-/** The text, each web address in it a link, as the desktop makes them. */
-const linked = (text: string): ReactNode[] =>
+/** The text, each web address in it a link, as the desktop makes them; `words` says what the rest of it becomes. */
+export const linked = (text: string, words: (plain: string, at: number) => ReactNode = (plain) => plain): ReactNode[] =>
   text.split(ADDRESS).map((piece, at) =>
     at % 2 ? (
       <a key={at} href={piece}>
         {piece}
       </a>
     ) : (
-      piece
+      words(piece, at)
     ),
   );
 

@@ -59,8 +59,10 @@ export default function FolderPickerScreen() {
     if (!here) return;
     setBusy(true);
     try {
-      await act('attach-project-folder', [projectId, worktree ? { path: here, mode: 'worktree', ...(branch.trim() ? { branch: branch.trim() } : {}) } : { path: here }]);
+      const made = await act<{ warning?: string } | undefined>('attach-project-folder', [projectId, worktree ? { path: here, mode: 'worktree', ...(branch.trim() ? { branch: branch.trim() } : {}) } : { path: here }]);
       router.back();
+      // A worktree that is there although a hook of it failed.
+      if (made?.warning) Alert.alert('The folder is attached', made.warning);
     } catch (err: any) {
       Alert.alert('Could not attach the folder', err.message);
     } finally {

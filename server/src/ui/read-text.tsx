@@ -40,7 +40,7 @@ export function useReading(key: string): Reading {
 }
 
 /**
- * How many lines the text takes and the rows and columns it has for them, once they are laid out. Measured after each
+ * How many lines the text takes and the rows it has for them, once they are laid out. Measured after each
  * draw: OpenTUI tells a <text> no change of its size, and a box that fills the room keeps its own as the text arrives.
  */
 function useMeasured() {
@@ -49,14 +49,11 @@ function useMeasured() {
   // null until the text is laid out.
   const [lines, setLines] = useState<number | null>(null);
   const [room, setRoom] = useState(0);
-  const [width, setWidth] = useState(Number.POSITIVE_INFINITY);
   const measure = (): void => {
-    const box = present(holder.current, 'the box of the text');
     setLines(present(body.current, 'the text').height);
-    setRoom(box.height);
-    setWidth(box.width);
+    setRoom(present(holder.current, 'the box of the text').height);
   };
-  return { holder, body, lines, room, width, measure };
+  return { holder, body, lines, room, measure };
 }
 
 interface ReadTextProps {
@@ -67,29 +64,24 @@ interface ReadTextProps {
   /** The most rows it takes; left out, it fills the room there is. */
   readonly rows?: number | undefined;
   readonly color?: string | undefined;
-  /** It breaks anywhere, as a command may; left out, between words where every word fits on a line. */
+  /** It breaks anywhere, as a command may; left out, between words, and only a word longer than a line is broken. */
   readonly anywhere?: boolean | undefined;
   /** The caller says itself that there is more. */
   readonly quiet?: boolean | undefined;
 }
 
-/** A word cut at the side would never be read: with one that long, the lines break anywhere. */
-const hasLongWord = (text: string, width: number): boolean => text.split(/\s+/).some((word) => word.length >= width);
-
 /** The height of the text: all the room there is, or what its lines take up to `rows`. */
 const sizeOf = (rows: number | undefined, lines: number | null) => (rows === undefined ? { flexGrow: 1, flexBasis: 0, minHeight: 1 } : { height: Math.max(1, Math.min(lines ?? rows, rows)) });
 
-const wrapOf = (anywhere: boolean, text: string, width: number): 'char' | 'word' => (anywhere || hasLongWord(text, width) ? 'char' : 'word');
-
 export function ReadText({ text, reading, focused, rows, color, anywhere = false, quiet = false }: ReadTextProps): ReactNode {
   const theme = useTheme();
-  const { holder, body, lines, room, width, measure } = useMeasured();
+  const { holder, body, lines, room, measure } = useMeasured();
   const long = (lines ?? 0) > room;
   return (
     <>
       <box ref={holder} flexDirection="column" flexShrink={1} {...sizeOf(rows, lines)} renderAfter={measure}>
         <Scroll focused={focused && long} wrap box={reading.box}>
-          <text ref={body} flexShrink={0} fg={color ?? theme.text} wrapMode={wrapOf(anywhere, text, width)}>
+          <text ref={body} flexShrink={0} fg={color ?? theme.text} wrapMode={anywhere ? 'char' : 'word'}>
             {text}
           </text>
         </Scroll>

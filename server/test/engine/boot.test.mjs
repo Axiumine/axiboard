@@ -58,7 +58,7 @@ function setup(t, { held = null, load = () => undefined, offers = true, failed =
     getHandler: (channel) => (channel === 'session-notices' ? { fn: (_event, notices) => seen.published.push(notices) } : null),
     forPhones: (_channel, args) => args,
   };
-  const deps = { desktop, app, dialog: {}, onDialog: (listener) => (heard = listener), choosing: (_file, run) => run(), onAlert: () => () => undefined, onRestart: () => () => undefined, process: proc };
+  const deps = { desktop, app, dialog: {}, onDialog: (listener) => (heard = listener), choosing: (_file, run) => run(), onAlert: () => () => undefined, onRestart: () => () => undefined, stopUpdate: () => undefined, process: proc };
   return { deps, app, proc, seen, exits, made, dataDir, log };
 }
 

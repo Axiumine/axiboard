@@ -121,6 +121,15 @@ function leaveKeys({ busy, cancel }: ReturnType<typeof useCommit>, leave: () => 
   return [{ key: 'escape', label: 'cancel', run: leave }];
 }
 
+/** With nothing staged, what can be done from here in this repository; '' with something staged. */
+function unstagedText(repo: Repository): string {
+  const changes = changesOf(repo);
+  if (changes.some(isStaged)) return '';
+  // A merge that changes no file is still to be committed.
+  if (!changes.length) return repo.operation === 'merge' ? '' : `There is nothing to commit in ${repoName(repo)}: esc goes back.`;
+  return `Nothing is staged in ${repoName(repo)}: esc goes to the list, where s on a file stages it and a stages all.`;
+}
+
 /** What is about to be committed, and where. */
 function stagedText(repo: Repository): string {
   const staged = changesOf(repo).filter(isStaged).length;
@@ -132,6 +141,7 @@ export function CommitPanel(props: CommitPanelProps): ReactNode {
   const theme = useTheme();
   const { link } = useShell();
   const commit = useCommit(props);
+  const unstaged = unstagedText(repo);
   const write = link.has('get-project-git-commit-message') ? [{ key: 'ctrl+g', label: 'write message', run: () => void commit.suggest() }] : [];
   useKeys(focused, [{ key: 'ctrl+s', label: 'commit', run: () => void commit.commit() }, ...write, ...leaveKeys(commit, () => onDone(false))]);
   return (
@@ -140,6 +150,7 @@ export function CommitPanel(props: CommitPanelProps): ReactNode {
         <b>Commit</b>
       </text>
       <text fg={theme.muted}>{stagedText(repo)}</text>
+      {unstaged ? <Message text={unstaged} tone="warning" /> : null}
       {repo.detached ? <Message text={DETACHED} tone="warning" /> : null}
       <box flexDirection="row" flexShrink={0}>
         <TextField key={commit.message.version} value={commit.message.text} onChange={commit.message.write} focused={focused && !commit.busy} multiline placeholder="Message" />

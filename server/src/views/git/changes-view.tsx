@@ -104,7 +104,7 @@ export function ChangesView({ target, focused }: ViewProps): ReactNode {
     <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
       <RunningLine running={runner.running} />
       {slot.panel(focused)}
-      <InitGit projectId={projectId} info={info} focused={live} />
+      {state.panel.kind === 'commit' ? null : <InitGit projectId={projectId} info={info} focused={live} />}
       <box flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1} visible={!slot.open}>
         <State of={info} empty="No folder of this project is attached yet." isEmpty={() => !repos.length}>
           {() => (

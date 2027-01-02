@@ -25,6 +25,8 @@ export interface WorktreeState extends MarkDoneWorktree {
 /** What a preload call answers: the members the flows read. */
 export interface ApiResult {
   error?: string;
+  /** What is done all the same, and went wrong. */
+  warning?: string;
   dirty?: boolean;
   sessionIds?: string[];
   formerTrackName?: string | null;

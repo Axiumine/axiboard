@@ -272,6 +272,15 @@ test("a web address in a commit's message is a link, with Markdown and without",
   }
 });
 
+test("a web address in a commit's subject is a link too, and an issue's pattern does not cut it", async () => {
+  const detail = { ...DETAIL, commit: { ...DETAIL.commit, subject: 'see https://example.com/issues#12 for #7' } };
+  const opened = await view({ 'get-git-graph-commit-detail': detail, 'get-git-graph-repo-config': { config: { issueLinking: { regex: '#(\\d+)', url: 'https://example.com/n/$1' } } } });
+  const screen = await keys(opened, ...down(MERGE), 'return');
+  assert.equal(addressOf(opened, screen, 'https://example.com/issues#12'), 'https://example.com/issues#12');
+  assert.equal(addressOf(opened, screen, '#7'), 'https://example.com/n/7');
+  await opened.destroy();
+});
+
 test('on a small screen a long message leaves rows for the files', async () => {
   const body = Array.from({ length: 30 }, (_, at) => `a line of the message, number ${at + 1}`).join('\n');
   const opened = await open('git.graph', answers({ 'get-git-graph-commit-detail': { ...DETAIL, commit: { ...DETAIL.commit, body } } }), { width: 80, height: 14 });

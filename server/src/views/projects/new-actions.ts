@@ -85,10 +85,19 @@ export async function askIcon(editing: Editing): Promise<void> {
   });
 }
 
-/** What the computer could not make, said; true when there was something. What Git said of it is others' text. */
-function saidFailed(dialogs: Shell['dialogs'], errors: unknown): boolean {
-  if (!isList(errors) || !errors.length) return false;
-  dialogs.notice(`Project created, but some worktrees could not be made: ${plainText(errors.join('; '))}. Attach them again from the project settings.`, 'error');
+/** The lines of an answer's list as one text. What Git said in them is others' text. */
+const lines = (value: unknown): string => (isList(value) ? plainText(value.join('; ')) : '');
+
+/**
+ * What the computer could not make, and the worktrees it made although a hook of theirs failed, said; true when there was
+ * something.
+ */
+function saidFailed(dialogs: Shell['dialogs'], errors: unknown, warnings: unknown): boolean {
+  const failed = lines(errors);
+  const hooks = lines(warnings);
+  if (!failed && !hooks) return false;
+  const made = failed ? `Project created, but some worktrees could not be made: ${failed}. Attach them again from the project settings.` : 'Project created.';
+  dialogs.notice([made, hooks].filter(Boolean).join(' '), 'error');
   return true;
 }
 
@@ -98,10 +107,10 @@ function saidFailed(dialogs: Shell['dialogs'], errors: unknown): boolean {
  */
 export async function createProject({ link, dialogs, navigation }: Pick<Shell, 'link' | 'dialogs' | 'navigation'>, form: NewProject, done: () => boolean): Promise<void> {
   await attempt(dialogs, async () => {
-    const { project, error, errors } = fieldsOf(await link.request('create-project', createSpec(form)));
+    const { project, error, errors, warnings } = fieldsOf(await link.request('create-project', createSpec(form)));
     const { id } = fieldsOf(project);
     if (typeof id !== 'string') throw new Error(typeof error === 'string' ? plainText(error) : 'Could not create the project.');
-    const failed = saidFailed(dialogs, errors);
+    const failed = saidFailed(dialogs, errors, warnings);
     if (form.icon) await attempt(dialogs, () => importIcon(link, id, form.icon));
     if (done()) {
       navigation.close();

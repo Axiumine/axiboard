@@ -43,8 +43,11 @@ test('a project with nothing attached, a chosen start folder and a snooze says s
   const screen = await open({ folders: [], tracks: [], defaultCwd: '/r/other', claudeConfigDir: 'gone', sharedBranch: false, snoozedUntil: '2099-01-01T09:00:00Z', status: 'active' });
   const frame = await screen.frame();
   assert.match(frame, /Sessions start in[\s\S]*\/r\/other[\s\S]*Claude account[\s\S]*gone/);
-  assert.match(frame, /None attached\. Sessions run in the project folder\.[\s\S]*each worktree names its own[\s\S]*No tracks\./);
+  assert.match(frame, /None attached\.[\s\S]*Sessions run in the project folder\.[\s\S]*each worktree names its own[\s\S]*No tracks\./);
   assert.match(frame, /Wake now[\s\S]*Mark as done/);
+  // What a track is stands under the list, where it wraps, with the cursor on the row that makes one.
+  await screen.click('New track…');
+  assert.match(await screen.frame(), /A track is one line of work with its own sessions, start folder and CLI\./);
   await openRow(screen, 'Wake now');
   assert.deepEqual(screen.link.callsOf('update-project'), [['p1', { snoozedUntil: null }]]);
   await screen.destroy();

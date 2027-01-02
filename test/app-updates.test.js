@@ -270,6 +270,24 @@ test("what Axiboard Server's stand-in says beside a version goes to the windows,
   assert.equal(saysItCannot(null), false);
 });
 
+test("the step Axiboard Server's stand-in is at is told with the phase, and gone with it", async () => {
+  const updater = fakeUpdater();
+  updater.onStep = (listener) => updater.on('step', listener);
+  const { updates, seen } = setup({ updater });
+  updater.emit('update-available', { version: '2.0.0' });
+  updater.emit('download-progress', { percent: 100 });
+  updater.emit('step', 'checking');
+  assert.deepEqual(updates.state, { mode: 'auto', phase: 'downloading', version: '2.0.0', percent: 100, step: 'checking' });
+  updater.emit('update-downloaded', { version: '2.0.0' });
+  assert.deepEqual(updates.state, { mode: 'auto', phase: 'ready', version: '2.0.0' });
+  await updates.install();
+  updater.emit('step', 'asking');
+  assert.deepEqual(updates.state, { mode: 'auto', phase: 'installing', version: '2.0.0', step: 'asking' });
+  updater.emit('step', undefined);
+  assert.deepEqual(updates.state, { mode: 'auto', phase: 'installing', version: '2.0.0' });
+  assert.deepEqual(seen.states.at(-1), updates.state);
+});
+
 test('a copy without an updater does nothing but open the page of the releases', async () => {
   const { updates, seen } = setup({ updater: null });
   await updates.start();

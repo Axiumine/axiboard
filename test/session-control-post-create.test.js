@@ -90,6 +90,14 @@ test('with the setting off, or no command, a session starts as before', async ()
   }
 });
 
+test('a worktree whose hook failed is where the session starts, and the answer says it', async () => {
+  const warnings = ['The worktree is there, but a hook of it failed: no'];
+  const { value, spec } = await makeControl({ warnings }).start({ cli: 'codex' });
+  assert.equal(spec.projectPath, TREE);
+  assert.deepEqual(value.warnings, warnings);
+  assert.equal('warnings' in (await makeControl({ warnings: [] }).start({ cli: 'codex' })).value, false);
+});
+
 test('a session that asks for no worktree runs no command, whatever the settings say', async () => {
   const { value, spec, trusted } = await makeControl(ON).start({ worktree: undefined });
   assert.equal('setup' in trusted, false);

@@ -119,17 +119,19 @@ function makeProject(row: ProjectInput, inPlace: Array<{ path: string }>, templa
   return null;
 }
 
-/** A checkout of each repository asked for as a worktree; what could not be attached. */
-async function attachWorktrees(projectId: string, worktrees: NewFolder[]): Promise<string[]> {
+/** A checkout of each repository asked for as a worktree; what could not be attached, and what a hook spoiled. */
+async function attachWorktrees(projectId: string, worktrees: NewFolder[]): Promise<{ errors: string[]; warnings: string[] }> {
   const errors: string[] = [];
+  const warnings: string[] = [];
   // Two repositories of the same name (nested ones, often) get a folder each.
   const dirNames = state.uniqueNames(worktrees.map((f) => path.basename(f.path)));
   for (const [i, f] of worktrees.entries()) {
     const spec = { path: f.path, branch: f.branch, copyEnv: f.copyEnv, dirName: present(dirNames[i], 'folder name') };
     const result = await attachWorktree(present(state.db.getProject(projectId), 'new project'), spec, { notify: false });
     if (result.error) errors.push(`${f.path}: ${result.error}`);
+    if (result.warning) warnings.push(`${f.path}: ${result.warning}`);
   }
-  return errors;
+  return { errors, warnings };
 }
 
 /** The row of a project asked for, in a folder of its own under the projects root. */
@@ -145,7 +147,7 @@ function newRow({ name, branchName, sharedBranch }: Asked): ProjectInput | { err
 }
 
 /** What createProject answers, in the shape its callers read: what only the other answer holds is never there. */
-type CreateResult = { error: string; ok?: never; project?: never; errors?: never } | { ok: boolean; project: ReturnType<typeof loadProjectNode>; errors: string[]; error?: never };
+type CreateResult = { error: string; ok?: never; project?: never; errors?: never; warnings?: never } | { ok: boolean; project: ReturnType<typeof loadProjectNode>; errors: string[]; warnings: string[]; error?: never };
 
 export async function createProject(spec?: CreateProjectSpec | null): Promise<CreateResult> {
   const asked = askedProject(spec);
@@ -162,7 +164,7 @@ export async function createProject(spec?: CreateProjectSpec | null): Promise<Cr
   insertProjectParts(row, inPlace, asked.template);
   projectCreated(row.id);
   for (const f of inPlace) folderChanged(row.id, { path: f.path, mode: 'in-place' }, 'attached');
-  const errors = await attachWorktrees(
+  const { errors, warnings } = await attachWorktrees(
     row.id,
     asked.folders.filter((f) => f.mode === 'worktree'),
   );
@@ -174,5 +176,5 @@ export async function createProject(spec?: CreateProjectSpec | null): Promise<Cr
   state.log.info?.(`[projects] created "${asked.name}" at ${row.root}`);
   refreshPlanWatchers();
   state.notifyRendererProjectsChanged();
-  return { ok: true, project: loadProjectNode(row.id), errors };
+  return { ok: true, project: loadProjectNode(row.id), errors, warnings };
 }

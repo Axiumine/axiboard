@@ -68,6 +68,8 @@ export interface Link {
   readonly second?: boolean;
   /** What the windows of this program run on repositories. None where nothing keeps it. */
   readonly gitRunning?: () => Promise<readonly GitRunning[]>;
+  /** Gives up the download of a new version, or its check. None where the program does not download one. */
+  readonly stopUpdate?: () => Promise<void>;
 }
 
 /** What a system notification of the app says: a session needs the person or has finished, or an agent tells something. */

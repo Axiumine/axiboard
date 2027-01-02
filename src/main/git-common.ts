@@ -6,6 +6,9 @@ import path from 'path';
 import { didNotAnswer, run, runRaw } from './git-exec';
 import { fieldsOf } from '../common/unknown-values';
 
+/** What is said of a worktree that git made although a hook of it then failed. */
+export const hookWarning = (said: string): string => `The worktree is there, but a hook of it failed: ${said}`;
+
 export const errorMessage = (err: unknown): string => {
   const message: unknown = fieldsOf(err).message || '';
   return String(message);

@@ -30,6 +30,19 @@ test('a second window calls the engine as the first does, over a socket of the u
   assert.equal(seen.closed, 0);
 });
 
+test('it gives up the download of the first window’s engine', async (t) => {
+  let stopped = 0;
+  const { dataDir } = first(t, {
+    stopUpdate: () => {
+      stopped += 1;
+    },
+  });
+  const engine = await attach(dataDir);
+  t.after(() => engine.stop());
+  await engine.link.stopUpdate();
+  assert.equal(stopped, 1);
+});
+
 test('it hears the events and the alerts, but not what moves the first window', async (t) => {
   const { dataDir, seen, emit } = first(t);
   const engine = await attach(dataDir);

@@ -3,7 +3,7 @@
 // What is done with a project: its menu and each thing in it, with dialogs answered from a script.
 import { at } from './support/pick';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -132,6 +132,20 @@ const plan: ProjectPlan = {
   hasTracker: true,
   hasTodos: true,
 };
+
+test('a picture that cannot be read says why in words, a folder too', async (context) => {
+  const folder = await mkdtemp(join(tmpdir(), 'axiboard-views-'));
+  context.after(() => rm(folder, { recursive: true, force: true }));
+  const named = join(folder, 'folder.png');
+  const file = join(folder, 'file.png');
+  await mkdir(named);
+  await writeFile(file, 'png');
+  // A file below a file is no file there either; a name too long for the disk is refused by it in its own way.
+  const deps = fakeDeps({ 'import-project-icon': ok }, [join(folder, 'missing.png'), join(file, 'icon.png'), named, join(folder, `${'x'.repeat(300)}.png`)]);
+  for (let at = 0; at < 4; at += 1) await chooseIcon(deps, project);
+  assert.deepEqual(deps.dialogs.notices, ['There is no file there', 'There is no file there', 'That is a folder, not a picture', 'The file cannot be read']);
+  assert.deepEqual(deps.link.callsOf('import-project-icon'), []);
+});
 
 test('an icon from a file, the plan exported and git initialized', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'axiboard-views-'));
@@ -275,6 +289,13 @@ test('folders are walked, attached and detached', async () => {
     attach.link.callsOf('attach-project-folder').map((params) => params[1]),
     [{ path: '/code' }, { path: '/code', mode: 'worktree', branch: 'feat' }, { path: '/code', mode: 'worktree' }],
   );
+});
+
+test('a worktree that is there although its hook failed is attached, and that is said', async () => {
+  const listing = { path: '/code', parent: '/', folders: [] };
+  const deps = fakeDeps({ 'list-folders': listing, 'attach-project-folder': { ok: true, warning: 'The worktree is there, but a hook of it failed: \u001b[31mno' } }, ['here', 'worktree', 'feat']);
+  await attachFolder(deps, project);
+  assert.deepEqual(deps.dialogs.notices, ['The worktree is there, but a hook of it failed: no']);
 });
 
 test('a folder is detached, and a dirty worktree is asked about again', async () => {

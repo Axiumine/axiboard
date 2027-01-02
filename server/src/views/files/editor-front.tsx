@@ -24,12 +24,12 @@ async function showUnsaved({ link, dialogs, navigation }: Pick<Shell, 'link' | '
   if (filePath !== null) navigation.open('files.listed-editor', { focusOn: { filePath, panel: '1' } });
 }
 
-export function FilesFront({ target, data }: FrontProps): ReactNode {
+export function FilesFront({ target, data, where = target }: FrontProps): ReactNode {
   const { link, navigation, dialogs } = useShell();
   const preferences = useContext(PreferencesContext);
-  const folder = target.folder ?? data.projects.find((project) => project.id === target.projectId)?.root ?? homedir();
+  const folder = where.folder ?? data.projects.find((project) => project.id === where.projectId)?.root ?? homedir();
   const open = (): void => {
-    openUntitled({ link, navigation, preferences }, target, folder).catch((error: unknown) => dialogs.notice(messageOf(error), 'error'));
+    openUntitled({ link, navigation, preferences }, where, folder).catch((error: unknown) => dialogs.notice(messageOf(error), 'error'));
   };
   const unsaved = (): void => {
     showUnsaved({ link, dialogs, navigation }).catch((error: unknown) => dialogs.notice(messageOf(error), 'error'));

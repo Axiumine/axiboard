@@ -210,6 +210,9 @@ test('the filter looks in what is folded or older, and shows each match under it
   await shell.press('/');
   await shell.type('Loose');
   assert.match(await shell.frame(), /Other sessions[\s\S]*work\/loose[\s\S]*Loose end/);
+  // With no row left under the cursor, it names nothing.
+  await shell.type('-nowhere');
+  assert.doesNotMatch(await shell.frame(), /Loose end/);
   await shell.destroy();
 });
 

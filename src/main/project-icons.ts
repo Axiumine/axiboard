@@ -6,12 +6,14 @@
 // version is the hash of the picture, kept in projects.icon: a new picture is a
 // new file name and a new version, so no window and no phone shows an old one.
 // Axiboard Server has no window to draw with: it keeps a small PNG, JPEG, GIF or
-// WebP as it is, under the same name, and what reads it sniffs the real type.
+// WebP as it is, under the same name, and what reads it sniffs the real type. It takes only whole ones, and one it kept
+// before that is damaged shows the initials.
 
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { pictureHeader } from './project-icon-header';
+import { runsInServer } from './data-lock';
+import { isWholePicture, pictureHeader } from './project-icon-header';
 // common/project-icon is a classic script for the pages and a CommonJS module for main: required.
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- a script with no export statement, so an import of it has no names
 const { PROJECT_ICON_SIZE } = require('../common/project-icon') as { PROJECT_ICON_SIZE: number };
@@ -44,8 +46,8 @@ function keptProblem(bytes: Buffer): string | null {
     return svg ? `An SVG picture has to be drawn, which Axiboard Server cannot do. Use ${KEPT}.` : `Could not read this image. Use ${KEPT}.`;
   }
   const { width, height } = header;
-  if (width <= KEPT_SIDE && height <= KEPT_SIDE) return null;
-  return `The picture is ${width} × ${height} pixels. Axiboard Server cannot draw it smaller, so use ${KEPT}.`;
+  if (width > KEPT_SIDE || height > KEPT_SIDE) return `The picture is ${width} × ${height} pixels. Axiboard Server cannot draw it smaller, so use ${KEPT}.`;
+  return isWholePicture(bytes) ? null : `The picture is damaged: a part of it is cut off or wrong. Use ${KEPT}.`;
 }
 
 /** The bytes of a base64 picture that a server keeps as it is, or { error }. */
@@ -63,11 +65,28 @@ const iconName = (projectId: string, version: string) => `${projectId}-${version
 
 const asText = (value: unknown): string => String(value);
 
-/** Where a project's picture is, or null when it has none or the file is gone. */
+/** What was found of each file: its name says what is in it, so the answer holds. */
+const looked = new Map<string, boolean>();
+
+function wholeFile(file: string): boolean {
+  const was = looked.get(file);
+  if (was !== undefined) return was;
+  let whole: boolean;
+  try {
+    whole = isWholePicture(fs.readFileSync(file));
+  } catch {
+    return false;
+  }
+  looked.set(file, whole);
+  return whole;
+}
+
+/** Where a project's picture is, or null when it has none, the file is gone, or a server kept a damaged one. */
 export function findIcon(dir: string, projectId: string, version: unknown): string | null {
   if (!VERSION_RE.test(asText(version || ''))) return null;
   const file = path.join(dir, iconName(projectId, String(version)));
-  return fs.existsSync(file) ? file : null;
+  if (!fs.existsSync(file)) return null;
+  return !runsInServer() || wholeFile(file) ? file : null;
 }
 
 /** Writes the picture and returns its version. */

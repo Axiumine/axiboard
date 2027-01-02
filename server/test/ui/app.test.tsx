@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { useState } from 'react';
 import type { ViewDefinition, ViewProps } from '../../src/ui/contract';
 import { App, createAppHosts, type AppHosts } from '../../src/ui/app';
+import { HostContext } from '../../src/ui/host';
 import { PREFIX } from '../../src/ui/prefix';
 import { TextField } from '../../src/ui/text-field';
 import { useKeys } from '../../src/ui/hooks';
@@ -418,4 +419,55 @@ test('a kept prefix that is no key at all gives way too', async () => {
   assert.equal(hosts.dialogs.notice.get()?.text, 'a cannot be the prefix. The prefix is ctrl+] again.');
   assert.equal(hosts.preferences.get(PREFIX), 'ctrl+]');
   await screen.destroy();
+});
+
+test('the key the tmux of the Docker image keeps is no prefix: one saved before gives way, with the reason', async (context) => {
+  process.env['AXIBOARD_IMAGE_KEY'] = 'ctrl+\\';
+  context.after(() => delete process.env['AXIBOARD_IMAGE_KEY']);
+  const hosts = createAppHosts(VIEWS);
+  hosts.preferences.kept.set(() => ({ prefix: 'ctrl+\\' }));
+  const screen = await draw(<App link={createDemoLink()} views={VIEWS} hosts={hosts} quit={() => undefined} />, { width: 120, height: 30 });
+  await screen.settle();
+  assert.equal(hosts.dialogs.notice.get()?.text, 'ctrl+\\ cannot be the prefix here: the tmux this container runs Axiboard in takes it, to detach. The prefix is ctrl+] again.');
+  assert.equal(hosts.preferences.get(PREFIX), 'ctrl+]');
+  await screen.destroy();
+});
+
+test("a prefix that is the tmux's own around the program is said, once it starts", async () => {
+  const hosts = createAppHosts(VIEWS);
+  const host = { dataDir: '', ring: () => undefined, outerKey: 'ctrl+]' };
+  const screen = await draw(
+    <HostContext.Provider value={host}>
+      <App link={createDemoLink()} views={VIEWS} hosts={hosts} quit={() => undefined} />
+    </HostContext.Provider>,
+    { width: 120, height: 30 },
+  );
+  await screen.settle();
+  assert.equal(hosts.dialogs.notice.get()?.text, 'tmux takes ctrl+] first: press it twice here, or choose another prefix in Settings › Shortcuts');
+  await screen.destroy();
+});
+
+/** "New session" of the palette, on a page that says which project it was opened for. */
+const STARTING: ViewDefinition[] = [...VIEWS, view('sessions.new', 'New session', 'app')];
+
+test('the palette starts a new session where the user is: the project on screen, its session, or none', async () => {
+  const shell = await open({ views: STARTING });
+  await command(shell, 'New session');
+  assert.match(await shell.frame(), /\[sessions\.new] all/);
+  await shell.click('field-notes');
+  await command(shell, 'New session');
+  assert.match(await shell.frame(), /\[sessions\.new] notes/);
+  await shell.click('Fix the map zoom');
+  await command(shell, 'New session');
+  assert.match(await shell.frame(), /\[sessions\.new] harbor/);
+  await shell.destroy();
+});
+
+test('with the keyboard on the side bar, the row under the cursor says where', async () => {
+  const shell = await open({ views: STARTING });
+  // The cursor goes down from the row of the app to the first project, which is not opened.
+  await shell.press('down');
+  await command(shell, 'New session');
+  assert.match(await shell.frame(), /\[sessions\.new] harbor/);
+  await shell.destroy();
 });

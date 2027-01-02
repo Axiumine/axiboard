@@ -59,7 +59,7 @@ type ComputerMethods = {
   'get-folder-settings': { params: [p1: string]; result: Record<string, unknown> | null };
   'set-folder-settings': { params: [p1: string, p2: object]; result: SavedGlobalSettings | { ok: false; error?: string } };
   // Axiboard's own update on the computer (app-updates.ts): `manual` cannot install it, `off` does not look.
-  'updater-state': { params: []; result: { mode: 'auto' | 'manual' | 'off'; phase: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'failed'; version?: string; percent?: number; problem?: string; details?: string } };
+  'updater-state': { params: []; result: { mode: 'auto' | 'manual' | 'off'; phase: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'failed'; version?: string; percent?: number; step?: 'checking' | 'asking'; problem?: string; details?: string } };
   'updater-check': { params: []; result: unknown };
   'updater-download': { params: []; result: unknown };
   // The device has asked its user before: the computer does not ask again.

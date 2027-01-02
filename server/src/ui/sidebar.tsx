@@ -41,6 +41,8 @@ export interface SidebarProps {
   readonly onFold: (key: string, folded: boolean) => void;
   /** "+ N older" under a head was pressed. */
   readonly onOlder: (head: string) => void;
+  /** What the row under the cursor names, as it moves. */
+  readonly onAt?: ((target: ViewTarget) => void) | undefined;
 }
 
 /** How often the rows are drawn again, so that "quiet 5m" stays true. */
@@ -142,11 +144,19 @@ function Below({ row, wide, onOpen }: Readonly<{ row: SidebarRow; wide: boolean;
   );
 }
 
+/** Tells the shell what the row under the cursor names, for what is made where the user is. */
+function useAtRow({ projectId, folder, sessionId }: ViewTarget, onAt: SidebarProps['onAt']): void {
+  useEffect(() => {
+    onAt?.({ ...(projectId ? { projectId } : {}), ...(folder ? { folder } : {}), ...(sessionId ? { sessionId } : {}) });
+  }, [projectId, folder, sessionId, onAt]);
+}
+
 export function Sidebar(props: SidebarProps): ReactNode {
   const { data, focused, onMenu, width, columns } = props;
   const theme = useTheme();
   useEveryMinute();
   const { cursor, fold, move } = useSidebarCursor(props);
+  useAtRow(cursor.shown[cursor.index]?.target ?? {}, props.onAt);
   const group = useGrouping();
   useRowKeys(cursor, { focused, onMenu, fold, move, group });
   return (

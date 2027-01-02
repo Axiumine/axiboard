@@ -301,9 +301,11 @@ const answerTop = (screen: Rendered, value: string | boolean): Promise<void> =>
   });
 
 test('a form left while its project is made takes the user nowhere once it is', async () => {
-  for (const [errors, said] of [
-    [[], 'Project Late created.'],
-    [['no \u001b[31mworktree'], 'Project created, but some worktrees could not be made: no worktree. Attach them again from the project settings.'],
+  for (const [errors, said, warnings] of [
+    [[], 'Project Late created.', []],
+    [['no \u001b[31mworktree'], 'Project created, but some worktrees could not be made: no worktree. Attach them again from the project settings.', []],
+    [[], 'Project created. a: its hook failed', ['a: its \u001b[31mhook failed']],
+    [['b: no'], 'Project created, but some worktrees could not be made: b: no. Attach them again from the project settings. a: hook', ['a: hook']],
   ] as const) {
     let made!: (answer: unknown) => void;
     const created = (): Promise<unknown> =>
@@ -321,7 +323,7 @@ test('a form left while its project is made takes the user nowhere once it is', 
     assert.equal(hosts.dialogs.notice.get()?.text, 'The new project is still being made: it goes on. It will be in Projects, its folder under srv/Axiboard.');
     assert.deepEqual(unsavedOf(hosts.unsaved), []);
     await screen.run(async () => {
-      made({ project: { id: 'n3' }, errors });
+      made({ project: { id: 'n3' }, errors, warnings });
       await wait(20);
     });
     assert.equal(hosts.dialogs.notice.get()?.text, said);

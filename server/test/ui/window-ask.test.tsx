@@ -4,9 +4,11 @@
 // Refuse and takes a yes only after a moment.
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { useState } from 'react';
 import { App, createAppHosts } from '../../src/ui/app';
 import type { ViewDefinition } from '../../src/ui/contract';
 import { useKeys } from '../../src/ui/hooks';
+import { TextField } from '../../src/ui/text-field';
 import { askInto } from '../../src/ui/window-ask';
 import { createDemoLink } from '../support/demo-data';
 import { APART_MS, draw, pass } from '../support/harness';
@@ -152,7 +154,7 @@ test('a box a dialog covered never comes back with the window that asked since',
   assert.deepEqual([ran.at(-1), answers], ['y', []]);
 });
 
-test('with the palette open it stands at the foot of the screen, off what is typed and the palette', async (context) => {
+test('it stands under the page, off what is typed and the palette', async (context) => {
   // Views enough for a palette that is as tall as it can be.
   const more = Array.from({ length: 16 }, (_, at): ViewDefinition => ({ id: `extra.${at}`, title: `Extra ${at}`, scope: 'app', component: Page }));
   const views: ViewDefinition[] = [{ id: 'overview.all', title: 'Overview', scope: 'app', component: Page }, ...more];
@@ -172,4 +174,38 @@ test('with the palette open it stands at the foot of the screen, off what is typ
   // The cursor of the palette, which starts at column 16: the side bar's is left of it.
   const cursor = lines.findIndex((line) => line.slice(16, 24).includes('› '));
   assert.ok(cursor >= 0 && cursor < lines.findIndex((line) => line.includes('A window asks to come in')), lines.join('\n'));
+});
+
+/** As a terminal or an editor at its end: what is typed stands on the last line of the page. */
+function Typing() {
+  const [value, setValue] = useState('');
+  return (
+    <box flexDirection="column" flexGrow={1}>
+      <box flexGrow={1} />
+      <TextField value={value} onChange={setValue} focused />
+    </box>
+  );
+}
+
+test('it has lines of its own: on a short screen neither what is typed nor the row Enter would run is covered', async (context) => {
+  const more = Array.from({ length: 16 }, (_, at): ViewDefinition => ({ id: `extra.${at}`, title: `Extra ${at}`, scope: 'app', component: Page }));
+  const views: ViewDefinition[] = [{ id: 'overview.all', title: 'Overview', scope: 'app', component: Typing }, ...more];
+  const app = createAppHosts(views);
+  const screen = await draw(<App link={createDemoLink()} views={views} hosts={app} quit={() => undefined} />, { width: 80, height: 15 });
+  context.after(() => screen.destroy());
+  await screen.press('tab');
+  await screen.run(() => {
+    askInto(app.windows)({ code: 'K7QF', answer: () => undefined });
+  });
+  await screen.type('ls tides');
+  const lines = async (): Promise<string[]> => (await screen.frame()).split('\n');
+  const noticeAt = (shown: readonly string[]): number => shown.findIndex((line) => line.includes('A window asks to come in'));
+  const typed = await lines();
+  const at = typed.findIndex((line) => line.includes('ls tides'));
+  assert.ok(at >= 0 && at < noticeAt(typed), typed.join('\n'));
+  await screen.press('ctrl+]', 'space');
+  await screen.press('pagedown');
+  const palette = await lines();
+  const cursor = palette.findIndex((line) => line.slice(16, 24).includes('› '));
+  assert.ok(cursor >= 0 && cursor < noticeAt(palette), palette.join('\n'));
 });

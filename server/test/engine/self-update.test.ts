@@ -140,6 +140,37 @@ describe('the download', () => {
     assert.deepEqual([fs.existsSync(file), fs.existsSync(held)], [true, true]);
   });
 
+  test('has a folder that names its program, so that what a killed one left goes at once', async (t) => {
+    const { served, base } = await released(t);
+    const gone = spawnSync(process.execPath, ['--version']).pid;
+    for (const name of [`.download-${gone}-aB1234`, `.download-${process.pid}-cD5678`]) fs.mkdirSync(path.join(base, name));
+    const file = await get(served, base);
+    const made = path.basename(path.dirname(file));
+    assert.ok(made.startsWith(`.download-${process.pid}-`));
+    assert.deepEqual(
+      fs.readdirSync(base).toSorted((a, b) => a.localeCompare(b)),
+      [`.download-${process.pid}-cD5678`, made].toSorted((a, b) => a.localeCompare(b)),
+    );
+  });
+
+  test('that is given up takes its folder with it at once, and ends', async (t) => {
+    const { served, base } = await released(t);
+    // A server that never gets to the end of the file.
+    served.routes.set(downloads(VERSION), (response) => {
+      response.writeHead(200, { 'content-length': String(BYTES.length) });
+      response.write(BYTES.subarray(0, 100_000));
+    });
+    const stop = new AbortController();
+    const left: string[][] = [];
+    const giveUp = (): void => {
+      stop.abort();
+      // Before anything else of the download runs: the program may be ending.
+      left.push(fs.readdirSync(base));
+    };
+    await assert.rejects(downloadRelease({ version: VERSION, arch: ARCH, base }, { fetch: served.fetch, stallMs: 30_000, stop: stop.signal }, giveUp), /aborted|cut short/);
+    assert.deepEqual([left[0], fs.readdirSync(base)], [[], []]);
+  });
+
   test('takes away what downloads of more than a day ago left behind, and no newer one', async (t) => {
     const { served, base } = await released(t);
     for (const name of ['.download-old', '.download-new', '1.0.0']) fs.mkdirSync(path.join(base, name));
@@ -181,8 +212,28 @@ test('a program is run with what it wrote on both outputs', async () => {
 
 test('a program stopped for taking too long says that it was', async () => {
   // It would go on far past what it is given: it is the limit that ends it, however slow the computer.
-  const stopped = await runProgram('/bin/sh', ['-c', 'exec sleep 600'], { PATH: process.env['PATH'] }, 100);
+  const stopped = await runProgram('/bin/sh', ['-c', 'exec sleep 600'], { PATH: process.env['PATH'] }, { within: 100 });
   assert.deepEqual([stopped.code, stopped.late], [1, true]);
+});
+
+test('a program that is told to stop is ended at once', async (t) => {
+  const file = path.join(temp(t), 'pid');
+  const stop = new AbortController();
+  const running = runProgram('/bin/sh', ['-c', 'echo $$ > "$0.new" && mv "$0.new" "$0" && exec sleep 600', file], { PATH: process.env['PATH'] }, { stop: stop.signal });
+  const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 5));
+  while (!fs.existsSync(file)) await pause();
+  const pid = Number(fs.readFileSync(file, 'utf8'));
+  stop.abort();
+  assert.equal((await running).code, 1);
+  // Gone once the system has taken it away; a program that went on would hold the test to its time limit.
+  const there = (): boolean => {
+    try {
+      return process.kill(pid, 0);
+    } catch {
+      return false;
+    }
+  };
+  while (there()) await pause();
 });
 
 test('the gh is the one named, else none where there is none', (t) => {
@@ -213,18 +264,18 @@ const OK = { code: 0, text: '' };
 const failed = (text: string) => ({ code: 1, text });
 
 test('the build provenance is verified by a gh that is signed in, and said when it cannot be', async () => {
-  const check = (tool: string | null, run: Run) => provenance('/made/up.tar.gz', tool, { run, env: {} });
+  const answered = (tool: string | null, run: Run) => provenance('/made/up.tar.gz', tool, { run, env: {} });
   const verified = gh(OK, OK);
-  assert.deepEqual(await check('/bin/gh', verified.run), { said: 'Build provenance verified with gh attestation.' });
+  assert.deepEqual(await answered('/bin/gh', verified.run), { said: 'Build provenance verified with gh attestation.' });
   // The login is asked with no GH_HOST, with which gh says it is logged in when it is not; the release is on github.com.
   assert.deepEqual(verified.asked, ['/bin/gh auth token --hostname github.com 1 ', '/bin/gh attestation verify /made/up.tar.gz --repo Axiumine/axiboard 1 github.com']);
-  assert.deepEqual(await check(null, gh().run), { said: 'Build provenance not checked: gh is not installed.' });
+  assert.deepEqual(await answered(null, gh().run), { said: 'Build provenance not checked: gh is not installed.' });
   const signedOut = { said: 'Build provenance not checked: gh is not signed in (gh auth login).' };
-  assert.deepEqual(await check('/bin/gh', gh(failed('no oauth token found for github.com')).run), signedOut);
-  assert.deepEqual(await check('/bin/gh', gh(OK, failed('HTTP 401: Bad credentials (https://api.github.com/)')).run), signedOut);
+  assert.deepEqual(await answered('/bin/gh', gh(failed('no oauth token found for github.com')).run), signedOut);
+  assert.deepEqual(await answered('/bin/gh', gh(OK, failed('HTTP 401: Bad credentials (https://api.github.com/)')).run), signedOut);
   const tooOld = { said: 'Build provenance not checked: this gh is too old to verify it.' };
-  assert.deepEqual(await check('/bin/gh', gh(failed('unknown command "token" for "gh auth"')).run), tooOld);
-  assert.deepEqual(await check('/bin/gh', gh(OK, failed('unknown command "attestation" for "gh"')).run), tooOld);
+  assert.deepEqual(await answered('/bin/gh', gh(failed('unknown command "token" for "gh auth"')).run), tooOld);
+  assert.deepEqual(await answered('/bin/gh', gh(OK, failed('unknown command "attestation" for "gh"')).run), tooOld);
 });
 
 test('the login is asked of github.com whatever host gh is set to, without a token given for that host', async () => {
@@ -241,37 +292,68 @@ test('the login is asked of github.com whatever host gh is set to, without a tok
   }
 });
 
-test('a gh that gets no answer from GitHub leaves the download unchecked, and the install asks for it', async () => {
+const ASKS = "\n\nIts SHA-256 is the release's. Install it all the same?";
+const couldNot = (what: string) => ({ said: `Build provenance could not be checked. ${what}`, ask: `The build provenance of this download could not be checked. ${what}${ASKS}` });
+const check = (run: Run) => provenance('/made/up.tar.gz', '/bin/gh', { run, env: {} });
+
+test('whatever gh says that is no refusal leaves the download unchecked, said in its words, and the install asks', async () => {
   const no = [
+    // No network to Sigstore, as gh 2.108 says it: GitHub was never asked.
+    'error creating Sigstore verifier: no valid Sigstore verifiers could be initialized',
     'error connecting to api.github.com\ncheck your internet connection',
-    'Get "https://api.github.com": dial tcp: lookup api.github.com: no such host',
-    'HTTP 503: Service Unavailable',
-    'HTTP 403: API rate limit exceeded',
-    'read: connection reset by peer',
-    'net/http: TLS handshake timeout',
-    'Error: Get "https://api.github.com/repos/Axiumine/axiboard": EOF',
-    'read tcp 192.0.2.1:5->192.0.2.2:443: read: connection timed out',
-    'http2: client connection lost',
-    'HTTP 429: Too Many Requests',
+    'Error: Get "https://api.github.com/repos/Axiumine/axiboard": dial tcp: lookup api.github.com: no such host',
+    'Error: HTTP 503: Service Unavailable (https://api.github.com/repos/Axiumine/axiboard/attestations/sha256:0)',
+    'Error: HTTP 403: API rate limit exceeded',
+    // A 404 of anything but the attestations.
+    'Error: HTTP 404: Not Found (https://api.github.com/meta)',
+    'Error: failed to fetch bundle with URL: attestation has no bundle or bundle URL',
+    'Error: failed to choose verifier based on provided bundle issuer: GitHub verifier is not available (initialization may have failed)',
+    'something nobody has seen yet',
+    // gh's own warning beside a network that failed: it is no sign-out.
+    'dial tcp: i/o timeout\n! If this persists, run `gh auth login -h github.com` to sign in again.',
   ];
-  for (const text of no) {
-    const got = await provenance('/made/up.tar.gz', '/bin/gh', { run: gh(OK, failed(text)).run, env: {} });
-    assert.equal(got.said, 'Build provenance not checked: gh could not reach GitHub.', text);
-    assert.match(got.ask ?? '', /Install it all the same\?$/);
+  for (const text of no) assert.deepEqual(await check(gh(OK, failed(`\n${text}\n`)).run), couldNot(`gh said: ${text.replace('\n', ' ')}`), text);
+  assert.deepEqual(await check(gh(OK, failed('')).run), couldNot('gh said nothing.'));
+  assert.deepEqual(await check(gh(OK, failed('x'.repeat(400))).run), couldNot(`gh said: ${'x'.repeat(300)}…`));
+});
+
+test('a gh stopped for taking too long has judged nothing, whichever of its two answers it was', async () => {
+  const late = { code: 1, text: 'Loading attestations', late: true };
+  assert.deepEqual(await check(gh(OK, late).run), couldNot('gh gave no answer in time.'));
+  assert.deepEqual(await check(gh(late).run), couldNot('gh gave no answer in time.'));
+});
+
+test('a login that cannot be read for another reason than that there is none asks too', async () => {
+  assert.deepEqual(await check(gh(failed('failed to read configuration: permission denied')).run), couldNot('gh said: failed to read configuration: permission denied'));
+  const expired = await check(gh(failed("the token for github.com has expired; please run 'gh auth login' to re-authenticate")).run);
+  assert.deepEqual(expired, { said: 'Build provenance not checked: gh is not signed in (gh auth login).' });
+});
+
+test('a file gh says it does not confirm is not installed', async () => {
+  const refusals = [
+    'Error: no attestations found',
+    'Error: HTTP 404: Not Found (https://api.github.com/repos/Axiumine/axiboard/attestations/sha256:0?per_page=30)',
+    'Error: verifying with issuer "sigstore.dev"',
+    'Error: expected SourceRepositoryURI to be https://github.com/Axiumine/axiboard, got https://github.com/other/axiboard',
+    'Error: expected SourceRepositoryOwnerURI to be https://github.com/Axiumine, got https://github.com/other',
+    'Error: expected Issuer to be https://token.actions.githubusercontent.com, got https://other.example',
+  ];
+  for (const line of refusals) {
+    await assert.rejects(check(gh(OK, failed(`Loading\n\n${line}\n\n`)).run), { message: `Not installed, gh could not verify its build provenance: ${line}` });
   }
+  // A refusal stays one, whatever became of gh after it.
+  await assert.rejects(check(gh(OK, { code: 1, text: 'Error: no attestations found', late: true }).run), /could not verify/);
 });
 
-test('a gh stopped for taking too long has judged nothing', async () => {
-  const got = await provenance('/made/up.tar.gz', '/bin/gh', { run: gh(OK, { code: 1, text: 'Loading attestations', late: true }).run, env: {} });
-  assert.equal(got.said, 'Build provenance not checked: gh could not reach GitHub.');
-  assert.match(got.ask ?? '', /Install it all the same\?$/);
-});
-
-test('a file gh does not confirm is not installed', async () => {
-  const check = (run: Run) => provenance('/made/up.tar.gz', '/bin/gh', { run, env: {} });
-  await assert.rejects(check(gh(OK, failed('Loading\nError: no attestations found\n\n')).run), /could not verify its build provenance: Error: no attestations found$/);
-  await assert.rejects(check(gh(OK, failed('Error: HTTP 404: Not Found (https://api.github.com/repos/Axiumine/axiboard/attestations/sha256:0)')).run), /could not verify its build provenance: Error: HTTP 404/);
-  await assert.rejects(check(gh(OK, failed('')).run), /it said nothing$/);
+test('gh is given the stop of the download, for both its answers', async () => {
+  const stop = new AbortController();
+  const given: unknown[] = [];
+  const run: Run = (_file, _args, _env, options) => {
+    given.push(options?.stop);
+    return Promise.resolve(OK);
+  };
+  await provenance('/made/up.tar.gz', '/bin/gh', { run, env: {}, stop: stop.signal });
+  assert.deepEqual(given, [stop.signal, stop.signal]);
 });
 
 test('the installer of the running version installs the file, and says why it did not', async () => {

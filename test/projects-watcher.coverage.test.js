@@ -17,6 +17,7 @@ function setup(over = {}) {
   const calls = { resolve: [], detect: [], refresh: [], notify: [], mkdir: [] };
   const fs = {
     existsSync: (target) => (over.exists ? over.exists(target) : true),
+    readdirSync: () => over.folders || [],
     watch(root, options, listener) {
       if (over.watchThrows) throw new Error('watch failed');
       const watcher = {
@@ -61,7 +62,7 @@ function setup(over = {}) {
     notifyRendererProjectsChanged: (scope) => calls.notify.push(scope),
     setProjectsWatcher: (watcher) => handed.push(watcher),
     setTimeout: (fn, ms) => {
-      const timer = { fn, ms, cleared: false };
+      const timer = { fn, ms, cleared: false, unref: () => undefined };
       timers.push(timer);
       return timer;
     },
@@ -107,6 +108,34 @@ test('a folder that is not there, or a CLI that is turned off, is not watched', 
   const off = setup({ enabled: false });
   off.start();
   assert.deepEqual(off.watchers, []);
+});
+
+test('a default folder that is not there yet is looked for, then watched, and what is in it is indexed', () => {
+  let there = false;
+  const s = setup({ exists: () => there, folders: ['-p', '.git'] });
+  s.start();
+  assert.deepEqual([s.watchers, s.timers.map((t) => t.ms), s.calls.mkdir], [[], [4000], []]);
+  s.timers[0].fn();
+  assert.equal(s.timers.length, 2, 'looked for again');
+  there = true;
+  s.timers[1].fn();
+  assert.deepEqual(
+    s.watchers.map((w) => [w.root, w.options]),
+    [[PROJECTS, { recursive: true }]],
+  );
+  // No event comes for what was written before: one pass indexes it.
+  assert.equal(s.timers[2].ms, 500);
+  s.timers[2].fn();
+  assert.deepEqual(s.calls.refresh, ['-p']);
+  assert.deepEqual(s.calls.notify, ['sessions']);
+});
+
+test('what stops the watchers ends the look for a folder', () => {
+  const s = setup({ exists: () => false });
+  s.start();
+  s.handed[0].on('error', () => assert.fail('nothing fails'));
+  s.handed[0].close();
+  assert.equal(s.timers[0].cleared, true);
 });
 
 test('events of transcripts and top-level folders are debounced into one pass; the rest are ignored', () => {

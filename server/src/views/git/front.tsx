@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The desktop palette's Git commands of the project in front: Commit…, Pull, Push…, Fetch, Create branch…, Switch
 // branch…, Stash… and New worktree…, each on a repository of it, asked which where it has several. What has a dialog
-// opens in Changes (asked.ts) or in Worktrees; the rest runs at once, and says how it went, as on the desktop.
+// opens in Changes (asked.ts) or in Worktrees; the rest runs at once, and says how it went, as on the desktop. New
+// worktree… is of the project where the user is, as every New of the palette.
 import { expectedBranch, pullError } from '@axiboard/shared/git-commit';
 import type { Repository } from '@axiboard/shared/remote/dto-git';
 import { useCommands } from '../../ui/command-registry';
@@ -88,10 +89,14 @@ async function run(asking: Asking, { label, run: act }: Act): Promise<void> {
   });
 }
 
-export function GitFront({ target, data }: FrontProps): null {
+export function GitFront({ target, data, where = target }: FrontProps): null {
   const { link, dialogs, navigation } = useShell();
-  const project = data.projects.find((one) => one.id === target.projectId);
-  const commandsOf = ({ id: projectId, name }: { id: string; name: string }): Command[] => ACTS.map((act) => ({ id: `git:${act.id}`, label: act.label, group: `Git · ${name}`, run: () => void run({ link, dialogs, navigation, projectId }, act) }));
-  useCommands(project ? commandsOf(project) : []);
+  const commandOf = (act: Act): Command[] => {
+    const at = act.id === 'worktree' ? where : target;
+    const project = data.projects.find((one) => one.id === at.projectId);
+    if (!project) return [];
+    return [{ id: `git:${act.id}`, label: act.label, group: `Git · ${project.name}`, run: () => void run({ link, dialogs, navigation, projectId: project.id }, act) }];
+  };
+  useCommands(ACTS.flatMap(commandOf));
   return null;
 }

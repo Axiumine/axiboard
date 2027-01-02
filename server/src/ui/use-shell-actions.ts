@@ -5,6 +5,7 @@
 import { useContext, useState } from 'react';
 import { titleOf, type CommandId } from './commands';
 import { UnsavedContext, useShell } from './hooks';
+import { useHost } from './host';
 import type { LiveSessions } from './live-sessions';
 import type { Command } from './palette-model';
 import { PreferencesContext } from './preferences';
@@ -44,6 +45,7 @@ function useAsks({ quit }: ShellActionParts): { confirmQuit: () => void; stopAll
   const { dialogs, link } = useShell();
   const unsaved = useContext(UnsavedContext);
   const preferences = useContext(PreferencesContext);
+  const { outerKey } = useHost();
   const confirmQuit = async (): Promise<void> => {
     const stops = await quitText(link);
     const yes = await dialogs.confirm({ title: 'Quit Axiboard Server', text: `${stops}${lostText(unsavedOf(unsaved))}`, yes: 'Quit', danger: true });
@@ -52,7 +54,7 @@ function useAsks({ quit }: ShellActionParts): { confirmQuit: () => void; stopAll
   const quitStopping = (): Promise<void> => quitStoppingSessions({ link, dialogs, lost: unsavedOf(unsaved), quit, plain: confirmQuit });
   // A second window takes nothing with it: the sessions are the first one's.
   const stopAll = link.second ? [] : [command('quit-stop-all', () => void quitStopping())];
-  return { confirmQuit: () => void confirmQuit(), stopAll, changePrefix: () => void askPrefix(dialogs, preferences) };
+  return { confirmQuit: () => void confirmQuit(), stopAll, changePrefix: () => void askPrefix(dialogs, preferences, outerKey) };
 }
 
 const updateCommands = (update: Update | null): Command[] => (update ? [{ id: 'update', label: update.label, group: 'Shell', run: update.show }] : []);

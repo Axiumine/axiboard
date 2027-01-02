@@ -6,7 +6,7 @@ import { asKey, keyOf, sameAs, SHORTCUTS, titleOf, withShortcut } from './comman
 import type { Dialogs } from './contract';
 import { keyLabel } from './key-store';
 import type { Preferences } from './preferences';
-import { asPrefix, PREFIX, prefixRefusal } from './prefix';
+import { asPrefix, chosenText, PREFIX, prefixRefusal } from './prefix';
 
 export interface ShortcutAsked {
   readonly id: string;
@@ -40,8 +40,8 @@ export async function askShortcut(dialogs: Dialogs, preferences: Preferences, { 
   dialogs.notice(key === null ? `${title}: no key` : `${title}: ${keyLabel(prefixKey)} ${keyLabel(key)}`);
 }
 
-/** Asks the prefix key and keeps it. */
-export async function askPrefix(dialogs: Dialogs, preferences: Preferences): Promise<void> {
+/** Asks the prefix key and keeps it. `outerKey` is the one of the tmux around the program (host.ts). */
+export async function askPrefix(dialogs: Dialogs, preferences: Preferences, outerKey?: string | null): Promise<void> {
   const typed = (await dialogs.prompt({ title: 'Prefix key', label: 'ctrl or alt with one key, such as ctrl+] or ctrl+a', initial: preferences.get(PREFIX) }))?.trim();
   if (!typed) return;
   const key = asPrefix(typed);
@@ -50,5 +50,5 @@ export async function askPrefix(dialogs: Dialogs, preferences: Preferences): Pro
     return;
   }
   preferences.set(PREFIX, key);
-  dialogs.notice(`The prefix is now ${keyLabel(key)}`);
+  dialogs.notice(chosenText(key, outerKey));
 }

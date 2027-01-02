@@ -53,7 +53,7 @@ export function AgentsStep({ now, check, focused }: AgentsStepProps): ReactNode 
   const open = parts.find(({ part }) => part.id === selected) ?? parts[0];
   const command = open?.row?.command;
   const isSomeMissing = parts.some(({ row }) => row?.command);
-  useKeys(focused, [{ key: 'r', label: 'check again', run: check }, ...(command ? [{ key: 'c', label: 'copy command', run: () => copy(command) }] : [])]);
+  useKeys(focused, [{ key: 'r', label: 'check again', lead: true, run: check }, ...(command ? [{ key: 'c', label: 'copy command', lead: true, run: () => copy(command) }] : [])]);
   return (
     <StepPage title="Agents on this computer" text="Axiboard runs the coding agents installed here. One is enough to start.">
       <box flexDirection="column" flexShrink={0} height={Math.max(1, parts.length)}>

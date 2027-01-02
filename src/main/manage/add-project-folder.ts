@@ -41,6 +41,8 @@ type Folder = { path: string; mode: string; branch?: string };
 const CHANGED = 'A folder changed after the user was asked, so nothing was done.';
 const isMade = (value: unknown): value is { id: string } => typeof fieldsOf(value).id === 'string';
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+/** A list of an answer under this name, left out when it has nothing. */
+const listed = (name: string, value: unknown): Record<string, unknown> => (isList(value) && value.length ? { [name]: value } : {});
 
 function realFolder(given: string): string | null {
   try {
@@ -125,9 +127,8 @@ class AddFolders {
     const made = fieldsOf(await app.ask('create-project', { name, folders }));
     if (typeof made.error === 'string') refuse(made.error);
     const project = narrowed(made.project, isMade, 'a project');
-    const errors = isList(made.errors) ? made.errors : [];
     const changeId = record(caller.id, logged('create_project', project, folders));
-    return { project: { id: project.id, name }, ...(errors.length ? { notAttached: errors } : {}), changeId };
+    return { project: { id: project.id, name }, ...listed('notAttached', made.errors), ...listed('warnings', made.warnings), changeId };
   }
 
   private chooseProject(wanted: string | undefined): Project {
@@ -141,12 +142,14 @@ class AddFolders {
   private async attach(projectId: string, folders: Folder[]) {
     const attached: Folder[] = [];
     const notAttached: string[] = [];
+    const warnings: string[] = [];
     for (const folder of folders) {
-      const { error } = fieldsOf(await this.deps.app.ask('attach-project-folder', projectId, folder));
+      const { error, warning } = fieldsOf(await this.deps.app.ask('attach-project-folder', projectId, folder));
       if (typeof error === 'string') notAttached.push(`${folder.path}: ${error}`);
       else attached.push(folder);
+      if (typeof warning === 'string') warnings.push(`${folder.path}: ${warning}`);
     }
-    return { attached, notAttached };
+    return { attached, notAttached, warnings };
   }
 
   async attachFolders(caller: Caller, args: AddFolderArgs, signal?: AbortSignal) {
@@ -155,12 +158,13 @@ class AddFolders {
     const folders = this.foldersOf(args);
     if (!folders.length) refuse('"attach_folder" needs "folders".');
     await this.askAbout(caller, `Attach folders to the project ${quoted(project.name)}`, folders, signal);
-    const { attached, notAttached } = await this.attach(project.id, folders);
+    const { attached, notAttached, warnings } = await this.attach(project.id, folders);
     if (!attached.length) refuse(notAttached.join('\n'));
     return {
       project: { id: project.id, name: project.name },
       attached: attached.map((folder) => folder.path),
-      ...(notAttached.length ? { notAttached } : {}),
+      ...listed('notAttached', notAttached),
+      ...listed('warnings', warnings),
       changeId: record(caller.id, logged('attach_folder', project, attached)),
     };
   }

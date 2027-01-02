@@ -28,6 +28,8 @@ export interface BootDeps {
   onAlert: NonNullable<Engine['onAlert']>;
   /** Hears the restart into a new version (electron/updater.ts). */
   onRestart: NonNullable<Engine['onRestart']>;
+  /** Gives up the download of one. */
+  stopUpdate: () => void;
   process?: NodeJS.Process;
 }
 
@@ -142,7 +144,7 @@ export async function boot(deps: BootDeps): Promise<Engine> {
   const client = await loadMain(deps, proc, log, logFile);
   const { addSink, forPhones } = desktop;
   const getHandler = gitGraphDoors(desktop);
-  const parts = { ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing, runs: createGitRuns(), firstSteps: desktop.firstSteps };
+  const parts = { ...client, addSink, getHandler, forPhones, log, choosing: deps.choosing, runs: createGitRuns(), firstSteps: desktop.firstSteps, stopUpdate: deps.stopUpdate };
   const { link, close } = createLink(parts);
   startDueSchedules({ addSink, launcher: client.launcher, log });
   keepNotices({ addSink, publish: (notices) => getHandler('session-notices')?.fn({}, notices), file: path.join(own, 'notices.json'), log });

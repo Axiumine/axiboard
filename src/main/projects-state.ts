@@ -17,7 +17,7 @@ interface GitApi {
   run(args: string[], cwd?: string): Promise<string>;
   gitCommonDir(...args: unknown[]): Promise<string>;
   repoRoot(...args: unknown[]): Promise<string>;
-  worktreeAdd(...args: unknown[]): Promise<unknown>;
+  worktreeAdd(...args: unknown[]): Promise<string>;
   worktreeRemove(...args: unknown[]): Promise<unknown>;
   isDirtyWorktreeError(err: unknown): boolean;
   isGitRepo(...args: unknown[]): Promise<boolean>;

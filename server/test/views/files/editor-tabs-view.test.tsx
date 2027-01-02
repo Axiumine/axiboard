@@ -458,3 +458,21 @@ test('what is typed while a file saved in another window is read again is not wr
   await screen.run(() => held.resolve(text('the a.txt')));
   assert.match(await screen.frame(), /Changed on disk[\s\S]*zthe a\.txt/);
 });
+
+test('with the side bar on another project, a new file is made in that one', async () => {
+  const data = dataOf([
+    { ...PROJECT, root: '/w' },
+    { ...PROJECT, id: 'p2', name: 'Other', root: '/other' },
+  ]);
+  const hosts = createHosts(engine(), 'files.listed', {});
+  const screen = await renderInShell(<FilesFront target={{ projectId: 'p1' }} where={{ projectId: 'p2' }} data={data} />, hosts);
+  shown.add(screen);
+  await screen.run(() =>
+    hosts.stores.commands.offered
+      .get()
+      .flat()
+      .find((command) => command.id === 'new-untitled-file')
+      ?.run(),
+  );
+  assert.deepEqual([screen.place().viewId, screen.place().target.projectId, screen.place().target.focusOn?.filePath], ['files.editor', 'p2', '/other/Untitled-1.md']);
+});

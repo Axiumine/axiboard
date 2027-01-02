@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { whenText } from '@axiboard/shared/agents-away-unattended';
-import { quitText } from '../../src/ui/quit-text';
+import { quitText, stopAllText } from '../../src/ui/quit-text';
 import { createFakeLink, type FakeLink } from '../support/fake-link';
 
 const SOON = Date.now() + 3_600_000;
@@ -41,4 +41,18 @@ test('the queue is read when the question is asked, not before', async () => {
   assert.deepEqual(link.callsOf('get-unattended-state'), []);
   await quitText(link);
   assert.equal(link.callsOf('get-unattended-state').length, 1);
+});
+
+test('a download of a new version that the quit stops is said, by both questions, and none other', async () => {
+  const link = engine([]);
+  const stops = ' Axiboard Server 2.0.0 is being downloaded: quitting stops it, and nothing of it is kept.';
+  link.answer('updater-state', { mode: 'auto', phase: 'downloading', version: '2.0.0', percent: 40 });
+  assert.equal(await quitText(link), `${GOES_ON}${stops}`);
+  assert.ok((await stopAllText(link, 2)).endsWith(stops));
+  link.answer('updater-state', { mode: 'auto', phase: 'ready', version: '2.0.0' });
+  assert.equal(await quitText(link), GOES_ON);
+  // An engine with no updates at all is not asked.
+  const without = createFakeLink({ 'get-global-settings': { values: {}, options: { terminalEngine: { engine: 'herdr' } } }, 'get-unattended-state': { waits: [], night: [] } }, { missing: ['updater-state'] });
+  assert.equal(await quitText(without), GOES_ON);
+  assert.deepEqual(without.callsOf('updater-state'), []);
 });

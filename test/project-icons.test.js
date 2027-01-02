@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const vm = require('node:vm');
+const { crc32, deflateSync } = require('node:zlib');
 const { installProjectHelpers } = require('../testing/project-helpers-vm');
 
 const { decodeIcon, decodeKeptIcon, findIcon, iconDataUrl, writeIcon, removeIcons } = require(srcPaths.file('project-icons'));
@@ -32,6 +33,20 @@ test('only a PNG of the icon size is taken', () => {
     assert.match(decodeIcon(bad).error, /icon/, String(bad).slice(0, 40));
   }
 });
+
+/** A whole grey PNG of this size. */
+function greyPng(width, height) {
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const ends = Buffer.alloc(8);
+    ends.writeUInt32BE(data.length, 0);
+    ends.writeUInt32BE(crc32(body), 4);
+    return Buffer.concat([ends.subarray(0, 4), body, ends.subarray(4)]);
+  };
+  const head = pngHeader(width, height).subarray(16, 24);
+  const pixels = deflateSync(Buffer.alloc((1 + width) * height));
+  return Buffer.concat([pngHeader(1, 1).subarray(0, 8), chunk('IHDR', Buffer.concat([head, Buffer.from([8, 0, 0, 0, 0])])), chunk('IDAT', pixels), chunk('IEND', Buffer.alloc(0))]);
+}
 
 /** A JPEG as far as it is read: a segment of the camera's, a table, then the start of frame. */
 function jpeg(width, height) {
@@ -66,8 +81,10 @@ function framedGif(screen, { left, top, width, height }) {
 function webp(chunk, length = 30) {
   const bytes = Buffer.alloc(length);
   bytes.write('RIFF', 'latin1');
+  bytes.writeUInt32LE(length - 8, 4);
   bytes.write('WEBP', 8, 'latin1');
   bytes.write(chunk, 12, 'latin1');
+  bytes.writeUInt32LE(length - 20, 16);
   return bytes;
 }
 
@@ -142,8 +159,16 @@ test('a picture that says one size and is drawn at another is not taken for the 
 });
 
 test('a server keeps a small picture as it is, whatever it is called', () => {
-  for (const bytes of [pngHeader(1024, 1024), jpeg(64, 64), gif('GIF89a', 1, 1024), lossyWebp(1024, 1)]) {
+  // Whole ones: the JPEG with its scan and its end, the GIF with its trailer.
+  const whole = [greyPng(1024, 1024), Buffer.concat([jpeg(64, 64), Buffer.from([0xff, 0xda, 0, 2, 0x11, 0xff, 0xd9])]), Buffer.concat([gif('GIF89a', 1, 1024), Buffer.from([0x3b])]), lossyWebp(1024, 1)];
+  for (const bytes of whole) {
     assert.deepEqual(decodeKeptIcon(bytes.toString('base64')), { bytes });
+  }
+  // The header alone, and what a cut file is left with, are refused.
+  const short = lossyWebp(1024, 1);
+  short.writeUInt32LE(200, 4);
+  for (const cut of [pngHeader(1024, 1024), jpeg(64, 64), gif('GIF89a', 1, 1024), short]) {
+    assert.match(decodeKeptIcon(cut.toString('base64')).error, /^The picture is damaged: a part of it is cut off or wrong\. Use a PNG/);
   }
   assert.equal(iconDataUrl(jpeg(8, 8)), `data:image/jpeg;base64,${jpeg(8, 8).toString('base64')}`);
   assert.equal(iconDataUrl(pngHeader(8, 8)), `data:image/png;base64,${pngHeader(8, 8).toString('base64')}`);

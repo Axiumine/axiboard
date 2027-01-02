@@ -42,7 +42,7 @@ function personOf(person, seen) {
   };
 }
 
-export function first(t, { results = {}, handlers = {}, dataDir = folder(t), person = 'yes', waits } = {}) {
+export function first(t, { results = {}, handlers = {}, dataDir = folder(t), person = 'yes', waits, stopUpdate } = {}) {
   const seen = { closed: 0, asked: [], asks: [], warned: [], sinks: new Set(), alerts: new Set() };
   const note =
     (name) =>
@@ -74,6 +74,7 @@ export function first(t, { results = {}, handlers = {}, dataDir = folder(t), per
     desktopName: 'box',
     log: { error: () => undefined, warn: (...data) => seen.warned.push(data) },
     choosing: (_file, run) => run(),
+    ...(stopUpdate && { stopUpdate }),
   };
   const stop = serveWindows({
     dataDir,

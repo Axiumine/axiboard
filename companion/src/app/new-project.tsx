@@ -81,7 +81,7 @@ export default function NewProjectScreen() {
         ...(template ? { template: template.kind } : {}),
       };
       // Worktrees take a while to make.
-      const result = await act<{ project?: { id: string }; error?: string; errors?: string[] }>('create-project', [spec], { timeoutMs: 120_000 });
+      const result = await act<{ project?: { id: string }; error?: string; errors?: string[]; warnings?: string[] }>('create-project', [spec], { timeoutMs: 120_000 });
       if (!result?.project) throw new Error(result?.error || 'Could not create the project.');
       const { id } = result.project;
       if (icon) await uploadIcon(id, icon).catch((err: Error) => Alert.alert('The project was made without the icon', err.message));
@@ -90,6 +90,8 @@ export default function NewProjectScreen() {
       if (result.errors?.length) {
         Alert.alert('Project created, but some worktrees could not be made', `${result.errors.join('\n')}\n\nAttach them again from the project settings.`);
       }
+      // Worktrees that are there although a hook of theirs failed.
+      if (result.warnings?.length) Alert.alert('Project created', result.warnings.join('\n'));
     } catch (err: any) {
       Alert.alert('Could not create the project', err.message);
     } finally {

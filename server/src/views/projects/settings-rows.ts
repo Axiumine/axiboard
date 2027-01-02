@@ -105,7 +105,8 @@ function folderRows(data: SettingsData, deps: Deps): SettingsRow[] {
   const branch = shared ? `${projectBranchName(project) ?? project.name} · same in every repo` : 'each worktree names its own';
   return [
     heading('Folders'),
-    ...(project.folders.length ? project.folders.map((folder) => folderRow(folder, data, deps)) : [note('None attached. Sessions run in the project folder.')]),
+    // Two short lines: a row cuts what is longer.
+    ...(project.folders.length ? project.folders.map((folder) => folderRow(folder, data, deps)) : [note('None attached.'), note('Sessions run in the project folder.')]),
     { key: 'attach', title: 'Attach folder…', run: () => attachFolder(deps, project) },
     { key: 'branch', title: 'Worktree branch', detail: branch, help: branchHelp(shared), run: () => chooseBranch(deps, project) },
   ];
@@ -117,10 +118,11 @@ function trackRow(track: Track, { project, harnesses }: SettingsData, deps: Deps
   return { key: `track:${track.id}`, title: track.name, detail, run: () => trackMenu(deps, project, track) };
 }
 
+const TRACK_HELP = 'A track is one line of work with its own sessions, start folder and CLI.';
+
 function trackRows(data: SettingsData, deps: Deps): SettingsRow[] {
   const { project } = data;
-  const none = note('No tracks. A track is one line of work with its own sessions, start folder and CLI.');
-  return [heading('Tracks'), ...(project.tracks.length ? project.tracks.map((track) => trackRow(track, data, deps)) : [none]), { key: 'new-track', title: 'New track…', run: () => newTrack(deps, project) }];
+  return [heading('Tracks'), ...(project.tracks.length ? project.tracks.map((track) => trackRow(track, data, deps)) : [note('No tracks.')]), { key: 'new-track', title: 'New track…', help: TRACK_HELP, run: () => newTrack(deps, project) }];
 }
 
 const HISTORY_HELP = 'A file with the brief, the sessions and what they did, to keep or to hand over. Without the index only the PRD and the legend can be written.';

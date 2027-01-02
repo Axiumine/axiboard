@@ -247,3 +247,19 @@ test('a worktree is not made of a folder that is not the root of its repository,
   assert.match((await projects.attachFolder(project.id, { path: repo, mode: 'worktree' })).error, /git worktree add failed/);
   assert.ok(env.db.listProjectFolders(project.id).every((folder) => folder.mode !== 'worktree'));
 });
+
+test('a worktree whose hook fails is attached, and the hook is said', { skip: skip || process.platform === 'win32' }, async (t) => {
+  const env = start(t);
+  const repo = makeRepo(t, 'wt-hook');
+  fs.writeFileSync(path.join(repo, '.git', 'hooks', 'post-checkout'), '#!/bin/sh\necho HOOK-SAYS-NO >&2\nexit 1\n', { mode: 0o755 });
+  const made = await projects.createProject({ name: 'Hooked', folders: [{ path: repo, mode: 'worktree' }] });
+  assert.deepEqual(made.errors, []);
+  assert.equal(made.warnings.length, 1);
+  assert.match(made.warnings[0], /The worktree is there, but a hook of it failed: [\s\S]*HOOK-SAYS-NO/);
+  assert.equal(env.db.listProjectFolders(made.project.id).filter((folder) => folder.mode === 'worktree').length, 1);
+
+  const { project } = await projects.createProject({ name: 'Hooked later' });
+  const attached = await projects.attachFolder(project.id, { path: repo, mode: 'worktree' });
+  assert.equal(attached.ok, true);
+  assert.match(attached.warning, /HOOK-SAYS-NO/);
+});

@@ -138,6 +138,22 @@ test('the palette goes to active agents, and starts and runs actions only of the
   await screen.destroy();
 });
 
+test('from the palette a session with an agent, and a question, are of the project the user is in', async () => {
+  const link = createFakeLink({}, { computer: { 'get-agent-profiles': [row()], 'get-agent-actions': [] } });
+  const { screen, get } = await commands(link, { projectId: 'p1', sessionId: 's1' });
+  const run = (id: string) =>
+    screen.run(() =>
+      get()
+        .find((one) => one.id === id)
+        ?.run(),
+    );
+  await run('agent-new:a1');
+  assert.deepEqual(screen.place(), { viewId: 'sessions.new', target: { projectId: 'p1', focusOn: { agent: 'a1' } } });
+  await run('agent-ask');
+  assert.deepEqual(screen.place(), { viewId: 'agents.ask', target: { projectId: 'p1' } });
+  await screen.destroy();
+});
+
 test('with no agent that may start, the palette offers no question', async () => {
   const link = createFakeLink({}, { computer: { 'get-agent-profiles': [row({ approved: false })], 'get-agent-actions': [] } });
   const { screen, get } = await commands(link);

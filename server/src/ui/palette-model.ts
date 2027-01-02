@@ -5,6 +5,7 @@ import { matchCommands, recentFirst } from '@axiboard/shared/palette-match';
 import { projectOf } from '@axiboard/shared/session-places';
 import { sessionTitle, type Session } from '@axiboard/shared/session-rows';
 import { keyOf, type Shortcuts } from './commands';
+import { startTarget } from './complete-target';
 import type { Choice, ViewDefinition, ViewTarget } from './contract';
 import { keyLabel } from './key-store';
 import type { LiveSessions } from './live-sessions';
@@ -27,6 +28,8 @@ export interface Command {
 export interface CommandSources {
   readonly views: readonly ViewDefinition[];
   readonly target: ViewTarget;
+  /** Where the user is, for what is made new; the target when not said. */
+  readonly where?: ViewTarget | undefined;
   readonly data: Pick<LiveSessions, 'projects' | 'folders'>;
   readonly open: (viewId: string | undefined, target: ViewTarget) => void;
   /** The shell's own: quit, zoom and the like. */
@@ -57,11 +60,17 @@ function groupIn(group: string, { target, data }: CommandSources): string {
 
 /** The row of a view that is on none of the offered commands (place-commands.ts). */
 function viewRow(view: ViewDefinition, sources: CommandSources): Command {
-  const { target, open } = sources;
+  const { open } = sources;
   const git = GIT.get(view.id);
   const named = git ? { label: git, group: 'Git' } : { label: view.title, group: GROUPS[view.scope] };
   const group = view.scope === 'project' ? groupIn(named.group, sources) : named.group;
-  return { id: `view:${view.id}`, label: named.label, group, run: () => open(view.id, view.scope === 'app' ? {} : plainTarget(target)) };
+  return { id: `view:${view.id}`, label: named.label, group, run: () => open(view.id, opened(view, sources)) };
+}
+
+/** "New session" starts where the user is; another page of the whole app is of no place. */
+function opened(view: ViewDefinition, { target, where = target }: CommandSources): ViewTarget {
+  if (view.id === 'sessions.new') return startTarget(where);
+  return view.scope === 'app' ? {} : plainTarget(target);
 }
 
 /** The offered commands of a project, as "New track…", say which one too. */

@@ -13,12 +13,14 @@ import { App, createAppHosts } from './app';
 import type { AppHosts } from './app-types';
 import { INSIDE_SESSION, parseArgs, sayYes, terminalProblem, USAGE, type Asked } from './cli';
 import type { ViewDefinition } from './contract';
+import { createFrameGuard } from './frame-guard';
 import { messageOf } from './hooks';
 import { HostContext } from './host';
 import { openGiven } from './open-given';
 import { firstPlace, keepLastPlace } from './last-place';
 import { createLifecycle, type Lifecycle, type ProcessLike } from './lifecycle';
 import { guardOutput, openLog, type Output } from './output-guard';
+import { PicturesOff } from './picture';
 import { createPreferences } from './preferences';
 import { askedToRestart, becomeNew, type Replaceable } from './restart';
 import { createShellStores, flushStores } from './shell-stores';
@@ -41,6 +43,8 @@ export interface RunDeps {
   readonly attach: (dataDir: string, version: string, asked: (code: string) => void) => Promise<Engine>;
   readonly createRenderer: (config: CliRendererConfig) => Promise<CliRenderer>;
   readonly views: readonly ViewDefinition[];
+  /** The prefix of the tmux around the program, null outside one (engine/tmux-prefix.ts). */
+  readonly outerPrefix?: (env: NodeJS.ProcessEnv) => Promise<string | null>;
 }
 
 export const RENDERER: CliRendererConfig = {
@@ -83,6 +87,8 @@ interface Leaving {
   readonly proc: Program;
   readonly env: NodeJS.ProcessEnv;
   readonly lifecycle: Lifecycle;
+  /** The prefix of the tmux around the program (host.ts). */
+  readonly outerKey: string | null;
 }
 
 /** Restarts into a new version when the engine asks: the screen is given back and the engine stops first. */
@@ -96,8 +102,9 @@ function followRestarts(engine: Engine, hosts: AppHosts, { proc, env, lifecycle 
   });
 }
 
-async function draw(deps: RunDeps, engine: Engine, { lifecycle, proc, env }: Leaving): Promise<AppHosts> {
-  const log = openLog(path.join(engine.dataDir, 'server', 'logs', 'interface.log'));
+async function draw(deps: RunDeps, engine: Engine, { lifecycle, proc, env, outerKey }: Leaving): Promise<AppHosts> {
+  const frames = createFrameGuard();
+  const log = frames.watch(openLog(path.join(engine.dataDir, 'server', 'logs', 'interface.log')));
   // From the moment it makes a renderer, OpenTUI writes Node's warnings to stderr: the log takes them.
   const giveErrors = guardOutput([deps.proc.stderr], log);
   lifecycle.parts.restore = giveErrors;
@@ -112,6 +119,7 @@ async function draw(deps: RunDeps, engine: Engine, { lifecycle, proc, env }: Lea
   const stores = createShellStores(path.join(engine.dataDir, 'server'), engine.link.second);
   // A second window does not open where the first is: it would take the size of that session from under it.
   const hosts = createAppHosts(views, stores, firstPlace(views, engine.link.second ? createPreferences(null) : stores.preferences));
+  frames.follow(renderer, (text) => hosts.dialogs.dialogs.notice(text, 'error'));
   keepLastPlace(hosts.navigation, views, stores.preferences);
   const stopRestarts = followRestarts(engine, hosts, { proc, env, lifecycle });
   const stopAsks = engine.onWindowAsk?.(askInto(hosts.windows));
@@ -129,9 +137,11 @@ async function draw(deps: RunDeps, engine: Engine, { lifecycle, proc, env }: Lea
     giveErrors();
   };
   root.render(
-    <HostContext.Provider value={{ dataDir: engine.dataDir, ring }}>
-      <App link={engine.link} views={views} hosts={hosts} quit={() => void lifecycle.shutdown(0)} />
-    </HostContext.Provider>,
+    <PicturesOff.Provider value={frames.picturesOff}>
+      <HostContext.Provider value={{ dataDir: engine.dataDir, ring, outerKey }}>
+        <App link={engine.link} views={views} hosts={hosts} quit={() => void lifecycle.shutdown(0)} />
+      </HostContext.Provider>
+    </PicturesOff.Provider>,
   );
   return hosts;
 }
@@ -198,6 +208,8 @@ export async function run(deps: RunDeps): Promise<void> {
   }
   // Before the engine changes it: a restart starts the program as it was started.
   const env = { ...proc.env };
+  // Asked before anything is taken: a signal during the wait then has nothing to give back.
+  const outerKey = deps.outerPrefix ? await deps.outerPrefix(env) : null;
   const lifecycle = createLifecycle(proc);
   lifecycle.listen();
   // A terminal that is gone (its window closed, the connection lost) may say so only by failing to be read.
@@ -210,7 +222,7 @@ export async function run(deps: RunDeps): Promise<void> {
     const engine = await (asked.kind === 'attach' ? attached(deps) : deps.startEngine());
     followFirst(engine, lifecycle, proc);
     eraseLine(proc);
-    const hosts = await draw(deps, engine, { lifecycle, proc, env });
+    const hosts = await draw(deps, engine, { lifecycle, proc, env, outerKey });
     openNamed(engine, hosts, asked);
     lifecycle.parts.report = (error) => {
       // console goes to the log: the guard of stderr takes it.

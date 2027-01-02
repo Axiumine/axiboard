@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What a picture says of itself in its first bytes: its real type, whatever the file is called, and its size. Nothing is
-// drawn or decoded, so it works where there is no window (Axiboard Server).
+// What a picture says of itself in its first bytes: its real type, whatever the file is called, and its size; and whether
+// it is whole. Nothing is drawn or decoded, so it works where there is no window (Axiboard Server).
+
+import { crc32, inflateSync } from 'zlib';
+import { wholePicture } from '../common/picture-whole';
 
 interface PictureHeader {
   type: 'png' | 'jpeg' | 'gif' | 'webp';
@@ -97,6 +100,9 @@ const READERS = [
   ['gif', gifSize],
   ['webp', webpSize],
 ] as const;
+
+/** Whether nothing of it is cut or damaged (common/picture-whole.ts): a terminal's screen stops on such a PNG. */
+export const isWholePicture = (bytes: Buffer): boolean => wholePicture(bytes, { crc32, inflateSync }).fault === undefined;
 
 /** The type and the size of a picture; null for what is none of the four, or is cut before its size. */
 export function pictureHeader(bytes: Buffer): PictureHeader | null {

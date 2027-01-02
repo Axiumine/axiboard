@@ -8,6 +8,7 @@ import { DESKTOP } from '@axiboard/shared/send-model';
 import { BrowserWindow } from '../electron/window';
 import { COMPUTER, type ComputerMethod, type ComputerParams, type ComputerResult } from '../link/computer-methods';
 import type { ComputerEvent, GitRunning, Link, LinkEvent } from '../link/link';
+import { STOP_UPDATE } from '../link/window-wire';
 import type { Desktop, LocalClientParts } from './desktop.cjs';
 import type { GitRuns } from './git-running';
 import { createLastOutput } from './last-output';
@@ -62,6 +63,8 @@ export interface LinkParts extends Pick<LocalClientParts, 'api' | 'onClientClose
   buffered?: () => number;
   /** What the windows run on repositories, one for all of them (git-running.ts). */
   runs?: GitRuns;
+  /** Gives up the download of a new version (electron/updater.ts). */
+  stopUpdate?: (() => void) | undefined;
 }
 
 /** The same calls by name, as they come over a socket: what they take and give is the caller's to say. */
@@ -230,6 +233,17 @@ function noting(runs: GitRuns | undefined, raw: RawCalls, emit: Emit) {
   return { raw: own.raw, leave: own.leave, doors: { gitRunning: () => Promise.resolve(overTheWire<GitRunning[]>(runs.list())) } };
 }
 
+/** The stop of a download is the program's own call, as what runs on repositories is: a second window sends it by name. */
+function stoppable(stop: LinkParts['stopUpdate'], raw: RawCalls): { raw: RawCalls; doors: Pick<Link, 'stopUpdate'> } {
+  if (!stop) return { raw, doors: {} };
+  const stopUpdate = (): Promise<void> => {
+    stop();
+    return Promise.resolve();
+  };
+  const computer: RawCalls['computer'] = (method, params) => (method === STOP_UPDATE ? stopUpdate() : raw.computer(method, params));
+  return { raw: { ...raw, computer }, doors: { stopUpdate } };
+}
+
 export function createLink(parts: LinkParts): LocalLink {
   const { api, addSink, forPhones, onClientClosed, desktopName, log, buffered, runs } = parts;
   const { emit, add } = listeners(log);
@@ -252,14 +266,15 @@ export function createLink(parts: LinkParts): LocalLink {
   const stopPages = hearPages(emit, isHeard);
   // A window's language servers end with it.
   const lsp = lspDoors(parts.getHandler);
-  const { raw, leave, doors } = noting(runs, rawCalls({ ...parts, getHandler: lsp.getHandler }, client), emit);
+  const noted = noting(runs, rawCalls({ ...parts, getHandler: lsp.getHandler }, client), emit);
+  const { raw, doors } = stoppable(parts.stopUpdate, noted.raw);
   const close = (): void => {
-    leave();
+    noted.leave();
     lsp.close();
     removeSink();
     stopPages();
     projects.stop();
     onClientClosed(client);
   };
-  return { link: { ...calls(raw), ...doors, onEvent: add }, raw, close };
+  return { link: { ...calls(raw), ...noted.doors, ...doors, onEvent: add }, raw, close };
 }

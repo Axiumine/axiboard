@@ -19,9 +19,19 @@ export interface WordState {
   review: ReviewView;
   zoom: number;
   selection: SelectionState | null;
+  /** The editor has laid the document out. */
+  ready: boolean;
+  /** The paragraph styles of the document. */
+  styles: { value: string; label: string }[];
+  history: { undo: boolean; redo: boolean };
+  inTable: boolean;
+  /** The comments are shown beside the page. */
+  comments: boolean;
+  /** The address of a link is being asked. */
+  linking: boolean;
 }
 
-const START: WordState = { opened: 0, bytes: null, author: '', tracked: false, scrollTop: 0, review: 'all-markup', zoom: 1, selection: null };
+const START: WordState = { opened: 0, bytes: null, author: '', tracked: false, scrollTop: 0, review: 'all-markup', zoom: 1, selection: null, ready: false, styles: [], history: { undo: false, redo: false }, inTable: false, comments: false, linking: false };
 
 export class Store {
   private value = START;
@@ -50,7 +60,7 @@ export class Store {
     this.changes.clear();
     this.edits = changed ? 1 : 0;
     this.written = 0;
-    this.set({ opened: this.value.opened + 1, bytes, author, tracked, selection: null });
+    this.set({ opened: this.value.opened + 1, bytes, author, tracked, selection: null, ready: false, linking: false });
   }
 
   edited(change: DocumentChange): void {

@@ -13,6 +13,19 @@ export interface DocumentNoticeState {
   actions: { id: string; label: string; title?: string }[];
 }
 
+/** A list of the page's: styles, how the changes are shown. */
+function BarSelect({ item, onCommand }: Readonly<{ item: DocumentToolbarItem; onCommand: (id: string) => void }>): ReactElement {
+  return (
+    <select className="viewer-document-select" title={item.title} aria-label={item.title} value={item.value ?? ''} disabled={item.disabled} onChange={(event) => onCommand(`${item.id}:${event.target.value}`)}>
+      {item.options?.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 function BarButton({ item, onCommand }: Readonly<{ item: DocumentToolbarItem; onCommand: (id: string) => void }>): ReactElement {
   const icon = documentIcon(item.icon);
   return (
@@ -38,7 +51,7 @@ export function DocumentBar({ items, onCommand }: Readonly<{ items: DocumentTool
     <div className="viewer-document-bar" role="toolbar" aria-label="Document">
       {items.map((item, index) => (
         <span key={item.id} className={index > 0 && items[index - 1]?.group !== item.group ? 'viewer-document-item set-apart' : 'viewer-document-item'}>
-          <BarButton item={item} onCommand={onCommand} />
+          {item.options ? <BarSelect item={item} onCommand={onCommand} /> : <BarButton item={item} onCommand={onCommand} />}
         </span>
       ))}
     </div>

@@ -9,6 +9,8 @@ import '@stll/folio-react/editor.css';
 import '@stll/folio-react/standalone.css';
 import { connect, post } from '../page/channel';
 import { App } from './App';
+import { runCommand } from './commands';
+import { toolbarOf } from './toolbar';
 import { Store } from './store';
 import { isTracked } from './tracked';
 // The packages export no path to their .wasm, which this page carries inside its bundle.
@@ -24,8 +26,19 @@ const ready = Promise.all([initializeDocxProjection({ wasm: kernel as unknown as
 const store = new Store();
 store.onChanged = (changed) => post({ type: 'doc:changed', changed });
 
+/** The toolbar is sent when a button changes. */
+let sent = '';
+store.subscribe(() => {
+  const items = toolbarOf(store.get());
+  const drawn = JSON.stringify(items);
+  if (drawn === sent) return;
+  sent = drawn;
+  post({ type: 'doc:toolbar', items });
+});
+
 connect({
   open: (message) => {
+    sent = '';
     void ready.then(
       () => store.open(message.bytes, message.author, isTracked(message.bytes), !!message.changed),
       (err: unknown) => post({ type: 'doc:error', reason: 'failed', message: String(err) }),
@@ -37,7 +50,7 @@ connect({
     if (!written) throw new Error('The editor could not write the document');
     return { bytes: new Uint8Array(written), changes: [...store.changes] };
   },
-  command: () => {},
+  command: (command) => runCommand(store, command),
   saved: () => store.saved(),
 });
 

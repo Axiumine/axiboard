@@ -13,6 +13,7 @@ import { LaterMark } from '../../../ui/LaterMark';
 import { PullRequestMark } from '../../../ui/PullRequestMark';
 import { SendBackButton } from '../../unattended/SendBack';
 import { QuietMark } from '../../../ui/QuietMark';
+import { SessionStateMark } from '../../../ui/SessionStateMark';
 import { htmlNodes } from '../../projects/html-nodes';
 import type { SidebarSession } from '../types';
 import { folderOfSession, stopOrDismiss, toggleArchive, toggleSessionStar } from './actions';
@@ -172,46 +173,58 @@ function RowHeader({ row, handlers, ui }: Readonly<PartProps & { ui: SidebarUi }
   );
 }
 
-/** The project, the folder and the memory the session uses. */
-function RowMiddle({ row }: Readonly<{ row: SessionRowData }>): ReactElement {
+/** Its folder: on the second line, or, when its project says where it is, on the third one, if there is room for it. */
+function RowFolder({ row }: Readonly<{ row: SessionRowData }>): ReactElement | null {
+  if (!row.folder) return null;
   return (
-    <div className={row.middleClass}>
+    <div className="session-folder" title={row.folder.title}>
+      {row.folder.text}
+    </div>
+  );
+}
+
+/** The second line: what the session is doing, where it is, its agent, and who started it. */
+function RowFacts({ row }: Readonly<{ row: SessionRowData }>): ReactElement {
+  return (
+    <div className="session-middle">
+      <SessionStateMark activityOf={() => env.sessionActivity(row.session)} />
       {row.owner ? (
         <span className="session-project" title={`Project: ${row.owner.name}`}>
           {row.owner.name}
         </span>
       ) : null}
-      {row.folder ? (
-        <div className="session-folder" title={row.folder.title}>
-          {row.folder.text}
-        </div>
-      ) : null}
-      <span {...row.ram.props}>{row.ram.text || null}</span>
+      {row.owner ? null : <RowFolder row={row} />}
+      {row.trackHtml ? <span className="session-track">{htmlNodes(row.trackHtml)}</span> : null}
+      <SessionAgentMark session={row.session} size={14} />
+      {row.scheduleChipHtml ? <span className="session-schedule-chip">{htmlNodes(row.scheduleChipHtml)}</span> : null}
+      {row.launchChipHtml ? <span className="session-launch-chip">{htmlNodes(row.launchChipHtml)}</span> : null}
     </div>
   );
 }
 
-/** The session's mark, its time and its chips. */
+/** The third line: the CLI, the time and the messages, what the conversation and the pull request say, and the memory it uses. */
 function RowMeta({ row }: Readonly<{ row: SessionRowData }>): ReactElement {
   const id = row.sessionId;
   return (
     <div className="session-meta">
       <span className="session-mark" title={row.markTitle}>
         <span className="session-mark-icon">{htmlNodes(row.markIconHtml)}</span>
-        <span className={'session-status-dot' + (row.dotRunning ? ' running' : '')} />
       </span>
       <span className="session-time" title={row.timeTitle}>
         {row.timeText}
       </span>
-      <SessionAgentMark session={row.session} size={14} />
       <ContextMeter sessionId={id} />
       <QuietMark sessionId={id} />
       <PullRequestMark sessionId={id} />
       <SendBackButton sessionId={id} session={row.session} />
       <LaterMark sessionId={id} />
       <FileConflictMark sessionId={id} />
-      {row.scheduleChipHtml ? <span className="session-schedule-chip">{htmlNodes(row.scheduleChipHtml)}</span> : null}
-      {row.launchChipHtml ? <span className="session-launch-chip">{htmlNodes(row.launchChipHtml)}</span> : null}
+      {row.owner && row.folder ? (
+        <span className="session-folder-room">
+          <RowFolder row={row} />
+        </span>
+      ) : null}
+      <span {...row.ram.props}>{row.ram.text || null}</span>
     </div>
   );
 }
@@ -254,7 +267,7 @@ export function SessionRow({ row: current, bound, ui, generation }: Readonly<Row
     <div className={className} id={row.id} data-session-id={id} ref={ref} onClick={handlers.onClick}>
       <div className="session-row">
         <RowHeader row={row} handlers={handlers} ui={ui} />
-        <RowMiddle row={row} />
+        <RowFacts row={row} />
         <div className="session-footer">
           <RowMeta row={row} />
           <RowActions row={row} handlers={handlers} />

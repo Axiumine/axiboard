@@ -23,7 +23,7 @@ const project = (d: Driver, id: string): Json =>
   );
 const search = (d: Driver, ids: string[]): void => {
   d.world.searchMatchIds = new Set(ids);
-  d.world.searchInput.value = 'demo';
+  d.world.shownSearch = () => ({ query: 'demo', options: {} });
 };
 const rows = (d: Driver): string[] => Array.from(d.world.projectsContent.querySelectorAll('.proj-row')).map((el) => String(dataOf(el).projectId));
 
@@ -40,8 +40,6 @@ export const SCENARIOS: Record<string, Scenario> = {
       d.snap('snoozed shelf open', { snoozedOpen: ui(d).snoozedOpen });
       await d.click('#proj-sec-done');
       d.snap('done shelf closed again');
-      await d.click('#proj-new-btn');
-      d.snap('new project button');
     },
   },
   'render-empty': {
@@ -309,11 +307,9 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.call('refreshProjectDrawers');
       await d.call('renderProjectList');
       d.snap('the + of another row', { focused: focused(d), same: active(d) === plus });
-      const button = element(d.world.projectsContent.querySelector('#proj-new-btn'));
-      button.focus();
       ui(d).doneOpen = true;
       await d.call('renderProjectList');
-      d.snap('the toolbar button, with the Done shelf opened', { focused: focused(d), same: active(d) === button });
+      d.snap('the same +, with the Done shelf opened', { focused: focused(d), same: active(d) === plus });
     },
   },
   'drawer-kept': {

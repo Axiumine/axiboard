@@ -5,7 +5,7 @@ import type { MouseEvent, ReactElement } from 'react';
 import { appValue } from '../../app/shell/state';
 import { openSession } from '../../app/shell/open-session';
 import { useValue } from '../../state/useStore';
-import { useSessionStatusVersion } from '../projects/session-row';
+import { useSessionStatusVersion } from '../../state/session-status';
 import { showNewProjectDialog } from '../new-project/NewProjectDialog';
 import { overviewPanel } from '../overview/panel';
 import { selectSession } from '../stopped-session/stopped-session';

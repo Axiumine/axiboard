@@ -168,9 +168,21 @@
    "kind": "plain",
    "text": "rgba(255,255,255,0.06)"
   },
+  "--axc-border-e05070": {
+   "kind": "border",
+   "text": "#e05070"
+  },
+  "--axc-plain-ffffff14": {
+   "kind": "plain",
+   "text": "rgba(255,255,255,0.08)"
+  },
   "--axc-plain-ffffff-2": {
    "kind": "plain",
    "text": "#ffffff"
+  },
+  "--axc-plain-1b1b26": {
+   "kind": "plain",
+   "text": "#1b1b26"
   },
   "--axc-plain-9090a8": {
    "kind": "plain",
@@ -195,10 +207,6 @@
   "--axc-plain-6a6a80": {
    "kind": "plain",
    "text": "#6a6a80"
-  },
-  "--axc-plain-ffffff14": {
-   "kind": "plain",
-   "text": "rgba(255,255,255,0.08)"
   },
   "--axc-plain-ffffff08": {
    "kind": "plain",
@@ -296,10 +304,6 @@
    "kind": "plain",
    "text": "#9b8cf2"
   },
-  "--axc-border-4fc3f7": {
-   "kind": "border",
-   "text": "#4fc3f7"
-  },
   "--axc-plain-f0f0ff": {
    "kind": "plain",
    "text": "#f0f0ff"
@@ -336,17 +340,9 @@
    "kind": "plain",
    "text": "rgba(79,195,247,0.1)"
   },
-  "--axc-plain-4fc3f7b3": {
-   "kind": "plain",
-   "text": "rgba(79,195,247,0.7)"
-  },
   "--axc-plain-4fc3f799": {
    "kind": "plain",
    "text": "rgba(79,195,247,0.6)"
-  },
-  "--axc-border-f0a050b3": {
-   "kind": "border",
-   "text": "rgba(240,160,80,0.7)"
   },
   "--axc-plain-e36a78": {
    "kind": "plain",
@@ -700,10 +696,6 @@
    "kind": "plain",
    "text": "rgba(227,106,120,0.08)"
   },
-  "--axc-plain-1b1b26": {
-   "kind": "plain",
-   "text": "#1b1b26"
-  },
   "--axc-plain-0000007a": {
    "kind": "plain",
    "text": "rgba(0,0,0,0.48)"
@@ -971,6 +963,10 @@
   "--axc-plain-6f9477": {
    "kind": "plain",
    "text": "#6f9477"
+  },
+  "--axc-border-4fc3f7": {
+   "kind": "border",
+   "text": "#4fc3f7"
   },
   "--axc-border-7a7a90": {
    "kind": "border",
@@ -1632,10 +1628,6 @@
    "kind": "border",
    "text": "rgba(224,80,112,0.5)"
   },
-  "--axc-border-e05070": {
-   "kind": "border",
-   "text": "#e05070"
-  },
   "--axc-onfill-ffffff-on-e05070": {
    "kind": "onFill",
    "text": "#fff",
@@ -1663,6 +1655,14 @@
   "--axc-plain-df71802e": {
    "kind": "plain",
    "text": "rgba(223,113,128,0.18)"
+  },
+  "--axc-plain-4fc3f7b3": {
+   "kind": "plain",
+   "text": "rgba(79,195,247,0.7)"
+  },
+  "--axc-border-f0a050b3": {
+   "kind": "border",
+   "text": "rgba(240,160,80,0.7)"
   },
   "--axc-plain-c0c0d4": {
    "kind": "plain",

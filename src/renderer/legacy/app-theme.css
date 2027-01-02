@@ -91,11 +91,11 @@
 
 /* ── Inputs and primary buttons ────────────────────────────────────── */
 
-:root[data-app-theme] :is(.settings-input, .settings-select, .session-filter-select, #search-input) {
+:root[data-app-theme] :is(.settings-input, .settings-select, .session-filter-select, #search-box) {
   background-color: var(--vs-input-background);
   color: var(--vs-input-foreground);
 }
-:root[data-app-theme] :is(.settings-input, .settings-select, .session-filter-select, #search-input):not(:focus):not(.is-on) {
+:root[data-app-theme] :is(.settings-input, .settings-select, .session-filter-select, #search-box):not(:focus):not(:focus-within):not(.is-on):not(.is-wrong) {
   border-color: var(--vs-input-border);
 }
 :root[data-app-theme] :is(.settings-input, #search-input)::placeholder { color: var(--vs-input-placeholder); }

@@ -100,12 +100,17 @@ Clicking a session that is stopped or archived does not start it: it shows its l
 
 ### The sidebar
 
-**Projects** holds projects and sessions in one list, seen in two ways:
+**Projects** holds projects and sessions in one list, seen in three ways:
 
 - **By project** — each project with its [drawer of sessions](#sessions-tab-and-sessions-drawer), grouped by the combo beside the search field.
+- **By agent** — the sessions of each [agent](#agents), the one that worked last first; those no agent does are at the end, under **No agent**.
 - **All sessions** — every session in one list with no projects between them, each with the name of its project; **Filters** has the status, the pinned ones, the order, the folders and the archive.
 
-**Projects without sessions** shows or hides the projects that have none; under All sessions they are a short list at the end. The search field looks through projects and sessions in both views. The view and the choices are kept across restarts.
+Two rows over the list hold its controls. The first has the search field, which widens when you click it, the combo that groups the sessions and **+** for a new project (over the sessions, for a new session too). The second has the three views, each an icon with its name on the pointer, **Filters**, and the checkbox **empty** with the number of the projects without sessions: it shows or hides them, and in the other two views they are a short list at the end. The view and the choices are kept across restarts.
+
+The search field looks through projects and sessions in every view. Its buttons are those of an editor: **Match case**, **Match whole word**, **Use regular expression**, and **Tt** to search the titles only. With a regular expression that is not valid the list stays as it was, and a line under the field says so.
+
+A session's row has three lines: its title, with the star; what it is doing (**Needs you**, **Working**, **Unread**, **Open** or **Closed**), its track, its agent, and who started it or how many it started; then its time, its messages and its other figures.
 
 **Terminals** opens the Session Overview, and Stats its page: the list stays where it is. **Files** holds the open and the pinned files, the agents' files and, with the switch on top, the **Plans** of Claude Code. An icon with a page behind it keeps its button to open that page in a window of its own.
 
@@ -113,7 +118,7 @@ With no session open, the main area shows **Pick up where you left off**, the la
 
 #### What needs you
 
-On top of the sidebar, **Needs you** lists what waits for you in every project. A permission of Claude Code shows the whole command with **Allow** and **Deny**: the answer is the one you would give in the session's terminal, where the request goes away too. What only the terminal can answer (a question of another CLI) has a button that opens it. **Allow** waits a moment when the list has just moved, so that a click meant for one request does not reach another. The same request shows above the message field of the session's **Chat**, and in the [Overview](#needs-you-and-since-you-left) of its project.
+On top of the sidebar, **Needs you** lists what waits for you in every project. A permission of Claude Code shows the whole command with **Allow** and **Deny**: the answer is the one you would give in the session's terminal, where the request goes away too. What only the terminal can answer (a question of another CLI) has a button that opens it. **Allow** waits a moment when the list has just moved, so that a click meant for one request does not reach another. A click on the heading folds the list to one line, with the number of things that wait and the first of them, and another opens it: nothing can be taken off it, only answered. The same request shows above the message field of the session's **Chat**, and in the [Overview](#needs-you-and-since-you-left) of its project.
 
 ### Continue a session in another
 

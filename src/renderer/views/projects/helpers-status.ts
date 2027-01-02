@@ -3,7 +3,8 @@
 // The Projects view's status dots: what a session or a group of them is doing, and the dots that show it (helpers.ts puts them together).
 import { present } from '../../../common/present';
 import type { HelpersEnv } from './env';
-import { bumpSessionRowStatus, isReactOwned } from './session-row';
+import { bumpSessionRowStatus } from '../../state/session-status';
+import { isReactOwned } from './session-row';
 import { queryAllInPage } from '../sidebar/owner-document';
 import { GROUP_STATE_LABEL, GROUP_STATE_ORDER, PROJECT_DOT_STATES } from './ui-state';
 import type { PProject, PSession, ProjectTree } from './types';
@@ -138,17 +139,12 @@ function updateTrackCards(h: () => DotPeers): void {
 
 function updateSessionRows(env: HelpersEnv, h: () => DotPeers): void {
   queryAllInPage<HTMLElement>('.pane-session[data-session-id], .tcard-session[data-session-id]').forEach((el) => {
-    // A row of a React tree draws its dot and star again itself (bumpSessionRowStatus, below).
+    // A row of a React tree draws its star again itself (bumpSessionRowStatus, below), and every row what it is doing.
     if (isReactOwned(el)) return;
     const session = env.sessionMap.get(String(el.dataset.sessionId));
     // A pin from the phone, or from another row of the same session.
     const pin = el.querySelector<HTMLElement>('.pane-pin');
     if (session && pin && pin.getAttribute('aria-pressed') !== String(!!session.starred)) h().paintPaneStar(pin, session);
-    const dot = el.querySelector('.session-status-dot');
-    if (!session || !dot) return;
-    const state = h().sessionState(session);
-    dot.classList.toggle('running', state === 'running');
-    dot.classList.toggle('needs-attention', state === 'attention');
   });
 }
 

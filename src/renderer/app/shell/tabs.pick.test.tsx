@@ -7,10 +7,11 @@ import { byId, must } from '../../../../testing/must';
 import { app, ELEMENT_IDS, LAST_TAB_KEY } from './state';
 import { startTabs } from './tabs';
 
-const doubles = vi.hoisted(() => ({ closeSessionOverview: vi.fn(), refreshSidebar: vi.fn(), showNewSession: vi.fn(), wireListSwitch: vi.fn<typeof import('./list-switch').wireListSwitch>() }));
+const doubles = vi.hoisted(() => ({ closeSessionOverview: vi.fn(), refreshSidebar: vi.fn(), showNewProject: vi.fn(), showNewSession: vi.fn(), wireListSwitch: vi.fn<typeof import('./list-switch').wireListSwitch>() }));
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: doubles.refreshSidebar, resetSearchExclusions: vi.fn(), updateSearchActions: vi.fn() }));
 vi.mock('./list-switch', () => ({ wireListSwitch: doubles.wireListSwitch, isListTab: () => false, paintListSwitch: vi.fn() }));
 vi.mock('../../views/overview/panel', async (original) => ({ ...(await original<object>()), overviewPanel: () => ({ showOverviewNewSession: doubles.showNewSession }), showOverviewTab: vi.fn() }));
+vi.mock('../../views/new-project/NewProjectDialog', () => ({ showNewProjectDialog: doubles.showNewProject }));
 vi.mock('../../views/overview/overview', () => ({ closeSessionOverview: doubles.closeSessionOverview }));
 vi.mock('../../views/grid/grid-view', () => ({ initGridObservers: vi.fn(), handleSessionNavKey: vi.fn(), isSessionNavKey: vi.fn(), isTextEditingTarget: vi.fn(), toggleGridView: vi.fn() }));
 vi.mock('../keymap/keymap', () => ({ registerKeys: vi.fn() }));
@@ -72,4 +73,6 @@ test('the grouping beside the search field, the switch and its New session draw 
   ports.newSession(anchor);
   expect(doubles.refreshSidebar).toHaveBeenCalledTimes(2);
   expect(doubles.showNewSession).toHaveBeenCalledWith(anchor);
+  ports.newProject();
+  expect(doubles.showNewProject).toHaveBeenCalledOnce();
 });

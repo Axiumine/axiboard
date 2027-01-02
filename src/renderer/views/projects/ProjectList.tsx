@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The sidebar's project list as one live React tree (legacy projects-view.js, "Sidebar: the project
-// list", "a project's sessions drawer", "sessions that belong to no project"): the toolbar, the
+// list", "a project's sessions drawer", "sessions that belong to no project"): the
 // sections and their rows, the drawers and the search's session rows, keyed by their ids, so a
 // render keeps the focused button and an open drawer the way the old DOM-patching render did. What a row shows is the
 // RowData renderProjectList (or a targeted update) computed; a drawer's content is the element its
@@ -25,7 +25,7 @@ import type { PProject, PSession } from './types';
 import { usePainter } from '../../theme/react';
 
 /** One child of the list, in order. */
-export type ListEntry = { kind: 'toolbar' } | { kind: 'empty'; text: string } | { kind: 'section'; id: string; className: string; text: string; toggle: boolean; other?: boolean; open?: boolean } | { kind: 'row'; id: string } | { kind: 'drawer'; id: string } | { kind: 'other-drawer' } | { kind: 'search'; key: string };
+export type ListEntry = { kind: 'empty'; text: string } | { kind: 'section'; id: string; className: string; text: string; toggle: boolean; other?: boolean; open?: boolean } | { kind: 'row'; id: string } | { kind: 'drawer'; id: string } | { kind: 'other-drawer' } | { kind: 'search'; key: string };
 
 export interface ListModel {
   entries: ListEntry[];
@@ -455,15 +455,6 @@ export function ProjectList({ model }: Readonly<{ model: ListModel }>): ReactEle
     <>
       {model.entries.map((entry) => {
         switch (entry.kind) {
-          case 'toolbar':
-            return (
-              <div key="proj-toolbar" className="proj-toolbar" id="proj-toolbar">
-                <button type="button" className="proj-new-btn" id="proj-new-btn" onClick={() => E.showNewProjectDialog()}>
-                  {htmlNodes(PICONS.plus(12))}
-                  <span>New project</span>
-                </button>
-              </div>
-            );
           case 'empty':
             return (
               <div key="projects-empty" className="projects-empty" id="projects-empty">

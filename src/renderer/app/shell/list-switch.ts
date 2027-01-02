@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What stands between the search field and the lists: the two views of the one list of projects and sessions, with
-// "Projects without sessions", the filters of the sessions and their New button, and the switch between Files and Plans.
-import { EMPTY_LABEL, type ListView } from '../../../../shared/src/one-list';
+// What stands over the lists: the three views of the one list of projects and sessions, with the filters of the sessions
+// and the projects without sessions, the button that adds a project or a session, and the switch between Files and Plans.
+import { emptyWords, isListView, type ListView } from '../../../../shared/src/one-list';
+import { showContextMenu } from '../../ui/context-menu';
 import { sessionFiltersActive } from '../../views/sidebar/session-list';
 import { emptyProjects, listState, setListState, shownView } from '../../views/sidebar/list-view';
 import { queryAllInPage, queryInPage } from '../../views/sidebar/page-lookups';
@@ -36,10 +37,12 @@ export function paintFilterMark(): void {
 
 /** Which of the lists are in sight, for the view chosen. */
 function paintLists(view: ListView): void {
-  const all = view === 'sessions';
-  queryInPage('#sidebar')?.classList.toggle('all-sessions', all);
+  const all = view !== 'projects';
+  const sidebar = queryInPage('#sidebar');
+  sidebar?.classList.toggle('all-sessions', all);
+  sidebar?.classList.toggle('by-agent', view === 'agents');
   el('sidebarContent').style.display = all ? '' : 'none';
-  // By project, the list; with all the sessions, the projects that have none, under them.
+  // By project, the list; by agent or with all the sessions, the projects that have none, under them.
   el('projectsContent').style.display = '';
   el('sessionFilters').style.display = all && listState.get().filtersOpen ? '' : 'none';
 }
@@ -55,15 +58,33 @@ export function paintListSwitch(): void {
   paintViewButtons(view);
   paintLists(view);
   paintFilterMark();
-  show('#list-filters-btn', view === 'sessions');
-  show('#new-session-btn', view === 'sessions');
-  const box = queryInPage('#empty-projects-toggle');
-  if (box && 'checked' in box) box.checked = listState.get().showsEmpty;
+  show('#list-filters-btn', view !== 'projects');
+  paintNewButton(view);
+  paintEmpties();
 }
 
-function paintEmptyCount(): void {
-  const count = queryInPage('#empty-projects-count');
-  if (count) count.textContent = emptyProjects.get() ? String(emptyProjects.get()) : '';
+/** By project, the button adds a project; over sessions, a project or a session. */
+function paintNewButton(view: ListView): void {
+  const button = queryInPage('#proj-new-btn');
+  if (!button) return;
+  const label = view === 'projects' ? 'New project' : 'New project or session';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  if (view === 'projects') button.removeAttribute('aria-haspopup');
+  else button.setAttribute('aria-haspopup', 'menu');
+}
+
+/** The number of the projects without sessions, and whether they are listed: nothing when every project has one. */
+function paintEmpties(): void {
+  const count = emptyProjects.get();
+  const { showsEmpty } = listState.get();
+  show('#empty-projects', count > 0);
+  const label = queryInPage('#empty-projects');
+  if (label) label.title = emptyWords(count, showsEmpty);
+  const number = queryInPage('#empty-projects-count');
+  if (number) number.textContent = String(count);
+  const box = queryInPage('#empty-projects-toggle');
+  if (box && 'checked' in box) box.checked = showsEmpty;
 }
 
 function paintFileCounts(): void {
@@ -79,15 +100,32 @@ function paintFileCounts(): void {
 export interface ListSwitchActions {
   /** The lists are drawn again. */
   redraw: () => void;
+  newProject: () => void;
   newSession: (anchor: HTMLElement) => void;
 }
 
-export function wireListSwitch({ redraw, newSession }: ListSwitchActions): void {
-  const label = queryInPage('#empty-projects-label');
-  if (label) label.textContent = EMPTY_LABEL;
+/** The button at the end of the first row: a new project, or the choice between one and a session. */
+function wireNewButton({ newProject, newSession }: ListSwitchActions): void {
+  const button = queryInPage('#proj-new-btn');
+  button?.addEventListener('click', () => {
+    if (shownView() === 'projects') {
+      newProject();
+      return;
+    }
+    const items = [
+      { label: 'New project', onClick: newProject },
+      { label: 'New session', onClick: () => newSession(button) },
+    ];
+    showContextMenu(items, { anchor: button });
+  });
+}
+
+export function wireListSwitch(actions: ListSwitchActions): void {
+  const { redraw } = actions;
   for (const button of queryAllInPage<HTMLElement>('#view-switch [data-view]')) {
     button.addEventListener('click', () => {
-      setListState({ view: button.dataset.view === 'sessions' ? 'sessions' : 'projects' });
+      const { view } = button.dataset;
+      if (isListView(view)) setListState({ view });
     });
   }
   queryInPage('#empty-projects-toggle')?.addEventListener('change', (event) => {
@@ -96,8 +134,7 @@ export function wireListSwitch({ redraw, newSession }: ListSwitchActions): void 
   queryInPage('#list-filters-btn')?.addEventListener('click', () => {
     setListState({ filtersOpen: !listState.get().filtersOpen });
   });
-  const added = queryInPage('#new-session-btn');
-  added?.addEventListener('click', () => newSession(added));
+  wireNewButton(actions);
   // A choice made here, or by a shortcut: the switch says it, and the lists are drawn again when it changes them.
   let shown = listState.get();
   listState.subscribe(() => {
@@ -106,8 +143,8 @@ export function wireListSwitch({ redraw, newSession }: ListSwitchActions): void 
     paintListSwitch();
     if (before.view !== shown.view || before.showsEmpty !== shown.showsEmpty) redraw();
   });
-  emptyProjects.subscribe(paintEmptyCount);
+  emptyProjects.subscribe(paintEmpties);
   tabFigures.subscribe(paintFileCounts);
-  paintEmptyCount();
+  paintEmpties();
   paintFileCounts();
 }

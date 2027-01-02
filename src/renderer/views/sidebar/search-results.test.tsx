@@ -22,6 +22,12 @@ test('a title matches whatever case, in the name, the AI title or the summary; n
   expect(search.sessionTitleMatches(s('a', { name: '123' }), 12)).toBe(true);
 });
 
+test('with a regular expression that is wrong no title matches', () => {
+  const options = { matchCase: false, wholeWord: false, isRegex: true };
+  expect(search.sessionTitleMatches(s('a', { name: 'Fix (it' }), 'fix', options)).toBe(true);
+  expect(search.sessionTitleMatches(s('a', { name: 'Fix (it' }), '(', options)).toBe(false);
+});
+
 test("the matches are the index's hits and every session whose title matches", () => {
   const folders = [{ sessions: [s('a', { name: 'Login page' }), s('b', { name: 'Other' })] }, { sessions: [s('c', { summary: 'login flow' })] }, {}];
   expect([...search.searchMatchesWithTitles(['z'], folders, 'login')].sort((x, y) => x.localeCompare(y))).toEqual(['a', 'c', 'z']);

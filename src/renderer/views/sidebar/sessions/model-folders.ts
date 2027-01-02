@@ -12,7 +12,7 @@ export interface Worktree {
 }
 
 /** The folders in the order saved, which is the source of truth unless they are sorted again. */
-export function inSavedOrder(projects: SidebarFolder[], saved: OrderEntry[], resort: boolean | undefined): SidebarFolder[] {
+export function inSavedOrder<F extends SidebarFolder>(projects: F[], saved: OrderEntry[], resort: boolean | undefined): F[] {
   // As they came: data order for resort, preserved order otherwise.
   if (resort || saved.length === 0) return projects;
   const orderIndex = new Map(saved.map((e, i) => [e.projectPath, i]));

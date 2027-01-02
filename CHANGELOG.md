@@ -7,8 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Projects shows the sessions **By agent** too, between By project and All sessions.
+- The search of projects and sessions has the buttons of an editor: match case, match whole word and regular expression, beside "titles only".
+- **Needs you** folds to one line with a click on its heading, and opens with another.
+
 ### Changed
 
+- The controls over the list of projects take two rows: a search field that widens when you use it, the grouping and New project, then the views as icons and the projects without sessions as a checkbox with their number.
+- A session's row in the sidebar has three lines: its title, then what it is doing in words, its track, its agent and who started it, then its figures. Nothing is cut to make room.
 - The question before a session asks an agent of another provider is answered on Axiboard Mobile and Axiboard Remote too.
 - The questions about the screen and those of the voice reach Axiboard Mobile and Axiboard Remote, and are answered there. Only one that a Mac follows with Touch ID or the password stays at that Mac.
 - A paired phone writes to a session that may look at the screen as to any other, and answers its permissions and its changes: before, it could only stop it.

@@ -25,7 +25,7 @@ const ENV_NAMES = [
   'projectsContent',
   'projectViewer',
   'terminalHeader',
-  'searchInput',
+  'shownSearch',
   'searchMatchIds',
   'searchExcluded',
   'cachedProjectTree',

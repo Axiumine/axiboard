@@ -11,6 +11,7 @@ import { isLit, type MapModel } from '@/session-map/model';
 import { colors } from '@/theme';
 import { CARD_WIDTH, type MapLayout } from '@axiboard/shared/session-map/layout';
 import { MapCard } from './MapCard';
+import { MiniMap } from './MiniMap';
 import { MapArrow, OriginPill, ProjectTitle, lineBox } from './MapMarks';
 import { useCamera, type MapCamera } from './useCamera';
 import { useCanvasGestures } from './useCanvasGestures';
@@ -19,7 +20,7 @@ import { ZoomBar } from './ZoomBar';
 /** After a choice, long enough for a second tap to land where the first did. */
 export const REVEAL_MS = 320;
 
-type Props = { model: MapModel; onPick: (id: string) => void; onMenu: (id: string) => void; onProject: (projectId: string) => void; onBackground: () => void; covered: number };
+type Props = { model: MapModel; onPick: (id: string) => void; onMenu: (id: string) => void; onProject: (projectId: string) => void; onBackground: () => void; covered: number; isWide: boolean };
 
 const boxOf = ({ x, y, height }: { x: number; y: number; height: number }): Box => ({ x, y, width: CARD_WIDTH, height });
 
@@ -38,7 +39,7 @@ function useFraming({ move, view, current }: MapCamera, { layout, signature, sel
     const timer = setTimeout(() => {
       const { layout: map, view: all, move: to, current: from, covered: under } = latest.current;
       // What a sheet covers is not in sight.
-      const room = { width: all.width, height: all.height * (1 - under) };
+      const room = { width: all.width, height: all.height - under };
       const card = map.cards.find(({ seen }) => seen.node.id === selected);
       if (card) to(reveal(from(), room, boxOf(card)));
     }, REVEAL_MS);
@@ -46,7 +47,7 @@ function useFraming({ move, view, current }: MapCamera, { layout, signature, sel
   }, [selected]);
 }
 
-function Drawn({ camera, model, onPick, onMenu, onProject }: Omit<Props, 'onBackground' | 'covered'> & { camera: MapCamera }) {
+function Drawn({ camera, model, onPick, onMenu, onProject }: Omit<Props, 'onBackground' | 'covered' | 'isWide'> & { camera: MapCamera }) {
   const { layout, chain, selected } = model;
   const { drawn, view } = camera;
   const seen = (box: Box) => isInSight(drawn, view, box);
@@ -75,7 +76,7 @@ function Drawn({ camera, model, onPick, onMenu, onProject }: Omit<Props, 'onBack
   );
 }
 
-export function MapCanvas({ model, onPick, onMenu, onProject, onBackground, covered }: Props) {
+export function MapCanvas({ model, onPick, onMenu, onProject, onBackground, covered, isWide }: Props) {
   const camera = useCamera();
   const over = useRef<ComponentRef<typeof View>>(null);
   const { gesture, isPress } = useCanvasGestures(over, camera);
@@ -94,6 +95,7 @@ export function MapCanvas({ model, onPick, onMenu, onProject, onBackground, cove
           </View>
         </GestureDetector>
         <ZoomBar camera={camera} map={model.layout} />
+        {model.layout.cards.length && camera.view.width ? <MiniMap layout={model.layout} camera={camera} isWide={isWide} covered={covered} /> : null}
       </View>
     </GestureHandlerRootView>
   );

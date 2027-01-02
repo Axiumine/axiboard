@@ -83,12 +83,14 @@ function Notes({ model: { data, seen } }: { model: MapModel }) {
 
 type Opening = ReturnType<typeof useOpening>;
 
-function Main({ model, mode, opening, covered }: { model: MapModel; mode: MapMode; opening: Opening; covered: number }) {
+type MainProps = { model: MapModel; mode: MapMode; opening: Opening; covered: number; isWide: boolean };
+
+function Main({ model, mode, opening, covered, isWide }: MainProps) {
   const { pick, setMenu, setProject } = opening;
   return (
     <View style={styles.main}>
       <Notes model={model} />
-      {mode === 'map' ? <MapCanvas model={model} covered={covered} onPick={pick} onMenu={setMenu} onProject={setProject} onBackground={() => model.select(null)} /> : <MapTree model={model} onPick={pick} onMenu={setMenu} onProject={setProject} />}
+      {mode === 'map' ? <MapCanvas model={model} covered={covered} isWide={isWide} onPick={pick} onMenu={setMenu} onProject={setProject} onBackground={() => model.select(null)} /> : <MapTree model={model} onPick={pick} onMenu={setMenu} onProject={setProject} />}
     </View>
   );
 }
@@ -97,16 +99,18 @@ function Main({ model, mode, opening, covered }: { model: MapModel; mode: MapMod
 export const roomFor = (width: number, isWide: boolean) => ({ side: isWide && width >= SIDE_FROM, panel: isWide && width >= PANEL_FROM });
 const SIDE_FROM = 660;
 const PANEL_FROM = 760;
-/** How much of the map the sheet of the details covers. */
+/** The most of the map the sheet of the details covers. */
 const SHEET = 0.62;
 
 /** The chosen card's facts, at the side or from the foot, unless a panel has their place. */
-function Facts({ model, isWide, atSide, opening }: { model: MapModel; isWide: boolean; atSide: boolean; opening: Opening }) {
+type FactsProps = { model: MapModel; isWide: boolean; atSide: boolean; opening: Opening; onHeight: (height: number) => void };
+
+function Facts({ model, isWide, atSide, opening, onHeight }: FactsProps) {
   const insets = useSafeAreaInsets();
   const found = model.selected ? model.index.get(model.selected) : undefined;
   if (opening.beside || !found) return null;
   return (
-    <View style={atSide ? styles.side : [styles.sheet, { paddingBottom: insets.bottom }]}>
+    <View style={atSide ? styles.side : [styles.sheet, { paddingBottom: insets.bottom }]} onLayout={({ nativeEvent: { layout } }) => onHeight(layout.height)}>
       <Details found={found} isWide={isWide} actions={opening.actions} />
     </View>
   );
@@ -131,6 +135,7 @@ export function SessionMapScreen() {
   const opening = useOpening(model);
   const { png, element } = usePng();
   const [width, setWidth] = useState(0);
+  const [sheet, setSheet] = useState(0);
   // Until it is measured a wide screen is taken to have the room.
   const room = roomFor(width || PANEL_FROM, isWide);
   const { data } = model;
@@ -141,8 +146,8 @@ export function SessionMapScreen() {
       <ConnectionBanner />
       <MapFilterBar model={model} />
       <View style={styles.body} onLayout={({ nativeEvent: { layout } }) => setWidth(layout.width)}>
-        <Main model={model} mode={mode} opening={opening} covered={!room.side && model.selected ? SHEET : 0} />
-        <Facts model={model} isWide={isWide} atSide={room.side} opening={opening} />
+        <Main model={model} mode={mode} opening={opening} isWide={isWide} covered={!room.side && model.selected ? sheet : 0} />
+        <Facts model={model} isWide={isWide} atSide={room.side} opening={opening} onHeight={setSheet} />
         {room.panel ? <Panel beside={opening} atSide /> : null}
       </View>
       {room.panel ? null : <Panel beside={opening} atSide={false} />}

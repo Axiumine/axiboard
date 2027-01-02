@@ -66,7 +66,7 @@ jest.mock('react-native-reanimated', () => {
     useAnimatedStyle: (style: () => object) => style(),
   };
 });
-jest.mock('react-native-svg', () => ({ __esModule: true, default: () => null, Path: () => null, parse: () => null, SvgAst: () => null }));
+jest.mock('react-native-svg', () => ({ __esModule: true, default: ({ children }: { children?: ReactNode }) => children ?? null, Path: () => null, Rect: (props: object) => jest.requireActual<typeof import('react')>('react').createElement('Rect', props), parse: () => null, SvgAst: () => null }));
 const mockShare = jest.fn(async () => {});
 jest.mock('@/files/download', () => ({ shareFrom: () => mockShare() }));
 const mockCopy = jest.fn(async () => true);
@@ -528,7 +528,7 @@ describe('with more to show', () => {
 it('has smaller controls on a computer', () => {
   mockOnComputer = true;
   jest.isolateModules(() => {
-    for (const name of ['Details', 'MapFilterBar', 'MapHeader', 'ZoomBar']) expect(jest.requireActual(`../${name}`)).toBeDefined();
+    for (const name of ['Details', 'MapFilterBar', 'MapHeader', 'ZoomBar', 'MiniMap']) expect(jest.requireActual(`../${name}`)).toBeDefined();
   });
   mockOnComputer = false;
 });
@@ -546,4 +546,68 @@ it('says what could not be done to a file, whatever was thrown', async () => {
   };
   await run(() => menu({ path: '/a', pinned: false, opened: false })[0]!.onPress());
   expect(alert).toHaveBeenCalledWith('That did not work', 'odd');
+});
+
+describe('the small map', () => {
+  const mini = (screen: Screen) => all(screen, (view) => view.props.testID === 'mini-map')[0];
+  const rects = (screen: Screen) => all(screen, (view) => view.type === 'Rect').map((view) => view.props as Record<string, any>);
+  const frame = (screen: Screen) => rects(screen).find((one) => one.stroke)!;
+  const touch = (screen: Screen, handler: string, x = 0, y = 0) => run(() => (mini(screen)!.props[handler] as any)({ nativeEvent: { locationX: x, locationY: y } }));
+
+  it('has a mark for each card and a frame on what is in sight, which follows', async () => {
+    const screen = await open();
+    expect(rects(screen).length).toBeGreaterThan(8);
+    expect(mini(screen)!.props).toMatchObject({ 'aria-hidden': true, accessibilityElementsHidden: true });
+    const before = frame(screen);
+    await press(screen, 'Zoom in');
+    expect(frame(screen).width).toBeLessThan(before.width);
+  });
+
+  it('moves the map with a tap and a drag', async () => {
+    const screen = await open();
+    await press(screen, 'Actual size');
+    expect((mini(screen)!.props.onStartShouldSetResponder as () => boolean)()).toBe(true);
+    expect((mini(screen)!.props.onResponderTerminationRequest as () => boolean)()).toBe(false);
+    await touch(screen, 'onResponderGrant', 5, 5);
+    const start = frame(screen);
+    await touch(screen, 'onResponderMove', 150, 120);
+    expect(frame(screen).x).toBeGreaterThan(start.x);
+    expect(frame(screen).y).toBeGreaterThan(start.y);
+    await touch(screen, 'onResponderRelease');
+    await touch(screen, 'onResponderTerminate');
+  });
+
+  it('is not in the tree', async () => {
+    const screen = await open();
+    await press(screen, 'Tree');
+    expect(mini(screen)).toBeUndefined();
+  });
+
+  it('is smaller on a phone, and goes above the sheet of the details', async () => {
+    mockWide = false;
+    useMapPrefs.setState({ mode: 'map' });
+    const screen = await open(390);
+    const size = () => (mini(screen)!.props.style as any[]).at(-1) as { bottom: number };
+    const low = size().bottom;
+    await press(screen, CRASH);
+    await layouts(screen, 390);
+    // The height of the sheet, as it is measured.
+    expect(size().bottom).toBeGreaterThan(low + 800);
+  });
+
+  it('goes above the zoom buttons where both do not fit side by side', async () => {
+    const screen = await open();
+    const bottom = () => ((mini(screen)!.props.style as any[]).at(-1) as { bottom: number }).bottom;
+    const beside = bottom();
+    await layouts(screen, 300);
+    expect(bottom()).toBeGreaterThan(beside);
+  });
+
+  it('marks faint what the filters dim', async () => {
+    const screen = await open();
+    await press(screen, 'Filter by CLI');
+    await press(screen, 'Codex');
+    await press(screen, 'close sheet');
+    expect(rects(screen).some((one) => one.opacity === 0.22)).toBe(true);
+  });
 });

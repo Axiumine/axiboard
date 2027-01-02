@@ -47,6 +47,8 @@ function whyNot(source: FileSource, supported: boolean): string {
 export function useCodeIntel({ source, editor, dirty, version, reload }: CodeFile) {
   const [panel, setPanel] = useState<CodePanel | null>(null);
   const supported = useCapability('get-code-symbol');
+  // A computer of this version shows the files outside the projects too, and makes them on a yes.
+  const showsAll = useCapability('set-file-line-ends');
   const refused = whyNot(source, supported);
   const root = source.kind === 'project' ? source.root : '';
   const path = source.kind === 'project' ? source.path : '';
@@ -96,7 +98,7 @@ export function useCodeIntel({ source, editor, dirty, version, reload }: CodeFil
   const rename = async (at: SymbolAt, name: string, token?: string) => {
     if (!name || name === at.word || !version) return;
     try {
-      const answer = await request('rename-code-symbol', [root, path, { line: at.line, character: at.character, name, version, token }]);
+      const answer = await request('rename-code-symbol', [root, path, { line: at.line, character: at.character, name, version, token, ...(showsAll ? { outside: true } : {}) }]);
       if (!answer.ok) fail('Rename failed', answer.error || 'The computer could not rename.');
       else if (!answer.applied) setPanel({ kind: 'files', at, name, answer });
       else {

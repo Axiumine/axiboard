@@ -27,7 +27,11 @@ import { ON_COMPUTER } from '@/shell/words';
 import { colors, statusBarStyle } from '@/theme';
 import { ProjectWindow } from '@/windows/ProjectWindow';
 import { SessionWindow } from '@/windows/SessionWindow';
-import { parseWindowSpec, windowTitle, type WindowSpec, type WindowTab } from '@/windows/window-spec';
+import CompareFilesScreen from '@/app/compare-files';
+import DiffScreen from '@/app/diff';
+import FileScreen from '@/app/file';
+import FileDiffScreen from '@/app/file-diff';
+import { isPage, parseWindowSpec, windowTitle, type WindowSpec, type WindowTab } from '@/windows/window-spec';
 import { WindowFrame } from '@/windows/WindowFrame';
 import { WindowNavigation } from '@/windows/WindowNavigation';
 import { WindowTabs } from '@/windows/WindowTabs';
@@ -69,7 +73,7 @@ function Window({ spec }: { spec: WindowSpec }) {
   const title = windowTitle(shown, spec.kind === 'session' ? sessionName : project?.name);
   return (
     <WindowFrame title={title}>
-      <WindowNavigation title={title} bare={spec.kind === 'session'} tabs={spec.kind === 'project' ? <WindowTabs projectId={spec.projectId} active={tab} onChange={showTab} /> : undefined} action={spec.kind === 'notifications' ? <SendHeaderButton /> : undefined}>
+      <WindowNavigation title={title} bare={spec.kind === 'session'} params={isPage(spec) ? spec.params : undefined} tabs={spec.kind === 'project' ? <WindowTabs projectId={spec.projectId} active={tab} onChange={showTab} /> : undefined} action={spec.kind === 'notifications' ? <SendHeaderButton /> : undefined}>
         <View style={styles.fill}>
           {spec.kind === 'project' ? <ProjectWindow projectId={spec.projectId} tab={tab} onTab={showTab} /> : null}
           {spec.kind === 'note' ? <NoteEditor projectId={spec.projectId} /> : null}
@@ -83,6 +87,10 @@ function Window({ spec }: { spec: WindowSpec }) {
             </>
           ) : null}
           {spec.kind === 'web' ? <PullRequestWebPage url={spec.url} /> : null}
+          {spec.kind === 'file' ? <FileScreen /> : null}
+          {spec.kind === 'file-diff' ? <FileDiffScreen /> : null}
+          {spec.kind === 'diff' ? <DiffScreen /> : null}
+          {spec.kind === 'compare-files' ? <CompareFilesScreen /> : null}
           {spec.kind === 'git-changes' ? <GitChanges projectId={spec.projectId} folder={spec.folder} /> : null}
           {spec.kind === 'session' ? <SessionWindow sessionId={spec.sessionId} /> : null}
           {spec.kind === 'commands' ? <CommandsWindow sessionId={spec.sessionId} runtime={spec.runtime} type={spec.type} /> : null}

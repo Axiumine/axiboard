@@ -292,6 +292,7 @@ const isSearchQuery = {
   preserveCase: optional(isBool),
   include: optional(isString(2000)),
   exclude: optional(isString(2000)),
+  includeIgnored: optional(isBool),
 };
 const isReplaceMatch = fields({ line: isInt(1, 100_000_000), column: isInt(0, 100_000_000), length: isInt(0, 100_000_000), text: isString(100_000) }, ['line', 'column', 'text']);
 allow('search-project-files', [isPath, fields({ ...isSearchQuery, maxResults: optional(isInt(1, 20000)) }, ['query'])], { local: true });

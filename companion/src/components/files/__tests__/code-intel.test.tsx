@@ -96,8 +96,16 @@ describe('code intelligence over the editor', () => {
     await pressText(renderer, 'Rename toCents');
     expect(texts()).toEqual(expect.arrayContaining(['Rename to "toCent" in 1 file?', 'src/money.ts · 2 changes']));
     await pressText(renderer, 'Rename');
-    expect(mockRequest).toHaveBeenLastCalledWith('rename-code-symbol', ['/srv/shop', 'src/cart.ts', { line: 7, character: 4, name: 'toCent', version: 'v1', token: 't' }]);
+    expect(mockRequest).toHaveBeenLastCalledWith('rename-code-symbol', ['/srv/shop', 'src/cart.ts', { line: 7, character: 4, name: 'toCent', version: 'v1', token: 't', outside: true }]);
     expect(reload).toHaveBeenCalled();
+  });
+
+  it('lists the files outside the projects and those with a new name before it is made', async () => {
+    mockRequest.mockResolvedValue({ ok: true, token: 't', files: [{ root: '/srv/shop', relativePath: 'src/money.ts', edits: 2 }], outside: [{ path: '~/lib/cents.ts', edits: 1 }], moves: [{ from: '~/lib/toCents.ts', to: '~/lib/toCent.ts' }] });
+    const { renderer, run, texts } = await shown();
+    await run('rename', at);
+    await pressText(renderer, 'Rename toCents');
+    expect(texts()).toEqual(expect.arrayContaining(['Rename to "toCent" in 2 files?', 'Outside the folders of the projects:', '~/lib/cents.ts · 1 change', 'These files take another name:', '~/lib/toCents.ts → ~/lib/toCent.ts']));
   });
 
   it('lists the symbols of the file and goes to one, with an older computer too', async () => {

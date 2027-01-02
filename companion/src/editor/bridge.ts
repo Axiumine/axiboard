@@ -29,7 +29,18 @@ export type CodeAction = 'menu' | 'definition' | 'usages' | 'rename' | 'symbols'
 /** A symbol of the file (scripts/editor-page/symbols.ts); `line` from 0. */
 export type FileSymbol = { name: string; kind: string; line: number; depth: number };
 
+/** The commands on the lines and the folds (TOOLS in scripts/editor-page/tools.ts). */
+export type EditorTool = 'sortAscending' | 'sortDescending' | 'deleteDuplicates' | 'joinLines' | 'trimBlanks' | 'upperCase' | 'lowerCase' | 'titleCase' | 'lineComment' | 'blockComment' | 'foldAll' | 'unfoldAll';
+export type Indentation = { insertSpaces: boolean; size: number };
+/** Where the cursor is, from 1, and what the file is written with; `vim` is its mode, null without Vim. */
+export type EditorPlace = Indentation & { line: number; column: number; selected: number; language: string | null; vim: string | null };
+/** How an editor is drawn, and Vim: the names are the computer's settings'. */
+export type EditorPrefs = { whitespace: boolean; stickyScroll: boolean; minimap: boolean; vim: boolean };
+
 export type EditorMessage =
+  | ({ type: 'tools' } & EditorPlace)
+  | { type: 'names'; id: number; names: string[] }
+  | { type: 'save' }
   | { type: 'code'; action: CodeAction; at: SymbolAt | null }
   | { type: 'symbols'; id: number; symbols: FileSymbol[] }
   | { type: 'at'; id: number; at: SymbolAt | null }
@@ -43,7 +54,34 @@ export type EditorMessage =
   // The page shows a file whose grammar it does not carry: the app puts the grammar's script in (languageScript).
   | { type: 'needLanguage'; addon: string };
 
-export type EditorCall = 'load' | 'setText' | 'follow' | 'setMarksBase' | 'setEditable' | 'setFontSize' | 'setLook' | 'revert' | 'saved' | 'undo' | 'redo' | 'getText' | 'getSelection' | 'cursors' | 'find' | 'findNext' | 'replace' | 'replaceAll' | 'clearFind' | 'symbols' | 'symbolAt' | 'goTo';
+export type EditorCall =
+  | 'load'
+  | 'setText'
+  | 'follow'
+  | 'setMarksBase'
+  | 'tool'
+  | 'setIndentation'
+  | 'setLanguage'
+  | 'setPrefs'
+  | 'languageNames'
+  | 'setEditable'
+  | 'setFontSize'
+  | 'setLook'
+  | 'revert'
+  | 'saved'
+  | 'undo'
+  | 'redo'
+  | 'getText'
+  | 'getSelection'
+  | 'cursors'
+  | 'find'
+  | 'findNext'
+  | 'replace'
+  | 'replaceAll'
+  | 'clearFind'
+  | 'symbols'
+  | 'symbolAt'
+  | 'goTo';
 
 /**
  * The script that calls window.ax[fn](...args) in the page. Each argument
@@ -61,8 +99,8 @@ export function call(fn: EditorCall, ...args: unknown[]): string {
   return `window.ax.${fn}(${json.join(',')});true;`;
 }
 
-/** The add-on names of the grammars (scripts/editor-page/grammars.js): lang-<key>. */
-const ADDON = /^lang-[a-z]+$/;
+/** The add-on names of the grammars (scripts/editor-page/grammars.js): lang-<key>, and Vim's. */
+const ADDON = /^(?:lang-[a-z]+|vim)$/;
 
 /**
  * The script that puts a grammar in the page: its source (src/editor/editor-languages.generated.ts),
@@ -88,6 +126,13 @@ function codeMessage(message: any): EditorMessage | null {
   return { type: 'symbols', id: message.id, symbols: message.symbols.filter((s: any) => s && typeof s.name === 'string' && typeof s.kind === 'string' && isCount(s.line) && isCount(s.depth)) };
 }
 
+const textOrNull = (value: unknown): string | null => (typeof value === 'string' ? value.slice(0, 100) : null);
+
+function toolsMessage({ line, column, selected, insertSpaces, size, language, vim }: any): EditorMessage | null {
+  if (![line, column, selected, size].every(isCount) || typeof insertSpaces !== 'boolean') return null;
+  return { type: 'tools', line, column, selected, insertSpaces, size, language: textOrNull(language), vim: textOrNull(vim) };
+}
+
 /** A message from the page, or null for anything that is not one. */
 export function parseMessage(data: string): EditorMessage | null {
   let message: any;
@@ -102,7 +147,12 @@ export function parseMessage(data: string): EditorMessage | null {
     case 'loaded':
     case 'changed':
     case 'openFind':
+    case 'save':
       return { type: message.type };
+    case 'tools':
+      return toolsMessage(message);
+    case 'names':
+      return Number.isInteger(message.id) && Array.isArray(message.names) ? { type: 'names', id: message.id, names: message.names.filter((name: unknown) => typeof name === 'string') } : null;
     case 'find': {
       if (!Number.isInteger(message.count) || message.count < 0 || !Number.isInteger(message.current) || message.current < 0) return null;
       const result: EditorMessage = { type: 'find', count: message.count, current: Math.min(message.current, message.count), limited: message.limited === true };

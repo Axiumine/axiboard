@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AuthorPicture, type PictureSource } from '@/components/git/AuthorPicture';
 import { GraphLines } from '@/components/git/GraphLines';
 import { ROW_HEIGHT, type GraphRow } from '@/git/graph';
 import type { HistoryRow } from '@/git/history';
@@ -18,6 +19,10 @@ export const CHECK_WIDTH = 24;
 export const ROW_LEFT = spacing.sm;
 export const ROW_RIGHT = spacing.md;
 export const TEXT_GAP = spacing.sm;
+const PICTURE_SIZE = 14;
+const PICTURE_GAP = 5;
+/** What an author's picture takes of the line under the subject. */
+export const PICTURE_WIDTH = PICTURE_SIZE + PICTURE_GAP;
 
 export const CommitRow = memo(function CommitRow({
   row,
@@ -33,6 +38,7 @@ export const CommitRow = memo(function CommitRow({
   onLongPress,
   onWidth,
   table,
+  pictures,
 }: {
   row: HistoryRow;
   geometry: GraphRow;
@@ -50,6 +56,8 @@ export const CommitRow = memo(function CommitRow({
   onWidth: (width: number) => void;
   /** On a wide computer: one line a commit, its date, author and hash in columns. */
   table?: boolean;
+  /** Where the authors' pictures are asked for; none where they are off. */
+  pictures?: PictureSource;
 }) {
   const refs = row.refs || { heads: [], remotes: [], tags: [] };
   // Every ref in full, in badgeTexts' order: branches, remote branches, tags.
@@ -66,7 +74,7 @@ export const CommitRow = memo(function CommitRow({
       ) : null}
       <GraphLines row={geometry} lanes={lanes} palette={palette} isHead={row.isHead} special={special} />
       {table ? (
-        <TableCells row={row} badges={badges} repo={repo} />
+        <TableCells row={row} badges={badges} repo={repo} pictures={pictures} />
       ) : (
         /* As wide as its text: the list is wider than the screen when a row needs it, and scrolls sideways. */
         <View style={styles.text} onLayout={(e) => onWidth(e.nativeEvent.layout.x + e.nativeEvent.layout.width + ROW_RIGHT)}>
@@ -81,11 +89,14 @@ export const CommitRow = memo(function CommitRow({
             </Text>
           </View>
           {row.kind === 'commit' || repo ? (
-            <Text style={styles.meta} numberOfLines={1}>
-              {repo ? <Text style={[styles.repoName, repo.color ? { color: repo.color } : null]}>{repo.name}</Text> : null}
-              {repo && row.kind === 'commit' ? ' · ' : ''}
-              {row.kind === 'commit' ? `${row.shortHash} · ${row.authorName} · ${relativeTime(row.commitDate)}` : ''}
-            </Text>
+            <View style={styles.metaLine}>
+              {pictures && row.kind === 'commit' ? <AuthorPicture {...pictures} email={row.authorEmail} name={row.authorName} size={PICTURE_SIZE} /> : null}
+              <Text style={styles.meta} numberOfLines={1}>
+                {repo ? <Text style={[styles.repoName, repo.color ? { color: repo.color } : null]}>{repo.name}</Text> : null}
+                {repo && row.kind === 'commit' ? ' · ' : ''}
+                {row.kind === 'commit' ? `${row.shortHash} · ${row.authorName} · ${relativeTime(row.commitDate)}` : ''}
+              </Text>
+            </View>
           ) : null}
         </View>
       )}
@@ -96,7 +107,7 @@ export const CommitRow = memo(function CommitRow({
 type Badge = { key: string; text: string; style: object };
 
 /** A row's text as the desktop's table draws it. */
-function TableCells({ row, badges, repo }: { row: HistoryRow; badges: Badge[]; repo?: { name: string; color?: string } }) {
+function TableCells({ row, badges, repo, pictures }: { row: HistoryRow; badges: Badge[]; repo?: { name: string; color?: string }; pictures?: PictureSource }) {
   const commit = row.kind === 'commit';
   return (
     <>
@@ -114,9 +125,12 @@ function TableCells({ row, badges, repo }: { row: HistoryRow; badges: Badge[]; r
       <Text style={[styles.cell, styles.date]} numberOfLines={1}>
         {row.kind === 'uncommitted' ? '' : dayText(row.commitDate)}
       </Text>
-      <Text style={[styles.cell, styles.author]} numberOfLines={1}>
-        {commit ? row.authorName : ''}
-      </Text>
+      <View style={[styles.metaLine, styles.author]}>
+        {pictures && commit ? <AuthorPicture {...pictures} email={row.authorEmail} name={row.authorName} size={PICTURE_SIZE} /> : null}
+        <Text style={[styles.cell, styles.shrink]} numberOfLines={1}>
+          {commit ? row.authorName : ''}
+        </Text>
+      </View>
       <Text style={[styles.cell, styles.hash]} numberOfLines={1}>
         {commit ? row.shortHash : ''}
       </Text>
@@ -145,6 +159,7 @@ export function dayText(iso: string, now = new Date()): string {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', height: ROW_HEIGHT, paddingLeft: ROW_LEFT, paddingRight: ROW_RIGHT },
+  metaLine: { flexDirection: 'row', alignItems: 'center', gap: PICTURE_GAP },
   pressed: { backgroundColor: colors.surface },
   check: { width: CHECK_WIDTH, height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   selected: { backgroundColor: colors.raised },

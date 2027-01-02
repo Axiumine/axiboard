@@ -133,8 +133,13 @@ export default function RootLayout() {
             <Stack.Screen name="files" options={{ title: 'Files' }} />
             <Stack.Screen name="file" options={{ title: 'File' }} />
             <Stack.Screen name="local-file" options={{ title: 'File' }} />
+            <Stack.Screen name="compare-files" options={{ title: 'Compare' }} />
+            <Stack.Screen name="knowledge/file" options={{ title: 'Symbols' }} />
+            <Stack.Screen name="go-to-file" options={{ title: 'Go to file' }} />
+            <Stack.Screen name="untitled" options={{ title: 'Untitled' }} />
             <Stack.Screen name="timeline" options={{ title: 'Timeline' }} />
             <Stack.Screen name="file-diff" options={{ title: 'Change' }} />
+            <Stack.Screen name="file-at-revision" options={{ title: 'File' }} />
             <Stack.Screen name="schedule" options={{ title: 'Schedule' }} />
             <Stack.Screen name="schedules" options={{ title: 'Schedules' }} />
             <Stack.Screen name="prompt-improver-template" options={{ title: 'Improver prompt' }} />

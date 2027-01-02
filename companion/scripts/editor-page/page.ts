@@ -15,9 +15,16 @@
 //                                    after a find call, and when the text or the
 //                                    selection changes while something is searched
 //   openFind                         Cmd/Ctrl+F on a hardware keyboard
+//   save                             Cmd/Ctrl+S, or :w in Vim
+//   tools { line, column, selected, insertSpaces, size, language, vim }
+//                                    for the status line, after every change of these
+//   names { id, names }              the answer to languageNames(id)
 //   code { action, at }              a name pressed (code.ts): long press, right click, or a key of the desktop
 //   symbols { id, symbols }          the answer to symbols(id): the file's symbols (symbols.ts)
 //   at { id, at }                    the answer to symbolAt(id): the name at the cursor, or null
+//
+// tool(name) runs a command of tools.ts on the lines or the folds; setIndentation(setting, convert), setLanguage(name) and
+// setPrefs(prefs) are the desktop's status bar and its preferences.
 //
 // goTo(line, character) puts the cursor there (both from 0) and marks the line.
 //
@@ -74,7 +81,7 @@ import { julia } from '@codemirror/legacy-modes/mode/julia';
 import { r } from '@codemirror/legacy-modes/mode/r';
 import { groovy } from '@codemirror/legacy-modes/mode/groovy';
 import { perl } from '@codemirror/legacy-modes/mode/perl';
-import { grammar, shareModules, setLanguageHost, whenLoaded, languageReady } from './languages';
+import { addonOf, grammar, shareModules, setLanguageHost, whenLoaded, languageReady } from './languages';
 import { dracula } from '@ddietr/codemirror-themes/theme/dracula';
 import { unifiedMergeView } from '@codemirror/merge';
 
@@ -86,6 +93,10 @@ import { fileSymbols } from './symbols';
 import { held } from './held';
 import { changeTo } from './replace';
 import { changeMarks, markFrom } from './marks';
+import { setLanguageName } from './desktop/languages';
+import { THEME_EVENT } from './desktop/theme';
+import { runTool, setIndentation, setPrefs, toolsExtension, toolsState, wantsVim, type EditorPrefs } from './tools';
+import { putVim, type VimAddon } from './vim';
 import type { EditorPalette } from '@axiboard/shared/app-themes';
 
 // ── Languages ────────────────────────────────────────────────────────
@@ -323,27 +334,47 @@ function postFind(summary: { count: number; current: number; limited: boolean; e
   post(message);
 }
 
+let lastTools = '';
+function postTools(state: EditorState) {
+  const message = { type: 'tools', ...toolsState(state) };
+  const key = JSON.stringify(message);
+  if (key === lastTools) return;
+  lastTools = key;
+  post(message);
+}
+
+/** The app's own keys: before Vim, which has others for them. */
+const appKeys: [test: (event: KeyboardEvent) => boolean, type: string][] = [
+  [(event) => event.key.toLowerCase() === 'f', 'openFind'],
+  [(event) => event.key.toLowerCase() === 's', 'save'],
+];
+const appKeysFirst = Prec.highest(
+  EditorView.domEventHandlers({
+    keydown(event) {
+      const isMac = /Mac/.test(navigator.platform);
+      if (event.altKey || event.shiftKey || (isMac ? !event.metaKey || event.ctrlKey : !event.ctrlKey || event.metaKey)) return false;
+      const found = appKeys.find(([test]) => test(event));
+      if (!found) return false;
+      event.preventDefault();
+      post({ type: found[1] });
+      return true;
+    },
+  }),
+);
+
 function createState(text: string, filename: string, wrap: boolean, base?: string | null) {
   return EditorState.create({
     doc: text,
     extensions: [
+      appKeysFirst,
+      // Before the other keys, as Vim wants to be.
+      toolsExtension(text),
       lineNumbers(),
       changeMarks(marksBase),
       highlightSpecialChars(),
       history(),
       indentOnInput(),
       bracketMatching(),
-      // Shortcuts for a hardware keyboard; Cmd/Ctrl+F opens the app's find bar.
-      keymap.of([
-        {
-          key: 'Mod-f',
-          run: () => {
-            post({ type: 'openFind' });
-            return true;
-          },
-          preventDefault: true,
-        },
-      ]),
       keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
       findExtension(),
       multipleCursors(),
@@ -358,6 +389,7 @@ function createState(text: string, filename: string, wrap: boolean, base?: strin
       // Dirty, undo and redo change with the text, the cursors with the selection.
       EditorView.updateListener.of((update) => {
         if (update.docChanged || update.selectionSet) postState(update.state);
+        postTools(update.state);
         if (update.docChanged && !update.transactions.every((each) => each.annotation(byApp))) post({ type: 'changed' });
         if (currentFind && (update.docChanged || update.selectionSet)) postFind(findSummary(update.state));
       }),
@@ -366,24 +398,56 @@ function createState(text: string, filename: string, wrap: boolean, base?: strin
 }
 
 const view = new EditorView({ state: createState('', '', false), parent: document.getElementById('editor')! });
+// :w of Vim (grammars.ts).
+view.dom.addEventListener('cm-save', () => post({ type: 'save' }));
+
+/** Vim in the editor while it is wanted: its script comes the first time. */
+function followVim() {
+  const addon = wantsVim() ? addonOf<VimAddon>('vim') : null;
+  putVim(view, addon);
+}
 
 // A grammar the page asked for arrived: the file shown, if it is of that language, gets its colours.
 setLanguageHost({
   post,
   onReady: (addon: string) => {
-    const lang = languageEntry(shown.filename);
+    if (addon === 'vim') followVim();
+    const lang = chosenLanguage === null ? languageEntry(shown.filename) : languageNamed(chosenLanguage);
     if (lang && lang.support.addon === addon) view.dispatch({ effects: languageCompartment.reconfigure(lang.support()) });
   },
 });
 
+/** The language chosen for the file shown, in place of its name's. */
+let chosenLanguage: string | null = null;
+
+/** A new state starts with none of what is put in an editor later. */
+function afterNewState() {
+  const entry = chosenLanguage === null ? languageEntry(shown.filename) : languageNamed(chosenLanguage);
+  const effects: StateEffect<unknown>[] = [setLanguageName.of(entry?.name ?? null)];
+  if (chosenLanguage !== null) effects.push(languageCompartment.reconfigure(entry ? entry.support() : []));
+  view.dispatch({ effects });
+  followVim();
+}
+
+const languageNamed = (name: string): CodeLanguage | null => CODE_LANGUAGES.find((each) => each.name === name) ?? null;
+
+/** Another language for the file shown, by its name; null for plain text. */
+function setLanguage(name: string | null) {
+  chosenLanguage = name ?? '';
+  const entry = languageNamed(chosenLanguage);
+  view.dispatch({ effects: [setLanguageName.of(entry?.name ?? null), languageCompartment.reconfigure(entry ? entry.support() : [])] });
+}
+
 /** Shows a file: its text, highlighted by its name; `line` marks a line and scrolls it into view. */
 function load(text: string, filename: string, options?: LoadOptions | null) {
   const { line = null, wrap = false, base = null } = (options || {}) as LoadOptions;
+  if (filename !== shown.filename) chosenLanguage = null;
   original = held(text);
   shown = { filename, wrap, base };
   view.setState(createState(text, filename, wrap, base));
   lastState = '';
   postState(view.state);
+  afterNewState();
   if (currentFind) postFind(setFind(view, currentFind, { stay: true }));
   if (Number.isInteger(line) && (line as number) >= 1 && (line as number) <= view.state.doc.lines) {
     const at = view.state.doc.line(line as number);
@@ -423,6 +487,7 @@ function setLook(palette: EditorPalette | null) {
   // The style sheet's background shows around the editor ('' gives it back).
   document.documentElement.style.background = document.body.style.background = palette ? palette.background : '';
   view.dispatch({ effects: lookCompartment.reconfigure(look) });
+  window.dispatchEvent(new Event(THEME_EVENT));
 }
 
 /** What is selected, the ranges one a line; in a text that cannot be edited, what the page has selected. */
@@ -439,6 +504,7 @@ function revert() {
   view.scrollDOM.scrollTop = scrollTop;
   lastState = '';
   postState(view.state);
+  afterNewState();
   if (currentFind) postFind(setFind(view, currentFind, { stay: true }));
 }
 
@@ -502,6 +568,11 @@ function setMarksBase(text: string | null) {
 (window as PageWindow).ax = {
   load,
   setMarksBase,
+  tool: (name: string) => runTool(view, name),
+  setIndentation: (setting: { insertSpaces: boolean; size: number }, convert: boolean) => setIndentation(view, setting, convert),
+  setLanguage,
+  setPrefs: (prefs: Partial<EditorPrefs>) => setPrefs(view, prefs, followVim),
+  languageNames: (id: unknown) => post({ type: 'names', id, names: CODE_LANGUAGES.map(({ name }) => name).sort((a, b) => a.localeCompare(b)) }),
   setText,
   follow,
   setEditable,

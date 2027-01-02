@@ -127,9 +127,10 @@ function nativePlaces() {
 async function editorPlaces() {
   const { build } = require('esbuild');
   const { bundledPackages } = require(path.join(desktopScripts, 'third-party-notices.js'));
-  const { GRAMMARS, grammarSource } = await import('./editor-page/grammars.ts');
+  const { GRAMMARS, VIM_SOURCE, grammarSource } = await import('./editor-page/grammars.ts');
+  const { desktopParts } = await import('./editor-page/desktop-parts.mjs');
   const pages = ['editor-page/page.js', 'document-page/pdf.ts', 'document-page/pptx.ts'].map((page) => ({ entryPoints: [path.join(root, 'scripts', page)] }));
-  const inputs = [...pages, ...Object.keys(GRAMMARS).map((key) => ({ stdin: { contents: grammarSource(key), resolveDir: root, sourcefile: `lang-${key}.js`, loader: 'js' } }))];
+  const inputs = [...pages, { stdin: { contents: VIM_SOURCE, resolveDir: root, sourcefile: 'vim.js', loader: 'js' } }, ...Object.keys(GRAMMARS).map((key) => ({ stdin: { contents: grammarSource(key), resolveDir: root, sourcefile: `lang-${key}.js`, loader: 'js' } }))];
   const metafiles = [];
   for (const input of inputs) {
     const { metafile } = await build({
@@ -141,6 +142,7 @@ async function editorPlaces() {
       target: 'es2020',
       write: false,
       metafile: true,
+      plugins: [desktopParts(root)],
       logLevel: 'error',
     });
     metafiles.push(metafile);

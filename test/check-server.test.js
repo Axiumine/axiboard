@@ -49,9 +49,10 @@ async function check(root, argv, context = {}) {
 }
 
 const push = (local, remote) => () => `refs/heads/x ${local} refs/heads/x ${remote}\n`;
-const ALL = ['run --silent typecheck', 'run --silent type-coverage', 'run --silent lint', 'run --silent test:coverage'];
+const PUSHED = ['run --silent typecheck', 'run --silent type-coverage'];
+const ALL = [...PUSHED, 'run --silent lint', 'run --silent test:coverage'];
 
-test('a push that changes server/, shared/ or the code of the engine runs the checks on the Node of server/; another runs nothing', async (t) => {
+test('a push that changes server/, shared/ or the code of the engine runs the typecheck and the type coverage on the Node of server/; another runs nothing', async (t) => {
   const { root, first, folder } = repository(t);
   const desktop = commit(root, 'src/renderer/a.ts');
   assert.deepEqual(await check(root, [], { refs: push(desktop, first) }), { status: 0, text: '' });
@@ -61,19 +62,17 @@ test('a push that changes server/, shared/ or the code of the engine runs the ch
   for (const [index, file] of ['server/src/a.ts', 'shared/src/a.ts', 'src/main/a.ts', 'src/workers/a.ts', 'src/common/a.ts'].entries()) {
     const tip = commit(root, file);
     assert.deepEqual(await check(root, [], { refs: push(tip, before) }), { status: 0, text: '' });
-    assert.equal(asked(folder).length, ALL.length * (index + 1), file);
+    assert.equal(asked(folder).length, PUSHED.length * (index + 1), file);
     before = tip;
   }
-  assert.deepEqual(asked(folder).slice(0, ALL.length), ALL);
+  assert.deepEqual(asked(folder).slice(0, PUSHED.length), PUSHED);
   assert.equal(read(folder, 'bin/npm.path'), `${path.join(folder, 'bin')}\n`);
 });
 
-test('--all checks whatever changed, and --no-slow leaves the lint, the tests and their coverage out', async (t) => {
+test('--all runs the lint, the tests and their coverage too, whatever changed', async (t) => {
   const { root, folder } = repository(t);
   assert.deepEqual(await check(root, ['--all'], { env: {} }), { status: 0, text: '' });
   assert.deepEqual(asked(folder), ALL);
-  await check(root, ['--all', '--no-slow']);
-  assert.deepEqual(asked(folder).slice(ALL.length), ALL.slice(0, 2));
 });
 
 test('a check that fails stops none of the others, and each says what npm said', async (t) => {

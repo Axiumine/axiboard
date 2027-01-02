@@ -20,6 +20,8 @@ type SearchForm = {
   /** Comma-separated globs. */
   include: string;
   exclude: string;
+  /** The files Git ignores are searched too. */
+  includeIgnored?: boolean;
   replace: string;
 };
 
@@ -34,11 +36,11 @@ function queryOptions(form: SearchForm): Required<SearchOptions> {
 }
 
 /** The `opts` of search-project-files, or null while there is nothing to search for. */
-function searchOpts(form: SearchForm): (Required<SearchOptions> & { include?: string; exclude?: string; maxResults: number }) | null {
+function searchOpts(form: SearchForm): (Required<SearchOptions> & { include?: string; exclude?: string; includeIgnored?: true; maxResults: number }) | null {
   if (!form.query) return null;
   const include = form.include.trim();
   const exclude = form.exclude.trim();
-  return { ...queryOptions(form), ...(include ? { include } : {}), ...(exclude ? { exclude } : {}), maxResults: MAX_RESULTS };
+  return { ...queryOptions(form), ...(include ? { include } : {}), ...(exclude ? { exclude } : {}), ...(form.includeIgnored ? { includeIgnored: true as const } : {}), maxResults: MAX_RESULTS };
 }
 
 /** A match's identity within its file. */

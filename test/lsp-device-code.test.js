@@ -119,8 +119,9 @@ function renameFixture(t, extra = {}) {
     [pathToFileURL(money).href]: [{ range: range(0, 13), newText: 'toCent' }],
     ...extra,
   };
-  const lsp = fakeLsp({ 'textDocument/rename': { changes } });
-  return { ...made, cart, money, api: code(made.root, lsp), version: sha1(fs.readFileSync(cart, 'utf8')) };
+  const lspAnswer = { changes };
+  const lsp = fakeLsp({ 'textDocument/rename': lspAnswer });
+  return { ...made, lspAnswer, cart, money, api: code(made.root, lsp), version: sha1(fs.readFileSync(cart, 'utf8')) };
 }
 
 test('a rename: first the files it changes, then the same ones written', async (t) => {
@@ -148,6 +149,31 @@ test('a rename is refused for a stale file, a bad name and a change outside the 
   const refused = await far.api.rename(far.root, 'src/cart.ts', { ...at, version: far.version });
   assert.match(refused.error, /outside the project/);
   assert.ok(!refused.error.includes('elsewhere'));
+});
+
+test('a rename outside the project is made for a device that lists those files, after its token alone', async (t) => {
+  const outsideEdit = (outside) => ({ [pathToFileURL(outside).href]: [{ range: range(0, 0), newText: 'x' }] });
+  const { root, outside, lspAnswer, api, version } = renameFixture(t);
+  Object.assign(lspAnswer.changes, outsideEdit(outside));
+  const before = fs.readFileSync(outside, 'utf8');
+  const at = { line: 1, character: 0, name: 'toCent', version, outside: true };
+  const list = await api.rename(root, 'src/cart.ts', at);
+  assert.deepEqual(
+    list.outside.map(({ path: file, edits }) => [path.basename(file), edits]),
+    [['lib.ts', 1]],
+  );
+  assert.equal(fs.readFileSync(outside, 'utf8'), before, 'nothing is written before the yes');
+  // The token of the list is no way around for a device that does not show it.
+  assert.match((await api.rename(root, 'src/cart.ts', { ...at, outside: false, token: list.token })).error, /outside the project/);
+  assert.equal(fs.readFileSync(outside, 'utf8'), before);
+  assert.equal((await api.rename(root, 'src/cart.ts', { ...at, token: list.token })).applied, true);
+  assert.equal(fs.readFileSync(outside, 'utf8'), 'x\n');
+});
+
+test('a rename that makes a file is left to the computer', async (t) => {
+  const { root, lspAnswer, api, version } = renameFixture(t);
+  lspAnswer.documentChanges = [{ kind: 'create', uri: pathToFileURL(path.join(root, 'new.ts')).href }];
+  assert.match((await api.rename(root, 'src/cart.ts', { line: 1, character: 0, name: 'toCent', version, outside: true })).error, /makes or deletes files/);
 });
 
 test('paths are taken off any text', () => {

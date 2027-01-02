@@ -1,6 +1,7 @@
 # The checks and the tests of a pull request from outside: a fork's, or Dependabot's. A pull request of ours waits for
-# none: they all run when a version is tagged, before its release (release.yml). By hand, from the Actions tab, they run
-# on any branch.
+# none: they all run when a version is tagged, before its release (release.yml). Started by hand, they run on any branch
+# (`gh workflow run fast.yml --ref <branch>`): this is where ESLint on the whole tree and the tests of a branch of ours
+# run, as the pre-push hook leaves them out.
 name: Fast suite
 
 on:
@@ -19,10 +20,10 @@ jobs:
   fast:
     name: fast
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]'
-    # Our private runners. A pull request from a fork runs on a GitHub-hosted
+    # runner4, for a branch of ours. A pull request from a fork runs on a GitHub-hosted
     # runner: code from outside never runs on our machines.
     # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).
-    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
+    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["runner4"]') }}
     # 14 minutes on the home runner, 19 on runner3, over 30 on the slowest VPS runner these labels reach.
     timeout-minutes: 60
     steps:
@@ -38,10 +39,10 @@ jobs:
   companion:
     name: companion
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]'
-    # Our private runners. A pull request from a fork runs on a GitHub-hosted
+    # runner4, for a branch of ours. A pull request from a fork runs on a GitHub-hosted
     # runner: code from outside never runs on our machines.
     # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).
-    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
+    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["runner4"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,10 +57,10 @@ jobs:
   server:
     name: server
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]'
-    # Our private runners. A pull request from a fork runs on a GitHub-hosted
+    # runner4, for a branch of ours. A pull request from a fork runs on a GitHub-hosted
     # runner: code from outside never runs on our machines.
     # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).
-    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
+    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["runner4"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

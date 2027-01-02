@@ -13,6 +13,8 @@ import type { Extension } from '@codemirror/state';
 import * as cmState from '@codemirror/state';
 import * as cmView from '@codemirror/view';
 import * as cmLanguage from '@codemirror/language';
+import * as cmCommands from '@codemirror/commands';
+import * as cmSearch from '@codemirror/search';
 import * as cmAutocomplete from '@codemirror/autocomplete';
 import * as lezerCommon from '@lezer/common';
 import * as lezerHighlight from '@lezer/highlight';
@@ -29,6 +31,8 @@ export const SHARED_MODULES: Record<string, unknown> = {
   '@codemirror/state': cmState,
   '@codemirror/view': cmView,
   '@codemirror/language': cmLanguage,
+  '@codemirror/commands': cmCommands,
+  '@codemirror/search': cmSearch,
   '@codemirror/autocomplete': cmAutocomplete,
   '@lezer/common': lezerCommon,
   '@lezer/highlight': lezerHighlight,
@@ -70,6 +74,13 @@ export function setLanguageHost(host: { post: typeof post; onReady: typeof onRea
 
 function loaded(addon: string): AddonExports | null {
   return ((window as unknown as AddonWindow).__axEditorAddons && (window as unknown as AddonWindow).__axEditorAddons![addon]) || null;
+}
+
+/** What the script of `addon` gives, once the app has put it in the page: asked for until then. */
+export function addonOf<T>(addon: string): T | null {
+  const exports = loaded(addon);
+  if (!exports) ask(addon);
+  return exports as T | null;
 }
 
 function ask(addon: string) {

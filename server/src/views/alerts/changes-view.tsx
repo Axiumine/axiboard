@@ -6,9 +6,10 @@
 // An accept is "a" and then Enter (ui/prepared.tsx).
 import { lineDiff } from '@axiboard/shared/git-line-diff';
 import type { PendingDiff } from '@axiboard/shared/ide-diffs';
-import { useState, type ReactNode } from 'react';
+import type { BoxRenderable } from '@opentui/core';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
-import { useSettled } from '../../ui/guards';
+import { inSight, useSettled } from '../../ui/guards';
 import { escapeIsHeld, useKeys, useLoaded, useShell, type Shell } from '../../ui/hooks';
 import { DiffView, List, Message, State, type DiffViewProps, type ListRow } from '../../ui/kit';
 import { asTyped } from '../../ui/line-endings';
@@ -88,6 +89,9 @@ function useAnswer(reload: () => void): Answering {
   };
 }
 
+/** Fewer rows than this show nothing of a change. */
+const LEAST_DIFF = 3;
+
 function Change({ diff, focused, onFile }: Readonly<{ diff: PendingDiff; focused: boolean; onFile: DiffViewProps['onFile'] }>): ReactNode {
   const unified = unifiedDiff(diff);
   if (unified) return <DiffView diff={unified} path={diff.oldFilePath} focused={focused} onFile={onFile} />;
@@ -157,10 +161,12 @@ interface ShownProps {
   readonly listed: boolean;
   readonly select: (diffId: string) => void;
   readonly prepared: Yes;
+  /** Around the change itself. */
+  readonly change: RefObject<BoxRenderable | null>;
 }
 
 /** The files that wait, and the change of the one chosen. */
-function Shown({ diffs, diff, text, focused, listed, select, prepared }: ShownProps): ReactNode {
+function Shown({ diffs, diff, text, focused, listed, select, prepared, change }: ShownProps): ReactNode {
   const many = diffs.length > 1;
   // `f` in the diff goes to the next change that waits.
   const step = (direction: 1 | -1): void => {
@@ -174,7 +180,9 @@ function Shown({ diffs, diff, text, focused, listed, select, prepared }: ShownPr
       </box>
       {text === diff.newContent ? null : <Message text="Saved with your edits: a sends them." />}
       <Prepared yes={prepared} />
-      <Change key={diff.diffId} diff={{ ...diff, newContent: text }} focused={focused && !listed} onFile={many ? step : undefined} />
+      <box ref={change} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+        <Change key={diff.diffId} diff={{ ...diff, newContent: text }} focused={focused && !listed} onFile={many ? step : undefined} />
+      </box>
     </box>
   );
 }
@@ -194,7 +202,8 @@ export function ChangesView({ target, focused, leave }: ChangesProps): ReactNode
   const chosen = diffs.find(({ diffId }) => diffId === choosing);
   useLeave(focused && !chosen, leave);
   // The change on screen, with the text an accept sends.
-  const prepared = usePrepared(diff ? `${diff.diffId}\n${answer.textOf(diff)}` : '', focused && !chosen);
+  const change = useRef<BoxRenderable>(null);
+  const prepared = usePrepared(diff ? `${diff.diffId}\n${answer.textOf(diff)}` : '', focused && !chosen, () => inSight(change.current, LEAST_DIFF));
   const keys: KeyBinding[] = diff ? answerKeys({ diff, answer, choose: () => setChoosing(diff.diffId), settled, prepared }) : [];
   const many = diffs.length > 1;
   if (many) keys.push({ key: 'tab', label: 'files or diff', run: () => setPane(pane === 'diff' ? 'list' : 'diff') });
@@ -206,7 +215,7 @@ export function ChangesView({ target, focused, leave }: ChangesProps): ReactNode
         diff ? (
           <>
             <AnswerKeys focused={focused} bindings={keys} />
-            <Shown diffs={diffs} diff={diff} text={answer.textOf(diff)} focused={focused} listed={listed} select={select} prepared={prepared} />
+            <Shown diffs={diffs} diff={diff} text={answer.textOf(diff)} focused={focused} listed={listed} select={select} prepared={prepared} change={change} />
           </>
         ) : (
           <Message text="No change waits for your answer." />

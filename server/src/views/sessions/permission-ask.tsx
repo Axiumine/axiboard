@@ -95,7 +95,7 @@ export function PermissionAsk({ sessionId, call, focused, typing, look }: AskPro
   const { read } = reading;
   const may = settled && !sent;
   const page = (to: number) => (): void => reading.box.current?.scrollBy(to, 'viewport');
-  const prepared = usePrepared(`${sessionId}\n${call.callId}\n${call.text}`, focused && !typing.current);
+  const prepared = usePrepared(`${sessionId}\n${call.callId}\n${call.text}`, focused && !typing.current, reading.shown);
   useKeys(focused, [...answerKeys({ may: { no: may, yes: may && read }, answer, prepared, typing }), { key: '[', run: page(-0.9) }, { key: ']', run: page(0.9) }]);
   const hintColor = may ? theme.ok : theme.muted;
   return (

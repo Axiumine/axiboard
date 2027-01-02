@@ -312,3 +312,18 @@ test('a "y" typed after another letter answers no dialog', async () => {
   assert.equal(await state.answer, true);
   await screen.destroy();
 });
+
+test('in a window too small to show what a yes would run, no "y" is taken', async () => {
+  const screen = await open();
+  const state: { answer?: Promise<boolean> } = {};
+  await screen.run(() => {
+    state.answer = screen.hosts.dialogs.dialogs.confirm({ title: 'Run', text: 'rm -rf build', yes: 'Run it', allows: true });
+  });
+  await screen.resize(80, 3);
+  await screen.press('y');
+  assert.match(screen.hosts.dialogs.notice.get()?.text ?? '', /the window is too small to show what it allows/);
+  assert.doesNotMatch(await screen.frame(), /Enter allows it/);
+  await screen.press('escape');
+  assert.equal(await state.answer, false);
+  await screen.destroy();
+});

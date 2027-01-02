@@ -32,6 +32,8 @@ function fake(output = HISTORY, resolve: unknown = (asked: string[]) => asked.ma
         return { seq: 0 };
       },
       'terminal-input': true,
+      // None of them waits for an answer.
+      'get-session-states': [],
       'detach-terminal': true,
       'unfit-terminal': null,
       'set-viewing': true,

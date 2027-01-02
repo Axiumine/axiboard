@@ -13,7 +13,7 @@ import { VIEWS } from '../../../src/views/session-overview/index';
 import { DEFAULT_PAGE, prefsOf, type PagePrefs } from '../../../src/views/session-overview/prefs';
 import { createDemoLink } from '../../support/demo-data';
 import type { FakeLink } from '../../support/fake-link';
-import type { Screen } from '../../support/harness';
+import { APART_MS, pass, type Screen } from '../../support/harness';
 import { createHosts, renderInShell, type Hosts, type Rendered } from '../../support/render-view';
 import { viewIn } from './pick';
 
@@ -118,6 +118,8 @@ export async function show({ link = engine(), viewId = all.id, target = {}, widt
     command,
     focus: (has) => screen.run(() => focus.set(() => has)),
     typedIn: async () => {
+      // A pause first: a card that waits for an answer takes nothing typed in the breath of the key that chose it.
+      pass(APART_MS);
       await screen.type('q');
       return link.callsOf('terminal-input').at(-1)?.[0];
     },

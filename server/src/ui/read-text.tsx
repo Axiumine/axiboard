@@ -10,7 +10,7 @@
 import type { BoxRenderable, ScrollBoxRenderable, TextRenderable } from '@opentui/core';
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { present } from '../../../src/common/present';
-import { atEnd, useReadToEnd } from './guards';
+import { atEnd, canBeRead, TOO_SMALL, useReadToEnd } from './guards';
 import { useShell } from './hooks';
 import { Scroll } from './scroll';
 import { useTheme } from './theme';
@@ -20,9 +20,11 @@ export interface Reading {
   readonly box: RefObject<ScrollBoxRenderable | null>;
   /** The end was on screen. */
   readonly read: boolean;
-  /** The same, asked at the moment of a key. */
+  /** The text can be looked at now, all of its window on it. */
+  readonly shown: () => boolean;
+  /** Whether a yes may be taken, asked at the moment of a key: the end was seen, and the text can be looked at. */
   readonly seen: () => boolean;
-  /** Does what a yes does, or says that the end was not seen yet. */
+  /** Does what a yes does, or says why not. */
   readonly whenRead: (run: () => void) => void;
 }
 
@@ -31,12 +33,13 @@ export function useReading(key: string): Reading {
   const { dialogs } = useShell();
   const box = useRef<ScrollBoxRenderable>(null);
   const read = useReadToEnd(box, key);
-  const seen = (): boolean => read || atEnd(box.current);
+  const shown = (): boolean => canBeRead(box.current);
+  const seen = (): boolean => (read ? shown() : atEnd(box.current));
   const whenRead = (run: () => void): void => {
     if (seen()) run();
-    else dialogs.notice('Read to the end first: the arrows or page down.', 'error');
+    else dialogs.notice(shown() ? 'Read to the end first: the arrows or page down.' : TOO_SMALL, 'error');
   };
-  return { box, read, seen, whenRead };
+  return { box, read, shown, seen, whenRead };
 }
 
 /**

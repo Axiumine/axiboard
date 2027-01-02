@@ -22,7 +22,7 @@ interface PreviewProps {
 
 export function Preview({ title, text, yes, focused, onYes, onNo }: PreviewProps): ReactNode {
   const reading = useReading(text);
-  const prepared = usePrepared(`${title}\n${text}`, focused);
+  const prepared = usePrepared(`${title}\n${text}`, focused, reading.shown);
   // On Yes with nothing prepared: the end of the text was not seen yet.
   const [onIt, setOnIt] = useState(false);
   const prepare = (): void => {

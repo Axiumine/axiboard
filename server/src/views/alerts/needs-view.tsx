@@ -11,7 +11,7 @@ import type { ScrollBoxRenderable } from '@opentui/core';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { present } from '../../../../src/common/present';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
-import { useOneAnswer, useReadToEnd, useSettled } from '../../ui/guards';
+import { canBeRead, useOneAnswer, useReadToEnd, useSettled } from '../../ui/guards';
 import { useKeys, useLoaded, useShell } from '../../ui/hooks';
 import { List, Message, Scroll, useTheme, type ListRow } from '../../ui/kit';
 import { Prepared, usePrepared, type Yes } from '../../ui/prepared';
@@ -181,7 +181,7 @@ function Board({ read, needs, chosen, focused }: BoardProps): ReactNode {
   const seen = useReadToEnd(box, asks);
   const settled = useSettled(`${needs.map(needKey).join()}\n${key}`);
   const once = useOneAnswer(key);
-  const prepared = usePrepared(asks, focused);
+  const prepared = usePrepared(asks, focused, () => canBeRead(box.current));
   const inDetails = pane === 'details';
   const keys: KeyBinding[] = shown ? [{ key: 'tab', label: 'list or details', run: () => setPane(inDetails ? 'list' : 'details') }, ...answerKeys(shown, { actions, may: settled && seen, once, prepared })] : [];
   if (shown && inDetails) keys.push({ key: 'return', label: 'open', run: () => actions.open(shown) });

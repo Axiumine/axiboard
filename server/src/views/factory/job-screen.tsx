@@ -9,11 +9,13 @@ import { buttonRequest, composerOf, inboxRow, wordsRequest } from '@axiboard/sha
 import type { FullState } from '@axiboard/shared/factory-run-view';
 import type { FactoryStage } from '@axiboard/shared/factory-types';
 import type { FactoryJobDto } from '@axiboard/shared/remote/dto-factory';
-import { useState, type ReactNode } from 'react';
+import type { BoxRenderable } from '@opentui/core';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Link } from '../../link/link';
 import { attempt } from '../../ui/attempt';
 import { useCopy } from '../../ui/clipboard';
 import type { KeyBinding } from '../../ui/contract';
+import { inSight } from '../../ui/guards';
 import { messageOf, useKeys, useLoaded, useShell, type Shell } from '../../ui/hooks';
 import { plainText } from '../../ui/kit';
 import { LogText } from '../../ui/log-text';
@@ -189,12 +191,15 @@ function viewKeys(shell: Shell, props: JobProps, view: View): KeyBinding[] {
   ];
 }
 
-function useJobKeys(props: JobProps, view: View, writing: boolean): Yes {
+/** Fewer rows than this show nothing of what a job's yes is about. */
+const LEAST_BODY = 3;
+
+function useJobKeys(props: JobProps, view: View, writing: boolean, body: RefObject<BoxRenderable | null>): Yes {
   const shell = useShell();
   const copy = useCopy();
   const { job, focused } = props;
   const live = focused && !writing;
-  const prepared = usePrepared(`${job.id}\n${job.stage}`, live);
+  const prepared = usePrepared(`${job.id}\n${job.stage}`, live, () => inSight(body.current, LEAST_BODY));
   const inbox = inboxKeys(shell, props, { write: view.write, prepared });
   const taken = new Set(inbox.map((one) => one.key));
   const actions = actionKeys(shell, props, { write: view.write, prepared }).filter((one) => !taken.has(one.key));
@@ -263,13 +268,16 @@ export function JobScreen(props: JobProps): ReactNode {
   const [writing, setWriting] = useState<Writing | null>(() => (toWrite && job.stage === 'needs-info' ? writingOf(job, 'answer', null) : null));
   const shown = useShown(props);
   const write = (mode: ComposerMode): void => setWriting(writingOf(job, mode, shown.shown));
-  const prepared = useJobKeys(props, { ...shown, write }, writing !== null);
+  const body = useRef<BoxRenderable>(null);
+  const prepared = useJobKeys(props, { ...shown, write }, writing !== null, body);
   if (writing) return <Words props={props} writing={writing} onClose={() => setWriting(null)} />;
   return (
     <box flexDirection="column" flexGrow={1} paddingLeft={1}>
       {shown.shown ? <Message text={plainText(shown.shown.name)} tone="accent" /> : null}
       <Prepared yes={prepared} />
-      <Body props={props} shown={shown.shown} />
+      <box ref={body} flexDirection="column" flexGrow={1} flexShrink={1} flexBasis={0} minHeight={1}>
+        <Body props={props} shown={shown.shown} />
+      </box>
     </box>
   );
 }

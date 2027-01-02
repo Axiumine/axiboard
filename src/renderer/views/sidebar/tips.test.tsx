@@ -301,6 +301,51 @@ describe('the tab of another window', () => {
   });
 });
 
+describe('in the column of a compact sidebar', () => {
+  function column(): { list: HTMLElement; other: HTMLElement } {
+    const sidebar = document.createElement('div');
+    sidebar.id = 'sidebar';
+    sidebar.className = 'collapsed';
+    const lists = sidebar.appendChild(document.createElement('div'));
+    lists.className = 'sidebar-lists';
+    sidebar.append(strip);
+    strip.prepend(lists);
+    document.body.append(sidebar);
+    return { list: addTab(lists, 'Projects'), other: addTab(strip, 'Stats') };
+  }
+  afterEach(() => document.getElementById('sidebar')?.remove());
+
+  test('a button with a list has no tooltip, as its list has the name, and takes away one that is there', () => {
+    const { list, other } = column();
+    render(<SidebarTips strip={strip} />);
+    fireEvent.mouseEnter(list);
+    advance(1000);
+    expect(tipEl()?.hidden).toBe(true);
+    fireEvent.mouseEnter(other);
+    advance(350);
+    fireEvent.mouseEnter(list);
+    expect(tipEl()?.hidden).toBe(true);
+  });
+
+  test('the tooltip of another button is beside the column, where it covers no button', () => {
+    const { other } = column();
+    render(<SidebarTips strip={strip} />);
+    fireEvent.mouseEnter(other);
+    advance(350);
+    expect([tipEl()?.style.left, tipEl()?.style.top]).toEqual(['150px', '15px']);
+  });
+
+  test('a tooltip of the column that was due when the page went away is placed nowhere and breaks nothing', () => {
+    const { other } = column();
+    const { unmount } = render(<SidebarTips strip={strip} />);
+    fireEvent.mouseEnter(other);
+    unmount();
+    advance(350);
+    expect(tipEl()).toBeNull();
+    expect(other.getAttribute('aria-describedby')).toBe('sidebar-tip');
+  });
+});
+
 describe('startSidebarTips', () => {
   test('without the strip there is nothing to start', () => {
     strip.remove();

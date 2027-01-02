@@ -9,6 +9,7 @@ import fs from 'fs';
 import { cleanText } from '../../shared/src/chat/transcript';
 import { parseLines } from './transcript-lines';
 import { present } from '../common/present';
+import { isRecord } from '../common/unknown-values';
 
 /** A block of a message's content, as far as the reader looks at it. */
 interface ContentBlock {
@@ -145,6 +146,9 @@ export function startWithin(entries: readonly unknown[], start: number, end: num
   }
   return from;
 }
+
+/** A line of a transcript that is an object: what is read of it is looked at where it is read. */
+export const isEntry = (value: unknown): value is TranscriptEntry => isRecord(value);
 
 /** Whether a viewer entry belongs to the conversation: its messages, tool calls and their results. */
 export function isConversationEntry(entry: TranscriptEntry | null | undefined): boolean {

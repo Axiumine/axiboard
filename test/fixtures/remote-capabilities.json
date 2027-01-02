@@ -339,6 +339,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "drop-file-draft": {
+  "params": 2,
+  "kind": "local"
+ },
  "duplicate-agent-profile": {
   "params": 1,
   "kind": "channel"
@@ -732,6 +736,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-file-draft": {
+  "params": 1,
+  "kind": "local"
+ },
  "get-file-sessions": {
   "params": 1,
   "kind": "channel"
@@ -985,6 +993,10 @@
   "params": 0,
   "kind": "local"
  },
+ "get-overlapping-pulls": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-overview-layout": {
   "params": 1,
   "kind": "channel"
@@ -1098,6 +1110,10 @@
   "kind": "channel"
  },
  "get-pull-request-job-log": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-texts": {
   "params": 3,
   "kind": "channel"
  },
@@ -1352,6 +1368,10 @@
  "list-env-files": {
   "params": 2,
   "kind": "run"
+ },
+ "list-file-drafts": {
+  "params": 0,
+  "kind": "local"
  },
  "list-folder-env-files": {
   "params": 1,
@@ -1805,6 +1825,10 @@
  "save-factory-settings": {
   "params": 2,
   "kind": "run"
+ },
+ "save-file-draft": {
+  "params": 2,
+  "kind": "local"
  },
  "save-installer": {
   "params": 2,

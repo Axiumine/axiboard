@@ -21,6 +21,7 @@
 import { allow } from './remote-api';
 import { fields, isBool, isMaxAge, isPath, isPlainObject, isString, oneOf, optional, type Check } from './remote-checks';
 import { checkParams } from './pull-request-edits';
+import { MAX_NUMBERS } from './pull-request-search';
 import { fieldsOf, isList } from '../common/unknown-values';
 
 const isId = isString(200);
@@ -85,6 +86,9 @@ const FILE_DIFF_OPTS = fields(
 // The conflicts with the target branch, which pull-request-conflicts.ts reads and never changes; it checks the branch's name.
 const isBase: Check = (v) => typeof v === 'string' && !!v && isString(250)(v) && !v.startsWith('-');
 const CONFLICT_OPTS = fields({ forge: oneOf('github', 'gitlab'), remote: optional(isRemote), number: isNumber, base: isBase }, ['forge', 'number', 'base']);
+const OVERLAP_OPTS = fields({ forge: oneOf('github', 'gitlab'), remote: optional(isRemote), number: isNumber }, ['forge', 'number']);
+// What the search looks through: as many as pull-request-search.ts reads at once.
+const TEXTS_OPTS = fields({ remote: optional(isRemote), numbers: arrayOf(isNumber, MAX_NUMBERS) }, ['numbers']);
 // One of pull-request-edits.js's kinds, with its own fields and nothing else.
 const EDIT_PARAMS: Check = (v) => isPlainObject(v) && (v.remote === undefined || v.remote === null || isRemote(v.remote)) && !fieldsOf(checkParams(v)).error;
 
@@ -99,6 +103,8 @@ allow('get-pull-request-file-diff', [isId, isPath, FILE_DIFF_OPTS]);
 allow('get-pull-request-checks', [isId, isPath, NUMBER_OPTS]);
 allow('get-pull-request-job-log', [isId, isPath, LOG_OPTS]);
 allow('get-pull-request-viewed', [isId, isPath, NUMBER_OPTS]);
+allow('get-pull-request-texts', [isId, isPath, TEXTS_OPTS]);
+allow('get-overlapping-pulls', [isId, isPath, OVERLAP_OPTS]);
 allow('get-pull-conflicts', [isId, isPath, CONFLICT_OPTS]);
 allow('get-pull-request-branches', [isId, isPath, BRANCH_OPTS]);
 allow('get-pull-request-candidates', [isId, isPath, CANDIDATE_OPTS]);

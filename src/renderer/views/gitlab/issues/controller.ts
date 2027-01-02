@@ -3,8 +3,8 @@
 // The GitLab Issues view's reading and its place: the shown repository's filter and page of issues, which page is open
 // (the list, an issue, the new issue), and the sessions filed under its issues. The React view draws what it holds; an
 // issue's own page and its changes are in issue-controller.ts.
-import { withState } from '../../../../common/gitlab-issue-filter';
-import type { GitlabIssueFilter, StateFilter } from '../../../../common/gitlab-issue-filter';
+import { withState } from '../../../../../shared/src/gitlab-issue-filter';
+import type { GitlabIssueFilter, StateFilter } from '../../../../../shared/src/gitlab-issue-filter';
 import type { GitlabProject, GitlabLink } from '../page-deps';
 import { ask } from './api';
 import { showWantedIssue, wantedGitlabIssues } from '../../issues/wanted-issue';

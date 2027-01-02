@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
 vi.mock('./filters', async (importOriginal) => ({ ...(await importOriginal<typeof import('./filters')>()), openFilter: vi.fn() }));
 
-import { defaultFilter } from '../../../../common/gitlab-issue-filter';
+import { defaultFilter } from '../../../../../shared/src/gitlab-issue-filter';
 import { makeCtl, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
 import type { IssuesController } from './controller';
 import { FilterBar } from './FilterBar';

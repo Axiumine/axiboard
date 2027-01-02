@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useMemo, useState } from 'react';
+import { router } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { IssuePageView, type IssueButton } from '@/components/issues/IssuePageView';
+import { useIssueAdmin } from '@/components/issues/useIssueAdmin';
+import { useIssueTexts } from '@/components/issues/useIssueTexts';
 import { gitlabEntry, gitlabPage, ISSUE_ACTION_COPY, issueAction, noticeOf, type GitlabRef } from '@/gitlab/model';
 import { editIssue, reloadGitlab, setGitlabNotice, useGitlabNotice, useIssue } from '@/gitlab/queries';
+import { gitlabChanges, gitlabTexts, isDescription } from '@/issues/texts';
 import { useGoneRow } from '@/overview/gone-rows';
+import { setPullDraft } from '@/pulls/queries';
 import { TextPrompt } from '@/components/TextPrompt';
 import { spacing } from '@/theme';
 import { IssueSide } from './IssueSide';
@@ -20,8 +25,11 @@ export function IssueDetail({ gitlabRef, number, title }: { gitlabRef: GitlabRef
   const notice = useGitlabNotice(gitlabRef.projectId);
   const pages = query.data?.pages;
   const head = useMemo(() => pages?.flatMap((page) => ('issue' in page && page.issue ? [page.issue] : []))[0], [pages]);
-  useGoneRow(gitlabRef.projectId, { kind: 'issue', repoPath: gitlabRef.folder, id: number }, query.isLoadingError || (!!head && head.state !== 'OPEN'));
-  const entries = useMemo(() => (pages ?? []).flatMap((page) => ('timeline' in page ? page.timeline.items : [])).map(gitlabEntry), [pages]);
+  const [isDeleted, setDeleted] = useState(false);
+  useGoneRow(gitlabRef.projectId, { kind: 'issue', repoPath: gitlabRef.folder, id: number }, isDeleted || query.isLoadingError || (!!head && head.state !== 'OPEN'));
+  const items = useMemo(() => (pages ?? []).flatMap((page) => ('timeline' in page ? page.timeline.items : [])), [pages]);
+  const entries = useMemo(() => items.map(gitlabEntry), [items]);
+  const texts = useMemo(() => (head ? gitlabTexts(head, items) : []), [head, items]);
 
   const [renaming, setRenaming] = useState(false);
   const save = async (doing: string, params: Record<string, unknown>) => {
@@ -29,6 +37,46 @@ export function IssueDetail({ gitlabRef, number, title }: { gitlabRef: GitlabRef
     const answer = await editIssue(gitlabRef, params);
     setGitlabNotice(gitlabRef.projectId, noticeOf(answer, 'Done.', 'GitLab did not do it.'));
   };
+  const change = (doing: string, params: Record<string, unknown>) => {
+    save(doing, params).catch(() => {});
+  };
+  /** A reaction says nothing when it is taken. */
+  const react = async (params: Record<string, unknown>) => {
+    const answer = await editIssue(gitlabRef, params);
+    if (!answer.ok) setGitlabNotice(gitlabRef.projectId, noticeOf(answer, '', 'GitLab did not take the reaction.'));
+  };
+  const tools = useIssueTexts({
+    texts,
+    changes: gitlabChanges(number),
+    onChange: (doing, params) => {
+      if (doing) change(doing, params);
+      else react(params).catch(() => {});
+    },
+    onEdit: (text) => {
+      const draftKey = `gitlab-issue-edit:${gitlabRef.folder}:${number}:${text.id}`;
+      setPullDraft(draftKey, text.body);
+      openWrite(gitlabRef, 'issue', number, { edit: isDescription(text) ? text.key : text.id, draftKey });
+    },
+  });
+  const remove = async () => {
+    setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: 'Deleting the issue…' });
+    const answer = await editIssue(gitlabRef, { kind: 'delete', number, confirmed: true });
+    setGitlabNotice(gitlabRef.projectId, noticeOf(answer, 'Issue deleted.', 'GitLab did not delete it.'));
+    if (!answer.ok) return;
+    setDeleted(true);
+    router.back();
+  };
+  const admin = useIssueAdmin({
+    service: 'GitLab',
+    number,
+    choices: head?.can.write ? [head.locked ? { label: 'Unlock discussion', doing: 'Unlocking the discussion', params: { kind: 'unlock', number } } : { label: 'Lock discussion', doing: 'Locking the discussion', params: { kind: 'lock', number } }] : [],
+    onChange: change,
+    onDelete: head?.can.delete
+      ? () => {
+          remove().catch(() => {});
+        }
+      : undefined,
+  });
   const action = head ? issueAction(head) : null;
   const buttons: IssueButton[] = head?.can.update ? [{ label: 'Edit title', onPress: () => setRenaming(true) }] : [];
   const onItem = useStartOnItem(gitlabRef.projectId);
@@ -40,7 +88,7 @@ export function IssueDetail({ gitlabRef, number, title }: { gitlabRef: GitlabRef
     });
   if (head && action) {
     const copy = ISSUE_ACTION_COPY[action];
-    const change = async () => {
+    const changeState = async () => {
       setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: `${copy.title}…` });
       const answer = await editIssue(gitlabRef, { kind: action, number: head.number });
       setGitlabNotice(gitlabRef.projectId, noticeOf(answer, 'Done.', 'GitLab did not do it.'));
@@ -51,7 +99,7 @@ export function IssueDetail({ gitlabRef, number, title }: { gitlabRef: GitlabRef
       onPress: () =>
         Alert.alert(copy.title, `#${head.number} ${head.title}\n\n${copy.text}`, [
           { text: 'Cancel', style: 'cancel' },
-          { text: copy.confirm, style: copy.destructive ? 'destructive' : 'default', onPress: change },
+          { text: copy.confirm, style: copy.destructive ? 'destructive' : 'default', onPress: changeState },
         ]),
     });
   }
@@ -59,17 +107,7 @@ export function IssueDetail({ gitlabRef, number, title }: { gitlabRef: GitlabRef
   return (
     <>
       <IssuePageView
-        side={
-          head && (
-            <IssueSide
-              gitlabRef={gitlabRef}
-              head={head}
-              onChange={(doing, params) => {
-                save(doing, params).catch(() => {});
-              }}
-            />
-          )
-        }
+        side={head && <IssueSide gitlabRef={gitlabRef} head={head} onChange={change} />}
         number={number}
         title={title}
         query={query}
@@ -79,9 +117,10 @@ export function IssueDetail({ gitlabRef, number, title }: { gitlabRef: GitlabRef
         notice={notice}
         onCloseNotice={() => setGitlabNotice(gitlabRef.projectId, null)}
         onReload={() => reloadGitlab(gitlabRef)}
-        onComment={head?.can.comment ? () => openWrite(gitlabRef, 'issue', head.number) : undefined}
-        buttons={buttons}
+        onComment={head?.can.comment ? () => openWrite(gitlabRef, 'issue', number, { draftKey: `gitlab-issue-comment:${gitlabRef.folder}:${number}`, close: action === 'close' ? '1' : '', reopen: action === 'reopen' ? '1' : '' }) : undefined}
+        buttons={[...buttons, ...admin.buttons]}
         service="GitLab"
+        tools={tools}
       >
         {head?.relatedMergeRequests.length ? (
           <View style={styles.related}>
@@ -96,6 +135,7 @@ export function IssueDetail({ gitlabRef, number, title }: { gitlabRef: GitlabRef
           </View>
         ) : null}
       </IssuePageView>
+      {admin.sheet}
       {onItem.sheet}
       <TextPrompt
         visible={renaming}

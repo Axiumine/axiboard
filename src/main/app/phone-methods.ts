@@ -10,6 +10,7 @@ import { originOfClient } from '../local-client';
 import { resolvePendingDiff, listPendingDiffs } from '../mcp-bridge';
 import { closeDeviceDashboards } from '../remote-merge-queue-dashboard';
 import { deviceDownloadsGone } from '../remote-downloads';
+import { createRemoteDrafts, draftId, type RemoteDraftsDeps } from '../remote-drafts';
 import { createFolder, listFoldersForPhone } from '../remote-files';
 import '../remote-folder-files';
 import { lensGone } from '../remote-lens';
@@ -21,6 +22,7 @@ import { createSessionFolders, type FolderChannel } from '../remote-session-fold
 import { createCodeMethods } from '../remote-code';
 import { drawForRemote } from './terminal-io';
 import type { CodeHost } from '../lsp/device-code';
+import type { DraftStore } from '../file-drafts';
 import type { ClientHandle } from '../remote-server';
 import type { OpenedFileAdded, OpenedFilesAnswer } from '../../../shared/src/remote/dto-files';
 import type { createPhoneFileAccess } from './phone-files';
@@ -33,6 +35,9 @@ export interface PhoneMethodsDeps {
   ipcMain: Parameters<typeof registerAttachments>[0];
   attachmentsDir: string;
   files: PhoneAccess;
+  /** The unsaved text of the editors (file-drafts.ts), and who tells of a change of it. */
+  drafts: RemoteDraftsDeps['drafts'] & Pick<DraftStore, 'follow'>;
+  emit: (channel: string, ...args: unknown[]) => void;
   codeHost: CodeHost;
   taskManager: Parameters<typeof createRemoteTasks>[0]['taskManager'];
   /** Whether a session known to the app ran in this folder. */
@@ -138,21 +143,40 @@ function listedFileMethods({ files, getHandler, describeOpenedFilesState }: Phon
 }
 
 // A project's files and folders, one entry at a time.
-function projectEntryMethods({ files }: PhoneMethodsDeps) {
+function projectEntryMethods({ files, drafts }: PhoneMethodsDeps) {
   const { phoneFiles } = files;
+  /** The unsaved text of a file that was renamed or moved goes with it. That of one in the Trash is kept: the device did not ask about it. */
+  const followed = async <T extends object>(done: Promise<T>): Promise<T> => {
+    const result = await done;
+    if ('action' in result && (result.action === 'rename' || result.action === 'move')) drafts.follow(result);
+    return result;
+  };
   return {
     'list-project-directory': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.list(projectPath, relativePath),
-    'manage-project-entry': (_client: ClientHandle, projectPath: string, ...rest: [relativePath: string, action: string, newName?: string]) => phoneFiles.manage(projectPath, ...rest),
+    'manage-project-entry': (_client: ClientHandle, projectPath: string, ...rest: [relativePath: string, action: string, newName?: string]) => followed(phoneFiles.manage(projectPath, ...rest)),
     'trash-project-entries': (_client: ClientHandle, projectPath: string, relativePaths: string[]) => phoneFiles.trashMany(projectPath, relativePaths),
     'upload-project-file-chunk': (_client: ClientHandle, projectPath: string, ...rest: [folderRelative: string, name: string, piece: Piece]) => phoneFiles.upload(projectPath, ...rest),
     'create-project-entry': (_client: ClientHandle, projectPath: string, ...rest: [folderRelative: string, name: string, kind: string]) => phoneFiles.create(projectPath, ...rest),
     'duplicate-project-entry': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.duplicate(projectPath, relativePath),
-    'paste-project-entry': (_client: ClientHandle, ...args: [sourcePath: string, sourceRelative: string, targetPath: string, targetRelative: string, mode: string]) => phoneFiles.paste(...args),
+    'paste-project-entry': (_client: ClientHandle, ...args: [sourcePath: string, sourceRelative: string, targetPath: string, targetRelative: string, mode: string]) => followed(phoneFiles.paste(...args)),
     'get-file-timeline': (_client: ClientHandle, projectPath: string, relativePath: string) => phoneFiles.timeline(projectPath, relativePath),
     'get-file-timeline-diff': (_client: ClientHandle, ...args: [projectPath: string, relativePath: string, hash: string | null | undefined, repoPath?: string, oldPath?: string]) => phoneFiles.timelineDiff(...args),
     'search-project-files': (client: ClientHandle, root: string, options: Parameters<typeof phoneFiles.search>[1]) => phoneFiles.search(root, options, client),
     'replace-in-project-files': (_client: ClientHandle, root: string, options: Parameters<typeof phoneFiles.replace>[1]) => phoneFiles.replace(root, options),
   };
+}
+
+// The unsaved text of a file, which the editors of the windows and of the other devices show too.
+function draftMethods({ files, drafts, emit }: PhoneMethodsDeps) {
+  return createRemoteDrafts({
+    drafts,
+    roots: files.readRoots,
+    isListed: files.isListed,
+    tell: (change) => {
+      emit('draft-changed', change);
+      emit('file-draft-changed', draftId(change.filePath), change.state);
+    },
+  });
 }
 
 // The folders of the lists of sessions, and the move of a plan into the database.
@@ -182,6 +206,7 @@ export function createPhoneMethods(deps: PhoneMethodsDeps) {
     ...sessionMethods(deps),
     ...listedFileMethods(deps),
     ...projectEntryMethods(deps),
+    ...draftMethods(deps),
     ...folderMethods(deps),
     ...createCodeMethods({ ...deps.codeHost, roots: files.phoneRoots }),
     ...createRepoPage({ roots: files.phoneRoots }),

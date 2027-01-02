@@ -8,11 +8,13 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 
 import { useLandingGuard } from '@/agents/quality/useLandingGuard';
 import { PullConflicts } from '@/components/pulls/PullConflicts';
+import { PullOverlap } from '@/components/pulls/PullOverlap';
 import { ChatMarkdown } from '@/components/chat/ChatMarkdown';
 import { DiffLines } from '@/components/git/DiffLines';
 import { mono } from '@/components/git/diff-style';
 import { Chips } from '@/components/form';
 import { usePullRefresh } from '@/components/PullRefresh';
+import { useIssueTexts, type TextTools } from '@/components/issues/useIssueTexts';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { NoticeBar } from '@/components/actions/parts';
 import { diffLines } from '@/git/model';
@@ -20,6 +22,7 @@ import {
   approvalText,
   errorTitle,
   eventLine,
+  failureText,
   noticeOf,
   FILE_MARKS,
   MR_ACTION_COPY,
@@ -33,6 +36,7 @@ import {
   positionText,
   statusWords,
   type GitlabRef,
+  type MergeOptions,
   type MergeRequestHead,
   type MrAction,
   type MrApprovals,
@@ -42,22 +46,26 @@ import {
 } from '@/gitlab/model';
 import { editMergeRequest, reloadGitlab, setGitlabNotice, useGitlabNotice, useMergeRequestPart } from '@/gitlab/queries';
 import { TextPrompt } from '@/components/TextPrompt';
+import { DESCRIPTION, mrChanges, mrTexts, noteKey } from '@/issues/texts';
 import { useAreaWidth } from '@/layout/size';
 import { useGoneRow } from '@/overview/gone-rows';
+import { setPullDraft } from '@/pulls/queries';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import { GitlabLink, Loading, MrIcon, openGitlabPage, openPipeline, openWrite, Pills, s, StatusIcon } from './parts';
+import { GitlabLink, Loading, MrIcon, openGitlabPage, openMergeRequest, openPipeline, openWrite, Pills, s, StatusIcon } from './parts';
+import { MergeRequestCommits } from './MergeRequestCommits';
 import { MergeRequestSide } from './MergeRequestSide';
+import { MergeSheet } from './MergeSheet';
 import { useStartOnItem } from '@/components/project/useStartOnItem';
 import { mrKey, mrPrompt } from '@axiboard/shared/forge-prompts';
 import type { GitlabProject } from '@axiboard/shared/remote/dto-gitlab';
 
-type Tab = 'overview' | 'changes' | 'pipelines';
+type Tab = 'overview' | 'commits' | 'changes' | 'pipelines';
 
 /**
  * A merge request as GitLab's page shows it: its head and what stands between it and the merge, with Merge, Approve and
- * a comment, and three tabs: Overview (the description and the discussions, threads with Reply and Resolve),
+ * a comment, and four tabs: Overview (the description and the discussions, each text with what may be done with it), Commits,
  * Changes (the files with their diffs) and Pipelines. Each change asks first, and the page is read again after it.
  */
 export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: GitlabRef; iid: number; title?: string }) {
@@ -72,10 +80,31 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
   const overview = useMergeRequestPart(gitlabRef, iid, 'overview');
   const changes = useMergeRequestPart(gitlabRef, iid, 'changes', visited.has('changes'));
   const pipelines = useMergeRequestPart(gitlabRef, iid, 'pipelines', visited.has('pipelines'));
+  const commits = useMergeRequestPart(gitlabRef, iid, 'commits', visited.has('commits'));
   const pull = usePullRefresh(() => (online ? reloadGitlab(gitlabRef) : undefined));
   const part = mrPart(overview.data, 'overview');
   const head = part?.head;
   useGoneRow(gitlabRef.projectId, { kind: 'pull', repoPath: gitlabRef.folder, id: iid }, !!head && head.state !== 'opened');
+
+  const [merging, setMerging] = useState<'merge' | 'merge-auto' | null>(null);
+  const texts = part ? mrTexts(part.head, part.timeline.items, part.me) : [];
+  const save = async (doing: string, params: Record<string, unknown>) => {
+    setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: `${doing}…` });
+    const answer = await editMergeRequest(gitlabRef, params);
+    setGitlabNotice(gitlabRef.projectId, noticeOf(answer, 'Done.', 'GitLab did not do it.'));
+  };
+  const tools = useIssueTexts({
+    texts,
+    changes: mrChanges(iid),
+    onChange: (doing, params) => {
+      save(doing ?? '', params).catch(() => {});
+    },
+    onEdit: (text) => {
+      const draftKey = `gitlab-mr-edit:${gitlabRef.folder}:${iid}:${text.id}`;
+      setPullDraft(draftKey, text.body);
+      openWrite(gitlabRef, 'mr', iid, { edit: text.id, draftKey });
+    },
+  });
 
   const choose = (next: Tab) => {
     setTab(next);
@@ -112,7 +141,6 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
         text: copy.confirm,
         style: copy.destructive ? 'destructive' : 'default',
         onPress: async () => {
-          if ((action === 'merge' || action === 'merge-auto') && !(await mayLand(gitlabRef.projectId, gitlabRef.folder, head.sha))) return;
           setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: `${copy.title}…` });
           const answer = await editMergeRequest(gitlabRef, mrEditParams(action, head));
           setGitlabNotice(gitlabRef.projectId, noticeOf(answer, 'Done.', 'GitLab did not do it.'));
@@ -121,10 +149,9 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
     ]);
   };
 
-  const save = async (doing: string, params: Record<string, unknown>) => {
-    setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: `${doing}…` });
-    const answer = await editMergeRequest(gitlabRef, params);
-    setGitlabNotice(gitlabRef.projectId, noticeOf(answer, 'Done.', 'GitLab did not do it.'));
+  const merge = async (action: 'merge' | 'merge-auto', options: MergeOptions) => {
+    if (!(await mayLand(gitlabRef.projectId, gitlabRef.folder, head.sha))) return;
+    await save(MR_ACTION_COPY[action].title, mrEditParams(action, head, options));
   };
   const advice = mergeAdvice(head);
   const actions = mrActions(head, part.approvals);
@@ -157,9 +184,10 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
           }}
         />
         {head.state === 'opened' && head.hasConflicts ? <PullConflicts projectId={gitlabRef.projectId} folder={gitlabRef.folder} remote={gitlabRef.remote} forge="gitlab" number={head.iid} base={head.targetBranch} /> : null}
+        {head.state === 'opened' ? <PullOverlap projectId={gitlabRef.projectId} folder={gitlabRef.folder} remote={gitlabRef.remote} forge="gitlab" number={head.iid} onOpen={(other) => openMergeRequest(gitlabRef, other.number, other.title)} /> : null}
         <View style={[s.buttons, styles.pad]}>
           {head.state === 'opened' && advice.allowed ? (
-            <Pressable onPress={() => run(advice.auto ? 'merge-auto' : 'merge')} disabled={!online} style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]} accessibilityRole="button">
+            <Pressable onPress={() => setMerging(advice.auto ? 'merge-auto' : 'merge')} disabled={!online} style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]} accessibilityRole="button">
               <Ionicons name="git-merge" size={14} color={colors.accent} />
               <Text style={[s.buttonText, s.primaryText]}>{advice.auto ? 'Merge when it passes' : 'Merge'}</Text>
             </Pressable>
@@ -175,7 +203,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
               <Text style={s.buttonText}>Reopen</Text>
             </Pressable>
           ) : null}
-          <Pressable onPress={() => openWrite(gitlabRef, 'mr', head.iid)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
+          <Pressable onPress={() => openWrite(gitlabRef, 'mr', iid, { draftKey: `gitlab-mr-comment:${gitlabRef.folder}:${iid}`, close: head.state === 'opened' ? '1' : '', reopen: head.state === 'closed' ? '1' : '' })} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
             <Ionicons name="chatbubble-outline" size={14} color={colors.textDim} />
             <Text style={s.buttonText}>Comment</Text>
           </Pressable>
@@ -195,6 +223,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
           <Chips
             items={[
               { key: 'overview', label: 'Overview' },
+              { key: 'commits', label: 'Commits' },
               { key: 'changes', label: `Changes${head.changesCount ? ` (${head.changesCount})` : ''}` },
               { key: 'pipelines', label: 'Pipelines' },
             ]}
@@ -202,7 +231,8 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
             onSelect={choose}
           />
         </View>
-        {tab === 'overview' ? <Overview gitlabRef={gitlabRef} head={head} items={part.timeline.items} truncated={part.timeline.truncated} timelineError={part.timeline.error} /> : null}
+        {tab === 'overview' ? <Overview gitlabRef={gitlabRef} head={head} items={part.timeline.items} truncated={part.timeline.truncated} timelineError={part.timeline.error} tools={tools} /> : null}
+        {tab === 'commits' ? <MergeRequestCommits commits={mrPart(commits.data, 'commits')} loading={commits.isLoading} failure={commits.data && !mrPart(commits.data, 'commits') ? failureText('error' in commits.data ? commits.data : undefined, 'The commits could not be read.') : undefined} url={head.url} /> : null}
         {tab === 'changes' ? <Changes files={mrPart(changes.data, 'changes')} loading={changes.isLoading} failure={changes.data && !mrPart(changes.data, 'changes') && 'error' in changes.data ? changes.data.error : undefined} /> : null}
         {tab === 'pipelines' ? <Pipelines gitlabRef={gitlabRef} answer={mrPart(pipelines.data, 'pipelines')} loading={pipelines.isLoading} /> : null}
         <View style={[s.buttons, styles.pad]}>
@@ -210,6 +240,17 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
         </View>
       </ScrollView>
       {onItem.sheet}
+      {tools.sheet}
+      {merging ? (
+        <MergeSheet
+          head={head}
+          action={merging}
+          onMerge={(options) => {
+            merge(merging, options).catch(() => {});
+          }}
+          onClose={() => setMerging(null)}
+        />
+      ) : null}
       <Sheet visible={menu} title={`!${head.iid}`} options={menuOptions} onClose={() => setMenu(false)} />
       <TextPrompt
         visible={renaming}
@@ -283,20 +324,21 @@ function MergeBox({ head, approvals, advice, threads, onPipeline }: { head: Merg
   );
 }
 
-function Overview({ gitlabRef, head, items, truncated, timelineError }: { gitlabRef: GitlabRef; head: MergeRequestHead; items: readonly MrTimelineItem[]; truncated: boolean; timelineError: string | null }) {
+function Overview({ gitlabRef, head, items, truncated, timelineError, tools }: { gitlabRef: GitlabRef; head: MergeRequestHead; items: readonly MrTimelineItem[]; truncated: boolean; timelineError: string | null; tools: TextTools }) {
   const width = useAreaWidth() - spacing.lg * 2;
   return (
     <View style={styles.pad}>
       {head.description.trim() ? <ChatMarkdown text={head.description} width={width} /> : <Text style={s.faint}>No description.</Text>}
+      {tools.under(DESCRIPTION)}
       <Text style={[s.sectionTitle, styles.gap]}>Discussion</Text>
       {timelineError ? <Text style={[s.faint, { color: colors.danger }]}>The discussion could not be read: {timelineError}</Text> : null}
-      {items.length ? items.map((item) => <TimelineRow key={`${item.kind}${item.id}`} gitlabRef={gitlabRef} iid={head.iid} item={item} width={width} />) : <Text style={s.faint}>Nothing here yet.</Text>}
+      {items.length ? items.map((item) => <TimelineRow key={`${item.kind}${item.id}`} gitlabRef={gitlabRef} iid={head.iid} item={item} width={width} tools={tools} />) : <Text style={s.faint}>Nothing here yet.</Text>}
       {truncated ? <Text style={s.faint}>Only the first part of the discussion is shown. The rest is on GitLab.</Text> : null}
     </View>
   );
 }
 
-function NoteView({ note, width }: { note: MrNote; width: number }) {
+function NoteView({ note, width, tools }: { note: MrNote; width: number; tools: TextTools }) {
   return (
     <View style={styles.note}>
       <Text style={s.faint}>
@@ -304,11 +346,12 @@ function NoteView({ note, width }: { note: MrNote; width: number }) {
         {note.edited ? ' · edited' : ''}
       </Text>
       <ChatMarkdown text={note.body} width={width - spacing.md * 2} />
+      {tools.under(noteKey(note))}
     </View>
   );
 }
 
-function TimelineRow({ gitlabRef, iid, item, width }: { gitlabRef: GitlabRef; iid: number; item: MrTimelineItem; width: number }) {
+function TimelineRow({ gitlabRef, iid, item, width, tools }: { gitlabRef: GitlabRef; iid: number; item: MrTimelineItem; width: number; tools: TextTools }) {
   if (item.kind === 'event')
     return (
       <Text style={[s.faint, styles.event]}>
@@ -318,7 +361,7 @@ function TimelineRow({ gitlabRef, iid, item, width }: { gitlabRef: GitlabRef; ii
   if (item.kind === 'note')
     return (
       <View style={s.card}>
-        <NoteView note={item.note} width={width} />
+        <NoteView note={item.note} width={width} tools={tools} />
       </View>
     );
   const resolve = async () => {
@@ -330,10 +373,10 @@ function TimelineRow({ gitlabRef, iid, item, width }: { gitlabRef: GitlabRef; ii
     <View style={[s.card, item.resolved && styles.resolved]}>
       {item.position ? <Text style={s.mono}>{positionText(item.position)}</Text> : null}
       {item.notes.map((note) => (
-        <NoteView key={note.id} note={note} width={width} />
+        <NoteView key={note.id} note={note} width={width} tools={tools} />
       ))}
       <View style={s.buttons}>
-        <Pressable onPress={() => openWrite(gitlabRef, 'mr', iid, item.id)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
+        <Pressable onPress={() => openWrite(gitlabRef, 'mr', iid, { thread: item.id })} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
           <Text style={s.buttonText}>Reply</Text>
         </Pressable>
         {item.resolvable ? (

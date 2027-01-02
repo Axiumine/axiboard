@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 vi.mock('../../../ui/context-menu', () => ({ showContextMenu: vi.fn() }));
 vi.mock('../../pull-requests/side-picker', () => ({ openPrSidePicker: vi.fn(), closeOpenSidePicker: vi.fn() }));
 
-import { defaultFilter } from '../../../../common/gitlab-issue-filter';
+import { defaultFilter } from '../../../../../shared/src/gitlab-issue-filter';
 import { flush, makeCtl, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
 import type { World } from '../../../../../testing/gitlab-issues-kit';
 import { showContextMenu } from '../../../ui/context-menu';
@@ -15,8 +15,8 @@ import { PICONS } from '../../../ui/icons';
 import { closeOpenSidePicker, openPrSidePicker } from '../../pull-requests/side-picker';
 import type { SidePickerOptions } from '../../pull-requests/side-picker';
 import type { IssuesController } from './controller';
-import { filterOn, openFilter } from './filters';
-import type { FilterKey } from './filters';
+import { openFilter } from './filters';
+import { filterOn, type FilterKey } from '../../../../../shared/src/gitlab-issue-filter';
 import { unchecked } from '../../../../../testing/stand-in';
 
 const menuMock = vi.mocked(showContextMenu);

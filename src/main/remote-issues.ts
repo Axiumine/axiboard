@@ -11,7 +11,7 @@
 // The new issue page reads the repository's templates (and its id), and the pickers its labels, people and
 // milestones.
 
-import { MAX_QUERY_LENGTH } from '../common/issue-query';
+import { MAX_QUERY_LENGTH } from '../../shared/src/issue-query';
 import { checkParams } from './issue-edits';
 import { allow } from './remote-api';
 import { fields, isMaxAge, isPath, isPlainObject, isString, isText, oneOf, optional, type Check } from './remote-checks';

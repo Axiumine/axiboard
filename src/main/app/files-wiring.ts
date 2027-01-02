@@ -24,6 +24,7 @@ import type { ShellDeps } from '../ipc/shell';
 import { resolvePendingDiff } from '../mcp-bridge';
 import { listProjectDirectory, openFileExternally, readPreviewFile, readProjectFile, resolveProjectEntry } from '../project-files';
 import * as projectSearch from '../project-search';
+import { draftId } from '../remote-drafts';
 import { resolveDocumentLink, resolveTerminalFiles } from '../terminal-file-links';
 import { register as registerFileWatch } from './file-watch';
 
@@ -79,7 +80,7 @@ export function createFilesIpc({ ipcMain, dataDir, log, emit, dialog, mainWindow
   }));
 
   // What the editors keep unsaved, read, dropped and listed (ipc/drafts.ts).
-  registerDrafts(ipcMain, () => ({ drafts, BrowserWindow, log }));
+  registerDrafts(ipcMain, () => ({ drafts, BrowserWindow, log, changed: (filePath, state) => emit('file-draft-changed', draftId(String(filePath)), state) }));
 
   // The files the viewer panels follow (app/file-watch.ts), read when a window asks and when a file changes.
   registerFileWatch(ipcMain, () => ({ path, fs, emit, setTimeout, clearTimeout, log }));

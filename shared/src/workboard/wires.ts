@@ -70,18 +70,26 @@ const flipped = ([x, y]: Point): Point => [y, x];
 const TURNED: Readonly<Record<Side, Side>> = { n: 'w', w: 'n', s: 'e', e: 's' };
 const turnedEnd = ({ point, side }: WireEnd): WireEnd => ({ point: flipped(point), side: TURNED[side] });
 
+/**
+ * How far across a wire between two level ends turns: past the further one when both leave the same way, halfway when they
+ * look at each other, and nowhere (null) when they turn their backs, as it then has to go around.
+ */
+function turnAt(isSameSide: boolean, [a, b]: Point, goesOn: number): number | null {
+  if (isSameSide) return goesOn > 0 ? Math.max(a, b) : Math.min(a, b);
+  return (b - a) * goesOn >= 0 ? (a + b) / 2 : null;
+}
+
 /** The corners between two ends, the first of which leaves to the right or to the left. */
 function levelCorners(from: WireEnd, to: WireEnd, bend: number): Point[] {
   const a = stepped(from, STUB);
   const b = stepped(to, STUB);
   const goesOn = OUT[from.side][0];
   if (isLevel(to.side)) {
-    const isFacing = to.side !== from.side && (b[0] - a[0]) * goesOn >= 0;
-    if (isFacing) {
-      const x = (a[0] + b[0]) / 2 + bend;
+    const x = turnAt(from.side === to.side, [a[0], b[0]], goesOn);
+    if (x !== null) {
       return [
-        [x, from.point[1]],
-        [x, to.point[1]],
+        [x + bend, from.point[1]],
+        [x + bend, to.point[1]],
       ];
     }
     const y = (from.point[1] + to.point[1]) / 2 + bend;

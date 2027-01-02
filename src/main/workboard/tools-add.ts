@@ -66,7 +66,7 @@ function textBox(_draft: Draft, op: Args): Made {
 function shape(_draft: Draft, op: Args): Made {
   const form = oneOf(op['shape'] ?? 'roundRect', SHAPES, '"shape"');
   const text = op['text'] === undefined ? null : richOf(op['text']);
-  const props: PropsOf['shape'] = { shape: form, fill: colorOf(op['color'], 'paper'), line: { color: 'ink', width: 2 }, ...(text && { text, size: FITS.shape.size }) };
+  const props: PropsOf['shape'] = { shape: form, fill: colorOf(op['color'], 'none'), line: { color: colorOf(op['color'], 'gray'), width: 1.5 }, ...(text && { text, size: FITS.shape.size }) };
   return { element: { kind: 'shape', props }, size: shapeSize(text ? plainText(text) : '', form) };
 }
 
@@ -146,7 +146,7 @@ export function connect(draft: Draft, op: Args): void {
   const [from, to] = ends;
   const route = op['route'] === undefined ? 'elbow' : oneOf(op['route'], ROUTES, '"route"');
   const label = op['label'] === undefined ? undefined : word(op['label'], '"label"');
-  const link = { id: draft.freshId(), z: wireOrder(draft, ends), from: from.id, to: to.id, route, label, color: colorOf(op['color'], 'ink') };
+  const link = { id: draft.freshId(), z: wireOrder(draft, ends), from: from.id, to: to.id, route, label, color: colorOf(op['color'], 'gray') };
   const wire = newConnector(link, (id) => draft.element(id).box);
   const holder = from.frame !== undefined && from.frame === to.frame ? from.frame : undefined;
   draft.put({ ...wire, ...(holder && { frame: holder }) }, op['ref']);

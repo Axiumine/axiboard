@@ -16,6 +16,25 @@ const moved = ([x, y, w, h]: Box, dx: number, dy: number): Box => [x + dx, y + d
 /** The box, if there is one, as a list to spread: a flatMap of boxes would take them apart. */
 const listed = (box: Box | null | undefined): Box[] => (box ? [box] : []);
 
+/** Whether the way from one point to another enters a box; along its border it does not. */
+function crosses([x, y, w, h]: Box, [ax, ay]: Point, [bx, by]: Point): boolean {
+  let from = 0;
+  let to = 1;
+  const sides: readonly Point[] = [
+    [ax - bx, ax - x],
+    [bx - ax, x + w - ax],
+    [ay - by, ay - y],
+    [by - ay, y + h - ay],
+  ];
+  for (const [step, room] of sides) {
+    if (step === 0) {
+      if (room <= 0) return false;
+    } else if (step < 0) from = Math.max(from, room / step);
+    else to = Math.min(to, room / step);
+  }
+  return to - from > 1e-6;
+}
+
 /** The box around all of them, or null for none. */
 function around(boxes: readonly Box[]): Box | null {
   const [first, ...rest] = boxes;
@@ -49,4 +68,4 @@ function turned(box: Box, degrees = 0): Box {
 const rounded = (value: number): number => Math.round(value) + 0;
 const roundedBox = ([x, y, w, h]: Box): Box => [rounded(x), rounded(y), rounded(w), rounded(h)];
 
-export { around, aroundPoints, centerOf, encloses, grown, isIn, listed, moved, rounded, roundedBox, touches, turned };
+export { around, aroundPoints, centerOf, crosses, encloses, grown, isIn, listed, moved, rounded, roundedBox, touches, turned };

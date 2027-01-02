@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // An agent's "add" of a widget, by its name: the widget makes what it shows (its "make", which may make a file), and the
 // widget goes on the board. A layout is given as add and connect ops, which are read here on a board of their own.
-import { around, moved, roundedBox } from '../../../shared/src/workboard/geometry';
+import { copies } from '../../../shared/src/workboard/copying';
+import { around } from '../../../shared/src/workboard/geometry';
 import { WIDGETS, type WidgetId } from '../../../shared/src/workboard/widgets/registry';
-import type { NewElement } from '../../../shared/src/workboard/types';
+import type { BoardElement, NewElement } from '../../../shared/src/workboard/types';
 import { addDrawing, connect, DRAWINGS, PLACE_KEYS } from './tools-add';
 import { fail, only, point, record, type Args } from './tools-args';
-import { bare, Draft } from './tools-draft';
+import { Draft } from './tools-draft';
 import { frameAt, namedFrame, placeBox, rewire, topOrder } from './tools-place';
 import type { Fields } from './widgets/part';
 import { WIDGET_PARTS } from './widgets/registry';
@@ -29,12 +30,16 @@ export function layoutElements(context: Draft['context'], ops: unknown): NewElem
   const sheet = new Draft([], context);
   for (const [at, op] of (ops as unknown[]).entries()) layoutOp(sheet, op, at);
   rewire(sheet);
-  return fromOrigin(sheet.live().map(bare));
+  return fromOrigin(sheet, sheet.live());
 }
 
-export function fromOrigin(elements: readonly NewElement[]): NewElement[] {
-  const all = around(elements.map(({ box }) => box));
-  return all ? elements.map((one) => ({ ...one, box: roundedBox(moved(one.box, -all[0], -all[1])) })) : [...elements];
+/** Elements of a board as they go in a file: from 0, 0, with the ends of a connector free where what it joins is left out. */
+export function fromOrigin(draft: Draft, elements: readonly BoardElement[]): NewElement[] {
+  // A connector is where what it joins is: its own box may not have been worked out.
+  const all = around(elements.filter(({ kind }) => kind !== 'connector').map(({ box }) => box));
+  const boxes = new Map(draft.live().map(({ id, box }) => [id, box]));
+  const [x, y] = all ?? [0, 0];
+  return copies(elements, (id) => boxes.get(id), { newId: draft.context.newId, dx: -x, dy: -y, above: '' });
 }
 
 /** What the widget's "make" and "rewrite" take from an op. */

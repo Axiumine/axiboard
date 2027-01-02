@@ -12,7 +12,7 @@ import { fromPlain } from '../rich';
 import { SHAPES } from '../shapes';
 import { fitBox } from '../text-size';
 import type { Box, ElementOf, NewElement, Point } from '../types';
-import { newConnector } from './connector';
+import { clearWire, newConnector, wireBox } from './connector';
 import { flowLayout } from './flow';
 import { fromOutline, type DiagramNode, type Graph, type Read } from './outline';
 
@@ -55,8 +55,9 @@ function sizeOf({ text, shape: form }: DiagramNode): Point {
   return [Math.round(w * roomy), Math.round(h * roomy)];
 }
 
-function shapeElement({ id, text, shape: form = 'roundRect', color: fill = 'paper' }: DiagramNode, box: Box, z: string): ElementOf<'shape'> {
-  return { id, kind: 'shape', box, z, props: { shape: form, fill, line: { color: 'ink', width: 2 }, text: fromPlain(text), size: 14 } };
+/** One with a colour has a border of that colour. */
+function shapeElement({ id, text, shape: form = 'roundRect', color }: DiagramNode, box: Box, z: string): ElementOf<'shape'> {
+  return { id, kind: 'shape', box, z, props: { shape: form, fill: color ?? 'none', line: { color: color ?? 'gray', width: 1.5 }, text: fromPlain(text), size: 14 } };
 }
 
 type Drawn = { elements: NewElement[]; error?: undefined } | { elements?: undefined; error: string };
@@ -69,7 +70,11 @@ function drawn({ nodes, edges }: Graph): NewElement[] {
   const boxes = new Map<string, Box>(sizes.map(({ id, size }) => [`node-${id}`, [...(places.get(id) ?? [0, 0]), ...size] as Box]));
   const boxOf = (id: string): Box | undefined => boxes.get(id);
   // The lines first in the order: none covers a node. An id of a node is of its own file, and those of the lines are apart.
-  const lines = edges.map(({ from, to, label }, index) => newConnector({ id: `line-${index + 1}`, z: orders[index] ?? 'V', from: `node-${from}`, to: `node-${to}`, label }, boxOf));
+  const lines = edges.map(({ from, to, label }, index) => {
+    const line = newConnector({ id: `line-${index + 1}`, z: orders[index] ?? 'V', from: `node-${from}`, to: `node-${to}`, label }, boxOf);
+    const props = clearWire(line.props, boxOf, [...boxes.values()]);
+    return { ...line, props, box: wireBox(props, boxOf) ?? line.box };
+  });
   const shapes = nodes.map((one, index) => shapeElement({ ...one, id: `node-${one.id}` }, boxOf(`node-${one.id}`) ?? [0, 0, 0, 0], orders[edges.length + index] ?? 'V'));
   return [...lines, ...shapes];
 }

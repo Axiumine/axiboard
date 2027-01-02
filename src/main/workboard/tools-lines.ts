@@ -42,7 +42,9 @@ const colorIn = ({ props }: BoardElement): string | undefined => {
 export function lineOf(element: BoardElement): string {
   const says = (SAYS[element.kind] as (one: BoardElement) => string)(element);
   const color = colorIn(element);
-  const parts = [element.id, kindOf(element), `[${element.box.join(',')}]`, says && JSON.stringify(oneLine(says, SHOWN)), color && color !== 'ink' && color !== 'none' && color !== 'paper' ? color : '', element.frame && `in:${element.frame}`, element.parent && `group:${element.parent}`, element.lock ? 'locked' : ''];
+  // A connector is where what it joins is.
+  const place = element.kind === 'connector' ? '' : `[${element.box.join(',')}]`;
+  const parts = [element.id, kindOf(element), place, says && JSON.stringify(oneLine(says, SHOWN)), color && color !== 'ink' && color !== 'none' && color !== 'paper' ? color : '', element.frame && `in:${element.frame}`, element.parent && `group:${element.parent}`, element.lock ? 'locked' : ''];
   return parts.filter(Boolean).join(' ');
 }
 

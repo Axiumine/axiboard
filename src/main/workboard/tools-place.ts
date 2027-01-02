@@ -3,7 +3,7 @@
 // Where an agent's things go: where it said, or the first free place near the last one, inside a frame when it named one.
 // With it, what follows a move: the contents of a frame or a group, the frame one is now in, and the connectors.
 import { around, centerOf, grown, isIn, moved, roundedBox, touches } from '../../../shared/src/workboard/geometry';
-import { wireBox } from '../../../shared/src/workboard/layout/connector';
+import { clearWire, wireBox } from '../../../shared/src/workboard/layout/connector';
 import { between, byOrder } from '../../../shared/src/workboard/order';
 import { GAP, beside, freeBox } from '../../../shared/src/workboard/placement';
 import { isWire, withMembers } from '../../../shared/src/workboard/removal';
@@ -100,20 +100,27 @@ export interface Wanted {
   moving?: ReadonlySet<string>;
 }
 
-function besideOf(draft: Draft, near: unknown, size: Point): Point {
+/** The free place nearest to a side of an element. The frame they are in holds them, and is not in the way. */
+function besideOf(draft: Draft, { near, size, frame }: Wanted, others: readonly BoardElement[]): Box {
   const given = record(near, '"near"');
   only(given, ['id', 'side'], '"near"');
   const side = oneOf(given['side'] ?? 'right', Object.keys(SIDES), '"near.side"');
-  return beside(draft.element(given['id']).box, size, SIDES[side] ?? 'e');
+  const neighbour = draft.element(given['id']);
+  const taken = others.filter(({ id }) => id !== frame && id !== neighbour.frame).map(({ box }) => box);
+  return freeBox(taken, size, beside(neighbour.box, size, SIDES[side] ?? 'e'));
 }
 
-function chosenBox(draft: Draft, { size, at, near, frame, moving = new Set() }: Wanted): Box {
+function chosenBox(draft: Draft, wanted: Wanted): Box {
+  const { size, at, near, frame, moving = new Set() } = wanted;
   if (at !== undefined) return roundedBox([...point(at, 'at'), ...size]);
   const others = draft.live().filter((one) => takesRoom(one) && !moving.has(one.id));
-  const taken = others.map(({ box }) => box);
-  if (near !== undefined) return freeBox(taken, size, besideOf(draft, near, size));
+  if (near !== undefined) return besideOf(draft, wanted, others);
   if (frame !== undefined) return freeInFrame(draft, draft.element(frame), size, moving);
-  return freeBox(taken, size, cornerNear(draft, size, others));
+  return freeBox(
+    others.map(({ box }) => box),
+    size,
+    cornerNear(draft, size, others),
+  );
 }
 
 /** The box for something to be put or moved; the frame it was named for grows to hold it. */
@@ -147,12 +154,18 @@ export function settleFrame(draft: Draft, id: string): void {
   if (frame !== element.frame) draft.patch(id, { frame: frame ?? null });
 }
 
-/** The boxes of the connectors whose ends moved. */
+const IN_THE_WAY: ReadonlySet<string> = new Set(['sticky', 'text', 'shape', 'image', 'icon', 'widget']);
+
+/** Once everything has its place: the connectors this call made go around what is in their way. */
 export function rewire(draft: Draft): void {
-  const boxes = new Map(draft.live().map(({ id, box }) => [id, box]));
-  for (const wire of draft.live().filter(isWire)) {
-    const box = wire.lock ? null : wireBox(wire.props, (id) => boxes.get(id));
-    if (box && !same(box, wire.box)) draft.patch(wire.id, { box });
+  const all = draft.live();
+  const boxes = new Map(all.map(({ id, box }) => [id, box]));
+  const boxOf = (id: string): Box | undefined => boxes.get(id);
+  const others = all.filter(({ kind, hidden }) => IN_THE_WAY.has(kind) && !hidden).map(({ box }) => box);
+  const added = new Set(draft.added);
+  for (const wire of all.filter(isWire).filter(({ id }) => added.has(id))) {
+    const props = clearWire(wire.props, boxOf, others);
+    draft.patch(wire.id, { box: wireBox(props, boxOf) ?? wire.box, props: { from: props.from, to: props.to } });
   }
 }
 

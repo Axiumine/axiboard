@@ -8,7 +8,7 @@ import { isWidgetId, WIDGET_IDS } from '../../../shared/src/workboard/widgets/re
 import { addDrawing, connect, DRAWINGS } from './tools-add';
 import { fail, idList, only, record, word, type Args } from './tools-args';
 import { arrange, group, reorder } from './tools-arrange';
-import { bare, type Draft } from './tools-draft';
+import type { Draft } from './tools-draft';
 import { patchOp } from './tools-patch';
 import { contentsOf, rewire } from './tools-place';
 import { addWidget, fromOrigin, made } from './tools-widget';
@@ -56,7 +56,7 @@ function save(draft: Draft, op: Args): void {
   const frame = draft.element(op['save']);
   if (frame.kind !== 'frame') fail(`"save" takes the id of a frame; "${frame.id}" is a ${frame.kind}.`);
   const name = word(op['name'], 'save needs "name", which').replace(BOARD_EXT, '');
-  const elements = fromOrigin([frame, ...contentsOf(draft, frame.id)].map(bare));
+  const elements = fromOrigin(draft, [frame, ...contentsOf(draft, frame.id)]);
   made(draft, 'layout', { name, elements });
 }
 

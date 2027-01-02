@@ -20,8 +20,6 @@ type SearchForm = {
   /** Comma-separated globs. */
   include: string;
   exclude: string;
-  /** The files Git ignores are searched too. */
-  includeIgnored?: boolean;
   replace: string;
   /** Also the files Git ignores: the computer's own search alone reads them. */
   includeIgnored?: boolean;

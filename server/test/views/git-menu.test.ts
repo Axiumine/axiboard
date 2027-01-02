@@ -3,6 +3,7 @@
 // The entries of the History's menu for each kind of row, as the desktop's menus list them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { RepoConfig } from '@axiboard/shared/git-graph-options';
 import type { RepoRow } from '@axiboard/shared/git-multi-history';
 import { defaultsOf, type ActionDialog } from '../../src/views/git/action-dialog';
 import { openRowMenu, type RowMenu } from '../../src/views/git/graph-menu';
@@ -221,7 +222,7 @@ test('an issue of the subject is opened from the menu, and a branch gives its is
   assert.match((await menu({ row: on, facts: facts({ config, hg: true }) }, 'fix-12: Create Pull Request…')).opened[0]?.link ?? '', /github\.com/);
   // Detached, the destination is main.
   assert.match((await menu({ row: on, facts: facts({ config, head: { branch: null, head: 'x' } }) }, 'fix-12: Pull Request Address…')).opened[0]?.link ?? '', /compare\/main\.\.\.fix-12/);
-  assert.ok(!(await menu({ row: on, facts: facts({ config: { pullRequestProvider: 'github' } }) })).titles.includes('fix-12: Create Pull Request…'));
+  assert.ok(!(await menu({ row: on, facts: facts({ config: { pullRequestProvider: 'github' } as unknown as RepoConfig }) })).titles.includes('fix-12: Create Pull Request…'));
 });
 
 test('a commit with one child that is no merge can be dropped', async () => {

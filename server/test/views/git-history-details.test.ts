@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // An open commit of the History: its parents, message, files and code review, and the authors' pictures.
+import type { RepoConfig } from '@axiboard/shared/git-graph-options';
 import { isRecord } from '@axiboard/shared/is-record';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -165,7 +166,7 @@ test('a code review marks the files seen, and ends', async () => {
 
 test('a review that was under way is read, whatever it holds', async () => {
   const saved = { codeReview: { [hashOf('merge')]: { reviewedPaths: ['src/a.ts', 7], startedAt: 5 }, other: { reviewedPaths: 'none' } } };
-  const opened = await view(settingsOf(saved));
+  const opened = await view(settingsOf(saved as unknown as RepoConfig));
   assert.match(await keys(opened, ...down(MERGE), 'return'), /1 of 2 reviewed/);
   await opened.destroy();
   const odd = await view(settingsOf({ codeReview: { [hashOf('merge')]: { startedAt: 5 } } }));

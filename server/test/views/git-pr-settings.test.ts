@@ -19,7 +19,7 @@ test('the fields start from what is saved', () => {
   );
   assert.match(JSON.stringify(fields[2]), /"gone".*"origin".*"fork"/);
   assert.deepEqual(
-    prFields({ pullRequestProvider: 'x' }, offeredTo([], {})).map((field) => field.value),
+    prFields({ pullRequestProvider: 'x' } as unknown as RepoConfig, offeredTo([], {})).map((field) => field.value),
     ['', '', '', '', 'main'],
   );
   assert.deepEqual(OFFERED.providers.length, 1);

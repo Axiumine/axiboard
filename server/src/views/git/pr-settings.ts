@@ -38,7 +38,8 @@ const KINDS = [
   ['custom', 'Custom'],
 ] as const;
 
-const IDS = ['prKind', 'prCustom', 'prSource', 'prDest', 'prBranch'];
+const IDS = ['prKind', 'prCustom', 'prSource', 'prDest', 'prBranch'] as const;
+type Written = Record<(typeof IDS)[number], string>;
 
 const saved = (config: RepoConfig): Readonly<Record<string, unknown>> => (isRecord(config['pullRequestProvider']) ? config['pullRequestProvider'] : {});
 
@@ -65,12 +66,12 @@ export function prFields(config: RepoConfig, offered: PrOffered): Field[] {
 }
 
 /** The five values, as written or as they were; null when none was changed. */
-function written(config: RepoConfig, values: FormValues, offered: PrOffered): Record<string, string> | null {
+function written(config: RepoConfig, values: FormValues, offered: PrOffered): Written | null {
   const fields = prFields(config, offered);
   const changed = fields.some((field) => values[field.id] !== undefined && values[field.id] !== field.value);
   if (!changed) return null;
   const now = new Map(fields.map((field) => [field.id, textOf(values[field.id] ?? field.value).trim()]));
-  return Object.fromEntries(IDS.map((id) => [id, textOf(now.get(id))]));
+  return Object.fromEntries(IDS.map((id) => [id, textOf(now.get(id))])) as Written;
 }
 
 const customOf = (name: string, { providers }: PrOffered): Custom | undefined => providers.find((provider) => provider.name === name);

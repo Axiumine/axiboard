@@ -335,7 +335,7 @@ function TimelineRow({ gitlabRef, iid, item, width }: { gitlabRef: GitlabRef; ii
         <NoteView key={note.id} note={note} width={width} />
       ))}
       <View style={s.buttons}>
-        <Pressable onPress={() => openWrite(gitlabRef, 'mr', iid, item.id)} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
+        <Pressable onPress={() => openWrite(gitlabRef, 'mr', iid, { thread: item.id })} style={({ pressed }) => [s.button, pressed && s.pressed]} accessibilityRole="button">
           <Text style={s.buttonText}>Reply</Text>
         </Pressable>
         {item.resolvable ? (

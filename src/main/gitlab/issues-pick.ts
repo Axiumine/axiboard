@@ -4,7 +4,7 @@
 // too), the people who may be assigned, its milestones, and its issue templates (the Markdown files of
 // `.gitlab/issue_templates`, read through the repository API).
 
-import { encodeValue, validText } from '../../common/gitlab-issue-filter';
+import { encodeValue, validText } from '../../../shared/src/gitlab-issue-filter';
 import { projectEndpoint, restGet } from './api';
 import type { RestResult } from './api';
 import { badRequest, labelOf, list, milestoneOf, num, obj, personOf, rec, str, summary, targetFor, text } from './issues-common';

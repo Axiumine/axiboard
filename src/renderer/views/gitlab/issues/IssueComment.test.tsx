@@ -16,7 +16,7 @@ import type { MenuItem } from '../../../ui/menu-model';
 import { IssueComment } from './IssueComment';
 import type { IssuesController } from './controller';
 import type { Message } from './model';
-import { REACTIONS } from './parts';
+import { REACTIONS } from '../../../../../shared/src/gitlab-reactions';
 import { unchecked } from '../../../../../testing/stand-in';
 
 /** The item at `index`, which the test knows is there. */

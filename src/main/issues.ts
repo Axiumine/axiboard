@@ -9,7 +9,7 @@
 // runs, the remote it picks and the errors it gives are the Pull Requests view's, and a test's fake gh
 // answers here too.
 
-import { DEFAULT_QUERY, scopedQuery, validQuery, withState } from '../common/issue-query';
+import { DEFAULT_QUERY, scopedQuery, validQuery, withState } from '../../shared/src/issue-query';
 import { bool, colorOf, dig, nodes, num, str, text } from './gql-read';
 import type { Node } from './gql-read';
 import * as pr from './pull-requests';

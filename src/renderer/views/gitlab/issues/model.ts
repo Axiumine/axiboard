@@ -3,8 +3,8 @@
 // The GitLab Issues view's data: what main answers (src/main/gitlab/issues*.ts), what a repository keeps of it while
 // the app runs (its filter, its page of issues, the issue pages read, the issue being written), and the words made
 // from an issue (its Start prompt, the name its sessions are filed under).
-import { defaultFilter } from '../../../../common/gitlab-issue-filter';
-import type { GitlabIssueFilter } from '../../../../common/gitlab-issue-filter';
+import { defaultFilter } from '../../../../../shared/src/gitlab-issue-filter';
+import type { GitlabIssueFilter } from '../../../../../shared/src/gitlab-issue-filter';
 import type { GitlabLink } from '../page-deps';
 
 export type IssueState = 'OPEN' | 'CLOSED';

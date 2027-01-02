@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The pull requests of Axiboard Mobile and Axiboard Remote are searched by title, description, comment and changed file, and filtered by author (**People**), and **Prompt** copies a prompt about those shown. A check opens in the Actions view, and the page of a pull request or a merge request says which other open ones change the same files.
 - A file open on Axiboard Mobile or Axiboard Remote is shown again by itself when it changes on the computer, where you are in it, and bars beside the line numbers mark what differs from git's copy of it, as on the computer.
 - A commit of a file's **Timeline** in Axiboard Mobile and Axiboard Remote has a menu (long press): the file as that commit left it, the commit in the Git Graph, and its id and message to copy.
+- The issues of Axiboard Mobile and Axiboard Remote, on GitHub and on GitLab, have the computer's search and filters, and every change the computer makes to one: edit the description and the comments, give reactions, hide a comment (GitHub), delete a comment, lock, pin (GitHub), set the due date and the confidentiality (GitLab), close or reopen with a comment, and delete the issue, which is asked first.
 
 ### Changed
 

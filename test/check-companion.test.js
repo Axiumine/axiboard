@@ -39,7 +39,7 @@ async function check(root, argv, refs = () => assert.fail("git's refs are not re
 
 const push = (local, remote) => () => `refs/heads/x ${local} refs/heads/x ${remote}\n`;
 
-test('a push that changes companion/ or shared/ runs the typechecks and the lint; another runs nothing', async (t) => {
+test('a push that changes companion/ or shared/ runs the typechecks alone; another runs nothing', async (t) => {
   const { root, first, stubs } = repository(t);
   const desktop = commit(root, 'src/a.ts');
   assert.deepEqual(await check(root, [], push(desktop, first)), { status: 0, text: '' });
@@ -47,18 +47,11 @@ test('a push that changes companion/ or shared/ runs the typechecks and the lint
 
   const companion = commit(root, 'companion/src/a.ts');
   assert.deepEqual(await check(root, [], push(companion, desktop)), { status: 0, text: '' });
-  assert.deepEqual(callsOf(stubs, 'npm'), ['run --silent typecheck', 'run --silent desktop:typecheck', 'run --silent lint']);
+  assert.deepEqual(callsOf(stubs, 'npm'), ['run --silent typecheck', 'run --silent desktop:typecheck']);
 
   const shared = commit(root, 'shared/src/a.ts');
   await check(root, [], push(shared, companion));
-  assert.equal(callsOf(stubs, 'npm').length, 6);
-});
-
-test('a push with --no-lint runs the typechecks alone', async (t) => {
-  const { root, first, stubs } = repository(t);
-  const companion = commit(root, 'companion/src/a.ts');
-  assert.deepEqual(await check(root, ['--no-lint'], push(companion, first)), { status: 0, text: '' });
-  assert.deepEqual(callsOf(stubs, 'npm'), ['run --silent typecheck', 'run --silent desktop:typecheck']);
+  assert.equal(callsOf(stubs, 'npm').length, 4);
 });
 
 test('a new branch is compared with origin/main, and a commit that is not here with it too', async (t) => {
@@ -82,7 +75,7 @@ test('a deleted branch, and a push of nothing, change nothing', async (t) => {
   assert.equal(reachesCompanion(root, ''), false);
 });
 
-test('--all runs the tests too, whatever changed', async (t) => {
+test('--all runs the lint and the tests too, whatever changed', async (t) => {
   const { root, stubs } = repository(t);
   assert.deepEqual(await check(root, ['--all']), { status: 0, text: '' });
   assert.deepEqual(callsOf(stubs, 'npm'), ['run --silent typecheck', 'run --silent desktop:typecheck', 'run --silent lint', 'run --silent test']);

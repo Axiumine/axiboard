@@ -2,7 +2,22 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { command, type KeyPair, type PaletteCommand } from './command';
 
-const LABELS = { definition: 'Go to definition', usages: 'Find usages', rename: 'Rename symbol…', symbols: 'Go to symbol in file…', line: 'Go to line…', find: 'Find in file', edit: 'Edit', save: 'Save', undo: 'Undo', redo: 'Redo', newFile: 'New file…', newFolder: 'New folder…', search: 'Search in files' };
+const LABELS = {
+  definition: 'Go to definition',
+  usages: 'Find usages',
+  rename: 'Rename symbol…',
+  symbols: 'Go to symbol in file…',
+  line: 'Go to line…',
+  find: 'Find in file',
+  edit: 'Edit',
+  save: 'Save',
+  undo: 'Undo',
+  redo: 'Redo',
+  goTo: 'Go to file…',
+  newFile: 'New file…',
+  newFolder: 'New folder…',
+  search: 'Search in files',
+};
 
 /** The editor's keys (scripts/editor-page). */
 const KEYS: Partial<Record<keyof typeof LABELS, KeyPair>> = {
@@ -11,6 +26,7 @@ const KEYS: Partial<Record<keyof typeof LABELS, KeyPair>> = {
   rename: ['F2', 'F2'],
   symbols: ['⇧⌘O', 'Ctrl+Shift+O'],
   line: ['⌃G', 'Ctrl+G'],
+  goTo: ['⌘P', 'Ctrl+P'],
   find: ['⌘F', 'Ctrl+F'],
   undo: ['⌘Z', 'Ctrl+Z'],
   redo: ['⇧⌘Z', 'Ctrl+Y'],

@@ -6,7 +6,7 @@ import { WebView as RNWebView, type WebViewMessageEvent, type WebViewProps } fro
 
 import { editorLook } from '@/app-theme/active';
 import { useReloadHold } from '@/app-theme/holds';
-import { call, languageScript, parseMessage, type CodeAction, type CursorAction, type EditorState, type FileSymbol, type FindOptions, type FindResult, type SymbolAt } from '@/editor/bridge';
+import { call, languageScript, parseMessage, type CodeAction, type CursorAction, type EditorPlace, type EditorPrefs, type EditorState, type EditorTool, type FileSymbol, type FindOptions, type FindResult, type Indentation, type SymbolAt } from '@/editor/bridge';
 import { EDITOR_HTML } from '@/editor/editor-html.generated';
 import { EDITOR_LANGUAGES } from '@/editor/editor-languages.generated';
 import { useEditorFont } from '@/editor/font';
@@ -49,6 +49,13 @@ export type CodeEditorHandle = {
   symbols(): Promise<FileSymbol[]>;
   /** The name at the cursor (read-only: where the file was last pressed), or null. */
   symbolAt(): Promise<SymbolAt | null>;
+  /** A command on the lines chosen, or on the folds of the file. */
+  tool(name: EditorTool): void;
+  /** Another indentation from here on; with `convert` what is there takes it too. */
+  setIndentation(to: Indentation, convert: boolean): void;
+  /** The file coloured as another language, by its name; null for plain text. */
+  setLanguage(name: string | null): void;
+  languageNames(): Promise<string[]>;
   /** The cursor at a line and character from 0, the line marked. */
   goTo(line: number, character?: number): void;
 };
@@ -65,6 +72,8 @@ export type CodeEditorHandle = {
  * each time the page loads the file, also after the system ended the page.
  * `marksBase` is what the marks beside the line numbers are measured from, as
  * in the desktop's editor: git's copy of the file, or its text as it was opened.
+ * `prefs` are how it is drawn, and Vim. `onPlace` hears where the cursor is and
+ * what the file is written with; `onSave` the keys that save.
  * The text size is the one all editors share (useEditorFont), or `fontSize`.
  * `onChange` is called at every edit (not on a load), for autosave's timer:
  * `onState` only hears of the first edit, as dirty does not change after it.
@@ -81,6 +90,9 @@ export function CodeEditor({
   fontSize,
   follows = false,
   marksBase = null,
+  prefs,
+  onPlace,
+  onSave,
   unsaved,
   onState,
   onChange,
@@ -98,6 +110,9 @@ export function CodeEditor({
   fontSize?: number;
   follows?: boolean;
   marksBase?: string | null;
+  prefs?: EditorPrefs;
+  onPlace?: (place: EditorPlace) => void;
+  onSave?: () => void;
   unsaved?: () => string | null;
   onState?: (state: EditorState) => void;
   onChange?: () => void;
@@ -110,13 +125,14 @@ export function CodeEditor({
   const webRef = useRef<WebViewHandle>(null);
   const ready = useRef(false);
   // The page's state as calls: sent again whenever the page (re)starts.
-  const shown = useRef({ load: '', editable: '', fontSize: '', find: '', marks: '' });
+  const shown = useRef({ load: '', editable: '', fontSize: '', find: '', marks: '', prefs: '' });
   // The questions the page has not answered yet, by their number.
   const texts = useRef(new Map<number, (answer: any) => void>());
   const onCodeRef = useRef(onCode);
   const nextId = useRef(1);
   const onStateRef = useRef(onState);
   const unsavedRef = useRef(unsaved);
+  const heard = useRef({ onPlace, onSave });
   // What the page was given besides the text: another one is another file.
   const given = useRef<{ file: unknown[] | null; line: number | undefined }>({ file: null, line: undefined });
   const onChangeRef = useRef(onChange);
@@ -135,6 +151,9 @@ export function CodeEditor({
   useEffect(() => {
     unsavedRef.current = unsaved;
   }, [unsaved]);
+  useEffect(() => {
+    heard.current = { onPlace, onSave };
+  }, [onPlace, onSave]);
   useEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
@@ -172,6 +191,12 @@ export function CodeEditor({
     given.current.line = line;
     run(isOther ? shown.current.load + putBack() : call('follow', text) + at);
   }, [text, filename, line, wrap, base, follows, run, putBack]);
+  const drawn = prefs && JSON.stringify(prefs);
+  useEffect(() => {
+    if (!drawn) return;
+    shown.current.prefs = call('setPrefs', JSON.parse(drawn));
+    run(shown.current.prefs);
+  }, [drawn, run]);
   useEffect(() => {
     shown.current.marks = call('setMarksBase', marksBase);
     run(shown.current.marks);
@@ -187,7 +212,7 @@ export function CodeEditor({
 
   /** Something the page is asked for: it answers with the number of the question. */
   const read = useCallback(
-    <T,>(what: 'getText' | 'getSelection' | 'symbols' | 'symbolAt') =>
+    <T,>(what: 'getText' | 'getSelection' | 'symbols' | 'symbolAt' | 'languageNames') =>
       new Promise<T>((resolve, reject) => {
         const id = nextId.current++;
         const timer = setTimeout(() => {
@@ -212,6 +237,10 @@ export function CodeEditor({
       symbolAt: () => read<SymbolAt | null>('symbolAt'),
       goTo: (line, character = 0) => run(call('goTo', line, character)),
       setText: (text) => run(call('setText', text)),
+      tool: (name) => run(call('tool', name)),
+      setIndentation: (to, convert) => run(call('setIndentation', to, convert)),
+      setLanguage: (name) => run(call('setLanguage', name)),
+      languageNames: () => read<string[]>('languageNames'),
       undo: () => run(call('undo')),
       redo: () => run(call('redo')),
       revert: () => run(call('revert')),
@@ -241,7 +270,7 @@ export function CodeEditor({
         // The first start, or the page loaded again: it starts empty either way.
         ready.current = true;
         setDirty(false);
-        webRef.current?.injectJavaScript(LOOK + shown.current.fontSize + shown.current.marks + shown.current.load + putBack() + shown.current.editable + shown.current.find);
+        webRef.current?.injectJavaScript(LOOK + shown.current.fontSize + shown.current.prefs + shown.current.marks + shown.current.load + putBack() + shown.current.editable + shown.current.find);
       } else if (message.type === 'loaded') {
         setLoaded(true);
       } else if (message.type === 'changed') {
@@ -252,6 +281,15 @@ export function CodeEditor({
       } else if (message.type === 'find') {
         const { type: _type, ...result } = message;
         onFindRef.current?.(result);
+      } else if (message.type === 'tools') {
+        const { type: _type, ...place } = message;
+        heard.current.onPlace?.(place);
+      } else if (message.type === 'save') {
+        heard.current.onSave?.();
+      } else if (message.type === 'names') {
+        const resolve = texts.current.get(message.id);
+        texts.current.delete(message.id);
+        resolve?.(message.names);
       } else if (message.type === 'openFind') {
         onOpenFindRef.current?.();
       } else if (message.type === 'needLanguage') {

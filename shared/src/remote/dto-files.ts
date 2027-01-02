@@ -4,6 +4,7 @@
 // a few small project calls (remote-api.js and the remote-* modules): JSON, as
 // call() sends it, so undefined comes as null. Moved from the phone app's modules.
 
+import type { QuickOpenFile } from '../quick-open-match';
 import type { SentFile } from '../notifications-model';
 import type { Project } from './dto';
 
@@ -33,6 +34,8 @@ export type ProjectFile = { ok: boolean; error?: string; code?: string; previewT
 
 /** watch-open-file: `id` names the file in open-file-changed, and to unwatch-open-file. */
 export type FileWatched = { ok: true; id: string } | { ok: false; error: string };
+/** find-project-files: those that answer what was typed, the likeliest first, out of `total`. */
+export type FoundFiles = { files: QuickOpenFile[]; total: number };
 
 /** A file of the Files tab's lists (get-opened-files): `exists` false for one that is gone, or that does not answer (`unreachable`). */
 export type ListedFile = { filePath: string; filename: string; displayPath: string; modified: string | null; exists: boolean; unreachable?: boolean };

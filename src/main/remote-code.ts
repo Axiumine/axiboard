@@ -4,7 +4,7 @@
 // rename-code-symbol, both only for a file of a project's folder.
 
 import { allow } from './remote-api';
-import { fields, isInt, isPath, isRelative, optional, type Check } from './remote-checks';
+import { fields, isBool, isInt, isPath, isRelative, optional, type Check } from './remote-checks';
 import { createDeviceCode, type DeviceCodeDeps } from './lsp/device-code';
 import type { CodeRenameAt, CodeSymbolAt } from '../../shared/src/remote/dto-code';
 
@@ -17,7 +17,7 @@ const isVersion: Check = (v) => typeof v === 'string' && /^[0-9a-f]{40}$/.test(v
 const isToken: Check = (v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
 
 allow('get-code-symbol', [isPath, isRelative, fields({ ...isPosition, word: optional(isText(200)), text: optional(isText(2_000_000)) }, ['line', 'character'])], { local: true });
-allow('rename-code-symbol', [isPath, isRelative, fields({ ...isPosition, name: isText(200), version: isVersion, token: optional(isToken) }, ['line', 'character', 'name', 'version'])], { local: true });
+allow('rename-code-symbol', [isPath, isRelative, fields({ ...isPosition, name: isText(200), version: isVersion, token: optional(isToken), outside: optional(isBool) }, ['line', 'character', 'name', 'version'])], { local: true });
 
 export function createCodeMethods(deps: DeviceCodeDeps) {
   const code = createDeviceCode(deps);

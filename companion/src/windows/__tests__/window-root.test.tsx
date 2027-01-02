@@ -49,6 +49,10 @@ jest.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: ({ childr
 jest.mock('@/app/(tabs)/notifications', () => ({}));
 jest.mock('@/app/(tabs)/processes', () => ({}));
 jest.mock('@/app/(tabs)/stats', () => ({}));
+jest.mock('@/app/compare-files', () => ({ __esModule: true, default: () => null }));
+jest.mock('@/app/diff', () => ({ __esModule: true, default: () => null }));
+jest.mock('@/app/file', () => ({ __esModule: true, default: () => null }));
+jest.mock('@/app/file-diff', () => ({ __esModule: true, default: () => null }));
 jest.mock('@/components/composer/CommandsWindow', () => ({}));
 jest.mock('@/components/git/GitChanges', () => ({}));
 jest.mock('@/components/notes/NoteEditor', () => ({}));

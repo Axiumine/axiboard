@@ -42,6 +42,36 @@ test('the archive of a remote branch asks the window which remotes the folder ha
   assert.equal(forwarded[0][3].remote, 'origin');
 });
 
+test('the picture of an author goes to a device whole, when the computer finds one', async (t) => {
+  const asked = [];
+  let url = 'axiboard-preview://token/a.png';
+  const ipcMain = { handle() {}, on() {} };
+  install(ipcMain);
+  ipcMain.handle('get-git-graph-avatar-url', async (_event, ...args) => {
+    asked.push(args);
+    return url === undefined ? undefined : { ok: true, url };
+  });
+  const was = wiring.avatarPicture;
+  t.after(() => {
+    wiring.avatarPicture = was;
+  });
+  const cache = fs.mkdtempSync(path.join(os.tmpdir(), 'git-graph-pictures-'));
+  t.after(() => fs.rmSync(cache, { recursive: true, force: true }));
+  require(srcPaths.file('git-graph-avatars')).init({ dataDir: cache });
+  const api = createRemoteApi({ getHandler });
+  const call = () => api.call('read-git-graph-avatar', ['p1', '/code/app', 'ann@example.com']);
+  // Found by the window, gone from the cache.
+  assert.deepEqual(await call(), { result: { ok: true, picture: null } });
+  wiring.avatarPicture = (email) => `data:${email}`;
+  assert.deepEqual(await call(), { result: { ok: true, picture: 'data:ann@example.com' } });
+  for (const none of [null, undefined]) {
+    url = none;
+    assert.deepEqual(await call(), { result: { ok: true, picture: null } });
+  }
+  assert.deepEqual(asked[0], ['p1', '/code/app', 'ann@example.com']);
+  assert.match((await api.call('read-git-graph-avatar', ['p1', '/code/app', 'x'.repeat(321)])).error, /Wrong parameter 3/);
+});
+
 test('the host of the avatars is set through projects.ts, and a phone may run these actions', (t) => {
   const file = srcPaths.file('projects');
   const calls = [];

@@ -2,10 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Running the Git Graph's actions on the computer: what each asks first (the desktop's dialog, as a sheet, or a question
 // when there is nothing to fill), one action at a time with its progress and a way to stop it, and why it failed.
+import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Alert } from 'react-native';
 
 import { ActionFormSheet } from '@/components/git/ActionFormSheet';
+import { openRepoTerminal } from '@/components/git/useGraphCommands';
 import { usesNetwork, type GraphAction } from '@/git/actions';
 import { onDesktopEvent, request } from '@/store/connection';
 import { eachInTurn, isOn, startValues, type ActionForm, type FormAnswer, type FormIo, type FormValues } from '@axiboard/shared/git-graph-form';
@@ -32,6 +34,19 @@ const sure = (text: string): Promise<boolean> =>
       { cancelable: false },
     );
   });
+
+/**
+ * The command of an interactive rebase, which the computer writes and does not run: nothing is typed in the terminal, the
+ * user pastes it there, as the desktop has it.
+ */
+function offerCommand(projectId: string, folder: string, command: string): void {
+  const copy = () => Clipboard.setStringAsync(command).catch(() => {});
+  Alert.alert('Interactive rebase', `Run this in a terminal of the repository:\n\n${command}`, [
+    { text: 'Close', style: 'cancel' },
+    { text: 'Copy', onPress: () => void copy() },
+    { text: 'Copy and open a terminal', onPress: () => void copy().then(() => openRepoTerminal(projectId, folder)) },
+  ]);
+}
 
 export type GraphActions = {
   running: (Task & { progress: string }) | null;
@@ -101,6 +116,7 @@ export function useGraphActions(projectId: string, folders: readonly string[], o
     const shown = inSight.current === one;
     if (answer?.error && !shown) Alert.alert(one.form.title, answer.error);
     if (answer && !answer.error && shown) ask(null);
+    if (typeof answer?.command === 'string') offerCommand(projectId, one.folder, answer.command);
     return answer;
   };
 

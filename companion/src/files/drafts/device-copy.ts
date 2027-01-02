@@ -26,18 +26,37 @@ function hash(text: string, seed: number): string {
 /** A name of its own for each file, which says nothing of it. */
 const fileOf = (key: string): File => new File(Paths.document, FOLDER, `${hash(key, 5381)}${hash(key, 52711)}.json`);
 
-function parse(text: string, key: string): DeviceCopy | null {
+function parse(text: string): DeviceCopy | null {
   const value = JSON.parse(text) as Partial<DeviceCopy> | null;
-  if (value?.key !== key || typeof value.base !== 'string') return null;
-  return { key, content: typeof value.content === 'string' ? value.content : null, base: value.base, seen: typeof value.seen === 'string' ? value.seen : null };
+  if (typeof value?.key !== 'string' || typeof value.base !== 'string') return null;
+  return { key: value.key, content: typeof value.content === 'string' ? value.content : null, base: value.base, seen: typeof value.seen === 'string' ? value.seen : null };
 }
 
 export function readCopy(key: string): DeviceCopy | null {
   try {
     const file = fileOf(key);
-    return file.exists ? parse(file.textSync(), key) : null;
+    const copy = file.exists ? parse(file.textSync()) : null;
+    return copy?.key === key ? copy : null;
   } catch {
     return null;
+  }
+}
+
+/** Every copy this device keeps. */
+export function listCopies(): DeviceCopy[] {
+  try {
+    const folder = new Directory(Paths.document, FOLDER);
+    if (!folder.exists) return [];
+    return folder.list().flatMap((entry) => {
+      try {
+        const copy = entry instanceof File ? parse(entry.textSync()) : null;
+        return copy ? [copy] : [];
+      } catch {
+        return [];
+      }
+    });
+  } catch {
+    return [];
   }
 }
 

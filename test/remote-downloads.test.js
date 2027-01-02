@@ -34,6 +34,8 @@ const actions = require(srcPaths.file('src/main/actions.ts'));
 const { offerHistoryWriter, historyWriter } = require(srcPaths.file('src/main/download-history-writer.ts'));
 const { createRemoteApi } = require(srcPaths.file('src/main/remote-api.ts'));
 const downloads = require(srcPaths.file('src/main/remote-downloads.ts'));
+const { install } = require(srcPaths.file('src/main/ipc-registry.ts'));
+require(srcPaths.file('src/main/remote-git-graph.ts'));
 
 const api = createRemoteApi({ getHandler: () => null });
 const phone = { device: { id: 'phone' } };
@@ -127,6 +129,38 @@ test('the history is written by the Activity tab, once it is there', async () =>
   assert.deepEqual(await ask('prepare-history-download', ['p2', request]), { ok: false, error: 'The file could not be written.' });
 });
 
+test('an archive of the Git Graph is made by the window, where only the device that asked reads it', async () => {
+  const ran = [];
+  let made = (spec) => {
+    fs.writeFileSync(spec.absPath, ZIP);
+    return { ok: true, absPath: spec.absPath, format: spec.format };
+  };
+  // The window registers its handlers on ipcMain; the registry remembers them.
+  const ipcMain = { handle() {}, on() {} };
+  install(ipcMain);
+  ipcMain.handle('get-git-graph-remotes', async () => ({ remotes: [{ name: 'origin' }] }));
+  ipcMain.handle('run-git-graph-action', async (_event, ...args) => {
+    ran.push(args);
+    return made(args[3]);
+  });
+  const archive = (spec) => ask('prepare-git-graph-archive', ['p1', REPO, { ref: 'feat/a', refType: 'branch', format: 'zip', ...spec }]);
+  const ready = await archive({});
+  assert.deepEqual([ready.ok, ready.name, ready.size], [true, 'feat-a.zip', ZIP.length]);
+  const { absPath, ...rest } = ran[0][3];
+  assert.ok(absPath.startsWith(ROOT + path.sep), 'in the folder of the downloads');
+  assert.deepEqual([ran[0].slice(0, 3), rest], [['p1', REPO, 'createArchive'], { ref: 'feat/a', refType: 'branch', remote: undefined, format: 'zip' }]);
+  assert.deepEqual([...Buffer.from((await ask('read-download-chunk', [ready.download, 0])).base64, 'base64')], [...ZIP]);
+  assert.equal((await archive({ ref: 'dev', refType: 'remote-branch', remote: 'origin', format: 'tar', suggestedName: 'origin-dev' })).name, 'origin-dev.tar');
+  assert.deepEqual(await archive({ remote: '../elsewhere' }), { ok: false, error: '"../elsewhere" is not a remote of this repository' });
+  assert.equal(ran.length, 2);
+  made = () => ({ error: 'not a valid object name' });
+  assert.deepEqual(await archive({}), { ok: false, error: 'not a valid object name' });
+  made = () => undefined;
+  assert.deepEqual(await archive({}), { ok: false, error: 'The file could not be written.' });
+  await ask('discard-download', [ready.download]);
+  assert.ok(await gone());
+});
+
 test('a download ends when its device is silent or gone too long, and with the app', async (t) => {
   await artifact(phone);
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -153,6 +187,7 @@ test('a device names no path, and only what the views themselves would ask for',
     ['prepare-actions-log', ['p1', 'relative', { jobId: 1 }]],
     ['prepare-gitlab-download', ['p1', REPO, { jobId: 1, what: 'trace' }]],
     ['prepare-history-download', ['p1', { sections: 'prd' }]],
+    ['prepare-git-graph-archive', ['p1', REPO, { ref: 'main', refType: 'branch', format: 'zip', absPath: '/etc/x' }]],
     ['read-download-chunk', ['x', -1]],
   ])
     assert.match((await api.call(method, params, phone)).error, /Wrong parameter/, `${method} ${JSON.stringify(params)}`);

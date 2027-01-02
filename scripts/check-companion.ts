@@ -5,11 +5,10 @@
  * The checks of companion/ (Axiboard Mobile and Axiboard Remote), an app of its own: its packages, its ESLint, its
  * tests. scripts/hooks.ts runs it.
  *
- *   node scripts/check-companion.ts        what the pre-push hook runs: its typechecks and its lint, when the pushed
- *                                          commits change it or shared/, the modules both apps use. git gives the hook
- *                                          one line per ref: <local ref> <local sha> <remote ref> <remote sha>.
- *                                          With --no-lint, the typechecks alone (AXIBOARD_SKIP_SLOW_CHECKS, hooks.ts)
- *   node scripts/check-companion.ts --all  what `npm run check` runs: the same and the tests, whatever changed
+ *   node scripts/check-companion.ts        what the pre-push hook runs: its typechecks, when the pushed commits change
+ *                                          it or shared/, the modules both apps use. git gives the hook one line per
+ *                                          ref: <local ref> <local sha> <remote ref> <remote sha>
+ *   node scripts/check-companion.ts --all  what `npm run check` runs: the same, the lint and the tests, whatever changed
  *
  * Without its packages (`npm ci` in companion/) it checks nothing and says so: whoever works on the desktop app alone
  * does not need them. The release always checks it (.github/workflows/release.yml).
@@ -92,8 +91,7 @@ function main(argv: readonly string[], context: Partial<Context> = {}): number {
     write('companion/ is not checked here: run npm ci and npm run desktop:install in it first. The release checks it.\n');
     return 0;
   }
-  const lint = argv.includes('--no-lint') ? [] : ['lint'];
-  const failure = firstFailure(companion, [...TYPECHECKS, ...lint, ...(all ? ['test'] : [])]);
+  const failure = firstFailure(companion, [...TYPECHECKS, ...(all ? ['lint', 'test'] : [])]);
   if (failure !== null) write(failure);
   return failure === null ? 0 : 1;
 }

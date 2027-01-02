@@ -7,7 +7,7 @@ import { ActivityIndicator, Animated, FlatList, Pressable, StyleSheet, Text, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CommitDetails, type FileView } from '@/components/git/CommitDetails';
-import { CHECK_WIDTH, CommitRow, ROW_LEFT, ROW_RIGHT, TEXT_GAP, TableHeader } from '@/components/git/CommitRow';
+import { CHECK_WIDTH, CommitRow, PICTURE_WIDTH, ROW_LEFT, ROW_RIGHT, TEXT_GAP, TableHeader } from '@/components/git/CommitRow';
 import { GitBar } from '@/components/git/GitBar';
 import { FindBar, GraphTools, PhoneGitBar } from '@/components/git/GraphTools';
 import { useGraphActions } from '@/components/git/useGraphActions';
@@ -17,8 +17,8 @@ import { UncommittedPanel } from '@/components/git/UncommittedPanel';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { COMPARE_MAX, compareBase, compareLabel, compareOrder, compareParams } from '@/git/compare';
-import { pushAction, rowActions } from '@/git/actions';
-import { graphOptions, useRepoConfigs } from '@/git/graph-settings';
+import { pushAction, resetFileAction, rowActions } from '@/git/actions';
+import { graphOptions, useRepoConfigs, type Remote } from '@/git/graph-settings';
 import { copyOptions } from '@/git/copy-options';
 import { refExtras } from '@/git/ref-extras';
 import { detailsPanel, graphRows, laneColour, LANE_WIDTH, PANEL_EDGE, ROW_HEIGHT } from '@/git/graph';
@@ -26,8 +26,11 @@ import { palette as paletteOf } from '@/git/lane-colours';
 import { commonFolder, grownLimits, initialLimit, mergeSlices, morePlan, plainRow, repoKey, sliceInfo, splitKey, type GraphData, type RepoRow, type Slice } from '@/git/multi-history';
 import { repoLabel, type RepoRef } from '@/git/repo-choice';
 import { PULL_ACTION_ID, pullBranch, refreshRepo, useCanPull } from '@/git/stage-requests';
+import { useTrust } from '@/git/useTrust';
 import { vcsOf } from '@/git/vcs';
 import { estimateTextWidth } from '@/git/row-width';
+import { openImpact } from '@/knowledge/open-impact';
+import { useKnowledgeSupported } from '@/knowledge/queries';
 import { shortProjectPath } from '@/sessions/model';
 import { ON_COMPUTER } from '@/shell/words';
 import { onDesktopEvent, request, useCapability, useConnection } from '@/store/connection';
@@ -99,8 +102,11 @@ export function GitGraphView({
   const insets = useSafeAreaInsets();
 
   const configs = useRepoConfigs(projectId, folders);
+  useTrust(projectId, folders, configs, active && !hg);
   const canSettings = useCapability('set-git-graph-repo-config') && !hg;
   const canArchive = useCapability('create-git-graph-archive') && !hg;
+  const canDownload = useCapability('prepare-git-graph-archive');
+  const canImpact = useKnowledgeSupported() && !hg;
   // One query per folder: the computer's API is per folder.
   const graphs = useQueries({
     queries: folders.map((folder, index) => {
@@ -138,13 +144,13 @@ export function GitGraphView({
   const { running, run } = actions;
   const prefs = useQuery({
     queryKey: ['git-graph-preferences'],
-    queryFn: () => request<{ preferences?: { graphColours?: string[]; fileViewType?: FileView; compactFolders?: boolean; dialogDefaults?: unknown } }>('get-git-graph-global-preferences'),
+    queryFn: () => request<{ preferences?: { graphColours?: string[]; fileViewType?: FileView; compactFolders?: boolean; dialogDefaults?: unknown; fetchAvatars?: boolean } }>('get-git-graph-global-preferences'),
     enabled: online,
   });
   // The repository watcher does not see the git config, where remotes live: read them when a menu opens. The
   // remotes of the row's folder while its menu is open, else the toolbar's.
   const remotesFolder = selected?.folder ?? primary;
-  const remotes = useQuery({ queryKey: ['git-remotes', projectId, remotesFolder], queryFn: () => request<{ remotes?: { name: string }[] }>('get-git-graph-remotes', [projectId, remotesFolder]), enabled: online && !!remotesFolder, refetchOnMount: 'always' });
+  const remotes = useQuery({ queryKey: ['git-remotes', projectId, remotesFolder], queryFn: () => request<{ remotes?: Remote[] }>('get-git-graph-remotes', [projectId, remotesFolder]), enabled: online && !!remotesFolder, refetchOnMount: 'always' });
   const theirs = prefs.data?.preferences?.graphColours;
   const palette = useMemo(() => paletteOf(theirs), [theirs]);
   const remoteNames = (remotes.data?.remotes || []).map((r) => r.name);
@@ -164,6 +170,10 @@ export function GitGraphView({
   const byKey = useMemo(() => new Map(history.map((row) => [row.hash, row])), [history]);
   // The repository's name and color before each row's line under the subject, with several shown.
   const repoTags = useMemo(() => (multi ? Object.fromEntries(folders.map((folder) => [folder, { name: repoLabel(folder, repos), color: repoColors?.[folder] }])) : {}), [multi, folders, repoColors, repos]);
+  // The authors' pictures, where the repository or the preferences of all of them turn them on.
+  const canPicture = useCapability('read-git-graph-avatar');
+  const allPictures = prefs.data?.preferences?.fetchAvatars === true;
+  const pictures = useMemo(() => Object.fromEntries(folders.map((folder, index) => [folder, canPicture && (configs[index]?.fetchAvatars ?? allPictures) ? { projectId, folder } : undefined])), [folders, configs, canPicture, allPictures, projectId]);
   // A row dropped or reset away takes its details with it.
   const open = expanded && byKey.has(expanded) ? expanded : null;
   const openRow = open ? (byKey.get(open) ?? null) : null;
@@ -198,10 +208,11 @@ export function GitGraphView({
   const panelShift = useMemo(() => scrollX.interpolate({ inputRange: [stick, stick + 1], outputRange: [0, 1], extrapolateLeft: 'clamp', extrapolateRight: 'extend' }), [scrollX, stick]);
   // A wide computer draws the history as the desktop's table, which has nothing to scroll sideways.
   const table = ON_COMPUTER && viewport >= TABLE_FROM;
-  const textWidth = table ? 0 : Math.max(chrome + guessed, measured.key === foldersKey ? measured.width : 0);
+  const pictured = Object.values(pictures).some(Boolean) ? PICTURE_WIDTH : 0;
+  const textWidth = table ? 0 : Math.max(chrome + guessed + pictured, measured.key === foldersKey ? measured.width : 0);
   const contentWidth = Math.ceil(Math.max(viewport, textWidth, panel ? panel.left + panel.width + PANEL_EDGE : 0));
   // The viewport too: the open row's details are laid out by its width.
-  const extraData = useMemo(() => ({ open, view, lastViewed, ticked, selecting, repoTags, viewport }), [open, view, lastViewed, ticked, selecting, repoTags, viewport]);
+  const extraData = useMemo(() => ({ open, view, lastViewed, ticked, selecting, repoTags, viewport, pictures }), [open, view, lastViewed, ticked, selecting, repoTags, viewport, pictures]);
 
   // The repository changed: here, on the computer, or from a terminal.
   useEffect(
@@ -359,9 +370,11 @@ export function GitGraphView({
           ]
         : []),
       { label: ticked.has(row.hash) ? 'Unselect for Compare' : 'Select for Compare', onPress: () => toggleCheck(row.hash) },
-      ...rowActions(plainRow(row), { ...info, remotes: remoteNames, hg, defaults: prefs.data?.preferences?.dialogDefaults }).map((action) => ({ label: action.label, destructive: action.destructive, disabled: actions.waits(action), onPress: () => actions.choose(action, row.folder, rowName(row)) })),
+      ...rowActions(plainRow(row), { ...info, remotes: remoteNames, hg, interactive: !hg, defaults: prefs.data?.preferences?.dialogDefaults }).map((action) => ({ label: action.label, destructive: action.destructive, disabled: actions.waits(action), onPress: () => actions.choose(action, row.folder, rowName(row)) })),
       ...copyOptions(plainRow(row), history.filter((one) => one.folder === row.folder).map(plainRow), info.currentBranch),
-      ...(canArchive ? refExtras(projectId, row.folder, plainRow(row)) : []),
+      ...(hg ? [] : refExtras({ projectId, folder: row.folder, config: configs[folders.indexOf(row.folder)], remotes: remotes.data?.remotes ?? [], currentBranch: info.currentBranch, canDownload }, plainRow(row), canArchive)),
+      ...(canImpact && row.kind === 'uncommitted' ? [{ label: 'Impact of the uncommitted changes', onPress: () => openImpact(projectId, row.folder, 'uncommitted') }] : []),
+      ...(canImpact && row.kind === 'commit' ? [{ label: 'Impact of the changes since this Commit', onPress: () => openImpact(projectId, row.folder, 'since', row.sha) }] : []),
     ];
   };
   const pullToRefresh = usePullRefresh(() => Promise.all(folders.map((folder) => queryClient.refetchQueries({ queryKey: ['git-graph', projectId, folder], type: 'active' }))));
@@ -520,6 +533,7 @@ export function GitGraphView({
                   }}
                   onWidth={onRowWidth}
                   table={table}
+                  pictures={pictures[item.folder]}
                 />
                 {item.hash === open && openPlain && panel && item.kind === 'uncommitted' ? (
                   <UncommittedPanel
@@ -559,6 +573,8 @@ export function GitGraphView({
                       const key = repoKey(tag, sha);
                       if (key !== open) toggle(key);
                     }}
+                    onReset={(path) => actions.choose(resetFileAction(openPlain, path), item.folder, rowName(openPlain))}
+                    pictures={pictures[item.folder]}
                     onClose={() => setExpanded(null)}
                     // Near the end of the list the details only fit once they are there.
                     onShown={() => scrollToRow(item.hash)}
@@ -598,7 +614,7 @@ export function GitGraphView({
 }
 
 /** A row by its short hash and its subject. */
-const rowName = (row: RepoRow): string => [row.shortHash, row.subject].filter(Boolean).join(' · ');
+const rowName = (row: Pick<RepoRow, 'shortHash' | 'subject'>): string => [row.shortHash, row.subject].filter(Boolean).join(' · ');
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },

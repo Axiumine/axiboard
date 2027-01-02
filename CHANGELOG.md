@@ -39,12 +39,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The issues of Axiboard Mobile and Axiboard Remote, on GitHub and on GitLab, have the computer's search and filters, and every change the computer makes to one: edit the description and the comments, give reactions, hide a comment (GitHub), delete a comment, lock, pin (GitHub), set the due date and the confidentiality (GitLab), close or reopen with a comment, and delete the issue, which is asked first.
 - Axiboard Mobile and Axiboard Remote filter the merge requests and the pipelines of GitLab as the computer does, edit a merge request's description and your comments on it, list its commits, and choose whether a merge squashes the commits and deletes the source branch. They also delete a pipeline, erase a job and delete its artifacts, each asked first.
 - **Create status badge…** of a workflow, in Axiboard Mobile and Axiboard Remote, takes a branch and an event, as on the computer.
+- A file of a commit, or of a comparison, has its menu in Axiboard Mobile and Axiboard Remote, with a long press or a right click: the file at that revision, its diff with the file as it is now, open it, put it back as it was, copy its path.
+- An interactive rebase from the Git Graph of Axiboard Mobile and Axiboard Remote gives its command, to paste in a terminal it opens in the repository.
+- The Git Graph of Axiboard Mobile and Axiboard Remote shows the authors' pictures, where **Fetch avatars** is on, and asks whether to trust the settings a repository keeps in `.axiboard-git-graph.json`.
+- **Go to file** in the Files tab of Axiboard Mobile and Axiboard Remote finds any file of the project's folders by a part of its name or of its path (⌘P or Ctrl+P in Axiboard Remote), and goes to a line with `name:12`.
+- In Axiboard Remote and on a tablet several files stay open in tabs beside the tree, and a second group opens at their side (**Open to the side**). The tabs are there again the next time.
+- **New untitled file** in Axiboard Mobile and Axiboard Remote: write first, and choose the folder and the name when you save it. Until then the text is kept on the device, under **Unsaved changes**.
+- In Axiboard Remote a file, and the changes of one, open in a window of their own.
 - The conflicts of a pull request or a merge request are resolved from Axiboard Mobile and Axiboard Remote too: **Resolve by hand** takes a choice for each conflict, or a text of yours, then commits the merge and pushes it to the request's branch after you confirm; **Resolve with an agent** starts a session that does it.
+- The editor of Axiboard Mobile and Axiboard Remote has the desktop's tools: sort, join and trim lines, delete the duplicates, change case, comment, fold and unfold, the indentation, the line ends of the file and its language. In Axiboard Remote and on a tablet a line under the text shows them, and ⌘S or Ctrl+S saves.
+- **Sticky scroll** and **Show whitespace** in the editor of Axiboard Mobile and Axiboard Remote, and the **Minimap** and **Vim mode** in Axiboard Remote and on a tablet, as the computer's editors have them. A phone has neither of the last two, nor their settings.
+- In Axiboard Mobile and Axiboard Remote an HTML file shows as a page, which reaches nothing of the app or of the computer, and a JSON file as a tree.
+- **Compare with Selected** and **Symbols in Node Knowledge** in the Files of a project, and a search in the files Git ignores too, in Axiboard Mobile and Axiboard Remote.
+- **Rename symbol** in Axiboard Mobile and Axiboard Remote can change files outside the projects and give files another name, after you agree to the list of them.
+- A **Code Review** of a commit, or of a comparison of two, is made from Axiboard Mobile and Axiboard Remote too: the files not read yet are in bold, one you open counts as read, and the computer and every device go on from the same place.
+- The menus of the Git Graph in Axiboard Mobile and Axiboard Remote open the issue and the new pull request of a branch, as the repository's settings say, and the impact of a commit in Node Knowledge; the menu of a worktree has the impact of its branch. How pull requests are made is set from there too.
+- In Axiboard Mobile and Axiboard Remote a commit is stopped while its hooks run.
 
 ### Changed
 
+- An archive made from the Git Graph of Axiboard Mobile or Axiboard Remote is downloaded to the device, no longer left in the Downloads folder of the computer.
 - In the chat of Axiboard Mobile and Axiboard Remote a message is no longer sent while the CLI shows a menu in place of its prompt, which would take it as its answer: it stays in the field, with a button that opens the terminal. It is so on the computer already.
 - When a file changes on the computer while you edit it on Axiboard Mobile or Axiboard Remote, you compare the two texts and choose which stays. Saving only said that it could not, and a connection that came back could put the computer's text over yours.
+
+### Fixed
+
+- A file whose name has characters that Git reads as a pattern, such as `[id].ts`, is put back as it was at a commit by itself: others that the pattern took could go back with it, and a paired device could not ask for it.
 
 ## [2.2.0] - 2027-01-02
 

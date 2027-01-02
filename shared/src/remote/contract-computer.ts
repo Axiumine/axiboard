@@ -57,6 +57,7 @@ type ComputerMethods = {
   // remote-downloads.ts: the computer writes a file, the device reads it with read-download-chunk and discards it.
   'prepare-actions-artifact': { params: [p1: string, p2: string, p3: { remote?: string | null; artifactId: number; name?: string }]; result: PreparedDownload };
   'prepare-actions-log': { params: [p1: string, p2: string, p3: { remote?: string | null; jobId?: number; runId?: number; attempt?: number | null; name?: string }]; result: PreparedDownload };
+  'prepare-git-graph-archive': { params: [p1: string, p2: string, p3: { ref: string; refType: 'hash' | 'branch' | 'tag' | 'remote-branch'; remote?: string | null; format: 'zip' | 'tar'; suggestedName?: string | null }]; result: PreparedDownload };
   'prepare-gitlab-download': { params: [p1: string, p2: string, p3: { remote?: string | null; jobId: number; what: 'log' | 'artifacts'; name?: string }]; result: PreparedDownload };
   'prepare-history-download': { params: [p1: string, p2: { sections: string[]; since?: string; until?: string }]; result: PreparedDownload };
   'read-download-chunk': { params: [p1: string, p2: number]; result: FileChunk };

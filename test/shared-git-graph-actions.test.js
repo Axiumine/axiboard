@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const { test } = require('node:test');
 const { expect } = require('@playwright/test');
-const { defaultRemote, pushAction, rowActions, usesNetwork } = require('../shared/src/git-graph-actions.ts');
+const { defaultRemote, pushAction, resetFileAction, rowActions, usesNetwork } = require('../shared/src/git-graph-actions.ts');
 const { startValues } = require('../shared/src/git-graph-form.ts');
 
 const row = (extra = {}) => ({ hash: 'abc1234def', shortHash: 'abc1234', parents: ['p1'], kind: 'commit', subject: 'Fix login', ...extra });
@@ -149,6 +149,13 @@ test('an interactive rebase is offered where a terminal can be opened for it', (
       .join();
   expect(offered(true)).toBe('ignoredate,interactive');
   expect(offered(false)).toBe('ignoredate');
+});
+
+test('a file is put back as it was at a commit, after a yes', async () => {
+  const action = resetFileAction(row(), 'src/a.ts');
+  expect(action).toMatchObject({ label: 'Reset File to this Revision…', destructive: true });
+  expect(action.form.warning).toBe('Reset "src/a.ts" in the working tree to its content at abc1234? Uncommitted changes to this file will be lost.');
+  expect(await sent(action)).toEqual([['resetFileToRevision', { commit: 'abc1234def', relPath: 'src/a.ts' }]]);
 });
 
 test('a push with no question goes to the remote the branch tracks, or to the usual one, which it then tracks', () => {

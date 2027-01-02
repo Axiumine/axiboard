@@ -214,7 +214,8 @@ export const commitActions: Record<string, ActionDefinition> = {
       const { commit, relPath } = args(params);
       assertSafePositionalArg(commit, 'hash');
       const { relative } = git.safeRelativePath(dir, relPath);
-      await execGit(['checkout', commit, '--', git.toGitPath(relative)], gitCtx(dir, ctx));
+      // The name as it is: git would read `*`, `?`, `[` or a leading `:` in it as a pattern, and reset every file it takes.
+      await execGit(['--literal-pathspecs', 'checkout', commit, '--', git.toGitPath(relative)], gitCtx(dir, ctx));
       return { commit, path: relative };
     },
   },

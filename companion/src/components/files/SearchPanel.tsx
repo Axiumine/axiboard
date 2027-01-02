@@ -32,7 +32,7 @@ import {
 } from '@/files/search';
 import { useDebounced } from '@/files/useDebounced';
 import { act } from '@/projects/queries';
-import { request, useConnection } from '@/store/connection';
+import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
@@ -66,6 +66,8 @@ export function SearchPanel({
   const [form, setFormState] = useState<SearchForm>(EMPTY_SEARCH);
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  // An older computer refuses a search that asks for it: the two came together.
+  const canSearchIgnored = useCapability('find-project-files');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(NONE);
   const [dismissedAt, setDismissedAt] = useState<{ at: number; dismissed: Dismissed }>({ at: 0, dismissed: NO_DISMISSED });
   const [replacing, setReplacing] = useState(false);
@@ -217,6 +219,12 @@ export function SearchPanel({
         {detailsOpen ? (
           <>
             <GlobField label="files to include" placeholder="Files to include, e.g. src, *.ts" value={form.include} onChange={(include) => setForm({ include })} />
+            {canSearchIgnored ? (
+              <Pressable onPress={() => setForm({ includeIgnored: !form.includeIgnored })} style={styles.ignored} accessibilityRole="checkbox" accessibilityState={{ checked: !!form.includeIgnored }}>
+                <Ionicons name={form.includeIgnored ? 'checkbox' : 'square-outline'} size={18} color={form.includeIgnored ? colors.accent : colors.textDim} />
+                <Text style={styles.ignoredText}>Search the files Git ignores too</Text>
+              </Pressable>
+            ) : null}
             <GlobField label="files to exclude" placeholder="Files to exclude, e.g. dist, **/*.test.ts" value={form.exclude} onChange={(exclude) => setForm({ exclude })} />
           </>
         ) : null}
@@ -314,6 +322,8 @@ function GlobField({ label, placeholder, value, onChange }: { label: string; pla
 }
 
 const styles = StyleSheet.create({
+  ignored: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 36, paddingLeft: spacing.xl },
+  ignoredText: { color: colors.textDim, fontSize: 13 },
   panel: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', gap: 2, paddingLeft: spacing.lg, paddingRight: spacing.sm, height: 44 },
   title: { flex: 1, color: colors.textDim, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },

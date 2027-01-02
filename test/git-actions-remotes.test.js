@@ -247,6 +247,29 @@ test("resetFileToRevision normalizes a backslash-style relative path before it r
   }
 });
 
+test('resetFileToRevision takes a name as it is: one that reads as a pattern resets that file alone', { skip: !haveGit && 'git not installed' }, async () => {
+  const repo = await makeRepo();
+  const write = (text) => {
+    for (const name of ['[ab].txt', 'a.txt', 'b.txt']) fs.writeFileSync(path.join(repo, name), text);
+  };
+  try {
+    write('v1\n');
+    await git.run(['add', '.'], repo);
+    await git.run(['commit', '-q', '-m', 'add three'], repo);
+    const first = await git.run(['rev-parse', 'HEAD'], repo);
+    write('v2\n');
+    await git.run(['commit', '-aq', '-m', 'change three'], repo);
+
+    await run('resetFileToRevision', repo, { commit: first, relPath: '[ab].txt' });
+    assert.deepEqual(
+      ['[ab].txt', 'a.txt', 'b.txt'].map((name) => fs.readFileSync(path.join(repo, name), 'utf8')),
+      ['v1\n', 'v2\n', 'v2\n'],
+    );
+  } finally {
+    rmrf(repo);
+  }
+});
+
 test("addRemote/editRemote/deleteRemote manage a repository's remotes", { skip: !haveGit && 'git not installed' }, async () => {
   const repo = await makeRepo();
   const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-gitactions-bare-'));

@@ -14,6 +14,14 @@ export type WindowTab = Exclude<ProjectTab, 'session'>;
 
 export const WINDOW_TABS: readonly WindowTab[] = PROJECT_TABS.map((t) => t.key).filter((key): key is WindowTab => key !== 'session');
 
+/** The screens of a file that a window can show. */
+const PAGES = ['file', 'file-diff', 'diff', 'compare-files'] as const;
+export type PageKind = (typeof PAGES)[number];
+export const isPage = (spec: WindowSpec): spec is Extract<WindowSpec, { params: unknown }> => 'params' in spec;
+
+/** A screen's parameters as an address holds them, without the ones it does not have. */
+export const pageParams = (params: Record<string, string | undefined>): Record<string, string> => Object.fromEntries(Object.entries(params).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== ''));
+
 export type WindowSpec =
   | { kind: 'project'; projectId: string; tab: WindowTab }
   | { kind: 'note'; projectId: string }
@@ -25,6 +33,8 @@ export type WindowSpec =
   | { kind: 'session'; sessionId: string }
   /** A session's command catalog (CommandsPanel 'window'): a pick types into that session. */
   | { kind: 'commands'; sessionId: string; runtime: string | null; type: string | null; title: string }
+  /** A file, or a comparison of two versions of one, as its own screen shows it: `params` are that screen's. */
+  | { kind: PageKind; params: Record<string, string> }
   /** One repository's uncommitted changes (the Git Graph's Uncommitted Changes row, in a window of its own). */
   | { kind: 'git-changes'; projectId: string; folder: string };
 
@@ -40,6 +50,12 @@ export function parseWindowSpec(json: string | undefined): WindowSpec | null {
   if (!value || typeof value !== 'object') return null;
   const spec = value as Record<string, unknown>;
   if (spec.kind === 'stats' || spec.kind === 'processes' || spec.kind === 'notifications') return { kind: spec.kind };
+  const page = PAGES.find((kind) => kind === spec.kind);
+  if (page) {
+    const params = spec.params && typeof spec.params === 'object' ? pageParams(spec.params as Record<string, string>) : {};
+    // A file by its folder and its path, or by where the computer's Files list it.
+    return params.path || params.listed ? { kind: page, params } : null;
+  }
   if (spec.kind === 'web') {
     const url = inAppWebUrl(spec.url);
     return url ? { kind: 'web', url, title: typeof spec.title === 'string' ? spec.title.slice(0, 200) : '' } : null;
@@ -59,9 +75,15 @@ export function parseWindowSpec(json: string | undefined): WindowSpec | null {
   return null;
 }
 
+function fileTitle({ kind, params }: Extract<WindowSpec, { params: unknown }>): string {
+  const name = basename(params.path || params.listed) || 'File';
+  return kind === 'file' ? name : `Changes · ${name}`;
+}
+
 /** A window's title (its caption in DeX, its name in Recents): the project and the tab, "Note", the session, the pull request, or the repository's changes. `name` is the project's or the session's. */
 export function windowTitle(spec: WindowSpec, name?: string): string {
   if (spec.kind === 'session') return name || 'Session';
+  if (isPage(spec)) return fileTitle(spec);
   if (spec.kind === 'web') return spec.title || 'Pull request';
   if (spec.kind === 'stats') return 'Stats';
   if (spec.kind === 'processes') return 'Task Manager';

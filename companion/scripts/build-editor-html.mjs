@@ -15,8 +15,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { desktopParts } from './editor-page/desktop-parts.mjs';
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { GRAMMARS, SHARED_MODULE_NAMES, grammarSource } = await import('./editor-page/grammars.ts');
+const { GRAMMARS, SHARED_MODULE_NAMES, VIM_SOURCE, grammarSource } = await import('./editor-page/grammars.ts');
 
 let build;
 try {
@@ -35,8 +37,17 @@ const result = await build({
   minify: true,
   legalComments: 'none',
   write: false,
+  metafile: true,
+  absWorkingDir: root,
+  plugins: [desktopParts(root)],
   logLevel: 'error',
 });
+// Two copies of CodeMirror in one page do not know each other's editors.
+const foreign = Object.keys(result.metafile.inputs).filter((file) => file.includes('node_modules/') && !file.startsWith('node_modules/'));
+if (foreign.length) {
+  console.error(`editor page: it would carry packages of the desktop app:\n  ${foreign.slice(0, 5).join('\n  ')}`);
+  process.exit(1);
+}
 
 // The script goes inside <script>: a "</script" in a string or a regular
 // expression would end it. "<\/" means the same in both.
@@ -81,9 +92,10 @@ module.exports = m;`,
 
 const scripts = {};
 let total = 0;
-for (const key of Object.keys(GRAMMARS)) {
+const sources = { ...Object.fromEntries(Object.keys(GRAMMARS).map((key) => [`lang-${key}`, grammarSource(key)])), vim: VIM_SOURCE };
+for (const [key, contents] of Object.entries(sources)) {
   const grammar = await build({
-    stdin: { contents: grammarSource(key), resolveDir: root, sourcefile: `lang-${key}.js`, loader: 'js' },
+    stdin: { contents, resolveDir: root, sourcefile: `${key}.js`, loader: 'js' },
     bundle: true,
     format: 'iife',
     platform: 'browser',
@@ -97,10 +109,10 @@ for (const key of Object.keys(GRAMMARS)) {
   });
   const stray = Object.keys(grammar.metafile.inputs).filter((file) => SHARED_MODULE_NAMES.some((name) => file.includes(`node_modules/${name}/`)));
   if (stray.length) {
-    console.error(`editor page: the ${key} grammar would carry its own copy of the page's modules:\n  ${stray.join('\n  ')}`);
+    console.error(`editor page: the ${key} script would carry its own copy of the page's modules:\n  ${stray.join('\n  ')}`);
     process.exit(1);
   }
-  scripts[`lang-${key}`] = grammar.outputFiles[0].text;
+  scripts[key] = grammar.outputFiles[0].text;
   total += grammar.outputFiles[0].text.length;
 }
 

@@ -30,8 +30,9 @@ runs:
           changed=$(printf '%s\n' "$files" | grep -vE '^(docs/|[^/]+\.md$)' || true)
           [ -n "$changed" ] || code=false
           printf '%s' "$changed" | grep -qv '^companion/' || desktop=false
-          # shared/ is in both apps; companion/ also reads scripts/ (the licences, the hooks) and the licence of the root.
-          printf '%s' "$changed" | grep -qE '^(companion/|shared/|scripts/|\.github/|LICENSE$)' || companion=false
+          # shared/ is in both apps; companion/ also reads scripts/ (the licences, the hooks) and the licence of the root, and its
+          # editor is built with parts of the desktop's (companion/scripts/editor-page/desktop-parts.mjs).
+          printf '%s' "$changed" | grep -qE '^(companion/|shared/|scripts/|src/(renderer/editor|common)/|\.github/|LICENSE$)' || companion=false
           # server/ runs the engine of the desktop app (src/main/, src/workers/) with the packages of the root.
           printf '%s' "$changed" | grep -qE '^(server/|shared/|templates/|scripts/|testing/|src/(main|workers|common)/|\.github/|(package(-lock)?|tsconfig\.base)\.json$|(agent-guard|btw-hook)\.js$|LICENSE$)' || server=false
         fi

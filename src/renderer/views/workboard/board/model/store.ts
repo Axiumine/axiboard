@@ -65,7 +65,7 @@ export class BoardStore {
   step(way: Way): void {
     const ops = this.history.take(way);
     if (!ops) return;
-    const made = this.#apply(ops);
+    const made = this.#apply(ops, { isStep: true });
     if (made) {
       this.history.keep(way === 'undo' ? 'redo' : 'undo', inverseOf(made.changes));
       if (made.stale.length > 0) this.notices.emit({ kind: 'skipped', count: made.stale.length });
@@ -73,15 +73,17 @@ export class BoardStore {
     this.changed.emit(null);
   }
 
-  #apply(ops: readonly BoardOp[]): { changes: BoardChange[]; stale: string[] } | null {
+  #apply(ops: readonly BoardOp[], { isStep = false } = {}): { changes: BoardChange[]; stale: string[] } | null {
     if (ops.length === 0) return null;
     const answer = applyBatch(this.doc.read, { ops, by: USER, stale: 'skip' });
     if (!answer.ok) {
       this.notices.emit({ kind: 'error', message: answer.error });
       return null;
     }
-    // Told to the computer even when nothing changed here: it may know better.
-    this.sync.send(ops);
+    // Told to the computer even when nothing changed here, as it may know better; but what a step of undo left alone here
+    // is not asked again.
+    const skipped = new Set(isStep ? answer.stale : []);
+    this.sync.send(ops.filter((op) => !skipped.has(op.op === 'put' ? op.element.id : op.id)));
     this.doc.write(answer.changes, 'local');
     return answer;
   }

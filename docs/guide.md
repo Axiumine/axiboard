@@ -206,7 +206,7 @@ The mode of every session is in Settings › CLIs, and **Set up Axiboard** asks 
 
 A session started by another session, a squad, a scheduled task or the night shift gets the mode of its folder. The mode of its agent comes first; in a session that another one starts, only when it comes before the folder's in this order: Plan Mode, Don't Ask, Manual, Claude Code's own setting, Accept Edits, Auto, Bypass. So an agent with Claude Code's own setting, started in a folder with Accept Edits, can start in Auto. In a mode that asks, the session stops and shows under **Needs you** until somebody answers; in Auto it can stop too, after several blocked actions. The dialogs of a scheduled task and of **Hand over tonight** say so when the mode is Manual, Accept Edits or Plan Mode. In Bypass, a scheduled task that starts from what others write [waits for your yes](#bypass-needs-your-yes). The software factory and installs in the background have permissions of their own.
 
-Up to 2.1.7, a new install saved Bypass as the mode of every session. An update does not change the mode you have: an install with Bypass says so once, in a box at the foot of the projects list, until you press **Keep Bypass** or choose another mode. Axiboard Server does not show it: look at its settings.
+Up to 2.1.8, a new install saved Bypass as the mode of every session. An update does not change the mode you have: an install with Bypass says so once, in a box at the foot of the projects list, until you press **Keep Bypass** or choose another mode. Axiboard Server does not show it: look at its settings.
 
 ### Installers
 

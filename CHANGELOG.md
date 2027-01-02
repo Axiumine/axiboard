@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Manual**, a permission mode in which Claude asks before most edits, commands and network use. With Manual, update Axiboard Mobile and Axiboard Remote too: up to 2.1.7 they cannot open Hand over tonight and the duel of two agents.
+- **Manual**, a permission mode in which Claude asks before most edits, commands and network use. With Manual, update Axiboard Mobile and Axiboard Remote too: up to 2.1.8 they cannot open Hand over tonight and the duel of two agents.
 - **Set up Axiboard** has a step for the permissions of Claude Code, with Auto suggested at the first start. It is saved only with Continue.
 - An install where Claude runs in Bypass says so once, at the foot of the projects list. It changes nothing by itself. Axiboard Server does not show it.
 - The dialogs of a scheduled task and of **Hand over tonight** say when Claude would stop to ask with nobody at the computer.

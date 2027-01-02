@@ -15,7 +15,7 @@ keep you posted on the fix, and credit you in the advisory if you want.
 
 ## What agents may do
 
-Agents run as your user, with your files and your logins. Axiboard is not a sandbox. In Bypass mode nothing asks before a command runs, and a text the agent reads, on a web page or in a repository, can steer it: use it only in an isolated environment, such as a container or a virtual machine. New installs up to 2.1.7 started Claude Code in Bypass, and an update keeps the mode you have: look at Settings › CLIs if you installed one of them. The modes are in [the guide](docs/guide.md#permissions).
+Agents run as your user, with your files and your logins. Axiboard is not a sandbox. In Bypass mode nothing asks before a command runs, and a text the agent reads, on a web page or in a repository, can steer it: use it only in an isolated environment, such as a container or a virtual machine. New installs up to 2.1.8 started Claude Code in Bypass, and an update keeps the mode you have: look at Settings › CLIs if you installed one of them. The modes are in [the guide](docs/guide.md#permissions).
 
 ## Axiboard Server
 

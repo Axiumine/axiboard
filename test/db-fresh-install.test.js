@@ -64,7 +64,7 @@ test('a new install has nothing to be told about the bypass; one from before is 
 // folder. The rows are compared as they are in the file, so that one written again with the same meaning is seen too.
 const ROWS = "db.database.prepare(\"SELECT key, value FROM settings WHERE key IN ('global', 'project:/a') ORDER BY key\").all()";
 for (const [name, global] of [
-  ['the bypass, as new installs up to 2.1.7 had it', '{ "permissionMode": "bypassPermissions",  "appTheme": "x" }'],
+  ['the bypass, as new installs up to 2.1.8 had it', '{ "permissionMode": "bypassPermissions",  "appTheme": "x" }'],
   ["Claude Code's own setting", '{"permissionMode": null}'],
   ['another mode', '{"permissionMode":"acceptEdits" }'],
   ['no mode', '{ }'],

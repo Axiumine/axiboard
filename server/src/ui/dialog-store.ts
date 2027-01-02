@@ -19,7 +19,7 @@ export type Asked =
 
 export interface Notice {
   readonly text: string;
-  readonly kind: 'info' | 'error';
+  readonly kind: 'info' | 'hint' | 'error';
 }
 
 /** How long a notice that is no error stays. */
@@ -30,7 +30,7 @@ export interface DialogHost {
   /** What waits to be answered, the one on screen first. */
   readonly asked: Store<readonly Asked[]>;
   readonly notice: Store<Notice | null>;
-  /** Takes an error away: the next key does. */
+  /** Takes an error or a hint away: the next key does. */
   readonly dismiss: () => void;
   /** Answers no to everything, as when the interface closes. */
   readonly close: () => void;
@@ -59,7 +59,7 @@ function notices(notice: Store<Notice | null>): Dialogs['notice'] {
     clearTimeout(timer);
     const mine: Notice = { text, kind };
     notice.set(() => mine);
-    if (kind === 'info') {
+    if (kind !== 'error') {
       timer = setTimeout(() => notice.set((was) => (was === mine ? null : was)), NOTICE_MS);
       timer.unref();
     }
@@ -80,7 +80,7 @@ export function createDialogHost(): DialogHost {
     dialogs,
     asked,
     notice,
-    dismiss: () => notice.set((was) => (was?.kind === 'error' ? null : was)),
+    dismiss: () => notice.set((was) => (was && was.kind !== 'info' ? null : was)),
     close: () => {
       for (const one of asked.get()) {
         if (one.kind === 'confirm') one.answer(false);

@@ -165,7 +165,7 @@ async function openForRef(reach: Reach, keys: RefMenuKeys, { folder, refs, name 
 interface AskedRef {
   readonly folder: string;
   readonly name: string;
-  readonly refs: RefMenu['row']['refs'];
+  readonly refs: NonNullable<RefMenu['row']['refs']>;
 }
 
 /** Opens the menu of a name of the Branches list. */

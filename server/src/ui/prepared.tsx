@@ -268,7 +268,7 @@ function useAlone(): () => boolean {
   const { dialogs } = useShell();
   const typed = useTyped();
   return () => {
-    if (typed.follows) dialogs.notice(notAlone(typed.name));
+    if (typed.follows) dialogs.notice(notAlone(typed.name), 'hint');
     return !typed.follows;
   };
 }

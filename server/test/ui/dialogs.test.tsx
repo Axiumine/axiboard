@@ -262,6 +262,13 @@ test('a notice goes by itself, an error stays until a key or a click', (context)
   assert.equal(host.notice.get()?.kind, 'error');
   host.dismiss();
   assert.equal(host.notice.get(), null);
+  // A hint goes by itself, and by the next key too.
+  for (const take of [() => context.mock.timers.tick(NOTICE_MS), () => host.dismiss()]) {
+    host.dialogs.notice('Read on', 'hint');
+    assert.equal(host.notice.get()?.kind, 'hint');
+    take();
+    assert.equal(host.notice.get(), null);
+  }
 });
 
 test('a notice shows above the rest', async () => {

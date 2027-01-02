@@ -105,8 +105,11 @@ export interface Dialogs {
     /** A choice made of what is written in the filter, such as a path, shown first; null when the text makes none. */
     typed?: (text: string) => Choice | null;
   }): Promise<string | null>;
-  /** A line that goes away by itself; an error stays until a key. */
-  notice(text: string, kind?: 'info' | 'error'): void;
+  /**
+   * A line that goes away by itself; an error stays until a key. A 'hint', what to do about a key that was not taken, is
+   * no error, and the next key takes it away too: it stands over what is to be seen.
+   */
+  notice(text: string, kind?: 'info' | 'hint' | 'error'): void;
 }
 
 export interface Navigation {

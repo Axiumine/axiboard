@@ -283,7 +283,7 @@ function knock(way: Doorway, pressed: Pressed): void {
   if (does === 'open' || does === 'shut') move(way, does);
   if (does === 'unlock') move(way, 'open');
   else if (state.door === 'open' || does === 'pass') pressed.write();
-  else if (state.door === 'closed') dialogs.notice(KEPT);
+  else if (state.door === 'closed') dialogs.notice(KEPT, 'hint');
 }
 
 /** Reads whether the session waits, and says it, unless the keyboard came again meanwhile. */

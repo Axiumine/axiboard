@@ -128,8 +128,8 @@ test('after a key that writes nothing, or the prefix and its key, an Enter after
     await screen.press(...way);
     assert.doesNotMatch(await screen.words(), WORDS);
     await screen.atOnce('return');
-    // A notice, and no error: nothing failed.
-    assert.deepEqual(screen.notice(), { text: 'Keys typed just after the change were not sent.', kind: 'info' });
+    // A hint, and no error: nothing failed.
+    assert.deepEqual(screen.notice(), { text: 'Keys typed just after the change were not sent.', kind: 'hint' });
     pass(APART_MS);
     await screen.atOnce('return');
     assert.deepEqual(screen.sent(), ['\r'], way.join(' '));

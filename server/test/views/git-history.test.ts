@@ -32,10 +32,11 @@ test('the Branches list ticks, takes all, none and the inverse, sorts and shows 
 
 test('the key line says that Enter ticks, and . has the menu of the branch or tag under the cursor', async () => {
   const opened = await view();
-  const listed = await keys(opened, 'b');
+  await keys(opened, 'b');
   // One hint for the two keys that tick.
-  assert.match(listed, /enter(\/space)? tick/);
-  assert.doesNotMatch(listed, /enter open/);
+  const hints = opened.hints();
+  assert.match(hints.map(({ keys: on, label }) => `${on} ${label}`).join('  '), /enter(\/space)? tick/);
+  assert.ok(!hints.some(({ label }) => label === 'open'));
   // The first name is feat, a local branch that is not checked out.
   const local = await keys(opened, '.');
   assert.match(local, /feat: Checkout Branch/);

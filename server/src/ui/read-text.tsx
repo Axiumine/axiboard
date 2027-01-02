@@ -39,7 +39,7 @@ export function useReading(key: string): Reading {
   const whenRead = (run: () => void): void => {
     if (seen()) run();
     // What to do next, and no error: nothing went wrong.
-    else dialogs.notice(notRead(box.current));
+    else dialogs.notice(notRead(box.current), 'hint');
   };
   return { box, read, shown, seen, whenRead };
 }

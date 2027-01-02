@@ -6,6 +6,7 @@
 // buttons: the arrows and tab move among them, Enter or its letter prepares a yes and Enter gives it.
 import { useTerminalDimensions } from '@opentui/react';
 import { useState, type ReactNode } from 'react';
+import { present } from '../../../src/common/present';
 import type { KeyBinding } from './contract';
 import { Button, DialogBox } from './dialog-box';
 import type { Asked } from './dialog-store';
@@ -59,7 +60,7 @@ function useButtons(asked: Confirm) {
     else setAt((was) => (was === 'yes' ? 'no' : 'yes'));
   };
   const move = (by: number) => (): void => {
-    if (asked.other) setAt((was) => SPOTS[(SPOTS.indexOf(was) + by + SPOTS.length) % SPOTS.length] ?? 'no');
+    if (asked.other) setAt((was) => present(SPOTS[(SPOTS.indexOf(was) + by + SPOTS.length) % SPOTS.length], 'a button'));
     else flip();
   };
   const enter = (): void => {

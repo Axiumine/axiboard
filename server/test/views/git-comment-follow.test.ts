@@ -22,3 +22,9 @@ test('where it cannot be told which of two alike it was, the highlight takes the
   const removed = diff('@@ -1 +0,0 @@\n-g\n@@ -20 +18,0 @@\n-g\n');
   assert.equal(followedKey(removed, diff('@@ -18 +17,0 @@\n-g\n@@ -50 +48,0 @@\n-g\n'), 'line:6'), 'line:4');
 });
+
+test('a line is followed to where its names prove it is, not to the nearest like it', () => {
+  const was = diff('@@ -1,4 +1,4 @@\n [a]\n x=1\n [b]\n x=1\n');
+  const now = diff('@@ -1,4 +1,6 @@\n+p\n+q\n [a]\n x=1\n [b]\n x=1\n');
+  assert.equal(followedKey(was, now, 'line:7'), 'line:9');
+});

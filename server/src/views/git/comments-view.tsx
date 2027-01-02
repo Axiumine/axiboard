@@ -4,6 +4,7 @@
 // the prompt" or "Copy". Nothing is ever sent: the message waits in the prompt until the user presses Enter there.
 import { unfinished, sessionName, type Listed } from '@axiboard/shared/diff-comment-list';
 import { useState, type ReactNode } from 'react';
+import { present } from '../../../../src/common/present';
 import type { KeyBinding, ViewProps } from '../../ui/contract';
 import { useKeys, useShell } from '../../ui/hooks';
 import { List } from '../../ui/list';
@@ -23,7 +24,7 @@ type Side = 'left' | 'right';
 
 /** To whom they go, or why to nobody. */
 function sessionLine({ sessions, session }: CommentList): string {
-  if (session) return `Session: ${plainText(sessionName(session, sessions.data ?? []))}`;
+  if (session) return `Session: ${plainText(sessionName(session, present(sessions.data, 'the sessions')))}`;
   if (sessions.error) return plainText(sessions.error);
   return sessions.data ? NO_SESSION : 'Reading the sessions…';
 }

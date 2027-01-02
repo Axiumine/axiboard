@@ -14,6 +14,7 @@ import { ExternalEntry } from '../external/entry';
 import { ExternalControl } from '../external/external-control';
 import { registerExternalApps } from '../ipc/external-apps';
 import type { IpcMainLike } from '../ipc/handler-types';
+import '../remote-external-apps';
 import type { createRemoteTunnels } from '../remote-tunnels';
 import type { SessionControlWiring } from './session-control-wiring';
 

@@ -47,6 +47,7 @@ const REMOTE_MODULES = [
   'remote-tasks',
   'remote-notifications',
   'remote-sent',
+  'remote-external-apps',
   'remote-factory',
   'remote-activity',
   'remote-maintenance',

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { APP_NAME, DEVICE, ON_COMPUTER } from '@/shell/words';
+import { EXTERNAL_WORDS } from '@axiboard/shared/external-apps';
 import { SOURCE_ADDRESS } from '@axiboard/shared/update-text';
 
 // The words of the rows of Settings that are the phone's own (the computer's
@@ -15,6 +16,9 @@ export const VOICE_TRY = { id: 'voice-try', title: 'Try it', description: 'Say s
 export const shortcutRow = ({ id, label, help = '' }: { id: string; label: string; help?: string }) => ({ id: `shortcut:${id}`, title: label, description: help });
 /** The Shortcuts tab's last section. */
 export const ALL_SHORTCUTS = { title: 'All shortcuts', description: 'These are the keys of the computer. The editor’s own keys, and those of a project’s Files tab, do not change.' };
+
+/** The switch of the apps outside Axiboard, in CLIs. */
+export const EXTERNAL_APPS = { id: 'external-apps', title: EXTERNAL_WORDS.allow, description: EXTERNAL_WORDS.allowHelp, section: EXTERNAL_WORDS.section };
 
 /** The Computer tab's rows and buttons. */
 export const COMPUTER = {

@@ -9,6 +9,7 @@
  "computer-shortcuts-changed",
  "confirmations-changed",
  "database-changed",
+ "external-apps-changed",
  "factory-changed",
  "git-graph-action-progress",
  "git-graph-repo-changed",

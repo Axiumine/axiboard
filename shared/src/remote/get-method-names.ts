@@ -74,6 +74,7 @@ const GET_METHODS = [
   'get-dictation',
   'get-disk-folder-children',
   'get-effective-settings',
+  'get-external-apps',
   'get-factory-state',
   'get-factory-work-items',
   'get-file-conflicts',

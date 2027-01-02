@@ -19,6 +19,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "add-external-app": {
+  "params": 1,
+  "kind": "run"
+ },
  "add-project-file-bytes": {
   "params": 3,
   "kind": "local"
@@ -695,6 +699,10 @@
  "get-effective-settings": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-external-apps": {
+  "params": 0,
+  "kind": "run"
  },
  "get-factory-state": {
   "params": 1,
@@ -1581,6 +1589,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "remove-external-app": {
+  "params": 1,
+  "kind": "run"
+ },
  "remove-opened-file": {
   "params": 1,
   "kind": "local"
@@ -1601,6 +1613,10 @@
  "render-pull-request-markdown": {
   "params": 3,
   "kind": "channel"
+ },
+ "renew-external-app": {
+  "params": 1,
+  "kind": "run"
  },
  "replace-in-project-files": {
   "params": 2,
@@ -1818,6 +1834,10 @@
   "params": 2,
   "kind": "run"
  },
+ "set-external-apps-on": {
+  "params": 1,
+  "kind": "run"
+ },
  "set-file-pinned": {
   "params": 2,
   "kind": "local"
@@ -2011,6 +2031,10 @@
  "update-agent-profile": {
   "params": 2,
   "kind": "channel"
+ },
+ "update-external-app": {
+  "params": 2,
+  "kind": "run"
  },
  "update-project": {
   "params": 2,

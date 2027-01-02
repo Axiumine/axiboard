@@ -14,6 +14,8 @@ type Handle = { injectJavaScript(script: string): void; goBack(): void; goForwar
 type NavState = { url: string; canGoBack: boolean; canGoForward: boolean; loading: boolean };
 type Props = {
   source: { html: string } | { uri: string };
+  /** The page runs the scripts it makes itself, as blobs: the Lens does. */
+  makesParts?: boolean;
   ref?: Ref<Handle>;
   style?: StyleProp<ViewStyle>;
   onMessage?: (event: { nativeEvent: { data: string } }) => void;
@@ -25,9 +27,9 @@ type Props = {
 
 // The addresses of the app's pages, asked for once each.
 const served = new Map<string, Promise<string>>();
-function addressOf(html: string): Promise<string> {
+function addressOf(html: string, makesParts: boolean): Promise<string> {
   let address = served.get(html);
-  if (!address) served.set(html, (address = needShell().servePage(html)));
+  if (!address) served.set(html, (address = needShell().servePage(html, makesParts)));
   return address;
 }
 
@@ -38,7 +40,7 @@ export function WebView(props: Props) {
   return 'html' in props.source ? <OwnPage {...props} html={props.source.html} /> : <WebPage {...props} uri={props.source.uri} />;
 }
 
-function OwnPage({ html, ref, style, onMessage, accessibilityLabel }: Props & { html: string }) {
+function OwnPage({ html, makesParts = false, ref, style, onMessage, accessibilityLabel }: Props & { html: string }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [address, setAddress] = useState<string | null>(null);
   const heard = useRef(onMessage);
@@ -47,7 +49,7 @@ function OwnPage({ html, ref, style, onMessage, accessibilityLabel }: Props & { 
   }, [onMessage]);
   useEffect(() => {
     let current = true;
-    addressOf(html).then(
+    addressOf(html, makesParts).then(
       (url) => {
         if (current) setAddress(url);
       },
@@ -56,7 +58,7 @@ function OwnPage({ html, ref, style, onMessage, accessibilityLabel }: Props & { 
     return () => {
       current = false;
     };
-  }, [html]);
+  }, [html, makesParts]);
   useEffect(() => {
     const listen = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return;

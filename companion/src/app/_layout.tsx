@@ -103,6 +103,7 @@ export default function RootLayout() {
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
             <Stack.Screen name="voice" options={{ title: 'Voice' }} />
             <Stack.Screen name="knowledge/map" options={{ title: 'Code map' }} />
+            <Stack.Screen name="knowledge/lens" options={{ title: 'Lens' }} />
             <Stack.Screen name="agents/index" options={{ title: 'Agents' }} />
             <Stack.Screen name="agents/[id]" options={{ title: 'Agent' }} />
             <Stack.Screen name="agents/new" options={{ title: 'New agent' }} />

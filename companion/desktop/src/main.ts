@@ -14,7 +14,7 @@ import { WebSocket } from 'ws';
 import { screenLock } from '../../../src/main/screen/lock';
 import { createSecretBoxFor, isReleaseBuild } from '../../../src/main/secret-box';
 import type { FileRef, MessageBox, ShellCommand, ShellNotification } from '../../src/shell/contract';
-import { APP_POLICY, APP_URL, bundleFile, isBundled, linkAmong, PAGE_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
+import { APP_POLICY, APP_URL, bundleFile, isBundled, linkAmong, PAGE_POLICY, PARTS_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
 import { CHANNEL, type ShellInfo, type SyncAnswer } from './channels';
 import { createFiles } from './files';
 import { watchLock } from './lock';
@@ -66,7 +66,7 @@ function start() {
   const bundle = path.join(app.getAppPath(), 'out', 'web');
   const stateFile = path.join(userData, 'window.json');
   const startUrl = devUrl ?? APP_URL;
-  const pages = new Map<string, string>();
+  const pages = new Map<string, { html: string; policy: string }>();
   const shownNotifications = new Map<string, { notification: Notification; data: ShellNotification }>();
 
   const views = new Map<number, View>(); // by the id of the window's contents
@@ -465,10 +465,11 @@ function start() {
     }
   });
 
-  handle(CHANNEL.servePage, (_view, html: unknown) => {
+  handle(CHANNEL.servePage, (_view, html: unknown, makesParts: unknown) => {
     if (typeof html !== 'string' || html.length > 16 * 1024 * 1024) throw new Error('Not a page');
-    const id = createHash('sha256').update(html).digest('hex');
-    if (!pages.has(id)) pages.set(id, withBridge(html));
+    const policy = makesParts === true ? PARTS_POLICY : PAGE_POLICY;
+    const id = createHash('sha256').update(policy).update(html).digest('hex');
+    if (!pages.has(id)) pages.set(id, { html: withBridge(html), policy });
     return `${SCHEME}://page/${id}`;
   });
 
@@ -670,8 +671,8 @@ function start() {
     protocol.handle(SCHEME, async (request) => {
       const url = new URL(request.url);
       if (url.host === 'page') {
-        const html = pages.get(url.pathname.slice(1));
-        return html ? new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': PAGE_POLICY } }) : new Response('Not found', { status: 404 });
+        const page = pages.get(url.pathname.slice(1));
+        return page ? new Response(page.html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': page.policy } }) : new Response('Not found', { status: 404 });
       }
       if (url.host !== 'app') return new Response('Not found', { status: 404 });
       // A route can end like a file (a project called "notes.md"): only the bundle's own folders answer "not found".

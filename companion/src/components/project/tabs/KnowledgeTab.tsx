@@ -16,11 +16,12 @@ import type { Project } from '@/projects/model';
 import { KNOWLEDGE_VIEWS, parseKnowledgeView, type KnowledgeView } from '@/projects/tabs';
 import { useProjectUi } from '@/projects/ui-store';
 import { ago, architectureModel, indexSummary, INDEX_MODES, jobActive, jobText, TOOL_PROFILES } from '@axiboard/shared/knowledge-model';
+import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 /**
  * The Node Knowledge tab: the project's attached folders as code graphs kept
- * by codebase-memory-mcp on the computer (the desktop's tab; for the Lens, the Overview has a map of the code).
+ * by codebase-memory-mcp on the computer (the desktop's tab; the Lens has a screen of its own).
  * Every view asks the computer, which names the CBM project itself.
  */
 export function KnowledgeTab({ project, active = true }: { project: Project; active?: boolean }) {
@@ -175,6 +176,7 @@ function IndexPrompt({ project, status, folder }: { project: Project; status: Kn
 }
 
 function OverviewView({ project, status, folder }: { project: Project; status: KnowledgeStatus; folder: KnowledgeFolder }) {
+  const hasLens = useCapability('open-lens');
   const arch = useKnowledgeQuery(project.id, folder.path, 'get_architecture', { aspects: ['overview'] });
   const model = arch.data ? architectureModel(arch.data) : null;
   const refresh = async (path: string) => {
@@ -219,6 +221,7 @@ function OverviewView({ project, status, folder }: { project: Project; status: K
       <View style={kstyles.bar}>
         <AskAgent projectId={project.id} folder={folder.path} kind="explore" />
         {folder.indexed ? <KButton label="Code map" onPress={() => router.push({ pathname: '/knowledge/map', params: { projectId: project.id, folder: folder.path } })} /> : null}
+        {hasLens ? <KButton label="Lens" onPress={() => router.push({ pathname: '/knowledge/lens', params: { projectId: project.id, folder: folder.path } })} /> : null}
       </View>
       {arch.isLoading ? <KLoading text="Reading the architecture…" /> : null}
       <KError error={arch.error} />
@@ -332,7 +335,7 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
           </KCard>
         </>
       ) : null}
-      <Text style={kstyles.help}>The program the computer runs and codebase-memory-mcp&apos;s own settings are in Settings › Node Knowledge. The Lens is on the desktop; here the Overview has a map of the code.</Text>
+      <Text style={kstyles.help}>The program the computer runs and codebase-memory-mcp&apos;s own settings are in Settings › Node Knowledge. The Overview has a map of the code and, with a computer that brings it here, the Lens.</Text>
       <Sheet
         visible={mode}
         title="How much to read"

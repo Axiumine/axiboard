@@ -26,8 +26,8 @@ const folderOf = (file: string) => file.split('/').slice(0, -1).slice(0, 2).join
 
 /**
  * The map of a folder's code graph, as far as a device can have the desktop's
- * Lens: the Lens is a page without a login that stays on the computer, so this
- * is drawn here from the answers of the same graph.
+ * Lens without its page (knowledge/lens.tsx has that): this is drawn here from
+ * the answers of the same graph, and works while the Lens is off.
  */
 export default function KnowledgeMapScreen() {
   const params = useLocalSearchParams<{ projectId: string; folder: string }>();

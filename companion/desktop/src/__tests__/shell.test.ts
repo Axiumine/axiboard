@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { APP_URL, bundleFile, isBundled, linkAmong, pathOfLink, withBridge } from '../addresses';
+import { APP_URL, bundleFile, isBundled, linkAmong, PAGE_POLICY, PARTS_POLICY, pathOfLink, withBridge } from '../addresses';
 import { createFiles } from '../files';
 import { replaceFile } from '../replace-file';
 import { createSockets, isRemoteAccessUrl } from '../sockets';
@@ -307,6 +307,15 @@ describe("the terminal's and the editor's page", () => {
     const page = withBridge('<!doctype html><html><head><script>own()</script></head><body></body></html>');
     expect(page.indexOf('ReactNativeWebView')).toBeGreaterThan(page.indexOf('<head>'));
     expect(page.indexOf('ReactNativeWebView')).toBeLessThan(page.indexOf('own()'));
+  });
+});
+
+describe('the policy of the page of the Lens', () => {
+  it('adds the scripts and workers the page makes itself, and no way out', () => {
+    const rules = (policy: string) => policy.split('; ');
+    expect(rules(PARTS_POLICY).filter((rule) => !rules(PAGE_POLICY).includes(rule))).toEqual(["script-src 'unsafe-inline' 'unsafe-eval' blob:", 'font-src data: blob:', 'worker-src blob:']);
+    expect(PARTS_POLICY).toContain("default-src 'none'");
+    expect(PARTS_POLICY).not.toMatch(/connect-src|https?:/);
   });
 });
 
